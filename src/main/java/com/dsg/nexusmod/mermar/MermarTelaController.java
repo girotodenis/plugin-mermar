@@ -209,6 +209,7 @@ public class MermarTelaController implements ControllerContent<JPanel> {
 			atualizarTelaAtaque(payload);
 			talvezAbrirResumoInicioTurno(payload);
 		}
+		definirTelaAjuda(telaAjudaAtual());
 	}
 
 	private void talvezAbrirTelaSelecaoCapitaes(JsonObject payload) {
@@ -775,6 +776,7 @@ public class MermarTelaController implements ControllerContent<JPanel> {
 		if (host != null) {
 			host.openSidePanel(MermarPaineis.ACOES);
 		}
+		definirTelaAjuda(telaAjudaAtual());
 	}
 
 	private void definirTelaAjuda(AjudaContextual.Tela tela) {
@@ -782,6 +784,46 @@ public class MermarTelaController implements ControllerContent<JPanel> {
 		if (acoes != null) {
 			acoes.definirTelaAtiva(tela);
 		}
+	}
+
+	private AjudaContextual.Tela telaAjudaAtual() {
+		if (telaSelecaoCapitaes != null) {
+			return AjudaContextual.Tela.SELECAO_CAPITAES;
+		}
+		if (telaResumoInicioTurno != null) {
+			return AjudaContextual.Tela.RESUMO_TURNO;
+		}
+		if (telaCombate != null) {
+			return AjudaContextual.Tela.COMBATE;
+		}
+		if (telaAtaque != null) {
+			return AjudaContextual.Tela.ATAQUE_MERCANTE;
+		}
+		if (telaRelatorio != null) {
+			return AjudaContextual.Tela.RELATORIO_MISSAO;
+		}
+		if (telaRecrutamento != null) {
+			return AjudaContextual.Tela.RECRUTAMENTO;
+		}
+		if (telaResolucaoRumor != null) {
+			return AjudaContextual.Tela.RESOLUCAO_RUMOR;
+		}
+		if (telaResolucaoMissao != null) {
+			return AjudaContextual.Tela.RESOLUCAO_MISSAO;
+		}
+		if (telaComercio instanceof TelaCompraMercadoria) {
+			return AjudaContextual.Tela.COMPRA;
+		}
+		if (telaComercio instanceof TelaVendaMercadoria) {
+			return AjudaContextual.Tela.VENDA;
+		}
+		if (telaComercio instanceof TelaEstaleiro) {
+			return AjudaContextual.Tela.ESTALEIRO;
+		}
+		if (telaComercio instanceof TelaObterRumor) {
+			return AjudaContextual.Tela.OBTER_RUMOR;
+		}
+		return AjudaContextual.Tela.TABULEIRO;
 	}
 
 	private void iniciarOuvinte() {
@@ -1352,6 +1394,7 @@ public class MermarTelaController implements ControllerContent<JPanel> {
 		statusLabel.setText(estado.ultimoEstadoPartida() == null ? STATUS_SEM_PARTIDA : STATUS_PADRAO);
 		panel.revalidate();
 		panel.repaint();
+		definirTelaAjuda(AjudaContextual.Tela.TABULEIRO);
 	}
 
 	private void fecharTelasDedicadas() {
@@ -1405,6 +1448,7 @@ public class MermarTelaController implements ControllerContent<JPanel> {
 		}
 		panel.revalidate();
 		panel.repaint();
+		definirTelaAjuda(AjudaContextual.Tela.TABULEIRO);
 	}
 
 	TelaComercioPorto telaComercio() {

@@ -1,7 +1,6 @@
 package com.dsg.nexusmod.mermar;
 
 import java.awt.BorderLayout;
-import java.awt.CardLayout;
 import java.awt.Color;
 import java.awt.Component;
 import java.awt.Dimension;
@@ -95,24 +94,7 @@ final class AcoesPanel extends JPanel {
 	private final DemandasPanel demandasPanel;
 	private final AjudaPanel ajudaPanel = new AjudaPanel();
 	private AjudaContextual.Tela telaAtiva = AjudaContextual.Tela.TABULEIRO;
-	private final CardLayout areaLayout = new CardLayout();
-	private final JPanel areaInferior = new JPanel(areaLayout) {
-
-		private static final long serialVersionUID = 1L;
-
-		@Override
-		public Dimension getPreferredSize() {
-			for (Component componente : getComponents()) {
-				if (componente.isVisible()) {
-					Dimension preferido = componente.getPreferredSize();
-					return new Dimension(preferido.width, preferido.height);
-				}
-			}
-			return super.getPreferredSize();
-		}
-	};
-	private final JButton abrirAcoesButton = new JButton("Abrir ações da partida");
-	private final JButton voltarZonaButton = new JButton("← Zona atual");
+	private final JPanel areaInferior = new JPanel();
 
 	private final JComboBox<Opcao> zonaCombo = new JComboBox<>();
 	private final JComboBox<Opcao> portoCombo = new JComboBox<>();
@@ -272,8 +254,14 @@ final class AcoesPanel extends JPanel {
 		abas.addTab("Decisão", rolagemAba(criarAbaDecisao()));
 		abas.addTab("Saque", rolagemAba(criarAbaSaque()));
 		areaInferior.setOpaque(false);
-		areaInferior.add(criarPainelZona(), "zona");
-		areaInferior.add(criarPainelAcoes(), "acoes");
+		areaInferior.setLayout(new BoxLayout(areaInferior, BoxLayout.Y_AXIS));
+		JPanel painelZona = criarPainelZona();
+		painelZona.setAlignmentX(Component.LEFT_ALIGNMENT);
+		areaInferior.add(painelZona);
+		JPanel painelAcoes = criarPainelAcoes();
+		painelAcoes.setAlignmentX(Component.LEFT_ALIGNMENT);
+		painelAcoes.setVisible(false);
+		areaInferior.add(painelAcoes);
 		JPanel abaJogador = new PainelJogador();
 		abaJogador.add(topo, BorderLayout.NORTH);
 		abaJogador.add(areaInferior, BorderLayout.CENTER);
@@ -297,7 +285,6 @@ final class AcoesPanel extends JPanel {
 		conteudo.add(new PlacaTitulo("AÇÕES DA PARTIDA"), BorderLayout.NORTH);
 		conteudo.add(abasPrincipais, BorderLayout.CENTER);
 		add(conteudo, BorderLayout.CENTER);
-		mostrarZona();
 		conectarEventos();
 		atualizarArmas();
 		habilitarControles();
@@ -309,12 +296,6 @@ final class AcoesPanel extends JPanel {
 		painelZona.setOpaque(false);
 		JComponent cartaoZona = cartasJogador.cartaoZona();
 		painelZona.add(cartaoZona, BorderLayout.NORTH);
-		JPanel rodape = new JPanel(new FlowLayout(FlowLayout.CENTER, 6, 4));
-		rodape.setOpaque(false);
-		abrirAcoesButton.setToolTipText("Abre Turno, Porto, Decisão, Saque e Barco");
-		aplicarEstiloControle(abrirAcoesButton);
-		rodape.add(abrirAcoesButton);
-		painelZona.add(rodape, BorderLayout.CENTER);
 		return painelZona;
 	}
 
@@ -325,33 +306,11 @@ final class AcoesPanel extends JPanel {
 		titulo.setFont(EstiloComercioPorto.fonte(Font.BOLD, 12f));
 		titulo.setForeground(EstiloComercioPorto.OURO_CLARO);
 		barra.add(titulo, BorderLayout.WEST);
-		aplicarEstiloControle(voltarZonaButton);
-		barra.add(voltarZonaButton, BorderLayout.EAST);
 		JPanel painelAcoes = new JPanel(new BorderLayout(0, 4));
 		painelAcoes.setOpaque(false);
 		painelAcoes.add(barra, BorderLayout.NORTH);
 		painelAcoes.add(abas, BorderLayout.CENTER);
 		return painelAcoes;
-	}
-
-	private void mostrarZona() {
-		areaLayout.show(areaInferior, "zona");
-		revalidate();
-		SwingUtilities.invokeLater(() -> scrollRectToVisible(new Rectangle(0, 0, 1, 1)));
-	}
-
-	private void mostrarAcoes() {
-		areaLayout.show(areaInferior, "acoes");
-		revalidate();
-		SwingUtilities.invokeLater(() -> {
-			if (areaInferior.isShowing()) {
-				scrollRectToVisible(areaInferior.getBounds());
-			}
-		});
-	}
-
-	boolean zonaVisivel() {
-		return areaInferior.getComponentCount() > 0 && areaInferior.getComponent(0).isVisible();
 	}
 
 	void definirAbrirMenuAcoes(Runnable callback) {
@@ -767,8 +726,6 @@ final class AcoesPanel extends JPanel {
 	}
 
 	private void conectarEventos() {
-		abrirAcoesButton.addActionListener(evento -> mostrarAcoes());
-		voltarZonaButton.addActionListener(evento -> mostrarZona());
 		zonaCombo.addActionListener(evento -> {
 			if (!atualizando) {
 				atualizarPortosDaZona(null);
@@ -1133,7 +1090,6 @@ final class AcoesPanel extends JPanel {
 			}
 			selecionarAba(2);
 			selecionarAbaPrincipal(0);
-			mostrarAcoes();
 		} else if (decisaoEmTela) {
 			decisaoStatusLabel.setText("Escolha o sucessor na tela de seleção de capitão e embarcação.");
 			decisaoDescricaoArea.setText("");
@@ -1303,7 +1259,6 @@ final class AcoesPanel extends JPanel {
 					? "capturável" : "não capturável");
 			saqueInfoArea.setText(texto.toString());
 			selecionarAba(3);
-			mostrarAcoes();
 		} else {
 			saqueCargasModel.clear();
 			saqueCartasModel.clear();
@@ -1943,6 +1898,10 @@ final class AcoesPanel extends JPanel {
 
 	JTabbedPane abas() {
 		return abas;
+	}
+
+	JTabbedPane portoAbas() {
+		return portoAbas;
 	}
 
 	InformacoesPanel informacoesPanel() {

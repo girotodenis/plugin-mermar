@@ -12,18 +12,23 @@ import com.dsg.nexusmod.ui.SettingsField;
 class MermarSettingsContributorTest {
 
 	@Test
-	void contribuiSecaoMermarComChaveBooleanaDesligadaPorPadrao() {
+	void contribuiSecaoMermarComSelecaoManualLigadaPorPadrao() {
 		MermarSettingsContributor contributor = new MermarSettingsContributor();
 
 		assertEquals("mermar", contributor.id());
 		assertEquals("Mermar", contributor.title());
 		List<SettingsField> fields = contributor.fields();
-		assertEquals(1, fields.size());
+		assertEquals(2, fields.size());
 		SettingsField campo = fields.get(0);
 		assertEquals(MermarSettingsContributor.CHAVE_MODO_CAPITAES, campo.key());
 		assertEquals("preparacao.capitaesPorLote", campo.key());
 		assertEquals(SettingsField.Type.BOOLEAN, campo.type());
-		assertEquals("false", campo.defaultValue());
+		assertEquals("true", campo.defaultValue());
+
+		SettingsField modoTeste = fields.get(1);
+		assertEquals(MermarSettingsContributor.CHAVE_MODO_TESTE, modoTeste.key());
+		assertEquals(SettingsField.Type.BOOLEAN, modoTeste.type());
+		assertEquals("false", modoTeste.defaultValue());
 	}
 
 	@Test

@@ -160,8 +160,8 @@ class MermarEstadoJogoTest {
 				});
 
 		MermarEstadoJogo estado = MermarEstadoJogo.obter(services);
-		assertEquals(ModoCapitaes.SORTEIO_DIRETO, estado.modoCapitaes(),
-				"padrão sem configuração é sorteio direto");
+		assertEquals(ModoCapitaes.LOTE_ESCOLHA, estado.modoCapitaes(),
+				"padrão sem configuração é seleção manual");
 		valores.put("mermar:preparacao.capitaesPorLote", "true");
 		assertEquals(ModoCapitaes.LOTE_ESCOLHA, estado.modoCapitaes(),
 				"alteração na configuração vale sem recarregar o plugin");

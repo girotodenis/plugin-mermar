@@ -5,7 +5,7 @@ package com.dsg.nexusmod.mermar.dominio;
  * do anfitrião.
  */
 public enum ModoCapitaes {
-	/** Comportamento padrão: 1 capitão aleatório por jogador. */
+	/** 1 capitão aleatório por jogador. */
 	SORTEIO_DIRETO,
 	/** Capitães divididos em lotes iguais; cada jogador escolhe do próprio lote. */
 	LOTE_ESCOLHA;

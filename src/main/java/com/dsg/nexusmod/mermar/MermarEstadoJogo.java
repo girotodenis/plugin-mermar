@@ -145,17 +145,31 @@ final class MermarEstadoJogo {
 	ModoCapitaes modoCapitaes() {
 		PluginServices atuais = services;
 		if (atuais == null) {
-			return ModoCapitaes.SORTEIO_DIRETO;
+			return ModoCapitaes.LOTE_ESCOLHA;
 		}
 		try {
 			com.dsg.nexusmod.ui.SettingsService settings = atuais.settings();
 			if (settings == null) {
-				return ModoCapitaes.SORTEIO_DIRETO;
+				return ModoCapitaes.LOTE_ESCOLHA;
 			}
 			return ModoCapitaes.deConfiguracao(settings.get(MermarSettingsContributor.ID,
-					MermarSettingsContributor.CHAVE_MODO_CAPITAES, "false"));
+					MermarSettingsContributor.CHAVE_MODO_CAPITAES, "true"));
 		} catch (RuntimeException e) {
-			return ModoCapitaes.SORTEIO_DIRETO;
+			return ModoCapitaes.LOTE_ESCOLHA;
+		}
+	}
+
+	boolean modoTeste() {
+		PluginServices atuais = services;
+		if (atuais == null) {
+			return false;
+		}
+		try {
+			com.dsg.nexusmod.ui.SettingsService settings = atuais.settings();
+			return settings != null && Boolean.parseBoolean(settings.get(MermarSettingsContributor.ID,
+					MermarSettingsContributor.CHAVE_MODO_TESTE, "false"));
+		} catch (RuntimeException e) {
+			return false;
 		}
 	}
 

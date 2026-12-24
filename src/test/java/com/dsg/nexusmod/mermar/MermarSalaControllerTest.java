@@ -50,7 +50,7 @@ class MermarSalaControllerTest {
 		assertTrue(contem(panel, SalaPanel.class));
 		assertFalse(contemBotao(panel, "Escolher Escuna"));
 		assertFalse(contemBotao(panel, "Escolher Caravela"));
-		assertTrue(contemCheckBox(panel, "Modo teste: Jogador 2 automático (sempre passa a vez)"));
+		assertFalse(contemCheckBox(panel, "Modo teste: Jogador 2 automático (sempre passa a vez)"));
 		controller.salaPanel(); // acesso de pacote exposto para testes
 	}
 

@@ -395,6 +395,15 @@ final class AjudaContextual {
 				• Arma especial: compra uma arma do catálogo ou vende uma arma da sua posse.""");
 	}
 
+	private static Conteudo recrutamento() {
+		return new Conteudo("Recrutar tripulação",
+				"Role o teste de Liderança na tela de recrutamento. Em sucesso a tripulação é completada sem custo; em falha, escolha quantos marinheiros contratar por 2 ouros cada (respeitando as vagas e o ouro) e confirme. \"CANCELAR / VOLTAR\" desiste do recrutamento.",
+				"""
+				• Recrutar exige teste de Liderança e só pode ser feito 1 vez por ação de porto, até a capacidade do navio.
+				• Em sucesso, a tripulação é completada até a capacidade sem custo. Em falha, você pode contratar tripulantes pagando 2 ouros por marinheiro, até o ouro disponível.
+				• Portos/efeitos que permitem recrutamento gratuito dispensam o teste e o custo. Piratas não podem recrutar em Petite Goave.""");
+	}
+
 	private static Conteudo tripulacaoMissaoRumor(Contexto c) {
 		StringBuilder oQueFazer = new StringBuilder("""
 				Na aba Porto → Tripulação/Missão/Rumor:

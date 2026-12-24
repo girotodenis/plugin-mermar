@@ -155,8 +155,9 @@ central não precisa ser alterado.
    **Zona atual**, além das abas **Turno**, **Porto**, **Decisão** e **Saque**
    acessíveis pelo botão **Abrir ações da partida**, abertas automaticamente
    quando há decisão ou saque pendente), **Partida** (indicadores, mesa,
-   testes de perícia, histórico público e mensagens privadas em cartões) e
-   **Demanda** (zonas do mapa com o porto e a demanda vigente de cada uma).
+   testes de perícia, histórico público e mensagens privadas em cartões),
+   **Demanda** (zonas do mapa com o porto e a demanda vigente de cada uma) e
+   **Ajuda** (o que fazer agora e a regra do contexto atual).
 6. Use **Reconectar** (na tela **Sala de rede local**) para retomar a conexão
    com a mesma identidade/token enquanto a aplicação e o anfitrião estiverem
    ativos.
@@ -401,10 +402,10 @@ O plugin Mermar possui nove telas no grupo `Mermar`:
     como o token de demanda, não abrem submenu; no mapa, clicar em um NPC abre
     o mesmo menu da zona do NPC;
   - **painel lateral fixo de ações** (`mermar.acoes`, DOCKED) com split
-    redimensionável, rolagem vertical e três abas superiores — **Jogador**,
-    **Partida** e **Demanda** —, com cartões em fontes compactas no tema do
-    estaleiro (fundo de madeira, cartões de pergaminho, títulos e bordas em
-    ouro, abas em madeira/ouro e placa **AÇÕES DA PARTIDA** no topo):
+    redimensionável, rolagem vertical e quatro abas superiores — **Jogador**,
+    **Partida**, **Demanda** e **Ajuda** —, com cartões em fontes compactas no
+    tema do estaleiro (fundo de madeira, cartões de pergaminho, títulos e
+    bordas em ouro, abas em madeira/ouro e placa **AÇÕES DA PARTIDA** no topo):
     - **Seu capitão:** retrato recortado de `mermar/arte/capitaes.jpeg`,
       nome e porto de origem, **ouro disponível** e **ações restantes**
       (`x / 3`) ao lado do nome, no mesmo estilo do cabeçalho do estaleiro;
@@ -473,7 +474,19 @@ O plugin Mermar possui nove telas no grupo `Mermar`:
     circular de reserva com iniciais) e o nome da mercadoria; demandas ocultas
     mostram o token virado e as zonas sem porto ou sem partida ativa aparecem
     com o estado correspondente. Sem partida ativa, as zonas do catálogo são
-    listadas com o aviso **Sem partida ativa**.
+    listadas com o aviso **Sem partida ativa**;
+  - **aba Ajuda** do painel lateral fixo de ações: mostra a cada momento **O que
+    fazer agora** e, abaixo, a **Regra** referente ao contexto atual. Durante a
+    preparação explica a escolha de capitão e embarcação (lote ou sorteio
+    direto); no mapa (mar) traz movimento, atracar e desatracar; atracado lista
+    as ações de porto e suas regras; com a ação de porto aberta acompanha a
+    subaba selecionada (**Vender**, **Comprar**, **Estaleiro**,
+    **Tripulação/Missão/Rumor** — incluindo obter e investigar rumor — e
+    **Especialista/Ouro**); e nas telas dedicadas (seleção de capitães, compra,
+    venda, estaleiro, recrutamento, obter/resolver rumor e missão, combate,
+    ataque mercante e resumo do turno) mostra a ajuda específica daquela tela.
+    Decisão pendente, saque, sucessão, partida encerrada e espera pela vez de
+    outro jogador também atualizam o contexto.
 
 O indicador de vez/ações do Mermar no cabeçalho da aplicação (**Sua vez** /
 **Aguarde a vez do jogador …**, ações usadas e resultado do último teste de
@@ -614,6 +627,11 @@ Além dos testes de domínio das fases 01–13, a fase 14 acrescentou:
   (zonas do catálogo sem partida, demanda vigente com nome/token, demanda
   oculta, zona sem porto, partida encerrada, resumo e sincronização com o
   estado da partida);
+- `AjudaContextualTest` e `AcoesPanelTest` — aba **Ajuda** do painel de ações
+  (preparação de capitão/embarcação, mar com movimento/atracar/desatracar,
+  porto e subabas Vender/Comprar/Estaleiro/Tripulação-Rumor/Especialista,
+  telas dedicadas de compra, venda e obter rumor, decisão, saque, encerramento
+  e espera pela decisão de outro jogador);
 - `MermarSalaControllerTest`, `MermarAcoesControllerTest`,
   `MermarInformacoesControllerTest`, `MermarPainelProviderTest`,
   `MermarRodapeProviderTest` e `MermarTelaControllerTest` — tela dedicada da

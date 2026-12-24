@@ -4,6 +4,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertInstanceOf;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -556,16 +557,20 @@ class AcoesPanelTest {
 	@Test
 	void abasPrincipaisExibemJogadorPartidaEDemandaComInformacoesDaPartida() {
 		AcoesPanel painel = new AcoesPanel(comando -> { });
-		assertEquals(3, painel.abasPrincipais().getTabCount());
+		assertEquals(4, painel.abasPrincipais().getTabCount());
 		assertEquals("Jogador", painel.abasPrincipais().getTitleAt(0));
 		assertEquals("Partida", painel.abasPrincipais().getTitleAt(1));
 		assertEquals("Demanda", painel.abasPrincipais().getTitleAt(2));
+		assertEquals("Ajuda", painel.abasPrincipais().getTitleAt(3));
 		JScrollPane rolagem = assertInstanceOf(JScrollPane.class,
 				painel.abasPrincipais().getComponentAt(1));
 		assertSame(painel.informacoesPanel(), rolagem.getViewport().getView());
 		JScrollPane rolagemDemanda = assertInstanceOf(JScrollPane.class,
 				painel.abasPrincipais().getComponentAt(2));
 		assertSame(painel.demandasPanel(), rolagemDemanda.getViewport().getView());
+		JScrollPane rolagemAjuda = assertInstanceOf(JScrollPane.class,
+				painel.abasPrincipais().getComponentAt(3));
+		assertSame(painel.ajudaPanel(), rolagemAjuda.getViewport().getView());
 
 		painel.atualizar(JsonObject.builder()
 				.put("visaoPublica", JsonObject.builder()
@@ -594,6 +599,93 @@ class AcoesPanelTest {
 		assertEquals("Porto", painel.abas().getTitleAt(1));
 		assertEquals("Decisão", painel.abas().getTitleAt(2));
 		assertEquals("Saque", painel.abas().getTitleAt(3));
+	}
+
+	@Test
+	void ajudaAcompanhaPreparacaoMapaEPorto() {
+		AcoesPanel painel = new AcoesPanel(comando -> { });
+
+		JsonObject preparacaoEmLote = JsonObject.builder()
+				.put("visaoPublica", JsonObject.builder()
+						.put("estado", "EM_ANDAMENTO")
+						.put("jogadorAtivo", "J1")
+						.put("acoesRestantes", BigDecimal.ZERO)
+						.build())
+				.put("visaoPrivada", JsonObject.builder().put("jogador", "J1").build())
+				.put("preparacao", JsonObject.builder()
+						.put("publica", JsonObject.builder()
+								.put("revelada", false)
+								.put("modoCapitaes", "LOTE_ESCOLHA")
+								.build())
+						.put("privada", JsonObject.builder()
+								.put("decisaoPendente", JsonObject.builder()
+										.put("id", Preparacao.ID_DECISAO_ESCOLHER_CAPITAO_NAVIO)
+										.put("descricao", "Escolha capitão e embarcação")
+										.build())
+								.build())
+						.build())
+				.build();
+		painel.atualizar(preparacaoEmLote);
+		assertEquals("Preparação — capitão e embarcação", painel.ajudaPanel().topico());
+		assertTrue(painel.ajudaPanel().textoOQueFazer().contains("capitão do seu lote"));
+
+		JsonObject noMar = JsonObject.builder()
+				.put("visaoPublica", JsonObject.builder()
+						.put("estado", "EM_ANDAMENTO")
+						.put("jogadorAtivo", "J1")
+						.put("acoesRestantes", BigDecimal.valueOf(3))
+						.put("posicoes", JsonObject.builder()
+								.put("J1", JsonObject.builder().put("zona", "Z01").put("local", "MAR").build())
+								.build())
+						.build())
+				.put("visaoPrivada", JsonObject.builder().put("jogador", "J1").build())
+				.build();
+		painel.atualizar(noMar);
+		assertEquals("No mapa (mar)", painel.ajudaPanel().topico());
+		assertTrue(painel.ajudaPanel().textoRegra().contains("Atracar"));
+		assertTrue(painel.ajudaPanel().textoRegra().contains("Desatracar"));
+
+		JsonObject noPorto = JsonObject.builder()
+				.put("visaoPublica", JsonObject.builder()
+						.put("estado", "EM_ANDAMENTO")
+						.put("jogadorAtivo", "J1")
+						.put("acoesRestantes", BigDecimal.valueOf(2))
+						.put("posicoes", JsonObject.builder()
+								.put("J1", JsonObject.builder()
+										.put("zona", "Z01")
+										.put("porto", "P01")
+										.put("local", "PORTO")
+										.build())
+								.build())
+						.build())
+				.put("visaoPrivada", JsonObject.builder()
+						.put("jogador", "J1")
+						.put("porto", JsonObject.builder()
+								.put("porto", "P01")
+								.put("zona", "Z01")
+								.put("vendasBloqueadas", false)
+								.put("compraEmAndamento", false)
+								.put("atividadesUtilizadas", JsonArray.empty())
+								.build())
+						.build())
+				.build();
+		painel.atualizar(noPorto);
+		assertEquals("Vender mercadoria", painel.ajudaPanel().topico());
+
+		painel.portoAbas().setSelectedIndex(AjudaContextual.ABA_PORTO_COMPRAR);
+		assertEquals("Comprar mercadoria", painel.ajudaPanel().topico());
+		assertTrue(painel.ajudaPanel().textoOQueFazer().contains("Consultar oferta"));
+
+		painel.portoAbas().setSelectedIndex(AjudaContextual.ABA_PORTO_TRIPULACAO);
+		assertEquals("Tripulação, missão e rumor", painel.ajudaPanel().topico());
+		assertTrue(painel.ajudaPanel().textoRegra().contains("Obter rumor"));
+
+		painel.definirTelaAtiva(AjudaContextual.Tela.OBTER_RUMOR);
+		assertEquals("Obter rumor", painel.ajudaPanel().topico());
+		assertTrue(painel.ajudaPanel().textoOQueFazer().contains("MANTER RUMOR ATUAL"));
+
+		painel.definirTelaAtiva(AjudaContextual.Tela.TABULEIRO);
+		assertEquals("Tripulação, missão e rumor", painel.ajudaPanel().topico());
 	}
 
 	@Test
@@ -1012,19 +1104,13 @@ class AcoesPanelTest {
 	}
 
 	@Test
-	void zonaSubstituiAbasDeAcoesPorPadraoEPermiteAbrirPainelDeAcoes() {
+	void abaJogadorExibeZonaEAcoesSemBotaoAbrirAcoes() {
 		AcoesPanel painel = new AcoesPanel(comando -> { });
 		painel.atualizar(payloadZona(JsonObject.builder().put("revelada", false).build(),
 				JsonObject.builder().put("revelada", false).build(), false));
-		assertTrue(painel.zonaVisivel(), "card da zona é exibido onde ficavam as abas");
-		JButton abrir = achar(painel, JButton.class, "Abrir ações da partida");
-		assertNotNull(abrir);
-		abrir.doClick();
-		assertFalse(painel.zonaVisivel());
-		JButton voltar = achar(painel, JButton.class, "← Zona atual");
-		assertNotNull(voltar);
-		voltar.doClick();
-		assertTrue(painel.zonaVisivel());
+		assertNull(achar(painel, JButton.class, "Abrir ações da partida"));
+		assertTrue(painel.cartasJogador().cartaoZona().isVisible());
+		assertFalse(painel.abas().getParent().isVisible());
 	}
 
 	@Test
@@ -1395,6 +1481,7 @@ class AcoesPanelTest {
 				"decisão pendente traz o jogador para a aba Jogador");
 		assertEquals(2, painel.abas().getSelectedIndex(),
 				"decisão pendente abre a aba Decisão");
-		assertTrue(painel.zonaVisivel() == false, "área de ações fica visível para responder");
+		assertFalse(painel.abas().getParent().isVisible(),
+				"abas antigas de ação permanecem ocultas, pois foram substituídas");
 	}
 }

@@ -8,14 +8,15 @@ import com.dsg.nexusmod.ui.SettingsContributor;
 import com.dsg.nexusmod.ui.SettingsField;
 
 /**
- * Seção de configurações globais do plugin Mermar. A chave de capitães em lote
- * é lida pelo anfitrião ao hospedar a sala; o padrão mantém o sorteio direto.
+ * Seção de configurações globais do plugin Mermar. As opções de preparação e
+ * hospedagem são lidas pelo anfitrião ao hospedar a sala.
  */
 @Extension
 public final class MermarSettingsContributor implements SettingsContributor {
 
 	public static final String ID = "mermar";
 	public static final String CHAVE_MODO_CAPITAES = "preparacao.capitaesPorLote";
+	public static final String CHAVE_MODO_TESTE = "rede.modoTeste";
 
 	@Override
 	public String id() {
@@ -30,8 +31,10 @@ public final class MermarSettingsContributor implements SettingsContributor {
 	@Override
 	public List<SettingsField> fields() {
 		return List.of(SettingsField.bool(CHAVE_MODO_CAPITAES,
-				"Distribuir capitães em lotes e permitir que cada jogador escolha o seu "
-						+ "(tela de seleção de capitão e embarcação)",
-				false));
+				"Seleção manual de capitães",
+				true),
+				SettingsField.bool(CHAVE_MODO_TESTE,
+						"Adicionar automaticamente um Jogador 2 que sempre passa a vez ao criar uma sala em rede local",
+						false));
 	}
 }
