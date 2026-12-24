@@ -301,6 +301,7 @@ public class MermarTelaController implements ControllerContent<JPanel> {
 		panel.revalidate();
 		panel.repaint();
 		statusLabel.setText(telaSelecaoCapitaes.statusRodape());
+		definirTelaAjuda(AjudaContextual.Tela.SELECAO_CAPITAES);
 	}
 
 	void fecharTelaSelecaoCapitaes() {
@@ -318,6 +319,7 @@ public class MermarTelaController implements ControllerContent<JPanel> {
 		statusLabel.setText(estado.ultimoEstadoPartida() == null ? STATUS_SEM_PARTIDA : STATUS_PADRAO);
 		panel.revalidate();
 		panel.repaint();
+		definirTelaAjuda(AjudaContextual.Tela.TABULEIRO);
 	}
 
 	private void talvezAbrirResumoInicioTurno(JsonObject payload) {
@@ -390,6 +392,7 @@ public class MermarTelaController implements ControllerContent<JPanel> {
 		panel.revalidate();
 		panel.repaint();
 		statusLabel.setText(telaResumoInicioTurno.statusRodape());
+		definirTelaAjuda(AjudaContextual.Tela.RESUMO_TURNO);
 	}
 
 	private void fecharTelasDedicadasExcetoResumo() {
@@ -632,6 +635,7 @@ public class MermarTelaController implements ControllerContent<JPanel> {
 		statusLabel.setText(telaCombate.statusRodape());
 		panel.revalidate();
 		panel.repaint();
+		definirTelaAjuda(AjudaContextual.Tela.COMBATE);
 	}
 
 	private void fecharTelaCombate() {
@@ -725,6 +729,7 @@ public class MermarTelaController implements ControllerContent<JPanel> {
 		telaAtaque.iniciar(payload != null ? payload : estado.ultimoEstadoPartida());
 		panel.revalidate();
 		panel.repaint();
+		definirTelaAjuda(AjudaContextual.Tela.ATAQUE_MERCANTE);
 	}
 
 	private Map<String, String> extrairNomesJogadores(JsonObject payload) {
@@ -769,6 +774,13 @@ public class MermarTelaController implements ControllerContent<JPanel> {
 	private void abrirPainelAcoes() {
 		if (host != null) {
 			host.openSidePanel(MermarPaineis.ACOES);
+		}
+	}
+
+	private void definirTelaAjuda(AjudaContextual.Tela tela) {
+		AcoesPanel acoes = estado.acoesPanel();
+		if (acoes != null) {
+			acoes.definirTelaAtiva(tela);
 		}
 	}
 
@@ -982,6 +994,7 @@ public class MermarTelaController implements ControllerContent<JPanel> {
 		panel.revalidate();
 		panel.repaint();
 		statusLabel.setText(telaRelatorio.statusRodape());
+		definirTelaAjuda(AjudaContextual.Tela.RELATORIO_MISSAO);
 	}
 
 	void abrirTelaResolucaoRumor() {
@@ -1039,6 +1052,7 @@ public class MermarTelaController implements ControllerContent<JPanel> {
 		panel.revalidate();
 		panel.repaint();
 		statusLabel.setText(telaResolucaoRumor.statusRodape());
+		definirTelaAjuda(AjudaContextual.Tela.RESOLUCAO_RUMOR);
 		enviarComandoResolverRumor(rumor);
 	}
 
@@ -1118,6 +1132,7 @@ public class MermarTelaController implements ControllerContent<JPanel> {
 		panel.revalidate();
 		panel.repaint();
 		statusLabel.setText(telaResolucaoMissao.statusRodape());
+		definirTelaAjuda(AjudaContextual.Tela.RESOLUCAO_MISSAO);
 		enviarComandoResolverMissao(missao);
 	}
 
@@ -1185,6 +1200,7 @@ public class MermarTelaController implements ControllerContent<JPanel> {
 		panel.revalidate();
 		panel.repaint();
 		statusLabel.setText(telaRecrutamento.statusRodape());
+		definirTelaAjuda(AjudaContextual.Tela.RECRUTAMENTO);
 	}
 
 	private TelaRecrutamentoTripulacao.Enviador enviadorTela() {
@@ -1198,6 +1214,7 @@ public class MermarTelaController implements ControllerContent<JPanel> {
 	void abrirTelaCompra() {
 		mostrarTelaComercio(new TelaCompraMercadoria(estado.catalogo(), estado.rede()::enviarComando,
 				estado.rede().barramento(), this::voltarAoTabuleiro));
+		definirTelaAjuda(AjudaContextual.Tela.COMPRA);
 	}
 
 	void abrirTelaVenda() {
@@ -1207,16 +1224,19 @@ public class MermarTelaController implements ControllerContent<JPanel> {
 		}
 		mostrarTelaComercio(new TelaVendaMercadoria(estado.catalogo(), estado.rede()::enviarComando,
 				estado.rede().barramento(), this::voltarAoTabuleiro));
+		definirTelaAjuda(AjudaContextual.Tela.VENDA);
 	}
 
 	void abrirTelaEstaleiro() {
 		mostrarTelaComercio(new TelaEstaleiro(estado.catalogo(), estado.rede()::enviarComando,
 				estado.rede().barramento(), this::voltarAoTabuleiro));
+		definirTelaAjuda(AjudaContextual.Tela.ESTALEIRO);
 	}
 
 	void abrirTelaObterRumor() {
 		mostrarTelaComercio(new TelaObterRumor(estado.catalogo(), enviadorTela(),
 				estado.rede().barramento(), this::voltarAoTabuleiro));
+		definirTelaAjuda(AjudaContextual.Tela.OBTER_RUMOR);
 	}
 
 	private void mostrarTelaComercio(TelaComercioPorto tela) {

@@ -862,7 +862,8 @@ final class TelaResumoInicioTurno extends JPanel {
 				g2.drawLine(margem + 8, y, w - margem - 8, y);
 				y += 24;
 				desenharLista(g2, linhasMesa, margem, y, largura, h - 70, mesaAtualizada);
-				desenharSelo(g2, w - margem - 12, h - 30, mesaAtualizada ? "MESA ATUALIZADA" : "SEM ALTERAÇÕES",
+				String selo = mesaAtualizada ? "MESA ATUALIZADA" : "SEM ALTERAÇÕES";
+				desenharSelo(g2, w - margem - larguraSelo(g2, selo) / 2, h - 30, selo,
 						mesaAtualizada ? new Color(0x9B2C20) : new Color(0x6E5233));
 			} finally {
 				g2.dispose();
@@ -1031,12 +1032,22 @@ final class TelaResumoInicioTurno extends JPanel {
 		return atual;
 	}
 
+	private static int larguraSelo(Graphics2D g2, String texto) {
+		Graphics2D g = (Graphics2D) g2.create();
+		try {
+			g.setFont(EstiloComercioPorto.fonte(Font.BOLD, 10.5f));
+			return Math.max(70, g.getFontMetrics().stringWidth(texto) + 22);
+		} finally {
+			g.dispose();
+		}
+	}
+
 	private static void desenharSelo(Graphics2D g2, int centroX, int centroY, String texto, Color cor) {
 		Graphics2D g = (Graphics2D) g2.create();
 		try {
 			g.setFont(EstiloComercioPorto.fonte(Font.BOLD, 10.5f));
 			FontMetrics fm = g.getFontMetrics();
-			int largura = Math.max(70, fm.stringWidth(texto) + 22);
+			int largura = larguraSelo(g2, texto);
 			int altura = 28;
 			int x = centroX - largura / 2;
 			int y = centroY - altura / 2;

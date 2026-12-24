@@ -9402,7 +9402,8 @@ public final class Partida {
 									"Ação de combate inválida: " + opcao));
 					combateAtual.declarar(declarante, acao, mastrosDestruidosParticipante(declarante),
 							tripulacaoAtualParticipante(declarante) <= 0,
-							podeFugirParticipante(declarante));
+							podeFugirParticipante(declarante),
+							canhoesAtuaisParticipante(declarante));
 					registrarEventoCombate(declarante, "COMBATE_DECLARACAO",
 							declarante + " declarou " + acao.name() + " na rodada " + combateAtual.rodada());
 					continuarCombate();
@@ -9412,7 +9413,8 @@ public final class Partida {
 
 	private List<Combate.Acao> acoesLegaisParticipante(String participanteId) {
 		return combateAtual.acoesLegaisPara(participanteId, mastrosDestruidosParticipante(participanteId),
-				tripulacaoAtualParticipante(participanteId) <= 0, podeFugirParticipante(participanteId));
+				tripulacaoAtualParticipante(participanteId) <= 0, podeFugirParticipante(participanteId),
+				canhoesAtuaisParticipante(participanteId));
 	}
 
 	private boolean podeFugirParticipante(String participanteId) {
@@ -10065,6 +10067,13 @@ public final class Partida {
 	}
 
 	private void processarPosImpactos() {
+		Combate.ResultadoRodadaNaval resultado = combateAtual.ultimaRodada();
+		if (resultado != null && resultado.fugaBloqueada()) {
+			String vencedorFuga = resultado.disputa() == null ? null : resultado.disputa().vencedorId();
+			registrarEventoCombate(vencedorFuga == null ? combateAtual.agressorId() : vencedorFuga,
+					"COMBATE_FUGA_BLOQUEADA",
+					"Fuga de " + vencedorFuga + " bloqueada: o oponente obteve sucesso");
+		}
 		if (alguemAfundouEmCombate()) {
 			String agressor = combateAtual.agressorId();
 			String defensor = combateAtual.defensorId();
@@ -10082,7 +10091,6 @@ public final class Partida {
 			}
 			return;
 		}
-		Combate.ResultadoRodadaNaval resultado = combateAtual.ultimaRodada();
 		if (resultado == null) {
 			iniciarProximaRodadaCombate();
 			return;
@@ -10098,9 +10106,6 @@ public final class Partida {
 			return;
 		}
 		if (resultado.fugaBloqueada()) {
-			registrarEventoCombate(vencedor == null ? combateAtual.agressorId() : vencedor,
-					"COMBATE_FUGA_BLOQUEADA",
-					"Fuga de " + vencedor + " bloqueada: o oponente obteve sucesso");
 			iniciarProximaRodadaCombate();
 			return;
 		}

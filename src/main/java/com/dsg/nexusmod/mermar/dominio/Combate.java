@@ -271,11 +271,16 @@ public final class Combate {
 
 	public static boolean acaoPermitida(int rodada, Acao acao, boolean mastrosDestruidos, boolean tripulacaoZero,
 			boolean podeFugir) {
+		return acaoPermitida(rodada, acao, mastrosDestruidos, tripulacaoZero, podeFugir, Integer.MAX_VALUE);
+	}
+
+	public static boolean acaoPermitida(int rodada, Acao acao, boolean mastrosDestruidos, boolean tripulacaoZero,
+			boolean podeFugir, int canhoesAtuais) {
 		if (acao == null) {
 			return false;
 		}
 		if (acao == Acao.ATIRAR) {
-			return true;
+			return rodada <= 1 || canhoesAtuais > 0;
 		}
 		if (rodada <= 1) {
 			return false;
@@ -291,9 +296,14 @@ public final class Combate {
 
 	public static List<Acao> acoesLegais(int rodada, boolean mastrosDestruidos, boolean tripulacaoZero,
 			boolean podeFugir) {
+		return acoesLegais(rodada, mastrosDestruidos, tripulacaoZero, podeFugir, Integer.MAX_VALUE);
+	}
+
+	public static List<Acao> acoesLegais(int rodada, boolean mastrosDestruidos, boolean tripulacaoZero,
+			boolean podeFugir, int canhoesAtuais) {
 		List<Acao> acoes = new ArrayList<>();
 		for (Acao acao : Acao.values()) {
-			if (acaoPermitida(rodada, acao, mastrosDestruidos, tripulacaoZero, podeFugir)) {
+			if (acaoPermitida(rodada, acao, mastrosDestruidos, tripulacaoZero, podeFugir, canhoesAtuais)) {
 				acoes.add(acao);
 			}
 		}
@@ -302,14 +312,24 @@ public final class Combate {
 
 	public List<Acao> acoesLegaisPara(String participanteId, boolean mastrosDestruidos, boolean tripulacaoZero,
 			boolean podeFugir) {
+		return acoesLegaisPara(participanteId, mastrosDestruidos, tripulacaoZero, podeFugir, Integer.MAX_VALUE);
+	}
+
+	public List<Acao> acoesLegaisPara(String participanteId, boolean mastrosDestruidos, boolean tripulacaoZero,
+			boolean podeFugir, int canhoesAtuais) {
 		if (!participa(participanteId)) {
 			throw new IllegalArgumentException("Participante não pertence ao combate: " + participanteId);
 		}
-		return acoesLegais(rodada, mastrosDestruidos, tripulacaoZero, podeFugir);
+		return acoesLegais(rodada, mastrosDestruidos, tripulacaoZero, podeFugir, canhoesAtuais);
 	}
 
 	public void declarar(String participanteId, Acao acao, boolean mastrosDestruidos, boolean tripulacaoZero,
 			boolean podeFugir) {
+		declarar(participanteId, acao, mastrosDestruidos, tripulacaoZero, podeFugir, Integer.MAX_VALUE);
+	}
+
+	public void declarar(String participanteId, Acao acao, boolean mastrosDestruidos, boolean tripulacaoZero,
+			boolean podeFugir, int canhoesAtuais) {
 		if (encerrado) {
 			throw new RegraJogoException(RegraJogoException.EVENTO_INVALIDO, "Combate já encerrado");
 		}
@@ -322,7 +342,7 @@ public final class Combate {
 			throw new RegraJogoException(RegraJogoException.DECISAO_INVALIDA,
 					"Ação fora de ordem: aguardando declaração de " + esperado);
 		}
-		if (!acaoPermitida(rodada, acao, mastrosDestruidos, tripulacaoZero, podeFugir)) {
+		if (!acaoPermitida(rodada, acao, mastrosDestruidos, tripulacaoZero, podeFugir, canhoesAtuais)) {
 			throw new RegraJogoException(RegraJogoException.DECISAO_INVALIDA,
 					"Ação ilegal na rodada " + rodada + ": " + acao);
 		}
@@ -443,11 +463,13 @@ public final class Combate {
 			String idTesteAgressor, String idTesteDefensor, String contexto) {
 		Objects.requireNonNull(agressor, "agressor é obrigatório");
 		Objects.requireNonNull(defensor, "defensor é obrigatório");
-		if (!acaoPermitida(rodada, acaoAgressor, agressor.mastrosDestruidos(), agressor.tripulacao() <= 0, true)) {
+		if (!acaoPermitida(rodada, acaoAgressor, agressor.mastrosDestruidos(),
+				agressor.tripulacao() <= 0, true, agressor.canhoes())) {
 			throw new RegraJogoException(RegraJogoException.DECISAO_INVALIDA,
 					"Ação ilegal para o agressor: " + acaoAgressor);
 		}
-		if (!acaoPermitida(rodada, acaoDefensor, defensor.mastrosDestruidos(), defensor.tripulacao() <= 0, true)) {
+		if (!acaoPermitida(rodada, acaoDefensor, defensor.mastrosDestruidos(),
+				defensor.tripulacao() <= 0, true, defensor.canhoes())) {
 			throw new RegraJogoException(RegraJogoException.DECISAO_INVALIDA,
 					"Ação ilegal para o defensor: " + acaoDefensor);
 		}

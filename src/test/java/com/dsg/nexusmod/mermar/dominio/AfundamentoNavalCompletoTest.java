@@ -95,7 +95,7 @@ class AfundamentoNavalCompletoTest {
 
 		Combate combate = partida.iniciarCombateNaval("J1", "J2");
 		declarar(partida, "ATIRAR", "ATIRAR");
-		declarar(partida, "ATIRAR", "ATIRAR");
+		declarar(partida, "ATIRAR", "FUGIR");
 		assertEquals(3, combate.rodada());
 
 		assertEquals("J1", partida.decisaoPendente().jogadorId());

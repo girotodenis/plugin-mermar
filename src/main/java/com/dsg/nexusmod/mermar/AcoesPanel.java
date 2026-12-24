@@ -93,6 +93,8 @@ final class AcoesPanel extends JPanel {
 	private final JTabbedPane abas = new AbasMermar();
 	private final InformacoesPanel informacoesPanel;
 	private final DemandasPanel demandasPanel;
+	private final AjudaPanel ajudaPanel = new AjudaPanel();
+	private AjudaContextual.Tela telaAtiva = AjudaContextual.Tela.TABULEIRO;
 	private final CardLayout areaLayout = new CardLayout();
 	private final JPanel areaInferior = new JPanel(areaLayout) {
 
@@ -278,6 +280,17 @@ final class AcoesPanel extends JPanel {
 		abasPrincipais.addTab("Jogador", rolagemAba(abaJogador));
 		abasPrincipais.addTab("Partida", rolagemAba(informacoesPanel));
 		abasPrincipais.addTab("Demanda", rolagemAba(demandasPanel));
+		abasPrincipais.addTab("Ajuda", rolagemAba(ajudaPanel));
+		abasPrincipais.addChangeListener(evento -> {
+			if (!atualizando) {
+				atualizarAjuda();
+			}
+		});
+		portoAbas.addChangeListener(evento -> {
+			if (!atualizando) {
+				atualizarAjuda();
+			}
+		});
 		aplicarTemaControles(abas);
 		JPanel conteudo = new JPanel(new BorderLayout(0, 2));
 		conteudo.setOpaque(false);
@@ -288,6 +301,7 @@ final class AcoesPanel extends JPanel {
 		conectarEventos();
 		atualizarArmas();
 		habilitarControles();
+		atualizarAjuda();
 	}
 
 	private JPanel criarPainelZona() {
@@ -350,6 +364,72 @@ final class AcoesPanel extends JPanel {
 
 	String zonaIdAtual() {
 		return cartasJogador.zonaIdAtual();
+	}
+
+	void definirTelaAtiva(AjudaContextual.Tela tela) {
+		AjudaContextual.Tela normalizada = tela == null ? AjudaContextual.Tela.TABULEIRO : tela;
+		if (normalizada == telaAtiva) {
+			return;
+		}
+		telaAtiva = normalizada;
+		atualizarAjuda();
+	}
+
+	AjudaPanel ajudaPanel() {
+		return ajudaPanel;
+	}
+
+	private void atualizarAjuda() {
+		ajudaPanel.atualizar(AjudaContextual.para(contextoAjuda()));
+	}
+
+	private AjudaContextual.Contexto contextoAjuda() {
+		JsonObject preparacao = payload.getObject("preparacao").orElse(JsonObject.empty());
+		JsonObject prepPublica = preparacao.getObject("publica").orElse(JsonObject.empty());
+		JsonObject prepPrivada = preparacao.getObject("privada").orElse(JsonObject.empty());
+		boolean modoLote = "LOTE_ESCOLHA".equals(prepPublica.getString("modoCapitaes").orElse(""));
+		String decisaoPreparacao = prepPrivada.getObject("decisaoPendente")
+				.flatMap(decisao -> decisao.getString("id")).orElse("");
+		boolean escolhaCapitaoPendente = !preparacaoRevelada && modoLote
+				&& Preparacao.ID_DECISAO_ESCOLHER_CAPITAO_NAVIO.equals(decisaoPreparacao);
+		boolean sucessaoPendente = privada.getObject("sucessaoPendente")
+				.flatMap(sucessao -> sucessao.getBoolean("escolhaPendente")).orElse(false);
+		boolean turnoAtivo = !encerrada && !meuId.isBlank()
+				&& meuId.equals(publica.getString("jogadorAtivo").orElse(""));
+		JsonObject posicao = publica.getObject("posicoes")
+				.flatMap(posicoes -> posicoes.getObject(meuId)).orElse(null);
+		String zona = posicao == null ? "" : posicao.getString("zona").orElse("");
+		String porto = posicao == null ? "" : posicao.getString("porto").orElse("");
+		JsonObject portoDados = privada.getObject("porto").orElse(null);
+		if (porto.isBlank() && portoDados != null) {
+			porto = portoDados.getString("porto").orElse("");
+		}
+		List<String> atividades = new ArrayList<>();
+		if (portoDados != null) {
+			for (JsonValue valor : portoDados.getArray("atividadesUtilizadas").orElse(JsonArray.empty()).values()) {
+				String texto = String.valueOf(valor.toJavaObject());
+				if (texto != null && !texto.isBlank() && !"null".equals(texto)) {
+					atividades.add(texto);
+				}
+			}
+		}
+		JsonObject decisao = payload.getObject("decisaoPendente")
+				.orElseGet(() -> privada.getObject("decisaoPendente").orElse(JsonObject.empty()));
+		AjudaContextual.EstadoPreparacao estadoPreparacao = new AjudaContextual.EstadoPreparacao(
+				!preparacao.isEmpty(), preparacaoRevelada, modoLote, escolhaCapitaoPendente,
+				escolhaNavioPendente, sucessaoPendente);
+		AjudaContextual.EstadoPorto estadoPorto = new AjudaContextual.EstadoPorto(
+				emPorto(), portoAberto, portoAberto ? portoAbas.getSelectedIndex() : -1,
+				publica.getBoolean("acaoPortoUtilizada").orElse(false),
+				portoDados != null && portoDados.getBoolean("vendasBloqueadas").orElse(false),
+				portoDados != null && portoDados.getBoolean("compraEmAndamento").orElse(false),
+				atividades, zona, porto);
+		return new AjudaContextual.Contexto(
+				enviador == null, meuId.isBlank() || payload.isEmpty(), encerrada, telaAtiva,
+				estadoPreparacao, decisaoMinha, decisao.getString("id").orElse(""),
+				decisao.getString("descricao").orElse(""), saqueDisponivel,
+				payload.getString("aguardandoJogador").orElse(""), meuTurno, turnoAtivo, acoesRestantes,
+				estadoPorto, publica.getString("jogadorAtivo").orElse(""));
 	}
 
 	@Override
@@ -805,6 +885,7 @@ final class AcoesPanel extends JPanel {
 			atualizando = false;
 		}
 		habilitarControles();
+		atualizarAjuda();
 	}
 
 	private void atualizarBarco() {
