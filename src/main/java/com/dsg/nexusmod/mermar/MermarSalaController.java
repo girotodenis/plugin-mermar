@@ -15,7 +15,7 @@ import com.dsg.nexusmod.ui.lifecycle.OnHide;
 import com.dsg.nexusmod.ui.lifecycle.OnInit;
 
 /**
- * Tela dedicada da Sala de rede local: hospeda o {@link SalaPanel} e reaplica o
+ * Tela dedicada da Sala em rede: hospeda o {@link SalaPanel} e reaplica o
  * estado de sala/conexão em cache ao alternar de menu.
  */
 final class MermarSalaController implements ControllerContent<JPanel> {

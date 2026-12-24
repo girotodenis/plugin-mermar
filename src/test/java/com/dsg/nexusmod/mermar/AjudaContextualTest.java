@@ -31,7 +31,7 @@ class AjudaContextualTest {
 				AjudaContextual.Tela.TABULEIRO, null, false, "", "", false, "", false, false, 0, null, "");
 		AjudaContextual.Conteudo conteudo = AjudaContextual.para(c);
 		assertEquals("Antes da partida", conteudo.topico());
-		assertTrue(conteudo.oQueFazer().contains("Sala de rede local"));
+		assertTrue(conteudo.oQueFazer().contains("Sala em rede"));
 		assertTrue(conteudo.regra().contains("10 ouros"));
 	}
 

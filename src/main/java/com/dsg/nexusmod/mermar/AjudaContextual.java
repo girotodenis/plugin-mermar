@@ -193,8 +193,8 @@ final class AjudaContextual {
 	private static Conteudo semConexaoOuPartida(Contexto c) {
 		String topico = c.semConexao() ? "Sem conexão ativa" : "Antes da partida";
 		String oQueFazer = c.semConexao()
-				? "Entre em \"Sala de rede local\" no menu Mermar, conecte-se a uma sala e aguarde a partida iniciar."
-				: "Entre em \"Sala de rede local\" no menu Mermar para criar ou entrar em uma sala, monte a partida e aguarde todos os jogadores ficarem prontos. O painel de ações será atualizado quando a partida começar.";
+				? "Entre em \"Sala em rede\" no menu Mermar, conecte-se a uma sala e aguarde a partida iniciar."
+				: "Entre em \"Sala em rede\" no menu Mermar para criar ou entrar em uma sala, monte a partida e aguarde todos os jogadores ficarem prontos. O painel de ações será atualizado quando a partida começar.";
 		String regra = """
 				• A partida é disputada em turnos, com 3 ações por turno para cada jogador.
 				• Ao iniciar, cada jogador recebe 1 capitão e 1 embarcação (Escuna ou Caravela), começa com 10 ouros e é posicionado no porto de origem do seu capitão.

@@ -25,7 +25,7 @@ class MermarTelaProviderTest {
 				.collect(Collectors.toMap(ScreenDefinition::id, Function.identity()));
 
 		ScreenDefinition sala = porId.get("mermar.sala");
-		assertEquals("Sala de rede local", sala.title());
+		assertEquals("Sala em rede", sala.title());
 		assertEquals("Mermar", sala.group());
 		assertEquals(5, sala.order());
 		assertInstanceOf(MermarSalaController.class, sala.create());

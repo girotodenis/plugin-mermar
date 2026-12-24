@@ -23,7 +23,7 @@ public class MermarTelaProvider implements ScreenProvider {
 		return List.of(
 				ScreenDefinition.builder()
 						.id("mermar.sala")
-						.title("Sala de rede local")
+						.title("Sala em rede")
 						.group("Mermar")
 						.order(5)
 						.iconDescription("FileChooser.homeFolderIcon")

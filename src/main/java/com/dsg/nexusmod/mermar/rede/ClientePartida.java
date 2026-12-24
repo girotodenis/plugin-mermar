@@ -61,7 +61,11 @@ public final class ClientePartida implements AutoCloseable {
 	}
 
 	public void conectar(String nomeInformado) throws IOException {
-		conectarInterno(nomeInformado, null, null);
+		conectarInterno(nomeInformado, null, null, null);
+	}
+
+	public void conectar(String nomeInformado, String senha) throws IOException {
+		conectarInterno(nomeInformado, null, null, senha);
 	}
 
 	/**
@@ -73,10 +77,11 @@ public final class ClientePartida implements AutoCloseable {
 		if (idInformado == null || idInformado.isBlank() || tokenInformado == null || tokenInformado.isBlank()) {
 			throw new FalhaConexaoException("Identificação e token de reconexão são obrigatórios");
 		}
-		conectarInterno(nomeInformado, idInformado.trim(), tokenInformado);
+		conectarInterno(nomeInformado, idInformado.trim(), tokenInformado, null);
 	}
 
-	private void conectarInterno(String nomeInformado, String idInformado, String tokenInformado) throws IOException {
+	private void conectarInterno(String nomeInformado, String idInformado, String tokenInformado, String senha)
+			throws IOException {
 		if (nomeInformado == null || nomeInformado.isBlank()) {
 			throw new FalhaConexaoException("Nome do jogador é obrigatório");
 		}
@@ -93,14 +98,14 @@ public final class ClientePartida implements AutoCloseable {
 		}
 		barramento.publicarEstado(EstadoConexao.CONECTANDO, "Conectando a " + host + ":" + porta + "...");
 		try {
-			Handshake handshake = executarHandshake(nomeLimpo, idInformado, tokenInformado);
+			Handshake handshake = executarHandshake(nomeLimpo, idInformado, tokenInformado, senha);
 			synchronized (lock) {
 				instalar(handshake);
 			}
 			barramento.publicarEstado(EstadoConexao.CONECTADO,
 					"Conectado a " + host + ":" + porta + " como " + nome + " (" + idJogador + ")");
 		} catch (IOException e) {
-			barramento.publicarEstado(EstadoConexao.ERRO, e.getMessage());
+			barramento.publicarEstado(EstadoConexao.ERRO, detalheErro(e));
 			throw e;
 		}
 	}
@@ -122,7 +127,7 @@ public final class ClientePartida implements AutoCloseable {
 		barramento.publicarEstado(EstadoConexao.RECONECTANDO,
 				"Reconectando como " + nomeAtual + " (" + idAtual + ") em " + host + ":" + porta + "...");
 		try {
-			Handshake handshake = executarHandshake(nomeAtual, idAtual, tokenAtual);
+			Handshake handshake = executarHandshake(nomeAtual, idAtual, tokenAtual, null);
 			synchronized (lock) {
 				instalar(handshake);
 			}
@@ -192,8 +197,8 @@ public final class ClientePartida implements AutoCloseable {
 		}
 	}
 
-	private Handshake executarHandshake(String nomeInformado, String idInformado, String tokenInformado)
-			throws IOException {
+	private Handshake executarHandshake(String nomeInformado, String idInformado, String tokenInformado,
+			String senha) throws IOException {
 		Socket socket = new Socket();
 		try {
 			socket.connect(new InetSocketAddress(host, porta), configuracao.timeoutConexaoMs());
@@ -203,6 +208,8 @@ public final class ClientePartida implements AutoCloseable {
 			JsonObject.Builder payload = JsonObject.builder().put("nome", nomeInformado == null ? "" : nomeInformado);
 			if (tokenInformado != null && !tokenInformado.isEmpty()) {
 				payload.put("tokenReconexao", tokenInformado);
+			} else if (senha != null && !senha.isBlank()) {
+				payload.put("senha", senha.trim());
 			}
 			Envelope entrar = new Envelope(TipoMensagem.ENTRAR, partidaId,
 					idInformado == null ? "" : idInformado, 0, payload.build());
@@ -577,6 +584,15 @@ public final class ClientePartida implements AutoCloseable {
 	private static String mensagemErro(Exception e) {
 		String mensagem = e.getMessage();
 		return mensagem == null || mensagem.isBlank() ? e.getClass().getSimpleName() : mensagem;
+	}
+
+	private static String detalheErro(IOException e) {
+		String mensagem = mensagemErro(e);
+		if (e instanceof FalhaConexaoException falha && falha.codigo() != null && !falha.codigo().isBlank()
+				&& !CodigosErro.CONEXAO_RECUSADA.equals(falha.codigo())) {
+			return mensagem + " [" + falha.codigo() + "]";
+		}
+		return mensagem;
 	}
 
 	private final class CanalAtivo {

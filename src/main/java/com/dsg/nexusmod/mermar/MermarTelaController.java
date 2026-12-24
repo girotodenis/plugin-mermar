@@ -44,7 +44,7 @@ public class MermarTelaController implements ControllerContent<JPanel> {
 
 	private static final Logger log = LoggerFactory.getLogger(MermarTelaController.class);
 	private static final String STATUS_PADRAO = "Mermar — tabuleiro e catálogos consolidados";
-	private static final String STATUS_SEM_PARTIDA = "Sem partida iniciada — abra 'Sala de rede local' no menu Mermar para criar ou entrar em uma sala.";
+	private static final String STATUS_SEM_PARTIDA = "Sem partida iniciada — abra 'Sala em rede' no menu Mermar para criar ou entrar em uma sala.";
 	private static final int ACRESCIMO_LARGURA_TABULEIRO = 180;
 
 	private final JPanel panel = new JPanel(new BorderLayout());

@@ -20,9 +20,9 @@ public record ConfiguracaoRede(int portaPadrao, int limiteMinimoJogadores, int l
 	private static final int PORTA_PADRAO = 45213;
 	private static final int MIN_PADRAO = 2;
 	private static final int MAX_PADRAO = 5;
-	private static final int TIMEOUT_CONEXAO_PADRAO_MS = 5000;
-	private static final long INTERVALO_HEARTBEAT_PADRAO_MS = 2000;
-	private static final long TIMEOUT_INATIVIDADE_PADRAO_MS = 7000;
+	private static final int TIMEOUT_CONEXAO_PADRAO_MS = 10000;
+	private static final long INTERVALO_HEARTBEAT_PADRAO_MS = 3000;
+	private static final long TIMEOUT_INATIVIDADE_PADRAO_MS = 15000;
 
 	public ConfiguracaoRede {
 		if (portaPadrao < 0 || portaPadrao > 65535) {

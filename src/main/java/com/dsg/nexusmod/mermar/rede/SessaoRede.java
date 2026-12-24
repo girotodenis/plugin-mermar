@@ -3,6 +3,7 @@ package com.dsg.nexusmod.mermar.rede;
 import java.io.IOException;
 import java.util.Objects;
 import java.util.UUID;
+import java.util.concurrent.CompletableFuture;
 
 import com.dsg.nexusmod.json.JsonObject;
 import com.dsg.nexusmod.mermar.dominio.Aleatoriedade;
@@ -21,6 +22,8 @@ public final class SessaoRede implements AutoCloseable {
 	private final BarramentoRede barramento;
 	private final Catalogo catalogo;
 	private final Aleatoriedade aleatoriedade;
+	private final ConfiguracaoPublicacao configuracaoPublicacao;
+	private final TunelPublico tunelPublico;
 	private final Object lock = new Object();
 
 	private volatile ServidorPartida servidor;
@@ -37,10 +40,19 @@ public final class SessaoRede implements AutoCloseable {
 
 	public SessaoRede(ConfiguracaoRede configuracao, BarramentoRede barramento, Catalogo catalogo,
 			Aleatoriedade aleatoriedade) {
+		this(configuracao, barramento, catalogo, aleatoriedade, ConfiguracaoPublicacao.carregar(),
+				new TunelPublico());
+	}
+
+	public SessaoRede(ConfiguracaoRede configuracao, BarramentoRede barramento, Catalogo catalogo,
+			Aleatoriedade aleatoriedade, ConfiguracaoPublicacao configuracaoPublicacao, TunelPublico tunelPublico) {
 		this.configuracao = Objects.requireNonNull(configuracao, "configuração é obrigatória");
 		this.barramento = Objects.requireNonNull(barramento, "barramento é obrigatório");
 		this.catalogo = Objects.requireNonNull(catalogo, "catálogo é obrigatório");
 		this.aleatoriedade = Objects.requireNonNull(aleatoriedade, "aleatoriedade é obrigatória");
+		this.configuracaoPublicacao = Objects.requireNonNull(configuracaoPublicacao,
+				"configuração de publicação é obrigatória");
+		this.tunelPublico = Objects.requireNonNull(tunelPublico, "túnel público é obrigatório");
 	}
 
 	public ConfiguracaoRede configuracao() {
@@ -74,8 +86,23 @@ public final class SessaoRede implements AutoCloseable {
 		return hospedar(nomeSala, nomeAnfitriao, porta, jogadorPassivo ? 1 : 0, modoCapitaes, cardDrafting);
 	}
 
+	public SalaHospedada hospedar(String nomeSala, String nomeAnfitriao, int porta, String senha)
+			throws IOException {
+		return hospedar(nomeSala, nomeAnfitriao, porta, 0, ModoCapitaes.SORTEIO_DIRETO, false, senha);
+	}
+
+	public SalaHospedada hospedar(String nomeSala, String nomeAnfitriao, int porta, boolean jogadorPassivo,
+			ModoCapitaes modoCapitaes, boolean cardDrafting, String senha) throws IOException {
+		return hospedar(nomeSala, nomeAnfitriao, porta, jogadorPassivo ? 1 : 0, modoCapitaes, cardDrafting, senha);
+	}
+
 	public SalaHospedada hospedar(String nomeSala, String nomeAnfitriao, int porta, int jogadoresTeste,
 			ModoCapitaes modoCapitaes, boolean cardDrafting) throws IOException {
+		return hospedar(nomeSala, nomeAnfitriao, porta, jogadoresTeste, modoCapitaes, cardDrafting, null);
+	}
+
+	public SalaHospedada hospedar(String nomeSala, String nomeAnfitriao, int porta, int jogadoresTeste,
+			ModoCapitaes modoCapitaes, boolean cardDrafting, String senha) throws IOException {
 		if (nomeSala == null || nomeSala.isBlank()) {
 			throw new FalhaConexaoException("Nome da sala é obrigatório");
 		}
@@ -95,7 +122,7 @@ public final class SessaoRede implements AutoCloseable {
 			ServidorPartida novo = new ServidorPartida(partidaId, nomeSala.trim(), nomeAnfitriao.trim(), porta,
 					configuracao, barramento, catalogo, aleatoriedade, jogadoresTeste,
 					modoCapitaes == null ? ModoCapitaes.SORTEIO_DIRETO : modoCapitaes,
-					cardDrafting);
+					cardDrafting, senha);
 			ClientePartida novoCliente = null;
 			try {
 				novo.iniciar();
@@ -118,6 +145,10 @@ public final class SessaoRede implements AutoCloseable {
 	}
 
 	public void entrar(String host, int porta, String nome) throws IOException {
+		entrar(host, porta, nome, null);
+	}
+
+	public void entrar(String host, int porta, String nome, String senha) throws IOException {
 		if (host == null || host.isBlank()) {
 			throw new FalhaConexaoException("Endereço do anfitrião é obrigatório");
 		}
@@ -128,7 +159,7 @@ public final class SessaoRede implements AutoCloseable {
 			fecharSessaoAtual();
 			ClientePartida novo = new ClientePartida(host.trim(), porta, configuracao, barramento);
 			try {
-				novo.conectar(nome.trim());
+				novo.conectar(nome.trim(), senha);
 			} catch (IOException | RuntimeException e) {
 				novo.fechar();
 				throw e;
@@ -207,8 +238,38 @@ public final class SessaoRede implements AutoCloseable {
 		requireCliente().reenviar(envelope);
 	}
 
+	public CompletableFuture<EnderecoPublico> publicarSala() throws FalhaConexaoException {
+		synchronized (lock) {
+			ServidorPartida servidorAtual = servidor;
+			if (!anfitriao || servidorAtual == null || cliente == null) {
+				throw new FalhaConexaoException("Apenas o anfitrião com sala ativa pode publicar para internet");
+			}
+			if (!configuracaoPublicacao.habilitada()) {
+				throw new FalhaConexaoException("Publicação para internet está desabilitada na configuração");
+			}
+			return tunelPublico.publicar(servidorAtual.portaLocal(), configuracaoPublicacao);
+		}
+	}
+
+	public void pararPublicacao() {
+		tunelPublico.parar();
+	}
+
+	public EnderecoPublico enderecoPublico() {
+		return tunelPublico.endereco();
+	}
+
+	public TunelPublico.Estado estadoPublicacao() {
+		return tunelPublico.estado();
+	}
+
+	public ConfiguracaoPublicacao configuracaoPublicacao() {
+		return configuracaoPublicacao;
+	}
+
 	public void sair() throws IOException {
 		synchronized (lock) {
+			pararPublicacao();
 			ClientePartida clienteAtual = cliente;
 			ServidorPartida servidorAtual = servidor;
 			cliente = null;
@@ -241,6 +302,7 @@ public final class SessaoRede implements AutoCloseable {
 	}
 
 	private void fecharSessaoAtual() {
+		pararPublicacao();
 		ClientePartida clienteAtual = cliente;
 		ServidorPartida servidorAtual = servidor;
 		cliente = null;

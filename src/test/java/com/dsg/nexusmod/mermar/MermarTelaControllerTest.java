@@ -86,7 +86,7 @@ class MermarTelaControllerTest {
 		assertEquals(controller.tabuleiro().getPreferredSize().width + 180,
 				controller.painelJogo().getDividerLocation());
 		assertNotNull(controller.statusLabel());
-		assertTrue(controller.statusLabel().getText().contains("Sala de rede local"));
+		assertTrue(controller.statusLabel().getText().contains("Sala em rede"));
 	}
 
 	@Test
