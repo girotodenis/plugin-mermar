@@ -15,7 +15,15 @@ import org.junit.jupiter.api.Test;
 
 import com.dsg.nexusmod.json.JsonObject;
 import com.dsg.nexusmod.mermar.dominio.Aleatoriedade;
+import com.dsg.nexusmod.mermar.dominio.CategoriaNpc;
+import com.dsg.nexusmod.mermar.dominio.Combate;
+import com.dsg.nexusmod.mermar.dominio.Dado;
+import com.dsg.nexusmod.mermar.dominio.FaceDado;
+import com.dsg.nexusmod.mermar.dominio.Nacao;
+import com.dsg.nexusmod.mermar.dominio.Npc;
 import com.dsg.nexusmod.mermar.dominio.Partida;
+import com.dsg.nexusmod.mermar.dominio.Pericias;
+import com.dsg.nexusmod.mermar.dominio.PosicaoNavio;
 import com.dsg.nexusmod.mermar.dominio.ModoCapitaes;
 import com.dsg.nexusmod.mermar.dominio.Preparacao;
 import com.dsg.nexusmod.mermar.dominio.Sala;
@@ -24,6 +32,22 @@ import com.dsg.nexusmod.mermar.dominio.TipoNavio;
 import com.dsg.nexusmod.mermar.rede.RedeFase14Fixture.Coletor;
 
 class JogadorPassivoRedeTest {
+
+	private static Partida partidaParaTeste() {
+		Preparacao preparacao = new Preparacao(RedeFase14Fixture.catalogoTeste(), List.of("J1", "J2"),
+				new PrimeiroJogadorAutomatico());
+		preparacao.escolherNavio("J1", TipoNavio.ESCUNA);
+		preparacao.escolherNavio("J2", TipoNavio.ESCUNA);
+		Partida partida = new Partida("P-AUTO", List.of("J1", "J2"), preparacao,
+				Dado.comSorteio(() -> FaceDado.UM));
+		partida.jogadorAtivo();
+		return partida;
+	}
+
+	private static Npc pirata(String zona) {
+		return new Npc("PIRATA-TESTE", "Pirata", CategoriaNpc.PIRATA, Nacao.DESCONHECIDA,
+				TipoNavio.ESCUNA, new Pericias(1, 1, 1, 1), zona, false);
+	}
 
 	private static final class PrimeiroJogadorAutomatico implements Aleatoriedade {
 
@@ -35,6 +59,78 @@ class JogadorPassivoRedeTest {
 		@Override
 		public int proximoInt(int limite) {
 			return limite > 1 ? 1 : 0;
+		}
+	}
+
+	@Test
+	void escolheMovimentosLegaisEAtracaDesatracaEPassaQuandoPirataBloqueiaSaida() throws IOException {
+		Aleatoriedade ultimo = new Aleatoriedade() {
+			@Override
+			public <T> void embaralhar(List<T> lista) {
+			}
+
+			@Override
+			public int proximoInt(int limite) {
+				return limite - 1;
+			}
+		};
+		try (ServidorPartida servidor = new ServidorPartida("P-MOV", "Sala", "Host", 0,
+				RedeFase14Fixture.configuracao(), new BarramentoRede(Runnable::run),
+				RedeFase14Fixture.catalogoTeste(), ultimo, true)) {
+			Partida partida = partidaParaTeste();
+			assertEquals("J2", partida.jogadorAtivo());
+			PosicaoNavio origem = partida.posicaoNavio("J2");
+			partida.inserirNpc(pirata(origem.zonaId()));
+			assertEquals(Partida.ACAO_PASSAR,
+					servidor.proximoComandoJogadorPassivo(partida, "J2").getString("acao").orElseThrow());
+			partida.removerNpcDerrotado("PIRATA-TESTE");
+
+			JsonObject saida = servidor.proximoComandoJogadorPassivo(partida, "J2");
+			assertEquals(origem.zonaId(), saida.getString("zona").orElseThrow());
+			assertEquals("", saida.getString("porto").orElseThrow());
+			partida.aplicarComando("J2", 1, saida);
+			JsonObject entrada = servidor.proximoComandoJogadorPassivo(partida, "J2");
+			assertEquals(origem.portoId(), entrada.getString("porto").orElseThrow());
+			partida.aplicarComando("J2", 2, entrada);
+			assertEquals(origem, partida.posicaoNavio("J2"));
+		}
+	}
+
+	@Test
+	void evitaZonaAdjacenteComPirata() throws IOException {
+		try (ServidorPartida servidor = new ServidorPartida("P-PIRATA", "Sala", "Host", 0,
+				RedeFase14Fixture.configuracao(), new BarramentoRede(Runnable::run),
+				RedeFase14Fixture.catalogoTeste(), new RedeFase14Fixture.AleatoriedadeNeutra(), true)) {
+			Partida partida = partidaParaTeste();
+			String zona = partida.posicaoNavio("J2").zonaId();
+			partida.registrarMovimento("J2", zona, "");
+			String zonaPirata = partida.tabuleiro().zona(zona).adjacentes().get(0);
+			partida.inserirNpc(pirata(zonaPirata));
+			JsonObject comando = servidor.proximoComandoJogadorPassivo(partida, "J2");
+			assertEquals(Partida.ACAO_MOVER, comando.getString("acao").orElseThrow());
+			assertTrue(!zonaPirata.equals(comando.getString("zona").orElseThrow()));
+		}
+	}
+
+	@Test
+	void combateUsaAcaoObrigatoriaEFogeAssimQuePermitido() throws IOException {
+		try (ServidorPartida servidor = new ServidorPartida("P-FUGA", "Sala", "Host", 0,
+				RedeFase14Fixture.configuracao(), new BarramentoRede(Runnable::run),
+				RedeFase14Fixture.catalogoTeste(), new PrimeiroJogadorAutomatico(), true)) {
+			Partida partida = partidaParaTeste();
+			Combate combate = partida.iniciarCombateNaval("J2", "J1");
+			JsonObject primeira = servidor.proximoComandoJogadorPassivo(partida, "J2");
+			assertEquals("ATIRAR", primeira.getString("opcao").orElseThrow());
+			partida.aplicarComando("J2", 1, primeira);
+			Partida.DecisaoPendente decisaoHost = partida.decisaoPendente();
+			partida.aplicarComando("J1", 1, JsonObject.builder()
+					.put("acao", Partida.ACAO_RESOLVER_DECISAO).put("decisaoId", decisaoHost.id())
+					.put("opcao", "ATIRAR").build());
+			assertEquals(2, combate.rodada());
+			JsonObject fuga = servidor.proximoComandoJogadorPassivo(partida, "J2");
+			assertEquals("FUGIR", fuga.getString("opcao").orElseThrow());
+			partida.aplicarComando("J2", 2, fuga);
+			assertEquals(Combate.Acao.FUGIR, combate.acaoDe("J2"));
 		}
 	}
 
@@ -112,7 +208,8 @@ class JogadorPassivoRedeTest {
 			}
 			host.passar();
 			bus.aguardarPartida(payload -> servidor.partida().eventos().stream()
-					.filter(evento -> Partida.ACAO_PASSAR.equals(evento.acao()))
+					.filter(evento -> Partida.ACAO_MOVER.equals(evento.acao())
+							|| Partida.ACAO_PASSAR.equals(evento.acao()))
 					.map(Partida.Evento::jogadorId).distinct().count() == 5, 3000);
 			host.fechar();
 		}
@@ -155,7 +252,7 @@ class JogadorPassivoRedeTest {
 	}
 
 	@Test
-	void modoTesteAdicionaJogadorAutomaticoQuePassaVezEResolveDecisoes() throws IOException {
+	void modoTesteAdicionaJogadorAutomaticoQueNavegaEResolveDecisoes() throws IOException {
 		ConfiguracaoRede configuracao = RedeFase14Fixture.configuracao();
 		Coletor hostBus = new Coletor();
 		try (ServidorPartida servidor = new ServidorPartida("P-TESTE", "Sala Teste", "Anfitriao", 0,
@@ -190,8 +287,8 @@ class JogadorPassivoRedeTest {
 					.map(BigDecimal::intValue).orElse(0));
 			assertTrue(servidor.partida().eventos().stream().anyMatch(evento ->
 					ServidorPartida.ID_JOGADOR_PASSIVO.equals(evento.jogadorId())
-							&& Partida.ACAO_PASSAR.equals(evento.acao())),
-					"o jogador automático deve passar o turno quando for o primeiro jogador");
+							&& Partida.ACAO_MOVER.equals(evento.acao())),
+					"o jogador automático deve navegar quando for o primeiro jogador");
 
 			host.mover("Z01", "");
 			hostBus.aguardarPartida(payload -> RedeFase14Fixture.publica(payload)

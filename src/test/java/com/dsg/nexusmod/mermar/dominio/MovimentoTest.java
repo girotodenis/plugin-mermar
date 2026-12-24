@@ -141,6 +141,18 @@ class MovimentoTest {
 	}
 
 	@Test
+	void destinosDisponiveisRespeitamRestricoesSemConsumirSequencia() {
+		Partida partida = partidaSemGuerraDoEvento();
+		partida.definirRecompensa("J1", Nacao.ESPANHA, 2);
+		assertEquals(List.of(PosicaoNavio.noMar("Z01")), partida.destinosMovimento("J1"));
+		assertTrue(partida.aplicarComando("J1", 1, mover("Z01", "")).aplicado());
+		assertTrue(partida.aplicarComando("J1", 2, mover("Z02", "")).aplicado());
+		assertFalse(partida.destinosMovimento("J1").contains(PosicaoNavio.emPorto("Z02", "P02")));
+		assertEquals(2, partida.ultimaSequencia("J1"));
+		assertTrue(partida.destinosMovimento("J1").contains(PosicaoNavio.noMar("Z01")));
+	}
+
+	@Test
 	void destinosInvalidosSaoRecusadosSemConsumirAcaoNemMover() {
 		Partida partida = FixtureFase06.partida();
 

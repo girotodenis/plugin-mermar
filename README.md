@@ -176,7 +176,10 @@ central não precisa ser alterado.
    4** em **Quantidade de jogadores automáticos para teste** antes de criar a
    sala. O padrão é **0**, que desativa o modo teste. Cada jogador automático
    entra conectado e pronto, escolhe cartas no draft e **Escuna** na preparação,
-   resolve suas decisões com a primeira opção legal e passa a vez. A soma de
+   navega aleatoriamente, atraca e desatraca quando permitido, evitando zonas
+   marítimas com NPCs piratas. Em combate, tenta fugir quando a regra permite;
+   nas demais decisões, escolhe a primeira opção legal. Se não puder se mover,
+   passa a vez. A soma de
    jogadores automáticos e anfitrião deve respeitar o limite da sala. A antiga
    opção booleana não é migrada: configure a quantidade desejada.
 

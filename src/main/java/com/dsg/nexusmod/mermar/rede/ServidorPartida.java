@@ -31,10 +31,13 @@ import com.dsg.nexusmod.json.JsonValue;
 import com.dsg.nexusmod.mermar.dominio.Aleatoriedade;
 import com.dsg.nexusmod.mermar.dominio.Capitao;
 import com.dsg.nexusmod.mermar.dominio.Catalogo;
+import com.dsg.nexusmod.mermar.dominio.CategoriaNpc;
+import com.dsg.nexusmod.mermar.dominio.Combate;
 import com.dsg.nexusmod.mermar.dominio.ControleNpc;
 import com.dsg.nexusmod.mermar.dominio.MembroSala;
 import com.dsg.nexusmod.mermar.dominio.ModoCapitaes;
 import com.dsg.nexusmod.mermar.dominio.Partida;
+import com.dsg.nexusmod.mermar.dominio.PosicaoNavio;
 import com.dsg.nexusmod.mermar.dominio.Preparacao;
 import com.dsg.nexusmod.mermar.dominio.RegraJogoException;
 import com.dsg.nexusmod.mermar.dominio.Sala;
@@ -374,8 +377,8 @@ public final class ServidorPartida implements AutoCloseable {
 
 	/**
 	 * Avança os jogadores automáticos do modo teste enquanto precisam agir:
-	 * escolhem a embarcação na preparação, resolvem suas próprias decisões com a
-	 * primeira opção legal e sempre passam o turno.
+	 * escolhem a embarcação na preparação, resolvem decisões e navegam evitando
+	 * zonas com piratas.
 	 */
 	void processarJogadorPassivo() {
 		if (jogadoresPassivos.isEmpty()) {
@@ -416,7 +419,7 @@ public final class ServidorPartida implements AutoCloseable {
 		}
 	}
 
-	private JsonObject proximoComandoJogadorPassivo(Partida atual, String jogadorId) {
+	JsonObject proximoComandoJogadorPassivo(Partida atual, String jogadorId) {
 		Preparacao preparacao = atual.preparacao();
 		if (preparacao != null && preparacao.draftAtivo()) {
 			if (preparacao.draftPendentePara(jogadorId)) {
@@ -465,12 +468,28 @@ public final class ServidorPartida implements AutoCloseable {
 					.put("acao", Partida.ACAO_RESOLVER_DECISAO)
 					.put("decisaoId", decisao.id());
 			if (!decisao.opcoes().isEmpty()) {
-				comando.put("opcao", decisao.opcoes().get(0));
+				boolean declaraCombate = decisao.id().startsWith("COMBATE_DECLARACAO_")
+						&& atual.combateAtual().filter(combate -> !combate.encerrado()
+								&& jogadorId.equals(combate.proximoDeclarante())).isPresent();
+				String opcao = declaraCombate && decisao.opcoes().contains(Combate.Acao.FUGIR.name())
+						? Combate.Acao.FUGIR.name() : decisao.opcoes().get(0);
+				comando.put("opcao", opcao);
 			}
 			return comando.build();
 		}
 		Turno turno = atual.turnoAtual();
 		if (turno != null && jogadorId.equals(turno.jogadorId()) && turno.possuiAcoes()) {
+			Set<String> zonasPiratas = new HashSet<>();
+			atual.npcs().stream().filter(npc -> npc.categoria() == CategoriaNpc.PIRATA)
+					.forEach(npc -> zonasPiratas.add(npc.zonaId()));
+			List<PosicaoNavio> destinos = atual.destinosMovimento(jogadorId).stream()
+					.filter(destino -> destino.emPorto() || !zonasPiratas.contains(destino.zonaId()))
+					.toList();
+			if (!destinos.isEmpty()) {
+				PosicaoNavio destino = destinos.get(aleatoriedade.proximoInt(destinos.size()));
+				return JsonObject.builder().put("acao", Partida.ACAO_MOVER)
+						.put("zona", destino.zonaId()).put("porto", destino.portoId()).build();
+			}
 			return JsonObject.builder().put("acao", Partida.ACAO_PASSAR).build();
 		}
 		return null;

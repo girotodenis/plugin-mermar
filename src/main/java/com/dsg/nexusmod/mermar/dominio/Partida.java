@@ -970,7 +970,12 @@ public final class Partida {
 					"Posição do navio indisponível para " + jogadorId);
 		}
 		PosicaoNavio destino = portoId.isBlank() ? PosicaoNavio.noMar(zonaId) : PosicaoNavio.emPorto(zonaId, portoId);
-		boolean exigeTesteAporte = validarMovimento(jogadorId, sequencia, origem, destino);
+		boolean exigeTesteAporte;
+		try {
+			exigeTesteAporte = validarMovimento(jogadorId, origem, destino);
+		} catch (RegraJogoException e) {
+			throw registrarRejeicao(jogadorId, sequencia, e.codigo(), e.getMessage());
+		}
 		TestePericia testeAporte = null;
 		String habilidadeAporte = "";
 		if (exigeTesteAporte) {
@@ -1071,51 +1076,88 @@ public final class Partida {
 		return new ResultadoAcao(detalhe, extra, false);
 	}
 
-	private boolean validarMovimento(String jogadorId, long sequencia, PosicaoNavio origem, PosicaoNavio destino) {
+	/** Destinos de movimento permitidos pelas regras atuais, sem executar ações. */
+	public synchronized List<PosicaoNavio> destinosMovimento(String jogadorId) {
+		validarJogador(jogadorId);
+		PosicaoNavio origem = posicoesNavios.get(jogadorId);
+		if (tabuleiro == null || origem == null) {
+			return List.of();
+		}
+		List<PosicaoNavio> candidatos = new ArrayList<>();
+		if (origem.emPorto()) {
+			if (!origem.zonaId().isBlank()) {
+				candidatos.add(PosicaoNavio.noMar(origem.zonaId()));
+			}
+		} else {
+			ZonaMaritima zona = tabuleiro.zona(origem.zonaId());
+			if (zona != null) {
+				for (String adjacente : zona.adjacentes()) {
+					candidatos.add(PosicaoNavio.noMar(adjacente));
+				}
+				for (Porto porto : tabuleiro.portos()) {
+					if (origem.zonaId().equals(porto.zonaId())) {
+						candidatos.add(PosicaoNavio.emPorto(origem.zonaId(), porto.id()));
+					}
+				}
+			}
+		}
+		List<PosicaoNavio> permitidos = new ArrayList<>();
+		for (PosicaoNavio destino : candidatos) {
+			try {
+				validarMovimento(jogadorId, origem, destino);
+				permitidos.add(destino);
+			} catch (RegraJogoException e) {
+				// Restrições de movimento eliminam o candidato sem rejeitar um comando.
+			}
+		}
+		return List.copyOf(permitidos);
+	}
+
+	private boolean validarMovimento(String jogadorId, PosicaoNavio origem, PosicaoNavio destino) {
 		if (tabuleiro == null) {
-			throw registrarRejeicao(jogadorId, sequencia, RegraJogoException.MOVIMENTO_INVALIDO,
+			throw new RegraJogoException(RegraJogoException.MOVIMENTO_INVALIDO,
 					"A partida não possui tabuleiro");
 		}
 		if (destino.zonaId().isBlank() || tabuleiro.zona(destino.zonaId()) == null) {
-			throw registrarRejeicao(jogadorId, sequencia, RegraJogoException.MOVIMENTO_INVALIDO,
+			throw new RegraJogoException(RegraJogoException.MOVIMENTO_INVALIDO,
 					"Zona desconhecida no tabuleiro: " + destino.zonaId());
 		}
 		if (origem.emPorto()) {
 			if (tabuleiro.porto(origem.portoId()) == null) {
-				throw registrarRejeicao(jogadorId, sequencia, RegraJogoException.MOVIMENTO_INVALIDO,
+				throw new RegraJogoException(RegraJogoException.MOVIMENTO_INVALIDO,
 						"Posição inicial pendente de confirmação do mapa; movimento indisponível");
 			}
 			if (destino.emPorto()) {
-				throw registrarRejeicao(jogadorId, sequencia, RegraJogoException.MOVIMENTO_INVALIDO,
+				throw new RegraJogoException(RegraJogoException.MOVIMENTO_INVALIDO,
 						"Saída de porto só pode ir para o mar da própria zona");
 			}
 			if (!destino.zonaId().equals(origem.zonaId())) {
-				throw registrarRejeicao(jogadorId, sequencia, RegraJogoException.MOVIMENTO_INVALIDO,
+				throw new RegraJogoException(RegraJogoException.MOVIMENTO_INVALIDO,
 						"Saída de porto só pode ir para o mar da própria zona " + origem.zonaId());
 			}
 			return false;
 		}
 		ZonaMaritima zonaOrigem = tabuleiro.zona(origem.zonaId());
 		if (zonaOrigem == null) {
-			throw registrarRejeicao(jogadorId, sequencia, RegraJogoException.MOVIMENTO_INVALIDO,
+			throw new RegraJogoException(RegraJogoException.MOVIMENTO_INVALIDO,
 					"Zona de origem desconhecida no tabuleiro: " + origem.zonaId());
 		}
 		if (destino.emPorto()) {
 			if (turnoAtual != null && turnoAtual.falhaAportar()) {
-				throw registrarRejeicao(jogadorId, sequencia, RegraJogoException.MOVIMENTO_INVALIDO,
+				throw new RegraJogoException(RegraJogoException.MOVIMENTO_INVALIDO,
 						"Tentativa de Aportar já falhou neste turno");
 			}
 			Porto porto = tabuleiro.porto(destino.portoId());
 			if (porto == null || !porto.zonaId().equals(origem.zonaId())) {
-				throw registrarRejeicao(jogadorId, sequencia, RegraJogoException.MOVIMENTO_INVALIDO,
+				throw new RegraJogoException(RegraJogoException.MOVIMENTO_INVALIDO,
 						"Porto " + destino.portoId() + " não pertence à zona atual " + origem.zonaId());
 			}
 			if (!destino.zonaId().equals(origem.zonaId())) {
-				throw registrarRejeicao(jogadorId, sequencia, RegraJogoException.MOVIMENTO_INVALIDO,
+				throw new RegraJogoException(RegraJogoException.MOVIMENTO_INVALIDO,
 						"Entrada em porto só é permitida na própria zona " + origem.zonaId());
 			}
 			if (portaBloqueadaPorPraga(porto.id())) {
-				throw registrarRejeicao(jogadorId, sequencia, RegraJogoException.PORTO_BLOQUEADO,
+				throw new RegraJogoException(RegraJogoException.PORTO_BLOQUEADO,
 						"Entrada bloqueada no porto " + porto.nome() + ": efeito de Praga ativo");
 			}
 			boolean entradaSemprePermitida = portoEhDoEfeitoVisivel(jogadorId, EfeitoCarta.ABANDONADO, porto.id());
@@ -1126,18 +1168,18 @@ public final class Partida {
 				if (habilidadeEntrarQualquerPorto(jogadorId).isPresent()) {
 					return true;
 				}
-				throw registrarRejeicao(jogadorId, sequencia, RegraJogoException.PORTO_PROIBIDO,
+				throw new RegraJogoException(RegraJogoException.PORTO_PROIBIDO,
 						"Entrada proibida no porto " + porto.nome() + " (" + porto.nacao() + "): "
 								+ (bloqueioRecompensa ? "recompensa ativa" : "nação em guerra"));
 			}
 			return false;
 		}
 		if (zonaOrigem.id().equals(destino.zonaId())) {
-			throw registrarRejeicao(jogadorId, sequencia, RegraJogoException.MOVIMENTO_INVALIDO,
+			throw new RegraJogoException(RegraJogoException.MOVIMENTO_INVALIDO,
 					"Destino no mar deve ser uma zona adjacente; a zona atual não é um movimento");
 		}
 		if (!zonaOrigem.adjacenteA(destino.zonaId())) {
-			throw registrarRejeicao(jogadorId, sequencia, RegraJogoException.MOVIMENTO_INVALIDO,
+			throw new RegraJogoException(RegraJogoException.MOVIMENTO_INVALIDO,
 					"Zona " + destino.zonaId() + " não é adjacente à zona atual " + zonaOrigem.id());
 		}
 		return false;
