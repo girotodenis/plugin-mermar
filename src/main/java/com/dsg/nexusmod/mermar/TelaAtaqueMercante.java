@@ -732,6 +732,9 @@ final class TelaAtaqueMercante extends JPanel {
 		if (opcao.startsWith(Partida.OPCAO_TROCAR_CARGA)) {
 			return "CONFIRMAR TROCA";
 		}
+		if (opcao.startsWith(Partida.OPCAO_MANTER_CARGAS)) {
+			return "CONFIRMAR CARGA";
+		}
 		if (ehNacionalidade(opcao)) {
 			return "CONFIRMAR NACIONALIDADE";
 		}
@@ -923,6 +926,9 @@ final class TelaAtaqueMercante extends JPanel {
 		if (opcao.startsWith(Partida.OPCAO_TROCAR_CARGA)) {
 			return "TROCAR " + nomeCarta(opcao.substring(Partida.OPCAO_TROCAR_CARGA.length()));
 		}
+		if (opcao.startsWith(Partida.OPCAO_MANTER_CARGAS)) {
+			return "MANTER " + nomesCartas(opcao.substring(Partida.OPCAO_MANTER_CARGAS.length()));
+		}
 		if (ehNacionalidade(opcao)) {
 			return "NACIONALIDADE: " + opcao;
 		}
@@ -953,6 +959,9 @@ final class TelaAtaqueMercante extends JPanel {
 			String id = opcao.substring(Partida.OPCAO_TROCAR_CARGA.length());
 			return id + resumoCarta(id);
 		}
+		if (opcao.startsWith(Partida.OPCAO_MANTER_CARGAS)) {
+			return "Escolhe quais cartas de carga guardar após os impactos";
+		}
 		if (ehNacionalidade(opcao)) {
 			return "Define a nacionalidade do navio mercante";
 		}
@@ -982,6 +991,12 @@ final class TelaAtaqueMercante extends JPanel {
 			}
 		}
 		return id;
+	}
+
+	private String nomesCartas(String ids) {
+		return java.util.Arrays.stream(ids.split(","))
+				.map(this::nomeCarta)
+				.collect(java.util.stream.Collectors.joining(" + "));
 	}
 
 	private boolean ehNacionalidade(String opcao) {
@@ -1017,6 +1032,9 @@ final class TelaAtaqueMercante extends JPanel {
 		}
 		if (opcao.startsWith(Partida.OPCAO_TROCAR_CARGA)) {
 			return 5;
+		}
+		if (opcao.startsWith(Partida.OPCAO_MANTER_CARGAS)) {
+			return 6;
 		}
 		if (ehNacionalidade(opcao)) {
 			return 7;

@@ -250,6 +250,24 @@ class TelaAtaqueMercanteTest {
 	}
 
 	@Test
+	void decisaoDeCargaMantidaConfirmaCartaSelecionada() {
+		List<JsonObject> enviados = new CopyOnWriteArrayList<>();
+		String opcao = Partida.OPCAO_MANTER_CARGAS + "CARTA-CARGA-02";
+		TelaAtaqueMercante tela = new TelaAtaqueMercante(Catalogo.carregar(), enviados::add, null,
+				() -> {
+				});
+		tela.iniciar(payload("MERCANTE_MANTER_CARGA_3", List.of(opcao), ataqueJson()));
+
+		assertEquals(opcao, tela.opcaoSelecionada());
+		assertEquals("CONFIRMAR CARGA", tela.textoBotaoPrincipal());
+		tela.botaoPrincipal().doClick();
+
+		JsonObject comando = aguardarComando(enviados,
+				enviado -> Partida.ACAO_RESOLVER_DECISAO.equals(enviado.getString("acao").orElse("")));
+		assertEquals(opcao, comando.getString("opcao").orElse(""));
+	}
+
+	@Test
 	void desistirEmDecisaoDeAtaqueEnviaDeixarPartirEVoltaAoTabuleiroAoReceberEstado() {
 		List<JsonObject> enviados = new CopyOnWriteArrayList<>();
 		List<Integer> voltas = new ArrayList<>();

@@ -68,6 +68,7 @@ public final class Partida {
 	public static final String OPCAO_ADICIONAR_CARGA = "ADICIONAR";
 	public static final String OPCAO_DESCARTAR_CARGA = "DESCARTAR:";
 	public static final String OPCAO_TROCAR_CARGA = "TROCAR:";
+	public static final String OPCAO_MANTER_CARGAS = "MANTER_CARGAS:";
 	public static final String CONTEXTO_ATAQUE_MERCANTE = "ATAQUE_MERCANTE";
 	public static final int LIMITE_RECOMPENSA_POR_NACAO = 5;
 	public static final int VALOR_PREMIO_POR_NIVEL = 5;
@@ -1535,6 +1536,10 @@ public final class Partida {
 	private record AlvoRastreio(TipoAlvoRastreio tipo, String identificador) {
 	}
 
+	private record ResolucaoAtaqueMercante(Map<LocalImpacto, Integer> impactos, int fuga, int ouroSaque,
+			int manobrabilidade, List<String> locaisDestruidos, boolean mercadorEscapou, boolean sucesso) {
+	}
+
 	private static final class AtaqueMercante {
 		final String jogadorId;
 		final String zonaId;
@@ -1545,6 +1550,9 @@ public final class Partida {
 		int sucessosRestantes;
 		int falhasRestantes;
 		final List<String> armasUtilizadas = new ArrayList<>();
+		final List<String> operacoesCarga = new ArrayList<>();
+		ResolucaoAtaqueMercante resolucao;
+		List<String> escolhaCargasMantidas;
 
 		AtaqueMercante(String jogadorId, String zonaId, Ficha ficha, Nacao nacionalidade, List<Carta> cartas,
 				TestePericia teste, int sucessosRestantes, int falhasRestantes) {
@@ -2160,7 +2168,9 @@ public final class Partida {
 
 	private void aplicarOperacaoCarga(AtaqueMercante ataque, String opcao) {
 		if (OPCAO_ADICIONAR_CARGA.equals(opcao)) {
-			ataque.cartas.add(comprarCartaCargaValida("adicionar"));
+			Carta nova = comprarCartaCargaValida("adicionar");
+			ataque.cartas.add(nova);
+			ataque.operacoesCarga.add("adicionada " + mercadoriaDaCargaId(nova.id()) + " (" + nova.id() + ")");
 			return;
 		}
 		String idCarta = extrairIdCartaOperacao(opcao);
@@ -2176,12 +2186,15 @@ public final class Partida {
 			if (opcao.startsWith(OPCAO_DESCARTAR_CARGA)) {
 				ataque.cartas.remove(i);
 				preparacao.descartarCartaCarga(carta);
+				ataque.operacoesCarga.add("descartada " + mercadoriaDaCargaId(carta.id()) + " (" + carta.id() + ")");
 				return;
 			}
 			if (opcao.startsWith(OPCAO_TROCAR_CARGA)) {
 				Carta nova = comprarCartaCargaValida("trocar");
 				ataque.cartas.set(i, nova);
 				preparacao.descartarCartaCarga(carta);
+				ataque.operacoesCarga.add("trocada " + mercadoriaDaCargaId(carta.id()) + " (" + carta.id()
+						+ ") por " + mercadoriaDaCargaId(nova.id()) + " (" + nova.id() + ")");
 				return;
 			}
 		}
@@ -2201,45 +2214,92 @@ public final class Partida {
 		return nova;
 	}
 
+	private List<String> opcoesSelecaoCargasAtaque(AtaqueMercante ataque, int quantidade) {
+		List<String> opcoes = new ArrayList<>();
+		adicionarCombinacoesCargasAtaque(ataque.cartas, quantidade, 0, new ArrayList<>(), opcoes);
+		return List.copyOf(opcoes);
+	}
+
+	private void adicionarCombinacoesCargasAtaque(List<Carta> cartas, int quantidade, int inicio,
+			List<String> selecionadas, List<String> opcoes) {
+		if (selecionadas.size() == quantidade) {
+			opcoes.add(OPCAO_MANTER_CARGAS + String.join(",", selecionadas));
+			return;
+		}
+		for (int indice = inicio; indice <= cartas.size() - (quantidade - selecionadas.size()); indice++) {
+			selecionadas.add(cartas.get(indice).id());
+			adicionarCombinacoesCargasAtaque(cartas, quantidade, indice + 1, selecionadas, opcoes);
+			selecionadas.remove(selecionadas.size() - 1);
+		}
+	}
+
 	private void resolverAtaqueMercante(AtaqueMercante ataque) {
 		if (ataque != ataqueMercante) {
 			return;
 		}
-		ataqueMercante = null;
 		String jogadorId = ataque.jogadorId;
+		if (ataque.resolucao == null) {
+			Map<LocalImpacto, Integer> impactos = new EnumMap<>(LocalImpacto.class);
+			int fuga = 0;
+			int ouroSaque = 0;
+			for (Carta carta : ataque.cartas) {
+				DetalhesCarta detalhes = carta.detalhes();
+				fuga += detalhes.iconeFuga();
+				ouroSaque += detalhes.saqueOuro();
+				for (LocalImpacto local : LocalImpacto.values()) {
+					int icones = detalhes.impacto(local);
+					if (icones > 0) {
+						impactos.merge(local, icones, Integer::sum);
+					}
+				}
+			}
+			for (Map.Entry<LocalImpacto, Integer> entrada : impactos.entrySet()) {
+				definirDano(jogadorId, entrada.getKey(), danoDe(jogadorId, entrada.getKey()) + entrada.getValue());
+			}
+			List<String> locaisDestruidos = new ArrayList<>();
+			for (LocalImpacto local : LocalImpacto.values()) {
+				if (localDestruido(jogadorId, local)) {
+					locaisDestruidos.add(local.name());
+				}
+			}
+			Navio navio = preparacao.navio(jogadorId);
+			int manobrabilidade = navio == null ? 0 : navio.manobrabilidade();
+			boolean mercadorEscapou = fuga >= manobrabilidade;
+			ataque.resolucao = new ResolucaoAtaqueMercante(Map.copyOf(impactos), fuga, ouroSaque,
+					manobrabilidade, List.copyOf(locaisDestruidos), mercadorEscapou,
+					!mercadorEscapou && locaisDestruidos.isEmpty());
+		}
+		ResolucaoAtaqueMercante resolucao = ataque.resolucao;
+		Map<LocalImpacto, Integer> impactos = resolucao.impactos();
+		int fuga = resolucao.fuga();
+		int ouroSaque = resolucao.ouroSaque();
+		List<String> locaisDestruidos = resolucao.locaisDestruidos();
+		boolean cascoDestruido = locaisDestruidos.contains(LocalImpacto.CASCO.name());
+		Navio navio = preparacao.navio(jogadorId);
+		int manobrabilidade = resolucao.manobrabilidade();
+		boolean mercadorEscapou = resolucao.mercadorEscapou();
+		boolean sucesso = resolucao.sucesso();
+		if (sucesso && impactos.getOrDefault(LocalImpacto.CARGA, 0) > 0) {
+			int espacoLivre = Math.max(0, capacidadeDeCarga(jogadorId) - cargaDe(jogadorId).size());
+			if (ataque.escolhaCargasMantidas == null && espacoLivre > 0
+					&& ataque.cartas.size() > espacoLivre) {
+				List<String> opcoes = opcoesSelecaoCargasAtaque(ataque, espacoLivre);
+				String idDecisao = "MERCANTE_MANTER_CARGA_" + (proximoIdDecisao++);
+				abrirJanelaSuspensao(new JanelaSuspensao(idDecisao, jogadorId,
+						"Capacidade restante: " + espacoLivre + " carta(s). Escolha quais cargas do saque manter",
+						opcoes, opcao -> {
+							ataque.escolhaCargasMantidas = List.of(opcao
+									.substring(OPCAO_MANTER_CARGAS.length()).split(","));
+							resolverAtaqueMercante(ataque);
+						}), this::avancarTurnoSeSemAcoes);
+				return;
+			}
+		}
+		ataqueMercante = null;
 		Missao missaoAtaque = missaoAtivaDoTipo(jogadorId, TipoConclusaoMissao.ATAQUE_MERCANTE);
 		boolean excecaoDataProibida = missaoAtaque != null
 				&& EfeitoCarta.DATA_PROIBIDA.equals(missaoAtaque.detalhes().efeito().codigo());
-		Map<LocalImpacto, Integer> impactos = new EnumMap<>(LocalImpacto.class);
-		int fuga = 0;
-		int ouroSaque = 0;
-		int cargasRestantes = 0;
-		for (Carta carta : ataque.cartas) {
-			DetalhesCarta detalhes = carta.detalhes();
-			fuga += detalhes.iconeFuga();
-			ouroSaque += detalhes.saqueOuro();
-			cargasRestantes++;
-			for (LocalImpacto local : LocalImpacto.values()) {
-				int icones = detalhes.impacto(local);
-				if (icones > 0) {
-					impactos.merge(local, icones, Integer::sum);
-				}
-			}
-		}
-		for (Map.Entry<LocalImpacto, Integer> entrada : impactos.entrySet()) {
-			definirDano(jogadorId, entrada.getKey(), danoDe(jogadorId, entrada.getKey()) + entrada.getValue());
-		}
-		List<String> locaisDestruidos = new ArrayList<>();
-		for (LocalImpacto local : LocalImpacto.values()) {
-			if (localDestruido(jogadorId, local)) {
-				locaisDestruidos.add(local.name());
-			}
-		}
-		boolean cascoDestruido = locaisDestruidos.contains(LocalImpacto.CASCO.name());
-		Navio navio = preparacao.navio(jogadorId);
-		int manobrabilidade = navio == null ? 0 : navio.manobrabilidade();
-		boolean mercadorEscapou = fuga >= manobrabilidade;
-		boolean sucesso = !mercadorEscapou && locaisDestruidos.isEmpty();
+		int cargasRestantes = ataque.cartas.size();
 		int ouroRecebido = 0;
 		List<Carga> cargasMantidas = new ArrayList<>();
 		List<Carta> cargasPerdidas = new ArrayList<>();
@@ -2252,8 +2312,22 @@ public final class Partida {
 			List<Carga> cargaAtual = cargaDe(jogadorId);
 			int capacidade = capacidadeDeCarga(jogadorId);
 			int espacoLivre = Math.max(0, capacidade - cargaAtual.size());
-			Set<Integer> manterIndices = new HashSet<>(PoliticaCargasAtaqueMercante.PADRAO
-					.indicesMantidos(ataque.cartas.size(), espacoLivre, null));
+			List<Integer> indicesEscolhidos = null;
+			if (ataque.escolhaCargasMantidas != null) {
+				indicesEscolhidos = new ArrayList<>();
+				for (String idCarta : ataque.escolhaCargasMantidas) {
+					for (int indice = 0; indice < ataque.cartas.size(); indice++) {
+						if (ataque.cartas.get(indice).id().equals(idCarta)) {
+							indicesEscolhidos.add(indice);
+							break;
+						}
+					}
+				}
+			}
+			PoliticaCargasAtaqueMercante politica = indicesEscolhidos == null
+					? PoliticaCargasAtaqueMercante.PADRAO : PoliticaCargasAtaqueMercante.ESCOLHA_MANUAL;
+			Set<Integer> manterIndices = new HashSet<>(politica
+					.indicesMantidos(ataque.cartas.size(), espacoLivre, indicesEscolhidos));
 			for (int indice = 0; indice < ataque.cartas.size(); indice++) {
 				Carta carta = ataque.cartas.get(indice);
 				if (manterIndices.contains(indice)) {
@@ -2324,6 +2398,13 @@ public final class Partida {
 				partes.add(entrada.getKey().name() + "+" + entrada.getValue());
 			}
 			detalhe.append("; impactos aplicados: ").append(String.join(", ", partes));
+		}
+		if (!ataque.operacoesCarga.isEmpty()) {
+			detalhe.append("; operações de carga: ").append(String.join(", ", ataque.operacoesCarga));
+		}
+		if (!cargasMantidas.isEmpty()) {
+			detalhe.append("; cargas mantidas: ").append(cargasMantidas.stream()
+					.map(carga -> mercadoriaDaCargaId(carga.id())).collect(java.util.stream.Collectors.joining(", ")));
 		}
 		if (cascoDestruido) {
 			detalhe.append("; casco destruído (morte do capitão: sucessão na fase 12)");

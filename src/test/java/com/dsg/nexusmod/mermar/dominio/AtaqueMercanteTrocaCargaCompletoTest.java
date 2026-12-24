@@ -1,0 +1,121 @@
+package com.dsg.nexusmod.mermar.dominio;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+import java.util.List;
+
+import org.junit.jupiter.api.Test;
+
+import com.dsg.nexusmod.json.JsonObject;
+
+class AtaqueMercanteTrocaCargaCompletoTest {
+
+	private static Partida.ResultadoComando enviar(Partida partida, JsonObject comando) {
+		return partida.aplicarComando("J1", partida.ultimaSequencia("J1") + 1, comando);
+	}
+
+	private static Partida.DecisaoPendente resolver(Partida partida, String opcao) {
+		Partida.DecisaoPendente decisao = partida.decisaoPendente();
+		assertNotNull(decisao, "esperava decisão pendente");
+		assertTrue(decisao.opcoes().contains(opcao), "opção indisponível: " + opcao);
+		assertTrue(enviar(partida, JsonObject.builder()
+				.put("acao", Partida.ACAO_RESOLVER_DECISAO)
+				.put("decisaoId", decisao.id())
+				.put("opcao", opcao)
+				.build()).aplicado());
+		return decisao;
+	}
+
+	private static JsonObject rastrear(String alvo) {
+		return JsonObject.builder().put("acao", Partida.ACAO_RASTREAR).put("alvo", alvo).build();
+	}
+
+	@Test
+	void trocaTabacoPorCacauAplicaImpactosPermiteEscolherRumESaqueiaDezOurosUmaVez() {
+		Dado dado = Dado.comResultadosFixos(
+				FaceDado.SUCESSO_1, FaceDado.SUCESSO_1,
+				FaceDado.SUCESSO_1, FaceDado.UM, FaceDado.DOIS);
+		Partida partida = FixtureFase09.partida(dado,
+				new FixtureFase09.CargaTeste(2, 0, 0, 0, 1, 0, 0, "ESPECIARIAS"),
+				new FixtureFase09.CargaTeste(3, 1, 0, 0, 0, 0, 0, "RUM"),
+				new FixtureFase09.CargaTeste(2, 0, 0, 0, 0, 0, 1, "TABACO"),
+				new FixtureFase09.CargaTeste(5, 0, 0, 1, 0, 0, 0, "CACAU"));
+
+		assertEquals(4, partida.preparacao().navio("J1").manobrabilidade());
+		assertEquals(10, partida.ouro("J1"));
+		partida.registrarMovimento("J1", "Z01", "");
+		assertTrue(enviar(partida, rastrear("MERCADOR-Z01")).aplicado());
+		resolver(partida, Partida.OPCAO_ATACAR_MERCANTE);
+
+		Partida.DecisaoPendente troca = partida.decisaoPendente();
+		assertNotNull(troca);
+		assertEquals(1, partida.visaoPublicaPara("J1").paraJson()
+				.getObject("ataqueMercante").orElseThrow()
+				.getNumber("sucessosRestantes").orElseThrow().intValue());
+		assertTrue(troca.opcoes().contains(Partida.OPCAO_TROCAR_CARGA + "CARGA-03"));
+		resolver(partida, Partida.OPCAO_TROCAR_CARGA + "CARGA-03");
+
+		Partida.DecisaoPendente escolhaCarga = partida.decisaoPendente();
+		assertNotNull(escolhaCarga);
+		assertTrue(escolhaCarga.id().startsWith("MERCANTE_MANTER_CARGA_"));
+		assertEquals(List.of(
+				Partida.OPCAO_MANTER_CARGAS + "CARGA-01",
+				Partida.OPCAO_MANTER_CARGAS + "CARGA-02",
+				Partida.OPCAO_MANTER_CARGAS + "CARGA-04"), escolhaCarga.opcoes());
+		JsonObject ataqueDuranteEscolha = partida.visaoPublicaPara("J1").paraJson()
+				.getObject("ataqueMercante").orElseThrow();
+		assertEquals(0, ataqueDuranteEscolha.getNumber("sucessosRestantes").orElseThrow().intValue(),
+				"um sucesso habilita exatamente uma operação de carga");
+		assertEquals(List.of("CARGA-01", "CARGA-02", "CARGA-04"),
+				ataqueDuranteEscolha.getArray("cartas").orElseThrow().values().stream()
+						.map(valor -> ((JsonObject) valor).getString("id").orElse(""))
+						.toList());
+		assertEquals(1, partida.capacidadeCarga("J1"), "o impacto em Carga reduz a capacidade imediatamente");
+		assertEquals(1, partida.dano("J1", LocalImpacto.MASTROS));
+		assertEquals(1, partida.dano("J1", LocalImpacto.CARGA));
+		assertEquals(0, partida.dano("J1", LocalImpacto.CANHOES),
+				"o ícone de Canhões da carta trocada não é aplicado");
+
+		long sequencia = partida.ultimaSequencia("J1") + 1;
+		JsonObject confirmarRum = JsonObject.builder()
+				.put("acao", Partida.ACAO_RESOLVER_DECISAO)
+				.put("decisaoId", escolhaCarga.id())
+				.put("opcao", Partida.OPCAO_MANTER_CARGAS + "CARGA-02")
+				.build();
+		assertTrue(partida.aplicarComando("J1", sequencia, confirmarRum).aplicado());
+		assertTrue(partida.aplicarComando("J1", sequencia, confirmarRum).duplicado());
+
+		assertNull(partida.decisaoPendente());
+		assertEquals(20, partida.ouro("J1"), "10 iniciais + 10 de saque, sem duplicação no replay");
+		assertEquals(0, partida.gloriaPublica("J1"));
+		assertTrue(partida.registrosGloriaDe("J1").isEmpty());
+		assertTrue(partida.preparacao().cartasGloria("J1").isEmpty());
+		assertEquals(List.of(new Carga("CARGA-02", "RUM")),
+				partida.carga("J1"), "Rum é a única carga mantida após a redução de capacidade");
+		assertEquals(3, partida.preparacao().cargaNoDescarte(),
+				"Tabaco trocado, Especiarias e Cacau não mantidos vão ao descarte");
+		assertEquals(64, partida.preparacao().cartasCargaRestantes()
+				+ partida.preparacao().cargaNoDescarte() + partida.carga("J1").size(),
+				"cartas permanecem contabilizadas entre baralho, descarte e porão");
+
+		assertTrue(partida.visaoPublicaPara("J1").paraJson().getObject("ataqueMercante").isEmpty(),
+				"buffer das cartas reveladas é limpo ao concluir");
+		assertTrue(partida.visaoPrivadaPara("J1").paraJson().getObject("ataqueMercante").isEmpty());
+		Partida.Evento evento = partida.eventos().stream()
+				.filter(item -> "ATAQUE_MERCANTE".equals(item.acao()))
+				.reduce((anterior, atual) -> atual)
+				.orElseThrow();
+		assertTrue(evento.detalhePublico().contains("SAQUE com sucesso, 10 ouros"), evento.detalhePublico());
+		assertTrue(evento.detalhePublico().contains("fuga 1 (manobrabilidade 4)"), evento.detalhePublico());
+		assertTrue(evento.detalhePublico().contains("MASTROS+1"), evento.detalhePublico());
+		assertTrue(evento.detalhePublico().contains("CARGA+1"), evento.detalhePublico());
+		assertTrue(evento.detalhePublico().contains(
+				"trocada TABACO (CARGA-03) por CACAU (CARGA-04)"), evento.detalhePublico());
+		assertTrue(evento.detalhePublico().contains("cargas mantidas: RUM"), evento.detalhePublico());
+		assertFalse(evento.detalhePublico().contains("CANHOES+1"), evento.detalhePublico());
+	}
+}

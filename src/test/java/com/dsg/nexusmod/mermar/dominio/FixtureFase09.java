@@ -25,7 +25,12 @@ final class FixtureFase09 {
 		}
 	}
 
-	record CargaTeste(int ouro, int fuga, int casco, int carga, int mastros, int tripulacao, int canhoes) {
+	record CargaTeste(int ouro, int fuga, int casco, int carga, int mastros, int tripulacao, int canhoes,
+			String mercadoria) {
+
+		CargaTeste(int ouro, int fuga, int casco, int carga, int mastros, int tripulacao, int canhoes) {
+			this(ouro, fuga, casco, carga, mastros, tripulacao, canhoes, "ACUCAR");
+		}
 
 		static CargaTeste simples(int ouro) {
 			return new CargaTeste(ouro, 0, 0, 0, 0, 0, 0);
@@ -137,7 +142,7 @@ final class FixtureFase09 {
 			sb.append("\t<item id=\"CARGA-").append(String.format("%02d", i + 1))
 					.append("\" data-placeholder=\"false\" fonte=\"fixture-teste-fase09\">\n");
 			sb.append("\t\t<texto>[fixture] Carga de ataque ").append(i + 1).append("</texto>\n");
-			sb.append("\t\t<mercadoria>ACUCAR</mercadoria>\n");
+			sb.append("\t\t<mercadoria>").append(carga.mercadoria()).append("</mercadoria>\n");
 			sb.append("\t\t<efeito-resolvido>true</efeito-resolvido>\n");
 			sb.append("\t\t<detalhes placeholder=\"false\" efeito=\"CARGA_ATAQUE\" efeito-confirmado=\"true\"");
 			sb.append(" saque-ouro=\"").append(carga.ouro()).append("\"");
