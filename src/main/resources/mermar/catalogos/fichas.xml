@@ -1,0 +1,354 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  Catálogo provisório da Fase 02.
+  As quantidades oficiais vêm do manual (p. 2). Nenhum teor de ficha foi
+  incorporado como conferido; cada família contém um exemplo placeholder e o
+  Catalogo gera os itens faltantes como placeholders identificados.
+  As 24 fichas de DEMANDA foram classificadas por mercadoria a partir dos
+  tokens de carga de carga.jpeg e das 8 mercadorias de carga.md (3 cópias de
+  cada uma), mantendo data-placeholder="false" até a conferência oficial.
+  Observação: as 16 modificações e 12 armas especiais constam na família de
+  cartas (cartas.xml); TipoFicha mantém esses valores para as fichas de porto
+  das fases seguintes, sem duplicar a contagem oficial.
+  As 17 fichas de mercador (CM-12) continuam data-placeholder="false": nenhuma
+  fonte inventaria nacionalidade impressa, distribuição ou ícones. Cada ficha
+  declara <meta nome="nacionalidade-revelacao" valor="zona"/> para a revelação
+  provisória seguir a nacionalidade da zona do encontro (regra 10.2) e mantém
+  <meta nome="confirmacao-pendente"/> com as pendências de conferência.
+  As 20 fichas de recompensa (CM-13) seguem data-placeholder="false": nenhuma
+  fonte oficial transcreve nacionalidade, posição ou valor individuais. A
+  estrutura provisória adota 5 posições (TRILHA-1..5) para cada uma das quatro
+  nações (regra 11.1: trilha própria, máximo 5 por nação) e valor 5 ouros por
+  nível (regra 11.3), com confirmacao-pendente="trilhas,valores,posicoes,fonte".
+  A quantidade por nação/posição é 1 ficha para cada par nação × nível.
+-->
+<catalogo data-placeholder="false"
+	fonte="Manual p. 2 (quantidades oficiais); estrutura consolidada">
+	<familia tipo="DEMANDA" quantidade-oficial="24" data-placeholder="false">
+		<item id="FICHA-DEMANDA-01" data-placeholder="false" fonte="Manual p. 2 (quantidades oficiais); estrutura consolidada">
+			<descricao>Demanda de comida</descricao>
+			<mercadoria>COMIDA</mercadoria>
+		</item>
+		<item id="FICHA-DEMANDA-02" data-placeholder="false" fonte="Manual p. 2 (quantidades oficiais); estrutura consolidada">
+			<descricao>Demanda de comida</descricao>
+			<mercadoria>COMIDA</mercadoria>
+		</item>
+		<item id="FICHA-DEMANDA-03" data-placeholder="false" fonte="Manual p. 2 (quantidades oficiais); estrutura consolidada">
+			<descricao>Demanda de comida</descricao>
+			<mercadoria>COMIDA</mercadoria>
+		</item>
+		<item id="FICHA-DEMANDA-04" data-placeholder="false" fonte="Manual p. 2 (quantidades oficiais); estrutura consolidada">
+			<descricao>Demanda de especiarias</descricao>
+			<mercadoria>ESPECIARIAS</mercadoria>
+		</item>
+		<item id="FICHA-DEMANDA-05" data-placeholder="false" fonte="Manual p. 2 (quantidades oficiais); estrutura consolidada">
+			<descricao>Demanda de especiarias</descricao>
+			<mercadoria>ESPECIARIAS</mercadoria>
+		</item>
+		<item id="FICHA-DEMANDA-06" data-placeholder="false" fonte="Manual p. 2 (quantidades oficiais); estrutura consolidada">
+			<descricao>Demanda de especiarias</descricao>
+			<mercadoria>ESPECIARIAS</mercadoria>
+		</item>
+		<item id="FICHA-DEMANDA-07" data-placeholder="false" fonte="Manual p. 2 (quantidades oficiais); estrutura consolidada">
+			<descricao>Demanda de tecidos</descricao>
+			<mercadoria>TECIDOS</mercadoria>
+		</item>
+		<item id="FICHA-DEMANDA-08" data-placeholder="false" fonte="Manual p. 2 (quantidades oficiais); estrutura consolidada">
+			<descricao>Demanda de tecidos</descricao>
+			<mercadoria>TECIDOS</mercadoria>
+		</item>
+		<item id="FICHA-DEMANDA-09" data-placeholder="false" fonte="Manual p. 2 (quantidades oficiais); estrutura consolidada">
+			<descricao>Demanda de tecidos</descricao>
+			<mercadoria>TECIDOS</mercadoria>
+		</item>
+		<item id="FICHA-DEMANDA-10" data-placeholder="false" fonte="Manual p. 2 (quantidades oficiais); estrutura consolidada">
+			<descricao>Demanda de rum</descricao>
+			<mercadoria>RUM</mercadoria>
+		</item>
+		<item id="FICHA-DEMANDA-11" data-placeholder="false" fonte="Manual p. 2 (quantidades oficiais); estrutura consolidada">
+			<descricao>Demanda de rum</descricao>
+			<mercadoria>RUM</mercadoria>
+		</item>
+		<item id="FICHA-DEMANDA-12" data-placeholder="false" fonte="Manual p. 2 (quantidades oficiais); estrutura consolidada">
+			<descricao>Demanda de rum</descricao>
+			<mercadoria>RUM</mercadoria>
+		</item>
+		<item id="FICHA-DEMANDA-13" data-placeholder="false" fonte="Manual p. 2 (quantidades oficiais); estrutura consolidada">
+			<descricao>Demanda de tabaco</descricao>
+			<mercadoria>TABACO</mercadoria>
+		</item>
+		<item id="FICHA-DEMANDA-14" data-placeholder="false" fonte="Manual p. 2 (quantidades oficiais); estrutura consolidada">
+			<descricao>Demanda de tabaco</descricao>
+			<mercadoria>TABACO</mercadoria>
+		</item>
+		<item id="FICHA-DEMANDA-15" data-placeholder="false" fonte="Manual p. 2 (quantidades oficiais); estrutura consolidada">
+			<descricao>Demanda de tabaco</descricao>
+			<mercadoria>TABACO</mercadoria>
+		</item>
+		<item id="FICHA-DEMANDA-16" data-placeholder="false" fonte="Manual p. 2 (quantidades oficiais); estrutura consolidada">
+			<descricao>Demanda de cacau</descricao>
+			<mercadoria>CACAU</mercadoria>
+		</item>
+		<item id="FICHA-DEMANDA-17" data-placeholder="false" fonte="Manual p. 2 (quantidades oficiais); estrutura consolidada">
+			<descricao>Demanda de cacau</descricao>
+			<mercadoria>CACAU</mercadoria>
+		</item>
+		<item id="FICHA-DEMANDA-18" data-placeholder="false" fonte="Manual p. 2 (quantidades oficiais); estrutura consolidada">
+			<descricao>Demanda de cacau</descricao>
+			<mercadoria>CACAU</mercadoria>
+		</item>
+		<item id="FICHA-DEMANDA-19" data-placeholder="false" fonte="Manual p. 2 (quantidades oficiais); estrutura consolidada">
+			<descricao>Demanda de madeira</descricao>
+			<mercadoria>MADEIRA</mercadoria>
+		</item>
+		<item id="FICHA-DEMANDA-20" data-placeholder="false" fonte="Manual p. 2 (quantidades oficiais); estrutura consolidada">
+			<descricao>Demanda de madeira</descricao>
+			<mercadoria>MADEIRA</mercadoria>
+		</item>
+		<item id="FICHA-DEMANDA-21" data-placeholder="false" fonte="Manual p. 2 (quantidades oficiais); estrutura consolidada">
+			<descricao>Demanda de madeira</descricao>
+			<mercadoria>MADEIRA</mercadoria>
+		</item>
+		<item id="FICHA-DEMANDA-22" data-placeholder="false" fonte="Manual p. 2 (quantidades oficiais); estrutura consolidada">
+			<descricao>Demanda de açúcar</descricao>
+			<mercadoria>ACUCAR</mercadoria>
+		</item>
+		<item id="FICHA-DEMANDA-23" data-placeholder="false" fonte="Manual p. 2 (quantidades oficiais); estrutura consolidada">
+			<descricao>Demanda de açúcar</descricao>
+			<mercadoria>ACUCAR</mercadoria>
+		</item>
+		<item id="FICHA-DEMANDA-24" data-placeholder="false" fonte="Manual p. 2 (quantidades oficiais); estrutura consolidada">
+			<descricao>Demanda de açúcar</descricao>
+			<mercadoria>ACUCAR</mercadoria>
+		</item>
+	</familia>
+	<familia tipo="MERCADOR" quantidade-oficial="17" data-placeholder="false">
+		<item id="FICHA-MERCADOR-01" data-placeholder="false" fonte="Manual p. 2 (quantidades oficiais); estrutura consolidada">
+			<descricao>Ficha de mercador — nacionalidade revelada pela zona</descricao>
+			<meta nome="nacionalidade-revelacao" valor="zona" />
+			<meta nome="confirmacao-pendente" valor="nacionalidade,distribuicao,icones,valores,fonte" />
+		</item>
+		<item id="FICHA-MERCADOR-02" data-placeholder="false" fonte="Manual p. 2 (quantidades oficiais); estrutura consolidada">
+			<descricao>Ficha de mercador — nacionalidade revelada pela zona</descricao>
+			<meta nome="nacionalidade-revelacao" valor="zona" />
+			<meta nome="confirmacao-pendente" valor="nacionalidade,distribuicao,icones,valores,fonte" />
+		</item>
+		<item id="FICHA-MERCADOR-03" data-placeholder="false" fonte="Manual p. 2 (quantidades oficiais); estrutura consolidada">
+			<descricao>Ficha de mercador — nacionalidade revelada pela zona</descricao>
+			<meta nome="nacionalidade-revelacao" valor="zona" />
+			<meta nome="confirmacao-pendente" valor="nacionalidade,distribuicao,icones,valores,fonte" />
+		</item>
+		<item id="FICHA-MERCADOR-04" data-placeholder="false" fonte="Manual p. 2 (quantidades oficiais); estrutura consolidada">
+			<descricao>Ficha de mercador — nacionalidade revelada pela zona</descricao>
+			<meta nome="nacionalidade-revelacao" valor="zona" />
+			<meta nome="confirmacao-pendente" valor="nacionalidade,distribuicao,icones,valores,fonte" />
+		</item>
+		<item id="FICHA-MERCADOR-05" data-placeholder="false" fonte="Manual p. 2 (quantidades oficiais); estrutura consolidada">
+			<descricao>Ficha de mercador — nacionalidade revelada pela zona</descricao>
+			<meta nome="nacionalidade-revelacao" valor="zona" />
+			<meta nome="confirmacao-pendente" valor="nacionalidade,distribuicao,icones,valores,fonte" />
+		</item>
+		<item id="FICHA-MERCADOR-06" data-placeholder="false" fonte="Manual p. 2 (quantidades oficiais); estrutura consolidada">
+			<descricao>Ficha de mercador — nacionalidade revelada pela zona</descricao>
+			<meta nome="nacionalidade-revelacao" valor="zona" />
+			<meta nome="confirmacao-pendente" valor="nacionalidade,distribuicao,icones,valores,fonte" />
+		</item>
+		<item id="FICHA-MERCADOR-07" data-placeholder="false" fonte="Manual p. 2 (quantidades oficiais); estrutura consolidada">
+			<descricao>Ficha de mercador — nacionalidade revelada pela zona</descricao>
+			<meta nome="nacionalidade-revelacao" valor="zona" />
+			<meta nome="confirmacao-pendente" valor="nacionalidade,distribuicao,icones,valores,fonte" />
+		</item>
+		<item id="FICHA-MERCADOR-08" data-placeholder="false" fonte="Manual p. 2 (quantidades oficiais); estrutura consolidada">
+			<descricao>Ficha de mercador — nacionalidade revelada pela zona</descricao>
+			<meta nome="nacionalidade-revelacao" valor="zona" />
+			<meta nome="confirmacao-pendente" valor="nacionalidade,distribuicao,icones,valores,fonte" />
+		</item>
+		<item id="FICHA-MERCADOR-09" data-placeholder="false" fonte="Manual p. 2 (quantidades oficiais); estrutura consolidada">
+			<descricao>Ficha de mercador — nacionalidade revelada pela zona</descricao>
+			<meta nome="nacionalidade-revelacao" valor="zona" />
+			<meta nome="confirmacao-pendente" valor="nacionalidade,distribuicao,icones,valores,fonte" />
+		</item>
+		<item id="FICHA-MERCADOR-10" data-placeholder="false" fonte="Manual p. 2 (quantidades oficiais); estrutura consolidada">
+			<descricao>Ficha de mercador — nacionalidade revelada pela zona</descricao>
+			<meta nome="nacionalidade-revelacao" valor="zona" />
+			<meta nome="confirmacao-pendente" valor="nacionalidade,distribuicao,icones,valores,fonte" />
+		</item>
+		<item id="FICHA-MERCADOR-11" data-placeholder="false" fonte="Manual p. 2 (quantidades oficiais); estrutura consolidada">
+			<descricao>Ficha de mercador — nacionalidade revelada pela zona</descricao>
+			<meta nome="nacionalidade-revelacao" valor="zona" />
+			<meta nome="confirmacao-pendente" valor="nacionalidade,distribuicao,icones,valores,fonte" />
+		</item>
+		<item id="FICHA-MERCADOR-12" data-placeholder="false" fonte="Manual p. 2 (quantidades oficiais); estrutura consolidada">
+			<descricao>Ficha de mercador — nacionalidade revelada pela zona</descricao>
+			<meta nome="nacionalidade-revelacao" valor="zona" />
+			<meta nome="confirmacao-pendente" valor="nacionalidade,distribuicao,icones,valores,fonte" />
+		</item>
+		<item id="FICHA-MERCADOR-13" data-placeholder="false" fonte="Manual p. 2 (quantidades oficiais); estrutura consolidada">
+			<descricao>Ficha de mercador — nacionalidade revelada pela zona</descricao>
+			<meta nome="nacionalidade-revelacao" valor="zona" />
+			<meta nome="confirmacao-pendente" valor="nacionalidade,distribuicao,icones,valores,fonte" />
+		</item>
+		<item id="FICHA-MERCADOR-14" data-placeholder="false" fonte="Manual p. 2 (quantidades oficiais); estrutura consolidada">
+			<descricao>Ficha de mercador — nacionalidade revelada pela zona</descricao>
+			<meta nome="nacionalidade-revelacao" valor="zona" />
+			<meta nome="confirmacao-pendente" valor="nacionalidade,distribuicao,icones,valores,fonte" />
+		</item>
+		<item id="FICHA-MERCADOR-15" data-placeholder="false" fonte="Manual p. 2 (quantidades oficiais); estrutura consolidada">
+			<descricao>Ficha de mercador — nacionalidade revelada pela zona</descricao>
+			<meta nome="nacionalidade-revelacao" valor="zona" />
+			<meta nome="confirmacao-pendente" valor="nacionalidade,distribuicao,icones,valores,fonte" />
+		</item>
+		<item id="FICHA-MERCADOR-16" data-placeholder="false" fonte="Manual p. 2 (quantidades oficiais); estrutura consolidada">
+			<descricao>Ficha de mercador — nacionalidade revelada pela zona</descricao>
+			<meta nome="nacionalidade-revelacao" valor="zona" />
+			<meta nome="confirmacao-pendente" valor="nacionalidade,distribuicao,icones,valores,fonte" />
+		</item>
+		<item id="FICHA-MERCADOR-17" data-placeholder="false" fonte="Manual p. 2 (quantidades oficiais); estrutura consolidada">
+			<descricao>Ficha de mercador — nacionalidade revelada pela zona</descricao>
+			<meta nome="nacionalidade-revelacao" valor="zona" />
+			<meta nome="confirmacao-pendente" valor="nacionalidade,distribuicao,icones,valores,fonte" />
+		</item>
+	</familia>
+	<familia tipo="RECOMPENSA" quantidade-oficial="20" data-placeholder="false">
+		<item id="FICHA-RECOMPENSA-01" data-placeholder="false" fonte="Manual p. 2 (quantidades oficiais); estrutura consolidada">
+			<descricao>Ficha de recompensa — Espanha (trilha 1)</descricao>
+			<nacionalidade>ESPANHA</nacionalidade>
+			<posicao>TRILHA-1</posicao>
+			<valor>5</valor>
+			<meta nome="confirmacao-pendente" valor="trilhas,valores,posicoes,fonte" />
+		</item>
+		<item id="FICHA-RECOMPENSA-02" data-placeholder="false" fonte="Manual p. 2 (quantidades oficiais); estrutura consolidada">
+			<descricao>Ficha de recompensa — Espanha (trilha 2)</descricao>
+			<nacionalidade>ESPANHA</nacionalidade>
+			<posicao>TRILHA-2</posicao>
+			<valor>5</valor>
+			<meta nome="confirmacao-pendente" valor="trilhas,valores,posicoes,fonte" />
+		</item>
+		<item id="FICHA-RECOMPENSA-03" data-placeholder="false" fonte="Manual p. 2 (quantidades oficiais); estrutura consolidada">
+			<descricao>Ficha de recompensa — Espanha (trilha 3)</descricao>
+			<nacionalidade>ESPANHA</nacionalidade>
+			<posicao>TRILHA-3</posicao>
+			<valor>5</valor>
+			<meta nome="confirmacao-pendente" valor="trilhas,valores,posicoes,fonte" />
+		</item>
+		<item id="FICHA-RECOMPENSA-04" data-placeholder="false" fonte="Manual p. 2 (quantidades oficiais); estrutura consolidada">
+			<descricao>Ficha de recompensa — Espanha (trilha 4)</descricao>
+			<nacionalidade>ESPANHA</nacionalidade>
+			<posicao>TRILHA-4</posicao>
+			<valor>5</valor>
+			<meta nome="confirmacao-pendente" valor="trilhas,valores,posicoes,fonte" />
+		</item>
+		<item id="FICHA-RECOMPENSA-05" data-placeholder="false" fonte="Manual p. 2 (quantidades oficiais); estrutura consolidada">
+			<descricao>Ficha de recompensa — Espanha (trilha 5)</descricao>
+			<nacionalidade>ESPANHA</nacionalidade>
+			<posicao>TRILHA-5</posicao>
+			<valor>5</valor>
+			<meta nome="confirmacao-pendente" valor="trilhas,valores,posicoes,fonte" />
+		</item>
+		<item id="FICHA-RECOMPENSA-06" data-placeholder="false" fonte="Manual p. 2 (quantidades oficiais); estrutura consolidada">
+			<descricao>Ficha de recompensa — Inglaterra (trilha 1)</descricao>
+			<nacionalidade>INGLATERRA</nacionalidade>
+			<posicao>TRILHA-1</posicao>
+			<valor>5</valor>
+			<meta nome="confirmacao-pendente" valor="trilhas,valores,posicoes,fonte" />
+		</item>
+		<item id="FICHA-RECOMPENSA-07" data-placeholder="false" fonte="Manual p. 2 (quantidades oficiais); estrutura consolidada">
+			<descricao>Ficha de recompensa — Inglaterra (trilha 2)</descricao>
+			<nacionalidade>INGLATERRA</nacionalidade>
+			<posicao>TRILHA-2</posicao>
+			<valor>5</valor>
+			<meta nome="confirmacao-pendente" valor="trilhas,valores,posicoes,fonte" />
+		</item>
+		<item id="FICHA-RECOMPENSA-08" data-placeholder="false" fonte="Manual p. 2 (quantidades oficiais); estrutura consolidada">
+			<descricao>Ficha de recompensa — Inglaterra (trilha 3)</descricao>
+			<nacionalidade>INGLATERRA</nacionalidade>
+			<posicao>TRILHA-3</posicao>
+			<valor>5</valor>
+			<meta nome="confirmacao-pendente" valor="trilhas,valores,posicoes,fonte" />
+		</item>
+		<item id="FICHA-RECOMPENSA-09" data-placeholder="false" fonte="Manual p. 2 (quantidades oficiais); estrutura consolidada">
+			<descricao>Ficha de recompensa — Inglaterra (trilha 4)</descricao>
+			<nacionalidade>INGLATERRA</nacionalidade>
+			<posicao>TRILHA-4</posicao>
+			<valor>5</valor>
+			<meta nome="confirmacao-pendente" valor="trilhas,valores,posicoes,fonte" />
+		</item>
+		<item id="FICHA-RECOMPENSA-10" data-placeholder="false" fonte="Manual p. 2 (quantidades oficiais); estrutura consolidada">
+			<descricao>Ficha de recompensa — Inglaterra (trilha 5)</descricao>
+			<nacionalidade>INGLATERRA</nacionalidade>
+			<posicao>TRILHA-5</posicao>
+			<valor>5</valor>
+			<meta nome="confirmacao-pendente" valor="trilhas,valores,posicoes,fonte" />
+		</item>
+		<item id="FICHA-RECOMPENSA-11" data-placeholder="false" fonte="Manual p. 2 (quantidades oficiais); estrutura consolidada">
+			<descricao>Ficha de recompensa — França (trilha 1)</descricao>
+			<nacionalidade>FRANCA</nacionalidade>
+			<posicao>TRILHA-1</posicao>
+			<valor>5</valor>
+			<meta nome="confirmacao-pendente" valor="trilhas,valores,posicoes,fonte" />
+		</item>
+		<item id="FICHA-RECOMPENSA-12" data-placeholder="false" fonte="Manual p. 2 (quantidades oficiais); estrutura consolidada">
+			<descricao>Ficha de recompensa — França (trilha 2)</descricao>
+			<nacionalidade>FRANCA</nacionalidade>
+			<posicao>TRILHA-2</posicao>
+			<valor>5</valor>
+			<meta nome="confirmacao-pendente" valor="trilhas,valores,posicoes,fonte" />
+		</item>
+		<item id="FICHA-RECOMPENSA-13" data-placeholder="false" fonte="Manual p. 2 (quantidades oficiais); estrutura consolidada">
+			<descricao>Ficha de recompensa — França (trilha 3)</descricao>
+			<nacionalidade>FRANCA</nacionalidade>
+			<posicao>TRILHA-3</posicao>
+			<valor>5</valor>
+			<meta nome="confirmacao-pendente" valor="trilhas,valores,posicoes,fonte" />
+		</item>
+		<item id="FICHA-RECOMPENSA-14" data-placeholder="false" fonte="Manual p. 2 (quantidades oficiais); estrutura consolidada">
+			<descricao>Ficha de recompensa — França (trilha 4)</descricao>
+			<nacionalidade>FRANCA</nacionalidade>
+			<posicao>TRILHA-4</posicao>
+			<valor>5</valor>
+			<meta nome="confirmacao-pendente" valor="trilhas,valores,posicoes,fonte" />
+		</item>
+		<item id="FICHA-RECOMPENSA-15" data-placeholder="false" fonte="Manual p. 2 (quantidades oficiais); estrutura consolidada">
+			<descricao>Ficha de recompensa — França (trilha 5)</descricao>
+			<nacionalidade>FRANCA</nacionalidade>
+			<posicao>TRILHA-5</posicao>
+			<valor>5</valor>
+			<meta nome="confirmacao-pendente" valor="trilhas,valores,posicoes,fonte" />
+		</item>
+		<item id="FICHA-RECOMPENSA-16" data-placeholder="false" fonte="Manual p. 2 (quantidades oficiais); estrutura consolidada">
+			<descricao>Ficha de recompensa — Holanda (trilha 1)</descricao>
+			<nacionalidade>HOLANDA</nacionalidade>
+			<posicao>TRILHA-1</posicao>
+			<valor>5</valor>
+			<meta nome="confirmacao-pendente" valor="trilhas,valores,posicoes,fonte" />
+		</item>
+		<item id="FICHA-RECOMPENSA-17" data-placeholder="false" fonte="Manual p. 2 (quantidades oficiais); estrutura consolidada">
+			<descricao>Ficha de recompensa — Holanda (trilha 2)</descricao>
+			<nacionalidade>HOLANDA</nacionalidade>
+			<posicao>TRILHA-2</posicao>
+			<valor>5</valor>
+			<meta nome="confirmacao-pendente" valor="trilhas,valores,posicoes,fonte" />
+		</item>
+		<item id="FICHA-RECOMPENSA-18" data-placeholder="false" fonte="Manual p. 2 (quantidades oficiais); estrutura consolidada">
+			<descricao>Ficha de recompensa — Holanda (trilha 3)</descricao>
+			<nacionalidade>HOLANDA</nacionalidade>
+			<posicao>TRILHA-3</posicao>
+			<valor>5</valor>
+			<meta nome="confirmacao-pendente" valor="trilhas,valores,posicoes,fonte" />
+		</item>
+		<item id="FICHA-RECOMPENSA-19" data-placeholder="false" fonte="Manual p. 2 (quantidades oficiais); estrutura consolidada">
+			<descricao>Ficha de recompensa — Holanda (trilha 4)</descricao>
+			<nacionalidade>HOLANDA</nacionalidade>
+			<posicao>TRILHA-4</posicao>
+			<valor>5</valor>
+			<meta nome="confirmacao-pendente" valor="trilhas,valores,posicoes,fonte" />
+		</item>
+		<item id="FICHA-RECOMPENSA-20" data-placeholder="false" fonte="Manual p. 2 (quantidades oficiais); estrutura consolidada">
+			<descricao>Ficha de recompensa — Holanda (trilha 5)</descricao>
+			<nacionalidade>HOLANDA</nacionalidade>
+			<posicao>TRILHA-5</posicao>
+			<valor>5</valor>
+			<meta nome="confirmacao-pendente" valor="trilhas,valores,posicoes,fonte" />
+		</item>
+	</familia>
+</catalogo>

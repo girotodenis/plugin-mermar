@@ -1,0 +1,1477 @@
+package com.dsg.nexusmod.mermar;
+
+import java.awt.BorderLayout;
+import java.awt.GraphicsEnvironment;
+import java.awt.Window;
+import java.math.BigDecimal;
+import java.util.LinkedHashMap;
+import java.util.LinkedHashSet;
+import java.util.List;
+import java.util.Locale;
+import java.util.Map;
+import java.util.Set;
+
+import javax.swing.BorderFactory;
+import javax.swing.JLabel;
+import javax.swing.JPanel;
+import javax.swing.SwingUtilities;
+
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+
+import com.dsg.nexusmod.controller.ControllerContent;
+import com.dsg.nexusmod.controller.UiHost;
+import com.dsg.nexusmod.json.JsonArray;
+import com.dsg.nexusmod.json.JsonObject;
+import com.dsg.nexusmod.json.JsonString;
+import com.dsg.nexusmod.json.JsonValue;
+import com.dsg.nexusmod.mermar.dominio.AcaoPorto;
+import com.dsg.nexusmod.mermar.dominio.Catalogo;
+import com.dsg.nexusmod.mermar.dominio.Partida;
+import com.dsg.nexusmod.mermar.dominio.Preparacao;
+import com.dsg.nexusmod.mermar.rede.BarramentoRede;
+import com.dsg.nexusmod.mermar.rede.ClientePartida;
+import com.dsg.nexusmod.mermar.rede.Envelope;
+import com.dsg.nexusmod.mermar.rede.TipoMensagem;
+import com.dsg.nexusmod.ui.lifecycle.OnChange;
+import com.dsg.nexusmod.ui.lifecycle.OnDispose;
+import com.dsg.nexusmod.ui.lifecycle.OnHide;
+import com.dsg.nexusmod.ui.lifecycle.OnInit;
+
+public class MermarTelaController implements ControllerContent<JPanel> {
+
+	private static final Logger log = LoggerFactory.getLogger(MermarTelaController.class);
+	private static final String STATUS_PADRAO = "Mermar — tabuleiro e catálogos consolidados";
+	private static final String STATUS_SEM_PARTIDA = "Sem partida iniciada — abra 'Sala de rede local' no menu Mermar para criar ou entrar em uma sala.";
+
+	private final JPanel panel = new JPanel(new BorderLayout());
+	private final TabuleiroPanel tabuleiro = new TabuleiroPanel();
+	private final JLabel statusLabel = new JLabel(STATUS_SEM_PARTIDA);
+	private final MermarEstadoJogo estado;
+	private TelaComercioPorto telaComercio;
+	private TelaAtaqueMercante telaAtaque;
+	private TelaCombate telaCombate;
+	private TelaRelatorioMissao telaRelatorio;
+	private TelaRecrutamentoTripulacao telaRecrutamento;
+	private TelaResolucaoRumor telaResolucaoRumor;
+	private TelaResolucaoMissao telaResolucaoMissao;
+	private TelaResumoInicioTurno telaResumoInicioTurno;
+	private TelaSelecaoCapitaes telaSelecaoCapitaes;
+	private String decisaoMercanteIgnorada = "";
+	private String decisaoCombateIgnorada = "";
+	private int combateOcultoNumero;
+	private int ultimoNumeroCombateVisto;
+	private String combateResultadoIgnorado = "";
+	private String ultimoResumoMostradoId = "";
+	private BarramentoRede.Ouvinte ouvintePartida;
+	private boolean ouvindo;
+	private UiHost host;
+
+	public MermarTelaController() {
+		this(new MermarEstadoJogo(Catalogo.carregar()));
+	}
+
+	MermarTelaController(MermarEstadoJogo estado) {
+		this.estado = estado;
+		panel.add(tabuleiro, BorderLayout.CENTER);
+		statusLabel.setBorder(BorderFactory.createEmptyBorder(6, 10, 6, 10));
+		JPanel rodape = new JPanel(new BorderLayout());
+		rodape.add(statusLabel, BorderLayout.CENTER);
+		panel.add(rodape, BorderLayout.SOUTH);
+		tabuleiro.definirOuvinteMenuAcoes(new MenuAcoesFlutuante.Ouvinte() {
+			@Override
+			public void aoMover(MenuAcoesFlutuante.OpcaoMover destino) {
+				executarMoverMenu(destino);
+			}
+
+			@Override
+			public void aoRastrear() {
+				executarRastrearMenu(null);
+			}
+
+			@Override
+			public void aoRastrear(String alvo) {
+				executarRastrearMenu(alvo);
+			}
+
+			@Override
+			public void aoPorto(String atividade) {
+				executarPortoMenu(atividade);
+			}
+
+			@Override
+			public void aoPortoMissao(String missaoId) {
+				executarReivindicarMissaoMenu(missaoId);
+			}
+
+			@Override
+			public void aoAtracar(String zona, String porto) {
+				executarAtracarMenu(zona, porto);
+			}
+
+			@Override
+			public void aoDesatracar(String zona) {
+				executarDesatracarMenu(zona);
+			}
+
+			@Override
+			public void aoPassar() {
+				executarPassarMenu();
+			}
+
+			@Override
+			public void aoResolverRumor() {
+				abrirTelaResolucaoRumor();
+			}
+
+			@Override
+			public void aoResolverMissao() {
+				abrirTelaResolucaoMissao();
+			}
+
+			@Override
+			public void aoResolverDecisao(String decisaoId, String opcao) {
+				executarResolverDecisaoMenu(decisaoId, opcao);
+			}
+		});
+	}
+
+	@Override
+	public JPanel getPanel() {
+		return panel;
+	}
+
+	TabuleiroPanel tabuleiro() {
+		return tabuleiro;
+	}
+
+	JLabel statusLabel() {
+		return statusLabel;
+	}
+
+	@OnInit
+	public void onInit(UiHost host) {
+		this.host = host;
+		if (telaComercio != null || telaAtaque != null || telaCombate != null
+				|| telaRelatorio != null || telaRecrutamento != null || telaResolucaoRumor != null
+				|| telaResolucaoMissao != null || telaResumoInicioTurno != null
+				|| telaSelecaoCapitaes != null) {
+			voltarAoTabuleiro();
+		}
+		estado.definirAbridorResolucaoRumor(acao -> abrirTelaResolucaoRumor());
+		estado.definirAbridorObterRumor(this::abrirTelaObterRumor);
+		estado.definirAbridorMenuAcoes(tabuleiro::abrirMenuAcoes);
+		estado.definirAbridorMenuZona(tabuleiro::abrirMenuZona);
+		estado.definirTelaJogoVisivel(true);
+		tabuleiro.iniciarAnimacao();
+		iniciarOuvinte();
+		aplicarEstadoCache();
+		abrirPainelAcoes();
+		log.debug("Tela Mermar iniciada; animação do tabuleiro ativa e painel de ações aberto");
+	}
+
+	@OnChange
+	public void onChange(UiHost host) {
+		this.host = host;
+		if (telaComercio != null || telaAtaque != null || telaCombate != null
+				|| telaRelatorio != null || telaRecrutamento != null || telaResolucaoRumor != null
+				|| telaResolucaoMissao != null || telaResumoInicioTurno != null
+				|| telaSelecaoCapitaes != null) {
+			voltarAoTabuleiro();
+		}
+		estado.definirAbridorResolucaoRumor(acao -> abrirTelaResolucaoRumor());
+		estado.definirAbridorObterRumor(this::abrirTelaObterRumor);
+		estado.definirAbridorMenuAcoes(tabuleiro::abrirMenuAcoes);
+		estado.definirAbridorMenuZona(tabuleiro::abrirMenuZona);
+		estado.definirTelaJogoVisivel(true);
+		tabuleiro.iniciarAnimacao();
+		iniciarOuvinte();
+		aplicarEstadoCache();
+		abrirPainelAcoes();
+	}
+
+	void atualizarVisaoPartida(JsonObject payload) {
+		JsonObject visaoPublica = payload.getObject("visaoPublica").orElse(JsonObject.empty());
+		ClientePartida cliente = estado.rede().cliente();
+		String meuId = cliente == null || cliente.idJogador() == null ? "" : cliente.idJogador();
+		if (meuId.isBlank()) {
+			meuId = payload.getObject("visaoPrivada")
+					.flatMap(privada -> privada.getString("jogador"))
+					.orElse("");
+		}
+		tabuleiro.atualizarVisaoPublica(visaoPublica, meuId, extrairNomesJogadores(payload),
+				extrairAtividadesPorto(payload),
+				payload.getObject("visaoPrivada").orElse(JsonObject.empty()));
+		statusLabel.setText(STATUS_PADRAO);
+		talvezAbrirTelaSelecaoCapitaes(payload);
+		if (telaSelecaoCapitaes == null) {
+			atualizarTelaCombate(payload);
+			atualizarTelaAtaque(payload);
+			talvezAbrirResumoInicioTurno(payload);
+		}
+	}
+
+	private void talvezAbrirTelaSelecaoCapitaes(JsonObject payload) {
+		if (payload == null) {
+			return;
+		}
+		boolean encerrada = "ENCERRADA".equalsIgnoreCase(payload.getObject("visaoPublica")
+				.flatMap(publica -> publica.getString("estado")).orElse(""));
+		boolean inicial = !encerrada && pendenciaSelecaoInicial(payload);
+		boolean sucessao = !encerrada && pendenciaSucessao(payload);
+		if (telaSelecaoCapitaes != null) {
+			if (inicial || sucessao) {
+				telaSelecaoCapitaes.atualizar(payload);
+			} else {
+				fecharTelaSelecaoCapitaes();
+			}
+			return;
+		}
+		if (!inicial && !sucessao) {
+			return;
+		}
+		abrirTelaSelecaoCapitaes(payload);
+	}
+
+	private static boolean pendenciaSelecaoInicial(JsonObject payload) {
+		JsonObject preparacao = payload.getObject("preparacao").orElse(JsonObject.empty());
+		JsonObject prepPublica = preparacao.getObject("publica").orElse(JsonObject.empty());
+		if (!"LOTE_ESCOLHA".equals(prepPublica.getString("modoCapitaes").orElse(""))
+				|| prepPublica.getBoolean("revelada").orElse(false)) {
+			return false;
+		}
+		JsonObject prepPrivada = preparacao.getObject("privada").orElse(JsonObject.empty());
+		JsonObject decisao = prepPrivada.getObject("decisaoPendente").orElse(null);
+		return decisao != null
+				&& Preparacao.ID_DECISAO_ESCOLHER_CAPITAO_NAVIO.equals(decisao.getString("id").orElse(""));
+	}
+
+	private static boolean pendenciaSucessao(JsonObject payload) {
+		return payload.getObject("visaoPrivada")
+				.flatMap(privada -> privada.getObject("sucessaoPendente"))
+				.flatMap(sucessao -> sucessao.getBoolean("escolhaPendente"))
+				.orElse(false);
+	}
+
+	void abrirTelaSelecaoCapitaes(JsonObject payload) {
+		fecharTelaResumoInicioTurno();
+		descartarTelaCombate();
+		if (telaComercio != null) {
+			telaComercio.desativar();
+			panel.remove(telaComercio);
+			telaComercio = null;
+		}
+		if (telaAtaque != null) {
+			telaAtaque.desativar();
+			panel.remove(telaAtaque);
+			telaAtaque = null;
+		}
+		if (telaRelatorio != null) {
+			telaRelatorio.desativar();
+			panel.remove(telaRelatorio);
+			telaRelatorio = null;
+		}
+		if (telaRecrutamento != null) {
+			telaRecrutamento.desativar();
+			panel.remove(telaRecrutamento);
+			telaRecrutamento = null;
+		}
+		if (telaResolucaoRumor != null) {
+			telaResolucaoRumor.desativar();
+			panel.remove(telaResolucaoRumor);
+			telaResolucaoRumor = null;
+		}
+		if (telaResolucaoMissao != null) {
+			telaResolucaoMissao.desativar();
+			panel.remove(telaResolucaoMissao);
+			telaResolucaoMissao = null;
+		}
+		if (telaSelecaoCapitaes != null) {
+			telaSelecaoCapitaes.desativar();
+			panel.remove(telaSelecaoCapitaes);
+		}
+		telaSelecaoCapitaes = new TelaSelecaoCapitaes(estado.catalogo(), estado.rede()::enviarComando,
+				estado.rede().barramento(), this::fecharTelaSelecaoCapitaes);
+		tabuleiro.pararAnimacao();
+		if (tabuleiro.getParent() == panel) {
+			panel.remove(tabuleiro);
+		}
+		panel.add(telaSelecaoCapitaes, BorderLayout.CENTER);
+		telaSelecaoCapitaes.iniciar(payload != null ? payload : estado.ultimoEstadoPartida());
+		panel.revalidate();
+		panel.repaint();
+		statusLabel.setText(telaSelecaoCapitaes.statusRodape());
+	}
+
+	void fecharTelaSelecaoCapitaes() {
+		TelaSelecaoCapitaes tela = telaSelecaoCapitaes;
+		telaSelecaoCapitaes = null;
+		if (tela == null) {
+			return;
+		}
+		tela.desativar();
+		panel.remove(tela);
+		if (tabuleiro.getParent() != panel) {
+			panel.add(tabuleiro, BorderLayout.CENTER);
+			tabuleiro.iniciarAnimacao();
+		}
+		statusLabel.setText(estado.ultimoEstadoPartida() == null ? STATUS_SEM_PARTIDA : STATUS_PADRAO);
+		panel.revalidate();
+		panel.repaint();
+	}
+
+	private void talvezAbrirResumoInicioTurno(JsonObject payload) {
+		if (payload == null || telaResumoInicioTurno != null) {
+			return;
+		}
+		if (telaComercio != null || telaAtaque != null || telaCombate != null
+				|| telaRelatorio != null || telaRecrutamento != null
+				|| telaResolucaoRumor != null || telaResolucaoMissao != null
+				|| telaSelecaoCapitaes != null) {
+			return;
+		}
+		JsonObject privada = payload.getObject("visaoPrivada").orElse(JsonObject.empty());
+		JsonObject resumo = privada.getObject("resumoTurno").orElse(null);
+		if (resumo == null || resumo.isEmpty() || resumo.getBoolean("lido").orElse(false)) {
+			return;
+		}
+		JsonObject publica = payload.getObject("visaoPublica").orElse(JsonObject.empty());
+		if ("ENCERRADA".equalsIgnoreCase(publica.getString("estado").orElse(""))) {
+			return;
+		}
+		String meuId = privada.getString("jogador").orElse("");
+		if (meuId.isBlank()) {
+			ClientePartida cliente = estado.rede().cliente();
+			meuId = cliente == null || cliente.idJogador() == null ? "" : cliente.idJogador();
+		}
+		String jogadorAtivo = publica.getString("jogadorAtivo").orElse("");
+		if (meuId.isBlank() || !meuId.equals(jogadorAtivo)) {
+			return;
+		}
+		if (decisaoPendenteDoJogador(payload, meuId)) {
+			return;
+		}
+		String resumoId = resumo.getString("id").orElse("");
+		if (resumoId.isBlank() || resumoId.equals(ultimoResumoMostradoId)) {
+			return;
+		}
+		abrirTelaResumoInicioTurno(payload);
+	}
+
+	private static boolean decisaoPendenteDoJogador(JsonObject payload, String meuId) {
+		JsonObject decisao = payload.getObject("decisaoPendente").orElse(null);
+		if (decisao == null || decisao.isEmpty()) {
+			decisao = payload.getObject("visaoPrivada")
+					.flatMap(privada -> privada.getObject("decisaoPendente")).orElse(null);
+		}
+		if (decisao != null && !decisao.isEmpty()) {
+			String jogador = decisao.getString("jogador").orElse("");
+			return jogador.isBlank() || jogador.equals(meuId);
+		}
+		String aguardando = payload.getObject("visaoPublica")
+				.flatMap(publica -> publica.getString("aguardandoDecisaoDe")).orElse("");
+		return !aguardando.isBlank() && aguardando.equals(meuId);
+	}
+
+	void abrirTelaResumoInicioTurno(JsonObject payload) {
+		if (telaResumoInicioTurno != null) {
+			telaResumoInicioTurno.desativar();
+			panel.remove(telaResumoInicioTurno);
+		}
+		fecharTelasDedicadasExcetoResumo();
+		telaResumoInicioTurno = new TelaResumoInicioTurno(estado.catalogo(),
+				this::confirmarResumoInicioTurno, estado.rede().barramento());
+		tabuleiro.pararAnimacao();
+		if (tabuleiro.getParent() == panel) {
+			panel.remove(tabuleiro);
+		}
+		panel.add(telaResumoInicioTurno, BorderLayout.CENTER);
+		telaResumoInicioTurno.iniciar(payload != null ? payload : estado.ultimoEstadoPartida());
+		panel.revalidate();
+		panel.repaint();
+		statusLabel.setText(telaResumoInicioTurno.statusRodape());
+	}
+
+	private void fecharTelasDedicadasExcetoResumo() {
+		if (telaComercio != null) {
+			telaComercio.desativar();
+			panel.remove(telaComercio);
+			telaComercio = null;
+		}
+		if (telaAtaque != null) {
+			telaAtaque.desativar();
+			panel.remove(telaAtaque);
+			telaAtaque = null;
+		}
+		descartarTelaCombate();
+		if (telaRelatorio != null) {
+			telaRelatorio.desativar();
+			panel.remove(telaRelatorio);
+			telaRelatorio = null;
+		}
+		if (telaRecrutamento != null) {
+			telaRecrutamento.desativar();
+			panel.remove(telaRecrutamento);
+			telaRecrutamento = null;
+		}
+		if (telaResolucaoRumor != null) {
+			telaResolucaoRumor.desativar();
+			panel.remove(telaResolucaoRumor);
+			telaResolucaoRumor = null;
+		}
+		if (telaResolucaoMissao != null) {
+			telaResolucaoMissao.desativar();
+			panel.remove(telaResolucaoMissao);
+			telaResolucaoMissao = null;
+		}
+		if (telaSelecaoCapitaes != null) {
+			telaSelecaoCapitaes.desativar();
+			panel.remove(telaSelecaoCapitaes);
+			telaSelecaoCapitaes = null;
+		}
+	}
+
+	void confirmarResumoInicioTurno() {
+		TelaResumoInicioTurno tela = telaResumoInicioTurno;
+		if (tela == null) {
+			return;
+		}
+		String resumoId = tela.resumoId();
+		if (!resumoId.isBlank()) {
+			ultimoResumoMostradoId = resumoId;
+		}
+		enviarConfirmacaoResumo(resumoId);
+		voltarAoTabuleiro();
+	}
+
+	private void enviarConfirmacaoResumo(String resumoId) {
+		JsonObject.Builder comando = JsonObject.builder().put("acao", Partida.ACAO_CONFIRMAR_RESUMO);
+		if (resumoId != null && !resumoId.isBlank()) {
+			comando.put("resumoId", resumoId);
+		}
+		JsonObject payload = comando.build();
+		AcoesPanel acoes = estado.acoesPanel();
+		if (acoes != null) {
+			try {
+				acoes.enviarComandoDireto(payload);
+			} catch (Exception e) {
+				log.debug("Falha ao enviar confirmação do resumo", e);
+			}
+			return;
+		}
+		enviarComandoMenu(payload);
+	}
+
+	private void fecharTelaResumoInicioTurno() {
+		if (telaResumoInicioTurno == null) {
+			return;
+		}
+		telaResumoInicioTurno.desativar();
+		panel.remove(telaResumoInicioTurno);
+		telaResumoInicioTurno = null;
+	}
+
+	private static Set<String> extrairAtividadesPorto(JsonObject payload) {
+		if (payload == null) {
+			return Set.of();
+		}
+		JsonObject porto = payload.getObject("visaoPrivada")
+				.flatMap(privada -> privada.getObject("porto")).orElse(null);
+		if (porto == null) {
+			return Set.of();
+		}
+		Set<String> atividades = new LinkedHashSet<>();
+		for (JsonValue valor : porto.getArray("atividadesUtilizadas").orElse(JsonArray.empty()).values()) {
+			if (valor instanceof JsonString texto && !texto.value().isBlank()) {
+				atividades.add(texto.value());
+			} else if (valor != null) {
+				String texto = String.valueOf(valor.toJavaObject());
+				if (!texto.isBlank() && !"null".equals(texto)) {
+					atividades.add(texto);
+				}
+			}
+		}
+		return Set.copyOf(atividades);
+	}
+
+	private static JsonObject decisaoMercantePendente(JsonObject payload) {
+		if (payload == null) {
+			return null;
+		}
+		JsonObject decisao = payload.getObject("decisaoPendente").orElse(null);
+		if (decisao == null) {
+			decisao = payload.getObject("visaoPrivada")
+					.flatMap(privada -> privada.getObject("decisaoPendente")).orElse(null);
+		}
+		if (decisao == null) {
+			return null;
+		}
+		String id = decisao.getString("id").orElse("");
+		return id.startsWith("MERCANTE_") ? decisao : null;
+	}
+
+	private void atualizarTelaCombate(JsonObject payload) {
+		if (payload == null) {
+			return;
+		}
+		JsonObject publica = payload.getObject("visaoPublica").orElse(JsonObject.empty());
+		JsonObject combate = publica.getObject("combate").orElse(JsonObject.empty());
+		boolean emCombate = publica.getBoolean("emCombate").orElse(false);
+		if (combate.isEmpty()) {
+			return;
+		}
+		String meuId = payload.getObject("visaoPrivada")
+				.flatMap(privada -> privada.getString("jogador")).orElse("");
+		if (meuId.isBlank()) {
+			ClientePartida cliente = estado.rede().cliente();
+			meuId = cliente == null || cliente.idJogador() == null ? "" : cliente.idJogador();
+		}
+		String papel = combate.getString("papel").orElse("");
+		if (papel.isBlank() && !meuId.isBlank()) {
+			if (meuId.equals(combate.getString("agressor").orElse(""))) {
+				papel = "AGRESSOR";
+			} else if (meuId.equals(combate.getString("defensor").orElse(""))) {
+				papel = "DEFENSOR";
+			}
+		}
+		boolean participante = "AGRESSOR".equals(papel) || "DEFENSOR".equals(papel)
+				|| "CONTROLADOR_NPC".equals(papel);
+		if (telaCombate != null) {
+			telaCombate.atualizar(payload);
+			statusLabel.setText(telaCombate.statusRodape());
+			return;
+		}
+		if (!participante) {
+			return;
+		}
+		int numero = combate.getNumber("numero").map(BigDecimal::intValue).orElse(0);
+		if (numero != ultimoNumeroCombateVisto) {
+			ultimoNumeroCombateVisto = numero;
+			combateOcultoNumero = 0;
+			decisaoCombateIgnorada = "";
+			combateResultadoIgnorado = "";
+		}
+		boolean encerrado = !emCombate || combate.getBoolean("encerrado").orElse(true);
+		if (encerrado) {
+			String assinatura = "encerrado:" + numero + ":" + combate.getString("agressor").orElse("")
+					+ ":" + combate.getString("defensor").orElse("") + ":"
+					+ combate.getString("desfecho").orElse("");
+			if (assinatura.equals(combateResultadoIgnorado)) {
+				return;
+			}
+			abrirTelaCombate(payload);
+			return;
+		}
+		String decisaoCombate = decisaoCombateId(payload);
+		if (!decisaoCombate.isBlank() && decisaoCombate.equals(decisaoCombateIgnorada)) {
+			return;
+		}
+		if (decisaoCombate.isBlank() && combateOcultoNumero == numero) {
+			return;
+		}
+		abrirTelaCombate(payload);
+	}
+
+	private static String decisaoCombateId(JsonObject payload) {
+		if (payload == null) {
+			return "";
+		}
+		JsonObject decisao = payload.getObject("decisaoPendente").orElse(null);
+		if (decisao == null || decisao.isEmpty()) {
+			decisao = payload.getObject("visaoPrivada")
+					.flatMap(privada -> privada.getObject("decisaoPendente")).orElse(null);
+		}
+		if (decisao == null) {
+			return "";
+		}
+		String id = decisao.getString("id").orElse("");
+		return id.startsWith("COMBATE_") ? id : "";
+	}
+
+	void abrirTelaCombate(JsonObject payload) {
+		fecharTelaResumoInicioTurno();
+		descartarTelaCombate();
+		if (telaAtaque != null) {
+			telaAtaque.desativar();
+			panel.remove(telaAtaque);
+			telaAtaque = null;
+		}
+		if (telaComercio != null) {
+			telaComercio.desativar();
+			panel.remove(telaComercio);
+			telaComercio = null;
+		}
+		if (telaRelatorio != null) {
+			telaRelatorio.desativar();
+			panel.remove(telaRelatorio);
+			telaRelatorio = null;
+		}
+		if (telaRecrutamento != null) {
+			telaRecrutamento.desativar();
+			panel.remove(telaRecrutamento);
+			telaRecrutamento = null;
+		}
+		if (telaResolucaoRumor != null) {
+			telaResolucaoRumor.desativar();
+			panel.remove(telaResolucaoRumor);
+			telaResolucaoRumor = null;
+		}
+		if (telaResolucaoMissao != null) {
+			telaResolucaoMissao.desativar();
+			panel.remove(telaResolucaoMissao);
+			telaResolucaoMissao = null;
+		}
+		telaCombate = new TelaCombate(estado.catalogo(), estado.rede()::enviarComando,
+				estado.rede().barramento(), this::fecharTelaCombate);
+		tabuleiro.pararAnimacao();
+		if (tabuleiro.getParent() == panel) {
+			panel.remove(tabuleiro);
+		}
+		panel.add(telaCombate, BorderLayout.CENTER);
+		telaCombate.iniciar(payload != null ? payload : estado.ultimoEstadoPartida());
+		statusLabel.setText(telaCombate.statusRodape());
+		panel.revalidate();
+		panel.repaint();
+	}
+
+	private void fecharTelaCombate() {
+		TelaCombate tela = telaCombate;
+		if (tela != null) {
+			if (tela.emResultado()) {
+				JsonObject publica = estado.ultimoEstadoPartida() == null ? JsonObject.empty()
+						: estado.ultimoEstadoPartida().getObject("visaoPublica")
+								.orElse(JsonObject.empty());
+				JsonObject combate = publica.getObject("combate").orElse(JsonObject.empty());
+				combateResultadoIgnorado = "encerrado:" + tela.numeroCombate() + ":"
+						+ combate.getString("agressor").orElse("") + ":"
+						+ combate.getString("defensor").orElse("") + ":"
+						+ combate.getString("desfecho").orElse("");
+			} else {
+				combateOcultoNumero = tela.numeroCombate();
+				decisaoCombateIgnorada = tela.decisaoIdAtual();
+			}
+		}
+		voltarAoTabuleiro();
+		JsonObject ultimo = estado.ultimoEstadoPartida();
+		if (ultimo != null) {
+			talvezAbrirResumoInicioTurno(ultimo);
+		}
+	}
+
+	private void descartarTelaCombate() {
+		if (telaCombate != null) {
+			telaCombate.desativar();
+			panel.remove(telaCombate);
+			telaCombate = null;
+		}
+	}
+
+	private void atualizarTelaAtaque(JsonObject payload) {
+		if (telaAtaque != null) {
+			return;
+		}
+		JsonObject decisao = decisaoMercantePendente(payload);
+		if (decisao == null) {
+			decisaoMercanteIgnorada = "";
+			return;
+		}
+		if (telaComercio != null || telaCombate != null || telaRelatorio != null
+				|| telaRecrutamento != null || telaResolucaoRumor != null
+				|| telaResolucaoMissao != null || telaResumoInicioTurno != null) {
+			return;
+		}
+		String id = decisao.getString("id").orElse("");
+		if (id.isBlank() || id.equals(decisaoMercanteIgnorada)) {
+			return;
+		}
+		abrirTelaAtaqueMercante(payload);
+	}
+
+	void abrirTelaAtaqueMercante(JsonObject payload) {
+		fecharTelaResumoInicioTurno();
+		if (telaAtaque != null) {
+			telaAtaque.desativar();
+			panel.remove(telaAtaque);
+		}
+		descartarTelaCombate();
+		if (telaRelatorio != null) {
+			telaRelatorio.desativar();
+			panel.remove(telaRelatorio);
+			telaRelatorio = null;
+		}
+		if (telaRecrutamento != null) {
+			telaRecrutamento.desativar();
+			panel.remove(telaRecrutamento);
+			telaRecrutamento = null;
+		}
+		if (telaResolucaoRumor != null) {
+			telaResolucaoRumor.desativar();
+			panel.remove(telaResolucaoRumor);
+			telaResolucaoRumor = null;
+		}
+		if (telaResolucaoMissao != null) {
+			telaResolucaoMissao.desativar();
+			panel.remove(telaResolucaoMissao);
+			telaResolucaoMissao = null;
+		}
+		telaAtaque = new TelaAtaqueMercante(estado.catalogo(), estado.rede()::enviarComando,
+				estado.rede().barramento(), this::voltarAoTabuleiro);
+		tabuleiro.pararAnimacao();
+		if (tabuleiro.getParent() == panel) {
+			panel.remove(tabuleiro);
+		}
+		panel.add(telaAtaque, BorderLayout.CENTER);
+		statusLabel.setText("Ataque mercante em andamento — resolva a decisão ou desista para voltar ao tabuleiro.");
+		telaAtaque.iniciar(payload != null ? payload : estado.ultimoEstadoPartida());
+		panel.revalidate();
+		panel.repaint();
+	}
+
+	private Map<String, String> extrairNomesJogadores(JsonObject payload) {
+		LinkedHashMap<String, String> nomes = new LinkedHashMap<>();
+		lerParticipantes(estado.ultimoEstadoSala(), nomes);
+		JsonObject sala = payload == null ? null : payload.getObject("sala").orElse(null);
+		lerParticipantes(sala, nomes);
+		ClientePartida cliente = estado.rede().cliente();
+		if (cliente != null && cliente.idJogador() != null && !cliente.idJogador().isBlank()
+				&& cliente.nome() != null && !cliente.nome().isBlank()) {
+			nomes.putIfAbsent(cliente.idJogador(), cliente.nome());
+		}
+		return nomes;
+	}
+
+	private static void lerParticipantes(JsonObject sala, Map<String, String> nomes) {
+		if (sala == null) {
+			return;
+		}
+		for (JsonValue valor : sala.getArray("participantes").orElse(JsonArray.empty()).values()) {
+			if (!(valor instanceof JsonObject participante)) {
+				continue;
+			}
+			String id = participante.getString("id").orElse("");
+			String nome = participante.getString("nome").orElse("");
+			if (!id.isBlank() && !nome.isBlank()) {
+				nomes.put(id, nome);
+			}
+		}
+	}
+
+	private void aplicarEstadoCache() {
+		JsonObject partida = estado.ultimoEstadoPartida();
+		if (partida != null) {
+			atualizarVisaoPartida(partida);
+		} else {
+			tabuleiro.limparVisao();
+			statusLabel.setText(STATUS_SEM_PARTIDA);
+		}
+	}
+
+	private void abrirPainelAcoes() {
+		if (host != null) {
+			host.openSidePanel(MermarPaineis.ACOES);
+		}
+	}
+
+	private void iniciarOuvinte() {
+		if (ouvindo) {
+			return;
+		}
+		if (ouvintePartida == null) {
+			ouvintePartida = new BarramentoRede.Ouvinte() {
+				@Override
+				public void aoReceber(Envelope envelope) {
+					if (envelope.tipo() == TipoMensagem.ESTADO_PARTIDA) {
+						atualizarVisaoPartida(envelope.payload());
+					}
+				}
+			};
+		}
+		estado.rede().barramento().adicionarOuvinte(ouvintePartida);
+		ouvindo = true;
+	}
+
+	private void pararOuvinte() {
+		if (!ouvindo || ouvintePartida == null) {
+			return;
+		}
+		estado.rede().barramento().removerOuvinte(ouvintePartida);
+		ouvindo = false;
+	}
+
+	private void executarMoverMenu(MenuAcoesFlutuante.OpcaoMover destino) {
+		if (destino == null) {
+			return;
+		}
+		AcoesPanel acoes = estado.acoesPanel();
+		if (acoes != null) {
+			acoes.acionarMoverMenu(destino.zona(), destino.porto());
+			return;
+		}
+		JsonObject.Builder comando = JsonObject.builder()
+				.put("acao", Partida.ACAO_MOVER)
+				.put("zona", destino.zona());
+		if (destino.porto() != null && !destino.porto().isBlank()) {
+			comando.put("porto", destino.porto());
+		}
+		enviarComandoMenu(comando.build());
+	}
+
+	private void executarRastrearMenu(String alvo) {
+		AcoesPanel acoes = estado.acoesPanel();
+		if (acoes != null) {
+			acoes.acionarRastrearMenu(alvo);
+			return;
+		}
+		JsonObject.Builder comando = JsonObject.builder().put("acao", Partida.ACAO_RASTREAR);
+		if (alvo != null && !alvo.isBlank()) {
+			comando.put("alvo", alvo.trim());
+		}
+		enviarComandoMenu(comando.build());
+	}
+
+	private void executarAtracarMenu(String zona, String porto) {
+		if (zona == null || zona.isBlank() || porto == null || porto.isBlank()) {
+			return;
+		}
+		AcoesPanel acoes = estado.acoesPanel();
+		if (acoes != null) {
+			acoes.acionarAtracarMenu(zona, porto);
+			return;
+		}
+		enviarComandoMenu(JsonObject.builder()
+				.put("acao", Partida.ACAO_MOVER)
+				.put("zona", zona)
+				.put("porto", porto)
+				.build());
+	}
+
+	private void executarDesatracarMenu(String zona) {
+		if (zona == null || zona.isBlank()) {
+			return;
+		}
+		AcoesPanel acoes = estado.acoesPanel();
+		if (acoes != null) {
+			acoes.acionarDesatracarMenu(zona);
+			return;
+		}
+		enviarComandoMenu(JsonObject.builder()
+				.put("acao", Partida.ACAO_MOVER)
+				.put("zona", zona)
+				.build());
+	}
+
+	private void executarResolverDecisaoMenu(String decisaoId, String opcao) {
+		if (decisaoId == null || decisaoId.isBlank() || opcao == null || opcao.isBlank()) {
+			return;
+		}
+		AcoesPanel acoes = estado.acoesPanel();
+		if (acoes != null) {
+			acoes.acionarResolverDecisaoMenu(decisaoId, opcao);
+			return;
+		}
+		enviarComandoMenu(JsonObject.builder()
+				.put("acao", Partida.ACAO_RESOLVER_DECISAO)
+				.put("decisaoId", decisaoId)
+				.put("opcao", opcao)
+				.build());
+	}
+
+	private void executarPassarMenu() {
+		AcoesPanel acoes = estado.acoesPanel();
+		if (acoes != null) {
+			acoes.acionarPassarMenu();
+			return;
+		}
+		enviarComandoMenu(JsonObject.builder().put("acao", Partida.ACAO_PASSAR).build());
+	}
+
+	private void executarPortoMenu(String atividade) {
+		String normalizada = atividade == null ? "" : atividade.trim().toUpperCase(Locale.ROOT);
+		if (AcaoPorto.ATIVIDADE_COMPRAR.equals(normalizada)) {
+			abrirTelaCompra();
+			return;
+		}
+		if (AcaoPorto.ATIVIDADE_VENDER.equals(normalizada)) {
+			abrirTelaVenda();
+			return;
+		}
+		if (AcaoPorto.ATIVIDADE_ESTALEIRO.equals(normalizada)) {
+			abrirTelaEstaleiro();
+			return;
+		}
+		if (AcaoPorto.ATIVIDADE_RECRUTAR.equals(normalizada)) {
+			abrirTelaRecrutamento();
+			return;
+		}
+		if (AcaoPorto.ATIVIDADE_RUMOR.equals(normalizada)) {
+			abrirTelaObterRumor();
+			return;
+		}
+		if (AcaoPorto.ATIVIDADE_MISSAO.equals(normalizada)) {
+			executarReivindicarMissaoMenu(null);
+			return;
+		}
+		abrirModalAcaoPorto(atividade);
+	}
+
+	void executarReivindicarMissaoMenu(String missaoId) {
+		String id = missaoId == null ? "" : missaoId.trim();
+		if (id.isBlank()) {
+			List<MenuAcoesFlutuante.OpcaoMissao> missoes = tabuleiro.contextoMenuAtual().missoesPorto();
+			if (missoes.size() != 1) {
+				return;
+			}
+			id = missoes.get(0).id();
+		}
+		abrirTelaRelatorioMissao(id);
+		AcoesPanel acoes = estado.acoesPanel();
+		if (acoes != null) {
+			acoes.acionarReivindicarMissaoMenu(id);
+			return;
+		}
+		enviarComandoMenu(JsonObject.builder()
+				.put("acao", Partida.ACAO_PORTO)
+				.put("atividade", AcaoPorto.ATIVIDADE_MISSAO)
+				.put("operacao", "REIVINDICAR")
+				.put("missao", id)
+				.build());
+	}
+
+	void abrirTelaRelatorioMissao(String missaoId) {
+		if (missaoId == null || missaoId.isBlank()) {
+			return;
+		}
+		fecharTelaResumoInicioTurno();
+		if (telaRelatorio != null) {
+			telaRelatorio.desativar();
+			panel.remove(telaRelatorio);
+		}
+		if (telaComercio != null) {
+			telaComercio.desativar();
+			panel.remove(telaComercio);
+			telaComercio = null;
+		}
+		if (telaAtaque != null) {
+			telaAtaque.desativar();
+			panel.remove(telaAtaque);
+			telaAtaque = null;
+		}
+		if (telaRecrutamento != null) {
+			telaRecrutamento.desativar();
+			panel.remove(telaRecrutamento);
+			telaRecrutamento = null;
+		}
+		if (telaResolucaoRumor != null) {
+			telaResolucaoRumor.desativar();
+			panel.remove(telaResolucaoRumor);
+			telaResolucaoRumor = null;
+		}
+		if (telaResolucaoMissao != null) {
+			telaResolucaoMissao.desativar();
+			panel.remove(telaResolucaoMissao);
+			telaResolucaoMissao = null;
+		}
+		telaRelatorio = new TelaRelatorioMissao(estado.catalogo(), estado.rede()::enviarComando,
+				estado.rede().barramento(), this::voltarAoTabuleiro, missaoId);
+		tabuleiro.pararAnimacao();
+		if (tabuleiro.getParent() == panel) {
+			panel.remove(tabuleiro);
+		}
+		panel.add(telaRelatorio, BorderLayout.CENTER);
+		telaRelatorio.iniciar(estado.ultimoEstadoPartida());
+		panel.revalidate();
+		panel.repaint();
+		statusLabel.setText(telaRelatorio.statusRodape());
+	}
+
+	void abrirTelaResolucaoRumor() {
+		JsonObject payload = estado.ultimoEstadoPartida();
+		JsonObject rumor = payload == null ? null
+				: payload.getObject("visaoPrivada")
+						.flatMap(privada -> privada.getObject("recursos"))
+						.flatMap(recursos -> recursos.getObject("rumor")).orElse(null);
+		abrirTelaResolucaoRumor(rumor);
+	}
+
+	void abrirTelaResolucaoRumor(JsonObject rumor) {
+		if (rumor == null || rumor.isEmpty()) {
+			return;
+		}
+		fecharTelaResumoInicioTurno();
+		if (telaResolucaoRumor != null) {
+			telaResolucaoRumor.desativar();
+			panel.remove(telaResolucaoRumor);
+		}
+		if (telaResolucaoMissao != null) {
+			telaResolucaoMissao.desativar();
+			panel.remove(telaResolucaoMissao);
+			telaResolucaoMissao = null;
+		}
+		if (telaComercio != null) {
+			telaComercio.desativar();
+			panel.remove(telaComercio);
+			telaComercio = null;
+		}
+		if (telaAtaque != null) {
+			telaAtaque.desativar();
+			panel.remove(telaAtaque);
+			telaAtaque = null;
+		}
+		descartarTelaCombate();
+		if (telaRelatorio != null) {
+			telaRelatorio.desativar();
+			panel.remove(telaRelatorio);
+			telaRelatorio = null;
+		}
+		if (telaRecrutamento != null) {
+			telaRecrutamento.desativar();
+			panel.remove(telaRecrutamento);
+			telaRecrutamento = null;
+		}
+		telaResolucaoRumor = new TelaResolucaoRumor(estado.catalogo(), estado.rede()::enviarComando,
+				estado.rede().barramento(), this::voltarAoTabuleiro);
+		tabuleiro.pararAnimacao();
+		if (tabuleiro.getParent() == panel) {
+			panel.remove(tabuleiro);
+		}
+		panel.add(telaResolucaoRumor, BorderLayout.CENTER);
+		telaResolucaoRumor.iniciar(estado.ultimoEstadoPartida(), rumor);
+		panel.revalidate();
+		panel.repaint();
+		statusLabel.setText(telaResolucaoRumor.statusRodape());
+		enviarComandoResolverRumor(rumor);
+	}
+
+	private void enviarComandoResolverRumor(JsonObject rumor) {
+		String acao = rumor.getString("acao").orElse("").trim().toUpperCase(Locale.ROOT);
+		String rumorId = rumor.getString("id").orElse("");
+		AcoesPanel acoes = estado.acoesPanel();
+		if (acoes != null) {
+			acoes.acionarResolverRumorMenu(acao, rumorId);
+			return;
+		}
+		JsonObject.Builder comando;
+		if ("RASTREAR".equals(acao)) {
+			comando = JsonObject.builder().put("acao", Partida.ACAO_RASTREAR).put("investigarRumor", true);
+			if (!rumorId.isBlank()) {
+				comando.put("rumor", rumorId);
+			}
+		} else {
+			comando = JsonObject.builder().put("acao", Partida.ACAO_PORTO)
+					.put("atividade", AcaoPorto.ATIVIDADE_RUMOR).put("operacao", "INVESTIGAR");
+		}
+		enviarComandoMenu(comando.build());
+	}
+
+	void abrirTelaResolucaoMissao() {
+		JsonObject payload = estado.ultimoEstadoPartida();
+		JsonObject missao = payload == null ? null
+				: payload.getObject("visaoPrivada")
+						.flatMap(privada -> privada.getObject("recursos"))
+						.flatMap(recursos -> recursos.getObject("missao")).orElse(null);
+		abrirTelaResolucaoMissao(missao);
+	}
+
+	void abrirTelaResolucaoMissao(JsonObject missao) {
+		if (missao == null || missao.isEmpty()) {
+			return;
+		}
+		fecharTelaResumoInicioTurno();
+		if (telaResolucaoMissao != null) {
+			telaResolucaoMissao.desativar();
+			panel.remove(telaResolucaoMissao);
+		}
+		if (telaComercio != null) {
+			telaComercio.desativar();
+			panel.remove(telaComercio);
+			telaComercio = null;
+		}
+		if (telaAtaque != null) {
+			telaAtaque.desativar();
+			panel.remove(telaAtaque);
+			telaAtaque = null;
+		}
+		descartarTelaCombate();
+		if (telaRelatorio != null) {
+			telaRelatorio.desativar();
+			panel.remove(telaRelatorio);
+			telaRelatorio = null;
+		}
+		if (telaRecrutamento != null) {
+			telaRecrutamento.desativar();
+			panel.remove(telaRecrutamento);
+			telaRecrutamento = null;
+		}
+		if (telaResolucaoRumor != null) {
+			telaResolucaoRumor.desativar();
+			panel.remove(telaResolucaoRumor);
+			telaResolucaoRumor = null;
+		}
+		telaResolucaoMissao = new TelaResolucaoMissao(estado.catalogo(), estado.rede()::enviarComando,
+				estado.rede().barramento(), this::voltarAoTabuleiro);
+		tabuleiro.pararAnimacao();
+		if (tabuleiro.getParent() == panel) {
+			panel.remove(tabuleiro);
+		}
+		panel.add(telaResolucaoMissao, BorderLayout.CENTER);
+		telaResolucaoMissao.iniciar(estado.ultimoEstadoPartida(), missao);
+		panel.revalidate();
+		panel.repaint();
+		statusLabel.setText(telaResolucaoMissao.statusRodape());
+		enviarComandoResolverMissao(missao);
+	}
+
+	private void enviarComandoResolverMissao(JsonObject missao) {
+		String conclusao = missao.getString("conclusao").orElse("").trim().toUpperCase(Locale.ROOT);
+		String missaoId = missao.getString("id").orElse("");
+		AcoesPanel acoes = estado.acoesPanel();
+		if (acoes != null) {
+			acoes.acionarResolverMissaoMenu(conclusao, missaoId);
+			return;
+		}
+		JsonObject comando;
+		if ("RASTREAR_NO_MAR".equals(conclusao)) {
+			comando = JsonObject.builder().put("acao", Partida.ACAO_RASTREAR).build();
+		} else {
+			comando = JsonObject.builder().put("acao", Partida.ACAO_PORTO)
+					.put("atividade", AcaoPorto.ATIVIDADE_MISSAO)
+					.put("operacao", "CONCLUIR")
+					.put("missao", missaoId)
+					.build();
+		}
+		enviarComandoMenu(comando);
+	}
+
+	void abrirTelaRecrutamento() {
+		fecharTelaResumoInicioTurno();
+		if (telaRecrutamento != null) {
+			telaRecrutamento.desativar();
+			panel.remove(telaRecrutamento);
+		}
+		if (telaRelatorio != null) {
+			telaRelatorio.desativar();
+			panel.remove(telaRelatorio);
+			telaRelatorio = null;
+		}
+		if (telaComercio != null) {
+			telaComercio.desativar();
+			panel.remove(telaComercio);
+			telaComercio = null;
+		}
+		if (telaAtaque != null) {
+			telaAtaque.desativar();
+			panel.remove(telaAtaque);
+			telaAtaque = null;
+		}
+		descartarTelaCombate();
+		if (telaResolucaoRumor != null) {
+			telaResolucaoRumor.desativar();
+			panel.remove(telaResolucaoRumor);
+			telaResolucaoRumor = null;
+		}
+		if (telaResolucaoMissao != null) {
+			telaResolucaoMissao.desativar();
+			panel.remove(telaResolucaoMissao);
+			telaResolucaoMissao = null;
+		}
+		telaRecrutamento = new TelaRecrutamentoTripulacao(estado.catalogo(), enviadorTela(),
+				estado.rede().barramento(), this::voltarAoTabuleiro);
+		tabuleiro.pararAnimacao();
+		if (tabuleiro.getParent() == panel) {
+			panel.remove(tabuleiro);
+		}
+		panel.add(telaRecrutamento, BorderLayout.CENTER);
+		telaRecrutamento.iniciar(estado.ultimoEstadoPartida());
+		panel.revalidate();
+		panel.repaint();
+		statusLabel.setText(telaRecrutamento.statusRodape());
+	}
+
+	private TelaRecrutamentoTripulacao.Enviador enviadorTela() {
+		AcoesPanel acoes = estado.acoesPanel();
+		if (acoes != null) {
+			return acoes::enviarComandoDireto;
+		}
+		return estado.rede()::enviarComando;
+	}
+
+	void abrirTelaCompra() {
+		mostrarTelaComercio(new TelaCompraMercadoria(estado.catalogo(), estado.rede()::enviarComando,
+				estado.rede().barramento(), this::voltarAoTabuleiro));
+	}
+
+	void abrirTelaVenda() {
+		if (!TelaVendaMercadoria.temMercadoriaParaVender(estado.ultimoEstadoPartida())) {
+			statusLabel.setText("Porão vazio — não há mercadorias para vender neste porto.");
+			return;
+		}
+		mostrarTelaComercio(new TelaVendaMercadoria(estado.catalogo(), estado.rede()::enviarComando,
+				estado.rede().barramento(), this::voltarAoTabuleiro));
+	}
+
+	void abrirTelaEstaleiro() {
+		mostrarTelaComercio(new TelaEstaleiro(estado.catalogo(), estado.rede()::enviarComando,
+				estado.rede().barramento(), this::voltarAoTabuleiro));
+	}
+
+	void abrirTelaObterRumor() {
+		mostrarTelaComercio(new TelaObterRumor(estado.catalogo(), enviadorTela(),
+				estado.rede().barramento(), this::voltarAoTabuleiro));
+	}
+
+	private void mostrarTelaComercio(TelaComercioPorto tela) {
+		if (tela == null) {
+			return;
+		}
+		fecharTelaResumoInicioTurno();
+		if (telaComercio != null) {
+			telaComercio.desativar();
+			panel.remove(telaComercio);
+		}
+		if (telaAtaque != null) {
+			telaAtaque.desativar();
+			panel.remove(telaAtaque);
+			telaAtaque = null;
+		}
+		descartarTelaCombate();
+		if (telaRelatorio != null) {
+			telaRelatorio.desativar();
+			panel.remove(telaRelatorio);
+			telaRelatorio = null;
+		}
+		if (telaRecrutamento != null) {
+			telaRecrutamento.desativar();
+			panel.remove(telaRecrutamento);
+			telaRecrutamento = null;
+		}
+		if (telaResolucaoRumor != null) {
+			telaResolucaoRumor.desativar();
+			panel.remove(telaResolucaoRumor);
+			telaResolucaoRumor = null;
+		}
+		if (telaResolucaoMissao != null) {
+			telaResolucaoMissao.desativar();
+			panel.remove(telaResolucaoMissao);
+			telaResolucaoMissao = null;
+		}
+		telaComercio = tela;
+		tabuleiro.pararAnimacao();
+		if (tabuleiro.getParent() == panel) {
+			panel.remove(tabuleiro);
+		}
+		panel.add(telaComercio, BorderLayout.CENTER);
+		telaComercio.iniciar(estado.ultimoEstadoPartida());
+		panel.revalidate();
+		panel.repaint();
+		statusLabel.setText(telaComercio.statusRodape());
+	}
+
+	void voltarAoTabuleiro() {
+		TelaComercioPorto comercio = telaComercio;
+		telaComercio = null;
+		TelaAtaqueMercante ataque = telaAtaque;
+		telaAtaque = null;
+		TelaCombate combate = telaCombate;
+		telaCombate = null;
+		TelaRelatorioMissao relatorio = telaRelatorio;
+		telaRelatorio = null;
+		TelaRecrutamentoTripulacao recrutamento = telaRecrutamento;
+		telaRecrutamento = null;
+		TelaResolucaoRumor resolucaoRumor = telaResolucaoRumor;
+		telaResolucaoRumor = null;
+		TelaResolucaoMissao resolucaoMissao = telaResolucaoMissao;
+		telaResolucaoMissao = null;
+		TelaResumoInicioTurno resumo = telaResumoInicioTurno;
+		telaResumoInicioTurno = null;
+		if (resumo != null) {
+			resumo.desativar();
+			panel.remove(resumo);
+		}
+		TelaSelecaoCapitaes selecaoCapitaes = telaSelecaoCapitaes;
+		telaSelecaoCapitaes = null;
+		if (selecaoCapitaes != null) {
+			selecaoCapitaes.desativar();
+			panel.remove(selecaoCapitaes);
+		}
+		if (resolucaoMissao != null) {
+			resolucaoMissao.desativar();
+			panel.remove(resolucaoMissao);
+		}
+		if (resolucaoRumor != null) {
+			resolucaoRumor.desativar();
+			panel.remove(resolucaoRumor);
+		}
+		if (recrutamento != null) {
+			recrutamento.desativar();
+			panel.remove(recrutamento);
+		}
+		if (relatorio != null) {
+			relatorio.desativar();
+			panel.remove(relatorio);
+		}
+		if (ataque != null) {
+			String id = ataque.decisaoIdAtual();
+			if (!id.isBlank()) {
+				decisaoMercanteIgnorada = id;
+			}
+			ataque.desativar();
+			panel.remove(ataque);
+		}
+		if (combate != null) {
+			combate.desativar();
+			panel.remove(combate);
+		}
+		if (comercio != null) {
+			comercio.desativar();
+			panel.remove(comercio);
+		}
+		if (tabuleiro.getParent() != panel) {
+			panel.add(tabuleiro, BorderLayout.CENTER);
+		}
+		tabuleiro.iniciarAnimacao();
+		statusLabel.setText(estado.ultimoEstadoPartida() == null ? STATUS_SEM_PARTIDA : STATUS_PADRAO);
+		panel.revalidate();
+		panel.repaint();
+	}
+
+	private void fecharTelasDedicadas() {
+		if (telaComercio != null) {
+			telaComercio.desativar();
+			panel.remove(telaComercio);
+			telaComercio = null;
+		}
+		if (telaAtaque != null) {
+			telaAtaque.desativar();
+			panel.remove(telaAtaque);
+			telaAtaque = null;
+		}
+		descartarTelaCombate();
+		if (telaRelatorio != null) {
+			telaRelatorio.desativar();
+			panel.remove(telaRelatorio);
+			telaRelatorio = null;
+		}
+		if (telaRecrutamento != null) {
+			telaRecrutamento.desativar();
+			panel.remove(telaRecrutamento);
+			telaRecrutamento = null;
+		}
+		if (telaResolucaoRumor != null) {
+			telaResolucaoRumor.desativar();
+			panel.remove(telaResolucaoRumor);
+			telaResolucaoRumor = null;
+		}
+		if (telaResolucaoMissao != null) {
+			telaResolucaoMissao.desativar();
+			panel.remove(telaResolucaoMissao);
+			telaResolucaoMissao = null;
+		}
+		if (telaResumoInicioTurno != null) {
+			telaResumoInicioTurno.desativar();
+			panel.remove(telaResumoInicioTurno);
+			telaResumoInicioTurno = null;
+		}
+		if (telaSelecaoCapitaes != null) {
+			telaSelecaoCapitaes.desativar();
+			panel.remove(telaSelecaoCapitaes);
+			telaSelecaoCapitaes = null;
+		}
+		if (telaComercio == null && telaAtaque == null && telaCombate == null
+				&& telaRelatorio == null && telaRecrutamento == null
+				&& telaResolucaoRumor == null && telaResolucaoMissao == null
+				&& telaResumoInicioTurno == null && telaSelecaoCapitaes == null
+				&& tabuleiro.getParent() != panel) {
+			panel.add(tabuleiro, BorderLayout.CENTER);
+		}
+		panel.revalidate();
+		panel.repaint();
+	}
+
+	TelaComercioPorto telaComercio() {
+		return telaComercio;
+	}
+
+	TelaAtaqueMercante telaAtaque() {
+		return telaAtaque;
+	}
+
+	TelaCombate telaCombate() {
+		return telaCombate;
+	}
+
+	TelaRelatorioMissao telaRelatorio() {
+		return telaRelatorio;
+	}
+
+	TelaRecrutamentoTripulacao telaRecrutamento() {
+		return telaRecrutamento;
+	}
+
+	TelaResolucaoRumor telaRumor() {
+		return telaResolucaoRumor;
+	}
+
+	TelaResolucaoMissao telaMissao() {
+		return telaResolucaoMissao;
+	}
+
+	TelaResumoInicioTurno telaResumo() {
+		return telaResumoInicioTurno;
+	}
+
+	TelaSelecaoCapitaes telaSelecaoCapitaes() {
+		return telaSelecaoCapitaes;
+	}
+
+	void abrirModalAcaoPorto(String atividade) {
+		if (GraphicsEnvironment.isHeadless()) {
+			log.debug("Modal de ação de porto não aberta em ambiente headless: {}", atividade);
+			return;
+		}
+		Window owner = SwingUtilities.getWindowAncestor(panel);
+		DialogoAcaoPorto dialogo = new DialogoAcaoPorto(owner, estado.catalogo(), estado, atividade);
+		dialogo.setVisible(true);
+	}
+
+	private void enviarComandoMenu(JsonObject comando) {
+		if (comando == null || !estado.rede().ativa()) {
+			return;
+		}
+		Thread.ofVirtual().name("mermar-menu-acao").start(() -> {
+			try {
+				estado.rede().enviarComando(comando);
+			} catch (Exception e) {
+				log.debug("Falha ao enviar comando do menu flutuante", e);
+			}
+		});
+	}
+
+	@OnHide
+	public void onHide() {
+		estado.definirTelaJogoVisivel(false);
+		estado.definirAbridorResolucaoRumor(null);
+		estado.definirAbridorObterRumor(null);
+		fecharTelasDedicadas();
+		tabuleiro.fecharMenuAcoes();
+		tabuleiro.fecharMenuZona();
+		tabuleiro.pararAnimacao();
+		pararOuvinte();
+		MermarPaineis.fecharSeVisiveis(host, estado);
+		log.debug("Tela Mermar oculta; animação do tabuleiro parada");
+	}
+
+	@OnDispose
+	public void onDispose() {
+		estado.definirTelaJogoVisivel(false);
+		estado.definirAbridorResolucaoRumor(null);
+		estado.definirAbridorObterRumor(null);
+		fecharTelasDedicadas();
+		tabuleiro.fecharMenuAcoes();
+		tabuleiro.fecharMenuZona();
+		pararOuvinte();
+		tabuleiro.pararAnimacao();
+		tabuleiro.liberarRecursos();
+		MermarPaineis.fecharSeVisiveis(host, estado);
+		log.debug("Tela Mermar descartada; recursos do tabuleiro liberados");
+	}
+}

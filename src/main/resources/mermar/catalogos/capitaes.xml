@@ -1,0 +1,169 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  Catálogo de capitães (CM-02 — transcrição provisória da Sessão 03).
+  Fonte provisória: docs/plano-plugin-mermar/plano-jogo/capitaes.md (16 capitães,
+  portos, quatro atributos e resumos das habilidades). A conferência visual com
+  fonte autorizada e os direitos de uso continuam pendentes (Sessão 00); por
+  isso todos os itens permanecem data-placeholder="false" e as habilidades
+  ficam confirmado="true" (aplicadas provisoriamente pelos parâmetros
+  estruturados).
+  porto-origem usa os ids do mapa (P01..P16); a nacionalidade é derivada da
+  zona/porto do mapa quando o elemento <nacionalidade> estiver ausente ou for
+  DESCONHECIDA.
+-->
+<catalogo tipo="CAPITAO" quantidade-oficial="16" data-placeholder="false"
+	fonte="capitaes.md (transcrição provisória; conferência e direitos pendentes)">
+	<item id="CAP-01" data-placeholder="false" fonte="capitaes.md (provisório)">
+		<nome>Yu Quan</nome>
+		<porto-origem>P14</porto-origem>
+		<pericias navegacao="2" rastrear="4" lideranca="3" influencia="1" />
+		<habilidade-especial>Pode comprar modificações de embarcação pelo custo de 1 ouro.</habilidade-especial>
+		<habilidade codigo="MODIFICACOES_POR_UM_OURO" confirmado="true">
+			<parametro nome="custo" valor="1" />
+		</habilidade>
+	</item>
+	<item id="CAP-02" data-placeholder="false" fonte="capitaes.md (provisório)">
+		<nome>Pepijn van Avezaath</nome>
+		<porto-origem>P12</porto-origem>
+		<pericias navegacao="2" rastrear="2" lideranca="2" influencia="3" />
+		<habilidade-especial>Pode manter uma carta de carga adicional a bordo e começa com uma munição de corrente e uma de estilhaços.</habilidade-especial>
+		<habilidade codigo="CARGA_ADICIONAL_E_MUNICOES_INICIAIS" confirmado="true">
+			<parametro nome="cargaAdicional" valor="1" />
+			<parametro nome="municaoCorrente" valor="1" />
+			<parametro nome="municaoEstilhacos" valor="1" />
+		</habilidade>
+	</item>
+	<item id="CAP-03" data-placeholder="false" fonte="capitaes.md (provisório)">
+		<nome>Frances Wright</nome>
+		<porto-origem>P01</porto-origem>
+		<pericias navegacao="2" rastrear="3" lideranca="3" influencia="2" />
+		<habilidade-especial>Durante uma ação de porto em porto inglês, pode reparar gratuitamente um ponto de dano.</habilidade-especial>
+		<habilidade codigo="REPARO_GRATUITO_PORTO_INGLES" confirmado="true">
+			<parametro nome="nacao" valor="INGLATERRA" />
+			<parametro nome="pontos" valor="1" />
+		</habilidade>
+	</item>
+	<item id="CAP-04" data-placeholder="false" fonte="capitaes.md (provisório)">
+		<nome>Cinco de Irapuato</nome>
+		<porto-origem>P11</porto-origem>
+		<pericias navegacao="3" rastrear="2" lideranca="3" influencia="2" />
+		<habilidade-especial>Pode enterrar e recuperar ouro também em Curaçao, Caracas, Cartagena e Trinidad.</habilidade-especial>
+		<habilidade codigo="OURO_ENTERRADO_PORTO_ADICIONAL" confirmado="true">
+			<parametro nome="portos" valor="Curaçao,Caracas,Cartagena,Trinidad" />
+		</habilidade>
+	</item>
+	<item id="CAP-05" data-placeholder="false" fonte="capitaes.md (provisório)">
+		<nome>Meike Beerens</nome>
+		<porto-origem>P13</porto-origem>
+		<pericias navegacao="1" rastrear="3" lideranca="4" influencia="2" />
+		<habilidade-especial>Recebe um dado adicional em testes de Navegação contra não piratas, inclusive em ataques a mercadores.</habilidade-especial>
+		<habilidade codigo="DADO_ADICIONAL_NAVEGACAO_NAO_PIRATAS" confirmado="true">
+			<parametro nome="pericia" valor="NAVEGACAO" />
+			<parametro nome="dados" valor="1" />
+			<parametro nome="alvo" valor="nao-piratas" />
+			<parametro nome="ataqueMercante" valor="true" />
+		</habilidade>
+	</item>
+	<item id="CAP-06" data-placeholder="false" fonte="capitaes.md (provisório)">
+		<nome>Felipe de los Reyes</nome>
+		<porto-origem>P02</porto-origem>
+		<pericias navegacao="3" rastrear="2" lideranca="2" influencia="3" />
+		<habilidade-especial>Uma vez por batalha, pode mudar o local de um impacto recebido; não se aplica a ataques mercantes.</habilidade-especial>
+		<habilidade codigo="MUDAR_LOCAL_IMPACTO_UMA_VEZ_POR_BATALHA" confirmado="true">
+			<parametro nome="usos" valor="1" />
+			<parametro nome="ataqueMercante" valor="false" />
+		</habilidade>
+	</item>
+	<item id="CAP-07" data-placeholder="false" fonte="capitaes.md (provisório)">
+		<nome>Sikuma</nome>
+		<porto-origem>P12</porto-origem>
+		<pericias navegacao="3" rastrear="2" lideranca="3" influencia="2" />
+		<habilidade-especial>Pode obrigar piratas a repetir os dados bem-sucedidos em um teste de Rastrear; abrangência e momento da decisão pendentes.</habilidade-especial>
+		<habilidade codigo="REPETIR_SUCESSOS_RASTREAR_PIRATAS" confirmado="true">
+			<parametro nome="pericia" valor="RASTREAR" />
+		</habilidade>
+	</item>
+	<item id="CAP-08" data-placeholder="false" fonte="capitaes.md (provisório)">
+		<nome>Gaspar de Rivera</nome>
+		<porto-origem>P10</porto-origem>
+		<pericias navegacao="2" rastrear="1" lideranca="3" influencia="4" />
+		<habilidade-especial>Quando um navio espanhol se move, pode escolher sua direção ou cancelar o movimento, sob condição ainda não confirmada.</habilidade-especial>
+		<habilidade codigo="CONTROLAR_MOVIMENTO_NAVIO_ESPANHOL" confirmado="true">
+			<parametro nome="navio" valor="ESPANHOL" />
+		</habilidade>
+	</item>
+	<item id="CAP-09" data-placeholder="false" fonte="capitaes.md (provisório)">
+		<nome>Frederico de Silva</nome>
+		<porto-origem>P08</porto-origem>
+		<pericias navegacao="2" rastrear="4" lideranca="2" influencia="2" />
+		<habilidade-especial>Pode manter dois rumores e repetir dados em testes de Influência ao tentar obter rumores; abrangência da repetição pendente.</habilidade-especial>
+		<habilidade codigo="DOIS_RUMORES_E_REPETIR_INFLUENCIA" confirmado="true">
+			<parametro nome="limiteRumores" valor="2" />
+			<parametro nome="pericia" valor="INFLUENCIA" />
+		</habilidade>
+	</item>
+	<item id="CAP-10" data-placeholder="false" fonte="capitaes.md (provisório)">
+		<nome>Machiel van Riebeeck</nome>
+		<porto-origem>P13</porto-origem>
+		<pericias navegacao="3" rastrear="3" lideranca="3" influencia="1" />
+		<habilidade-especial>Uma vez por batalha, pode evitar um impacto de canhão causado por pirata, antes de definir os locais atingidos.</habilidade-especial>
+		<habilidade codigo="EVITAR_IMPACTO_CANHAO_PIRATA_UMA_VEZ_POR_BATALHA" confirmado="true">
+			<parametro nome="usos" valor="1" />
+			<parametro nome="origem" valor="pirata" />
+		</habilidade>
+	</item>
+	<item id="CAP-11" data-placeholder="false" fonte="capitaes.md (provisório)">
+		<nome>Dominique de Richery</nome>
+		<porto-origem>P06</porto-origem>
+		<pericias navegacao="2" rastrear="3" lideranca="2" influencia="3" />
+		<habilidade-especial>Começa com duas cartas de glória e não está sujeito ao limite normal de cartas de glória na mão.</habilidade-especial>
+		<habilidade codigo="DUAS_CARTAS_GLORIA_SEM_LIMITE_MAO" confirmado="true">
+			<parametro nome="cartasGloriaIniciais" valor="2" />
+			<parametro nome="limiteMao" valor="sem-limite" />
+		</habilidade>
+	</item>
+	<item id="CAP-12" data-placeholder="false" fonte="capitaes.md (provisório)">
+		<nome>Alexandre Villon</nome>
+		<porto-origem>P06</porto-origem>
+		<pericias navegacao="3" rastrear="3" lideranca="2" influencia="2" />
+		<habilidade-especial>Pode entrar em qualquer porto; para realizar ação de porto em local normalmente proibido, precisa testar Influência; resultado da falha e restrições pendentes.</habilidade-especial>
+		<habilidade codigo="ENTRAR_EM_QUALQUER_PORTO_COM_TESTE_INFLUENCIA" confirmado="true">
+			<parametro nome="pericia" valor="INFLUENCIA" />
+		</habilidade>
+	</item>
+	<item id="CAP-13" data-placeholder="false" fonte="capitaes.md (provisório)">
+		<nome>Nicolas Jaurés</nome>
+		<porto-origem>P05</porto-origem>
+		<pericias navegacao="3" rastrear="2" lideranca="2" influencia="3" />
+		<habilidade-especial>Recebe uma carta de carga adicional em portos franceses e ganha 1 ouro extra por carta de açúcar vendida; janela da carta extra pendente.</habilidade-especial>
+		<habilidade codigo="CARGA_ADICIONAL_PORTO_FRANCES_E_OURO_EXTRA_ACUCAR" confirmado="true">
+			<parametro nome="nacao" valor="FRANCA" />
+			<parametro nome="ouroExtraPorAcucar" valor="1" />
+		</habilidade>
+	</item>
+	<item id="CAP-14" data-placeholder="false" fonte="capitaes.md (provisório)">
+		<nome>Christian Marquis</nome>
+		<porto-origem>P04</porto-origem>
+		<pericias navegacao="4" rastrear="2" lideranca="1" influencia="2" />
+		<habilidade-especial>Pode ignorar efeitos de tempestades.</habilidade-especial>
+		<habilidade codigo="IGNORAR_TEMPESTADES" confirmado="true" />
+	</item>
+	<item id="CAP-15" data-placeholder="false" fonte="capitaes.md (provisório)">
+		<nome>Percival Whitewood</nome>
+		<porto-origem>P03</porto-origem>
+		<pericias navegacao="3" rastrear="3" lideranca="2" influencia="2" />
+		<habilidade-especial>Em portos ingleses, antes de comprar mercadorias, pode pagar 1 ouro para obter uma carta de carga extra; interação com a oferta pendente.</habilidade-especial>
+		<habilidade codigo="COMPRAR_CARGA_EXTRA_PORTO_INGLES" confirmado="true">
+			<parametro nome="nacao" valor="INGLATERRA" />
+			<parametro nome="custo" valor="1" />
+		</habilidade>
+	</item>
+	<item id="CAP-16" data-placeholder="false" fonte="capitaes.md (provisório)">
+		<nome>Thomas Nelson</nome>
+		<porto-origem>P09</porto-origem>
+		<pericias navegacao="3" rastrear="1" lideranca="2" influencia="4" />
+		<habilidade-especial>Pode pegar cartas de glória descartadas por outros jogadores, inclusive em consequência de mortes; momento e limite pendentes.</habilidade-especial>
+		<habilidade codigo="PEGAR_CARTAS_GLORIA_DESCARTADAS" confirmado="true">
+		</habilidade>
+	</item>
+</catalogo>

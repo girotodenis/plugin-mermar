@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Fixture de teste da Sessão 01: metadado opcional de miniaturas. -->
+<catalogo tipo="EMBARCACAO" quantidade-oficial="1" data-placeholder="false" fonte="fixture-teste-navios">
+	<item id="NAV-TESTE-01" data-placeholder="false" fonte="fixture-teste-navios">
+		<tipo>ESCUNA</tipo>
+		<rigidez>2</rigidez>
+		<carga>2</carga>
+		<tripulacao>2</tripulacao>
+		<canhoes>1</canhoes>
+		<manobrabilidade>4</manobrabilidade>
+		<miniaturas>2</miniaturas>
+	</item>
+</catalogo>

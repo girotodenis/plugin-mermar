@@ -1,0 +1,327 @@
+package com.dsg.nexusmod.mermar;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+import java.awt.Graphics2D;
+import java.awt.image.BufferedImage;
+import java.math.BigDecimal;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.concurrent.CopyOnWriteArrayList;
+import java.util.function.Predicate;
+
+import org.junit.jupiter.api.Test;
+
+import com.dsg.nexusmod.json.JsonArray;
+import com.dsg.nexusmod.json.JsonObject;
+import com.dsg.nexusmod.mermar.dominio.AcaoPorto;
+import com.dsg.nexusmod.mermar.dominio.Catalogo;
+import com.dsg.nexusmod.mermar.dominio.Partida;
+import com.dsg.nexusmod.mermar.rede.BarramentoRede;
+import com.dsg.nexusmod.mermar.rede.Envelope;
+import com.dsg.nexusmod.mermar.rede.TipoMensagem;
+
+class TelaRelatorioMissaoTest {
+
+	private static JsonObject missao(String id, String status, String porto, String nome) {
+		return JsonObject.builder()
+				.put("id", id)
+				.put("status", status)
+				.put("porto", porto)
+				.put("nome", nome)
+				.put("dadosProvisorios", true)
+				.build();
+	}
+
+	private static JsonObject payload(List<JsonObject> missoes, String porto, String decisaoId,
+			List<String> opcoes) {
+		JsonObject.Builder privada = JsonObject.builder()
+				.put("jogador", "J1")
+				.put("recursos", JsonObject.builder()
+						.put("capitao", JsonObject.builder().put("nome", "Edward Taylor").build())
+						.build())
+				.put("porto", JsonObject.builder()
+						.put("porto", porto)
+						.putStrings("atividadesUtilizadas", List.of())
+						.build());
+		JsonObject.Builder publica = JsonObject.builder()
+				.put("estado", "EM_ANDAMENTO")
+				.put("jogadorAtivo", "J1")
+				.put("posicoes", JsonObject.builder()
+						.put("J1", JsonObject.builder()
+								.put("zona", "Z04").put("porto", porto).put("local", "PORTO").build())
+						.build())
+				.put("missoes", JsonArray.of(missoes.toArray(com.dsg.nexusmod.json.JsonValue[]::new)))
+				.put("tabuleiro", JsonObject.builder()
+						.put("portos", JsonArray.of(JsonObject.builder()
+								.put("id", porto).put("nome", "Tortuga").build()))
+						.build());
+		if (decisaoId != null) {
+			JsonObject decisao = JsonObject.builder()
+					.put("id", decisaoId)
+					.put("jogador", "J1")
+					.putStrings("opcoes", opcoes)
+					.build();
+			privada.put("decisaoPendente", decisao);
+			publica.put("decisaoPendente", decisao);
+		}
+		return JsonObject.builder()
+				.put("visaoPublica", publica.build())
+				.put("visaoPrivada", privada.build())
+				.build();
+	}
+
+	private static JsonObject dado(String face, boolean sucesso, int valor) {
+		return JsonObject.builder()
+				.put("face", face)
+				.put("sucesso", sucesso)
+				.put("valorNumerico", BigDecimal.valueOf(valor))
+				.build();
+	}
+
+	private static JsonObject testeSucesso() {
+		return JsonObject.builder()
+				.put("pericia", "INFLUENCIA")
+				.put("quantidadeDados", BigDecimal.valueOf(4))
+				.put("sucessos", BigDecimal.valueOf(2))
+				.put("sucesso", true)
+				.put("dados", JsonArray.of(
+						dado("SUCESSO_1", true, 0),
+						dado("SUCESSO_2", true, 0),
+						dado("UM", false, 1),
+						dado("DOIS", false, 2)))
+				.build();
+	}
+
+	private static JsonObject testeFalha() {
+		return JsonObject.builder()
+				.put("pericia", "INFLUENCIA")
+				.put("quantidadeDados", BigDecimal.valueOf(2))
+				.put("sucessos", BigDecimal.valueOf(0))
+				.put("sucesso", false)
+				.put("dados", JsonArray.of(
+						dado("UM", false, 1),
+						dado("DOIS", false, 2)))
+				.build();
+	}
+
+	private static Envelope resultado(String missaoId, boolean sucesso, JsonObject teste, String novaMissao,
+			boolean escolhaPendente, String missaoAtual) {
+		JsonObject.Builder resultado = JsonObject.builder()
+				.put("acao", Partida.ACAO_PORTO)
+				.put("atividade", AcaoPorto.ATIVIDADE_MISSAO)
+				.put("operacao", "REIVINDICAR")
+				.put("missao", missaoId)
+				.put("sucesso", sucesso)
+				.put("missaoMantidaDisponivel", !sucesso);
+		if (teste != null) {
+			resultado.put("teste", teste);
+		}
+		if (novaMissao != null) {
+			resultado.put("novaMissao", novaMissao);
+		}
+		if (escolhaPendente) {
+			resultado.put("escolhaPendente", true).put("missaoAtual", missaoAtual);
+		}
+		JsonObject resposta = JsonObject.builder()
+				.put("aplicado", true)
+				.put("duplicado", false)
+				.put("resultado", resultado.build())
+				.build();
+		return new Envelope(TipoMensagem.RESULTADO_COMANDO, "P1", "J1", 1, resposta);
+	}
+
+	private static JsonObject aguardarComando(List<JsonObject> enviados, Predicate<JsonObject> condicao) {
+		long prazo = System.nanoTime() + 2_000_000_000L;
+		while (System.nanoTime() < prazo) {
+			for (JsonObject comando : enviados) {
+				if (condicao.test(comando)) {
+					return comando;
+				}
+			}
+			try {
+				Thread.sleep(5);
+			} catch (InterruptedException e) {
+				Thread.currentThread().interrupt();
+				throw new AssertionError(e);
+			}
+		}
+		throw new AssertionError("Comando não enviado; enviados=" + enviados);
+	}
+
+	private static TelaRelatorioMissao tela(EnviadorFake enviador, BarramentoRede barramento,
+			List<Boolean> voltou, String missaoId) {
+		return new TelaRelatorioMissao(Catalogo.carregar(), enviador, barramento, () -> voltou.add(true),
+				missaoId);
+	}
+
+	@FunctionalInterface
+	private interface EnviadorFake extends TelaRelatorioMissao.Enviador {
+	}
+
+	@Test
+	void relatorioDeSucessoMostraCartaDadosVereditoEEfeitoAplicado() {
+		BarramentoRede barramento = new BarramentoRede(Runnable::run);
+		List<Boolean> voltou = new ArrayList<>();
+		TelaRelatorioMissao tela = tela(comando -> {
+		}, barramento, voltou, "CARTA-MISSAO-01");
+		tela.iniciar(payload(List.of(missao("CARTA-MISSAO-01", "DISPONIVEL", "P04", "Caçado")), "P04",
+				null, List.of()));
+
+		barramento.publicar(resultado("CARTA-MISSAO-01", true, testeSucesso(), "CARTA-MISSAO-13",
+				false, null));
+
+		assertEquals("PORTO DE TORTUGA - REIVINDICAR MISSÃO", tela.tituloTela());
+		assertEquals("Caçado", tela.tituloMissao());
+		assertTrue(tela.textoGanhe().contains("15 Ouro"));
+		assertTrue(tela.textoGanhe().contains("Ponto de Glória"));
+		assertTrue(tela.textoRequisito().contains("Teste de Influência"));
+		assertEquals("Tortuga", tela.textoLugar());
+		assertEquals("SUCESSO", tela.textoVeredito());
+		assertEquals(4, tela.dados().size());
+		assertEquals(2, tela.sucessosDados());
+		assertEquals(4, tela.totalDados());
+		assertTrue(tela.dados().get(0).sucesso());
+		assertEquals("SUCESSO", tela.dados().get(0).rotulo());
+		assertFalse(tela.dados().get(2).sucesso());
+		assertEquals("FALHA", tela.dados().get(2).rotulo());
+		assertEquals(2, tela.dados().get(3).pips());
+		assertTrue(tela.efeitosRelatados().contains("Missão reivindicada com sucesso!"));
+		assertTrue(tela.efeitosRelatados().contains("Adicionada ao seu Tabuleiro do Jogador"));
+		assertTrue(tela.efeitosRelatados().stream()
+				.anyMatch(linha -> linha.contains("Nova missão revelada no tabuleiro: Reunir informação")));
+		assertTrue(tela.textoFeedback().contains("Relatório pronto"));
+		assertFalse(tela.operacaoConfirmada());
+
+		tela.setSize(1180, 760);
+		BufferedImage imagem = new BufferedImage(1180, 760, BufferedImage.TYPE_INT_ARGB);
+		Graphics2D g = imagem.createGraphics();
+		try {
+			tela.paint(g);
+		} finally {
+			g.dispose();
+		}
+
+		tela.botaoConfirmar().doClick();
+		assertTrue(tela.operacaoConfirmada());
+		assertEquals(1, voltou.size());
+	}
+
+	@Test
+	void relatorioDeFalhaInformaQueMissaoContinuaDisponivelParaProximoTurno() {
+		BarramentoRede barramento = new BarramentoRede(Runnable::run);
+		List<Boolean> voltou = new ArrayList<>();
+		TelaRelatorioMissao tela = tela(comando -> {
+		}, barramento, voltou, "CARTA-MISSAO-01");
+		tela.iniciar(payload(List.of(missao("CARTA-MISSAO-01", "DISPONIVEL", "P04", "Caçado")), "P04",
+				null, List.of()));
+
+		barramento.publicar(resultado("CARTA-MISSAO-01", false, testeFalha(), null, false, null));
+
+		assertEquals("FALHA", tela.textoVeredito());
+		assertEquals(2, tela.dados().size());
+		assertEquals(0, tela.sucessosDados());
+		assertEquals(2, tela.totalDados());
+		assertTrue(tela.efeitosRelatados().stream().anyMatch(linha -> linha.contains(
+				"A missão continua disponível em jogo. Você poderá tentar novamente apenas no "
+						+ "próximo turno, durante uma nova ação de Aportar.")));
+		tela.botaoConfirmar().doClick();
+		assertTrue(tela.operacaoConfirmada());
+		assertEquals(1, voltou.size());
+	}
+
+	@Test
+	void relatorioDeSucessoSemTesteNaoExibeDados() {
+		BarramentoRede barramento = new BarramentoRede(Runnable::run);
+		List<Boolean> voltou = new ArrayList<>();
+		TelaRelatorioMissao tela = tela(comando -> {
+		}, barramento, voltou, "CARTA-MISSAO-10");
+		tela.iniciar(payload(List.of(missao("CARTA-MISSAO-10", "DISPONIVEL", "P04", "Reunir poder")),
+				"P04", null, List.of()));
+
+		barramento.publicar(resultado("CARTA-MISSAO-10", true, null, "CARTA-MISSAO-18", false, null));
+
+		assertEquals("SUCESSO", tela.textoVeredito());
+		assertTrue(tela.dados().isEmpty());
+		assertTrue(tela.efeitosRelatados().contains("Missão reivindicada com sucesso!"));
+	}
+
+	@Test
+	void relatorioResolveLimiteDeMissaoDescartandoAnteriorERevelandoNova() {
+		BarramentoRede barramento = new BarramentoRede(Runnable::run);
+		List<Boolean> voltou = new ArrayList<>();
+		List<JsonObject> enviados = new CopyOnWriteArrayList<>();
+		TelaRelatorioMissao tela = tela(enviados::add, barramento, voltou, "CARTA-MISSAO-01");
+		tela.iniciar(payload(List.of(
+				missao("CARTA-MISSAO-06", "REIVINDICADA", "P02", "Magia negra"),
+				missao("CARTA-MISSAO-01", "DISPONIVEL", "P04", "Caçado")), "P04", null, List.of()));
+
+		barramento.publicar(resultado("CARTA-MISSAO-01", true, testeSucesso(), null, true,
+				"CARTA-MISSAO-06"));
+		assertEquals("SUCESSO", tela.textoVeredito());
+		assertTrue(tela.efeitosRelatados().stream()
+				.anyMatch(linha -> linha.contains("limite de uma missão")));
+
+		List<JsonObject> missoesComDecisao = List.of(
+				missao("CARTA-MISSAO-06", "REIVINDICADA", "P02", "Magia negra"),
+				missao("CARTA-MISSAO-01", "DISPONIVEL", "P04", "Caçado"));
+		barramento.publicar(new Envelope(TipoMensagem.ESTADO_PARTIDA, "P1", "J1", 2,
+				payload(missoesComDecisao, "P04", "MISSAO_ESCOLHA_1",
+						List.of("CARTA-MISSAO-06", "CARTA-MISSAO-01"))));
+
+		JsonObject escolha = aguardarComando(enviados,
+				c -> Partida.ACAO_RESOLVER_DECISAO.equals(c.getString("acao").orElse("")));
+		assertEquals("MISSAO_ESCOLHA_1", escolha.getString("decisaoId").orElse(""));
+		assertEquals("CARTA-MISSAO-01", escolha.getString("opcao").orElse(""));
+
+		barramento.publicar(new Envelope(TipoMensagem.RESULTADO_COMANDO, "P1", "J1", 3,
+				JsonObject.builder()
+						.put("aplicado", true)
+						.put("duplicado", false)
+						.put("resultado", JsonObject.builder()
+								.put("acao", Partida.ACAO_RESOLVER_DECISAO)
+								.put("opcao", "CARTA-MISSAO-01")
+								.build())
+						.build()));
+
+		barramento.publicar(new Envelope(TipoMensagem.ESTADO_PARTIDA, "P1", "J1", 4,
+				payload(List.of(
+						missao("CARTA-MISSAO-06", "DESCARTADA", "P02", "Magia negra"),
+						missao("CARTA-MISSAO-01", "REIVINDICADA", "P04", "Caçado"),
+						missao("CARTA-MISSAO-13", "DISPONIVEL", "P01", "Reunir informação")),
+						"P04", null, List.of())));
+
+		assertTrue(tela.efeitosRelatados().contains("Missão reivindicada com sucesso!"));
+		assertTrue(tela.efeitosRelatados().stream()
+				.anyMatch(linha -> linha.contains("(Antiga missão 'Magia negra' foi descartada)")));
+		assertTrue(tela.efeitosRelatados().stream()
+				.anyMatch(linha -> linha.contains("Nova missão revelada no tabuleiro: Reunir informação")));
+		assertTrue(tela.textoFeedback().contains("Relatório pronto"));
+	}
+
+	@Test
+	void erroDeComandoApareceNoRelatorioEPermiteVoltarAoMapa() {
+		BarramentoRede barramento = new BarramentoRede(Runnable::run);
+		List<Boolean> voltou = new ArrayList<>();
+		TelaRelatorioMissao tela = tela(comando -> {
+		}, barramento, voltou, "CARTA-MISSAO-01");
+		tela.iniciar(payload(List.of(missao("CARTA-MISSAO-01", "DISPONIVEL", "P04", "Caçado")), "P04",
+				null, List.of()));
+
+		barramento.publicar(new Envelope(TipoMensagem.ERRO, "P1", "J1", 1,
+				JsonObject.builder()
+						.put("codigo", "MISSAO_PORTO_INVALIDO")
+						.put("mensagem", "Missão deve ser reivindicada no porto indicado")
+						.build()));
+
+		assertEquals("ERRO", tela.textoVeredito());
+		assertTrue(tela.efeitosRelatados().stream()
+				.anyMatch(linha -> linha.contains("MISSAO_PORTO_INVALIDO")));
+		assertTrue(tela.textoFeedback().contains("MISSAO_PORTO_INVALIDO"));
+		tela.botaoConfirmar().doClick();
+		assertTrue(tela.operacaoConfirmada());
+		assertEquals(1, voltou.size());
+	}
+}

@@ -1,1 +1,659 @@
 # plugin-mermar
+
+Plugin PF4J do NexusMod para o jogo de tabuleiro **Merchants & Marauders**
+(jogo base) em rede local. A interface usa **Swing + Java2D** (tela central do
+NexusMod, sem engine externa) e a comunicação usa exclusivamente
+**`java.net.Socket`/`ServerSocket`** (servidor autoritativo no anfitrião).
+
+> **Status: validação técnica e documentação concluídas, com pendências
+> registradas. O produto NÃO pode ser declarado 100% fiel ao jogo base.**
+> Os 343 itens dos catálogos e o mapa (17 zonas/16 portos) estão consolidados
+> sem marcação de placeholder; as pendências de conferência de conteúdo e
+> direitos seguem registradas nos metadados e há decisões de regra em aberto
+> (seção 19 das regras). A janela expõe os controles de
+> jogo (turno, porto, decisão e saque) com seleção guiada de alvos, armas,
+> especialistas e itens de saque; o fluxo padrão carrega `Catalogo.carregar()`
+> e o perfil provisório `Catalogo.carregarProvisorio()` fica restrito a testes
+> explícitos. Ver
+> [Limitações e pendências](#limitações-e-pendências) e o
+> [relatório de validação da fase 14](https://github.com/girotodenis/NexusMod/blob/main/docs/plano-plugin-mermar/relatorio-validacao-fase-14.md).
+
+## Requisitos
+
+- **JDK 25+** (`maven.compiler.release=25`) e **Apache Maven 3.9+**.
+- Host **NexusMod** para carregar o plugin (PF4J) e exibir a tela.
+- **Nenhuma engine externa**: o tabuleiro é pintado com `Graphics2D`; a rede
+  usa a biblioteca padrão. Dependências em tempo de execução: apenas o
+  `nexusmod-api` do host; `slf4j-api` e `flatlaf` são `provided` pelo host.
+- Para partidas em rede: todos os jogadores na mesma rede local (o jogo pela
+  internet está fora do escopo) e a porta TCP do anfitrião liberada no
+  firewall (padrão `45213`).
+
+## Compilar e testar
+
+Na raiz do repositório do plugin (requer `nexusmod-api` instalado no
+repositório Maven local, por exemplo via
+`mvn -f ../NexusMod/pom.xml -pl nexusmod-api -am install -DskipTests`):
+
+```bash
+# Testes do plugin
+mvn test
+
+# Empacotar o plugin
+mvn clean package -DskipTests
+# gera target/plugin-mermar-0.0.1.jar
+```
+
+`mvn test` executa hoje **857 testes** com 0 falhas
+(inclusive em um cache Maven local vazio:
+`mvn -Dmaven.repo.local=/tmp/m2-fase14-clean test`).
+O fluxo padrão do plugin (`MermarPlugin`, `MermarEstadoJogo` e telas) carrega
+`Catalogo.carregar()`; o perfil provisório `Catalogo.carregarProvisorio()` não
+é aplicado silenciosamente e existe apenas para testes explícitos (ele só
+preenche perícias 2/2/2/2 em capitães sem valores; não são valores oficiais).
+
+## Editor visual do mapa (desenvolvimento)
+
+O ajuste fino das posições de zonas e portos em
+`src/main/resources/mermar/catalogos/mapa.xml` pode ser feito pelo editor de
+desenvolvimento [`EditorMapaMermar`](src/main/java/com/dsg/nexusmod/mermar/EditorMapaMermar.java).
+Ele abre em uma **janela separada** ao executar o `main` pela IDE (ou via
+`java` com o classpath do módulo) e não é exposto no menu do host. Na raiz do
+repositório, o script `./editor-mapa.sh` compila o módulo e abre o editor
+(aceita o caminho do `mapa.xml` como argumento opcional):
+
+1. Selecione uma zona na lista (ex.: `Z01 — Nassau`).
+2. Escolha **Posicionar zona** e clique no tabuleiro no ponto desejado; a
+   prévia atualiza o marcador imediatamente.
+3. Escolha **Posicionar porto** (habilitado apenas para zonas com porto) e
+   clique no ponto do porto.
+4. Use **Salvar mapa.xml** para gravar as coordenadas; **Recarregar** relê o
+   arquivo do disco.
+
+As coordenadas gravadas são pixels da arte `arte_tabuleiro.jpeg` (1024×1024),
+nos atributos `x`, `y`, `porto-x` e `porto-y` da `<zona>` correspondente; o
+restante do XML (comentários, adjacências, efeitos e demais zonas) é
+preservado. Por padrão o editor procura
+`src/main/resources/mermar/catalogos/mapa.xml` a partir do diretório atual e
+do local das classes; também aceita o caminho como primeiro argumento do
+`main` ou a propriedade `-Dmermar.mapa.xml=/caminho/mapa.xml`.
+É uma ferramenta apenas de desenvolvimento: para o jogo usar as novas
+coordenadas, recompile/copie o plugin (ou reinicie a aplicação).
+
+## Instalar no NexusMod (hot deploy)
+
+O host monitora a pasta `plugins/` e instala/inicia automaticamente qualquer
+`.jar` copiado para lá (hot deploy); ao remover o arquivo, o plugin é
+desinstalado.
+
+```bash
+mvn clean package -DskipTests
+cp target/plugin-mermar-0.0.1.jar \
+   ../NexusMod/dist/target/NexusMod-app/plugins/
+```
+
+- Para buildar o plugin, instalar somente ele no host e iniciar o NexusMod:
+  `./mermar.sh` (usa o repositório `../NexusMod` por padrão; defina
+  `NEXUSMOD_HOME` se o host estiver em outro caminho).
+- Para iniciar a aplicação montada: `cd ../NexusMod/dist && ./executar.sh`.
+- Também é possível rodar o host e copiar o `.jar` com a aplicação aberta: o
+  monitor instala e inicia o plugin sem reiniciar o NexusMod (comportamento
+  verificado na fase 14).
+- No AppImage, a pasta de plugins do usuário fica em
+  `~/.local/share/nexusmod/plugins` (ou `${XDG_DATA_HOME}/nexusmod/plugins`);
+  remova o `.jar` de lá para desinstalar.
+- Descritor embutido em `plugin.properties` (`plugin.id=mermar`,
+  `plugin.class=com.dsg.nexusmod.mermar.MermarPlugin`).
+
+## Publicação (GitHub Pages)
+
+O workflow `.github/workflows/publicar-pages.yml` é disparado por tags `v*`:
+valida `plugin.version` contra a tag, compila o plugin, gera o site com
+`scripts/gerar-site.py` (`index.html`, `plugin.xml`, `SHA256SUMS.txt` e
+`releases/mermar-<versao>.jar`) e publica no GitHub Pages. A página fica em
+`https://girotodenis.github.io/plugin-mermar/`.
+
+```bash
+mvn clean package -DskipTests
+python3 scripts/gerar-site.py --jar target/plugin-mermar-0.0.1.jar \
+  --properties target/classes/plugin.properties --output site
+git tag v0.0.1
+git push origin main v0.0.1
+```
+
+O plugin está cadastrado no catálogo central (`plugins.xml` em
+`girotodenis.github.io`) com `id=mermar` e a URL acima. Novas versões exigem
+apenas a tag com a mesma versão de `pom.xml` (`plugin.version`); o catálogo
+central não precisa ser alterado.
+
+## Iniciar e conectar na rede local
+
+1. Abra o NexusMod e use o grupo **Mermar** no menu lateral: **Sala de rede
+   local** para criar/entrar em uma sala, **Jogo** para o tabuleiro e as ações
+   da partida, **Demanda** (logo abaixo de **Jogo**) para ver as zonas e a
+   demanda vigente de cada porto e **Capitães** para consultar os cartões de
+   todos os capitães do catálogo; **Eventos**, **Glória**, **Carga**,
+   **Missões**, **Rumores** e **Barcos** abrem os catálogos visuais de cartas e
+   embarcações.
+2. **Anfitrião** (na tela **Sala de rede local**): informe o nome da sala, o
+   nome do anfitrião e a porta (padrão `45213`) e clique em **Criar sala e
+   aguardar**. A tela exibe os endereços IPv4 locais e a porta a compartilhar.
+3. **Convidados** (na tela **Sala de rede local**): informe o IP do anfitrião,
+   a porta e o nome e clique em **Entrar na sala**.
+4. Cada participante clica em **Estou pronto**; o anfitrião inicia com
+   **Iniciar partida** (somente com todos prontos, conectados e dentro do
+   intervalo configurado). Ao ficar pronto como convidado ou ao iniciar a
+   partida como anfitrião, a aplicação redireciona automaticamente para a tela
+   **Jogo**.
+5. Na preparação, cada jogador escolhe **Escuna** ou **Caravela** em segredo
+   diretamente no card **Sua embarcação** (tela **Jogo**) pelos botões-token das
+   embarcações; depois da escolha os botões somem e o card mostra a embarcação
+   registrada aguardando a revelação. Com todas as escolhas, capitães, navios,
+   posições e o primeiro jogador são revelados. A tela **Jogo** mostra o
+   tabuleiro no centro e o painel lateral fixo redimensionável pelo split —
+   com as abas **Jogador** (cartões **Seu capitão**, **Sua embarcação** e
+   **Zona atual**, além das abas **Turno**, **Porto**, **Decisão** e **Saque**
+   acessíveis pelo botão **Abrir ações da partida**, abertas automaticamente
+   quando há decisão ou saque pendente), **Partida** (indicadores, mesa,
+   testes de perícia, histórico público e mensagens privadas em cartões) e
+   **Demanda** (zonas do mapa com o porto e a demanda vigente de cada uma).
+6. Use **Reconectar** (na tela **Sala de rede local**) para retomar a conexão
+   com a mesma identidade/token enquanto a aplicação e o anfitrião estiverem
+   ativos.
+7. **Modo teste local:** na seção **Criar sala (anfitrião)**, marque **Modo
+   teste: Jogador 2 automático (sempre passa a vez)** antes de criar a sala. O
+   servidor adiciona o participante `J2` já conectado e pronto, escolhe
+   **Escuna** na preparação, resolve decisões pendentes desse jogador com a
+   primeira opção legal e passa o turno automaticamente quando é a vez dele. O
+   anfitrião joga normalmente, sem precisar de um segundo cliente.
+
+Observações de operação:
+
+- No início de cada rodada a mesa compra uma carta de evento e, ao iniciar a
+  rodada seguinte, compra outra. Os efeitos estruturados das cartas de evento
+  são aplicados respeitando o momento indicado (imediato, durante turnos ou
+  fim da rodada); as ativações de NPC e entradas de NPC também são aplicadas.
+- Falhas de conexão e recusas do servidor (sala cheia, partida já iniciada,
+  jogador fora do turno etc.) são exibidas sem afirmar sucesso.
+- O intervalo de participantes padrão é **2–5** e permanece **provisório**
+  (`mermar.sala.intervaloConfirmado=false`); ajuste em
+  `src/main/resources/mermar/rede.properties` antes de empacotar.
+  A tela sinaliza que o intervalo não foi confirmado.
+- Não há descoberta automática de sala: o IP/porta são informados manualmente.
+- Se a porta estiver bloqueada, libere TCP `45213` no firewall do anfitrião ou
+  configure outra porta nas duas pontas.
+
+## O que a tela atual faz (e o que não faz)
+
+O plugin Mermar possui nove telas no grupo `Mermar`:
+
+- **Sala de rede local** (`mermar.sala`): criação/entrada de sala, lista de
+  participantes, prontidão, validação de início, reconexão, saída e resumo
+  público/privado da preparação. A escolha secreta de embarcação não fica mais
+  nesta tela, e a sessão de rede continua ativa ao alternar para **Jogo**;
+- **Capitães** (`mermar.capitaes`): cartões de todos os capitães do catálogo
+  (retrato, nome, nacionalidade, porto de origem, perícias e habilidade
+  especial). Quando há partida ativa, os cartões dos capitães em jogo aparecem
+  primeiro e mostram o nome do jogador; os demais ficam esmaecidos. Na
+  preparação secreta, só o capitão do próprio jogador é destacado;
+- **Eventos** (`mermar.eventos`), **Glória** (`mermar.gloria`), **Carga**
+  (`mermar.carga`), **Missões** (`mermar.missoes`), **Rumores**
+  (`mermar.rumores`) e **Barcos** (`mermar.barcos`): catálogos visuais em
+  cartões ilustrados de tamanho fixo (290×480 px) distribuídos em quantas
+  colunas couberem na largura da tela (3 ou 4 cartões por linha em janelas
+  usuais), no layout de referência
+  `docs/plano-plugin-mermar/arte/cartas.png`, com ilustração no topo, medalhão
+  da família, moldura dourada e pergaminho com o texto; abaixo ficam os
+  destaques numéricos e os atributos estruturados do catálogo (por exemplo
+  efeito, momento, ativações, NPC e perícias em **Eventos**; especialista,
+  local e janelas em **Glória**; local, conclusão, perícia e recompensa em
+  **Missões**; local, ação, perícia e opções em **Rumores**; mercadoria, saque,
+  fuga e impactos em **Carga**; rigidez, carga, tripulação, canhões, manobra e
+  preços em **Barcos**). O texto é exibido sem o prefixo técnico `[placeholder]`
+  e as pendências de conferência aparecem no tooltip do cartão quando presentes;
+- **Jogo** (`mermar.jogo`):
+  - tabuleiro Java2D sobre a arte `mermar/arte/arte_tabuleiro.jpeg`, com as 17
+    zonas e 16 portos do mapa conferido (`mapa.xml`), nomes das zonas, adjacências
+    desenhadas pelos vizinhos, posições públicas, demandas/modificações viradas
+    para baixo (a ficha de demanda reposta após venda em demanda entra sempre
+    virada para cima, pública), navios desenhados com sprites recortados de
+    `mermar/arte/barcos.jpeg` (cor do jogador × tipo do navio), portos com
+    medalhões recortados de `mermar/arte/porto.jpeg` conforme a nacionalidade
+    (Espanha, Inglaterra, França ou Holanda; nacionalidade desconhecida mantém
+    o anel de reserva), NPCs com sprites recortados de
+    `mermar/arte/arte_npc.jpeg` (nação naval ou pirata × embarcação) e um
+    rótulo curto por NPC; quando a célula de arte não é mapeável ou a folha
+    está ausente, o NPC usa o sprite/reserva de embarcação como fallback;
+    posição
+    (`x`, `y`, `porto-x`, `porto-y`) e transparência da bola com o nome da zona
+    (`transparencia` por zona e `transparencia-padrao` na raiz) são
+    configuráveis no `mapa.xml`;
+  - **menu flutuante de ações do jogador** sobre o tabuleiro: clicar no próprio
+    navio abre Mover, Atracar/Desatracar, Rastrear, Porto e Passar a vez. Quando
+    o turno passa para o jogador, o próprio navio é selecionado
+    automaticamente e o menu abre como se tivesse sido clicado (atualizações do
+    mesmo turno não reabrem o menu que o jogador fechou); pairar
+    em **Mover** lista apenas as zonas adjacentes quando no mar, e pairar em
+    **Porto** lista **Vender
+    mercadoria**, **Comprar mercadoria**, **Visitar o estaleiro**,
+    **Recrutar**, **Obter um rumor**, **Reivindicar missão** e **Enterrar
+    ouro**. Pairar em **Rastrear** expande os alvos válidos da mesma zona
+    agrupados em **Outro Jogador** (somente quem está no mar, nunca atracado),
+    **NPC** e **Mercador** (ficha de mercador presente na zona); clicar em um
+    alvo envia `RASTREAR` com o campo `alvo`, consome uma ação e, em caso de
+    sucesso com mercador, abre a tela de ataque mercante. Com o navio atracado
+    no porto, **Rastrear** (menu flutuante e aba Turno) fica desabilitado com a
+    indicação **Indisponível enquanto atracado no porto**, e o servidor também
+    recusa o comando `RASTREAR` fora do mar. Alvos já rastreados
+    neste turno (segundo `turno.alvosRastreados` da visão pública) aparecem
+    desabilitados com o motivo **Já rastreado neste turno**; sem alvos ou com
+    todos bloqueados, **Rastrear** fica desabilitado explicando o motivo em
+    dica. Se o submenu expandido ficar sem o mouse, ele recolhe após um pequeno
+    atraso para não fechar em movimentos diagonais. Quando há uma **decisão
+    pendente** para o próprio jogador (por exemplo, a declaração de combate
+    naval aberta por um rastreio bem-sucedido contra outro jogador), o menu
+    abre/foca o item **DECISÃO PENDENTE** com as opções legais no submenu
+    (`RESOLVER_DECISAO` com `decisaoId` e `opcao`), mantendo as demais ações
+    desabilitadas; quando a decisão é de outro jogador, o menu apenas aguarda
+    desabilitado. Para decisões de **combate naval** (`COMBATE_*`) a tela
+    dedicada de combate abre automaticamente para os dois participantes (ver
+    abaixo); o item do menu e a aba **Decisão** do painel lateral continuam
+    como alternativa (inclusive para escolher dados específicos). A ação de
+    ancoragem muda
+    conforme o contexto: com o barco no porto mostra **Desatracar** (volta ao
+    mar da própria zona) e, no mar, mostra **Atracar** (entra no porto da zona
+    atual, quando houver). Os submenus ficam encostados ao menu (sem vão que
+    feche o submenu ao mover o mouse). Mover, Atracar/Desatracar e Passar a vez
+    enviam o comando direto. Com a sessão de Aportar aberta (ação de porto
+    iniciada), mesmo com 0 ações restantes o menu e o painel mantêm **Porto** e
+    **Passar a vez** habilitados para concluir as atividades gratuitas de porto
+    e encerrar o turno; Mover, Atracar/Desatracar e Rastrear continuam exigindo
+    ações.
+    O item **OBTER UM RUMOR** do submenu **Porto** abre a **tela dedicada de
+    Obter Rumor** (taverna do porto), que envia o comando `OBTER` e mostra o
+    custo pago e o teste de Influência com os dados (`[face] (N Sucessos)`).
+    Em sucesso sem rumor anterior, a tela exibe a carta do novo rumor sacado
+    do deck (`cartas_rumor.jpeg`, requisito e ganho) e aguarda confirmação para
+    voltar ao mapa; em falha, informa que nenhum rumor foi obtido. Quando o
+    jogador já possui o limite de rumores, o servidor abre a decisão
+    `RUMOR_ESCOLHA_*` e a tela mostra lado a lado **Rumor Atual (Tabuleiro do
+    Jogador)** e **Novo Rumor (Sacado do Deck)**, com os botões **MANTER RUMOR
+    ATUAL** e **TROCAR PELO NOVO RUMOR** (enviam `RESOLVER_DECISAO`), nota de
+    que o rumor rejeitado volta ao Deck de Rumores e rodapé **CONFIRMAR
+    DECISÃO & VOLTAR AO MAPA**. Os botões legados "Obter rumor" do painel de
+    ações e da modal de porto também redirecionam para essa tela.
+    Quando há rumor ativo e o navio está no local correto do rumor (atracado
+    no porto do rumor `PORTO` ou no mar da zona do rumor `RASTREAR`), o menu
+    oferece **RESOLVER RUMOR** no submenu **Porto** (junto de **Obter um
+    rumor**) ou no submenu **Rastrear**; o item fica desabilitado com o motivo
+    quando o rumor ainda não tem dados estruturados ou quando a atividade
+    `INVESTIGAR_RUMOR` já foi usada neste turno. Clicar abre a **tela dedicada
+    de Resolução de Rumor** no lugar do tabuleiro, em três blocos — carta do
+    rumor revelada (`cartas_rumor.jpeg`, requisito, recompensa e nota de
+    descarte), teste de perícia com os dados e a dificuldade, e
+    veredito/desfecho com banner **RUMOR VERDADEIRO!**/**RUMOR FALSO!**, glória,
+    carta de glória e destino da carta — e envia o comando de investigação
+    (porto ou mar); o botão **CONFIRMAR E RETORNAR AO MAPA** (ou Esc) volta ao
+    tabuleiro.
+    Para a **missão ativa** do jogador (UC-09), o menu oferece **RESOLVER
+    MISSÃO** no submenu **Porto** (conclusões por ação de porto) ou **RESOLVER
+    MISSÃO — RASTREAR** no submenu **Rastrear** (missão com conclusão em zona
+    marítima), sempre que a carta existe e o tipo de conclusão casa com o
+    submenu; o item fica desabilitado com o motivo quando o porto/zona não
+    confere, a atividade `MISSAO` já foi usada no turno, faltam postos
+    comerciais ou a missão ainda não tem dados estruturados. Clicar abre a **tela dedicada
+    de Resolução de Missão** no lugar do tabuleiro, em três blocos — carta de
+    missão ativa (`cartas_missao.jpeg`, requisito, recompensas, objetivo e
+    selo **MISSÃO ATIVA**), teste de perícia com os dados (ou duas fileiras
+    Rastrear/Influência na sequência de testes) e veredito/desfecho com banner
+    **MISSÃO CONCLUÍDA!**/**MISSÃO NÃO CONCLUÍDA!**, ouro, glória, carta de
+    glória, recompensa de nação, cargas/rumor e destino da carta — enviando o
+    comando `CONCLUIR` (porto) ou `RASTREAR` (mar) e comandando o retorno pelo
+    botão **REIVINDICAR RECOMPENSAS & VOLTAR AO MAPA** (ou Esc), que apenas
+    fecha o relatório sem reenviar o comando. O combo legado de missão na
+    modal/painel de porto oferece apenas **REIVINDICAR**; a conclusão de
+    missão acontece pela tela dedicada. A falha de conclusão continua
+    descartando a carta, salvo quando a própria carta declara o metadado
+    `mantem-em-falha=true`, caso em que a missão permanece reivindicada no
+    Tabuleiro do Jogador.
+    **Comprar mercadoria** e **Vender mercadoria** abrem **telas dedicadas**
+    no lugar do tabuleiro, com cabeçalho do capitão/demanda/ouro/porão/ações,
+    cartões de mercadoria com token e controles de quantidade, porão/resumo e
+    os botões **CONFIRMAR COMPRA**/**CONFIRMAR VENDA** e **VOLTAR AO PORTO**;
+    a compra consulta a oferta secreta ao abrir e agrupa as cartas por
+    mercadoria, e a venda destaca as mercadorias em demanda local. Confirmar a
+    operação aplicada ou cancelar (botão ou Esc) volta ao tabuleiro. As demais
+    ações de porto abrem uma **modal presa à janela do NexusMod** com as abas
+    **Estaleiro**, **Tripulação/Missão/Rumor** e **Especialista/Ouro**, já na
+    aba da atividade escolhida. Abrir a modal não envia comando: a operação só
+    é enviada ao confirmar um botão dentro dela, e fechar a modal (X, Esc ou
+    **Cancelar**) cancela a ação não confirmada. Quando uma decisão do
+    **ataque mercante** fica pendente (encontro após rastrear a ficha de
+    mercador), abre uma **tela dedicada de ataque** no lugar do tabuleiro,
+    no estilo de mesa de combate: cabeçalho com capitão/força de combate, fase
+    de combate e navio mercante (nacionalidade, carga, ouro esperado e fuga),
+    painel **Seu plano de ataque** com dados de combate e opções legais da
+    decisão atual (atacar/desistir, arma especial, operações de carga,
+    nacionalidade), cena com os navios, painel **Carga estimada & recompensa**
+    com cartas ocultas/reveladas e riscos, e botão principal
+    **Lançar ataque / disparar** (ou a ação selecionada) com **Desistir /
+    recuar**; confirmar a ação, resolver todas as decisões do ataque ou
+    desistir (botão ou Esc) volta ao tabuleiro. Quando a resolução termina em
+    **derrota** (mercador escapou, local destruído ou embarcação afundada), a
+    tela permanece aberta no modo **relatório de derrota inline**: os controles
+    de ataque e cartas ficam ocultos/desabilitados e um painel mostra o motivo,
+    os danos por local (Casco, Mastros, Canhões, Carga e Tripulação, com estados
+    **DESTRUÍDO**/**CRÍTICO**), as perdas (cargas, ouro não obtido,
+    recompensa/hostilidade, afundamento/morte) e o estado da ficha devolvida à
+    trilha. Só o botão **CONFIRMAR** fecha a tela e volta ao tabuleiro;
+    Fora da vez do jogador o menu fica desabilitado;
+  - **tela dedicada de combate naval:** quando um combate naval começa (por
+    exemplo, após um **Rastrear** bem-sucedido contra outro jogador ou NPC, ou
+    uma abordagem), a tela abre automaticamente no lugar do tabuleiro para o
+    agressor, o defensor e o controlador do NPC (espectadores continuam no
+    mapa). O cabeçalho pintado mostra a zona, a rodada, a fase (`DECLARACAO`,
+    `GANCHOS`, `IMPACTOS` etc.) e o papel do jogador (**AGRESSOR**,
+    **DEFENSOR** ou **CONTROLADOR_NPC**); a mesa traz os dois navios com
+    sprites, casco/velame/tripulação/canhões/carga atuais, declarações da
+    rodada, teste de Navegação com os dados e resultado da última rodada; a
+    coluna da esquerda lista as opções legais da decisão `COMBATE_*` (Atirar,
+    Abordar, Fugir, puas, ganchos, habilidades, local do impacto, arma especial,
+    casco reforçado) e permite marcar dados específicos (`dados` no
+    `RESOLVER_DECISAO`) quando a decisão aceita seleção; a coluna da direita
+    mostra os impactos aplicados e o registro público do combate. Enquanto a
+    decisão é do adversário a tela aguarda com o botão principal desabilitado
+    (**AGUARDANDO <jogador>**); a visão pública do combate
+    (`visaoPublica.combate`) passa a trazer `numero`, `fase`, `papel`,
+    `participantes` (atributos atuais), `impactos` e `impactosPendentes`, e a
+    decisão pendente expõe `tipo` (ex.: `COMBATE_DECLARACAO`). O botão
+    **OCULTAR / VOLTAR AO MAPA** (ou Esc) devolve o tabuleiro sem resolver a
+    decisão e a tela não reabre sozinha até surgir uma nova decisão; ao encerrar
+    o combate a tela mostra o resultado (**VITÓRIA NAVAL**, **FUGA**,
+    **ABORDAGEM**, **EMPATE** etc.), vencedor/perdedor/motivo e **SEU
+    RESULTADO**, mantendo-se até **VOLTAR AO TABULEIRO**;
+  - **resumo do turno — início da sua vez (UC-10):** quando o servidor entrega
+    `visaoPrivada.resumoTurno` não lido para o jogador da vez, o cliente abre a
+    **tela dedicada de Resumo do Turno** no lugar do tabuleiro, em três blocos:
+    **Eventos da Mesa & Tabuleiro** (evento ativo, trocas de demanda, NPCs,
+    missões reveladas/concluídas, com selo **MESA ATUALIZADA** ou **SEM
+    ALTERAÇÕES**), **Ações dos Outros Jogadores** (agrupadas por capitão/nação,
+    com frases públicas allowlist — nunca ids/nomes de cartas de rumor, mão ou
+    mensagens privadas) e **Status da Sua Embarcação** (tipo/nome, casco,
+    posição, tripulação, carga, ouro, glória, missão/rumor ativos e alertas).
+    O resumo é montado no servidor em `Partida.iniciarTurno` a partir do marco
+    de eventos do jogador e exposto em `visaoPrivada.resumoTurno` enquanto não
+    confirmado; o botão **OK / VOLTAR AO TABULEIRO** (ou Esc) envia o comando
+    livre `CONFIRMAR_RESUMO` (`{acao:"CONFIRMAR_RESUMO", resumoId}`), marca o
+    resumo como lido e devolve o tabuleiro com as 3 ações intactas — confirmar
+    não consome ação nem entra no histórico público, e o mesmo resumo não
+    reabre no turno (RN03). Decisões pendentes têm precedência: o resumo abre
+    depois que a decisão é resolvida. Vender em demanda e revelar nova missão
+    passam a registrar os eventos públicos `DEMANDA_TROCADA` e
+    `MISSAO_REVELADA`;
+  - **menu flutuante da zona** sobre o tabuleiro: clicar em uma zona abre um
+    menu com os itens públicos presentes nela — navios de jogadores, NPCs,
+    ficha de mercador, token de demanda do porto, carta de modificação e carta
+    de evento vigente — com nome e token, inclusive cartas/fichas viradas
+    (ocultas). Pairar sobre um item abre um submenu encostado ao lado com os
+    detalhes (card do capitão e dados públicos do navio, texto e atributos da
+    carta, dados do NPC com o sprite de `mermar/arte/arte_npc.jpeg`): ao descer
+    para o próximo item o submenu é fechado e atualizado; itens sem detalhes,
+    como o token de demanda, não abrem submenu; no mapa, clicar em um NPC abre
+    o mesmo menu da zona do NPC;
+  - **painel lateral fixo de ações** (`mermar.acoes`, DOCKED) com split
+    redimensionável, rolagem vertical e três abas superiores — **Jogador**,
+    **Partida** e **Demanda** —, com cartões em fontes compactas no tema do
+    estaleiro (fundo de madeira, cartões de pergaminho, títulos e bordas em
+    ouro, abas em madeira/ouro e placa **AÇÕES DA PARTIDA** no topo):
+    - **Seu capitão:** retrato recortado de `mermar/arte/capitaes.jpeg`,
+      nome e porto de origem, **ouro disponível** e **ações restantes**
+      (`x / 3`) ao lado do nome, no mesmo estilo do cabeçalho do estaleiro;
+      habilidade especial, perícias (Navegação, Rastrear, Liderança e
+      Influência), situação de pirataria e nações que o
+      caçam com o nível de recompensa de cada uma (extraídos da trilha pública
+      de recompensas), glória pública e ouro enterrado privado. Clicar na
+      imagem do capitão abre o menu flutuante de ações do jogador; fora da vez
+      do jogador as opções ficam desabilitadas. No menu
+      **Capitães**, os cartões dos capitães em jogo também mostram o nome do
+      jogador e essa situação de pirataria/recompensas;
+    - **Sua embarcação:** imagem recortada de `mermar/arte/barcos.jpeg`
+      conforme a cor do jogador e o tipo do navio, locais de impacto (Casco,
+      Mastros, Carga, Tripulação e Canhões) com barras atuais/máximas,
+      indicação de danos, **melhorias** instaladas e **armas especiais** a
+      bordo, manobrabilidade e ouro a bordo; contém o cartão
+      **A bordo** com abas **Carga**, **Cartas de glória**, **Missão** e
+      **Rumor** (contagens e conteúdo da visão privada), exibindo cartas de
+      glória, missão e rumor como **cartas pequenas**; a lista de carga exibe
+      o token da mercadoria recortado de `mermar/arte/carga.jpeg` ao lado do
+      nome (mercadorias sem token na folha usam um selo vetorial com iniciais, e
+      cartas ainda sem mercadoria classificada usam o selo `?`).
+      Durante a preparação
+      pendente, o card exibe os botões-token de **Escuna** e **Caravela**
+      (`ESCOLHER_NAVIO`); após escolher, os botões somem e o card mostra a
+      escolha registrada até a revelação;
+    - **Zona atual** (no lugar das abas de ações): card no estilo do card do
+      capitão com nome da zona, posição (porto ou mar), nacionalidade,
+      **habilidade da zona** (`efeitoLocal`), estado da **demanda** do porto
+      (disponível/revelada, oculta virada para baixo, já usada neste turno ou
+      sem demanda) e da **modificação à venda** (pública com rótulo/efeito,
+      oculta virada para baixo ou ausente); clicar no nome ou no ícone da zona
+      abre o menu flutuante da zona no tabuleiro;
+    - botão **Abrir ações da partida** exibindo as abas **Turno**, **Porto**,
+      **Decisão** e **Saque** (abertas automaticamente quando há decisão ou
+      saque pendente), com **Voltar à zona**:
+      - **Turno:** mover (zona/porto), rastrear alvo em lista guiada (jogadores
+        no mar da zona atual, NPCs da zona e ficha de mercador local),
+        investigar rumor no mar (o botão legado fica habilitado só no mar da
+        zona do rumor e abre a tela de Resolução de Rumor), passar, declarar
+        vitória, aposentar, usar carta de glória e enterrar ouro;
+      - **Porto:** abrir ação de porto, vender cargas, consultar/comprar oferta,
+        estaleiro (comprar navio, reparar, modificação e arma especial escolhida
+        do catálogo/armas possuídas), recrutar, missão (reivindicar/concluir),
+        obter/investigar rumor (o botão legado de investigar fica habilitado só
+        no porto do rumor e abre a tela de Resolução de Rumor), especialista em
+        lista guiada pelo porto atual e
+        enterrar ouro; as listas de venda e da oferta de compra mostram o token
+        e o nome da mercadoria;
+      - **Decisão:** opções legais de qualquer janela pendente (combate, reação,
+        escolha de evento, rumor, especialista etc.), inclusive quando a decisão
+        vem só da visão privada, com seleção de subconjunto de dados quando expõe
+        `dadosSelecionaveis`;
+      - **Saque:** saquear tudo, capturar navio ou ignorar espólio pendente, além
+        da seleção item a item (ouro, cargas, cartas, rumor, armas, especialistas
+        e captura do navio) enviada em `APLICAR_SAQUE` com `modo=SELECAO`;
+  - **aba Partida** do painel lateral fixo de ações: informações da partida em
+    cartões com indicadores, mesa pública, testes de perícia, histórico
+    público, mensagens privadas, decisão pendente,
+    declaração de vitória e resultado/encerramento, atualizadas pela visão
+    autorizada do servidor; o rodapé mantém apenas a ação **Ações da partida**;
+  - **aba Demanda** do painel lateral fixo de ações: lista as 17 zonas do mapa
+    com o porto e a demanda vigente de cada uma, atualizada pela visão pública
+    da partida. Cada demanda visível é exibida com o token da mercadoria em
+    tamanho grande (108 px; mercadorias sem token na folha usam um token
+    circular de reserva com iniciais) e o nome da mercadoria; demandas ocultas
+    mostram o token virado e as zonas sem porto ou sem partida ativa aparecem
+    com o estado correspondente. Sem partida ativa, as zonas do catálogo são
+    listadas com o aviso **Sem partida ativa**.
+
+O indicador de vez/ações do Mermar no cabeçalho da aplicação (**Sua vez** /
+**Aguarde a vez do jogador …**, ações usadas e resultado do último teste de
+perícia) usa o mesmo tema de madeira e ouro do estaleiro, com moldura
+arredondada e tipografia serifada.
+
+O plugin contribui ainda o tema **Mermar Estaleiro** (`mermar-estaleiro`,
+`MermarTemaProvider` + `MermarLookAndFeel`) para o NexusMod. Ele aparece em
+**Configurações → Aparência** junto dos temas nativos do FlatLaf e aplica no
+shell inteiro a paleta do estaleiro — fundo de madeira escura, cartões e campos
+em madeira, texto creme, destaque/bordas/abas em ouro, seleção em madeira e
+tooltips em pergaminho — combinando com a tela de jogo. As cores ficam em
+`MermarLookAndFeel.properties`, complementando as propriedades do
+`FlatDarkLaf`.
+
+O servidor expõe o comando `APLICAR_SAQUE` (modos `TUDO`, `CAPTURAR`,
+`NENHUM` e `SELECAO`) para completar o fluxo de saque pela rede; em `SELECAO`
+podem ser informados `ouro`, `cargas`, `cartas`, `rumor`, `armas`,
+`especialistas` e `capturarNavio` para escolha item a item. O espólio continua
+somente na visão privada do vencedor. Com o mapa conferido, os portos
+`P01..P16` e as 17 zonas vêm do `mapa.xml`; os capitães usam esses portos,
+permitindo movimento e porto, enquanto efeitos sem dados estruturados continuam
+bloqueados e as respostas do servidor aparecem no painel de ações. Ainda faltam dados oficiais para uma partida completa fiel ao jogo
+base.
+
+## Rede, visões e consistência
+
+- **Servidor autoritativo:** o anfitrião roda `ServidorPartida`; o cliente só
+  envia intenções e recebe a visão autorizada.
+- **Framing:** 4 bytes big-endian com o tamanho + envelope JSON UTF-8 usando o
+  modelo `com.dsg.nexusmod.json.*` do host (sem biblioteca externa).
+- **Mensagens:** `ENTRAR`, `PRONTO`, `INICIAR`, `COMANDO`,
+  `RESULTADO_COMANDO`, `ESTADO_SALA`, `ESTADO_PARTIDA`, `BEM_VINDO`, `PING`,
+  `PONG`, `SAIR`, `ERRO`.
+- **Visões:** a visão pública é igual para todos e não contém segredos; cada
+  jogador recebe apenas a própria visão privada. Tokens de reconexão não
+  entram no snapshot público.
+- **Heartbeat:** ping/pong periódico com detecção de inatividade
+  (`intervaloHeartbeatMs=2000`, `timeoutInatividadeMs=7000` por padrão).
+- **Idempotência:** cada comando tem sequência por jogador; reenviar a mesma
+  sequência retorna `duplicado=true` sem aplicar o comando duas vezes.
+- **Reconexão:** restaura a visão autorizada e a decisão pendente no servidor
+  sem avançar nem rerrolar dados. Decisões pendentes aguardam pelo jogador;
+  não há avanço automático.
+- **Perda do anfitrião (limitação real):** o anfitrião é o servidor. Se o
+  processo do anfitrião cair ou sair, os clientes detectam a desconexão e não
+  conseguem reconectar; **não há migração de anfitrião nem persistência da
+  partida em disco**. O comportamento foi definido como limitação, não como
+  capacidade coberta.
+- **Abandono (limitação real):** após o início, um jogador que sai ou cai
+  permanece na sala como desconectado (o assento não é expulso, substituído
+  por bot nem reiniciado). A decisão pendente e a partida aguardam; a mesma
+  identidade/token pode retomar enquanto o servidor estiver ativo. Abandono
+  permanente/desistência não foi decidido nem implementado.
+- **Reinício da aplicação:** identidade/token e sequências ficam apenas na
+  memória da sessão do cliente; não há persistência em disco.
+
+## Conteúdo autorizado e direitos
+
+- **Nenhum PDF, texto ou dado oficial protegido é distribuído no JAR.** Os
+  recursos em `src/main/resources/mermar/catalogos/` estão consolidados sem
+  marcação de placeholder e mantêm as quantidades oficiais citadas no manual
+  (p. 2); o `Catalogo` gera itens faltantes como placeholders identificados e
+  registra avisos no log.
+- O tabuleiro usa como pano de fundo a arte fornecida em
+  `src/main/resources/mermar/arte/arte_tabuleiro.jpeg`, alinhada às 17 zonas e
+  16 portos do `mapa.xml` conferido (nomes e vizinhos de `zonas-e-vizinhos.md`);
+  os retratos dos capitães são recortados de `mermar/arte/capitaes.jpeg`, as
+  embarcações do tabuleiro e do cartão **Sua embarcação** de
+  `mermar/arte/barcos.jpeg`, os medalhões de porto de
+  `mermar/arte/porto.jpeg` (por nacionalidade) e os NPCs do mapa, do menu da
+  zona e do detalhe usam recortes de `mermar/arte/arte_npc.jpeg` (artes
+  provisórias, com direitos de distribuição pendentes conforme o relatório de
+  pendências); as demais famílias do catálogo foram consolidadas sem marcação
+  de placeholder, mantendo as pendências de conferência nos metadados.
+- As ilustrações de topo das telas de catálogo
+  (`mermar/arte/cartas_evento.jpeg`, `cartas_gloria.jpeg`, `cartas_carga.jpeg`,
+  `cartas_missao.jpeg`, `cartas_rumor.jpeg` e `cartas_barcos.jpeg`) foram
+  criadas para a interface do plugin no mesmo estilo do layout de referência,
+  sem copiar arte oficial do jogo base.
+- Fixtures determinísticas existem somente em `src/test` e são marcadas como
+  conteúdo de teste (`fixture-teste-*`), sem valor de regra oficial.
+- Não há licença que autorize distribuir conteúdo do jogo base; qualquer
+  catálogo oficial futuro depende de conferência e autorização prévias. Ver
+  [relatório de pendências de conteúdo](https://github.com/girotodenis/NexusMod/blob/main/docs/plano-plugin-mermar/relatorio-pendencias-conteudo.md).
+
+## Testes e evidências
+
+Além dos testes de domínio das fases 01–13, a fase 14 acrescentou:
+
+- `rede/PartidaCompletaRedeTest` — partida completa sala → preparação →
+  rodadas → resultado em sockets reais, com visões autorizadas, e encerramento
+  por declaração de vitória ou por ausência de carta de evento;
+- `rede/ConsistenciaRedeFase14Test` — reconexão durante turno, reação e
+  combate sem duplicação nem rerrolagem, controlador de NPC desconectado,
+  perda do anfitrião, comportamento de abandono, saque item a item e dados
+  autorizados para seleção guiada (alvos e armas);
+- `rede/JogabilidadePlaceholderRedeTest` — porto válido, abertura de ação de
+  porto, consulta de compra e movimento com perfil placeholder explícito;
+- `AcoesPanelTest` — habilitação por turno, comandos das abas Turno, Porto,
+  Decisão e Saque, escolha de embarcação pelos botões-token no card
+  **Sua embarcação**, ouro disponível/ações restantes e atalhos do menu no card
+  do capitão, melhorias e armas especiais no card da embarcação, cartas
+  pequenas nas abas **A bordo**, seleção guiada de alvos/armas/especialistas,
+  decisão vinda da visão privada, seleção item a item do saque e card da zona
+  atual (incluindo o clique no nome/ícone que abre o menu flutuante da zona);
+- `MermarTemaProviderTest` — contribuição do tema `mermar-estaleiro`, carga do
+  `MermarLookAndFeel` por reflexão (como o host faz) e cores principais do
+  tema (madeira, ouro, pergaminho);
+- `TelaCombateTest` — decisão de declaração do agressor com opções e envio de
+  `RESOLVER_DECISAO`, aguardo do defensor sem poder confirmar, seleção de dados
+  em `COMBATE_GANCHOS`, troca de decisão para `COMBATE_LOCAL` com rótulo do
+  local, resultado encerrado com retorno ao tabuleiro, ocultar durante combate
+  e pintura headless da tela ativa/encerrada;
+- `MermarTelaControllerTest` — abertura automática da tela de combate para
+  agressor e defensor (não para espectador), resultado encerrado com retorno
+  ao tabuleiro sem reabrir, e ocultar sem reabrir até a próxima decisão;
+- `MenuAcoesFlutuanteTest` — abertura pelo clique no próprio navio e pelos
+  atalhos do painel lateral, submenu de
+  Mover com destinos legais, submenu de Porto com as sete atividades,
+  submenus encostados ao menu, desabilitação fora da vez, limites do layout no
+  painel e abertura da modal de porto sem envio imediato de comando;
+- `PainelAcaoPortoModalTest` — abas Compra/Vender e seleção inicial por
+  atividade, operação não enviada ao abrir, venda de cargas selecionadas,
+  consulta de oferta seguida de compra, desabilitação fora da vez e feedback
+  de comando aplicado;
+- `CapitaesPanelTest` e `MermarCapitaesControllerTest` — cartões de todos os
+  capitães, destaque e ordenação dos capitães em jogo com nome do jogador,
+  esmaecimento dos demais, preparação secreta, partida encerrada e listener
+  do estado da partida/sala;
+- `CartasCatalogoPanelTest`, `MermarTelaProviderTest` e `ArtesMermarTest` —
+  itens de menu e cartões das telas **Eventos**, **Glória**, **Carga**,
+  **Missões**, **Rumores** e **Barcos** (contagem, título, texto sem prefixo
+  técnico, destaques, atributos, selo provisório, pintura headless), as seis
+  ilustrações de topo, os sprites de NPC recortados de `arte_npc.jpeg` e os
+  medalhões de porto recortados de `porto.jpeg`;
+- `DemandasPanelTest` e `AcoesPanelTest` — aba **Demanda** do painel de ações
+  (zonas do catálogo sem partida, demanda vigente com nome/token, demanda
+  oculta, zona sem porto, partida encerrada, resumo e sincronização com o
+  estado da partida);
+- `MermarSalaControllerTest`, `MermarAcoesControllerTest`,
+  `MermarInformacoesControllerTest`, `MermarPainelProviderTest`,
+  `MermarRodapeProviderTest` e `MermarTelaControllerTest` — tela dedicada da
+  sala, painéis DOCKED/OVERLAY, rehidratação do estado em cache e ciclo de vida
+  dos listeners;
+- `rede/RedeFase14Fixture` — apoio de teste com catálogo de capitães marcado
+  como fixture.
+
+A cobertura cenário → teste e catálogo → evidência, os comandos executados e
+as limitações do ambiente estão em
+[relatório de validação da fase 14](https://github.com/girotodenis/NexusMod/blob/main/docs/plano-plugin-mermar/relatorio-validacao-fase-14.md).
+
+## Limitações e pendências
+
+1. **Conteúdo:** os 343 itens dos catálogos e o mapa estão consolidados sem
+   marcação de placeholder; as pendências de conferência de atributos, efeitos,
+   fichas, textos e direitos individuais seguem registradas nos metadados. O
+   fluxo padrão usa `Catalogo.carregar()` (sem aplicar `carregarProvisorio()`
+   silenciosamente) e os capitães usam os portos `P01..P16` do mapa.
+2. **Regras:** permanecem divergências da seção 19 (interpretação do preço de
+   compra, manobrabilidade +2 provisória, quantidade de jogadores, exaustão e
+   colisão de efeitos etc.), além dos efeitos bloqueados registrados em cada
+   fase no relatório de pendências.
+3. **Intervalo de jogadores:** 2–5 é provisório e configurável; a confirmação
+   oficial está pendente.
+4. **Interface:** há painel de ações guiado para turno, porto, decisões e
+   saque, incluindo alvos da zona, armas do catálogo, especialistas do porto
+   atual e seleção item a item do saque; ainda não há persistência de partida,
+   descoberta de sala nem conferência oficial das cartas/efeitos.
+5. **Rede:** perda definitiva do anfitrião não tem migração; abandono
+   permanente não foi implementado; reconexão exige o processo do cliente
+   ainda com a identidade/token em memória; não há jogo pela internet nem
+   descoberta automática de sala.
+6. **Protocolo:** o saque/captura está exposto por `APLICAR_SAQUE` com os
+   modos `TUDO`/`CAPTURAR`/`NENHUM` e `SELECAO` (seleção item a item no
+   domínio, na rede e na UI); os comportamentos de perda do anfitrião e
+   abandono permanente seguem documentados como limitação real.
+7. **Validação física:** a fase 14 não teve segundo dispositivo físico
+   disponível; os testes de rede abrem `ServerSocket`/`Socket` reais em
+   loopback e o host foi iniciado com o plugin instalado/hot deployado. O
+   roteiro para dois dispositivos está acima, na seção de conexão.
+8. **Fora do escopo:** expansões, módulos caseiros, variante solo, combate
+   simplificado e bots para substituir jogadores.

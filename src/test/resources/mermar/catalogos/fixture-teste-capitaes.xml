@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Fixture de teste da Sessão 01: metadado de habilidade estruturada. -->
+<catalogo tipo="CAPITAO" quantidade-oficial="1" data-placeholder="false" fonte="fixture-teste-capitaes">
+	<item id="CAP-TESTE-01" data-placeholder="false" fonte="fixture-teste-capitaes">
+		<nome>Capitão Teste Metadados</nome>
+		<nacionalidade>ESPANHA</nacionalidade>
+		<porto-origem>P01</porto-origem>
+		<pericias navegacao="3" rastrear="2" lideranca="2" influencia="1" />
+		<habilidade-especial>[fixture] Habilidade especial de teste</habilidade-especial>
+		<habilidade codigo="HABILIDADE_TESTE">
+			<parametro nome="dados" valor="2" />
+			<parametro nome="pericia" valor="RASTREAR" />
+		</habilidade>
+	</item>
+</catalogo>

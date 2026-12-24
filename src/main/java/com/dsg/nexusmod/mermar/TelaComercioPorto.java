@@ -1,0 +1,714 @@
+package com.dsg.nexusmod.mermar;
+
+import java.awt.BasicStroke;
+import java.awt.BorderLayout;
+import java.awt.Color;
+import java.awt.Dimension;
+import java.awt.Font;
+import java.awt.GradientPaint;
+import java.awt.Graphics;
+import java.awt.Graphics2D;
+import java.awt.event.ActionEvent;
+import java.awt.event.KeyEvent;
+import java.awt.geom.RoundRectangle2D;
+import java.awt.image.BufferedImage;
+import java.io.IOException;
+import java.io.InputStream;
+import java.math.BigDecimal;
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.LinkedHashSet;
+import java.util.List;
+import java.util.Locale;
+import java.util.Set;
+
+import javax.imageio.ImageIO;
+import javax.swing.AbstractAction;
+import javax.swing.BorderFactory;
+import javax.swing.JButton;
+import javax.swing.JComponent;
+import javax.swing.JLabel;
+import javax.swing.JPanel;
+import javax.swing.KeyStroke;
+import javax.swing.SwingConstants;
+import javax.swing.SwingUtilities;
+
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+
+import com.dsg.nexusmod.json.JsonArray;
+import com.dsg.nexusmod.json.JsonObject;
+import com.dsg.nexusmod.json.JsonString;
+import com.dsg.nexusmod.json.JsonValue;
+import com.dsg.nexusmod.mermar.dominio.Catalogo;
+import com.dsg.nexusmod.mermar.dominio.InterpretacaoPrecoCompra;
+import com.dsg.nexusmod.mermar.dominio.Turno;
+import com.dsg.nexusmod.mermar.rede.BarramentoRede;
+import com.dsg.nexusmod.mermar.rede.Envelope;
+import com.dsg.nexusmod.mermar.rede.TipoMensagem;
+
+/**
+ * Base das telas dedicadas de comércio do porto (compra e venda). Cada tela
+ * recebe a última visão autorizada da partida, escuta novos estados e
+ * resultados de comando no barramento e devolve o controle ao tabuleiro ao
+ * confirmar a operação ou ao cancelar.
+ */
+abstract class TelaComercioPorto extends JPanel {
+
+	private static final long serialVersionUID = 1L;
+	private static final Logger LOG = LoggerFactory.getLogger(TelaComercioPorto.class);
+	protected static final int ALTURA_CABECALHO = 148;
+	protected static final int ACOES_POR_TURNO = Turno.ACOES_PRINCIPAIS;
+	private static final String RECURSO_MAPA = "mermar/arte/arte_tabuleiro.jpeg";
+	private static volatile BufferedImage fundoMapa;
+	private static volatile boolean fundoMapaCarregado;
+
+	@FunctionalInterface
+	interface Enviador {
+		void enviar(JsonObject comando) throws IOException;
+	}
+
+	record CargaUi(String id, String mercadoria, String nome) {
+	}
+
+	record OfertaUi(String id, String mercadoria, String nome) {
+	}
+
+	protected final transient Catalogo catalogo;
+	protected final transient Enviador enviador;
+	protected final transient BarramentoRede barramento;
+	protected final transient Runnable aoVoltar;
+	private final JPanel conteudoCentral = new JPanel(new BorderLayout(0, 4));
+	protected final JLabel feedbackLabel = new JLabel("Confirme a operação ou use VOLTAR AO PORTO para retornar ao tabuleiro.");
+	protected final EstiloComercioPorto.BotaoPorto botaoConfirmar;
+	protected final EstiloComercioPorto.BotaoPorto botaoVoltar;
+
+	protected transient JsonObject payload = JsonObject.empty();
+	protected transient JsonObject publica = JsonObject.empty();
+	protected transient JsonObject privada = JsonObject.empty();
+	protected transient JsonObject recursos = JsonObject.empty();
+	protected transient JsonObject portoPrivado = JsonObject.empty();
+	protected String meuId = "";
+	protected String jogadorAtivo = "";
+	protected boolean encerrada;
+	protected boolean meuTurno;
+	protected boolean decisaoPendente;
+	protected boolean emPorto;
+	protected boolean compraEmAndamento;
+	protected boolean vendasBloqueadas;
+	protected int acoesRestantes;
+	protected int ouro;
+	protected int capacidade;
+	protected String portoId = "";
+	protected String portoNome = "";
+	protected String portoNacionalidade = "";
+	protected String demandaMercadoria = "";
+	protected String capitaoId = "";
+	protected String capitaoNome = "";
+	protected String capitaoNacionalidade = "";
+	protected String navioRotulo = "";
+	protected InterpretacaoPrecoCompra interpretacaoPreco = InterpretacaoPrecoCompra.OFERTA;
+	protected List<CargaUi> carga = List.of();
+	protected List<OfertaUi> oferta = List.of();
+	protected Set<String> atividadesUtilizadas = Set.of();
+	protected boolean operacaoConfirmada;
+
+	private transient BarramentoRede.Ouvinte ouvinte;
+	private boolean iniciado;
+	private boolean voltando;
+	private final Color corFeedbackNormal;
+
+	TelaComercioPorto(Catalogo catalogo, Enviador enviador, BarramentoRede barramento,
+			Runnable aoVoltar, String rotuloConfirmar) {
+		this.catalogo = catalogo == null ? Catalogo.carregar() : catalogo;
+		this.enviador = enviador;
+		this.barramento = barramento;
+		this.aoVoltar = aoVoltar == null ? () -> {
+		} : aoVoltar;
+		setLayout(new BorderLayout());
+		setBorder(BorderFactory.createEmptyBorder(ALTURA_CABECALHO, 24, 14, 24));
+		setOpaque(true);
+		setPreferredSize(new Dimension(1180, 760));
+		setMinimumSize(new Dimension(980, 620));
+
+		conteudoCentral.setOpaque(false);
+		feedbackLabel.setHorizontalAlignment(SwingConstants.CENTER);
+		feedbackLabel.setForeground(EstiloComercioPorto.CREME);
+		feedbackLabel.setFont(EstiloComercioPorto.fonteSans(Font.BOLD, 12f));
+		conteudoCentral.add(feedbackLabel, BorderLayout.SOUTH);
+		add(conteudoCentral, BorderLayout.CENTER);
+
+		botaoConfirmar = new EstiloComercioPorto.BotaoPorto(rotuloConfirmar, true);
+		botaoVoltar = new EstiloComercioPorto.BotaoPorto("VOLTAR AO PORTO", false);
+		botaoVoltar.setToolTipText("Cancela a operação e volta ao tabuleiro");
+		botaoConfirmar.addActionListener(evento -> confirmar());
+		botaoVoltar.addActionListener(evento -> cancelar());
+		corFeedbackNormal = feedbackLabel.getForeground();
+
+		getInputMap(JComponent.WHEN_IN_FOCUSED_WINDOW).put(KeyStroke.getKeyStroke(KeyEvent.VK_ESCAPE, 0),
+				"mermar-voltar-porto");
+		getActionMap().put("mermar-voltar-porto", new AbstractAction() {
+			private static final long serialVersionUID = 1L;
+
+			@Override
+			public void actionPerformed(ActionEvent evento) {
+				cancelar();
+			}
+		});
+	}
+
+	protected abstract boolean ehTelaCompra();
+
+	protected abstract void aoAtualizar();
+
+	protected abstract void confirmar();
+
+	protected abstract String textoLegenda();
+
+	String statusRodape() {
+		return "Comércio no porto — confirme a operação ou volte ao tabuleiro.";
+	}
+
+	void iniciar(JsonObject estadoInicial) {
+		iniciado = true;
+		registrarOuvinte();
+		atualizar(estadoInicial);
+		aoIniciar();
+	}
+
+	protected void aoIniciar() {
+	}
+
+	void desativar() {
+		if (barramento != null && ouvinte != null) {
+			barramento.removerOuvinte(ouvinte);
+		}
+		ouvinte = null;
+	}
+
+	private void registrarOuvinte() {
+		if (barramento == null || ouvinte != null) {
+			return;
+		}
+		ouvinte = new BarramentoRede.Ouvinte() {
+			@Override
+			public void aoReceber(Envelope envelope) {
+				TelaComercioPorto.this.aoReceber(envelope);
+			}
+		};
+		barramento.adicionarOuvinte(ouvinte);
+	}
+
+	protected void definirCentro(java.awt.Component componente) {
+		conteudoCentral.add(componente, BorderLayout.CENTER);
+	}
+
+	protected void definirRodape(java.awt.Component componente) {
+		add(componente, BorderLayout.SOUTH);
+	}
+
+	void atualizar(JsonObject payloadRecebido) {
+		payload = payloadRecebido == null ? JsonObject.empty() : payloadRecebido;
+		publica = payload.getObject("visaoPublica").orElse(JsonObject.empty());
+		privada = payload.getObject("visaoPrivada").orElse(JsonObject.empty());
+		recursos = privada.getObject("recursos").orElse(JsonObject.empty());
+		portoPrivado = privada.getObject("porto").orElse(JsonObject.empty());
+		meuId = privada.getString("jogador").orElse("");
+		jogadorAtivo = publica.getString("jogadorAtivo").orElse("");
+		encerrada = "ENCERRADA".equalsIgnoreCase(publica.getString("estado").orElse(""));
+		acoesRestantes = inteiro(publica, "acoesRestantes");
+		String aguardando = publica.getString("aguardandoJogador")
+				.or(() -> payload.getString("aguardandoJogador")).orElse("");
+		decisaoPendente = payload.getObject("decisaoPendente").isPresent()
+				|| privada.getObject("decisaoPendente").isPresent();
+		meuTurno = !encerrada && !meuId.isBlank() && meuId.equals(jogadorAtivo)
+				&& (acoesRestantes > 0 || acaoPortoAberta())
+				&& aguardando.isBlank() && !decisaoPendente;
+
+		ouro = inteiro(recursos, "ouro");
+		JsonObject capitao = recursos.getObject("capitao").orElse(JsonObject.empty());
+		capitaoId = capitao.getString("id").orElse("");
+		capitaoNome = capitao.getString("nome").orElse("");
+		capitaoNacionalidade = capitao.getString("nacionalidade").orElse("");
+		JsonObject navio = recursos.getObject("navio").orElse(JsonObject.empty());
+		navioRotulo = navio.getString("tipoRotulo").or(() -> navio.getString("tipo")).orElse("");
+		JsonObject danos = recursos.getObject("danos").orElse(JsonObject.empty());
+		int navioCarga = inteiro(navio, "carga");
+		int danoCarga = Math.max(inteiro(danos, "carga"), inteiro(danos, "CARGA"));
+		int bonusCarga = 0;
+		JsonObject habilidade = capitao.getObject("habilidade").orElse(JsonObject.empty());
+		if ("CARGA_ADICIONAL_E_MUNICOES_INICIAIS"
+				.equalsIgnoreCase(habilidade.getString("codigo").orElse(""))) {
+			JsonObject parametros = habilidade.getObject("parametros").orElse(JsonObject.empty());
+			bonusCarga = Math.max(0, inteiro(parametros, "cargaAdicional", 1));
+		}
+
+		carga = lerCarga(recursos);
+		capacidade = navioCarga > 0 ? Math.max(0, navioCarga - danoCarga) + bonusCarga
+				: Math.max(carga.size(), 0);
+
+		JsonObject posicao = publica.getObject("posicoes").flatMap(posicoes -> posicoes.getObject(meuId))
+				.orElse(JsonObject.empty());
+		emPorto = "PORTO".equalsIgnoreCase(posicao.getString("local").orElse(""));
+		String portoPosicao = posicao.getString("porto").orElse("");
+		String portoDaPrivada = portoPrivado.getString("porto").orElse("");
+		portoId = portoDaPrivada.isBlank() ? portoPosicao : portoDaPrivada;
+
+		JsonObject mesa = publica.getObject("tabuleiro").orElse(publica);
+		JsonObject porto = null;
+		for (JsonValue valor : mesa.getArray("portos").orElse(JsonArray.empty()).values()) {
+			if (valor instanceof JsonObject objeto && portoId.equals(objeto.getString("id").orElse(""))) {
+				porto = objeto;
+				break;
+			}
+		}
+		JsonObject portoEncontrado = porto;
+		portoNome = portoEncontrado == null ? portoId : portoEncontrado.getString("nome").orElse(portoId);
+		portoNacionalidade = portoEncontrado == null ? ""
+				: portoEncontrado.getString("nacionalidade")
+						.orElse(portoEncontrado.getString("nacao").orElse(""));
+		JsonObject demanda = portoEncontrado == null ? JsonObject.empty()
+				: portoEncontrado.getObject("demanda").orElse(JsonObject.empty());
+		boolean demandaRevelada = demanda.getBoolean("revelada").orElse(true);
+		String mercadoriaDemanda = demanda.getString("mercadoria").orElse("");
+		demandaMercadoria = demandaRevelada ? mercadoriaDemanda : "";
+
+		compraEmAndamento = portoPrivado.getBoolean("compraEmAndamento").orElse(false);
+		vendasBloqueadas = portoPrivado.getBoolean("vendasBloqueadas").orElse(false);
+		interpretacaoPreco = "COMPRA".equalsIgnoreCase(
+				portoPrivado.getString("interpretacaoPreco").orElse("OFERTA"))
+						? InterpretacaoPrecoCompra.COMPRA
+						: InterpretacaoPrecoCompra.OFERTA;
+		atividadesUtilizadas = lerAtividades(portoPrivado);
+		oferta = lerOferta(portoPrivado);
+
+		aoAtualizar();
+		revalidate();
+		repaint();
+	}
+
+	private List<CargaUi> lerCarga(JsonObject recursosJson) {
+		List<CargaUi> lidas = new ArrayList<>();
+		for (JsonValue valor : recursosJson.getArray("carga").orElse(JsonArray.empty()).values()) {
+			String id = "";
+			String mercadoria = "";
+			if (valor instanceof JsonObject objeto) {
+				id = objeto.getString("id").orElse("");
+				mercadoria = objeto.getString("mercadoria").orElse("");
+			} else if (valor instanceof JsonString texto) {
+				id = texto.value();
+			}
+			if (!id.isBlank()) {
+				lidas.add(new CargaUi(id, mercadoria, TokensCarga.nome(mercadoria)));
+			}
+		}
+		return List.copyOf(lidas);
+	}
+
+	private List<OfertaUi> lerOferta(JsonObject portoJson) {
+		List<OfertaUi> lidas = new ArrayList<>();
+		for (JsonValue valor : portoJson.getArray("oferta").orElse(JsonArray.empty()).values()) {
+			if (valor instanceof JsonObject objeto) {
+				String id = objeto.getString("id").orElse("");
+				String mercadoria = objeto.getString("mercadoria").orElse("");
+				if (!id.isBlank()) {
+					lidas.add(new OfertaUi(id, mercadoria, TokensCarga.nome(mercadoria)));
+				}
+			}
+		}
+		return List.copyOf(lidas);
+	}
+
+	private static Set<String> lerAtividades(JsonObject portoJson) {
+		Set<String> lidas = new LinkedHashSet<>();
+		for (JsonValue valor : portoJson.getArray("atividadesUtilizadas").orElse(JsonArray.empty())
+				.values()) {
+			if (valor instanceof JsonString texto && !texto.value().isBlank()) {
+				lidas.add(texto.value());
+			} else if (valor != null) {
+				String texto = String.valueOf(valor.toJavaObject());
+				if (!texto.isBlank() && !"null".equals(texto)) {
+					lidas.add(texto);
+				}
+			}
+		}
+		return Collections.unmodifiableSet(lidas);
+	}
+
+	protected boolean atividadeUsada(String atividade) {
+		return atividadesUtilizadas.stream().anyMatch(chave -> chave.equalsIgnoreCase(atividade));
+	}
+
+	protected String motivoIndisponivel() {
+		if (enviador == null) {
+			return "Sem conexão ativa para enviar comandos.";
+		}
+		if (encerrada) {
+			return "Partida encerrada.";
+		}
+		if (meuId.isBlank()) {
+			return "Aguardando o estado da partida.";
+		}
+		if (decisaoPendente) {
+			return "Resolva a decisão pendente antes de agir no porto.";
+		}
+		if (!meuTurno) {
+			return "Aguarde sua vez para realizar operações no porto.";
+		}
+		if (!emPorto) {
+			return "O navio precisa estar em um porto para negociar.";
+		}
+		return "";
+	}
+
+	protected boolean podeOperar() {
+		return motivoIndisponivel().isBlank();
+	}
+
+	protected boolean acaoPortoAberta() {
+		return !portoPrivado.getString("porto").orElse("").isBlank();
+	}
+
+	protected int espacoLivreNoPorao() {
+		return Math.max(0, capacidade - carga.size());
+	}
+
+	void aoReceber(Envelope envelope) {
+		if (envelope == null) {
+			return;
+		}
+		if (envelope.tipo() == TipoMensagem.ESTADO_PARTIDA) {
+			atualizar(envelope.payload());
+			return;
+		}
+		if (envelope.tipo() == TipoMensagem.RESULTADO_COMANDO) {
+			JsonObject resposta = envelope.payload();
+			boolean aplicado = resposta.getBoolean("aplicado").orElse(false);
+			boolean duplicado = resposta.getBoolean("duplicado").orElse(false);
+			JsonObject resultado = resposta.getObject("resultado").orElse(JsonObject.empty());
+			String detalhe = resultado.getString("detalhe")
+					.or(() -> resposta.getString("detalhe")).orElse("");
+			if (duplicado) {
+				mostrarFeedback("Comando já aplicado anteriormente (duplicado ignorado).", corFeedbackNormal);
+			} else if (aplicado) {
+				boolean voltar = aoResultadoAplicado(resultado);
+				mostrarFeedback(detalhe.isBlank() ? "Comando aplicado." : detalhe, corFeedbackNormal);
+				if (voltar) {
+					operacaoConfirmada = true;
+					concluirEVoltar();
+				}
+			} else {
+				mostrarErro("Comando não aplicado.");
+			}
+		} else if (envelope.tipo() == TipoMensagem.ERRO) {
+			String codigo = envelope.payload().getString("codigo").orElse("ERRO");
+			String mensagem = envelope.payload().getString("mensagem").orElse("Falha no comando");
+			aoErroRecebido(codigo, mensagem);
+			mostrarErro(codigo + ": " + mensagem);
+		}
+	}
+
+	/** Retorna {@code true} quando o resultado aplicado deve fechar a tela e voltar ao tabuleiro. */
+	protected boolean aoResultadoAplicado(JsonObject resultado) {
+		return true;
+	}
+
+	protected void aoErroRecebido(String codigo, String mensagem) {
+	}
+
+	protected void aoFalhaEnvio(String mensagem) {
+	}
+
+	protected void enviar(JsonObject comando, String descricao) {
+		if (enviador == null) {
+			mostrarErro("Sem conexão ativa para enviar comandos.");
+			return;
+		}
+		mostrarFeedback("Enviando: " + descricao + "...", corFeedbackNormal);
+		Thread.ofVirtual().name("mermar-comercio-porto").start(() -> {
+			try {
+				enviador.enviar(comando);
+			} catch (Exception e) {
+				String mensagem = e.getMessage() == null || e.getMessage().isBlank()
+						? e.getClass().getSimpleName() : e.getMessage();
+				LOG.debug("Falha ao enviar comando da tela de comércio do porto", e);
+				SwingUtilities.invokeLater(() -> {
+					aoFalhaEnvio(mensagem);
+					mostrarErro("Falha ao enviar: " + mensagem);
+				});
+			}
+		});
+	}
+
+	protected void cancelar() {
+		if (voltando) {
+			return;
+		}
+		voltando = true;
+		desativar();
+		aoVoltar.run();
+	}
+
+	protected void concluirEVoltar() {
+		if (voltando) {
+			return;
+		}
+		voltando = true;
+		desativar();
+		aoVoltar.run();
+	}
+
+	protected void mostrarFeedback(String texto, Color cor) {
+		feedbackLabel.setText(texto == null ? "" : texto);
+		feedbackLabel.setForeground(cor);
+		feedbackLabel.setToolTipText(texto);
+		repaint();
+	}
+
+	protected void mostrarErro(String texto) {
+		mostrarFeedback(texto, EstiloComercioPorto.VERMELHO_ERRO);
+	}
+
+	protected void mostrarAviso(String texto) {
+		mostrarFeedback(texto, EstiloComercioPorto.VERDE_OK);
+	}
+
+	protected boolean iniciado() {
+		return iniciado;
+	}
+
+	static int inteiro(JsonObject objeto, String chave) {
+		return inteiro(objeto, chave, 0);
+	}
+
+	static int inteiro(JsonObject objeto, String chave, int padrao) {
+		if (objeto == null) {
+			return padrao;
+		}
+		return objeto.getNumber(chave).map(BigDecimal::intValue).orElse(padrao);
+	}
+
+	@Override
+	protected void paintComponent(Graphics g) {
+		Graphics2D g2 = EstiloComercioPorto.preparar(g);
+		try {
+			pintarFundoMapa(g2);
+			pintarCabecalho(g2, getWidth());
+		} finally {
+			g2.dispose();
+		}
+	}
+
+	protected void pintarFundoMapa(Graphics2D g2) {
+		BufferedImage arte = fundoMapa();
+		if (arte != null) {
+			double escala = Math.max(getWidth() / (double) arte.getWidth(),
+					getHeight() / (double) arte.getHeight());
+			int largura = (int) Math.ceil(arte.getWidth() * escala);
+			int altura = (int) Math.ceil(arte.getHeight() * escala);
+			g2.drawImage(arte, (getWidth() - largura) / 2, (getHeight() - altura) / 2, largura,
+					altura, null);
+			g2.setColor(EstiloComercioPorto.cor(0x060F18, 150));
+			g2.fillRect(0, 0, getWidth(), getHeight());
+		} else {
+			EstiloComercioPorto.pintarFundoMadeira(g2, getWidth(), getHeight());
+		}
+	}
+
+	private static BufferedImage fundoMapa() {
+		if (!fundoMapaCarregado) {
+			fundoMapaCarregado = true;
+			try (InputStream entrada = TelaComercioPorto.class.getClassLoader()
+					.getResourceAsStream(RECURSO_MAPA)) {
+				if (entrada != null) {
+					fundoMapa = ImageIO.read(entrada);
+				}
+			} catch (IOException e) {
+				LOG.debug("Arte do mapa indisponível como fundo do porto", e);
+			}
+		}
+		return fundoMapa;
+	}
+
+	private String tituloTela() {
+		String base = ehTelaCompra() ? "COMPRAR MERCADORIAS" : "VENDER MERCADORIAS";
+		return portoNome == null || portoNome.isBlank() ? base
+				: base + " - PORTO DE " + portoNome.toUpperCase(Locale.ROOT);
+	}
+
+	protected void pintarCabecalho(Graphics2D g2, int largura) {
+		EstiloComercioPorto.pintarPlacaTitulo(g2, largura / 2, 8, tituloTela(), 23f);
+		g2.setColor(EstiloComercioPorto.cor(0x120A05, 130));
+		g2.fillRect(0, 55, largura, ALTURA_CABECALHO - 58);
+		g2.setColor(EstiloComercioPorto.OURO_ESCURO);
+		g2.setStroke(new BasicStroke(1.6f));
+		g2.drawLine(0, 56, largura, 56);
+		g2.drawLine(0, ALTURA_CABECALHO - 3, largura, ALTURA_CABECALHO - 3);
+
+		int margem = 18;
+		int larguraEsq = (int) (largura * 0.30);
+		int larguraDir = (int) (largura * 0.40);
+		int inicioCentro = margem + larguraEsq;
+		int inicioDir = Math.max(largura - margem - larguraDir, inicioCentro + 200);
+		int centroX = (inicioCentro + inicioDir) / 2;
+
+		pintarJogador(g2, margem, larguraEsq);
+		pintarDemanda(g2, centroX, inicioDir - inicioCentro);
+		pintarEstatisticas(g2, inicioDir, Math.max(180, largura - margem - inicioDir));
+	}
+
+	private void pintarJogador(Graphics2D g2, int x, int larguraBloco) {
+		int tamanho = 62;
+		int y = 66;
+		EstiloComercioPorto.desenharRetrato(g2, catalogo, capitaoId, capitaoNome, capitaoNacionalidade, x, y,
+				tamanho);
+		int textoX = x + tamanho + 12;
+		int limite = Math.max(80, larguraBloco - tamanho - 18);
+		Font fonteNome = EstiloComercioPorto.fonte(Font.BOLD, 15f);
+		String nome = "CAPITÃO " + (capitaoNome == null || capitaoNome.isBlank()
+				? "?" : capitaoNome.toUpperCase(Locale.ROOT));
+		g2.setFont(fonteNome);
+		String nomeVisivel = EstiloComercioPorto.textoQueCabe(g2, nome, fonteNome, limite - 32);
+		g2.setColor(EstiloComercioPorto.CREME);
+		g2.drawString(nomeVisivel, textoX, y + 20);
+		int larguraNome = g2.getFontMetrics().stringWidth(nomeVisivel);
+		EstiloComercioPorto.desenharBandeira(g2, capitaoNacionalidade,
+				Math.min(textoX + larguraNome + 8, x + larguraBloco - 26), y + 7);
+		Font fonteNavio = EstiloComercioPorto.fonte(Font.PLAIN, 13f);
+		g2.setFont(fonteNavio);
+		g2.setColor(new Color(0xD9C9A4));
+		String navio = navioRotulo == null || navioRotulo.isBlank() ? "Sem embarcação" : navioRotulo;
+		g2.drawString(EstiloComercioPorto.textoQueCabe(g2, navio, fonteNavio, limite), textoX, y + 42);
+	}
+
+	private void pintarDemanda(Graphics2D g2, int centroX, int larguraDisponivel) {
+		String rotulo = ehTelaCompra() ? "DEMANDA LOCAL:"
+				: "DEMANDA ATUAL EM " + portoNome.toUpperCase(Locale.ROOT) + ":";
+		Font fonteRotulo = EstiloComercioPorto.fonte(Font.BOLD, 12f);
+		g2.setFont(fonteRotulo);
+		g2.setColor(new Color(0xE8D9B5));
+		EstiloComercioPorto.textoCentralizado(g2,
+				EstiloComercioPorto.textoQueCabe(g2, rotulo, fonteRotulo, larguraDisponivel - 12), centroX, 78);
+
+		String nomeDemanda = demandaMercadoria == null || demandaMercadoria.isBlank() ? "—"
+				: TokensCarga.nome(demandaMercadoria).toUpperCase(Locale.ROOT);
+		Font fonteDemanda = EstiloComercioPorto.fonte(Font.BOLD, 20f);
+		g2.setFont(fonteDemanda);
+		int larguraNome = g2.getFontMetrics().stringWidth(nomeDemanda);
+		int tamanhoToken = 40;
+		int conjunto = larguraNome + tamanhoToken + 10;
+		int inicio = centroX - conjunto / 2;
+		EstiloComercioPorto.desenharToken(g2, demandaMercadoria, inicio, 86, tamanhoToken);
+		g2.setColor(EstiloComercioPorto.OURO_CLARO);
+		g2.drawString(nomeDemanda, inicio + tamanhoToken + 10, 113);
+
+		String bonus = demandaMercadoria == null || demandaMercadoria.isBlank()
+				? "Sem demanda revelada"
+				: "+3 Ouro para " + TokensCarga.nome(demandaMercadoria)
+						+ (ehTelaCompra() ? " vendidos aqui" : " de bônus");
+		Font fonteBonus = EstiloComercioPorto.fonte(Font.BOLD, 11f);
+		g2.setFont(fonteBonus);
+		java.awt.FontMetrics fm = g2.getFontMetrics();
+		String bonusVisivel = EstiloComercioPorto.textoQueCabe(g2, bonus, fonteBonus,
+				larguraDisponivel - 24);
+		int wFita = fm.stringWidth(bonusVisivel) + 22;
+		int hFita = 19;
+		int yFita = 118;
+		int xFita = centroX - wFita / 2;
+		RoundRectangle2D fita = new RoundRectangle2D.Double(xFita, yFita, wFita, hFita, 10, 10);
+		g2.setPaint(new GradientPaint(xFita, yFita, new Color(0xEFCB6E), xFita, yFita + hFita,
+				new Color(0xB08A34)));
+		g2.fill(fita);
+		g2.setColor(new Color(0x5A3D12));
+		g2.setStroke(new BasicStroke(1f));
+		g2.draw(fita);
+		g2.setColor(new Color(0x2A1808));
+		EstiloComercioPorto.textoCentralizado(g2, bonusVisivel, centroX, yFita + 14);
+	}
+
+	private void pintarEstatisticas(Graphics2D g2, int x, int largura) {
+		int bloco = Math.max(60, largura / 3);
+		desenharEstatistica(g2, x, bloco, "OURO DISPONÍVEL", EstiloComercioPorto.numero(ouro), 0);
+		desenharEstatistica(g2, x + bloco, bloco,
+				ehTelaCompra() ? "ESPAÇO NO PORÃO" : "CARGA NO PORÃO",
+				carga.size() + " / " + capacidade, 1);
+		desenharEstatistica(g2, x + 2 * bloco, bloco, "AÇÕES RESTANTES",
+				acoesRestantes + " / " + ACOES_POR_TURNO, 2);
+	}
+
+	private void desenharEstatistica(Graphics2D g2, int x, int largura, String rotulo, String valor,
+			int tipoIcone) {
+		int centroX = x + largura / 2;
+		Font fonteRotulo = EstiloComercioPorto.fonteSans(Font.BOLD, 9.5f);
+		g2.setFont(fonteRotulo);
+		g2.setColor(new Color(0xD8C9A8));
+		EstiloComercioPorto.textoCentralizado(g2,
+				EstiloComercioPorto.textoQueCabe(g2, rotulo, fonteRotulo, largura - 6), centroX, 78);
+		Font fonteValor = EstiloComercioPorto.fonte(Font.BOLD, 18f);
+		g2.setFont(fonteValor);
+		String valorVisivel = EstiloComercioPorto.textoQueCabe(g2, valor, fonteValor, largura - 26);
+		int larguraValor = g2.getFontMetrics().stringWidth(valorVisivel);
+		int inicio = centroX - (larguraValor + 20) / 2;
+		int iconeY = 92;
+		switch (tipoIcone) {
+		case 0 -> EstiloComercioPorto.desenharMoeda(g2, inicio + 7, iconeY, 7);
+		case 1 -> EstiloComercioPorto.desenharCaixa(g2, inicio, iconeY - 7, 15, 14);
+		default -> EstiloComercioPorto.desenharAncora(g2, inicio + 7, iconeY, 15);
+		}
+		g2.setFont(fonteValor);
+		g2.setColor(EstiloComercioPorto.OURO_CLARO);
+		g2.drawString(valorVisivel, inicio + 20, iconeY + 6);
+	}
+
+	protected JLabel feedbackLabel() {
+		return feedbackLabel;
+	}
+
+	JButton botaoConfirmar() {
+		return botaoConfirmar;
+	}
+
+	JButton botaoVoltar() {
+		return botaoVoltar;
+	}
+
+	String textoFeedback() {
+		return feedbackLabel.getText();
+	}
+
+	boolean operacaoConfirmada() {
+		return operacaoConfirmada;
+	}
+
+	String portoNome() {
+		return portoNome;
+	}
+
+	String portoId() {
+		return portoId;
+	}
+
+	String demandaMercadoria() {
+		return demandaMercadoria;
+	}
+
+	int ouro() {
+		return ouro;
+	}
+
+	int capacidade() {
+		return capacidade;
+	}
+
+	List<CargaUi> carga() {
+		return carga;
+	}
+
+	List<OfertaUi> oferta() {
+		return oferta;
+	}
+
+	InterpretacaoPrecoCompra interpretacaoPreco() {
+		return interpretacaoPreco;
+	}
+}

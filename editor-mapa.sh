@@ -1,0 +1,28 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+# Abre o editor visual de desenvolvimento do mapa.xml em uma janela separada.
+ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+cd "$ROOT_DIR"
+
+if ! command -v mvn >/dev/null 2>&1; then
+  echo "ERRO: Maven (mvn) não encontrado no PATH." >&2
+  exit 1
+fi
+
+echo "==> Compilando o plugin-mermar..."
+mvn -q -DskipTests compile dependency:build-classpath \
+  -Dmdep.outputFile=target/editor-classpath.txt \
+  -Dmdep.includeScope=compile
+
+if [ ! -f "$ROOT_DIR/target/editor-classpath.txt" ]; then
+  echo "ERRO: não foi possível resolver o classpath do editor." >&2
+  exit 1
+fi
+
+CP="$ROOT_DIR/target/classes:$(cat "$ROOT_DIR/target/editor-classpath.txt")"
+JAVA_BIN="${JAVA_HOME:+$JAVA_HOME/bin/}java"
+
+echo "==> Abrindo editor de mapa..."
+exec "$JAVA_BIN" --enable-native-access=ALL-UNNAMED -cp "$CP" \
+  com.dsg.nexusmod.mermar.EditorMapaMermar "$@"

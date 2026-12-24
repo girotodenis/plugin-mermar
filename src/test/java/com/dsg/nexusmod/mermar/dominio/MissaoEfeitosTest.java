@@ -1,0 +1,584 @@
+package com.dsg.nexusmod.mermar.dominio;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+import java.math.BigDecimal;
+import java.util.ArrayList;
+import java.util.List;
+
+import org.junit.jupiter.api.Test;
+
+import com.dsg.nexusmod.json.JsonArray;
+import com.dsg.nexusmod.json.JsonObject;
+import com.dsg.nexusmod.json.JsonValue;
+
+/**
+ * Cobre a conclusão de cada uma das 25 cartas de missão: ao concluir, o efeito
+ * provisório da carta (ouro, carga, rumor, recompensa, benefício permanente,
+ * remoção de recompensa) precisa ser aplicado no estado do jogo.
+ */
+class MissaoEfeitosTest {
+
+	private static Partida.ResultadoComando enviar(Partida partida, String jogador, JsonObject comando) {
+		return partida.aplicarComando(jogador, partida.ultimaSequencia(jogador) + 1, comando);
+	}
+
+	private static JsonObject missao(String operacao, String id) {
+		JsonObject.Builder builder = JsonObject.builder()
+				.put("acao", Partida.ACAO_PORTO)
+				.put("atividade", AcaoPorto.ATIVIDADE_MISSAO)
+				.put("missao", id);
+		if (operacao != null) {
+			builder.put("operacao", operacao);
+		}
+		return builder.build();
+	}
+
+	private static JsonObject passar() {
+		return JsonObject.builder().put("acao", Partida.ACAO_PASSAR).build();
+	}
+
+	private static JsonObject rastrear(String alvo) {
+		JsonObject.Builder builder = JsonObject.builder().put("acao", Partida.ACAO_RASTREAR);
+		if (alvo != null) {
+			builder.put("alvo", alvo);
+		}
+		return builder.build();
+	}
+
+	private static JsonObject vender(String... ids) {
+		return JsonObject.builder()
+				.put("acao", Partida.ACAO_PORTO)
+				.put("atividade", AcaoPorto.ATIVIDADE_VENDER)
+				.put("cargas", JsonArray.ofStrings(List.of(ids)))
+				.build();
+	}
+
+	private static JsonObject comprar() {
+		return JsonObject.builder()
+				.put("acao", Partida.ACAO_PORTO)
+				.put("atividade", AcaoPorto.ATIVIDADE_COMPRAR)
+				.build();
+	}
+
+	private static JsonObject comprar(String id) {
+		return JsonObject.builder()
+				.put("acao", Partida.ACAO_PORTO)
+				.put("atividade", AcaoPorto.ATIVIDADE_COMPRAR)
+				.put("cargas", JsonArray.ofStrings(List.of(id)))
+				.build();
+	}
+
+	private static JsonObject estaleiroModificacao() {
+		return JsonObject.builder()
+				.put("acao", Partida.ACAO_PORTO)
+				.put("atividade", AcaoPorto.ATIVIDADE_ESTALEIRO)
+				.put("servico", AcaoPorto.SERVICO_MODIFICACAO)
+				.build();
+	}
+
+	private static void resolver(Partida partida, String opcao) {
+		Partida.DecisaoPendente decisao = partida.decisaoPendente();
+		assertNotNull(decisao, "esperava decisão pendente");
+		assertTrue(enviar(partida, decisao.jogadorId(), JsonObject.builder()
+				.put("acao", Partida.ACAO_RESOLVER_DECISAO)
+				.put("decisaoId", decisao.id())
+				.put("opcao", opcao)
+				.build()).aplicado());
+	}
+
+	private static void posicionarNoPorto(Partida partida, String jogador, String porto) {
+		partida.registrarMovimento(jogador, partida.preparacao().zonaDoPorto(porto), porto);
+	}
+
+	private static void posicionarNoMar(Partida partida, String jogador, String zona) {
+		partida.registrarMovimento(jogador, zona, "");
+	}
+
+	private static void avancarParaProximoTurnoDeJ1(Partida partida) {
+		enviar(partida, "J1", passar());
+		if (!"J1".equals(partida.jogadorAtivo())) {
+			enviar(partida, "J2", passar());
+		}
+		assertEquals("J1", partida.jogadorAtivo());
+	}
+
+	private static Aleatoriedade ordenarMissaoECargas(String missaoPrimeira, String... cargasPrimeiro) {
+		return new Aleatoriedade() {
+			@Override
+			public <T> void embaralhar(List<T> lista) {
+				if (lista.isEmpty() || !(lista.get(0) instanceof Carta primeira)) {
+					return;
+				}
+				List<Carta> originais = new ArrayList<>();
+				for (T item : lista) {
+					originais.add((Carta) item);
+				}
+				List<Carta> reordenadas = new ArrayList<>();
+				if (primeira.tipo() == TipoCarta.MISSAO && missaoPrimeira != null) {
+					originais.stream().filter(carta -> carta.id().equals(missaoPrimeira)).findFirst()
+							.ifPresent(reordenadas::add);
+				} else if (primeira.tipo() == TipoCarta.CARGA && cargasPrimeiro.length > 0) {
+					for (String id : cargasPrimeiro) {
+						originais.stream().filter(carta -> carta.id().equals(id)).findFirst()
+								.ifPresent(reordenadas::add);
+					}
+				}
+				for (Carta carta : originais) {
+					if (!reordenadas.contains(carta)) {
+						reordenadas.add(carta);
+					}
+				}
+				@SuppressWarnings("unchecked")
+				List<Carta> destino = (List<Carta>) lista;
+				destino.clear();
+				destino.addAll(reordenadas);
+			}
+
+			@Override
+			public int proximoInt(int limite) {
+				return 0;
+			}
+		};
+	}
+
+	private static Partida partida(Catalogo catalogo, String missaoPrimeira, Dado dado,
+			String... cargasPrimeiro) {
+		Preparacao preparacao = new Preparacao(catalogo, List.of("J1", "J2"),
+				ordenarMissaoECargas(missaoPrimeira, cargasPrimeiro));
+		preparacao.escolherNavio("J1", TipoNavio.ESCUNA);
+		preparacao.escolherNavio("J2", TipoNavio.CARAVELA);
+		return new Partida("M-MISSAO-EFEITO", List.of("J1", "J2"), preparacao, dado);
+	}
+
+	private static Partida partidaOficial(String missaoPrimeira, String... cargasPrimeiro) {
+		return partida(Catalogo.carregar(), missaoPrimeira,
+				Dado.comSorteio(() -> FaceDado.SUCESSO_1), cargasPrimeiro);
+	}
+
+	private static Partida partidaComMercadores(String missaoPrimeira) {
+		Catalogo catalogo = FixtureFase09.catalogoOficialComMercadoresConhecidos();
+		Preparacao preparacao = new Preparacao(catalogo, List.of("J1", "J2"),
+				ordenarMissaoECargas(missaoPrimeira));
+		preparacao.escolherNavio("J1", TipoNavio.ESCUNA);
+		preparacao.escolherNavio("J2", TipoNavio.CARAVELA);
+		Navio fragata = catalogo.navios().stream().filter(n -> n.tipo() == TipoNavio.FRAGATA)
+				.findFirst().orElseThrow();
+		preparacao.substituirNavio("J1", fragata);
+		return new Partida("M-MISSAO-MERCADOR", List.of("J1", "J2"), preparacao,
+				Dado.comSorteio(() -> FaceDado.SUCESSO_1));
+	}
+
+	private static void reivindicarNoPorto(Partida partida, String porto, String missaoId) {
+		posicionarNoPorto(partida, "J1", porto);
+		assertTrue(enviar(partida, "J1", missao(null, missaoId)).aplicado());
+		assertEquals(missaoId, partida.missaoDoJogador("J1").orElseThrow().id());
+	}
+
+	private static String comprarCarga(Partida partida, String porto, String mercadoria) {
+		posicionarNoPorto(partida, "J1", porto);
+		Partida.ResultadoComando consulta = enviar(partida, "J1", comprar());
+		assertTrue(consulta.aplicado());
+		String id = "";
+		for (JsonValue valor : consulta.resultado().getArray("oferta").orElseThrow().values()) {
+			if (valor instanceof JsonObject item
+					&& mercadoria.equalsIgnoreCase(item.getString("mercadoria").orElse(""))) {
+				id = item.getString("id").orElse("");
+				break;
+			}
+		}
+		assertFalse(id.isBlank(), "oferta deveria conter " + mercadoria);
+		assertTrue(enviar(partida, "J1", comprar(id)).aplicado());
+		return id;
+	}
+
+	private static void atacarMercador(Partida partida, String zona, String nacionalidadeEscolhida) {
+		posicionarNoMar(partida, "J1", zona);
+		assertTrue(enviar(partida, "J1", rastrear("MERCADOR-" + zona)).aplicado());
+		while (partida.decisaoPendente() != null) {
+			Partida.DecisaoPendente decisao = partida.decisaoPendente();
+			String opcao;
+			if (decisao.id().startsWith("MERCANTE_NACIONALIDADE_")) {
+				opcao = nacionalidadeEscolhida == null ? decisao.opcoes().get(0)
+						: decisao.opcoes().stream().filter(nacionalidadeEscolhida::equals).findFirst()
+								.orElse(decisao.opcoes().get(0));
+			} else if (decisao.id().startsWith("MERCANTE_ATAQUE_")) {
+				opcao = Partida.OPCAO_ATACAR_MERCANTE;
+			} else if (decisao.id().startsWith("MERCANTE_CARGA_")
+					|| decisao.id().startsWith("MERCANTE_ARMA_")) {
+				opcao = Partida.OPCAO_PARAR;
+			} else {
+				throw new AssertionError("Decisão inesperada: " + decisao.id());
+			}
+			resolver(partida, opcao);
+		}
+	}
+
+	private static void derrotarEmbarcacao(Partida partida) {
+		partida.concederPremioDerrotaNpcPirata("J1", TipoNavio.ESCUNA);
+	}
+
+	private static Missao.Status status(Partida partida, String missaoId) {
+		return partida.missoes().stream().filter(m -> m.id().equals(missaoId)).findFirst().orElseThrow()
+				.status();
+	}
+
+	@Test
+	void carta01CacadoConcluiTransporteCom15Ouros() {
+		Partida partida = partidaOficial("CARTA-MISSAO-01");
+		reivindicarNoPorto(partida, "P04", "CARTA-MISSAO-01");
+		avancarParaProximoTurnoDeJ1(partida);
+		posicionarNoPorto(partida, "J1", "P16");
+		int ouroAntes = partida.ouro("J1");
+		Partida.ResultadoComando concluiu = enviar(partida, "J1", missao("CONCLUIR", "CARTA-MISSAO-01"));
+		assertTrue(concluiu.aplicado());
+		assertEquals(15, concluiu.resultado().getNumber("ouroRecebido").orElseThrow().intValue());
+		assertEquals(ouroAntes + 15, partida.ouro("J1"));
+		assertEquals(1, partida.gloriaPublica("J1"));
+		assertEquals(Missao.Status.CONCLUIDA, status(partida, "CARTA-MISSAO-01"));
+	}
+
+	@Test
+	void carta02FloraDeFaunaConcluiRastreandoZ14Com5PorSucesso() {
+		Partida partida = partidaOficial("CARTA-MISSAO-02");
+		reivindicarNoPorto(partida, "P06", "CARTA-MISSAO-02");
+		posicionarNoMar(partida, "J1", "Z14");
+		int ouroAntes = partida.ouro("J1");
+		Partida.ResultadoComando rastreou = enviar(partida, "J1", rastrear(null));
+		assertTrue(rastreou.resultado().getBoolean("missaoConcluida").orElse(false));
+		int sucessos = rastreou.resultado().getNumber("sucessos").orElseThrow().intValue();
+		assertEquals(5 * sucessos, rastreou.resultado().getNumber("ouroRecebido").orElseThrow().intValue());
+		assertEquals(ouroAntes + 5 * sucessos, partida.ouro("J1"));
+		assertEquals(Missao.Status.CONCLUIDA, status(partida, "CARTA-MISSAO-02"));
+	}
+
+	@Test
+	void carta03CartaHolandesaDeCorsoConcluiAoDerrotarEmbarcacao() {
+		Partida partida = partidaOficial("CARTA-MISSAO-03");
+		reivindicarNoPorto(partida, "P13", "CARTA-MISSAO-03");
+		derrotarEmbarcacao(partida);
+		assertEquals(Missao.Status.CONCLUIDA, status(partida, "CARTA-MISSAO-03"));
+		assertEquals(1, partida.gloriaPublica("J1"));
+	}
+
+	@Test
+	void carta04OPaiDaDesculpaExecutaSequenciaDeTestes() {
+		Partida partida = partidaOficial("CARTA-MISSAO-04");
+		reivindicarNoPorto(partida, "P12", "CARTA-MISSAO-04");
+		avancarParaProximoTurnoDeJ1(partida);
+		int ouroAntes = partida.ouro("J1");
+		int testesAntes = partida.testesPericia().size();
+		Partida.ResultadoComando concluiu = enviar(partida, "J1", missao("CONCLUIR", "CARTA-MISSAO-04"));
+		assertTrue(concluiu.aplicado());
+		assertTrue(concluiu.resultado().getBoolean("missaoConcluida").orElse(false));
+		assertEquals(10, concluiu.resultado().getNumber("ouroRecebido").orElseThrow().intValue());
+		assertEquals(ouroAntes + 10, partida.ouro("J1"));
+		assertEquals(testesAntes + 2, partida.testesPericia().size());
+		assertEquals(Missao.Status.CONCLUIDA, status(partida, "CARTA-MISSAO-04"));
+	}
+
+	@Test
+	void carta05ContrabandoDeArmasPagaPorEspacoDeCarga() {
+		Partida partida = partidaOficial("CARTA-MISSAO-05");
+		reivindicarNoPorto(partida, "P14", "CARTA-MISSAO-05");
+		avancarParaProximoTurnoDeJ1(partida);
+		posicionarNoPorto(partida, "J1", "P16");
+		int ouroAntes = partida.ouro("J1");
+		int capacidade = partida.capacidadeCarga("J1");
+		Partida.ResultadoComando concluiu = enviar(partida, "J1", missao("CONCLUIR", "CARTA-MISSAO-05"));
+		assertTrue(concluiu.aplicado());
+		assertEquals(5 * capacidade, concluiu.resultado().getNumber("ouroRecebido").orElseThrow().intValue());
+		assertEquals(ouroAntes + 5 * capacidade, partida.ouro("J1"));
+		assertEquals(Missao.Status.CONCLUIDA, status(partida, "CARTA-MISSAO-05"));
+	}
+
+	@Test
+	void carta06MagiaNegraConcluiComDuasCargasEUmRumor() {
+		Partida partida = partidaOficial("CARTA-MISSAO-06");
+		reivindicarNoPorto(partida, "P02", "CARTA-MISSAO-06");
+		avancarParaProximoTurnoDeJ1(partida);
+		posicionarNoPorto(partida, "J1", "P05");
+		int ouroAntes = partida.ouro("J1");
+		Partida.ResultadoComando concluiu = enviar(partida, "J1", missao("CONCLUIR", "CARTA-MISSAO-06"));
+		assertTrue(concluiu.aplicado());
+		assertEquals(5, concluiu.resultado().getNumber("ouroRecebido").orElseThrow().intValue());
+		assertEquals(ouroAntes + 5, partida.ouro("J1"));
+		assertEquals(2, partida.carga("J1").size());
+		assertTrue(partida.rumorDe("J1").isPresent());
+		assertEquals(2, concluiu.resultado().getArray("cargasRecebidas").orElseThrow().size());
+		assertEquals(Missao.Status.CONCLUIDA, status(partida, "CARTA-MISSAO-06"));
+	}
+
+	@Test
+	void carta07CartaFrancesaDeCorsoConcluiAoDerrotarEmbarcacao() {
+		Partida partida = partidaOficial("CARTA-MISSAO-07");
+		reivindicarNoPorto(partida, "P06", "CARTA-MISSAO-07");
+		derrotarEmbarcacao(partida);
+		assertEquals(Missao.Status.CONCLUIDA, status(partida, "CARTA-MISSAO-07"));
+	}
+
+	@Test
+	void carta08DataProibidaConcluiAtaqueMercanteESuspendeRecompensas() {
+		Partida partida = partidaComMercadores("CARTA-MISSAO-08");
+		reivindicarNoPorto(partida, "P05", "CARTA-MISSAO-08");
+		String zona = partida.tabuleiro().mercadorPorZona().keySet().iterator().next();
+		atacarMercador(partida, zona, null);
+		assertEquals(Missao.Status.CONCLUIDA, status(partida, "CARTA-MISSAO-08"));
+		assertEquals(1, partida.gloriaPublica("J1"));
+		for (Nacao nacao : Nacao.values()) {
+			if (nacao != Nacao.DESCONHECIDA) {
+				assertEquals(0, partida.tabuleiro().recompensa("J1", nacao));
+			}
+		}
+	}
+
+	@Test
+	void carta09MercadoresFrancesesDevemMorrerDaCincoOurosPorEventoEConcluiEmTres() {
+		Partida partida = partidaComMercadores("CARTA-MISSAO-09");
+		reivindicarNoPorto(partida, "P02", "CARTA-MISSAO-09");
+		avancarParaProximoTurnoDeJ1(partida);
+		int ouroAntes = partida.ouro("J1");
+		for (String zona : List.of("Z02", "Z06", "Z10")) {
+			atacarMercador(partida, zona, "FRANCA");
+			avancarParaProximoTurnoDeJ1(partida);
+		}
+		assertEquals(Missao.Status.CONCLUIDA, status(partida, "CARTA-MISSAO-09"));
+		assertTrue(partida.ouro("J1") > ouroAntes);
+	}
+
+	@Test
+	void carta10ReunirPoderConcluiAoDerrotarEmbarcacao() {
+		Partida partida = partidaOficial("CARTA-MISSAO-10");
+		reivindicarNoPorto(partida, "P04", "CARTA-MISSAO-10");
+		derrotarEmbarcacao(partida);
+		assertEquals(Missao.Status.CONCLUIDA, status(partida, "CARTA-MISSAO-10"));
+	}
+
+	@Test
+	void carta11CartaEspanholaDeCorsoConcluiAoDerrotarEmbarcacao() {
+		Partida partida = partidaOficial("CARTA-MISSAO-11");
+		reivindicarNoPorto(partida, "P10", "CARTA-MISSAO-11");
+		derrotarEmbarcacao(partida);
+		assertEquals(Missao.Status.CONCLUIDA, status(partida, "CARTA-MISSAO-11"));
+	}
+
+	@Test
+	void carta12MateAEscoriaPirataPagaDezOurosAlemDoPremio() {
+		Partida partida = partidaOficial("CARTA-MISSAO-12");
+		reivindicarNoPorto(partida, "P10", "CARTA-MISSAO-12");
+		int ouroAntes = partida.ouro("J1");
+		int premio = partida.concederPremioDerrotaNpcPirata("J1", TipoNavio.ESCUNA);
+		assertEquals(ouroAntes + premio + 10, partida.ouro("J1"));
+		assertEquals(Missao.Status.CONCLUIDA, status(partida, "CARTA-MISSAO-12"));
+	}
+
+	@Test
+	void carta13ReunirInformacaoConcedeDezOurosERumor() {
+		Partida partida = partidaOficial("CARTA-MISSAO-13");
+		reivindicarNoPorto(partida, "P01", "CARTA-MISSAO-13");
+		avancarParaProximoTurnoDeJ1(partida);
+		posicionarNoPorto(partida, "J1", "P02");
+		int ouroAntes = partida.ouro("J1");
+		Partida.ResultadoComando concluiu = enviar(partida, "J1", missao("CONCLUIR", "CARTA-MISSAO-13"));
+		assertTrue(concluiu.aplicado());
+		assertEquals(10, concluiu.resultado().getNumber("ouroRecebido").orElseThrow().intValue());
+		assertEquals(ouroAntes + 10, partida.ouro("J1"));
+		assertTrue(partida.rumorDe("J1").isPresent());
+		assertEquals(Missao.Status.CONCLUIDA, status(partida, "CARTA-MISSAO-13"));
+	}
+
+	@Test
+	void carta14SigaOCaminhoConcluiAoRastrearJogadorPirata() {
+		Partida partida = partidaOficial("CARTA-MISSAO-14");
+		reivindicarNoPorto(partida, "P08", "CARTA-MISSAO-14");
+		posicionarNoMar(partida, "J1", "Z17");
+		posicionarNoMar(partida, "J2", "Z17");
+		partida.definirRecompensa("J2", Nacao.ESPANHA, 1);
+		avancarParaProximoTurnoDeJ1(partida);
+		int ouroAntes = partida.ouro("J1");
+		Partida.ResultadoComando rastreou = enviar(partida, "J1", rastrear("J2"));
+		assertTrue(rastreou.resultado().getBoolean("missaoConcluida").orElse(false));
+		assertEquals(10, rastreou.resultado().getNumber("ouroRecebido").orElseThrow().intValue());
+		assertEquals(ouroAntes + 10, partida.ouro("J1"));
+		assertEquals(Missao.Status.CONCLUIDA, status(partida, "CARTA-MISSAO-14"));
+	}
+
+	@Test
+	void carta15CartaInglesaDeCorsoConcluiAoDerrotarEmbarcacao() {
+		Partida partida = partidaOficial("CARTA-MISSAO-15");
+		reivindicarNoPorto(partida, "P14", "CARTA-MISSAO-15");
+		derrotarEmbarcacao(partida);
+		assertEquals(Missao.Status.CONCLUIDA, status(partida, "CARTA-MISSAO-15"));
+	}
+
+	@Test
+	void carta16PostosComerciaisHolandesesConcluiAposQuatroPostos() {
+		Partida partida = partidaOficial("CARTA-MISSAO-16");
+		reivindicarNoPorto(partida, "P12", "CARTA-MISSAO-16");
+		for (String porto : List.of("P01", "P02", "P06", "P09")) {
+			avancarParaProximoTurnoDeJ1(partida);
+			posicionarNoPorto(partida, "J1", porto);
+			Partida.ResultadoComando progresso = enviar(partida, "J1", missao("PROGRESSO", "CARTA-MISSAO-16"));
+			assertTrue(progresso.aplicado());
+			assertTrue(progresso.resultado().getBoolean("sucesso").orElse(false));
+		}
+		avancarParaProximoTurnoDeJ1(partida);
+		posicionarNoPorto(partida, "J1", "P12");
+		int ouroAntes = partida.ouro("J1");
+		Partida.ResultadoComando concluiu = enviar(partida, "J1", missao("CONCLUIR", "CARTA-MISSAO-16"));
+		assertTrue(concluiu.aplicado());
+		assertEquals(20, concluiu.resultado().getNumber("ouroRecebido").orElseThrow().intValue());
+		assertEquals(ouroAntes + 20, partida.ouro("J1"));
+		assertEquals(Missao.Status.CONCLUIDA, status(partida, "CARTA-MISSAO-16"));
+	}
+
+	@Test
+	void carta17FraudeSujaConcluiNoCombateDeTripulacaoERemoveRecompensaInglesa() {
+		Partida partida = partidaOficial("CARTA-MISSAO-17");
+		partida.preparacao().definirOuroInicial("J1", 20);
+		partida.definirRecompensa("J1", Nacao.INGLATERRA, 1);
+		reivindicarNoPorto(partida, "P09", "CARTA-MISSAO-17");
+		int ouroAntes = partida.ouro("J1");
+		Tripulacao tripulacao = partida.iniciarCombateTripulacao("J1", "ADVERSARIO", 1, 0);
+		assertEquals("J1", tripulacao.vencedorId());
+		assertEquals(ouroAntes + 10, partida.ouro("J1"));
+		assertEquals(0, partida.tabuleiro().recompensa("J1", Nacao.INGLATERRA));
+		assertEquals(Missao.Status.CONCLUIDA, status(partida, "CARTA-MISSAO-17"));
+	}
+
+	@Test
+	void carta18ColonosEmPerigoConcluiSobrevivendoAoCombateDeTripulacao() {
+		Partida partida = partidaOficial("CARTA-MISSAO-18");
+		reivindicarNoPorto(partida, "P07", "CARTA-MISSAO-18");
+		int ouroAntes = partida.ouro("J1");
+		Tripulacao tripulacao = partida.iniciarCombateTripulacao("J1", "COLONOS", 2, 1);
+		assertEquals("J1", tripulacao.vencedorId());
+		assertEquals(ouroAntes + 10, partida.ouro("J1"));
+		assertEquals(Missao.Status.CONCLUIDA, status(partida, "CARTA-MISSAO-18"));
+	}
+
+	@Test
+	void carta19CargaPreciosaPagaSeguroEOpcoesDeConclusao() {
+		Partida opcaoA = partidaOficial("CARTA-MISSAO-19");
+		opcaoA.preparacao().definirOuroInicial("J1", 20);
+		reivindicarNoPorto(opcaoA, "P01", "CARTA-MISSAO-19");
+		assertEquals(5, opcaoA.ouro("J1"), "20 − 15 de seguro");
+		avancarParaProximoTurnoDeJ1(opcaoA);
+		posicionarNoPorto(opcaoA, "J1", "P14");
+		Partida.ResultadoComando concluiuA = enviar(opcaoA, "J1", missao("CONCLUIR", "CARTA-MISSAO-19"));
+		assertTrue(concluiuA.aplicado());
+		assertEquals(35, concluiuA.resultado().getNumber("ouroRecebido").orElseThrow().intValue());
+		assertEquals(40, opcaoA.ouro("J1"));
+		assertEquals(Missao.Status.CONCLUIDA, status(opcaoA, "CARTA-MISSAO-19"));
+
+		Partida opcaoB = partidaOficial("CARTA-MISSAO-19");
+		opcaoB.preparacao().definirOuroInicial("J1", 20);
+		reivindicarNoPorto(opcaoB, "P01", "CARTA-MISSAO-19");
+		avancarParaProximoTurnoDeJ1(opcaoB);
+		posicionarNoPorto(opcaoB, "J1", "P06");
+		Partida.ResultadoComando concluiuB = enviar(opcaoB, "J1", missao("CONCLUIR", "CARTA-MISSAO-19"));
+		assertTrue(concluiuB.aplicado());
+		assertEquals(25, concluiuB.resultado().getNumber("ouroRecebido").orElseThrow().intValue());
+		assertEquals(30, opcaoB.ouro("J1"));
+		assertEquals(1, opcaoB.tabuleiro().recompensa("J1", Nacao.INGLATERRA));
+		assertEquals(Missao.Status.CONCLUIDA, status(opcaoB, "CARTA-MISSAO-19"));
+	}
+
+	@Test
+	void carta20LillyLivreConcluiAoVencerCombateDeTripulacao() {
+		Partida partida = partidaOficial("CARTA-MISSAO-20");
+		reivindicarNoPorto(partida, "P15", "CARTA-MISSAO-20");
+		int ouroAntes = partida.ouro("J1");
+		Tripulacao tripulacao = partida.iniciarCombateTripulacao("J1", "ALMIRANTE", 1, 1);
+		assertEquals("J1", tripulacao.vencedorId());
+		assertEquals(ouroAntes + 15, partida.ouro("J1"));
+		assertEquals(Missao.Status.CONCLUIDA, status(partida, "CARTA-MISSAO-20"));
+	}
+
+	@Test
+	void carta21ContratadorDeNavioPagaBonusPorMadeiraEConcluiNaVenda() {
+		Partida partida = partidaOficial("CARTA-MISSAO-21", "CARTA-CARGA-49", "CARTA-CARGA-50");
+		String carga = comprarCarga(partida, "P03", "MADEIRA");
+		avancarParaProximoTurnoDeJ1(partida);
+		reivindicarNoPorto(partida, "P03", "CARTA-MISSAO-21");
+		avancarParaProximoTurnoDeJ1(partida);
+		int ouroAntes = partida.ouro("J1");
+		Partida.ResultadoComando venda = enviar(partida, "J1", vender(carga));
+		assertTrue(venda.aplicado());
+		assertEquals(6, venda.resultado().getNumber("totalOuros").orElseThrow().intValue(),
+				"preço base 3 + bônus da carta 3");
+		assertEquals(3, venda.resultado().getNumber("bonusMissao").orElseThrow().intValue());
+		assertEquals(ouroAntes + 6, partida.ouro("J1"));
+		assertTrue(venda.resultado().getBoolean("missaoConcluida").orElse(false));
+		assertEquals(Missao.Status.CONCLUIDA, status(partida, "CARTA-MISSAO-21"));
+	}
+
+	@Test
+	void carta22TransporteDePrisioneiroConcluiTransporteCom10Ouros() {
+		Partida partida = partidaOficial("CARTA-MISSAO-22");
+		reivindicarNoPorto(partida, "P09", "CARTA-MISSAO-22");
+		avancarParaProximoTurnoDeJ1(partida);
+		posicionarNoPorto(partida, "J1", "P01");
+		int ouroAntes = partida.ouro("J1");
+		Partida.ResultadoComando concluiu = enviar(partida, "J1", missao("CONCLUIR", "CARTA-MISSAO-22"));
+		assertTrue(concluiu.aplicado());
+		assertEquals(10, concluiu.resultado().getNumber("ouroRecebido").orElseThrow().intValue());
+		assertEquals(ouroAntes + 10, partida.ouro("J1"));
+		assertEquals(Missao.Status.CONCLUIDA, status(partida, "CARTA-MISSAO-22"));
+	}
+
+	@Test
+	void carta23EscoltaRealConcluiDentroDoPrazoERecebe20Ouros() {
+		Partida partida = partidaOficial("CARTA-MISSAO-23");
+		reivindicarNoPorto(partida, "P11", "CARTA-MISSAO-23");
+		avancarParaProximoTurnoDeJ1(partida);
+		posicionarNoPorto(partida, "J1", "P02");
+		int ouroAntes = partida.ouro("J1");
+		Partida.ResultadoComando concluiu = enviar(partida, "J1", missao("CONCLUIR", "CARTA-MISSAO-23"));
+		assertTrue(concluiu.aplicado());
+		assertEquals(20, concluiu.resultado().getNumber("ouroRecebido").orElseThrow().intValue());
+		assertEquals(ouroAntes + 20, partida.ouro("J1"));
+		assertEquals(Missao.Status.CONCLUIDA, status(partida, "CARTA-MISSAO-23"));
+	}
+
+	@Test
+	void carta24IntimidarEstaleiroTestaInfluenciaSaiDoPortoEBeneficiaModificacao() {
+		Partida partida = partidaOficial("CARTA-MISSAO-24");
+		reivindicarNoPorto(partida, "P16", "CARTA-MISSAO-24");
+		avancarParaProximoTurnoDeJ1(partida);
+		Partida.ResultadoComando concluiu = enviar(partida, "J1", missao("CONCLUIR", "CARTA-MISSAO-24"));
+		assertTrue(concluiu.aplicado());
+		assertTrue(concluiu.resultado().getBoolean("missaoConcluida").orElse(false));
+		assertTrue(concluiu.resultado().getBoolean("foraDoPorto").orElse(false));
+		assertFalse(partida.posicaoNavio("J1").emPorto());
+		assertEquals(1, partida.tabuleiro().recompensa("J1", Nacao.ESPANHA));
+		assertEquals(Missao.Status.CONCLUIDA, status(partida, "CARTA-MISSAO-24"));
+
+		avancarParaProximoTurnoDeJ1(partida);
+		posicionarNoPorto(partida, "J1", "P16");
+		int ouroAntes = partida.ouro("J1");
+		Partida.ResultadoComando compra = enviar(partida, "J1", estaleiroModificacao());
+		assertTrue(compra.aplicado());
+		assertEquals(1, compra.resultado().getNumber("custo").orElseThrow().intValue());
+		assertEquals(ouroAntes - 1, partida.ouro("J1"));
+	}
+
+	@Test
+	void carta25OPeritoVendeEspeciariaDeCuracaoPor9OurosEConclui() {
+		Partida partida = partidaOficial("CARTA-MISSAO-25", "CARTA-CARGA-09", "CARTA-CARGA-10");
+		String carga = comprarCarga(partida, "P12", "ESPECIARIAS");
+		avancarParaProximoTurnoDeJ1(partida);
+		reivindicarNoPorto(partida, "P06", "CARTA-MISSAO-25");
+		avancarParaProximoTurnoDeJ1(partida);
+		int ouroAntes = partida.ouro("J1");
+		Partida.ResultadoComando venda = enviar(partida, "J1", vender(carga));
+		assertTrue(venda.aplicado());
+		assertEquals(9, venda.resultado().getNumber("totalOuros").orElseThrow().intValue());
+		assertEquals(ouroAntes + 9, partida.ouro("J1"));
+		assertTrue(venda.resultado().getBoolean("missaoConcluida").orElse(false));
+		assertEquals(Missao.Status.CONCLUIDA, status(partida, "CARTA-MISSAO-25"));
+	}
+}

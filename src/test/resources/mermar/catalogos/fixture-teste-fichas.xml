@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Fixture de teste da Sessão 01: metadados opcionais de ficha (posição, valor e metas). -->
+<catalogo data-placeholder="false" fonte="fixture-teste-fichas">
+	<familia tipo="DEMANDA" quantidade-oficial="1" data-placeholder="false">
+		<item id="FICHA-DEMANDA-TESTE-01" data-placeholder="false" fonte="fixture-teste-fichas">
+			<descricao>[fixture] Demanda de teste</descricao>
+			<mercadoria>TESTE_MERCADORIA</mercadoria>
+			<posicao>P01</posicao>
+			<valor>7</valor>
+			<meta nome="bonus" valor="1" />
+		</item>
+	</familia>
+	<familia tipo="MERCADOR" quantidade-oficial="1" data-placeholder="false">
+		<item id="FICHA-MERCADOR-TESTE-01" data-placeholder="false" fonte="fixture-teste-fichas">
+			<descricao>[fixture] Ficha de mercador de teste</descricao>
+			<nacionalidade>ESPANHA</nacionalidade>
+			<meta nome="efeito" valor="TESTE" />
+		</item>
+	</familia>
+	<familia tipo="RECOMPENSA" quantidade-oficial="1" data-placeholder="false">
+		<item id="FICHA-RECOMPENSA-TESTE-01" data-placeholder="false" fonte="fixture-teste-fichas">
+			<descricao>[fixture] Ficha de recompensa de teste</descricao>
+			<posicao>TRILHA-1</posicao>
+			<valor>5</valor>
+			<meta nome="nacao" valor="ESPANHA" />
+		</item>
+	</familia>
+</catalogo>

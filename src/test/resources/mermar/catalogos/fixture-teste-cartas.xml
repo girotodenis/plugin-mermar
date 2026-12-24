@@ -1,0 +1,72 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Fixture de teste da Sessão 01: metadados opcionais por família e um placeholder identificado. -->
+<catalogo data-placeholder="false" fonte="fixture-teste-cartas">
+	<familia tipo="EVENTO" quantidade-oficial="1" data-placeholder="false">
+		<item id="CARTA-EVENTO-TESTE-01" data-placeholder="false" fonte="fixture-teste-cartas">
+			<texto>[fixture] Evento de teste</texto>
+			<efeito-resolvido>true</efeito-resolvido>
+			<detalhes placeholder="false" efeito="TEMPESTADE" efeito-confirmado="true" momento="IMEDIATO"
+				manter="true">
+				<parametro nome="intensidade" valor="2" />
+			</detalhes>
+		</item>
+	</familia>
+	<familia tipo="GLORIA" quantidade-oficial="1" data-placeholder="false">
+		<item id="CARTA-GLORIA-TESTE-01" data-placeholder="false" fonte="fixture-teste-cartas">
+			<texto>[fixture] Glória de teste</texto>
+			<efeito-resolvido>true</efeito-resolvido>
+			<detalhes placeholder="false" efeito="GLORIA_TESTE" efeito-confirmado="true"
+				janelas="FORA_COMBATE,ATAQUE_MERCANTE" destino-carta="DESCARTA">
+				<meta nome="limiteUso" valor="1" />
+			</detalhes>
+		</item>
+	</familia>
+	<familia tipo="MISSAO" quantidade-oficial="1" data-placeholder="false">
+		<item id="CARTA-MISSAO-TESTE-01" data-placeholder="false" fonte="fixture-teste-cartas">
+			<texto>[fixture] Missão de teste</texto>
+			<efeito-resolvido>true</efeito-resolvido>
+			<detalhes placeholder="false" efeito="MISSAO_TESTE" efeito-confirmado="true"
+				local="P01" local-conclusao="P02" pericia="RASTREAR" conclusao="ACAO_PORTO"
+				recompensa-ouro="5">
+				<meta nome="etapas" valor="2" />
+			</detalhes>
+		</item>
+	</familia>
+	<familia tipo="RUMOR" quantidade-oficial="1" data-placeholder="false">
+		<item id="CARTA-RUMOR-TESTE-01" data-placeholder="false" fonte="fixture-teste-cartas">
+			<texto>[fixture] Rumor de teste</texto>
+			<efeito-resolvido>true</efeito-resolvido>
+			<detalhes placeholder="false" efeito="RUMOR_TESTE" efeito-confirmado="true"
+				local="P01" acao="PORTO" pericia="INFLUENCIA" revelar="true"
+				manter-visivel="true" permite-outro-rumor="true" />
+		</item>
+	</familia>
+	<familia tipo="CARGA" quantidade-oficial="2" data-placeholder="false">
+		<item id="CARTA-CARGA-TESTE-01" data-placeholder="false" fonte="fixture-teste-cartas">
+			<texto>[fixture] Carga de teste</texto>
+			<mercadoria>TESTE_MERCADORIA</mercadoria>
+			<efeito-resolvido>true</efeito-resolvido>
+			<detalhes placeholder="false" efeito="CARGA_TESTE" efeito-confirmado="true"
+				saque-ouro="12" fuga="1" impacto-casco="1" impacto-carga="1">
+				<meta nome="origem" valor="fixture" />
+			</detalhes>
+		</item>
+	</familia>
+	<familia tipo="MODIFICACAO" quantidade-oficial="1" data-placeholder="false">
+		<item id="CARTA-MODIFICACAO-TESTE-01" data-placeholder="false" fonte="fixture-teste-cartas">
+			<texto>[fixture] Modificação de teste</texto>
+			<modificacao>PORAO_ESTENDIDO</modificacao>
+			<efeito-resolvido>true</efeito-resolvido>
+			<detalhes placeholder="false" efeito="MODIFICACAO_TESTE" efeito-confirmado="true"
+				local-excecao="P01" />
+		</item>
+	</familia>
+	<familia tipo="ARMA_ESPECIAL" quantidade-oficial="1" data-placeholder="false">
+		<item id="CARTA-ARMA_ESPECIAL-TESTE-01" data-placeholder="false" fonte="fixture-teste-cartas">
+			<texto>[fixture] Arma especial de teste</texto>
+			<efeito-resolvido>true</efeito-resolvido>
+			<detalhes placeholder="false" efeito="ARMA_TESTE" efeito-confirmado="true"
+				arma-tipo="TESTE_ARMA" />
+		</item>
+	</familia>
+</catalogo>

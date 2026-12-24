@@ -1,0 +1,173 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  Catálogo de embarcações (CM-03 — transcrição provisória da Sessão 03).
+  Fonte provisória: docs/plano-plugin-mermar/plano-jogo/navios.md (5 tipos,
+  atributos e 20 cartas — 4 por tipo). A correspondência das 20 cartas com o
+  jogo base, a disponibilidade de miniaturas e os direitos de uso continuam
+  pendentes (Sessão 00), por isso todos os itens permanecem
+  data-placeholder="false". O elemento opcional <miniaturas> não é preenchido:
+  quatro cartas por tipo não provam quatro miniaturas.
+-->
+<catalogo tipo="EMBARCACAO" quantidade-oficial="20" data-placeholder="false"
+	fonte="navios.md (transcrição provisória; conferência, miniaturas e direitos pendentes)">
+	<item id="NAV-ESCUNA-01" data-placeholder="false" fonte="navios.md (provisório)">
+		<tipo>ESCUNA</tipo>
+		<rigidez>2</rigidez>
+		<carga>2</carga>
+		<tripulacao>2</tripulacao>
+		<canhoes>1</canhoes>
+		<manobrabilidade>4</manobrabilidade>
+	</item>
+	<item id="NAV-ESCUNA-02" data-placeholder="false" fonte="navios.md (provisório)">
+		<tipo>ESCUNA</tipo>
+		<rigidez>2</rigidez>
+		<carga>2</carga>
+		<tripulacao>2</tripulacao>
+		<canhoes>1</canhoes>
+		<manobrabilidade>4</manobrabilidade>
+	</item>
+	<item id="NAV-ESCUNA-03" data-placeholder="false" fonte="navios.md (provisório)">
+		<tipo>ESCUNA</tipo>
+		<rigidez>2</rigidez>
+		<carga>2</carga>
+		<tripulacao>2</tripulacao>
+		<canhoes>1</canhoes>
+		<manobrabilidade>4</manobrabilidade>
+	</item>
+	<item id="NAV-ESCUNA-04" data-placeholder="false" fonte="navios.md (provisório)">
+		<tipo>ESCUNA</tipo>
+		<rigidez>2</rigidez>
+		<carga>2</carga>
+		<tripulacao>2</tripulacao>
+		<canhoes>1</canhoes>
+		<manobrabilidade>4</manobrabilidade>
+	</item>
+	<item id="NAV-CARAVELA-01" data-placeholder="false" fonte="navios.md (provisório)">
+		<tipo>CARAVELA</tipo>
+		<rigidez>3</rigidez>
+		<carga>4</carga>
+		<tripulacao>1</tripulacao>
+		<canhoes>1</canhoes>
+		<manobrabilidade>2</manobrabilidade>
+	</item>
+	<item id="NAV-CARAVELA-02" data-placeholder="false" fonte="navios.md (provisório)">
+		<tipo>CARAVELA</tipo>
+		<rigidez>3</rigidez>
+		<carga>4</carga>
+		<tripulacao>1</tripulacao>
+		<canhoes>1</canhoes>
+		<manobrabilidade>2</manobrabilidade>
+	</item>
+	<item id="NAV-CARAVELA-03" data-placeholder="false" fonte="navios.md (provisório)">
+		<tipo>CARAVELA</tipo>
+		<rigidez>3</rigidez>
+		<carga>4</carga>
+		<tripulacao>1</tripulacao>
+		<canhoes>1</canhoes>
+		<manobrabilidade>2</manobrabilidade>
+	</item>
+	<item id="NAV-CARAVELA-04" data-placeholder="false" fonte="navios.md (provisório)">
+		<tipo>CARAVELA</tipo>
+		<rigidez>3</rigidez>
+		<carga>4</carga>
+		<tripulacao>1</tripulacao>
+		<canhoes>1</canhoes>
+		<manobrabilidade>2</manobrabilidade>
+	</item>
+	<item id="NAV-FRAGATA-01" data-placeholder="false" fonte="navios.md (provisório)">
+		<tipo>FRAGATA</tipo>
+		<rigidez>3</rigidez>
+		<carga>3</carga>
+		<tripulacao>3</tripulacao>
+		<canhoes>3</canhoes>
+		<manobrabilidade>3</manobrabilidade>
+	</item>
+	<item id="NAV-FRAGATA-02" data-placeholder="false" fonte="navios.md (provisório)">
+		<tipo>FRAGATA</tipo>
+		<rigidez>3</rigidez>
+		<carga>3</carga>
+		<tripulacao>3</tripulacao>
+		<canhoes>3</canhoes>
+		<manobrabilidade>3</manobrabilidade>
+	</item>
+	<item id="NAV-FRAGATA-03" data-placeholder="false" fonte="navios.md (provisório)">
+		<tipo>FRAGATA</tipo>
+		<rigidez>3</rigidez>
+		<carga>3</carga>
+		<tripulacao>3</tripulacao>
+		<canhoes>3</canhoes>
+		<manobrabilidade>3</manobrabilidade>
+	</item>
+	<item id="NAV-FRAGATA-04" data-placeholder="false" fonte="navios.md (provisório)">
+		<tipo>FRAGATA</tipo>
+		<rigidez>3</rigidez>
+		<carga>3</carga>
+		<tripulacao>3</tripulacao>
+		<canhoes>3</canhoes>
+		<manobrabilidade>3</manobrabilidade>
+	</item>
+	<item id="NAV-GALEAO-01" data-placeholder="false" fonte="navios.md (provisório)">
+		<tipo>GALEAO</tipo>
+		<rigidez>4</rigidez>
+		<carga>5</carga>
+		<tripulacao>4</tripulacao>
+		<canhoes>4</canhoes>
+		<manobrabilidade>2</manobrabilidade>
+	</item>
+	<item id="NAV-GALEAO-02" data-placeholder="false" fonte="navios.md (provisório)">
+		<tipo>GALEAO</tipo>
+		<rigidez>4</rigidez>
+		<carga>5</carga>
+		<tripulacao>4</tripulacao>
+		<canhoes>4</canhoes>
+		<manobrabilidade>2</manobrabilidade>
+	</item>
+	<item id="NAV-GALEAO-03" data-placeholder="false" fonte="navios.md (provisório)">
+		<tipo>GALEAO</tipo>
+		<rigidez>4</rigidez>
+		<carga>5</carga>
+		<tripulacao>4</tripulacao>
+		<canhoes>4</canhoes>
+		<manobrabilidade>2</manobrabilidade>
+	</item>
+	<item id="NAV-GALEAO-04" data-placeholder="false" fonte="navios.md (provisório)">
+		<tipo>GALEAO</tipo>
+		<rigidez>4</rigidez>
+		<carga>5</carga>
+		<tripulacao>4</tripulacao>
+		<canhoes>4</canhoes>
+		<manobrabilidade>2</manobrabilidade>
+	</item>
+	<item id="NAV-MAN_O_WAR-01" data-placeholder="false" fonte="navios.md (provisório)">
+		<tipo>MAN_O_WAR</tipo>
+		<rigidez>5</rigidez>
+		<carga>3</carga>
+		<tripulacao>5</tripulacao>
+		<canhoes>5</canhoes>
+		<manobrabilidade>2</manobrabilidade>
+	</item>
+	<item id="NAV-MAN_O_WAR-02" data-placeholder="false" fonte="navios.md (provisório)">
+		<tipo>MAN_O_WAR</tipo>
+		<rigidez>5</rigidez>
+		<carga>3</carga>
+		<tripulacao>5</tripulacao>
+		<canhoes>5</canhoes>
+		<manobrabilidade>2</manobrabilidade>
+	</item>
+	<item id="NAV-MAN_O_WAR-03" data-placeholder="false" fonte="navios.md (provisório)">
+		<tipo>MAN_O_WAR</tipo>
+		<rigidez>5</rigidez>
+		<carga>3</carga>
+		<tripulacao>5</tripulacao>
+		<canhoes>5</canhoes>
+		<manobrabilidade>2</manobrabilidade>
+	</item>
+	<item id="NAV-MAN_O_WAR-04" data-placeholder="false" fonte="navios.md (provisório)">
+		<tipo>MAN_O_WAR</tipo>
+		<rigidez>5</rigidez>
+		<carga>3</carga>
+		<tripulacao>5</tripulacao>
+		<canhoes>5</canhoes>
+		<manobrabilidade>2</manobrabilidade>
+	</item>
+</catalogo>

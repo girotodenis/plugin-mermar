@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Fixture de teste da Sessão 01: mapa confirmado apenas para exercitar a leitura. -->
+<catalogo tipo="MAPA" quantidade-oficial="2" data-placeholder="false" fonte="fixture-teste-mapa">
+	<zona id="Z01" nome="Zona Teste A" porto="Porto A" nacionalidade="ESPANHA" data-placeholder="false"
+		fonte="fixture-teste-mapa">
+		<vizinho borda="L" direcao="LESTE" zona="Z02" />
+		<efeito confirmado="true">Efeito local de teste da zona A.</efeito>
+	</zona>
+	<zona id="Z02" nome="Zona Teste B" porto="Porto B" nacionalidade="INGLATERRA" data-placeholder="false"
+		fonte="fixture-teste-mapa">
+		<vizinho borda="O" direcao="OESTE" zona="Z01" />
+		<efeito confirmado="false">Efeito local pendente da zona B.</efeito>
+	</zona>
+</catalogo>
