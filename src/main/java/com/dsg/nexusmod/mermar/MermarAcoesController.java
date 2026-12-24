@@ -55,6 +55,7 @@ final class MermarAcoesController implements ControllerContent<JPanel> {
 		estado.definirPainelAcoesVisivel(true);
 		estado.registrarAcoesPanel(acoesPanel);
 		acoesPanel.definirAoResolverRumor(estado::solicitarResolucaoRumor);
+		acoesPanel.definirAoResolverGloria(estado::solicitarResolucaoGloria);
 		acoesPanel.definirAoObterRumor(estado::solicitarObterRumor);
 		acoesPanel.definirAbrirMenuAcoes(estado::solicitarAbrirMenuAcoes);
 		acoesPanel.definirAbrirMenuZona(estado::solicitarAbrirMenuZona);
@@ -67,6 +68,7 @@ final class MermarAcoesController implements ControllerContent<JPanel> {
 		estado.definirPainelAcoesVisivel(true);
 		estado.registrarAcoesPanel(acoesPanel);
 		acoesPanel.definirAoResolverRumor(estado::solicitarResolucaoRumor);
+		acoesPanel.definirAoResolverGloria(estado::solicitarResolucaoGloria);
 		acoesPanel.definirAoObterRumor(estado::solicitarObterRumor);
 		acoesPanel.definirAbrirMenuAcoes(estado::solicitarAbrirMenuAcoes);
 		acoesPanel.definirAbrirMenuZona(estado::solicitarAbrirMenuZona);

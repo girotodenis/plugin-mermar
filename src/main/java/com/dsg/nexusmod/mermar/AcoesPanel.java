@@ -181,10 +181,15 @@ final class AcoesPanel extends JPanel {
 	private String ultimaZonaSelecionada = "";
 	private boolean atualizando;
 	private Consumer<String> aoResolverRumor;
+	private Consumer<String> aoResolverGloria;
 	private Runnable aoObterRumor;
 
 	void definirAoResolverRumor(Consumer<String> callback) {
 		this.aoResolverRumor = callback;
+	}
+
+	void definirAoResolverGloria(Consumer<String> callback) {
+		this.aoResolverGloria = callback;
 	}
 
 	void definirAoObterRumor(Runnable callback) {
@@ -1488,6 +1493,10 @@ final class AcoesPanel extends JPanel {
 		Opcao carta = (Opcao) gloriaCombo.getSelectedItem();
 		if (carta == null) {
 			mostrarFeedback("Selecione uma carta de glória.", EstiloComercioPorto.VERMELHO_ERRO);
+			return;
+		}
+		if (aoResolverGloria != null) {
+			aoResolverGloria.accept(carta.id());
 			return;
 		}
 		enviar(JsonObject.builder()

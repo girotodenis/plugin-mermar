@@ -136,13 +136,22 @@ public final class Rumor {
 
 	private boolean dadosMinimosDoEfeitoPresentes() {
 		return switch (efeitoCodigo()) {
-			case EfeitoCarta.O_COVARDE, EfeitoCarta.LAS_TRES_TORRES ->
+			case EfeitoCarta.O_COVARDE, EfeitoCarta.LAS_TRES_TORRES, EfeitoCarta.MUITAS_BRUXAS ->
 				!metadado("opcao-1").isEmpty() && !metadado("opcao-2").isEmpty();
 			case EfeitoCarta.POSTO_COMERCIAL_HOLANDES ->
 				recompensaOuro() > 0 && parametroInteiro("recompensa-carga", 0) > 0;
-			case EfeitoCarta.PERDIDO_NO_MAR -> recompensaOuro() > 0;
+			case EfeitoCarta.PERDIDO_NO_MAR, EfeitoCarta.O_ESTOQUE_PIRATA -> recompensaOuro() > 0;
 			case EfeitoCarta.CASAMENTO -> parametroInteiro("bonus-ouro", 0) > 0;
 			case EfeitoCarta.GRANDE_SUPRIMENTO -> parametroInteiro("custo-por-carta", 0) > 0;
+			case EfeitoCarta.ILHA_DO_TESOURO, EfeitoCarta.O_NAVIO_DE_ESCRAVOS, EfeitoCarta.TESOURO_INDIANO ->
+				parametroInteiro("adversario-tripulacao", 0) > 0
+						&& parametroInteiro("adversario-lideranca", 0) > 0;
+			case EfeitoCarta.CORES_FALSAS -> parametroInteiro("custo-ouro", 0) > 0;
+			case EfeitoCarta.NAVIOS_BARATOS_E_REPAROS -> parametroInteiro("custo-reparo", 0) > 0
+					&& parametroInteiro("custo-navio", 0) > 0
+					&& parametroInteiro("custo-modificacao", 0) > 0;
+			case EfeitoCarta.MILHARES_DE_PRODUTOS, EfeitoCarta.FILHA_TAGARELA ->
+				parametroInteiro("quantidade", 0) > 0;
 			default -> true;
 		};
 	}

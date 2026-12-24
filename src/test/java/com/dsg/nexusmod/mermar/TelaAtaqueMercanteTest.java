@@ -16,6 +16,7 @@ import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.function.Predicate;
 
 import javax.swing.JButton;
+import javax.swing.JToggleButton;
 
 import org.junit.jupiter.api.Test;
 
@@ -156,6 +157,7 @@ class TelaAtaqueMercanteTest {
 		for (String chave : privada.keys()) {
 			novaPrivada.put(chave, privada.get(chave));
 		}
+
 		novaPrivada.put("relatorioAtaqueMercante", relatorioDerrotaJson());
 		JsonObject.Builder total = JsonObject.builder();
 		for (String chave : payload.keys()) {
@@ -163,6 +165,40 @@ class TelaAtaqueMercanteTest {
 		}
 		total.put("visaoPrivada", novaPrivada.build());
 		return total.build();
+	}
+
+	private static JsonObject comDadosSelecionaveis(JsonObject original, int... indices) {
+		JsonObject privada = original.getObject("visaoPrivada").orElseThrow();
+		JsonObject decisao = privada.getObject("decisaoPendente").orElseThrow();
+		JsonObject.Builder novaDecisao = JsonObject.builder();
+		for (String chave : decisao.keys()) {
+			novaDecisao.put(chave, decisao.get(chave));
+		}
+		novaDecisao.put("dadosSelecionaveis", JsonArray.of(java.util.Arrays.stream(indices)
+				.mapToObj(indice -> new com.dsg.nexusmod.json.JsonNumber(BigDecimal.valueOf(indice)))
+				.toArray(com.dsg.nexusmod.json.JsonValue[]::new)));
+		JsonObject.Builder novaPrivada = JsonObject.builder();
+		for (String chave : privada.keys()) {
+			novaPrivada.put(chave, privada.get(chave));
+		}
+		novaPrivada.put("decisaoPendente", novaDecisao.build());
+		return JsonObject.builder().put("visaoPublica", original.get("visaoPublica"))
+				.put("visaoPrivada", novaPrivada.build()).build();
+	}
+
+	private static JToggleButton dado(Container painel, String nome) {
+		for (Component componente : painel.getComponents()) {
+			if (componente instanceof JToggleButton botao && nome.equals(botao.getName())) {
+				return botao;
+			}
+			if (componente instanceof Container filho) {
+				JToggleButton encontrado = dado(filho, nome);
+				if (encontrado != null) {
+					return encontrado;
+				}
+			}
+		}
+		return null;
 	}
 
 	private static JsonObject aguardarComando(List<JsonObject> enviados, Predicate<JsonObject> condicao) {
@@ -198,6 +234,24 @@ class TelaAtaqueMercanteTest {
 			}
 		}
 		return null;
+	}
+
+	@Test
+	void janelaDeGloriaEnviaCartaEDadosSelecionados() {
+		List<JsonObject> enviados = new CopyOnWriteArrayList<>();
+		TelaAtaqueMercante tela = new TelaAtaqueMercante(Catalogo.carregar(), enviados::add, null, () -> { });
+		tela.iniciar(comDadosSelecionaveis(payload("MERCANTE_GLORIA_NAVEGACAO_1",
+				List.of("CARTA-GLORIA-29", Partida.OPCAO_NAO_USAR), ataqueJson()), 0, 1, 2));
+		assertEquals("CONTINUAR SEM USAR CARTA", tela.botaoPrincipal().getText());
+		tela.selecionarOpcao("CARTA-GLORIA-29");
+		JToggleButton dado = dado(tela, "dadoGloriaMercante:1");
+		assertNotNull(dado);
+		dado.doClick();
+		tela.botaoPrincipal().doClick();
+		JsonObject comando = aguardarComando(enviados,
+				enviado -> "CARTA-GLORIA-29".equals(enviado.getString("opcao").orElse("")));
+		assertEquals("MERCANTE_GLORIA_NAVEGACAO_1", comando.getString("decisaoId").orElse(""));
+		assertEquals(BigDecimal.ONE, comando.getArray("dados").orElseThrow().get(0).toJavaObject());
 	}
 
 	@Test

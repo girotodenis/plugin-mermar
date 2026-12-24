@@ -1395,7 +1395,7 @@
 			<nome>Tesouro indiano</nome>
 			<texto>Tesouro indiano — no mar de Cartagena, encontrar 15 ouros protegidos por adversários com tripulação 2 e Liderança 1 em combate de tripulação; derrota mata o capitão; ação divergente entre símbolo de porto e texto de Rastrear.</texto>
 			<efeito-resolvido>false</efeito-resolvido>
-			<detalhes placeholder="false" pericia="RASTREAR" recompensa-ouro="15" efeito="TESOURO_INDIANO" efeito-confirmado="true">
+			<detalhes placeholder="false" local="Z10" acao="RASTREAR" pericia="RASTREAR" recompensa-ouro="15" efeito="TESOURO_INDIANO" efeito-confirmado="true">
 				<meta nome="confirmacao-pendente" valor="simbolo-porto-vs-texto-rastrear,empate" />
 				<meta nome="local-texto" valor="Z10" />
 				<meta nome="adversario-tripulacao" valor="2" />
@@ -1406,7 +1406,7 @@
 			<nome>A dama de branco</nome>
 			<texto>A dama de branco — no mar de Bridgetown, reivindicar fragata com todos os locais destruídos exceto casco com dois danos e transferir a tripulação; ação divergente entre símbolo de porto e texto de Rastrear.</texto>
 			<efeito-resolvido>false</efeito-resolvido>
-			<detalhes placeholder="false" pericia="RASTREAR" efeito="A_DAMA_DE_BRANCO" efeito-confirmado="true">
+			<detalhes placeholder="false" local="Z14" acao="RASTREAR" pericia="RASTREAR" efeito="A_DAMA_DE_BRANCO" efeito-confirmado="true">
 				<meta nome="confirmacao-pendente" valor="simbolo-porto-vs-texto-rastrear,estado-recursos-troca" />
 				<meta nome="local-texto" valor="Z14" />
 				<meta nome="efeito" valor="reivindicar-fragata+transferir-tripulacao" />

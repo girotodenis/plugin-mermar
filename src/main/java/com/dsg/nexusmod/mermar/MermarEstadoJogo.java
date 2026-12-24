@@ -39,6 +39,7 @@ final class MermarEstadoJogo {
 	private volatile boolean painelAcoesVisivel;
 	private volatile AcoesPanel acoesPanelAtivo;
 	private volatile Consumer<String> abridorResolucaoRumor;
+	private volatile Consumer<String> abridorResolucaoGloria;
 	private volatile Runnable abridorObterRumor;
 	private volatile Runnable abridorMenuAcoes;
 	private volatile Consumer<String> abridorMenuZona;
@@ -279,6 +280,17 @@ final class MermarEstadoJogo {
 		Consumer<String> abridor = abridorResolucaoRumor;
 		if (abridor != null) {
 			abridor.accept(acaoRumor == null ? "" : acaoRumor.trim().toUpperCase(Locale.ROOT));
+		}
+	}
+
+	void definirAbridorResolucaoGloria(Consumer<String> abridor) {
+		this.abridorResolucaoGloria = abridor;
+	}
+
+	void solicitarResolucaoGloria(String cartaId) {
+		Consumer<String> abridor = abridorResolucaoGloria;
+		if (abridor != null) {
+			abridor.accept(cartaId);
 		}
 	}
 

@@ -4,12 +4,16 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import java.math.BigDecimal;
 import java.util.List;
 
 import org.junit.jupiter.api.Test;
 
+import com.dsg.nexusmod.json.JsonArray;
+import com.dsg.nexusmod.json.JsonNumber;
 import com.dsg.nexusmod.json.JsonObject;
 
 class AtaqueMercanteTrocaCargaCompletoTest {
@@ -32,6 +36,65 @@ class AtaqueMercanteTrocaCargaCompletoTest {
 
 	private static JsonObject rastrear(String alvo) {
 		return JsonObject.builder().put("acao", Partida.ACAO_RASTREAR).put("alvo", alvo).build();
+	}
+
+	@Test
+	void cartaDeGloriaRepeteDadosSelecionadosAntesDaConversaoDeArmas() {
+		Dado dado = Dado.comResultadosFixos(FaceDado.SUCESSO_1, FaceDado.SUCESSO_1,
+				FaceDado.UM, FaceDado.SUCESSO_1, FaceDado.DOIS, FaceDado.SUCESSO_1);
+		Partida partida = FixtureFase09.partida(dado,
+				FixtureFase09.CargaTeste.simples(1), FixtureFase09.CargaTeste.simples(2),
+				FixtureFase09.CargaTeste.simples(3));
+		Carta carta = Catalogo.carregar().cartas(TipoCarta.GLORIA).stream()
+				.filter(item -> item.id().equals("CARTA-GLORIA-29")).findFirst().orElseThrow();
+		partida.preparacao().adicionarCartaGloria("J1", carta);
+		partida.registrarMovimento("J1", "Z01", "");
+		enviar(partida, rastrear("MERCADOR-Z01"));
+		resolver(partida, Partida.OPCAO_ATACAR_MERCANTE);
+
+		Partida.DecisaoPendente janela = partida.decisaoPendente();
+		assertTrue(janela.id().startsWith("MERCANTE_GLORIA_NAVEGACAO_"));
+		assertEquals(List.of(0, 1, 2), janela.dadosSelecionaveis());
+		JsonObject resposta = JsonObject.builder().put("acao", Partida.ACAO_RESOLVER_DECISAO)
+				.put("decisaoId", janela.id()).put("opcao", carta.id())
+				.put("dados", JsonArray.of(new JsonNumber(BigDecimal.ZERO))).build();
+		assertThrows(RegraJogoException.class, () -> partida.aplicarComando("J2",
+				partida.ultimaSequencia("J2") + 1, resposta));
+		assertEquals(janela.id(), partida.decisaoPendente().id());
+		JsonObject indiceInvalido = JsonObject.builder().put("acao", Partida.ACAO_RESOLVER_DECISAO)
+				.put("decisaoId", janela.id()).put("opcao", carta.id())
+				.put("dados", JsonArray.of(new JsonNumber(BigDecimal.TEN))).build();
+		assertThrows(RegraJogoException.class, () -> enviar(partida, indiceInvalido));
+		assertTrue(partida.preparacao().cartasGloria("J1").contains(carta));
+		assertEquals(janela.id(), partida.decisaoPendente().id());
+		assertTrue(enviar(partida, resposta).aplicado());
+		assertFalse(partida.preparacao().cartasGloria("J1").contains(carta));
+		TestePericia novo = partida.testesPericia().stream()
+				.filter(teste -> Partida.CONTEXTO_ATAQUE_MERCANTE.equals(teste.contexto()))
+				.reduce((anterior, atual) -> atual).orElseThrow();
+		assertEquals(List.of(FaceDado.SUCESSO_1, FaceDado.SUCESSO_1, FaceDado.DOIS),
+				novo.rolagem().dados());
+		assertEquals(2, partida.visaoPublicaPara("J1").paraJson().getObject("ataqueMercante").orElseThrow()
+				.getNumber("sucessosRestantes").orElseThrow().intValue());
+		assertTrue(partida.decisaoPendente().id().startsWith("MERCANTE_CARGA_"));
+	}
+
+	@Test
+	void recusarCartaMantemMaoETesteOriginal() {
+		Partida partida = FixtureFase09.partida(Dado.comSorteio(() -> FaceDado.SUCESSO_1),
+				FixtureFase09.CargaTeste.simples(1), FixtureFase09.CargaTeste.simples(2),
+				FixtureFase09.CargaTeste.simples(3));
+		Carta carta = Catalogo.carregar().cartas(TipoCarta.GLORIA).stream()
+				.filter(item -> item.id().equals("CARTA-GLORIA-54")).findFirst().orElseThrow();
+		partida.preparacao().adicionarCartaGloria("J1", carta);
+		partida.registrarMovimento("J1", "Z01", "");
+		enviar(partida, rastrear("MERCADOR-Z01"));
+		resolver(partida, Partida.OPCAO_ATACAR_MERCANTE);
+		int testesAntes = partida.testesPericia().size();
+		resolver(partida, Partida.OPCAO_NAO_USAR);
+		assertTrue(partida.preparacao().cartasGloria("J1").contains(carta));
+		assertEquals(testesAntes, partida.testesPericia().size());
+		assertTrue(partida.decisaoPendente().id().startsWith("MERCANTE_CARGA_"));
 	}
 
 	@Test

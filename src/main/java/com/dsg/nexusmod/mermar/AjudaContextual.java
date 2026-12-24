@@ -487,15 +487,17 @@ final class AjudaContextual {
 				"Resolva a decisão de combate na coluna de opções (ou no menu DECISÃO PENDENTE). Escolha a opção legal da fase/rodada e, quando houver, os dados a repetir. Enquanto a decisão for do adversário, a tela apenas aguarda.",
 				"""
 				• O combate naval ocorre em rodadas com fases (declaração, ganchos, impactos etc.); cada participante escolhe as ações legais quando for sua vez.
+				• Se tiver Rerrolar navegação, escolha a carta e o teste próprio ou do adversário; selecione os dados e confirme. Sem seleção, todos são repetidos.
 				• O resultado dos testes é aplicado aos locais de impacto (casco, mastros, canhões, carga e tripulação).
 				• Ao encerrar, a tela mostra vitória, derrota, fuga, abordagem ou empate e o seu resultado.""");
 	}
 
 	private static Conteudo ataqueMercante() {
 		return new Conteudo("Ataque mercante",
-				"A tela mostra o plano de ataque e as opções legais da decisão atual. Escolha a opção e clique no botão principal (\"Lançar ataque / disparar\" ou a ação indicada); \"Desistir / recuar\" encerra o ataque.",
+				"A tela mostra o plano de ataque e as opções legais da decisão atual. Escolha a opção e clique no botão principal; o botão à direita recusa a opção ou encerra o ataque, conforme a fase.",
 				"""
 				• O ataque mercante começa após um Rastrear bem-sucedido contra a ficha de mercador.
+				• Se tiver Rerrolar navegação, selecione a carta e os dados a repetir antes de usar armas ou alterar a carga. Sem seleção, todos os dados são repetidos.
 				• Resolva as decisões na ordem (atacar/desistir, arma especial, operações de carga) até o desfecho.
 				• Vitória ou desistência voltam ao tabuleiro; derrota mantém o relatório inline até você confirmar.""");
 	}

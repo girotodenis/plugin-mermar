@@ -204,10 +204,13 @@ class CatalogoSessao04Test {
 
 		assertEquals(25, rumores.size());
 		rumores.forEach(CatalogoSessao04Test::exigirConsolidado);
-		assertEquals(21, rumores.stream().filter(carta -> new Rumor(carta).efeitoProvisorioAplicavel()).count(),
-				"21 rumores possuem local, ação, perícia e efeito estruturado para investigação provisória");
+		assertEquals(23, rumores.stream().filter(carta -> new Rumor(carta).efeitoProvisorioAplicavel()).count(),
+				"23 rumores possuem local, ação, perícia e efeito estruturado para investigação provisória");
 		assertTrue(new Rumor(carta(catalogo, TipoCarta.RUMOR, "CARTA-RUMOR-08")).efeitoProvisorioAplicavel());
-		assertFalse(new Rumor(carta(catalogo, TipoCarta.RUMOR, "CARTA-RUMOR-20")).efeitoProvisorioAplicavel());
+		assertTrue(new Rumor(carta(catalogo, TipoCarta.RUMOR, "CARTA-RUMOR-20")).efeitoProvisorioAplicavel());
+		assertTrue(new Rumor(carta(catalogo, TipoCarta.RUMOR, "CARTA-RUMOR-21")).efeitoProvisorioAplicavel());
+		assertFalse(new Rumor(carta(catalogo, TipoCarta.RUMOR, "CARTA-RUMOR-19")).efeitoProvisorioAplicavel());
+		assertFalse(new Rumor(carta(catalogo, TipoCarta.RUMOR, "CARTA-RUMOR-25")).efeitoProvisorioAplicavel());
 
 		Carta covarde = carta(catalogo, TipoCarta.RUMOR, "CARTA-RUMOR-01");
 		assertEquals("O covarde", covarde.detalhes().nome());
@@ -245,13 +248,14 @@ class CatalogoSessao04Test {
 
 		for (String id : List.of("CARTA-RUMOR-20", "CARTA-RUMOR-21")) {
 			Carta ambiguo = carta(catalogo, TipoCarta.RUMOR, id);
-			assertNull(ambiguo.detalhes().acaoRumor(),
-					"R20/R21 não escolhem entre símbolo de porto e texto de Rastrear: " + id);
-			assertTrue(ambiguo.detalhes().local().isBlank(),
-					"localização também fica pendente enquanto a ação diverge: " + id);
+			assertEquals(TipoAcaoRumor.RASTREAR, ambiguo.detalhes().acaoRumor(),
+					"R20/R21 seguem a ação de Rastrear do texto da carta: " + id);
+			assertEquals(Pericia.RASTREAR, ambiguo.detalhes().pericia());
 			assertTrue(ambiguo.detalhes().metadado("confirmacao-pendente")
 					.contains("simbolo-porto-vs-texto-rastrear"));
 		}
+		assertEquals("Z10", carta(catalogo, TipoCarta.RUMOR, "CARTA-RUMOR-20").detalhes().local());
+		assertEquals("Z14", carta(catalogo, TipoCarta.RUMOR, "CARTA-RUMOR-21").detalhes().local());
 		assertEquals("Z10", carta(catalogo, TipoCarta.RUMOR, "CARTA-RUMOR-20").detalhes().metadado("local-texto"));
 		assertEquals("Z14", carta(catalogo, TipoCarta.RUMOR, "CARTA-RUMOR-21").detalhes().metadado("local-texto"));
 
