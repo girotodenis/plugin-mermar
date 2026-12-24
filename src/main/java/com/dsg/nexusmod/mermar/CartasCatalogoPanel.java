@@ -5,6 +5,7 @@ import java.awt.BorderLayout;
 import java.awt.Color;
 import java.awt.Component;
 import java.awt.Container;
+import java.awt.Cursor;
 import java.awt.Dimension;
 import java.awt.Font;
 import java.awt.FontMetrics;
@@ -23,6 +24,8 @@ import java.awt.font.TextLayout;
 import java.awt.geom.Path2D;
 import java.awt.event.ComponentAdapter;
 import java.awt.event.ComponentEvent;
+import java.awt.event.MouseAdapter;
+import java.awt.event.MouseEvent;
 import java.awt.geom.RoundRectangle2D;
 import java.awt.image.BufferedImage;
 import java.text.AttributedString;
@@ -37,8 +40,11 @@ import javax.swing.BoxLayout;
 import javax.swing.JComponent;
 import javax.swing.JLabel;
 import javax.swing.JPanel;
+import javax.swing.JPopupMenu;
 import javax.swing.Scrollable;
 import javax.swing.SwingConstants;
+import javax.swing.SwingUtilities;
+import javax.swing.JToolTip;
 import javax.swing.UIManager;
 
 import com.dsg.nexusmod.mermar.dominio.Catalogo;
@@ -245,6 +251,83 @@ final class CartasCatalogoPanel extends JPanel implements Scrollable {
 	/** Cria o mesmo cartão ilustrado do catálogo para pré-visualizações (ex.: tooltip). */
 	static JComponent criarCartaoCarta(CartasCatalogo.Dados dado) {
 		return new CardCarta(dado);
+	}
+
+	static JToolTip criarTooltipCarta(CartasCatalogo.Dados dado) {
+		JComponent cartao = criarCartaoCarta(dado);
+		cartao.setToolTipText(null);
+		return new TooltipCarta(cartao);
+	}
+
+	static final class RotuloCarta extends JLabel {
+
+		private static final long serialVersionUID = 1L;
+
+		private transient CartasCatalogo.Dados dado;
+		private transient JPopupMenu previaAberta;
+
+		RotuloCarta() {
+			addMouseListener(new MouseAdapter() {
+				@Override
+				public void mouseClicked(MouseEvent evento) {
+					if (SwingUtilities.isLeftMouseButton(evento)) {
+						alternarPrevia();
+					}
+				}
+			});
+		}
+
+		void definirCarta(String texto, CartasCatalogo.Dados dados, String dica) {
+			setText(texto);
+			dado = dados;
+			setToolTipText(dica);
+			setCursor(dados == null ? Cursor.getDefaultCursor() : Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
+		}
+
+		@Override
+		public JToolTip createToolTip() {
+			return dado == null ? super.createToolTip() : criarTooltipCarta(dado);
+		}
+
+		private void alternarPrevia() {
+			if (dado == null) {
+				return;
+			}
+			if (previaAberta != null && previaAberta.isVisible()) {
+				previaAberta.setVisible(false);
+				return;
+			}
+			JPopupMenu previa = new JPopupMenu();
+			previa.setBorder(BorderFactory.createEmptyBorder());
+			previa.add(criarCartaoCarta(dado));
+			previaAberta = previa;
+			previa.show(this, 0, getHeight());
+		}
+	}
+
+	private static final class TooltipCarta extends JToolTip {
+
+		private static final long serialVersionUID = 1L;
+
+		private final JComponent conteudo;
+
+		TooltipCarta(JComponent conteudo) {
+			this.conteudo = conteudo;
+			setLayout(new BorderLayout());
+			setBorder(BorderFactory.createEmptyBorder());
+			setOpaque(false);
+			add(conteudo, BorderLayout.CENTER);
+		}
+
+		@Override
+		public void setTipText(String tipText) {
+			// A imagem completa da carta substitui o texto padrão da dica.
+		}
+
+		@Override
+		public Dimension getPreferredSize() {
+			return conteudo.getPreferredSize();
+		}
 	}
 
 	private static final class CardCarta extends JPanel {

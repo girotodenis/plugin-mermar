@@ -6,6 +6,8 @@ import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.awt.Graphics2D;
+import java.awt.Component;
+import java.awt.Container;
 import java.awt.image.BufferedImage;
 import java.math.BigDecimal;
 import java.util.ArrayList;
@@ -13,6 +15,8 @@ import java.util.Collections;
 import java.util.List;
 import java.util.Set;
 import java.util.function.BooleanSupplier;
+
+import javax.swing.JToggleButton;
 
 import org.junit.jupiter.api.Test;
 
@@ -130,6 +134,38 @@ class TelaCombateTest {
 				.build();
 	}
 
+	private static JsonObject comTesteDefensor(JsonObject payload, JsonObject teste) {
+		JsonObject publica = payload.getObject("visaoPublica").orElseThrow();
+		JsonObject combate = publica.getObject("combate").orElseThrow();
+		JsonObject.Builder novoCombate = JsonObject.builder();
+		for (String chave : combate.keys()) {
+			novoCombate.put(chave, combate.get(chave));
+		}
+		novoCombate.put("testeDefensor", teste);
+		JsonObject.Builder novaPublica = JsonObject.builder();
+		for (String chave : publica.keys()) {
+			novaPublica.put(chave, publica.get(chave));
+		}
+		novaPublica.put("combate", novoCombate.build());
+		return JsonObject.builder().put("visaoPublica", novaPublica.build())
+				.put("visaoPrivada", payload.get("visaoPrivada")).build();
+	}
+
+	private static JToggleButton dado(Container painel, String nome) {
+		for (Component componente : painel.getComponents()) {
+			if (componente instanceof JToggleButton botao && nome.equals(botao.getName())) {
+				return botao;
+			}
+			if (componente instanceof Container filho) {
+				JToggleButton encontrado = dado(filho, nome);
+				if (encontrado != null) {
+					return encontrado;
+				}
+			}
+		}
+		return null;
+	}
+
 	private static TelaCombate tela(List<JsonObject> enviados, List<Boolean> voltou) {
 		TelaCombate.Enviador enviador = enviados == null ? null : enviados::add;
 		return new TelaCombate(Catalogo.carregar(), enviador, null, () -> {
@@ -202,6 +238,27 @@ class TelaCombateTest {
 		assertTrue(tela.botaoPrincipal().getText().startsWith("AGUARDANDO"));
 		assertTrue(tela.textoDecisao().contains("Aguardando a decisão de"));
 		assertTrue(tela.textoDecisao().contains("Denis"));
+	}
+
+	@Test
+	void rerrolagemDeGloriaMostraDadosDoAdversarioEEnviaSelecao() throws Exception {
+		List<JsonObject> enviados = Collections.synchronizedList(new ArrayList<>());
+		TelaCombate tela = tela(enviados, new ArrayList<>());
+		JsonObject testeDefensor = JsonObject.builder().put("dados", JsonArray.of(
+				JsonObject.builder().put("sucesso", false).put("valorNumerico", BigDecimal.valueOf(4)).build()))
+				.build();
+		tela.iniciar(comTesteDefensor(payload("AGRESSOR", true, false, "COMBATE_GLORIA_DADOS_DEFENSOR_9",
+				List.of(Partida.OPCAO_NAO_USAR, Partida.ACAO_USAR_CARTA_GLORIA),
+				List.of(0), "J1", "J1", testeComDados()), testeDefensor));
+		JToggleButton dado = dado(tela, "dadoCombate:0");
+		assertNotNull(dado);
+		assertTrue(dado.getText().contains("(4)"));
+		tela.selecionarOpcao(Partida.ACAO_USAR_CARTA_GLORIA);
+		tela.alternarDado(0);
+		tela.confirmar();
+		esperar(() -> !enviados.isEmpty());
+		assertEquals(Partida.ACAO_USAR_CARTA_GLORIA, enviados.get(0).getString("opcao").orElse(""));
+		assertEquals(BigDecimal.ZERO, enviados.get(0).getArray("dados").orElseThrow().get(0).toJavaObject());
 	}
 
 	@Test

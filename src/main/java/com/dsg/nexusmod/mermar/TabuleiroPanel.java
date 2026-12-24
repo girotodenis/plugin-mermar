@@ -50,6 +50,7 @@ import com.dsg.nexusmod.mermar.dominio.Catalogo;
 import com.dsg.nexusmod.mermar.dominio.DetalhesCarta;
 import com.dsg.nexusmod.mermar.dominio.EfeitoCarta;
 import com.dsg.nexusmod.mermar.dominio.MapaCatalogo;
+import com.dsg.nexusmod.mermar.dominio.Nacao;
 import com.dsg.nexusmod.mermar.dominio.Tabuleiro;
 import com.dsg.nexusmod.mermar.dominio.TipoCarta;
 import com.dsg.nexusmod.mermar.dominio.TipoModificacao;
@@ -1706,15 +1707,25 @@ public class TabuleiroPanel extends JPanel {
 			motivo = motivoPlaceholder.isBlank() ? "Missão sem dados para jogar (placeholder)"
 					: "Missão placeholder: " + motivoPlaceholder;
 		} else if (paraPorto && emPorto) {
-			if (!portoCasaConclusao(portoAtualId, localConclusao, detalhes)) {
-				motivo = "Concluir em " + rotuloPortoMissao(localConclusao);
-			} else if (atividadesPortoUtilizadas.stream()
+			boolean progressoPostos = "PROGRESSO_EM_PORTOS".equals(conclusao)
+					&& postosNecessarios > 0 && postos < postosNecessarios;
+			if (atividadesPortoUtilizadas.stream()
 					.anyMatch(chave -> chave.equalsIgnoreCase(AcaoPorto.ATIVIDADE_MISSAO))) {
 				motivo = "Atividade de porto já usada";
-			} else if ("PROGRESSO_EM_PORTOS".equals(conclusao) && postosNecessarios > 0
-					&& postos < postosNecessarios) {
-				motivo = "Estabeleça " + postosNecessarios + " postos (" + postos + "/" + postosNecessarios
-						+ ")";
+			} else if (!sessaoPortoAtiva
+					&& ultimaVisaoPublica.getBoolean("acaoPortoUtilizada").orElse(false)) {
+				motivo = "Ação de porto já utilizada neste turno";
+			} else if (progressoPostos) {
+				ZonaMapa porto = catalogo == null || catalogo.mapa() == null ? null
+						: catalogo.mapa().portosPorId().get(portoAtualId);
+				if (porto == null || porto.nacao() == Nacao.HOLANDA) {
+					motivo = "Estabeleça postos em portos não holandeses";
+				} else if (missaoAtiva.getArray("portosComPostos").orElse(JsonArray.empty()).values().stream()
+						.anyMatch(valor -> portoAtualId.equals(String.valueOf(valor.toJavaObject())))) {
+					motivo = "Já existe um posto neste porto";
+				}
+			} else if (!portoCasaConclusao(portoAtualId, localConclusao, detalhes)) {
+				motivo = "Concluir em " + rotuloPortoMissao(localConclusao);
 			}
 		} else if (paraRastrear) {
 			String zonaConclusao = missaoAtiva.getString("conclusaoZona").orElse("");

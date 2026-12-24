@@ -24,9 +24,11 @@ import java.io.IOException;
 import java.math.BigDecimal;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Set;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
@@ -39,6 +41,7 @@ import javax.swing.JComponent;
 import javax.swing.JLabel;
 import javax.swing.JPanel;
 import javax.swing.JScrollPane;
+import javax.swing.JToggleButton;
 import javax.swing.KeyStroke;
 import javax.swing.SwingConstants;
 import javax.swing.SwingUtilities;
@@ -47,6 +50,7 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 import com.dsg.nexusmod.json.JsonArray;
+import com.dsg.nexusmod.json.JsonNumber;
 import com.dsg.nexusmod.json.JsonObject;
 import com.dsg.nexusmod.json.JsonString;
 import com.dsg.nexusmod.json.JsonValue;
@@ -108,6 +112,7 @@ final class TelaAtaqueMercante extends JPanel {
 	private String decisaoDescricao = "";
 	private List<String> opcoes = List.of();
 	private List<Integer> dadosSelecionaveis = List.of();
+	private final Set<Integer> dadosSelecionados = new LinkedHashSet<>();
 	private String opcaoSelecionada = "";
 	private String zonaId = "";
 	private String zonaNome = "Mar das Antilhas";
@@ -647,6 +652,7 @@ final class TelaAtaqueMercante extends JPanel {
 		boolean rebuild = !assinatura.equals(assinaturaDecisao);
 		assinaturaDecisao = assinatura;
 		if (rebuild) {
+			dadosSelecionados.clear();
 			painelListaOpcoes.removeAll();
 			linhasOpcao.clear();
 			for (String opcao : opcoes) {
@@ -654,6 +660,27 @@ final class TelaAtaqueMercante extends JPanel {
 				linhasOpcao.put(opcao, linha);
 				painelListaOpcoes.add(linha);
 				painelListaOpcoes.add(Box.createVerticalStrut(6));
+			}
+			if (decisaoId.startsWith("MERCANTE_GLORIA_NAVEGACAO_")) {
+				JLabel instrucao = new JLabel("Dados a repetir (nenhum = todos):");
+				instrucao.setForeground(EstiloComercioPorto.CREME);
+				painelListaOpcoes.add(instrucao);
+				JPanel dados = new JPanel(new FlowLayout(FlowLayout.LEFT));
+				dados.setOpaque(false);
+				for (Integer indice : dadosSelecionaveis) {
+					JToggleButton botao = new JToggleButton(rotuloDadoAtaque(indice));
+					botao.setName("dadoGloriaMercante:" + indice);
+					botao.setEnabled(podeResolver());
+					botao.addActionListener(evento -> {
+						if (botao.isSelected()) {
+							dadosSelecionados.add(indice);
+						} else {
+							dadosSelecionados.remove(indice);
+						}
+					});
+					dados.add(botao);
+				}
+				painelListaOpcoes.add(dados);
 			}
 			painelListaOpcoes.revalidate();
 			painelListaOpcoes.repaint();
@@ -668,6 +695,9 @@ final class TelaAtaqueMercante extends JPanel {
 	}
 
 	private String opcaoPadrao() {
+		if (opcoes.contains(Partida.OPCAO_NAO_USAR)) {
+			return Partida.OPCAO_NAO_USAR;
+		}
 		if (decisaoId.startsWith("MERCANTE_ATAQUE_") && opcoes.contains(Partida.OPCAO_ATACAR_MERCANTE)) {
 			return Partida.OPCAO_ATACAR_MERCANTE;
 		}
@@ -722,6 +752,12 @@ final class TelaAtaqueMercante extends JPanel {
 		}
 		if (Partida.OPCAO_PARAR.equals(opcao)) {
 			return "PARAR E RESOLVER ATAQUE";
+		}
+		if (Partida.OPCAO_NAO_USAR.equals(opcao)) {
+			return "CONTINUAR SEM USAR CARTA";
+		}
+		if (opcao.startsWith("CARTA-GLORIA-")) {
+			return "USAR CARTA DE GLÓRIA";
 		}
 		if (Partida.OPCAO_ADICIONAR_CARGA.equals(opcao)) {
 			return "ADICIONAR CARTA DE CARGA";
@@ -791,6 +827,10 @@ final class TelaAtaqueMercante extends JPanel {
 			enviarDecisao(Partida.OPCAO_PARAR, "Parar e resolver ataque");
 			return;
 		}
+		if (opcoes.contains(Partida.OPCAO_NAO_USAR)) {
+			enviarDecisao(Partida.OPCAO_NAO_USAR, "Continuar sem usar carta");
+			return;
+		}
 		sairSemComando();
 	}
 
@@ -803,6 +843,12 @@ final class TelaAtaqueMercante extends JPanel {
 				.put("acao", Partida.ACAO_RESOLVER_DECISAO)
 				.put("decisaoId", decisaoId)
 				.put("opcao", opcao);
+		if (decisaoId.startsWith("MERCANTE_GLORIA_NAVEGACAO_")
+				&& !Partida.OPCAO_NAO_USAR.equals(opcao) && !dadosSelecionados.isEmpty()) {
+			comando.put("dados", JsonArray.of(dadosSelecionados.stream()
+					.map(indice -> new JsonNumber(BigDecimal.valueOf(indice)))
+					.toArray(JsonValue[]::new)));
+		}
 		mostrarFeedback("Enviando: " + descricao + "...", EstiloComercioPorto.CREME);
 		Thread.ofVirtual().name("mermar-ataque-mercante").start(() -> {
 			try {
@@ -889,6 +935,9 @@ final class TelaAtaqueMercante extends JPanel {
 	}
 
 	private String faseCombate() {
+		if (decisaoId.startsWith("MERCANTE_GLORIA_")) {
+			return "CARTA DE GLÓRIA";
+		}
 		if (decisaoId.startsWith("MERCANTE_ATAQUE_")) {
 			return "RASTREAMENTO & ATAQUE";
 		}
@@ -916,6 +965,17 @@ final class TelaAtaqueMercante extends JPanel {
 		}
 		if (Partida.OPCAO_PARAR.equals(opcao)) {
 			return "PARAR E RESOLVER";
+		}
+		if (Partida.OPCAO_NAO_USAR.equals(opcao)) {
+			return "CONTINUAR SEM USAR";
+		}
+		if (opcao.startsWith("CARTA-GLORIA-")) {
+			int separador = opcao.indexOf('@');
+			String id = separador < 0 ? opcao : opcao.substring(0, separador);
+			return catalogo.cartas(TipoCarta.GLORIA).stream()
+					.filter(carta -> carta.id().equals(id))
+					.map(carta -> carta.detalhes().nome().toUpperCase(Locale.ROOT))
+					.findFirst().orElse(id);
 		}
 		if (Partida.OPCAO_ADICIONAR_CARGA.equals(opcao)) {
 			return "ADICIONAR CARGA";
@@ -948,6 +1008,18 @@ final class TelaAtaqueMercante extends JPanel {
 		if (Partida.OPCAO_PARAR.equals(opcao)) {
 			return "Encerra o ataque com as cartas atuais";
 		}
+		if (Partida.OPCAO_NAO_USAR.equals(opcao)) {
+			return "Continua o ataque sem usar carta";
+		}
+		if (opcao.startsWith("CARTA-GLORIA-")) {
+			int separador = opcao.indexOf('@');
+			if (separador >= 0) {
+				String alvo = opcao.substring(separador + 1);
+				return opcao.substring(0, separador) + " — cancelar "
+						+ ("FUGA".equals(alvo) ? "fuga" : "impacto em " + rotuloLocal(alvo));
+			}
+			return opcao + " — repete os dados de Navegação selecionados";
+		}
 		if (Partida.OPCAO_ADICIONAR_CARGA.equals(opcao)) {
 			return "Usa 1 sucesso para comprar nova carta de carga";
 		}
@@ -966,6 +1038,15 @@ final class TelaAtaqueMercante extends JPanel {
 			return "Define a nacionalidade do navio mercante";
 		}
 		return opcao + " — arma especial disponível";
+	}
+
+	private String rotuloDadoAtaque(int indice) {
+		JsonArray faces = testeAtaque == null ? JsonArray.empty()
+				: testeAtaque.getArray("dados").orElse(JsonArray.empty());
+		if (indice >= 0 && indice < faces.size() && faces.get(indice) instanceof JsonObject face) {
+			return (indice + 1) + ": " + face.getString("face").orElse("?");
+		}
+		return "Dado " + (indice + 1);
 	}
 
 	private String resumoCarta(String id) {

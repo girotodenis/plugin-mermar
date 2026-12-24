@@ -8,6 +8,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
+import java.util.concurrent.atomic.AtomicBoolean;
 
 import org.junit.jupiter.api.Test;
 
@@ -135,6 +136,63 @@ class ResolucaoMissaoTest {
 		return partida.visaoPrivadaPara(jogador).paraJson()
 				.getObject("recursos").orElseThrow()
 				.getObject("missao").orElse(JsonObject.empty());
+	}
+
+	@Test
+	void postosRegistramPagamentoUmaVezEExibemPortosNaReconexao() {
+		Partida partida = partidaOficial("CARTA-MISSAO-16");
+		reivindicarNoPorto(partida, "P12", "CARTA-MISSAO-16");
+		avancarParaProximoTurnoDeJ1(partida);
+		posicionarNoPorto(partida, "J1", "P01");
+		int ouro = partida.ouro("J1");
+		JsonObject comando = missao("PROGRESSO", "CARTA-MISSAO-16");
+		long sequencia = partida.ultimaSequencia("J1") + 1;
+		assertTrue(partida.aplicarComando("J1", sequencia, comando).aplicado());
+		assertTrue(partida.aplicarComando("J1", sequencia, comando).duplicado());
+		assertEquals(ouro + 5, partida.ouro("J1"));
+		JsonObject missao = recursosMissao(partida, "J1");
+		assertEquals(1, missao.getNumber("postosEstabelecidos").orElseThrow().intValue());
+		assertEquals(List.of("P01"), missao.getArray("portosComPostos").orElseThrow().values().stream()
+				.map(valor -> String.valueOf(valor.toJavaObject())).toList());
+		assertTrue(recursosMissao(partida, "J2").isEmpty());
+		avancarParaProximoTurnoDeJ1(partida);
+		assertEquals(RegraJogoException.MISSAO_INDISPONIVEL, recusar(partida, "J1", comando).codigo());
+		assertEquals(ouro + 5, partida.ouro("J1"));
+	}
+
+	@Test
+	void postoFalhadoNaoPagaNemImpedeNovaTentativa() {
+		AtomicBoolean sucesso = new AtomicBoolean(true);
+		Partida partida = partida(Catalogo.carregar(), "CARTA-MISSAO-16",
+				Dado.comSorteio(() -> sucesso.get() ? FaceDado.SUCESSO_1 : FaceDado.UM));
+		reivindicarNoPorto(partida, "P12", "CARTA-MISSAO-16");
+		avancarParaProximoTurnoDeJ1(partida);
+		posicionarNoPorto(partida, "J1", "P01");
+		int ouro = partida.ouro("J1");
+		sucesso.set(false);
+		JsonObject falha = enviar(partida, "J1", missao("PROGRESSO", "CARTA-MISSAO-16")).resultado();
+		assertFalse(falha.getBoolean("sucesso").orElseThrow());
+		assertEquals(0, falha.getNumber("ouroRecebido").orElseThrow().intValue());
+		assertEquals(ouro, partida.ouro("J1"));
+		assertEquals(0, recursosMissao(partida, "J1").getNumber("postosEstabelecidos").orElseThrow().intValue());
+		avancarParaProximoTurnoDeJ1(partida);
+		sucesso.set(true);
+		assertTrue(enviar(partida, "J1", missao("PROGRESSO", "CARTA-MISSAO-16"))
+				.resultado().getBoolean("sucesso").orElseThrow());
+		assertEquals(ouro + 5, partida.ouro("J1"));
+	}
+
+	@Test
+	void postosNaoPodemSerCriadosEmPortoHolandesOuConcluidosAntesDoPrazo() {
+		Partida partida = partidaOficial("CARTA-MISSAO-16");
+		reivindicarNoPorto(partida, "P12", "CARTA-MISSAO-16");
+		avancarParaProximoTurnoDeJ1(partida);
+		int ouro = partida.ouro("J1");
+		assertEquals(RegraJogoException.MISSAO_PORTO_INVALIDO,
+				recusar(partida, "J1", missao("PROGRESSO", "CARTA-MISSAO-16")).codigo());
+		assertEquals(RegraJogoException.MISSAO_INDISPONIVEL,
+				recusar(partida, "J1", missao("CONCLUIR", "CARTA-MISSAO-16")).codigo());
+		assertEquals(ouro, partida.ouro("J1"));
 	}
 
 	@Test

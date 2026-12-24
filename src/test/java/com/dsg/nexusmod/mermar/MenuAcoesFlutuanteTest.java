@@ -1635,9 +1635,35 @@ class MenuAcoesFlutuanteTest {
 		pairarSobrePrincipal(comPostos, MenuAcoesFlutuante.AcaoPrincipal.PORTO);
 		MenuAcoesFlutuante.ItemSubmenu faltamPostos = itemResolverMissao(comPostos);
 		assertNotNull(faltamPostos);
-		assertFalse(faltamPostos.habilitado());
-		assertEquals("Estabeleça 4 postos (2/4)", faltamPostos.detalhe());
+		assertTrue(faltamPostos.habilitado());
+		assertEquals("ESTABELECER POSTO", faltamPostos.rotulo());
 		comPostos.liberarRecursos();
+	}
+
+	@Test
+	void progressoDePostosBloqueiaPortoHolandesEPortoJaRegistrado() {
+		JsonObject missao = JsonObject.builder().put("id", "CARTA-MISSAO-16")
+				.put("nome", "Postos comerciais holandeses").put("conclusao", "PROGRESSO_EM_PORTOS")
+				.put("localConclusao", "P12").put("dadosProvisorios", true)
+				.put("postosEstabelecidos", BigDecimal.ONE).put("postosNecessarios", BigDecimal.valueOf(4))
+				.put("portosComPostos", JsonArray.ofStrings(List.of("P01"))).build();
+		Partida holanda = partida();
+		holanda.registrarMovimento("J1", "Z12", "P12");
+		TabuleiroPanel painelHolanda = painelComMissao(holanda, missao, Set.of());
+		abrirMenuPeloNavio(painelHolanda);
+		pairarSobrePrincipal(painelHolanda, MenuAcoesFlutuante.AcaoPrincipal.PORTO);
+		assertFalse(itemResolverMissao(painelHolanda).habilitado());
+		assertTrue(itemResolverMissao(painelHolanda).detalhe().contains("não holandeses"));
+		painelHolanda.liberarRecursos();
+
+		Partida repetido = partida();
+		repetido.registrarMovimento("J1", "Z01", "P01");
+		TabuleiroPanel painelRepetido = painelComMissao(repetido, missao, Set.of());
+		abrirMenuPeloNavio(painelRepetido);
+		pairarSobrePrincipal(painelRepetido, MenuAcoesFlutuante.AcaoPrincipal.PORTO);
+		assertFalse(itemResolverMissao(painelRepetido).habilitado());
+		assertTrue(itemResolverMissao(painelRepetido).detalhe().contains("Já existe"));
+		painelRepetido.liberarRecursos();
 	}
 
 	@Test

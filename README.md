@@ -145,7 +145,18 @@ central não precisa ser alterado.
    intervalo configurado). Ao ficar pronto como convidado ou ao iniciar a
    partida como anfitrião, a aplicação redireciona automaticamente para a tela
    **Jogo**.
-5. Na preparação, cada jogador escolhe **Escuna** ou **Caravela** em segredo
+5. Nas configurações globais do NexusMod, **Seleção manual de capitães** ativa
+   a distribuição em lotes. **Card Drafting / Pick and Pass** ativa o draft
+   apenas quando a seleção manual também está ligada; caso contrário, o modo
+   de capitães sorteados é mantido. O draft pode ser combinado com o jogador
+   automático do modo teste.
+6. Na preparação em lote com draft ativo, a tela substitui o tabuleiro por
+   **Card Drafting / Pick and Pass**: cada jogador escolhe uma carta da mão,
+   confirma e aguarda os demais. Os capitães restantes passam no sentido
+   indicado e o sentido alterna nas próximas rodadas. Quando sobra uma carta,
+   ela entra automaticamente na reserva. Ao terminar, o lote reservado de cada
+   jogador é usado na seleção inicial e nas sucessões futuras.
+7. Na preparação, cada jogador escolhe **Escuna** ou **Caravela** em segredo
    diretamente no card **Sua embarcação** (tela **Jogo**) pelos botões-token das
    embarcações; depois da escolha os botões somem e o card mostra a embarcação
    registrada aguardando a revelação. Com todas as escolhas, capitães, navios,
@@ -161,12 +172,16 @@ central não precisa ser alterado.
 6. Use **Reconectar** (na tela **Sala de rede local**) para retomar a conexão
    com a mesma identidade/token enquanto a aplicação e o anfitrião estiverem
    ativos.
-7. **Modo teste local:** na seção **Criar sala (anfitrião)**, marque **Modo
-   teste: Jogador 2 automático (sempre passa a vez)** antes de criar a sala. O
-   servidor adiciona o participante `J2` já conectado e pronto, escolhe
-   **Escuna** na preparação, resolve decisões pendentes desse jogador com a
-   primeira opção legal e passa o turno automaticamente quando é a vez dele. O
-   anfitrião joga normalmente, sem precisar de um segundo cliente.
+7. **Modo teste local:** nas configurações globais do Mermar, informe de **0 a
+   4** em **Quantidade de jogadores automáticos para teste** antes de criar a
+   sala. O padrão é **0**, que desativa o modo teste. Cada jogador automático
+   entra conectado e pronto, escolhe cartas no draft e **Escuna** na preparação,
+   navega aleatoriamente, atraca e desatraca quando permitido, evitando zonas
+   marítimas com NPCs piratas. Em combate, tenta fugir quando a regra permite;
+   nas demais decisões, escolhe a primeira opção legal. Se não puder se mover,
+   passa a vez. A soma de
+   jogadores automáticos e anfitrião deve respeitar o limite da sala. A antiga
+   opção booleana não é migrada: configure a quantidade desejada.
 
 Observações de operação:
 
@@ -488,10 +503,12 @@ O plugin Mermar possui nove telas no grupo `Mermar`:
     Decisão pendente, saque, sucessão, partida encerrada e espera pela vez de
     outro jogador também atualizam o contexto.
 
-O indicador de vez/ações do Mermar no cabeçalho da aplicação (**Sua vez** /
-**Aguarde a vez do jogador …**, ações usadas e resultado do último teste de
-perícia) usa o mesmo tema de madeira e ouro do estaleiro, com moldura
-arredondada e tipografia serifada.
+O cabeçalho do Mermar organiza em quatro divisões o indicador de vez/ações,
+carta de evento e rodada, cartas de missão com suas zonas e estado de guerra.
+Em guerra, a divisão exibe em fundo vermelho os medalhões das nações em conflito,
+separados por “×”; em paz, exibe “PAZ” em amarelo sobre fundo azul. Ao passar o
+mouse sobre ou clicar no nome de uma carta, a prévia ilustrada da própria carta
+aparece.
 
 O plugin contribui ainda o tema **Mermar Estaleiro** (`mermar-estaleiro`,
 `MermarTemaProvider` + `MermarLookAndFeel`) para o NexusMod. Ele aparece em

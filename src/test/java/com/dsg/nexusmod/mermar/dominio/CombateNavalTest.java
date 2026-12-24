@@ -47,6 +47,88 @@ class CombateNavalTest {
 	}
 
 	@Test
+	void cartaDeGloriaRepeteDadosDoOponenteAntesDeResolverRodada() {
+		Partida partida = partida(navio(4, 2, 3, 1, 4), navio(4, 4, 2, 1, 4),
+				FaceDado.UM, FaceDado.DOIS, FaceDado.TRES, FaceDado.UM, FaceDado.DOIS,
+				FaceDado.SUCESSO_1, FaceDado.UM, FaceDado.UM);
+		Carta carta = Catalogo.carregar().cartas(TipoCarta.GLORIA).stream()
+				.filter(item -> item.id().equals("CARTA-GLORIA-29")).findFirst().orElseThrow();
+		partida.preparacao().adicionarCartaGloria("J1", carta);
+		Combate combate = partida.iniciarCombateNaval("J1", "J2");
+		declarar(partida, "ATIRAR", "ATIRAR");
+		Partida.DecisaoPendente escolha = partida.decisaoPendente();
+		assertTrue(escolha.id().startsWith("COMBATE_GLORIA_NAVEGACAO_"));
+		assertTrue(escolha.opcoes().contains(carta.id() + "@DEFENSOR"));
+		FixtureFase11.responder(partida, carta.id() + "@DEFENSOR");
+		Partida.DecisaoPendente dados = partida.decisaoPendente();
+		assertTrue(dados.id().startsWith("COMBATE_GLORIA_DADOS_DEFENSOR_"));
+		assertEquals(List.of(0, 1), dados.dadosSelecionaveis());
+		JsonObject resposta = JsonObject.builder().put("acao", Partida.ACAO_RESOLVER_DECISAO)
+				.put("decisaoId", dados.id()).put("opcao", Partida.ACAO_USAR_CARTA_GLORIA)
+				.put("dados", JsonArray.of(new JsonNumber(BigDecimal.ZERO))).build();
+		assertThrows(RegraJogoException.class, () -> partida.aplicarComando("J2",
+				partida.ultimaSequencia("J2") + 1, resposta));
+		assertEquals(dados.id(), partida.decisaoPendente().id());
+		assertTrue(partida.aplicarComando("J1", partida.ultimaSequencia("J1") + 1, resposta).aplicado());
+		assertFalse(partida.preparacao().cartasGloria("J1").contains(carta));
+		assertEquals(List.of(FaceDado.SUCESSO_1, FaceDado.DOIS), testeDe(partida, "J2").rolagem().dados());
+		assertEquals("J2", combate.rodadas().get(0).disputa().vencedorId());
+	}
+
+	@Test
+	void defensorPodeDesistirDaCartaSemConsumirOuRerrolar() {
+		Partida partida = partida(navio(4, 2, 3, 1, 4), navio(4, 4, 2, 1, 4),
+				FaceDado.UM, FaceDado.DOIS, FaceDado.TRES, FaceDado.UM, FaceDado.DOIS);
+		Carta carta = Catalogo.carregar().cartas(TipoCarta.GLORIA).stream()
+				.filter(item -> item.id().equals("CARTA-GLORIA-54")).findFirst().orElseThrow();
+		partida.preparacao().adicionarCartaGloria("J2", carta);
+		Combate combate = partida.iniciarCombateNaval("J1", "J2");
+		declarar(partida, "ATIRAR", "ATIRAR");
+		assertEquals("J2", partida.decisaoPendente().jogadorId());
+		FixtureFase11.responder(partida, carta.id() + "@AGRESSOR");
+		FixtureFase11.responder(partida, Partida.OPCAO_NAO_USAR);
+		assertTrue(partida.preparacao().cartasGloria("J2").contains(carta));
+		assertEquals(2, partida.testesPericia().size());
+		assertTrue(combate.rodadas().get(0).disputa().semVencedor());
+		assertTrue(partida.decisaoPendente().id().startsWith("COMBATE_DECLARACAO_"));
+	}
+
+	@Test
+	void rerrolarCanhaoRepeteTodoOTesteDoAtirador() {
+		Partida partida = partida(navio(4, 2, 3, 1, 4), navio(4, 4, 2, 1, 4),
+				FaceDado.UM, FaceDado.DOIS, FaceDado.TRES, FaceDado.UM, FaceDado.DOIS,
+				FaceDado.SUCESSO_1, FaceDado.SUCESSO_1, FaceDado.UM, FaceDado.UM);
+		Carta carta = Catalogo.carregar().cartas(TipoCarta.GLORIA).stream()
+				.filter(item -> item.id().equals("CARTA-GLORIA-27")).findFirst().orElseThrow();
+		partida.preparacao().adicionarCartaGloria("J1", carta);
+		Combate combate = partida.iniciarCombateNaval("J1", "J2");
+		declarar(partida, "ATIRAR", "ATIRAR");
+		FixtureFase11.responder(partida, carta.id() + "@DEFENSOR");
+		assertTrue(partida.decisaoPendente().dadosSelecionaveis().isEmpty(),
+				"a carta repete o teste inteiro, não dados individuais");
+		FixtureFase11.responder(partida, Partida.ACAO_USAR_CARTA_GLORIA);
+		assertEquals(List.of(FaceDado.SUCESSO_1, FaceDado.SUCESSO_1), testeDe(partida, "J2").rolagem().dados());
+		assertEquals("J2", combate.rodadas().get(0).disputa().vencedorId());
+		assertFalse(partida.preparacao().cartasGloria("J1").contains(carta));
+	}
+
+	@Test
+	void rerrolarCanhaoNaoOfereceTesteDeQuemEstaFugindo() {
+		Partida partida = partida(navio(4, 2, 3, 1, 4), navio(4, 4, 2, 1, 4),
+				FaceDado.UM, FaceDado.DOIS, FaceDado.TRES, FaceDado.UM, FaceDado.DOIS,
+				FaceDado.UM, FaceDado.DOIS, FaceDado.TRES, FaceDado.UM, FaceDado.DOIS);
+		Carta carta = Catalogo.carregar().cartas(TipoCarta.GLORIA).stream()
+				.filter(item -> item.id().equals("CARTA-GLORIA-33")).findFirst().orElseThrow();
+		partida.preparacao().adicionarCartaGloria("J1", carta);
+		partida.iniciarCombateNaval("J1", "J2");
+		declarar(partida, "ATIRAR", "ATIRAR");
+		FixtureFase11.responder(partida, Partida.OPCAO_NAO_USAR);
+		declarar(partida, "ATIRAR", "FUGIR");
+		assertTrue(partida.decisaoPendente().opcoes().contains(carta.id() + "@AGRESSOR"));
+		assertFalse(partida.decisaoPendente().opcoes().contains(carta.id() + "@DEFENSOR"));
+	}
+
+	@Test
 	void primeiroDisparoVencedorUsaCanhoesPerdedorUsaSucessosEDanoESimultaneo() {
 		Partida partida = partida(navio(4, 2, 3, 2, 4), navio(4, 4, 1, 1, 4),
 				FaceDado.SUCESSO_1, FaceDado.SUCESSO_2, FaceDado.UM,

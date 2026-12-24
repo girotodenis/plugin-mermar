@@ -31,10 +31,13 @@ import com.dsg.nexusmod.json.JsonValue;
 import com.dsg.nexusmod.mermar.dominio.Aleatoriedade;
 import com.dsg.nexusmod.mermar.dominio.Capitao;
 import com.dsg.nexusmod.mermar.dominio.Catalogo;
+import com.dsg.nexusmod.mermar.dominio.CategoriaNpc;
+import com.dsg.nexusmod.mermar.dominio.Combate;
 import com.dsg.nexusmod.mermar.dominio.ControleNpc;
 import com.dsg.nexusmod.mermar.dominio.MembroSala;
 import com.dsg.nexusmod.mermar.dominio.ModoCapitaes;
 import com.dsg.nexusmod.mermar.dominio.Partida;
+import com.dsg.nexusmod.mermar.dominio.PosicaoNavio;
 import com.dsg.nexusmod.mermar.dominio.Preparacao;
 import com.dsg.nexusmod.mermar.dominio.RegraJogoException;
 import com.dsg.nexusmod.mermar.dominio.Sala;
@@ -53,7 +56,6 @@ public final class ServidorPartida implements AutoCloseable {
 	private static final Logger LOG = LoggerFactory.getLogger(ServidorPartida.class);
 
 	static final String ID_JOGADOR_PASSIVO = "J2";
-	static final String NOME_JOGADOR_PASSIVO = "Jogador 2 (automático)";
 
 	private final String partidaId;
 	private final String anfitriaoId;
@@ -63,8 +65,9 @@ public final class ServidorPartida implements AutoCloseable {
 	private final ConfiguracaoRede configuracao;
 	private final Catalogo catalogo;
 	private final Aleatoriedade aleatoriedade;
-	private final boolean jogadorPassivo;
+	private final List<String> jogadoresPassivos;
 	private final ModoCapitaes modoCapitaes;
+	private final boolean cardDrafting;
 	private final ServerSocket serverSocket;
 	private final ScheduledExecutorService agendador;
 	private final Object lock = new Object();
@@ -73,7 +76,6 @@ public final class ServidorPartida implements AutoCloseable {
 	private final AtomicBoolean iniciado = new AtomicBoolean();
 	private final AtomicBoolean fechado = new AtomicBoolean();
 	private long proximoIndiceJogador = 2;
-	private long sequenciaJogadorPassivo;
 	private volatile Partida partida;
 
 	public ServidorPartida(String partidaId, String nomeSala, String anfitriaoNome, int porta,
@@ -98,6 +100,22 @@ public final class ServidorPartida implements AutoCloseable {
 	public ServidorPartida(String partidaId, String nomeSala, String anfitriaoNome, int porta,
 			ConfiguracaoRede configuracao, BarramentoRede barramento, Catalogo catalogo,
 			Aleatoriedade aleatoriedade, boolean jogadorPassivo, ModoCapitaes modoCapitaes) throws IOException {
+		this(partidaId, nomeSala, anfitriaoNome, porta, configuracao, barramento, catalogo, aleatoriedade,
+				jogadorPassivo, modoCapitaes, false);
+	}
+
+	public ServidorPartida(String partidaId, String nomeSala, String anfitriaoNome, int porta,
+			ConfiguracaoRede configuracao, BarramentoRede barramento, Catalogo catalogo,
+			Aleatoriedade aleatoriedade, boolean jogadorPassivo, ModoCapitaes modoCapitaes,
+			boolean cardDrafting) throws IOException {
+		this(partidaId, nomeSala, anfitriaoNome, porta, configuracao, barramento, catalogo, aleatoriedade,
+				jogadorPassivo ? 1 : 0, modoCapitaes, cardDrafting);
+	}
+
+	public ServidorPartida(String partidaId, String nomeSala, String anfitriaoNome, int porta,
+			ConfiguracaoRede configuracao, BarramentoRede barramento, Catalogo catalogo,
+			Aleatoriedade aleatoriedade, int quantidadeJogadoresTeste, ModoCapitaes modoCapitaes,
+			boolean cardDrafting) throws IOException {
 		if (partidaId == null || partidaId.isBlank()) {
 			throw new IllegalArgumentException("id da partida é obrigatório");
 		}
@@ -110,20 +128,25 @@ public final class ServidorPartida implements AutoCloseable {
 		this.catalogo = Objects.requireNonNull(catalogo, "catálogo é obrigatório");
 		this.aleatoriedade = Objects.requireNonNull(aleatoriedade, "aleatoriedade é obrigatória");
 		this.modoCapitaes = modoCapitaes == null ? ModoCapitaes.SORTEIO_DIRETO : modoCapitaes;
+		this.cardDrafting = cardDrafting;
 		this.anfitriaoId = "J1";
 		this.anfitriaoToken = UUID.randomUUID().toString();
 		this.sala = new Sala(partidaId, nomeSala, anfitriaoId, anfitriaoNome, anfitriaoToken,
 				configuracao.limiteMinimoJogadores(), configuracao.limiteMaximoJogadores(),
 				configuracao.intervaloConfirmado());
-		if (jogadorPassivo) {
-			if (configuracao.limiteMaximoJogadores() < 2) {
-				throw new IllegalArgumentException(
-						"Modo teste com jogador automático exige sala com ao menos 2 participantes");
-			}
-			sala.entrarAutomatico(NOME_JOGADOR_PASSIVO, ID_JOGADOR_PASSIVO, UUID.randomUUID().toString());
-			this.proximoIndiceJogador = 3;
+		if (quantidadeJogadoresTeste < 0 || quantidadeJogadoresTeste > 4
+				|| quantidadeJogadoresTeste + 1 > configuracao.limiteMaximoJogadores()) {
+			throw new IllegalArgumentException("Quantidade de jogadores de teste inválida para o limite da sala (0 a 4)");
 		}
-		this.jogadorPassivo = jogadorPassivo;
+		List<String> idsAutomaticos = new ArrayList<>();
+		for (int i = 0; i < quantidadeJogadoresTeste; i++) {
+			int numero = i + 2;
+			String jogadorId = "J" + numero;
+			sala.entrarAutomatico("Jogador " + numero + " (automático)", jogadorId, UUID.randomUUID().toString());
+			idsAutomaticos.add(jogadorId);
+		}
+		this.jogadoresPassivos = List.copyOf(idsAutomaticos);
+		this.proximoIndiceJogador = quantidadeJogadoresTeste + 2L;
 		ServerSocket socket = new ServerSocket();
 		try {
 			socket.setReuseAddress(true);
@@ -323,7 +346,7 @@ public final class ServidorPartida implements AutoCloseable {
 		sala.validarInicio(jogadorId);
 		if (partida == null) {
 			Preparacao preparacao = new Preparacao(catalogo, sala.idsParticipantes(), aleatoriedade,
-					modoCapitaes);
+					modoCapitaes, cardDrafting);
 			partida = new Partida(partidaId, sala.idsParticipantes(), preparacao);
 		}
 		sala.iniciar(jogadorId);
@@ -353,12 +376,12 @@ public final class ServidorPartida implements AutoCloseable {
 	}
 
 	/**
-	 * Avança o jogador automático do modo teste enquanto ele precisa agir:
-	 * escolhe a embarcação na preparação, resolve suas próprias decisões com a
-	 * primeira opção legal e sempre passa o turno.
+	 * Avança os jogadores automáticos do modo teste enquanto precisam agir:
+	 * escolhem a embarcação na preparação, resolvem decisões e navegam evitando
+	 * zonas com piratas.
 	 */
 	void processarJogadorPassivo() {
-		if (!jogadorPassivo) {
+		if (jogadoresPassivos.isEmpty()) {
 			return;
 		}
 		Partida atual = partida;
@@ -366,34 +389,56 @@ public final class ServidorPartida implements AutoCloseable {
 			return;
 		}
 		for (int passo = 0; passo < 64 && !atual.encerrada(); passo++) {
-			JsonObject comando = proximoComandoJogadorPassivo(atual);
+			String jogadorId = null;
+			JsonObject comando = null;
+			for (String candidato : jogadoresPassivos) {
+				comando = proximoComandoJogadorPassivo(atual, candidato);
+				if (comando != null) {
+					jogadorId = candidato;
+					break;
+				}
+			}
 			if (comando == null) {
 				return;
 			}
-			long sequencia = sequenciaJogadorPassivo + 1;
+			long sequencia = atual.ultimaSequencia(jogadorId) + 1;
 			try {
-				Partida.ResultadoComando resultado = atual.aplicarComando(ID_JOGADOR_PASSIVO, sequencia, comando);
-				sequenciaJogadorPassivo = sequencia;
+				Partida.ResultadoComando resultado = atual.aplicarComando(jogadorId, sequencia, comando);
 				if (!resultado.aplicado()) {
+					LOG.warn("Comando automático não aplicado para {} na partida {}", jogadorId, partidaId);
 					return;
 				}
 			} catch (RegraJogoException e) {
-				LOG.warn("Jogador passivo não conseguiu executar {} na partida {}: {}", comando, partidaId,
-						e.getMessage());
+				LOG.warn("Jogador automático {} não conseguiu executar {} na partida {}: {}", jogadorId, comando,
+						partidaId, e.getMessage());
 				return;
 			}
 		}
+		if (!atual.encerrada()) {
+			LOG.warn("Limite de comandos automáticos atingido na partida {}", partidaId);
+		}
 	}
 
-	private JsonObject proximoComandoJogadorPassivo(Partida atual) {
+	JsonObject proximoComandoJogadorPassivo(Partida atual, String jogadorId) {
 		Preparacao preparacao = atual.preparacao();
+		if (preparacao != null && preparacao.draftAtivo()) {
+			if (preparacao.draftPendentePara(jogadorId)) {
+				Capitao carta = preparacao.primeiraCartaDraft(jogadorId).orElseThrow(
+						() -> new IllegalStateException("Mão de draft vazia para jogador automático " + jogadorId));
+				return JsonObject.builder()
+						.put("acao", Preparacao.ACAO_ESCOLHER_CAPITAO_DRAFT)
+						.put("capitao", carta.id())
+						.build();
+			}
+			return null;
+		}
 		if (preparacao != null && !preparacao.revelada()
-				&& preparacao.aguardandoEscolha(ID_JOGADOR_PASSIVO)) {
+				&& preparacao.aguardandoEscolha(jogadorId)) {
 			JsonObject.Builder comando = JsonObject.builder()
 					.put("acao", Preparacao.ACAO_ESCOLHER_NAVIO)
 					.put("navio", TipoNavio.ESCUNA.name());
 			if (preparacao.modo() == ModoCapitaes.LOTE_ESCOLHA) {
-				List<Capitao> lote = preparacao.loteDe(ID_JOGADOR_PASSIVO);
+				List<Capitao> lote = preparacao.loteDe(jogadorId);
 				if (lote.isEmpty()) {
 					return null;
 				}
@@ -402,9 +447,9 @@ public final class ServidorPartida implements AutoCloseable {
 			return comando.build();
 		}
 		if (preparacao != null && preparacao.modo() == ModoCapitaes.LOTE_ESCOLHA
-				&& atual.capitaoEmSucessao(ID_JOGADOR_PASSIVO)
-				&& atual.capitaoSucessor(ID_JOGADOR_PASSIVO).isEmpty()) {
-			List<Capitao> disponiveis = preparacao.capitaesDisponiveisSucessao(ID_JOGADOR_PASSIVO);
+				&& atual.capitaoEmSucessao(jogadorId)
+				&& atual.capitaoSucessor(jogadorId).isEmpty()) {
+			List<Capitao> disponiveis = preparacao.capitaesDisponiveisSucessao(jogadorId);
 			if (disponiveis.isEmpty()) {
 				return null;
 			}
@@ -416,19 +461,35 @@ public final class ServidorPartida implements AutoCloseable {
 		}
 		Partida.DecisaoPendente decisao = atual.decisaoPendente();
 		if (decisao != null) {
-			if (!ID_JOGADOR_PASSIVO.equals(decisao.jogadorId())) {
+			if (!jogadorId.equals(decisao.jogadorId())) {
 				return null;
 			}
 			JsonObject.Builder comando = JsonObject.builder()
 					.put("acao", Partida.ACAO_RESOLVER_DECISAO)
 					.put("decisaoId", decisao.id());
 			if (!decisao.opcoes().isEmpty()) {
-				comando.put("opcao", decisao.opcoes().get(0));
+				boolean declaraCombate = decisao.id().startsWith("COMBATE_DECLARACAO_")
+						&& atual.combateAtual().filter(combate -> !combate.encerrado()
+								&& jogadorId.equals(combate.proximoDeclarante())).isPresent();
+				String opcao = declaraCombate && decisao.opcoes().contains(Combate.Acao.FUGIR.name())
+						? Combate.Acao.FUGIR.name() : decisao.opcoes().get(0);
+				comando.put("opcao", opcao);
 			}
 			return comando.build();
 		}
 		Turno turno = atual.turnoAtual();
-		if (turno != null && ID_JOGADOR_PASSIVO.equals(turno.jogadorId()) && turno.possuiAcoes()) {
+		if (turno != null && jogadorId.equals(turno.jogadorId()) && turno.possuiAcoes()) {
+			Set<String> zonasPiratas = new HashSet<>();
+			atual.npcs().stream().filter(npc -> npc.categoria() == CategoriaNpc.PIRATA)
+					.forEach(npc -> zonasPiratas.add(npc.zonaId()));
+			List<PosicaoNavio> destinos = atual.destinosMovimento(jogadorId).stream()
+					.filter(destino -> destino.emPorto() || !zonasPiratas.contains(destino.zonaId()))
+					.toList();
+			if (!destinos.isEmpty()) {
+				PosicaoNavio destino = destinos.get(aleatoriedade.proximoInt(destinos.size()));
+				return JsonObject.builder().put("acao", Partida.ACAO_MOVER)
+						.put("zona", destino.zonaId()).put("porto", destino.portoId()).build();
+			}
 			return JsonObject.builder().put("acao", Partida.ACAO_PASSAR).build();
 		}
 		return null;

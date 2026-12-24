@@ -3,25 +3,31 @@ package com.dsg.nexusmod.mermar;
 import java.awt.BasicStroke;
 import java.awt.Color;
 import java.awt.Component;
+import java.awt.FlowLayout;
 import java.awt.Font;
 import java.awt.GradientPaint;
 import java.awt.Graphics;
 import java.awt.Graphics2D;
+import java.awt.Image;
 import java.awt.RenderingHints;
 import java.awt.geom.RoundRectangle2D;
 import java.math.BigDecimal;
 import java.util.LinkedHashMap;
 import java.util.Map;
+import java.util.Optional;
 
 import javax.swing.BorderFactory;
-import javax.swing.Box;
 import javax.swing.BoxLayout;
+import javax.swing.ImageIcon;
+import javax.swing.JComponent;
 import javax.swing.JLabel;
 import javax.swing.JPanel;
 
 import com.dsg.nexusmod.json.JsonArray;
 import com.dsg.nexusmod.json.JsonObject;
 import com.dsg.nexusmod.json.JsonValue;
+import com.dsg.nexusmod.mermar.dominio.Carta;
+import com.dsg.nexusmod.mermar.dominio.TipoCarta;
 import com.dsg.nexusmod.mermar.dominio.Turno;
 import com.dsg.nexusmod.mermar.rede.BarramentoRede;
 import com.dsg.nexusmod.mermar.rede.ClientePartida;
@@ -29,8 +35,8 @@ import com.dsg.nexusmod.mermar.rede.Envelope;
 import com.dsg.nexusmod.mermar.rede.TipoMensagem;
 
 /**
- * Componente de cabeçalho que indica de quem é a vez e quantas ações o jogador
- * já usou no turno atual. Permanece oculto quando não há partida ativa.
+ * Cabeçalho do Mermar com indicador de vez, evento e rodada, missões e portos.
+ * Permanece oculto quando não há partida ativa.
  */
 final class MermarCabecalhoPanel extends JPanel {
 
@@ -40,18 +46,27 @@ final class MermarCabecalhoPanel extends JPanel {
 	static final Color COR_AGUARDE = EstiloComercioPorto.OURO;
 	static final Color COR_SUCESSO = EstiloComercioPorto.VERDE_OK;
 	static final Color COR_FRACASSO = EstiloComercioPorto.VERMELHO_ERRO;
+	static final Color COR_FUNDO_GUERRA = new Color(0x8B2525);
+	static final Color COR_FUNDO_PAZ = new Color(0x123B74);
+	static final Color COR_TEXTO_PAZ = new Color(0xF0D48A);
+
+	private static final int TAMANHO_ICONE_PORTO = 36;
 
 	private final MermarEstadoJogo estado;
 	private final JLabel statusLabel = new JLabel();
 	private final JLabel acoesLabel = new JLabel();
 	private final JLabel resultadoLabel = new JLabel();
+	private final CartasCatalogoPanel.RotuloCarta eventoLabel = new CartasCatalogoPanel.RotuloCarta();
+	private final JLabel rodadaLabel = new JLabel();
+	private final JPanel missoesPainel = new JPanel();
+	private final JPanel portosPainel = new JPanel(new FlowLayout(FlowLayout.LEFT, 2, 0));
 	private final BarramentoRede.Ouvinte ouvinte;
 	private boolean ouvindo;
 
 	MermarCabecalhoPanel(MermarEstadoJogo estado) {
 		super();
 		this.estado = estado;
-		setLayout(new BoxLayout(this, BoxLayout.Y_AXIS));
+		setLayout(new BoxLayout(this, BoxLayout.X_AXIS));
 		setOpaque(false);
 		setBorder(BorderFactory.createEmptyBorder(1, 12, 1, 14));
 		statusLabel.setFont(EstiloComercioPorto.fonte(Font.BOLD, 12.5f));
@@ -61,11 +76,18 @@ final class MermarCabecalhoPanel extends JPanel {
 		resultadoLabel.setFont(EstiloComercioPorto.fonteSans(Font.BOLD, 10.5f));
 		resultadoLabel.setForeground(EstiloComercioPorto.CREME);
 		resultadoLabel.setVisible(false);
-		for (JLabel label : new JLabel[] { statusLabel, acoesLabel, resultadoLabel }) {
-			label.setAlignmentX(Component.LEFT_ALIGNMENT);
-			add(label);
-		}
-		add(Box.createVerticalGlue());
+		eventoLabel.setFont(EstiloComercioPorto.fonteSans(Font.BOLD, 10.5f));
+		eventoLabel.setForeground(EstiloComercioPorto.CREME);
+		rodadaLabel.setFont(EstiloComercioPorto.fonteSans(Font.PLAIN, 9.5f));
+		rodadaLabel.setForeground(EstiloComercioPorto.OURO_CLARO);
+		missoesPainel.setLayout(new BoxLayout(missoesPainel, BoxLayout.Y_AXIS));
+		missoesPainel.setOpaque(false);
+		portosPainel.setOpaque(false);
+		portosPainel.setBorder(BorderFactory.createEmptyBorder(3, 4, 3, 4));
+		add(criarSecao("VEZ", false, statusLabel, acoesLabel, resultadoLabel));
+		add(criarSecao("EVENTO", true, eventoLabel, rodadaLabel));
+		add(criarSecao("MISSÕES", true, missoesPainel));
+		add(criarSecao("PORTOS", true, portosPainel));
 		ouvinte = new BarramentoRede.Ouvinte() {
 			@Override
 			public void aoReceber(Envelope envelope) {
@@ -116,6 +138,7 @@ final class MermarCabecalhoPanel extends JPanel {
 			setVisible(false);
 			return;
 		}
+		atualizarResumo(visaoPublica);
 		String meuId = meuId(payload);
 		int acoesRestantes = visaoPublica.getNumber("acoesRestantes").map(BigDecimal::intValue).orElse(0);
 		if (jogadorAtivo.equals(meuId)) {
@@ -131,6 +154,210 @@ final class MermarCabecalhoPanel extends JPanel {
 		}
 		atualizarResultado(visaoPublica, meuId);
 		setVisible(true);
+	}
+
+	private JPanel criarSecao(String titulo, boolean divisoria, JComponent... conteudos) {
+		JPanel secao = new JPanel();
+		secao.setLayout(new BoxLayout(secao, BoxLayout.Y_AXIS));
+		secao.setOpaque(false);
+		secao.setAlignmentY(Component.CENTER_ALIGNMENT);
+		secao.setBorder(BorderFactory.createCompoundBorder(
+				divisoria ? BorderFactory.createMatteBorder(0, 1, 0, 0, new Color(0x73562E))
+						: BorderFactory.createEmptyBorder(),
+				BorderFactory.createEmptyBorder(0, divisoria ? 8 : 0, 0, 8)));
+		JLabel rotulo = new JLabel(titulo);
+		rotulo.setFont(EstiloComercioPorto.fonteSans(Font.BOLD, 8.5f));
+		rotulo.setForeground(EstiloComercioPorto.OURO);
+		rotulo.setAlignmentX(Component.LEFT_ALIGNMENT);
+		secao.add(rotulo);
+		for (JComponent conteudo : conteudos) {
+			conteudo.setAlignmentX(Component.LEFT_ALIGNMENT);
+			secao.add(conteudo);
+		}
+		return secao;
+	}
+
+	private void atualizarResumo(JsonObject visaoPublica) {
+		JsonObject mesa = visaoPublica.getObject("tabuleiro").orElse(visaoPublica);
+		JsonObject evento = visaoPublica.getObject("eventoAtual")
+				.or(() -> mesa.getObject("eventoAtual"))
+				.or(() -> visaoPublica.getObject("evento"))
+				.orElse(null);
+		String nomeEvento = nomeCarta(evento, TipoCarta.EVENTO);
+		Carta cartaEvento = carta(evento, TipoCarta.EVENTO).orElse(null);
+		eventoLabel.definirCarta(encurtar(nomeEvento, 36), dadosCarta(cartaEvento), nomeEvento);
+		int rodada = visaoPublica.getNumber("rodada").map(BigDecimal::intValue).orElse(0);
+		rodadaLabel.setText(rodada > 0 ? rodada + "º rodada" : "");
+
+		atualizarMissoes(visaoPublica, mesa);
+		atualizarPortos(visaoPublica, mesa);
+	}
+
+	private void atualizarMissoes(JsonObject visaoPublica, JsonObject mesa) {
+		missoesPainel.removeAll();
+		for (JsonValue valor : array(visaoPublica, mesa, "missoesReveladas").values()) {
+			if (!(valor instanceof JsonObject missao)) {
+				continue;
+			}
+			String nome = nomeCarta(missao, TipoCarta.MISSAO);
+			Carta cartaMissao = carta(missao, TipoCarta.MISSAO).orElse(null);
+			String local = missao.getObject("detalhes")
+					.flatMap(detalhes -> detalhes.getString("local"))
+					.orElse(cartaMissao == null ? "" : cartaMissao.detalhes().local());
+			String zona = nomeZonaDoLocal(local, visaoPublica, mesa);
+			String linha = nome + (zona.isBlank() ? "" : " · " + zona);
+			CartasCatalogoPanel.RotuloCarta rotulo = new CartasCatalogoPanel.RotuloCarta();
+			rotulo.setFont(EstiloComercioPorto.fonteSans(Font.PLAIN, 10f));
+			rotulo.setForeground(EstiloComercioPorto.CREME);
+			rotulo.setAlignmentX(Component.LEFT_ALIGNMENT);
+			rotulo.definirCarta(encurtar(linha, 38), dadosCarta(cartaMissao), linha);
+			missoesPainel.add(rotulo);
+		}
+		if (missoesPainel.getComponentCount() == 0) {
+			JLabel vazio = new JLabel("Nenhuma missão");
+			vazio.setFont(EstiloComercioPorto.fonteSans(Font.PLAIN, 10f));
+			vazio.setForeground(EstiloComercioPorto.CREME);
+			vazio.setAlignmentX(Component.LEFT_ALIGNMENT);
+			missoesPainel.add(vazio);
+		}
+		missoesPainel.revalidate();
+		missoesPainel.repaint();
+	}
+
+	private void atualizarPortos(JsonObject visaoPublica, JsonObject mesa) {
+		portosPainel.removeAll();
+		int guerrasExibidas = 0;
+		for (JsonValue valor : array(visaoPublica, mesa, "guerras").values()) {
+			if (!(valor instanceof JsonObject guerra)) {
+				continue;
+			}
+			String primeira = guerra.getString("primeira").orElse("");
+			String segunda = guerra.getString("segunda").orElse("");
+			if (primeira.isBlank() || segunda.isBlank()) {
+				continue;
+			}
+			if (guerrasExibidas > 0) {
+				adicionarSeparador("·", EstiloComercioPorto.OURO_CLARO, 16f);
+			}
+			portosPainel.add(iconeNacao(primeira));
+			adicionarSeparador("×", EstiloComercioPorto.CREME, 20f);
+			portosPainel.add(iconeNacao(segunda));
+			guerrasExibidas++;
+		}
+		boolean emGuerra = guerrasExibidas > 0;
+		portosPainel.setBackground(emGuerra ? COR_FUNDO_GUERRA : COR_FUNDO_PAZ);
+		portosPainel.setOpaque(true);
+		if (!emGuerra) {
+			JLabel paz = new JLabel("PAZ");
+			paz.setFont(EstiloComercioPorto.fonteSans(Font.BOLD, 14f));
+			paz.setForeground(COR_TEXTO_PAZ);
+			portosPainel.add(paz);
+		}
+		portosPainel.revalidate();
+		portosPainel.repaint();
+	}
+
+	private JLabel iconeNacao(String nacao) {
+		JLabel imagem = new JLabel();
+		ImageIcon icone = iconePorto(nacao);
+		if (icone != null) {
+			imagem.setIcon(icone);
+		} else {
+			imagem.setText("?");
+			imagem.setForeground(EstiloComercioPorto.CREME);
+		}
+		imagem.setToolTipText(nomeNacao(nacao));
+		return imagem;
+	}
+
+	private ImageIcon iconePorto(String nacionalidade) {
+		java.awt.image.BufferedImage imagem = ArtesMermar.porto(nacionalidade);
+		return imagem == null ? null : new ImageIcon(
+				imagem.getScaledInstance(TAMANHO_ICONE_PORTO, TAMANHO_ICONE_PORTO, Image.SCALE_SMOOTH));
+	}
+
+	private void adicionarSeparador(String texto, Color cor, float tamanho) {
+		JLabel separador = new JLabel(texto);
+		separador.setFont(EstiloComercioPorto.fonteSans(Font.BOLD, tamanho));
+		separador.setForeground(cor);
+		portosPainel.add(separador);
+	}
+
+	private static String nomeNacao(String nacao) {
+		return switch (nacao == null ? "" : nacao.trim().toUpperCase(java.util.Locale.ROOT)) {
+			case "ESPANHA" -> "Espanha";
+			case "INGLATERRA" -> "Inglaterra";
+			case "FRANCA" -> "França";
+			case "HOLANDA" -> "Holanda";
+			default -> nacao == null ? "" : nacao;
+		};
+	}
+
+	private String nomeCarta(JsonObject dadosCarta, TipoCarta tipo) {
+		if (dadosCarta == null) {
+			return tipo == TipoCarta.EVENTO ? "Nenhum evento" : "Nenhuma missão";
+		}
+		return carta(dadosCarta, tipo)
+				.map(carta -> dadosCarta(carta).titulo())
+				.orElseGet(() -> dadosCarta.getString("nome")
+						.orElse(dadosCarta.getString("id").orElse(tipo == TipoCarta.EVENTO
+								? "Nenhum evento" : "Carta de missão")));
+	}
+
+	private Optional<Carta> carta(JsonObject dadosCarta, TipoCarta tipo) {
+		String id = dadosCarta == null ? "" : dadosCarta.getString("id").orElse("");
+		if (id.isBlank()) {
+			return Optional.empty();
+		}
+		return estado.catalogo().cartas(tipo).stream()
+				.filter(carta -> carta.id().equalsIgnoreCase(id))
+				.findFirst();
+	}
+
+	private CartasCatalogo.Dados dadosCarta(Carta carta) {
+		return carta == null ? null : CartasCatalogo.dadoDeCarta(estado.catalogo(), carta);
+	}
+
+	private String nomeZonaDoLocal(String local, JsonObject visaoPublica, JsonObject mesa) {
+		if (local == null || local.isBlank()) {
+			return "";
+		}
+		String zonaId = local;
+		String nomeZona = "";
+		for (JsonValue valor : array(visaoPublica, mesa, "portos").values()) {
+			if (valor instanceof JsonObject porto && local.equalsIgnoreCase(porto.getString("id").orElse(""))) {
+				zonaId = porto.getString("zona").orElse(local);
+				break;
+			}
+		}
+		for (JsonValue valor : array(visaoPublica, mesa, "zonas").values()) {
+			if (valor instanceof JsonObject zona && zonaId.equalsIgnoreCase(zona.getString("id").orElse(""))) {
+				nomeZona = zona.getString("nome").orElse("");
+				break;
+			}
+		}
+		if (nomeZona.isBlank()) {
+			var portoMapa = estado.catalogo().mapa().portosPorId().get(local);
+			if (portoMapa != null) {
+				zonaId = portoMapa.id();
+				nomeZona = portoMapa.nome();
+			}
+		}
+		if (nomeZona.isBlank()) {
+			nomeZona = estado.catalogo().mapa().zona(zonaId).map(zona -> zona.nome()).orElse("");
+		}
+		return RotulosMapa.nomeZona(estado.catalogo(), zonaId, nomeZona);
+	}
+
+	private static JsonArray array(JsonObject principal, JsonObject mesa, String chave) {
+		return principal.getArray(chave).or(() -> mesa.getArray(chave)).orElse(JsonArray.empty());
+	}
+
+	private static String encurtar(String texto, int limite) {
+		if (texto == null || texto.length() <= limite) {
+			return texto == null ? "" : texto;
+		}
+		return texto.substring(0, Math.max(0, limite - 1)) + "…";
 	}
 
 	private void atualizarResultado(JsonObject visaoPublica, String meuId) {
@@ -244,5 +471,21 @@ final class MermarCabecalhoPanel extends JPanel {
 
 	JLabel resultadoLabel() {
 		return resultadoLabel;
+	}
+
+	CartasCatalogoPanel.RotuloCarta eventoLabel() {
+		return eventoLabel;
+	}
+
+	JPanel missoesPainel() {
+		return missoesPainel;
+	}
+
+	JLabel rodadaLabel() {
+		return rodadaLabel;
+	}
+
+	JPanel portosPainel() {
+		return portosPainel;
 	}
 }

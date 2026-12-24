@@ -39,6 +39,8 @@ final class MermarEstadoJogo {
 	private volatile boolean painelAcoesVisivel;
 	private volatile AcoesPanel acoesPanelAtivo;
 	private volatile Consumer<String> abridorResolucaoRumor;
+	private volatile Consumer<String> abridorResolucaoGloria;
+	private volatile Runnable abridorResolucaoMissao;
 	private volatile Runnable abridorObterRumor;
 	private volatile Runnable abridorMenuAcoes;
 	private volatile Consumer<String> abridorMenuZona;
@@ -159,7 +161,33 @@ final class MermarEstadoJogo {
 		}
 	}
 
-	boolean modoTeste() {
+	int quantidadeJogadoresTeste() {
+		PluginServices atuais = services;
+		if (atuais == null) {
+			return 0;
+		}
+		com.dsg.nexusmod.ui.SettingsService settings = atuais.settings();
+		if (settings == null) {
+			return 0;
+		}
+		String valor = settings.get(MermarSettingsContributor.ID,
+				MermarSettingsContributor.CHAVE_QUANTIDADE_JOGADORES_TESTE, "0");
+		if (valor == null) {
+			throw new IllegalArgumentException("Quantidade de jogadores de teste deve ser um número entre 0 e 4");
+		}
+		int quantidade;
+		try {
+			quantidade = Integer.parseInt(valor.trim());
+		} catch (NumberFormatException e) {
+			throw new IllegalArgumentException("Quantidade de jogadores de teste deve ser um número entre 0 e 4", e);
+		}
+		if (quantidade < 0 || quantidade > 4) {
+			throw new IllegalArgumentException("Quantidade de jogadores de teste deve estar entre 0 e 4");
+		}
+		return quantidade;
+	}
+
+	boolean cardDrafting() {
 		PluginServices atuais = services;
 		if (atuais == null) {
 			return false;
@@ -167,10 +195,14 @@ final class MermarEstadoJogo {
 		try {
 			com.dsg.nexusmod.ui.SettingsService settings = atuais.settings();
 			return settings != null && Boolean.parseBoolean(settings.get(MermarSettingsContributor.ID,
-					MermarSettingsContributor.CHAVE_MODO_TESTE, "false"));
+					MermarSettingsContributor.CHAVE_CARD_DRAFTING, "false"));
 		} catch (RuntimeException e) {
 			return false;
 		}
+	}
+
+	boolean draftCapitaesAtivo() {
+		return modoCapitaes() == ModoCapitaes.LOTE_ESCOLHA && cardDrafting();
 	}
 
 	boolean conteudoCompleto() {
@@ -249,6 +281,28 @@ final class MermarEstadoJogo {
 		Consumer<String> abridor = abridorResolucaoRumor;
 		if (abridor != null) {
 			abridor.accept(acaoRumor == null ? "" : acaoRumor.trim().toUpperCase(Locale.ROOT));
+		}
+	}
+
+	void definirAbridorResolucaoGloria(Consumer<String> abridor) {
+		this.abridorResolucaoGloria = abridor;
+	}
+
+	void solicitarResolucaoGloria(String cartaId) {
+		Consumer<String> abridor = abridorResolucaoGloria;
+		if (abridor != null) {
+			abridor.accept(cartaId);
+		}
+	}
+
+	void definirAbridorResolucaoMissao(Runnable abridor) {
+		abridorResolucaoMissao = abridor;
+	}
+
+	void solicitarResolucaoMissao() {
+		Runnable abridor = abridorResolucaoMissao;
+		if (abridor != null) {
+			abridor.run();
 		}
 	}
 

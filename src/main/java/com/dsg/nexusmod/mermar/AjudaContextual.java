@@ -11,7 +11,7 @@ import com.dsg.nexusmod.mermar.dominio.AcaoPorto;
 final class AjudaContextual {
 
 	enum Tela {
-		TABULEIRO, SELECAO_CAPITAES, RESUMO_TURNO, COMPRA, VENDA, ESTALEIRO,
+		TABULEIRO, SELECAO_CAPITAES, DRAFT, RESUMO_TURNO, COMPRA, VENDA, ESTALEIRO,
 		RECRUTAMENTO, OBTER_RUMOR, RESOLUCAO_RUMOR, RESOLUCAO_MISSAO, RELATORIO_MISSAO,
 		COMBATE, ATAQUE_MERCANTE
 	}
@@ -111,6 +111,7 @@ final class AjudaContextual {
 			• 1 ação de porto por turno: abrir a ação custa 1 das 3 ações e libera as atividades de porto sem custo extra de ação; cada atividade pode ser usada 1 vez por ação de porto.
 			• Atividades: Vender (se houver venda, deve ser a primeira), Comprar (consulte a oferta secreta), Estaleiro, Recrutar (teste de Liderança), Missão, Obter rumor (2 ouros + Influência), Investigar rumor (no local do rumor), Especialista (Liderança) e Enterrar ouro (porto de origem ou habilidade).
 			• Sair do porto com Desatracar encerra a ação de porto; Rastrear não funciona enquanto estiver atracado.
+			• Com Clemência ativa, use o ícone junto à recompensa de nível 1 para confirmar o pagamento de 5 ouros e obter perdão de uma nação.
 			• Passar encerra o turno e continua disponível com 0 ações enquanto uma ação de porto estiver aberta.""";
 
 	private static final String REGRA_MAR = """
@@ -119,6 +120,7 @@ final class AjudaContextual {
 			• Desatracar: estando atracado, sai para o mar da mesma zona e custa 1 ação. Para ir a outra zona, primeiro Desatraque e depois use Mover.
 			• Rastrear: só no mar e custa 1 ação; escolha outro jogador no mar da zona, um NPC da zona ou a ficha de mercador presente. O resultado depende do teste de Rastrear; cada alvo só pode ser rastreado uma vez por turno. Sucesso contra mercador abre o ataque mercante.
 			• Investigar rumor (mar): só na zona do rumor ativo quando o rumor pede RASTREAR.
+			• Com Clemência ativa, use o ícone junto à recompensa de nível 1 para confirmar o pagamento de 5 ouros e obter perdão de uma nação.
 			• Passar encerra seu turno. Cada turno tem 3 ações, e as demais ações (usar carta de glória, enterrar ouro, declarar vitória, aposentar) ficam na aba Turno.""";
 
 	private AjudaContextual() {
@@ -172,6 +174,7 @@ final class AjudaContextual {
 	private static Conteudo porTela(Contexto c) {
 		return switch (c.tela()) {
 			case SELECAO_CAPITAES -> selecaoCapitaes(c);
+			case DRAFT -> draft();
 			case RESUMO_TURNO -> resumoTurno();
 			case COMPRA -> compra(c, true);
 			case VENDA -> venda(c, true);
@@ -205,6 +208,16 @@ final class AjudaContextual {
 				"""
 				• A partida encerra quando um jogador cumpre a condição de vitória ou quando uma regra de encerramento é acionada.
 				• Depois de encerrada, nenhuma ação de jogo é aceita; o resultado final fica registrado na aba Partida.""");
+	}
+
+	private static Conteudo draft() {
+		return new Conteudo("Card Drafting / Pick and Pass",
+				"Escolha uma carta da sua mão atual e confirme. Os restantes serão passados no sentido indicado.",
+				"""
+				• Cada jogador recebe uma mão de capitães, escolhe 1 carta por turno e confirma simultaneamente.
+				• Quando todos confirmam, os capitães restantes passam para o jogador adjacente no sentido da rodada.
+				• O sentido pode alternar a cada rodada. Quando sobra 1 carta na mão, ela entra automaticamente na reserva.
+				• Ao terminar, o lote reservado de cada jogador será usado na seleção inicial e nas futuras sucessões.""");
 	}
 
 	private static Conteudo selecaoCapitaes(Contexto c) {
@@ -467,6 +480,7 @@ final class AjudaContextual {
 				: "A tela de resolução mostra a carta da missão, o teste de perícia e o veredito (MISSÃO CONCLUÍDA/NÃO CONCLUÍDA). Use \"REIVINDICAR RECOMPENSAS & VOLTAR AO MAPA\" (ou Esc) ao terminar.";
 		return new Conteudo(relatorio ? "Relatório de missão" : "Resolução de missão", oQueFazer, """
 				• A missão só pode ser reivindicada/concluída no local indicado pela carta: conclusões de porto na ação de porto (atividade MISSAO) e conclusões marítimas via Rastrear na zona correta.
+				• Postos comerciais holandeses: estabeleça postos em quatro portos não holandeses distintos, recebendo 5 ouros por posto; depois conclua em Curaçao para receber mais 20 ouros.
 				• A conclusão exige o teste da perícia da missão; em sucesso são aplicadas as recompensas (ouro, glória, carta de glória, carga, rumor etc.).
 				• Em falha a missão é descartada, salvo quando a própria carta indicar que ela permanece. A atividade MISSAO também precisa ainda não ter sido usada no turno.""");
 	}
@@ -476,15 +490,19 @@ final class AjudaContextual {
 				"Resolva a decisão de combate na coluna de opções (ou no menu DECISÃO PENDENTE). Escolha a opção legal da fase/rodada e, quando houver, os dados a repetir. Enquanto a decisão for do adversário, a tela apenas aguarda.",
 				"""
 				• O combate naval ocorre em rodadas com fases (declaração, ganchos, impactos etc.); cada participante escolhe as ações legais quando for sua vez.
+				• Se tiver Rerrolar navegação, escolha a carta e o teste próprio ou do adversário; selecione os dados e confirme. Sem seleção, todos são repetidos.
+				• Rerrolar canhão repete todo o teste de quem escolheu atirar.
 				• O resultado dos testes é aplicado aos locais de impacto (casco, mastros, canhões, carga e tripulação).
 				• Ao encerrar, a tela mostra vitória, derrota, fuga, abordagem ou empate e o seu resultado.""");
 	}
 
 	private static Conteudo ataqueMercante() {
 		return new Conteudo("Ataque mercante",
-				"A tela mostra o plano de ataque e as opções legais da decisão atual. Escolha a opção e clique no botão principal (\"Lançar ataque / disparar\" ou a ação indicada); \"Desistir / recuar\" encerra o ataque.",
+				"A tela mostra o plano de ataque e as opções legais da decisão atual. Escolha a opção e clique no botão principal; o botão à direita recusa a opção ou encerra o ataque, conforme a fase.",
 				"""
 				• O ataque mercante começa após um Rastrear bem-sucedido contra a ficha de mercador.
+				• Se tiver Rerrolar navegação, selecione a carta e os dados a repetir antes de usar armas ou alterar a carga. Sem seleção, todos os dados são repetidos.
+				• Antes de aplicar os ícones, cartas disponíveis podem cancelar um impacto ou uma fuga: selecione a carta e o ícone, ou continue sem usá-la.
 				• Resolva as decisões na ordem (atacar/desistir, arma especial, operações de carga) até o desfecho.
 				• Vitória ou desistência voltam ao tabuleiro; derrota mantém o relatório inline até você confirmar.""");
 	}

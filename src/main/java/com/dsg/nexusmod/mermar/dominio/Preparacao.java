@@ -9,6 +9,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
+import java.util.Set;
 
 import com.dsg.nexusmod.json.JsonArray;
 import com.dsg.nexusmod.json.JsonObject;
@@ -24,8 +25,11 @@ import com.dsg.nexusmod.json.JsonValue;
 public final class Preparacao {
 
 	public static final String ACAO_ESCOLHER_NAVIO = "ESCOLHER_NAVIO";
+	public static final String ACAO_ESCOLHER_CAPITAO_DRAFT = "ESCOLHER_CAPITAO_DRAFT";
 	public static final String ID_DECISAO_ESCOLHA_NAVIO = "PREPARACAO_ESCOLHA_NAVIO";
 	public static final String ID_DECISAO_ESCOLHER_CAPITAO_NAVIO = "PREPARACAO_ESCOLHA_CAPITAO_NAVIO";
+	public static final String ID_DECISAO_DRAFT_CAPITAO = "PREPARACAO_DRAFT_CAPITAO";
+	public static final int TAMANHO_MAO_DRAFT = 3;
 	public static final int QUANTIDADE_ZONAS = 17;
 	public static final int QUANTIDADE_PORTOS = 16;
 	public static final int OURO_INICIAL = 10;
@@ -85,6 +89,7 @@ public final class Preparacao {
 	private final Map<String, String> zonaPorPorto = new LinkedHashMap<>();
 	private final Aleatoriedade aleatoriedade;
 	private final ModoCapitaes modo;
+	private final boolean draftAtivoConfigurado;
 
 	private final Map<TipoCarta, List<Carta>> baralhosCartas = new LinkedHashMap<>();
 	private final Map<TipoFicha, List<Ficha>> baralhosFichas = new LinkedHashMap<>();
@@ -109,9 +114,18 @@ public final class Preparacao {
 	private final Map<String, PosicaoInicial> posicoes = new LinkedHashMap<>();
 	private final Map<String, Integer> gloriaPublica = new LinkedHashMap<>();
 	private final List<Sorteio> sorteios = new ArrayList<>();
+	private final Map<String, List<Capitao>> maosDraft = new LinkedHashMap<>();
+	private final Map<String, List<Capitao>> reservasDraft = new LinkedHashMap<>();
+	private final List<Capitao> baralhoDraft = new ArrayList<>();
+	private final Set<String> escolhasDraft = new LinkedHashSet<>();
 
 	private Fase fase = Fase.ESCOLHA_NAVIO;
 	private String primeiroJogador;
+	private boolean draftAtivo;
+	private int rodadaDraft;
+	private int totalRodadasDraft;
+	private String sentidoDraft = "ESQUERDA";
+	private int capitaesPorJogadorDraft;
 
 	public Preparacao(Catalogo catalogo, List<String> jogadores, Aleatoriedade aleatoriedade) {
 		this(catalogo, jogadores, aleatoriedade, ModoCapitaes.SORTEIO_DIRETO);
@@ -119,7 +133,13 @@ public final class Preparacao {
 
 	public Preparacao(Catalogo catalogo, List<String> jogadores, Aleatoriedade aleatoriedade,
 			ModoCapitaes modo) {
-		this(catalogo, jogadores, aleatoriedade, zonasDoMapa(catalogo), portosDoMapa(catalogo), modo);
+		this(catalogo, jogadores, aleatoriedade, zonasDoMapa(catalogo), portosDoMapa(catalogo), modo, false);
+	}
+
+	public Preparacao(Catalogo catalogo, List<String> jogadores, Aleatoriedade aleatoriedade,
+			ModoCapitaes modo, boolean cardDrafting) {
+		this(catalogo, jogadores, aleatoriedade, zonasDoMapa(catalogo), portosDoMapa(catalogo),
+				modo, cardDrafting);
 	}
 
 	private static List<String> zonasDoMapa(Catalogo catalogo) {
@@ -146,9 +166,16 @@ public final class Preparacao {
 
 	public Preparacao(Catalogo catalogo, List<String> jogadores, Aleatoriedade aleatoriedade,
 			List<String> zonas, List<String> portos, ModoCapitaes modo) {
+		this(catalogo, jogadores, aleatoriedade, zonas, portos, modo, false);
+	}
+
+	public Preparacao(Catalogo catalogo, List<String> jogadores, Aleatoriedade aleatoriedade,
+			List<String> zonas, List<String> portos, ModoCapitaes modo, boolean cardDrafting) {
 		this.catalogo = Objects.requireNonNull(catalogo, "catálogo é obrigatório");
 		this.aleatoriedade = Objects.requireNonNull(aleatoriedade, "aleatoriedade é obrigatória");
 		this.modo = modo == null ? ModoCapitaes.SORTEIO_DIRETO : modo;
+		this.draftAtivoConfigurado = cardDrafting && this.modo == ModoCapitaes.LOTE_ESCOLHA
+				&& jogadores != null && jogadores.size() > 1;
 		this.jogadores = validarJogadores(jogadores);
 		this.zonas = validarNomes(zonas, "zona");
 		if (this.zonas.size() != QUANTIDADE_ZONAS) {
@@ -258,6 +285,10 @@ public final class Preparacao {
 		List<Capitao> disponiveis = new ArrayList<>(catalogo.capitaes());
 		exigirConteudo("capitães", disponiveis.size(), jogadores.size());
 		aleatoriedade.embaralhar(disponiveis);
+		if (draftAtivoConfigurado) {
+			distribuirCapitaesPorDraft(disponiveis);
+			return;
+		}
 		if (modo == ModoCapitaes.LOTE_ESCOLHA) {
 			distribuirCapitaesEmLotes(disponiveis);
 			return;
@@ -273,6 +304,55 @@ public final class Preparacao {
 			validarCapitaoNoMapaConfirmado(reserva);
 		}
 		capitaesReserva.addAll(disponiveis.subList(jogadores.size(), disponiveis.size()));
+	}
+
+	private void distribuirCapitaesPorDraft(List<Capitao> disponiveis) {
+		capitaesPorJogadorDraft = disponiveis.size() / jogadores.size();
+		int indiceUsado = capitaesPorJogadorDraft * jogadores.size();
+		for (Capitao reserva : disponiveis.subList(indiceUsado, disponiveis.size())) {
+			validarCapitaoNoMapaConfirmado(reserva);
+		}
+		capitaesReserva.addAll(disponiveis.subList(indiceUsado, disponiveis.size()));
+
+		for (String jogador : jogadores) {
+			maosDraft.put(jogador, new ArrayList<>());
+			reservasDraft.put(jogador, new ArrayList<>());
+		}
+
+		totalRodadasDraft = (capitaesPorJogadorDraft + TAMANHO_MAO_DRAFT - 1) / TAMANHO_MAO_DRAFT;
+		rodadaDraft = 1;
+		draftAtivo = totalRodadasDraft > 0;
+		sentidoDraft = "ESQUERDA";
+		baralhoDraft.clear();
+		baralhoDraft.addAll(disponiveis.subList(0, indiceUsado));
+		distribuirProximaRodadaDraft();
+	}
+
+	private void distribuirProximaRodadaDraft() {
+		int quantidade = Math.min(TAMANHO_MAO_DRAFT,
+				capitaesPorJogadorDraft - ((rodadaDraft - 1) * TAMANHO_MAO_DRAFT));
+		if (quantidade <= 0 || baralhoDraft.size() < quantidade * jogadores.size()) {
+			return;
+		}
+		for (String jogador : jogadores) {
+			List<Capitao> mao = maosDraft.get(jogador);
+			mao.clear();
+			for (int i = 0; i < quantidade; i++) {
+				Capitao carta = baralhoDraft.remove(0);
+				validarCapitaoNoMapaConfirmado(carta);
+				mao.add(carta);
+			}
+		}
+		escolhasDraft.clear();
+		sentidoDraft = rodadaDraft % 2 == 1 ? "ESQUERDA" : "DIREITA";
+		if (quantidade == 1) {
+			for (String jogador : jogadores) {
+				List<Capitao> mao = maosDraft.get(jogador);
+				reservasDraft.get(jogador).addAll(mao);
+				mao.clear();
+			}
+			concluirRodadaDraft();
+		}
 	}
 
 	private void distribuirCapitaesEmLotes(List<Capitao> disponiveis) {
@@ -296,6 +376,155 @@ public final class Preparacao {
 
 	public synchronized ModoCapitaes modo() {
 		return modo;
+	}
+
+	public synchronized boolean draftAtivo() {
+		return draftAtivo;
+	}
+
+	public synchronized int rodadaDraft() {
+		return rodadaDraft;
+	}
+
+	public synchronized int totalRodadasDraft() {
+		return totalRodadasDraft;
+	}
+
+	public synchronized String sentidoDraft() {
+		return sentidoDraft;
+	}
+
+	public synchronized boolean draftPendentePara(String jogadorId) {
+		validarJogador(jogadorId);
+		return draftAtivo && !escolhasDraft.contains(jogadorId);
+	}
+
+	public synchronized boolean draftConfirmadoPor(String jogadorId) {
+		validarJogador(jogadorId);
+		return escolhasDraft.contains(jogadorId);
+	}
+
+	public synchronized List<Capitao> maoDraft(String jogadorId) {
+		validarJogador(jogadorId);
+		return List.copyOf(maosDraft.getOrDefault(jogadorId, List.of()));
+	}
+
+	public synchronized List<Capitao> reservaDraft(String jogadorId) {
+		validarJogador(jogadorId);
+		return List.copyOf(reservasDraft.getOrDefault(jogadorId, List.of()));
+	}
+
+	public synchronized JsonArray maoDraftJson(String jogadorId) {
+		validarJogador(jogadorId);
+		return capitaesJsonArray(maosDraft.getOrDefault(jogadorId, List.of()));
+	}
+
+	public synchronized JsonArray reservaDraftJson(String jogadorId) {
+		validarJogador(jogadorId);
+		return capitaesJsonArray(reservasDraft.getOrDefault(jogadorId, List.of()));
+	}
+
+	public synchronized Optional<Capitao> primeiraCartaDraft(String jogadorId) {
+		validarJogador(jogadorId);
+		List<Capitao> mao = maosDraft.getOrDefault(jogadorId, List.of());
+		return mao.isEmpty() ? Optional.empty() : Optional.of(mao.get(0));
+	}
+
+	/** Confirma a carta escolhida pelo jogador e executa passagem ou finalização automáticas. */
+	public synchronized boolean escolherCapitaoDraft(String jogadorId, String capitaoId) {
+		validarJogador(jogadorId);
+		if (!draftAtivo) {
+			throw new RegraJogoException(RegraJogoException.DECISAO_INVALIDA,
+					"O draft de capitães não está ativo");
+		}
+		if (escolhasDraft.contains(jogadorId)) {
+			return false;
+		}
+		List<Capitao> mao = maosDraft.get(jogadorId);
+		if (mao == null || capitaoId == null || capitaoId.isBlank()) {
+			throw new RegraJogoException(RegraJogoException.DECISAO_INVALIDA,
+					"Escolha uma carta válida da mão atual");
+		}
+		Capitao escolhido = null;
+		for (Capitao carta : mao) {
+			if (carta.id().equals(capitaoId.trim())) {
+				escolhido = carta;
+				break;
+			}
+		}
+		if (escolhido == null) {
+			throw new RegraJogoException(RegraJogoException.DECISAO_INVALIDA,
+					"Capitão " + capitaoId + " não está na mão atual de " + jogadorId);
+		}
+		mao.remove(escolhido);
+		reservasDraft.get(jogadorId).add(escolhido);
+		escolhasDraft.add(jogadorId);
+
+		if (mao.size() == 1) {
+			reservasDraft.get(jogadorId).add(mao.remove(0));
+		}
+		if (escolhasDraft.size() == jogadores.size()) {
+			concluirPassoDraft();
+		}
+		return true;
+	}
+
+	private void concluirPassoDraft() {
+		boolean todasAsMaosVazias = true;
+		for (String jogador : jogadores) {
+			List<Capitao> mao = maosDraft.get(jogador);
+			if (mao.size() == 1) {
+				reservasDraft.get(jogador).add(mao.remove(0));
+			}
+			if (!mao.isEmpty()) {
+				todasAsMaosVazias = false;
+			}
+		}
+		if (todasAsMaosVazias) {
+			concluirRodadaDraft();
+			return;
+		}
+		passarMaosDraft();
+		escolhasDraft.clear();
+	}
+
+	private void passarMaosDraft() {
+		Map<String, List<Capitao>> recebidas = new LinkedHashMap<>();
+		for (String jogador : jogadores) {
+			recebidas.put(jogador, new ArrayList<>());
+		}
+		for (int i = 0; i < jogadores.size(); i++) {
+			String origem = jogadores.get(i);
+			int destinoIndice = "ESQUERDA".equals(sentidoDraft)
+					? (i + 1) % jogadores.size()
+					: (i - 1 + jogadores.size()) % jogadores.size();
+			recebidas.get(jogadores.get(destinoIndice)).addAll(maosDraft.get(origem));
+		}
+		for (String jogador : jogadores) {
+			maosDraft.put(jogador, recebidas.get(jogador));
+		}
+	}
+
+	private void concluirRodadaDraft() {
+		escolhasDraft.clear();
+		rodadaDraft++;
+		if (rodadaDraft <= totalRodadasDraft) {
+			distribuirProximaRodadaDraft();
+		} else {
+			finalizarDraft();
+		}
+	}
+
+	private void finalizarDraft() {
+		draftAtivo = false;
+		lotes.clear();
+		disponiveisSucessao.clear();
+		for (String jogador : jogadores) {
+			List<Capitao> reserva = reservasDraft.getOrDefault(jogador, List.of());
+			List<Capitao> lote = new ArrayList<>(reserva);
+			lotes.put(jogador, List.copyOf(lote));
+			disponiveisSucessao.put(jogador, new ArrayList<>(lote));
+		}
 	}
 
 	public synchronized List<Capitao> loteDe(String jogadorId) {
@@ -572,6 +801,15 @@ public final class Preparacao {
 		if (!aguardandoEscolha(jogadorId)) {
 			return Optional.empty();
 		}
+		if (draftAtivo) {
+			return Optional.of(JsonObject.builder()
+					.put("id", ID_DECISAO_DRAFT_CAPITAO)
+					.put("jogador", jogadorId)
+					.put("descricao", "Escolher 1 capitão da mão atual do Card Drafting")
+					.putStrings("opcoes", maosDraft.getOrDefault(jogadorId, List.of()).stream()
+							.map(Capitao::id).toList())
+					.build());
+		}
 		if (modo == ModoCapitaes.LOTE_ESCOLHA) {
 			List<String> ids = new ArrayList<>();
 			for (Capitao capitao : lotes.getOrDefault(jogadorId, List.of())) {
@@ -648,6 +886,23 @@ public final class Preparacao {
 				.put("missoesReveladas", JsonArray.of(missoesJson.toArray(JsonValue[]::new)))
 				.put("reservas", reservas)
 				.put("gloriaPublica", gloriaPublicaJson());
+		if (draftAtivo) {
+			JsonObject.Builder statusDraft = JsonObject.builder();
+			for (String jogador : jogadores) {
+				statusDraft.put(jogador, escolhasDraft.contains(jogador) ? "CONFIRMADO" : "...");
+			}
+			builder.put("draft", JsonObject.builder()
+					.put("ativo", true)
+					.put("rodada", BigDecimal.valueOf(rodadaDraft))
+					.put("totalRodadas", BigDecimal.valueOf(totalRodadasDraft))
+					.put("sentido", sentidoDraft)
+					.put("cartasRestantes", BigDecimal.valueOf(maosDraft.values().stream()
+							.mapToInt(List::size).sum()))
+					.put("status", statusDraft.build())
+					.build());
+		} else {
+			builder.put("draft", JsonObject.builder().put("ativo", false).build());
+		}
 		if (modo == ModoCapitaes.LOTE_ESCOLHA && !revelada()) {
 			int porJogador = lotes.isEmpty() ? 0 : lotes.get(jogadores.get(0)).size();
 			builder.put("capitaesPorJogador", BigDecimal.valueOf(porJogador))
@@ -687,6 +942,19 @@ public final class Preparacao {
 		if (modo == ModoCapitaes.LOTE_ESCOLHA) {
 			builder.put("loteCapitaes", loteCapitaesJson(jogadorId))
 					.put("capitaesRestantesNoLote", BigDecimal.valueOf(capitaesRestantesNoLote(jogadorId)));
+		}
+		if (draftAtivo) {
+			builder.put("draft", JsonObject.builder()
+					.put("ativo", true)
+					.put("rodada", BigDecimal.valueOf(rodadaDraft))
+					.put("totalRodadas", BigDecimal.valueOf(totalRodadasDraft))
+					.put("sentido", sentidoDraft)
+					.put("jaConfirmou", escolhasDraft.contains(jogadorId))
+					.put("mao", maoDraftJson(jogadorId))
+					.put("reserva", reservaDraftJson(jogadorId))
+					.build());
+		} else {
+			builder.put("draft", JsonObject.builder().put("ativo", false).build());
 		}
 		TipoNavio escolha = escolhas.get(jogadorId);
 		if (!revelada()) {

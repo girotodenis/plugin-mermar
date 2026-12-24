@@ -171,6 +171,30 @@ class TelaResolucaoMissaoTest {
 	}
 
 	@Test
+	void progressoDePostoMostraRecompensaParcialSemDeclararMissaoConcluida() {
+		BarramentoRede barramento = new BarramentoRede(Runnable::run);
+		TelaResolucaoMissao tela = tela(comando -> {}, barramento, new ArrayList<>());
+		JsonObject missao = missao("CARTA-MISSAO-16", "Postos comerciais holandeses",
+				"Estabelecer postos", "P12", "P12", "PROGRESSO_EM_PORTOS", "INFLUENCIA", 20);
+		tela.iniciar(payload(true, "P01", missao));
+		assertTrue(tela.textoRecompensa().contains("+5 Ouro por posto"));
+		assertTrue(tela.textoRecompensa().contains("+20 Ouros na conclusão"));
+		JsonObject resultado = JsonObject.builder()
+				.put("atividade", AcaoPorto.ATIVIDADE_MISSAO).put("operacao", "PROGRESSO")
+				.put("missao", "CARTA-MISSAO-16").put("sucesso", true).put("teste", testeSucesso())
+				.put("postos", BigDecimal.ONE).put("postosNecessarios", BigDecimal.valueOf(4))
+				.put("ouroRecebido", BigDecimal.valueOf(5)).build();
+		barramento.publicar(new Envelope(TipoMensagem.RESULTADO_COMANDO, "P1", "J1", 1,
+				JsonObject.builder().put("aplicado", true).put("resultado", resultado).build()));
+		assertTrue(tela.efeitosRelatados().stream().anyMatch(linha -> linha.contains("missão continua ativa")));
+		assertTrue(tela.efeitosRelatados().stream().anyMatch(linha -> linha.contains("1/4")));
+		assertTrue(tela.efeitosRelatados().stream().anyMatch(linha -> linha.contains("+5 Ouro")));
+		assertFalse(tela.efeitosRelatados().stream().anyMatch(linha -> linha.contains("Missão cumprida")));
+		assertEquals("VOLTAR AO MAPA", tela.botaoConfirmar().getText());
+		pintar(tela);
+	}
+
+	@Test
 	void telaDePortoMostraCabecalhoCartaRequisitoERecompensasAntesDoResultado() {
 		BarramentoRede barramento = new BarramentoRede(Runnable::run);
 		TelaResolucaoMissao tela = tela(comando -> {

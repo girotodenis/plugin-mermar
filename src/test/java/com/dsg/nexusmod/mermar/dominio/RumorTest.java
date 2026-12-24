@@ -314,23 +314,20 @@ class RumorTest {
 	}
 
 	@Test
-	void rumorOficialComMetadadoAusenteOuEfeitoNaoImplementadoFicaBloqueado() {
+	void rumorOficialComMetadadoAusenteFicaBloqueadoEInventarioDeEfeitosCobreOCatalogo() {
 		Partida semAcaoLocal = partidaOficial();
-		descartarRumoresAte(semAcaoLocal, 19);
+		descartarRumoresAte(semAcaoLocal, 18);
 		assertTrue(enviar(semAcaoLocal, "J1", atividade(AcaoPorto.ATIVIDADE_RUMOR)).aplicado());
-		assertEquals("CARTA-RUMOR-20", semAcaoLocal.rumorDe("J1").orElseThrow().id());
+		assertEquals("CARTA-RUMOR-19", semAcaoLocal.rumorDe("J1").orElseThrow().id());
 		RegraJogoException placeholder = recusar(semAcaoLocal, "J1", investigarNoMar());
 		assertEquals(RegraJogoException.EFEITO_PLACEHOLDER, placeholder.codigo());
 		assertTrue(placeholder.getMessage().contains("ação"));
 
-		Partida naoImplementado = partidaOficial();
-		descartarRumoresAte(naoImplementado, 1);
-		assertTrue(enviar(naoImplementado, "J1", atividade(AcaoPorto.ATIVIDADE_RUMOR)).aplicado());
-		assertEquals("CARTA-RUMOR-02", naoImplementado.rumorDe("J1").orElseThrow().id());
-		naoImplementado.registrarMovimento("J1", "Z09", "");
-		RegraJogoException efeito = recusar(naoImplementado, "J1", investigarNoMar());
-		assertEquals(RegraJogoException.EFEITO_NAO_IMPLEMENTADO, efeito.codigo());
-		assertTrue(efeito.getMessage().contains(EfeitoCarta.ILHA_DO_TESOURO));
+		Catalogo catalogo = Catalogo.carregar();
+		assertTrue(catalogo.cartas(TipoCarta.RUMOR).stream()
+				.allMatch(carta -> Partida.efeitoRumorImplementado(carta.detalhes().efeito().codigo())),
+				"todo efeito de rumor oficial precisa estar implementado");
+		assertFalse(Partida.efeitoRumorImplementado("EFEITO_INEXISTENTE"));
 	}
 
 	@Test

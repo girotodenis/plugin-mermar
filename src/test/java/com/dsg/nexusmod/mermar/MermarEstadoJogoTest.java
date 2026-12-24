@@ -5,6 +5,7 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertSame;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.lang.reflect.Proxy;
@@ -167,6 +168,15 @@ class MermarEstadoJogoTest {
 				"alteração na configuração vale sem recarregar o plugin");
 		valores.put("mermar:preparacao.capitaesPorLote", "false");
 		assertEquals(ModoCapitaes.SORTEIO_DIRETO, estado.modoCapitaes());
+		assertEquals(0, estado.quantidadeJogadoresTeste());
+		for (int quantidade = 0; quantidade <= 4; quantidade++) {
+			valores.put("mermar:rede.quantidadeJogadoresTeste", String.valueOf(quantidade));
+			assertEquals(quantidade, estado.quantidadeJogadoresTeste());
+		}
+		for (String invalido : List.of("-1", "5", "true", "", "1.5")) {
+			valores.put("mermar:rede.quantidadeJogadoresTeste", invalido);
+			assertThrows(IllegalArgumentException.class, estado::quantidadeJogadoresTeste);
+		}
 		estado.encerrar();
 		escopo.close();
 	}

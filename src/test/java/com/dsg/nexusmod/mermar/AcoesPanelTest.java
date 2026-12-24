@@ -42,6 +42,7 @@ import com.dsg.nexusmod.mermar.dominio.Partida;
 import com.dsg.nexusmod.mermar.dominio.PosicaoNavio;
 import com.dsg.nexusmod.mermar.dominio.Preparacao;
 import com.dsg.nexusmod.mermar.dominio.TipoNavio;
+import com.dsg.nexusmod.mermar.rede.BarramentoRede;
 
 class AcoesPanelTest {
 
@@ -925,6 +926,72 @@ class AcoesPanelTest {
 		return total.build();
 	}
 
+	private static JsonObject comClemencia(JsonObject payload, boolean disponivel, boolean saldo, boolean usado) {
+		JsonObject privada = payload.getObject("visaoPrivada").orElseThrow();
+		JsonObject.Builder novaPrivada = JsonObject.builder();
+		for (String chave : privada.keys()) {
+			novaPrivada.put(chave, privada.get(chave));
+		}
+		novaPrivada.put("clemencia", JsonObject.builder().put("evento", "CARTA-EVENTO-03")
+				.put("custo", BigDecimal.valueOf(5)).put("disponivel", disponivel)
+				.put("saldoSuficiente", saldo).put("usado", usado).build());
+		JsonObject.Builder resultado = JsonObject.builder();
+		for (String chave : payload.keys()) {
+			resultado.put(chave, payload.get(chave));
+		}
+		return resultado.put("visaoPrivada", novaPrivada.build()).build();
+	}
+
+	@Test
+	void clemenciaMostraIconesElegiveisEExigeConfirmacaoAntesDeEnviar() {
+		List<JsonObject> enviados = new CopyOnWriteArrayList<>();
+		List<String> confirmacoes = new CopyOnWriteArrayList<>();
+		AcoesPanel painel = new AcoesPanel(enviados::add);
+		JsonObject base = comRecompensasPublicas(payloadCartasJogador(0, 2, false, false), "J1",
+				"ESPANHA=2", "INGLATERRA=1", "FRANCA=1");
+		painel.atualizar(base);
+		assertNull(acharPorNome(painel, JButton.class, "perdao:INGLATERRA"));
+		painel.atualizar(comClemencia(base, true, true, false));
+		JButton botao = acharPorNome(painel, JButton.class, "perdao:INGLATERRA");
+		assertNotNull(botao);
+		assertNotNull(botao.getIcon());
+		assertTrue(botao.isEnabled());
+		assertNotNull(acharPorNome(painel, JButton.class, "perdao:FRANCA"));
+		assertNull(acharPorNome(painel, JButton.class, "perdao:ESPANHA"));
+		painel.definirConfirmacaoPerdao((nacao, custo) -> {
+			confirmacoes.add(nacao + ":" + custo);
+			return false;
+		});
+		botao.doClick();
+		assertEquals(List.of("INGLATERRA:5"), confirmacoes);
+		assertTrue(enviados.isEmpty());
+		painel.definirConfirmacaoPerdao((nacao, custo) -> true);
+		botao.doClick();
+		JsonObject comando = aguardarComando(enviados,
+				c -> Partida.ACAO_PAGAR_PERDAO.equals(c.getString("acao").orElse("")));
+		assertEquals("CARTA-EVENTO-03", comando.getString("evento").orElse(""));
+		assertEquals("INGLATERRA", comando.getString("nacao").orElse(""));
+		assertFalse(botao.isEnabled());
+		painel.atualizarEstadoConexao(BarramentoRede.EstadoConexao.DESCONECTADO, "");
+		painel.atualizar(comClemencia(base, true, true, false));
+		assertTrue(acharPorNome(painel, JButton.class, "perdao:INGLATERRA").isEnabled());
+		painel.atualizar(comClemencia(base, false, true, true));
+		assertNull(acharPorNome(painel, JButton.class, "perdao:FRANCA"));
+	}
+
+	@Test
+	void clemenciaDesabilitaIconeSemSaldoOuForaDoTurno() {
+		AcoesPanel painel = new AcoesPanel(comando -> {});
+		JsonObject base = comRecompensasPublicas(payloadCartasJogador(0, 2, false, false), "J1",
+				"INGLATERRA=1");
+		painel.atualizar(comClemencia(base, false, true, false));
+		assertFalse(acharPorNome(painel, JButton.class, "perdao:INGLATERRA").isEnabled());
+		painel.atualizar(comClemencia(base, true, false, false));
+		JButton botao = acharPorNome(painel, JButton.class, "perdao:INGLATERRA");
+		assertFalse(botao.isEnabled());
+		assertTrue(botao.getToolTipText().contains("insuficiente"));
+	}
+
 	@Test
 	void cartoesRefletemDanosEMissaoERumorPrivados() {
 		AcoesPanel painel = new AcoesPanel(comando -> { });
@@ -1241,6 +1308,26 @@ class AcoesPanelTest {
 	}
 
 	@Test
+	void cartaDeMissaoExibeProgressoEBotaoDeAcao() {
+		CartasJogadorPanel painel = new CartasJogadorPanel(Catalogo.carregar());
+		List<Boolean> chamados = new CopyOnWriteArrayList<>();
+		painel.definirAoResolverMissao(() -> chamados.add(true));
+		JsonObject missao = JsonObject.builder().put("id", "CARTA-MISSAO-16")
+				.put("nome", "Postos comerciais holandeses").put("conclusao", "PROGRESSO_EM_PORTOS")
+				.put("postosEstabelecidos", BigDecimal.ONE).put("postosNecessarios", BigDecimal.valueOf(4))
+				.build();
+		painel.atualizar(JsonObject.empty(), JsonObject.builder()
+				.put("recursos", JsonObject.builder().put("missao", missao).build()).build(),
+				JsonObject.empty(), "J1");
+		assertTrue(painel.textoAbaABordo(2).contains("1/4"));
+		JButton botao = acharPorNome(painel, JButton.class, "acaoMissao");
+		assertNotNull(botao);
+		assertEquals("Estabelecer posto", botao.getText());
+		botao.doClick();
+		assertEquals(1, chamados.size());
+	}
+
+	@Test
 	void comboLegadoDeMissaoNaoOfereceConcluirEResolverMissaoEnviaComandosDaTela() {
 		List<JsonObject> enviados = new CopyOnWriteArrayList<>();
 		AcoesPanel painel = new AcoesPanel(enviados::add);
@@ -1249,14 +1336,19 @@ class AcoesPanelTest {
 		assertEquals(1, combo.getItemCount());
 		assertEquals("REIVINDICAR", combo.getItemAt(0));
 
-		painel.acionarResolverMissaoMenu("ACAO_PORTO", "CARTA-MISSAO-01");
+		painel.acionarResolverMissaoMenu("ACAO_PORTO", "CARTA-MISSAO-01", "CONCLUIR");
 		JsonObject concluir = aguardarComando(enviados,
 				c -> Partida.ACAO_PORTO.equals(c.getString("acao").orElse(""))
 						&& AcaoPorto.ATIVIDADE_MISSAO.equals(c.getString("atividade").orElse("")));
 		assertEquals("CONCLUIR", concluir.getString("operacao").orElse(""));
 		assertEquals("CARTA-MISSAO-01", concluir.getString("missao").orElse(""));
 
-		painel.acionarResolverMissaoMenu("RASTREAR_NO_MAR", "CARTA-MISSAO-02");
+		painel.acionarResolverMissaoMenu("PROGRESSO_EM_PORTOS", "CARTA-MISSAO-16", "PROGRESSO");
+		JsonObject progresso = aguardarComando(enviados,
+				c -> "PROGRESSO".equals(c.getString("operacao").orElse("")));
+		assertEquals("CARTA-MISSAO-16", progresso.getString("missao").orElse(""));
+
+		painel.acionarResolverMissaoMenu("RASTREAR_NO_MAR", "CARTA-MISSAO-02", "CONCLUIR");
 		JsonObject rastrear = aguardarComando(enviados,
 				c -> Partida.ACAO_RASTREAR.equals(c.getString("acao").orElse("")));
 		assertFalse(rastrear.getBoolean("investigarRumor").orElse(false));

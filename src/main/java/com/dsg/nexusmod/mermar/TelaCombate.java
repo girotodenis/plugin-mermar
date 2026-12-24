@@ -597,6 +597,12 @@ final class TelaCombate extends JPanel {
 	}
 
 	private JsonObject testeDoMeuParticipante() {
+		if (decisaoId.startsWith("COMBATE_GLORIA_DADOS_AGRESSOR_")) {
+			return testeAgressor;
+		}
+		if (decisaoId.startsWith("COMBATE_GLORIA_DADOS_DEFENSOR_")) {
+			return testeDefensor;
+		}
 		Participante meu = meuParticipante();
 		if (meu == null) {
 			return null;
@@ -912,6 +918,12 @@ final class TelaCombate extends JPanel {
 		if (Partida.OPCAO_NAO_USAR.equals(opcao)) {
 			return "NÃO USAR";
 		}
+		if (Partida.ACAO_USAR_CARTA_GLORIA.equals(opcao)) {
+			return "USAR CARTA DE GLÓRIA";
+		}
+		if (opcao.startsWith("CARTA-GLORIA-") && opcao.contains("@")) {
+			return "RERROLAR: " + nomeParticipante(opcao.endsWith("@AGRESSOR") ? agressorId : defensorId);
+		}
 		if (ehLocalImpacto(opcao)) {
 			return "ATINGIR " + rotuloLocal(opcao).toUpperCase(Locale.ROOT);
 		}
@@ -948,6 +960,17 @@ final class TelaCombate extends JPanel {
 		}
 		if (Partida.OPCAO_NAO_USAR.equals(opcao)) {
 			return "Segue sem usar o recurso";
+		}
+		if (Partida.ACAO_USAR_CARTA_GLORIA.equals(opcao)) {
+			return dadosSelecionaveis.isEmpty() ? "Confirma o uso da carta e repete todo o teste"
+					: "Confirma o uso da carta e repete os dados selecionados";
+		}
+		if (opcao.startsWith("CARTA-GLORIA-") && opcao.contains("@")) {
+			String id = opcao.substring(0, opcao.indexOf('@'));
+			String nome = catalogo.cartas(TipoCarta.GLORIA).stream()
+					.filter(carta -> carta.id().equals(id))
+					.map(carta -> carta.detalhes().nome()).findFirst().orElse(id);
+			return nome + " (" + id + ") — escolher o teste de Navegação";
 		}
 		if (ehLocalImpacto(opcao)) {
 			return "Local atingido pelo impacto de sucesso";
@@ -1028,6 +1051,7 @@ final class TelaCombate extends JPanel {
 		case "DECLARACAO" -> "DECLARAÇÃO DE AÇÕES";
 		case "PUAS" -> "PUAS";
 		case "NAVEGACAO" -> "TESTE DE NAVEGAÇÃO";
+		case "GLORIA_NAVEGACAO" -> "CARTA DE GLÓRIA";
 		case "GANCHOS" -> "GANCHOS";
 		case "RESOLUCAO" -> "RESOLUÇÃO DA RODADA";
 		case "EVITAR_IMPACTO" -> "EVITAR IMPACTO";

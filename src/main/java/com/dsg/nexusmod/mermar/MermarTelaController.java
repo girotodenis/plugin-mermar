@@ -54,9 +54,11 @@ public class MermarTelaController implements ControllerContent<JPanel> {
 	private TelaRelatorioMissao telaRelatorio;
 	private TelaRecrutamentoTripulacao telaRecrutamento;
 	private TelaResolucaoRumor telaResolucaoRumor;
+	private TelaResolucaoGloria telaResolucaoGloria;
 	private TelaResolucaoMissao telaResolucaoMissao;
 	private TelaResumoInicioTurno telaResumoInicioTurno;
 	private TelaSelecaoCapitaes telaSelecaoCapitaes;
+	private TelaDraft telaDraft;
 	private String decisaoMercanteIgnorada = "";
 	private String decisaoCombateIgnorada = "";
 	private int combateOcultoNumero;
@@ -154,11 +156,13 @@ public class MermarTelaController implements ControllerContent<JPanel> {
 		this.host = host;
 		if (telaComercio != null || telaAtaque != null || telaCombate != null
 				|| telaRelatorio != null || telaRecrutamento != null || telaResolucaoRumor != null
-				|| telaResolucaoMissao != null || telaResumoInicioTurno != null
+				|| telaResolucaoMissao != null || telaResolucaoGloria != null || telaResumoInicioTurno != null
 				|| telaSelecaoCapitaes != null) {
 			voltarAoTabuleiro();
 		}
 		estado.definirAbridorResolucaoRumor(acao -> abrirTelaResolucaoRumor());
+		estado.definirAbridorResolucaoGloria(this::abrirTelaResolucaoGloria);
+		estado.definirAbridorResolucaoMissao(this::resolverMissaoPelaCarta);
 		estado.definirAbridorObterRumor(this::abrirTelaObterRumor);
 		estado.definirAbridorMenuAcoes(tabuleiro::abrirMenuAcoes);
 		estado.definirAbridorMenuZona(tabuleiro::abrirMenuZona);
@@ -175,11 +179,13 @@ public class MermarTelaController implements ControllerContent<JPanel> {
 		this.host = host;
 		if (telaComercio != null || telaAtaque != null || telaCombate != null
 				|| telaRelatorio != null || telaRecrutamento != null || telaResolucaoRumor != null
-				|| telaResolucaoMissao != null || telaResumoInicioTurno != null
+				|| telaResolucaoMissao != null || telaResolucaoGloria != null || telaResumoInicioTurno != null
 				|| telaSelecaoCapitaes != null) {
 			voltarAoTabuleiro();
 		}
 		estado.definirAbridorResolucaoRumor(acao -> abrirTelaResolucaoRumor());
+		estado.definirAbridorResolucaoGloria(this::abrirTelaResolucaoGloria);
+		estado.definirAbridorResolucaoMissao(this::resolverMissaoPelaCarta);
 		estado.definirAbridorObterRumor(this::abrirTelaObterRumor);
 		estado.definirAbridorMenuAcoes(tabuleiro::abrirMenuAcoes);
 		estado.definirAbridorMenuZona(tabuleiro::abrirMenuZona);
@@ -202,14 +208,43 @@ public class MermarTelaController implements ControllerContent<JPanel> {
 		tabuleiro.atualizarVisaoPublica(visaoPublica, meuId, extrairNomesJogadores(payload),
 				extrairAtividadesPorto(payload),
 				payload.getObject("visaoPrivada").orElse(JsonObject.empty()));
+		if (telaResolucaoGloria != null) {
+			telaResolucaoGloria.atualizar(payload);
+			return;
+		}
 		statusLabel.setText(STATUS_PADRAO);
-		talvezAbrirTelaSelecaoCapitaes(payload);
-		if (telaSelecaoCapitaes == null) {
+		talvezAbrirTelaDraft(payload);
+		if (telaDraft == null) {
+			talvezAbrirTelaSelecaoCapitaes(payload);
+		}
+		if (telaSelecaoCapitaes == null && telaDraft == null) {
 			atualizarTelaCombate(payload);
 			atualizarTelaAtaque(payload);
 			talvezAbrirResumoInicioTurno(payload);
 		}
 		definirTelaAjuda(telaAjudaAtual());
+	}
+
+	private void talvezAbrirTelaDraft(JsonObject payload) {
+		if (payload == null) {
+			return;
+		}
+		boolean ativo = payload.getObject("preparacao")
+				.flatMap(preparacao -> preparacao.getObject("publica"))
+				.flatMap(publica -> publica.getObject("draft"))
+				.flatMap(draft -> draft.getBoolean("ativo"))
+				.orElse(false);
+		if (telaDraft != null) {
+			if (ativo) {
+				telaDraft.atualizar(payload);
+			} else {
+				fecharTelaDraft();
+			}
+			return;
+		}
+		if (ativo) {
+			abrirTelaDraft(payload);
+		}
 	}
 
 	private void talvezAbrirTelaSelecaoCapitaes(JsonObject payload) {
@@ -252,6 +287,50 @@ public class MermarTelaController implements ControllerContent<JPanel> {
 				.flatMap(privada -> privada.getObject("sucessaoPendente"))
 				.flatMap(sucessao -> sucessao.getBoolean("escolhaPendente"))
 				.orElse(false);
+	}
+
+	void abrirTelaDraft(JsonObject payload) {
+		fecharTelaResumoInicioTurno();
+		descartarTelaCombate();
+		if (telaSelecaoCapitaes != null) {
+			telaSelecaoCapitaes.desativar();
+			panel.remove(telaSelecaoCapitaes);
+			telaSelecaoCapitaes = null;
+		}
+		if (telaDraft != null) {
+			telaDraft.desativar();
+			panel.remove(telaDraft);
+		}
+		telaDraft = new TelaDraft(estado.catalogo(), estado.rede()::enviarComando,
+				estado.rede().barramento(), this::fecharTelaDraft);
+		tabuleiro.pararAnimacao();
+		if (tabuleiro.getParent() == panel) {
+			panel.remove(tabuleiro);
+		}
+		panel.add(telaDraft, BorderLayout.CENTER);
+		telaDraft.iniciar(payload != null ? payload : estado.ultimoEstadoPartida());
+		panel.revalidate();
+		panel.repaint();
+		statusLabel.setText(telaDraft.statusRodape());
+		definirTelaAjuda(AjudaContextual.Tela.DRAFT);
+	}
+
+	void fecharTelaDraft() {
+		TelaDraft tela = telaDraft;
+		telaDraft = null;
+		if (tela == null) {
+			return;
+		}
+		tela.desativar();
+		panel.remove(tela);
+		if (tabuleiro.getParent() != panel) {
+			panel.add(tabuleiro, BorderLayout.CENTER);
+			tabuleiro.iniciarAnimacao();
+		}
+		statusLabel.setText(estado.ultimoEstadoPartida() == null ? STATUS_SEM_PARTIDA : STATUS_PADRAO);
+		panel.revalidate();
+		panel.repaint();
+		definirTelaAjuda(AjudaContextual.Tela.TABULEIRO);
 	}
 
 	void abrirTelaSelecaoCapitaes(JsonObject payload) {
@@ -397,6 +476,11 @@ public class MermarTelaController implements ControllerContent<JPanel> {
 	}
 
 	private void fecharTelasDedicadasExcetoResumo() {
+		if (telaResolucaoGloria != null) {
+			telaResolucaoGloria.desativar();
+			panel.remove(telaResolucaoGloria);
+			telaResolucaoGloria = null;
+		}
 		if (telaComercio != null) {
 			telaComercio.desativar();
 			panel.remove(telaComercio);
@@ -787,6 +871,9 @@ public class MermarTelaController implements ControllerContent<JPanel> {
 	}
 
 	private AjudaContextual.Tela telaAjudaAtual() {
+		if (telaDraft != null) {
+			return AjudaContextual.Tela.DRAFT;
+		}
 		if (telaSelecaoCapitaes != null) {
 			return AjudaContextual.Tela.SELECAO_CAPITAES;
 		}
@@ -1048,6 +1135,21 @@ public class MermarTelaController implements ControllerContent<JPanel> {
 		abrirTelaResolucaoRumor(rumor);
 	}
 
+	void abrirTelaResolucaoGloria(String cartaId) {
+		if (cartaId == null || cartaId.isBlank()) {
+			return;
+		}
+		voltarAoTabuleiro();
+		telaResolucaoGloria = new TelaResolucaoGloria(estado.catalogo(), cartaId,
+				estado.rede()::enviarComando, estado.rede().barramento(), this::voltarAoTabuleiro);
+		tabuleiro.pararAnimacao();
+		panel.remove(tabuleiro);
+		panel.add(telaResolucaoGloria, BorderLayout.CENTER);
+		telaResolucaoGloria.iniciar(estado.ultimoEstadoPartida());
+		panel.revalidate();
+		panel.repaint();
+	}
+
 	void abrirTelaResolucaoRumor(JsonObject rumor) {
 		if (rumor == null || rumor.isEmpty()) {
 			return;
@@ -1119,6 +1221,20 @@ public class MermarTelaController implements ControllerContent<JPanel> {
 		enviarComandoMenu(comando.build());
 	}
 
+	private void resolverMissaoPelaCarta() {
+		if (tabuleiro.getParent() != panel) {
+			statusLabel.setText("Volte ao mapa antes de executar a ação da missão.");
+			return;
+		}
+		MenuAcoesFlutuante.Contexto contexto = tabuleiro.contextoMenuAtual();
+		if (!contexto.podeResolverMissaoNoPorto()) {
+			String motivo = contexto.motivoResolverMissao();
+			statusLabel.setText(motivo.isBlank() ? "A ação da missão exige estar em um porto válido." : motivo);
+			return;
+		}
+		abrirTelaResolucaoMissao();
+	}
+
 	void abrirTelaResolucaoMissao() {
 		JsonObject payload = estado.ultimoEstadoPartida();
 		JsonObject missao = payload == null ? null
@@ -1181,9 +1297,13 @@ public class MermarTelaController implements ControllerContent<JPanel> {
 	private void enviarComandoResolverMissao(JsonObject missao) {
 		String conclusao = missao.getString("conclusao").orElse("").trim().toUpperCase(Locale.ROOT);
 		String missaoId = missao.getString("id").orElse("");
+		int postos = missao.getNumber("postosEstabelecidos").map(BigDecimal::intValue).orElse(0);
+		int necessarios = missao.getNumber("postosNecessarios").map(BigDecimal::intValue).orElse(0);
+		String operacao = "PROGRESSO_EM_PORTOS".equals(conclusao) && necessarios > 0 && postos < necessarios
+				? "PROGRESSO" : "CONCLUIR";
 		AcoesPanel acoes = estado.acoesPanel();
 		if (acoes != null) {
-			acoes.acionarResolverMissaoMenu(conclusao, missaoId);
+			acoes.acionarResolverMissaoMenu(conclusao, missaoId, operacao);
 			return;
 		}
 		JsonObject comando;
@@ -1192,7 +1312,7 @@ public class MermarTelaController implements ControllerContent<JPanel> {
 		} else {
 			comando = JsonObject.builder().put("acao", Partida.ACAO_PORTO)
 					.put("atividade", AcaoPorto.ATIVIDADE_MISSAO)
-					.put("operacao", "CONCLUIR")
+					.put("operacao", operacao)
 					.put("missao", missaoId)
 					.build();
 		}
@@ -1329,6 +1449,11 @@ public class MermarTelaController implements ControllerContent<JPanel> {
 	}
 
 	void voltarAoTabuleiro() {
+		if (telaResolucaoGloria != null) {
+			telaResolucaoGloria.desativar();
+			panel.remove(telaResolucaoGloria);
+			telaResolucaoGloria = null;
+		}
 		TelaComercioPorto comercio = telaComercio;
 		telaComercio = null;
 		TelaAtaqueMercante ataque = telaAtaque;
@@ -1354,6 +1479,12 @@ public class MermarTelaController implements ControllerContent<JPanel> {
 		if (selecaoCapitaes != null) {
 			selecaoCapitaes.desativar();
 			panel.remove(selecaoCapitaes);
+		}
+		TelaDraft draft = telaDraft;
+		telaDraft = null;
+		if (draft != null) {
+			draft.desativar();
+			panel.remove(draft);
 		}
 		if (resolucaoMissao != null) {
 			resolucaoMissao.desativar();
@@ -1398,6 +1529,11 @@ public class MermarTelaController implements ControllerContent<JPanel> {
 	}
 
 	private void fecharTelasDedicadas() {
+		if (telaResolucaoGloria != null) {
+			telaResolucaoGloria.desativar();
+			panel.remove(telaResolucaoGloria);
+			telaResolucaoGloria = null;
+		}
 		if (telaComercio != null) {
 			telaComercio.desativar();
 			panel.remove(telaComercio);
@@ -1487,6 +1623,10 @@ public class MermarTelaController implements ControllerContent<JPanel> {
 		return telaSelecaoCapitaes;
 	}
 
+	TelaDraft telaDraft() {
+		return telaDraft;
+	}
+
 	void abrirModalAcaoPorto(String atividade) {
 		if (GraphicsEnvironment.isHeadless()) {
 			log.debug("Modal de ação de porto não aberta em ambiente headless: {}", atividade);
@@ -1514,6 +1654,8 @@ public class MermarTelaController implements ControllerContent<JPanel> {
 	public void onHide() {
 		estado.definirTelaJogoVisivel(false);
 		estado.definirAbridorResolucaoRumor(null);
+		estado.definirAbridorResolucaoGloria(null);
+		estado.definirAbridorResolucaoMissao(null);
 		estado.definirAbridorObterRumor(null);
 		fecharTelasDedicadas();
 		tabuleiro.fecharMenuAcoes();
@@ -1528,6 +1670,8 @@ public class MermarTelaController implements ControllerContent<JPanel> {
 	public void onDispose() {
 		estado.definirTelaJogoVisivel(false);
 		estado.definirAbridorResolucaoRumor(null);
+		estado.definirAbridorResolucaoGloria(null);
+		estado.definirAbridorResolucaoMissao(null);
 		estado.definirAbridorObterRumor(null);
 		fecharTelasDedicadas();
 		tabuleiro.fecharMenuAcoes();

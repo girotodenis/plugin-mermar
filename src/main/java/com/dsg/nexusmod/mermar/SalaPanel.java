@@ -58,7 +58,8 @@ final class SalaPanel extends JPanel implements BarramentoRede.Ouvinte {
 	private final ConfiguracaoRede configuracao;
 	private final Runnable aoLimparCache;
 	private final Supplier<ModoCapitaes> modoCapitaes;
-	private final Supplier<Boolean> modoTeste;
+	private final Supplier<Integer> quantidadeJogadoresTeste;
+	private final Supplier<Boolean> cardDrafting;
 
 	private final JTextField nomeSalaField = new JTextField("Sala Mermar");
 	private final JTextField nomeAnfitriaoField = new JTextField();
@@ -108,17 +109,23 @@ final class SalaPanel extends JPanel implements BarramentoRede.Ouvinte {
 	}
 
 	SalaPanel(SessaoRede sessao, Runnable aoLimparCache, Supplier<ModoCapitaes> modoCapitaes) {
-		this(sessao, aoLimparCache, modoCapitaes, () -> false);
+		this(sessao, aoLimparCache, modoCapitaes, () -> 0);
 	}
 
 	SalaPanel(SessaoRede sessao, Runnable aoLimparCache, Supplier<ModoCapitaes> modoCapitaes,
-			Supplier<Boolean> modoTeste) {
+			Supplier<Integer> quantidadeJogadoresTeste) {
+		this(sessao, aoLimparCache, modoCapitaes, quantidadeJogadoresTeste, () -> false);
+	}
+
+	SalaPanel(SessaoRede sessao, Runnable aoLimparCache, Supplier<ModoCapitaes> modoCapitaes,
+			Supplier<Integer> quantidadeJogadoresTeste, Supplier<Boolean> cardDrafting) {
 		this.sessao = Objects.requireNonNull(sessao, "sessão de rede é obrigatória");
 		this.configuracao = sessao.configuracao();
 		this.aoLimparCache = aoLimparCache == null ? () -> {
 		} : aoLimparCache;
 		this.modoCapitaes = modoCapitaes == null ? () -> ModoCapitaes.SORTEIO_DIRETO : modoCapitaes;
-		this.modoTeste = modoTeste == null ? () -> false : modoTeste;
+		this.quantidadeJogadoresTeste = quantidadeJogadoresTeste == null ? () -> 0 : quantidadeJogadoresTeste;
+		this.cardDrafting = cardDrafting == null ? () -> false : cardDrafting;
 		portaField.setText(String.valueOf(configuracao.portaPadrao()));
 		portaEntrarField.setText(String.valueOf(configuracao.portaPadrao()));
 
@@ -596,16 +603,28 @@ final class SalaPanel extends JPanel implements BarramentoRede.Ouvinte {
 			mostrarErro("Porta inválida: informe um número entre 1 e 65535.");
 			return;
 		}
-		boolean jogadorPassivo = Boolean.TRUE.equals(modoTeste.get());
+		int jogadoresTeste;
+		try {
+			jogadoresTeste = quantidadeJogadoresTeste.get();
+		} catch (IllegalArgumentException e) {
+			mostrarErro(e.getMessage());
+			return;
+		}
+		if (jogadoresTeste < 0 || jogadoresTeste > 4
+				|| jogadoresTeste + 1 > configuracao.limiteMaximoJogadores()) {
+			mostrarErro("Quantidade de jogadores de teste inválida para o limite da sala (0 a 4).");
+			return;
+		}
 		aoLimparCache.run();
 		executarAssincrono("Criando sala e conectando cliente local...", () -> {
-			SalaHospedada hospedada = sessao.hospedar(nomeSala, nomeAnfitriao, porta, jogadorPassivo,
-					modoCapitaes.get());
+			SalaHospedada hospedada = sessao.hospedar(nomeSala, nomeAnfitriao, porta, jogadoresTeste,
+					modoCapitaes.get(), Boolean.TRUE.equals(cardDrafting.get()));
 			return "Sala '" + hospedada.nomeSala() + "' criada em " + hospedada.textoEnderecos()
 					+ " — aguardando jogadores (intervalo "
 					+ (hospedada.intervaloConfirmado() ? "confirmado" : "provisório a confirmar") + ": "
 					+ hospedada.limiteMinimo() + "–" + hospedada.limiteMaximo() + ")."
-					+ (jogadorPassivo ? " Modo teste ativo: Jogador 2 automático (passa a vez)." : "");
+					+ (jogadoresTeste > 0 ? " Modo teste ativo: " + jogadoresTeste
+							+ " jogador(es) automático(s)." : "");
 		});
 	}
 

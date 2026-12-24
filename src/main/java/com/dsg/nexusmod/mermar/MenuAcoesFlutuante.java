@@ -336,6 +336,11 @@ final class MenuAcoesFlutuante {
 		}
 
 		String rotuloResolverMissao() {
+			if (missaoMenu != null && "PROGRESSO_EM_PORTOS".equals(missaoMenu.conclusao())
+					&& missaoMenu.postosNecessarios() > 0
+					&& missaoMenu.postos() < missaoMenu.postosNecessarios()) {
+				return "ESTABELECER POSTO";
+			}
 			return "RESOLVER MISSÃO";
 		}
 

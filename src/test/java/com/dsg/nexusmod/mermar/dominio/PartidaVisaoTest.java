@@ -208,6 +208,25 @@ class PartidaVisaoTest {
 	}
 
 	@Test
+	void visaoPublicaSincronizaParesDeNacoesEmGuerra() {
+		Partida partida = cenarioRevelado().partida();
+		partida.definirGuerra(Nacao.INGLATERRA, Nacao.FRANCA);
+
+		JsonObject publicaJ1 = partida.visaoPublicaPara("J1").paraJson();
+		JsonObject publicaJ2 = partida.visaoPublicaPara("J2").paraJson();
+		JsonArray guerras = publicaJ1.getArray("guerras").orElseThrow();
+		assertEquals(publicaJ1.getArray("guerras"), publicaJ2.getArray("guerras"));
+		assertEquals(1, guerras.size());
+		JsonObject guerra = (JsonObject) guerras.get(0);
+		assertEquals("INGLATERRA", guerra.getString("primeira").orElse(""));
+		assertEquals("FRANCA", guerra.getString("segunda").orElse(""));
+
+		partida.encerrarGuerra(Nacao.INGLATERRA, Nacao.FRANCA);
+		assertEquals(0, partida.visaoPublicaPara("J1").paraJson()
+				.getArray("guerras").orElseThrow().size());
+	}
+
+	@Test
 	void decisaoPendenteIndicaQuemDeveAgirESoPermiteOpcoesLegais() {
 		Cenario cenario = cenarioRevelado();
 		Partida partida = cenario.partida();
