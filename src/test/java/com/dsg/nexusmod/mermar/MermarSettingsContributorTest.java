@@ -31,9 +31,9 @@ class MermarSettingsContributorTest {
 		assertEquals("false", cardDrafting.defaultValue());
 
 		SettingsField modoTeste = fields.get(2);
-		assertEquals(MermarSettingsContributor.CHAVE_MODO_TESTE, modoTeste.key());
-		assertEquals(SettingsField.Type.BOOLEAN, modoTeste.type());
-		assertEquals("false", modoTeste.defaultValue());
+		assertEquals(MermarSettingsContributor.CHAVE_QUANTIDADE_JOGADORES_TESTE, modoTeste.key());
+		assertEquals(SettingsField.Type.TEXT, modoTeste.type());
+		assertEquals("0", modoTeste.defaultValue());
 	}
 
 	@Test

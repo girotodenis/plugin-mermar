@@ -172,12 +172,13 @@ central não precisa ser alterado.
 6. Use **Reconectar** (na tela **Sala de rede local**) para retomar a conexão
    com a mesma identidade/token enquanto a aplicação e o anfitrião estiverem
    ativos.
-7. **Modo teste local:** na seção **Criar sala (anfitrião)**, marque **Modo
-   teste: Jogador 2 automático (sempre passa a vez)** antes de criar a sala. O
-   servidor adiciona o participante `J2` já conectado e pronto, escolhe
-   **Escuna** na preparação, resolve decisões pendentes desse jogador com a
-   primeira opção legal e passa o turno automaticamente quando é a vez dele. O
-   anfitrião joga normalmente, sem precisar de um segundo cliente.
+7. **Modo teste local:** nas configurações globais do Mermar, informe de **0 a
+   4** em **Quantidade de jogadores automáticos para teste** antes de criar a
+   sala. O padrão é **0**, que desativa o modo teste. Cada jogador automático
+   entra conectado e pronto, escolhe cartas no draft e **Escuna** na preparação,
+   resolve suas decisões com a primeira opção legal e passa a vez. A soma de
+   jogadores automáticos e anfitrião deve respeitar o limite da sala. A antiga
+   opção booleana não é migrada: configure a quantidade desejada.
 
 Observações de operação:
 

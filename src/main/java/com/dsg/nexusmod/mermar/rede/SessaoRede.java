@@ -71,6 +71,11 @@ public final class SessaoRede implements AutoCloseable {
 
 	public SalaHospedada hospedar(String nomeSala, String nomeAnfitriao, int porta, boolean jogadorPassivo,
 			ModoCapitaes modoCapitaes, boolean cardDrafting) throws IOException {
+		return hospedar(nomeSala, nomeAnfitriao, porta, jogadorPassivo ? 1 : 0, modoCapitaes, cardDrafting);
+	}
+
+	public SalaHospedada hospedar(String nomeSala, String nomeAnfitriao, int porta, int jogadoresTeste,
+			ModoCapitaes modoCapitaes, boolean cardDrafting) throws IOException {
 		if (nomeSala == null || nomeSala.isBlank()) {
 			throw new FalhaConexaoException("Nome da sala é obrigatório");
 		}
@@ -80,11 +85,15 @@ public final class SessaoRede implements AutoCloseable {
 		if (porta < 1 || porta > 65535) {
 			throw new FalhaConexaoException("Porta inválida: " + porta);
 		}
+		if (jogadoresTeste < 0 || jogadoresTeste > 4
+				|| jogadoresTeste + 1 > configuracao.limiteMaximoJogadores()) {
+			throw new FalhaConexaoException("Quantidade de jogadores de teste inválida para o limite da sala (0 a 4)");
+		}
 		synchronized (lock) {
 			fecharSessaoAtual();
 			String partidaId = "M-" + UUID.randomUUID().toString().substring(0, 8);
 			ServidorPartida novo = new ServidorPartida(partidaId, nomeSala.trim(), nomeAnfitriao.trim(), porta,
-					configuracao, barramento, catalogo, aleatoriedade, jogadorPassivo,
+					configuracao, barramento, catalogo, aleatoriedade, jogadoresTeste,
 					modoCapitaes == null ? ModoCapitaes.SORTEIO_DIRETO : modoCapitaes,
 					cardDrafting);
 			ClientePartida novoCliente = null;

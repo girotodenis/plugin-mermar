@@ -159,18 +159,30 @@ final class MermarEstadoJogo {
 		}
 	}
 
-	boolean modoTeste() {
+	int quantidadeJogadoresTeste() {
 		PluginServices atuais = services;
 		if (atuais == null) {
-			return false;
+			return 0;
 		}
+		com.dsg.nexusmod.ui.SettingsService settings = atuais.settings();
+		if (settings == null) {
+			return 0;
+		}
+		String valor = settings.get(MermarSettingsContributor.ID,
+				MermarSettingsContributor.CHAVE_QUANTIDADE_JOGADORES_TESTE, "0");
+		if (valor == null) {
+			throw new IllegalArgumentException("Quantidade de jogadores de teste deve ser um número entre 0 e 4");
+		}
+		int quantidade;
 		try {
-			com.dsg.nexusmod.ui.SettingsService settings = atuais.settings();
-			return settings != null && Boolean.parseBoolean(settings.get(MermarSettingsContributor.ID,
-					MermarSettingsContributor.CHAVE_MODO_TESTE, "false"));
-		} catch (RuntimeException e) {
-			return false;
+			quantidade = Integer.parseInt(valor.trim());
+		} catch (NumberFormatException e) {
+			throw new IllegalArgumentException("Quantidade de jogadores de teste deve ser um número entre 0 e 4", e);
 		}
+		if (quantidade < 0 || quantidade > 4) {
+			throw new IllegalArgumentException("Quantidade de jogadores de teste deve estar entre 0 e 4");
+		}
+		return quantidade;
 	}
 
 	boolean cardDrafting() {
