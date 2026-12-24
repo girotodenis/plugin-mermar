@@ -221,9 +221,8 @@ class PreparacaoTest {
 		assertEquals(TipoNavio.CARAVELA, navioJ2.tipo());
 		assertEquals(Preparacao.OURO_INICIAL, preparacao.ouro("J1"));
 		assertEquals(Preparacao.OURO_INICIAL, preparacao.ouro("J2"));
-		assertEquals(1, preparacao.cartasGloria("J1").size());
-		assertEquals(1, preparacao.cartasGloria("J2").size());
-		assertNotEquals(preparacao.cartasGloria("J1").get(0).id(), preparacao.cartasGloria("J2").get(0).id());
+		assertTrue(preparacao.cartasGloria("J1").isEmpty());
+		assertTrue(preparacao.cartasGloria("J2").isEmpty());
 
 		assertEquals(preparacao.capitao("J1").portoOrigem(), preparacao.posicao("J1").porto());
 		assertEquals(preparacao.capitao("J2").portoOrigem(), preparacao.posicao("J2").porto());
@@ -255,14 +254,10 @@ class PreparacaoTest {
 		assertEquals("J2", publica.getString("primeiroJogador").orElse(""));
 		assertEquals("J2", publica.getObject("sorteioPrimeiroJogador")
 				.flatMap(s -> s.getString("resultado")).orElse(""));
-		assertFalse(publica.toString().contains(preparacao.cartasGloria("J1").get(0).id()));
-
 		JsonObject privadaJ1 = visaoReveladaJ1.privada();
 		assertEquals(Preparacao.OURO_INICIAL,
 				privadaJ1.getNumber("ouro").map(valor -> valor.intValue()).orElse(0));
-		assertEquals(1, privadaJ1.getArray("cartasGloria").map(array -> array.size()).orElse(0));
-		assertTrue(privadaJ1.toString().contains(preparacao.cartasGloria("J1").get(0).id()));
-		assertFalse(privadaJ1.toString().contains(preparacao.cartasGloria("J2").get(0).id()));
+		assertEquals(0, privadaJ1.getArray("cartasGloria").map(array -> array.size()).orElse(0));
 		assertEquals(2, privadaJ1.getObject("locaisImpacto")
 				.flatMap(locais -> locais.getNumber("casco")).map(valor -> valor.intValue()).orElse(0));
 	}

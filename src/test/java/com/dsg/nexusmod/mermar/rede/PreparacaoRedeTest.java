@@ -229,13 +229,12 @@ class PreparacaoRedeTest {
 			assertTrue(privadaHostRevelada.getNumber("tripulacao").map(n -> n.intValue() == 2).orElse(false));
 			assertEquals(2, privadaHostRevelada.getObject("locaisImpacto")
 					.flatMap(l -> l.getNumber("casco")).map(n -> n.intValue()).orElse(0));
-			assertTrue(privadaHostRevelada.getArray("cartasGloria").map(a -> a.size() == 1).orElse(false));
+			assertTrue(privadaHostRevelada.getArray("cartasGloria").map(a -> a.isEmpty()).orElse(false));
 			JsonObject privadaGuestRevelada = privada(guestRevelado);
 			assertTrue(privadaGuestRevelada.getNumber("tripulacao").map(n -> n.intValue() == 1).orElse(false));
 			assertEquals(3, privadaGuestRevelada.getObject("locaisImpacto")
 					.flatMap(l -> l.getNumber("casco")).map(n -> n.intValue()).orElse(0));
-			String cartaGloriaGuest = preparacao.cartasGloria(guestId).get(0).id();
-			assertFalse(hostRevelado.toString().contains(cartaGloriaGuest));
+			assertTrue(preparacao.cartasGloria(guestId).isEmpty());
 
 			int eventosAntes = servidor.partida().totalEventos();
 			assertEquals(2, eventosAntes);

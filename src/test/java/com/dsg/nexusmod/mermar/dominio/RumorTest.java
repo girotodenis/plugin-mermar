@@ -69,7 +69,7 @@ class RumorTest {
 		assertTrue(partida.rumorDe("J1").isEmpty());
 		assertEquals(13, partida.ouro("J1"), "8 restantes + 5 de recompensa do rumor");
 		assertEquals(1, partida.gloriaPublica("J1"));
-		assertEquals(2, partida.preparacao().cartasGloria("J1").size());
+		assertEquals(1, partida.preparacao().cartasGloria("J1").size());
 		assertEquals(1, partida.preparacao().rumoresNoDescarte());
 		assertTrue(partida.registrosGloriaDe("J1").stream()
 				.anyMatch(registro -> registro.motivo() == MotivoGloria.RUMOR_VERDADEIRO));
@@ -181,7 +181,7 @@ class RumorTest {
 		assertFalse(investigou.resultado().getBoolean("cartaRevelada").orElse(true));
 		assertTrue(partida.rumorDe("J1").isEmpty());
 		assertEquals(1, partida.gloriaPublica("J1"));
-		assertEquals(2, partida.preparacao().cartasGloria("J1").size());
+		assertEquals(1, partida.preparacao().cartasGloria("J1").size());
 		String publica = partida.visaoPublicaPara("J2").paraJson().toString();
 		assertFalse(publica.contains("RUMOR-02"), "rumor sem revelação obrigatória não aparece na visão pública");
 		assertFalse(publica.contains("Rumor de mar"), "texto do rumor não vaza na visão pública");

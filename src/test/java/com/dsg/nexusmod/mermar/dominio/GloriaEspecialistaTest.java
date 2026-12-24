@@ -93,6 +93,8 @@ class GloriaEspecialistaTest {
 	@Test
 	void quintaCartaExigeDescarteAntesDeUsarQualquerCarta() {
 		Partida partida = FixtureFase08.partida();
+		Carta cartaInicial = partida.preparacao().comprarCarta(TipoCarta.GLORIA).orElseThrow();
+		partida.preparacao().adicionarCartaGloria("J1", cartaInicial);
 		for (int i = 0; i < 3; i++) {
 			assertTrue(partida.concederGloriaPublica("J1", MotivoGloria.VENDA_DEMANDA));
 		}
@@ -137,6 +139,7 @@ class GloriaEspecialistaTest {
 	@Test
 	void janelasForaEDuranteCombateSaoRespeitadas() {
 		Partida partida = FixtureFase08.partida();
+		partida.preparacao().adicionarCartaGloria("J1", cartaGloria(partida.preparacao().catalogo(), "GLORIA-01"));
 		partida.definirContextoUso(ContextoUso.COMBATE_NAVAL);
 		RegraJogoException foraDeCombateNoCombate = recusar(partida, "J1", usarCarta("GLORIA-01"));
 		assertEquals(RegraJogoException.JANELA_INVALIDA, foraDeCombateNoCombate.codigo());
@@ -165,7 +168,7 @@ class GloriaEspecialistaTest {
 		assertEquals(RegraJogoException.EFEITO_NAO_IMPLEMENTADO, bloqueada.codigo());
 		assertTrue(bloqueada.getMessage().contains("GLORIA-11"));
 		assertTrue(bloqueada.getMessage().contains("EFEITO_NAO_CONFIRMADO"));
-		assertEquals(2, partida.preparacao().cartasGloria("J1").size(), "carta não foi consumida");
+		assertEquals(1, partida.preparacao().cartasGloria("J1").size(), "carta não foi consumida");
 		assertEquals(acoesAntes, partida.acoesRestantes(), "ação não foi consumida");
 		RegraJogoException naoPossuida = recusar(partida, "J1", usarCarta("GLORIA-02"));
 		assertEquals(RegraJogoException.CARTA_NAO_POSSIDA, naoPossuida.codigo());

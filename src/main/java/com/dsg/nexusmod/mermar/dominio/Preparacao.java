@@ -519,17 +519,6 @@ public final class Preparacao {
 		for (String jogador : jogadores) {
 			TipoNavio tipo = escolhas.get(jogador);
 			navios.put(jogador, NaviosIniciais.criar("NAVIO-" + jogador, tipo, catalogo));
-			List<Carta> deckGloria = baralhosCartas.get(TipoCarta.GLORIA);
-			int quantidadeGloria = quantidadeCartasGloriaIniciais(capitaes.get(jogador));
-			if (deckGloria.size() < quantidadeGloria) {
-				throw new RegraJogoException(RegraJogoException.CONTEUDO_INSUFICIENTE,
-						"Conteúdo insuficiente de cartas de glória para distribuir na preparação");
-			}
-			List<Carta> iniciais = new ArrayList<>(quantidadeGloria);
-			for (int i = 0; i < quantidadeGloria; i++) {
-				iniciais.add(deckGloria.remove(0));
-			}
-			cartasGloria.put(jogador, iniciais);
 			ouro.put(jogador, OURO_INICIAL);
 		}
 		int indicePrimeiro = aleatoriedade.proximoInt(jogadores.size());
@@ -1140,9 +1129,9 @@ public final class Preparacao {
 	}
 
 	/**
-	 * Distribui as cartas de glória iniciais do capitão atual (duas quando a
+	 * Distribui as cartas de glória iniciais do novo capitão (duas quando a
 	 * habilidade {@code DUAS_CARTAS_GLORIA_SEM_LIMITE_MAO} se aplica). Usado na
-	 * revelação e na sucessão.
+	 * sucessão.
 	 */
 	public synchronized List<Carta> adicionarCartasGloriaIniciais(String jogadorId) {
 		validarJogador(jogadorId);

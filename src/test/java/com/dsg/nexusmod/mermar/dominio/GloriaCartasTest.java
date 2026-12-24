@@ -358,6 +358,8 @@ class GloriaCartasTest {
 	void carta15BrindenRapazesZeraTripulacaoEDescartaCartaDoAlvo() {
 		Partida partida = partidaOficial(Dado.comSorteio(() -> FaceDado.UM));
 		partida.rodada();
+		Carta cartaJ2 = partida.preparacao().comprarCarta(TipoCarta.GLORIA).orElseThrow();
+		partida.preparacao().adicionarCartaGloria(J2, cartaJ2);
 		int cartasJ2 = partida.preparacao().cartasGloria(J2).size();
 
 		Partida.ResultadoComando usou = usar(partida, "CARTA-GLORIA-15");

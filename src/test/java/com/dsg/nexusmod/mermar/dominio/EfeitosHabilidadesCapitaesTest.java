@@ -455,15 +455,15 @@ class EfeitosHabilidadesCapitaesTest {
 	}
 
 	@Test
-	void cap11DominiqueComecaComDuasCartasDeGloriaESemLimiteDeMao() {
+	void cap11DominiqueComecaSemCartasEContinuaSemLimiteDeMao() {
 		Preparacao preparacao = new Preparacao(FixtureFase07.catalogoTeste(), List.of("J1", "J2"),
 				new FixtureFase07.AleatoriedadeNeutra());
 		preparacao.definirCapitao("J1", capitao("CAP-11"));
 		preparacao.escolherNavio("J1", TipoNavio.ESCUNA);
 		preparacao.escolherNavio("J2", TipoNavio.CARAVELA);
 
-		assertEquals(2, preparacao.cartasGloria("J1").size());
-		assertEquals(1, preparacao.cartasGloria("J2").size());
+		assertTrue(preparacao.cartasGloria("J1").isEmpty());
+		assertTrue(preparacao.cartasGloria("J2").isEmpty());
 
 		Partida partida = new Partida("M-CAP11", List.of("J1", "J2"), preparacao,
 				Dado.comSorteio(() -> FaceDado.SUCESSO_1));
@@ -472,8 +472,8 @@ class EfeitosHabilidadesCapitaesTest {
 		partida.concederGloriaPublica("J1", MotivoGloria.COMBATE_VENCIDO);
 		partida.concederGloriaPublica("J1", MotivoGloria.COMBATE_VENCIDO);
 
-		assertEquals(5, partida.preparacao().cartasGloria("J1").size());
-		assertNull(partida.decisaoPendente(), "sem-limite não abre descarte obrigatório com 5 cartas");
+		assertEquals(3, partida.preparacao().cartasGloria("J1").size());
+		assertNull(partida.decisaoPendente(), "sem-limite não abre descarte obrigatório");
 	}
 
 	@Test
@@ -846,6 +846,8 @@ class EfeitosHabilidadesCapitaesTest {
 		partida.rodada();
 		assertEquals("J1", partida.jogadorAtivo());
 
+		Carta cartaJ2 = partida.preparacao().comprarCarta(TipoCarta.GLORIA).orElseThrow();
+		partida.preparacao().adicionarCartaGloria("J2", cartaJ2);
 		for (int i = 0; i < 4; i++) {
 			partida.concederGloriaPublica("J2", MotivoGloria.COMBATE_VENCIDO);
 		}
@@ -874,6 +876,8 @@ class EfeitosHabilidadesCapitaesTest {
 		definirCapitao(partida, "CAP-16");
 		partida.rodada();
 
+		Carta cartaJ2 = partida.preparacao().comprarCarta(TipoCarta.GLORIA).orElseThrow();
+		partida.preparacao().adicionarCartaGloria("J2", cartaJ2);
 		List<String> descartadas = new ArrayList<>();
 		for (int rodadaDescarte = 0; rodadaDescarte < 2; rodadaDescarte++) {
 			int adicoes = rodadaDescarte == 0 ? 4 : 1;

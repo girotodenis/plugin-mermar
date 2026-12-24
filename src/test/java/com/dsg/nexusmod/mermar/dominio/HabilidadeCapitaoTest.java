@@ -341,7 +341,7 @@ class HabilidadeCapitaoTest {
 	}
 
 	@Test
-	void cap11ComecaComDuasCartasDeGloriaESemLimiteDeMao() {
+	void cap11ComecaSemCartasEContinuaSemLimiteDeMao() {
 		Preparacao preparacao = new Preparacao(FixtureFase07.catalogoTeste(), List.of("J1", "J2"),
 				new FixtureFase07.AleatoriedadeNeutra());
 		preparacao.definirCapitao("J1", capitaoComHabilidade("CAP-HAB-11",
@@ -350,8 +350,8 @@ class HabilidadeCapitaoTest {
 		preparacao.escolherNavio("J1", TipoNavio.ESCUNA);
 		preparacao.escolherNavio("J2", TipoNavio.CARAVELA);
 
-		assertEquals(2, preparacao.cartasGloria("J1").size());
-		assertEquals(1, preparacao.cartasGloria("J2").size());
+		assertTrue(preparacao.cartasGloria("J1").isEmpty());
+		assertTrue(preparacao.cartasGloria("J2").isEmpty());
 
 		Partida partida = new Partida("M-CAP11", List.of("J1", "J2"), preparacao,
 				Dado.comSorteio(() -> FaceDado.SUCESSO_1));
@@ -360,8 +360,8 @@ class HabilidadeCapitaoTest {
 		partida.concederGloriaPublica("J1", MotivoGloria.COMBATE_VENCIDO);
 		partida.concederGloriaPublica("J1", MotivoGloria.COMBATE_VENCIDO);
 
-		assertEquals(5, partida.preparacao().cartasGloria("J1").size());
-		assertNull(partida.decisaoPendente(), "sem-limite não abre descarte obrigatório com 5 cartas");
+		assertEquals(3, partida.preparacao().cartasGloria("J1").size());
+		assertNull(partida.decisaoPendente(), "sem-limite não abre descarte obrigatório");
 	}
 
 	@Test

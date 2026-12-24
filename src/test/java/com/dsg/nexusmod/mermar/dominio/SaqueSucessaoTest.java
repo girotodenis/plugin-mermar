@@ -62,7 +62,9 @@ class SaqueSucessaoTest {
 		FixtureFase12.definirCarga(partida, "J2", new Carga("CARGA-01", "ACUCAR"),
 				new Carga("CARGA-02", "RUM"));
 		FixtureFase12.definirArmas(partida, "J2", "ARMA-01");
-		String cartaJ2 = partida.preparacao().cartasGloria("J2").get(0).id();
+		Carta cartaInicialJ2 = partida.preparacao().comprarCarta(TipoCarta.GLORIA).orElseThrow();
+		partida.preparacao().adicionarCartaGloria("J2", cartaInicialJ2);
+		String cartaJ2 = cartaInicialJ2.id();
 
 		Tripulacao tripulacao = partida.iniciarCombateTripulacaoEntreJogadores("J1", "J2");
 		assertEquals("J1", tripulacao.vencedorId());
@@ -95,8 +97,8 @@ class SaqueSucessaoTest {
 		assertEquals(15, partida.ouro("J1"), "10 iniciais + 5 saqueados");
 		assertEquals(List.of("CARGA-10", "CARGA-01"),
 				partida.carga("J1").stream().map(Carga::id).toList());
-		assertEquals(3, partida.preparacao().cartasGloria("J1").size(),
-				"carta inicial + glória do combate + carta saqueada");
+		assertEquals(2, partida.preparacao().cartasGloria("J1").size(),
+				"glória do combate + carta saqueada");
 		assertTrue(partida.armasEspeciais("J1").contains("ARMA-01"));
 		assertTrue(partida.saquePendente("J1").isEmpty());
 		assertTrue(partida.preparacao().cargaNoDescarte() >= 1,
@@ -137,7 +139,9 @@ class SaqueSucessaoTest {
 		FixtureFase12.definirCarga(partida, "J2", new Carga("CARGA-01", "ACUCAR"),
 				new Carga("CARGA-02", "RUM"));
 		FixtureFase12.definirArmas(partida, "J2", "ARMA-01");
-		String cartaJ2 = partida.preparacao().cartasGloria("J2").get(0).id();
+		Carta cartaInicialJ2 = partida.preparacao().comprarCarta(TipoCarta.GLORIA).orElseThrow();
+		partida.preparacao().adicionarCartaGloria("J2", cartaInicialJ2);
+		String cartaJ2 = cartaInicialJ2.id();
 		partida.iniciarCombateTripulacaoEntreJogadores("J1", "J2");
 		int ouroAntes = partida.ouro("J1");
 

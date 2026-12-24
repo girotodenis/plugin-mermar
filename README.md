@@ -41,7 +41,7 @@ mvn test
 
 # Empacotar o plugin
 mvn clean package -DskipTests
-# gera target/plugin-mermar-0.0.1.jar
+# gera target/plugin-mermar-0.0.2.jar
 ```
 
 `mvn test` executa hoje **857 testes** com 0 falhas
@@ -88,7 +88,7 @@ desinstalado.
 
 ```bash
 mvn clean package -DskipTests
-cp target/plugin-mermar-0.0.1.jar \
+cp target/plugin-mermar-0.0.2.jar \
    ../NexusMod/dist/target/NexusMod-app/plugins/
 ```
 
@@ -115,10 +115,10 @@ valida `plugin.version` contra a tag, compila o plugin, gera o site com
 
 ```bash
 mvn clean package -DskipTests
-python3 scripts/gerar-site.py --jar target/plugin-mermar-0.0.1.jar \
+python3 scripts/gerar-site.py --jar target/plugin-mermar-0.0.2.jar \
   --properties target/classes/plugin.properties --output site
-git tag v0.0.1
-git push origin main v0.0.1
+git tag v0.0.2
+git push origin main v0.0.2
 ```
 
 O plugin está cadastrado no catálogo central (`plugins.xml` em

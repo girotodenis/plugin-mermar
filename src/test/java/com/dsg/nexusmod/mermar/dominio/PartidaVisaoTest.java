@@ -80,6 +80,10 @@ class PartidaVisaoTest {
 				.build();
 		partida.definirEstadoPrivado("J1", privadoJ1);
 		partida.definirEstadoPrivado("J2", privadoJ2);
+		for (String jogador : List.of("J1", "J2")) {
+			Carta carta = preparacao.comprarCarta(TipoCarta.GLORIA).orElseThrow();
+			preparacao.adicionarCartaGloria(jogador, carta);
+		}
 		partida.registrarMensagemPrivada("J1", "MENSAGEM_SO_J1");
 		partida.registrarMensagemPrivada("J2", "MENSAGEM_SO_J2");
 		partida.anunciarEnterroOuro("J1", 12345);
