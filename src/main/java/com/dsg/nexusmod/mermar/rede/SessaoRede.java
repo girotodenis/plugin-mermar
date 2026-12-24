@@ -66,6 +66,11 @@ public final class SessaoRede implements AutoCloseable {
 
 	public SalaHospedada hospedar(String nomeSala, String nomeAnfitriao, int porta, boolean jogadorPassivo,
 			ModoCapitaes modoCapitaes) throws IOException {
+		return hospedar(nomeSala, nomeAnfitriao, porta, jogadorPassivo, modoCapitaes, false);
+	}
+
+	public SalaHospedada hospedar(String nomeSala, String nomeAnfitriao, int porta, boolean jogadorPassivo,
+			ModoCapitaes modoCapitaes, boolean cardDrafting) throws IOException {
 		if (nomeSala == null || nomeSala.isBlank()) {
 			throw new FalhaConexaoException("Nome da sala é obrigatório");
 		}
@@ -80,7 +85,8 @@ public final class SessaoRede implements AutoCloseable {
 			String partidaId = "M-" + UUID.randomUUID().toString().substring(0, 8);
 			ServidorPartida novo = new ServidorPartida(partidaId, nomeSala.trim(), nomeAnfitriao.trim(), porta,
 					configuracao, barramento, catalogo, aleatoriedade, jogadorPassivo,
-					modoCapitaes == null ? ModoCapitaes.SORTEIO_DIRETO : modoCapitaes);
+					modoCapitaes == null ? ModoCapitaes.SORTEIO_DIRETO : modoCapitaes,
+					cardDrafting);
 			ClientePartida novoCliente = null;
 			try {
 				novo.iniciar();

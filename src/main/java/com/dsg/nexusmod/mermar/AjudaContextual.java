@@ -11,7 +11,7 @@ import com.dsg.nexusmod.mermar.dominio.AcaoPorto;
 final class AjudaContextual {
 
 	enum Tela {
-		TABULEIRO, SELECAO_CAPITAES, RESUMO_TURNO, COMPRA, VENDA, ESTALEIRO,
+		TABULEIRO, SELECAO_CAPITAES, DRAFT, RESUMO_TURNO, COMPRA, VENDA, ESTALEIRO,
 		RECRUTAMENTO, OBTER_RUMOR, RESOLUCAO_RUMOR, RESOLUCAO_MISSAO, RELATORIO_MISSAO,
 		COMBATE, ATAQUE_MERCANTE
 	}
@@ -172,6 +172,7 @@ final class AjudaContextual {
 	private static Conteudo porTela(Contexto c) {
 		return switch (c.tela()) {
 			case SELECAO_CAPITAES -> selecaoCapitaes(c);
+			case DRAFT -> draft();
 			case RESUMO_TURNO -> resumoTurno();
 			case COMPRA -> compra(c, true);
 			case VENDA -> venda(c, true);
@@ -205,6 +206,16 @@ final class AjudaContextual {
 				"""
 				• A partida encerra quando um jogador cumpre a condição de vitória ou quando uma regra de encerramento é acionada.
 				• Depois de encerrada, nenhuma ação de jogo é aceita; o resultado final fica registrado na aba Partida.""");
+	}
+
+	private static Conteudo draft() {
+		return new Conteudo("Card Drafting / Pick and Pass",
+				"Escolha uma carta da sua mão atual e confirme. Os restantes serão passados no sentido indicado.",
+				"""
+				• Cada jogador recebe uma mão de capitães, escolhe 1 carta por turno e confirma simultaneamente.
+				• Quando todos confirmam, os capitães restantes passam para o jogador adjacente no sentido da rodada.
+				• O sentido pode alternar a cada rodada. Quando sobra 1 carta na mão, ela entra automaticamente na reserva.
+				• Ao terminar, o lote reservado de cada jogador será usado na seleção inicial e nas futuras sucessões.""");
 	}
 
 	private static Conteudo selecaoCapitaes(Contexto c) {

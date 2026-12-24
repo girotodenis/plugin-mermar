@@ -57,6 +57,7 @@ public class MermarTelaController implements ControllerContent<JPanel> {
 	private TelaResolucaoMissao telaResolucaoMissao;
 	private TelaResumoInicioTurno telaResumoInicioTurno;
 	private TelaSelecaoCapitaes telaSelecaoCapitaes;
+	private TelaDraft telaDraft;
 	private String decisaoMercanteIgnorada = "";
 	private String decisaoCombateIgnorada = "";
 	private int combateOcultoNumero;
@@ -203,13 +204,38 @@ public class MermarTelaController implements ControllerContent<JPanel> {
 				extrairAtividadesPorto(payload),
 				payload.getObject("visaoPrivada").orElse(JsonObject.empty()));
 		statusLabel.setText(STATUS_PADRAO);
-		talvezAbrirTelaSelecaoCapitaes(payload);
-		if (telaSelecaoCapitaes == null) {
+		talvezAbrirTelaDraft(payload);
+		if (telaDraft == null) {
+			talvezAbrirTelaSelecaoCapitaes(payload);
+		}
+		if (telaSelecaoCapitaes == null && telaDraft == null) {
 			atualizarTelaCombate(payload);
 			atualizarTelaAtaque(payload);
 			talvezAbrirResumoInicioTurno(payload);
 		}
 		definirTelaAjuda(telaAjudaAtual());
+	}
+
+	private void talvezAbrirTelaDraft(JsonObject payload) {
+		if (payload == null) {
+			return;
+		}
+		boolean ativo = payload.getObject("preparacao")
+				.flatMap(preparacao -> preparacao.getObject("publica"))
+				.flatMap(publica -> publica.getObject("draft"))
+				.flatMap(draft -> draft.getBoolean("ativo"))
+				.orElse(false);
+		if (telaDraft != null) {
+			if (ativo) {
+				telaDraft.atualizar(payload);
+			} else {
+				fecharTelaDraft();
+			}
+			return;
+		}
+		if (ativo) {
+			abrirTelaDraft(payload);
+		}
 	}
 
 	private void talvezAbrirTelaSelecaoCapitaes(JsonObject payload) {
@@ -252,6 +278,50 @@ public class MermarTelaController implements ControllerContent<JPanel> {
 				.flatMap(privada -> privada.getObject("sucessaoPendente"))
 				.flatMap(sucessao -> sucessao.getBoolean("escolhaPendente"))
 				.orElse(false);
+	}
+
+	void abrirTelaDraft(JsonObject payload) {
+		fecharTelaResumoInicioTurno();
+		descartarTelaCombate();
+		if (telaSelecaoCapitaes != null) {
+			telaSelecaoCapitaes.desativar();
+			panel.remove(telaSelecaoCapitaes);
+			telaSelecaoCapitaes = null;
+		}
+		if (telaDraft != null) {
+			telaDraft.desativar();
+			panel.remove(telaDraft);
+		}
+		telaDraft = new TelaDraft(estado.rede()::enviarComando,
+				estado.rede().barramento(), this::fecharTelaDraft);
+		tabuleiro.pararAnimacao();
+		if (tabuleiro.getParent() == panel) {
+			panel.remove(tabuleiro);
+		}
+		panel.add(telaDraft, BorderLayout.CENTER);
+		telaDraft.iniciar(payload != null ? payload : estado.ultimoEstadoPartida());
+		panel.revalidate();
+		panel.repaint();
+		statusLabel.setText(telaDraft.statusRodape());
+		definirTelaAjuda(AjudaContextual.Tela.DRAFT);
+	}
+
+	void fecharTelaDraft() {
+		TelaDraft tela = telaDraft;
+		telaDraft = null;
+		if (tela == null) {
+			return;
+		}
+		tela.desativar();
+		panel.remove(tela);
+		if (tabuleiro.getParent() != panel) {
+			panel.add(tabuleiro, BorderLayout.CENTER);
+			tabuleiro.iniciarAnimacao();
+		}
+		statusLabel.setText(estado.ultimoEstadoPartida() == null ? STATUS_SEM_PARTIDA : STATUS_PADRAO);
+		panel.revalidate();
+		panel.repaint();
+		definirTelaAjuda(AjudaContextual.Tela.TABULEIRO);
 	}
 
 	void abrirTelaSelecaoCapitaes(JsonObject payload) {
@@ -787,6 +857,9 @@ public class MermarTelaController implements ControllerContent<JPanel> {
 	}
 
 	private AjudaContextual.Tela telaAjudaAtual() {
+		if (telaDraft != null) {
+			return AjudaContextual.Tela.DRAFT;
+		}
 		if (telaSelecaoCapitaes != null) {
 			return AjudaContextual.Tela.SELECAO_CAPITAES;
 		}
@@ -1355,6 +1428,12 @@ public class MermarTelaController implements ControllerContent<JPanel> {
 			selecaoCapitaes.desativar();
 			panel.remove(selecaoCapitaes);
 		}
+		TelaDraft draft = telaDraft;
+		telaDraft = null;
+		if (draft != null) {
+			draft.desativar();
+			panel.remove(draft);
+		}
 		if (resolucaoMissao != null) {
 			resolucaoMissao.desativar();
 			panel.remove(resolucaoMissao);
@@ -1485,6 +1564,10 @@ public class MermarTelaController implements ControllerContent<JPanel> {
 
 	TelaSelecaoCapitaes telaSelecaoCapitaes() {
 		return telaSelecaoCapitaes;
+	}
+
+	TelaDraft telaDraft() {
+		return telaDraft;
 	}
 
 	void abrirModalAcaoPorto(String atividade) {

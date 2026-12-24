@@ -173,6 +173,24 @@ final class MermarEstadoJogo {
 		}
 	}
 
+	boolean cardDrafting() {
+		PluginServices atuais = services;
+		if (atuais == null) {
+			return false;
+		}
+		try {
+			com.dsg.nexusmod.ui.SettingsService settings = atuais.settings();
+			return settings != null && Boolean.parseBoolean(settings.get(MermarSettingsContributor.ID,
+					MermarSettingsContributor.CHAVE_CARD_DRAFTING, "false"));
+		} catch (RuntimeException e) {
+			return false;
+		}
+	}
+
+	boolean draftCapitaesAtivo() {
+		return modoCapitaes() == ModoCapitaes.LOTE_ESCOLHA && cardDrafting();
+	}
+
 	boolean conteudoCompleto() {
 		return !catalogo.contemPlaceholders();
 	}

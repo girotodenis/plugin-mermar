@@ -46,6 +46,7 @@ public final class Partida {
 	public static final String ACAO_USAR_CARTA_GLORIA = "USAR_CARTA_GLORIA";
 	public static final String ACAO_APOSENTAR = "APOSENTAR";
 	public static final String ACAO_ESCOLHER_SUCESSOR = "ESCOLHER_SUCESSOR";
+	public static final String ACAO_ESCOLHER_CAPITAO_DRAFT = Preparacao.ACAO_ESCOLHER_CAPITAO_DRAFT;
 	public static final String ID_DECISAO_SUCESSAO_LOTE = "SUCESSAO_ESCOLHER_CAPITAO";
 	public static final String ACAO_DECLARAR_VITORIA = "DECLARAR_VITORIA";
 	public static final String ACAO_DECLARAR_META = ACAO_DECLARAR_VITORIA;
@@ -742,6 +743,9 @@ public final class Partida {
 			acao = ACAO_DECLARAR_VITORIA;
 		} else if ("ENTERRAR".equalsIgnoreCase(acao)) {
 			acao = ACAO_ENTERRAR_OURO;
+		}
+		if (Preparacao.ACAO_ESCOLHER_CAPITAO_DRAFT.equals(acao)) {
+			return aplicarComandoDraft(jogadorId, sequencia, comando);
 		}
 		if (preparacao != null && Preparacao.ACAO_ESCOLHER_NAVIO.equals(acao)) {
 			if (!preparacao.revelada()) {
@@ -7356,8 +7360,48 @@ public final class Partida {
 		return objeto.getString(chave).map(String::trim).filter(texto -> !texto.isEmpty()).orElse(null);
 	}
 
+	private ResultadoComando aplicarComandoDraft(String jogadorId, long sequencia, JsonObject comando) {
+		if (preparacao == null || !preparacao.draftAtivo()) {
+			throw registrarRejeicao(jogadorId, sequencia, RegraJogoException.DECISAO_INVALIDA,
+					"Não existe Card Drafting ativo");
+		}
+		String capitaoId = textoObrigatorio(comando, "capitao");
+		if (capitaoId == null) {
+			throw registrarRejeicao(jogadorId, sequencia, RegraJogoException.DECISAO_INVALIDA,
+					"Informe o capitão escolhido da mão atual");
+		}
+		boolean aplicado;
+		try {
+			aplicado = preparacao.escolherCapitaoDraft(jogadorId, capitaoId);
+		} catch (RegraJogoException e) {
+			throw registrarRejeicao(jogadorId, sequencia, e.codigo(), e.getMessage());
+		}
+		JsonObject resultado = JsonObject.builder()
+				.put("sequencia", BigDecimal.valueOf(sequencia))
+				.put("jogador", jogadorId)
+				.put("acao", Preparacao.ACAO_ESCOLHER_CAPITAO_DRAFT)
+				.put("aplicado", aplicado)
+				.put("duplicado", !aplicado)
+				.put("capitao", capitaoId)
+				.put("draftAtivo", preparacao.draftAtivo())
+				.put("rodadaDraft", BigDecimal.valueOf(preparacao.rodadaDraft()))
+				.build();
+		resultadosPorJogador.computeIfAbsent(jogadorId, chave -> new LinkedHashMap<>()).put(sequencia, resultado);
+		ultimaSequenciaPorJogador.put(jogadorId, sequencia);
+		if (aplicado) {
+			eventos.add(new Evento(sequencia, jogadorId, Preparacao.ACAO_ESCOLHER_CAPITAO_DRAFT,
+					"Capitão escolhido no Card Drafting: " + capitaoId));
+			versao++;
+		}
+		return new ResultadoComando(aplicado, !aplicado, sequencia, resultado);
+	}
+
 	private ResultadoComando aplicarComandoPreparacao(String jogadorId, long sequencia, String acao,
 			JsonObject comando) {
+		if (preparacao.draftAtivo()) {
+			throw registrarRejeicao(jogadorId, sequencia, RegraJogoException.DECISAO_INVALIDA,
+					"Conclua o Card Drafting antes de escolher capitão e embarcação");
+		}
 		String tipoTexto = comando.getString("navio")
 				.or(() -> comando.getString("tipoNavio"))
 				.map(String::trim)

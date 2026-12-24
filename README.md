@@ -145,7 +145,18 @@ central não precisa ser alterado.
    intervalo configurado). Ao ficar pronto como convidado ou ao iniciar a
    partida como anfitrião, a aplicação redireciona automaticamente para a tela
    **Jogo**.
-5. Na preparação, cada jogador escolhe **Escuna** ou **Caravela** em segredo
+5. Nas configurações globais do NexusMod, **Seleção manual de capitães** ativa
+   a distribuição em lotes. **Card Drafting / Pick and Pass** ativa o draft
+   apenas quando a seleção manual também está ligada; caso contrário, o modo
+   de capitães sorteados é mantido. O draft pode ser combinado com o jogador
+   automático do modo teste.
+6. Na preparação em lote com draft ativo, a tela substitui o tabuleiro por
+   **Card Drafting / Pick and Pass**: cada jogador escolhe uma carta da mão,
+   confirma e aguarda os demais. Os capitães restantes passam no sentido
+   indicado e o sentido alterna nas próximas rodadas. Quando sobra uma carta,
+   ela entra automaticamente na reserva. Ao terminar, o lote reservado de cada
+   jogador é usado na seleção inicial e nas sucessões futuras.
+7. Na preparação, cada jogador escolhe **Escuna** ou **Caravela** em segredo
    diretamente no card **Sua embarcação** (tela **Jogo**) pelos botões-token das
    embarcações; depois da escolha os botões somem e o card mostra a embarcação
    registrada aguardando a revelação. Com todas as escolhas, capitães, navios,

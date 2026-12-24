@@ -65,6 +65,7 @@ public final class ServidorPartida implements AutoCloseable {
 	private final Aleatoriedade aleatoriedade;
 	private final boolean jogadorPassivo;
 	private final ModoCapitaes modoCapitaes;
+	private final boolean cardDrafting;
 	private final ServerSocket serverSocket;
 	private final ScheduledExecutorService agendador;
 	private final Object lock = new Object();
@@ -98,6 +99,14 @@ public final class ServidorPartida implements AutoCloseable {
 	public ServidorPartida(String partidaId, String nomeSala, String anfitriaoNome, int porta,
 			ConfiguracaoRede configuracao, BarramentoRede barramento, Catalogo catalogo,
 			Aleatoriedade aleatoriedade, boolean jogadorPassivo, ModoCapitaes modoCapitaes) throws IOException {
+		this(partidaId, nomeSala, anfitriaoNome, porta, configuracao, barramento, catalogo, aleatoriedade,
+				jogadorPassivo, modoCapitaes, false);
+	}
+
+	public ServidorPartida(String partidaId, String nomeSala, String anfitriaoNome, int porta,
+			ConfiguracaoRede configuracao, BarramentoRede barramento, Catalogo catalogo,
+			Aleatoriedade aleatoriedade, boolean jogadorPassivo, ModoCapitaes modoCapitaes,
+			boolean cardDrafting) throws IOException {
 		if (partidaId == null || partidaId.isBlank()) {
 			throw new IllegalArgumentException("id da partida é obrigatório");
 		}
@@ -110,6 +119,7 @@ public final class ServidorPartida implements AutoCloseable {
 		this.catalogo = Objects.requireNonNull(catalogo, "catálogo é obrigatório");
 		this.aleatoriedade = Objects.requireNonNull(aleatoriedade, "aleatoriedade é obrigatória");
 		this.modoCapitaes = modoCapitaes == null ? ModoCapitaes.SORTEIO_DIRETO : modoCapitaes;
+		this.cardDrafting = cardDrafting;
 		this.anfitriaoId = "J1";
 		this.anfitriaoToken = UUID.randomUUID().toString();
 		this.sala = new Sala(partidaId, nomeSala, anfitriaoId, anfitriaoNome, anfitriaoToken,
@@ -323,7 +333,7 @@ public final class ServidorPartida implements AutoCloseable {
 		sala.validarInicio(jogadorId);
 		if (partida == null) {
 			Preparacao preparacao = new Preparacao(catalogo, sala.idsParticipantes(), aleatoriedade,
-					modoCapitaes);
+					modoCapitaes, cardDrafting);
 			partida = new Partida(partidaId, sala.idsParticipantes(), preparacao);
 		}
 		sala.iniciar(jogadorId);
@@ -387,6 +397,16 @@ public final class ServidorPartida implements AutoCloseable {
 
 	private JsonObject proximoComandoJogadorPassivo(Partida atual) {
 		Preparacao preparacao = atual.preparacao();
+		if (preparacao != null && preparacao.draftAtivo()
+				&& preparacao.draftPendentePara(ID_JOGADOR_PASSIVO)) {
+			Capitao carta = preparacao.primeiraCartaDraft(ID_JOGADOR_PASSIVO).orElse(null);
+			if (carta != null) {
+				return JsonObject.builder()
+						.put("acao", Preparacao.ACAO_ESCOLHER_CAPITAO_DRAFT)
+						.put("capitao", carta.id())
+						.build();
+			}
+		}
 		if (preparacao != null && !preparacao.revelada()
 				&& preparacao.aguardandoEscolha(ID_JOGADOR_PASSIVO)) {
 			JsonObject.Builder comando = JsonObject.builder()

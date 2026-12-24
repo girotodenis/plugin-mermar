@@ -59,6 +59,7 @@ final class SalaPanel extends JPanel implements BarramentoRede.Ouvinte {
 	private final Runnable aoLimparCache;
 	private final Supplier<ModoCapitaes> modoCapitaes;
 	private final Supplier<Boolean> modoTeste;
+	private final Supplier<Boolean> cardDrafting;
 
 	private final JTextField nomeSalaField = new JTextField("Sala Mermar");
 	private final JTextField nomeAnfitriaoField = new JTextField();
@@ -113,12 +114,18 @@ final class SalaPanel extends JPanel implements BarramentoRede.Ouvinte {
 
 	SalaPanel(SessaoRede sessao, Runnable aoLimparCache, Supplier<ModoCapitaes> modoCapitaes,
 			Supplier<Boolean> modoTeste) {
+		this(sessao, aoLimparCache, modoCapitaes, modoTeste, () -> false);
+	}
+
+	SalaPanel(SessaoRede sessao, Runnable aoLimparCache, Supplier<ModoCapitaes> modoCapitaes,
+			Supplier<Boolean> modoTeste, Supplier<Boolean> cardDrafting) {
 		this.sessao = Objects.requireNonNull(sessao, "sessão de rede é obrigatória");
 		this.configuracao = sessao.configuracao();
 		this.aoLimparCache = aoLimparCache == null ? () -> {
 		} : aoLimparCache;
 		this.modoCapitaes = modoCapitaes == null ? () -> ModoCapitaes.SORTEIO_DIRETO : modoCapitaes;
 		this.modoTeste = modoTeste == null ? () -> false : modoTeste;
+		this.cardDrafting = cardDrafting == null ? () -> false : cardDrafting;
 		portaField.setText(String.valueOf(configuracao.portaPadrao()));
 		portaEntrarField.setText(String.valueOf(configuracao.portaPadrao()));
 
@@ -600,7 +607,7 @@ final class SalaPanel extends JPanel implements BarramentoRede.Ouvinte {
 		aoLimparCache.run();
 		executarAssincrono("Criando sala e conectando cliente local...", () -> {
 			SalaHospedada hospedada = sessao.hospedar(nomeSala, nomeAnfitriao, porta, jogadorPassivo,
-					modoCapitaes.get());
+					modoCapitaes.get(), Boolean.TRUE.equals(cardDrafting.get()));
 			return "Sala '" + hospedada.nomeSala() + "' criada em " + hospedada.textoEnderecos()
 					+ " — aguardando jogadores (intervalo "
 					+ (hospedada.intervaloConfirmado() ? "confirmado" : "provisório a confirmar") + ": "
