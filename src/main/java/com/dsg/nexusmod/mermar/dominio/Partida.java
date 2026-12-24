@@ -51,6 +51,7 @@ public final class Partida {
 	public static final String ACAO_DECLARAR_VITORIA = "DECLARAR_VITORIA";
 	public static final String ACAO_DECLARAR_META = ACAO_DECLARAR_VITORIA;
 	public static final String ACAO_APLICAR_SAQUE = "APLICAR_SAQUE";
+	public static final String ACAO_PAGAR_PERDAO = "PAGAR_PERDAO";
 	public static final String ACAO_ENTERRAR_OURO = "ENTERRAR_OURO";
 	public static final String MOTIVO_SEM_EVENTO = EncerramentoImediato.SEM_CARTA_EVENTO;
 	public static final String MOTIVO_SEM_CAPITAO_SUBSTITUTO = EncerramentoImediato.SEM_CAPITAO_SUBSTITUTO;
@@ -769,6 +770,10 @@ public final class Partida {
 			return aplicarEscolhaSucessor(jogadorId, sequencia, comando);
 		}
 		boolean jogoEmTurnos = preparacao != null && preparacao.revelada();
+		if (ACAO_PAGAR_PERDAO.equals(acao) && !jogoEmTurnos) {
+			throw registrarRejeicao(jogadorId, sequencia, RegraJogoException.FORA_DO_TURNO,
+					"Perdão exige uma partida em andamento");
+		}
 		if (jogoEmTurnos) {
 			sincronizarAndamentoComPreparacao();
 		}
@@ -841,7 +846,8 @@ public final class Partida {
 				throw registrarRejeicao(jogadorId, sequencia, RegraJogoException.DECISAO_INVALIDA,
 						"Não existe decisão pendente para resolver");
 			}
-			boolean acaoLivre = ACAO_DECLARAR_VITORIA.equals(acao) || ACAO_APLICAR_SAQUE.equals(acao);
+			boolean acaoLivre = ACAO_DECLARAR_VITORIA.equals(acao) || ACAO_APLICAR_SAQUE.equals(acao)
+					|| ACAO_PAGAR_PERDAO.equals(acao);
 			boolean permiteSemAcoes = sessaoAportarAtiva(jogadorId)
 					&& (ACAO_PASSAR.equals(acao) || comandoDeAtividadePortuaria(acao, comando));
 			if (!acaoLivre
@@ -861,6 +867,7 @@ public final class Partida {
 				case ACAO_APOSENTAR -> executarAposentadoria(jogadorId, sequencia);
 				case ACAO_DECLARAR_VITORIA -> executarDeclaracaoVitoria(jogadorId, sequencia);
 				case ACAO_APLICAR_SAQUE -> executarSaque(jogadorId, sequencia, comando);
+				case ACAO_PAGAR_PERDAO -> executarPerdaoClemencia(jogadorId, sequencia, comando);
 				default -> throw registrarRejeicao(jogadorId, sequencia, RegraJogoException.COMANDO_INVALIDO,
 						"Ação desconhecida no turno: " + acao);
 			};
@@ -8859,6 +8866,20 @@ public final class Partida {
 		builder.put("recursos", recursos)
 				.put("dados", estadoPrivado)
 				.put("mensagensPrivadas", mensagensPrivadasJson(jogadorId));
+		com.dsg.nexusmod.mermar.dominio.Evento clemencia = eventoClemenciaAtivo();
+		if (clemencia != null) {
+			boolean usado = perdoesUsados.contains(clemencia.id() + ":" + jogadorId);
+			boolean disponivel = !encerrada && !usado && turnoAtual != null
+					&& turnoAtual.jogadorId().equals(jogadorId) && decisaoPendente == null
+					&& !emCombate() && ataqueMercante == null;
+			builder.put("clemencia", JsonObject.builder()
+					.put("evento", clemencia.id())
+					.put("custo", BigDecimal.valueOf(5))
+					.put("usado", usado)
+					.put("disponivel", disponivel)
+					.put("saldoSuficiente", saldoDisponivelNoPorto(jogadorId) >= 5)
+					.build());
+		}
 		if (decisaoPendente != null && decisaoPendente.jogadorId().equals(jogadorId)) {
 			builder.put("decisaoPendente", decisaoPendente.paraJson());
 		}
@@ -12648,6 +12669,44 @@ public final class Partida {
 				RegraJogoException.CONTROLADOR_INVALIDO, "NPC sem controlador designado: " + npcId));
 	}
 
+	private com.dsg.nexusmod.mermar.dominio.Evento eventoClemenciaAtivo() {
+		return eventosVigentes().stream()
+				.filter(evento -> EfeitoCarta.CLEMENCIA.equals(evento.efeitoCodigo()))
+				.findFirst().orElse(null);
+	}
+
+	private ResultadoAcao executarPerdaoClemencia(String jogadorId, long sequencia, JsonObject comando) {
+		if (emCombate() || ataqueMercante != null) {
+			throw registrarRejeicao(jogadorId, sequencia, RegraJogoException.EVENTO_INVALIDO,
+					"Perdão não pode ser usado durante combate ou ataque mercante");
+		}
+		if (turnoAtual == null || !turnoAtual.jogadorId().equals(jogadorId)) {
+			throw registrarRejeicao(jogadorId, sequencia, RegraJogoException.FORA_DO_TURNO,
+					"Perdão só pode ser usado durante o próprio turno");
+		}
+		com.dsg.nexusmod.mermar.dominio.Evento clemencia = eventoClemenciaAtivo();
+		String eventoId = textoObrigatorio(comando, "evento");
+		if (clemencia == null || eventoId == null || !clemencia.id().equals(eventoId)) {
+			throw registrarRejeicao(jogadorId, sequencia, RegraJogoException.EVENTO_INVALIDO,
+					"O evento de Clemência informado não está ativo");
+		}
+		Nacao nacao = nacaoHabilidade(textoObrigatorio(comando, "nacao"));
+		if (nacao == null || nacao == Nacao.DESCONHECIDA || tabuleiro.recompensa(jogadorId, nacao) != 1) {
+			throw registrarRejeicao(jogadorId, sequencia, RegraJogoException.RECOMPENSA_INVALIDA,
+					"Escolha uma nação com exatamente uma recompensa");
+		}
+		try {
+			pagarPerdao(jogadorId, nacao);
+		} catch (RegraJogoException e) {
+			throw registrarRejeicao(jogadorId, sequencia, e.codigo(), e.getMessage());
+		}
+		String detalhe = "Perdão de " + nacao.name() + " obtido por 5 ouros";
+		return new ResultadoAcao(detalhe, JsonObject.builder()
+				.put("evento", eventoId).put("nacao", nacao.name())
+				.put("custo", BigDecimal.valueOf(5))
+				.put("recompensaRestante", BigDecimal.ZERO).build(), false);
+	}
+
 	/** Pagamento de perdão durante o próximo turno de cada capitão (evento Clemência). */
 	public synchronized int pagarPerdao(String jogadorId, Nacao nacao) {
 		validarJogador(jogadorId);
@@ -12655,9 +12714,7 @@ public final class Partida {
 			throw new RegraJogoException(RegraJogoException.RECOMPENSA_INVALIDA,
 					"Nacionalidade do perdão é obrigatória");
 		}
-		com.dsg.nexusmod.mermar.dominio.Evento clemencia = eventosVigentes().stream()
-				.filter(evento -> EfeitoCarta.CLEMENCIA.equals(evento.efeitoCodigo()))
-				.findFirst().orElse(null);
+		com.dsg.nexusmod.mermar.dominio.Evento clemencia = eventoClemenciaAtivo();
 		if (clemencia == null) {
 			throw new RegraJogoException(RegraJogoException.EVENTO_INVALIDO,
 					"Não há evento de Clemência ativo");

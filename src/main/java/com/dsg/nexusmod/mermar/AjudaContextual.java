@@ -111,6 +111,7 @@ final class AjudaContextual {
 			• 1 ação de porto por turno: abrir a ação custa 1 das 3 ações e libera as atividades de porto sem custo extra de ação; cada atividade pode ser usada 1 vez por ação de porto.
 			• Atividades: Vender (se houver venda, deve ser a primeira), Comprar (consulte a oferta secreta), Estaleiro, Recrutar (teste de Liderança), Missão, Obter rumor (2 ouros + Influência), Investigar rumor (no local do rumor), Especialista (Liderança) e Enterrar ouro (porto de origem ou habilidade).
 			• Sair do porto com Desatracar encerra a ação de porto; Rastrear não funciona enquanto estiver atracado.
+			• Com Clemência ativa, use o ícone junto à recompensa de nível 1 para confirmar o pagamento de 5 ouros e obter perdão de uma nação.
 			• Passar encerra o turno e continua disponível com 0 ações enquanto uma ação de porto estiver aberta.""";
 
 	private static final String REGRA_MAR = """
@@ -119,6 +120,7 @@ final class AjudaContextual {
 			• Desatracar: estando atracado, sai para o mar da mesma zona e custa 1 ação. Para ir a outra zona, primeiro Desatraque e depois use Mover.
 			• Rastrear: só no mar e custa 1 ação; escolha outro jogador no mar da zona, um NPC da zona ou a ficha de mercador presente. O resultado depende do teste de Rastrear; cada alvo só pode ser rastreado uma vez por turno. Sucesso contra mercador abre o ataque mercante.
 			• Investigar rumor (mar): só na zona do rumor ativo quando o rumor pede RASTREAR.
+			• Com Clemência ativa, use o ícone junto à recompensa de nível 1 para confirmar o pagamento de 5 ouros e obter perdão de uma nação.
 			• Passar encerra seu turno. Cada turno tem 3 ações, e as demais ações (usar carta de glória, enterrar ouro, declarar vitória, aposentar) ficam na aba Turno.""";
 
 	private AjudaContextual() {

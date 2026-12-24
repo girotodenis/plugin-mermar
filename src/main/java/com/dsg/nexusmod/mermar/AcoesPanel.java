@@ -15,6 +15,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
 import java.util.function.Consumer;
+import java.util.function.BiPredicate;
 
 import javax.swing.BorderFactory;
 import javax.swing.Box;
@@ -25,6 +26,7 @@ import javax.swing.JCheckBox;
 import javax.swing.JComboBox;
 import javax.swing.JComponent;
 import javax.swing.JLabel;
+import javax.swing.JOptionPane;
 import javax.swing.JList;
 import javax.swing.JPanel;
 import javax.swing.JScrollPane;
@@ -183,6 +185,16 @@ final class AcoesPanel extends JPanel {
 	private Consumer<String> aoResolverRumor;
 	private Consumer<String> aoResolverGloria;
 	private Runnable aoObterRumor;
+	private boolean perdaoEmEnvio;
+	private String eventoPerdaoEmEnvio = "";
+	private BiPredicate<String, Integer> confirmarPerdao = (nacao, custo) -> JOptionPane.showConfirmDialog(this,
+			"Pagar " + custo + " ouros para remover a recompensa da "
+					+ RecompensasPublicas.rotuloNacao(nacao) + "?\nEsta oportunidade só pode ser usada uma vez.",
+			"Confirmar perdão", JOptionPane.YES_NO_OPTION, JOptionPane.QUESTION_MESSAGE) == JOptionPane.YES_OPTION;
+
+	void definirConfirmacaoPerdao(BiPredicate<String, Integer> confirmacao) {
+		this.confirmarPerdao = java.util.Objects.requireNonNull(confirmacao);
+	}
 
 	void definirAoResolverRumor(Consumer<String> callback) {
 		this.aoResolverRumor = callback;
@@ -218,6 +230,7 @@ final class AcoesPanel extends JPanel {
 		this.informacoesPanel = new InformacoesPanel(this.catalogo);
 		this.demandasPanel = new DemandasPanel(this.catalogo);
 		this.cartasJogador = new CartasJogadorPanel(this.catalogo, this::enviarEscolhaNavio);
+		this.cartasJogador.definirAoPagarPerdao(this::confirmarPerdao);
 		setLayout(new BorderLayout(4, 4));
 		setOpaque(false);
 		setBorder(BorderFactory.createEmptyBorder(2, 8, 6, 8));
@@ -804,6 +817,9 @@ final class AcoesPanel extends JPanel {
 				mostrarFeedback("Comando não aplicado.", EstiloComercioPorto.VERMELHO_ERRO);
 			}
 		} else if (envelope.tipo() == TipoMensagem.ERRO) {
+			perdaoEmEnvio = false;
+			eventoPerdaoEmEnvio = "";
+			cartasJogador.definirPerdaoEmEnvio(false);
 			String codigo = envelope.payload().getString("codigo").orElse("ERRO");
 			String mensagem = envelope.payload().getString("mensagem").orElse("Falha no comando");
 			mostrarFeedback(codigo + ": " + mensagem, EstiloComercioPorto.VERMELHO_ERRO);
@@ -814,6 +830,13 @@ final class AcoesPanel extends JPanel {
 		payload = payloadRecebido == null ? JsonObject.empty() : payloadRecebido;
 		publica = payload.getObject("visaoPublica").orElse(JsonObject.empty());
 		privada = payload.getObject("visaoPrivada").orElse(JsonObject.empty());
+		JsonObject clemencia = privada.getObject("clemencia").orElse(JsonObject.empty());
+		if (perdaoEmEnvio && (clemencia.getBoolean("usado").orElse(false)
+				|| !eventoPerdaoEmEnvio.equals(clemencia.getString("evento").orElse("")))) {
+			perdaoEmEnvio = false;
+			eventoPerdaoEmEnvio = "";
+			cartasJogador.definirPerdaoEmEnvio(false);
+		}
 		meuId = privada.getString("jogador").orElse("");
 		encerrada = "ENCERRADA".equals(publica.getString("estado").orElse(""));
 		String jogadorAtivo = publica.getString("jogadorAtivo").orElse("");
@@ -865,6 +888,11 @@ final class AcoesPanel extends JPanel {
 	}
 
 	void atualizarEstadoConexao(BarramentoRede.EstadoConexao estado, String detalhe) {
+		if (estado != BarramentoRede.EstadoConexao.CONECTADO && perdaoEmEnvio) {
+			perdaoEmEnvio = false;
+			eventoPerdaoEmEnvio = "";
+			cartasJogador.definirPerdaoEmEnvio(false);
+		}
 		habilitarControles();
 	}
 
@@ -1852,9 +1880,40 @@ final class AcoesPanel extends JPanel {
 				.build(), "Resolver missão " + id);
 	}
 
+	private void confirmarPerdao(String nacao) {
+		JsonObject clemencia = privada.getObject("clemencia").orElse(JsonObject.empty());
+		if (perdaoEmEnvio || !clemencia.getBoolean("disponivel").orElse(false)
+				|| !clemencia.getBoolean("saldoSuficiente").orElse(false)) {
+			return;
+		}
+		int custo = clemencia.getNumber("custo").map(BigDecimal::intValue).orElse(0);
+		String evento = clemencia.getString("evento").orElse("");
+		if (evento.isBlank() || custo <= 0) {
+			mostrarFeedback("Dados do evento de Clemência inválidos.", EstiloComercioPorto.VERMELHO_ERRO);
+			return;
+		}
+		if (!confirmarPerdao.test(nacao, custo)) {
+			return;
+		}
+		perdaoEmEnvio = true;
+		eventoPerdaoEmEnvio = evento;
+		cartasJogador.definirPerdaoEmEnvio(true);
+		enviar(JsonObject.builder().put("acao", Partida.ACAO_PAGAR_PERDAO)
+				.put("evento", evento).put("nacao", nacao).build(), "Pagar perdão", () -> {
+					perdaoEmEnvio = false;
+					eventoPerdaoEmEnvio = "";
+					cartasJogador.definirPerdaoEmEnvio(false);
+				});
+	}
+
 	private void enviar(JsonObject comando, String descricao) {
+		enviar(comando, descricao, () -> {});
+	}
+
+	private void enviar(JsonObject comando, String descricao, Runnable aoFalhar) {
 		if (enviador == null) {
 			mostrarFeedback("Sem conexão ativa para enviar comandos.", EstiloComercioPorto.VERMELHO_ERRO);
+			aoFalhar.run();
 			return;
 		}
 		mostrarFeedback("Enviando: " + descricao + "...", corNormal);
@@ -1864,7 +1923,10 @@ final class AcoesPanel extends JPanel {
 			} catch (Exception e) {
 				String mensagem = e.getMessage() == null || e.getMessage().isBlank()
 						? e.getClass().getSimpleName() : e.getMessage();
-				SwingUtilities.invokeLater(() -> mostrarFeedback("Falha ao enviar: " + mensagem, EstiloComercioPorto.VERMELHO_ERRO));
+				SwingUtilities.invokeLater(() -> {
+					mostrarFeedback("Falha ao enviar: " + mensagem, EstiloComercioPorto.VERMELHO_ERRO);
+					aoFalhar.run();
+				});
 			}
 		});
 	}

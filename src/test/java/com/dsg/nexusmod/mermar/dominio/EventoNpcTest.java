@@ -47,6 +47,11 @@ class EventoNpcTest {
 		return JsonObject.builder().put("acao", Partida.ACAO_PASSAR).build();
 	}
 
+	private static JsonObject perdao(String evento, String nacao) {
+		return JsonObject.builder().put("acao", Partida.ACAO_PAGAR_PERDAO)
+				.put("evento", evento).put("nacao", nacao).build();
+	}
+
 	private static void posicionarNoMar(Partida partida, String jogador, String zona) {
 		partida.registrarMovimento(jogador, zona, "");
 	}
@@ -511,6 +516,73 @@ class EventoNpcTest {
 		assertEquals(0, partida.tripulacaoAtual("J1"));
 		assertTrue(eventosComAcao(partida, "EVENTO").stream()
 				.anyMatch(evento -> evento.detalhePublico().contains("tripulação já destruída")));
+	}
+
+	@Test
+	void clemenciaPorComandoEhPrivadaGratuitaEmAcoesEIdempotente() {
+		String evento = FixtureFase10.evento("EV-CLEM", EfeitoCarta.CLEMENCIA,
+				"momento=\"DURANTE_TURNOS\"", "");
+		Partida partida = FixtureFase10.partida(evento, FixtureFase10.EVENTO_NEUTRO);
+		partida.definirRecompensa("J1", Nacao.INGLATERRA, 1);
+		partida.definirRecompensa("J1", Nacao.FRANCA, 1);
+		partida.definirRecompensa("J2", Nacao.HOLANDA, 1);
+		partida.rodada();
+		assertTrue(partida.visaoPrivadaPara("J1").paraJson().getObject("clemencia").orElseThrow()
+				.getBoolean("disponivel").orElseThrow());
+		assertFalse(partida.visaoPrivadaPara("J2").paraJson().getObject("clemencia").orElseThrow()
+				.getBoolean("disponivel").orElseThrow());
+		assertFalse(partida.visaoPublicaPara("J1").paraJson().contains("clemencia"));
+		int acoes = partida.acoesRestantes();
+		JsonObject comando = perdao("EV-CLEM", "INGLATERRA");
+		assertTrue(partida.aplicarComando("J1", 1, comando).aplicado());
+		assertTrue(partida.aplicarComando("J1", 1, comando).duplicado());
+		assertEquals(acoes, partida.acoesRestantes());
+		assertEquals(5, partida.ouro("J1"));
+		assertEquals(0, partida.tabuleiro().recompensa("J1", Nacao.INGLATERRA));
+		assertEquals(1, partida.tabuleiro().recompensa("J1", Nacao.FRANCA));
+		assertTrue(partida.visaoPrivadaPara("J1").paraJson().getObject("clemencia").orElseThrow()
+				.getBoolean("usado").orElseThrow());
+		assertEquals(RegraJogoException.EVENTO_INVALIDO,
+				assertThrows(RegraJogoException.class,
+						() -> partida.aplicarComando("J1", 2, perdao("EV-CLEM", "FRANCA"))).codigo());
+		assertTrue(partida.aplicarComando("J1", 3, passar()).aplicado());
+		assertTrue(partida.aplicarComando("J2", 1, perdao("EV-CLEM", "HOLANDA")).aplicado());
+		assertEquals(5, partida.ouro("J2"));
+		assertEquals(0, partida.tabuleiro().recompensa("J2", Nacao.HOLANDA));
+	}
+
+	@Test
+	void clemenciaPorComandoRecusaTurnoInvalidoRecompensaInvalidaESaldoInsuficiente() {
+		String evento = FixtureFase10.evento("EV-CLEM", EfeitoCarta.CLEMENCIA,
+				"momento=\"DURANTE_TURNOS\"", "");
+		Partida partida = FixtureFase10.partida(evento, FixtureFase10.EVENTO_NEUTRO);
+		partida.definirRecompensa("J1", Nacao.INGLATERRA, 1);
+		partida.definirRecompensa("J1", Nacao.FRANCA, 2);
+		partida.definirRecompensa("J2", Nacao.HOLANDA, 1);
+		partida.rodada();
+		assertEquals(RegraJogoException.FORA_DO_TURNO, assertThrows(RegraJogoException.class,
+				() -> partida.aplicarComando("J2", 1, perdao("EV-CLEM", "HOLANDA"))).codigo());
+		int sequencia = 1;
+		for (String nacao : List.of("FRANCA", "ESPANHA", "INVALIDA")) {
+			int numeroComando = sequencia++;
+			assertEquals(RegraJogoException.RECOMPENSA_INVALIDA, assertThrows(RegraJogoException.class,
+					() -> partida.aplicarComando("J1", numeroComando, perdao("EV-CLEM", nacao))).codigo());
+		}
+		assertEquals(RegraJogoException.EVENTO_INVALIDO, assertThrows(RegraJogoException.class,
+				() -> partida.aplicarComando("J1", 4, perdao("EVENTO-ANTERIOR", "INGLATERRA"))).codigo());
+		definirEstado(partida, "J1", 4, List.of());
+		posicionarNoMar(partida, "J1", "Z01");
+		assertFalse(partida.visaoPrivadaPara("J1").paraJson().getObject("clemencia").orElseThrow()
+				.getBoolean("saldoSuficiente").orElseThrow());
+		assertEquals(RegraJogoException.OURO_INSUFICIENTE, assertThrows(RegraJogoException.class,
+				() -> partida.aplicarComando("J1", 5, perdao("EV-CLEM", "INGLATERRA"))).codigo());
+		assertEquals(4, partida.ouro("J1"));
+		assertEquals(1, partida.tabuleiro().recompensa("J1", Nacao.INGLATERRA));
+		assertTrue(partida.aplicarComando("J1", 6, passar()).aplicado());
+		assertTrue(partida.aplicarComando("J2", 2, passar()).aplicado());
+		assertFalse(partida.visaoPrivadaPara("J1").paraJson().getObject("clemencia").isPresent());
+		assertEquals(RegraJogoException.EVENTO_INVALIDO, assertThrows(RegraJogoException.class,
+				() -> partida.aplicarComando("J1", 7, perdao("EV-CLEM", "INGLATERRA"))).codigo());
 	}
 
 	@Test

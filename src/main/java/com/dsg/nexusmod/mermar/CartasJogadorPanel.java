@@ -114,6 +114,15 @@ final class CartasJogadorPanel extends JPanel {
 		cartaoEmbarcacao.aBordo.aoResolverMissao = callback;
 	}
 
+	void definirAoPagarPerdao(Consumer<String> callback) {
+		cartaoCapitao.aoPagarPerdao = callback;
+	}
+
+	void definirPerdaoEmEnvio(boolean enviando) {
+		cartaoCapitao.perdaoEmEnvio = enviando;
+		cartaoCapitao.atualizarBotoesPerdao();
+	}
+
 	private void solicitarMenuAcoes() {
 		if (aoAbrirMenuAcoes != null) {
 			aoAbrirMenuAcoes.run();
@@ -144,7 +153,7 @@ final class CartasJogadorPanel extends JPanel {
 		String id = jogadorId == null || jogadorId.isBlank()
 				? privada.getString("jogador").orElse("")
 				: jogadorId;
-		cartaoCapitao.atualizar(publica, recursos, prepPrivada, prepPublica, id);
+		cartaoCapitao.atualizar(publica, privada, recursos, prepPrivada, prepPublica, id);
 		cartaoEmbarcacao.atualizar(publica, recursos, prepPrivada, prepPublica, id);
 		cartaoZona.atualizar(publica, privada, recursos, id);
 		revalidate();
@@ -222,6 +231,10 @@ final class CartasJogadorPanel extends JPanel {
 		private final Habilidades habilidades = new Habilidades();
 		private final JLabel pirataLabel = new JLabel("—");
 		private final TextoQuebrado cacadoTexto = new TextoQuebrado();
+		private final JPanel painelPerdao = new JPanel();
+		private Consumer<String> aoPagarPerdao;
+		private boolean perdaoEmEnvio;
+		private boolean perdaoDisponivel;
 		private final JLabel gloriaValor = new JLabel("0/10");
 		private final JLabel ouroEnterradoValor = new JLabel("0");
 
@@ -300,6 +313,10 @@ final class CartasJogadorPanel extends JPanel {
 			caixaPirataria.add(Box.createVerticalStrut(1));
 			cacadoTexto.setAlignmentX(Component.LEFT_ALIGNMENT);
 			caixaPirataria.add(cacadoTexto);
+			painelPerdao.setOpaque(false);
+			painelPerdao.setLayout(new BoxLayout(painelPerdao, BoxLayout.Y_AXIS));
+			painelPerdao.setAlignmentX(Component.LEFT_ALIGNMENT);
+			caixaPirataria.add(painelPerdao);
 			corpo.add(caixaPirataria);
 			add(corpo, BorderLayout.CENTER);
 
@@ -315,7 +332,7 @@ final class CartasJogadorPanel extends JPanel {
 			add(sul, BorderLayout.SOUTH);
 		}
 
-		void atualizar(JsonObject publica, JsonObject recursos, JsonObject prepPrivada, JsonObject prepPublica,
+		void atualizar(JsonObject publica, JsonObject privada, JsonObject recursos, JsonObject prepPrivada, JsonObject prepPublica,
 				String jogadorId) {
 			JsonObject capitao = objeto(recursos, "capitao");
 			if (capitao == null) {
@@ -329,6 +346,7 @@ final class CartasJogadorPanel extends JPanel {
 			Paleta p = Paleta.atual();
 			estatisticas.definir(inteiro(recursos, "ouro"), acoesRestantes(publica));
 			if (capitao == null || capitao.isEmpty()) {
+				painelPerdao.removeAll();
 				nome = "—";
 				origem = "—";
 				habilidade = "Dados do capitão aparecerão quando a preparação for revelada.";
@@ -372,8 +390,60 @@ final class CartasJogadorPanel extends JPanel {
 			pirataLabel.setText(situacaoPirata);
 			pirataLabel.setForeground(recompensas.isEmpty() ? p.texto() : p.vermelho());
 			cacadoTexto.definir("Caçado por: " + cacadoPor, fonteBase(Font.PLAIN, 10f), p.texto());
+			montarBotoesPerdao(privada, recompensas);
 			gloriaValor.setText(gloriaPublica(publica, prepPublica, jogadorId) + "/" + metaGloria(publica, prepPublica));
 			ouroEnterradoValor.setText(String.valueOf(inteiro(recursos, "ouroEnterrado")));
+		}
+
+		private void montarBotoesPerdao(JsonObject privada, Map<String, Integer> recompensas) {
+			painelPerdao.removeAll();
+			JsonObject clemencia = privada.getObject("clemencia").orElse(null);
+			if (clemencia == null || clemencia.getBoolean("usado").orElse(false)) {
+				return;
+			}
+			int custo = clemencia.getNumber("custo").map(BigDecimal::intValue).orElse(0);
+			boolean saldo = clemencia.getBoolean("saldoSuficiente").orElse(false);
+			boolean turno = clemencia.getBoolean("disponivel").orElse(false);
+			perdaoDisponivel = turno && saldo;
+			for (Map.Entry<String, Integer> recompensa : recompensas.entrySet()) {
+				if (recompensa.getValue() != 1) {
+					continue;
+				}
+				String nacao = recompensa.getKey();
+				JPanel linha = painelEsticavelX();
+				JLabel rotulo = new JLabel("Perdão: " + RecompensasPublicas.rotuloNacao(nacao));
+				rotulo.setFont(fonteBase(Font.PLAIN, 10f));
+				rotulo.setForeground(Paleta.atual().texto());
+				linha.add(rotulo);
+				linha.add(Box.createHorizontalGlue());
+				JButton botao = new JButton(new IconePerdao());
+				botao.setName("perdao:" + nacao);
+				botao.setToolTipText(!turno ? "Disponível durante seu turno, fora de decisões e combate"
+						: !saldo ? "Ouro insuficiente para pagar " + custo + " ouros"
+						: "Pagar " + custo + " ouros para remover a recompensa");
+				botao.addActionListener(evento -> {
+					if (aoPagarPerdao != null) {
+						aoPagarPerdao.accept(nacao);
+					}
+				});
+				linha.add(botao);
+				painelPerdao.add(linha);
+			}
+			atualizarBotoesPerdao();
+			painelPerdao.revalidate();
+			painelPerdao.repaint();
+		}
+
+		private void atualizarBotoesPerdao() {
+			for (Component linha : painelPerdao.getComponents()) {
+				if (linha instanceof JPanel painel) {
+					for (Component componente : painel.getComponents()) {
+						if (componente instanceof JButton botao) {
+							botao.setEnabled(perdaoDisponivel && !perdaoEmEnvio);
+						}
+					}
+				}
+			}
 		}
 
 		String resumo() {
@@ -387,6 +457,29 @@ final class CartasJogadorPanel extends JPanel {
 					+ EstatisticasTurno.ACOES_POR_TURNO
 					+ " | Pirataria: " + situacaoPirata
 					+ " | Caçado por: " + cacadoPor;
+		}
+	}
+
+	private static final class IconePerdao implements Icon {
+		@Override
+		public int getIconWidth() {
+			return 16;
+		}
+
+		@Override
+		public int getIconHeight() {
+			return 16;
+		}
+
+		@Override
+		public void paintIcon(Component componente, Graphics g, int x, int y) {
+			Graphics2D g2 = (Graphics2D) g.create();
+			g2.setColor(componente.isEnabled() ? new Color(0xC89735) : Color.GRAY);
+			g2.fillOval(x, y, 15, 15);
+			g2.setColor(new Color(0x3A2C13));
+			g2.setFont(new Font(Font.SANS_SERIF, Font.BOLD, 11));
+			g2.drawString("$", x + 4, y + 12);
+			g2.dispose();
 		}
 	}
 
