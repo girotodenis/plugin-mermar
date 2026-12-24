@@ -974,6 +974,34 @@ class MermarTelaControllerTest {
 				.build();
 	}
 
+	private static JsonObject payloadSelecaoEvento(boolean pendente) {
+		JsonObject.Builder publica = JsonObject.builder()
+				.put("estado", "EM_ANDAMENTO")
+				.put("jogadorAtivo", "")
+				.put("jogadores", JsonArray.ofStrings(List.of("J1", "J2")))
+				.put("modoTeste", true)
+				.put("tabuleiro", JsonObject.builder()
+						.put("mapaPlaceholder", true)
+						.put("zonas", JsonArray.empty())
+						.put("portos", JsonArray.empty())
+						.build());
+		if (pendente) {
+			publica.put("selecaoEvento", JsonObject.builder()
+					.put("pendente", true)
+					.put("rodada", BigDecimal.valueOf(2))
+					.put("responsavel", "J1")
+					.put("opcoes", JsonArray.of(JsonObject.builder()
+							.put("id", "EVENTO-02")
+							.put("texto", "Evento disponível")
+							.build()))
+					.build());
+		}
+		return JsonObject.builder()
+				.put("visaoPublica", publica.build())
+				.put("visaoPrivada", JsonObject.builder().put("jogador", "J1").build())
+				.build();
+	}
+
 	private static JsonObject payloadSucessaoLote(boolean escolhaPendente) {
 		return JsonObject.builder()
 				.put("visaoPublica", visaoPublicaTabuleiro(List.of("J1", "J2")))
@@ -1049,6 +1077,27 @@ class MermarTelaControllerTest {
 		controller.atualizarVisaoPartida(payloadSucessaoLote(false));
 		assertNull(controller.telaSelecaoCapitaes());
 		assertTrue(contem(controller.getPanel(), TabuleiroPanel.class));
+		controller.onDispose();
+		estado.encerrar();
+	}
+
+	@Test
+	void abreTelaDeSelecaoDeEventoNoModoTesteEFechaAposEscolha() {
+		MermarEstadoJogo estado = estadoSincrono();
+		MermarTelaController controller = new MermarTelaController(estado);
+		controller.onInit(new UiHostFake());
+
+		controller.atualizarVisaoPartida(payloadSelecaoEvento(true));
+
+		assertNotNull(controller.telaSelecaoEvento());
+		assertFalse(contem(controller.getPanel(), TabuleiroPanel.class),
+				"seleção de evento substitui o tabuleiro enquanto pendente");
+
+		controller.atualizarVisaoPartida(payloadSelecaoEvento(false));
+
+		assertNull(controller.telaSelecaoEvento());
+		assertTrue(contem(controller.getPanel(), TabuleiroPanel.class),
+				"após a escolha o tabuleiro volta a ser exibido");
 		controller.onDispose();
 		estado.encerrar();
 	}

@@ -364,7 +364,9 @@ public final class ServidorPartida implements AutoCloseable {
 		if (partida == null) {
 			Preparacao preparacao = new Preparacao(catalogo, sala.idsParticipantes(), aleatoriedade,
 					modoCapitaes, cardDrafting);
-			partida = new Partida(partidaId, sala.idsParticipantes(), preparacao);
+			Partida nova = new Partida(partidaId, sala.idsParticipantes(), preparacao);
+			nova.definirModoTeste(!jogadoresPassivos.isEmpty());
+			partida = nova;
 		}
 		sala.iniciar(jogadorId);
 		publicarSala();

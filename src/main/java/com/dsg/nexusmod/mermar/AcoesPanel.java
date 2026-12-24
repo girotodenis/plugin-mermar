@@ -231,6 +231,7 @@ final class AcoesPanel extends JPanel {
 		this.demandasPanel = new DemandasPanel(this.catalogo);
 		this.cartasJogador = new CartasJogadorPanel(this.catalogo, this::enviarEscolhaNavio);
 		this.cartasJogador.definirAoPagarPerdao(this::confirmarPerdao);
+		this.cartasJogador.definirAoEnviarTeste(comando -> enviar(comando, "Adicionar carta (modo teste)"));
 		setLayout(new BorderLayout(4, 4));
 		setOpaque(false);
 		setBorder(BorderFactory.createEmptyBorder(2, 8, 6, 8));

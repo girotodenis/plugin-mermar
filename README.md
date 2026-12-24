@@ -193,7 +193,12 @@ central não precisa ser alterado.
    nas demais decisões, escolhe a primeira opção legal. Se não puder se mover,
    passa a vez. A soma de
    jogadores automáticos e anfitrião deve respeitar o limite da sala. A antiga
-   opção booleana não é migrada: configure a quantidade desejada.
+   opção booleana não é migrada: configure a quantidade desejada. Com o modo
+   teste ativo, os eventos deixam de ser sorteados: ao iniciar cada rodada o
+   anfitrião escolhe a carta de evento em uma tela de seleção que lista apenas
+   os eventos ainda não utilizados. Também ficam disponíveis, nas abas **Cartas
+   de glória**, **Missão** e **Rumor** do card **A bordo**, controles para
+   adicionar uma carta desses tipos ao inventário do jogador.
 
 Observações de operação:
 

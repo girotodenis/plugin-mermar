@@ -13,6 +13,7 @@ import java.util.List;
 
 import org.junit.jupiter.api.Test;
 
+import com.dsg.nexusmod.json.JsonArray;
 import com.dsg.nexusmod.json.JsonObject;
 import com.dsg.nexusmod.mermar.dominio.Aleatoriedade;
 import com.dsg.nexusmod.mermar.dominio.CategoriaNpc;
@@ -47,6 +48,32 @@ class JogadorPassivoRedeTest {
 	private static Npc pirata(String zona) {
 		return new Npc("PIRATA-TESTE", "Pirata", CategoriaNpc.PIRATA, Nacao.DESCONHECIDA,
 				TipoNavio.ESCUNA, new Pericias(1, 1, 1, 1), zona, false);
+	}
+
+	private static String eventoPendenteId(JsonObject payload, int rodadaMinima) {
+		JsonObject selecao = RedeFase14Fixture.publica(payload).getObject("selecaoEvento").orElse(null);
+		if (selecao == null || !selecao.getBoolean("pendente").orElse(false)) {
+			return "";
+		}
+		int rodada = selecao.getNumber("rodada").map(numero -> numero.intValue()).orElse(0);
+		if (rodada < rodadaMinima) {
+			return "";
+		}
+		JsonArray opcoes = selecao.getArray("opcoes").orElse(JsonArray.empty());
+		if (opcoes.isEmpty()) {
+			return "";
+		}
+		return ((JsonObject) opcoes.get(0)).getString("id").orElse("");
+	}
+
+	private static void escolherEventoPendente(ClientePartida host, Coletor bus, int rodadaMinima)
+			throws IOException {
+		JsonObject payload = bus.aguardarPartida(
+				estado -> !eventoPendenteId(estado, rodadaMinima).isBlank(), 3000);
+		host.enviarComando(JsonObject.builder()
+				.put("acao", Partida.ACAO_ESCOLHER_EVENTO)
+				.put("evento", eventoPendenteId(payload, rodadaMinima))
+				.build());
 	}
 
 	private static final class PrimeiroJogadorAutomatico implements Aleatoriedade {
@@ -198,6 +225,7 @@ class JogadorPassivoRedeTest {
 			}
 			host.escolherCapitaoInicial(prep.loteDe("J1").get(0).id(), TipoNavio.ESCUNA);
 			bus.aguardarPartida(RedeFase14Fixture::preparacaoRevelada, 3000);
+			escolherEventoPendente(host, bus, 1);
 			for (int numero = 2; numero <= 5; numero++) {
 				String jogador = "J" + numero;
 				servidor.definirDecisaoPendente("DEC-" + jogador, jogador, "Decisão de teste", List.of("A", "B"));
@@ -277,6 +305,7 @@ class JogadorPassivoRedeTest {
 			assertEquals(List.of(hostId), servidor.partida().preparacao().jogadoresAguardando());
 
 			host.escolherNavio(TipoNavio.ESCUNA);
+			escolherEventoPendente(host, hostBus, 1);
 			JsonObject estadoInicial = hostBus.aguardarPartida(payload -> {
 				JsonObject publica = RedeFase14Fixture.publica(payload);
 				return RedeFase14Fixture.preparacaoRevelada(payload)
@@ -294,6 +323,7 @@ class JogadorPassivoRedeTest {
 			hostBus.aguardarPartida(payload -> RedeFase14Fixture.publica(payload)
 					.getNumber("acoesRestantes").map(n -> n.intValue() == 2).orElse(false), 3000);
 			host.passar();
+			escolherEventoPendente(host, hostBus, 2);
 			JsonObject proximaRodada = hostBus.aguardarPartida(payload -> {
 				JsonObject publica = RedeFase14Fixture.publica(payload);
 				return publica.getNumber("rodada").map(n -> n.intValue() >= 2).orElse(false)

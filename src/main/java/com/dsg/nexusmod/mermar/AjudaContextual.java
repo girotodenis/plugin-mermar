@@ -11,7 +11,7 @@ import com.dsg.nexusmod.mermar.dominio.AcaoPorto;
 final class AjudaContextual {
 
 	enum Tela {
-		TABULEIRO, SELECAO_CAPITAES, DRAFT, RESUMO_TURNO, COMPRA, VENDA, ESTALEIRO,
+		TABULEIRO, SELECAO_CAPITAES, SELECAO_EVENTO, DRAFT, RESUMO_TURNO, COMPRA, VENDA, ESTALEIRO,
 		RECRUTAMENTO, OBTER_RUMOR, RESOLUCAO_RUMOR, RESOLUCAO_MISSAO, RELATORIO_MISSAO,
 		COMBATE, ATAQUE_MERCANTE
 	}
@@ -174,6 +174,7 @@ final class AjudaContextual {
 	private static Conteudo porTela(Contexto c) {
 		return switch (c.tela()) {
 			case SELECAO_CAPITAES -> selecaoCapitaes(c);
+			case SELECAO_EVENTO -> selecaoEvento();
 			case DRAFT -> draft();
 			case RESUMO_TURNO -> resumoTurno();
 			case COMPRA -> compra(c, true);
@@ -208,6 +209,15 @@ final class AjudaContextual {
 				"""
 				• A partida encerra quando um jogador cumpre a condição de vitória ou quando uma regra de encerramento é acionada.
 				• Depois de encerrada, nenhuma ação de jogo é aceita; o resultado final fica registrado na aba Partida.""");
+	}
+
+	private static Conteudo selecaoEvento() {
+		return new Conteudo("Seleção de evento (modo teste)",
+				"Escolha a carta de evento da rodada e confirme. Apenas eventos ainda não utilizados aparecem na lista.",
+				"""
+				• No modo teste os eventos não são sorteados aleatoriamente: o anfitrião escolhe manualmente a carta da rodada.
+				• A tela lista somente as cartas de evento que ainda não foram utilizadas na partida.
+				• A escolha vale para a rodada atual; os eventos usados ficam fora das próximas seleções.""");
 	}
 
 	private static Conteudo draft() {
