@@ -292,7 +292,7 @@ public class MermarTelaController implements ControllerContent<JPanel> {
 			telaDraft.desativar();
 			panel.remove(telaDraft);
 		}
-		telaDraft = new TelaDraft(estado.rede()::enviarComando,
+		telaDraft = new TelaDraft(estado.catalogo(), estado.rede()::enviarComando,
 				estado.rede().barramento(), this::fecharTelaDraft);
 		tabuleiro.pararAnimacao();
 		if (tabuleiro.getParent() == panel) {

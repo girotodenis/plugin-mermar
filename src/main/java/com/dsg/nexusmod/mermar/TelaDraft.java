@@ -2,9 +2,13 @@ package com.dsg.nexusmod.mermar;
 
 import java.awt.BorderLayout;
 import java.awt.Color;
+import java.awt.Component;
+import java.awt.Cursor;
 import java.awt.Dimension;
 import java.awt.Font;
-import java.awt.GridLayout;
+import java.awt.Graphics;
+import java.awt.Graphics2D;
+import java.awt.Rectangle;
 import java.io.IOException;
 import java.math.BigDecimal;
 import java.util.ArrayList;
@@ -13,17 +17,20 @@ import java.util.List;
 import java.util.Map;
 
 import javax.swing.BorderFactory;
+import javax.swing.Box;
+import javax.swing.BoxLayout;
 import javax.swing.JButton;
 import javax.swing.JLabel;
 import javax.swing.JPanel;
 import javax.swing.JScrollPane;
+import javax.swing.Scrollable;
 import javax.swing.SwingConstants;
 import javax.swing.SwingUtilities;
 
 import com.dsg.nexusmod.json.JsonArray;
 import com.dsg.nexusmod.json.JsonObject;
 import com.dsg.nexusmod.json.JsonValue;
-import com.dsg.nexusmod.mermar.dominio.Partida;
+import com.dsg.nexusmod.mermar.dominio.Catalogo;
 import com.dsg.nexusmod.mermar.dominio.Preparacao;
 import com.dsg.nexusmod.mermar.rede.BarramentoRede;
 import com.dsg.nexusmod.mermar.rede.Envelope;
@@ -39,9 +46,11 @@ final class TelaDraft extends JPanel {
 		void enviar(JsonObject comando) throws IOException;
 	}
 
-	private record CartaDraft(String id, String nome, String nacionalidade, String porto) {
+	private record CartaDraft(String id, String nome, String nacionalidade, String porto,
+			int navegacao, int rastrear, int lideranca, int influencia, String habilidade) {
 	}
 
+	private final transient Catalogo catalogo;
 	private final transient Enviador enviador;
 	private final transient BarramentoRede barramento;
 	private final transient Runnable aoConcluir;
@@ -49,8 +58,8 @@ final class TelaDraft extends JPanel {
 	private final JLabel rodadas = new JLabel("", SwingConstants.LEFT);
 	private final JLabel statusJogadores = new JLabel("", SwingConstants.RIGHT);
 	private final JLabel feedback = new JLabel("Selecione uma carta.", SwingConstants.CENTER);
-	private final JPanel maoPanel = new JPanel(new GridLayout(0, 3, 10, 10));
-	private final JPanel reservaPanel = new JPanel(new GridLayout(0, 4, 8, 8));
+	private final JPanel maoPanel = new ListaCartas();
+	private final JPanel reservaPanel = new ListaCartas();
 	private final JButton confirmar = new EstiloComercioPorto.BotaoPorto(
 			"CONFIRMAR E PASSAR RESTANTES", true);
 	private final Map<String, CartaDraft> cartas = new LinkedHashMap<>();
@@ -60,8 +69,10 @@ final class TelaDraft extends JPanel {
 	private boolean enviando;
 	private boolean jaAtiva;
 	private boolean concluindo;
+	private String sentido = "ESQUERDA";
 
-	TelaDraft(Enviador enviador, BarramentoRede barramento, Runnable aoConcluir) {
+	TelaDraft(Catalogo catalogo, Enviador enviador, BarramentoRede barramento, Runnable aoConcluir) {
+		this.catalogo = catalogo;
 		this.enviador = enviador;
 		this.barramento = barramento;
 		this.aoConcluir = aoConcluir == null ? () -> {
@@ -97,12 +108,16 @@ final class TelaDraft extends JPanel {
 
 		JPanel direita = new JPanel(new BorderLayout(0, 8));
 		direita.setOpaque(false);
-		direita.setPreferredSize(new Dimension(390, 0));
+		direita.setPreferredSize(new Dimension(300, 0));
 		JLabel reservaTitulo = titulo("SUA RESERVA PESSOAL");
 		JScrollPane reservaScroll = new JScrollPane(reservaPanel);
 		reservaScroll.setBorder(null);
 		reservaScroll.setOpaque(false);
 		reservaScroll.getViewport().setOpaque(false);
+		maoScroll.setHorizontalScrollBarPolicy(JScrollPane.HORIZONTAL_SCROLLBAR_NEVER);
+		reservaScroll.setHorizontalScrollBarPolicy(JScrollPane.HORIZONTAL_SCROLLBAR_NEVER);
+		maoScroll.getVerticalScrollBar().setUnitIncrement(16);
+		reservaScroll.getVerticalScrollBar().setUnitIncrement(16);
 		direita.add(reservaTitulo, BorderLayout.NORTH);
 		direita.add(reservaScroll, BorderLayout.CENTER);
 
@@ -173,7 +188,7 @@ final class TelaDraft extends JPanel {
 
 		int rodada = inteiro(draftPublico, "rodada", 1);
 		int total = inteiro(draftPublico, "totalRodadas", 1);
-		String sentido = draftPublico.getString("sentido").orElse("ESQUERDA");
+		sentido = draftPublico.getString("sentido").orElse("ESQUERDA");
 		rodadas.setText("Rodada " + rodada + "/" + total + "  •  Sentido: "
 				+ ("ESQUERDA".equalsIgnoreCase(sentido) ? "-> Esquerda" : "<- Direita"));
 		JsonObject status = draftPublico.getObject("status").orElse(JsonObject.empty());
@@ -193,14 +208,24 @@ final class TelaDraft extends JPanel {
 		for (CartaDraft carta : mao) {
 			cartas.put(carta.id(), carta);
 		}
-		reconstruirMao(mao);
-		reconstruirReserva(reserva);
+		if (!selecionada.isBlank() && !cartas.containsKey(selecionada)) {
+			selecionada = "";
+			enviando = false;
+		}
 		if (confirmado) {
 			enviando = false;
 			selecionada = "";
+		}
+		reconstruirMao(mao);
+		reconstruirReserva(reserva);
+		if (confirmado) {
 			feedback("Aguardando demais jogadores...", EstiloComercioPorto.CREME);
+		} else if (enviando) {
+			feedback("Enviando escolha...", EstiloComercioPorto.CREME);
 		} else if (selecionada.isBlank()) {
 			feedback("Selecione uma carta da mão.", EstiloComercioPorto.CREME);
+		} else {
+			feedback("Carta escolhida: " + cartas.get(selecionada).nome(), EstiloComercioPorto.VERDE_OK);
 		}
 		atualizarBotoes();
 		revalidate();
@@ -209,21 +234,21 @@ final class TelaDraft extends JPanel {
 
 	private void reconstruirMao(List<CartaDraft> mao) {
 		maoPanel.removeAll();
+		if (mao.isEmpty()) {
+			maoPanel.add(mensagemVazia(confirmado ? "Escolha confirmada." : "Nenhum capitão disponível."));
+		}
 		for (CartaDraft carta : mao) {
-			JPanel card = criarCard(carta, selecionada.equals(carta.id()));
+			CartaoCapitao card = new CartaoCapitao(carta, false);
 			card.setName("draftCarta-" + carta.id());
-			card.addMouseListener(new java.awt.event.MouseAdapter() {
-				@Override
-				public void mousePressed(java.awt.event.MouseEvent evento) {
-					if (!confirmado && !enviando) {
-						selecionada = carta.id();
-						atualizarBotoes();
-						reconstruirMao(mao);
-						feedback("Carta escolhida: " + carta.nome(), EstiloComercioPorto.VERDE_OK);
-					}
-				}
+			card.setEnabled(!confirmado && !enviando);
+			card.addActionListener(evento -> {
+				selecionada = carta.id();
+				atualizarBotoes();
+				maoPanel.repaint();
+				feedback("Carta escolhida: " + carta.nome(), EstiloComercioPorto.VERDE_OK);
 			});
 			maoPanel.add(card);
+			maoPanel.add(Box.createVerticalStrut(8));
 		}
 		maoPanel.revalidate();
 		maoPanel.repaint();
@@ -231,30 +256,24 @@ final class TelaDraft extends JPanel {
 
 	private void reconstruirReserva(List<CartaDraft> reserva) {
 		reservaPanel.removeAll();
+		if (reserva.isEmpty()) {
+			reservaPanel.add(mensagemVazia("Suas escolhas aparecerão aqui."));
+		}
 		for (CartaDraft carta : reserva) {
-			reservaPanel.add(criarCard(carta, false));
+			reservaPanel.add(new CartaoCapitao(carta, true));
+			reservaPanel.add(Box.createVerticalStrut(8));
 		}
 		reservaPanel.revalidate();
 		reservaPanel.repaint();
 	}
 
-	private JPanel criarCard(CartaDraft carta, boolean selecionado) {
-		JPanel card = new JPanel(new BorderLayout(4, 4));
-		card.setPreferredSize(new Dimension(180, 88));
-		card.setBorder(BorderFactory.createCompoundBorder(
-				BorderFactory.createLineBorder(selecionado ? EstiloComercioPorto.VERDE_OK
-						: EstiloComercioPorto.OURO_ESCURO, selecionado ? 3 : 1, true),
-				BorderFactory.createEmptyBorder(8, 10, 8, 10)));
-		card.setBackground(selecionado ? new Color(0x31533A) : EstiloComercioPorto.PERGAMINHO);
-		JLabel nome = new JLabel((selecionado ? "*SELEC.* " : "") + carta.nome());
-		nome.setFont(EstiloComercioPorto.fonte(Font.BOLD, 13f));
-		nome.setForeground(selecionado ? EstiloComercioPorto.CREME : EstiloComercioPorto.TINTA);
-		JLabel detalhe = new JLabel(carta.nacionalidade + " • " + carta.porto);
-		detalhe.setFont(EstiloComercioPorto.fonteSans(Font.PLAIN, 10f));
-		detalhe.setForeground(selecionado ? EstiloComercioPorto.CREME : EstiloComercioPorto.TINTA_SUAVE);
-		card.add(nome, BorderLayout.NORTH);
-		card.add(detalhe, BorderLayout.CENTER);
-		return card;
+	private JLabel mensagemVazia(String texto) {
+		JLabel label = new JLabel(texto);
+		label.setForeground(EstiloComercioPorto.CREME);
+		label.setFont(EstiloComercioPorto.fonteSans(Font.PLAIN, 12f));
+		label.setBorder(BorderFactory.createEmptyBorder(12, 8, 12, 8));
+		label.setAlignmentX(Component.LEFT_ALIGNMENT);
+		return label;
 	}
 
 	private void confirmar() {
@@ -263,17 +282,23 @@ final class TelaDraft extends JPanel {
 		}
 		enviando = true;
 		atualizarBotoes();
+		reconstruirMao(new ArrayList<>(cartas.values()));
+		feedback("Enviando escolha...", EstiloComercioPorto.CREME);
 		JsonObject comando = JsonObject.builder()
 				.put("acao", Preparacao.ACAO_ESCOLHER_CAPITAO_DRAFT)
 				.put("capitao", selecionada)
 				.build();
 		Thread.ofVirtual().name("mermar-draft").start(() -> {
 			try {
+				if (enviador == null) {
+					throw new IOException("Sem conexão para enviar a escolha");
+				}
 				enviador.enviar(comando);
-			} catch (Exception e) {
+			} catch (IOException e) {
 				SwingUtilities.invokeLater(() -> {
 					enviando = false;
 					atualizarBotoes();
+					reconstruirMao(new ArrayList<>(cartas.values()));
 					feedback("Falha ao confirmar: " + e.getMessage(), EstiloComercioPorto.VERMELHO_ERRO);
 				});
 			}
@@ -294,6 +319,7 @@ final class TelaDraft extends JPanel {
 					SwingUtilities.invokeLater(() -> {
 						enviando = false;
 						atualizarBotoes();
+						reconstruirMao(new ArrayList<>(cartas.values()));
 						feedback(mensagem, EstiloComercioPorto.VERMELHO_ERRO);
 					});
 				}
@@ -304,7 +330,10 @@ final class TelaDraft extends JPanel {
 
 	private void atualizarBotoes() {
 		confirmar.setEnabled(!confirmado && !enviando && !selecionada.isBlank());
-		maoPanel.setEnabled(!confirmado && !enviando);
+		int restantes = Math.max(0, cartas.size() - 1);
+		confirmar.setText(cartas.size() <= 2 ? "CONFIRMAR ESCOLHA"
+				: "CONFIRMAR E PASSAR " + restantes + " RESTANTES "
+						+ ("ESQUERDA".equalsIgnoreCase(sentido) ? "→" : "←"));
 	}
 
 	private void feedback(String texto, Color cor) {
@@ -325,14 +354,119 @@ final class TelaDraft extends JPanel {
 			if (valor instanceof JsonObject carta) {
 				String id = carta.getString("id").orElse("");
 				if (!id.isBlank()) {
+					JsonObject pericias = carta.getObject("pericias").orElse(JsonObject.empty());
 					cartas.add(new CartaDraft(id,
 							carta.getString("nome").orElse(id),
 							carta.getString("nacionalidade").orElse(""),
-							carta.getString("portoOrigem").orElse("")));
+							carta.getString("portoOrigem").orElse(""),
+							inteiro(pericias, "navegacao", 0), inteiro(pericias, "rastrear", 0),
+							inteiro(pericias, "lideranca", 0), inteiro(pericias, "influencia", 0),
+							carta.getString("habilidadeEspecial").orElse("")));
 				}
 			}
 		}
 		return cartas;
+	}
+
+	private static final class ListaCartas extends JPanel implements Scrollable {
+		private static final long serialVersionUID = 1L;
+
+		ListaCartas() {
+			setLayout(new BoxLayout(this, BoxLayout.Y_AXIS));
+			setOpaque(false);
+		}
+
+		@Override
+		public Dimension getPreferredScrollableViewportSize() {
+			return getPreferredSize();
+		}
+
+		@Override
+		public int getScrollableUnitIncrement(Rectangle visivel, int orientacao, int direcao) {
+			return 16;
+		}
+
+		@Override
+		public int getScrollableBlockIncrement(Rectangle visivel, int orientacao, int direcao) {
+			return Math.max(16, visivel.height - 16);
+		}
+
+		@Override
+		public boolean getScrollableTracksViewportWidth() {
+			return true;
+		}
+
+		@Override
+		public boolean getScrollableTracksViewportHeight() {
+			return false;
+		}
+	}
+
+	private final class CartaoCapitao extends JButton {
+		private static final long serialVersionUID = 1L;
+		private final CartaDraft carta;
+		private final boolean reserva;
+
+		CartaoCapitao(CartaDraft carta, boolean reserva) {
+			this.carta = carta;
+			this.reserva = reserva;
+			int altura = reserva ? 76 : 124;
+			setPreferredSize(new Dimension(reserva ? 270 : 420, altura));
+			setMaximumSize(new Dimension(Integer.MAX_VALUE, altura));
+			setMinimumSize(new Dimension(0, altura));
+			setAlignmentX(Component.LEFT_ALIGNMENT);
+			setOpaque(false);
+			setContentAreaFilled(false);
+			setBorderPainted(false);
+			setFocusPainted(false);
+			setFocusable(!reserva);
+			setCursor(Cursor.getPredefinedCursor(reserva ? Cursor.DEFAULT_CURSOR : Cursor.HAND_CURSOR));
+			setToolTipText(carta.nome() + (carta.habilidade().isBlank() ? "" : " — " + carta.habilidade()));
+			getAccessibleContext().setAccessibleName(carta.nome());
+		}
+
+		@Override
+		protected void paintComponent(Graphics g) {
+			Graphics2D g2 = EstiloComercioPorto.preparar(g);
+			try {
+				int largura = getWidth();
+				int altura = getHeight();
+				boolean escolhido = !reserva && carta.id().equals(selecionada);
+				EstiloComercioPorto.pintarCartaoEscuro(g2, largura, altura, escolhido || hasFocus());
+				int retrato = reserva ? 50 : 72;
+				EstiloComercioPorto.desenharRetrato(g2, catalogo, carta.id(), carta.nome(), carta.nacionalidade(),
+						12, (altura - retrato) / 2, retrato);
+				int x = retrato + 24;
+				int espaco = Math.max(0, largura - x - 14);
+				desenharLinha(g2, carta.nome(), Font.BOLD, reserva ? 13 : 16, EstiloComercioPorto.OURO_CLARO,
+						x, reserva ? 27 : 26, espaco);
+				String origem = carta.nacionalidade().replace('_', ' ') + " • " + carta.porto();
+				desenharLinha(g2, origem, Font.PLAIN, 11, EstiloComercioPorto.CREME,
+						x, reserva ? 48 : 46, espaco);
+				if (!reserva) {
+					String pericias = "Navegação " + carta.navegacao() + "  •  Rastrear " + carta.rastrear()
+							+ "  •  Liderança " + carta.lideranca() + "  •  Influência " + carta.influencia();
+					desenharLinha(g2, pericias, Font.BOLD, 11, EstiloComercioPorto.OURO,
+							x, 68, espaco);
+					desenharLinha(g2, "Habilidade: " + carta.habilidade(), Font.PLAIN, 11,
+							EstiloComercioPorto.CREME, x, 88, espaco);
+					if (escolhido) {
+						desenharLinha(g2, "✓ SELECIONADO", Font.BOLD, 11, EstiloComercioPorto.VERDE_OK,
+								x, 109, espaco);
+					}
+				}
+			} finally {
+				g2.dispose();
+			}
+		}
+	}
+
+	private static void desenharLinha(Graphics2D g2, String texto, int estilo, int tamanho, Color cor,
+			int x, int y, int largura) {
+		Font fonte = EstiloComercioPorto.fonteSans(estilo, tamanho);
+		g2.setFont(fonte);
+		g2.setColor(cor);
+		g2.drawString(EstiloComercioPorto.textoQueCabe(g2, texto, fonte, largura), x, y);
 	}
 
 	String statusRodape() {
