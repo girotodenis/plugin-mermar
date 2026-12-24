@@ -1241,6 +1241,26 @@ class AcoesPanelTest {
 	}
 
 	@Test
+	void cartaDeMissaoExibeProgressoEBotaoDeAcao() {
+		CartasJogadorPanel painel = new CartasJogadorPanel(Catalogo.carregar());
+		List<Boolean> chamados = new CopyOnWriteArrayList<>();
+		painel.definirAoResolverMissao(() -> chamados.add(true));
+		JsonObject missao = JsonObject.builder().put("id", "CARTA-MISSAO-16")
+				.put("nome", "Postos comerciais holandeses").put("conclusao", "PROGRESSO_EM_PORTOS")
+				.put("postosEstabelecidos", BigDecimal.ONE).put("postosNecessarios", BigDecimal.valueOf(4))
+				.build();
+		painel.atualizar(JsonObject.empty(), JsonObject.builder()
+				.put("recursos", JsonObject.builder().put("missao", missao).build()).build(),
+				JsonObject.empty(), "J1");
+		assertTrue(painel.textoAbaABordo(2).contains("1/4"));
+		JButton botao = acharPorNome(painel, JButton.class, "acaoMissao");
+		assertNotNull(botao);
+		assertEquals("Estabelecer posto", botao.getText());
+		botao.doClick();
+		assertEquals(1, chamados.size());
+	}
+
+	@Test
 	void comboLegadoDeMissaoNaoOfereceConcluirEResolverMissaoEnviaComandosDaTela() {
 		List<JsonObject> enviados = new CopyOnWriteArrayList<>();
 		AcoesPanel painel = new AcoesPanel(enviados::add);
@@ -1249,14 +1269,19 @@ class AcoesPanelTest {
 		assertEquals(1, combo.getItemCount());
 		assertEquals("REIVINDICAR", combo.getItemAt(0));
 
-		painel.acionarResolverMissaoMenu("ACAO_PORTO", "CARTA-MISSAO-01");
+		painel.acionarResolverMissaoMenu("ACAO_PORTO", "CARTA-MISSAO-01", "CONCLUIR");
 		JsonObject concluir = aguardarComando(enviados,
 				c -> Partida.ACAO_PORTO.equals(c.getString("acao").orElse(""))
 						&& AcaoPorto.ATIVIDADE_MISSAO.equals(c.getString("atividade").orElse("")));
 		assertEquals("CONCLUIR", concluir.getString("operacao").orElse(""));
 		assertEquals("CARTA-MISSAO-01", concluir.getString("missao").orElse(""));
 
-		painel.acionarResolverMissaoMenu("RASTREAR_NO_MAR", "CARTA-MISSAO-02");
+		painel.acionarResolverMissaoMenu("PROGRESSO_EM_PORTOS", "CARTA-MISSAO-16", "PROGRESSO");
+		JsonObject progresso = aguardarComando(enviados,
+				c -> "PROGRESSO".equals(c.getString("operacao").orElse("")));
+		assertEquals("CARTA-MISSAO-16", progresso.getString("missao").orElse(""));
+
+		painel.acionarResolverMissaoMenu("RASTREAR_NO_MAR", "CARTA-MISSAO-02", "CONCLUIR");
 		JsonObject rastrear = aguardarComando(enviados,
 				c -> Partida.ACAO_RASTREAR.equals(c.getString("acao").orElse("")));
 		assertFalse(rastrear.getBoolean("investigarRumor").orElse(false));

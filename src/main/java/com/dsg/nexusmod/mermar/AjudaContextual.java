@@ -478,6 +478,7 @@ final class AjudaContextual {
 				: "A tela de resolução mostra a carta da missão, o teste de perícia e o veredito (MISSÃO CONCLUÍDA/NÃO CONCLUÍDA). Use \"REIVINDICAR RECOMPENSAS & VOLTAR AO MAPA\" (ou Esc) ao terminar.";
 		return new Conteudo(relatorio ? "Relatório de missão" : "Resolução de missão", oQueFazer, """
 				• A missão só pode ser reivindicada/concluída no local indicado pela carta: conclusões de porto na ação de porto (atividade MISSAO) e conclusões marítimas via Rastrear na zona correta.
+				• Postos comerciais holandeses: estabeleça postos em quatro portos não holandeses distintos, recebendo 5 ouros por posto; depois conclua em Curaçao para receber mais 20 ouros.
 				• A conclusão exige o teste da perícia da missão; em sucesso são aplicadas as recompensas (ouro, glória, carta de glória, carga, rumor etc.).
 				• Em falha a missão é descartada, salvo quando a própria carta indicar que ela permanece. A atividade MISSAO também precisa ainda não ter sido usada no turno.""");
 	}
@@ -488,6 +489,7 @@ final class AjudaContextual {
 				"""
 				• O combate naval ocorre em rodadas com fases (declaração, ganchos, impactos etc.); cada participante escolhe as ações legais quando for sua vez.
 				• Se tiver Rerrolar navegação, escolha a carta e o teste próprio ou do adversário; selecione os dados e confirme. Sem seleção, todos são repetidos.
+				• Rerrolar canhão repete todo o teste de quem escolheu atirar.
 				• O resultado dos testes é aplicado aos locais de impacto (casco, mastros, canhões, carga e tripulação).
 				• Ao encerrar, a tela mostra vitória, derrota, fuga, abordagem ou empate e o seu resultado.""");
 	}
@@ -498,6 +500,7 @@ final class AjudaContextual {
 				"""
 				• O ataque mercante começa após um Rastrear bem-sucedido contra a ficha de mercador.
 				• Se tiver Rerrolar navegação, selecione a carta e os dados a repetir antes de usar armas ou alterar a carga. Sem seleção, todos os dados são repetidos.
+				• Antes de aplicar os ícones, cartas disponíveis podem cancelar um impacto ou uma fuga: selecione a carta e o ícone, ou continue sem usá-la.
 				• Resolva as decisões na ordem (atacar/desistir, arma especial, operações de carga) até o desfecho.
 				• Vitória ou desistência voltam ao tabuleiro; derrota mantém o relatório inline até você confirmar.""");
 	}

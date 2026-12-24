@@ -94,6 +94,41 @@ class CombateNavalTest {
 	}
 
 	@Test
+	void rerrolarCanhaoRepeteTodoOTesteDoAtirador() {
+		Partida partida = partida(navio(4, 2, 3, 1, 4), navio(4, 4, 2, 1, 4),
+				FaceDado.UM, FaceDado.DOIS, FaceDado.TRES, FaceDado.UM, FaceDado.DOIS,
+				FaceDado.SUCESSO_1, FaceDado.SUCESSO_1, FaceDado.UM, FaceDado.UM);
+		Carta carta = Catalogo.carregar().cartas(TipoCarta.GLORIA).stream()
+				.filter(item -> item.id().equals("CARTA-GLORIA-27")).findFirst().orElseThrow();
+		partida.preparacao().adicionarCartaGloria("J1", carta);
+		Combate combate = partida.iniciarCombateNaval("J1", "J2");
+		declarar(partida, "ATIRAR", "ATIRAR");
+		FixtureFase11.responder(partida, carta.id() + "@DEFENSOR");
+		assertTrue(partida.decisaoPendente().dadosSelecionaveis().isEmpty(),
+				"a carta repete o teste inteiro, não dados individuais");
+		FixtureFase11.responder(partida, Partida.ACAO_USAR_CARTA_GLORIA);
+		assertEquals(List.of(FaceDado.SUCESSO_1, FaceDado.SUCESSO_1), testeDe(partida, "J2").rolagem().dados());
+		assertEquals("J2", combate.rodadas().get(0).disputa().vencedorId());
+		assertFalse(partida.preparacao().cartasGloria("J1").contains(carta));
+	}
+
+	@Test
+	void rerrolarCanhaoNaoOfereceTesteDeQuemEstaFugindo() {
+		Partida partida = partida(navio(4, 2, 3, 1, 4), navio(4, 4, 2, 1, 4),
+				FaceDado.UM, FaceDado.DOIS, FaceDado.TRES, FaceDado.UM, FaceDado.DOIS,
+				FaceDado.UM, FaceDado.DOIS, FaceDado.TRES, FaceDado.UM, FaceDado.DOIS);
+		Carta carta = Catalogo.carregar().cartas(TipoCarta.GLORIA).stream()
+				.filter(item -> item.id().equals("CARTA-GLORIA-33")).findFirst().orElseThrow();
+		partida.preparacao().adicionarCartaGloria("J1", carta);
+		partida.iniciarCombateNaval("J1", "J2");
+		declarar(partida, "ATIRAR", "ATIRAR");
+		FixtureFase11.responder(partida, Partida.OPCAO_NAO_USAR);
+		declarar(partida, "ATIRAR", "FUGIR");
+		assertTrue(partida.decisaoPendente().opcoes().contains(carta.id() + "@AGRESSOR"));
+		assertFalse(partida.decisaoPendente().opcoes().contains(carta.id() + "@DEFENSOR"));
+	}
+
+	@Test
 	void primeiroDisparoVencedorUsaCanhoesPerdedorUsaSucessosEDanoESimultaneo() {
 		Partida partida = partida(navio(4, 2, 3, 2, 4), navio(4, 4, 1, 1, 4),
 				FaceDado.SUCESSO_1, FaceDado.SUCESSO_2, FaceDado.UM,

@@ -255,6 +255,21 @@ class TelaAtaqueMercanteTest {
 	}
 
 	@Test
+	void janelaDeGloriaEnviaCartaEIconeEscolhidos() {
+		List<JsonObject> enviados = new CopyOnWriteArrayList<>();
+		TelaAtaqueMercante tela = new TelaAtaqueMercante(Catalogo.carregar(), enviados::add, null, () -> { });
+		tela.iniciar(payload("MERCANTE_GLORIA_ICONES_2",
+				List.of(Partida.OPCAO_NAO_USAR, "CARTA-GLORIA-14@CASCO"), ataqueJson()));
+		assertEquals("CONTINUAR SEM USAR CARTA", tela.botaoPrincipal().getText());
+		tela.selecionarOpcao("CARTA-GLORIA-14@CASCO");
+		assertEquals("USAR CARTA DE GLÓRIA", tela.botaoPrincipal().getText());
+		tela.botaoPrincipal().doClick();
+		JsonObject comando = aguardarComando(enviados,
+				enviado -> "CARTA-GLORIA-14@CASCO".equals(enviado.getString("opcao").orElse("")));
+		assertEquals("MERCANTE_GLORIA_ICONES_2", comando.getString("decisaoId").orElse(""));
+	}
+
+	@Test
 	void decisaoDeAtaqueSelecionaAtacarEEnviaResolucao() {
 		List<JsonObject> enviados = new CopyOnWriteArrayList<>();
 		TelaAtaqueMercante tela = new TelaAtaqueMercante(Catalogo.carregar(), enviados::add, null,

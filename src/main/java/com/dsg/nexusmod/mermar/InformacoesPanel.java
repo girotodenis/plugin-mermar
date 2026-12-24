@@ -830,34 +830,7 @@ final class InformacoesPanel extends JPanel implements Scrollable {
 			if (dados == null) {
 				return super.createToolTip();
 			}
-			JComponent cartao = CartasCatalogoPanel.criarCartaoCarta(dados);
-			cartao.setToolTipText(null);
-			return new TooltipCarta(cartao);
-		}
-	}
-
-	private static final class TooltipCarta extends JToolTip {
-
-		private static final long serialVersionUID = 1L;
-
-		private final JComponent conteudo;
-
-		TooltipCarta(JComponent conteudo) {
-			this.conteudo = conteudo;
-			setLayout(new BorderLayout());
-			setBorder(BorderFactory.createEmptyBorder());
-			setOpaque(false);
-			add(conteudo, BorderLayout.CENTER);
-		}
-
-		@Override
-		public void setTipText(String tipText) {
-			// A pré-visualização da carta substitui a dica textual padrão.
-		}
-
-		@Override
-		public Dimension getPreferredSize() {
-			return conteudo.getPreferredSize();
+			return CartasCatalogoPanel.criarTooltipCarta(dados);
 		}
 	}
 

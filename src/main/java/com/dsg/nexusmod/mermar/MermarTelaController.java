@@ -162,6 +162,7 @@ public class MermarTelaController implements ControllerContent<JPanel> {
 		}
 		estado.definirAbridorResolucaoRumor(acao -> abrirTelaResolucaoRumor());
 		estado.definirAbridorResolucaoGloria(this::abrirTelaResolucaoGloria);
+		estado.definirAbridorResolucaoMissao(this::resolverMissaoPelaCarta);
 		estado.definirAbridorObterRumor(this::abrirTelaObterRumor);
 		estado.definirAbridorMenuAcoes(tabuleiro::abrirMenuAcoes);
 		estado.definirAbridorMenuZona(tabuleiro::abrirMenuZona);
@@ -184,6 +185,7 @@ public class MermarTelaController implements ControllerContent<JPanel> {
 		}
 		estado.definirAbridorResolucaoRumor(acao -> abrirTelaResolucaoRumor());
 		estado.definirAbridorResolucaoGloria(this::abrirTelaResolucaoGloria);
+		estado.definirAbridorResolucaoMissao(this::resolverMissaoPelaCarta);
 		estado.definirAbridorObterRumor(this::abrirTelaObterRumor);
 		estado.definirAbridorMenuAcoes(tabuleiro::abrirMenuAcoes);
 		estado.definirAbridorMenuZona(tabuleiro::abrirMenuZona);
@@ -1219,6 +1221,20 @@ public class MermarTelaController implements ControllerContent<JPanel> {
 		enviarComandoMenu(comando.build());
 	}
 
+	private void resolverMissaoPelaCarta() {
+		if (tabuleiro.getParent() != panel) {
+			statusLabel.setText("Volte ao mapa antes de executar a ação da missão.");
+			return;
+		}
+		MenuAcoesFlutuante.Contexto contexto = tabuleiro.contextoMenuAtual();
+		if (!contexto.podeResolverMissaoNoPorto()) {
+			String motivo = contexto.motivoResolverMissao();
+			statusLabel.setText(motivo.isBlank() ? "A ação da missão exige estar em um porto válido." : motivo);
+			return;
+		}
+		abrirTelaResolucaoMissao();
+	}
+
 	void abrirTelaResolucaoMissao() {
 		JsonObject payload = estado.ultimoEstadoPartida();
 		JsonObject missao = payload == null ? null
@@ -1281,9 +1297,13 @@ public class MermarTelaController implements ControllerContent<JPanel> {
 	private void enviarComandoResolverMissao(JsonObject missao) {
 		String conclusao = missao.getString("conclusao").orElse("").trim().toUpperCase(Locale.ROOT);
 		String missaoId = missao.getString("id").orElse("");
+		int postos = missao.getNumber("postosEstabelecidos").map(BigDecimal::intValue).orElse(0);
+		int necessarios = missao.getNumber("postosNecessarios").map(BigDecimal::intValue).orElse(0);
+		String operacao = "PROGRESSO_EM_PORTOS".equals(conclusao) && necessarios > 0 && postos < necessarios
+				? "PROGRESSO" : "CONCLUIR";
 		AcoesPanel acoes = estado.acoesPanel();
 		if (acoes != null) {
-			acoes.acionarResolverMissaoMenu(conclusao, missaoId);
+			acoes.acionarResolverMissaoMenu(conclusao, missaoId, operacao);
 			return;
 		}
 		JsonObject comando;
@@ -1292,7 +1312,7 @@ public class MermarTelaController implements ControllerContent<JPanel> {
 		} else {
 			comando = JsonObject.builder().put("acao", Partida.ACAO_PORTO)
 					.put("atividade", AcaoPorto.ATIVIDADE_MISSAO)
-					.put("operacao", "CONCLUIR")
+					.put("operacao", operacao)
 					.put("missao", missaoId)
 					.build();
 		}
@@ -1635,6 +1655,7 @@ public class MermarTelaController implements ControllerContent<JPanel> {
 		estado.definirTelaJogoVisivel(false);
 		estado.definirAbridorResolucaoRumor(null);
 		estado.definirAbridorResolucaoGloria(null);
+		estado.definirAbridorResolucaoMissao(null);
 		estado.definirAbridorObterRumor(null);
 		fecharTelasDedicadas();
 		tabuleiro.fecharMenuAcoes();
@@ -1650,6 +1671,7 @@ public class MermarTelaController implements ControllerContent<JPanel> {
 		estado.definirTelaJogoVisivel(false);
 		estado.definirAbridorResolucaoRumor(null);
 		estado.definirAbridorResolucaoGloria(null);
+		estado.definirAbridorResolucaoMissao(null);
 		estado.definirAbridorObterRumor(null);
 		fecharTelasDedicadas();
 		tabuleiro.fecharMenuAcoes();

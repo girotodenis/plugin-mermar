@@ -129,6 +129,8 @@ class CombateNavalTempestadeDeAcoStressTest {
 		assertEquals(List.of("ATIRAR"), partida.decisaoPendente().opcoes(),
 				"na rodada 1, fugir e abordar ficam indisponíveis");
 		declarar(partida, "ATIRAR", "ATIRAR");
+		assertTrue(partida.decisaoPendente().id().startsWith("COMBATE_GLORIA_NAVEGACAO_"));
+		responder(partida, Partida.OPCAO_NAO_USAR);
 		assertTrue(partida.decisaoPendente().id().startsWith("COMBATE_ARMA_"));
 		assertEquals(List.of("ARMA-CORRENTE", Partida.OPCAO_NAO_USAR),
 				partida.decisaoPendente().opcoes());
@@ -168,6 +170,8 @@ class CombateNavalTempestadeDeAcoStressTest {
 				"canhões destruídos bloqueiam Atirar");
 		assertTrue(partida.decisaoPendente().opcoes().contains("FUGIR"));
 		responder(partida, "FUGIR");
+		assertTrue(partida.decisaoPendente().id().startsWith("COMBATE_GLORIA_NAVEGACAO_"));
+		responder(partida, Partida.OPCAO_NAO_USAR);
 
 		assertTrue(combate.encerrado());
 		assertEquals(Combate.Desfecho.VITORIA_NAVAL, combate.desfecho());

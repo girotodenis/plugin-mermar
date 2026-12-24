@@ -476,6 +476,8 @@ class MermarTelaControllerTest {
 						.put("jogadorAtivo", "J1")
 						.put("acoesRestantes", BigDecimal.valueOf(2))
 						.put("posicoes", JsonObject.builder().put("J1", posicao).build())
+						.put("navios", JsonArray.of(JsonObject.builder().put("jogador", "J1")
+								.put("posicao", posicao).build()))
 						.put("tabuleiro", JsonObject.builder()
 								.put("portos", JsonArray.of(JsonObject.builder()
 										.put("id", "P01").put("nome", "Nassau").build()))
@@ -497,6 +499,36 @@ class MermarTelaControllerTest {
 								.build())
 						.build())
 				.build();
+	}
+
+	@Test
+	void acaoDaCartaEnviaProgressoEmPortoValidoERecusaPortoHolandes() {
+		MermarEstadoJogo estado = estadoSincrono();
+		List<JsonObject> enviados = new java.util.concurrent.CopyOnWriteArrayList<>();
+		AcoesPanel acoes = new AcoesPanel(enviados::add);
+		estado.registrarAcoesPanel(acoes);
+		MermarTelaController controller = new MermarTelaController(estado);
+		controller.onInit(new UiHostFake());
+		controller.tabuleiro().setSize(1100, 800);
+		JsonObject missao = JsonObject.builder().put("id", "CARTA-MISSAO-16")
+				.put("nome", "Postos comerciais").put("dadosProvisorios", true)
+				.put("conclusao", "PROGRESSO_EM_PORTOS").put("localConclusao", "P12")
+				.put("postosEstabelecidos", BigDecimal.ZERO).put("postosNecessarios", BigDecimal.valueOf(4))
+				.build();
+		estado.rede().barramento().publicar(new Envelope(TipoMensagem.ESTADO_PARTIDA, "P1", "J1", 1,
+				payloadComMissao(missao, true, "P12")));
+		estado.solicitarResolucaoMissao();
+		assertNull(controller.telaMissao());
+		assertTrue(enviados.isEmpty());
+		estado.rede().barramento().publicar(new Envelope(TipoMensagem.ESTADO_PARTIDA, "P1", "J1", 2,
+				payloadComMissao(missao, true, "P01")));
+		estado.solicitarResolucaoMissao();
+		assertNotNull(controller.telaMissao(), controller.statusLabel().getText());
+		JsonObject comando = aguardarComando(enviados,
+				c -> "PROGRESSO".equals(c.getString("operacao").orElse("")));
+		assertEquals("CARTA-MISSAO-16", comando.getString("missao").orElse(""));
+		controller.onDispose();
+		estado.encerrar();
 	}
 
 	@Test

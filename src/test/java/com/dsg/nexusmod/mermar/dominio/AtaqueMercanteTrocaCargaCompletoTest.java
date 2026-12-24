@@ -98,6 +98,106 @@ class AtaqueMercanteTrocaCargaCompletoTest {
 	}
 
 	@Test
+	void cartasCancelamImpactoEFugaAntesDaResolucaoDoAtaque() {
+		Partida partida = FixtureFase09.partida(Dado.comResultadosFixos(
+				FaceDado.SUCESSO_1, FaceDado.SUCESSO_1, FaceDado.UM, FaceDado.DOIS, FaceDado.TRES),
+				new FixtureFase09.CargaTeste(2, 4, 0, 0, 2, 0, 0),
+				FixtureFase09.CargaTeste.simples(3), FixtureFase09.CargaTeste.simples(4));
+		List<Carta> cartas = Catalogo.carregar().cartas(TipoCarta.GLORIA).stream()
+				.filter(carta -> List.of("CARTA-GLORIA-14", "CARTA-GLORIA-32").contains(carta.id())).toList();
+		cartas.forEach(carta -> partida.preparacao().adicionarCartaGloria("J1", carta));
+		partida.registrarMovimento("J1", "Z01", "");
+		enviar(partida, rastrear("MERCADOR-Z01"));
+		resolver(partida, Partida.OPCAO_ATACAR_MERCANTE);
+
+		Partida.DecisaoPendente janela = partida.decisaoPendente();
+		assertTrue(janela.id().startsWith("MERCANTE_GLORIA_ICONES_"));
+		assertTrue(janela.opcoes().contains("CARTA-GLORIA-14@MASTROS"));
+		assertTrue(janela.opcoes().contains("CARTA-GLORIA-32@FUGA"));
+		assertFalse(janela.opcoes().contains("CARTA-GLORIA-14@FUGA"));
+		assertEquals(0, partida.dano("J1", LocalImpacto.MASTROS));
+		JsonObject invalido = JsonObject.builder().put("acao", Partida.ACAO_RESOLVER_DECISAO)
+				.put("decisaoId", janela.id()).put("opcao", "CARTA-GLORIA-14@FUGA").build();
+		assertThrows(RegraJogoException.class, () -> enviar(partida, invalido));
+		assertEquals(janela.id(), partida.decisaoPendente().id());
+		resolver(partida, "CARTA-GLORIA-14@MASTROS");
+		JsonObject ataque = partida.visaoPublicaPara("J1").paraJson().getObject("ataqueMercante").orElseThrow();
+		assertEquals(1, ataque.getObject("impactosCancelados").orElseThrow()
+				.getNumber("MASTROS").orElseThrow().intValue());
+		assertEquals(0, partida.dano("J1", LocalImpacto.MASTROS));
+		JsonObject confirmarFuga = JsonObject.builder().put("acao", Partida.ACAO_RESOLVER_DECISAO)
+				.put("decisaoId", partida.decisaoPendente().id()).put("opcao", "CARTA-GLORIA-32@FUGA").build();
+		long sequencia = partida.ultimaSequencia("J1") + 1;
+		assertTrue(partida.aplicarComando("J1", sequencia, confirmarFuga).aplicado());
+		assertTrue(partida.aplicarComando("J1", sequencia, confirmarFuga).duplicado());
+		assertEquals(1, partida.dano("J1", LocalImpacto.MASTROS));
+		assertEquals(19, partida.ouro("J1"), "cancelar fuga permite receber o saque");
+		assertTrue(partida.preparacao().cartasGloria("J1").isEmpty());
+		assertNull(partida.decisaoPendente());
+		assertTrue(partida.eventos().stream().filter(evento -> "ATAQUE_MERCANTE".equals(evento.acao()))
+				.anyMatch(evento -> evento.detalhePublico().contains("fuga 3")));
+	}
+
+	@Test
+	void recusarCancelamentoMantemCartaEAplicaIcones() {
+		Partida partida = FixtureFase09.partida(Dado.comResultadosFixos(
+				FaceDado.SUCESSO_1, FaceDado.SUCESSO_1, FaceDado.UM, FaceDado.DOIS, FaceDado.TRES),
+				new FixtureFase09.CargaTeste(1, 0, 0, 0, 1, 0, 0),
+				FixtureFase09.CargaTeste.simples(1), FixtureFase09.CargaTeste.simples(1));
+		Carta carta = Catalogo.carregar().cartas(TipoCarta.GLORIA).stream()
+				.filter(item -> item.id().equals("CARTA-GLORIA-27")).findFirst().orElseThrow();
+		partida.preparacao().adicionarCartaGloria("J1", carta);
+		partida.registrarMovimento("J1", "Z01", "");
+		enviar(partida, rastrear("MERCADOR-Z01"));
+		resolver(partida, Partida.OPCAO_ATACAR_MERCANTE);
+		assertTrue(partida.decisaoPendente().opcoes().contains("CARTA-GLORIA-27@MASTROS"));
+		resolver(partida, Partida.OPCAO_NAO_USAR);
+		assertTrue(partida.preparacao().cartasGloria("J1").contains(carta));
+		assertEquals(1, partida.dano("J1", LocalImpacto.MASTROS));
+	}
+
+	@Test
+	void semIconeElegivelNaoAbreJanelaNemConsomeCarta() {
+		Partida partida = FixtureFase09.partida(Dado.comResultadosFixos(
+				FaceDado.SUCESSO_1, FaceDado.SUCESSO_1, FaceDado.UM, FaceDado.DOIS, FaceDado.TRES),
+				FixtureFase09.CargaTeste.simples(1), FixtureFase09.CargaTeste.simples(1),
+				FixtureFase09.CargaTeste.simples(1));
+		Carta carta = Catalogo.carregar().cartas(TipoCarta.GLORIA).stream()
+				.filter(item -> item.id().equals("CARTA-GLORIA-34")).findFirst().orElseThrow();
+		partida.preparacao().adicionarCartaGloria("J1", carta);
+		partida.registrarMovimento("J1", "Z01", "");
+		enviar(partida, rastrear("MERCADOR-Z01"));
+		resolver(partida, Partida.OPCAO_ATACAR_MERCANTE);
+		assertNull(partida.decisaoPendente());
+		assertTrue(partida.preparacao().cartasGloria("J1").contains(carta));
+	}
+
+	@Test
+	void cartasDeImpactoEFugaOferecemSomenteSeusAlvosLegais() {
+		for (String id : List.of("14", "27", "31", "32", "33", "34", "35")) {
+			Partida partida = FixtureFase09.partida(Dado.comResultadosFixos(
+					FaceDado.SUCESSO_1, FaceDado.SUCESSO_1, FaceDado.UM, FaceDado.DOIS, FaceDado.TRES),
+					new FixtureFase09.CargaTeste(1, 1, 0, 0, 1, 0, 0),
+					FixtureFase09.CargaTeste.simples(1), FixtureFase09.CargaTeste.simples(1));
+			String cartaId = "CARTA-GLORIA-" + id;
+			Carta carta = Catalogo.carregar().cartas(TipoCarta.GLORIA).stream()
+					.filter(item -> item.id().equals(cartaId)).findFirst().orElseThrow();
+			partida.preparacao().adicionarCartaGloria("J1", carta);
+			partida.registrarMovimento("J1", "Z01", "");
+			enviar(partida, rastrear("MERCADOR-Z01"));
+			resolver(partida, Partida.OPCAO_ATACAR_MERCANTE);
+			boolean cancelaFuga = "32".equals(id) || "34".equals(id);
+			String alvo = cancelaFuga ? "FUGA" : "MASTROS";
+			String outro = cancelaFuga ? "MASTROS" : "FUGA";
+			assertTrue(partida.decisaoPendente().opcoes().contains(cartaId + "@" + alvo), cartaId);
+			assertFalse(partida.decisaoPendente().opcoes().contains(cartaId + "@" + outro), cartaId);
+			resolver(partida, cartaId + "@" + alvo);
+			assertEquals(cancelaFuga ? 1 : 0, partida.dano("J1", LocalImpacto.MASTROS), cartaId);
+			assertFalse(partida.preparacao().cartasGloria("J1").contains(carta), cartaId);
+		}
+	}
+
+	@Test
 	void trocaTabacoPorCacauAplicaImpactosPermiteEscolherRumESaqueiaDezOurosUmaVez() {
 		Dado dado = Dado.comResultadosFixos(
 				FaceDado.SUCESSO_1, FaceDado.SUCESSO_1,

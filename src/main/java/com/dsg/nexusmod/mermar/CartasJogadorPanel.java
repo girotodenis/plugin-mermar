@@ -110,6 +110,10 @@ final class CartasJogadorPanel extends JPanel {
 		this.aoAbrirMenuZona = callback;
 	}
 
+	void definirAoResolverMissao(Runnable callback) {
+		cartaoEmbarcacao.aBordo.aoResolverMissao = callback;
+	}
+
 	private void solicitarMenuAcoes() {
 		if (aoAbrirMenuAcoes != null) {
 			aoAbrirMenuAcoes.run();
@@ -1143,6 +1147,7 @@ final class CartasJogadorPanel extends JPanel {
 		private final PainelLista painelCartas = new PainelLista();
 		private final PainelLista painelMissao = new PainelLista();
 		private final PainelLista painelRumor = new PainelLista();
+		private Runnable aoResolverMissao;
 
 		CartaoABordo() {
 			setLayout(new BorderLayout());
@@ -1210,8 +1215,28 @@ final class CartasJogadorPanel extends JPanel {
 			} else {
 				String tituloMissao = tituloCarta(missao);
 				String textoMissao = missao.getString("texto").orElse("");
+				int necessarios = missao.getNumber("postosNecessarios").map(BigDecimal::intValue).orElse(0);
+				int postos = missao.getNumber("postosEstabelecidos").map(BigDecimal::intValue).orElse(0);
+				if (necessarios > 0) {
+					textoMissao += "\nPostos estabelecidos: " + postos + "/" + necessarios;
+				}
+				int eventosNecessarios = missao.getNumber("eventosNecessarios").map(BigDecimal::intValue).orElse(0);
+				if (eventosNecessarios > 0) {
+					int eventos = missao.getNumber("eventosConcluidos").map(BigDecimal::intValue).orElse(0);
+					textoMissao += "\nAlvos derrotados: " + eventos + "/" + eventosNecessarios;
+				}
 				painelMissao.cartas(List.of(new PainelLista.ItemCarta(tituloMissao, textoMissao, "",
 						tituloMissao + (textoMissao.isBlank() ? "" : "\n" + textoMissao))), null);
+				if ("PROGRESSO_EM_PORTOS".equals(missao.getString("conclusao").orElse(""))) {
+					JButton botao = new JButton(postos < necessarios ? "Estabelecer posto" : "Concluir missão");
+					botao.setName("acaoMissao");
+					botao.addActionListener(evento -> {
+						if (aoResolverMissao != null) {
+							aoResolverMissao.run();
+						}
+					});
+					painelMissao.add(botao);
+				}
 			}
 
 			if (rumor != null) {

@@ -4,11 +4,17 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import java.awt.Dimension;
+
+import javax.swing.JLabel;
+
 import org.junit.jupiter.api.Test;
 
 import com.dsg.nexusmod.json.JsonArray;
 import com.dsg.nexusmod.json.JsonObject;
+import com.dsg.nexusmod.mermar.dominio.Carta;
 import com.dsg.nexusmod.mermar.dominio.Catalogo;
+import com.dsg.nexusmod.mermar.dominio.TipoCarta;
 import com.dsg.nexusmod.mermar.rede.BarramentoRede;
 import com.dsg.nexusmod.mermar.rede.ConfiguracaoRede;
 import com.dsg.nexusmod.mermar.rede.Envelope;
@@ -38,6 +44,19 @@ class MermarCabecalhoPanelTest {
 
 		publicarPartida("J1", 1, "EM_ANDAMENTO");
 		assertEquals("Ações usadas: 2", painel.acoesLabel().getText());
+		painel.dispor();
+	}
+
+	@Test
+	void emPazExibeFundoAzulComTextoAmareloESemMedalhoes() {
+		publicarSala();
+		publicarPartida("J1", 3, "EM_ANDAMENTO");
+
+		assertEquals(MermarCabecalhoPanel.COR_FUNDO_PAZ, painel.portosPainel().getBackground());
+		assertEquals(1, painel.portosPainel().getComponentCount());
+		JLabel paz = (JLabel) painel.portosPainel().getComponent(0);
+		assertEquals("PAZ", paz.getText());
+		assertEquals(MermarCabecalhoPanel.COR_TEXTO_PAZ, paz.getForeground());
 		painel.dispor();
 	}
 
@@ -83,6 +102,74 @@ class MermarCabecalhoPanelTest {
 		assertEquals("Perícia NAVEGACAO: 2 dado(s), 0 sucesso(s), resultado Fracasso",
 				painel.resultadoLabel().getText());
 		assertEquals(MermarCabecalhoPanel.COR_FRACASSO, painel.resultadoLabel().getForeground());
+		painel.dispor();
+	}
+
+	@Test
+	void exibeEventoMissoesComZonaEImagensDosPortosSeparadasPorX() {
+		publicarSala();
+		Carta evento = estado.catalogo().cartas(TipoCarta.EVENTO).get(0);
+		Carta missaoUm = estado.catalogo().cartas(TipoCarta.MISSAO).get(0);
+		Carta missaoDois = estado.catalogo().cartas(TipoCarta.MISSAO).get(1);
+		String nomeEvento = CartasCatalogo.dadoDeCarta(estado.catalogo(), evento).titulo();
+		String nomeMissaoUm = CartasCatalogo.dadoDeCarta(estado.catalogo(), missaoUm).titulo();
+		String nomeMissaoDois = CartasCatalogo.dadoDeCarta(estado.catalogo(), missaoDois).titulo();
+		String zonaUm = estado.catalogo().mapa().portosPorId().get("P01").nome();
+		String zonaDois = estado.catalogo().mapa().portosPorId().get("P02").nome();
+
+		JsonArray missoes = JsonArray.of(
+				JsonObject.builder().put("id", missaoUm.id())
+						.put("detalhes", JsonObject.builder().put("local", "P01").build()).build(),
+				JsonObject.builder().put("id", missaoDois.id())
+						.put("detalhes", JsonObject.builder().put("local", "P02").build()).build());
+		JsonArray portos = JsonArray.of(
+				JsonObject.builder().put("id", "P01").put("nome", "Nassau").put("zona", "Z01")
+						.put("nacao", "ESPANHA").build(),
+				JsonObject.builder().put("id", "P02").put("nome", "Havana").put("zona", "Z02")
+						.put("nacao", "FRANCA").build());
+		JsonArray zonas = JsonArray.of(
+				JsonObject.builder().put("id", "Z01").put("nome", zonaUm).build(),
+				JsonObject.builder().put("id", "Z02").put("nome", zonaDois).build());
+		JsonObject visaoPublica = JsonObject.builder()
+				.put("estado", "EM_ANDAMENTO")
+				.put("rodada", java.math.BigDecimal.valueOf(2))
+				.put("jogadorAtivo", "J1")
+				.put("acoesRestantes", java.math.BigDecimal.valueOf(3))
+				.put("guerras", JsonArray.of(JsonObject.builder()
+						.put("primeira", "INGLATERRA")
+						.put("segunda", "FRANCA")
+						.build()))
+				.put("eventoAtual", JsonObject.builder().put("id", evento.id()).build())
+				.put("tabuleiro", JsonObject.builder()
+						.put("missoesReveladas", missoes)
+						.put("portos", portos)
+						.put("zonas", zonas)
+						.build())
+				.build();
+		JsonObject payload = JsonObject.builder()
+				.put("visaoPublica", visaoPublica)
+				.put("visaoPrivada", JsonObject.builder().put("jogador", "J1").build())
+				.build();
+		barramento.publicar(new Envelope(TipoMensagem.ESTADO_PARTIDA, "P1", "J1", 2, payload));
+
+		assertEquals(nomeEvento, painel.eventoLabel().getToolTipText());
+		assertEquals("2º rodada", painel.rodadaLabel().getText());
+		assertEquals(new Dimension(290, 480), painel.eventoLabel().createToolTip().getPreferredSize());
+		assertEquals(2, painel.missoesPainel().getComponentCount());
+		assertEquals(nomeMissaoUm + " · " + zonaUm,
+				((JLabel) painel.missoesPainel().getComponent(0)).getToolTipText());
+		assertEquals(nomeMissaoDois + " · " + zonaDois,
+				((JLabel) painel.missoesPainel().getComponent(1)).getToolTipText());
+		assertEquals(new Dimension(290, 480),
+				((JLabel) painel.missoesPainel().getComponent(0)).createToolTip().getPreferredSize());
+		assertEquals(MermarCabecalhoPanel.COR_FUNDO_GUERRA, painel.portosPainel().getBackground());
+		assertEquals(3, painel.portosPainel().getComponentCount());
+		assertTrue(painel.portosPainel().getComponent(0) instanceof JLabel label && label.getIcon() != null);
+		assertEquals("Inglaterra", ((JLabel) painel.portosPainel().getComponent(0)).getToolTipText());
+		assertEquals(36, ((JLabel) painel.portosPainel().getComponent(0)).getIcon().getIconWidth());
+		assertEquals("×", ((JLabel) painel.portosPainel().getComponent(1)).getText());
+		assertTrue(painel.portosPainel().getComponent(2) instanceof JLabel label && label.getIcon() != null);
+		assertEquals("França", ((JLabel) painel.portosPainel().getComponent(2)).getToolTipText());
 		painel.dispor();
 	}
 

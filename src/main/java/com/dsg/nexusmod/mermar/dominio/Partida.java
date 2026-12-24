@@ -1642,6 +1642,9 @@ public final class Partida {
 		int falhasRestantes;
 		final List<String> armasUtilizadas = new ArrayList<>();
 		final List<String> operacoesCarga = new ArrayList<>();
+		final Map<LocalImpacto, Integer> impactosCancelados = new EnumMap<>(LocalImpacto.class);
+		int fugasCanceladas;
+		boolean janelaGloriaIconesConcluida;
 		ResolucaoAtaqueMercante resolucao;
 		List<String> escolhaCargasMantidas;
 
@@ -2178,7 +2181,9 @@ public final class Partida {
 		return preparacao.cartasGloria(jogadorId).stream()
 				.filter(carta -> {
 					Gloria gloria = new Gloria(carta);
-					return EfeitoCarta.RERROLAR_NAVEGACAO.equals(gloria.efeitoCodigo())
+					return (EfeitoCarta.RERROLAR_NAVEGACAO.equals(gloria.efeitoCodigo())
+							|| (contexto == ContextoUso.COMBATE_NAVAL
+									&& EfeitoCarta.RERROLAR_CANHAO.equals(gloria.efeitoCodigo())))
 							&& gloria.efeitoProvisorioAplicavel()
 							&& gloria.podeSerUsadaEm(contexto);
 				})
@@ -2190,7 +2195,7 @@ public final class Partida {
 		Gloria gloria = new Gloria(carta);
 		JsonObject extra = JsonObject.builder().put("teste", teste.paraJson())
 				.put("dadosRepetidos", inteirosJson(indices)).build();
-		String detalhe = "Rerrolar navegação: " + indices.size() + " dado(s) repetido(s), "
+		String detalhe = carta.detalhes().nome() + ": " + indices.size() + " dado(s) repetido(s), "
 				+ teste.sucessos() + " sucesso(s)";
 		registrarResolucaoGloria(jogadorId, gloria, new ResultadoEfeitoGloria(false, detalhe, extra));
 		usosGloria.add(new UsoGloria(jogadorId, carta, gloria.efeitoCodigo(), detalhe, extra));
@@ -2400,12 +2405,102 @@ public final class Partida {
 		}
 	}
 
+	private boolean abrirJanelaGloriaIconesMercante(AtaqueMercante ataque) {
+		if (ataque.janelaGloriaIconesConcluida || preparacao == null
+				|| preparacao.cartasGloria(ataque.jogadorId).size() > limiteMaoGloria(ataque.jogadorId)) {
+			return false;
+		}
+		Map<LocalImpacto, Integer> disponiveis = new EnumMap<>(LocalImpacto.class);
+		int fugas = 0;
+		for (Carta carga : ataque.cartas) {
+			fugas += carga.detalhes().iconeFuga();
+			for (LocalImpacto local : LocalImpacto.values()) {
+				disponiveis.merge(local, carga.detalhes().impacto(local), Integer::sum);
+			}
+		}
+		fugas -= ataque.fugasCanceladas;
+		List<String> opcoes = new ArrayList<>();
+		opcoes.add(OPCAO_NAO_USAR);
+		for (Carta carta : preparacao.cartasGloria(ataque.jogadorId)) {
+			Gloria gloria = new Gloria(carta);
+			if (!gloria.efeitoProvisorioAplicavel() || !gloria.podeSerUsadaEm(ContextoUso.ATAQUE_MERCANTE)) {
+				continue;
+			}
+			switch (gloria.efeitoCodigo()) {
+				case EfeitoCarta.REPAROS_EMERGENCIAIS, EfeitoCarta.RERROLAR_CANHAO, EfeitoCarta.TIRO_FROUXO -> {
+					for (LocalImpacto local : LocalImpacto.values()) {
+						if (disponiveis.getOrDefault(local, 0)
+								> ataque.impactosCancelados.getOrDefault(local, 0)) {
+							opcoes.add(carta.id() + "@" + local.name());
+						}
+					}
+				}
+				case EfeitoCarta.EVITAR_ABORDAGEM, EfeitoCarta.RAJADA_DE_VENTO -> {
+					if (fugas > 0) {
+						opcoes.add(carta.id() + "@FUGA");
+					}
+				}
+				default -> {
+				}
+			}
+		}
+		if (opcoes.size() == 1) {
+			ataque.janelaGloriaIconesConcluida = true;
+			return false;
+		}
+		String id = "MERCANTE_GLORIA_ICONES_" + (proximoIdDecisao++);
+		String descricao = "Escolha uma carta e o ícone a cancelar, ou continue sem usar carta. "
+				+ "Impactos cancelados: " + ataque.impactosCancelados + "; fugas canceladas: "
+				+ ataque.fugasCanceladas;
+		abrirJanelaSuspensao(new JanelaSuspensao(id, ataque.jogadorId, descricao, opcoes, opcao -> {
+			if (OPCAO_NAO_USAR.equals(opcao)) {
+				ataque.janelaGloriaIconesConcluida = true;
+			} else {
+				int separador = opcao.indexOf('@');
+				String cartaId = opcao.substring(0, separador);
+				String alvo = opcao.substring(separador + 1);
+				Carta carta = preparacao.removerCartaGloria(ataque.jogadorId, cartaId).orElseThrow(
+						() -> new RegraJogoException(RegraJogoException.CARTA_NAO_POSSIDA,
+								"Carta de glória não pertence ao jogador: " + cartaId));
+				if ("FUGA".equals(alvo)) {
+					ataque.fugasCanceladas++;
+				} else {
+					ataque.impactosCancelados.merge(LocalImpacto.valueOf(alvo), 1, Integer::sum);
+				}
+				Gloria gloria = new Gloria(carta);
+				String detalhe = "Ícone de " + alvo + " cancelado no ataque mercante";
+				JsonObject extra = JsonObject.builder().put("iconeCancelado", alvo).build();
+				registrarResolucaoGloria(ataque.jogadorId, gloria, new ResultadoEfeitoGloria(false, detalhe, extra));
+				usosGloria.add(new UsoGloria(ataque.jogadorId, carta, gloria.efeitoCodigo(), detalhe, extra));
+				descartarCartaGloria(ataque.jogadorId, carta);
+			}
+			resolverAtaqueMercante(ataque);
+		}, opcao -> {
+			if (!opcoes.contains(opcao)) {
+				throw new RegraJogoException(RegraJogoException.DECISAO_INVALIDA,
+						"Opção inválida para cancelar ícone: " + opcao);
+			}
+			if (!OPCAO_NAO_USAR.equals(opcao)) {
+				String cartaId = opcao.substring(0, opcao.indexOf('@'));
+				if (preparacao.cartasGloria(ataque.jogadorId).stream()
+						.noneMatch(carta -> carta.id().equals(cartaId))) {
+					throw new RegraJogoException(RegraJogoException.CARTA_NAO_POSSIDA,
+							"Carta de glória não pertence ao jogador: " + cartaId);
+				}
+			}
+		}), this::avancarTurnoSeSemAcoes);
+		return true;
+	}
+
 	private void resolverAtaqueMercante(AtaqueMercante ataque) {
 		if (ataque != ataqueMercante) {
 			return;
 		}
 		String jogadorId = ataque.jogadorId;
 		if (ataque.resolucao == null) {
+			if (abrirJanelaGloriaIconesMercante(ataque)) {
+				return;
+			}
 			Map<LocalImpacto, Integer> impactos = new EnumMap<>(LocalImpacto.class);
 			int fuga = 0;
 			int ouroSaque = 0;
@@ -2420,6 +2515,12 @@ public final class Partida {
 					}
 				}
 			}
+			for (Map.Entry<LocalImpacto, Integer> cancelado : ataque.impactosCancelados.entrySet()) {
+				impactos.computeIfPresent(cancelado.getKey(),
+						(local, quantidade) -> quantidade > cancelado.getValue()
+								? quantidade - cancelado.getValue() : null);
+			}
+			fuga -= ataque.fugasCanceladas;
 			for (Map.Entry<LocalImpacto, Integer> entrada : impactos.entrySet()) {
 				definirDano(jogadorId, entrada.getKey(), danoDe(jogadorId, entrada.getKey()) + entrada.getValue());
 			}
@@ -5194,15 +5295,27 @@ public final class Partida {
 			throw registrarRejeicao(jogadorId, sequencia, RegraJogoException.MISSAO_PORTO_INVALIDO,
 					"Postos comerciais só podem ser estabelecidos em portos não holandeses");
 		}
+		Set<String> portos = portosMissao(jogadorId, missao.id());
+		int necessarios = missao.parametroInteiro("postos", 4);
+		if (portos.size() >= necessarios) {
+			throw registrarRejeicao(jogadorId, sequencia, RegraJogoException.MISSAO_INDISPONIVEL,
+					"Todos os postos já foram estabelecidos; conclua a missão em "
+							+ missao.localConclusao().orElse(""));
+		}
+		if (portos.contains(posicao.portoId())) {
+			throw registrarRejeicao(jogadorId, sequencia, RegraJogoException.MISSAO_INDISPONIVEL,
+					"Já existe um posto comercial neste porto");
+		}
 		exigirAtividadeNaoUsada(jogadorId, sequencia, AcaoPorto.ATIVIDADE_MISSAO);
 		TestePericia teste = executarTestePericia(jogadorId, Pericia.INFLUENCIA,
 				"MISSAO:" + missao.id() + ":POSTO");
 		acaoPortoAtual.registrar(AcaoPorto.ATIVIDADE_MISSAO);
-		Set<String> portos = portosMissao(jogadorId, missao.id());
+		int ouroRecebido = 0;
 		if (teste.sucesso()) {
 			portos.add(posicao.portoId());
+			ouroRecebido = Math.max(0, missao.parametroInteiro("valor-por-posto", 0));
+			definirOuro(jogadorId, ouroDe(jogadorId) + ouroRecebido);
 		}
-		int necessarios = missao.parametroInteiro("postos", 4);
 		JsonObject.Builder extraBuilder = JsonObject.builder()
 				.put("atividade", AcaoPorto.ATIVIDADE_MISSAO)
 				.put("operacao", "PROGRESSO")
@@ -5210,6 +5323,8 @@ public final class Partida {
 				.put("porto", posicao.portoId())
 				.put("sucesso", teste.sucesso())
 				.put("teste", teste.paraJson())
+				.put("ouroRecebido", BigDecimal.valueOf(ouroRecebido))
+				.put("ouro", BigDecimal.valueOf(ouroDe(jogadorId)))
 				.put("postos", BigDecimal.valueOf(portos.size()))
 				.put("postosNecessarios", BigDecimal.valueOf(necessarios));
 		return new ResultadoAcao("Missão " + missao.id() + ": posto comercial em " + posicao.portoId()
@@ -5397,11 +5512,6 @@ public final class Partida {
 				ouroRecebido = missao.parametroInteiro("recompensa-opcao-b", ouroRecebido);
 				nacaoRecompensa = nacaoHabilidade(missao.metadado("recompensa-opcao-b-nacao"));
 			}
-		}
-		if (EfeitoCarta.POSTOS_COMERCIAIS_HOLANDESES.equals(efeito)) {
-			int necessarios = missao.parametroInteiro("postos", 4);
-			int valorPosto = missao.parametroInteiro("valor-por-posto", 0);
-			ouroRecebido = valorPosto > 0 ? valorPosto * necessarios : ouroRecebido;
 		}
 		int rumores = missao.parametroInteiro("recompensa-rumor", 0);
 		if (rumores > 0) {
@@ -8468,6 +8578,7 @@ public final class Partida {
 				.put("motivoEncerramento", motivoEncerramento)
 				.put("condicaoEncerramento", resultado == null ? "" : resultado.condicaoEncerramento())
 				.put("desempateUtilizado", resultado == null ? "" : resultado.desempate())
+				.put("guerras", guerrasPublicasJson())
 				.putStrings("ordemTurnos", rodadaAtual == null ? List.of() : rodadaAtual.ordem())
 				.put("etapasRodada", rodadaAtual == null ? JsonArray.empty() : rodadaAtual.etapasJson())
 				.put("eventoAtual", rodadaAtual == null ? null : rodadaAtual.eventoJson())
@@ -8685,6 +8796,10 @@ public final class Partida {
 		for (Carta carta : ataqueMercante.cartas) {
 			cartas.add(cartaCargaAtaqueJson(carta));
 		}
+		JsonObject.Builder cancelados = JsonObject.builder();
+		for (Map.Entry<LocalImpacto, Integer> entrada : ataqueMercante.impactosCancelados.entrySet()) {
+			cancelados.put(entrada.getKey().name(), BigDecimal.valueOf(entrada.getValue()));
+		}
 		return JsonObject.builder()
 				.put("jogador", ataqueMercante.jogadorId)
 				.put("zona", ataqueMercante.zonaId)
@@ -8692,6 +8807,8 @@ public final class Partida {
 				.put("nacionalidade", ataqueMercante.nacionalidade.name())
 				.put("sucessosRestantes", BigDecimal.valueOf(ataqueMercante.sucessosRestantes))
 				.put("falhasRestantes", BigDecimal.valueOf(ataqueMercante.falhasRestantes))
+				.put("impactosCancelados", cancelados.build())
+				.put("fugasCanceladas", BigDecimal.valueOf(ataqueMercante.fugasCanceladas))
 				.put("cartas", JsonArray.of(cartas.toArray(JsonValue[]::new)))
 				.build();
 	}
@@ -8790,6 +8907,25 @@ public final class Partida {
 		return JsonArray.of(eventosJson.toArray(JsonValue[]::new));
 	}
 
+	private JsonArray guerrasPublicasJson() {
+		List<JsonValue> guerrasJson = new ArrayList<>();
+		for (Nacao primeira : Nacao.values()) {
+			Set<Nacao> adversarias = guerras.get(primeira);
+			if (adversarias == null) {
+				continue;
+			}
+			for (Nacao segunda : adversarias) {
+				if (primeira.ordinal() < segunda.ordinal()) {
+					guerrasJson.add(JsonObject.builder()
+							.put("primeira", primeira.name())
+							.put("segunda", segunda.name())
+							.build());
+				}
+			}
+		}
+		return JsonArray.of(guerrasJson.toArray(JsonValue[]::new));
+	}
+
 	private JsonArray mensagensPrivadasJson(String jogadorId) {
 		List<JsonValue> mensagens = new ArrayList<>();
 		for (MensagemPrivada mensagem : mensagensPrivadas) {
@@ -8812,7 +8948,9 @@ public final class Partida {
 		JsonObject base = missao.paraJson();
 		String conclusaoZona = missao.metadado("conclusao-zona");
 		boolean postos = EfeitoCarta.POSTOS_COMERCIAIS_HOLANDESES.equals(missao.detalhes().efeito().codigo());
-		if (conclusaoZona.isBlank() && !postos) {
+		boolean eventos = EfeitoCarta.MERCADORES_FRANCESES_DEVEM_MORRER
+				.equals(missao.detalhes().efeito().codigo());
+		if (conclusaoZona.isBlank() && !postos && !eventos) {
 			return base;
 		}
 		JsonObject.Builder builder = JsonObject.builder();
@@ -8825,7 +8963,12 @@ public final class Partida {
 		if (postos) {
 			builder.put("postosEstabelecidos",
 					BigDecimal.valueOf(portosMissao(jogadorId, missao.id()).size()))
-					.put("postosNecessarios", BigDecimal.valueOf(missao.parametroInteiro("postos", 4)));
+					.put("postosNecessarios", BigDecimal.valueOf(missao.parametroInteiro("postos", 4)))
+					.putStrings("portosComPostos", List.copyOf(portosMissao(jogadorId, missao.id())));
+		}
+		if (eventos) {
+			builder.put("eventosConcluidos", BigDecimal.valueOf(contadorMissao(jogadorId, missao.id())))
+					.put("eventosNecessarios", BigDecimal.valueOf(missao.parametroInteiro("eventos-necessarios", 3)));
 		}
 		return builder.build();
 	}
@@ -10307,10 +10450,15 @@ public final class Partida {
 			List<String> opcoes = new ArrayList<>();
 			opcoes.add(OPCAO_NAO_USAR);
 			for (String carta : cartasGloriaRerrolarNavegacao(jogadorId, ContextoUso.COMBATE_NAVAL)) {
-				if (combateAtual.testeAgressor().quantidadeDados() > 0) {
+				boolean canhao = preparacao.cartasGloria(jogadorId).stream()
+						.filter(item -> item.id().equals(carta))
+						.anyMatch(item -> EfeitoCarta.RERROLAR_CANHAO.equals(new Gloria(item).efeitoCodigo()));
+				if (combateAtual.testeAgressor().quantidadeDados() > 0
+						&& (!canhao || combateAtual.acaoDe(combateAtual.agressorId()) == Combate.Acao.ATIRAR)) {
 					opcoes.add(carta + "@AGRESSOR");
 				}
-				if (combateAtual.testeDefensor().quantidadeDados() > 0) {
+				if (combateAtual.testeDefensor().quantidadeDados() > 0
+						&& (!canhao || combateAtual.acaoDe(combateAtual.defensorId()) == Combate.Acao.ATIRAR)) {
 					opcoes.add(carta + "@DEFENSOR");
 				}
 			}
@@ -10319,7 +10467,7 @@ public final class Partida {
 			}
 			String id = "COMBATE_GLORIA_NAVEGACAO_" + (proximoIdDecisao++);
 			abrirJanelaSuspensao(new JanelaSuspensao(id, jogadorId,
-					"Usar Rerrolar navegação? Escolha a carta e o teste que deseja repetir.", opcoes, opcao -> {
+					"Escolha uma carta e o teste de Navegação que deseja repetir.", opcoes, opcao -> {
 						if (OPCAO_NAO_USAR.equals(opcao)) {
 							continuarCombate();
 						} else {
@@ -10342,10 +10490,16 @@ public final class Partida {
 		TestePericia original = "AGRESSOR".equals(alvo) ? combateAtual.testeAgressor()
 				: combateAtual.testeDefensor();
 		List<Integer> indices = java.util.stream.IntStream.range(0, original.quantidadeDados()).boxed().toList();
+		Carta cartaSelecionada = preparacao.cartasGloria(jogadorId).stream()
+				.filter(carta -> carta.id().equals(cartaId)).findFirst().orElseThrow(
+						() -> new RegraJogoException(RegraJogoException.CARTA_NAO_POSSIDA,
+								"Carta de glória não pertence ao jogador: " + cartaId));
+		boolean canhao = EfeitoCarta.RERROLAR_CANHAO.equals(new Gloria(cartaSelecionada).efeitoCodigo());
 		String id = "COMBATE_GLORIA_DADOS_" + alvo + "_" + (proximoIdDecisao++);
 		abrirJanelaSuspensao(new JanelaSuspensao(id, jogadorId,
-				"Selecione dados do teste de " + original.jogadorId() + " (nenhum selecionado = todos).",
-				List.of(OPCAO_NAO_USAR, ACAO_USAR_CARTA_GLORIA), indices, (opcao, dados) -> {
+				canhao ? "Repetir todo o teste de Navegação de " + original.jogadorId() + "?"
+						: "Selecione dados do teste de " + original.jogadorId() + " (nenhum selecionado = todos).",
+				List.of(OPCAO_NAO_USAR, ACAO_USAR_CARTA_GLORIA), canhao ? List.of() : indices, (opcao, dados) -> {
 					if (ACAO_USAR_CARTA_GLORIA.equals(opcao)) {
 						Carta carta = preparacao.removerCartaGloria(jogadorId, cartaId).orElseThrow(
 								() -> new RegraJogoException(RegraJogoException.CARTA_NAO_POSSIDA,

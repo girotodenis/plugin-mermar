@@ -962,10 +962,15 @@ final class TelaCombate extends JPanel {
 			return "Segue sem usar o recurso";
 		}
 		if (Partida.ACAO_USAR_CARTA_GLORIA.equals(opcao)) {
-			return "Confirma o uso da carta e repete os dados selecionados";
+			return dadosSelecionaveis.isEmpty() ? "Confirma o uso da carta e repete todo o teste"
+					: "Confirma o uso da carta e repete os dados selecionados";
 		}
 		if (opcao.startsWith("CARTA-GLORIA-") && opcao.contains("@")) {
-			return opcao.substring(0, opcao.indexOf('@')) + " — escolher o teste de Navegação";
+			String id = opcao.substring(0, opcao.indexOf('@'));
+			String nome = catalogo.cartas(TipoCarta.GLORIA).stream()
+					.filter(carta -> carta.id().equals(id))
+					.map(carta -> carta.detalhes().nome()).findFirst().orElse(id);
+			return nome + " (" + id + ") — escolher o teste de Navegação";
 		}
 		if (ehLocalImpacto(opcao)) {
 			return "Local atingido pelo impacto de sucesso";

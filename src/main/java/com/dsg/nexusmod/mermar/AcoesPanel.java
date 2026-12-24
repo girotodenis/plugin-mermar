@@ -192,6 +192,10 @@ final class AcoesPanel extends JPanel {
 		this.aoResolverGloria = callback;
 	}
 
+	void definirAoResolverMissao(Runnable callback) {
+		cartasJogador.definirAoResolverMissao(callback);
+	}
+
 	void definirAoObterRumor(Runnable callback) {
 		this.aoObterRumor = callback;
 	}
@@ -1828,7 +1832,7 @@ final class AcoesPanel extends JPanel {
 				.build(), "Resolver decisão");
 	}
 
-	void acionarResolverMissaoMenu(String conclusao, String missaoId) {
+	void acionarResolverMissaoMenu(String conclusao, String missaoId, String operacao) {
 		String tipo = conclusao == null ? "" : conclusao.trim().toUpperCase(Locale.ROOT);
 		if ("RASTREAR_NO_MAR".equals(tipo)) {
 			enviar(JsonObject.builder().put("acao", Partida.ACAO_RASTREAR).build(),
@@ -1843,7 +1847,7 @@ final class AcoesPanel extends JPanel {
 		enviar(JsonObject.builder()
 				.put("acao", Partida.ACAO_PORTO)
 				.put("atividade", AcaoPorto.ATIVIDADE_MISSAO)
-				.put("operacao", "CONCLUIR")
+				.put("operacao", operacao)
 				.put("missao", id)
 				.build(), "Resolver missão " + id);
 	}

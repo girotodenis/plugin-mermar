@@ -935,7 +935,7 @@ final class TelaAtaqueMercante extends JPanel {
 	}
 
 	private String faseCombate() {
-		if (decisaoId.startsWith("MERCANTE_GLORIA_NAVEGACAO_")) {
+		if (decisaoId.startsWith("MERCANTE_GLORIA_")) {
 			return "CARTA DE GLÓRIA";
 		}
 		if (decisaoId.startsWith("MERCANTE_ATAQUE_")) {
@@ -970,7 +970,12 @@ final class TelaAtaqueMercante extends JPanel {
 			return "CONTINUAR SEM USAR";
 		}
 		if (opcao.startsWith("CARTA-GLORIA-")) {
-			return "RERROLAR NAVEGAÇÃO";
+			int separador = opcao.indexOf('@');
+			String id = separador < 0 ? opcao : opcao.substring(0, separador);
+			return catalogo.cartas(TipoCarta.GLORIA).stream()
+					.filter(carta -> carta.id().equals(id))
+					.map(carta -> carta.detalhes().nome().toUpperCase(Locale.ROOT))
+					.findFirst().orElse(id);
 		}
 		if (Partida.OPCAO_ADICIONAR_CARGA.equals(opcao)) {
 			return "ADICIONAR CARGA";
@@ -1007,6 +1012,12 @@ final class TelaAtaqueMercante extends JPanel {
 			return "Continua o ataque sem usar carta";
 		}
 		if (opcao.startsWith("CARTA-GLORIA-")) {
+			int separador = opcao.indexOf('@');
+			if (separador >= 0) {
+				String alvo = opcao.substring(separador + 1);
+				return opcao.substring(0, separador) + " — cancelar "
+						+ ("FUGA".equals(alvo) ? "fuga" : "impacto em " + rotuloLocal(alvo));
+			}
 			return opcao + " — repete os dados de Navegação selecionados";
 		}
 		if (Partida.OPCAO_ADICIONAR_CARGA.equals(opcao)) {

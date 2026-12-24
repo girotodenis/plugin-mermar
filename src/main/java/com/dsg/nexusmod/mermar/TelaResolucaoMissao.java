@@ -100,7 +100,6 @@ final class TelaResolucaoMissao extends JPanel {
 	private String missaoPericia = "";
 	private String conclusaoZona = "";
 	private int recompensaOuro;
-	private int postosEstabelecidos;
 	private int postosNecessarios;
 	private int recompensaPorSucesso;
 	private String localId = "";
@@ -131,6 +130,7 @@ final class TelaResolucaoMissao extends JPanel {
 	private boolean rumorRecebido;
 	private String beneficio = "";
 	private int postos;
+	private boolean progressoPostos;
 	private boolean descarteGloriaPendente;
 	private List<String> efeitos = List.of("Aguardando o resultado do teste...");
 	private String mensagemErro = "";
@@ -236,8 +236,6 @@ final class TelaResolucaoMissao extends JPanel {
 		missaoLocalConclusao = missaoJson.getString("localConclusao").orElse("");
 		missaoPericia = missaoJson.getString("requisitoPericia").orElse("");
 		recompensaOuro = missaoJson.getNumber("recompensaOuro").map(BigDecimal::intValue).orElse(0);
-		missaoJson.getNumber("postosEstabelecidos")
-				.ifPresent(numero -> postosEstabelecidos = numero.intValue());
 		missaoJson.getNumber("postosNecessarios")
 				.ifPresent(numero -> postosNecessarios = numero.intValue());
 		conclusaoZona = missaoJson.getString("conclusaoZona").orElse(conclusaoZona);
@@ -367,8 +365,10 @@ final class TelaResolucaoMissao extends JPanel {
 		int ouroBase = recompensaOuro > 0 ? recompensaOuro
 				: (detalhes == null ? 0 : detalhes.recompensaOuro());
 		if (ouroBase > 0) {
-			partes.add("+" + ouroBase + (ouroBase == 1 ? " Ouro" : " Ouros"));
+			partes.add("+" + ouroBase + (ouroBase == 1 ? " Ouro" : " Ouros")
+					+ ("PROGRESSO_EM_PORTOS".equals(conclusao) ? " na conclusão" : ""));
 		}
+		adicionarRecompensa(partes, detalhes, "valor-por-posto", " Ouro por posto");
 		adicionarRecompensa(partes, detalhes, "recompensa-por-sucesso", " Ouro por sucesso");
 		adicionarRecompensa(partes, detalhes, "recompensa-por-espaco-carga", " Ouro por espaço de carga");
 		int cargas = inteiroMeta(detalhes, "recompensa-carga");
@@ -514,7 +514,8 @@ final class TelaResolucaoMissao extends JPanel {
 	private boolean resultadoDaMissao(JsonObject resultado) {
 		boolean conclusaoPorto = AcaoPorto.ATIVIDADE_MISSAO
 				.equalsIgnoreCase(resultado.getString("atividade").orElse(""))
-				&& "CONCLUIR".equalsIgnoreCase(resultado.getString("operacao").orElse(""));
+				&& ("CONCLUIR".equalsIgnoreCase(resultado.getString("operacao").orElse(""))
+						|| "PROGRESSO".equalsIgnoreCase(resultado.getString("operacao").orElse("")));
 		if (conclusaoPorto) {
 			return true;
 		}
@@ -526,6 +527,7 @@ final class TelaResolucaoMissao extends JPanel {
 
 	private void processarResultado(JsonObject resultado) {
 		resultadoProcessado = true;
+		progressoPostos = "PROGRESSO".equalsIgnoreCase(resultado.getString("operacao").orElse(""));
 		mensagemErro = "";
 		sucesso = resultado.getBoolean("sucesso").orElse(false);
 		JsonObject missaoCarta = resultado.getObject("missaoCarta").orElse(null);
@@ -550,6 +552,10 @@ final class TelaResolucaoMissao extends JPanel {
 		recompensaNacao = resultado.getString("recompensaNacao").orElse("");
 		beneficio = resultado.getString("beneficio").orElse("");
 		postos = resultado.getNumber("postos").map(BigDecimal::intValue).orElse(0);
+		if (progressoPostos) {
+			postosNecessarios = resultado.getNumber("postosNecessarios")
+					.map(BigDecimal::intValue).orElse(postosNecessarios);
+		}
 		rumorRecebido = resultado.getObject("rumor").isPresent();
 		List<String> cargas = new ArrayList<>();
 		for (JsonValue valor : resultado.getArray("cargasRecebidas").orElse(JsonArray.empty()).values()) {
@@ -650,7 +656,8 @@ final class TelaResolucaoMissao extends JPanel {
 		}
 		List<String> linhas = new ArrayList<>();
 		if (Boolean.TRUE.equals(sucesso)) {
-			linhas.add("Missão cumprida com sucesso!");
+			linhas.add(progressoPostos ? "Posto comercial estabelecido; missão continua ativa."
+					: "Missão cumprida com sucesso!");
 			if (ouroRecebido > 0) {
 				linhas.add("+" + ouroRecebido + " Ouro adicionados ao baú!");
 			}
@@ -680,8 +687,8 @@ final class TelaResolucaoMissao extends JPanel {
 				linhas.add("Benefício ativo: modificações por 1 ouro");
 			}
 			if (postos > 0) {
-				int estabelecidos = postosEstabelecidos > 0 ? postosEstabelecidos : postos;
-				linhas.add("Postos comerciais: " + estabelecidos + "/" + postos);
+				int necessarios = postosNecessarios > 0 ? postosNecessarios : postos;
+				linhas.add("Postos comerciais: " + postos + "/" + necessarios);
 			}
 			if (missaoRemovidaDoTabuleiro) {
 				linhas.add("Carta de Missão removida do Tabuleiro do Jogador");
@@ -690,7 +697,8 @@ final class TelaResolucaoMissao extends JPanel {
 				linhas.add("Descarte obrigatório de carta de glória pendente.");
 			}
 		} else {
-			linhas.add("Missão não concluída.");
+			linhas.add(progressoPostos ? "Posto não estabelecido; missão continua ativa."
+					: "Missão não concluída.");
 			linhas.add("Nenhuma recompensa atribuída.");
 			if (missaoRemovidaDoTabuleiro) {
 				linhas.add("A carta de missão foi descartada.");
@@ -718,7 +726,7 @@ final class TelaResolucaoMissao extends JPanel {
 				feedbackLabel.setText("Relatório pronto — confirme para voltar ao mapa.");
 			}
 		}
-		botaoConfirmar.setText(TEXTO_BOTAO);
+		botaoConfirmar.setText(progressoPostos ? "VOLTAR AO MAPA" : TEXTO_BOTAO);
 		painelResolucao.revalidate();
 		painelResolucao.repaint();
 		revalidate();
@@ -1050,7 +1058,7 @@ final class TelaResolucaoMissao extends JPanel {
 			g2.draw(moldura);
 			if (resultadoProcessado && mensagemErro.isBlank()) {
 				desenharSelo(g2, x + largura - 104, y + 12,
-						Boolean.TRUE.equals(sucesso) ? "CONCLUÍDA" : "NÃO CONCLUÍDA",
+						progressoPostos ? "MISSÃO ATIVA" : Boolean.TRUE.equals(sucesso) ? "CONCLUÍDA" : "NÃO CONCLUÍDA",
 						Boolean.TRUE.equals(sucesso) ? new Color(0x2E8B57) : new Color(0xA83232));
 			} else if (mensagemErro.isBlank()) {
 				desenharSelo(g2, x + largura - 92, y + 12, "MISSÃO ATIVA", new Color(0x8A6A34));
@@ -1304,8 +1312,8 @@ final class TelaResolucaoMissao extends JPanel {
 				g2.setFont(EstiloComercioPorto.fonte(Font.BOLD, 16f));
 				g2.setColor(new Color(0xF4EAD2));
 				String banner = switch (veredito) {
-					case "SUCESSO" -> ">>> MISSÃO CONCLUÍDA! <<<";
-					case "FALHA" -> ">>> MISSÃO NÃO CONCLUÍDA! <<<";
+					case "SUCESSO" -> progressoPostos ? ">>> POSTO ESTABELECIDO! <<<" : ">>> MISSÃO CONCLUÍDA! <<<";
+					case "FALHA" -> progressoPostos ? ">>> POSTO NÃO ESTABELECIDO <<<" : ">>> MISSÃO NÃO CONCLUÍDA! <<<";
 					case "ERRO" -> ">>> NÃO FOI POSSÍVEL RESOLVER <<<";
 					default -> ">>> AGUARDANDO RESULTADO <<<";
 				};

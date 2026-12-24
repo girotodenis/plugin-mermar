@@ -3,6 +3,7 @@ package com.dsg.nexusmod.mermar.dominio;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.math.BigDecimal;
@@ -341,8 +342,16 @@ class MissaoEfeitosTest {
 		reivindicarNoPorto(partida, "P02", "CARTA-MISSAO-09");
 		avancarParaProximoTurnoDeJ1(partida);
 		int ouroAntes = partida.ouro("J1");
+		int eventos = 0;
 		for (String zona : List.of("Z02", "Z06", "Z10")) {
 			atacarMercador(partida, zona, "FRANCA");
+			eventos++;
+			if (eventos < 3) {
+				JsonObject missao = partida.visaoPrivadaPara("J1").paraJson().getObject("recursos").orElseThrow()
+						.getObject("missao").orElseThrow();
+				assertEquals(eventos, missao.getNumber("eventosConcluidos").orElseThrow().intValue());
+				assertEquals(3, missao.getNumber("eventosNecessarios").orElseThrow().intValue());
+			}
 			avancarParaProximoTurnoDeJ1(partida);
 		}
 		assertEquals(Missao.Status.CONCLUIDA, status(partida, "CARTA-MISSAO-09"));
@@ -421,10 +430,17 @@ class MissaoEfeitosTest {
 		for (String porto : List.of("P01", "P02", "P06", "P09")) {
 			avancarParaProximoTurnoDeJ1(partida);
 			posicionarNoPorto(partida, "J1", porto);
+			int ouroAntesPosto = partida.ouro("J1");
 			Partida.ResultadoComando progresso = enviar(partida, "J1", missao("PROGRESSO", "CARTA-MISSAO-16"));
 			assertTrue(progresso.aplicado());
 			assertTrue(progresso.resultado().getBoolean("sucesso").orElse(false));
+			assertEquals(5, progresso.resultado().getNumber("ouroRecebido").orElseThrow().intValue());
+			assertEquals(ouroAntesPosto + 5, partida.ouro("J1"));
 		}
+		int ouroAposPostos = partida.ouro("J1");
+		assertThrows(RegraJogoException.class,
+				() -> enviar(partida, "J1", missao("PROGRESSO", "CARTA-MISSAO-16")));
+		assertEquals(ouroAposPostos, partida.ouro("J1"));
 		avancarParaProximoTurnoDeJ1(partida);
 		posicionarNoPorto(partida, "J1", "P12");
 		int ouroAntes = partida.ouro("J1");

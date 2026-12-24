@@ -503,10 +503,12 @@ O plugin Mermar possui nove telas no grupo `Mermar`:
     Decisão pendente, saque, sucessão, partida encerrada e espera pela vez de
     outro jogador também atualizam o contexto.
 
-O indicador de vez/ações do Mermar no cabeçalho da aplicação (**Sua vez** /
-**Aguarde a vez do jogador …**, ações usadas e resultado do último teste de
-perícia) usa o mesmo tema de madeira e ouro do estaleiro, com moldura
-arredondada e tipografia serifada.
+O cabeçalho do Mermar organiza em quatro divisões o indicador de vez/ações,
+carta de evento e rodada, cartas de missão com suas zonas e estado de guerra.
+Em guerra, a divisão exibe em fundo vermelho os medalhões das nações em conflito,
+separados por “×”; em paz, exibe “PAZ” em amarelo sobre fundo azul. Ao passar o
+mouse sobre ou clicar no nome de uma carta, a prévia ilustrada da própria carta
+aparece.
 
 O plugin contribui ainda o tema **Mermar Estaleiro** (`mermar-estaleiro`,
 `MermarTemaProvider` + `MermarLookAndFeel`) para o NexusMod. Ele aparece em

@@ -40,6 +40,7 @@ final class MermarEstadoJogo {
 	private volatile AcoesPanel acoesPanelAtivo;
 	private volatile Consumer<String> abridorResolucaoRumor;
 	private volatile Consumer<String> abridorResolucaoGloria;
+	private volatile Runnable abridorResolucaoMissao;
 	private volatile Runnable abridorObterRumor;
 	private volatile Runnable abridorMenuAcoes;
 	private volatile Consumer<String> abridorMenuZona;
@@ -291,6 +292,17 @@ final class MermarEstadoJogo {
 		Consumer<String> abridor = abridorResolucaoGloria;
 		if (abridor != null) {
 			abridor.accept(cartaId);
+		}
+	}
+
+	void definirAbridorResolucaoMissao(Runnable abridor) {
+		abridorResolucaoMissao = abridor;
+	}
+
+	void solicitarResolucaoMissao() {
+		Runnable abridor = abridorResolucaoMissao;
+		if (abridor != null) {
+			abridor.run();
 		}
 	}
 

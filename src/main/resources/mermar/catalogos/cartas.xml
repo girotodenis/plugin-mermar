@@ -1108,7 +1108,7 @@
 		</item>
 		<item id="CARTA-MISSAO-16" data-placeholder="false" fonte="missoes.md (transcrição provisória; conferência e direitos pendentes)">
 			<nome>Postos comerciais holandeses</nome>
-			<texto>Postos comerciais holandeses — estabelecer quatro postos em portos não holandeses marcando 5 ouros por sucesso; após o quarto, ação de porto em Curaçao recebe 20 ouros.</texto>
+			<texto>Postos comerciais holandeses — estabelecer quatro postos em portos não holandeses distintos, recebendo 5 ouros por posto; após o quarto, ação de porto em Curaçao recebe mais 20 ouros.</texto>
 			<efeito-resolvido>false</efeito-resolvido>
 			<detalhes placeholder="false" local="P12" local-conclusao="P12" pericia="INFLUENCIA" conclusao="PROGRESSO_EM_PORTOS" recompensa-ouro="20" efeito="POSTOS_COMERCIAIS_HOLANDESES" efeito-confirmado="true">
 				<meta nome="requisito" valor="influencia+sem-recompensa" />
