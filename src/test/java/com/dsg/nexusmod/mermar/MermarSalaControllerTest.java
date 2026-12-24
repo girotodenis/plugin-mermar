@@ -1,6 +1,5 @@
 package com.dsg.nexusmod.mermar;
 
-import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertInstanceOf;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
@@ -72,21 +71,6 @@ class MermarSalaControllerTest {
 		assertFalse(controller.salaPanel().ouvindo());
 		controller.onDispose();
 		assertFalse(controller.salaPanel().ouvindo());
-		estado.encerrar();
-	}
-
-	@Test
-	void onInitFechaPaineisMermarVisiveis() {
-		MermarEstadoJogo estado = estadoSincrono();
-		MermarSalaController controller = new MermarSalaController(estado);
-		UiHostFake host = new UiHostFake();
-		estado.definirPainelAcoesVisivel(true);
-
-		controller.onInit(host);
-
-		assertEquals(1, host.fechamentos);
-		assertFalse(estado.painelAcoesVisivel());
-		controller.onDispose();
 		estado.encerrar();
 	}
 

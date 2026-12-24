@@ -1,6 +1,7 @@
 package com.dsg.nexusmod.mermar;
 
 import java.awt.BorderLayout;
+import java.awt.Dimension;
 import java.awt.GraphicsEnvironment;
 import java.awt.Window;
 import java.math.BigDecimal;
@@ -14,6 +15,7 @@ import java.util.Set;
 import javax.swing.BorderFactory;
 import javax.swing.JLabel;
 import javax.swing.JPanel;
+import javax.swing.JSplitPane;
 import javax.swing.SwingUtilities;
 
 import org.slf4j.Logger;
@@ -43,9 +45,13 @@ public class MermarTelaController implements ControllerContent<JPanel> {
 	private static final Logger log = LoggerFactory.getLogger(MermarTelaController.class);
 	private static final String STATUS_PADRAO = "Mermar — tabuleiro e catálogos consolidados";
 	private static final String STATUS_SEM_PARTIDA = "Sem partida iniciada — abra 'Sala de rede local' no menu Mermar para criar ou entrar em uma sala.";
+	private static final int ACRESCIMO_LARGURA_TABULEIRO = 180;
 
 	private final JPanel panel = new JPanel(new BorderLayout());
+	private final JPanel telaCompleta = new JPanel(new BorderLayout());
 	private final TabuleiroPanel tabuleiro = new TabuleiroPanel();
+	private final MermarAcoesController acoesController;
+	private final JSplitPane painelJogo;
 	private final JLabel statusLabel = new JLabel(STATUS_SEM_PARTIDA);
 	private final MermarEstadoJogo estado;
 	private TelaComercioPorto telaComercio;
@@ -67,7 +73,6 @@ public class MermarTelaController implements ControllerContent<JPanel> {
 	private String ultimoResumoMostradoId = "";
 	private BarramentoRede.Ouvinte ouvintePartida;
 	private boolean ouvindo;
-	private UiHost host;
 
 	public MermarTelaController() {
 		this(new MermarEstadoJogo(Catalogo.carregar()));
@@ -75,11 +80,27 @@ public class MermarTelaController implements ControllerContent<JPanel> {
 
 	MermarTelaController(MermarEstadoJogo estado) {
 		this.estado = estado;
+		AcoesPanel acoesExistentes = estado.acoesPanel();
+		acoesController = acoesExistentes == null
+				? new MermarAcoesController(estado)
+				: new MermarAcoesController(estado, acoesExistentes);
 		panel.add(tabuleiro, BorderLayout.CENTER);
+		JPanel painelAcoes = acoesController.getPanel();
+		Dimension tamanhoTabuleiro = tabuleiro.getPreferredSize();
+		painelAcoes.setPreferredSize(new Dimension(420, tamanhoTabuleiro.height));
+		painelAcoes.setMinimumSize(new Dimension(320, 0));
+		painelJogo = new JSplitPane(JSplitPane.HORIZONTAL_SPLIT, panel, painelAcoes);
+		painelJogo.setResizeWeight(0.0);
+		painelJogo.setContinuousLayout(true);
+		painelJogo.setOneTouchExpandable(false);
+		painelJogo.setDividerSize(0);
+		painelJogo.setBorder(null);
+		painelJogo.setDividerLocation(tamanhoTabuleiro.width + ACRESCIMO_LARGURA_TABULEIRO);
+		telaCompleta.add(painelJogo, BorderLayout.CENTER);
 		statusLabel.setBorder(BorderFactory.createEmptyBorder(6, 10, 6, 10));
 		JPanel rodape = new JPanel(new BorderLayout());
 		rodape.add(statusLabel, BorderLayout.CENTER);
-		panel.add(rodape, BorderLayout.SOUTH);
+		telaCompleta.add(rodape, BorderLayout.SOUTH);
 		tabuleiro.definirOuvinteMenuAcoes(new MenuAcoesFlutuante.Ouvinte() {
 			@Override
 			public void aoMover(MenuAcoesFlutuante.OpcaoMover destino) {
@@ -140,11 +161,15 @@ public class MermarTelaController implements ControllerContent<JPanel> {
 
 	@Override
 	public JPanel getPanel() {
-		return panel;
+		return telaCompleta;
 	}
 
 	TabuleiroPanel tabuleiro() {
 		return tabuleiro;
+	}
+
+	JSplitPane painelJogo() {
+		return painelJogo;
 	}
 
 	JLabel statusLabel() {
@@ -153,7 +178,6 @@ public class MermarTelaController implements ControllerContent<JPanel> {
 
 	@OnInit
 	public void onInit(UiHost host) {
-		this.host = host;
 		if (telaComercio != null || telaAtaque != null || telaCombate != null
 				|| telaRelatorio != null || telaRecrutamento != null || telaResolucaoRumor != null
 				|| telaResolucaoMissao != null || telaResolucaoGloria != null || telaResumoInicioTurno != null
@@ -170,13 +194,13 @@ public class MermarTelaController implements ControllerContent<JPanel> {
 		tabuleiro.iniciarAnimacao();
 		iniciarOuvinte();
 		aplicarEstadoCache();
-		abrirPainelAcoes();
-		log.debug("Tela Mermar iniciada; animação do tabuleiro ativa e painel de ações aberto");
+		acoesController.onInit();
+		definirTelaAjuda(telaAjudaAtual());
+		log.debug("Tela Mermar iniciada; tabuleiro e painel de ações integrados");
 	}
 
 	@OnChange
 	public void onChange(UiHost host) {
-		this.host = host;
 		if (telaComercio != null || telaAtaque != null || telaCombate != null
 				|| telaRelatorio != null || telaRecrutamento != null || telaResolucaoRumor != null
 				|| telaResolucaoMissao != null || telaResolucaoGloria != null || telaResumoInicioTurno != null
@@ -193,7 +217,8 @@ public class MermarTelaController implements ControllerContent<JPanel> {
 		tabuleiro.iniciarAnimacao();
 		iniciarOuvinte();
 		aplicarEstadoCache();
-		abrirPainelAcoes();
+		acoesController.onChange();
+		definirTelaAjuda(telaAjudaAtual());
 	}
 
 	void atualizarVisaoPartida(JsonObject payload) {
@@ -854,13 +879,6 @@ public class MermarTelaController implements ControllerContent<JPanel> {
 			tabuleiro.limparVisao();
 			statusLabel.setText(STATUS_SEM_PARTIDA);
 		}
-	}
-
-	private void abrirPainelAcoes() {
-		if (host != null) {
-			host.openSidePanel(MermarPaineis.ACOES);
-		}
-		definirTelaAjuda(telaAjudaAtual());
 	}
 
 	private void definirTelaAjuda(AjudaContextual.Tela tela) {
@@ -1662,7 +1680,7 @@ public class MermarTelaController implements ControllerContent<JPanel> {
 		tabuleiro.fecharMenuZona();
 		tabuleiro.pararAnimacao();
 		pararOuvinte();
-		MermarPaineis.fecharSeVisiveis(host, estado);
+		acoesController.onHide();
 		log.debug("Tela Mermar oculta; animação do tabuleiro parada");
 	}
 
@@ -1679,7 +1697,7 @@ public class MermarTelaController implements ControllerContent<JPanel> {
 		pararOuvinte();
 		tabuleiro.pararAnimacao();
 		tabuleiro.liberarRecursos();
-		MermarPaineis.fecharSeVisiveis(host, estado);
+		acoesController.onDispose();
 		log.debug("Tela Mermar descartada; recursos do tabuleiro liberados");
 	}
 }

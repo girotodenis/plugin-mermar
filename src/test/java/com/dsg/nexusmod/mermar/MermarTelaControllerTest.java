@@ -7,10 +7,12 @@ import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import java.awt.Dimension;
 import java.math.BigDecimal;
 import java.util.List;
 
 import javax.swing.JPanel;
+import javax.swing.JSplitPane;
 
 import org.junit.jupiter.api.Test;
 
@@ -70,31 +72,55 @@ class MermarTelaControllerTest {
 	}
 
 	@Test
-	void telaContemSomenteTabuleiroERodapeSemPaineisFixos() {
+	void telaIntegraTabuleiroEPainelAcoesNoMesmoSplit() {
 		MermarTelaController controller = new MermarTelaController();
 		JPanel panel = controller.getPanel();
 
 		assertSame(panel, controller.getPanel());
-		assertSame(controller.tabuleiro().getParent(), panel);
+		assertSame(controller.painelJogo(), controller.tabuleiro().getParent().getParent());
 		assertFalse(contem(panel, SalaPanel.class));
-		assertFalse(contem(panel, AcoesPanel.class));
-		assertFalse(contem(panel, InformacoesPanel.class));
+		assertTrue(contem(panel, AcoesPanel.class));
+		assertTrue(contem(panel, InformacoesPanel.class));
+		assertEquals(0.0, controller.painelJogo().getResizeWeight());
+		assertEquals(0, controller.painelJogo().getDividerSize());
+		assertEquals(controller.tabuleiro().getPreferredSize().width + 180,
+				controller.painelJogo().getDividerLocation());
 		assertNotNull(controller.statusLabel());
 		assertTrue(controller.statusLabel().getText().contains("Sala de rede local"));
 	}
 
 	@Test
-	void onInitAbrePainelDeAcoesEOnHideFechaPainelMermarVisivel() {
+	void painelMantemMapaFixoEExpandeAcoesComEspacoExtra() {
+		MermarTelaController controller = new MermarTelaController();
+		JSplitPane split = controller.painelJogo();
+
+		split.setSize(1400, 900);
+		split.doLayout();
+		controller.tabuleiro().getParent().doLayout();
+		Dimension tamanhoMapa = controller.tabuleiro().getSize();
+		int larguraAcoesInicial = split.getRightComponent().getWidth();
+		assertEquals(split.getLeftComponent().getSize(), tamanhoMapa);
+
+		split.setSize(1700, 900);
+		split.doLayout();
+		controller.tabuleiro().getParent().doLayout();
+
+		assertEquals(tamanhoMapa, controller.tabuleiro().getSize());
+		assertTrue(split.getRightComponent().getWidth() > larguraAcoesInicial);
+	}
+
+	@Test
+	void onInitIntegraPainelDeAcoesEOnHideLimpaEstadoVisivel() {
 		MermarEstadoJogo estado = estadoSincrono();
 		MermarTelaController controller = new MermarTelaController(estado);
 		UiHostFake host = new UiHostFake();
 
 		controller.onInit(host);
-		assertTrue(host.abertos.contains(MermarPaineis.ACOES), "Jogo deve abrir o painel lateral fixo de ações");
+		assertTrue(host.abertos.isEmpty(), "painel integrado não deve abrir um dock lateral");
+		assertTrue(estado.painelAcoesVisivel());
 
-		estado.definirPainelAcoesVisivel(true);
 		controller.onHide();
-		assertEquals(1, host.fechamentos);
+		assertEquals(0, host.fechamentos);
 		assertFalse(estado.painelAcoesVisivel());
 		estado.encerrar();
 	}
@@ -172,6 +198,8 @@ class MermarTelaControllerTest {
 		controller.abrirTelaCompra();
 		assertTrue(controller.telaComercio() instanceof TelaCompraMercadoria);
 		assertTrue(contem(controller.getPanel(), TelaCompraMercadoria.class));
+		assertTrue(contem(controller.getPanel(), AcoesPanel.class),
+				"o painel de ações permanece visível durante telas dedicadas");
 		assertFalse(contem(controller.getPanel(), TabuleiroPanel.class));
 		controller.telaComercio().botaoVoltar().doClick();
 		assertNull(controller.telaComercio());

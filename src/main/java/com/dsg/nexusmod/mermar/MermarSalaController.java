@@ -58,7 +58,6 @@ final class MermarSalaController implements ControllerContent<JPanel> {
 		this.host = host;
 		salaPanel.iniciar();
 		salaPanel.aplicarEstadoCache(estado);
-		MermarPaineis.fecharSeVisiveis(host, estado);
 	}
 
 	@OnChange

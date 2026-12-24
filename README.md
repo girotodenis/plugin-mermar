@@ -161,12 +161,15 @@ central não precisa ser alterado.
    embarcações; depois da escolha os botões somem e o card mostra a embarcação
    registrada aguardando a revelação. Com todas as escolhas, capitães, navios,
    posições e o primeiro jogador são revelados. A tela **Jogo** mostra o
-   tabuleiro no centro e o painel lateral fixo redimensionável pelo split —
+   tabuleiro fixo à esquerda e o painel de ações integrado, que absorve o espaço
+   extra da janela —
    com as abas **Jogador** (cartões **Seu capitão**, **Sua embarcação** e
    **Zona atual**, além das abas **Turno**, **Porto**, **Decisão** e **Saque**
    acessíveis pelo botão **Abrir ações da partida**, abertas automaticamente
    quando há decisão ou saque pendente), **Partida** (indicadores, mesa,
-   testes de perícia, histórico público e mensagens privadas em cartões),
+   testes de perícia, histórico público e mensagens privadas em cartões).
+   Telas dedicadas substituem somente o conteúdo da área do mapa; o painel de
+   ações continua visível durante toda a partida;
    **Demanda** (zonas do mapa com o porto e a demanda vigente de cada uma) e
    **Ajuda** (o que fazer agora e a regra do contexto atual).
 6. Use **Reconectar** (na tela **Sala de rede local**) para retomar a conexão
@@ -273,7 +276,7 @@ O plugin Mermar possui nove telas no grupo `Mermar`:
     desabilitadas; quando a decisão é de outro jogador, o menu apenas aguarda
     desabilitado. Para decisões de **combate naval** (`COMBATE_*`) a tela
     dedicada de combate abre automaticamente para os dois participantes (ver
-    abaixo); o item do menu e a aba **Decisão** do painel lateral continuam
+    abaixo); o item do menu e a aba **Decisão** do painel integrado continuam
     como alternativa (inclusive para escolher dados específicos). A ação de
     ancoragem muda
     conforme o contexto: com o barco no porto mostra **Desatracar** (volta ao
@@ -416,8 +419,8 @@ O plugin Mermar possui nove telas no grupo `Mermar`:
     para o próximo item o submenu é fechado e atualizado; itens sem detalhes,
     como o token de demanda, não abrem submenu; no mapa, clicar em um NPC abre
     o mesmo menu da zona do NPC;
-  - **painel lateral fixo de ações** (`mermar.acoes`, DOCKED) com split
-    redimensionável, rolagem vertical e quatro abas superiores — **Jogador**,
+  - **painel integrado de ações** à direita do tabuleiro, com rolagem vertical
+    e quatro abas superiores — **Jogador**,
     **Partida**, **Demanda** e **Ajuda** —, com cartões em fontes compactas no
     tema do estaleiro (fundo de madeira, cartões de pergaminho, títulos e
     bordas em ouro, abas em madeira/ouro e placa **AÇÕES DA PARTIDA** no topo):
@@ -477,12 +480,12 @@ O plugin Mermar possui nove telas no grupo `Mermar`:
       - **Saque:** saquear tudo, capturar navio ou ignorar espólio pendente, além
         da seleção item a item (ouro, cargas, cartas, rumor, armas, especialistas
         e captura do navio) enviada em `APLICAR_SAQUE` com `modo=SELECAO`;
-  - **aba Partida** do painel lateral fixo de ações: informações da partida em
+  - **aba Partida** do painel integrado de ações: informações da partida em
     cartões com indicadores, mesa pública, testes de perícia, histórico
     público, mensagens privadas, decisão pendente,
     declaração de vitória e resultado/encerramento, atualizadas pela visão
-    autorizada do servidor; o rodapé mantém apenas a ação **Ações da partida**;
-  - **aba Demanda** do painel lateral fixo de ações: lista as 17 zonas do mapa
+    autorizada do servidor;
+  - **aba Demanda** do painel integrado de ações: lista as 17 zonas do mapa
     com o porto e a demanda vigente de cada uma, atualizada pela visão pública
     da partida. Cada demanda visível é exibida com o token da mercadoria em
     tamanho grande (108 px; mercadorias sem token na folha usam um token
@@ -490,7 +493,7 @@ O plugin Mermar possui nove telas no grupo `Mermar`:
     mostram o token virado e as zonas sem porto ou sem partida ativa aparecem
     com o estado correspondente. Sem partida ativa, as zonas do catálogo são
     listadas com o aviso **Sem partida ativa**;
-  - **aba Ajuda** do painel lateral fixo de ações: mostra a cada momento **O que
+  - **aba Ajuda** do painel integrado de ações: mostra a cada momento **O que
     fazer agora** e, abaixo, a **Regra** referente ao contexto atual. Durante a
     preparação explica a escolha de capitão e embarcação (lote ou sorteio
     direto); no mapa (mar) traz movimento, atracar e desatracar; atracado lista
@@ -622,7 +625,7 @@ Além dos testes de domínio das fases 01–13, a fase 14 acrescentou:
   agressor e defensor (não para espectador), resultado encerrado com retorno
   ao tabuleiro sem reabrir, e ocultar sem reabrir até a próxima decisão;
 - `MenuAcoesFlutuanteTest` — abertura pelo clique no próprio navio e pelos
-  atalhos do painel lateral, submenu de
+  atalhos de ações, submenu de
   Mover com destinos legais, submenu de Porto com as sete atividades,
   submenus encostados ao menu, desabilitação fora da vez, limites do layout no
   painel e abertura da modal de porto sem envio imediato de comando;
@@ -650,10 +653,9 @@ Além dos testes de domínio das fases 01–13, a fase 14 acrescentou:
   telas dedicadas de compra, venda e obter rumor, decisão, saque, encerramento
   e espera pela decisão de outro jogador);
 - `MermarSalaControllerTest`, `MermarAcoesControllerTest`,
-  `MermarInformacoesControllerTest`, `MermarPainelProviderTest`,
-  `MermarRodapeProviderTest` e `MermarTelaControllerTest` — tela dedicada da
-  sala, painéis DOCKED/OVERLAY, rehidratação do estado em cache e ciclo de vida
-  dos listeners;
+  `MermarInformacoesControllerTest` e `MermarTelaControllerTest` — tela dedicada
+  da sala, integração do painel de ações, dimensionamento do tabuleiro,
+  rehidratação do estado em cache e ciclo de vida dos listeners;
 - `rede/RedeFase14Fixture` — apoio de teste com catálogo de capitães marcado
   como fixture.
 

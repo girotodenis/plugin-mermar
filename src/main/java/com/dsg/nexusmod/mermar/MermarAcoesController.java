@@ -16,7 +16,7 @@ import com.dsg.nexusmod.ui.lifecycle.OnHide;
 import com.dsg.nexusmod.ui.lifecycle.OnInit;
 
 /**
- * Controller do painel lateral fixo de ações da partida, expondo o
+ * Controller do painel de ações integrado à tela da partida, expondo o
  * {@link AcoesPanel} e reaplicando o último estado autorizado em cache.
  */
 final class MermarAcoesController implements ControllerContent<JPanel> {
