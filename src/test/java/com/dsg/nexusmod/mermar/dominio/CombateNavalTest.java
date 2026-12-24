@@ -8,6 +8,7 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.math.BigDecimal;
+import java.util.Arrays;
 import java.util.List;
 import java.util.Map;
 
@@ -547,6 +548,62 @@ class CombateNavalTest {
 				"após o agressor NPC declarar, o defensor J1 declara");
 		assertEquals(1, combate.rodada());
 		assertFalse(combate.encerrado());
+	}
+
+	@Test
+	void controladorDeNpcVencedorNaoRecebeGloriaSaqueNemAlteraEstadoEVoltaAoMapa() {
+		FaceDado[] faces = new FaceDado[40];
+		Arrays.fill(faces, FaceDado.SUCESSO_1);
+		faces[0] = FaceDado.SUCESSO_1;
+		faces[1] = FaceDado.SUCESSO_2;
+		faces[2] = FaceDado.SUCESSO_1;
+		faces[3] = FaceDado.UM;
+		Partida partida = FixtureFase11.partida(Dado.comResultadosFixos(faces));
+		FixtureFase11.definirNavios(partida, navio(2, 2, 2, 1, 2), navio(4, 2, 2, 1, 2));
+		FixtureFase11.definirDanos(partida, "J1", "CASCO", 1);
+		FixtureFase11.adicionarEstado(partida, "J2", JsonObject.builder()
+				.put("ouro", BigDecimal.valueOf(8)).build());
+		FixtureFase11.definirCarga(partida, "J2", new Carga("CARGA-01", "ACUCAR"));
+		FixtureFase11.definirArmas(partida, "J2", "ARMA-01");
+		partida.inserirNpc(FixtureFase11.npcPirata("NPC-PI", "Z01"));
+
+		int gloriaAntes = partida.gloriaPublica("J2");
+		int ouroAntes = partida.ouro("J2");
+		List<String> cargasAntes = partida.carga("J2").stream().map(Carga::id).toList();
+		List<String> armasAntes = partida.armasEspeciais("J2");
+		List<String> cartasAntes = partida.preparacao().cartasGloria("J2").stream().map(Carta::id).toList();
+		PosicaoNavio posicaoAntes = partida.posicaoNavio("J2");
+		String estadoAntes = partida.estadoPrivado("J2").toString();
+
+		Combate combate = partida.iniciarCombateNaval("NPC-PI", "J1");
+		assertEquals("J2", partida.controleNpc("NPC-PI").orElseThrow().controladorId());
+		assertTrue(FixtureFase11.responder(partida, "ATIRAR").aplicado());
+		assertTrue(FixtureFase11.responder(partida, "ATIRAR").aplicado());
+
+		int protecoes = 0;
+		while (partida.emCombate() && partida.decisaoPendente() != null && protecoes++ < 10) {
+			Partida.DecisaoPendente decisao = partida.decisaoPendente();
+			String escolha = decisao.opcoes().contains("CASCO") ? "CASCO" : decisao.opcoes().get(0);
+			assertTrue(FixtureFase11.responder(partida, escolha).aplicado());
+		}
+
+		assertFalse(partida.emCombate(), "a derrota do capitão encerra o combate e devolve o controle ao mapa");
+		assertEquals(Combate.Desfecho.VITORIA_NAVAL, combate.desfecho());
+		assertEquals("NPC-PI", combate.vencedorId());
+		assertEquals(gloriaAntes, partida.gloriaPublica("J2"), "o controlador não ganha glória pelo NPC");
+		assertTrue(partida.saquePendente("J2").isEmpty(), "o controlador não recebe o saque do NPC");
+		assertEquals(ouroAntes, partida.ouro("J2"));
+		assertEquals(cargasAntes, partida.carga("J2").stream().map(Carga::id).toList());
+		assertEquals(armasAntes, partida.armasEspeciais("J2"));
+		assertEquals(cartasAntes,
+				partida.preparacao().cartasGloria("J2").stream().map(Carta::id).toList());
+		assertEquals(posicaoAntes, partida.posicaoNavio("J2"));
+		assertEquals(estadoAntes, partida.estadoPrivado("J2").toString());
+		Npc npc = partida.npcPorId("NPC-PI").orElseThrow();
+		assertEquals("Z01", npc.zonaId());
+		for (LocalImpacto local : LocalImpacto.values()) {
+			assertEquals(0, npc.dano(local), "NPC sobrevivente retorna sem dano: " + local);
+		}
 	}
 
 	@Test

@@ -50,6 +50,13 @@ class SaqueSucessaoTest {
 				.findFirst().orElseThrow();
 	}
 
+	private static int cartasGloriaEmJogo(Partida partida) {
+		return partida.preparacao().cartasGloria("J1").size()
+				+ partida.preparacao().cartasGloria("J2").size()
+				+ partida.preparacao().cartasRestantes(TipoCarta.GLORIA)
+				+ partida.preparacao().cartasGloriaNoDescarte();
+	}
+
 	private static Dado dadoSucesso() {
 		return Dado.comSorteio(() -> FaceDado.SUCESSO_1);
 	}
@@ -110,19 +117,54 @@ class SaqueSucessaoTest {
 	void comandoDeSaqueAplicaModoEscolhidoSemConsumirAcao() {
 		Partida partida = FixtureFase12.partida(5, dadoSucesso());
 		FixtureFase12.definirOuro(partida, "J2", 7);
+		FixtureFase12.definirCarga(partida, "J2", new Carga("CARGA-01", "ACUCAR"));
+		FixtureFase12.definirArmas(partida, "J2", "ARMA-01");
+		Carta cartaJ2 = partida.preparacao().comprarCarta(TipoCarta.GLORIA).orElseThrow();
+		partida.preparacao().adicionarCartaGloria("J2", cartaJ2);
+		int ouroTotalAntes = partida.ouro("J1") + partida.ouro("J2");
+		int cargaTotalAntes = partida.carga("J1").size() + partida.carga("J2").size()
+				+ partida.preparacao().cartasRestantes(TipoCarta.CARGA)
+				+ partida.preparacao().cargaNoDescarte();
+		int armasTotalAntes = partida.armasEspeciais("J1").size() + partida.armasEspeciais("J2").size();
+		int cartasGloriaTotalAntes = cartasGloriaEmJogo(partida);
 		int ouroAntes = partida.ouro("J1");
 		partida.iniciarCombateTripulacaoEntreJogadores("J1", "J2");
 		assertTrue(partida.saquePendente("J1").isPresent());
 		int acoesAntes = partida.acoesRestantes();
-
-		Partida.ResultadoComando resultado = enviar(partida, "J1", JsonObject.builder()
+		long sequencia = partida.ultimaSequencia("J1") + 1;
+		JsonObject comandoSaque = JsonObject.builder()
 				.put("acao", Partida.ACAO_APLICAR_SAQUE)
 				.put("modo", "TUDO")
-				.build());
+				.build();
+
+		Partida.ResultadoComando resultado = partida.aplicarComando("J1", sequencia, comandoSaque);
 		assertTrue(resultado.aplicado());
 		assertEquals(ouroAntes + 7, partida.ouro("J1"));
+		assertEquals(List.of("CARGA-01"), partida.carga("J1").stream().map(Carga::id).toList());
+		assertEquals(List.of("ARMA-01"), partida.armasEspeciais("J1"));
+		assertEquals(ouroTotalAntes, partida.ouro("J1") + partida.ouro("J2"));
+		assertEquals(cargaTotalAntes, partida.carga("J1").size() + partida.carga("J2").size()
+				+ partida.preparacao().cartasRestantes(TipoCarta.CARGA)
+				+ partida.preparacao().cargaNoDescarte());
+		assertEquals(armasTotalAntes, partida.armasEspeciais("J1").size()
+				+ partida.armasEspeciais("J2").size());
+		assertEquals(cartasGloriaTotalAntes, cartasGloriaEmJogo(partida));
 		assertTrue(partida.saquePendente("J1").isEmpty());
 		assertEquals(acoesAntes, partida.acoesRestantes(), "saque não consome ação do turno");
+
+		Partida.ResultadoComando repetido = partida.aplicarComando("J1", sequencia, comandoSaque);
+		assertTrue(repetido.duplicado(), "reenvio do mesmo comando não aplica o saque uma segunda vez");
+		assertEquals(ouroAntes + 7, partida.ouro("J1"));
+		assertEquals(List.of("CARGA-01"), partida.carga("J1").stream().map(Carga::id).toList());
+		assertEquals(List.of("ARMA-01"), partida.armasEspeciais("J1"));
+		assertEquals(ouroTotalAntes, partida.ouro("J1") + partida.ouro("J2"));
+		assertEquals(cargaTotalAntes, partida.carga("J1").size() + partida.carga("J2").size()
+				+ partida.preparacao().cartasRestantes(TipoCarta.CARGA)
+				+ partida.preparacao().cargaNoDescarte());
+		assertEquals(armasTotalAntes, partida.armasEspeciais("J1").size()
+				+ partida.armasEspeciais("J2").size());
+		assertEquals(cartasGloriaTotalAntes, cartasGloriaEmJogo(partida));
+		assertEquals(acoesAntes, partida.acoesRestantes());
 
 		RegraJogoException semSaque = recusar(partida, "J1", JsonObject.builder()
 				.put("acao", Partida.ACAO_APLICAR_SAQUE)

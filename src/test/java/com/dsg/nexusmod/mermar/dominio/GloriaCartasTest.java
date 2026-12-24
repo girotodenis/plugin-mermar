@@ -3,6 +3,7 @@ package com.dsg.nexusmod.mermar.dominio;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.math.BigDecimal;
@@ -174,6 +175,54 @@ class GloriaCartasTest {
 		assertEquals("CARTA-GLORIA-24", usou.resultado().getString("cartaRepetida").orElse(""));
 		assertEquals(EfeitoCarta.NAVEGAR_PERFEITAMENTE,
 				usou.resultado().getString("efeitoRepetido").orElse(""));
+	}
+
+	@Test
+	void cartasDeRerrolagemEAprendizSaoResolvidasUmaVezENaoPermitemCopiarAprendiz() {
+		Partida partida = partidaOficial();
+		partida.rodada();
+		partida.definirContextoUso(ContextoUso.COMBATE_TRIPULACAO);
+		partida.preparacao().adicionarCartaGloria(J2, cartaOficial("CARTA-GLORIA-17"));
+		partida.preparacao().adicionarCartaGloria(J2, cartaOficial("CARTA-GLORIA-01"));
+		partida.preparacao().adicionarCartaGloria(J1, cartaOficial("CARTA-GLORIA-01"));
+		int descarteAntes = partida.preparacao().cartasGloriaNoDescarte();
+
+		assertTrue(enviar(partida, J1, passar()).aplicado());
+		assertTrue(enviar(partida, J2, usarCarta("CARTA-GLORIA-17")).aplicado());
+		assertTrue(enviar(partida, J2, passar()).aplicado());
+		Partida.ResultadoComando copia = enviar(partida, J1, usarCarta("CARTA-GLORIA-01"));
+
+		assertEquals("CARTA-GLORIA-17", copia.resultado().getString("cartaRepetida").orElse(""));
+		assertEquals(EfeitoCarta.RERROLAR_COMBATE_DE_TRIPULACAO,
+				copia.resultado().getString("efeitoRepetido").orElse(""));
+		List<TestePericia> testesCarta = partida.testesPericia().stream()
+				.filter(teste -> "CARTA_GLORIA".equals(teste.contexto())).toList();
+		assertEquals(List.of(J2, J1), testesCarta.stream().map(TestePericia::jogadorId).toList(),
+				"a rerrolagem copiada resolve depois da carta original");
+		assertEquals(descarteAntes + 2, partida.preparacao().cartasGloriaNoDescarte());
+		assertTrue(partida.preparacao().cartasGloria(J2).stream()
+				.noneMatch(carta -> "CARTA-GLORIA-17".equals(carta.id())));
+		assertTrue(partida.preparacao().cartasGloria(J1).stream()
+				.noneMatch(carta -> "CARTA-GLORIA-01".equals(carta.id())));
+
+		assertEquals("CARTA-GLORIA-17",
+				partida.preparacao().removerCartaGloriaDoDescarte("CARTA-GLORIA-17").orElseThrow().id());
+		assertEquals("CARTA-GLORIA-01",
+				partida.preparacao().removerCartaGloriaDoDescarte("CARTA-GLORIA-01").orElseThrow().id());
+		assertEquals(descarteAntes, partida.preparacao().cartasGloriaNoDescarte());
+
+		assertTrue(enviar(partida, J1, passar()).aplicado());
+		long sequencia = partida.ultimaSequencia(J2) + 1;
+		int testesAntesDaCopiaProibida = partida.testesPericia().size();
+		RegraJogoException copiarAprendiz = assertThrows(RegraJogoException.class,
+				() -> partida.aplicarComando(J2, sequencia, usarCarta("CARTA-GLORIA-01")));
+		assertEquals(RegraJogoException.EVENTO_INVALIDO, copiarAprendiz.codigo());
+		assertEquals(testesAntesDaCopiaProibida, partida.testesPericia().size(),
+				"a tentativa proibida não executa o efeito pela segunda vez");
+		assertTrue(partida.preparacao().cartasGloria(J2).stream()
+				.anyMatch(carta -> "CARTA-GLORIA-01".equals(carta.id())),
+				"a cópia proibida não consome a carta nem dispara novo efeito");
+		assertEquals(descarteAntes, partida.preparacao().cartasGloriaNoDescarte());
 	}
 
 	@Test
