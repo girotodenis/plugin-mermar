@@ -49,6 +49,7 @@ import com.dsg.nexusmod.mermar.dominio.ZonaMapa;
 import com.dsg.nexusmod.mermar.rede.BarramentoRede;
 import com.dsg.nexusmod.mermar.rede.Envelope;
 import com.dsg.nexusmod.mermar.rede.TipoMensagem;
+import com.dsg.nexusmod.mermar.recursos.CatalogoXml;
 
 /**
  * Tela de resolução de rumor: revela a carta do rumor, mostra o teste de
@@ -123,7 +124,7 @@ final class TelaResolucaoRumor extends JPanel implements Notificavel {
 	private transient BarramentoRede.Ouvinte ouvinte;
 
 	TelaResolucaoRumor(Catalogo catalogo, Enviador enviador, BarramentoRede barramento, Runnable aoVoltar) {
-		this.catalogo = catalogo == null ? Catalogo.carregar() : catalogo;
+		this.catalogo = catalogo == null ? CatalogoXml.carregar() : catalogo;
 		this.enviador = enviador;
 		this.barramento = barramento;
 		this.aoVoltar = aoVoltar == null ? () -> {

@@ -18,6 +18,8 @@ import com.dsg.nexusmod.json.JsonValue;
 import com.dsg.nexusmod.mermar.dominio.Catalogo;
 import com.dsg.nexusmod.mermar.dominio.Preparacao;
 import com.dsg.nexusmod.mermar.dominio.Tabuleiro;
+import com.dsg.nexusmod.mermar.recursos.CatalogoXml;
+import com.dsg.nexusmod.mermar.rede.AdaptadorProtocoloJson;
 
 class DemandasPanelTest {
 
@@ -75,7 +77,7 @@ class DemandasPanelTest {
 
 	@Test
 	void semPartidaListaAsZonasDoCatalogoComEstadoSemPartida() {
-		DemandasPanel painel = new DemandasPanel(Catalogo.carregar());
+		DemandasPanel painel = new DemandasPanel(CatalogoXml.carregar());
 
 		assertEquals(17, painel.totalLinhas());
 		assertEquals("Z01", painel.idsZonas().get(0));
@@ -101,7 +103,7 @@ class DemandasPanelTest {
 
 	@Test
 	void partidaAtivaExibeDemandaVigenteComNomeETokenEMarcaOcultas() {
-		DemandasPanel painel = new DemandasPanel(Catalogo.carregar());
+		DemandasPanel painel = new DemandasPanel(CatalogoXml.carregar());
 		JsonObject payload = payloadPartida("EM_ANDAMENTO",
 				List.of(zona("Z01", "Nassau", true, "INGLATERRA"),
 						zona("Z02", "Havana", true, "ESPANHA"),
@@ -144,13 +146,13 @@ class DemandasPanelTest {
 
 	@Test
 	void demandasPublicasDaPartidaRealSaoTodasVigentesESemMarcaOculta() {
-		Catalogo catalogo = Catalogo.carregar();
+		Catalogo catalogo = CatalogoXml.carregar();
 		Preparacao preparacao = new Preparacao(catalogo, List.of("J1", "J2"),
 				new FixtureMapaOficial.AleatoriedadeNeutra());
 		Tabuleiro tabuleiro = new Tabuleiro(preparacao);
 		JsonObject publica = JsonObject.builder()
 				.put("estado", "EM_ANDAMENTO")
-				.put("tabuleiro", tabuleiro.visaoPublicaJson())
+				.put("tabuleiro", AdaptadorProtocoloJson.paraHost(tabuleiro.visaoPublicaJson()))
 				.build();
 		JsonObject payload = JsonObject.builder()
 				.put("estado", "EM_ANDAMENTO")
@@ -181,7 +183,7 @@ class DemandasPanelTest {
 
 	@Test
 	void demandaReveladaSemMercadoriaUsaDescricaoOuIdComoNome() {
-		DemandasPanel painel = new DemandasPanel(Catalogo.carregar());
+		DemandasPanel painel = new DemandasPanel(CatalogoXml.carregar());
 		JsonObject demanda = JsonObject.builder()
 				.put("revelada", true)
 				.put("viradaParaBaixo", false)
@@ -216,7 +218,7 @@ class DemandasPanelTest {
 
 	@Test
 	void partidaEncerradaVoltaAsZonasDoCatalogoSemDemanda() {
-		DemandasPanel painel = new DemandasPanel(Catalogo.carregar());
+		DemandasPanel painel = new DemandasPanel(CatalogoXml.carregar());
 		painel.atualizar(payloadPartida("EM_ANDAMENTO",
 				List.of(zona("Z01", "Nassau", true, "INGLATERRA")),
 				List.of(porto("P01", "Nassau", "Z01", "INGLATERRA",
@@ -236,7 +238,7 @@ class DemandasPanelTest {
 
 	@Test
 	void pintaAsLinhasComTokensGrandesSemErro() {
-		DemandasPanel painel = new DemandasPanel(Catalogo.carregar());
+		DemandasPanel painel = new DemandasPanel(CatalogoXml.carregar());
 		JsonObject payload = payloadPartida("EM_ANDAMENTO",
 				List.of(zona("Z01", "Nassau", true, "INGLATERRA"),
 						zona("Z02", "Havana", true, "ESPANHA"),

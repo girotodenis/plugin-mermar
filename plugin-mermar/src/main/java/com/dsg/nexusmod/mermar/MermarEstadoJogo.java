@@ -15,6 +15,7 @@ import com.dsg.nexusmod.mermar.rede.SessaoRede;
 import com.dsg.nexusmod.mermar.rede.TipoMensagem;
 import com.dsg.nexusmod.osgi.PluginServices;
 import com.dsg.nexusmod.osgi.PluginSession;
+import com.dsg.nexusmod.mermar.recursos.CatalogoXml;
 
 /**
  * Estado do jogo mantido enquanto o plugin está ativo. Carrega o catálogo e a
@@ -52,7 +53,7 @@ final class MermarEstadoJogo {
 	}
 
 	MermarEstadoJogo(Catalogo catalogo, ConfiguracaoRede configuracaoRede) {
-		this(catalogo, configuracaoRede, new BarramentoRede());
+		this(catalogo, configuracaoRede, new BarramentoRede(new ExecutorEdtSwing()));
 	}
 
 	MermarEstadoJogo(Catalogo catalogo, ConfiguracaoRede configuracaoRede, BarramentoRede barramento) {
@@ -87,7 +88,7 @@ final class MermarEstadoJogo {
 		PluginSession session = services.scope().session();
 		synchronized (session) {
 			MermarEstadoJogo estado = session.get(CHAVE_SESSAO, MermarEstadoJogo.class).orElseGet(() -> {
-				MermarEstadoJogo novo = new MermarEstadoJogo(Catalogo.carregar());
+				MermarEstadoJogo novo = new MermarEstadoJogo(CatalogoXml.carregar());
 				session.put(CHAVE_SESSAO, novo);
 				return novo;
 			});
@@ -122,7 +123,7 @@ final class MermarEstadoJogo {
 				session.put(CHAVE_SESSAO, candidato);
 				return candidato;
 			}
-			MermarEstadoJogo novo = new MermarEstadoJogo(Catalogo.carregar());
+			MermarEstadoJogo novo = new MermarEstadoJogo(CatalogoXml.carregar());
 			novo.services = services;
 			session.put(CHAVE_SESSAO, novo);
 			return novo;

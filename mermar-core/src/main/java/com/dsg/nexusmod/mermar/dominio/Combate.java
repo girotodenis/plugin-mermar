@@ -9,9 +9,9 @@ import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
 
-import com.dsg.nexusmod.json.JsonArray;
-import com.dsg.nexusmod.json.JsonObject;
-import com.dsg.nexusmod.json.JsonValue;
+import com.dsg.nexusmod.mermar.dominio.json.ListaJson;
+import com.dsg.nexusmod.mermar.dominio.json.ObjetoJson;
+import com.dsg.nexusmod.mermar.dominio.json.ValorJson;
 
 /**
  * Estado autoritativo de um combate naval (seção 13.1): declarações em ordem
@@ -83,8 +83,8 @@ public final class Combate {
 			return vencedorId != null;
 		}
 
-		public JsonObject paraJson() {
-			JsonObject.Builder builder = JsonObject.builder()
+		public ObjetoJson paraJson() {
+			ObjetoJson.Builder builder = ObjetoJson.builder()
 					.put("semVencedor", semVencedor)
 					.put("sucessosVencedor", BigDecimal.valueOf(sucessosVencedor))
 					.put("sucessosPerdedor", BigDecimal.valueOf(sucessosPerdedor));
@@ -106,8 +106,8 @@ public final class Combate {
 			return abordagem;
 		}
 
-		public JsonObject paraJson() {
-			JsonObject.Builder builder = JsonObject.builder()
+		public ObjetoJson paraJson() {
+			ObjetoJson.Builder builder = ObjetoJson.builder()
 					.put("rodada", BigDecimal.valueOf(rodada))
 					.put("acaoAgressor", acaoAgressor == null ? "" : acaoAgressor.name())
 					.put("acaoDefensor", acaoDefensor == null ? "" : acaoDefensor.name())
@@ -117,7 +117,7 @@ public final class Combate {
 					.put("fugaDupla", fugaDupla)
 					.put("fugaBemSucedida", fugaBemSucedida)
 					.put("fugaBloqueada", fugaBloqueada)
-					.put("disputa", disputa == null ? JsonObject.empty() : disputa.paraJson());
+					.put("disputa", disputa == null ? ObjetoJson.empty() : disputa.paraJson());
 			if (testeAgressor != null) {
 				builder.put("testeAgressor", testeAgressor.paraJson());
 			}
@@ -529,8 +529,8 @@ public final class Combate {
 		return resultado;
 	}
 
-	public JsonObject paraJson() {
-		JsonObject.Builder builder = JsonObject.builder()
+	public ObjetoJson paraJson() {
+		ObjetoJson.Builder builder = ObjetoJson.builder()
 				.put("agressor", agressorId)
 				.put("agressorTipo", tipoAgressor.name())
 				.put("defensor", defensorId)
@@ -548,7 +548,7 @@ public final class Combate {
 		if (fugitivoId != null) {
 			builder.put("fugitivo", fugitivoId);
 		}
-		JsonObject.Builder declaracoesJson = JsonObject.builder();
+		ObjetoJson.Builder declaracoesJson = ObjetoJson.builder();
 		for (Map.Entry<String, Acao> entrada : declaracoes.entrySet()) {
 			declaracoesJson.put(entrada.getKey(), entrada.getValue().name());
 		}
@@ -562,11 +562,11 @@ public final class Combate {
 		if (ultimaRodada != null) {
 			builder.put("ultimaRodada", ultimaRodada.paraJson());
 		}
-		List<JsonValue> historico = new ArrayList<>(rodadas.size());
+		List<ValorJson> historico = new ArrayList<>(rodadas.size());
 		for (ResultadoRodadaNaval resultado : rodadas) {
 			historico.add(resultado.paraJson());
 		}
-		builder.put("rodadas", JsonArray.of(historico.toArray(JsonValue[]::new)));
+		builder.put("rodadas", ListaJson.of(historico.toArray(ValorJson[]::new)));
 		return builder.build();
 	}
 }

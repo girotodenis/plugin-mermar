@@ -26,6 +26,7 @@ import com.dsg.nexusmod.mermar.dominio.Catalogo;
 import com.dsg.nexusmod.mermar.dominio.Partida;
 import com.dsg.nexusmod.mermar.rede.Envelope;
 import com.dsg.nexusmod.mermar.rede.TipoMensagem;
+import com.dsg.nexusmod.mermar.recursos.CatalogoXml;
 
 class TelaAtaqueMercanteTest {
 
@@ -239,7 +240,7 @@ class TelaAtaqueMercanteTest {
 	@Test
 	void janelaDeGloriaEnviaCartaEDadosSelecionados() {
 		List<JsonObject> enviados = new CopyOnWriteArrayList<>();
-		TelaAtaqueMercante tela = new TelaAtaqueMercante(Catalogo.carregar(), enviados::add, null, () -> { });
+		TelaAtaqueMercante tela = new TelaAtaqueMercante(CatalogoXml.carregar(), enviados::add, null, () -> { });
 		tela.iniciar(comDadosSelecionaveis(payload("MERCANTE_GLORIA_NAVEGACAO_1",
 				List.of("CARTA-GLORIA-29", Partida.OPCAO_NAO_USAR), ataqueJson()), 0, 1, 2));
 		assertEquals("CONTINUAR SEM USAR CARTA", tela.botaoPrincipal().getText());
@@ -257,7 +258,7 @@ class TelaAtaqueMercanteTest {
 	@Test
 	void janelaDeGloriaEnviaCartaEIconeEscolhidos() {
 		List<JsonObject> enviados = new CopyOnWriteArrayList<>();
-		TelaAtaqueMercante tela = new TelaAtaqueMercante(Catalogo.carregar(), enviados::add, null, () -> { });
+		TelaAtaqueMercante tela = new TelaAtaqueMercante(CatalogoXml.carregar(), enviados::add, null, () -> { });
 		tela.iniciar(payload("MERCANTE_GLORIA_ICONES_2",
 				List.of(Partida.OPCAO_NAO_USAR, "CARTA-GLORIA-14@CASCO"), ataqueJson()));
 		assertEquals("CONTINUAR SEM USAR CARTA", tela.botaoPrincipal().getText());
@@ -272,7 +273,7 @@ class TelaAtaqueMercanteTest {
 	@Test
 	void decisaoDeAtaqueSelecionaAtacarEEnviaResolucao() {
 		List<JsonObject> enviados = new CopyOnWriteArrayList<>();
-		TelaAtaqueMercante tela = new TelaAtaqueMercante(Catalogo.carregar(), enviados::add, null,
+		TelaAtaqueMercante tela = new TelaAtaqueMercante(CatalogoXml.carregar(), enviados::add, null,
 				() -> {
 				});
 		tela.iniciar(payload("MERCANTE_ATAQUE_1",
@@ -294,7 +295,7 @@ class TelaAtaqueMercanteTest {
 	@Test
 	void decisaoDeCargaSelecionaOpcaoPorBotaoEEnviaOperacao() {
 		List<JsonObject> enviados = new CopyOnWriteArrayList<>();
-		TelaAtaqueMercante tela = new TelaAtaqueMercante(Catalogo.carregar(), enviados::add, null,
+		TelaAtaqueMercante tela = new TelaAtaqueMercante(CatalogoXml.carregar(), enviados::add, null,
 				() -> {
 				});
 		List<String> opcoes = List.of(Partida.OPCAO_ADICIONAR_CARGA,
@@ -322,7 +323,7 @@ class TelaAtaqueMercanteTest {
 	void decisaoDeCargaMantidaConfirmaCartaSelecionada() {
 		List<JsonObject> enviados = new CopyOnWriteArrayList<>();
 		String opcao = Partida.OPCAO_MANTER_CARGAS + "CARTA-CARGA-02";
-		TelaAtaqueMercante tela = new TelaAtaqueMercante(Catalogo.carregar(), enviados::add, null,
+		TelaAtaqueMercante tela = new TelaAtaqueMercante(CatalogoXml.carregar(), enviados::add, null,
 				() -> {
 				});
 		tela.iniciar(payload("MERCANTE_MANTER_CARGA_3", List.of(opcao), ataqueJson()));
@@ -340,7 +341,7 @@ class TelaAtaqueMercanteTest {
 	void desistirEmDecisaoDeAtaqueEnviaDeixarPartirEVoltaAoTabuleiroAoReceberEstado() {
 		List<JsonObject> enviados = new CopyOnWriteArrayList<>();
 		List<Integer> voltas = new ArrayList<>();
-		TelaAtaqueMercante tela = new TelaAtaqueMercante(Catalogo.carregar(), enviados::add, null,
+		TelaAtaqueMercante tela = new TelaAtaqueMercante(CatalogoXml.carregar(), enviados::add, null,
 				() -> voltas.add(1));
 		tela.iniciar(payload("MERCANTE_ATAQUE_1",
 				List.of(Partida.OPCAO_ATACAR_MERCANTE, Partida.OPCAO_DEIXAR_PARTIR_MERCANTE), null));
@@ -366,7 +367,7 @@ class TelaAtaqueMercanteTest {
 	void desistirEmDecisaoDeNacionalidadeVoltaSemEnviarComando() {
 		List<JsonObject> enviados = new CopyOnWriteArrayList<>();
 		List<Integer> voltas = new ArrayList<>();
-		TelaAtaqueMercante tela = new TelaAtaqueMercante(Catalogo.carregar(), enviados::add, null,
+		TelaAtaqueMercante tela = new TelaAtaqueMercante(CatalogoXml.carregar(), enviados::add, null,
 				() -> voltas.add(1));
 		tela.iniciar(payload("MERCANTE_NACIONALIDADE_3", List.of("ESPANHA", "INGLATERRA"), null));
 
@@ -380,7 +381,7 @@ class TelaAtaqueMercanteTest {
 	@Test
 	void estadoComNovaDecisaoAtualizaATelaSemVoltarEResolveFechaAoTerminar() {
 		List<Integer> voltas = new ArrayList<>();
-		TelaAtaqueMercante tela = new TelaAtaqueMercante(Catalogo.carregar(), comando -> {
+		TelaAtaqueMercante tela = new TelaAtaqueMercante(CatalogoXml.carregar(), comando -> {
 		}, null, () -> voltas.add(1));
 		tela.iniciar(payload("MERCANTE_ATAQUE_1",
 				List.of(Partida.OPCAO_ATACAR_MERCANTE, Partida.OPCAO_DEIXAR_PARTIR_MERCANTE), null));
@@ -404,7 +405,7 @@ class TelaAtaqueMercanteTest {
 	void derrotaMantemTelaComRelatorioInlineEApenasConfirmarVolta() {
 		List<JsonObject> enviados = new CopyOnWriteArrayList<>();
 		List<Integer> voltas = new ArrayList<>();
-		TelaAtaqueMercante tela = new TelaAtaqueMercante(Catalogo.carregar(), enviados::add, null,
+		TelaAtaqueMercante tela = new TelaAtaqueMercante(CatalogoXml.carregar(), enviados::add, null,
 				() -> voltas.add(1));
 		tela.iniciar(payload("MERCANTE_CARGA_2", List.of(Partida.OPCAO_PARAR), ataqueJson()));
 
@@ -448,7 +449,7 @@ class TelaAtaqueMercanteTest {
 	@Test
 	void erroMantemATelaComFeedback() {
 		List<Integer> voltas = new ArrayList<>();
-		TelaAtaqueMercante tela = new TelaAtaqueMercante(Catalogo.carregar(), comando -> {
+		TelaAtaqueMercante tela = new TelaAtaqueMercante(CatalogoXml.carregar(), comando -> {
 		}, null, () -> voltas.add(1));
 		tela.iniciar(payload("MERCANTE_ATAQUE_1",
 				List.of(Partida.OPCAO_ATACAR_MERCANTE, Partida.OPCAO_DEIXAR_PARTIR_MERCANTE), null));

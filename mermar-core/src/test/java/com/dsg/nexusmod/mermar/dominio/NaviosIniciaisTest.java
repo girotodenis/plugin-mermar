@@ -13,6 +13,7 @@ import java.util.EnumMap;
 import java.util.Map;
 
 import org.junit.jupiter.api.Test;
+import com.dsg.nexusmod.mermar.recursos.CatalogoXml;
 
 class NaviosIniciaisTest {
 
@@ -34,12 +35,12 @@ class NaviosIniciaisTest {
 				return super.getResourceAsStream(name);
 			}
 		};
-		return Catalogo.carregar(custom);
+		return CatalogoXml.carregar(custom);
 	}
 
 	@Test
 	void criaOsCincoTiposComAtributosDoCatalogoEFallbackEquivalentes() {
-		Catalogo catalogo = Catalogo.carregar();
+		Catalogo catalogo = CatalogoXml.carregar();
 		for (Map.Entry<TipoNavio, int[]> entrada : ESPERADO.entrySet()) {
 			TipoNavio tipo = entrada.getKey();
 			int[] valores = entrada.getValue();
@@ -61,7 +62,7 @@ class NaviosIniciaisTest {
 
 	@Test
 	void locaisDeImpactoDerivamDosAtributosProvisorios() {
-		Catalogo catalogo = Catalogo.carregar();
+		Catalogo catalogo = CatalogoXml.carregar();
 		for (TipoNavio tipo : ESPERADO.keySet()) {
 			Navio navio = NaviosIniciais.criarDoTipo("NAVIO-" + tipo.name(), tipo, catalogo);
 			Map<LocalImpacto, Integer> locais = NaviosIniciais.locaisImpacto(navio);
@@ -75,7 +76,7 @@ class NaviosIniciaisTest {
 
 	@Test
 	void escolhaInicialAceitaApenasEscunaECaravela() {
-		Catalogo catalogo = Catalogo.carregar();
+		Catalogo catalogo = CatalogoXml.carregar();
 		assertEquals(TipoNavio.ESCUNA,
 				NaviosIniciais.criar("NAVIO-E", TipoNavio.ESCUNA, catalogo).tipo());
 		assertEquals(TipoNavio.CARAVELA,

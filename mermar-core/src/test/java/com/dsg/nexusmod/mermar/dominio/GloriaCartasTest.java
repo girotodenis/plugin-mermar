@@ -12,15 +12,16 @@ import java.util.List;
 
 import org.junit.jupiter.api.Test;
 
-import com.dsg.nexusmod.json.JsonArray;
-import com.dsg.nexusmod.json.JsonObject;
+import com.dsg.nexusmod.mermar.dominio.json.ListaJson;
+import com.dsg.nexusmod.mermar.dominio.json.ObjetoJson;
+import com.dsg.nexusmod.mermar.recursos.CatalogoXml;
 
 /** Cobertura de uso de cada uma das 70 cartas de glória do catálogo oficial. */
 class GloriaCartasTest {
 
 	private static final String J1 = "J1";
 	private static final String J2 = "J2";
-	private static final Catalogo CATALOGO = Catalogo.carregar();
+	private static final Catalogo CATALOGO = CatalogoXml.carregar();
 
 	private static Partida partidaOficial(Dado dado) {
 		Preparacao preparacao = new Preparacao(CATALOGO, List.of(J1, J2),
@@ -34,23 +35,23 @@ class GloriaCartasTest {
 		return partidaOficial(Dado.comSorteio(() -> FaceDado.SUCESSO_1));
 	}
 
-	private static Partida.ResultadoComando enviar(Partida partida, String jogador, JsonObject comando) {
+	private static Partida.ResultadoComando enviar(Partida partida, String jogador, ObjetoJson comando) {
 		return partida.aplicarComando(jogador, partida.ultimaSequencia(jogador) + 1, comando);
 	}
 
-	private static JsonObject passar() {
-		return JsonObject.builder().put("acao", Partida.ACAO_PASSAR).build();
+	private static ObjetoJson passar() {
+		return ObjetoJson.builder().put("acao", Partida.ACAO_PASSAR).build();
 	}
 
-	private static JsonObject usarCarta(String id) {
-		return JsonObject.builder()
+	private static ObjetoJson usarCarta(String id) {
+		return ObjetoJson.builder()
 				.put("acao", Partida.ACAO_USAR_CARTA_GLORIA)
 				.put("carta", id)
 				.build();
 	}
 
-	private static JsonObject especialista(String id) {
-		return JsonObject.builder()
+	private static ObjetoJson especialista(String id) {
+		return ObjetoJson.builder()
 				.put("acao", Partida.ACAO_PORTO)
 				.put("atividade", AcaoPorto.ATIVIDADE_ESPECIALISTA)
 				.put("carta", id)
@@ -81,9 +82,9 @@ class GloriaCartasTest {
 		partida.registrarMovimento(jogador, zona, "");
 	}
 
-	private static void adicionarEstado(Partida partida, String jogador, JsonObject extras) {
-		JsonObject atual = partida.estadoPrivado(jogador);
-		JsonObject.Builder builder = JsonObject.builder();
+	private static void adicionarEstado(Partida partida, String jogador, ObjetoJson extras) {
+		ObjetoJson atual = partida.estadoPrivado(jogador);
+		ObjetoJson.Builder builder = ObjetoJson.builder();
 		if (atual != null) {
 			for (String chave : atual.keys()) {
 				builder.put(chave, atual.get(chave));
@@ -97,18 +98,18 @@ class GloriaCartasTest {
 
 	private static void definirOuro(Partida partida, String jogador, int ouro) {
 		adicionarEstado(partida, jogador,
-				JsonObject.builder().put("ouro", BigDecimal.valueOf(ouro)).build());
+				ObjetoJson.builder().put("ouro", BigDecimal.valueOf(ouro)).build());
 	}
 
 	private static void definirCarga(Partida partida, String jogador, List<String> ids) {
 		adicionarEstado(partida, jogador,
-				JsonObject.builder().put("carga", JsonArray.ofStrings(ids)).build());
+				ObjetoJson.builder().put("carga", ListaJson.ofStrings(ids)).build());
 	}
 
 	private static void definirDanos(Partida partida, String jogador, LocalImpacto local, int pontos) {
-		JsonObject danosAtuais = partida.estadoPrivado(jogador) == null ? null
+		ObjetoJson danosAtuais = partida.estadoPrivado(jogador) == null ? null
 				: partida.estadoPrivado(jogador).getObject("danos").orElse(null);
-		JsonObject.Builder danos = JsonObject.builder();
+		ObjetoJson.Builder danos = ObjetoJson.builder();
 		if (danosAtuais != null) {
 			for (String chave : danosAtuais.keys()) {
 				danos.put(chave, danosAtuais.get(chave));
@@ -116,12 +117,12 @@ class GloriaCartasTest {
 		}
 		danos.put(local.name().toLowerCase(java.util.Locale.ROOT), BigDecimal.valueOf(pontos));
 		adicionarEstado(partida, jogador,
-				JsonObject.builder().put("danos", danos.build()).build());
+				ObjetoJson.builder().put("danos", danos.build()).build());
 	}
 
 	private static void definirTripulacao(Partida partida, String jogador, int valor) {
 		adicionarEstado(partida, jogador,
-				JsonObject.builder().put("tripulacaoAtual", BigDecimal.valueOf(valor)).build());
+				ObjetoJson.builder().put("tripulacaoAtual", BigDecimal.valueOf(valor)).build());
 	}
 
 	private static List<String> cargasDaMercadoria(String mercadoria, int quantidade) {
@@ -248,7 +249,7 @@ class GloriaCartasTest {
 		Partida.ResultadoComando usou = usar(partida, "CARTA-GLORIA-03");
 		assertEquals("P02", usou.resultado().getString("porto").orElse(""));
 
-		Partida.ResultadoComando enterro = enviar(partida, J1, JsonObject.builder()
+		Partida.ResultadoComando enterro = enviar(partida, J1, ObjetoJson.builder()
 				.put("acao", Partida.ACAO_PORTO)
 				.put("atividade", AcaoPorto.ATIVIDADE_ENTERRAR_OURO)
 				.put("quantidade", BigDecimal.valueOf(5))
@@ -269,10 +270,10 @@ class GloriaCartasTest {
 		Partida.ResultadoComando usou = usar(partida, "CARTA-GLORIA-04");
 		assertTrue(usou.resultado().getNumber("sucessos").orElse(BigDecimal.ZERO).intValue() >= 1);
 
-		Partida.ResultadoComando venda = enviar(partida, J1, JsonObject.builder()
+		Partida.ResultadoComando venda = enviar(partida, J1, ObjetoJson.builder()
 				.put("acao", Partida.ACAO_PORTO)
 				.put("atividade", AcaoPorto.ATIVIDADE_VENDER)
-				.put("cargas", JsonArray.ofStrings(cargas))
+				.put("cargas", ListaJson.ofStrings(cargas))
 				.build());
 
 		assertTrue(venda.aplicado());
@@ -824,7 +825,7 @@ class GloriaCartasTest {
 		if (partida.decisaoPendente() != null) {
 			String opcao = partida.decisaoPendente().opcoes().stream()
 					.filter(candidata -> candidata.startsWith("NPC-NAV->")).findFirst().orElseThrow();
-			enviar(partida, partida.decisaoPendente().jogadorId(), JsonObject.builder()
+			enviar(partida, partida.decisaoPendente().jogadorId(), ObjetoJson.builder()
 					.put("acao", Partida.ACAO_RESOLVER_DECISAO)
 					.put("decisaoId", partida.decisaoPendente().id())
 					.put("opcao", opcao)

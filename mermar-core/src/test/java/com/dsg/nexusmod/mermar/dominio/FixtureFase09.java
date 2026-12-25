@@ -4,6 +4,7 @@ import java.io.ByteArrayInputStream;
 import java.io.InputStream;
 import java.nio.charset.StandardCharsets;
 import java.util.List;
+import com.dsg.nexusmod.mermar.recursos.CatalogoXml;
 
 /** Fixtures determinísticas da fase 09, sem conteúdo oficial do jogo base. */
 final class FixtureFase09 {
@@ -92,7 +93,7 @@ final class FixtureFase09 {
 				return super.getResourceAsStream(name);
 			}
 		};
-		return Catalogo.carregar(comFixtures);
+		return CatalogoXml.carregar(comFixtures);
 	}
 
 	private static InputStream stream(String xml) {
@@ -279,7 +280,7 @@ final class FixtureFase09 {
 				return super.getResourceAsStream(name);
 			}
 		};
-		return Catalogo.carregar(custom);
+		return CatalogoXml.carregar(custom);
 	}
 
 	static Partida partidaComCargasOficiais(Dado dado) {

@@ -5,9 +5,9 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 
-import com.dsg.nexusmod.json.JsonArray;
-import com.dsg.nexusmod.json.JsonObject;
-import com.dsg.nexusmod.json.JsonValue;
+import com.dsg.nexusmod.mermar.dominio.json.ListaJson;
+import com.dsg.nexusmod.mermar.dominio.json.ObjetoJson;
+import com.dsg.nexusmod.mermar.dominio.json.ValorJson;
 
 /**
  * Metadados estruturados de uma carta de evento: momento de aplicação,
@@ -56,24 +56,24 @@ public record EventoDetalhes(MomentoEvento momento, boolean manter, List<Ativaca
 		}
 	}
 
-	public JsonObject paraJson() {
-		JsonObject.Builder builder = JsonObject.builder();
+	public ObjetoJson paraJson() {
+		ObjetoJson.Builder builder = ObjetoJson.builder();
 		if (momento != null) {
 			builder.put("momento", momento.name());
 		}
 		builder.put("manter", manter);
 		if (!ativacoes.isEmpty()) {
-			List<JsonValue> valores = new ArrayList<>(ativacoes.size());
+			List<ValorJson> valores = new ArrayList<>(ativacoes.size());
 			for (AtivacaoNpc ativacao : ativacoes) {
 				valores.add(ativacao.paraJson());
 			}
-			builder.put("ativacoes", JsonArray.of(valores.toArray(JsonValue[]::new)));
+			builder.put("ativacoes", ListaJson.of(valores.toArray(ValorJson[]::new)));
 		}
 		if (entradaNpc != null) {
 			builder.put("entradaNpc", entradaNpc.paraJson());
 		}
 		if (!parametros.isEmpty()) {
-			JsonObject.Builder params = JsonObject.builder();
+			ObjetoJson.Builder params = ObjetoJson.builder();
 			for (Map.Entry<String, String> entrada : parametros.entrySet()) {
 				params.put(entrada.getKey(), entrada.getValue());
 			}

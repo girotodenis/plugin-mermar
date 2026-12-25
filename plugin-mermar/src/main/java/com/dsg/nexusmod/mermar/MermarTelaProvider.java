@@ -11,6 +11,7 @@ import com.dsg.nexusmod.mermar.dominio.TipoCarta;
 import com.dsg.nexusmod.osgi.PluginServices;
 import com.dsg.nexusmod.ui.ScreenDefinition;
 import com.dsg.nexusmod.ui.ScreenProvider;
+import com.dsg.nexusmod.mermar.recursos.CatalogoXml;
 
 @Extension
 public class MermarTelaProvider implements ScreenProvider {
@@ -89,6 +90,6 @@ public class MermarTelaProvider implements ScreenProvider {
 
 	private MermarEstadoJogo estadoAtual() {
 		PluginServices atuais = services;
-		return atuais == null ? new MermarEstadoJogo(Catalogo.carregar()) : MermarEstadoJogo.obter(atuais);
+		return atuais == null ? new MermarEstadoJogo(CatalogoXml.carregar()) : MermarEstadoJogo.obter(atuais);
 	}
 }

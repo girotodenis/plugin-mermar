@@ -14,6 +14,7 @@ import com.dsg.nexusmod.json.JsonValue;
 import com.dsg.nexusmod.mermar.dominio.Aleatoriedade;
 import com.dsg.nexusmod.mermar.dominio.Catalogo;
 import com.dsg.nexusmod.mermar.dominio.SalaSnapshot;
+import com.dsg.nexusmod.mermar.recursos.CatalogoXml;
 
 /** Apoio determinístico da validação de rede da fase 14, sem conteúdo oficial. */
 final class RedeFase14Fixture {
@@ -90,8 +91,8 @@ final class RedeFase14Fixture {
 
 		SalaSnapshot aguardarSala(Predicate<SalaSnapshot> condicao, long timeoutMs) {
 			Envelope envelope = aguardar(TipoMensagem.ESTADO_SALA,
-					evento -> condicao.test(SalaSnapshot.deJson(evento.payload())), timeoutMs);
-			return SalaSnapshot.deJson(envelope.payload());
+					evento -> condicao.test(AdaptadorProtocoloJson.salaSnapshotDeHost(evento.payload())), timeoutMs);
+			return AdaptadorProtocoloJson.salaSnapshotDeHost(envelope.payload());
 		}
 	}
 
@@ -125,7 +126,7 @@ final class RedeFase14Fixture {
 				return super.getResourceAsStream(name);
 			}
 		};
-		return Catalogo.carregar(comCapitaesDeTeste);
+		return CatalogoXml.carregar(comCapitaesDeTeste);
 	}
 
 	private static final String CAPITAES_TESTE = capitaesTeste();

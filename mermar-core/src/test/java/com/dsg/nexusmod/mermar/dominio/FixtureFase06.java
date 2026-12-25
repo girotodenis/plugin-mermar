@@ -4,6 +4,7 @@ import java.io.ByteArrayInputStream;
 import java.io.InputStream;
 import java.nio.charset.StandardCharsets;
 import java.util.List;
+import com.dsg.nexusmod.mermar.recursos.CatalogoXml;
 
 /** Fixtures determinísticas da fase 06, sem conteúdo oficial do jogo base. */
 final class FixtureFase06 {
@@ -56,7 +57,7 @@ final class FixtureFase06 {
 				return super.getResourceAsStream(name);
 			}
 		};
-		return Catalogo.carregar(comCapitaesDeTeste);
+		return CatalogoXml.carregar(comCapitaesDeTeste);
 	}
 
 	static Preparacao preparacaoRevelada() {

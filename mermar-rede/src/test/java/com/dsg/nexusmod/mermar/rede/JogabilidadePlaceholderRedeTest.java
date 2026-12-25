@@ -14,6 +14,7 @@ import com.dsg.nexusmod.mermar.dominio.AcaoPorto;
 import com.dsg.nexusmod.mermar.dominio.Catalogo;
 import com.dsg.nexusmod.mermar.dominio.TipoNavio;
 import com.dsg.nexusmod.mermar.rede.RedeFase14Fixture.Coletor;
+import com.dsg.nexusmod.mermar.recursos.CatalogoXml;
 
 class JogabilidadePlaceholderRedeTest {
 
@@ -23,7 +24,7 @@ class JogabilidadePlaceholderRedeTest {
 		Coletor hostBus = new Coletor();
 		Coletor guestBus = new Coletor();
 		try (ServidorPartida servidor = new ServidorPartida("P-14-8", "Sala Jogavel", "Anfitriao", 0,
-				configuracao, new BarramentoRede(Runnable::run), Catalogo.carregarProvisorio(),
+				configuracao, new BarramentoRede(Runnable::run), CatalogoXml.carregarProvisorio(),
 				new RedeFase14Fixture.AleatoriedadeNeutra())) {
 			servidor.iniciar();
 			ClientePartida host = RedeFase14Fixture.novoCliente(servidor.portaLocal(), configuracao, hostBus);
@@ -66,7 +67,7 @@ class JogabilidadePlaceholderRedeTest {
 			hostBus.aguardarPartida(payload -> payload.getObject("visaoPrivada")
 					.flatMap(privada -> privada.getObject("porto"))
 					.flatMap(porto -> porto.getBoolean("compraEmAndamento")).orElse(false), 3000);
-			JsonObject compra = servidor.partida().visaoPara(hostId);
+			JsonObject compra = AdaptadorProtocoloJson.paraHost(servidor.partida().visaoPara(hostId));
 			assertTrue(compra.toString().contains("oferta"));
 			JsonArray oferta = compra.getObject("visaoPrivada").orElseThrow().getObject("porto")
 					.orElseThrow().getArray("oferta").orElseThrow();

@@ -11,39 +11,39 @@ import java.util.List;
 
 import org.junit.jupiter.api.Test;
 
-import com.dsg.nexusmod.json.JsonObject;
-import com.dsg.nexusmod.json.JsonString;
-import com.dsg.nexusmod.json.JsonValue;
+import com.dsg.nexusmod.mermar.dominio.json.ObjetoJson;
+import com.dsg.nexusmod.mermar.dominio.json.TextoJson;
+import com.dsg.nexusmod.mermar.dominio.json.ValorJson;
 
 class VitoriaEncerramentoTest {
 
-	private static Partida.ResultadoComando enviar(Partida partida, String jogador, JsonObject comando) {
+	private static Partida.ResultadoComando enviar(Partida partida, String jogador, ObjetoJson comando) {
 		return partida.aplicarComando(jogador, partida.ultimaSequencia(jogador) + 1, comando);
 	}
 
-	private static RegraJogoException recusar(Partida partida, String jogador, JsonObject comando) {
+	private static RegraJogoException recusar(Partida partida, String jogador, ObjetoJson comando) {
 		return assertThrows(RegraJogoException.class,
 				() -> partida.aplicarComando(jogador, partida.ultimaSequencia(jogador) + 1, comando));
 	}
 
-	private static JsonObject passar() {
-		return JsonObject.builder().put("acao", Partida.ACAO_PASSAR).build();
+	private static ObjetoJson passar() {
+		return ObjetoJson.builder().put("acao", Partida.ACAO_PASSAR).build();
 	}
 
-	private static JsonObject declarar() {
-		return JsonObject.builder().put("acao", Partida.ACAO_DECLARAR_VITORIA).build();
+	private static ObjetoJson declarar() {
+		return ObjetoJson.builder().put("acao", Partida.ACAO_DECLARAR_VITORIA).build();
 	}
 
-	private static JsonObject enterrar(int quantidade) {
-		return JsonObject.builder()
+	private static ObjetoJson enterrar(int quantidade) {
+		return ObjetoJson.builder()
 				.put("acao", Partida.ACAO_PORTO)
 				.put("atividade", AcaoPorto.ATIVIDADE_ENTERRAR_OURO)
 				.put("quantidade", BigDecimal.valueOf(quantidade))
 				.build();
 	}
 
-	private static JsonObject atividade(String atividade) {
-		return JsonObject.builder()
+	private static ObjetoJson atividade(String atividade) {
+		return ObjetoJson.builder()
 				.put("acao", Partida.ACAO_PORTO)
 				.put("atividade", atividade)
 				.build();
@@ -112,9 +112,9 @@ class VitoriaEncerramentoTest {
 		assertEquals(1, partida.pontosSecretos("J1"));
 		assertEquals(0, partida.gloriaPublica("J1"), "enterro não move pontos para a trilha pública");
 
-		JsonObject publica = partida.visaoPublicaPara("J2").paraJson();
-		JsonObject evento = publica.getArray("eventos").orElseThrow().values().stream()
-				.filter(JsonObject.class::isInstance).map(JsonObject.class::cast)
+		ObjetoJson publica = partida.visaoPublicaPara("J2").paraJson();
+		ObjetoJson evento = publica.getArray("eventos").orElseThrow().values().stream()
+				.filter(ObjetoJson.class::isInstance).map(ObjetoJson.class::cast)
 				.filter(valor -> "ENTERRO_OURO".equals(valor.getString("acao").orElse("")))
 				.findFirst().orElseThrow();
 		assertTrue(evento.getString("detalhe").orElse("").contains("quantia não revelada"));
@@ -122,7 +122,7 @@ class VitoriaEncerramentoTest {
 		assertFalse(publica.toString().contains("quantidadeEnterrada"));
 		assertFalse(publica.toString().contains("\"ouroEnterrado\":10"));
 
-		JsonObject privadaJ1 = partida.visaoPrivadaPara("J1").paraJson().getObject("recursos").orElseThrow();
+		ObjetoJson privadaJ1 = partida.visaoPrivadaPara("J1").paraJson().getObject("recursos").orElseThrow();
 		assertEquals(10, privadaJ1.getNumber("ouroEnterrado").orElseThrow().intValue());
 		assertEquals(1, privadaJ1.getNumber("pontosSecretos").orElseThrow().intValue());
 		assertEquals(0, partida.visaoPrivadaPara("J2").paraJson().getObject("recursos").orElseThrow()
@@ -170,7 +170,7 @@ class VitoriaEncerramentoTest {
 		Partida outra = FixtureFase12.partida(5, dadoSucesso());
 		FixtureFase12.definirOuro(outra, "J1", 5);
 		outra.anunciarEnterroOuro("J1", 10);
-		assertTrue(enviar(outra, "J1", JsonObject.builder()
+		assertTrue(enviar(outra, "J1", ObjetoJson.builder()
 				.put("acao", Partida.ACAO_PORTO)
 				.put("atividade", AcaoPorto.ATIVIDADE_RUMOR)
 				.put("fonteOuro", "ENTERRADO")
@@ -230,8 +230,8 @@ class VitoriaEncerramentoTest {
 		assertEquals(1, partida.declaracoesVitoria().size());
 		assertEquals(20, partida.declaracoesVitoria().get(0).ouroEnterrado());
 
-		JsonObject publica = partida.visaoPublicaPara("J2").paraJson();
-		JsonObject declaracao = publica.getObject("declaracaoVitoria").orElseThrow();
+		ObjetoJson publica = partida.visaoPublicaPara("J2").paraJson();
+		ObjetoJson declaracao = publica.getObject("declaracaoVitoria").orElseThrow();
 		assertEquals("J1", declaracao.getString("jogador").orElse(""));
 		assertEquals(8, declaracao.getNumber("gloriaPublica").orElseThrow().intValue());
 		assertEquals(20, declaracao.getNumber("ouroEnterrado").orElseThrow().intValue());
@@ -258,15 +258,15 @@ class VitoriaEncerramentoTest {
 				.findFirst().orElseThrow().pontosTotais());
 		assertEquals("GLORIA_PUBLICA", partida.desempateUtilizado());
 
-		JsonObject publicaFinal = partida.visaoPublicaPara("J2").paraJson();
+		ObjetoJson publicaFinal = partida.visaoPublicaPara("J2").paraJson();
 		assertEquals("ENCERRADA", publicaFinal.getString("estado").orElse(""));
 		assertEquals(Partida.CONDICAO_DECLARACAO_VITORIA,
 				publicaFinal.getString("condicaoEncerramento").orElse(""));
 		assertEquals("GLORIA_PUBLICA", publicaFinal.getString("desempateUtilizado").orElse(""));
-		JsonObject resultadoJson = publicaFinal.getObject("resultado").orElseThrow();
+		ObjetoJson resultadoJson = publicaFinal.getObject("resultado").orElseThrow();
 		assertEquals("GLORIA_PUBLICA", resultadoJson.getString("desempate").orElse(""));
 		assertEquals(List.of("J1"), resultadoJson.getArray("vencedores").orElseThrow().values().stream()
-				.map(valor -> valor instanceof JsonString texto ? texto.value() : "").toList());
+				.map(valor -> valor instanceof TextoJson texto ? texto.value() : "").toList());
 
 		RegraJogoException aposFim = recusar(partida, "J1", passar());
 		assertEquals(RegraJogoException.PARTIDA_ENCERRADA, aposFim.codigo());

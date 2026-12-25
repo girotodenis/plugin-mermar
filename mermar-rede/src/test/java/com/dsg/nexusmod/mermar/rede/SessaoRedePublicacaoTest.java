@@ -23,6 +23,7 @@ import java.util.function.BooleanSupplier;
 import org.junit.jupiter.api.Test;
 
 import com.dsg.nexusmod.mermar.dominio.Catalogo;
+import com.dsg.nexusmod.mermar.recursos.CatalogoXml;
 
 class SessaoRedePublicacaoTest {
 
@@ -30,7 +31,7 @@ class SessaoRedePublicacaoTest {
 
 	private static SessaoRede sessao(ConfiguracaoRede configuracao, ConfiguracaoPublicacao publicacao,
 			TunelPublico tunel) {
-		return new SessaoRede(configuracao, new BarramentoRede(Runnable::run), Catalogo.carregar(),
+		return new SessaoRede(configuracao, new BarramentoRede(Runnable::run), CatalogoXml.carregar(),
 				new RedeFase14Fixture.AleatoriedadeNeutra(), publicacao, tunel);
 	}
 

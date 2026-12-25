@@ -12,9 +12,10 @@ import java.util.List;
 
 import org.junit.jupiter.api.Test;
 
-import com.dsg.nexusmod.json.JsonArray;
-import com.dsg.nexusmod.json.JsonObject;
-import com.dsg.nexusmod.json.JsonValue;
+import com.dsg.nexusmod.mermar.dominio.json.ListaJson;
+import com.dsg.nexusmod.mermar.dominio.json.ObjetoJson;
+import com.dsg.nexusmod.mermar.dominio.json.ValorJson;
+import com.dsg.nexusmod.mermar.recursos.CatalogoXml;
 
 /**
  * Cobre a conclusão de cada uma das 25 cartas de missão: ao concluir, o efeito
@@ -23,12 +24,12 @@ import com.dsg.nexusmod.json.JsonValue;
  */
 class MissaoEfeitosTest {
 
-	private static Partida.ResultadoComando enviar(Partida partida, String jogador, JsonObject comando) {
+	private static Partida.ResultadoComando enviar(Partida partida, String jogador, ObjetoJson comando) {
 		return partida.aplicarComando(jogador, partida.ultimaSequencia(jogador) + 1, comando);
 	}
 
-	private static JsonObject missao(String operacao, String id) {
-		JsonObject.Builder builder = JsonObject.builder()
+	private static ObjetoJson missao(String operacao, String id) {
+		ObjetoJson.Builder builder = ObjetoJson.builder()
 				.put("acao", Partida.ACAO_PORTO)
 				.put("atividade", AcaoPorto.ATIVIDADE_MISSAO)
 				.put("missao", id);
@@ -38,43 +39,43 @@ class MissaoEfeitosTest {
 		return builder.build();
 	}
 
-	private static JsonObject passar() {
-		return JsonObject.builder().put("acao", Partida.ACAO_PASSAR).build();
+	private static ObjetoJson passar() {
+		return ObjetoJson.builder().put("acao", Partida.ACAO_PASSAR).build();
 	}
 
-	private static JsonObject rastrear(String alvo) {
-		JsonObject.Builder builder = JsonObject.builder().put("acao", Partida.ACAO_RASTREAR);
+	private static ObjetoJson rastrear(String alvo) {
+		ObjetoJson.Builder builder = ObjetoJson.builder().put("acao", Partida.ACAO_RASTREAR);
 		if (alvo != null) {
 			builder.put("alvo", alvo);
 		}
 		return builder.build();
 	}
 
-	private static JsonObject vender(String... ids) {
-		return JsonObject.builder()
+	private static ObjetoJson vender(String... ids) {
+		return ObjetoJson.builder()
 				.put("acao", Partida.ACAO_PORTO)
 				.put("atividade", AcaoPorto.ATIVIDADE_VENDER)
-				.put("cargas", JsonArray.ofStrings(List.of(ids)))
+				.put("cargas", ListaJson.ofStrings(List.of(ids)))
 				.build();
 	}
 
-	private static JsonObject comprar() {
-		return JsonObject.builder()
+	private static ObjetoJson comprar() {
+		return ObjetoJson.builder()
 				.put("acao", Partida.ACAO_PORTO)
 				.put("atividade", AcaoPorto.ATIVIDADE_COMPRAR)
 				.build();
 	}
 
-	private static JsonObject comprar(String id) {
-		return JsonObject.builder()
+	private static ObjetoJson comprar(String id) {
+		return ObjetoJson.builder()
 				.put("acao", Partida.ACAO_PORTO)
 				.put("atividade", AcaoPorto.ATIVIDADE_COMPRAR)
-				.put("cargas", JsonArray.ofStrings(List.of(id)))
+				.put("cargas", ListaJson.ofStrings(List.of(id)))
 				.build();
 	}
 
-	private static JsonObject estaleiroModificacao() {
-		return JsonObject.builder()
+	private static ObjetoJson estaleiroModificacao() {
+		return ObjetoJson.builder()
 				.put("acao", Partida.ACAO_PORTO)
 				.put("atividade", AcaoPorto.ATIVIDADE_ESTALEIRO)
 				.put("servico", AcaoPorto.SERVICO_MODIFICACAO)
@@ -84,7 +85,7 @@ class MissaoEfeitosTest {
 	private static void resolver(Partida partida, String opcao) {
 		Partida.DecisaoPendente decisao = partida.decisaoPendente();
 		assertNotNull(decisao, "esperava decisão pendente");
-		assertTrue(enviar(partida, decisao.jogadorId(), JsonObject.builder()
+		assertTrue(enviar(partida, decisao.jogadorId(), ObjetoJson.builder()
 				.put("acao", Partida.ACAO_RESOLVER_DECISAO)
 				.put("decisaoId", decisao.id())
 				.put("opcao", opcao)
@@ -156,7 +157,7 @@ class MissaoEfeitosTest {
 	}
 
 	private static Partida partidaOficial(String missaoPrimeira, String... cargasPrimeiro) {
-		return partida(Catalogo.carregar(), missaoPrimeira,
+		return partida(CatalogoXml.carregar(), missaoPrimeira,
 				Dado.comSorteio(() -> FaceDado.SUCESSO_1), cargasPrimeiro);
 	}
 
@@ -184,8 +185,8 @@ class MissaoEfeitosTest {
 		Partida.ResultadoComando consulta = enviar(partida, "J1", comprar());
 		assertTrue(consulta.aplicado());
 		String id = "";
-		for (JsonValue valor : consulta.resultado().getArray("oferta").orElseThrow().values()) {
-			if (valor instanceof JsonObject item
+		for (ValorJson valor : consulta.resultado().getArray("oferta").orElseThrow().values()) {
+			if (valor instanceof ObjetoJson item
 					&& mercadoria.equalsIgnoreCase(item.getString("mercadoria").orElse(""))) {
 				id = item.getString("id").orElse("");
 				break;
@@ -347,7 +348,7 @@ class MissaoEfeitosTest {
 			atacarMercador(partida, zona, "FRANCA");
 			eventos++;
 			if (eventos < 3) {
-				JsonObject missao = partida.visaoPrivadaPara("J1").paraJson().getObject("recursos").orElseThrow()
+				ObjetoJson missao = partida.visaoPrivadaPara("J1").paraJson().getObject("recursos").orElseThrow()
 						.getObject("missao").orElseThrow();
 				assertEquals(eventos, missao.getNumber("eventosConcluidos").orElseThrow().intValue());
 				assertEquals(3, missao.getNumber("eventosNecessarios").orElseThrow().intValue());

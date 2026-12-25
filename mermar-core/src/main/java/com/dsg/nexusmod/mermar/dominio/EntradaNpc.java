@@ -3,7 +3,7 @@ package com.dsg.nexusmod.mermar.dominio;
 import java.math.BigDecimal;
 import java.util.Objects;
 
-import com.dsg.nexusmod.json.JsonObject;
+import com.dsg.nexusmod.mermar.dominio.json.ObjetoJson;
 
 /**
  * Dados de uma carta que coloca ou substitui um capitão NPC. {@code rodada <= 0}
@@ -47,8 +47,8 @@ public record EntradaNpc(String id, String capitao, CategoriaNpc categoria, Naca
 		return new Npc(id, capitao, categoria, nacao, embarcacaoFinal, pericias, zonaId, placeholder);
 	}
 
-	public JsonObject paraJson() {
-		return JsonObject.builder()
+	public ObjetoJson paraJson() {
+		return ObjetoJson.builder()
 				.put("id", id)
 				.put("capitao", capitao)
 				.put("categoria", categoria.name())

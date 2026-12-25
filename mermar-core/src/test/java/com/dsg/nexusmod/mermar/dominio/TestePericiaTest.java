@@ -8,7 +8,7 @@ import java.util.List;
 
 import org.junit.jupiter.api.Test;
 
-import com.dsg.nexusmod.json.JsonObject;
+import com.dsg.nexusmod.mermar.dominio.json.ObjetoJson;
 
 class TestePericiaTest {
 
@@ -33,7 +33,7 @@ class TestePericiaTest {
 		assertEquals(2, porQuantidade.sucessos());
 		assertEquals(2, porQuantidade.valorConformeCriterio());
 
-		JsonObject json = teste.paraJson();
+		ObjetoJson json = teste.paraJson();
 		assertEquals("T1", json.getString("id").orElse(""));
 		assertEquals(4, json.getNumber("quantidadeDados").orElseThrow().intValue());
 		assertEquals(1, json.getNumber("sucessos").orElseThrow().intValue());

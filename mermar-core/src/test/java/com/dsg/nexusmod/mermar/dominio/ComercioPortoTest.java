@@ -13,25 +13,25 @@ import java.util.Optional;
 
 import org.junit.jupiter.api.Test;
 
-import com.dsg.nexusmod.json.JsonArray;
-import com.dsg.nexusmod.json.JsonObject;
-import com.dsg.nexusmod.json.JsonValue;
+import com.dsg.nexusmod.mermar.dominio.json.ListaJson;
+import com.dsg.nexusmod.mermar.dominio.json.ObjetoJson;
+import com.dsg.nexusmod.mermar.dominio.json.ValorJson;
 
 class ComercioPortoTest {
 
-	private static Partida.ResultadoComando enviar(Partida partida, String jogador, JsonObject comando) {
+	private static Partida.ResultadoComando enviar(Partida partida, String jogador, ObjetoJson comando) {
 		return partida.aplicarComando(jogador, partida.ultimaSequencia(jogador) + 1, comando);
 	}
 
-	private static RegraJogoException recusar(Partida partida, String jogador, JsonObject comando) {
+	private static RegraJogoException recusar(Partida partida, String jogador, ObjetoJson comando) {
 		return assertThrows(RegraJogoException.class,
 				() -> partida.aplicarComando(jogador, partida.ultimaSequencia(jogador) + 1, comando));
 	}
 
 	private static void definir(Partida partida, String jogador, List<String> cargas, Integer ouro) {
-		JsonObject.Builder builder = JsonObject.builder();
+		ObjetoJson.Builder builder = ObjetoJson.builder();
 		if (cargas != null) {
-			builder.put("carga", JsonArray.ofStrings(cargas));
+			builder.put("carga", ListaJson.ofStrings(cargas));
 		}
 		if (ouro != null) {
 			builder.put("ouro", BigDecimal.valueOf(ouro));
@@ -43,35 +43,35 @@ class ComercioPortoTest {
 		partida.registrarMovimento(jogador, partida.preparacao().zonaDoPorto(porto), porto);
 	}
 
-	private static JsonObject vender(String... ids) {
-		return JsonObject.builder()
+	private static ObjetoJson vender(String... ids) {
+		return ObjetoJson.builder()
 				.put("acao", Partida.ACAO_PORTO)
 				.put("atividade", AcaoPorto.ATIVIDADE_VENDER)
-				.put("cargas", JsonArray.ofStrings(List.of(ids)))
+				.put("cargas", ListaJson.ofStrings(List.of(ids)))
 				.build();
 	}
 
-	private static JsonObject abrirPorto() {
-		return JsonObject.builder().put("acao", Partida.ACAO_PORTO).build();
+	private static ObjetoJson abrirPorto() {
+		return ObjetoJson.builder().put("acao", Partida.ACAO_PORTO).build();
 	}
 
-	private static JsonObject abrirCompra() {
-		return JsonObject.builder()
+	private static ObjetoJson abrirCompra() {
+		return ObjetoJson.builder()
 				.put("acao", Partida.ACAO_PORTO)
 				.put("atividade", AcaoPorto.ATIVIDADE_COMPRAR)
 				.build();
 	}
 
-	private static JsonObject selecionarCompra(String... ids) {
-		return JsonObject.builder()
+	private static ObjetoJson selecionarCompra(String... ids) {
+		return ObjetoJson.builder()
 				.put("acao", Partida.ACAO_PORTO)
 				.put("atividade", AcaoPorto.ATIVIDADE_COMPRAR)
-				.put("cargas", JsonArray.ofStrings(List.of(ids)))
+				.put("cargas", ListaJson.ofStrings(List.of(ids)))
 				.build();
 	}
 
-	private static JsonObject mover(String zona, String porto) {
-		JsonObject.Builder builder = JsonObject.builder()
+	private static ObjetoJson mover(String zona, String porto) {
+		ObjetoJson.Builder builder = ObjetoJson.builder()
 				.put("acao", Partida.ACAO_MOVER)
 				.put("zona", zona);
 		if (porto != null && !porto.isBlank()) {
@@ -80,24 +80,24 @@ class ComercioPortoTest {
 		return builder.build();
 	}
 
-	private static int totalOferta(JsonObject resultado) {
-		return resultado.getArray("oferta").map(JsonArray::size).orElse(-1);
+	private static int totalOferta(ObjetoJson resultado) {
+		return resultado.getArray("oferta").map(ListaJson::size).orElse(-1);
 	}
 
-	private static List<String> mercadoriasOferta(JsonObject resultado) {
+	private static List<String> mercadoriasOferta(ObjetoJson resultado) {
 		List<String> itens = new ArrayList<>();
-		for (JsonValue valor : resultado.getArray("oferta").orElseThrow().values()) {
-			if (valor instanceof JsonObject item) {
+		for (ValorJson valor : resultado.getArray("oferta").orElseThrow().values()) {
+			if (valor instanceof ObjetoJson item) {
 				itens.add(item.getString("mercadoria").orElse(""));
 			}
 		}
 		return itens;
 	}
 
-	private static List<String> idsOferta(JsonObject resultado) {
+	private static List<String> idsOferta(ObjetoJson resultado) {
 		List<String> itens = new ArrayList<>();
-		for (JsonValue valor : resultado.getArray("oferta").orElseThrow().values()) {
-			if (valor instanceof JsonObject item) {
+		for (ValorJson valor : resultado.getArray("oferta").orElseThrow().values()) {
+			if (valor instanceof ObjetoJson item) {
 				itens.add(item.getString("id").orElse(""));
 			}
 		}
@@ -245,7 +245,7 @@ class ComercioPortoTest {
 
 		Partida.ResultadoComando consulta = enviar(partida, "J1", abrirCompra());
 		assertTrue(consulta.aplicado());
-		JsonObject resultado = consulta.resultado();
+		ObjetoJson resultado = consulta.resultado();
 		assertEquals(6, totalOferta(resultado));
 		assertEquals(List.of("RUM", "RUM", "RUM", "CAFE", "CAFE", "CACAU"), mercadoriasOferta(resultado));
 		assertEquals(List.of("CARGA-05", "CARGA-06", "CARGA-07", "CARGA-08", "CARGA-09", "CARGA-10"),
@@ -253,25 +253,25 @@ class ComercioPortoTest {
 		assertTrue(idsOferta(resultado).stream().noneMatch(id -> id.equals("CARGA-01")),
 				"cartas da mercadoria em demanda são descartadas e substituídas");
 
-		JsonObject publicaJ1 = partida.visaoPublicaPara("J1").paraJson();
-		JsonObject publicaJ2 = partida.visaoPublicaPara("J2").paraJson();
+		ObjetoJson publicaJ1 = partida.visaoPublicaPara("J1").paraJson();
+		ObjetoJson publicaJ2 = partida.visaoPublicaPara("J2").paraJson();
 		assertEquals(publicaJ1, publicaJ2, "visão pública idêntica para todos");
 		for (String segredo : List.of("CARGA-05", "CARGA-06", "CARGA-07", "CARGA-08", "CARGA-09", "CARGA-10")) {
 			assertFalse(publicaJ1.toString().contains(segredo), "visão pública vazou oferta: " + segredo);
 		}
-		JsonObject privadaJ1 = partida.visaoPrivadaPara("J1").paraJson();
-		JsonObject privadaJ2 = partida.visaoPrivadaPara("J2").paraJson();
+		ObjetoJson privadaJ1 = partida.visaoPrivadaPara("J1").paraJson();
+		ObjetoJson privadaJ2 = partida.visaoPrivadaPara("J2").paraJson();
 		assertTrue(privadaJ1.getObject("porto").flatMap(porto -> porto.getBoolean("compraEmAndamento"))
 				.orElse(false));
 		assertEquals(6, privadaJ1.getObject("porto").flatMap(porto -> porto.getArray("oferta"))
-				.map(JsonArray::size).orElse(0));
+				.map(ListaJson::size).orElse(0));
 		assertTrue(privadaJ1.toString().contains("CARGA-05"));
 		assertFalse(privadaJ2.toString().contains("CARGA-05"), "visão privada alheia não recebe a oferta");
 		assertFalse(privadaJ2.toString().contains("compraEmAndamento"));
 		assertTrue(partida.visaoPara("J1").toString().contains("CARGA-05"));
 		assertFalse(partida.visaoPara("J2").toString().contains("CARGA-05"));
 
-		RegraJogoException durante = recusar(partida, "J1", JsonObject.builder()
+		RegraJogoException durante = recusar(partida, "J1", ObjetoJson.builder()
 				.put("acao", Partida.ACAO_PORTO)
 				.put("atividade", AcaoPorto.ATIVIDADE_RECRUTAR)
 				.build());
@@ -372,9 +372,9 @@ class ComercioPortoTest {
 		definir(partida, "J1", List.of(), 100);
 		assertTrue(enviar(partida, "J1", abrirCompra()).aplicado());
 		assertTrue(enviar(partida, "J1", selecionarCompra("CARGA-05")).aplicado());
-		assertTrue(enviar(partida, "J1", JsonObject.builder().put("acao", Partida.ACAO_PASSAR).build())
+		assertTrue(enviar(partida, "J1", ObjetoJson.builder().put("acao", Partida.ACAO_PASSAR).build())
 				.aplicado());
-		assertTrue(enviar(partida, "J2", JsonObject.builder().put("acao", Partida.ACAO_PASSAR).build())
+		assertTrue(enviar(partida, "J2", ObjetoJson.builder().put("acao", Partida.ACAO_PASSAR).build())
 				.aplicado());
 		assertEquals("J1", partida.jogadorAtivo());
 		assertEquals(PosicaoNavio.emPorto("Z01", "P01"), partida.posicaoNavio("J1"));

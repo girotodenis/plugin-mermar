@@ -5,9 +5,9 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
 
-import com.dsg.nexusmod.json.JsonArray;
-import com.dsg.nexusmod.json.JsonObject;
-import com.dsg.nexusmod.json.JsonValue;
+import com.dsg.nexusmod.mermar.dominio.json.ListaJson;
+import com.dsg.nexusmod.mermar.dominio.json.ObjetoJson;
+import com.dsg.nexusmod.mermar.dominio.json.ValorJson;
 
 /**
  * Retrato imutável e público da sala. Não contém tokens de reconexão nem
@@ -32,10 +32,10 @@ public record SalaSnapshot(String id, String nome, Sala.Estado estado, int limit
 		participantes = List.copyOf(Objects.requireNonNull(participantes, "participantes são obrigatórios"));
 	}
 
-	public JsonObject paraJson() {
-		List<JsonValue> itens = new ArrayList<>(participantes.size());
+	public ObjetoJson paraJson() {
+		List<ValorJson> itens = new ArrayList<>(participantes.size());
 		for (Participante participante : participantes) {
-			itens.add(JsonObject.builder()
+			itens.add(ObjetoJson.builder()
 					.put("id", participante.id())
 					.put("nome", participante.nome())
 					.put("anfitriao", participante.anfitriao())
@@ -43,7 +43,7 @@ public record SalaSnapshot(String id, String nome, Sala.Estado estado, int limit
 					.put("conectado", participante.conectado())
 					.build());
 		}
-		return JsonObject.builder()
+		return ObjetoJson.builder()
 				.put("id", id)
 				.put("nome", nome)
 				.put("estado", estado.name())
@@ -51,17 +51,17 @@ public record SalaSnapshot(String id, String nome, Sala.Estado estado, int limit
 				.put("limiteMaximo", BigDecimal.valueOf(limiteMaximo))
 				.put("intervaloConfirmado", intervaloConfirmado)
 				.put("anfitriao", anfitriaoId)
-				.put("participantes", JsonArray.of(itens.toArray(JsonValue[]::new)))
+				.put("participantes", ListaJson.of(itens.toArray(ValorJson[]::new)))
 				.build();
 	}
 
-	public static SalaSnapshot deJson(JsonObject json) {
+	public static SalaSnapshot deJson(ObjetoJson json) {
 		Objects.requireNonNull(json, "json é obrigatório");
 		List<Participante> participantes = new ArrayList<>();
-		JsonArray array = json.getArray("participantes")
+		ListaJson array = json.getArray("participantes")
 				.orElseThrow(() -> new IllegalArgumentException("campo 'participantes' ausente"));
-		for (JsonValue valor : array.values()) {
-			if (!(valor instanceof JsonObject item)) {
+		for (ValorJson valor : array.values()) {
+			if (!(valor instanceof ObjetoJson item)) {
 				throw new IllegalArgumentException("participante deve ser objeto JSON");
 			}
 			participantes.add(new Participante(
@@ -92,17 +92,17 @@ public record SalaSnapshot(String id, String nome, Sala.Estado estado, int limit
 		return participantes.stream().filter(p -> p.id().equals(idJogador)).findFirst().orElse(null);
 	}
 
-	private static String texto(JsonObject json, String chave) {
+	private static String texto(ObjetoJson json, String chave) {
 		return json.getString(chave)
 				.orElseThrow(() -> new IllegalArgumentException("campo '" + chave + "' ausente ou inválido"));
 	}
 
-	private static boolean booleano(JsonObject json, String chave) {
+	private static boolean booleano(ObjetoJson json, String chave) {
 		return json.getBoolean(chave)
 				.orElseThrow(() -> new IllegalArgumentException("campo '" + chave + "' ausente ou inválido"));
 	}
 
-	private static int inteiro(JsonObject json, String chave) {
+	private static int inteiro(ObjetoJson json, String chave) {
 		BigDecimal valor = json.getNumber(chave)
 				.orElseThrow(() -> new IllegalArgumentException("campo '" + chave + "' ausente ou inválido"));
 		try {

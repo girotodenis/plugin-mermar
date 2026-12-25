@@ -17,6 +17,7 @@ import com.dsg.nexusmod.json.JsonArray;
 import com.dsg.nexusmod.json.JsonObject;
 import com.dsg.nexusmod.mermar.dominio.Catalogo;
 import com.dsg.nexusmod.mermar.rede.BarramentoRede;
+import com.dsg.nexusmod.mermar.recursos.CatalogoXml;
 
 class TelaResumoInicioTurnoTest {
 
@@ -112,7 +113,7 @@ class TelaResumoInicioTurnoTest {
 	}
 
 	private static TelaResumoInicioTurno tela(List<Boolean> confirmacoes) {
-		return new TelaResumoInicioTurno(Catalogo.carregar(), () -> confirmacoes.add(true),
+		return new TelaResumoInicioTurno(CatalogoXml.carregar(), () -> confirmacoes.add(true),
 				new BarramentoRede(Runnable::run));
 	}
 

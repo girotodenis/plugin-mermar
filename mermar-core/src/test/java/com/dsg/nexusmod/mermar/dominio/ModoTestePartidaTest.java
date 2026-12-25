@@ -10,9 +10,9 @@ import java.util.List;
 
 import org.junit.jupiter.api.Test;
 
-import com.dsg.nexusmod.json.JsonArray;
-import com.dsg.nexusmod.json.JsonObject;
-import com.dsg.nexusmod.json.JsonValue;
+import com.dsg.nexusmod.mermar.dominio.json.ListaJson;
+import com.dsg.nexusmod.mermar.dominio.json.ObjetoJson;
+import com.dsg.nexusmod.mermar.dominio.json.ValorJson;
 
 class ModoTestePartidaTest {
 
@@ -29,19 +29,19 @@ class ModoTestePartidaTest {
 	}
 
 	private static List<String> idsEventos(Partida partida) {
-		JsonObject selecao = partida.visaoPublicaPara("J1").paraJson()
+		ObjetoJson selecao = partida.visaoPublicaPara("J1").paraJson()
 				.getObject("selecaoEvento").orElseThrow();
 		List<String> ids = new ArrayList<>();
-		for (JsonValue valor : selecao.getArray("opcoes").orElse(JsonArray.empty()).values()) {
-			if (valor instanceof JsonObject opcao) {
+		for (ValorJson valor : selecao.getArray("opcoes").orElse(ListaJson.empty()).values()) {
+			if (valor instanceof ObjetoJson opcao) {
 				ids.add(opcao.getString("id").orElse(""));
 			}
 		}
 		return ids;
 	}
 
-	private static JsonObject comando(String acao, String chave, String valor) {
-		return JsonObject.builder().put("acao", acao).put(chave, valor).build();
+	private static ObjetoJson comando(String acao, String chave, String valor) {
+		return ObjetoJson.builder().put("acao", acao).put(chave, valor).build();
 	}
 
 	@Test
@@ -49,7 +49,7 @@ class ModoTestePartidaTest {
 		Partida partida = partida(true);
 		assertTrue(partida.modoTeste());
 		assertEquals("", partida.jogadorAtivo());
-		JsonObject selecao = partida.visaoPublicaPara("J1").paraJson()
+		ObjetoJson selecao = partida.visaoPublicaPara("J1").paraJson()
 				.getObject("selecaoEvento").orElseThrow();
 		assertTrue(selecao.getBoolean("pendente").orElse(false));
 		assertEquals("J1", selecao.getString("responsavel").orElse(""));
@@ -74,8 +74,8 @@ class ModoTestePartidaTest {
 		Partida partida = partida(true);
 		String primeiro = idsEventos(partida).get(0);
 		partida.aplicarComando("J1", 1, comando(Partida.ACAO_ESCOLHER_EVENTO, "evento", primeiro));
-		partida.aplicarComando("J1", 2, JsonObject.builder().put("acao", Partida.ACAO_PASSAR).build());
-		partida.aplicarComando("J2", 1, JsonObject.builder().put("acao", Partida.ACAO_PASSAR).build());
+		partida.aplicarComando("J1", 2, ObjetoJson.builder().put("acao", Partida.ACAO_PASSAR).build());
+		partida.aplicarComando("J2", 1, ObjetoJson.builder().put("acao", Partida.ACAO_PASSAR).build());
 
 		assertEquals("", partida.jogadorAtivo());
 		List<String> ids = idsEventos(partida);
@@ -110,31 +110,31 @@ class ModoTestePartidaTest {
 		List<Carta> rumores = partida.preparacao().catalogo().cartas(TipoCarta.RUMOR);
 
 		long sequencia = 2;
-		partida.aplicarComando("J1", sequencia++, JsonObject.builder()
+		partida.aplicarComando("J1", sequencia++, ObjetoJson.builder()
 				.put("acao", Partida.ACAO_ADICIONAR_CARTA_TESTE)
 				.put("tipo", TipoCarta.MISSAO.name())
 				.put("carta", missoes.get(0).id())
 				.build());
-		partida.aplicarComando("J1", sequencia++, JsonObject.builder()
+		partida.aplicarComando("J1", sequencia++, ObjetoJson.builder()
 				.put("acao", Partida.ACAO_ADICIONAR_CARTA_TESTE)
 				.put("tipo", TipoCarta.GLORIA.name())
 				.put("carta", glorias.get(0).id())
 				.build());
-		partida.aplicarComando("J1", sequencia++, JsonObject.builder()
+		partida.aplicarComando("J1", sequencia++, ObjetoJson.builder()
 				.put("acao", Partida.ACAO_ADICIONAR_CARTA_TESTE)
 				.put("tipo", TipoCarta.RUMOR.name())
 				.put("carta", rumores.get(0).id())
 				.build());
 
-		JsonObject recursos = partida.visaoPrivadaPara("J1").paraJson()
+		ObjetoJson recursos = partida.visaoPrivadaPara("J1").paraJson()
 				.getObject("recursos").orElseThrow();
 		assertEquals(missoes.get(0).id(), recursos.getObject("missao").orElseThrow()
 				.getString("id").orElse(""));
 		assertEquals(rumores.get(0).id(), recursos.getObject("rumor").orElseThrow()
 				.getString("id").orElse(""));
 		List<String> cartas = new ArrayList<>();
-		for (JsonValue valor : recursos.getArray("cartas").orElse(JsonArray.empty()).values()) {
-			if (valor instanceof JsonObject carta) {
+		for (ValorJson valor : recursos.getArray("cartas").orElse(ListaJson.empty()).values()) {
+			if (valor instanceof ObjetoJson carta) {
 				cartas.add(carta.getString("id").orElse(""));
 			}
 		}
@@ -146,7 +146,7 @@ class ModoTestePartidaTest {
 		Partida normal = partida(false);
 		String missao = normal.preparacao().catalogo().cartas(TipoCarta.MISSAO).get(0).id();
 		RegraJogoException erro = assertThrows(RegraJogoException.class,
-				() -> normal.aplicarComando("J1", 1, JsonObject.builder()
+				() -> normal.aplicarComando("J1", 1, ObjetoJson.builder()
 						.put("acao", Partida.ACAO_ADICIONAR_CARTA_TESTE)
 						.put("tipo", TipoCarta.MISSAO.name())
 						.put("carta", missao)

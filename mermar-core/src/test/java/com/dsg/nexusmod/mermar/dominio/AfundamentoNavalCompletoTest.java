@@ -182,7 +182,7 @@ class AfundamentoNavalCompletoTest {
 		assertEquals(cargasAntes, totalCargas(partida));
 
 		assertTrue(partida.aplicarComando("J1", partida.ultimaSequencia("J1") + 1,
-				com.dsg.nexusmod.json.JsonObject.builder().put("acao", Partida.ACAO_PASSAR).build()).aplicado());
+				com.dsg.nexusmod.mermar.dominio.json.ObjetoJson.builder().put("acao", Partida.ACAO_PASSAR).build()).aplicado());
 		assertFalse(partida.capitaoMorto("J2"));
 		assertEquals(10, partida.ouro("J2"), "a sucessão aplica o piso de dez ouros");
 		assertEquals(0, partida.ouroEnterrado("J2"), "os seis ouros enterrados completam o piso");

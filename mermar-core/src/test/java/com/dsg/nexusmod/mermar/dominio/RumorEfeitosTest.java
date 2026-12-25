@@ -13,16 +13,17 @@ import java.util.Locale;
 
 import org.junit.jupiter.api.Test;
 
-import com.dsg.nexusmod.json.JsonArray;
-import com.dsg.nexusmod.json.JsonObject;
-import com.dsg.nexusmod.json.JsonValue;
+import com.dsg.nexusmod.mermar.dominio.json.ListaJson;
+import com.dsg.nexusmod.mermar.dominio.json.ObjetoJson;
+import com.dsg.nexusmod.mermar.dominio.json.ValorJson;
+import com.dsg.nexusmod.mermar.recursos.CatalogoXml;
 
 /** Cobertura de resolução das 25 cartas de rumor do catálogo oficial. */
 class RumorEfeitosTest {
 
 	private static final String J1 = "J1";
 	private static final String J2 = "J2";
-	private static final Catalogo CATALOGO = Catalogo.carregar();
+	private static final Catalogo CATALOGO = CatalogoXml.carregar();
 
 	private static final class DadoControlado implements Dado.Sorteio {
 		private FaceDado face = FaceDado.SUCESSO_1;
@@ -130,29 +131,29 @@ class RumorEfeitosTest {
 				Dado.comSorteio(() -> FaceDado.SUCESSO_1));
 	}
 
-	private static Partida.ResultadoComando enviar(Partida partida, String jogador, JsonObject comando) {
+	private static Partida.ResultadoComando enviar(Partida partida, String jogador, ObjetoJson comando) {
 		return partida.aplicarComando(jogador, partida.ultimaSequencia(jogador) + 1, comando);
 	}
 
-	private static JsonObject atividade(String atividade) {
-		return JsonObject.builder()
+	private static ObjetoJson atividade(String atividade) {
+		return ObjetoJson.builder()
 				.put("acao", Partida.ACAO_PORTO)
 				.put("atividade", atividade)
 				.build();
 	}
 
-	private static JsonObject passar() {
-		return JsonObject.builder().put("acao", Partida.ACAO_PASSAR).build();
+	private static ObjetoJson passar() {
+		return ObjetoJson.builder().put("acao", Partida.ACAO_PASSAR).build();
 	}
 
-	private static JsonObject investigarNoMar() {
-		return JsonObject.builder()
+	private static ObjetoJson investigarNoMar() {
+		return ObjetoJson.builder()
 				.put("acao", Partida.ACAO_RASTREAR)
 				.put("investigarRumor", true)
 				.build();
 	}
 
-	private static JsonObject investigarNoPorto() {
+	private static ObjetoJson investigarNoPorto() {
 		return atividade(AcaoPorto.ATIVIDADE_INVESTIGAR_RUMOR);
 	}
 
@@ -182,16 +183,16 @@ class RumorEfeitosTest {
 	private static void resolverDecisao(Partida partida, String opcao) {
 		Partida.DecisaoPendente decisao = partida.decisaoPendente();
 		assertNotNull(decisao, "esperava decisão pendente");
-		assertTrue(enviar(partida, decisao.jogadorId(), JsonObject.builder()
+		assertTrue(enviar(partida, decisao.jogadorId(), ObjetoJson.builder()
 				.put("acao", Partida.ACAO_RESOLVER_DECISAO)
 				.put("decisaoId", decisao.id())
 				.put("opcao", opcao)
 				.build()).aplicado());
 	}
 
-	private static void adicionarEstado(Partida partida, String jogador, JsonObject extras) {
-		JsonObject atual = partida.estadoPrivado(jogador);
-		JsonObject.Builder builder = JsonObject.builder();
+	private static void adicionarEstado(Partida partida, String jogador, ObjetoJson extras) {
+		ObjetoJson atual = partida.estadoPrivado(jogador);
+		ObjetoJson.Builder builder = ObjetoJson.builder();
 		if (atual != null) {
 			for (String chave : atual.keys()) {
 				builder.put(chave, atual.get(chave));
@@ -205,18 +206,18 @@ class RumorEfeitosTest {
 
 	private static void definirOuro(Partida partida, int ouro) {
 		adicionarEstado(partida, J1,
-				JsonObject.builder().put("ouro", BigDecimal.valueOf(ouro)).build());
+				ObjetoJson.builder().put("ouro", BigDecimal.valueOf(ouro)).build());
 	}
 
 	private static void definirCarga(Partida partida, List<String> ids) {
 		adicionarEstado(partida, J1,
-				JsonObject.builder().put("carga", JsonArray.ofStrings(ids)).build());
+				ObjetoJson.builder().put("carga", ListaJson.ofStrings(ids)).build());
 	}
 
 	private static void definirDanos(Partida partida, LocalImpacto local, int pontos) {
-		JsonObject danosAtuais = partida.estadoPrivado(J1) == null ? null
+		ObjetoJson danosAtuais = partida.estadoPrivado(J1) == null ? null
 				: partida.estadoPrivado(J1).getObject("danos").orElse(null);
-		JsonObject.Builder danos = JsonObject.builder();
+		ObjetoJson.Builder danos = ObjetoJson.builder();
 		if (danosAtuais != null) {
 			for (String chave : danosAtuais.keys()) {
 				danos.put(chave, danosAtuais.get(chave));
@@ -224,12 +225,12 @@ class RumorEfeitosTest {
 		}
 		danos.put(local.name().toLowerCase(Locale.ROOT), BigDecimal.valueOf(pontos));
 		adicionarEstado(partida, J1,
-				JsonObject.builder().put("danos", danos.build()).build());
+				ObjetoJson.builder().put("danos", danos.build()).build());
 	}
 
 	private static void definirTripulacao(Partida partida, int valor) {
 		adicionarEstado(partida, J1,
-				JsonObject.builder().put("tripulacaoAtual", BigDecimal.valueOf(valor)).build());
+				ObjetoJson.builder().put("tripulacaoAtual", BigDecimal.valueOf(valor)).build());
 	}
 
 	private static Npc npcNaval(String id, Nacao nacao, String zona) {
@@ -237,16 +238,16 @@ class RumorEfeitosTest {
 				new Pericias(2, 2, 2, 2), zona, false);
 	}
 
-	private static JsonObject comandoMover(String zona) {
-		return JsonObject.builder().put("acao", Partida.ACAO_MOVER).put("zona", zona).build();
+	private static ObjetoJson comandoMover(String zona) {
+		return ObjetoJson.builder().put("acao", Partida.ACAO_MOVER).put("zona", zona).build();
 	}
 
-	private static JsonObject comandoEstaleiro(String servico, JsonObject... extras) {
-		JsonObject.Builder builder = JsonObject.builder()
+	private static ObjetoJson comandoEstaleiro(String servico, ObjetoJson... extras) {
+		ObjetoJson.Builder builder = ObjetoJson.builder()
 				.put("acao", Partida.ACAO_PORTO)
 				.put("atividade", AcaoPorto.ATIVIDADE_ESTALEIRO)
 				.put("servico", servico);
-		for (JsonObject extra : extras) {
+		for (ObjetoJson extra : extras) {
 			for (String chave : extra.keys()) {
 				builder.put(chave, extra.get(chave));
 			}
@@ -254,19 +255,19 @@ class RumorEfeitosTest {
 		return builder.build();
 	}
 
-	private static JsonObject vender(List<String> cargas) {
-		return JsonObject.builder()
+	private static ObjetoJson vender(List<String> cargas) {
+		return ObjetoJson.builder()
 				.put("acao", Partida.ACAO_PORTO)
 				.put("atividade", AcaoPorto.ATIVIDADE_VENDER)
-				.put("cargas", JsonArray.ofStrings(cargas))
+				.put("cargas", ListaJson.ofStrings(cargas))
 				.build();
 	}
 
-	private static JsonObject comprar(List<String> cargas) {
-		return JsonObject.builder()
+	private static ObjetoJson comprar(List<String> cargas) {
+		return ObjetoJson.builder()
 				.put("acao", Partida.ACAO_PORTO)
 				.put("atividade", AcaoPorto.ATIVIDADE_COMPRAR)
-				.put("cargas", JsonArray.ofStrings(cargas))
+				.put("cargas", ListaJson.ofStrings(cargas))
 				.build();
 	}
 
@@ -370,7 +371,7 @@ class RumorEfeitosTest {
 		assertEquals(1, bruxas.tripulacaoAtual(J1));
 
 		Partida.ResultadoComando especialista = enviar(bruxas, J1,
-				JsonObject.builder()
+				ObjetoJson.builder()
 						.put("acao", Partida.ACAO_PORTO)
 						.put("atividade", AcaoPorto.ATIVIDADE_ESPECIALISTA)
 						.put("carta", "CARTA-GLORIA-55")
@@ -452,7 +453,7 @@ class RumorEfeitosTest {
 		assertEquals(EfeitoCarta.CAVERNAS_COSTEIRAS, p.rumoresVisiveisDe(J1).get(0).efeitoCodigo());
 		int ouroAntes = p.ouro(J1);
 
-		Partida.ResultadoComando deposito = enviar(p, J1, JsonObject.builder()
+		Partida.ResultadoComando deposito = enviar(p, J1, ObjetoJson.builder()
 				.put("acao", Partida.ACAO_ENTERRAR_OURO)
 				.put("operacao", Partida.OPCAO_CAVERNAS_DEPOSITAR)
 				.put("quantidade", BigDecimal.valueOf(5))
@@ -462,7 +463,7 @@ class RumorEfeitosTest {
 		assertEquals(5, deposito.resultado().getNumber("ouroCavernas").orElseThrow().intValue());
 		assertEquals(5, p.ouroEnterrado(J1));
 
-		Partida.ResultadoComando recuperacao = enviar(p, J1, JsonObject.builder()
+		Partida.ResultadoComando recuperacao = enviar(p, J1, ObjetoJson.builder()
 				.put("acao", Partida.ACAO_ENTERRAR_OURO)
 				.put("operacao", Partida.OPCAO_CAVERNAS_RECUPERAR)
 				.put("quantidade", BigDecimal.valueOf(2))
@@ -584,7 +585,7 @@ class RumorEfeitosTest {
 		assertEquals(98, p.ouro(J1));
 
 		Partida.ResultadoComando navio = enviar(p, J1, comandoEstaleiro(AcaoPorto.SERVICO_COMPRAR_NAVIO,
-				JsonObject.builder().put("navio", "FRAGATA").build()));
+				ObjetoJson.builder().put("navio", "FRAGATA").build()));
 		assertTrue(navio.aplicado());
 		assertEquals(25, navio.resultado().getNumber("valorCompra").orElseThrow().intValue());
 		assertEquals(TipoNavio.FRAGATA, p.preparacao().navio(J1).tipo());
@@ -608,7 +609,7 @@ class RumorEfeitosTest {
 		assertEquals(1, p.rumoresVisiveisDe(J1).size());
 		definirOuro(p, 10);
 		Partida.ResultadoComando arma = enviar(p, J1, comandoEstaleiro(AcaoPorto.SERVICO_ARMA_ESPECIAL,
-				JsonObject.builder().put("operacao", "COMPRAR")
+				ObjetoJson.builder().put("operacao", "COMPRAR")
 						.put("arma", "CARTA-ARMA_ESPECIAL-01").build()));
 		assertTrue(arma.aplicado());
 		assertEquals(1, arma.resultado().getNumber("custo").orElseThrow().intValue());
@@ -669,8 +670,8 @@ class RumorEfeitosTest {
 		enviar(p, J1, investigarNoPorto());
 		Partida.ResultadoComando consulta = enviar(p, J1, atividade(AcaoPorto.ATIVIDADE_COMPRAR));
 		String idCarga = "";
-		for (JsonValue valor : consulta.resultado().getArray("oferta").orElse(JsonArray.empty()).values()) {
-			if (valor instanceof JsonObject item) {
+		for (ValorJson valor : consulta.resultado().getArray("oferta").orElse(ListaJson.empty()).values()) {
+			if (valor instanceof ObjetoJson item) {
 				idCarga = item.getString("id").orElse("");
 				break;
 			}
@@ -695,7 +696,7 @@ class RumorEfeitosTest {
 		assertEquals(5, consulta.resultado().getNumber("tamanhoOferta").orElseThrow().intValue());
 		assertEquals(EfeitoCarta.MILHARES_DE_PRODUTOS,
 				consulta.resultado().getString("efeitoRumor").orElse(""));
-		assertTrue(consulta.resultado().getArray("oferta").orElse(JsonArray.empty()).toString()
+		assertTrue(consulta.resultado().getArray("oferta").orElse(ListaJson.empty()).toString()
 				.contains("CARTA-CARGA-09"), "oferta ignora a demanda do porto");
 	}
 
@@ -707,7 +708,7 @@ class RumorEfeitosTest {
 		obterRumor(p, "P01");
 		avancarParaProximoTurnoDeJ1(p);
 		posicionarNoPorto(p, J1, "P04");
-		Partida.ResultadoComando reivindicou = enviar(p, J1, JsonObject.builder()
+		Partida.ResultadoComando reivindicou = enviar(p, J1, ObjetoJson.builder()
 				.put("acao", Partida.ACAO_PORTO)
 				.put("atividade", AcaoPorto.ATIVIDADE_MISSAO)
 				.put("missao", "CARTA-MISSAO-01")
@@ -717,7 +718,7 @@ class RumorEfeitosTest {
 		posicionarNoPorto(p, J1, "P16");
 		int ouroAntes = p.ouro(J1);
 		int testesAntes = p.testesPericia().size();
-		Partida.ResultadoComando concluiu = enviar(p, J1, JsonObject.builder()
+		Partida.ResultadoComando concluiu = enviar(p, J1, ObjetoJson.builder()
 				.put("acao", Partida.ACAO_PORTO)
 				.put("atividade", AcaoPorto.ATIVIDADE_MISSAO)
 				.put("operacao", "CONCLUIR")

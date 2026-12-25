@@ -9,9 +9,9 @@ import java.util.function.Function;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
-import com.dsg.nexusmod.json.JsonArray;
-import com.dsg.nexusmod.json.JsonObject;
-import com.dsg.nexusmod.json.JsonValue;
+import com.dsg.nexusmod.mermar.dominio.json.ListaJson;
+import com.dsg.nexusmod.mermar.dominio.json.ObjetoJson;
+import com.dsg.nexusmod.mermar.dominio.json.ValorJson;
 
 /**
  * Traduz eventos públicos em texto seguro para o resumo de início de turno
@@ -75,17 +75,17 @@ public final class ResumoEventosPublicos {
 
 	public record ItemMesa(String tipo, String texto) {
 
-		public JsonObject paraJson() {
-			return JsonObject.builder()
+		public ObjetoJson paraJson() {
+			return ObjetoJson.builder()
 					.put("tipo", tipo)
 					.put("texto", texto)
 					.build();
 		}
 	}
 
-	public static JsonArray montarMesa(List<Partida.Evento> eventos, String eventoAtivoId,
+	public static ListaJson montarMesa(List<Partida.Evento> eventos, String eventoAtivoId,
 			String eventoAtivoNome, String eventoAtivoTexto, String detalheResolvido, Nomes nomes) {
-		List<JsonValue> itens = new ArrayList<>();
+		List<ValorJson> itens = new ArrayList<>();
 		if (eventoAtivoId != null && !eventoAtivoId.isBlank()) {
 			String nome = humanizar(eventoAtivoNome, nomes);
 			String textoEvento = humanizar(eventoAtivoTexto, nomes);
@@ -125,12 +125,12 @@ public final class ResumoEventosPublicos {
 				itens.add(new ItemMesa(tipo, texto).paraJson());
 			}
 		}
-		return JsonArray.of(itens.toArray(JsonValue[]::new));
+		return ListaJson.of(itens.toArray(ValorJson[]::new));
 	}
 
-	public static JsonArray agruparOutrosJogadores(List<Partida.Evento> eventos, String destinatario,
+	public static ListaJson agruparOutrosJogadores(List<Partida.Evento> eventos, String destinatario,
 			Function<String, String> nomeCapitao, Function<String, String> nacaoCapitao, Nomes nomes) {
-		Map<String, List<JsonValue>> acoesPorJogador = new LinkedHashMap<>();
+		Map<String, List<ValorJson>> acoesPorJogador = new LinkedHashMap<>();
 		if (eventos != null) {
 			for (Partida.Evento evento : eventos) {
 				if (evento == null) {
@@ -147,29 +147,29 @@ public final class ResumoEventosPublicos {
 					continue;
 				}
 				String frase = fraseAcaoJogador(evento.acao(), evento.detalhePublico(), nomes);
-				JsonObject acao = JsonObject.builder()
+				ObjetoJson acao = ObjetoJson.builder()
 						.put("acao", normalizarCodigo(evento.acao()))
 						.put("texto", frase)
 						.build();
 				acoesPorJogador.computeIfAbsent(jogador, chave -> new ArrayList<>()).add(acao);
 			}
 		}
-		List<JsonValue> grupos = new ArrayList<>();
-		for (Map.Entry<String, List<JsonValue>> entrada : acoesPorJogador.entrySet()) {
+		List<ValorJson> grupos = new ArrayList<>();
+		for (Map.Entry<String, List<ValorJson>> entrada : acoesPorJogador.entrySet()) {
 			String jogador = entrada.getKey();
 			String capitao = nomeCapitao == null ? null : nomeCapitao.apply(jogador);
 			if (capitao == null || capitao.isBlank()) {
 				capitao = jogador;
 			}
 			String nacao = nacaoCapitao == null ? "" : nacaoCapitao.apply(jogador);
-			grupos.add(JsonObject.builder()
+			grupos.add(ObjetoJson.builder()
 					.put("jogador", jogador)
 					.put("capitao", capitao)
 					.put("nacao", nacao == null ? "" : nacao)
-					.put("acoes", JsonArray.of(entrada.getValue().toArray(JsonValue[]::new)))
+					.put("acoes", ListaJson.of(entrada.getValue().toArray(ValorJson[]::new)))
 					.build());
 		}
-		return JsonArray.of(grupos.toArray(JsonValue[]::new));
+		return ListaJson.of(grupos.toArray(ValorJson[]::new));
 	}
 
 	static String tipoMesa(String acao) {

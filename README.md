@@ -12,8 +12,9 @@ NexusMod, sem engine externa) e a comunicação usa exclusivamente
 > direitos seguem registradas nos metadados e há decisões de regra em aberto
 > (seção 19 das regras). A janela expõe os controles de
 > jogo (turno, porto, decisão e saque) com seleção guiada de alvos, armas,
-> especialistas e itens de saque; o fluxo padrão carrega `Catalogo.carregar()`
-> e o perfil provisório `Catalogo.carregarProvisorio()` fica restrito a testes
+> especialistas e itens de saque; o fluxo padrão carrega o catálogo pelo
+> adaptador `CatalogoXml.carregar()` e o perfil provisório
+> `CatalogoXml.carregarProvisorio()` fica restrito a testes
 > explícitos. Ver
 > [Limitações e pendências](#limitações-e-pendências) e o
 > [relatório de validação da fase 14](https://github.com/girotodenis/NexusMod/blob/main/docs/plano-plugin-mermar/relatorio-validacao-fase-14.md).
@@ -57,13 +58,25 @@ mvn clean package -DskipTests
 # gera plugin-mermar/target/plugin-mermar-0.0.7.jar
 ```
 
-`mvn test` executa hoje **1031 testes** com 0 falhas
+`mvn test` executa hoje **1042 testes** com 0 falhas (1 ignorado esperado de integração com `bore.pub` real)
 (inclusive em um cache Maven local vazio:
 `mvn -Dmaven.repo.local=/tmp/m2-fase14-clean test`).
-O fluxo padrão do plugin (`MermarPlugin`, `MermarEstadoJogo` e telas) carrega
-`Catalogo.carregar()`; o perfil provisório `Catalogo.carregarProvisorio()` não
-é aplicado silenciosamente e existe apenas para testes explícitos (ele só
-preenche perícias 2/2/2/2 em capitães sem valores; não são valores oficiais).
+O fluxo padrão do plugin (`MermarPlugin`, `MermarEstadoJogo` e telas) carrega o
+catálogo pelo adaptador de recursos `CatalogoXml.carregar()`; o modelo
+`Catalogo` não lê XML nem recursos e pode ser construído por um consumidor
+independente com `Catalogo.de(new Catalogo.Dados(...))`. O perfil provisório
+`CatalogoXml.carregarProvisorio()` não é aplicado silenciosamente e existe
+apenas para testes explícitos (ele só preenche perícias 2/2/2/2 em capitães
+sem valores; não são valores oficiais).
+
+O módulo `mermar-core` não depende de `nexusmod-api`, Swing, PF4J nem de
+transporte de rede: comandos, resultados, eventos e snapshots usam o modelo
+neutro `com.dsg.nexusmod.mermar.dominio.json`, com adaptação para o JSON do
+host nas bordas (`AdaptadorProtocoloJson` em `mermar-rede`). Os catálogos XML
+reais continuam em `mermar-core/src/main/resources/mermar/catalogos/` e são
+entregues no JAR do plugin; um consumidor independente pode fornecer os dados
+programaticamente pelo modelo ou fornecer os recursos XML pelo seu próprio
+`ClassLoader` ao adaptador `CatalogoXml`.
 
 ## Editor visual do mapa (desenvolvimento)
 
@@ -767,7 +780,7 @@ as limitações do ambiente estão em
 1. **Conteúdo:** os 343 itens dos catálogos e o mapa estão consolidados sem
    marcação de placeholder; as pendências de conferência de atributos, efeitos,
    fichas, textos e direitos individuais seguem registradas nos metadados. O
-   fluxo padrão usa `Catalogo.carregar()` (sem aplicar `carregarProvisorio()`
+   fluxo padrão usa `CatalogoXml.carregar()` (sem aplicar `carregarProvisorio()`
    silenciosamente) e os capitães usam os portos `P01..P16` do mapa.
 2. **Regras:** permanecem divergências da seção 19 (interpretação do preço de
    compra, manobrabilidade +2 provisória, quantidade de jogadores, exaustão e

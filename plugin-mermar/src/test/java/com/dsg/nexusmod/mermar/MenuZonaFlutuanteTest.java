@@ -19,6 +19,7 @@ import com.dsg.nexusmod.json.JsonArray;
 import com.dsg.nexusmod.json.JsonObject;
 import com.dsg.nexusmod.mermar.dominio.Catalogo;
 import com.dsg.nexusmod.mermar.dominio.TipoModificacao;
+import com.dsg.nexusmod.mermar.recursos.CatalogoXml;
 
 class MenuZonaFlutuanteTest {
 
@@ -268,7 +269,7 @@ class MenuZonaFlutuanteTest {
 		assertFalse(missao.oculto());
 		assertTrue(missao.clicavel());
 
-		DetalheItemZona.Detalhe detalhe = DetalheItemZona.construir(missao, Catalogo.carregar());
+		DetalheItemZona.Detalhe detalhe = DetalheItemZona.construir(missao, CatalogoXml.carregar());
 		assertTrue(detalhe.tipoRotulo().contains("missão"));
 		String texto = detalhe.textoConteudo();
 		assertTrue(texto.contains("Caçado"));
@@ -294,7 +295,7 @@ class MenuZonaFlutuanteTest {
 		assertNotNull(comSubmenuNavio.caixaSubmenu(), "pairar em item com detalhes abre o submenu");
 		assertEquals(indicePorTitulo(base, "Caravela"), comSubmenuNavio.indiceSubmenu());
 		DetalheItemZona.Detalhe detalheNavio = DetalheItemZona.construir(
-				menu.itens().get(comSubmenuNavio.indiceSubmenu()), Catalogo.carregar());
+				menu.itens().get(comSubmenuNavio.indiceSubmenu()), CatalogoXml.carregar());
 		assertTrue(detalheNavio.textoConteudo().contains("Yu Quan"));
 
 		double xSubmenu = comSubmenuNavio.caixaSubmenu().centroX();
@@ -310,7 +311,7 @@ class MenuZonaFlutuanteTest {
 		assertEquals(indicePorTitulo(base, "NPC Fragata"), comSubmenuNpc.indiceSubmenu(),
 				"descer para o próximo item troca o submenu");
 		DetalheItemZona.Detalhe detalheNpc = DetalheItemZona.construir(
-				menu.itens().get(comSubmenuNpc.indiceSubmenu()), Catalogo.carregar());
+				menu.itens().get(comSubmenuNpc.indiceSubmenu()), CatalogoXml.carregar());
 		assertTrue(detalheNpc.textoConteudo().contains("Philip van Almonde"));
 
 		MenuZonaFlutuante.ItemMenu demanda = itemPorTitulo(base, "Token de demanda");
@@ -324,7 +325,7 @@ class MenuZonaFlutuanteTest {
 		MenuZonaFlutuante.Layout comSubmenuEvento = menu.calcularLayout(LARGURA, ALTURA, CLIQUE_X, CLIQUE_Y);
 		assertEquals(indicePorTitulo(base, "Guerra e paz"), comSubmenuEvento.indiceSubmenu());
 		DetalheItemZona.Detalhe detalheEvento = DetalheItemZona.construir(
-				menu.itens().get(comSubmenuEvento.indiceSubmenu()), Catalogo.carregar());
+				menu.itens().get(comSubmenuEvento.indiceSubmenu()), CatalogoXml.carregar());
 		assertTrue(detalheEvento.textoConteudo().contains("Guerra e paz"));
 
 		panel.liberarRecursos();
@@ -345,7 +346,7 @@ class MenuZonaFlutuanteTest {
 
 	@Test
 	void detalheDaFichaDeMercadorDistingueProvisoriaAplicavelDeBloqueada() {
-		Catalogo catalogo = Catalogo.carregar();
+		Catalogo catalogo = CatalogoXml.carregar();
 		ItensZona.Item aplicavel = new ItensZona.Item(ItensZona.Tipo.MERCADOR, "mercador:Z01",
 				"Ficha de mercador", "Virada para baixo · oculta", "Z01", true, true, 2,
 				JsonObject.builder().put("zona", "Z01").put("placeholder", true)
@@ -365,10 +366,10 @@ class MenuZonaFlutuanteTest {
 	@Test
 	void detalheDoNavioExibeCardDoCapitaoETodasInformacoesPublicas() {
 		ItensZona.Item navio = ItensZona.coletar(visaoPublica(), "Z01", Map.of("J2", "Ana"),
-				Catalogo.carregar()).stream().filter(item -> item.tipo() == ItensZona.Tipo.NAVIO)
+				CatalogoXml.carregar()).stream().filter(item -> item.tipo() == ItensZona.Tipo.NAVIO)
 				.findFirst().orElseThrow();
 
-		String texto = DetalheItemZona.construir(navio, Catalogo.carregar()).textoConteudo();
+		String texto = DetalheItemZona.construir(navio, CatalogoXml.carregar()).textoConteudo();
 		assertTrue(texto.contains("Yu Quan"));
 		assertTrue(texto.contains("Jogador: Ana"));
 		assertTrue(texto.contains("Inglaterra"));
@@ -385,9 +386,9 @@ class MenuZonaFlutuanteTest {
 
 	@Test
 	void detalheDaCartaDeEventoExibeTextoEAtributos() {
-		ItensZona.Item evento = ItensZona.coletar(visaoPublica(), "Z01", Map.of(), Catalogo.carregar()).stream()
+		ItensZona.Item evento = ItensZona.coletar(visaoPublica(), "Z01", Map.of(), CatalogoXml.carregar()).stream()
 				.filter(item -> item.tipo() == ItensZona.Tipo.EVENTO).findFirst().orElseThrow();
-		String texto = DetalheItemZona.construir(evento, Catalogo.carregar()).textoConteudo();
+		String texto = DetalheItemZona.construir(evento, CatalogoXml.carregar()).textoConteudo();
 		assertTrue(texto.contains("Guerra e paz"));
 		assertTrue(texto.contains("Momento"));
 		assertTrue(texto.contains("Imediato"));
@@ -410,11 +411,11 @@ class MenuZonaFlutuanteTest {
 						.put("provisoriaAplicavel", true)
 						.build()))
 				.build();
-		ItensZona.Item mercador = ItensZona.coletar(visao, "Z01", Map.of(), Catalogo.carregar()).stream()
+		ItensZona.Item mercador = ItensZona.coletar(visao, "Z01", Map.of(), CatalogoXml.carregar()).stream()
 				.filter(item -> item.tipo() == ItensZona.Tipo.MERCADOR).findFirst().orElseThrow();
 		assertFalse(mercador.oculto());
 		assertEquals("Presente na zona · França", mercador.subtitulo());
-		String texto = DetalheItemZona.construir(mercador, Catalogo.carregar()).textoConteudo();
+		String texto = DetalheItemZona.construir(mercador, CatalogoXml.carregar()).textoConteudo();
 		assertTrue(texto.contains("Revelada na zona"));
 		assertTrue(texto.contains("Nacionalidade: França"));
 	}
@@ -433,11 +434,11 @@ class MenuZonaFlutuanteTest {
 								.build())
 						.build()))
 				.build();
-		ItensZona.Item modificacao = ItensZona.coletar(visao, "Z01", Map.of(), Catalogo.carregar()).stream()
+		ItensZona.Item modificacao = ItensZona.coletar(visao, "Z01", Map.of(), CatalogoXml.carregar()).stream()
 				.filter(item -> item.tipo() == ItensZona.Tipo.MODIFICACAO).findFirst().orElseThrow();
 		assertTrue(modificacao.oculto());
-		assertNull(MenuZonaFlutuante.tokenModificacao(modificacao, Catalogo.carregar()));
-		DetalheItemZona.Detalhe detalhe = DetalheItemZona.construir(modificacao, Catalogo.carregar());
+		assertNull(MenuZonaFlutuante.tokenModificacao(modificacao, CatalogoXml.carregar()));
+		DetalheItemZona.Detalhe detalhe = DetalheItemZona.construir(modificacao, CatalogoXml.carregar());
 		assertEquals(DetalheItemZona.Imagem.CARTA_VIRADA, detalhe.imagemTipo());
 		String texto = detalhe.textoConteudo();
 		assertTrue(texto.contains("conteúdo oculto"));
@@ -445,7 +446,7 @@ class MenuZonaFlutuanteTest {
 
 	@Test
 	void modificacaoReveladaUsaTokenDeCargaNoMenuEDetalhe() {
-		Catalogo catalogo = Catalogo.carregar();
+		Catalogo catalogo = CatalogoXml.carregar();
 		List<ItensZona.Item> itens = ItensZona.coletar(visaoPublica(), "Z01", Map.of(), catalogo);
 		ItensZona.Item modificacao = itens.stream()
 				.filter(item -> item.tipo() == ItensZona.Tipo.MODIFICACAO).findFirst().orElseThrow();
@@ -484,7 +485,7 @@ class MenuZonaFlutuanteTest {
 
 	@Test
 	void menuEDetalheDoNpcUsamSpriteDaArteNpc() {
-		List<ItensZona.Item> itens = ItensZona.coletar(visaoPublica(), "Z01", Map.of(), Catalogo.carregar());
+		List<ItensZona.Item> itens = ItensZona.coletar(visaoPublica(), "Z01", Map.of(), CatalogoXml.carregar());
 		ItensZona.Item npc = itens.stream().filter(item -> item.tipo() == ItensZona.Tipo.NPC)
 				.findFirst().orElseThrow();
 		assertTrue(npc.clicavel());
@@ -497,7 +498,7 @@ class MenuZonaFlutuanteTest {
 		assertEquals(esperado.getWidth(), spriteMenu.getWidth());
 		assertEquals(esperado.getHeight(), spriteMenu.getHeight());
 
-		DetalheItemZona.Detalhe detalhe = DetalheItemZona.construir(npc, Catalogo.carregar());
+		DetalheItemZona.Detalhe detalhe = DetalheItemZona.construir(npc, CatalogoXml.carregar());
 		assertEquals(DetalheItemZona.Imagem.ARTE, detalhe.imagemTipo());
 		assertNotNull(detalhe.imagem());
 		assertEquals(esperado.getWidth(), detalhe.imagem().getWidth());
@@ -514,7 +515,7 @@ class MenuZonaFlutuanteTest {
 						.put("zona", "Z01").put("placeholder", true).build());
 		assertNotNull(MenuZonaFlutuante.spriteEmbarcacao(desconhecido),
 				"NPC sem sprite específico mantém o fallback de navio");
-		DetalheItemZona.Detalhe detalheFallback = DetalheItemZona.construir(desconhecido, Catalogo.carregar());
+		DetalheItemZona.Detalhe detalheFallback = DetalheItemZona.construir(desconhecido, CatalogoXml.carregar());
 		assertNotNull(detalheFallback.imagem());
 	}
 

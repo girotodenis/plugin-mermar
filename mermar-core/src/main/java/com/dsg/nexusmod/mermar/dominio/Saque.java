@@ -7,9 +7,9 @@ import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 
-import com.dsg.nexusmod.json.JsonArray;
-import com.dsg.nexusmod.json.JsonObject;
-import com.dsg.nexusmod.json.JsonValue;
+import com.dsg.nexusmod.mermar.dominio.json.ListaJson;
+import com.dsg.nexusmod.mermar.dominio.json.ObjetoJson;
+import com.dsg.nexusmod.mermar.dominio.json.ValorJson;
 
 /**
  * Regras de saque após combate (seções 14.1–14.3): vitória por abordagem
@@ -86,26 +86,26 @@ public final class Saque {
 					|| !armas.isEmpty() || !especialistas.isEmpty() || podeCapturarNavio;
 		}
 
-		public JsonObject paraJson() {
-			JsonObject.Builder danosJson = JsonObject.builder();
+		public ObjetoJson paraJson() {
+			ObjetoJson.Builder danosJson = ObjetoJson.builder();
 			for (Map.Entry<LocalImpacto, Integer> entrada : danosNavio.entrySet()) {
 				danosJson.put(entrada.getKey().name().toLowerCase(java.util.Locale.ROOT),
 						BigDecimal.valueOf(entrada.getValue()));
 			}
-			List<JsonValue> cargasJson = new ArrayList<>();
+			List<ValorJson> cargasJson = new ArrayList<>();
 			for (Carga carga : cargas) {
 				cargasJson.add(carga.paraJson());
 			}
 			List<String> cartasIds = cartasGloria.stream().map(Carta::id).toList();
 			List<String> especialistasIds = especialistas.stream().map(Especialista::id).toList();
-			JsonObject.Builder builder = JsonObject.builder()
+			ObjetoJson.Builder builder = ObjetoJson.builder()
 					.put("vencedor", vencedorId)
 					.put("alvo", alvoId)
 					.put("tipoAlvo", tipoAlvo.name())
 					.put("porAbordagem", porAbordagem)
 					.put("navioAfundado", navioAfundado)
 					.put("ouroDisponivel", BigDecimal.valueOf(ouroDisponivel))
-					.put("cargas", JsonArray.of(cargasJson.toArray(JsonValue[]::new)))
+					.put("cargas", ListaJson.of(cargasJson.toArray(ValorJson[]::new)))
 					.putStrings("cartasGloria", cartasIds)
 					.put("rumor", rumor == null ? "" : rumor.id())
 					.putStrings("armas", armas)
@@ -114,7 +114,7 @@ public final class Saque {
 					.put("impactosCarga", BigDecimal.valueOf(impactosCarga))
 					.put("danosNavio", danosJson.build());
 			if (navio != null) {
-				builder.put("navio", JsonObject.builder()
+				builder.put("navio", ObjetoJson.builder()
 						.put("id", navio.id())
 						.put("tipo", navio.tipo().name())
 						.put("rigidez", BigDecimal.valueOf(navio.rigidez()))
@@ -143,8 +143,8 @@ public final class Saque {
 			descartados = List.copyOf(descartados == null ? List.of() : descartados);
 		}
 
-		public JsonObject paraJson() {
-			JsonObject.Builder builder = JsonObject.builder()
+		public ObjetoJson paraJson() {
+			ObjetoJson.Builder builder = ObjetoJson.builder()
 					.put("vencedor", vencedorId)
 					.put("alvo", alvoId)
 					.put("tipoAlvo", tipoAlvo.name())

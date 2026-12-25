@@ -58,6 +58,7 @@ import com.dsg.nexusmod.mermar.dominio.Tabuleiro;
 import com.dsg.nexusmod.mermar.dominio.TipoCarta;
 import com.dsg.nexusmod.mermar.dominio.TipoModificacao;
 import com.dsg.nexusmod.mermar.dominio.ZonaMapa;
+import com.dsg.nexusmod.mermar.recursos.CatalogoXml;
 
 /**
  * Tabuleiro do Mermar pintado em Java2D com a visão pública autorizada pelo
@@ -458,7 +459,7 @@ public class TabuleiroPanel extends JPanel {
 
 	private void inicializarMapaPadrao() {
 		try {
-			Catalogo carregado = Catalogo.carregar();
+			Catalogo carregado = CatalogoXml.carregar();
 			this.catalogo = carregado;
 			menuZona.definirCatalogo(carregado);
 			MapaCatalogo mapa = carregado.mapa();

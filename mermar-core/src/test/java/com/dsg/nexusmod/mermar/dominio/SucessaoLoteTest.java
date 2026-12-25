@@ -12,8 +12,8 @@ import java.util.List;
 
 import org.junit.jupiter.api.Test;
 
-import com.dsg.nexusmod.json.JsonArray;
-import com.dsg.nexusmod.json.JsonObject;
+import com.dsg.nexusmod.mermar.dominio.json.ListaJson;
+import com.dsg.nexusmod.mermar.dominio.json.ObjetoJson;
 
 class SucessaoLoteTest {
 
@@ -37,25 +37,25 @@ class SucessaoLoteTest {
 				preparacaoLote(quantidadeCapitaes, List.of("J1", "J2")), dadoSucesso());
 	}
 
-	private static Partida.ResultadoComando enviar(Partida partida, String jogador, JsonObject comando) {
+	private static Partida.ResultadoComando enviar(Partida partida, String jogador, ObjetoJson comando) {
 		return partida.aplicarComando(jogador, partida.ultimaSequencia(jogador) + 1, comando);
 	}
 
-	private static RegraJogoException recusar(Partida partida, String jogador, JsonObject comando) {
+	private static RegraJogoException recusar(Partida partida, String jogador, ObjetoJson comando) {
 		return assertThrows(RegraJogoException.class,
 				() -> partida.aplicarComando(jogador, partida.ultimaSequencia(jogador) + 1, comando));
 	}
 
-	private static JsonObject passar() {
-		return JsonObject.builder().put("acao", Partida.ACAO_PASSAR).build();
+	private static ObjetoJson passar() {
+		return ObjetoJson.builder().put("acao", Partida.ACAO_PASSAR).build();
 	}
 
-	private static JsonObject aposentar() {
-		return JsonObject.builder().put("acao", Partida.ACAO_APOSENTAR).build();
+	private static ObjetoJson aposentar() {
+		return ObjetoJson.builder().put("acao", Partida.ACAO_APOSENTAR).build();
 	}
 
-	private static JsonObject escolherSucessor(String capitao, String navio) {
-		return JsonObject.builder()
+	private static ObjetoJson escolherSucessor(String capitao, String navio) {
+		return ObjetoJson.builder()
 				.put("acao", Partida.ACAO_ESCOLHER_SUCESSOR)
 				.put("capitao", capitao)
 				.put("navio", navio)
@@ -77,13 +77,13 @@ class SucessaoLoteTest {
 		assertEquals(1, partida.preparacao().capitaesRestantesNoLote("J2"));
 		assertEquals("CAP-12-04", partida.preparacao().capitaesDisponiveisSucessao("J2").get(0).id());
 
-		JsonObject sucessao = partida.visaoPrivadaPara("J2").paraJson()
+		ObjetoJson sucessao = partida.visaoPrivadaPara("J2").paraJson()
 				.getObject("sucessaoPendente").orElseThrow();
 		assertTrue(sucessao.getBoolean("escolhaPendente").orElse(false));
 		assertEquals("MORTE", sucessao.getString("motivo").orElse(""));
-		JsonArray lote = sucessao.getArray("lote").orElseThrow();
+		ListaJson lote = sucessao.getArray("lote").orElseThrow();
 		assertEquals(1, lote.size());
-		assertEquals("CAP-12-04", ((JsonObject) lote.get(0)).getString("id").orElse(""));
+		assertEquals("CAP-12-04", ((ObjetoJson) lote.get(0)).getString("id").orElse(""));
 		assertEquals(1, sucessao.getNumber("capitaesRestantesNoLote")
 				.map(BigDecimal::intValue).orElse(0));
 
@@ -124,7 +124,7 @@ class SucessaoLoteTest {
 
 		RegraJogoException bloqueado = recusar(partida, "J2", passar());
 		assertEquals(RegraJogoException.AGUARDANDO_DECISAO, bloqueado.codigo());
-		RegraJogoException resolver = recusar(partida, "J2", JsonObject.builder()
+		RegraJogoException resolver = recusar(partida, "J2", ObjetoJson.builder()
 				.put("acao", Partida.ACAO_RESOLVER_DECISAO)
 				.put("decisaoId", Partida.ID_DECISAO_SUCESSAO_LOTE)
 				.put("opcao", "CAP-12-04")
@@ -153,7 +153,7 @@ class SucessaoLoteTest {
 		assertTrue(partida.capitaoSucessor("J1").isEmpty());
 		assertEquals("J2", partida.jogadorAtivo());
 		assertEquals(1, partida.preparacao().capitaesRestantesNoLote("J1"));
-		JsonObject sucessao = partida.visaoPrivadaPara("J1").paraJson()
+		ObjetoJson sucessao = partida.visaoPrivadaPara("J1").paraJson()
 				.getObject("sucessaoPendente").orElseThrow();
 		assertTrue(sucessao.getBoolean("escolhaPendente").orElse(false));
 		assertEquals("APOSENTADORIA", sucessao.getString("motivo").orElse(""));

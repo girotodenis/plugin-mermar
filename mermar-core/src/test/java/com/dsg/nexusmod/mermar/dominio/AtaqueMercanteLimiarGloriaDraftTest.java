@@ -10,13 +10,14 @@ import java.util.List;
 
 import org.junit.jupiter.api.Test;
 
-import com.dsg.nexusmod.json.JsonObject;
+import com.dsg.nexusmod.mermar.dominio.json.ObjetoJson;
+import com.dsg.nexusmod.mermar.recursos.CatalogoXml;
 
 class AtaqueMercanteLimiarGloriaDraftTest {
 
 	private static final String J1 = "J1";
 
-	private static Partida.ResultadoComando enviar(Partida partida, JsonObject comando) {
+	private static Partida.ResultadoComando enviar(Partida partida, ObjetoJson comando) {
 		return partida.aplicarComando(J1, partida.ultimaSequencia(J1) + 1, comando);
 	}
 
@@ -24,7 +25,7 @@ class AtaqueMercanteLimiarGloriaDraftTest {
 		Partida.DecisaoPendente decisao = partida.decisaoPendente();
 		assertNotNull(decisao, "esperava decisão pendente");
 		assertTrue(decisao.opcoes().contains(opcao), "opção indisponível: " + opcao);
-		assertTrue(enviar(partida, JsonObject.builder()
+		assertTrue(enviar(partida, ObjetoJson.builder()
 				.put("acao", Partida.ACAO_RESOLVER_DECISAO)
 				.put("decisaoId", decisao.id())
 				.put("opcao", opcao)
@@ -50,7 +51,7 @@ class AtaqueMercanteLimiarGloriaDraftTest {
 						FaceDado.SUCESSO_1, FaceDado.UM, FaceDado.DOIS));
 		partida.tabuleiro().adicionarGloria(J1, 1);
 
-		Carta cartaParaUsarDepois = Catalogo.carregar().cartas(TipoCarta.GLORIA).stream()
+		Carta cartaParaUsarDepois = CatalogoXml.carregar().cartas(TipoCarta.GLORIA).stream()
 				.filter(carta -> carta.id().equals("CARTA-GLORIA-01"))
 				.findFirst().orElseThrow();
 		preparacao.adicionarCartaGloria(J1, cartaParaUsarDepois);
@@ -61,15 +62,15 @@ class AtaqueMercanteLimiarGloriaDraftTest {
 		return partida;
 	}
 
-	private static JsonObject rastrear() {
-		return JsonObject.builder()
+	private static ObjetoJson rastrear() {
+		return ObjetoJson.builder()
 				.put("acao", Partida.ACAO_RASTREAR)
 				.put("alvo", "MERCADOR-Z01")
 				.build();
 	}
 
-	private static JsonObject usarCarta(String id) {
-		return JsonObject.builder()
+	private static ObjetoJson usarCarta(String id) {
+		return ObjetoJson.builder()
 				.put("acao", Partida.ACAO_USAR_CARTA_GLORIA)
 				.put("carta", id)
 				.build();

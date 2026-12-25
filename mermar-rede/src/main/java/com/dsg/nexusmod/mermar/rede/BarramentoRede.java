@@ -6,15 +6,14 @@ import java.util.concurrent.Executor;
 import java.util.concurrent.atomic.AtomicLong;
 import java.util.concurrent.atomic.AtomicReference;
 
-import javax.swing.SwingUtilities;
-
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 /**
- * Liga mensagens recebidas da rede ao modelo/UI. As notificações são
- * entregues no EDT via {@link SwingUtilities#invokeLater} por padrão; testes
- * podem injetar outro executor para execução determinística.
+ * Liga mensagens recebidas da rede a ouvintes neutros em tecnologia. O
+ * executor de entrega é sempre injetado pela borda; o adaptador de
+ * apresentação do plugin fornece o executor Swing/EDT, e testes podem usar um
+ * executor determinístico.
  */
 public final class BarramentoRede {
 
@@ -36,10 +35,6 @@ public final class BarramentoRede {
 	private final CopyOnWriteArrayList<Ouvinte> ouvintes = new CopyOnWriteArrayList<>();
 	private final AtomicReference<EstadoConexao> estado = new AtomicReference<>(EstadoConexao.DESCONECTADO);
 	private final AtomicLong totalMensagensRecebidas = new AtomicLong();
-
-	public BarramentoRede() {
-		this(SwingUtilities::invokeLater);
-	}
 
 	public BarramentoRede(Executor executor) {
 		this.executor = Objects.requireNonNull(executor, "executor é obrigatório");

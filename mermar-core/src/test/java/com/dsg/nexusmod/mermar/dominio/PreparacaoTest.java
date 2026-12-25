@@ -16,8 +16,9 @@ import java.util.Set;
 
 import org.junit.jupiter.api.Test;
 
-import com.dsg.nexusmod.json.JsonObject;
+import com.dsg.nexusmod.mermar.dominio.json.ObjetoJson;
 import com.dsg.nexusmod.mermar.FixtureMapaOficial;
+import com.dsg.nexusmod.mermar.recursos.CatalogoXml;
 
 class PreparacaoTest {
 
@@ -60,7 +61,7 @@ class PreparacaoTest {
 	}
 
 	private static Preparacao preparacao(List<String> jogadores, AleatoriedadeFixa aleatoriedade) {
-		return new Preparacao(Catalogo.carregar(), jogadores, aleatoriedade);
+		return new Preparacao(CatalogoXml.carregar(), jogadores, aleatoriedade);
 	}
 
 	private static void coletarIds(Iterable<String> ids, Set<String> todos) {
@@ -71,7 +72,7 @@ class PreparacaoTest {
 
 	@Test
 	void distribuiMesaECapitaesComAleatoriedadeInjetadaSemDuplicacoes() {
-		Catalogo catalogo = Catalogo.carregar();
+		Catalogo catalogo = CatalogoXml.carregar();
 		AleatoriedadeFixa aleatoriedade = new AleatoriedadeFixa(1, true);
 		Preparacao preparacao = new Preparacao(catalogo, List.of("J1", "J2"), aleatoriedade);
 
@@ -131,7 +132,7 @@ class PreparacaoTest {
 
 	@Test
 	void distribuiVinteEQuatroDemandasEntreDezesseisPortosEOitoDaReservaParaQualquerJogadores() {
-		Catalogo catalogo = Catalogo.carregar();
+		Catalogo catalogo = CatalogoXml.carregar();
 		for (int quantidadeJogadores = 2; quantidadeJogadores <= 5; quantidadeJogadores++) {
 			List<String> jogadores = new java.util.ArrayList<>();
 			for (int i = 1; i <= quantidadeJogadores; i++) {
@@ -241,7 +242,7 @@ class PreparacaoTest {
 		assertEquals(1, navioJ2.valorInicial(LocalImpacto.CANHOES));
 
 		VisaoPreparacao visaoReveladaJ1 = preparacao.visaoPara("J1");
-		JsonObject publica = visaoReveladaJ1.publica();
+		ObjetoJson publica = visaoReveladaJ1.publica();
 		assertTrue(publica.getBoolean("revelada").orElse(false));
 		assertTrue(publica.getObject("capitaes").isPresent());
 		assertTrue(publica.getObject("navios").isPresent());
@@ -254,7 +255,7 @@ class PreparacaoTest {
 		assertEquals("J2", publica.getString("primeiroJogador").orElse(""));
 		assertEquals("J2", publica.getObject("sorteioPrimeiroJogador")
 				.flatMap(s -> s.getString("resultado")).orElse(""));
-		JsonObject privadaJ1 = visaoReveladaJ1.privada();
+		ObjetoJson privadaJ1 = visaoReveladaJ1.privada();
 		assertEquals(Preparacao.OURO_INICIAL,
 				privadaJ1.getNumber("ouro").map(valor -> valor.intValue()).orElse(0));
 		assertEquals(0, privadaJ1.getArray("cartasGloria").map(array -> array.size()).orElse(0));
@@ -298,19 +299,19 @@ class PreparacaoTest {
 		assertTrue(preparacao.mercadorPorZona().containsKey("Z17"),
 				"zona oficial sem porto continua recebendo mercador na preparação");
 
-		JsonObject publica = preparacao.visaoPara("J1").publica();
+		ObjetoJson publica = preparacao.visaoPara("J1").publica();
 		assertFalse(publica.getBoolean("mapaPlaceholder").orElse(true));
 		assertEquals("", publica.getString("avisoMapa").orElse("x"));
 		var missoes = publica.getArray("missoesReveladas").orElseThrow();
 		assertEquals(2, missoes.size());
-		JsonObject primeira = (JsonObject) missoes.get(0);
-		JsonObject locais = primeira.getObject("locais").orElseThrow();
+		ObjetoJson primeira = (ObjetoJson) missoes.get(0);
+		ObjetoJson locais = primeira.getObject("locais").orElseThrow();
 		assertFalse(locais.getBoolean("pendente").orElse(true));
-		JsonObject inicio = locais.getObject("inicio").orElseThrow();
+		ObjetoJson inicio = locais.getObject("inicio").orElseThrow();
 		assertEquals("P01", inicio.getString("porto").orElse(""));
 		assertEquals("Z01", inicio.getString("zona").orElse(""));
 		assertTrue(inicio.getBoolean("confirmado").orElse(false));
-		JsonObject conclusao = locais.getObject("conclusao").orElseThrow();
+		ObjetoJson conclusao = locais.getObject("conclusao").orElseThrow();
 		assertEquals("P02", conclusao.getString("porto").orElse(""));
 		assertEquals("Z02", conclusao.getString("zona").orElse(""));
 	}
@@ -319,11 +320,11 @@ class PreparacaoTest {
 	void preparacaoPlaceholderMantemLocaisDeMissaoPendentes() {
 		Preparacao preparacao = new Preparacao(FixtureMetadados.catalogoComMapaPlaceholder(), List.of("J1", "J2"),
 				new AleatoriedadeFixa(0, false));
-		JsonObject publica = preparacao.visaoPara("J1").publica();
+		ObjetoJson publica = preparacao.visaoPara("J1").publica();
 		assertTrue(publica.getBoolean("mapaPlaceholder").orElse(false));
 		assertTrue(publica.getString("avisoMapa").orElse("").contains("MAPA PLACEHOLDER"));
 		for (var valor : publica.getArray("missoesReveladas").orElseThrow().values()) {
-			JsonObject missao = (JsonObject) valor;
+			ObjetoJson missao = (ObjetoJson) valor;
 			assertTrue(missao.getObject("locais").flatMap(locais -> locais.getBoolean("pendente")).orElse(false),
 					"missão placeholder mantém locais pendentes");
 		}
@@ -354,7 +355,7 @@ class PreparacaoTest {
 
 	@Test
 	void modoPadraoContinuaSorteioDireto() {
-		Preparacao preparacao = new Preparacao(Catalogo.carregar(), List.of("J1", "J2"),
+		Preparacao preparacao = new Preparacao(CatalogoXml.carregar(), List.of("J1", "J2"),
 				new AleatoriedadeFixa(0, false));
 		assertEquals(ModoCapitaes.SORTEIO_DIRETO, preparacao.modo());
 		assertEquals("SORTEIO_DIRETO",
@@ -365,7 +366,7 @@ class PreparacaoTest {
 
 	@Test
 	void modoLoteDivideCapitaesIgualmenteEDeixaRestoNaReserva() {
-		Catalogo catalogo = Catalogo.carregar();
+		Catalogo catalogo = CatalogoXml.carregar();
 		Preparacao preparacao = new Preparacao(catalogo, List.of("J1", "J2", "J3", "J4"),
 				new AleatoriedadeFixa(0, false), ModoCapitaes.LOTE_ESCOLHA);
 
@@ -384,19 +385,19 @@ class PreparacaoTest {
 		assertEquals(0, preparacao.capitaesReservaRestantes());
 		assertEquals(16, ids.size() + preparacao.capitaesReservaRestantes());
 
-		JsonObject publica = preparacao.visaoPara("J1").publica();
+		ObjetoJson publica = preparacao.visaoPara("J1").publica();
 		assertEquals("LOTE_ESCOLHA", publica.getString("modoCapitaes").orElse(""));
 		assertEquals(4, publica.getNumber("capitaesPorJogador").map(java.math.BigDecimal::intValue).orElse(0));
 		assertEquals(0, publica.getNumber("capitaesNaReserva").map(java.math.BigDecimal::intValue).orElse(-1));
 		assertEquals(4, publica.getNumber("jogadores").map(java.math.BigDecimal::intValue).orElse(0));
 		assertFalse(publica.contains("capitaes"), "visão pública não revela lotes antes da revelação");
 
-		JsonObject privada = preparacao.visaoPara("J1").privada();
+		ObjetoJson privada = preparacao.visaoPara("J1").privada();
 		assertEquals("LOTE_ESCOLHA", privada.getString("modoCapitaes").orElse(""));
 		assertEquals(4, privada.getArray("loteCapitaes").orElseThrow().size());
 		assertEquals(4, privada.getNumber("capitaesRestantesNoLote")
 				.map(java.math.BigDecimal::intValue).orElse(0));
-		JsonObject decisao = privada.getObject("decisaoPendente").orElseThrow();
+		ObjetoJson decisao = privada.getObject("decisaoPendente").orElseThrow();
 		assertEquals(Preparacao.ID_DECISAO_ESCOLHER_CAPITAO_NAVIO, decisao.getString("id").orElse(""));
 		assertEquals(4, decisao.getArray("capitaes").orElseThrow().size());
 
@@ -416,7 +417,7 @@ class PreparacaoTest {
 
 	@Test
 	void modoLoteExigeCapitaoDoProprioLoteEConfirmaEmbarcacao() {
-		Preparacao preparacao = new Preparacao(Catalogo.carregar(), List.of("J1", "J2", "J3", "J4"),
+		Preparacao preparacao = new Preparacao(CatalogoXml.carregar(), List.of("J1", "J2", "J3", "J4"),
 				new AleatoriedadeFixa(0, false), ModoCapitaes.LOTE_ESCOLHA);
 		String capJ1 = preparacao.loteDe("J1").get(0).id();
 		String capJ2 = preparacao.loteDe("J2").get(0).id();
@@ -458,7 +459,7 @@ class PreparacaoTest {
 		}
 		assertTrue(preparacao.revelada());
 		assertNotNull(preparacao.primeiroJogador());
-		JsonObject publica = preparacao.visaoPara("J1").publica();
+		ObjetoJson publica = preparacao.visaoPara("J1").publica();
 		assertTrue(publica.getBoolean("revelada").orElse(false));
 		assertTrue(publica.getObject("capitaes").orElseThrow().contains("J1"));
 		assertEquals(capJ1, publica.getObject("capitaes").orElseThrow()

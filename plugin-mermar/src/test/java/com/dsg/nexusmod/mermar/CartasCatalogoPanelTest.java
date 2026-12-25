@@ -13,6 +13,7 @@ import org.junit.jupiter.api.Test;
 
 import com.dsg.nexusmod.mermar.dominio.Catalogo;
 import com.dsg.nexusmod.mermar.dominio.TipoCarta;
+import com.dsg.nexusmod.mermar.recursos.CatalogoXml;
 
 class CartasCatalogoPanelTest {
 
@@ -27,7 +28,7 @@ class CartasCatalogoPanelTest {
 
 	@Test
 	void telasDeCartasExibemTodosOsItensDoCatalogoComResumoProvisorio() {
-		Catalogo catalogo = Catalogo.carregar();
+		Catalogo catalogo = CatalogoXml.carregar();
 		CartasCatalogoPanel eventos = new CartasCatalogoPanel(catalogo, TipoCarta.EVENTO);
 		assertEquals(34, eventos.totalCartoes());
 		assertEquals(catalogo.cartas(TipoCarta.EVENTO).stream().map(c -> c.id()).toList(), eventos.idsCartoes());
@@ -49,7 +50,7 @@ class CartasCatalogoPanelTest {
 
 	@Test
 	void cartaoDeModificacaoTrazTipoEfeitoECopiaProvisoria() {
-		CartasCatalogoPanel painel = new CartasCatalogoPanel(Catalogo.carregar(), TipoCarta.MODIFICACAO);
+		CartasCatalogoPanel painel = new CartasCatalogoPanel(CatalogoXml.carregar(), TipoCarta.MODIFICACAO);
 		assertEquals(16, painel.totalCartoes());
 		CartasCatalogo.Dados modificacao = painel.dado("CARTA-MODIFICACAO-05");
 
@@ -68,7 +69,7 @@ class CartasCatalogoPanelTest {
 
 	@Test
 	void cartaoDeArmaEspecialTrazTipoEfeitoESeloProvisorio() {
-		CartasCatalogoPanel painel = new CartasCatalogoPanel(Catalogo.carregar(), TipoCarta.ARMA_ESPECIAL);
+		CartasCatalogoPanel painel = new CartasCatalogoPanel(CatalogoXml.carregar(), TipoCarta.ARMA_ESPECIAL);
 		assertEquals(12, painel.totalCartoes());
 		CartasCatalogo.Dados arma = painel.dado("CARTA-ARMA_ESPECIAL-01");
 
@@ -91,7 +92,7 @@ class CartasCatalogoPanelTest {
 
 	@Test
 	void cartaoDeEventoTrazTextoLimpoDestaquesEMetadados() {
-		CartasCatalogoPanel painel = new CartasCatalogoPanel(Catalogo.carregar(), TipoCarta.EVENTO);
+		CartasCatalogoPanel painel = new CartasCatalogoPanel(CatalogoXml.carregar(), TipoCarta.EVENTO);
 		CartasCatalogo.Dados furacao = painel.dado("CARTA-EVENTO-13");
 
 		assertNotNull(furacao);
@@ -111,7 +112,7 @@ class CartasCatalogoPanelTest {
 
 	@Test
 	void cartaoNpcTrazCategoriaNacaoEmbarcacaoEPericias() {
-		CartasCatalogoPanel painel = new CartasCatalogoPanel(Catalogo.carregar(), TipoCarta.EVENTO);
+		CartasCatalogoPanel painel = new CartasCatalogoPanel(CatalogoXml.carregar(), TipoCarta.EVENTO);
 		CartasCatalogo.Dados npc = painel.dado("CARTA-NPC-01");
 
 		assertNotNull(npc);
@@ -129,7 +130,7 @@ class CartasCatalogoPanelTest {
 
 	@Test
 	void cartaoDeGloriaDeEspecialistaTrazEspecialistaLocalEJanelas() {
-		CartasCatalogoPanel painel = new CartasCatalogoPanel(Catalogo.carregar(), TipoCarta.GLORIA);
+		CartasCatalogoPanel painel = new CartasCatalogoPanel(CatalogoXml.carregar(), TipoCarta.GLORIA);
 		CartasCatalogo.Dados especialista = painel.dado("CARTA-GLORIA-55");
 		CartasCatalogo.Dados efeito = painel.dado("CARTA-GLORIA-01");
 
@@ -153,7 +154,7 @@ class CartasCatalogoPanelTest {
 
 	@Test
 	void cartaoDeMissaoTrazLocalConclusaoPericiaRecompensa() {
-		CartasCatalogoPanel painel = new CartasCatalogoPanel(Catalogo.carregar(), TipoCarta.MISSAO);
+		CartasCatalogoPanel painel = new CartasCatalogoPanel(CatalogoXml.carregar(), TipoCarta.MISSAO);
 		CartasCatalogo.Dados missao = painel.dado("CARTA-MISSAO-01");
 
 		assertEquals("Caçado", missao.titulo());
@@ -168,7 +169,7 @@ class CartasCatalogoPanelTest {
 
 	@Test
 	void cartaoDeRumorTrazLocalAcaoPericiaRecompensa() {
-		CartasCatalogoPanel painel = new CartasCatalogoPanel(Catalogo.carregar(), TipoCarta.RUMOR);
+		CartasCatalogoPanel painel = new CartasCatalogoPanel(CatalogoXml.carregar(), TipoCarta.RUMOR);
 		CartasCatalogo.Dados rumor = painel.dado("CARTA-RUMOR-02");
 
 		assertEquals("Ilha do tesouro", rumor.titulo());
@@ -182,7 +183,7 @@ class CartasCatalogoPanelTest {
 
 	@Test
 	void cartaoDeCargaTrazMercadoriaSaqueFugaEImpacto() {
-		CartasCatalogoPanel painel = new CartasCatalogoPanel(Catalogo.carregar(), TipoCarta.CARGA);
+		CartasCatalogoPanel painel = new CartasCatalogoPanel(CatalogoXml.carregar(), TipoCarta.CARGA);
 		CartasCatalogo.Dados comida = painel.dado("CARTA-CARGA-01");
 		CartasCatalogo.Dados mastros = painel.dado("CARTA-CARGA-03");
 
@@ -200,7 +201,7 @@ class CartasCatalogoPanelTest {
 
 	@Test
 	void cartaoDeBarcoTrazOsCincoAtributosETipo() {
-		CartasCatalogoPanel painel = new CartasCatalogoPanel(Catalogo.carregar());
+		CartasCatalogoPanel painel = new CartasCatalogoPanel(CatalogoXml.carregar());
 		CartasCatalogo.Dados escuna = painel.dado("NAV-ESCUNA-01");
 		CartasCatalogo.Dados galeao = painel.dado("NAV-GALEAO-01");
 
@@ -225,7 +226,7 @@ class CartasCatalogoPanelTest {
 
 	@Test
 	void cartoesTemDimensoesFixasEDistribuicaoEmMaisDeDuasColunas() {
-		CartasCatalogoPanel painel = new CartasCatalogoPanel(Catalogo.carregar(), TipoCarta.EVENTO);
+		CartasCatalogoPanel painel = new CartasCatalogoPanel(CatalogoXml.carregar(), TipoCarta.EVENTO);
 		painel.setSize(1300, 10);
 		layoutRecursivo(painel);
 
@@ -266,7 +267,7 @@ class CartasCatalogoPanelTest {
 
 	@Test
 	void pintaOsCartoesComIlustracoesEMoldurasSemErro() {
-		CartasCatalogoPanel painel = new CartasCatalogoPanel(Catalogo.carregar(), TipoCarta.EVENTO);
+		CartasCatalogoPanel painel = new CartasCatalogoPanel(CatalogoXml.carregar(), TipoCarta.EVENTO);
 		painel.setSize(1200, 1600);
 		layoutRecursivo(painel);
 

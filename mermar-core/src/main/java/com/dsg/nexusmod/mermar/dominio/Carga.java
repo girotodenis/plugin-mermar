@@ -1,8 +1,8 @@
 package com.dsg.nexusmod.mermar.dominio;
 
-import com.dsg.nexusmod.json.JsonObject;
-import com.dsg.nexusmod.json.JsonString;
-import com.dsg.nexusmod.json.JsonValue;
+import com.dsg.nexusmod.mermar.dominio.json.ObjetoJson;
+import com.dsg.nexusmod.mermar.dominio.json.TextoJson;
+import com.dsg.nexusmod.mermar.dominio.json.ValorJson;
 
 /**
  * Carta de carga na posse de um jogador, identificada pelo id da carta e pela
@@ -19,19 +19,19 @@ public record Carga(String id, String mercadoria) {
 		mercadoria = mercadoria == null ? "" : mercadoria.trim();
 	}
 
-	public JsonObject paraJson() {
-		return JsonObject.builder()
+	public ObjetoJson paraJson() {
+		return ObjetoJson.builder()
 				.put("id", id)
 				.put("mercadoria", mercadoria)
 				.build();
 	}
 
-	public static Carga deJson(JsonValue valor) {
-		if (valor instanceof JsonObject objeto) {
+	public static Carga deJson(ValorJson valor) {
+		if (valor instanceof ObjetoJson objeto) {
 			String id = objeto.getString("id").map(String::trim).orElse("");
 			return new Carga(id, objeto.getString("mercadoria").orElse(""));
 		}
-		if (valor instanceof JsonString texto) {
+		if (valor instanceof TextoJson texto) {
 			return new Carga(texto.value(), "");
 		}
 		throw new IllegalArgumentException("Registro de carga inválido: " + valor);

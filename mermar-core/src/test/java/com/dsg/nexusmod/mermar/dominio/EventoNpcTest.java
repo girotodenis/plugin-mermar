@@ -13,8 +13,8 @@ import java.util.List;
 
 import org.junit.jupiter.api.Test;
 
-import com.dsg.nexusmod.json.JsonArray;
-import com.dsg.nexusmod.json.JsonObject;
+import com.dsg.nexusmod.mermar.dominio.json.ListaJson;
+import com.dsg.nexusmod.mermar.dominio.json.ObjetoJson;
 
 class EventoNpcTest {
 
@@ -33,8 +33,8 @@ class EventoNpcTest {
 				new Pericias(2, 2, 2, 0), zona, false);
 	}
 
-	private static JsonObject mover(String zona, String porto) {
-		JsonObject.Builder builder = JsonObject.builder()
+	private static ObjetoJson mover(String zona, String porto) {
+		ObjetoJson.Builder builder = ObjetoJson.builder()
 				.put("acao", Partida.ACAO_MOVER)
 				.put("zona", zona);
 		if (porto != null && !porto.isBlank()) {
@@ -43,12 +43,12 @@ class EventoNpcTest {
 		return builder.build();
 	}
 
-	private static JsonObject passar() {
-		return JsonObject.builder().put("acao", Partida.ACAO_PASSAR).build();
+	private static ObjetoJson passar() {
+		return ObjetoJson.builder().put("acao", Partida.ACAO_PASSAR).build();
 	}
 
-	private static JsonObject perdao(String evento, String nacao) {
-		return JsonObject.builder().put("acao", Partida.ACAO_PAGAR_PERDAO)
+	private static ObjetoJson perdao(String evento, String nacao) {
+		return ObjetoJson.builder().put("acao", Partida.ACAO_PAGAR_PERDAO)
 				.put("evento", evento).put("nacao", nacao).build();
 	}
 
@@ -57,8 +57,8 @@ class EventoNpcTest {
 	}
 
 	private static void definirEstado(Partida partida, String jogador, int ouro, List<Carga> cargas) {
-		JsonArray cargasJson = JsonArray.of(cargas.stream().map(Carga::paraJson).toArray(com.dsg.nexusmod.json.JsonValue[]::new));
-		partida.definirEstadoPrivado(jogador, JsonObject.builder()
+		ListaJson cargasJson = ListaJson.of(cargas.stream().map(Carga::paraJson).toArray(com.dsg.nexusmod.mermar.dominio.json.ValorJson[]::new));
+		partida.definirEstadoPrivado(jogador, ObjetoJson.builder()
 				.put("ouro", BigDecimal.valueOf(ouro))
 				.put("carga", cargasJson)
 				.build());
@@ -524,7 +524,7 @@ class EventoNpcTest {
 				"momento=\"DURANTE_TURNOS\"", FixtureFase10.parametro("fichas", "4"));
 		Partida partida = FixtureFase10.partida(praga);
 		partida.definirEstadoPrivado("J1",
-				JsonObject.builder().put("tripulacaoAtual", BigDecimal.ZERO).build());
+				ObjetoJson.builder().put("tripulacaoAtual", BigDecimal.ZERO).build());
 
 		partida.rodada();
 
@@ -548,7 +548,7 @@ class EventoNpcTest {
 				.getBoolean("disponivel").orElseThrow());
 		assertFalse(partida.visaoPublicaPara("J1").paraJson().contains("clemencia"));
 		int acoes = partida.acoesRestantes();
-		JsonObject comando = perdao("EV-CLEM", "INGLATERRA");
+		ObjetoJson comando = perdao("EV-CLEM", "INGLATERRA");
 		assertTrue(partida.aplicarComando("J1", 1, comando).aplicado());
 		assertTrue(partida.aplicarComando("J1", 1, comando).duplicado());
 		assertEquals(acoes, partida.acoesRestantes());

@@ -20,6 +20,7 @@ import com.dsg.nexusmod.mermar.dominio.Partida;
 import com.dsg.nexusmod.mermar.rede.BarramentoRede;
 import com.dsg.nexusmod.mermar.rede.Envelope;
 import com.dsg.nexusmod.mermar.rede.TipoMensagem;
+import com.dsg.nexusmod.mermar.recursos.CatalogoXml;
 
 class TelaResolucaoMissaoTest {
 
@@ -156,7 +157,7 @@ class TelaResolucaoMissaoTest {
 
 	private static TelaResolucaoMissao tela(EnviadorFake enviador, BarramentoRede barramento,
 			List<Boolean> voltou) {
-		return new TelaResolucaoMissao(Catalogo.carregar(), enviador, barramento, () -> voltou.add(true));
+		return new TelaResolucaoMissao(CatalogoXml.carregar(), enviador, barramento, () -> voltou.add(true));
 	}
 
 	private static void pintar(TelaResolucaoMissao tela) {

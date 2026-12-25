@@ -115,10 +115,10 @@ class JogadorPassivoRedeTest {
 			JsonObject saida = servidor.proximoComandoJogadorPassivo(partida, "J2");
 			assertEquals(origem.zonaId(), saida.getString("zona").orElseThrow());
 			assertEquals("", saida.getString("porto").orElseThrow());
-			partida.aplicarComando("J2", 1, saida);
+			partida.aplicarComando("J2", 1, AdaptadorProtocoloJson.paraComando(saida));
 			JsonObject entrada = servidor.proximoComandoJogadorPassivo(partida, "J2");
 			assertEquals(origem.portoId(), entrada.getString("porto").orElseThrow());
-			partida.aplicarComando("J2", 2, entrada);
+			partida.aplicarComando("J2", 2, AdaptadorProtocoloJson.paraComando(entrada));
 			assertEquals(origem, partida.posicaoNavio("J2"));
 		}
 	}
@@ -148,15 +148,15 @@ class JogadorPassivoRedeTest {
 			Combate combate = partida.iniciarCombateNaval("J2", "J1");
 			JsonObject primeira = servidor.proximoComandoJogadorPassivo(partida, "J2");
 			assertEquals("ATIRAR", primeira.getString("opcao").orElseThrow());
-			partida.aplicarComando("J2", 1, primeira);
+			partida.aplicarComando("J2", 1, AdaptadorProtocoloJson.paraComando(primeira));
 			Partida.DecisaoPendente decisaoHost = partida.decisaoPendente();
-			partida.aplicarComando("J1", 1, JsonObject.builder()
+			partida.aplicarComando("J1", 1, AdaptadorProtocoloJson.paraComando(JsonObject.builder()
 					.put("acao", Partida.ACAO_RESOLVER_DECISAO).put("decisaoId", decisaoHost.id())
-					.put("opcao", "ATIRAR").build());
+					.put("opcao", "ATIRAR").build()));
 			assertEquals(2, combate.rodada());
 			JsonObject fuga = servidor.proximoComandoJogadorPassivo(partida, "J2");
 			assertEquals("FUGIR", fuga.getString("opcao").orElseThrow());
-			partida.aplicarComando("J2", 2, fuga);
+			partida.aplicarComando("J2", 2, AdaptadorProtocoloJson.paraComando(fuga));
 			assertEquals(Combate.Acao.FUGIR, combate.acaoDe("J2"));
 		}
 	}

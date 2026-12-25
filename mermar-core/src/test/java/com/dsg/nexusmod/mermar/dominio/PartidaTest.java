@@ -11,7 +11,7 @@ import java.util.List;
 
 import org.junit.jupiter.api.Test;
 
-import com.dsg.nexusmod.json.JsonObject;
+import com.dsg.nexusmod.mermar.dominio.json.ObjetoJson;
 
 class PartidaTest {
 
@@ -19,8 +19,8 @@ class PartidaTest {
 		return new Partida("M-1", List.of("J1", "J2"));
 	}
 
-	private static JsonObject comando(String acao) {
-		return JsonObject.builder().put("acao", acao).build();
+	private static ObjetoJson comando(String acao) {
+		return ObjetoJson.builder().put("acao", acao).build();
 	}
 
 	@Test
@@ -68,12 +68,12 @@ class PartidaTest {
 
 		RegraJogoException decisaoErrada = assertThrows(RegraJogoException.class,
 				() -> partida.aplicarComando("J1", 1,
-						JsonObject.builder().put("acao", Partida.ACAO_RESOLVER_DECISAO)
+						ObjetoJson.builder().put("acao", Partida.ACAO_RESOLVER_DECISAO)
 								.put("decisaoId", "D-ERRADA").build()));
 		assertEquals(RegraJogoException.AGUARDANDO_DECISAO, decisaoErrada.codigo());
 
 		Partida.ResultadoComando resolvido = partida.aplicarComando("J1", 2,
-				JsonObject.builder().put("acao", Partida.ACAO_RESOLVER_DECISAO).put("decisaoId", "D1").build());
+				ObjetoJson.builder().put("acao", Partida.ACAO_RESOLVER_DECISAO).put("decisaoId", "D1").build());
 		assertTrue(resolvido.aplicado());
 		assertNull(partida.decisaoPendente());
 		assertEquals(1, partida.totalEventos());
@@ -95,10 +95,10 @@ class PartidaTest {
 	@Test
 	void visaoAutorizadaExpoeSomenteOPrivadoDoProprioJogador() {
 		Partida partida = partida();
-		partida.definirEstadoPrivado("J1", JsonObject.builder().put("ouro", "99").put("segredo", "SEGREDO_A").build());
-		partida.definirEstadoPrivado("J2", JsonObject.builder().put("carta", "SEGREDO_B").build());
+		partida.definirEstadoPrivado("J1", ObjetoJson.builder().put("ouro", "99").put("segredo", "SEGREDO_A").build());
+		partida.definirEstadoPrivado("J2", ObjetoJson.builder().put("carta", "SEGREDO_B").build());
 		partida.aplicarComando("J1", 1,
-				JsonObject.builder().put("acao", "X").put("segredo", "NAO_VAZAR_NO_EVENTO").build());
+				ObjetoJson.builder().put("acao", "X").put("segredo", "NAO_VAZAR_NO_EVENTO").build());
 
 		String visaoJ1 = partida.visaoPara("J1").toString();
 		String visaoJ2 = partida.visaoPara("J2").toString();
@@ -108,7 +108,7 @@ class PartidaTest {
 		assertFalse(visaoJ2.contains("SEGREDO_A"));
 		assertFalse(visaoJ1.contains("NAO_VAZAR_NO_EVENTO"));
 		assertFalse(visaoJ2.contains("NAO_VAZAR_NO_EVENTO"));
-		assertEquals(JsonObject.builder().put("ouro", "99").put("segredo", "SEGREDO_A").build(),
+		assertEquals(ObjetoJson.builder().put("ouro", "99").put("segredo", "SEGREDO_A").build(),
 				partida.visaoPara("J1").getObject("privado").orElseThrow());
 	}
 

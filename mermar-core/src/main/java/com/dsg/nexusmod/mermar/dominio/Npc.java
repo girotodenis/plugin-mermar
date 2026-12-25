@@ -5,7 +5,7 @@ import java.util.EnumMap;
 import java.util.Map;
 import java.util.Objects;
 
-import com.dsg.nexusmod.json.JsonObject;
+import com.dsg.nexusmod.mermar.dominio.json.ObjetoJson;
 
 /**
  * Navio NPC em jogo. Navais são limitados a um por nação; piratas, a uma
@@ -135,12 +135,12 @@ public final class Npc {
 		return Math.max(0, navioBase().tripulacao() - dano(LocalImpacto.TRIPULACAO));
 	}
 
-	public JsonObject paraJson() {
-		JsonObject.Builder danosJson = JsonObject.builder();
+	public ObjetoJson paraJson() {
+		ObjetoJson.Builder danosJson = ObjetoJson.builder();
 		for (Map.Entry<LocalImpacto, Integer> entrada : danos.entrySet()) {
 			danosJson.put(entrada.getKey().name(), BigDecimal.valueOf(entrada.getValue()));
 		}
-		return JsonObject.builder()
+		return ObjetoJson.builder()
 				.put("id", id)
 				.put("capitao", capitao)
 				.put("categoria", categoria.name())

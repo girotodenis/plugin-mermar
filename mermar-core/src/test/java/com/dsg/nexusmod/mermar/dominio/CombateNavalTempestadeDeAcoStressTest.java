@@ -11,13 +11,14 @@ import java.util.List;
 
 import org.junit.jupiter.api.Test;
 
-import com.dsg.nexusmod.json.JsonObject;
+import com.dsg.nexusmod.mermar.dominio.json.ObjetoJson;
+import com.dsg.nexusmod.mermar.recursos.CatalogoXml;
 
 class CombateNavalTempestadeDeAcoStressTest {
 
 	private static final String J1 = "J1";
 	private static final String J2 = "J2";
-	private static final Catalogo CATALOGO = Catalogo.carregar();
+	private static final Catalogo CATALOGO = CatalogoXml.carregar();
 
 	private static Carta cartaGloria(String id) {
 		return CATALOGO.cartas(TipoCarta.GLORIA).stream()
@@ -53,9 +54,9 @@ class CombateNavalTempestadeDeAcoStressTest {
 		FixtureFase11.definirDanos(partida, J2, "CARGA", 1);
 		FixtureFase11.definirDanos(partida, J2, "TRIPULACAO", 1);
 		FixtureFase11.definirDanos(partida, J2, "MASTROS", 1);
-		FixtureFase11.adicionarEstado(partida, J1, JsonObject.builder()
+		FixtureFase11.adicionarEstado(partida, J1, ObjetoJson.builder()
 				.put("tripulacaoAtual", BigDecimal.valueOf(2)).build());
-		FixtureFase11.adicionarEstado(partida, J2, JsonObject.builder()
+		FixtureFase11.adicionarEstado(partida, J2, ObjetoJson.builder()
 				.put("tripulacaoAtual", BigDecimal.ONE).build());
 		FixtureFase11.definirCarga(partida, J2, new Carga("CARGA-01", "ACUCAR"));
 		FixtureFase11.definirArmas(partida, J1, "ARMA-CORRENTE");
@@ -85,7 +86,7 @@ class CombateNavalTempestadeDeAcoStressTest {
 	private static RegraJogoException tentarUsarCarta(Partida partida, String jogadorId, String cartaId) {
 		return assertThrows(RegraJogoException.class, () -> partida.aplicarComando(jogadorId,
 				partida.ultimaSequencia(jogadorId) + 1,
-				JsonObject.builder()
+				ObjetoJson.builder()
 						.put("acao", Partida.ACAO_USAR_CARTA_GLORIA)
 						.put("carta", cartaId)
 						.build()));
@@ -218,7 +219,7 @@ class CombateNavalTempestadeDeAcoStressTest {
 
 		Partida.ResultadoComando resultado = partida.aplicarComando(J1,
 				partida.ultimaSequencia(J1) + 1,
-				JsonObject.builder()
+				ObjetoJson.builder()
 						.put("acao", Partida.ACAO_USAR_CARTA_GLORIA)
 						.put("carta", "CARTA-GLORIA-27")
 						.build());

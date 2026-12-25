@@ -14,6 +14,7 @@ import com.dsg.nexusmod.ui.lifecycle.OnChange;
 import com.dsg.nexusmod.ui.lifecycle.OnDispose;
 import com.dsg.nexusmod.ui.lifecycle.OnHide;
 import com.dsg.nexusmod.ui.lifecycle.OnInit;
+import com.dsg.nexusmod.mermar.recursos.CatalogoXml;
 
 /**
  * Controller do painel de ações integrado à tela da partida, expondo o
@@ -28,7 +29,7 @@ final class MermarAcoesController implements ControllerContent<JPanel> {
 	private boolean ouvindo;
 
 	MermarAcoesController() {
-		this(new MermarEstadoJogo(Catalogo.carregar()));
+		this(new MermarEstadoJogo(CatalogoXml.carregar()));
 	}
 
 	MermarAcoesController(MermarEstadoJogo estado) {

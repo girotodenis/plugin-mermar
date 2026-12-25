@@ -9,6 +9,7 @@ import com.dsg.nexusmod.mermar.dominio.Catalogo;
 import com.dsg.nexusmod.osgi.PluginServices;
 import com.dsg.nexusmod.ui.HeaderContributionDefinition;
 import com.dsg.nexusmod.ui.HeaderContributionProvider;
+import com.dsg.nexusmod.mermar.recursos.CatalogoXml;
 
 /**
  * Contribui o indicador de vez/ações do Mermar no lado direito do cabeçalho.
@@ -36,6 +37,6 @@ public class MermarCabecalhoProvider implements HeaderContributionProvider {
 
 	private MermarEstadoJogo estadoAtual() {
 		PluginServices atuais = services;
-		return atuais == null ? new MermarEstadoJogo(Catalogo.carregar()) : MermarEstadoJogo.obter(atuais);
+		return atuais == null ? new MermarEstadoJogo(CatalogoXml.carregar()) : MermarEstadoJogo.obter(atuais);
 	}
 }

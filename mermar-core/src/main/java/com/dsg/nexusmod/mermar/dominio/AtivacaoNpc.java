@@ -2,7 +2,7 @@ package com.dsg.nexusmod.mermar.dominio;
 
 import java.util.Objects;
 
-import com.dsg.nexusmod.json.JsonObject;
+import com.dsg.nexusmod.mermar.dominio.json.ObjetoJson;
 
 /**
  * Ícone de ativação de NPC impresso em uma carta de evento. Navais são
@@ -46,8 +46,8 @@ public record AtivacaoNpc(CategoriaNpc categoria, Nacao nacao, TipoNavio embarca
 		return "PIRATA:" + embarcacao.name();
 	}
 
-	public JsonObject paraJson() {
-		JsonObject.Builder builder = JsonObject.builder()
+	public ObjetoJson paraJson() {
+		ObjetoJson.Builder builder = ObjetoJson.builder()
 				.put("categoria", categoria.name())
 				.put("direcao", direcao.name())
 				.put("letra", String.valueOf(direcao.letra()));

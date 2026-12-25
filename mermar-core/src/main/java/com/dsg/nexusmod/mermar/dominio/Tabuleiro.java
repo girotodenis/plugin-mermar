@@ -10,9 +10,9 @@ import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
 
-import com.dsg.nexusmod.json.JsonArray;
-import com.dsg.nexusmod.json.JsonObject;
-import com.dsg.nexusmod.json.JsonValue;
+import com.dsg.nexusmod.mermar.dominio.json.ListaJson;
+import com.dsg.nexusmod.mermar.dominio.json.ObjetoJson;
+import com.dsg.nexusmod.mermar.dominio.json.ValorJson;
 
 /**
  * Tabuleiro canônico do servidor. Enquanto o mapa oficial não é
@@ -331,11 +331,11 @@ public final class Tabuleiro {
 		return mapa;
 	}
 
-	public synchronized JsonObject visaoPublicaJson() {
-		List<JsonValue> zonasJson = new ArrayList<>(zonas.size());
+	public synchronized ObjetoJson visaoPublicaJson() {
+		List<ValorJson> zonasJson = new ArrayList<>(zonas.size());
 		for (ZonaMaritima zona : zonas) {
 			ZonaMapa zonaCatalogo = mapaCatalogo.zona(zona.id()).orElse(null);
-			JsonObject.Builder zonaJson = JsonObject.builder()
+			ObjetoJson.Builder zonaJson = ObjetoJson.builder()
 					.put("id", zona.id())
 					.put("nome", zona.nome())
 					.putStrings("adjacentes", zona.adjacentes())
@@ -358,11 +358,11 @@ public final class Tabuleiro {
 			zonasJson.add(zonaJson.build());
 		}
 
-		List<JsonValue> portosJson = new ArrayList<>(portoPorId.size());
+		List<ValorJson> portosJson = new ArrayList<>(portoPorId.size());
 		for (Porto porto : portoPorId.values()) {
 			boolean demandaRevelada = demandasReveladas.contains(porto.id());
 			boolean modificacaoRevelada = modificacoesReveladas.contains(porto.id());
-			JsonObject.Builder portoJson = JsonObject.builder()
+			ObjetoJson.Builder portoJson = ObjetoJson.builder()
 					.put("id", porto.id())
 					.put("nome", porto.nome())
 					.put("zona", porto.zonaId())
@@ -375,13 +375,13 @@ public final class Tabuleiro {
 			portosJson.add(portoJson.build());
 		}
 
-		List<JsonValue> mercadoresJson = new ArrayList<>(zonas.size());
+		List<ValorJson> mercadoresJson = new ArrayList<>(zonas.size());
 		for (ZonaMaritima zona : zonas) {
 			Ficha ficha = mercadorPorZona.get(zona.id());
 			boolean mercadorPlaceholder = ficha == null || ficha.placeholder() || !ficha.nacionalidadeConhecida();
 			Nacao nacionalidadeRevelada = mercadoresReveladosPorZona.get(zona.id());
 			boolean revelado = ficha != null && nacionalidadeRevelada != null;
-			JsonObject.Builder mercadorJson = JsonObject.builder()
+			ObjetoJson.Builder mercadorJson = ObjetoJson.builder()
 					.put("zona", zona.id())
 					.put("presente", ficha != null)
 					.put("viradaParaBaixo", !revelado)
@@ -395,23 +395,23 @@ public final class Tabuleiro {
 			}
 			mercadoresJson.add(mercadorJson.build());
 		}
-		List<JsonValue> mercadoresNaTrilhaJson = new ArrayList<>(mercadoresNaTrilha.size());
+		List<ValorJson> mercadoresNaTrilhaJson = new ArrayList<>(mercadoresNaTrilha.size());
 		for (MercadorTrilha entrada : mercadoresNaTrilha) {
 			Ficha ficha = entrada.ficha();
-			mercadoresNaTrilhaJson.add(JsonObject.builder()
+			mercadoresNaTrilhaJson.add(ObjetoJson.builder()
 					.put("id", ficha.id())
 					.put("nacionalidade", entrada.nacionalidadeRevelada().name())
 					.put("placeholder", ficha.placeholder())
 					.build());
 		}
 
-		List<JsonValue> missoesJson = new ArrayList<>(missoesReveladas.size());
+		List<ValorJson> missoesJson = new ArrayList<>(missoesReveladas.size());
 		for (Carta missao : missoesReveladas) {
 			missoesJson.add(cartaJson(missao));
 		}
 
-		JsonObject.Builder gloriaValores = JsonObject.builder();
-		JsonObject.Builder recompensasPorJogadorJson = JsonObject.builder();
+		ObjetoJson.Builder gloriaValores = ObjetoJson.builder();
+		ObjetoJson.Builder recompensasPorJogadorJson = ObjetoJson.builder();
 		for (String jogador : gloriaPorJogador.keySet()) {
 			gloriaValores.put(jogador, BigDecimal.valueOf(gloriaPorJogador.get(jogador)));
 			List<String> linhasRecompensa = new ArrayList<>();
@@ -424,20 +424,20 @@ public final class Tabuleiro {
 			recompensasPorJogadorJson.putStrings(jogador, linhasRecompensa);
 		}
 
-		JsonObject.Builder reservasJson = JsonObject.builder();
+		ObjetoJson.Builder reservasJson = ObjetoJson.builder();
 		for (Map.Entry<String, Integer> entrada : reservas.entrySet()) {
 			reservasJson.put(entrada.getKey(), BigDecimal.valueOf(entrada.getValue()));
 		}
 
-		JsonArray mercadoresArray = JsonArray.of(mercadoresJson.toArray(JsonValue[]::new));
-		return JsonObject.builder()
+		ListaJson mercadoresArray = ListaJson.of(mercadoresJson.toArray(ValorJson[]::new));
+		return ObjetoJson.builder()
 				.put("mapaPlaceholder", placeholder)
 				.put("placeholder", placeholder)
 				.put("avisoMapa", avisoMapa())
-				.put("zonas", JsonArray.of(zonasJson.toArray(JsonValue[]::new)))
-				.put("portos", JsonArray.of(portosJson.toArray(JsonValue[]::new)))
+				.put("zonas", ListaJson.of(zonasJson.toArray(ValorJson[]::new)))
+				.put("portos", ListaJson.of(portosJson.toArray(ValorJson[]::new)))
 				.put("gloriaPublica", gloriaValores.build())
-				.put("trilhaGloria", JsonObject.builder()
+				.put("trilhaGloria", ObjetoJson.builder()
 						.put("meta", BigDecimal.valueOf(META_GLORIA_PADRAO))
 						.put("valores", gloriaValores.build())
 						.put("placeholder", false)
@@ -446,14 +446,14 @@ public final class Tabuleiro {
 				.put("trilhaMercadores", mercadoresArray)
 				.put("mercadoresPorZona", mercadoresArray)
 				.put("fichasNaTrilhaMercadores", BigDecimal.valueOf(mercadoresNaTrilha.size()))
-				.put("mercadoresNaTrilha", JsonArray.of(mercadoresNaTrilhaJson.toArray(JsonValue[]::new)))
-				.put("missoesReveladas", JsonArray.of(missoesJson.toArray(JsonValue[]::new)))
+				.put("mercadoresNaTrilha", ListaJson.of(mercadoresNaTrilhaJson.toArray(ValorJson[]::new)))
+				.put("missoesReveladas", ListaJson.of(missoesJson.toArray(ValorJson[]::new)))
 				.put("reservas", reservasJson.build())
 				.build();
 	}
 
-	private JsonObject trilhaRecompensasJson(JsonObject porJogador) {
-		JsonObject.Builder builder = JsonObject.builder()
+	private ObjetoJson trilhaRecompensasJson(ObjetoJson porJogador) {
+		ObjetoJson.Builder builder = ObjetoJson.builder()
 				.put("placeholder", trilhaRecompensasPlaceholder)
 				.put("implementado", true)
 				.put("maximoPorNacao", BigDecimal.valueOf(5))
@@ -465,9 +465,9 @@ public final class Tabuleiro {
 			builder.put("motivoPlaceholder", motivoRecompensasPendentes());
 			return builder.build();
 		}
-		List<JsonValue> fichasJson = new ArrayList<>(fichasRecompensa.size());
+		List<ValorJson> fichasJson = new ArrayList<>(fichasRecompensa.size());
 		for (Ficha ficha : fichasRecompensa) {
-			JsonObject.Builder fichaJson = JsonObject.builder()
+			ObjetoJson.Builder fichaJson = ObjetoJson.builder()
 					.put("id", ficha.id())
 					.put("descricao", ficha.descricao())
 					.put("placeholder", ficha.placeholder());
@@ -482,7 +482,7 @@ public final class Tabuleiro {
 			}
 			fichasJson.add(fichaJson.build());
 		}
-		builder.put("fichas", JsonArray.of(fichasJson.toArray(JsonValue[]::new)));
+		builder.put("fichas", ListaJson.of(fichasJson.toArray(ValorJson[]::new)));
 		return builder.build();
 	}
 
@@ -508,8 +508,8 @@ public final class Tabuleiro {
 		return ficha == null ? "" : catalogo.mercadoriaDaFicha(ficha.id()).orElse("");
 	}
 
-	private static JsonObject fichaOcultaOuRevelada(Ficha ficha, boolean revelada, String mercadoria) {
-		JsonObject.Builder builder = JsonObject.builder()
+	private static ObjetoJson fichaOcultaOuRevelada(Ficha ficha, boolean revelada, String mercadoria) {
+		ObjetoJson.Builder builder = ObjetoJson.builder()
 				.put("viradaParaBaixo", !revelada)
 				.put("revelada", revelada);
 		if (revelada && ficha != null) {
@@ -522,8 +522,8 @@ public final class Tabuleiro {
 		return builder.build();
 	}
 
-	private static JsonObject modificacaoOcultaOuRevelada(Porto porto, boolean revelada) {
-		JsonObject.Builder builder = JsonObject.builder()
+	private static ObjetoJson modificacaoOcultaOuRevelada(Porto porto, boolean revelada) {
+		ObjetoJson.Builder builder = ObjetoJson.builder()
 				.put("viradaParaBaixo", !revelada)
 				.put("revelada", revelada);
 		if (revelada) {
@@ -552,8 +552,8 @@ public final class Tabuleiro {
 		return builder.build();
 	}
 
-	private static JsonObject cartaJson(Carta carta) {
-		JsonObject.Builder builder = JsonObject.builder()
+	private static ObjetoJson cartaJson(Carta carta) {
+		ObjetoJson.Builder builder = ObjetoJson.builder()
 				.put("id", carta.id())
 				.put("tipo", carta.tipo().name())
 				.put("texto", carta.texto())

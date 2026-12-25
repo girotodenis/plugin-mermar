@@ -22,6 +22,7 @@ import com.dsg.nexusmod.mermar.dominio.Partida;
 import com.dsg.nexusmod.mermar.rede.BarramentoRede;
 import com.dsg.nexusmod.mermar.rede.Envelope;
 import com.dsg.nexusmod.mermar.rede.TipoMensagem;
+import com.dsg.nexusmod.mermar.recursos.CatalogoXml;
 
 class TelaEnterrarOuroTest {
 
@@ -102,7 +103,7 @@ class TelaEnterrarOuroTest {
 
 	private static TelaEnterrarOuro tela(List<JsonObject> enviados, BarramentoRede barramento,
 			List<Boolean> voltou) {
-		return new TelaEnterrarOuro(Catalogo.carregar(), enviados::add, barramento,
+		return new TelaEnterrarOuro(CatalogoXml.carregar(), enviados::add, barramento,
 				() -> voltou.add(true));
 	}
 

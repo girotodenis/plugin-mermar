@@ -10,6 +10,7 @@ import com.dsg.nexusmod.mermar.dominio.Catalogo;
 import com.dsg.nexusmod.mermar.dominio.Nacao;
 import com.dsg.nexusmod.mermar.dominio.Preparacao;
 import com.dsg.nexusmod.mermar.dominio.TipoNavio;
+import com.dsg.nexusmod.mermar.recursos.CatalogoXml;
 
 /**
  * Fixture da Sessão 02: mapa confirmado sintético com 17 zonas/16 portos para
@@ -68,7 +69,7 @@ public final class FixtureMapaOficial {
 				return super.getResourceAsStream(name);
 			}
 		};
-		return Catalogo.carregar(comFixtures);
+		return CatalogoXml.carregar(comFixtures);
 	}
 
 	private static InputStream stream(String xml) {

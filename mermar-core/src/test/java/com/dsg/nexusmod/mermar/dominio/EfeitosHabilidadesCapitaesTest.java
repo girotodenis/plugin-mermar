@@ -20,9 +20,10 @@ import java.util.stream.Collectors;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 
-import com.dsg.nexusmod.json.JsonArray;
-import com.dsg.nexusmod.json.JsonObject;
-import com.dsg.nexusmod.json.JsonValue;
+import com.dsg.nexusmod.mermar.dominio.json.ListaJson;
+import com.dsg.nexusmod.mermar.dominio.json.ObjetoJson;
+import com.dsg.nexusmod.mermar.dominio.json.ValorJson;
+import com.dsg.nexusmod.mermar.recursos.CatalogoXml;
 
 /**
  * Exercita os efeitos das habilidades especiais usando os capitães do catálogo
@@ -58,7 +59,7 @@ class EfeitosHabilidadesCapitaesTest {
 
 	@BeforeAll
 	static void carregarCatalogo() {
-		catalogo = Catalogo.carregar();
+		catalogo = CatalogoXml.carregar();
 		capitaes = new LinkedHashMap<>();
 		for (Capitao capitao : catalogo.capitaes()) {
 			capitaes.put(capitao.id(), capitao);
@@ -75,26 +76,26 @@ class EfeitosHabilidadesCapitaesTest {
 		partida.preparacao().definirCapitao("J1", capitao(id));
 	}
 
-	private static void definirEstado(Partida partida, String jogador, JsonObject estado) {
+	private static void definirEstado(Partida partida, String jogador, ObjetoJson estado) {
 		partida.definirEstadoPrivado(jogador, estado);
 	}
 
-	private static Partida.ResultadoComando enviar(Partida partida, String jogador, JsonObject comando) {
+	private static Partida.ResultadoComando enviar(Partida partida, String jogador, ObjetoJson comando) {
 		return partida.aplicarComando(jogador, partida.ultimaSequencia(jogador) + 1, comando);
 	}
 
 	private static Partida.ResultadoComando responder(Partida partida, String opcao) {
 		Partida.DecisaoPendente decisao = partida.decisaoPendente();
 		assertNotNull(decisao, "esperava decisão pendente");
-		return enviar(partida, decisao.jogadorId(), JsonObject.builder()
+		return enviar(partida, decisao.jogadorId(), ObjetoJson.builder()
 				.put("acao", Partida.ACAO_RESOLVER_DECISAO)
 				.put("decisaoId", decisao.id())
 				.put("opcao", opcao)
 				.build());
 	}
 
-	private static JsonObject reparar(String local, int pontos) {
-		return JsonObject.builder()
+	private static ObjetoJson reparar(String local, int pontos) {
+		return ObjetoJson.builder()
 				.put("acao", Partida.ACAO_PORTO)
 				.put("atividade", AcaoPorto.ATIVIDADE_ESTALEIRO)
 				.put("servico", AcaoPorto.SERVICO_REPARAR)
@@ -103,20 +104,20 @@ class EfeitosHabilidadesCapitaesTest {
 				.build();
 	}
 
-	private static JsonObject estaleiroModificacao() {
-		return JsonObject.builder()
+	private static ObjetoJson estaleiroModificacao() {
+		return ObjetoJson.builder()
 				.put("acao", Partida.ACAO_PORTO)
 				.put("atividade", AcaoPorto.ATIVIDADE_ESTALEIRO)
 				.put("servico", AcaoPorto.SERVICO_MODIFICACAO)
 				.build();
 	}
 
-	private static JsonObject passar() {
-		return JsonObject.builder().put("acao", Partida.ACAO_PASSAR).build();
+	private static ObjetoJson passar() {
+		return ObjetoJson.builder().put("acao", Partida.ACAO_PASSAR).build();
 	}
 
-	private static JsonObject mover(String zona, String porto) {
-		JsonObject.Builder builder = JsonObject.builder()
+	private static ObjetoJson mover(String zona, String porto) {
+		ObjetoJson.Builder builder = ObjetoJson.builder()
 				.put("acao", Partida.ACAO_MOVER)
 				.put("zona", zona);
 		if (porto != null && !porto.isBlank()) {
@@ -125,31 +126,31 @@ class EfeitosHabilidadesCapitaesTest {
 		return builder.build();
 	}
 
-	private static JsonObject abrirCompra() {
-		return JsonObject.builder()
+	private static ObjetoJson abrirCompra() {
+		return ObjetoJson.builder()
 				.put("acao", Partida.ACAO_PORTO)
 				.put("atividade", AcaoPorto.ATIVIDADE_COMPRAR)
 				.build();
 	}
 
-	private static JsonObject selecionarCompra(String... ids) {
-		return JsonObject.builder()
+	private static ObjetoJson selecionarCompra(String... ids) {
+		return ObjetoJson.builder()
 				.put("acao", Partida.ACAO_PORTO)
 				.put("atividade", AcaoPorto.ATIVIDADE_COMPRAR)
-				.put("cargas", JsonArray.ofStrings(List.of(ids)))
+				.put("cargas", ListaJson.ofStrings(List.of(ids)))
 				.build();
 	}
 
-	private static JsonObject vender(String... ids) {
-		return JsonObject.builder()
+	private static ObjetoJson vender(String... ids) {
+		return ObjetoJson.builder()
 				.put("acao", Partida.ACAO_PORTO)
 				.put("atividade", AcaoPorto.ATIVIDADE_VENDER)
-				.put("cargas", JsonArray.ofStrings(List.of(ids)))
+				.put("cargas", ListaJson.ofStrings(List.of(ids)))
 				.build();
 	}
 
-	private static JsonObject atividadeRumor() {
-		return JsonObject.builder()
+	private static ObjetoJson atividadeRumor() {
+		return ObjetoJson.builder()
 				.put("acao", Partida.ACAO_PORTO)
 				.put("atividade", AcaoPorto.ATIVIDADE_RUMOR)
 				.put("operacao", "OBTER")
@@ -159,26 +160,26 @@ class EfeitosHabilidadesCapitaesTest {
 	private static Partida.ResultadoComando responderComDados(Partida partida, String opcao, int... dados) {
 		Partida.DecisaoPendente decisao = partida.decisaoPendente();
 		assertNotNull(decisao, "esperava decisão pendente");
-		JsonObject.Builder builder = JsonObject.builder()
+		ObjetoJson.Builder builder = ObjetoJson.builder()
 				.put("acao", Partida.ACAO_RESOLVER_DECISAO)
 				.put("decisaoId", decisao.id())
 				.put("opcao", opcao);
 		if (dados != null && dados.length > 0) {
-			builder.put("dados", JsonArray.ofStrings(Arrays.stream(dados)
+			builder.put("dados", ListaJson.ofStrings(Arrays.stream(dados)
 					.mapToObj(String::valueOf).toList()));
 		}
 		return enviar(partida, decisao.jogadorId(), builder.build());
 	}
 
-	private static List<JsonValue> itensOferta(JsonObject resultado) {
-		JsonArray oferta = resultado.getArray("oferta").orElseThrow();
+	private static List<ValorJson> itensOferta(ObjetoJson resultado) {
+		ListaJson oferta = resultado.getArray("oferta").orElseThrow();
 		return oferta.values();
 	}
 
-	private static List<String> idsOferta(JsonObject resultado) {
+	private static List<String> idsOferta(ObjetoJson resultado) {
 		List<String> ids = new ArrayList<>();
-		for (JsonValue valor : itensOferta(resultado)) {
-			if (valor instanceof JsonObject item) {
+		for (ValorJson valor : itensOferta(resultado)) {
+			if (valor instanceof ObjetoJson item) {
 				ids.add(item.getString("id").orElse(""));
 			}
 		}
@@ -236,7 +237,7 @@ class EfeitosHabilidadesCapitaesTest {
 		Partida partida = FixtureFase07.partida();
 		Capitao capitao = capitao("CAP-01");
 		definirCapitao(partida, "CAP-01");
-		definirEstado(partida, "J1", JsonObject.builder().put("ouro", BigDecimal.valueOf(20)).build());
+		definirEstado(partida, "J1", ObjetoJson.builder().put("ouro", BigDecimal.valueOf(20)).build());
 		TipoModificacao tipoEsperado = partida.tabuleiro()
 				.tipoModificacaoDisponivel(capitao.portoOrigem());
 		assertNotNull(tipoEsperado, "porto de origem deve ter modificação no fixture");
@@ -271,9 +272,9 @@ class EfeitosHabilidadesCapitaesTest {
 	void cap03FrancesReparaGratuitamenteSoEmPortoIngles() {
 		Partida ingles = FixtureFase07.partida();
 		definirCapitao(ingles, "CAP-03");
-		definirEstado(ingles, "J1", JsonObject.builder()
+		definirEstado(ingles, "J1", ObjetoJson.builder()
 				.put("ouro", BigDecimal.valueOf(10))
-				.put("danos", JsonObject.builder().put("casco", BigDecimal.valueOf(2)).build())
+				.put("danos", ObjetoJson.builder().put("casco", BigDecimal.valueOf(2)).build())
 				.build());
 
 		Partida.ResultadoComando reparo = enviar(ingles, "J1", reparar("CASCO", 2));
@@ -285,9 +286,9 @@ class EfeitosHabilidadesCapitaesTest {
 		Partida espanhol = FixtureFase07.partida();
 		definirCapitao(espanhol, "CAP-03");
 		espanhol.registrarMovimento("J1", "Z02", "P02");
-		definirEstado(espanhol, "J1", JsonObject.builder()
+		definirEstado(espanhol, "J1", ObjetoJson.builder()
 				.put("ouro", BigDecimal.valueOf(10))
-				.put("danos", JsonObject.builder().put("casco", BigDecimal.valueOf(1)).build())
+				.put("danos", ObjetoJson.builder().put("casco", BigDecimal.valueOf(1)).build())
 				.build());
 
 		Partida.ResultadoComando semGratuidade = enviar(espanhol, "J1", reparar("CASCO", 1));
@@ -297,9 +298,9 @@ class EfeitosHabilidadesCapitaesTest {
 
 		Partida multiplos = FixtureFase07.partida();
 		definirCapitao(multiplos, "CAP-03");
-		definirEstado(multiplos, "J1", JsonObject.builder()
+		definirEstado(multiplos, "J1", ObjetoJson.builder()
 				.put("ouro", BigDecimal.valueOf(10))
-				.put("danos", JsonObject.builder()
+				.put("danos", ObjetoJson.builder()
 						.put("casco", BigDecimal.valueOf(1))
 						.put("mastros", BigDecimal.valueOf(1))
 						.build())
@@ -322,7 +323,7 @@ class EfeitosHabilidadesCapitaesTest {
 		Partida partida = FixtureFase07.partida();
 		definirCapitao(partida, "CAP-04");
 		partida.registrarMovimento("J1", "Z12", "P12");
-		definirEstado(partida, "J1", JsonObject.builder().put("ouro", BigDecimal.valueOf(10)).build());
+		definirEstado(partida, "J1", ObjetoJson.builder().put("ouro", BigDecimal.valueOf(10)).build());
 
 		partida.enterrarOuro("J1", 4);
 		assertEquals(4, partida.ouroEnterrado("J1"));
@@ -336,7 +337,7 @@ class EfeitosHabilidadesCapitaesTest {
 		Partida outroPorto = FixtureFase07.partida();
 		definirCapitao(outroPorto, "CAP-04");
 		outroPorto.registrarMovimento("J1", "Z02", "P02");
-		definirEstado(outroPorto, "J1", JsonObject.builder().put("ouro", BigDecimal.valueOf(10)).build());
+		definirEstado(outroPorto, "J1", ObjetoJson.builder().put("ouro", BigDecimal.valueOf(10)).build());
 		RegraJogoException recusa = assertThrows(RegraJogoException.class,
 				() -> outroPorto.enterrarOuro("J1", 1));
 		assertEquals(RegraJogoException.OURO_ENTERRO_INVALIDO, recusa.codigo());
@@ -349,7 +350,7 @@ class EfeitosHabilidadesCapitaesTest {
 		definirCapitao(partida, "CAP-05");
 		partida.registrarMovimento("J1", "Z01", "");
 
-		assertTrue(enviar(partida, "J1", JsonObject.builder()
+		assertTrue(enviar(partida, "J1", ObjetoJson.builder()
 				.put("acao", Partida.ACAO_RASTREAR)
 				.put("alvo", "MERCADOR-Z01")
 				.build()).aplicado());
@@ -487,7 +488,7 @@ class EfeitosHabilidadesCapitaesTest {
 		definirCapitao(partida, "CAP-14");
 		String zonaOrigem = partida.tabuleiro().porto(capitao.portoOrigem()).zonaId();
 
-		assertTrue(enviar(partida, "J1", JsonObject.builder()
+		assertTrue(enviar(partida, "J1", ObjetoJson.builder()
 				.put("acao", Partida.ACAO_MOVER)
 				.put("zona", zonaOrigem)
 				.build()).aplicado());
@@ -502,8 +503,8 @@ class EfeitosHabilidadesCapitaesTest {
 			danoTotal += partida.dano("J1", local);
 		}
 		assertEquals(0, danoTotal, "tempestade não aplica impactos no fim do turno");
-		JsonObject publica = partida.visaoPublicaPara("J1").paraJson();
-		assertTrue(publica.getArray("eventos").orElse(JsonArray.empty()).toString()
+		ObjetoJson publica = partida.visaoPublicaPara("J1").paraJson();
+		assertTrue(publica.getArray("eventos").orElse(ListaJson.empty()).toString()
 				.contains(HabilidadeCapitao.IGNORAR_TEMPESTADES));
 	}
 	@Test
@@ -516,7 +517,7 @@ class EfeitosHabilidadesCapitaesTest {
 		partida.registrarMovimento("J1", "Z01", "");
 		partida.inserirNpc(FixtureFase11.npcPirata("NPC-PI", "Z01"));
 
-		Partida.ResultadoComando rastreio = enviar(partida, "J1", JsonObject.builder()
+		Partida.ResultadoComando rastreio = enviar(partida, "J1", ObjetoJson.builder()
 				.put("acao", Partida.ACAO_RASTREAR)
 				.put("alvo", "NPC-PI")
 				.build());
@@ -709,7 +710,7 @@ class EfeitosHabilidadesCapitaesTest {
 	void cap13NicolasRecebeCargaExtraEmPortoFrancesEGanhaOuroExtraPorAcucar() {
 		Partida baseline = FixtureFase07.partida();
 		baseline.registrarMovimento("J1", "Z05", "P05");
-		assertTrue(enviar(baseline, "J1", JsonObject.builder()
+		assertTrue(enviar(baseline, "J1", ObjetoJson.builder()
 				.put("acao", Partida.ACAO_PORTO).build()).aplicado());
 		Partida.ResultadoComando compraBase = enviar(baseline, "J1", abrirCompra());
 		assertTrue(compraBase.aplicado());
@@ -717,7 +718,7 @@ class EfeitosHabilidadesCapitaesTest {
 
 		Partida partida = FixtureFase07.partida();
 		definirCapitao(partida, "CAP-13");
-		assertTrue(enviar(partida, "J1", JsonObject.builder()
+		assertTrue(enviar(partida, "J1", ObjetoJson.builder()
 				.put("acao", Partida.ACAO_PORTO).build()).aplicado());
 		Partida.ResultadoComando compra = enviar(partida, "J1", abrirCompra());
 		assertTrue(compra.aplicado());
@@ -725,7 +726,7 @@ class EfeitosHabilidadesCapitaesTest {
 		assertEquals(ofertaNormal, idsOferta(compra.resultado()),
 				"carta extra não retira opções da montra normal");
 		assertEquals(1, partida.carga("J1").size(), "carta extra recebida ao abrir a compra");
-		JsonObject cargaExtra = compra.resultado().getObject("cargaExtra").orElseThrow();
+		ObjetoJson cargaExtra = compra.resultado().getObject("cargaExtra").orElseThrow();
 		assertEquals(cargaExtra.getString("id").orElse(""), partida.carga("J1").get(0).id());
 		assertEquals(HabilidadeCapitao.CARGA_ADICIONAL_PORTO_FRANCES_E_OURO_EXTRA_ACUCAR,
 				compra.resultado().getString("habilidade").orElse(""));
@@ -738,10 +739,10 @@ class EfeitosHabilidadesCapitaesTest {
 
 		Partida cheia = FixtureFase07.partida();
 		definirCapitao(cheia, "CAP-13");
-		cheia.definirEstadoPrivado("J1", JsonObject.builder()
-				.put("carga", JsonArray.ofStrings(List.of("CARGA-05", "CARGA-06")))
+		cheia.definirEstadoPrivado("J1", ObjetoJson.builder()
+				.put("carga", ListaJson.ofStrings(List.of("CARGA-05", "CARGA-06")))
 				.build());
-		assertTrue(enviar(cheia, "J1", JsonObject.builder()
+		assertTrue(enviar(cheia, "J1", ObjetoJson.builder()
 				.put("acao", Partida.ACAO_PORTO).build()).aplicado());
 		Partida.ResultadoComando compraCheia = enviar(cheia, "J1", abrirCompra());
 		assertEquals(2, cheia.carga("J1").size(), "sem espaço livre a carta extra não entra");
@@ -749,8 +750,8 @@ class EfeitosHabilidadesCapitaesTest {
 
 		Partida liberada = FixtureFase07.partida();
 		definirCapitao(liberada, "CAP-13");
-		liberada.definirEstadoPrivado("J1", JsonObject.builder()
-				.put("carga", JsonArray.ofStrings(List.of("CARGA-05", "CARGA-06")))
+		liberada.definirEstadoPrivado("J1", ObjetoJson.builder()
+				.put("carga", ListaJson.ofStrings(List.of("CARGA-05", "CARGA-06")))
 				.build());
 		assertTrue(enviar(liberada, "J1", vender("CARGA-05")).aplicado());
 		assertTrue(enviar(liberada, "J1", abrirCompra()).aplicado());
@@ -759,8 +760,8 @@ class EfeitosHabilidadesCapitaesTest {
 
 		Partida baseVenda = FixtureFase07.partida();
 		baseVenda.registrarMovimento("J1", "Z05", "P05");
-		baseVenda.definirEstadoPrivado("J1", JsonObject.builder()
-				.put("carga", JsonArray.ofStrings(List.of("CARGA-01", "CARGA-05")))
+		baseVenda.definirEstadoPrivado("J1", ObjetoJson.builder()
+				.put("carga", ListaJson.ofStrings(List.of("CARGA-01", "CARGA-05")))
 				.build());
 		Partida.ResultadoComando vendaBase = enviar(baseVenda, "J1",
 				vender("CARGA-01", "CARGA-05"));
@@ -768,8 +769,8 @@ class EfeitosHabilidadesCapitaesTest {
 
 		Partida doce = FixtureFase07.partida();
 		definirCapitao(doce, "CAP-13");
-		doce.definirEstadoPrivado("J1", JsonObject.builder()
-				.put("carga", JsonArray.ofStrings(List.of("CARGA-01", "CARGA-05")))
+		doce.definirEstadoPrivado("J1", ObjetoJson.builder()
+				.put("carga", ListaJson.ofStrings(List.of("CARGA-01", "CARGA-05")))
 				.build());
 		Partida.ResultadoComando vendaDoce = enviar(doce, "J1",
 				vender("CARGA-01", "CARGA-05"));
@@ -782,7 +783,7 @@ class EfeitosHabilidadesCapitaesTest {
 	void cap15PercivalOfertaCargaExtraPorUmOuroNoTopoSemAlterarMercado() {
 		Partida baseline = FixtureFase07.partida();
 		baseline.registrarMovimento("J1", "Z03", "P03");
-		assertTrue(enviar(baseline, "J1", JsonObject.builder()
+		assertTrue(enviar(baseline, "J1", ObjetoJson.builder()
 				.put("acao", Partida.ACAO_PORTO).build()).aplicado());
 		Partida.ResultadoComando compraBase = enviar(baseline, "J1", abrirCompra());
 		List<String> ofertaNormal = idsOferta(compraBase.resultado());
@@ -790,12 +791,12 @@ class EfeitosHabilidadesCapitaesTest {
 
 		Partida partida = FixtureFase07.partida();
 		definirCapitao(partida, "CAP-15");
-		assertTrue(enviar(partida, "J1", JsonObject.builder()
+		assertTrue(enviar(partida, "J1", ObjetoJson.builder()
 				.put("acao", Partida.ACAO_PORTO).build()).aplicado());
 		Partida.ResultadoComando compra = enviar(partida, "J1", abrirCompra());
-		List<JsonValue> oferta = itensOferta(compra.resultado());
+		List<ValorJson> oferta = itensOferta(compra.resultado());
 		assertEquals(7, oferta.size());
-		JsonObject primeiro = (JsonObject) oferta.get(0);
+		ObjetoJson primeiro = (ObjetoJson) oferta.get(0);
 		assertEquals(1, primeiro.getNumber("custo").orElseThrow().intValue());
 		assertEquals(HabilidadeCapitao.COMPRAR_CARGA_EXTRA_PORTO_INGLES,
 				primeiro.getString("habilidade").orElse(""));
@@ -816,10 +817,10 @@ class EfeitosHabilidadesCapitaesTest {
 
 		Partida cheia = FixtureFase07.partida();
 		definirCapitao(cheia, "CAP-15");
-		cheia.definirEstadoPrivado("J1", JsonObject.builder()
-				.put("carga", JsonArray.ofStrings(List.of("CARGA-05", "CARGA-06")))
+		cheia.definirEstadoPrivado("J1", ObjetoJson.builder()
+				.put("carga", ListaJson.ofStrings(List.of("CARGA-05", "CARGA-06")))
 				.build());
-		assertTrue(enviar(cheia, "J1", JsonObject.builder()
+		assertTrue(enviar(cheia, "J1", ObjetoJson.builder()
 				.put("acao", Partida.ACAO_PORTO).build()).aplicado());
 		Partida.ResultadoComando compraCheia = enviar(cheia, "J1", abrirCompra());
 		String extraCheio = idsOferta(compraCheia.resultado()).get(0);
@@ -831,12 +832,12 @@ class EfeitosHabilidadesCapitaesTest {
 		Partida naoIngles = FixtureFase07.partida();
 		definirCapitao(naoIngles, "CAP-15");
 		naoIngles.registrarMovimento("J1", "Z02", "P02");
-		assertTrue(enviar(naoIngles, "J1", JsonObject.builder()
+		assertTrue(enviar(naoIngles, "J1", ObjetoJson.builder()
 				.put("acao", Partida.ACAO_PORTO).build()).aplicado());
 		Partida.ResultadoComando compraNaoIngles = enviar(naoIngles, "J1", abrirCompra());
 		assertEquals(6, itensOferta(compraNaoIngles.resultado()).size());
 		assertTrue(itensOferta(compraNaoIngles.resultado()).stream()
-				.allMatch(valor -> valor instanceof JsonObject item && item.getNumber("custo").isEmpty()));
+				.allMatch(valor -> valor instanceof ObjetoJson item && item.getNumber("custo").isEmpty()));
 	}
 
 	@Test

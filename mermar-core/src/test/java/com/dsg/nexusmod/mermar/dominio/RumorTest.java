@@ -10,23 +10,24 @@ import java.util.List;
 
 import org.junit.jupiter.api.Test;
 
-import com.dsg.nexusmod.json.JsonArray;
-import com.dsg.nexusmod.json.JsonObject;
-import com.dsg.nexusmod.json.JsonValue;
+import com.dsg.nexusmod.mermar.dominio.json.ListaJson;
+import com.dsg.nexusmod.mermar.dominio.json.ObjetoJson;
+import com.dsg.nexusmod.mermar.dominio.json.ValorJson;
+import com.dsg.nexusmod.mermar.recursos.CatalogoXml;
 
 class RumorTest {
 
-	private static Partida.ResultadoComando enviar(Partida partida, String jogador, JsonObject comando) {
+	private static Partida.ResultadoComando enviar(Partida partida, String jogador, ObjetoJson comando) {
 		return partida.aplicarComando(jogador, partida.ultimaSequencia(jogador) + 1, comando);
 	}
 
-	private static RegraJogoException recusar(Partida partida, String jogador, JsonObject comando) {
+	private static RegraJogoException recusar(Partida partida, String jogador, ObjetoJson comando) {
 		return assertThrows(RegraJogoException.class,
 				() -> partida.aplicarComando(jogador, partida.ultimaSequencia(jogador) + 1, comando));
 	}
 
-	private static JsonObject passar() {
-		return JsonObject.builder().put("acao", Partida.ACAO_PASSAR).build();
+	private static ObjetoJson passar() {
+		return ObjetoJson.builder().put("acao", Partida.ACAO_PASSAR).build();
 	}
 
 	private static void avancarParaProximoTurnoDeJ1(Partida partida) {
@@ -35,8 +36,8 @@ class RumorTest {
 		assertEquals("J1", partida.jogadorAtivo());
 	}
 
-	private static JsonObject atividade(String atividade) {
-		return JsonObject.builder()
+	private static ObjetoJson atividade(String atividade) {
+		return ObjetoJson.builder()
 				.put("acao", Partida.ACAO_PORTO)
 				.put("atividade", atividade)
 				.build();
@@ -110,7 +111,7 @@ class RumorTest {
 		assertFalse(partida.visaoPublicaPara("J2").paraJson().toString().contains("RUMOR-02"));
 		assertTrue(partida.visaoPrivadaPara("J2").paraJson().toString().contains("RUMOR-02") == false);
 
-		assertTrue(enviar(partida, "J1", JsonObject.builder()
+		assertTrue(enviar(partida, "J1", ObjetoJson.builder()
 				.put("acao", Partida.ACAO_RESOLVER_DECISAO)
 				.put("decisaoId", partida.decisaoPendente().id())
 				.put("opcao", "RUMOR-02")
@@ -152,7 +153,7 @@ class RumorTest {
 		assertTrue(enviar(partida, "J1", atividade(AcaoPorto.ATIVIDADE_RUMOR)).aplicado());
 		avancarParaProximoTurnoDeJ1(partida);
 		assertTrue(enviar(partida, "J1", atividade(AcaoPorto.ATIVIDADE_RUMOR)).aplicado());
-		assertTrue(enviar(partida, "J1", JsonObject.builder()
+		assertTrue(enviar(partida, "J1", ObjetoJson.builder()
 				.put("acao", Partida.ACAO_RESOLVER_DECISAO)
 				.put("decisaoId", partida.decisaoPendente().id())
 				.put("opcao", "RUMOR-02")
@@ -160,19 +161,19 @@ class RumorTest {
 
 		RegraJogoException acaoErrada = recusar(partida, "J1", atividade(AcaoPorto.ATIVIDADE_INVESTIGAR_RUMOR));
 		assertEquals(RegraJogoException.RUMOR_ACAO_INVALIDA, acaoErrada.codigo());
-		RegraJogoException localErrado = recusar(partida, "J1", JsonObject.builder()
+		RegraJogoException localErrado = recusar(partida, "J1", ObjetoJson.builder()
 				.put("acao", Partida.ACAO_RASTREAR)
 				.put("investigarRumor", true)
 				.build());
 		assertEquals(RegraJogoException.RUMOR_LOCAL_INVALIDO, localErrado.codigo());
 
 		avancarParaProximoTurnoDeJ1(partida);
-		assertTrue(enviar(partida, "J1", JsonObject.builder()
+		assertTrue(enviar(partida, "J1", ObjetoJson.builder()
 				.put("acao", Partida.ACAO_MOVER)
 				.put("zona", "Z01")
 				.build()).aplicado());
 		assertEquals(2, partida.acoesRestantes());
-		Partida.ResultadoComando investigou = enviar(partida, "J1", JsonObject.builder()
+		Partida.ResultadoComando investigou = enviar(partida, "J1", ObjetoJson.builder()
 				.put("acao", Partida.ACAO_RASTREAR)
 				.put("investigarRumor", true)
 				.build());
@@ -201,7 +202,7 @@ class RumorTest {
 	}
 
 	private static Partida partidaOficial() {
-		Preparacao preparacao = new Preparacao(Catalogo.carregar(), List.of("J1", "J2"),
+		Preparacao preparacao = new Preparacao(CatalogoXml.carregar(), List.of("J1", "J2"),
 				new AleatoriedadeNeutra());
 		preparacao.escolherNavio("J1", TipoNavio.CARAVELA);
 		preparacao.escolherNavio("J2", TipoNavio.ESCUNA);
@@ -215,8 +216,8 @@ class RumorTest {
 		}
 	}
 
-	private static JsonObject investigarNoMar() {
-		return JsonObject.builder()
+	private static ObjetoJson investigarNoMar() {
+		return ObjetoJson.builder()
 				.put("acao", Partida.ACAO_RASTREAR)
 				.put("investigarRumor", true)
 				.build();
@@ -225,7 +226,7 @@ class RumorTest {
 	private static void resolverDecisao(Partida partida, String opcao) {
 		Partida.DecisaoPendente decisao = partida.decisaoPendente();
 		assertNotNull(decisao, "esperava decisão pendente");
-		assertTrue(enviar(partida, decisao.jogadorId(), JsonObject.builder()
+		assertTrue(enviar(partida, decisao.jogadorId(), ObjetoJson.builder()
 				.put("acao", Partida.ACAO_RESOLVER_DECISAO)
 				.put("decisaoId", decisao.id())
 				.put("opcao", opcao)
@@ -323,7 +324,7 @@ class RumorTest {
 		assertEquals(RegraJogoException.EFEITO_PLACEHOLDER, placeholder.codigo());
 		assertTrue(placeholder.getMessage().contains("ação"));
 
-		Catalogo catalogo = Catalogo.carregar();
+		Catalogo catalogo = CatalogoXml.carregar();
 		assertTrue(catalogo.cartas(TipoCarta.RUMOR).stream()
 				.allMatch(carta -> Partida.efeitoRumorImplementado(carta.detalhes().efeito().codigo())),
 				"todo efeito de rumor oficial precisa estar implementado");
@@ -363,29 +364,29 @@ class RumorTest {
 		assertTrue(enviar(partida, "J1", atividade(AcaoPorto.ATIVIDADE_INVESTIGAR_RUMOR)).aplicado());
 		assertTrue(partida.visaoPrivadaPara("J1").paraJson().toString().contains("Casamento"));
 
-		Partida.ResultadoComando consulta = enviar(partida, "J1", JsonObject.builder()
+		Partida.ResultadoComando consulta = enviar(partida, "J1", ObjetoJson.builder()
 				.put("acao", Partida.ACAO_PORTO)
 				.put("atividade", AcaoPorto.ATIVIDADE_COMPRAR)
 				.build());
 		String idCarga = null;
-		for (JsonValue valor : consulta.resultado().getArray("oferta").orElse(JsonArray.empty()).values()) {
-			if (valor instanceof JsonObject item
+		for (ValorJson valor : consulta.resultado().getArray("oferta").orElse(ListaJson.empty()).values()) {
+			if (valor instanceof ObjetoJson item
 					&& !"MADEIRA".equalsIgnoreCase(item.getString("mercadoria").orElse(""))) {
 				idCarga = item.getString("id").orElse("");
 				break;
 			}
 		}
 		assertNotNull(idCarga, "precisa de carga não isenta na oferta");
-		assertTrue(enviar(partida, "J1", JsonObject.builder()
+		assertTrue(enviar(partida, "J1", ObjetoJson.builder()
 				.put("acao", Partida.ACAO_PORTO)
 				.put("atividade", AcaoPorto.ATIVIDADE_COMPRAR)
-				.put("cargas", JsonArray.ofStrings(List.of(idCarga)))
+				.put("cargas", ListaJson.ofStrings(List.of(idCarga)))
 				.build()).aplicado());
 
-		Partida.ResultadoComando venda = enviar(partida, "J1", JsonObject.builder()
+		Partida.ResultadoComando venda = enviar(partida, "J1", ObjetoJson.builder()
 				.put("acao", Partida.ACAO_PORTO)
 				.put("atividade", AcaoPorto.ATIVIDADE_VENDER)
-				.put("cargas", JsonArray.ofStrings(List.of(idCarga)))
+				.put("cargas", ListaJson.ofStrings(List.of(idCarga)))
 				.build());
 		assertTrue(venda.aplicado());
 		assertEquals(2, venda.resultado().getNumber("bonusRumor").orElseThrow().intValue());
@@ -401,23 +402,23 @@ class RumorTest {
 		assertTrue(enviar(partida, "J1", atividade(AcaoPorto.ATIVIDADE_INVESTIGAR_RUMOR)).aplicado());
 		assertTrue(partida.visaoPrivadaPara("J1").paraJson().toString().contains("Grande suprimento"));
 
-		Partida.ResultadoComando consulta = enviar(partida, "J1", JsonObject.builder()
+		Partida.ResultadoComando consulta = enviar(partida, "J1", ObjetoJson.builder()
 				.put("acao", Partida.ACAO_PORTO)
 				.put("atividade", AcaoPorto.ATIVIDADE_COMPRAR)
 				.build());
 		String idCarga = "";
-		for (JsonValue valor : consulta.resultado().getArray("oferta").orElse(JsonArray.empty()).values()) {
-			if (valor instanceof JsonObject item) {
+		for (ValorJson valor : consulta.resultado().getArray("oferta").orElse(ListaJson.empty()).values()) {
+			if (valor instanceof ObjetoJson item) {
 				idCarga = item.getString("id").orElse("");
 				break;
 			}
 		}
 		assertFalse(idCarga.isBlank(), "oferta de compra deve ter uma carta");
 		int ouroAntes = partida.ouro("J1");
-		assertTrue(enviar(partida, "J1", JsonObject.builder()
+		assertTrue(enviar(partida, "J1", ObjetoJson.builder()
 				.put("acao", Partida.ACAO_PORTO)
 				.put("atividade", AcaoPorto.ATIVIDADE_COMPRAR)
-				.put("cargas", JsonArray.ofStrings(List.of(idCarga)))
+				.put("cargas", ListaJson.ofStrings(List.of(idCarga)))
 				.build()).aplicado());
 		assertEquals(ouroAntes - 1, partida.ouro("J1"), "custo-por-carta do Grande suprimento");
 	}
@@ -434,7 +435,7 @@ class RumorTest {
 		Partida.ResultadoComando segundo = enviar(partida, "J1", atividade(AcaoPorto.ATIVIDADE_RUMOR));
 		assertEquals(2, segundo.resultado().getNumber("custo").orElseThrow().intValue());
 		assertTrue(segundo.resultado().getBoolean("escolhaPendente").orElse(false));
-		JsonObject rumorNovo = segundo.resultado().getObject("rumorNovo").orElseThrow();
+		ObjetoJson rumorNovo = segundo.resultado().getObject("rumorNovo").orElseThrow();
 		assertEquals("RUMOR-02", rumorNovo.getString("id").orElse(""));
 		assertTrue(rumorNovo.getString("texto").orElse("").contains("Rumor"));
 		assertFalse(partida.visaoPublicaPara("J2").paraJson().toString().contains("RUMOR-02"),

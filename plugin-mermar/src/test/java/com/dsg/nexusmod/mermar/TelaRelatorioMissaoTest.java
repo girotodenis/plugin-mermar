@@ -22,6 +22,7 @@ import com.dsg.nexusmod.mermar.dominio.Partida;
 import com.dsg.nexusmod.mermar.rede.BarramentoRede;
 import com.dsg.nexusmod.mermar.rede.Envelope;
 import com.dsg.nexusmod.mermar.rede.TipoMensagem;
+import com.dsg.nexusmod.mermar.recursos.CatalogoXml;
 
 class TelaRelatorioMissaoTest {
 
@@ -153,7 +154,7 @@ class TelaRelatorioMissaoTest {
 
 	private static TelaRelatorioMissao tela(EnviadorFake enviador, BarramentoRede barramento,
 			List<Boolean> voltou, String missaoId) {
-		return new TelaRelatorioMissao(Catalogo.carregar(), enviador, barramento, () -> voltou.add(true),
+		return new TelaRelatorioMissao(CatalogoXml.carregar(), enviador, barramento, () -> voltou.add(true),
 				missaoId);
 	}
 

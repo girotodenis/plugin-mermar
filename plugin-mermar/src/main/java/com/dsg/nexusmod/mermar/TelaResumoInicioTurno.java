@@ -54,6 +54,7 @@ import com.dsg.nexusmod.mermar.dominio.ZonaMapa;
 import com.dsg.nexusmod.mermar.rede.BarramentoRede;
 import com.dsg.nexusmod.mermar.rede.Envelope;
 import com.dsg.nexusmod.mermar.rede.TipoMensagem;
+import com.dsg.nexusmod.mermar.recursos.CatalogoXml;
 
 /**
  * Resumo do início do turno (UC-10): mostra eventos da mesa, ações públicas
@@ -104,7 +105,7 @@ final class TelaResumoInicioTurno extends JPanel {
 	private transient BarramentoRede.Ouvinte ouvinte;
 
 	TelaResumoInicioTurno(Catalogo catalogo, Runnable aoConfirmar, BarramentoRede barramento) {
-		this.catalogo = catalogo == null ? Catalogo.carregar() : catalogo;
+		this.catalogo = catalogo == null ? CatalogoXml.carregar() : catalogo;
 		this.aoConfirmar = aoConfirmar == null ? () -> {
 		} : aoConfirmar;
 		this.barramento = barramento;

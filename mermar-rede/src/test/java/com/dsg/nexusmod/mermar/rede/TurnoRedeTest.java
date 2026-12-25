@@ -18,6 +18,7 @@ import com.dsg.nexusmod.mermar.dominio.Aleatoriedade;
 import com.dsg.nexusmod.mermar.dominio.Catalogo;
 import com.dsg.nexusmod.mermar.dominio.SalaSnapshot;
 import com.dsg.nexusmod.mermar.dominio.TipoNavio;
+import com.dsg.nexusmod.mermar.recursos.CatalogoXml;
 
 class TurnoRedeTest {
 
@@ -101,7 +102,7 @@ class TurnoRedeTest {
 		Coletor hostBus = new Coletor();
 		Coletor guestBus = new Coletor();
 		try (ServidorPartida servidor = new ServidorPartida("P-06", "Sala Turnos", "Anfitriao", 0,
-				configuracao, new BarramentoRede(Runnable::run), Catalogo.carregar(), new AleatoriedadeFixa())) {
+				configuracao, new BarramentoRede(Runnable::run), CatalogoXml.carregar(), new AleatoriedadeFixa())) {
 			servidor.iniciar();
 			ClientePartida host = novoCliente(servidor.portaLocal(), configuracao, hostBus);
 			host.conectar("Anfitriao", servidor.anfitriaoId(), servidor.anfitriaoToken());
@@ -111,8 +112,8 @@ class TurnoRedeTest {
 			String guestId = guest.idJogador();
 			guest.marcarPronto(true);
 			hostBus.aguardar(TipoMensagem.ESTADO_SALA,
-					e -> SalaSnapshot.deJson(e.payload()).participantes().size() == 2
-							&& SalaSnapshot.deJson(e.payload()).participante(guestId).pronto(),
+					e -> AdaptadorProtocoloJson.salaSnapshotDeHost(e.payload()).participantes().size() == 2
+							&& AdaptadorProtocoloJson.salaSnapshotDeHost(e.payload()).participante(guestId).pronto(),
 					3000);
 			host.iniciarPartida();
 			hostBus.aguardar(TipoMensagem.ESTADO_PARTIDA, e -> preparacaoRevelada().negate().test(e.payload()),

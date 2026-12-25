@@ -52,6 +52,7 @@ import com.dsg.nexusmod.mermar.rede.ServidorPartida;
 import com.dsg.nexusmod.mermar.rede.SessaoRede;
 import com.dsg.nexusmod.mermar.rede.TipoMensagem;
 import com.dsg.nexusmod.mermar.rede.TunelPublico;
+import com.dsg.nexusmod.mermar.rede.AdaptadorProtocoloJson;
 
 /**
  * Painel de sala em rede: criar/entrar, lista de participantes, prontidão,
@@ -416,7 +417,7 @@ final class SalaPanel extends JPanel implements BarramentoRede.Ouvinte, Notifica
 	public void aoReceber(Envelope envelope) {
 		try {
 			switch (envelope.tipo()) {
-			case ESTADO_SALA -> atualizarSala(SalaSnapshot.deJson(envelope.payload()));
+			case ESTADO_SALA -> atualizarSala(SalaSnapshot.deJson(AdaptadorProtocoloJson.paraNucleo(envelope.payload())));
 			case ESTADO_PARTIDA -> atualizarPartida(envelope.payload());
 			case ERRO -> mostrarErroServidor(envelope.payload());
 			default -> {
@@ -537,7 +538,7 @@ final class SalaPanel extends JPanel implements BarramentoRede.Ouvinte, Notifica
 
 	private void atualizarPartida(JsonObject payload) {
 		partidaIniciada = true;
-		payload.getObject("sala").ifPresent(json -> atualizarSala(SalaSnapshot.deJson(json)));
+		payload.getObject("sala").ifPresent(json -> atualizarSala(SalaSnapshot.deJson(AdaptadorProtocoloJson.paraNucleo(json))));
 		prontoButton.setEnabled(false);
 		iniciarButton.setEnabled(false);
 		reconectarButton.setVisible(sessao.cliente() != null && !sessao.cliente().conectado());

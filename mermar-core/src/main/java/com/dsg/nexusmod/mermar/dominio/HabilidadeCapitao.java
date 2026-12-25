@@ -7,7 +7,7 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.Optional;
 
-import com.dsg.nexusmod.json.JsonObject;
+import com.dsg.nexusmod.mermar.dominio.json.ObjetoJson;
 
 /**
  * Habilidade especial de capitão classificada por código e parâmetros, sem
@@ -162,12 +162,12 @@ public record HabilidadeCapitao(String codigo, Map<String, String> parametros, b
 		return efeitoProvisorioAplicavel() ? "PROVISORIA_APLICADA" : "PENDENTE";
 	}
 
-	public JsonObject paraJson() {
-		JsonObject.Builder parametrosJson = JsonObject.builder();
+	public ObjetoJson paraJson() {
+		ObjetoJson.Builder parametrosJson = ObjetoJson.builder();
 		for (Map.Entry<String, String> entrada : parametros.entrySet()) {
 			parametrosJson.put(entrada.getKey(), entrada.getValue());
 		}
-		JsonObject.Builder builder = JsonObject.builder()
+		ObjetoJson.Builder builder = ObjetoJson.builder()
 				.put("codigo", codigo)
 				.put("confirmada", confirmada)
 				.put("bloqueada", bloqueada())

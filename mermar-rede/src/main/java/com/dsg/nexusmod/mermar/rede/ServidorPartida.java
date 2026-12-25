@@ -48,6 +48,7 @@ import com.dsg.nexusmod.mermar.dominio.Sala;
 import com.dsg.nexusmod.mermar.dominio.SalaSnapshot;
 import com.dsg.nexusmod.mermar.dominio.TipoNavio;
 import com.dsg.nexusmod.mermar.dominio.Turno;
+import com.dsg.nexusmod.mermar.recursos.CatalogoXml;
 
 /**
  * Servidor autoritativo da sala/partida sobre {@link ServerSocket}. Aceita
@@ -85,7 +86,7 @@ public final class ServidorPartida implements AutoCloseable {
 
 	public ServidorPartida(String partidaId, String nomeSala, String anfitriaoNome, int porta,
 			ConfiguracaoRede configuracao, BarramentoRede barramento) throws IOException {
-		this(partidaId, nomeSala, anfitriaoNome, porta, configuracao, barramento, Catalogo.carregar(),
+		this(partidaId, nomeSala, anfitriaoNome, porta, configuracao, barramento, CatalogoXml.carregar(),
 				Aleatoriedade.deProducao());
 	}
 
@@ -344,7 +345,7 @@ public final class ServidorPartida implements AutoCloseable {
 				.put("tokenReconexao", membro.tokenReconexao())
 				.put("anfitriao", membro.anfitriao())
 				.put("partida", partidaId)
-				.put("sala", sala.snapshot().paraJson())
+				.put("sala", AdaptadorProtocoloJson.paraHost(sala.snapshot()))
 				.build();
 		enviar(conexao, new Envelope(TipoMensagem.BEM_VINDO, partidaId, membro.id(), 0, payload));
 	}
@@ -385,9 +386,9 @@ public final class ServidorPartida implements AutoCloseable {
 					"Comando exige número de sequência maior que zero");
 		}
 		Partida.ResultadoComando resultado = atual.aplicarComando(jogadorId, envelope.sequencia(),
-				envelope.payload());
+				AdaptadorProtocoloJson.paraComando(envelope.payload()));
 		enviar(conexao, new Envelope(TipoMensagem.RESULTADO_COMANDO, partidaId, jogadorId, 0,
-				resultado.paraJson()));
+				AdaptadorProtocoloJson.paraHost(resultado)));
 		if (resultado.aplicado()) {
 			processarJogadorPassivo();
 			publicarEstadoPartida();
@@ -422,7 +423,7 @@ public final class ServidorPartida implements AutoCloseable {
 			}
 			long sequencia = atual.ultimaSequencia(jogadorId) + 1;
 			try {
-				Partida.ResultadoComando resultado = atual.aplicarComando(jogadorId, sequencia, comando);
+				Partida.ResultadoComando resultado = atual.aplicarComando(jogadorId, sequencia, AdaptadorProtocoloJson.paraComando(comando));
 				if (!resultado.aplicado()) {
 					LOG.warn("Comando automático não aplicado para {} na partida {}", jogadorId, partidaId);
 					return;
@@ -535,7 +536,7 @@ public final class ServidorPartida implements AutoCloseable {
 	}
 
 	private void publicarSala() {
-		Envelope envelope = new Envelope(TipoMensagem.ESTADO_SALA, partidaId, "", 0, sala.snapshot().paraJson());
+		Envelope envelope = new Envelope(TipoMensagem.ESTADO_SALA, partidaId, "", 0, AdaptadorProtocoloJson.paraHost(sala.snapshot()));
 		for (ConexaoServidor conexao : new ArrayList<>(conexoesPorJogador.values())) {
 			enviar(conexao, envelope);
 		}
@@ -568,12 +569,12 @@ public final class ServidorPartida implements AutoCloseable {
 		if (atual == null) {
 			return;
 		}
-		JsonObject visao = atual.visaoPara(jogadorId);
+		JsonObject visao = AdaptadorProtocoloJson.paraHost(atual.visaoPara(jogadorId));
 		JsonObject.Builder payload = JsonObject.builder();
 		for (String chave : visao.keys()) {
 			payload.put(chave, visao.get(chave));
 		}
-		payload.put("sala", sala.snapshot().paraJson());
+		payload.put("sala", AdaptadorProtocoloJson.paraHost(sala.snapshot()));
 		enviar(conexao, new Envelope(TipoMensagem.ESTADO_PARTIDA, partidaId, jogadorId, 0, payload.build()));
 	}
 

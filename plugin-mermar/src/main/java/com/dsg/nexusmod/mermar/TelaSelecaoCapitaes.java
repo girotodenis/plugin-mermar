@@ -52,6 +52,7 @@ import com.dsg.nexusmod.mermar.dominio.ZonaMapa;
 import com.dsg.nexusmod.mermar.rede.BarramentoRede;
 import com.dsg.nexusmod.mermar.rede.Envelope;
 import com.dsg.nexusmod.mermar.rede.TipoMensagem;
+import com.dsg.nexusmod.mermar.recursos.CatalogoXml;
 
 /**
  * Tela dedicada de seleção de capitão e embarcação no modo de distribuição em
@@ -135,7 +136,7 @@ final class TelaSelecaoCapitaes extends JPanel implements Notificavel {
 
 	TelaSelecaoCapitaes(Catalogo catalogo, Enviador enviador, BarramentoRede barramento,
 			Runnable aoConcluir) {
-		this.catalogo = catalogo == null ? Catalogo.carregar() : catalogo;
+		this.catalogo = catalogo == null ? CatalogoXml.carregar() : catalogo;
 		this.enviador = enviador;
 		this.barramento = barramento;
 		this.aoConcluir = aoConcluir == null ? () -> {

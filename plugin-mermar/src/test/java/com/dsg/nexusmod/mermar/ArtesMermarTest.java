@@ -18,12 +18,13 @@ import com.dsg.nexusmod.json.JsonObject;
 import com.dsg.nexusmod.mermar.dominio.ArmasEspeciais;
 import com.dsg.nexusmod.mermar.dominio.Catalogo;
 import com.dsg.nexusmod.mermar.dominio.TipoModificacao;
+import com.dsg.nexusmod.mermar.recursos.CatalogoXml;
 
 class ArtesMermarTest {
 
 	@Test
 	void posicoesDosRetratosSeguemNacaoEOrdemDoCatalogo() {
-		Catalogo catalogo = Catalogo.carregar();
+		Catalogo catalogo = CatalogoXml.carregar();
 		assertArrayEquals(new int[] { 0, 0 },
 				ArtesMermar.posicaoRetrato(catalogo, "CAP-01", "Yu Quan", "INGLATERRA"));
 		assertArrayEquals(new int[] { 1, 0 },

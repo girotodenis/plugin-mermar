@@ -51,6 +51,7 @@ import com.dsg.nexusmod.mermar.dominio.ZonaMapa;
 import com.dsg.nexusmod.mermar.rede.BarramentoRede;
 import com.dsg.nexusmod.mermar.rede.Envelope;
 import com.dsg.nexusmod.mermar.rede.TipoMensagem;
+import com.dsg.nexusmod.mermar.recursos.CatalogoXml;
 
 /**
  * Tela de resolução de missão (cumprir contrato ativo): mostra a carta ativa,
@@ -142,7 +143,7 @@ final class TelaResolucaoMissao extends JPanel implements Notificavel {
 	private transient BarramentoRede.Ouvinte ouvinte;
 
 	TelaResolucaoMissao(Catalogo catalogo, Enviador enviador, BarramentoRede barramento, Runnable aoVoltar) {
-		this.catalogo = catalogo == null ? Catalogo.carregar() : catalogo;
+		this.catalogo = catalogo == null ? CatalogoXml.carregar() : catalogo;
 		this.enviador = enviador;
 		this.barramento = barramento;
 		this.aoVoltar = aoVoltar == null ? () -> {

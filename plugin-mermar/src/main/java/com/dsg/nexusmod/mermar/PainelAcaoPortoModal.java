@@ -38,6 +38,7 @@ import com.dsg.nexusmod.mermar.dominio.TipoCarta;
 import com.dsg.nexusmod.mermar.dominio.TipoNavio;
 import com.dsg.nexusmod.mermar.rede.Envelope;
 import com.dsg.nexusmod.mermar.rede.TipoMensagem;
+import com.dsg.nexusmod.mermar.recursos.CatalogoXml;
 
 /**
  * Conteúdo da modal de operações de porto aberta pelo menu flutuante do
@@ -129,7 +130,7 @@ final class PainelAcaoPortoModal extends JPanel implements Notificavel {
 	}
 
 	PainelAcaoPortoModal(Catalogo catalogo, Enviador enviador, String atividadeInicial) {
-		this.catalogo = catalogo == null ? Catalogo.carregar() : catalogo;
+		this.catalogo = catalogo == null ? CatalogoXml.carregar() : catalogo;
 		this.enviador = enviador;
 		setLayout(new BorderLayout(6, 6));
 		setBorder(BorderFactory.createEmptyBorder(10, 12, 10, 12));

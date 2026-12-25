@@ -71,8 +71,8 @@ class ServidorClienteTest {
 
 		private SalaSnapshot aguardarSala(Predicate<SalaSnapshot> condicao, long timeoutMs) {
 			Envelope envelope = aguardar(TipoMensagem.ESTADO_SALA,
-					e -> condicao.test(SalaSnapshot.deJson(e.payload())), timeoutMs);
-			return SalaSnapshot.deJson(envelope.payload());
+					e -> condicao.test(AdaptadorProtocoloJson.salaSnapshotDeHost(e.payload())), timeoutMs);
+			return AdaptadorProtocoloJson.salaSnapshotDeHost(envelope.payload());
 		}
 
 		private JsonObject aguardarPartida(Predicate<JsonObject> condicao, long timeoutMs) {
@@ -154,13 +154,13 @@ class ServidorClienteTest {
 			host.iniciarPartida();
 			JsonObject visaoHost = hostBus.aguardarPartida(
 					payload -> payload.getObject("sala")
-							.map(SalaSnapshot::deJson)
+							.map(AdaptadorProtocoloJson::salaSnapshotDeHost)
 							.map(sala -> sala.estado() == Sala.Estado.INICIADA)
 							.orElse(false),
 					3000);
 			JsonObject visaoGuest = guestBus.aguardarPartida(
 					payload -> payload.getObject("sala")
-							.map(SalaSnapshot::deJson)
+							.map(AdaptadorProtocoloJson::salaSnapshotDeHost)
 							.map(sala -> sala.estado() == Sala.Estado.INICIADA)
 							.orElse(false),
 					3000);
@@ -245,7 +245,7 @@ class ServidorClienteTest {
 					&& pronto(sala, guestId), 3000);
 			host.iniciarPartida();
 			guestBus.aguardarPartida(payload -> payload.getObject("sala")
-					.map(SalaSnapshot::deJson)
+					.map(AdaptadorProtocoloJson::salaSnapshotDeHost)
 					.map(sala -> sala.estado() == Sala.Estado.INICIADA).orElse(false), 3000);
 
 			Envelope comando = guest.enviarComando(comando("MARCAR"));
@@ -282,7 +282,7 @@ class ServidorClienteTest {
 							.map(decisao -> "D1".equals(decisao.getString("id").orElse("")))
 							.orElse(false)
 							&& payload.getObject("sala")
-									.map(SalaSnapshot::deJson)
+									.map(AdaptadorProtocoloJson::salaSnapshotDeHost)
 									.map(sala -> sala.participantes().size() == 2)
 									.orElse(false),
 					3000);
@@ -346,10 +346,10 @@ class ServidorClienteTest {
 			hostBus.limparMensagens();
 			guestBus.limparMensagens();
 
-			servidor.partida().definirEstadoPrivado(hostId,
-					JsonObject.builder().put("ouro", "99").put("segredo", "SEGREDO_ANFITRIAO").build());
-			servidor.partida().definirEstadoPrivado(guestId,
-					JsonObject.builder().put("carta", "SEGREDO_CONVIDADO").build());
+			servidor.partida().definirEstadoPrivado(hostId, AdaptadorProtocoloJson.paraNucleo(
+					JsonObject.builder().put("ouro", "99").put("segredo", "SEGREDO_ANFITRIAO").build()));
+			servidor.partida().definirEstadoPrivado(guestId, AdaptadorProtocoloJson.paraNucleo(
+					JsonObject.builder().put("carta", "SEGREDO_CONVIDADO").build()));
 			servidor.publicarEstadoPartida();
 
 			JsonObject visaoHost = hostBus.aguardarPartida(

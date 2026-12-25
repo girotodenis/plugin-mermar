@@ -29,6 +29,7 @@ import com.dsg.nexusmod.mermar.dominio.TipoCarta;
 import com.dsg.nexusmod.mermar.dominio.TipoModificacao;
 import com.dsg.nexusmod.mermar.rede.Envelope;
 import com.dsg.nexusmod.mermar.rede.TipoMensagem;
+import com.dsg.nexusmod.mermar.recursos.CatalogoXml;
 
 class TelaEstaleiroTest {
 
@@ -200,7 +201,7 @@ class TelaEstaleiroTest {
 	@Test
 	void iniciarSemPortoAbertoNaoEnviaComando() throws Exception {
 		List<JsonObject> enviados = new CopyOnWriteArrayList<>();
-		TelaEstaleiro tela = new TelaEstaleiro(Catalogo.carregar(), enviados::add, null, () -> {
+		TelaEstaleiro tela = new TelaEstaleiro(CatalogoXml.carregar(), enviados::add, null, () -> {
 		});
 		tela.iniciar(padrao());
 		Thread.sleep(60);
@@ -211,7 +212,7 @@ class TelaEstaleiroTest {
 	@Test
 	void reparoSelecionaNoCarrinhoEEnviaApenasAoConfirmar() throws Exception {
 		List<JsonObject> enviados = new CopyOnWriteArrayList<>();
-		TelaEstaleiro tela = new TelaEstaleiro(Catalogo.carregar(), enviados::add, null, () -> {
+		TelaEstaleiro tela = new TelaEstaleiro(CatalogoXml.carregar(), enviados::add, null, () -> {
 		});
 		tela.iniciar(padrao());
 
@@ -244,7 +245,7 @@ class TelaEstaleiroTest {
 	@Test
 	void repararTudoUsaTotalDePontosDoLocal() {
 		List<JsonObject> enviados = new CopyOnWriteArrayList<>();
-		TelaEstaleiro tela = new TelaEstaleiro(Catalogo.carregar(), enviados::add, null, () -> {
+		TelaEstaleiro tela = new TelaEstaleiro(CatalogoXml.carregar(), enviados::add, null, () -> {
 		});
 		tela.iniciar(padrao());
 
@@ -261,7 +262,7 @@ class TelaEstaleiroTest {
 	@Test
 	void selecionarMesmoReparoNovamenteRemoveDoCarrinho() {
 		List<JsonObject> enviados = new CopyOnWriteArrayList<>();
-		TelaEstaleiro tela = new TelaEstaleiro(Catalogo.carregar(), enviados::add, null, () -> {
+		TelaEstaleiro tela = new TelaEstaleiro(CatalogoXml.carregar(), enviados::add, null, () -> {
 		});
 		tela.iniciar(padrao());
 
@@ -278,7 +279,7 @@ class TelaEstaleiroTest {
 	@Test
 	void reparoJaRealizadoPermiteContinuarReparandoNaMesmaAcaoDePorto() throws Exception {
 		List<JsonObject> enviados = new CopyOnWriteArrayList<>();
-		TelaEstaleiro tela = new TelaEstaleiro(Catalogo.carregar(), enviados::add, null, () -> {
+		TelaEstaleiro tela = new TelaEstaleiro(CatalogoXml.carregar(), enviados::add, null, () -> {
 		});
 		tela.iniciar(payload("J1", 100, 2, true, List.of(), List.of(), "CASCO_REFORCADO", true,
 				List.of(AcaoPorto.chaveEstaleiro(AcaoPorto.SERVICO_REPARAR)), false));
@@ -297,7 +298,7 @@ class TelaEstaleiroTest {
 	@Test
 	void reparoSelecionaVariosLocaisNoCarrinhoEEnviaEmSequencia() throws Exception {
 		List<JsonObject> enviados = new CopyOnWriteArrayList<>();
-		TelaEstaleiro tela = new TelaEstaleiro(Catalogo.carregar(), enviados::add, null, () -> {
+		TelaEstaleiro tela = new TelaEstaleiro(CatalogoXml.carregar(), enviados::add, null, () -> {
 		});
 		tela.iniciar(padrao());
 
@@ -328,7 +329,7 @@ class TelaEstaleiroTest {
 	@Test
 	void detalhesDoNavioComparaEAdicionaAoCarrinho() {
 		List<JsonObject> enviados = new CopyOnWriteArrayList<>();
-		TelaEstaleiro tela = new TelaEstaleiro(Catalogo.carregar(), enviados::add, null, () -> {
+		TelaEstaleiro tela = new TelaEstaleiro(CatalogoXml.carregar(), enviados::add, null, () -> {
 		});
 		tela.iniciar(padrao());
 
@@ -362,7 +363,7 @@ class TelaEstaleiroTest {
 	@Test
 	void instalacaoSoFicaDisponivelParaAModificacaoReveladaDoPorto() {
 		List<JsonObject> enviados = new CopyOnWriteArrayList<>();
-		TelaEstaleiro tela = new TelaEstaleiro(Catalogo.carregar(), enviados::add, null, () -> {
+		TelaEstaleiro tela = new TelaEstaleiro(CatalogoXml.carregar(), enviados::add, null, () -> {
 		});
 		tela.iniciar(padrao());
 
@@ -385,7 +386,7 @@ class TelaEstaleiroTest {
 	@Test
 	void modificacaoCompradaMostraCompradoEReativacaoDeCascoUsaServicoProprio() {
 		List<JsonObject> enviados = new CopyOnWriteArrayList<>();
-		TelaEstaleiro tela = new TelaEstaleiro(Catalogo.carregar(), enviados::add, null, () -> {
+		TelaEstaleiro tela = new TelaEstaleiro(CatalogoXml.carregar(), enviados::add, null, () -> {
 		});
 		tela.iniciar(payload("J1", 100, 2, true, List.of("CASCO_REFORCADO"), List.of(),
 				"CASCO_REFORCADO", true, List.of(), false));
@@ -409,7 +410,7 @@ class TelaEstaleiroTest {
 
 	@Test
 	void armaEspecialCompraCartaClassificadaEVendeCartaPossuida() {
-		Catalogo catalogo = Catalogo.carregar();
+		Catalogo catalogo = CatalogoXml.carregar();
 		String ganchosId = catalogo.cartas(TipoCarta.ARMA_ESPECIAL).stream()
 				.filter(carta -> ArmasEspeciais.classificarEstruturado(carta).orElse(null)
 						== ArmasEspeciais.Tipo.GANCHOS)
@@ -452,7 +453,7 @@ class TelaEstaleiroTest {
 	@Test
 	void tripulacaoUsaAtividadePropriaDeRecrutamento() {
 		List<JsonObject> enviados = new CopyOnWriteArrayList<>();
-		TelaEstaleiro tela = new TelaEstaleiro(Catalogo.carregar(), enviados::add, null, () -> {
+		TelaEstaleiro tela = new TelaEstaleiro(CatalogoXml.carregar(), enviados::add, null, () -> {
 		});
 		tela.iniciar(payload("J1", 100, 2, true, List.of(), List.of(), "CASCO_REFORCADO", true,
 				List.of(), false, 2));
@@ -473,7 +474,7 @@ class TelaEstaleiroTest {
 	@Test
 	void confirmacaoAplicaCarrinhoEmSequenciaEMantemEstaleiroAberto() {
 		List<JsonObject> enviados = new CopyOnWriteArrayList<>();
-		TelaEstaleiro tela = new TelaEstaleiro(Catalogo.carregar(), enviados::add, null, () -> {
+		TelaEstaleiro tela = new TelaEstaleiro(CatalogoXml.carregar(), enviados::add, null, () -> {
 		});
 		tela.iniciar(padrao());
 
@@ -507,7 +508,7 @@ class TelaEstaleiroTest {
 	@Test
 	void erroDuranteAConfirmacaoInterrompeFilaEMantemPendentes() throws Exception {
 		List<JsonObject> enviados = new CopyOnWriteArrayList<>();
-		TelaEstaleiro tela = new TelaEstaleiro(Catalogo.carregar(), enviados::add, null, () -> {
+		TelaEstaleiro tela = new TelaEstaleiro(CatalogoXml.carregar(), enviados::add, null, () -> {
 		});
 		tela.iniciar(padrao());
 
@@ -531,7 +532,7 @@ class TelaEstaleiroTest {
 
 	@Test
 	void ouroInsuficienteDesabilitaServicosEAConfirmacao() {
-		TelaEstaleiro tela = new TelaEstaleiro(Catalogo.carregar(), comando -> {
+		TelaEstaleiro tela = new TelaEstaleiro(CatalogoXml.carregar(), comando -> {
 		}, null, () -> {
 		});
 		tela.iniciar(payload("J1", 3, 2, true, List.of(), List.of(), "CASCO_REFORCADO", true,
@@ -562,7 +563,7 @@ class TelaEstaleiroTest {
 
 	@Test
 	void modificacaoComAtributoNoLimiteFicaDesabilitada() {
-		TelaEstaleiro tela = new TelaEstaleiro(Catalogo.carregar(), comando -> {
+		TelaEstaleiro tela = new TelaEstaleiro(CatalogoXml.carregar(), comando -> {
 		}, null, () -> {
 		});
 		tela.iniciar(payload("J1", 100, 2, true, List.of(), List.of(), "PORAO_ESTENDIDO", true,
@@ -577,7 +578,7 @@ class TelaEstaleiroTest {
 	@Test
 	void sairComCarrinhoPedeConfirmacaoAntesDeDescartar() {
 		List<Integer> voltas = new ArrayList<>();
-		TelaEstaleiro tela = new TelaEstaleiro(Catalogo.carregar(), comando -> {
+		TelaEstaleiro tela = new TelaEstaleiro(CatalogoXml.carregar(), comando -> {
 		}, null, () -> voltas.add(1));
 		tela.iniciar(padrao());
 
@@ -594,7 +595,7 @@ class TelaEstaleiroTest {
 
 	@Test
 	void foraDaVezDesabilitaServicos() {
-		TelaEstaleiro tela = new TelaEstaleiro(Catalogo.carregar(), comando -> {
+		TelaEstaleiro tela = new TelaEstaleiro(CatalogoXml.carregar(), comando -> {
 		}, null, () -> {
 		});
 		tela.iniciar(payload("J2", 100, 2, false, List.of(), List.of(), "CASCO_REFORCADO", true,
@@ -619,7 +620,7 @@ class TelaEstaleiroTest {
 
 	@Test
 	void acaoDePortoAbertaPermiteServicosMesmoSemAcoesRestantes() {
-		TelaEstaleiro tela = new TelaEstaleiro(Catalogo.carregar(), comando -> {
+		TelaEstaleiro tela = new TelaEstaleiro(CatalogoXml.carregar(), comando -> {
 		}, null, () -> {
 		});
 		tela.iniciar(payload("J1", 100, 0, true, List.of(), List.of(), "CASCO_REFORCADO", true,
@@ -637,7 +638,7 @@ class TelaEstaleiroTest {
 
 	@Test
 	void estadoAtualizaModificacaoEListaDeArmas() {
-		TelaEstaleiro tela = new TelaEstaleiro(Catalogo.carregar(), comando -> {
+		TelaEstaleiro tela = new TelaEstaleiro(CatalogoXml.carregar(), comando -> {
 		}, null, () -> {
 		});
 		tela.iniciar(payload("J1", 100, 2, true, List.of(), List.of("CARTA-ARMA_ESPECIAL-01"),

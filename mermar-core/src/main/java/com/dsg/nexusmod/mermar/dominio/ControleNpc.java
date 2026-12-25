@@ -1,6 +1,6 @@
 package com.dsg.nexusmod.mermar.dominio;
 
-import com.dsg.nexusmod.json.JsonObject;
+import com.dsg.nexusmod.mermar.dominio.json.ObjetoJson;
 
 /**
  * Controle humano das decisões de um NPC em combate. O sistema valida as
@@ -95,8 +95,8 @@ public final class ControleNpc {
 		}
 	}
 
-	public JsonObject paraJson() {
-		return JsonObject.builder()
+	public ObjetoJson paraJson() {
+		return ObjetoJson.builder()
 				.put("npc", npcId)
 				.put("oponente", oponenteId)
 				.put("controlador", controladorId)

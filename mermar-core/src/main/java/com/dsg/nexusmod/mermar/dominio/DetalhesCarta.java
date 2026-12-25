@@ -10,9 +10,9 @@ import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
 
-import com.dsg.nexusmod.json.JsonArray;
-import com.dsg.nexusmod.json.JsonObject;
-import com.dsg.nexusmod.json.JsonValue;
+import com.dsg.nexusmod.mermar.dominio.json.ListaJson;
+import com.dsg.nexusmod.mermar.dominio.json.ObjetoJson;
+import com.dsg.nexusmod.mermar.dominio.json.ValorJson;
 
 /**
  * Metadados estruturados e opcionais de uma carta. Sem classificação no
@@ -171,8 +171,8 @@ public record DetalhesCarta(String local, String localConclusao, TipoAcaoRumor a
 		return local == null ? 0 : impactos.getOrDefault(local, 0);
 	}
 
-	public JsonObject paraJson() {
-		JsonObject.Builder builder = JsonObject.builder()
+	public ObjetoJson paraJson() {
+		ObjetoJson.Builder builder = ObjetoJson.builder()
 				.put("placeholder", placeholder)
 				.put("efeitoCodigo", efeito.codigo())
 				.put("efeitoConfirmado", efeito.confirmado())
@@ -202,9 +202,9 @@ public record DetalhesCarta(String local, String localConclusao, TipoAcaoRumor a
 			builder.put("especialista", especialista.name());
 		}
 		if (!janelas.isEmpty()) {
-			List<JsonValue> valores = janelas.stream()
-					.map(janela -> (JsonValue) new com.dsg.nexusmod.json.JsonString(janela.name())).toList();
-			builder.put("janelas", JsonArray.of(valores.toArray(JsonValue[]::new)));
+			List<ValorJson> valores = janelas.stream()
+					.map(janela -> (ValorJson) new com.dsg.nexusmod.mermar.dominio.json.TextoJson(janela.name())).toList();
+			builder.put("janelas", ListaJson.of(valores.toArray(ValorJson[]::new)));
 		}
 		if (saqueOuro > 0) {
 			builder.put("saqueOuro", BigDecimal.valueOf(saqueOuro));
@@ -213,7 +213,7 @@ public record DetalhesCarta(String local, String localConclusao, TipoAcaoRumor a
 			builder.put("iconeFuga", BigDecimal.valueOf(iconeFuga));
 		}
 		if (!impactos.isEmpty()) {
-			JsonObject.Builder impactosJson = JsonObject.builder();
+			ObjetoJson.Builder impactosJson = ObjetoJson.builder();
 			for (Map.Entry<LocalImpacto, Integer> entrada : impactos.entrySet()) {
 				impactosJson.put(entrada.getKey().name().toLowerCase(java.util.Locale.ROOT),
 						BigDecimal.valueOf(entrada.getValue()));
@@ -233,7 +233,7 @@ public record DetalhesCarta(String local, String localConclusao, TipoAcaoRumor a
 			builder.put("destinoCarta", destinoCarta);
 		}
 		if (!metadados.isEmpty()) {
-			JsonObject.Builder metadadosJson = JsonObject.builder();
+			ObjetoJson.Builder metadadosJson = ObjetoJson.builder();
 			for (Map.Entry<String, String> entrada : metadados.entrySet()) {
 				metadadosJson.put(entrada.getKey(), entrada.getValue());
 			}

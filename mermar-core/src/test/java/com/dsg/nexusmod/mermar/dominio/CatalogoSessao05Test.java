@@ -16,7 +16,8 @@ import java.util.Map;
 
 import org.junit.jupiter.api.Test;
 
-import com.dsg.nexusmod.json.JsonObject;
+import com.dsg.nexusmod.mermar.dominio.json.ObjetoJson;
+import com.dsg.nexusmod.mermar.recursos.CatalogoXml;
 
 /** Transcrição provisória da Sessão 05 (CM-04, CM-12, IM-17, IM-18, IM-20, IM-21) e bloqueios mantidos. */
 class CatalogoSessao05Test {
@@ -32,7 +33,7 @@ class CatalogoSessao05Test {
 				return super.getResourceAsStream(name);
 			}
 		};
-		return Catalogo.carregar(custom);
+		return CatalogoXml.carregar(custom);
 	}
 
 	private static Carta carta(Catalogo catalogo, TipoCarta tipo, String id) {
@@ -61,7 +62,7 @@ class CatalogoSessao05Test {
 
 	@Test
 	void carregaDezesseisEventosE18NpcsComoPlaceholdersComEfeitosProvisorios() {
-		Catalogo catalogo = Catalogo.carregar();
+		Catalogo catalogo = CatalogoXml.carregar();
 		List<Carta> cartas = catalogo.cartas(TipoCarta.EVENTO);
 
 		assertEquals(34, cartas.size());
@@ -117,7 +118,7 @@ class CatalogoSessao05Test {
 
 	@Test
 	void ordemDosIconesEParametrosDeTodosOsEventosSaoTranscritos() {
-		Catalogo catalogo = Catalogo.carregar();
+		Catalogo catalogo = CatalogoXml.carregar();
 		Map<String, List<String>> esperado = new LinkedHashMap<>();
 		esperado.put("CARTA-EVENTO-01", List.of("NAVAL:FRANCA:LESTE", "NAVAL:INGLATERRA:OESTE",
 				"PIRATA:ESCUNA:NORTE"));
@@ -174,7 +175,7 @@ class CatalogoSessao05Test {
 
 	@Test
 	void cartasDeNpcTrazemCapitaoEmbarcacaoZonaEAtributosPendentes() {
-		Catalogo catalogo = Catalogo.carregar();
+		Catalogo catalogo = CatalogoXml.carregar();
 		Map<String, ZonaMapa> zonas = catalogo.mapa().porId();
 
 		for (int numero = 1; numero <= 18; numero++) {
@@ -233,7 +234,7 @@ class CatalogoSessao05Test {
 
 	@Test
 	void divergenciaLaurensDeGraafPreservadaComIdsEAtributosDistintos() {
-		Catalogo catalogo = Catalogo.carregar();
+		Catalogo catalogo = CatalogoXml.carregar();
 		Carta n05 = carta(catalogo, TipoCarta.EVENTO, "CARTA-NPC-05");
 		Carta n09 = carta(catalogo, TipoCarta.EVENTO, "CARTA-NPC-09");
 		EntradaNpc laurensCuracao = n05.detalhes().evento().entradaNpc();
@@ -255,7 +256,7 @@ class CatalogoSessao05Test {
 
 	@Test
 	void eventoDoCatalogoOficialAplicaEfeitoProvisorioENovaRodadaCompraOutroEvento() {
-		Preparacao preparacao = new Preparacao(Catalogo.carregar(), List.of("J1", "J2"),
+		Preparacao preparacao = new Preparacao(CatalogoXml.carregar(), List.of("J1", "J2"),
 				new FixtureFase10.AleatoriedadeNeutra());
 		preparacao.escolherNavio("J1", TipoNavio.ESCUNA);
 		preparacao.escolherNavio("J2", TipoNavio.CARAVELA);
@@ -273,9 +274,9 @@ class CatalogoSessao05Test {
 		assertEquals("J1", partida.jogadorAtivo());
 
 		assertTrue(partida.aplicarComando("J1", 1,
-				JsonObject.builder().put("acao", Partida.ACAO_PASSAR).build()).aplicado());
+				ObjetoJson.builder().put("acao", Partida.ACAO_PASSAR).build()).aplicado());
 		assertTrue(partida.aplicarComando("J2", 1,
-				JsonObject.builder().put("acao", Partida.ACAO_PASSAR).build()).aplicado());
+				ObjetoJson.builder().put("acao", Partida.ACAO_PASSAR).build()).aplicado());
 
 		assertEquals(2, partida.rodada());
 		assertEquals("CARTA-EVENTO-02", partida.eventoAtual().orElseThrow().id());
@@ -288,7 +289,7 @@ class CatalogoSessao05Test {
 
 	@Test
 	void cartaNpcDoCatalogoOficialEntraNoFimDaRodadaComEfeitoProvisorio() {
-		Preparacao preparacao = new Preparacao(Catalogo.carregar(), List.of("J1", "J2"),
+		Preparacao preparacao = new Preparacao(CatalogoXml.carregar(), List.of("J1", "J2"),
 				new FixtureFase10.AleatoriedadeNeutra());
 		preparacao.escolherNavio("J1", TipoNavio.ESCUNA);
 		preparacao.escolherNavio("J2", TipoNavio.CARAVELA);
@@ -307,9 +308,9 @@ class CatalogoSessao05Test {
 		assertTrue(partida.npcPorId("N01").isEmpty(), "NPC entra apenas ao final da rodada");
 
 		assertTrue(partida.aplicarComando("J1", 1,
-				JsonObject.builder().put("acao", Partida.ACAO_PASSAR).build()).aplicado());
+				ObjetoJson.builder().put("acao", Partida.ACAO_PASSAR).build()).aplicado());
 		assertTrue(partida.aplicarComando("J2", 1,
-				JsonObject.builder().put("acao", Partida.ACAO_PASSAR).build()).aplicado());
+				ObjetoJson.builder().put("acao", Partida.ACAO_PASSAR).build()).aplicado());
 
 		assertEquals(2, partida.rodada());
 		assertEquals("Z12", partida.npcPorId("N01").orElseThrow().zonaId());
@@ -317,7 +318,7 @@ class CatalogoSessao05Test {
 
 	@Test
 	void fichasDeMercadorSeguemDezessetePlaceholdersComRevelacaoPelaZona() {
-		Catalogo catalogo = Catalogo.carregar();
+		Catalogo catalogo = CatalogoXml.carregar();
 		List<Ficha> mercadores = catalogo.fichas(TipoFicha.MERCADOR);
 
 		assertEquals(17, mercadores.size());
@@ -342,7 +343,7 @@ class CatalogoSessao05Test {
 
 	@Test
 	void fichasDeRecompensaSeguemVintePlaceholdersComDadosMinimos() {
-		Catalogo catalogo = Catalogo.carregar();
+		Catalogo catalogo = CatalogoXml.carregar();
 		List<Ficha> recompensas = catalogo.fichas(TipoFicha.RECOMPENSA);
 
 		assertEquals(20, recompensas.size());

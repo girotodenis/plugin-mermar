@@ -4,7 +4,7 @@ import java.util.Arrays;
 import java.util.List;
 import java.util.Objects;
 
-import com.dsg.nexusmod.json.JsonObject;
+import com.dsg.nexusmod.mermar.dominio.json.ObjetoJson;
 
 /** Especialista contratado, exposto publicamente enquanto válido. */
 public record Especialista(String jogadorId, Carta carta, DetalhesCarta detalhes) {
@@ -104,8 +104,8 @@ public record Especialista(String jogadorId, Carta carta, DetalhesCarta detalhes
 		}
 	}
 
-	public JsonObject paraJson() {
-		JsonObject.Builder builder = JsonObject.builder()
+	public ObjetoJson paraJson() {
+		ObjetoJson.Builder builder = ObjetoJson.builder()
 				.put("jogador", jogadorId)
 				.put("id", id())
 				.put("tipo", tipo().name())

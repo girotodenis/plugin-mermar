@@ -46,6 +46,7 @@ import com.dsg.nexusmod.mermar.dominio.Turno;
 import com.dsg.nexusmod.mermar.rede.BarramentoRede;
 import com.dsg.nexusmod.mermar.rede.Envelope;
 import com.dsg.nexusmod.mermar.rede.TipoMensagem;
+import com.dsg.nexusmod.mermar.recursos.CatalogoXml;
 
 /**
  * Base das telas dedicadas de comércio do porto (compra e venda). Cada tela
@@ -121,7 +122,7 @@ abstract class TelaComercioPorto extends JPanel implements Notificavel {
 
 	TelaComercioPorto(Catalogo catalogo, Enviador enviador, BarramentoRede barramento,
 			Runnable aoVoltar, String rotuloConfirmar) {
-		this.catalogo = catalogo == null ? Catalogo.carregar() : catalogo;
+		this.catalogo = catalogo == null ? CatalogoXml.carregar() : catalogo;
 		this.enviador = enviador;
 		this.barramento = barramento;
 		this.aoVoltar = aoVoltar == null ? () -> {

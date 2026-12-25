@@ -12,6 +12,7 @@ import java.util.List;
 import java.util.Map;
 
 import org.junit.jupiter.api.Test;
+import com.dsg.nexusmod.mermar.recursos.CatalogoXml;
 
 /** Transcrição provisória da Sessão 04 (CM-05, CM-06, CM-07, IM-12..IM-16) e bloqueios mantidos. */
 class CatalogoSessao04Test {
@@ -31,7 +32,7 @@ class CatalogoSessao04Test {
 
 	@Test
 	void carregaSetentaGloriasComTitulosMetadadosEJanelasSemConfirmarEfeitos() {
-		Catalogo catalogo = Catalogo.carregar();
+		Catalogo catalogo = CatalogoXml.carregar();
 		List<Carta> glorias = catalogo.cartas(TipoCarta.GLORIA);
 
 		assertEquals(70, glorias.size());
@@ -73,7 +74,7 @@ class CatalogoSessao04Test {
 
 	@Test
 	void carregaEspecialistasComTipoEPortoDistribuidosEComEfeitoBloqueado() {
-		Catalogo catalogo = Catalogo.carregar();
+		Catalogo catalogo = CatalogoXml.carregar();
 		Map<String, ZonaMapa> portos = catalogo.mapa().portosPorId();
 		Map<TipoEspecialista, Integer> porTipo = new EnumMap<>(TipoEspecialista.class);
 
@@ -123,7 +124,7 @@ class CatalogoSessao04Test {
 
 	@Test
 	void carregaVinteECincoMissoesComLocaisRequisitosEConclusoesPendentes() {
-		Catalogo catalogo = Catalogo.carregar();
+		Catalogo catalogo = CatalogoXml.carregar();
 		Map<String, ZonaMapa> portos = catalogo.mapa().portosPorId();
 		List<Carta> missoes = catalogo.cartas(TipoCarta.MISSAO);
 
@@ -197,7 +198,7 @@ class CatalogoSessao04Test {
 
 	@Test
 	void carregaVinteECincoRumoresComLocalAcaoEPersistenciaPendentes() {
-		Catalogo catalogo = Catalogo.carregar();
+		Catalogo catalogo = CatalogoXml.carregar();
 		Map<String, ZonaMapa> portos = catalogo.mapa().portosPorId();
 		Map<String, ZonaMapa> zonas = catalogo.mapa().porId();
 		List<Carta> rumores = catalogo.cartas(TipoCarta.RUMOR);

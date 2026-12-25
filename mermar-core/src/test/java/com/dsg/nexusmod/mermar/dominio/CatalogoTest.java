@@ -10,6 +10,7 @@ import java.util.Set;
 
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
+import com.dsg.nexusmod.mermar.recursos.CatalogoXml;
 
 class CatalogoTest {
 
@@ -17,7 +18,7 @@ class CatalogoTest {
 
 	@BeforeAll
 	static void carregarCatalogo() {
-		catalogo = Catalogo.carregar();
+		catalogo = CatalogoXml.carregar();
 	}
 
 	@Test
@@ -168,7 +169,7 @@ class CatalogoTest {
 
 	@Test
 	void perfilProvisorioMantemPlaceholdersEPericiasJogaveis() {
-		Catalogo provisorio = Catalogo.carregarProvisorio();
+		Catalogo provisorio = CatalogoXml.carregarProvisorio();
 		assertEquals(0, provisorio.totalPlaceholders());
 		assertFalse(provisorio.capitaes().stream().anyMatch(Capitao::placeholder));
 		assertTrue(provisorio.capitaes().stream().allMatch(capitao -> !capitao.pericias()

@@ -10,6 +10,7 @@ import com.dsg.nexusmod.mermar.dominio.Catalogo;
 import com.dsg.nexusmod.osgi.PluginServices;
 import com.dsg.nexusmod.osgi.PluginSession;
 import com.dsg.nexusmod.ui.lifecycle.OnInit;
+import com.dsg.nexusmod.mermar.recursos.CatalogoXml;
 
 public class MermarPlugin extends Plugin {
 
@@ -26,7 +27,7 @@ public class MermarPlugin extends Plugin {
 
 	@Override
 	public void start() {
-		Catalogo catalogo = Catalogo.carregar();
+		Catalogo catalogo = CatalogoXml.carregar();
 		estadoJogo = new MermarEstadoJogo(catalogo);
 		if (catalogo.contemPlaceholders()) {
 			log.warn("Plugin Mermar iniciado com catálogo placeholder: {} de {} itens pendentes; conteúdo completo não confirmado",

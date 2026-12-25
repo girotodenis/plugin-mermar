@@ -20,6 +20,7 @@ import com.dsg.nexusmod.mermar.dominio.Catalogo;
 import com.dsg.nexusmod.mermar.dominio.Partida;
 import com.dsg.nexusmod.mermar.dominio.Preparacao;
 import com.dsg.nexusmod.mermar.dominio.TipoNavio;
+import com.dsg.nexusmod.mermar.recursos.CatalogoXml;
 
 class TelaSelecaoCapitaesTest {
 
@@ -124,7 +125,7 @@ class TelaSelecaoCapitaesTest {
 
 	private static TelaSelecaoCapitaes tela(List<JsonObject> enviados, List<Boolean> concluidos) {
 		TelaSelecaoCapitaes.Enviador enviador = enviados == null ? null : enviados::add;
-		return new TelaSelecaoCapitaes(Catalogo.carregar(), enviador, null, () -> {
+		return new TelaSelecaoCapitaes(CatalogoXml.carregar(), enviador, null, () -> {
 			if (concluidos != null) {
 				concluidos.add(true);
 			}

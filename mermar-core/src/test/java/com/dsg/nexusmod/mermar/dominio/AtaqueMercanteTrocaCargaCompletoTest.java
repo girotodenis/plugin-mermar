@@ -12,13 +12,14 @@ import java.util.List;
 
 import org.junit.jupiter.api.Test;
 
-import com.dsg.nexusmod.json.JsonArray;
-import com.dsg.nexusmod.json.JsonNumber;
-import com.dsg.nexusmod.json.JsonObject;
+import com.dsg.nexusmod.mermar.dominio.json.ListaJson;
+import com.dsg.nexusmod.mermar.dominio.json.NumeroJson;
+import com.dsg.nexusmod.mermar.dominio.json.ObjetoJson;
+import com.dsg.nexusmod.mermar.recursos.CatalogoXml;
 
 class AtaqueMercanteTrocaCargaCompletoTest {
 
-	private static Partida.ResultadoComando enviar(Partida partida, JsonObject comando) {
+	private static Partida.ResultadoComando enviar(Partida partida, ObjetoJson comando) {
 		return partida.aplicarComando("J1", partida.ultimaSequencia("J1") + 1, comando);
 	}
 
@@ -26,7 +27,7 @@ class AtaqueMercanteTrocaCargaCompletoTest {
 		Partida.DecisaoPendente decisao = partida.decisaoPendente();
 		assertNotNull(decisao, "esperava decisão pendente");
 		assertTrue(decisao.opcoes().contains(opcao), "opção indisponível: " + opcao);
-		assertTrue(enviar(partida, JsonObject.builder()
+		assertTrue(enviar(partida, ObjetoJson.builder()
 				.put("acao", Partida.ACAO_RESOLVER_DECISAO)
 				.put("decisaoId", decisao.id())
 				.put("opcao", opcao)
@@ -34,8 +35,8 @@ class AtaqueMercanteTrocaCargaCompletoTest {
 		return decisao;
 	}
 
-	private static JsonObject rastrear(String alvo) {
-		return JsonObject.builder().put("acao", Partida.ACAO_RASTREAR).put("alvo", alvo).build();
+	private static ObjetoJson rastrear(String alvo) {
+		return ObjetoJson.builder().put("acao", Partida.ACAO_RASTREAR).put("alvo", alvo).build();
 	}
 
 	@Test
@@ -45,7 +46,7 @@ class AtaqueMercanteTrocaCargaCompletoTest {
 		Partida partida = FixtureFase09.partida(dado,
 				FixtureFase09.CargaTeste.simples(1), FixtureFase09.CargaTeste.simples(2),
 				FixtureFase09.CargaTeste.simples(3));
-		Carta carta = Catalogo.carregar().cartas(TipoCarta.GLORIA).stream()
+		Carta carta = CatalogoXml.carregar().cartas(TipoCarta.GLORIA).stream()
 				.filter(item -> item.id().equals("CARTA-GLORIA-29")).findFirst().orElseThrow();
 		partida.preparacao().adicionarCartaGloria("J1", carta);
 		partida.registrarMovimento("J1", "Z01", "");
@@ -55,15 +56,15 @@ class AtaqueMercanteTrocaCargaCompletoTest {
 		Partida.DecisaoPendente janela = partida.decisaoPendente();
 		assertTrue(janela.id().startsWith("MERCANTE_GLORIA_NAVEGACAO_"));
 		assertEquals(List.of(0, 1, 2), janela.dadosSelecionaveis());
-		JsonObject resposta = JsonObject.builder().put("acao", Partida.ACAO_RESOLVER_DECISAO)
+		ObjetoJson resposta = ObjetoJson.builder().put("acao", Partida.ACAO_RESOLVER_DECISAO)
 				.put("decisaoId", janela.id()).put("opcao", carta.id())
-				.put("dados", JsonArray.of(new JsonNumber(BigDecimal.ZERO))).build();
+				.put("dados", ListaJson.of(new NumeroJson(BigDecimal.ZERO))).build();
 		assertThrows(RegraJogoException.class, () -> partida.aplicarComando("J2",
 				partida.ultimaSequencia("J2") + 1, resposta));
 		assertEquals(janela.id(), partida.decisaoPendente().id());
-		JsonObject indiceInvalido = JsonObject.builder().put("acao", Partida.ACAO_RESOLVER_DECISAO)
+		ObjetoJson indiceInvalido = ObjetoJson.builder().put("acao", Partida.ACAO_RESOLVER_DECISAO)
 				.put("decisaoId", janela.id()).put("opcao", carta.id())
-				.put("dados", JsonArray.of(new JsonNumber(BigDecimal.TEN))).build();
+				.put("dados", ListaJson.of(new NumeroJson(BigDecimal.TEN))).build();
 		assertThrows(RegraJogoException.class, () -> enviar(partida, indiceInvalido));
 		assertTrue(partida.preparacao().cartasGloria("J1").contains(carta));
 		assertEquals(janela.id(), partida.decisaoPendente().id());
@@ -84,7 +85,7 @@ class AtaqueMercanteTrocaCargaCompletoTest {
 		Partida partida = FixtureFase09.partida(Dado.comSorteio(() -> FaceDado.SUCESSO_1),
 				FixtureFase09.CargaTeste.simples(1), FixtureFase09.CargaTeste.simples(2),
 				FixtureFase09.CargaTeste.simples(3));
-		Carta carta = Catalogo.carregar().cartas(TipoCarta.GLORIA).stream()
+		Carta carta = CatalogoXml.carregar().cartas(TipoCarta.GLORIA).stream()
 				.filter(item -> item.id().equals("CARTA-GLORIA-54")).findFirst().orElseThrow();
 		partida.preparacao().adicionarCartaGloria("J1", carta);
 		partida.registrarMovimento("J1", "Z01", "");
@@ -103,7 +104,7 @@ class AtaqueMercanteTrocaCargaCompletoTest {
 				FaceDado.SUCESSO_1, FaceDado.SUCESSO_1, FaceDado.UM, FaceDado.DOIS, FaceDado.TRES),
 				new FixtureFase09.CargaTeste(2, 4, 0, 0, 2, 0, 0),
 				FixtureFase09.CargaTeste.simples(3), FixtureFase09.CargaTeste.simples(4));
-		List<Carta> cartas = Catalogo.carregar().cartas(TipoCarta.GLORIA).stream()
+		List<Carta> cartas = CatalogoXml.carregar().cartas(TipoCarta.GLORIA).stream()
 				.filter(carta -> List.of("CARTA-GLORIA-14", "CARTA-GLORIA-32").contains(carta.id())).toList();
 		cartas.forEach(carta -> partida.preparacao().adicionarCartaGloria("J1", carta));
 		partida.registrarMovimento("J1", "Z01", "");
@@ -116,16 +117,16 @@ class AtaqueMercanteTrocaCargaCompletoTest {
 		assertTrue(janela.opcoes().contains("CARTA-GLORIA-32@FUGA"));
 		assertFalse(janela.opcoes().contains("CARTA-GLORIA-14@FUGA"));
 		assertEquals(0, partida.dano("J1", LocalImpacto.MASTROS));
-		JsonObject invalido = JsonObject.builder().put("acao", Partida.ACAO_RESOLVER_DECISAO)
+		ObjetoJson invalido = ObjetoJson.builder().put("acao", Partida.ACAO_RESOLVER_DECISAO)
 				.put("decisaoId", janela.id()).put("opcao", "CARTA-GLORIA-14@FUGA").build();
 		assertThrows(RegraJogoException.class, () -> enviar(partida, invalido));
 		assertEquals(janela.id(), partida.decisaoPendente().id());
 		resolver(partida, "CARTA-GLORIA-14@MASTROS");
-		JsonObject ataque = partida.visaoPublicaPara("J1").paraJson().getObject("ataqueMercante").orElseThrow();
+		ObjetoJson ataque = partida.visaoPublicaPara("J1").paraJson().getObject("ataqueMercante").orElseThrow();
 		assertEquals(1, ataque.getObject("impactosCancelados").orElseThrow()
 				.getNumber("MASTROS").orElseThrow().intValue());
 		assertEquals(0, partida.dano("J1", LocalImpacto.MASTROS));
-		JsonObject confirmarFuga = JsonObject.builder().put("acao", Partida.ACAO_RESOLVER_DECISAO)
+		ObjetoJson confirmarFuga = ObjetoJson.builder().put("acao", Partida.ACAO_RESOLVER_DECISAO)
 				.put("decisaoId", partida.decisaoPendente().id()).put("opcao", "CARTA-GLORIA-32@FUGA").build();
 		long sequencia = partida.ultimaSequencia("J1") + 1;
 		assertTrue(partida.aplicarComando("J1", sequencia, confirmarFuga).aplicado());
@@ -144,7 +145,7 @@ class AtaqueMercanteTrocaCargaCompletoTest {
 				FaceDado.SUCESSO_1, FaceDado.SUCESSO_1, FaceDado.UM, FaceDado.DOIS, FaceDado.TRES),
 				new FixtureFase09.CargaTeste(1, 0, 0, 0, 1, 0, 0),
 				FixtureFase09.CargaTeste.simples(1), FixtureFase09.CargaTeste.simples(1));
-		Carta carta = Catalogo.carregar().cartas(TipoCarta.GLORIA).stream()
+		Carta carta = CatalogoXml.carregar().cartas(TipoCarta.GLORIA).stream()
 				.filter(item -> item.id().equals("CARTA-GLORIA-27")).findFirst().orElseThrow();
 		partida.preparacao().adicionarCartaGloria("J1", carta);
 		partida.registrarMovimento("J1", "Z01", "");
@@ -162,7 +163,7 @@ class AtaqueMercanteTrocaCargaCompletoTest {
 				FaceDado.SUCESSO_1, FaceDado.SUCESSO_1, FaceDado.UM, FaceDado.DOIS, FaceDado.TRES),
 				FixtureFase09.CargaTeste.simples(1), FixtureFase09.CargaTeste.simples(1),
 				FixtureFase09.CargaTeste.simples(1));
-		Carta carta = Catalogo.carregar().cartas(TipoCarta.GLORIA).stream()
+		Carta carta = CatalogoXml.carregar().cartas(TipoCarta.GLORIA).stream()
 				.filter(item -> item.id().equals("CARTA-GLORIA-34")).findFirst().orElseThrow();
 		partida.preparacao().adicionarCartaGloria("J1", carta);
 		partida.registrarMovimento("J1", "Z01", "");
@@ -180,7 +181,7 @@ class AtaqueMercanteTrocaCargaCompletoTest {
 					new FixtureFase09.CargaTeste(1, 1, 0, 0, 1, 0, 0),
 					FixtureFase09.CargaTeste.simples(1), FixtureFase09.CargaTeste.simples(1));
 			String cartaId = "CARTA-GLORIA-" + id;
-			Carta carta = Catalogo.carregar().cartas(TipoCarta.GLORIA).stream()
+			Carta carta = CatalogoXml.carregar().cartas(TipoCarta.GLORIA).stream()
 					.filter(item -> item.id().equals(cartaId)).findFirst().orElseThrow();
 			partida.preparacao().adicionarCartaGloria("J1", carta);
 			partida.registrarMovimento("J1", "Z01", "");
@@ -229,13 +230,13 @@ class AtaqueMercanteTrocaCargaCompletoTest {
 				Partida.OPCAO_MANTER_CARGAS + "CARGA-01",
 				Partida.OPCAO_MANTER_CARGAS + "CARGA-02",
 				Partida.OPCAO_MANTER_CARGAS + "CARGA-04"), escolhaCarga.opcoes());
-		JsonObject ataqueDuranteEscolha = partida.visaoPublicaPara("J1").paraJson()
+		ObjetoJson ataqueDuranteEscolha = partida.visaoPublicaPara("J1").paraJson()
 				.getObject("ataqueMercante").orElseThrow();
 		assertEquals(0, ataqueDuranteEscolha.getNumber("sucessosRestantes").orElseThrow().intValue(),
 				"um sucesso habilita exatamente uma operação de carga");
 		assertEquals(List.of("CARGA-01", "CARGA-02", "CARGA-04"),
 				ataqueDuranteEscolha.getArray("cartas").orElseThrow().values().stream()
-						.map(valor -> ((JsonObject) valor).getString("id").orElse(""))
+						.map(valor -> ((ObjetoJson) valor).getString("id").orElse(""))
 						.toList());
 		assertEquals(1, partida.capacidadeCarga("J1"), "o impacto em Carga reduz a capacidade imediatamente");
 		assertEquals(1, partida.dano("J1", LocalImpacto.MASTROS));
@@ -244,7 +245,7 @@ class AtaqueMercanteTrocaCargaCompletoTest {
 				"o ícone de Canhões da carta trocada não é aplicado");
 
 		long sequencia = partida.ultimaSequencia("J1") + 1;
-		JsonObject confirmarRum = JsonObject.builder()
+		ObjetoJson confirmarRum = ObjetoJson.builder()
 				.put("acao", Partida.ACAO_RESOLVER_DECISAO)
 				.put("decisaoId", escolhaCarga.id())
 				.put("opcao", Partida.OPCAO_MANTER_CARGAS + "CARGA-02")

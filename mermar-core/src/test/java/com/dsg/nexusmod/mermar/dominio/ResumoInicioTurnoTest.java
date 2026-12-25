@@ -9,35 +9,35 @@ import java.util.List;
 
 import org.junit.jupiter.api.Test;
 
-import com.dsg.nexusmod.json.JsonArray;
-import com.dsg.nexusmod.json.JsonObject;
-import com.dsg.nexusmod.json.JsonValue;
+import com.dsg.nexusmod.mermar.dominio.json.ListaJson;
+import com.dsg.nexusmod.mermar.dominio.json.ObjetoJson;
+import com.dsg.nexusmod.mermar.dominio.json.ValorJson;
 
 /** Cobre o contrato de dados do resumo de início de turno (UC-10). */
 class ResumoInicioTurnoTest {
 
-	private static Partida.ResultadoComando enviar(Partida partida, String jogador, JsonObject comando) {
+	private static Partida.ResultadoComando enviar(Partida partida, String jogador, ObjetoJson comando) {
 		return partida.aplicarComando(jogador, partida.ultimaSequencia(jogador) + 1, comando);
 	}
 
-	private static JsonObject passar() {
-		return JsonObject.builder().put("acao", Partida.ACAO_PASSAR).build();
+	private static ObjetoJson passar() {
+		return ObjetoJson.builder().put("acao", Partida.ACAO_PASSAR).build();
 	}
 
-	private static JsonObject confirmar(String resumoId) {
-		return JsonObject.builder()
+	private static ObjetoJson confirmar(String resumoId) {
+		return ObjetoJson.builder()
 				.put("acao", Partida.ACAO_CONFIRMAR_RESUMO)
 				.put("resumoId", resumoId)
 				.build();
 	}
 
-	private static JsonObject resumo(Partida partida, String jogador) {
+	private static ObjetoJson resumo(Partida partida, String jogador) {
 		return partida.visaoPrivadaPara(jogador).paraJson().getObject("resumoTurno").orElseThrow();
 	}
 
-	private static boolean mesaContem(JsonObject resumo, String tipo, String trecho) {
-		for (JsonValue valor : resumo.getArray("mesa").orElseThrow().values()) {
-			if (valor instanceof JsonObject item
+	private static boolean mesaContem(ObjetoJson resumo, String tipo, String trecho) {
+		for (ValorJson valor : resumo.getArray("mesa").orElseThrow().values()) {
+			if (valor instanceof ObjetoJson item
 					&& tipo.equals(item.getString("tipo").orElse(""))
 					&& item.getString("texto").orElse("").contains(trecho)) {
 				return true;
@@ -49,7 +49,7 @@ class ResumoInicioTurnoTest {
 	@Test
 	void primeiroTurnoGeraResumoNaoLidoComEventoAtivoESemAcoesDeOutros() {
 		Partida partida = FixtureFase06.partida();
-		JsonObject resumo = resumo(partida, "J1");
+		ObjetoJson resumo = resumo(partida, "J1");
 
 		assertEquals("R1-J1-T1", resumo.getString("id").orElse(""));
 		assertFalse(resumo.getBoolean("lido").orElse(true));
@@ -72,15 +72,15 @@ class ResumoInicioTurnoTest {
 		assertTrue(enviar(partida, "J2", passar()).aplicado());
 		assertEquals("J1", partida.jogadorAtivo());
 
-		JsonObject resumo = resumo(partida, "J1");
+		ObjetoJson resumo = resumo(partida, "J1");
 		assertTrue(mesaContem(resumo, "DEMANDA", "Demanda trocada"));
-		JsonArray grupos = resumo.getArray("outrosJogadores").orElseThrow();
+		ListaJson grupos = resumo.getArray("outrosJogadores").orElseThrow();
 		assertEquals(1, grupos.size());
-		JsonObject grupo = (JsonObject) grupos.get(0);
+		ObjetoJson grupo = (ObjetoJson) grupos.get(0);
 		assertEquals("J2", grupo.getString("jogador").orElse(""));
-		JsonArray acoes = grupo.getArray("acoes").orElseThrow();
+		ListaJson acoes = grupo.getArray("acoes").orElseThrow();
 		assertEquals(1, acoes.size());
-		JsonObject acao = (JsonObject) acoes.get(0);
+		ObjetoJson acao = (ObjetoJson) acoes.get(0);
 		assertEquals(Partida.ACAO_PASSAR, acao.getString("acao").orElse(""));
 		assertEquals("Passou a vez", acao.getString("texto").orElse(""));
 		assertEquals(partida.totalEventos(), partida.marcoEventos("J1"),
@@ -139,13 +139,13 @@ class ResumoInicioTurnoTest {
 	@Test
 	void vendaEmDemandaEmiteEventoPublicoDeTrocaDeDemanda() {
 		Partida partida = FixtureFase07.partida();
-		partida.definirEstadoPrivado("J1", JsonObject.builder()
-				.put("carga", JsonArray.ofStrings(List.of("CARGA-01", "CARGA-02", "CARGA-03")))
+		partida.definirEstadoPrivado("J1", ObjetoJson.builder()
+				.put("carga", ListaJson.ofStrings(List.of("CARGA-01", "CARGA-02", "CARGA-03")))
 				.build());
-		Partida.ResultadoComando venda = enviar(partida, "J1", JsonObject.builder()
+		Partida.ResultadoComando venda = enviar(partida, "J1", ObjetoJson.builder()
 				.put("acao", Partida.ACAO_PORTO)
 				.put("atividade", AcaoPorto.ATIVIDADE_VENDER)
-				.put("cargas", JsonArray.ofStrings(List.of("CARGA-01", "CARGA-02", "CARGA-03")))
+				.put("cargas", ListaJson.ofStrings(List.of("CARGA-01", "CARGA-02", "CARGA-03")))
 				.build());
 		assertTrue(venda.aplicado());
 		assertTrue(partida.eventos().stream()
@@ -178,7 +178,7 @@ class ResumoInicioTurnoTest {
 	void escolherNavioDaPreparacaoNaoEntraComoAcaoPublicaDoTurno() {
 		List<Partida.Evento> eventos = List.of(
 				new Partida.Evento(1, "J2", Preparacao.ACAO_ESCOLHER_NAVIO, ""));
-		JsonArray grupos = ResumoEventosPublicos.agruparOutrosJogadores(eventos, "J1",
+		ListaJson grupos = ResumoEventosPublicos.agruparOutrosJogadores(eventos, "J1",
 				id -> id, id -> "", ResumoEventosPublicos.Nomes.IDENTIDADE);
 		assertTrue(grupos.values().isEmpty());
 	}
@@ -187,7 +187,7 @@ class ResumoInicioTurnoTest {
 	void reivindicarMissaoRevelaNovaMissaoComEventoPublico() {
 		Partida partida = FixtureFase08.partida();
 		partida.registrarMovimento("J1", partida.preparacao().zonaDoPorto("P01"), "P01");
-		Partida.ResultadoComando reivindicou = enviar(partida, "J1", JsonObject.builder()
+		Partida.ResultadoComando reivindicou = enviar(partida, "J1", ObjetoJson.builder()
 				.put("acao", Partida.ACAO_PORTO)
 				.put("atividade", AcaoPorto.ATIVIDADE_MISSAO)
 				.put("missao", "MISSAO-01")

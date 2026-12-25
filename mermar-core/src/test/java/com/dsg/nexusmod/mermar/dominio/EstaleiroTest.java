@@ -13,34 +13,35 @@ import java.util.Map;
 
 import org.junit.jupiter.api.Test;
 
-import com.dsg.nexusmod.json.JsonArray;
-import com.dsg.nexusmod.json.JsonObject;
+import com.dsg.nexusmod.mermar.dominio.json.ListaJson;
+import com.dsg.nexusmod.mermar.dominio.json.ObjetoJson;
+import com.dsg.nexusmod.mermar.recursos.CatalogoXml;
 
 class EstaleiroTest {
 
-	private static Partida.ResultadoComando enviar(Partida partida, String jogador, JsonObject comando) {
+	private static Partida.ResultadoComando enviar(Partida partida, String jogador, ObjetoJson comando) {
 		return partida.aplicarComando(jogador, partida.ultimaSequencia(jogador) + 1, comando);
 	}
 
-	private static RegraJogoException recusar(Partida partida, String jogador, JsonObject comando) {
+	private static RegraJogoException recusar(Partida partida, String jogador, ObjetoJson comando) {
 		return assertThrows(RegraJogoException.class,
 				() -> partida.aplicarComando(jogador, partida.ultimaSequencia(jogador) + 1, comando));
 	}
 
-	private static void definir(Partida partida, String jogador, JsonObject estado) {
+	private static void definir(Partida partida, String jogador, ObjetoJson estado) {
 		partida.definirEstadoPrivado(jogador, estado);
 	}
 
-	private static JsonObject estaleiro(String servico) {
-		return JsonObject.builder()
+	private static ObjetoJson estaleiro(String servico) {
+		return ObjetoJson.builder()
 				.put("acao", Partida.ACAO_PORTO)
 				.put("atividade", AcaoPorto.ATIVIDADE_ESTALEIRO)
 				.put("servico", servico)
 				.build();
 	}
 
-	private static JsonObject comprarNavio(TipoNavio tipo) {
-		return JsonObject.builder()
+	private static ObjetoJson comprarNavio(TipoNavio tipo) {
+		return ObjetoJson.builder()
 				.put("acao", Partida.ACAO_PORTO)
 				.put("atividade", AcaoPorto.ATIVIDADE_ESTALEIRO)
 				.put("servico", AcaoPorto.SERVICO_COMPRAR_NAVIO)
@@ -48,8 +49,8 @@ class EstaleiroTest {
 				.build();
 	}
 
-	private static JsonObject reparar(String local, Integer pontos) {
-		JsonObject.Builder builder = JsonObject.builder()
+	private static ObjetoJson reparar(String local, Integer pontos) {
+		ObjetoJson.Builder builder = ObjetoJson.builder()
 				.put("acao", Partida.ACAO_PORTO)
 				.put("atividade", AcaoPorto.ATIVIDADE_ESTALEIRO)
 				.put("servico", AcaoPorto.SERVICO_REPARAR)
@@ -60,8 +61,8 @@ class EstaleiroTest {
 		return builder.build();
 	}
 
-	private static JsonObject arma(String operacao, String id) {
-		return JsonObject.builder()
+	private static ObjetoJson arma(String operacao, String id) {
+		return ObjetoJson.builder()
 				.put("acao", Partida.ACAO_PORTO)
 				.put("atividade", AcaoPorto.ATIVIDADE_ESTALEIRO)
 				.put("servico", AcaoPorto.SERVICO_ARMA_ESPECIAL)
@@ -71,7 +72,7 @@ class EstaleiroTest {
 	}
 
 	private static void passarTurno(Partida partida, String jogador) {
-		enviar(partida, jogador, JsonObject.builder().put("acao", Partida.ACAO_PASSAR).build());
+		enviar(partida, jogador, ObjetoJson.builder().put("acao", Partida.ACAO_PASSAR).build());
 	}
 
 	private static void avancarParaProximoTurnoDeJ1(Partida partida) {
@@ -91,7 +92,7 @@ class EstaleiroTest {
 	@Test
 	void manOWarNaoPodeSerComprado() {
 		Partida partida = FixtureFase07.partida();
-		definir(partida, "J1", JsonObject.builder().put("ouro", BigDecimal.valueOf(100)).build());
+		definir(partida, "J1", ObjetoJson.builder().put("ouro", BigDecimal.valueOf(100)).build());
 
 		RegraJogoException recusa = recusar(partida, "J1", comprarNavio(TipoNavio.MAN_O_WAR));
 		assertEquals(RegraJogoException.NAVIO_NAO_COMPRAVEL, recusa.codigo());
@@ -102,7 +103,7 @@ class EstaleiroTest {
 	@Test
 	void comprarFragataVendeAEscunaNaMesmaOperacaoETransfereTripulacao() {
 		Partida partida = FixtureFase07.partida();
-		definir(partida, "J1", JsonObject.builder().put("ouro", BigDecimal.valueOf(50)).build());
+		definir(partida, "J1", ObjetoJson.builder().put("ouro", BigDecimal.valueOf(50)).build());
 		int cartasGloriaAntes = partida.preparacao().cartasGloria("J1").size();
 
 		Partida.ResultadoComando compra = enviar(partida, "J1", comprarNavio(TipoNavio.FRAGATA));
@@ -127,7 +128,7 @@ class EstaleiroTest {
 	@Test
 	void gloriaDaPrimeiraFragataOuGaleaoEConcedidaUmaVezPorCapitao() {
 		Partida partida = FixtureFase07.partida();
-		definir(partida, "J1", JsonObject.builder().put("ouro", BigDecimal.valueOf(300)).build());
+		definir(partida, "J1", ObjetoJson.builder().put("ouro", BigDecimal.valueOf(300)).build());
 
 		assertTrue(enviar(partida, "J1", comprarNavio(TipoNavio.FRAGATA)).aplicado());
 		assertEquals(1, partida.gloriaPublica("J1"));
@@ -147,11 +148,11 @@ class EstaleiroTest {
 	@Test
 	void valorDeVendaAjustaPorModificacaoEDanoSemContarTripulacao() {
 		Partida partida = FixtureFase07.partida();
-		definir(partida, "J1", JsonObject.builder()
+		definir(partida, "J1", ObjetoJson.builder()
 				.put("ouro", BigDecimal.valueOf(50))
-				.put("modificacoes", JsonArray.ofStrings(List.of("VELAS_E_AMARRACOES_AVANCADAS",
+				.put("modificacoes", ListaJson.ofStrings(List.of("VELAS_E_AMARRACOES_AVANCADAS",
 						"PORAO_ESTENDIDO")))
-				.put("danos", JsonObject.builder()
+				.put("danos", ObjetoJson.builder()
 						.put("casco", BigDecimal.valueOf(1))
 						.put("tripulacao", BigDecimal.valueOf(2))
 						.build())
@@ -170,7 +171,7 @@ class EstaleiroTest {
 	@Test
 	void naoVendeNavioSeNaoForPossivelConcluirACompra() {
 		Partida partida = FixtureFase07.partida();
-		definir(partida, "J1", JsonObject.builder().put("ouro", BigDecimal.ZERO).build());
+		definir(partida, "J1", ObjetoJson.builder().put("ouro", BigDecimal.ZERO).build());
 
 		RegraJogoException semOuro = recusar(partida, "J1", comprarNavio(TipoNavio.FRAGATA));
 		assertEquals(RegraJogoException.OURO_INSUFICIENTE, semOuro.codigo());
@@ -186,7 +187,7 @@ class EstaleiroTest {
 	@Test
 	void comprarNavioComTripulacaoMaiorQueCapacidadeLimitaATripulacaoTransferida() {
 		Partida partida = FixtureFase07.partida();
-		definir(partida, "J1", JsonObject.builder()
+		definir(partida, "J1", ObjetoJson.builder()
 				.put("ouro", BigDecimal.valueOf(100))
 				.put("tripulacaoAtual", BigDecimal.valueOf(4))
 				.build());
@@ -201,9 +202,9 @@ class EstaleiroTest {
 	@Test
 	void reparosCustamDoisPorPontoECobremSomenteLocaisNaoTripulacao() {
 		Partida partida = FixtureFase07.partida();
-		definir(partida, "J1", JsonObject.builder()
+		definir(partida, "J1", ObjetoJson.builder()
 				.put("ouro", BigDecimal.valueOf(10))
-				.put("danos", JsonObject.builder()
+				.put("danos", ObjetoJson.builder()
 						.put("casco", BigDecimal.valueOf(2))
 						.put("tripulacao", BigDecimal.valueOf(1))
 						.build())
@@ -217,18 +218,18 @@ class EstaleiroTest {
 		assertEquals(1, partida.dano("J1", LocalImpacto.TRIPULACAO), "tripulação não é reparada");
 
 		Partida tripulacao = FixtureFase07.partida();
-		definir(tripulacao, "J1", JsonObject.builder()
+		definir(tripulacao, "J1", ObjetoJson.builder()
 				.put("ouro", BigDecimal.valueOf(10))
-				.put("danos", JsonObject.builder().put("tripulacao", BigDecimal.valueOf(1)).build())
+				.put("danos", ObjetoJson.builder().put("tripulacao", BigDecimal.valueOf(1)).build())
 				.build());
 		RegraJogoException recusaTripulacao = recusar(tripulacao, "J1", reparar("TRIPULACAO", 1));
 		assertEquals(RegraJogoException.REPARO_INVALIDO, recusaTripulacao.codigo());
 		assertEquals(1, tripulacao.dano("J1", LocalImpacto.TRIPULACAO));
 
 		Partida tudo = FixtureFase07.partida();
-		definir(tudo, "J1", JsonObject.builder()
+		definir(tudo, "J1", ObjetoJson.builder()
 				.put("ouro", BigDecimal.valueOf(10))
-				.put("danos", JsonObject.builder().put("casco", BigDecimal.valueOf(2)).build())
+				.put("danos", ObjetoJson.builder().put("casco", BigDecimal.valueOf(2)).build())
 				.build());
 		Partida.ResultadoComando reparoTudo = enviar(tudo, "J1", reparar("CASCO", null));
 		assertTrue(reparoTudo.aplicado());
@@ -236,17 +237,17 @@ class EstaleiroTest {
 		assertEquals(6, tudo.ouro("J1"));
 
 		Partida semOuro = FixtureFase07.partida();
-		definir(semOuro, "J1", JsonObject.builder()
+		definir(semOuro, "J1", ObjetoJson.builder()
 				.put("ouro", BigDecimal.valueOf(1))
-				.put("danos", JsonObject.builder().put("casco", BigDecimal.valueOf(1)).build())
+				.put("danos", ObjetoJson.builder().put("casco", BigDecimal.valueOf(1)).build())
 				.build());
 		RegraJogoException ouro = recusar(semOuro, "J1", reparar("CASCO", 1));
 		assertEquals(RegraJogoException.OURO_INSUFICIENTE, ouro.codigo());
 
 		Partida excesso = FixtureFase07.partida();
-		definir(excesso, "J1", JsonObject.builder()
+		definir(excesso, "J1", ObjetoJson.builder()
 				.put("ouro", BigDecimal.valueOf(10))
-				.put("danos", JsonObject.builder().put("casco", BigDecimal.valueOf(1)).build())
+				.put("danos", ObjetoJson.builder().put("casco", BigDecimal.valueOf(1)).build())
 				.build());
 		RegraJogoException pontos = recusar(excesso, "J1", reparar("CASCO", 2));
 		assertEquals(RegraJogoException.REPARO_INVALIDO, pontos.codigo());
@@ -255,9 +256,9 @@ class EstaleiroTest {
 	@Test
 	void permiteRepararVariosLocaisEPontosNaMesmaAcaoDePorto() {
 		Partida partida = FixtureFase07.partida();
-		definir(partida, "J1", JsonObject.builder()
+		definir(partida, "J1", ObjetoJson.builder()
 				.put("ouro", BigDecimal.valueOf(20))
-				.put("danos", JsonObject.builder()
+				.put("danos", ObjetoJson.builder()
 						.put("casco", BigDecimal.valueOf(2))
 						.put("mastros", BigDecimal.valueOf(1))
 						.put("carga", BigDecimal.valueOf(1))
@@ -286,7 +287,7 @@ class EstaleiroTest {
 	@Test
 	void modificacaoDoPortoAplicaEfeitoLimiteEDuplicidade() {
 		Partida partida = FixtureFase07.partida();
-		definir(partida, "J1", JsonObject.builder().put("ouro", BigDecimal.valueOf(20)).build());
+		definir(partida, "J1", ObjetoJson.builder().put("ouro", BigDecimal.valueOf(20)).build());
 		assertEquals(TipoModificacao.PORAO_ESTENDIDO,
 				partida.tabuleiro().tipoModificacaoDisponivel("P01"));
 		assertEquals(2, partida.preparacao().navio("J1").carga());
@@ -307,17 +308,17 @@ class EstaleiroTest {
 		assertEquals(RegraJogoException.ATIVIDADE_REPETIDA, repetida.codigo());
 
 		Partida duplicada = FixtureFase07.partida();
-		definir(duplicada, "J1", JsonObject.builder()
+		definir(duplicada, "J1", ObjetoJson.builder()
 				.put("ouro", BigDecimal.valueOf(20))
-				.put("modificacoes", JsonArray.ofStrings(List.of("PORAO_ESTENDIDO")))
+				.put("modificacoes", ListaJson.ofStrings(List.of("PORAO_ESTENDIDO")))
 				.build());
 		RegraJogoException repetidaTipo = recusar(duplicada, "J1", estaleiro(AcaoPorto.SERVICO_MODIFICACAO));
 		assertEquals(RegraJogoException.MODIFICACAO_DUPLICADA, repetidaTipo.codigo());
 
 		Partida limite = FixtureFase07.partida();
-		definir(limite, "J1", JsonObject.builder()
+		definir(limite, "J1", ObjetoJson.builder()
 				.put("ouro", BigDecimal.valueOf(20))
-				.put("modificacoes", JsonArray.ofStrings(List.of("DORMITORIOS_EXTRAS",
+				.put("modificacoes", ListaJson.ofStrings(List.of("DORMITORIOS_EXTRAS",
 						"VELAS_E_AMARRACOES_AVANCADAS", "CASCO_REFORCADO", "PUAS",
 						"ABERTURA_PARA_CANHAO_EXTRA")))
 				.build());
@@ -326,7 +327,7 @@ class EstaleiroTest {
 		assertEquals(5, limite.modificacoes("J1").size());
 
 		Partida semModificacao = FixtureFase07.partida();
-		definir(semModificacao, "J1", JsonObject.builder().put("ouro", BigDecimal.valueOf(20)).build());
+		definir(semModificacao, "J1", ObjetoJson.builder().put("ouro", BigDecimal.valueOf(20)).build());
 		assertTrue(enviar(semModificacao, "J1", estaleiro(AcaoPorto.SERVICO_MODIFICACAO)).aplicado());
 		avancarParaProximoTurnoDeJ1(semModificacao);
 		RegraJogoException indisponivel = recusar(semModificacao, "J1",
@@ -337,9 +338,9 @@ class EstaleiroTest {
 	@Test
 	void cascoReforcadoReativaNoPortoPorTresOuros() {
 		Partida partida = FixtureFase07.partida();
-		definir(partida, "J1", JsonObject.builder()
+		definir(partida, "J1", ObjetoJson.builder()
 				.put("ouro", BigDecimal.valueOf(10))
-				.put("modificacoes", JsonArray.ofStrings(List.of("CASCO_REFORCADO")))
+				.put("modificacoes", ListaJson.ofStrings(List.of("CASCO_REFORCADO")))
 				.put("cascoReforcadoUsado", true)
 				.build());
 
@@ -352,23 +353,23 @@ class EstaleiroTest {
 				"reativação restaura o casco para o próximo combate");
 
 		Partida ativa = FixtureFase07.partida();
-		definir(ativa, "J1", JsonObject.builder()
+		definir(ativa, "J1", ObjetoJson.builder()
 				.put("ouro", BigDecimal.valueOf(10))
-				.put("modificacoes", JsonArray.ofStrings(List.of("CASCO_REFORCADO")))
+				.put("modificacoes", ListaJson.ofStrings(List.of("CASCO_REFORCADO")))
 				.build());
 		RegraJogoException jaAtivo = recusar(ativa, "J1", estaleiro(AcaoPorto.SERVICO_REATIVAR_CASCO));
 		assertEquals(RegraJogoException.MODIFICACAO_INDISPONIVEL, jaAtivo.codigo());
 
 		Partida semCasco = FixtureFase07.partida();
-		definir(semCasco, "J1", JsonObject.builder().put("ouro", BigDecimal.valueOf(10)).build());
+		definir(semCasco, "J1", ObjetoJson.builder().put("ouro", BigDecimal.valueOf(10)).build());
 		RegraJogoException semModificacao = recusar(semCasco, "J1",
 				estaleiro(AcaoPorto.SERVICO_REATIVAR_CASCO));
 		assertEquals(RegraJogoException.MODIFICACAO_INDISPONIVEL, semModificacao.codigo());
 
 		Partida semRegra = FixtureFase07.partidaSemClassificacaoModificacao();
-		definir(semRegra, "J1", JsonObject.builder()
+		definir(semRegra, "J1", ObjetoJson.builder()
 				.put("ouro", BigDecimal.valueOf(10))
-				.put("modificacoes", JsonArray.ofStrings(List.of("CASCO_REFORCADO")))
+				.put("modificacoes", ListaJson.ofStrings(List.of("CASCO_REFORCADO")))
 				.put("cascoReforcadoUsado", true)
 				.build());
 		RegraJogoException pendente = recusar(semRegra, "J1", estaleiro(AcaoPorto.SERVICO_REATIVAR_CASCO));
@@ -380,7 +381,7 @@ class EstaleiroTest {
 	void dormitoriosExtrasAumentaCapacidadeSemCompletarTripulacao() {
 		Partida partida = FixtureFase07.partida();
 		partida.registrarMovimento("J1", "Z02", "P02");
-		definir(partida, "J1", JsonObject.builder().put("ouro", BigDecimal.valueOf(20)).build());
+		definir(partida, "J1", ObjetoJson.builder().put("ouro", BigDecimal.valueOf(20)).build());
 		assertEquals(TipoModificacao.DORMITORIOS_EXTRAS,
 				partida.tabuleiro().tipoModificacaoDisponivel("P02"));
 
@@ -446,7 +447,7 @@ class EstaleiroTest {
 	@Test
 	void modificacoesSaoRedistribuidasAoVenderNavio() {
 		Partida partida = FixtureFase07.partida();
-		definir(partida, "J1", JsonObject.builder().put("ouro", BigDecimal.valueOf(100)).build());
+		definir(partida, "J1", ObjetoJson.builder().put("ouro", BigDecimal.valueOf(100)).build());
 		assertTrue(enviar(partida, "J1", estaleiro(AcaoPorto.SERVICO_MODIFICACAO)).aplicado());
 		assertEquals(List.of(TipoModificacao.PORAO_ESTENDIDO), partida.modificacoes("J1"));
 		assertNull(partida.tabuleiro().tipoModificacaoDisponivel("P01"));
@@ -464,7 +465,7 @@ class EstaleiroTest {
 	@Test
 	void modificacoesSaoRedistribuidasEmAfundamentoOuAbandono() {
 		Partida partida = FixtureFase07.partida();
-		definir(partida, "J1", JsonObject.builder().put("ouro", BigDecimal.valueOf(20)).build());
+		definir(partida, "J1", ObjetoJson.builder().put("ouro", BigDecimal.valueOf(20)).build());
 		assertTrue(enviar(partida, "J1", estaleiro(AcaoPorto.SERVICO_MODIFICACAO)).aplicado());
 		assertNull(partida.tabuleiro().tipoModificacaoDisponivel("P01"));
 
@@ -477,8 +478,8 @@ class EstaleiroTest {
 	@Test
 	void redistribuicaoEscolheOPrimeiroPortoElegivelEntreVariosPortos() {
 		Partida partida = FixtureFase07.partida();
-		definir(partida, "J1", JsonObject.builder()
-				.put("modificacoes", JsonArray.ofStrings(List.of("PORAO_ESTENDIDO")))
+		definir(partida, "J1", ObjetoJson.builder()
+				.put("modificacoes", ListaJson.ofStrings(List.of("PORAO_ESTENDIDO")))
 				.build());
 		partida.tabuleiro().removerModificacao("P02");
 		partida.tabuleiro().removerModificacao("P03");
@@ -497,7 +498,7 @@ class EstaleiroTest {
 	@Test
 	void armasEspeciaisCustamTresEVoltamPorUmComLimiteDeUmTipo() {
 		Partida partida = FixtureFase07.partida();
-		definir(partida, "J1", JsonObject.builder().put("ouro", BigDecimal.valueOf(20)).build());
+		definir(partida, "J1", ObjetoJson.builder().put("ouro", BigDecimal.valueOf(20)).build());
 		int armasBaralhoAntes = partida.preparacao().cartasRestantes(TipoCarta.ARMA_ESPECIAL);
 
 		Partida.ResultadoComando compra = enviar(partida, "J1", arma("COMPRAR", "ARMA-01"));
@@ -514,20 +515,20 @@ class EstaleiroTest {
 		assertEquals(armasBaralhoAntes, partida.preparacao().cartasRestantes(TipoCarta.ARMA_ESPECIAL));
 
 		Partida duplicada = FixtureFase07.partida();
-		definir(duplicada, "J1", JsonObject.builder()
+		definir(duplicada, "J1", ObjetoJson.builder()
 				.put("ouro", BigDecimal.valueOf(20))
-				.put("armasEspeciais", JsonArray.ofStrings(List.of("ARMA-01")))
+				.put("armasEspeciais", ListaJson.ofStrings(List.of("ARMA-01")))
 				.build());
 		RegraJogoException repetida = recusar(duplicada, "J1", arma("COMPRAR", "ARMA-01"));
 		assertEquals(RegraJogoException.ARMA_DUPLICADA, repetida.codigo());
 
 		Partida semArma = FixtureFase07.partida();
-		definir(semArma, "J1", JsonObject.builder().put("ouro", BigDecimal.valueOf(20)).build());
+		definir(semArma, "J1", ObjetoJson.builder().put("ouro", BigDecimal.valueOf(20)).build());
 		RegraJogoException naoPossui = recusar(semArma, "J1", arma("VENDER", "ARMA-01"));
 		assertEquals(RegraJogoException.ARMA_NAO_POSSIDA, naoPossui.codigo());
 
 		Partida semOuro = FixtureFase07.partida();
-		definir(semOuro, "J1", JsonObject.builder().put("ouro", BigDecimal.valueOf(2)).build());
+		definir(semOuro, "J1", ObjetoJson.builder().put("ouro", BigDecimal.valueOf(2)).build());
 		RegraJogoException ouro = recusar(semOuro, "J1", arma("COMPRAR", "ARMA-01"));
 		assertEquals(RegraJogoException.OURO_INSUFICIENTE, ouro.codigo());
 		assertNotNull(semOuro.acaoPortoAtual());
@@ -536,18 +537,18 @@ class EstaleiroTest {
 	@Test
 	void armaEspecialUsaTipoOficialDoCatalogoParaLimitarUmaPorTipo() {
 		Partida partida = FixtureFase07.partida();
-		definir(partida, "J1", JsonObject.builder()
+		definir(partida, "J1", ObjetoJson.builder()
 				.put("ouro", BigDecimal.valueOf(20))
-				.put("armasEspeciais", JsonArray.ofStrings(List.of("ARMA-04")))
+				.put("armasEspeciais", ListaJson.ofStrings(List.of("ARMA-04")))
 				.build());
 		RegraJogoException mesmoTipo = recusar(partida, "J1", arma("COMPRAR", "ARMA-01"));
 		assertEquals(RegraJogoException.ARMA_DUPLICADA, mesmoTipo.codigo(),
 				"ARMA-01 e ARMA-04 são ambas GANCHOS no catálogo");
 
 		Partida outroTipo = FixtureFase07.partida();
-		definir(outroTipo, "J1", JsonObject.builder()
+		definir(outroTipo, "J1", ObjetoJson.builder()
 				.put("ouro", BigDecimal.valueOf(20))
-				.put("armasEspeciais", JsonArray.ofStrings(List.of("ARMA-04")))
+				.put("armasEspeciais", ListaJson.ofStrings(List.of("ARMA-04")))
 				.build());
 		assertTrue(enviar(outroTipo, "J1", arma("COMPRAR", "ARMA-02")).aplicado(),
 				"tipo diferente é permitido: ARMA-02 é TIROS_DE_CORRENTE");
@@ -557,7 +558,7 @@ class EstaleiroTest {
 	@Test
 	void armaSemClassificacaoDeTipoFicaBloqueadaComoInvalida() {
 		Partida partida = FixtureFase07.partidaSemClassificacaoArma();
-		definir(partida, "J1", JsonObject.builder().put("ouro", BigDecimal.valueOf(20)).build());
+		definir(partida, "J1", ObjetoJson.builder().put("ouro", BigDecimal.valueOf(20)).build());
 
 		RegraJogoException recusa = recusar(partida, "J1", arma("COMPRAR", "ARMA-02"));
 		assertEquals(RegraJogoException.ARMA_INVALIDA, recusa.codigo());
@@ -568,13 +569,13 @@ class EstaleiroTest {
 
 	@Test
 	void armaOficialProvisoriaClassificadaPodeSerCompradaEVendida() {
-		Preparacao preparacao = new Preparacao(Catalogo.carregar(), List.of("J1", "J2"),
+		Preparacao preparacao = new Preparacao(CatalogoXml.carregar(), List.of("J1", "J2"),
 				new FixtureFase07.AleatoriedadeNeutra());
 		preparacao.escolherNavio("J1", TipoNavio.ESCUNA);
 		preparacao.escolherNavio("J2", TipoNavio.CARAVELA);
 		Partida partida = new Partida("M-ARMA", List.of("J1", "J2"), preparacao,
 				Dado.comSorteio(() -> FaceDado.SUCESSO_1));
-		definir(partida, "J1", JsonObject.builder().put("ouro", BigDecimal.valueOf(20)).build());
+		definir(partida, "J1", ObjetoJson.builder().put("ouro", BigDecimal.valueOf(20)).build());
 		int armasBaralhoAntes = partida.preparacao().cartasRestantes(TipoCarta.ARMA_ESPECIAL);
 
 		Partida.ResultadoComando compra = enviar(partida, "J1", arma("COMPRAR", "CARTA-ARMA_ESPECIAL-01"));

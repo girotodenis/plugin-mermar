@@ -8,7 +8,7 @@ import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
 
-import com.dsg.nexusmod.json.JsonObject;
+import com.dsg.nexusmod.mermar.dominio.json.ObjetoJson;
 
 /**
  * Missão exposta no tabuleiro: carta, porto/requisitos confirmados e estado de
@@ -178,8 +178,8 @@ public final class Missao {
 		return detalhes.local().isEmpty() ? Optional.empty() : Optional.of(detalhes.local());
 	}
 
-	public JsonObject paraJson() {
-		JsonObject.Builder builder = JsonObject.builder()
+	public ObjetoJson paraJson() {
+		ObjetoJson.Builder builder = ObjetoJson.builder()
 				.put("id", id())
 				.put("tipo", carta.tipo().name())
 				.put("texto", carta.texto())

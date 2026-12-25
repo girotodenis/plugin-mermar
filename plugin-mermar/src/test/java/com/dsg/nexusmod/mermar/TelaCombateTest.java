@@ -25,6 +25,7 @@ import com.dsg.nexusmod.json.JsonObject;
 import com.dsg.nexusmod.json.JsonValue;
 import com.dsg.nexusmod.mermar.dominio.Catalogo;
 import com.dsg.nexusmod.mermar.dominio.Partida;
+import com.dsg.nexusmod.mermar.recursos.CatalogoXml;
 
 class TelaCombateTest {
 
@@ -168,7 +169,7 @@ class TelaCombateTest {
 
 	private static TelaCombate tela(List<JsonObject> enviados, List<Boolean> voltou) {
 		TelaCombate.Enviador enviador = enviados == null ? null : enviados::add;
-		return new TelaCombate(Catalogo.carregar(), enviador, null, () -> {
+		return new TelaCombate(CatalogoXml.carregar(), enviador, null, () -> {
 			if (voltou != null) {
 				voltou.add(true);
 			}

@@ -20,6 +20,8 @@ import com.dsg.nexusmod.mermar.dominio.Catalogo;
 import com.dsg.nexusmod.mermar.dominio.Partida;
 import com.dsg.nexusmod.mermar.dominio.Preparacao;
 import com.dsg.nexusmod.mermar.dominio.TipoNavio;
+import com.dsg.nexusmod.mermar.recursos.CatalogoXml;
+import com.dsg.nexusmod.mermar.rede.AdaptadorProtocoloJson;
 
 class TabuleiroPanelVisaoTest {
 
@@ -37,7 +39,7 @@ class TabuleiroPanelVisaoTest {
 	}
 
 	private static Partida partidaRevelada() {
-		Preparacao preparacao = new Preparacao(Catalogo.carregar(), List.of("J1", "J2"),
+		Preparacao preparacao = new Preparacao(CatalogoXml.carregar(), List.of("J1", "J2"),
 				new AleatoriedadeFixa());
 		preparacao.escolherNavio("J1", TipoNavio.ESCUNA);
 		preparacao.escolherNavio("J2", TipoNavio.CARAVELA);
@@ -48,7 +50,7 @@ class TabuleiroPanelVisaoTest {
 	void mapaOficialNaoExibeMarcaPlaceholderNoPainel() {
 		Partida partida = new Partida("M-PANEL-OFICIAL", List.of("J1", "J2"),
 				FixtureMapaOficial.preparacaoRevelada());
-		JsonObject publica = partida.visaoPublicaPara("J1").paraJson();
+		JsonObject publica = AdaptadorProtocoloJson.paraHost(partida.visaoPublicaPara("J1"));
 
 		TabuleiroPanel panel = new TabuleiroPanel();
 		panel.setSize(900, 600);
@@ -75,7 +77,7 @@ class TabuleiroPanelVisaoTest {
 	void renderizaZonasPortosENaviosPublicosComMapaConferido() {
 		Partida partida = partidaRevelada();
 		partida.registrarMovimento("J2", "Z02", "");
-		JsonObject publica = partida.visaoPublicaPara("J1").paraJson();
+		JsonObject publica = AdaptadorProtocoloJson.paraHost(partida.visaoPublicaPara("J1"));
 
 		TabuleiroPanel panel = new TabuleiroPanel();
 		panel.setSize(900, 600);

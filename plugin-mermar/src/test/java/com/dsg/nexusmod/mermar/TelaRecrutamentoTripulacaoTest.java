@@ -26,6 +26,7 @@ import com.dsg.nexusmod.mermar.rede.BarramentoRede;
 import com.dsg.nexusmod.mermar.rede.Envelope;
 import com.dsg.nexusmod.mermar.rede.TipoMensagem;
 import com.dsg.nexusmod.ui.TaskNotificationType;
+import com.dsg.nexusmod.mermar.recursos.CatalogoXml;
 
 class TelaRecrutamentoTripulacaoTest {
 
@@ -151,7 +152,7 @@ class TelaRecrutamentoTripulacaoTest {
 
 	private static TelaRecrutamentoTripulacao tela(List<JsonObject> enviados, BarramentoRede barramento,
 			List<Boolean> voltou) {
-		return new TelaRecrutamentoTripulacao(Catalogo.carregar(), enviados::add, barramento,
+		return new TelaRecrutamentoTripulacao(CatalogoXml.carregar(), enviados::add, barramento,
 				() -> voltou.add(true));
 	}
 

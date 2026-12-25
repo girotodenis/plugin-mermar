@@ -5,7 +5,7 @@ import java.util.Arrays;
 import java.util.List;
 import java.util.Objects;
 
-import com.dsg.nexusmod.json.JsonObject;
+import com.dsg.nexusmod.mermar.dominio.json.ObjetoJson;
 
 /**
  * Rumor privado do jogador até ser investigado. A carta e seus metadados só
@@ -156,8 +156,8 @@ public final class Rumor {
 		};
 	}
 
-	public JsonObject paraJson() {
-		JsonObject.Builder builder = JsonObject.builder()
+	public ObjetoJson paraJson() {
+		ObjetoJson.Builder builder = ObjetoJson.builder()
 				.put("id", id())
 				.put("tipo", carta.tipo().name())
 				.put("texto", carta.texto())
@@ -191,7 +191,7 @@ public final class Rumor {
 		String opcao1 = metadado("opcao-1");
 		String opcao2 = metadado("opcao-2");
 		if (!opcao1.isEmpty() || !opcao2.isEmpty()) {
-			JsonObject.Builder opcoes = JsonObject.builder();
+			ObjetoJson.Builder opcoes = ObjetoJson.builder();
 			if (!opcao1.isEmpty()) {
 				opcoes.put("opcao1", opcao1);
 			}

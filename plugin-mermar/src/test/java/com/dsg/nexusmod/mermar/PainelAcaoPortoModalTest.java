@@ -26,6 +26,7 @@ import com.dsg.nexusmod.mermar.dominio.Partida;
 import com.dsg.nexusmod.mermar.rede.Envelope;
 import com.dsg.nexusmod.mermar.rede.TipoMensagem;
 import com.dsg.nexusmod.ui.TaskNotificationType;
+import com.dsg.nexusmod.mermar.recursos.CatalogoXml;
 
 class PainelAcaoPortoModalTest {
 
@@ -95,7 +96,7 @@ class PainelAcaoPortoModalTest {
 
 	@Test
 	void modalMantemSomenteAsAbasDasOutrasAtividadesESelecaoInicialSegueAtividade() {
-		PainelAcaoPortoModal estaleiro = new PainelAcaoPortoModal(Catalogo.carregar(), comando -> {
+		PainelAcaoPortoModal estaleiro = new PainelAcaoPortoModal(CatalogoXml.carregar(), comando -> {
 		}, AcaoPorto.ATIVIDADE_ESTALEIRO);
 		assertEquals(3, estaleiro.abas().getTabCount());
 		assertEquals("Estaleiro", estaleiro.abas().getTitleAt(0));
@@ -103,11 +104,11 @@ class PainelAcaoPortoModalTest {
 		assertEquals("Especialista/Ouro", estaleiro.abas().getTitleAt(2));
 		assertEquals(PainelAcaoPortoModal.ABA_ESTALEIRO, estaleiro.abas().getSelectedIndex());
 
-		PainelAcaoPortoModal rumor = new PainelAcaoPortoModal(Catalogo.carregar(), comando -> {
+		PainelAcaoPortoModal rumor = new PainelAcaoPortoModal(CatalogoXml.carregar(), comando -> {
 		}, AcaoPorto.ATIVIDADE_RUMOR);
 		assertEquals(PainelAcaoPortoModal.ABA_TRIPULACAO, rumor.abas().getSelectedIndex());
 
-		PainelAcaoPortoModal enterro = new PainelAcaoPortoModal(Catalogo.carregar(), comando -> {
+		PainelAcaoPortoModal enterro = new PainelAcaoPortoModal(CatalogoXml.carregar(), comando -> {
 		}, AcaoPorto.ATIVIDADE_ENTERRAR_OURO);
 		assertEquals(PainelAcaoPortoModal.ABA_ESPECIALISTA, enterro.abas().getSelectedIndex());
 	}
@@ -115,7 +116,7 @@ class PainelAcaoPortoModalTest {
 	@Test
 	void abrirModalNaoEnviaComandoENaoConfirmaOperacao() {
 		List<JsonObject> enviados = new CopyOnWriteArrayList<>();
-		PainelAcaoPortoModal painel = new PainelAcaoPortoModal(Catalogo.carregar(), enviados::add,
+		PainelAcaoPortoModal painel = new PainelAcaoPortoModal(CatalogoXml.carregar(), enviados::add,
 				AcaoPorto.ATIVIDADE_RUMOR);
 		painel.atualizar(payloadPorto("J1"));
 
@@ -128,7 +129,7 @@ class PainelAcaoPortoModalTest {
 	@Test
 	void recrutarEnviaComandoDeAtividadeDoPorto() {
 		List<JsonObject> enviados = new CopyOnWriteArrayList<>();
-		PainelAcaoPortoModal painel = new PainelAcaoPortoModal(Catalogo.carregar(), enviados::add,
+		PainelAcaoPortoModal painel = new PainelAcaoPortoModal(CatalogoXml.carregar(), enviados::add,
 				AcaoPorto.ATIVIDADE_RECRUTAR);
 		painel.atualizar(payloadPorto("J1"));
 
@@ -145,7 +146,7 @@ class PainelAcaoPortoModalTest {
 	@Test
 	void foraDaVezControlesFicamDesabilitados() {
 		List<JsonObject> enviados = new CopyOnWriteArrayList<>();
-		PainelAcaoPortoModal painel = new PainelAcaoPortoModal(Catalogo.carregar(), enviados::add,
+		PainelAcaoPortoModal painel = new PainelAcaoPortoModal(CatalogoXml.carregar(), enviados::add,
 				AcaoPorto.ATIVIDADE_RECRUTAR);
 		painel.atualizar(payloadPorto("J2"));
 
@@ -162,7 +163,7 @@ class PainelAcaoPortoModalTest {
 
 	@Test
 	void resultadoAplicadoAtualizaFeedbackEMarcaOperacaoConfirmada() {
-		PainelAcaoPortoModal painel = new PainelAcaoPortoModal(Catalogo.carregar(), comando -> {
+		PainelAcaoPortoModal painel = new PainelAcaoPortoModal(CatalogoXml.carregar(), comando -> {
 		}, AcaoPorto.ATIVIDADE_RUMOR);
 		painel.atualizar(payloadPorto("J1"));
 		JsonObject payload = JsonObject.builder()
@@ -180,7 +181,7 @@ class PainelAcaoPortoModalTest {
 	@Test
 	void somenteErrosSaoEncaminhadosAoNexusMod() throws Exception {
 		NotificacoesFake notificacoes = new NotificacoesFake();
-		PainelAcaoPortoModal painel = new PainelAcaoPortoModal(Catalogo.carregar(), comando -> {
+		PainelAcaoPortoModal painel = new PainelAcaoPortoModal(CatalogoXml.carregar(), comando -> {
 		}, AcaoPorto.ATIVIDADE_RUMOR);
 		painel.definirNotificador(notificacoes.notificador());
 		painel.atualizar(payloadPorto("J1"));
@@ -238,7 +239,7 @@ class PainelAcaoPortoModalTest {
 	@Test
 	void investigarRumorPortoRedirecionaParaFluxoDedicadoQuandoHaCallback() {
 		List<JsonObject> enviados = new CopyOnWriteArrayList<>();
-		PainelAcaoPortoModal painel = new PainelAcaoPortoModal(Catalogo.carregar(), enviados::add,
+		PainelAcaoPortoModal painel = new PainelAcaoPortoModal(CatalogoXml.carregar(), enviados::add,
 				AcaoPorto.ATIVIDADE_RUMOR);
 		List<Boolean> redirecionados = new CopyOnWriteArrayList<>();
 		painel.definirAoInvestigarRumor(() -> redirecionados.add(true));
@@ -251,7 +252,7 @@ class PainelAcaoPortoModalTest {
 		assertEquals(1, redirecionados.size());
 		assertTrue(enviados.isEmpty(), "redirecionar não envia comando direto");
 
-		PainelAcaoPortoModal semRumor = new PainelAcaoPortoModal(Catalogo.carregar(), enviados::add,
+		PainelAcaoPortoModal semRumor = new PainelAcaoPortoModal(CatalogoXml.carregar(), enviados::add,
 				AcaoPorto.ATIVIDADE_RUMOR);
 		semRumor.atualizar(payloadPorto("J1"));
 		assertFalse(achar(semRumor, JButton.class, "Investigar rumor (porto)").isEnabled(),
@@ -275,7 +276,7 @@ class PainelAcaoPortoModalTest {
 
 	@Test
 	void comboLegadoDeMissaoOfereceApenasReivindicar() {
-		PainelAcaoPortoModal painel = new PainelAcaoPortoModal(Catalogo.carregar(), comando -> {
+		PainelAcaoPortoModal painel = new PainelAcaoPortoModal(CatalogoXml.carregar(), comando -> {
 		}, AcaoPorto.ATIVIDADE_MISSAO);
 		painel.atualizar(payloadPorto("J1"));
 		JComboBox<?> combo = acharCombo(painel, "operacaoMissaoComboModal");
@@ -287,7 +288,7 @@ class PainelAcaoPortoModalTest {
 	@Test
 	void obterRumorRedirecionaParaTelaDedicadaQuandoHaCallback() {
 		List<JsonObject> enviados = new CopyOnWriteArrayList<>();
-		PainelAcaoPortoModal painel = new PainelAcaoPortoModal(Catalogo.carregar(), enviados::add,
+		PainelAcaoPortoModal painel = new PainelAcaoPortoModal(CatalogoXml.carregar(), enviados::add,
 				AcaoPorto.ATIVIDADE_RUMOR);
 		List<Boolean> redirecionados = new CopyOnWriteArrayList<>();
 		painel.definirAoObterRumor(() -> redirecionados.add(true));
@@ -300,7 +301,7 @@ class PainelAcaoPortoModalTest {
 		assertEquals(1, redirecionados.size());
 		assertTrue(enviados.isEmpty(), "redirecionar não envia comando direto");
 
-		PainelAcaoPortoModal legado = new PainelAcaoPortoModal(Catalogo.carregar(), enviados::add,
+		PainelAcaoPortoModal legado = new PainelAcaoPortoModal(CatalogoXml.carregar(), enviados::add,
 				AcaoPorto.ATIVIDADE_RUMOR);
 		legado.atualizar(payloadPorto("J1"));
 		JButton obterLegado = achar(legado, JButton.class, "Obter rumor");

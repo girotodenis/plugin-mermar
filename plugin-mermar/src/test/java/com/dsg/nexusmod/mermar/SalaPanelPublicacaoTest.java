@@ -31,6 +31,7 @@ import com.dsg.nexusmod.mermar.rede.ConfiguracaoPublicacao;
 import com.dsg.nexusmod.mermar.rede.ConfiguracaoRede;
 import com.dsg.nexusmod.mermar.rede.SessaoRede;
 import com.dsg.nexusmod.mermar.rede.TunelPublico;
+import com.dsg.nexusmod.mermar.recursos.CatalogoXml;
 
 class SalaPanelPublicacaoTest {
 
@@ -42,7 +43,7 @@ class SalaPanelPublicacaoTest {
 		ProcessoFalso processo = new ProcessoFalso(
 				new EntradaBloqueante("INFO listening at bore.teste:45678\n"));
 		TunelPublico tunel = new TunelPublico(argumentos -> processo, cfg -> Path.of("/fake/bore"));
-		SessaoRede sessao = new SessaoRede(configuracao, new BarramentoRede(Runnable::run), Catalogo.carregar(),
+		SessaoRede sessao = new SessaoRede(configuracao, new BarramentoRede(Runnable::run), CatalogoXml.carregar(),
 				limite -> 0, publicacao, tunel);
 		SalaPanel panel = new SalaPanel(sessao);
 		try {
@@ -88,7 +89,7 @@ class SalaPanelPublicacaoTest {
 
 	@Test
 	void colarConvitePreencheHostPortaESenha() {
-		SessaoRede sessao = new SessaoRede(new ConfiguracaoRede(0, 2, 5, false, 2000, 10_000, 30_000));
+		SessaoRede sessao = new SessaoRede(new ConfiguracaoRede(0, 2, 5, false, 2000, 10_000, 30_000), Runnable::run);
 		try {
 			SalaPanel panel = new SalaPanel(sessao);
 			assertTrue(panel.aplicarConvite("Sala Mermar\nEndereço: bore.pub:45678\nSenha: abc"));
@@ -106,7 +107,7 @@ class SalaPanelPublicacaoTest {
 		int porta = portaDisponivel();
 		ConfiguracaoRede configuracao = new ConfiguracaoRede(porta, 2, 2, false, 2000, 10_000, 30_000);
 		ConfiguracaoPublicacao desabilitada = new ConfiguracaoPublicacao(false, "bore.pub", "", 1000, "");
-		SessaoRede sessao = new SessaoRede(configuracao, new BarramentoRede(Runnable::run), Catalogo.carregar(),
+		SessaoRede sessao = new SessaoRede(configuracao, new BarramentoRede(Runnable::run), CatalogoXml.carregar(),
 				limite -> 0, desabilitada, new TunelPublico());
 		try {
 			sessao.hospedar("Sala Teste", "Ana", porta);

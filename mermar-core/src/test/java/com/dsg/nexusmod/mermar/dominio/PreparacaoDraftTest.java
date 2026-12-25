@@ -7,13 +7,14 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import java.util.List;
 
 import org.junit.jupiter.api.Test;
+import com.dsg.nexusmod.mermar.recursos.CatalogoXml;
 
 class PreparacaoDraftTest {
 
 	private static Preparacao draft(int jogadores) {
 		List<String> ids = java.util.stream.IntStream.rangeClosed(1, jogadores)
 				.mapToObj(i -> "J" + i).toList();
-		return new Preparacao(Catalogo.carregar(), ids, limite -> 0,
+		return new Preparacao(CatalogoXml.carregar(), ids, limite -> 0,
 				ModoCapitaes.LOTE_ESCOLHA, true);
 	}
 
@@ -80,7 +81,7 @@ class PreparacaoDraftTest {
 
 	@Test
 	void draftDesligadoMantemDistribuicaoTradicional() {
-		Preparacao preparacao = new Preparacao(Catalogo.carregar(),
+		Preparacao preparacao = new Preparacao(CatalogoXml.carregar(),
 				List.of("J1", "J2"), limite -> 0,
 				ModoCapitaes.LOTE_ESCOLHA, false);
 

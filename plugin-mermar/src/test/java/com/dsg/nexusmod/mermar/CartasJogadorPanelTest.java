@@ -20,6 +20,7 @@ import com.dsg.nexusmod.json.JsonObject;
 import com.dsg.nexusmod.mermar.dominio.Catalogo;
 import com.dsg.nexusmod.mermar.dominio.Partida;
 import com.dsg.nexusmod.mermar.dominio.TipoCarta;
+import com.dsg.nexusmod.mermar.recursos.CatalogoXml;
 
 class CartasJogadorPanelTest {
 
@@ -53,7 +54,7 @@ class CartasJogadorPanelTest {
 
 	@Test
 	void modoTestePermiteAdicionarMissaoGloriaERumorAoInventario() throws Exception {
-		Catalogo catalogo = Catalogo.carregar();
+		Catalogo catalogo = CatalogoXml.carregar();
 		List<JsonObject> enviados = new ArrayList<>();
 		CartasJogadorPanel painel = new CartasJogadorPanel(catalogo);
 		painel.definirAoEnviarTeste(enviados::add);
@@ -90,7 +91,7 @@ class CartasJogadorPanelTest {
 
 	@Test
 	void foraDoModoTesteNaoExibeControlesDeAdicao() throws Exception {
-		CartasJogadorPanel painel = new CartasJogadorPanel(Catalogo.carregar());
+		CartasJogadorPanel painel = new CartasJogadorPanel(CatalogoXml.carregar());
 		painel.definirAoEnviarTeste(comando -> {
 		});
 		SwingUtilities.invokeAndWait(() -> {

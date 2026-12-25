@@ -5,9 +5,9 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
 
-import com.dsg.nexusmod.json.JsonArray;
-import com.dsg.nexusmod.json.JsonObject;
-import com.dsg.nexusmod.json.JsonValue;
+import com.dsg.nexusmod.mermar.dominio.json.ListaJson;
+import com.dsg.nexusmod.mermar.dominio.json.ObjetoJson;
+import com.dsg.nexusmod.mermar.dominio.json.ValorJson;
 
 /**
  * Combate de tripulação por abordagem (seção 13.4): liderança simultânea,
@@ -25,8 +25,8 @@ public final class Tripulacao {
 			int tripulacaoDepoisPrimeiro, int tripulacaoDepoisSegundo, String vencedorId, String perdedorId,
 			boolean semVencedor) {
 
-		public JsonObject paraJson() {
-			JsonObject.Builder builder = JsonObject.builder()
+		public ObjetoJson paraJson() {
+			ObjetoJson.Builder builder = ObjetoJson.builder()
 					.put("numero", BigDecimal.valueOf(numero))
 					.put("tripulacaoAntesPrimeiro", BigDecimal.valueOf(tripulacaoAntesPrimeiro))
 					.put("tripulacaoAntesSegundo", BigDecimal.valueOf(tripulacaoAntesSegundo))
@@ -267,8 +267,8 @@ public final class Tripulacao {
 		}
 	}
 
-	public JsonObject paraJson() {
-		JsonObject.Builder builder = JsonObject.builder()
+	public ObjetoJson paraJson() {
+		ObjetoJson.Builder builder = ObjetoJson.builder()
 				.put("primeiro", primeiroId)
 				.put("segundo", segundoId)
 				.put("tripulacaoPrimeiro", BigDecimal.valueOf(tripulacaoPrimeiro))
@@ -285,11 +285,11 @@ public final class Tripulacao {
 		if (perdedorId != null) {
 			builder.put("perdedor", perdedorId);
 		}
-		List<JsonValue> historico = new ArrayList<>(rodadas.size());
+		List<ValorJson> historico = new ArrayList<>(rodadas.size());
 		for (Rodada rodada : rodadas) {
 			historico.add(rodada.paraJson());
 		}
-		builder.put("rodadas", JsonArray.of(historico.toArray(JsonValue[]::new)));
+		builder.put("rodadas", ListaJson.of(historico.toArray(ValorJson[]::new)));
 		return builder.build();
 	}
 }

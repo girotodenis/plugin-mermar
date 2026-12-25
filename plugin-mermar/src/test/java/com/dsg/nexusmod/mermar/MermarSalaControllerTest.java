@@ -26,11 +26,13 @@ import com.dsg.nexusmod.mermar.rede.ConfiguracaoRede;
 import com.dsg.nexusmod.mermar.rede.Envelope;
 import com.dsg.nexusmod.mermar.rede.TipoMensagem;
 import com.dsg.nexusmod.ui.ScreenDefinition;
+import com.dsg.nexusmod.mermar.recursos.CatalogoXml;
+import com.dsg.nexusmod.mermar.rede.AdaptadorProtocoloJson;
 
 class MermarSalaControllerTest {
 
 	private static MermarEstadoJogo estadoSincrono() {
-		return new MermarEstadoJogo(Catalogo.carregar(), ConfiguracaoRede.carregar(),
+		return new MermarEstadoJogo(CatalogoXml.carregar(), ConfiguracaoRede.carregar(),
 				new BarramentoRede(Runnable::run));
 	}
 
@@ -57,7 +59,7 @@ class MermarSalaControllerTest {
 	void onInitIniciaPainelAplicaCacheEOnDisposeParaIdempotente() {
 		MermarEstadoJogo estado = estadoSincrono();
 		estado.rede().barramento().publicar(new Envelope(TipoMensagem.ESTADO_SALA, "SALA-1", "J1", 1,
-				salaAguardando().paraJson()));
+				AdaptadorProtocoloJson.paraHost(salaAguardando().paraJson())));
 		MermarSalaController controller = new MermarSalaController(estado);
 		UiHostFake host = new UiHostFake();
 
@@ -78,9 +80,9 @@ class MermarSalaControllerTest {
 	void redirecionaParaTelaDoJogoQuandoConvidadoFicaProntoEOuAnfitriaoInicia() throws Exception {
 		int porta = portaDisponivel();
 		ConfiguracaoRede configuracao = new ConfiguracaoRede(porta, 2, 2, false, 2000, 10_000, 30_000);
-		MermarEstadoJogo estadoAnfitriao = new MermarEstadoJogo(Catalogo.carregar(), configuracao,
+		MermarEstadoJogo estadoAnfitriao = new MermarEstadoJogo(CatalogoXml.carregar(), configuracao,
 				new BarramentoRede(Runnable::run));
-		MermarEstadoJogo estadoConvidado = new MermarEstadoJogo(Catalogo.carregar(), configuracao,
+		MermarEstadoJogo estadoConvidado = new MermarEstadoJogo(CatalogoXml.carregar(), configuracao,
 				new BarramentoRede(Runnable::run));
 		MermarSalaController anfitriao = new MermarSalaController(estadoAnfitriao);
 		MermarSalaController convidado = new MermarSalaController(estadoConvidado);

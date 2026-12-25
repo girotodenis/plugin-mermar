@@ -14,10 +14,11 @@ import java.util.Map;
 
 import org.junit.jupiter.api.Test;
 
-import com.dsg.nexusmod.json.JsonArray;
-import com.dsg.nexusmod.json.JsonNumber;
-import com.dsg.nexusmod.json.JsonObject;
-import com.dsg.nexusmod.json.JsonValue;
+import com.dsg.nexusmod.mermar.dominio.json.ListaJson;
+import com.dsg.nexusmod.mermar.dominio.json.NumeroJson;
+import com.dsg.nexusmod.mermar.dominio.json.ObjetoJson;
+import com.dsg.nexusmod.mermar.dominio.json.ValorJson;
+import com.dsg.nexusmod.mermar.recursos.CatalogoXml;
 
 class CombateNavalTest {
 
@@ -51,7 +52,7 @@ class CombateNavalTest {
 		Partida partida = partida(navio(4, 2, 3, 1, 4), navio(4, 4, 2, 1, 4),
 				FaceDado.UM, FaceDado.DOIS, FaceDado.TRES, FaceDado.UM, FaceDado.DOIS,
 				FaceDado.SUCESSO_1, FaceDado.UM, FaceDado.UM);
-		Carta carta = Catalogo.carregar().cartas(TipoCarta.GLORIA).stream()
+		Carta carta = CatalogoXml.carregar().cartas(TipoCarta.GLORIA).stream()
 				.filter(item -> item.id().equals("CARTA-GLORIA-29")).findFirst().orElseThrow();
 		partida.preparacao().adicionarCartaGloria("J1", carta);
 		Combate combate = partida.iniciarCombateNaval("J1", "J2");
@@ -63,9 +64,9 @@ class CombateNavalTest {
 		Partida.DecisaoPendente dados = partida.decisaoPendente();
 		assertTrue(dados.id().startsWith("COMBATE_GLORIA_DADOS_DEFENSOR_"));
 		assertEquals(List.of(0, 1), dados.dadosSelecionaveis());
-		JsonObject resposta = JsonObject.builder().put("acao", Partida.ACAO_RESOLVER_DECISAO)
+		ObjetoJson resposta = ObjetoJson.builder().put("acao", Partida.ACAO_RESOLVER_DECISAO)
 				.put("decisaoId", dados.id()).put("opcao", Partida.ACAO_USAR_CARTA_GLORIA)
-				.put("dados", JsonArray.of(new JsonNumber(BigDecimal.ZERO))).build();
+				.put("dados", ListaJson.of(new NumeroJson(BigDecimal.ZERO))).build();
 		assertThrows(RegraJogoException.class, () -> partida.aplicarComando("J2",
 				partida.ultimaSequencia("J2") + 1, resposta));
 		assertEquals(dados.id(), partida.decisaoPendente().id());
@@ -79,7 +80,7 @@ class CombateNavalTest {
 	void defensorPodeDesistirDaCartaSemConsumirOuRerrolar() {
 		Partida partida = partida(navio(4, 2, 3, 1, 4), navio(4, 4, 2, 1, 4),
 				FaceDado.UM, FaceDado.DOIS, FaceDado.TRES, FaceDado.UM, FaceDado.DOIS);
-		Carta carta = Catalogo.carregar().cartas(TipoCarta.GLORIA).stream()
+		Carta carta = CatalogoXml.carregar().cartas(TipoCarta.GLORIA).stream()
 				.filter(item -> item.id().equals("CARTA-GLORIA-54")).findFirst().orElseThrow();
 		partida.preparacao().adicionarCartaGloria("J2", carta);
 		Combate combate = partida.iniciarCombateNaval("J1", "J2");
@@ -98,7 +99,7 @@ class CombateNavalTest {
 		Partida partida = partida(navio(4, 2, 3, 1, 4), navio(4, 4, 2, 1, 4),
 				FaceDado.UM, FaceDado.DOIS, FaceDado.TRES, FaceDado.UM, FaceDado.DOIS,
 				FaceDado.SUCESSO_1, FaceDado.SUCESSO_1, FaceDado.UM, FaceDado.UM);
-		Carta carta = Catalogo.carregar().cartas(TipoCarta.GLORIA).stream()
+		Carta carta = CatalogoXml.carregar().cartas(TipoCarta.GLORIA).stream()
 				.filter(item -> item.id().equals("CARTA-GLORIA-27")).findFirst().orElseThrow();
 		partida.preparacao().adicionarCartaGloria("J1", carta);
 		Combate combate = partida.iniciarCombateNaval("J1", "J2");
@@ -117,7 +118,7 @@ class CombateNavalTest {
 		Partida partida = partida(navio(4, 2, 3, 1, 4), navio(4, 4, 2, 1, 4),
 				FaceDado.UM, FaceDado.DOIS, FaceDado.TRES, FaceDado.UM, FaceDado.DOIS,
 				FaceDado.UM, FaceDado.DOIS, FaceDado.TRES, FaceDado.UM, FaceDado.DOIS);
-		Carta carta = Catalogo.carregar().cartas(TipoCarta.GLORIA).stream()
+		Carta carta = CatalogoXml.carregar().cartas(TipoCarta.GLORIA).stream()
 				.filter(item -> item.id().equals("CARTA-GLORIA-33")).findFirst().orElseThrow();
 		partida.preparacao().adicionarCartaGloria("J1", carta);
 		partida.iniciarCombateNaval("J1", "J2");
@@ -380,11 +381,11 @@ class CombateNavalTest {
 		declarar(partida, "ATIRAR", "ATIRAR");
 		assertEquals(2, combate.rodada());
 		assertTrue(partida.aplicarComando("J1", partida.ultimaSequencia("J1") + 1,
-				JsonObject.builder().put("acao", Partida.ACAO_RESOLVER_DECISAO)
+				ObjetoJson.builder().put("acao", Partida.ACAO_RESOLVER_DECISAO)
 						.put("decisaoId", partida.decisaoPendente().id())
 						.put("opcao", "FUGIR").build()).aplicado());
 		assertTrue(partida.aplicarComando("J2", partida.ultimaSequencia("J2") + 1,
-				JsonObject.builder().put("acao", Partida.ACAO_RESOLVER_DECISAO)
+				ObjetoJson.builder().put("acao", Partida.ACAO_RESOLVER_DECISAO)
 						.put("decisaoId", partida.decisaoPendente().id())
 						.put("opcao", "FUGIR").build()).aplicado());
 		assertEquals("J1", partida.decisaoPendente().jogadorId());
@@ -435,7 +436,7 @@ class CombateNavalTest {
 				FaceDado.TRES);
 		FixtureFase11.definirModificacoes(usada, "J2", TipoModificacao.CASCO_REFORCADO);
 		FixtureFase11.adicionarEstado(usada, "J2",
-				JsonObject.builder().put("cascoReforcadoUsado", true).build());
+				ObjetoJson.builder().put("cascoReforcadoUsado", true).build());
 		usada.iniciarCombateNaval("J1", "J2");
 		declarar(usada, "ATIRAR", "ATIRAR");
 
@@ -517,21 +518,21 @@ class CombateNavalTest {
 
 		long sequenciaInvalida = partida.ultimaSequencia("J1") + 1;
 		RegraJogoException indiceInvalido = assertThrows(RegraJogoException.class,
-				() -> partida.aplicarComando("J1", sequenciaInvalida, JsonObject.builder()
+				() -> partida.aplicarComando("J1", sequenciaInvalida, ObjetoJson.builder()
 						.put("acao", Partida.ACAO_RESOLVER_DECISAO)
 						.put("decisaoId", decisao.id())
 						.put("opcao", Partida.OPCAO_USAR_GANCHOS)
-						.put("dados", JsonArray.of(new JsonNumber(BigDecimal.valueOf(9))))
+						.put("dados", ListaJson.of(new NumeroJson(BigDecimal.valueOf(9))))
 						.build()));
 		assertEquals(RegraJogoException.DECISAO_INVALIDA, indiceInvalido.codigo());
 		assertEquals(decisao.id(), partida.decisaoPendente().id(), "índice inválido não resolve a decisão");
 
 		Partida.ResultadoComando resposta = partida.aplicarComando("J1",
-				partida.ultimaSequencia("J1") + 1, JsonObject.builder()
+				partida.ultimaSequencia("J1") + 1, ObjetoJson.builder()
 						.put("acao", Partida.ACAO_RESOLVER_DECISAO)
 						.put("decisaoId", decisao.id())
 						.put("opcao", Partida.OPCAO_USAR_GANCHOS)
-						.put("dados", JsonArray.of(new JsonNumber(BigDecimal.valueOf(1))))
+						.put("dados", ListaJson.of(new NumeroJson(BigDecimal.valueOf(1))))
 						.build());
 		assertTrue(resposta.aplicado());
 		assertEquals(1, resposta.resultado().getArray("dados").orElseThrow().get(0)
@@ -561,7 +562,7 @@ class CombateNavalTest {
 		assertTrue(partida.testesPericia().isEmpty(), "abrir visão de reconexão não rerrola dados");
 
 		long sequenciaJ1 = partida.ultimaSequencia("J1") + 1;
-		JsonObject declararAtirar = JsonObject.builder()
+		ObjetoJson declararAtirar = ObjetoJson.builder()
 				.put("acao", Partida.ACAO_RESOLVER_DECISAO)
 				.put("decisaoId", idInicial)
 				.put("opcao", "ATIRAR")
@@ -584,7 +585,7 @@ class CombateNavalTest {
 		assertEquals(2, partida.testesPericia().size(), "escolha suspensa preserva a rolagem já feita");
 
 		long sequenciaLocal = partida.ultimaSequencia("J2") + 1;
-		JsonObject escolher = JsonObject.builder()
+		ObjetoJson escolher = ObjetoJson.builder()
 				.put("acao", Partida.ACAO_RESOLVER_DECISAO)
 				.put("decisaoId", idLocal)
 				.put("opcao", "CARGA")
@@ -618,7 +619,7 @@ class CombateNavalTest {
 		partida.marcarControladorNpcDesconectado("NPC-PI");
 		RegraJogoException aguardando = assertThrows(RegraJogoException.class,
 				() -> partida.aplicarComando("J2", partida.ultimaSequencia("J2") + 1,
-						JsonObject.builder().put("acao", Partida.ACAO_RESOLVER_DECISAO)
+						ObjetoJson.builder().put("acao", Partida.ACAO_RESOLVER_DECISAO)
 								.put("decisaoId", idDecisao).put("opcao", "ATIRAR").build()));
 		assertEquals(RegraJogoException.AGUARDANDO_CONTROLADOR, aguardando.codigo());
 		assertEquals(idDecisao, partida.decisaoPendente().id());
@@ -643,7 +644,7 @@ class CombateNavalTest {
 		Partida partida = FixtureFase11.partida(Dado.comResultadosFixos(faces));
 		FixtureFase11.definirNavios(partida, navio(2, 2, 2, 1, 2), navio(4, 2, 2, 1, 2));
 		FixtureFase11.definirDanos(partida, "J1", "CASCO", 1);
-		FixtureFase11.adicionarEstado(partida, "J2", JsonObject.builder()
+		FixtureFase11.adicionarEstado(partida, "J2", ObjetoJson.builder()
 				.put("ouro", BigDecimal.valueOf(8)).build());
 		FixtureFase11.definirCarga(partida, "J2", new Carga("CARGA-01", "ACUCAR"));
 		FixtureFase11.definirArmas(partida, "J2", "ARMA-01");
@@ -696,7 +697,7 @@ class CombateNavalTest {
 		partida.registrarMovimento("J2", "Z01", "");
 		partida.rodada();
 
-		partida.aplicarComando("J1", 1, JsonObject.builder()
+		partida.aplicarComando("J1", 1, ObjetoJson.builder()
 				.put("acao", Partida.ACAO_RASTREAR)
 				.put("alvo", "J2")
 				.build());
@@ -719,7 +720,7 @@ class CombateNavalTest {
 				TipoNavio.FRAGATA, new Pericias(2, 2, 2, 0), "Z01", false));
 		partida.definirRecompensa("J1", Nacao.FRANCA, 1);
 
-		partida.aplicarComando("J1", 1, JsonObject.builder()
+		partida.aplicarComando("J1", 1, ObjetoJson.builder()
 				.put("acao", Partida.ACAO_MOVER)
 				.put("zona", "Z01")
 				.build());
@@ -760,15 +761,15 @@ class CombateNavalTest {
 				FaceDado.UM, FaceDado.DOIS, FaceDado.TRES);
 
 		partida.iniciarCombateNaval("J1", "J2");
-		JsonObject visaoJ1 = partida.visaoPublicaPara("J1").paraJson();
+		ObjetoJson visaoJ1 = partida.visaoPublicaPara("J1").paraJson();
 		assertTrue(visaoJ1.getBoolean("emCombate").orElse(false));
-		JsonObject combateJ1 = visaoJ1.getObject("combate").orElseThrow();
+		ObjetoJson combateJ1 = visaoJ1.getObject("combate").orElseThrow();
 		assertEquals("AGRESSOR", combateJ1.getString("papel").orElse(""));
 		assertEquals("DECLARACAO", combateJ1.getString("fase").orElse(""));
 		assertEquals(1, combateJ1.getNumber("numero").map(BigDecimal::intValue).orElse(0));
 		assertFalse(combateJ1.getString("zonaNome").orElse("").isBlank());
-		assertEquals(2, combateJ1.getArray("participantes").orElse(JsonArray.empty()).size());
-		JsonObject agressor = participantesDoCombate(combateJ1).get("J1");
+		assertEquals(2, combateJ1.getArray("participantes").orElse(ListaJson.empty()).size());
+		ObjetoJson agressor = participantesDoCombate(combateJ1).get("J1");
 		assertEquals("AGRESSOR", agressor.getString("papel").orElse(""));
 		assertEquals("JOGADOR", agressor.getString("tipo").orElse(""));
 		assertEquals(4, agressor.getNumber("casco").orElse(BigDecimal.ZERO).intValue());
@@ -777,24 +778,24 @@ class CombateNavalTest {
 		assertEquals(2, agressor.getNumber("canhoes").orElse(BigDecimal.ZERO).intValue());
 		assertEquals(2, agressor.getNumber("carga").orElse(BigDecimal.ZERO).intValue());
 
-		JsonObject visaoJ2 = partida.visaoPublicaPara("J2").paraJson();
-		JsonObject combateJ2 = visaoJ2.getObject("combate").orElseThrow();
+		ObjetoJson visaoJ2 = partida.visaoPublicaPara("J2").paraJson();
+		ObjetoJson combateJ2 = visaoJ2.getObject("combate").orElseThrow();
 		assertEquals("DEFENSOR", combateJ2.getString("papel").orElse(""));
 
-		JsonObject decisao = partida.visaoPara("J1").getObject("decisaoPendente").orElseThrow();
+		ObjetoJson decisao = partida.visaoPara("J1").getObject("decisaoPendente").orElseThrow();
 		assertEquals("COMBATE_DECLARACAO", decisao.getString("tipo").orElse(""));
 
 		declarar(partida, "ATIRAR", "ATIRAR");
 
-		JsonObject combateDepois = partida.visaoPublicaPara("J2").paraJson()
+		ObjetoJson combateDepois = partida.visaoPublicaPara("J2").paraJson()
 				.getObject("combate").orElseThrow();
-		Map<String, JsonObject> depois = participantesDoCombate(combateDepois);
+		Map<String, ObjetoJson> depois = participantesDoCombate(combateDepois);
 		assertEquals(2, depois.get("J1").getNumber("tripulacao").orElse(BigDecimal.ZERO).intValue(),
 				"dano de tripulação de J1 aparece na visão pública do combate");
 		assertEquals(3, depois.get("J2").getNumber("velame").orElse(BigDecimal.ZERO).intValue(),
 				"mastro destruído reduz o velame no estado público do combate");
 		assertEquals(3, depois.get("J2").getNumber("carga").orElse(BigDecimal.ZERO).intValue());
-		assertEquals(3, combateDepois.getArray("impactos").orElse(JsonArray.empty()).size());
+		assertEquals(3, combateDepois.getArray("impactos").orElse(ListaJson.empty()).size());
 		assertTrue(combateDepois.getString("fase").orElse("").startsWith("DECLARACAO"));
 	}
 
@@ -806,12 +807,12 @@ class CombateNavalTest {
 
 		partida.iniciarCombateNaval("NPC-PI", "J1");
 
-		JsonObject combateControlador = partida.visaoPublicaPara("J2").paraJson()
+		ObjetoJson combateControlador = partida.visaoPublicaPara("J2").paraJson()
 				.getObject("combate").orElseThrow();
 		assertEquals("CONTROLADOR_NPC", combateControlador.getString("papel").orElse(""));
 		assertEquals("NPC-PI", combateControlador.getString("participanteControlado").orElse(""));
-		Map<String, JsonObject> participantes = participantesDoCombate(combateControlador);
-		JsonObject npc = participantes.get("NPC-PI");
+		Map<String, ObjetoJson> participantes = participantesDoCombate(combateControlador);
+		ObjetoJson npc = participantes.get("NPC-PI");
 		assertEquals("NPC", npc.getString("tipo").orElse(""));
 		assertEquals("AGRESSOR", npc.getString("papel").orElse(""));
 		assertFalse(npc.getString("capitaoNome").orElse("").isBlank());
@@ -819,10 +820,10 @@ class CombateNavalTest {
 				.getObject("combate").orElseThrow().getString("papel").orElse(""));
 	}
 
-	private static Map<String, JsonObject> participantesDoCombate(JsonObject combate) {
-		Map<String, JsonObject> mapa = new java.util.LinkedHashMap<>();
-		for (JsonValue valor : combate.getArray("participantes").orElse(JsonArray.empty()).values()) {
-			if (valor instanceof JsonObject objeto) {
+	private static Map<String, ObjetoJson> participantesDoCombate(ObjetoJson combate) {
+		Map<String, ObjetoJson> mapa = new java.util.LinkedHashMap<>();
+		for (ValorJson valor : combate.getArray("participantes").orElse(ListaJson.empty()).values()) {
+			if (valor instanceof ObjetoJson objeto) {
 				mapa.put(objeto.getString("id").orElse(""), objeto);
 			}
 		}

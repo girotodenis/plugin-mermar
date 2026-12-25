@@ -14,9 +14,10 @@ import java.util.Set;
 
 import org.junit.jupiter.api.Test;
 
-import com.dsg.nexusmod.json.JsonArray;
-import com.dsg.nexusmod.json.JsonObject;
+import com.dsg.nexusmod.mermar.dominio.json.ListaJson;
+import com.dsg.nexusmod.mermar.dominio.json.ObjetoJson;
 import com.dsg.nexusmod.mermar.FixtureMapaOficial;
+import com.dsg.nexusmod.mermar.recursos.CatalogoXml;
 
 class TabuleiroTest {
 
@@ -34,7 +35,7 @@ class TabuleiroTest {
 	}
 
 	private static Preparacao preparacao() {
-		return new Preparacao(Catalogo.carregar(), List.of("J1", "J2"), new AleatoriedadeFixa());
+		return new Preparacao(CatalogoXml.carregar(), List.of("J1", "J2"), new AleatoriedadeFixa());
 	}
 
 	private static Preparacao preparacaoMapaPlaceholder() {
@@ -42,9 +43,9 @@ class TabuleiroTest {
 				new AleatoriedadeFixa());
 	}
 
-	private static JsonObject porto(JsonObject mesa, String id) {
+	private static ObjetoJson porto(ObjetoJson mesa, String id) {
 		for (var valor : mesa.getArray("portos").orElseThrow().values()) {
-			if (valor instanceof JsonObject porto && id.equals(porto.getString("id").orElse(""))) {
+			if (valor instanceof ObjetoJson porto && id.equals(porto.getString("id").orElse(""))) {
 				return porto;
 			}
 		}
@@ -111,7 +112,7 @@ class TabuleiroTest {
 		assertEquals(Nacao.INGLATERRA, tabuleiro.nacaoDaZona("Z01"));
 		assertFalse(tabuleiro.zona("Z17").possuiPorto());
 
-		JsonObject z01 = zona(tabuleiro.visaoPublicaJson(), "Z01");
+		ObjetoJson z01 = zona(tabuleiro.visaoPublicaJson(), "Z01");
 		assertEquals(196, z01.getNumber("x").orElseThrow().intValue());
 		assertEquals(235, z01.getNumber("y").orElseThrow().intValue());
 		assertEquals(73, z01.getNumber("portoX").orElseThrow().intValue());
@@ -153,21 +154,21 @@ class TabuleiroTest {
 		tabuleiro.definirNacaoZona("Z03", Nacao.HOLANDA);
 		assertEquals(Nacao.HOLANDA, tabuleiro.nacaoDaZona("Z03"));
 
-		JsonObject mesa = tabuleiro.visaoPublicaJson();
+		ObjetoJson mesa = tabuleiro.visaoPublicaJson();
 		assertFalse(mesa.getBoolean("mapaPlaceholder").orElse(true));
 		assertEquals("", mesa.getString("avisoMapa").orElse("x"));
 		assertFalse(mesa.toString().contains("MAPA PLACEHOLDER"));
-		JsonObject z01 = zona(mesa, "Z01");
+		ObjetoJson z01 = zona(mesa, "Z01");
 		assertEquals("ESPANHA", z01.getString("nacionalidade").orElse(""));
 		assertEquals("Efeito local de teste da zona 01.", z01.getString("efeitoLocal").orElse(""));
 		assertTrue(z01.getBoolean("efeitoConfirmado").orElse(false));
-		JsonObject z03 = zona(mesa, "Z03");
+		ObjetoJson z03 = zona(mesa, "Z03");
 		assertFalse(z03.getBoolean("efeitoConfirmado").orElse(true));
 	}
 
-	private static JsonObject zona(JsonObject mesa, String id) {
+	private static ObjetoJson zona(ObjetoJson mesa, String id) {
 		for (var valor : mesa.getArray("zonas").orElseThrow().values()) {
-			if (valor instanceof JsonObject zona && id.equals(zona.getString("id").orElse(""))) {
+			if (valor instanceof ObjetoJson zona && id.equals(zona.getString("id").orElse(""))) {
 				return zona;
 			}
 		}
@@ -179,27 +180,27 @@ class TabuleiroTest {
 		Preparacao preparacao = new Preparacao(FixtureMapaOficial.catalogoConfirmado(), List.of("J1", "J2"),
 				new AleatoriedadeFixa());
 		Tabuleiro tabuleiro = new Tabuleiro(preparacao);
-		JsonObject mesa = tabuleiro.visaoPublicaJson();
+		ObjetoJson mesa = tabuleiro.visaoPublicaJson();
 
-		JsonObject trilha = mesa.getObject("trilhaRecompensas").orElseThrow();
+		ObjetoJson trilha = mesa.getObject("trilhaRecompensas").orElseThrow();
 		assertFalse(trilha.getBoolean("placeholder").orElse(true));
 		assertFalse(trilha.contains("aviso"));
-		assertEquals(20, trilha.getArray("fichas").map(JsonArray::size).orElse(0));
-		JsonObject primeira = (JsonObject) trilha.getArray("fichas").orElseThrow().get(0);
+		assertEquals(20, trilha.getArray("fichas").map(ListaJson::size).orElse(0));
+		ObjetoJson primeira = (ObjetoJson) trilha.getArray("fichas").orElseThrow().get(0);
 		assertEquals("FICHA-RECOMPENSA-S02-01", primeira.getString("id").orElse(""));
 		assertEquals("INGLATERRA", primeira.getString("nacionalidade").orElse(""));
 		assertEquals("TRILHA-1", primeira.getString("posicao").orElse(""));
 		assertEquals(5, primeira.getNumber("valor").orElseThrow().intValue());
 
 		for (var valor : mesa.getArray("trilhaMercadores").orElseThrow().values()) {
-			JsonObject mercador = (JsonObject) valor;
+			ObjetoJson mercador = (ObjetoJson) valor;
 			assertFalse(mercador.getBoolean("placeholder").orElse(true));
 		}
 
 		Preparacao catalogoComFichasIncompletas = new Preparacao(FixtureFase09.catalogoTeste(), List.of("J1", "J2"),
 				new AleatoriedadeFixa());
 		Tabuleiro placeholder = new Tabuleiro(catalogoComFichasIncompletas);
-		JsonObject trilhaPlaceholder = placeholder.visaoPublicaJson().getObject("trilhaRecompensas")
+		ObjetoJson trilhaPlaceholder = placeholder.visaoPublicaJson().getObject("trilhaRecompensas")
 				.orElseThrow();
 		assertTrue(trilhaPlaceholder.getBoolean("placeholder").orElse(false));
 		assertTrue(trilhaPlaceholder.getString("aviso").orElse("").contains("seção 19"));
@@ -212,16 +213,16 @@ class TabuleiroTest {
 	@Test
 	void trilhaDeRecompensasUsaDadosMinimosProvisoriosDoCatalogo() {
 		Tabuleiro tabuleiro = new Tabuleiro(preparacao());
-		JsonObject trilha = tabuleiro.visaoPublicaJson().getObject("trilhaRecompensas").orElseThrow();
+		ObjetoJson trilha = tabuleiro.visaoPublicaJson().getObject("trilhaRecompensas").orElseThrow();
 
 		assertFalse(trilha.getBoolean("placeholder").orElse(true),
 				"20 fichas provisórias com nacionalidade, posição e valor liberam a trilha");
 		assertFalse(trilha.contains("aviso"));
 		assertFalse(trilha.contains("motivoPlaceholder"));
-		assertEquals(20, trilha.getArray("fichas").map(JsonArray::size).orElse(0));
+		assertEquals(20, trilha.getArray("fichas").map(ListaJson::size).orElse(0));
 		Map<String, Integer> porNacao = new java.util.LinkedHashMap<>();
 		for (var valor : trilha.getArray("fichas").orElseThrow().values()) {
-			JsonObject ficha = (JsonObject) valor;
+			ObjetoJson ficha = (ObjetoJson) valor;
 			assertFalse(ficha.getBoolean("placeholder").orElse(true), "cartão consolidado: "
 					+ ficha.getString("id").orElse(""));
 			assertTrue(ficha.getString("nacionalidade").isPresent());
@@ -241,24 +242,24 @@ class TabuleiroTest {
 		Carta modificacaoP01 = preparacao.modificacaoPorPorto().get("P01");
 		Carta modificacaoP02 = preparacao.modificacaoPorPorto().get("P02");
 
-		JsonObject mesa = tabuleiro.visaoPublicaJson();
+		ObjetoJson mesa = tabuleiro.visaoPublicaJson();
 		assertFalse(mesa.getBoolean("mapaPlaceholder").orElse(true));
 		assertEquals("", mesa.getString("avisoMapa").orElse("x"));
-		assertEquals(17, mesa.getArray("zonas").map(JsonArray::size).orElse(0));
-		assertEquals(16, mesa.getArray("portos").map(JsonArray::size).orElse(0));
-		assertEquals(17, mesa.getArray("trilhaMercadores").map(JsonArray::size).orElse(0));
-		assertEquals(2, mesa.getArray("missoesReveladas").map(JsonArray::size).orElse(0));
+		assertEquals(17, mesa.getArray("zonas").map(ListaJson::size).orElse(0));
+		assertEquals(16, mesa.getArray("portos").map(ListaJson::size).orElse(0));
+		assertEquals(17, mesa.getArray("trilhaMercadores").map(ListaJson::size).orElse(0));
+		assertEquals(2, mesa.getArray("missoesReveladas").map(ListaJson::size).orElse(0));
 		assertFalse(mesa.getObject("trilhaRecompensas")
 				.flatMap(trilha -> trilha.getBoolean("placeholder")).orElse(true));
 		assertEquals(20, mesa.getObject("trilhaRecompensas")
-				.flatMap(trilha -> trilha.getArray("fichas")).map(JsonArray::size).orElse(0));
+				.flatMap(trilha -> trilha.getArray("fichas")).map(ListaJson::size).orElse(0));
 		assertEquals(10, mesa.getObject("trilhaGloria").flatMap(trilha -> trilha.getNumber("meta"))
 				.map(valor -> valor.intValue()).orElse(0));
 		assertEquals(20, mesa.getObject("reservas").flatMap(reservas -> reservas.getNumber("recompensas"))
 				.map(valor -> valor.intValue()).orElse(0));
 
-		JsonObject p01 = porto(mesa, "P01");
-		JsonObject p02 = porto(mesa, "P02");
+		ObjetoJson p01 = porto(mesa, "P01");
+		ObjetoJson p02 = porto(mesa, "P02");
 		assertFalse(p01.getObject("demanda").flatMap(d -> d.getBoolean("viradaParaBaixo")).orElse(true));
 		assertTrue(p01.getObject("demanda").flatMap(d -> d.getBoolean("revelada")).orElse(false));
 		assertEquals(demandaP01.id(), p01.getObject("demanda").flatMap(d -> d.getString("id")).orElse(""));
@@ -274,7 +275,7 @@ class TabuleiroTest {
 				.flatMap(m -> m.getString("id")).isPresent());
 
 		assertEquals(modificacaoP01, tabuleiro.revelarModificacao("P01"));
-		JsonObject mesaComModificacao = tabuleiro.visaoPublicaJson();
+		ObjetoJson mesaComModificacao = tabuleiro.visaoPublicaJson();
 		assertEquals(modificacaoP01.id(), porto(mesaComModificacao, "P01").getObject("modificacao")
 				.flatMap(m -> m.getString("id")).orElse(""));
 		assertFalse(modificacaoP01.detalhes().nome().isBlank());

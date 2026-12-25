@@ -11,37 +11,38 @@ import java.util.List;
 
 import org.junit.jupiter.api.Test;
 
-import com.dsg.nexusmod.json.JsonArray;
-import com.dsg.nexusmod.json.JsonObject;
-import com.dsg.nexusmod.json.JsonValue;
+import com.dsg.nexusmod.mermar.dominio.json.ListaJson;
+import com.dsg.nexusmod.mermar.dominio.json.ObjetoJson;
+import com.dsg.nexusmod.mermar.dominio.json.ValorJson;
+import com.dsg.nexusmod.mermar.recursos.CatalogoXml;
 
 class RastreioMercanteTest {
 
-	private static Partida.ResultadoComando enviar(Partida partida, String jogador, JsonObject comando) {
+	private static Partida.ResultadoComando enviar(Partida partida, String jogador, ObjetoJson comando) {
 		return partida.aplicarComando(jogador, partida.ultimaSequencia(jogador) + 1, comando);
 	}
 
-	private static RegraJogoException recusar(Partida partida, String jogador, JsonObject comando) {
+	private static RegraJogoException recusar(Partida partida, String jogador, ObjetoJson comando) {
 		return assertThrows(RegraJogoException.class,
 				() -> partida.aplicarComando(jogador, partida.ultimaSequencia(jogador) + 1, comando));
 	}
 
-	private static JsonObject rastrear(String alvo) {
-		JsonObject.Builder builder = JsonObject.builder().put("acao", Partida.ACAO_RASTREAR);
+	private static ObjetoJson rastrear(String alvo) {
+		ObjetoJson.Builder builder = ObjetoJson.builder().put("acao", Partida.ACAO_RASTREAR);
 		if (alvo != null) {
 			builder.put("alvo", alvo);
 		}
 		return builder.build();
 	}
 
-	private static JsonObject passar() {
-		return JsonObject.builder().put("acao", Partida.ACAO_PASSAR).build();
+	private static ObjetoJson passar() {
+		return ObjetoJson.builder().put("acao", Partida.ACAO_PASSAR).build();
 	}
 
 	private static Partida.ResultadoComando resolver(Partida partida, String opcao) {
 		Partida.DecisaoPendente decisao = partida.decisaoPendente();
 		assertNotNull(decisao, "esperava decisão pendente");
-		return enviar(partida, decisao.jogadorId(), JsonObject.builder()
+		return enviar(partida, decisao.jogadorId(), ObjetoJson.builder()
 				.put("acao", Partida.ACAO_RESOLVER_DECISAO)
 				.put("decisaoId", decisao.id())
 				.put("opcao", opcao)
@@ -52,17 +53,17 @@ class RastreioMercanteTest {
 		Partida.DecisaoPendente decisao = partida.decisaoPendente();
 		assertNotNull(decisao, "esperava decisão pendente");
 		return assertThrows(RegraJogoException.class,
-				() -> enviar(partida, decisao.jogadorId(), JsonObject.builder()
+				() -> enviar(partida, decisao.jogadorId(), ObjetoJson.builder()
 						.put("acao", Partida.ACAO_RESOLVER_DECISAO)
 						.put("decisaoId", decisao.id())
 						.put("opcao", opcao)
 						.build()));
 	}
 
-	private static JsonObject mercadorPublicoDaZona(JsonObject publica, String zonaId) {
-		JsonObject mesa = publica.getObject("tabuleiro").orElse(publica);
-		for (JsonValue valor : mesa.getArray("mercadoresPorZona").orElseThrow().values()) {
-			if (valor instanceof JsonObject mercador && zonaId.equals(mercador.getString("zona").orElse(""))) {
+	private static ObjetoJson mercadorPublicoDaZona(ObjetoJson publica, String zonaId) {
+		ObjetoJson mesa = publica.getObject("tabuleiro").orElse(publica);
+		for (ValorJson valor : mesa.getArray("mercadoresPorZona").orElseThrow().values()) {
+			if (valor instanceof ObjetoJson mercador && zonaId.equals(mercador.getString("zona").orElse(""))) {
 				return mercador;
 			}
 		}
@@ -74,23 +75,23 @@ class RastreioMercanteTest {
 				FaceDado.UM, FaceDado.DOIS, FaceDado.TRES);
 	}
 
-	private static JsonObject comDanos(Partida partida, String jogador, LocalImpacto local, int pontos) {
-		JsonObject atual = partida.estadoPrivado(jogador);
+	private static ObjetoJson comDanos(Partida partida, String jogador, LocalImpacto local, int pontos) {
+		ObjetoJson atual = partida.estadoPrivado(jogador);
 		if (atual == null) {
-			atual = JsonObject.empty();
+			atual = ObjetoJson.empty();
 		}
-		JsonObject.Builder danos = JsonObject.builder();
-		JsonObject danosAtuais = atual.getObject("danos").orElse(JsonObject.empty());
+		ObjetoJson.Builder danos = ObjetoJson.builder();
+		ObjetoJson danosAtuais = atual.getObject("danos").orElse(ObjetoJson.empty());
 		for (String chave : danosAtuais.keys()) {
 			danos.put(chave, danosAtuais.get(chave));
 		}
 		danos.put(local.name().toLowerCase(java.util.Locale.ROOT), java.math.BigDecimal.valueOf(pontos));
-		JsonObject.Builder estado = JsonObject.builder();
+		ObjetoJson.Builder estado = ObjetoJson.builder();
 		for (String chave : atual.keys()) {
 			estado.put(chave, atual.get(chave));
 		}
 		estado.put("danos", danos.build());
-		JsonObject estadoFinal = estado.build();
+		ObjetoJson estadoFinal = estado.build();
 		partida.definirEstadoPrivado(jogador, estadoFinal);
 		return estadoFinal;
 	}
@@ -157,7 +158,7 @@ class RastreioMercanteTest {
 		assertEquals(2, partida.acoesRestantes());
 		assertNull(partida.tabuleiro().mercadorDaZona("Z01"));
 		assertEquals(1, partida.tabuleiro().fichasNaTrilhaMercadores());
-		JsonObject publica = partida.visaoPublicaPara("J2").paraJson();
+		ObjetoJson publica = partida.visaoPublicaPara("J2").paraJson();
 		assertEquals(1, publica.getNumber("fichasNaTrilhaMercadores").orElseThrow().intValue());
 		assertTrue(publica.toString().contains("FICHA-MERCADOR-01"));
 		assertEquals(1, publica.getObject("tabuleiro").flatMap(t -> t.getNumber("fichasNaTrilhaMercadores"))
@@ -184,9 +185,9 @@ class RastreioMercanteTest {
 		assertNotNull(partida.tabuleiro().mercadorDaZona("Z01"),
 				"ao desistir, a ficha permanece na zona do encontro");
 		for (String jogador : List.of("J1", "J2")) {
-			JsonObject publicaApos = partida.visaoPublicaPara(jogador).paraJson();
+			ObjetoJson publicaApos = partida.visaoPublicaPara(jogador).paraJson();
 			assertEquals(0, publicaApos.getNumber("fichasNaTrilhaMercadores").orElseThrow().intValue());
-			JsonObject mercador = mercadorPublicoDaZona(publicaApos, "Z01");
+			ObjetoJson mercador = mercadorPublicoDaZona(publicaApos, "Z01");
 			assertTrue(mercador.getBoolean("presente").orElse(false));
 			assertTrue(mercador.getBoolean("revelada").orElse(false));
 			assertFalse(mercador.getBoolean("viradaParaBaixo").orElse(true));
@@ -286,7 +287,7 @@ class RastreioMercanteTest {
 		Partida partida = FixtureFase09.partida(dado, FixtureFase09.CargaTeste.simples(4),
 				FixtureFase09.CargaTeste.simples(4), FixtureFase09.CargaTeste.simples(4),
 				FixtureFase09.CargaTeste.simples(4));
-		enviar(partida, "J1", JsonObject.builder()
+		enviar(partida, "J1", ObjetoJson.builder()
 				.put("acao", Partida.ACAO_PORTO)
 				.put("atividade", AcaoPorto.ATIVIDADE_ESTALEIRO)
 				.put("servico", AcaoPorto.SERVICO_ARMA_ESPECIAL)
@@ -337,16 +338,16 @@ class RastreioMercanteTest {
 		assertEquals(0, partida.gloriaPublica("J1"));
 		assertTrue(partida.carga("J1").isEmpty());
 		assertEquals(3, partida.preparacao().cargaNoDescarte());
-		JsonObject privada = partida.visaoPrivadaPara("J1").paraJson();
+		ObjetoJson privada = partida.visaoPrivadaPara("J1").paraJson();
 		assertTrue(privada.toString().contains("mercador escapou"),
 				"impactos são anunciados mesmo com fuga");
-		JsonObject relatorio = privada.getObject("relatorioAtaqueMercante").orElseThrow();
+		ObjetoJson relatorio = privada.getObject("relatorioAtaqueMercante").orElseThrow();
 		assertFalse(relatorio.getBoolean("venceu").orElse(true));
 		assertEquals("MERCADOR_ESCAPOU", relatorio.getString("motivoCodigo").orElse(""));
 		assertEquals("Mercador escapou", relatorio.getString("motivo").orElse(""));
 		assertEquals("Ficha de Mercador devolvida virada para baixo à trilha",
 				relatorio.getString("estadoFicha").orElse(""));
-		JsonObject perdas = relatorio.getObject("perdas").orElseThrow();
+		ObjetoJson perdas = relatorio.getObject("perdas").orElseThrow();
 		assertEquals(3, perdas.getNumber("cargasPerdidas").orElseThrow().intValue());
 		assertEquals(15, perdas.getNumber("ouroNaoObtido").orElseThrow().intValue());
 		assertEquals(0, perdas.getNumber("ouroRecebido").orElseThrow().intValue());
@@ -363,7 +364,7 @@ class RastreioMercanteTest {
 		assertTrue(enviar(partida, "J1", rastrear("MERCADOR-Z01")).aplicado());
 		resolver(partida, Partida.OPCAO_ATACAR_MERCANTE);
 
-		JsonObject relatorio = partida.visaoPrivadaPara("J1").paraJson()
+		ObjetoJson relatorio = partida.visaoPrivadaPara("J1").paraJson()
 				.getObject("relatorioAtaqueMercante").orElseThrow();
 		assertFalse(relatorio.getBoolean("venceu").orElse(true));
 		assertEquals("LOCAL_DESTRUIDO", relatorio.getString("motivoCodigo").orElse(""));
@@ -371,9 +372,9 @@ class RastreioMercanteTest {
 		assertTrue(motivo.contains("Ataque falhou"), motivo);
 		assertTrue(motivo.contains("Mastros"), motivo);
 		assertTrue(relatorio.getArray("locaisDestruidos").orElseThrow().toString().contains("MASTROS"));
-		JsonObject danoMastros = null;
-		for (JsonValue valor : relatorio.getArray("danos").orElseThrow().values()) {
-			JsonObject dano = (JsonObject) valor;
+		ObjetoJson danoMastros = null;
+		for (ValorJson valor : relatorio.getArray("danos").orElseThrow().values()) {
+			ObjetoJson dano = (ObjetoJson) valor;
 			if ("MASTROS".equals(dano.getString("local").orElse(""))) {
 				danoMastros = dano;
 			}
@@ -399,9 +400,9 @@ class RastreioMercanteTest {
 		assertEquals(10, partida.ouro("J1"), "êxito exige nenhum local destruído");
 		assertEquals(0, partida.gloriaPublica("J1"));
 		assertTrue(partida.carga("J1").isEmpty());
-		JsonObject privada = partida.visaoPrivadaPara("J1").paraJson();
+		ObjetoJson privada = partida.visaoPrivadaPara("J1").paraJson();
 		assertTrue(privada.toString().contains("local destruído"));
-		JsonObject relatorio = privada.getObject("relatorioAtaqueMercante").orElseThrow();
+		ObjetoJson relatorio = privada.getObject("relatorioAtaqueMercante").orElseThrow();
 		assertEquals("EMBARCACAO_AFUNDADA", relatorio.getString("motivoCodigo").orElse(""));
 		assertEquals("Embarcação afundada", relatorio.getString("motivo").orElse(""));
 		assertTrue(relatorio.getObject("perdas").orElseThrow()
@@ -455,8 +456,8 @@ class RastreioMercanteTest {
 		for (int i = 1; i <= 17; i++) {
 			assertNotNull(partida.tabuleiro().mercadorDaZona(String.format("Z%02d", i)));
 		}
-		JsonObject publica = partida.visaoPublicaPara("J1").paraJson();
-		JsonObject mesa = publica.getObject("tabuleiro").orElseThrow();
+		ObjetoJson publica = partida.visaoPublicaPara("J1").paraJson();
+		ObjetoJson mesa = publica.getObject("tabuleiro").orElseThrow();
 		assertEquals(0, mesa.getNumber("fichasNaTrilhaMercadores").orElseThrow().intValue());
 		assertEquals(17, mesa.getArray("trilhaMercadores").orElseThrow().size());
 		assertFalse(mesa.getArray("mercadoresNaTrilha").orElseThrow().values().iterator().hasNext());
@@ -517,14 +518,14 @@ class RastreioMercanteTest {
 		assertTrue(ataque.id().startsWith("MERCANTE_ATAQUE_"));
 		resolver(partida, Partida.OPCAO_ATACAR_MERCANTE);
 
-		JsonObject publica = partida.visaoPublicaPara("J2").paraJson();
-		JsonObject ataqueJson = publica.getObject("ataqueMercante").orElseThrow();
-		JsonArray reveladas = ataqueJson.getArray("cartas").orElseThrow();
+		ObjetoJson publica = partida.visaoPublicaPara("J2").paraJson();
+		ObjetoJson ataqueJson = publica.getObject("ataqueMercante").orElseThrow();
+		ListaJson reveladas = ataqueJson.getArray("cartas").orElseThrow();
 		assertEquals(List.of("CARTA-CARGA-01", "CARTA-CARGA-02", "CARTA-CARGA-03"), idsCartas(reveladas));
-		JsonObject primeira = (JsonObject) reveladas.values().get(0);
+		ObjetoJson primeira = (ObjetoJson) reveladas.values().get(0);
 		assertEquals(1, primeira.getNumber("saqueOuro").orElseThrow().intValue());
 		assertEquals(1, primeira.getNumber("fuga").orElseThrow().intValue());
-		JsonObject terceira = (JsonObject) reveladas.values().get(2);
+		ObjetoJson terceira = (ObjetoJson) reveladas.values().get(2);
 		assertEquals(3, terceira.getNumber("saqueOuro").orElseThrow().intValue());
 		assertEquals(1, terceira.getObject("impactos").orElseThrow()
 				.getNumber("mastros").orElseThrow().intValue());
@@ -544,7 +545,7 @@ class RastreioMercanteTest {
 		assertTrue(operacao.opcoes().contains(Partida.OPCAO_PARAR));
 
 		resolver(partida, Partida.OPCAO_TROCAR_CARGA + "CARTA-CARGA-01");
-		JsonArray aposTroca = partida.visaoPublicaPara("J2").paraJson()
+		ListaJson aposTroca = partida.visaoPublicaPara("J2").paraJson()
 				.getObject("ataqueMercante").orElseThrow().getArray("cartas").orElseThrow();
 		assertEquals(List.of("CARTA-CARGA-04", "CARTA-CARGA-02", "CARTA-CARGA-03"), idsCartas(aposTroca));
 		assertTrue(partida.visaoPrivadaPara("J1").paraJson().toString().contains("CARTA-CARGA-04"));
@@ -568,15 +569,15 @@ class RastreioMercanteTest {
 		assertTrue(privada.contains("MASTROS+1"));
 	}
 
-	private static List<String> idsCartas(JsonArray cartas) {
+	private static List<String> idsCartas(ListaJson cartas) {
 		return cartas.values().stream()
-				.map(valor -> ((JsonObject) valor).getString("id").orElse(""))
+				.map(valor -> ((ObjetoJson) valor).getString("id").orElse(""))
 				.toList();
 	}
 
 	@Test
 	void fichaMercadorProvisoriaDoCatalogoOficialAbreEncontroEAtaquePelaNacionalidadeDaZona() {
-		Preparacao preparacao = new Preparacao(Catalogo.carregar(), List.of("J1", "J2"),
+		Preparacao preparacao = new Preparacao(CatalogoXml.carregar(), List.of("J1", "J2"),
 				new FixtureFase10.AleatoriedadeNeutra());
 		preparacao.escolherNavio("J1", TipoNavio.ESCUNA);
 		preparacao.escolherNavio("J2", TipoNavio.CARAVELA);
@@ -591,7 +592,7 @@ class RastreioMercanteTest {
 
 		assertTrue(rastreio.aplicado());
 		assertFalse(rastreio.resultado().getBoolean("fluxoMercadorPendente").orElse(false));
-		JsonObject mercador = rastreio.resultado().getObject("mercador").orElseThrow();
+		ObjetoJson mercador = rastreio.resultado().getObject("mercador").orElseThrow();
 		assertTrue(mercador.getBoolean("placeholder").orElse(false), "selo provisório preservado");
 		assertTrue(mercador.getBoolean("provisoriaAplicavel").orElse(false));
 		assertEquals("INGLATERRA", mercador.getString("nacionalidade").orElse(""),
@@ -603,8 +604,8 @@ class RastreioMercanteTest {
 		assertEquals(1, partida.tabuleiro().fichasNaTrilhaMercadores());
 		assertNull(partida.tabuleiro().mercadorDaZona(zona));
 		assertEquals(2, partida.acoesRestantes());
-		JsonObject publica = partida.visaoPublicaPara("J2").paraJson();
-		JsonObject naTrilha = (JsonObject) publica.getObject("tabuleiro").orElseThrow()
+		ObjetoJson publica = partida.visaoPublicaPara("J2").paraJson();
+		ObjetoJson naTrilha = (ObjetoJson) publica.getObject("tabuleiro").orElseThrow()
 				.getArray("mercadoresNaTrilha").orElseThrow().values().get(0);
 		assertEquals("INGLATERRA", naTrilha.getString("nacionalidade").orElse(""),
 				"ficha revelada na trilha expõe a nacionalidade conhecida");
@@ -612,7 +613,7 @@ class RastreioMercanteTest {
 
 		resolver(partida, Partida.OPCAO_ATACAR_MERCANTE);
 		assertEquals(1, partida.tabuleiro().recompensa("J1", Nacao.INGLATERRA));
-		JsonArray reveladas = partida.visaoPublicaPara("J2").paraJson()
+		ListaJson reveladas = partida.visaoPublicaPara("J2").paraJson()
 				.getObject("ataqueMercante").orElseThrow().getArray("cartas").orElseThrow();
 		assertEquals(3, reveladas.size(), "ataque revela três cartas de carga do catálogo oficial");
 		assertTrue(idsCartas(reveladas).stream().allMatch(id -> id.startsWith("CARTA-CARGA-")));
@@ -623,7 +624,7 @@ class RastreioMercanteTest {
 
 	@Test
 	void fichaMercadorProvisoriaEmZonaSemNacionalidadeMantemFluxoPendente() {
-		Preparacao preparacao = new Preparacao(Catalogo.carregar(), List.of("J1", "J2"),
+		Preparacao preparacao = new Preparacao(CatalogoXml.carregar(), List.of("J1", "J2"),
 				new FixtureFase10.AleatoriedadeNeutra());
 		preparacao.escolherNavio("J1", TipoNavio.ESCUNA);
 		preparacao.escolherNavio("J2", TipoNavio.CARAVELA);
@@ -636,7 +637,7 @@ class RastreioMercanteTest {
 		assertTrue(rastreio.aplicado());
 		assertTrue(rastreio.resultado().getBoolean("fluxoMercadorPendente").orElse(false),
 				"Mar do Caribe não tem nacionalidade para revelar a ficha provisória");
-		JsonObject mercador = rastreio.resultado().getObject("mercador").orElseThrow();
+		ObjetoJson mercador = rastreio.resultado().getObject("mercador").orElseThrow();
 		assertTrue(mercador.getBoolean("placeholder").orElse(false));
 		assertFalse(mercador.getBoolean("provisoriaAplicavel").orElse(true));
 		assertEquals("DESCONHECIDA", mercador.getString("nacionalidade").orElse(""));
@@ -659,7 +660,7 @@ class RastreioMercanteTest {
 		assertTrue(rastreio.aplicado());
 		assertTrue(rastreio.resultado().getBoolean("fluxoMercadorPendente").orElse(false),
 				"ficha sem nacionalidade nem revelação pela zona segue bloqueada");
-		JsonObject mercador = rastreio.resultado().getObject("mercador").orElseThrow();
+		ObjetoJson mercador = rastreio.resultado().getObject("mercador").orElseThrow();
 		assertTrue(mercador.getBoolean("placeholder").orElse(false));
 		assertFalse(mercador.getBoolean("provisoriaAplicavel").orElse(true));
 		assertNull(partida.decisaoPendente());

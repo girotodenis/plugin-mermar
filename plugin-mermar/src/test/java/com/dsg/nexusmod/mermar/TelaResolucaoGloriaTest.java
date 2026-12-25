@@ -19,6 +19,7 @@ import com.dsg.nexusmod.mermar.dominio.Catalogo;
 import com.dsg.nexusmod.mermar.dominio.Partida;
 import com.dsg.nexusmod.mermar.rede.Envelope;
 import com.dsg.nexusmod.mermar.rede.TipoMensagem;
+import com.dsg.nexusmod.mermar.recursos.CatalogoXml;
 
 class TelaResolucaoGloriaTest {
 
@@ -55,7 +56,7 @@ class TelaResolucaoGloriaTest {
 	@Test
 	void enviaUsoEPermiteResolverEscolhaMesmoSeEstadoChegarAntesDoResultado() {
 		List<JsonObject> enviados = new ArrayList<>();
-		TelaResolucaoGloria tela = new TelaResolucaoGloria(Catalogo.carregar(), "CARTA-GLORIA-22",
+		TelaResolucaoGloria tela = new TelaResolucaoGloria(CatalogoXml.carregar(), "CARTA-GLORIA-22",
 				enviados::add, null, () -> { });
 		tela.iniciar(JsonObject.empty());
 		JButton usar = botao(tela, "usarCartaGloria");
@@ -81,7 +82,7 @@ class TelaResolucaoGloriaTest {
 
 	@Test
 	void erroDeEnvioPermiteTentarNovamente() {
-		TelaResolucaoGloria tela = new TelaResolucaoGloria(Catalogo.carregar(), "CARTA-GLORIA-24",
+		TelaResolucaoGloria tela = new TelaResolucaoGloria(CatalogoXml.carregar(), "CARTA-GLORIA-24",
 				comando -> { throw new java.io.IOException("sem conexão"); }, null, () -> { });
 		tela.iniciar(JsonObject.empty());
 		JButton usar = botao(tela, "usarCartaGloria");
@@ -92,7 +93,7 @@ class TelaResolucaoGloriaTest {
 	@Test
 	void preservaEscolhaEmAtualizacoesEIgnoraResultadoDeOutraAcao() {
 		List<JsonObject> enviados = new ArrayList<>();
-		TelaResolucaoGloria tela = new TelaResolucaoGloria(Catalogo.carregar(), "CARTA-GLORIA-22",
+		TelaResolucaoGloria tela = new TelaResolucaoGloria(CatalogoXml.carregar(), "CARTA-GLORIA-22",
 				enviados::add, null, () -> { });
 		tela.iniciar(JsonObject.empty());
 		JButton usar = botao(tela, "usarCartaGloria");

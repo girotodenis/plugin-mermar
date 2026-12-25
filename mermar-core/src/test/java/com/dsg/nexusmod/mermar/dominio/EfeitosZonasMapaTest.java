@@ -13,9 +13,9 @@ import java.util.List;
 
 import org.junit.jupiter.api.Test;
 
-import com.dsg.nexusmod.json.JsonArray;
-import com.dsg.nexusmod.json.JsonObject;
-import com.dsg.nexusmod.json.JsonValue;
+import com.dsg.nexusmod.mermar.dominio.json.ListaJson;
+import com.dsg.nexusmod.mermar.dominio.json.ObjetoJson;
+import com.dsg.nexusmod.mermar.dominio.json.ValorJson;
 
 /**
  * Cobre as habilidades provisórias das zonas do mapa oficial: cada zona deve
@@ -23,21 +23,21 @@ import com.dsg.nexusmod.json.JsonValue;
  */
 class EfeitosZonasMapaTest {
 
-	private static Partida.ResultadoComando enviar(Partida partida, String jogador, JsonObject comando) {
+	private static Partida.ResultadoComando enviar(Partida partida, String jogador, ObjetoJson comando) {
 		return partida.aplicarComando(jogador, partida.ultimaSequencia(jogador) + 1, comando);
 	}
 
-	private static RegraJogoException recusar(Partida partida, String jogador, JsonObject comando) {
+	private static RegraJogoException recusar(Partida partida, String jogador, ObjetoJson comando) {
 		return assertThrows(RegraJogoException.class,
 				() -> partida.aplicarComando(jogador, partida.ultimaSequencia(jogador) + 1, comando));
 	}
 
-	private static JsonObject passar() {
-		return JsonObject.builder().put("acao", Partida.ACAO_PASSAR).build();
+	private static ObjetoJson passar() {
+		return ObjetoJson.builder().put("acao", Partida.ACAO_PASSAR).build();
 	}
 
-	private static JsonObject mover(String zona, String porto) {
-		JsonObject.Builder builder = JsonObject.builder()
+	private static ObjetoJson mover(String zona, String porto) {
+		ObjetoJson.Builder builder = ObjetoJson.builder()
 				.put("acao", Partida.ACAO_MOVER)
 				.put("zona", zona);
 		if (porto != null && !porto.isBlank()) {
@@ -46,54 +46,54 @@ class EfeitosZonasMapaTest {
 		return builder.build();
 	}
 
-	private static JsonObject atividade(String atividade) {
-		return JsonObject.builder()
+	private static ObjetoJson atividade(String atividade) {
+		return ObjetoJson.builder()
 				.put("acao", Partida.ACAO_PORTO)
 				.put("atividade", atividade)
 				.build();
 	}
 
-	private static JsonObject vender(String... ids) {
-		return JsonObject.builder()
+	private static ObjetoJson vender(String... ids) {
+		return ObjetoJson.builder()
 				.put("acao", Partida.ACAO_PORTO)
 				.put("atividade", AcaoPorto.ATIVIDADE_VENDER)
-				.put("cargas", JsonArray.ofStrings(List.of(ids)))
+				.put("cargas", ListaJson.ofStrings(List.of(ids)))
 				.build();
 	}
 
-	private static JsonObject abrirCompra() {
-		return JsonObject.builder()
+	private static ObjetoJson abrirCompra() {
+		return ObjetoJson.builder()
 				.put("acao", Partida.ACAO_PORTO)
 				.put("atividade", AcaoPorto.ATIVIDADE_COMPRAR)
 				.build();
 	}
 
-	private static JsonObject selecionarCompra(String... ids) {
-		return JsonObject.builder()
+	private static ObjetoJson selecionarCompra(String... ids) {
+		return ObjetoJson.builder()
 				.put("acao", Partida.ACAO_PORTO)
 				.put("atividade", AcaoPorto.ATIVIDADE_COMPRAR)
-				.put("cargas", JsonArray.ofStrings(List.of(ids)))
+				.put("cargas", ListaJson.ofStrings(List.of(ids)))
 				.build();
 	}
 
-	private static JsonObject rerrolarCompra() {
-		return JsonObject.builder()
+	private static ObjetoJson rerrolarCompra() {
+		return ObjetoJson.builder()
 				.put("acao", Partida.ACAO_PORTO)
 				.put("atividade", AcaoPorto.ATIVIDADE_COMPRAR)
 				.put("rerrolar", true)
 				.build();
 	}
 
-	private static JsonObject estaleiro(String servico) {
-		return JsonObject.builder()
+	private static ObjetoJson estaleiro(String servico) {
+		return ObjetoJson.builder()
 				.put("acao", Partida.ACAO_PORTO)
 				.put("atividade", AcaoPorto.ATIVIDADE_ESTALEIRO)
 				.put("servico", servico)
 				.build();
 	}
 
-	private static JsonObject reparar(String local, Integer pontos) {
-		JsonObject.Builder builder = JsonObject.builder()
+	private static ObjetoJson reparar(String local, Integer pontos) {
+		ObjetoJson.Builder builder = ObjetoJson.builder()
 				.put("acao", Partida.ACAO_PORTO)
 				.put("atividade", AcaoPorto.ATIVIDADE_ESTALEIRO)
 				.put("servico", AcaoPorto.SERVICO_REPARAR)
@@ -104,8 +104,8 @@ class EfeitosZonasMapaTest {
 		return builder.build();
 	}
 
-	private static JsonObject comprarNavio(TipoNavio tipo) {
-		return JsonObject.builder()
+	private static ObjetoJson comprarNavio(TipoNavio tipo) {
+		return ObjetoJson.builder()
 				.put("acao", Partida.ACAO_PORTO)
 				.put("atividade", AcaoPorto.ATIVIDADE_ESTALEIRO)
 				.put("servico", AcaoPorto.SERVICO_COMPRAR_NAVIO)
@@ -113,8 +113,8 @@ class EfeitosZonasMapaTest {
 				.build();
 	}
 
-	private static JsonObject comprarArma(String id) {
-		return JsonObject.builder()
+	private static ObjetoJson comprarArma(String id) {
+		return ObjetoJson.builder()
 				.put("acao", Partida.ACAO_PORTO)
 				.put("atividade", AcaoPorto.ATIVIDADE_ESTALEIRO)
 				.put("servico", AcaoPorto.SERVICO_ARMA_ESPECIAL)
@@ -123,36 +123,36 @@ class EfeitosZonasMapaTest {
 				.build();
 	}
 
-	private static JsonObject recrutar() {
+	private static ObjetoJson recrutar() {
 		return atividade(AcaoPorto.ATIVIDADE_RECRUTAR);
 	}
 
-	private static JsonObject rastrear(String alvo) {
-		return JsonObject.builder()
+	private static ObjetoJson rastrear(String alvo) {
+		return ObjetoJson.builder()
 				.put("acao", Partida.ACAO_RASTREAR)
 				.put("alvo", alvo)
 				.build();
 	}
 
-	private static JsonObject enterrar(int quantidade) {
-		return JsonObject.builder()
+	private static ObjetoJson enterrar(int quantidade) {
+		return ObjetoJson.builder()
 				.put("acao", Partida.ACAO_PORTO)
 				.put("atividade", AcaoPorto.ATIVIDADE_ENTERRAR_OURO)
 				.put("quantidade", BigDecimal.valueOf(quantidade))
 				.build();
 	}
 
-	private static void definir(Partida partida, String jogador, JsonObject estado) {
+	private static void definir(Partida partida, String jogador, ObjetoJson estado) {
 		partida.definirEstadoPrivado(jogador, estado);
 	}
 
-	private static JsonObject estado(Integer ouro, List<String> cargas) {
-		JsonObject.Builder builder = JsonObject.builder();
+	private static ObjetoJson estado(Integer ouro, List<String> cargas) {
+		ObjetoJson.Builder builder = ObjetoJson.builder();
 		if (ouro != null) {
 			builder.put("ouro", BigDecimal.valueOf(ouro));
 		}
 		if (cargas != null) {
-			builder.put("carga", JsonArray.ofStrings(cargas));
+			builder.put("carga", ListaJson.ofStrings(cargas));
 		}
 		return builder.build();
 	}
@@ -168,17 +168,17 @@ class EfeitosZonasMapaTest {
 	private static void resolver(Partida partida, String opcao) {
 		Partida.DecisaoPendente decisao = partida.decisaoPendente();
 		assertNotNull(decisao, "esperava decisão pendente");
-		assertTrue(enviar(partida, decisao.jogadorId(), JsonObject.builder()
+		assertTrue(enviar(partida, decisao.jogadorId(), ObjetoJson.builder()
 				.put("acao", Partida.ACAO_RESOLVER_DECISAO)
 				.put("decisaoId", decisao.id())
 				.put("opcao", opcao)
 				.build()).aplicado());
 	}
 
-	private static List<String> idsOferta(JsonObject resultado) {
+	private static List<String> idsOferta(ObjetoJson resultado) {
 		List<String> itens = new ArrayList<>();
-		for (JsonValue valor : resultado.getArray("oferta").orElseThrow().values()) {
-			if (valor instanceof JsonObject item) {
+		for (ValorJson valor : resultado.getArray("oferta").orElseThrow().values()) {
+			if (valor instanceof ObjetoJson item) {
 				itens.add(item.getString("id").orElse(""));
 			}
 		}
@@ -250,7 +250,7 @@ class EfeitosZonasMapaTest {
 		ataque.tabuleiro().definirNacaoZona("Z02", Nacao.ESPANHA);
 		assertTrue(enviar(ataque, "J1", rastrear("MERCADOR-Z02")).aplicado());
 		resolver(ataque, Partida.OPCAO_ATACAR_MERCANTE);
-		JsonObject ataqueJson = ataque.visaoPublicaPara("J2").paraJson()
+		ObjetoJson ataqueJson = ataque.visaoPublicaPara("J2").paraJson()
 				.getObject("ataqueMercante").orElseThrow();
 		assertEquals(4, ataqueJson.getArray("cartas").orElseThrow().size(),
 				"ataque contra mercador espanhol em Havana revela a quarta carta de carga");
@@ -270,9 +270,9 @@ class EfeitosZonasMapaTest {
 		Partida reparo = FixtureFase07.partida();
 		posicionarNoPorto(reparo, "J1", "P03");
 		reparo.adicionarRecompensa("J1", Nacao.ESPANHA, 1, "teste-zona");
-		definir(reparo, "J1", JsonObject.builder()
+		definir(reparo, "J1", ObjetoJson.builder()
 				.put("ouro", BigDecimal.ZERO)
-				.put("danos", JsonObject.builder().put("casco", BigDecimal.ONE).build())
+				.put("danos", ObjetoJson.builder().put("casco", BigDecimal.ONE).build())
 				.build());
 		Partida.ResultadoComando reparado = enviar(reparo, "J1", reparar("CASCO", 1));
 		assertTrue(reparado.aplicado());
@@ -330,10 +330,10 @@ class EfeitosZonasMapaTest {
 		Partida pirata = FixtureFase07.partida();
 		posicionarNoPorto(pirata, "J1", "P05");
 		pirata.adicionarRecompensa("J1", Nacao.ESPANHA, 1, "teste-zona");
-		definir(pirata, "J1", JsonObject.builder()
+		definir(pirata, "J1", ObjetoJson.builder()
 				.put("ouro", BigDecimal.TEN)
 				.put("tripulacaoAtual", BigDecimal.ZERO)
-				.put("danos", JsonObject.builder().put("casco", BigDecimal.ONE).build())
+				.put("danos", ObjetoJson.builder().put("casco", BigDecimal.ONE).build())
 				.build());
 		assertEquals(RegraJogoException.ACAO_PORTO_INVALIDA,
 				recusar(pirata, "J1", recrutar()).codigo());
@@ -342,7 +342,7 @@ class EfeitosZonasMapaTest {
 
 		Partida recrutamento = FixtureFase07.partida(Dado.comResultadosFixos(FaceDado.UM, FaceDado.DOIS));
 		posicionarNoPorto(recrutamento, "J1", "P05");
-		definir(recrutamento, "J1", JsonObject.builder()
+		definir(recrutamento, "J1", ObjetoJson.builder()
 				.put("ouro", BigDecimal.ZERO)
 				.put("tripulacaoAtual", BigDecimal.ZERO)
 				.build());
@@ -354,9 +354,9 @@ class EfeitosZonasMapaTest {
 
 		Partida reparo = FixtureFase07.partida();
 		posicionarNoPorto(reparo, "J1", "P05");
-		definir(reparo, "J1", JsonObject.builder()
+		definir(reparo, "J1", ObjetoJson.builder()
 				.put("ouro", BigDecimal.ZERO)
-				.put("danos", JsonObject.builder().put("casco", BigDecimal.ONE).build())
+				.put("danos", ObjetoJson.builder().put("casco", BigDecimal.ONE).build())
 				.build());
 		Partida.ResultadoComando reparado = enviar(reparo, "J1", reparar("CASCO", 1));
 		assertTrue(reparado.aplicado());
@@ -421,7 +421,7 @@ class EfeitosZonasMapaTest {
 		Partida partida = FixtureFase07.partida(Dado.comResultadosFixos(FaceDado.UM, FaceDado.DOIS));
 		posicionarNoPorto(partida, "J1", "P09");
 		partida.adicionarRecompensa("J1", Nacao.ESPANHA, 1, "teste-zona");
-		definir(partida, "J1", JsonObject.builder()
+		definir(partida, "J1", ObjetoJson.builder()
 				.put("ouro", BigDecimal.ZERO)
 				.put("tripulacaoAtual", BigDecimal.ZERO)
 				.build());
@@ -452,8 +452,8 @@ class EfeitosZonasMapaTest {
 				selecionarCompra(ids.toArray(String[]::new)));
 		int soma = 0;
 		int maior = 0;
-		for (JsonValue valor : resultado.resultado().getArray("cargasCompradas").orElseThrow().values()) {
-			int preco = ((JsonObject) valor).getNumber("precoUnitario").orElseThrow().intValue();
+		for (ValorJson valor : resultado.resultado().getArray("cargasCompradas").orElseThrow().values()) {
+			int preco = ((ObjetoJson) valor).getNumber("precoUnitario").orElseThrow().intValue();
 			soma += preco;
 			maior = Math.max(maior, preco);
 		}
@@ -576,9 +576,9 @@ class EfeitosZonasMapaTest {
 
 		Partida transferencia = FixtureFase07.partida();
 		posicionarNoPorto(transferencia, "J1", "P15");
-		definir(transferencia, "J1", JsonObject.builder()
+		definir(transferencia, "J1", ObjetoJson.builder()
 				.put("ouro", BigDecimal.valueOf(100))
-				.put("modificacoes", JsonArray.ofStrings(List.of("PORAO_ESTENDIDO")))
+				.put("modificacoes", ListaJson.ofStrings(List.of("PORAO_ESTENDIDO")))
 				.build());
 		Partida.ResultadoComando navio = enviar(transferencia, "J1", comprarNavio(TipoNavio.CARAVELA));
 		assertTrue(navio.aplicado());

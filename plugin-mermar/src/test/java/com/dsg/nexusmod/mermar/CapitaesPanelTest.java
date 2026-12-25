@@ -16,6 +16,7 @@ import com.dsg.nexusmod.json.JsonObject;
 import com.dsg.nexusmod.json.JsonValue;
 import com.dsg.nexusmod.mermar.dominio.Capitao;
 import com.dsg.nexusmod.mermar.dominio.Catalogo;
+import com.dsg.nexusmod.mermar.recursos.CatalogoXml;
 
 class CapitaesPanelTest {
 
@@ -69,7 +70,7 @@ class CapitaesPanelTest {
 
 	@Test
 	void semPartidaExibeTodosOsCartoesNaOrdemDoCatalogo() {
-		Catalogo catalogo = Catalogo.carregar();
+		Catalogo catalogo = CatalogoXml.carregar();
 		CapitaesPanel painel = new CapitaesPanel(catalogo);
 
 		assertEquals(catalogo.capitaes().size(), painel.totalCartoes());
@@ -84,7 +85,7 @@ class CapitaesPanelTest {
 
 	@Test
 	void partidaAtivaColocaCapitaesEmJogoPrimeiroComNomeDoJogadorEEsmaeceOsDemais() {
-		Catalogo catalogo = Catalogo.carregar();
+		Catalogo catalogo = CatalogoXml.carregar();
 		CapitaesPanel painel = new CapitaesPanel(catalogo);
 		JsonObject payload = partidaRevelada("EM_ANDAMENTO", sala("J1", "Ana", "J2", "Bruno"),
 				capitaesPublicos("J1", "CAP-05", "J2", "CAP-02"));
@@ -105,7 +106,7 @@ class CapitaesPanelTest {
 
 	@Test
 	void capitaesEmJogoExibemPiratariaENacoesQueOsCacam() {
-		Catalogo catalogo = Catalogo.carregar();
+		Catalogo catalogo = CatalogoXml.carregar();
 		CapitaesPanel painel = new CapitaesPanel(catalogo);
 		JsonObject payload = comRecompensasPublicas(
 				partidaRevelada("EM_ANDAMENTO", sala("J1", "Ana", "J2", "Bruno"),
@@ -142,7 +143,7 @@ class CapitaesPanelTest {
 
 	@Test
 	void capitaoPrivadoEmPreparacaoSecretaAparecePrimeiroSemRevelarOsDemais() {
-		Catalogo catalogo = Catalogo.carregar();
+		Catalogo catalogo = CatalogoXml.carregar();
 		CapitaesPanel painel = new CapitaesPanel(catalogo);
 		JsonObject payload = JsonObject.builder()
 				.put("estado", "EM_ANDAMENTO")
@@ -167,7 +168,7 @@ class CapitaesPanelTest {
 
 	@Test
 	void partidaEncerradaVoltaParaOrdemDoCatalogoSemEsmaecer() {
-		Catalogo catalogo = Catalogo.carregar();
+		Catalogo catalogo = CatalogoXml.carregar();
 		CapitaesPanel painel = new CapitaesPanel(catalogo);
 		JsonObject payload = partidaRevelada("ENCERRADA", sala("J1", "Ana", "J2", "Bruno"),
 				capitaesPublicos("J1", "CAP-05", "J2", "CAP-02"));
@@ -182,7 +183,7 @@ class CapitaesPanelTest {
 
 	@Test
 	void usaNaviosDaVisaoPublicaQuandoNaoHaPreparacao() {
-		Catalogo catalogo = Catalogo.carregar();
+		Catalogo catalogo = CatalogoXml.carregar();
 		CapitaesPanel painel = new CapitaesPanel(catalogo);
 		JsonObject payload = JsonObject.builder()
 				.put("estado", "EM_ANDAMENTO")
@@ -206,7 +207,7 @@ class CapitaesPanelTest {
 
 	@Test
 	void cartoesIndicamHabilidadesProvisoriasAplicadas() {
-		Catalogo catalogo = Catalogo.carregar();
+		Catalogo catalogo = CatalogoXml.carregar();
 		CapitaesPanel painel = new CapitaesPanel(catalogo);
 
 		for (Capitao capitao : catalogo.capitaes()) {
@@ -217,7 +218,7 @@ class CapitaesPanelTest {
 
 	@Test
 	void pintaOsCartoesEmJogoEEsmaecidosSemErro() {
-		Catalogo catalogo = Catalogo.carregar();
+		Catalogo catalogo = CatalogoXml.carregar();
 		CapitaesPanel painel = new CapitaesPanel(catalogo);
 		painel.atualizar(partidaRevelada("EM_ANDAMENTO", sala("J1", "Ana", "J2", "Bruno"),
 				capitaesPublicos("J1", "CAP-05", "J2", "CAP-02")), null, "J1", "Ana");

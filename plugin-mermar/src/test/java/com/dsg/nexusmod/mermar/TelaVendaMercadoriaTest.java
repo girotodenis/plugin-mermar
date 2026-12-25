@@ -21,6 +21,7 @@ import com.dsg.nexusmod.mermar.dominio.Catalogo;
 import com.dsg.nexusmod.mermar.dominio.Partida;
 import com.dsg.nexusmod.mermar.rede.Envelope;
 import com.dsg.nexusmod.mermar.rede.TipoMensagem;
+import com.dsg.nexusmod.mermar.recursos.CatalogoXml;
 
 class TelaVendaMercadoriaTest {
 
@@ -113,7 +114,7 @@ class TelaVendaMercadoriaTest {
 				cargaItem("CARGA-2", "RUM"),
 				cargaItem("CARGA-3", "TABACO"),
 				cargaItem("CARGA-4", "TECIDO"));
-		TelaVendaMercadoria tela = new TelaVendaMercadoria(Catalogo.carregar(), enviados::add, null,
+		TelaVendaMercadoria tela = new TelaVendaMercadoria(CatalogoXml.carregar(), enviados::add, null,
 				() -> {
 				});
 		tela.iniciar(payload("J1", 100, carga, false, List.of()));
@@ -148,7 +149,7 @@ class TelaVendaMercadoriaTest {
 	void vendasBloqueadasDesabilitamConfirmacaoENaoEnviamComando() throws Exception {
 		List<JsonObject> enviados = new CopyOnWriteArrayList<>();
 		List<JsonObject> carga = List.of(cargaItem("CARGA-1", "RUM"));
-		TelaVendaMercadoria tela = new TelaVendaMercadoria(Catalogo.carregar(), enviados::add, null,
+		TelaVendaMercadoria tela = new TelaVendaMercadoria(CatalogoXml.carregar(), enviados::add, null,
 				() -> {
 				});
 		tela.iniciar(payload("J1", 100, carga, true, List.of()));
@@ -165,7 +166,7 @@ class TelaVendaMercadoriaTest {
 	void cancelarVoltaAoTabuleiroSemEnviarComando() {
 		List<JsonObject> enviados = new CopyOnWriteArrayList<>();
 		List<Integer> voltas = new ArrayList<>();
-		TelaVendaMercadoria tela = new TelaVendaMercadoria(Catalogo.carregar(), enviados::add, null,
+		TelaVendaMercadoria tela = new TelaVendaMercadoria(CatalogoXml.carregar(), enviados::add, null,
 				() -> voltas.add(1));
 		tela.iniciar(payload("J1", 100, List.of(cargaItem("CARGA-1", "RUM")), false, List.of()));
 
@@ -179,7 +180,7 @@ class TelaVendaMercadoriaTest {
 	@Test
 	void resultadoAplicadoConfirmadoVoltaAoTabuleiro() {
 		List<Integer> voltas = new ArrayList<>();
-		TelaVendaMercadoria tela = new TelaVendaMercadoria(Catalogo.carregar(), comando -> {
+		TelaVendaMercadoria tela = new TelaVendaMercadoria(CatalogoXml.carregar(), comando -> {
 		}, null, () -> voltas.add(1));
 		tela.iniciar(payload("J1", 100, List.of(cargaItem("CARGA-1", "RUM")), false, List.of()));
 		JsonObject venda = JsonObject.builder()

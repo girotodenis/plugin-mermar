@@ -11,9 +11,9 @@ import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
 
-import com.dsg.nexusmod.json.JsonArray;
-import com.dsg.nexusmod.json.JsonObject;
-import com.dsg.nexusmod.json.JsonValue;
+import com.dsg.nexusmod.mermar.dominio.json.ListaJson;
+import com.dsg.nexusmod.mermar.dominio.json.ObjetoJson;
+import com.dsg.nexusmod.mermar.dominio.json.ValorJson;
 
 /**
  * Preparação canônica da partida no servidor: embaralha os baralhos, distribui
@@ -58,8 +58,8 @@ public final class Preparacao {
 			zona = zona == null ? "" : zona;
 		}
 
-		public JsonObject paraJson() {
-			return JsonObject.builder().put("porto", porto).put("zona", zona).build();
+		public ObjetoJson paraJson() {
+			return ObjetoJson.builder().put("porto", porto).put("zona", zona).build();
 		}
 	}
 
@@ -72,8 +72,8 @@ public final class Preparacao {
 			Objects.requireNonNull(metodo, "método é obrigatório");
 		}
 
-		public JsonObject paraJson() {
-			return JsonObject.builder()
+		public ObjetoJson paraJson() {
+			return ObjetoJson.builder()
 					.put("finalidade", finalidade)
 					.putStrings("candidatos", candidatos)
 					.put("resultado", resultado)
@@ -415,12 +415,12 @@ public final class Preparacao {
 		return List.copyOf(reservasDraft.getOrDefault(jogadorId, List.of()));
 	}
 
-	public synchronized JsonArray maoDraftJson(String jogadorId) {
+	public synchronized ListaJson maoDraftJson(String jogadorId) {
 		validarJogador(jogadorId);
 		return capitaesJsonArray(maosDraft.getOrDefault(jogadorId, List.of()));
 	}
 
-	public synchronized JsonArray reservaDraftJson(String jogadorId) {
+	public synchronized ListaJson reservaDraftJson(String jogadorId) {
 		validarJogador(jogadorId);
 		return capitaesJsonArray(reservasDraft.getOrDefault(jogadorId, List.of()));
 	}
@@ -575,22 +575,22 @@ public final class Preparacao {
 				"Capitão " + capitaoId + " não está disponível no lote de " + jogadorId);
 	}
 
-	public synchronized JsonArray loteCapitaesJson(String jogadorId) {
+	public synchronized ListaJson loteCapitaesJson(String jogadorId) {
 		validarJogador(jogadorId);
 		return capitaesJsonArray(lotes.getOrDefault(jogadorId, List.of()));
 	}
 
-	public synchronized JsonArray capitaesDisponiveisSucessaoJson(String jogadorId) {
+	public synchronized ListaJson capitaesDisponiveisSucessaoJson(String jogadorId) {
 		validarJogador(jogadorId);
 		return capitaesJsonArray(disponiveisSucessao.getOrDefault(jogadorId, List.of()));
 	}
 
-	private JsonArray capitaesJsonArray(List<Capitao> lista) {
-		List<JsonValue> valores = new ArrayList<>(lista.size());
+	private ListaJson capitaesJsonArray(List<Capitao> lista) {
+		List<ValorJson> valores = new ArrayList<>(lista.size());
 		for (Capitao capitao : lista) {
 			valores.add(capitaoJson(capitao));
 		}
-		return JsonArray.of(valores.toArray(JsonValue[]::new));
+		return ListaJson.of(valores.toArray(ValorJson[]::new));
 	}
 
 	/** Capitães ainda disponíveis para sucessão por morte ou aposentadoria. */
@@ -797,13 +797,13 @@ public final class Preparacao {
 	}
 
 	/** Decisão pendente apenas do próprio jogador que ainda não escolheu. */
-	public synchronized Optional<JsonObject> decisaoPendenteJson(String jogadorId) {
+	public synchronized Optional<ObjetoJson> decisaoPendenteJson(String jogadorId) {
 		validarJogador(jogadorId);
 		if (!aguardandoEscolha(jogadorId)) {
 			return Optional.empty();
 		}
 		if (draftAtivo) {
-			return Optional.of(JsonObject.builder()
+			return Optional.of(ObjetoJson.builder()
 					.put("id", ID_DECISAO_DRAFT_CAPITAO)
 					.put("jogador", jogadorId)
 					.put("descricao", "Escolher 1 capitão da mão atual do Card Drafting")
@@ -816,7 +816,7 @@ public final class Preparacao {
 			for (Capitao capitao : lotes.getOrDefault(jogadorId, List.of())) {
 				ids.add(capitao.id());
 			}
-			return Optional.of(JsonObject.builder()
+			return Optional.of(ObjetoJson.builder()
 					.put("id", ID_DECISAO_ESCOLHER_CAPITAO_NAVIO)
 					.put("jogador", jogadorId)
 					.put("descricao", "Escolher 1 capitão do lote e a embarcação inicial")
@@ -824,7 +824,7 @@ public final class Preparacao {
 					.putStrings("capitaes", ids)
 					.build());
 		}
-		return Optional.of(JsonObject.builder()
+		return Optional.of(ObjetoJson.builder()
 				.put("id", ID_DECISAO_ESCOLHA_NAVIO)
 				.put("jogador", jogadorId)
 				.put("descricao", "Escolher secretamente entre escuna e caravela")
@@ -834,65 +834,65 @@ public final class Preparacao {
 
 	public synchronized VisaoPreparacao visaoPara(String jogadorId) {
 		validarJogador(jogadorId);
-		return new VisaoPreparacao(visaoPublicaJson(), visaoPrivadaJson(jogadorId));
+		return new VisaoPreparacao(jogadorId, visaoPublicaJson(), visaoPrivadaJson(jogadorId));
 	}
 
-	private JsonObject visaoPublicaJson() {
-		List<JsonValue> demandas = new ArrayList<>(portos.size());
-		List<JsonValue> modificacoes = new ArrayList<>(portos.size());
+	private ObjetoJson visaoPublicaJson() {
+		List<ValorJson> demandas = new ArrayList<>(portos.size());
+		List<ValorJson> modificacoes = new ArrayList<>(portos.size());
 		for (String porto : portos) {
-			demandas.add(JsonObject.builder()
+			demandas.add(ObjetoJson.builder()
 					.put("porto", porto)
 					.put("zona", zonaDoPorto(porto))
 					.put("viradaParaBaixo", true)
 					.build());
-			modificacoes.add(JsonObject.builder()
+			modificacoes.add(ObjetoJson.builder()
 					.put("porto", porto)
 					.put("zona", zonaDoPorto(porto))
 					.put("viradaParaBaixo", true)
 					.build());
 		}
-		List<JsonValue> mercadores = new ArrayList<>(zonas.size());
+		List<ValorJson> mercadores = new ArrayList<>(zonas.size());
 		for (String zona : zonas) {
-			mercadores.add(JsonObject.builder()
+			mercadores.add(ObjetoJson.builder()
 					.put("zona", zona)
 					.put("viradaParaBaixo", true)
 					.build());
 		}
-		List<JsonValue> missoesJson = new ArrayList<>(missoesReveladas.size());
+		List<ValorJson> missoesJson = new ArrayList<>(missoesReveladas.size());
 		for (Carta missao : missoesReveladas) {
 			missoesJson.add(missaoJson(missao));
 		}
 		MapaCatalogo mapa = catalogo.mapa();
 		boolean mapaPlaceholder = mapa == null || !mapa.conferido();
-		JsonObject reservas = JsonObject.builder()
+		ObjetoJson reservas = ObjetoJson.builder()
 				.put("demandas", BigDecimal.valueOf(fichasRestantes(TipoFicha.DEMANDA)))
 				.put("modificacoes", BigDecimal.valueOf(cartasRestantes(TipoCarta.MODIFICACAO)))
 				.put("mercadores", BigDecimal.valueOf(fichasRestantes(TipoFicha.MERCADOR)))
 				.put("missoes", BigDecimal.valueOf(cartasRestantes(TipoCarta.MISSAO)))
 				.put("gloria", BigDecimal.valueOf(cartasRestantes(TipoCarta.GLORIA)))
 				.build();
-		JsonObject.Builder builder = JsonObject.builder()
+		ObjetoJson.Builder builder = ObjetoJson.builder()
 				.put("fase", fase.name())
 				.put("revelada", revelada())
 				.put("modoCapitaes", modo.name())
 				.put("mapaPlaceholder", mapaPlaceholder)
 				.put("avisoMapa", mapaPlaceholder ? Tabuleiro.AVISO_MAPA_PLACEHOLDER : "")
-				.put("zonas", JsonArray.ofStrings(zonas))
-				.put("portos", JsonArray.ofStrings(portos))
+				.put("zonas", ListaJson.ofStrings(zonas))
+				.put("portos", ListaJson.ofStrings(portos))
 				.putStrings("aguardandoEscolha", jogadoresAguardando())
-				.put("demandasPorPorto", JsonArray.of(demandas.toArray(JsonValue[]::new)))
-				.put("modificacoesPorPorto", JsonArray.of(modificacoes.toArray(JsonValue[]::new)))
-				.put("mercadoresPorZona", JsonArray.of(mercadores.toArray(JsonValue[]::new)))
-				.put("missoesReveladas", JsonArray.of(missoesJson.toArray(JsonValue[]::new)))
+				.put("demandasPorPorto", ListaJson.of(demandas.toArray(ValorJson[]::new)))
+				.put("modificacoesPorPorto", ListaJson.of(modificacoes.toArray(ValorJson[]::new)))
+				.put("mercadoresPorZona", ListaJson.of(mercadores.toArray(ValorJson[]::new)))
+				.put("missoesReveladas", ListaJson.of(missoesJson.toArray(ValorJson[]::new)))
 				.put("reservas", reservas)
 				.put("gloriaPublica", gloriaPublicaJson());
 		if (draftAtivo) {
-			JsonObject.Builder statusDraft = JsonObject.builder();
+			ObjetoJson.Builder statusDraft = ObjetoJson.builder();
 			for (String jogador : jogadores) {
 				statusDraft.put(jogador, escolhasDraft.contains(jogador) ? "CONFIRMADO" : "...");
 			}
-			builder.put("draft", JsonObject.builder()
+			builder.put("draft", ObjetoJson.builder()
 					.put("ativo", true)
 					.put("rodada", BigDecimal.valueOf(rodadaDraft))
 					.put("totalRodadas", BigDecimal.valueOf(totalRodadasDraft))
@@ -902,7 +902,7 @@ public final class Preparacao {
 					.put("status", statusDraft.build())
 					.build());
 		} else {
-			builder.put("draft", JsonObject.builder().put("ativo", false).build());
+			builder.put("draft", ObjetoJson.builder().put("ativo", false).build());
 		}
 		if (modo == ModoCapitaes.LOTE_ESCOLHA && !revelada()) {
 			int porJogador = lotes.isEmpty() ? 0 : lotes.get(jogadores.get(0)).size();
@@ -911,9 +911,9 @@ public final class Preparacao {
 					.put("jogadores", BigDecimal.valueOf(jogadores.size()));
 		}
 		if (revelada()) {
-			JsonObject.Builder capitaesJson = JsonObject.builder();
-			JsonObject.Builder naviosJson = JsonObject.builder();
-			JsonObject.Builder posicoesJson = JsonObject.builder();
+			ObjetoJson.Builder capitaesJson = ObjetoJson.builder();
+			ObjetoJson.Builder naviosJson = ObjetoJson.builder();
+			ObjetoJson.Builder posicoesJson = ObjetoJson.builder();
 			for (String jogador : jogadores) {
 				capitaesJson.put(jogador, capitaoJson(capitaes.get(jogador)));
 				PosicaoInicial posicao = posicoes.get(jogador);
@@ -931,10 +931,10 @@ public final class Preparacao {
 		return builder.build();
 	}
 
-	private JsonObject visaoPrivadaJson(String jogadorId) {
+	private ObjetoJson visaoPrivadaJson(String jogadorId) {
 		Capitao capitao = capitaes.get(jogadorId);
 		PosicaoInicial posicao = posicoes.get(jogadorId);
-		JsonObject.Builder builder = JsonObject.builder()
+		ObjetoJson.Builder builder = ObjetoJson.builder()
 				.put("jogador", jogadorId)
 				.put("fase", fase.name())
 				.put("modoCapitaes", modo.name())
@@ -945,7 +945,7 @@ public final class Preparacao {
 					.put("capitaesRestantesNoLote", BigDecimal.valueOf(capitaesRestantesNoLote(jogadorId)));
 		}
 		if (draftAtivo) {
-			builder.put("draft", JsonObject.builder()
+			builder.put("draft", ObjetoJson.builder()
 					.put("ativo", true)
 					.put("rodada", BigDecimal.valueOf(rodadaDraft))
 					.put("totalRodadas", BigDecimal.valueOf(totalRodadasDraft))
@@ -955,7 +955,7 @@ public final class Preparacao {
 					.put("reserva", reservaDraftJson(jogadorId))
 					.build());
 		} else {
-			builder.put("draft", JsonObject.builder().put("ativo", false).build());
+			builder.put("draft", ObjetoJson.builder().put("ativo", false).build());
 		}
 		TipoNavio escolha = escolhas.get(jogadorId);
 		if (!revelada()) {
@@ -969,7 +969,7 @@ public final class Preparacao {
 			decisaoPendenteJson(jogadorId).ifPresent(decisao -> builder.put("decisaoPendente", decisao));
 		} else {
 			Navio navio = navios.get(jogadorId);
-			List<JsonValue> cartas = new ArrayList<>();
+			List<ValorJson> cartas = new ArrayList<>();
 			for (Carta carta : cartasGloria.getOrDefault(jogadorId, List.of())) {
 				cartas.add(cartaJson(carta));
 			}
@@ -978,19 +978,19 @@ public final class Preparacao {
 					.put("locaisImpacto", locaisImpactoJson(navio))
 					.put("tripulacao", BigDecimal.valueOf(navio.tripulacao()))
 					.put("ouro", BigDecimal.valueOf(ouro.getOrDefault(jogadorId, 0)))
-					.put("cartasGloria", JsonArray.of(cartas.toArray(JsonValue[]::new)))
+					.put("cartasGloria", ListaJson.of(cartas.toArray(ValorJson[]::new)))
 					.put("primeiroJogador", primeiroJogador);
 		}
 		return builder.build();
 	}
 
-	private JsonObject capitaoJson(Capitao capitao) {
-		JsonObject.Builder builder = JsonObject.builder()
+	private ObjetoJson capitaoJson(Capitao capitao) {
+		ObjetoJson.Builder builder = ObjetoJson.builder()
 				.put("id", capitao.id())
 				.put("nome", capitao.nome())
 				.put("nacionalidade", capitao.nacionalidade().name())
 				.put("portoOrigem", capitao.portoOrigem())
-				.put("pericias", JsonObject.builder()
+				.put("pericias", ObjetoJson.builder()
 						.put("navegacao", BigDecimal.valueOf(capitao.pericias().navegacao()))
 						.put("rastrear", BigDecimal.valueOf(capitao.pericias().rastrear()))
 						.put("lideranca", BigDecimal.valueOf(capitao.pericias().lideranca()))
@@ -1004,8 +1004,8 @@ public final class Preparacao {
 		return builder.build();
 	}
 
-	private JsonObject navioJson(Navio navio, PosicaoInicial posicao) {
-		JsonObject.Builder builder = JsonObject.builder()
+	private ObjetoJson navioJson(Navio navio, PosicaoInicial posicao) {
+		ObjetoJson.Builder builder = ObjetoJson.builder()
 				.put("id", navio.id())
 				.put("tipo", navio.tipo().name())
 				.put("tipoRotulo", navio.tipo().rotulo())
@@ -1022,9 +1022,9 @@ public final class Preparacao {
 		return builder.build();
 	}
 
-	private static JsonObject locaisImpactoJson(Navio navio) {
+	private static ObjetoJson locaisImpactoJson(Navio navio) {
 		Map<LocalImpacto, Integer> locais = NaviosIniciais.locaisImpacto(navio);
-		return JsonObject.builder()
+		return ObjetoJson.builder()
 				.put("casco", BigDecimal.valueOf(locais.get(LocalImpacto.CASCO)))
 				.put("carga", BigDecimal.valueOf(locais.get(LocalImpacto.CARGA)))
 				.put("mastros", BigDecimal.valueOf(locais.get(LocalImpacto.MASTROS)))
@@ -1033,25 +1033,25 @@ public final class Preparacao {
 				.build();
 	}
 
-	private static JsonObject cartaJson(Carta carta) {
-		return preencherCarta(JsonObject.builder(), carta).build();
+	private static ObjetoJson cartaJson(Carta carta) {
+		return preencherCarta(ObjetoJson.builder(), carta).build();
 	}
 
-	private JsonObject missaoJson(Carta missao) {
-		return preencherCarta(JsonObject.builder(), missao)
+	private ObjetoJson missaoJson(Carta missao) {
+		return preencherCarta(ObjetoJson.builder(), missao)
 				.put("locais", locaisMissaoJson(missao))
 				.build();
 	}
 
-	private JsonObject locaisMissaoJson(Carta missao) {
+	private ObjetoJson locaisMissaoJson(Carta missao) {
 		String inicio = missao.detalhes().local();
 		String conclusao = missao.detalhes().localConclusao();
 		if (catalogo == null || catalogo.mapa() == null || !catalogo.mapa().conferido()
 				|| !new Missao(missao).efeitoProvisorioAplicavel()
 				|| (inicio.isBlank() && conclusao.isBlank())) {
-			return JsonObject.builder().put("pendente", true).build();
+			return ObjetoJson.builder().put("pendente", true).build();
 		}
-		JsonObject.Builder builder = JsonObject.builder().put("pendente", false);
+		ObjetoJson.Builder builder = ObjetoJson.builder().put("pendente", false);
 		if (!inicio.isBlank()) {
 			builder.put("inicio", localMissaoJson(inicio));
 		}
@@ -1061,9 +1061,9 @@ public final class Preparacao {
 		return builder.build();
 	}
 
-	private JsonObject localMissaoJson(String portoId) {
+	private ObjetoJson localMissaoJson(String portoId) {
 		String zona = zonaDoPorto(portoId);
-		JsonObject.Builder builder = JsonObject.builder()
+		ObjetoJson.Builder builder = ObjetoJson.builder()
 				.put("porto", portoId)
 				.put("confirmado", !zona.isBlank());
 		if (!zona.isBlank()) {
@@ -1072,7 +1072,7 @@ public final class Preparacao {
 		return builder.build();
 	}
 
-	private static JsonObject.Builder preencherCarta(JsonObject.Builder builder, Carta carta) {
+	private static ObjetoJson.Builder preencherCarta(ObjetoJson.Builder builder, Carta carta) {
 		builder.put("id", carta.id())
 				.put("tipo", carta.tipo().name())
 				.put("texto", carta.texto())
@@ -1102,8 +1102,8 @@ public final class Preparacao {
 		return builder;
 	}
 
-	private JsonObject gloriaPublicaJson() {
-		JsonObject.Builder builder = JsonObject.builder();
+	private ObjetoJson gloriaPublicaJson() {
+		ObjetoJson.Builder builder = ObjetoJson.builder();
 		for (String jogador : jogadores) {
 			builder.put(jogador, BigDecimal.valueOf(gloriaPublica.getOrDefault(jogador, GLORIA_PUBLICA_INICIAL)));
 		}

@@ -35,6 +35,7 @@ import com.dsg.nexusmod.mermar.dominio.Carta;
 import com.dsg.nexusmod.mermar.dominio.Catalogo;
 import com.dsg.nexusmod.mermar.dominio.ResumoEventosPublicos;
 import com.dsg.nexusmod.mermar.dominio.ZonaMapa;
+import com.dsg.nexusmod.mermar.recursos.CatalogoXml;
 
 /**
  * Painel de informações da partida: indicadores públicos (jogador ativo,
@@ -63,11 +64,11 @@ final class InformacoesPanel extends JPanel implements Scrollable {
 	private String meuId = "";
 
 	InformacoesPanel() {
-		this(Catalogo.carregar());
+		this(CatalogoXml.carregar());
 	}
 
 	InformacoesPanel(Catalogo catalogo) {
-		this.catalogo = catalogo == null ? Catalogo.carregar() : catalogo;
+		this.catalogo = catalogo == null ? CatalogoXml.carregar() : catalogo;
 		setLayout(new BoxLayout(this, BoxLayout.Y_AXIS));
 		setOpaque(false);
 		setBorder(BorderFactory.createEmptyBorder(8, 8, 8, 8));

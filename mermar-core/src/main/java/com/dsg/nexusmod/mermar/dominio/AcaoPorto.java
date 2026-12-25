@@ -7,7 +7,7 @@ import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
 
-import com.dsg.nexusmod.json.JsonObject;
+import com.dsg.nexusmod.mermar.dominio.json.ObjetoJson;
 
 /**
  * Estado de uma ação de porto em andamento: porto/zona, atividades já
@@ -58,8 +58,8 @@ public final class AcaoPorto {
 			return custoFixo != null;
 		}
 
-		public JsonObject paraJson() {
-			JsonObject.Builder builder = JsonObject.builder()
+		public ObjetoJson paraJson() {
+			ObjetoJson.Builder builder = ObjetoJson.builder()
 					.put("id", id)
 					.put("mercadoria", mercadoria);
 			if (custoFixo != null) {

@@ -10,8 +10,8 @@ import java.util.List;
 
 import org.junit.jupiter.api.Test;
 
-import com.dsg.nexusmod.json.JsonArray;
-import com.dsg.nexusmod.json.JsonObject;
+import com.dsg.nexusmod.mermar.dominio.json.ListaJson;
+import com.dsg.nexusmod.mermar.dominio.json.ObjetoJson;
 
 /** Formas de ganhar um ponto de glória pública e uma carta de glória (regras, p. 3). */
 class GloriaGanhoTest {
@@ -19,38 +19,38 @@ class GloriaGanhoTest {
 	private static final String J1 = "J1";
 	private static final String J2 = "J2";
 
-	private static Partida.ResultadoComando enviar(Partida partida, String jogador, JsonObject comando) {
+	private static Partida.ResultadoComando enviar(Partida partida, String jogador, ObjetoJson comando) {
 		return partida.aplicarComando(jogador, partida.ultimaSequencia(jogador) + 1, comando);
 	}
 
-	private static JsonObject passar() {
-		return JsonObject.builder().put("acao", Partida.ACAO_PASSAR).build();
+	private static ObjetoJson passar() {
+		return ObjetoJson.builder().put("acao", Partida.ACAO_PASSAR).build();
 	}
 
-	private static JsonObject rastrear(String alvo) {
-		return JsonObject.builder()
+	private static ObjetoJson rastrear(String alvo) {
+		return ObjetoJson.builder()
 				.put("acao", Partida.ACAO_RASTREAR)
 				.put("alvo", alvo)
 				.build();
 	}
 
-	private static JsonObject vender(String... ids) {
-		return JsonObject.builder()
+	private static ObjetoJson vender(String... ids) {
+		return ObjetoJson.builder()
 				.put("acao", Partida.ACAO_PORTO)
 				.put("atividade", AcaoPorto.ATIVIDADE_VENDER)
-				.put("cargas", JsonArray.ofStrings(List.of(ids)))
+				.put("cargas", ListaJson.ofStrings(List.of(ids)))
 				.build();
 	}
 
-	private static JsonObject atividade(String atividade) {
-		return JsonObject.builder()
+	private static ObjetoJson atividade(String atividade) {
+		return ObjetoJson.builder()
 				.put("acao", Partida.ACAO_PORTO)
 				.put("atividade", atividade)
 				.build();
 	}
 
-	private static JsonObject missao(String operacao, String id) {
-		return JsonObject.builder()
+	private static ObjetoJson missao(String operacao, String id) {
+		return ObjetoJson.builder()
 				.put("acao", Partida.ACAO_PORTO)
 				.put("atividade", AcaoPorto.ATIVIDADE_MISSAO)
 				.put("operacao", operacao)
@@ -58,8 +58,8 @@ class GloriaGanhoTest {
 				.build();
 	}
 
-	private static JsonObject comprarNavio(TipoNavio tipo) {
-		return JsonObject.builder()
+	private static ObjetoJson comprarNavio(TipoNavio tipo) {
+		return ObjetoJson.builder()
 				.put("acao", Partida.ACAO_PORTO)
 				.put("atividade", AcaoPorto.ATIVIDADE_ESTALEIRO)
 				.put("servico", AcaoPorto.SERVICO_COMPRAR_NAVIO)
@@ -68,21 +68,21 @@ class GloriaGanhoTest {
 	}
 
 	private static void definirOuro(Partida partida, String jogador, int ouro) {
-		partida.definirEstadoPrivado(jogador, JsonObject.builder()
+		partida.definirEstadoPrivado(jogador, ObjetoJson.builder()
 				.put("ouro", BigDecimal.valueOf(ouro))
 				.build());
 	}
 
 	private static void definirCargas(Partida partida, String jogador, List<String> cargas) {
-		partida.definirEstadoPrivado(jogador, JsonObject.builder()
-				.put("carga", JsonArray.ofStrings(cargas))
+		partida.definirEstadoPrivado(jogador, ObjetoJson.builder()
+				.put("carga", ListaJson.ofStrings(cargas))
 				.build());
 	}
 
 	private static void resolverDecisao(Partida partida, String opcao) {
 		Partida.DecisaoPendente decisao = partida.decisaoPendente();
 		assertNotNull(decisao, "esperava decisão pendente");
-		assertTrue(enviar(partida, decisao.jogadorId(), JsonObject.builder()
+		assertTrue(enviar(partida, decisao.jogadorId(), ObjetoJson.builder()
 				.put("acao", Partida.ACAO_RESOLVER_DECISAO)
 				.put("decisaoId", decisao.id())
 				.put("opcao", opcao)

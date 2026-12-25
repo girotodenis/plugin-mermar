@@ -3,7 +3,7 @@ package com.dsg.nexusmod.mermar.dominio;
 import java.util.List;
 import java.util.Objects;
 
-import com.dsg.nexusmod.json.JsonObject;
+import com.dsg.nexusmod.mermar.dominio.json.ObjetoJson;
 
 /**
  * Localização de dano de um impacto de canhão (seção 13.2). O dado de seis
@@ -30,8 +30,8 @@ public final class LocalizacaoDano {
 			return escolhaDoAlvo;
 		}
 
-		public JsonObject paraJson() {
-			JsonObject.Builder builder = JsonObject.builder()
+		public ObjetoJson paraJson() {
+			ObjetoJson.Builder builder = ObjetoJson.builder()
 					.put("ordem", java.math.BigDecimal.valueOf(ordem))
 					.put("face", face.name())
 					.put("sucesso", escolhaDoAlvo);

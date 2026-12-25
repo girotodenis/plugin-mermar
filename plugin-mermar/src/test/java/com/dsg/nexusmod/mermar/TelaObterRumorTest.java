@@ -22,6 +22,7 @@ import com.dsg.nexusmod.mermar.dominio.Partida;
 import com.dsg.nexusmod.mermar.rede.BarramentoRede;
 import com.dsg.nexusmod.mermar.rede.Envelope;
 import com.dsg.nexusmod.mermar.rede.TipoMensagem;
+import com.dsg.nexusmod.mermar.recursos.CatalogoXml;
 
 class TelaObterRumorTest {
 
@@ -189,7 +190,7 @@ class TelaObterRumorTest {
 
 	private static TelaObterRumor tela(List<JsonObject> enviados, BarramentoRede barramento,
 			List<Boolean> voltou) {
-		return new TelaObterRumor(Catalogo.carregar(), enviados::add, barramento, () -> voltou.add(true));
+		return new TelaObterRumor(CatalogoXml.carregar(), enviados::add, barramento, () -> voltou.add(true));
 	}
 
 	private static void pintar(TelaObterRumor tela) {

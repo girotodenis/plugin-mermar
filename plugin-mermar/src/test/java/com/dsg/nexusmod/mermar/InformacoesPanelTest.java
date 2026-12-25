@@ -25,6 +25,8 @@ import com.dsg.nexusmod.mermar.dominio.Catalogo;
 import com.dsg.nexusmod.mermar.dominio.Partida;
 import com.dsg.nexusmod.mermar.dominio.Preparacao;
 import com.dsg.nexusmod.mermar.dominio.TipoNavio;
+import com.dsg.nexusmod.mermar.recursos.CatalogoXml;
+import com.dsg.nexusmod.mermar.rede.AdaptadorProtocoloJson;
 
 class InformacoesPanelTest {
 
@@ -42,7 +44,7 @@ class InformacoesPanelTest {
 	}
 
 	private static Partida partidaRevelada() {
-		Preparacao preparacao = new Preparacao(Catalogo.carregar(), List.of("J1", "J2"),
+		Preparacao preparacao = new Preparacao(CatalogoXml.carregar(), List.of("J1", "J2"),
 				new AleatoriedadeFixa());
 		preparacao.escolherNavio("J1", TipoNavio.ESCUNA);
 		preparacao.escolherNavio("J2", TipoNavio.CARAVELA);
@@ -52,15 +54,15 @@ class InformacoesPanelTest {
 	@Test
 	void exibeIndicadoresRecursosPrivadosEHistoricoSemMisturarJogadores() {
 		Partida partida = partidaRevelada();
-		partida.definirEstadoPrivado("J1", JsonObject.builder()
+		partida.definirEstadoPrivado("J1", AdaptadorProtocoloJson.paraNucleo(JsonObject.builder()
 				.put("ouro", java.math.BigDecimal.valueOf(47))
 				.put("carga", JsonArray.ofStrings(List.of("CARGA_A")))
 				.put("cartas", JsonArray.ofStrings(List.of("GLORIA_A")))
 				.put("missao", "MISSAO_A")
 				.put("rumor", "RUMOR_A")
 				.put("segredo", "SEGREDO_J1")
-				.build());
-		partida.definirEstadoPrivado("J2", JsonObject.builder().put("segredo", "SEGREDO_J2").build());
+				.build()));
+		partida.definirEstadoPrivado("J2", AdaptadorProtocoloJson.paraNucleo(JsonObject.builder().put("segredo", "SEGREDO_J2").build()));
 		partida.registrarMensagemPrivada("J1", "MENSAGEM_PRIVADA_J1");
 		partida.registrarMensagemPrivada("J2", "MENSAGEM_PRIVADA_J2");
 		partida.anunciarEnterroOuro("J1", 20);
@@ -68,8 +70,8 @@ class InformacoesPanelTest {
 		partida.definirDecisaoPendente("D1", "J1", "Escolher rota", List.of("Norte", "Sul"));
 
 		InformacoesPanel painelJ1 = new InformacoesPanel();
-		painelJ1.atualizar(partida.visaoPublicaPara("J1").paraJson(),
-				partida.visaoPrivadaPara("J1").paraJson(), partida.visaoPara("J1"));
+		painelJ1.atualizar(AdaptadorProtocoloJson.paraHost(partida.visaoPublicaPara("J1")),
+				AdaptadorProtocoloJson.paraHost(partida.visaoPrivadaPara("J1")), AdaptadorProtocoloJson.paraHost(partida.visaoPara("J1")));
 		String indicadores = painelJ1.textoIndicadores();
 		assertTrue(indicadores.contains("Rodada: 1"));
 		String primeiroId = partida.preparacao().primeiroJogador();
@@ -102,8 +104,8 @@ class InformacoesPanelTest {
 		assertFalse(historico.contains("SEGREDO_J1"));
 
 		InformacoesPanel painelJ2 = new InformacoesPanel();
-		painelJ2.atualizar(partida.visaoPublicaPara("J2").paraJson(),
-				partida.visaoPrivadaPara("J2").paraJson(), partida.visaoPara("J2"));
+		painelJ2.atualizar(AdaptadorProtocoloJson.paraHost(partida.visaoPublicaPara("J2")),
+				AdaptadorProtocoloJson.paraHost(partida.visaoPrivadaPara("J2")), AdaptadorProtocoloJson.paraHost(partida.visaoPara("J2")));
 		assertTrue(painelJ2.textoIndicadores().contains(
 				"Decisão pendente: aguardando " + partida.preparacao().capitao("J1").nome()));
 		assertFalse(painelJ2.textoIndicadores().contains("aguardando J1"));
@@ -137,7 +139,7 @@ class InformacoesPanelTest {
 	@Test
 	void indicadoresExibemHabilidadeProvisoriaOuPendenteDoCapitao() {
 		Partida partida = partidaRevelada();
-		JsonObject publica = partida.visaoPublicaPara("J1").paraJson();
+		JsonObject publica = AdaptadorProtocoloJson.paraHost(partida.visaoPublicaPara("J1"));
 
 		JsonObject aplicavel = JsonObject.builder()
 				.put("recursos", JsonObject.builder()
@@ -177,7 +179,7 @@ class InformacoesPanelTest {
 	@Test
 	void missoesExpostasExibemNomeDaCartaComZonaEDicaNoTamanhoCorreto() {
 		Partida partida = partidaRevelada();
-		Catalogo catalogo = Catalogo.carregar();
+		Catalogo catalogo = CatalogoXml.carregar();
 		List<String> rotulos = partida.preparacao().missoesReveladas().stream()
 				.map(carta -> {
 					String nome = carta.detalhes().nome();
@@ -192,8 +194,8 @@ class InformacoesPanelTest {
 		}
 
 		InformacoesPanel painel = new InformacoesPanel(catalogo);
-		painel.atualizar(partida.visaoPublicaPara("J1").paraJson(),
-				partida.visaoPrivadaPara("J1").paraJson(), partida.visaoPara("J1"));
+		painel.atualizar(AdaptadorProtocoloJson.paraHost(partida.visaoPublicaPara("J1")),
+				AdaptadorProtocoloJson.paraHost(partida.visaoPrivadaPara("J1")), AdaptadorProtocoloJson.paraHost(partida.visaoPara("J1")));
 
 		assertEquals(rotulos, painel.nomesMissoesExpostas());
 		String mesa = painel.textoMesa();
@@ -246,8 +248,8 @@ class InformacoesPanelTest {
 		Partida partida = new Partida("M-INFO-OFICIAL", List.of("J1", "J2"),
 				FixtureMapaOficial.preparacaoRevelada());
 		InformacoesPanel painel = new InformacoesPanel();
-		painel.atualizar(partida.visaoPublicaPara("J1").paraJson(),
-				partida.visaoPrivadaPara("J1").paraJson(), partida.visaoPara("J1"));
+		painel.atualizar(AdaptadorProtocoloJson.paraHost(partida.visaoPublicaPara("J1")),
+				AdaptadorProtocoloJson.paraHost(partida.visaoPrivadaPara("J1")), AdaptadorProtocoloJson.paraHost(partida.visaoPara("J1")));
 		assertFalse(painel.textoMesa().contains("MAPA PLACEHOLDER"));
 		assertTrue(painel.textoMesa().contains("Zonas: 17"));
 	}
@@ -262,8 +264,8 @@ class InformacoesPanelTest {
 		partida.declararVitoria("J1");
 
 		InformacoesPanel painel = new InformacoesPanel();
-		painel.atualizar(partida.visaoPublicaPara("J2").paraJson(),
-				partida.visaoPrivadaPara("J2").paraJson(), partida.visaoPara("J2"));
+		painel.atualizar(AdaptadorProtocoloJson.paraHost(partida.visaoPublicaPara("J2")),
+				AdaptadorProtocoloJson.paraHost(partida.visaoPrivadaPara("J2")), AdaptadorProtocoloJson.paraHost(partida.visaoPara("J2")));
 		assertTrue(painel.textoIndicadores().contains(
 				"Declaração de vitória: " + partida.preparacao().capitao("J1").nome()));
 		assertFalse(painel.textoIndicadores().contains("Declaração de vitória: J1"));
@@ -272,11 +274,11 @@ class InformacoesPanelTest {
 		while (!partida.encerrada()) {
 			String ativo = partida.jogadorAtivo();
 			partida.aplicarComando(ativo, partida.ultimaSequencia(ativo) + 1,
-					JsonObject.builder().put("acao", Partida.ACAO_PASSAR).build());
+					AdaptadorProtocoloJson.paraComando(JsonObject.builder().put("acao", Partida.ACAO_PASSAR).build()));
 		}
 
-		painel.atualizar(partida.visaoPublicaPara("J2").paraJson(),
-				partida.visaoPrivadaPara("J2").paraJson(), partida.visaoPara("J2"));
+		painel.atualizar(AdaptadorProtocoloJson.paraHost(partida.visaoPublicaPara("J2")),
+				AdaptadorProtocoloJson.paraHost(partida.visaoPrivadaPara("J2")), AdaptadorProtocoloJson.paraHost(partida.visaoPara("J2")));
 		String indicadores = painel.textoIndicadores();
 		assertTrue(indicadores.contains("Condição de encerramento: DECLARACAO_VITORIA"));
 		assertTrue(indicadores.contains("Desempate utilizado: OURO_ENTERRADO"));
@@ -287,9 +289,9 @@ class InformacoesPanelTest {
 	@Test
 	void indicadoresExibemEventoConsolidadoEResolucaoAplicada() {
 		Partida partida = partidaRevelada();
-		JsonObject publica = partida.visaoPublicaPara("J1").paraJson();
+		JsonObject publica = AdaptadorProtocoloJson.paraHost(partida.visaoPublicaPara("J1"));
 		InformacoesPanel painel = new InformacoesPanel();
-		painel.atualizar(publica, partida.visaoPrivadaPara("J1").paraJson(), partida.visaoPara("J1"));
+		painel.atualizar(publica, AdaptadorProtocoloJson.paraHost(partida.visaoPrivadaPara("J1")), AdaptadorProtocoloJson.paraHost(partida.visaoPara("J1")));
 
 		String indicadores = painel.textoIndicadores();
 		Partida.ResolucaoEvento resolucao = partida.ultimaResolucaoEvento().orElseThrow();

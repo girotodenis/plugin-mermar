@@ -7,12 +7,13 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import org.junit.jupiter.api.Test;
+import com.dsg.nexusmod.mermar.recursos.CatalogoXml;
 
 class CatalogoMetadadosTest {
 
 	@Test
 	void carregaMapaConferidoDaFonteEstruturadaCom17ZonasESimetriaValida() {
-		MapaCatalogo mapa = Catalogo.carregar().mapa();
+		MapaCatalogo mapa = CatalogoXml.carregar().mapa();
 
 		assertFalse(mapa.placeholder());
 		assertTrue(mapa.conferido());
@@ -142,7 +143,7 @@ class CatalogoMetadadosTest {
 		MapaCatalogo confirmado = FixtureMetadados.catalogo().mapa();
 		assertTrue(confirmado.conferido());
 
-		MapaCatalogo producao = Catalogo.carregar().mapa();
+		MapaCatalogo producao = CatalogoXml.carregar().mapa();
 		assertTrue(producao.conferido());
 
 		String xml = """
@@ -234,7 +235,7 @@ class CatalogoMetadadosTest {
 		assertFalse(placeholder.detalhes().possuiDadosCargaProvisorios(),
 				"carta sem metadados de saque, fuga ou impacto continua bloqueada");
 
-		Catalogo real = Catalogo.carregar();
+		Catalogo real = CatalogoXml.carregar();
 		Carta modificacaoPlaceholder = real.cartas(TipoCarta.MODIFICACAO).get(0);
 		assertFalse(modificacaoPlaceholder.placeholder());
 		assertTrue(real.tipoModificacaoDaCarta(modificacaoPlaceholder.id()).isPresent(),

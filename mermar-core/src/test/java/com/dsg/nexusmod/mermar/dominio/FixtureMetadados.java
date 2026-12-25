@@ -3,6 +3,7 @@ package com.dsg.nexusmod.mermar.dominio;
 import java.io.ByteArrayInputStream;
 import java.io.InputStream;
 import java.nio.charset.StandardCharsets;
+import com.dsg.nexusmod.mermar.recursos.CatalogoXml;
 
 /** Fixtures de teste (`fixture-teste-*`) da Sessão 01 para metadados opcionais. */
 final class FixtureMetadados {
@@ -27,7 +28,7 @@ final class FixtureMetadados {
 				return super.getResourceAsStream(name);
 			}
 		};
-		return Catalogo.carregar(comFixtures);
+		return CatalogoXml.carregar(comFixtures);
 	}
 
 	static Catalogo catalogoComMapa(String mapaXml) {
@@ -65,6 +66,6 @@ final class FixtureMetadados {
 				return super.getResourceAsStream(name);
 			}
 		};
-		return Catalogo.carregar(comArquivo);
+		return CatalogoXml.carregar(comArquivo);
 	}
 }

@@ -4,7 +4,7 @@ import java.util.LinkedHashSet;
 import java.util.Objects;
 import java.util.Set;
 
-import com.dsg.nexusmod.json.JsonObject;
+import com.dsg.nexusmod.mermar.dominio.json.ObjetoJson;
 
 /** Turno de um jogador: até três ações principais e no máximo uma ação de porto. */
 public final class Turno {
@@ -115,8 +115,8 @@ public final class Turno {
 		acoesRestantes = 0;
 	}
 
-	public JsonObject paraJson() {
-		return JsonObject.builder()
+	public ObjetoJson paraJson() {
+		return ObjetoJson.builder()
 				.put("jogador", jogadorId)
 				.put("acoesRestantes", java.math.BigDecimal.valueOf(acoesRestantes))
 				.put("acaoPortoUtilizada", acaoPortoUtilizada)

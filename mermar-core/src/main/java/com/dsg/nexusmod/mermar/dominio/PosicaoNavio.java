@@ -1,6 +1,6 @@
 package com.dsg.nexusmod.mermar.dominio;
 
-import com.dsg.nexusmod.json.JsonObject;
+import com.dsg.nexusmod.mermar.dominio.json.ObjetoJson;
 
 /**
  * Posição pública de uma embarcação. Estar no porto e estar no mar da mesma
@@ -38,8 +38,8 @@ public record PosicaoNavio(String zonaId, String portoId, String local) {
 		return LOCAL_PORTO.equals(local);
 	}
 
-	public JsonObject paraJson() {
-		return JsonObject.builder()
+	public ObjetoJson paraJson() {
+		return ObjetoJson.builder()
 				.put("zona", zonaId)
 				.put("porto", portoId)
 				.put("local", local)

@@ -7,8 +7,8 @@ nenhuma fase.
 | Fase | Plano | Estado | Agente | Commit | Resultado |
 |---|---|---|---|---|---|
 | 1 | [Diagnóstico e contratos](01-diagnostico-contratos.md) | concluída | Agente fase 1 (Copilot) | 71b0b6a | Linha de base verde: 1025 testes, 0 falhas, 1 ignorado esperado; contratos, inventário e estratégia registrados |
-| 2 | [Modularização](02-modularizacao.md) | concluída | Agente fase 2 (Copilot) | — (hash registrado pela fase 3) | Reator Maven com 3 módulos; plugin carregado via PF4J; 1031 testes, 0 falhas, 1 ignorado esperado; scripts/CI/README ajustados |
-| 3 | [Fronteira do domínio](03-fronteira-dominio.md) | pendente | — | — | — |
+| 2 | [Modularização](02-modularizacao.md) | concluída | Agente fase 2 (Copilot) | 176e0ee | Reator Maven com 3 módulos; plugin carregado via PF4J; 1031 testes, 0 falhas, 1 ignorado esperado; scripts/CI/README ajustados |
+| 3 | [Fronteira do domínio](03-fronteira-dominio.md) | concluída | Agente fase 3 (Copilot) | — (hash registrado pela fase 4) | Núcleo independente de nexusmod-api/Swing/PF4J/rede (JSON neutro próprio, adaptador de protocolo na rede, catálogo sem XML/logging, snapshots autorizados); 1042 testes, 0 falhas, 1 ignorado esperado; JAR/PF4J OK |
 | 4 | [Casos de uso e fluxo](04-casos-de-uso-fluxo.md) | pendente | — | — | — |
 | 5 | [MVC da apresentação](05-mvc-apresentacao.md) | pendente | — | — | — |
 | 6 | [Validação da biblioteca](06-validacao-biblioteca.md) | pendente | — | — | — |
@@ -606,4 +606,177 @@ Próximo passo:
   `mermar-rede/src/main/java/com/dsg/nexusmod/mermar/rede/BarramentoRede.java`, os POMs dos
   três módulos e os testes/fixtures movidos. A Fase 3 deve registrar o hash do commit desta
   Fase 2 na linha da Fase 2 da tabela acima.
+```
+
+## Fase 3 — concluída
+
+```text
+Fase e agente: Fase 3 — Fronteira tipada e domínio independente; Agente fase 3 (Copilot)
+Commit anterior: 176e0ee ("Fase 2: modularização incremental do plugin Mermar"), sucessor de
+  d80a3e6 e 71b0b6a, branch mvc; worktree limpo no início (git status --short vazio;
+  git log -3 = 176e0ee, d80a3e6, 71b0b6a). Hash 176e0ee registrado na linha da Fase 2.
+  Commit desta fase: criado localmente ao final; o hash não pode constar do próprio commit
+  e deve ser lido do Git e registrado pela Fase 4.
+
+Entregas e contratos:
+  1) Modelo neutro do núcleo (`com.dsg.nexusmod.mermar.dominio.json`):
+     `ValorJson` selado, `ObjetoJson`, `ListaJson`, `TextoJson`, `NumeroJson`,
+     `BooleanoJson`, `NuloJson`, com imutabilidade profunda, cópias defensivas (`copia()`),
+     validação equivalente ao JSON do host (chave nula, tipos divergentes, nulos explícitos,
+     ausência de chave, `toJavaObject` imutável, coleções copiadas). Todos os arquivos
+     main/test de `mermar-core` migrados; nenhuma referência a `com.dsg.nexusmod.json`
+     permanece no núcleo. `mermar-core/pom.xml` perdeu `nexusmod-api` e `slf4j-api`:
+     dependency:tree mostra somente JUnit em escopo test; jdeps do JAR do core mostra apenas
+     `java.base` e `java.xml`.
+  2) Fronteira tipada e snapshots autorizados:
+     - `ComandoJogo` (ação normalizada, cópia segura, acessores tipados, `copiaBuilder`/`com`);
+       `Partida.aplicarComando(String,long,ComandoJogo)` é a API pública; o overload de
+       `ObjetoJson` ficou apenas package-private para os testes de domínio existentes.
+     - `Partida.ResultadoComando` mantém `aplicado/duplicado/sequencia/resultado` com cópia
+       defensiva, `paraDocumento()`/`paraJson()` e acessores tipados (`jogador`, `acao`,
+       `detalhe`, `opcao`, `rodada`). Rejeição consome sequência e fica armazenada; duplicata
+       devolve o resultado anterior inclusive rejeitado; sequência fora de ordem não avança.
+     - `VisaoJogador` (retorno de `Partida.visaoPara`) reúne visão pública, visão privada do
+       dono, preparação, decisão pendente somente do dono e `aguardandoJogador`, valida
+       identidade (`paraJogador` recusa outro solicitante), compara o documento com as
+       visões pública/privada e usa cópias seguras. `VisaoPublica`, `VisaoPrivada` (dono e
+       `paraJogador`), `VisaoPreparacao` (dono e `privadaParaJogador`) e `SalaSnapshot`
+       passaram a usar o modelo neutro com validações/cópias. `Preparacao.visaoPara` passa o
+       dono da preparação; `definirEstadoPrivado`/`estadoPrivado` copiam o estado privado.
+     - `DiarioComandos` (package-private) foi extraído internamente de `Partida` para a
+       memória de sequências/resultados/rejeições; a sincronização (`synchronized` em
+       `Partida`), a ordem e o tratamento de duplicata/rejeição foram preservados. Nenhuma
+       divisão ampla ou arriscada de `Partida` foi feita.
+  3) Adaptador externo de protocolo (`mermar-rede`):
+     - `AdaptadorProtocoloJson`: conversões host<->núcleo (`paraNucleo`/`paraHost`),
+       `paraComando`, `paraHost(ResultadoComando/VisaoJogador/VisaoPublica/VisaoPrivada/
+       VisaoPreparacao/SalaSnapshot)` e `salaSnapshotDeHost`; preserva nomes, ordem das
+       chaves, tipos, nulos explícitos, ausência de opcionais e formato de resultado
+       (`sequencia`, `aplicado`, `duplicado`, `resultado`). Usado em `ServidorPartida` e no
+       `SalaPanel` do plugin; nenhum tipo do host atravessa o núcleo.
+     - `Partida`/`ServidorPartida`/`ClientePartida`/plugin consumindo a borda adaptada;
+       `JogadorPassivo` continua na rede com conversão pelo adaptador.
+  4) Catálogo separado do carregador/recursos/logging:
+     - `Catalogo` ficou como modelo puro de dados, sem XML, `ClassLoader` ou logging, com
+       `Catalogo.Dados` e `Catalogo.de(Dados)` (cópia defensiva e validação de nulos/
+       quantidades); `dados()` permite reconstrução por adaptadores.
+     - `com.dsg.nexusmod.mermar.recursos.CatalogoXml` concentra todo o parser/validação XML
+       (XXE/DTD, placeholders, mapa, fichas, quantidades etc.) e entrega avisos por
+       `Consumer<String>` injetado; recursos `mermar/catalogos/*.xml` permanecem entregues no
+       core/JAR. Chamadas de produção e testes migradas para `CatalogoXml.carregar`/
+       `carregarProvisorio`. README e javadocs documentam o consumidor independente (dados
+       programáticos via `Catalogo.de` ou recursos XML fornecidos pelo seu ClassLoader).
+  5) Fronteira de notificações/executores neutra:
+     - `BarramentoRede` não importa mais Swing nem possui construtor sem executor; o
+       `Executor` é obrigatório e injetado. `SessaoRede` trocou o construtor de um argumento
+       por `(ConfiguracaoRede, Executor)`.
+     - O adaptador de apresentação `ExecutorEdtSwing` (SwingUtilities.invokeLater) ficou no
+       plugin e é injetado em `MermarEstadoJogo`, preservando a política EDT do plugin.
+  6) Testes novos (11): `ObjetoJsonTest` (2), `FronteiraDominioTest` (2),
+     `CatalogoIndependenteTest` (2), `AdaptadorProtocoloJsonTest` (3),
+     `FronteiraRedeDoisJogadoresTest` (1) e `ExecutorEdtSwingTest` (1). Cobrem cópias/
+     validação neutra, comandos/resultados, rejeição/duplicata/sequência, sigilo de dois
+     jogadores (decisão, cartas/preparação, estado privado), autorização por identidade,
+     conversão host<->núcleo, catálogo independente/validação XML e despacho na EDT.
+
+Adaptações temporárias / fase responsável pela remoção:
+  - A UI do plugin (telas, controllers, `TabuleiroPanel`, `ItensZona`/`DetalheItemZona`)
+    ainda lê o JSON do host recebido da rede; a migração de modelos de tela/controllers para
+    models neutros é das Fases 4/5 (o adaptador de protocolo fica só na borda).
+  - O overload package-private `Partida.aplicarComando(String,long,ObjetoJson)` e os
+    acessores tipo JSON de `VisaoJogador` existem para os testes de domínio ainda não
+    migrados; remover/estreitar quando os testes forem convertidos a `ComandoJogo` e aos
+    snapshots tipados (Fase 4/6).
+  - `mermar-rede` mantém `nexusmod-api` (JSON do host) no adaptador externo de protocolo e
+    o plugin mantém `nexusmod-api`/`flatlaf`/`slf4j-api` provided para UI; revisar na Fase 6
+    se a biblioteca final exigir adaptador de rede sem o JSON do host.
+  - `CatalogoXml` está no módulo `mermar-core` em pacote próprio `recursos` (separado do
+    modelo) porque os testes de domínio e o plugin consomem os XML reais; se a Fase 6 exigir
+    um artefato de núcleo sem qualquer classe XML, mover o adaptador e os recursos para um
+    módulo de recursos, mantendo `Catalogo.dados()/de(Dados)` para consumidores independentes.
+  - `Dado.aleatorio()`/defaults de aleatoriedade e automação de jogador passivo continuam
+    como antes; políticas/portas de aleatoriedade e de fluxo ficam para a Fase 4.
+  - Logging do carregador: `CatalogoXml` injeta avisos em um `Consumer<String>`; chamadas
+    internas de produção do plugin usam o sink vazio e `MermarPlugin` mantém o log de
+    resumo/início. Se a Fase 6 quiser um sink global/estruturado, injetar o logger do plugin
+    nas chamadas; validações não foram removidas.
+
+Verificações, quantidade de testes e resultados:
+  Ambiente: OpenJDK 25.0.4 (Amazon Corretto 25.0.4.7.1), Apache Maven 3.9.16,
+  nexusmod-api 1.0.0 em ~/.m2/repository.
+  - Isolado do núcleo:
+    `mvn -B -f mermar-core/pom.xml clean test` => BUILD SUCCESS; Tests run: 576,
+    Failures: 0, Errors: 0, Skipped: 0 (repetido com `mvn -B -f mermar-core/pom.xml test`
+    após a organização final de imports: BUILD SUCCESS, 576 testes).
+    `mvn -B -f mermar-core/pom.xml dependency:tree` => árvore somente com
+    `org.junit.jupiter:junit-jupiter:5.13.4:test` e transitivas de teste; nenhuma
+    `nexusmod-api`, `slf4j-api`, PF4J ou rede.
+    `jdeps --ignore-missing-deps --multi-release 25 -summary mermar-core/target/mermar-core-0.0.7.jar`
+    => apenas `java.base` e `java.xml`; grep de imports/referências qualificadas em
+    `mermar-core/src` por `com.dsg.nexusmod.json`, `javax.swing`, `java.awt`, `org.pf4j`,
+    `java.net`, `org.slf4j` e `com.dsg.nexusmod.mermar.rede` => nenhuma ocorrência.
+  - Reator completo:
+    Comando: `mvn -B clean verify` (sem `-DskipTests` e sem perfis que omitam testes)
+    Resultado: BUILD SUCCESS (exit 0) — soma dos relatórios Surefire:
+      mermar-core: 54 suítes, 576 testes, 0 falhas, 0 erros, 0 ignorados;
+      mermar-rede: 21 suítes, 85 testes, 0 falhas, 0 erros, 1 ignorado
+        (TunelPublicoRealTest, Assumptions.assumeTrue em mermar.teste.bore.real=false);
+      plugin-mermar: 44 suítes, 381 testes, 0 falhas, 0 erros, 0 ignorados;
+      total: 119 suítes, 1042 testes, 0 falhas, 0 erros, 1 ignorado esperado.
+  - Artefato e PF4J:
+    `plugin-mermar/target/plugin-mermar-0.0.7.jar`: 10.363.768 bytes, SHA-256
+    88d778b054d8aca8dd81cbcd8f2f461b933b9ee1caf18223c6328ef0ed6816c5; shade inclui somente
+    mermar-core/mermar-rede; `plugin.properties` com plugin.version=0.0.7;
+    META-INF/extensions.idx com 4 providers; recursos mermar/catalogos/*.xml,
+    mermar/rede.properties, mermar/bore/v0.6.0/*, 15 imagens e MermarLookAndFeel.properties
+    presentes; contagem de entradas proibidas (org/pf4j, com/dsg/nexusmod/json,
+    com/dsg/nexusmod/domain, osgi, slf4j, formdev, javax/swing, java/net) = 0.
+    Smoke headless PF4J com libs de ../NexusMod/dist/target/NexusMod-app/lib: loaded=1,
+    started=1, extensions=4, plugin=mermar version=0.0.7 state=STARTED class=
+    com.dsg.nexusmod.mermar.MermarPlugin com PluginClassLoader; recursos resolveram
+    `jar:file` (mapa/capitaes/rede.properties/bore/arte/plugin.properties/extensions.idx);
+    stopPlugins/unloadPlugins OK ("Plugin Mermar parado").
+    (Arquivos temporários do smoke em plugin-mermar/target foram removidos.)
+  - Os 1031 testes preexistentes permaneceram verdes; acrescentados 11 testes focados
+    (2+2+2+3+1+1). Nenhum uso de -DskipTests na verificação; nenhum teste removido.
+
+Compatibilidade e limitações:
+  - Protocolo e comportamento observável preservados: os testes existentes de rede e UI
+    continuam verdes; o adaptador cobre round-trip de todos os tipos/valores, resultado de
+    comando, visões autorizadas, rejeição/duplicata/reconexão com dois jogadores e sala.
+    Não houve mudança intencional de regras, conteúdo, ordem de fluxo ou formato de wire.
+  - Limitação arquitetural documentada: `mermar-core` ainda contém o adaptador JDK-XML
+    `CatalogoXml` e recursos XML no mesmo módulo, porém fora do modelo e sem logging; o
+    consumidor independente usa `Catalogo.de(Dados)` sem XML. Se o artefato final de
+    biblioteca exigir ausência total de classes XML, mover o adaptador/recursos na Fase 6.
+  - Limitação de apresentação: a UI ainda consome JSON do host e o plugin mantém
+    `nexusmod-api`/`flatlaf`/`slf4j-api` provided; migrar models/controllers na Fase 5
+    (e casos de uso na Fase 4).
+  - Limitação de ambiente: GUI completa do NexusMod não foi aberta (sem display);
+    validação foi headless (testes Swing + smoke PF4J). `mvn install`/publicação remota/
+    GitHub Pages e hot deploy não foram executados.
+  - API alterada: `SessaoRede` não tem mais construtor de um argumento (usar
+    `(ConfiguracaoRede, Executor)`); `BarramentoRede` não tem mais construtor sem executor;
+    todos os chamadores internos foram ajustados.
+
+Bloqueios / decisões:
+  - Sem bloqueios. Decisões: (a) criar modelo JSON neutro próprio no core em vez de manter
+    o JSON do host; (b) manter adaptador de conversão somente em `mermar-rede`
+    (`AdaptadorProtocoloJson`) e usar `paraNucleo` no `SalaPanel` do plugin; (c) snapshots
+    tipados com `VisaoJogador`/dono obrigatório em visões privadas e preparação; (d) manter
+    `CatalogoXml` como adaptador explícito em pacote `recursos` do core para preservar os
+    testes/recursos e a entrega do JAR; (e) extrair apenas `DiarioComandos` de `Partida`;
+    (f) executor obrigatório no `BarramentoRede` com `ExecutorEdtSwing` no plugin.
+
+Próximo passo:
+  Iniciar a Fase 4 ([04-casos-de-uso-fluxo.md](04-casos-de-uso-fluxo.md)) com agente novo
+  e contexto próprio. Pontos de entrada atuais: `mermar-core` (`ComandoJogo`, `VisaoJogador`,
+  `Partida.aplicarComando/visaoPara`, `ResultadoComando`, `Catalogo.de`, `DiarioComandos`,
+  `dominio/json/*`), `mermar-rede` (`AdaptadorProtocoloJson`, `BarramentoRede(Executor)`,
+  `ServidorPartida`, `ClientePartida`, `SessaoRede(ConfiguracaoRede, Executor)`),
+  `plugin-mermar` (`ExecutorEdtSwing`, `MermarEstadoJogo`, `SalaPanel`, telas/controllers
+  ainda sobre JSON do host), testes novos `FronteiraDominioTest`/`AdaptadorProtocoloJsonTest`/
+  `FronteiraRedeDoisJogadoresTest`/`CatalogoIndependenteTest`/`ObjetoJsonTest`/
+  `ExecutorEdtSwingTest`, e `estado.md`. Registrar o hash deste commit da Fase 3 na linha
+  da Fase 3 ao iniciar a Fase 4.
 ```

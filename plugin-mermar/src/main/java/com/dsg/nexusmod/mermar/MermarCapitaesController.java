@@ -16,6 +16,7 @@ import com.dsg.nexusmod.ui.lifecycle.OnChange;
 import com.dsg.nexusmod.ui.lifecycle.OnDispose;
 import com.dsg.nexusmod.ui.lifecycle.OnHide;
 import com.dsg.nexusmod.ui.lifecycle.OnInit;
+import com.dsg.nexusmod.mermar.recursos.CatalogoXml;
 
 /**
  * Controller da tela de menu "Capitães": hospeda o {@link CapitaesPanel} e o
@@ -30,7 +31,7 @@ final class MermarCapitaesController implements ControllerContent<JPanel> {
 	private boolean ouvindo;
 
 	MermarCapitaesController() {
-		this(new MermarEstadoJogo(Catalogo.carregar()));
+		this(new MermarEstadoJogo(CatalogoXml.carregar()));
 	}
 
 	MermarCapitaesController(MermarEstadoJogo estado) {

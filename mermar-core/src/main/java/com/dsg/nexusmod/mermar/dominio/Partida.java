@@ -19,13 +19,13 @@ import java.util.function.BiConsumer;
 import java.util.function.Consumer;
 import java.util.function.Function;
 
-import com.dsg.nexusmod.json.JsonArray;
-import com.dsg.nexusmod.json.JsonBoolean;
-import com.dsg.nexusmod.json.JsonNull;
-import com.dsg.nexusmod.json.JsonNumber;
-import com.dsg.nexusmod.json.JsonObject;
-import com.dsg.nexusmod.json.JsonString;
-import com.dsg.nexusmod.json.JsonValue;
+import com.dsg.nexusmod.mermar.dominio.json.ListaJson;
+import com.dsg.nexusmod.mermar.dominio.json.BooleanoJson;
+import com.dsg.nexusmod.mermar.dominio.json.NuloJson;
+import com.dsg.nexusmod.mermar.dominio.json.NumeroJson;
+import com.dsg.nexusmod.mermar.dominio.json.ObjetoJson;
+import com.dsg.nexusmod.mermar.dominio.json.TextoJson;
+import com.dsg.nexusmod.mermar.dominio.json.ValorJson;
 
 /**
  * Estado canônico mínimo de uma partida iniciada. Valida a identidade do
@@ -119,8 +119,8 @@ public final class Partida {
 			this(sequencia, jogadorId, acao, "");
 		}
 
-		public JsonObject paraJson() {
-			JsonObject.Builder builder = JsonObject.builder()
+		public ObjetoJson paraJson() {
+			ObjetoJson.Builder builder = ObjetoJson.builder()
 					.put("sequencia", BigDecimal.valueOf(sequencia))
 					.put("jogador", jogadorId)
 					.put("acao", acao)
@@ -142,16 +142,16 @@ public final class Partida {
 		private final String id;
 		private final int rodada;
 		private final int turnoDoJogador;
-		private final JsonArray mesa;
-		private final JsonArray outrosJogadores;
+		private final ListaJson mesa;
+		private final ListaJson outrosJogadores;
 		private boolean lido;
 
-		ResumoInicioTurno(String id, int rodada, int turnoDoJogador, JsonArray mesa, JsonArray outrosJogadores) {
+		ResumoInicioTurno(String id, int rodada, int turnoDoJogador, ListaJson mesa, ListaJson outrosJogadores) {
 			this.id = id;
 			this.rodada = rodada;
 			this.turnoDoJogador = turnoDoJogador;
-			this.mesa = mesa == null ? JsonArray.empty() : mesa;
-			this.outrosJogadores = outrosJogadores == null ? JsonArray.empty() : outrosJogadores;
+			this.mesa = mesa == null ? ListaJson.empty() : mesa;
+			this.outrosJogadores = outrosJogadores == null ? ListaJson.empty() : outrosJogadores;
 		}
 
 		public String id() {
@@ -174,16 +174,16 @@ public final class Partida {
 			lido = true;
 		}
 
-		public JsonArray mesa() {
+		public ListaJson mesa() {
 			return mesa;
 		}
 
-		public JsonArray outrosJogadores() {
+		public ListaJson outrosJogadores() {
 			return outrosJogadores;
 		}
 
-		public JsonObject paraJson() {
-			return JsonObject.builder()
+		public ObjetoJson paraJson() {
+			return ObjetoJson.builder()
 					.put("id", id)
 					.put("rodada", BigDecimal.valueOf(rodada))
 					.put("turnoDoJogador", BigDecimal.valueOf(turnoDoJogador))
@@ -196,8 +196,8 @@ public final class Partida {
 
 	public record MensagemPrivada(long ordem, String destinatarioId, String texto) {
 
-		public JsonObject paraJson() {
-			return JsonObject.builder()
+		public ObjetoJson paraJson() {
+			return ObjetoJson.builder()
 					.put("ordem", BigDecimal.valueOf(ordem))
 					.put("destinatario", destinatarioId)
 					.put("texto", texto)
@@ -208,8 +208,8 @@ public final class Partida {
 	public record RegistroGloria(int ordem, String jogadorId, MotivoGloria motivo, int gloriaPublica,
 			boolean cartaConcedida) {
 
-		public JsonObject paraJson() {
-			return JsonObject.builder()
+		public ObjetoJson paraJson() {
+			return ObjetoJson.builder()
 					.put("ordem", BigDecimal.valueOf(ordem))
 					.put("jogador", jogadorId)
 					.put("motivo", motivo.name())
@@ -258,23 +258,23 @@ public final class Partida {
 			return id;
 		}
 
-		public JsonObject paraJson() {
-			List<JsonValue> valores = new ArrayList<>(opcoes.size());
+		public ObjetoJson paraJson() {
+			List<ValorJson> valores = new ArrayList<>(opcoes.size());
 			for (String opcao : opcoes) {
-				valores.add(new com.dsg.nexusmod.json.JsonString(opcao));
+				valores.add(new com.dsg.nexusmod.mermar.dominio.json.TextoJson(opcao));
 			}
-			JsonObject.Builder builder = JsonObject.builder()
+			ObjetoJson.Builder builder = ObjetoJson.builder()
 					.put("id", id)
 					.put("tipo", tipo())
 					.put("jogador", jogadorId)
 					.put("descricao", descricao)
-					.put("opcoes", JsonArray.of(valores.toArray(JsonValue[]::new)));
+					.put("opcoes", ListaJson.of(valores.toArray(ValorJson[]::new)));
 			if (!dadosSelecionaveis.isEmpty()) {
-				List<JsonValue> dados = new ArrayList<>(dadosSelecionaveis.size());
+				List<ValorJson> dados = new ArrayList<>(dadosSelecionaveis.size());
 				for (Integer indice : dadosSelecionaveis) {
-					dados.add(new JsonNumber(BigDecimal.valueOf(indice)));
+					dados.add(new NumeroJson(BigDecimal.valueOf(indice)));
 				}
-				builder.put("dadosSelecionaveis", JsonArray.of(dados.toArray(JsonValue[]::new)));
+				builder.put("dadosSelecionaveis", ListaJson.of(dados.toArray(ValorJson[]::new)));
 			}
 			return builder.build();
 		}
@@ -283,8 +283,8 @@ public final class Partida {
 	public record DeclaracaoRegistrada(int rodada, String jogadorId, int gloriaPublica, int ouroEnterrado,
 			int pontosSecretos, int pontosTotais, int meta) {
 
-		public JsonObject paraJson() {
-			return JsonObject.builder()
+		public ObjetoJson paraJson() {
+			return ObjetoJson.builder()
 					.put("rodada", BigDecimal.valueOf(rodada))
 					.put("jogador", jogadorId)
 					.put("gloriaPublica", BigDecimal.valueOf(gloriaPublica))
@@ -301,8 +301,8 @@ public final class Partida {
 	public record PontuacaoFinal(String jogadorId, int gloriaPublica, int ouroEnterrado, int pontosSecretos,
 			int pontosTotais, boolean atingiuMeta) {
 
-		public JsonObject paraJson() {
-			return JsonObject.builder()
+		public ObjetoJson paraJson() {
+			return ObjetoJson.builder()
 					.put("jogador", jogadorId)
 					.put("gloriaPublica", BigDecimal.valueOf(gloriaPublica))
 					.put("ouroEnterrado", BigDecimal.valueOf(ouroEnterrado))
@@ -328,18 +328,18 @@ public final class Partida {
 			detalhe = detalhe == null ? "" : detalhe;
 		}
 
-		public JsonObject paraJson() {
-			List<JsonValue> pontuacoesJson = new ArrayList<>(pontuacoes.size());
+		public ObjetoJson paraJson() {
+			List<ValorJson> pontuacoesJson = new ArrayList<>(pontuacoes.size());
 			for (PontuacaoFinal pontuacao : pontuacoes) {
 				pontuacoesJson.add(pontuacao.paraJson());
 			}
-			return JsonObject.builder()
+			return ObjetoJson.builder()
 					.put("condicaoEncerramento", condicaoEncerramento)
 					.put("motivoEncerramento", motivoEncerramento)
 					.put("desempate", desempate)
 					.putStrings("vencedores", vencedores)
 					.put("vencedor", vencedores.isEmpty() ? "" : vencedores.get(0))
-					.put("pontuacoes", JsonArray.of(pontuacoesJson.toArray(JsonValue[]::new)))
+					.put("pontuacoes", ListaJson.of(pontuacoesJson.toArray(ValorJson[]::new)))
 					.put("meta", BigDecimal.valueOf(meta))
 					.put("rodada", BigDecimal.valueOf(rodada))
 					.putStrings("declarantes", declarantes)
@@ -370,8 +370,8 @@ public final class Partida {
 			detalhe = detalhe == null ? "" : detalhe;
 		}
 
-		public JsonObject paraJson() {
-			return JsonObject.builder()
+		public ObjetoJson paraJson() {
+			return ObjetoJson.builder()
 					.put("evento", eventoId)
 					.put("efeito", efeito == null ? "" : efeito)
 					.put("momento", momento == null ? "" : momento.name())
@@ -388,8 +388,8 @@ public final class Partida {
 	public record ResultadoAtivacaoNpc(String npcId, String zonaOrigem, String zonaDestino, Direcao direcaoUsada,
 			String alvoPerseguido) {
 
-		public JsonObject paraJson() {
-			JsonObject.Builder builder = JsonObject.builder()
+		public ObjetoJson paraJson() {
+			ObjetoJson.Builder builder = ObjetoJson.builder()
 					.put("npc", npcId)
 					.put("zonaOrigem", zonaOrigem)
 					.put("zonaDestino", zonaDestino)
@@ -403,8 +403,8 @@ public final class Partida {
 
 	public record EncontroNpc(String jogadorId, String npcId, int ordem, String contexto) {
 
-		public JsonObject paraJson() {
-			return JsonObject.builder()
+		public ObjetoJson paraJson() {
+			return ObjetoJson.builder()
 					.put("jogador", jogadorId)
 					.put("npc", npcId)
 					.put("ordem", BigDecimal.valueOf(ordem))
@@ -426,10 +426,10 @@ public final class Partida {
 		}
 	}
 
-	private record ResultadoEfeitoGloria(boolean escolhaPendente, String detalhe, JsonObject extra) {
+	private record ResultadoEfeitoGloria(boolean escolhaPendente, String detalhe, ObjetoJson extra) {
 	}
 
-	private record UsoGloria(String jogadorId, Carta carta, String efeito, String detalhe, JsonObject extra) {
+	private record UsoGloria(String jogadorId, Carta carta, String efeito, String detalhe, ObjetoJson extra) {
 	}
 
 	public record ResolucaoRumor(String rumorId, String efeitoCodigo, boolean verdadeiro,
@@ -437,8 +437,8 @@ public final class Partida {
 			boolean cartaDescartada, boolean gloriaGanha, boolean cartaGloriaConcedida, int ouroRecebido,
 			Rumor rumor) {
 
-		public JsonObject paraJson() {
-			JsonObject.Builder builder = JsonObject.builder()
+		public ObjetoJson paraJson() {
+			ObjetoJson.Builder builder = ObjetoJson.builder()
 					.put("rumorId", rumorId)
 					.put("efeitoCodigo", efeitoCodigo)
 					.put("verdadeiro", verdadeiro)
@@ -459,8 +459,8 @@ public final class Partida {
 
 	public record ResolucaoGloria(String cartaId, String efeitoCodigo, String detalhe, boolean escolhaPendente) {
 
-		public JsonObject paraJson() {
-			return JsonObject.builder()
+		public ObjetoJson paraJson() {
+			return ObjetoJson.builder()
 					.put("cartaId", cartaId)
 					.put("efeitoCodigo", efeitoCodigo)
 					.put("detalhe", detalhe)
@@ -474,8 +474,8 @@ public final class Partida {
 			LocalImpacto localRolado, LocalImpacto localFinal, boolean escolhaDoAlvo, boolean redirecionadoCasco,
 			boolean anulado, boolean absorvido, String armaEspecial, String habilidade) {
 
-		public JsonObject paraJson() {
-			JsonObject.Builder builder = JsonObject.builder()
+		public ObjetoJson paraJson() {
+			ObjetoJson.Builder builder = ObjetoJson.builder()
 					.put("ordem", BigDecimal.valueOf(ordem))
 					.put("origem", origemId)
 					.put("alvo", alvoId)
@@ -568,26 +568,53 @@ public final class Partida {
 		}
 	}
 
-	public record ResultadoComando(boolean aplicado, boolean duplicado, long sequencia, JsonObject resultado) {
+	public record ResultadoComando(boolean aplicado, boolean duplicado, long sequencia, ObjetoJson resultado) {
 
-		public JsonObject paraJson() {
-			return JsonObject.builder()
+		public ResultadoComando {
+			resultado = resultado == null ? ObjetoJson.empty() : resultado.copia();
+		}
+
+		public ObjetoJson paraJson() {
+			return ObjetoJson.builder()
 					.put("sequencia", BigDecimal.valueOf(sequencia))
 					.put("aplicado", aplicado)
 					.put("duplicado", duplicado)
-					.put("resultado", resultado == null ? JsonObject.empty() : resultado)
+					.put("resultado", resultado)
 					.build();
+		}
+
+		public ObjetoJson paraDocumento() {
+			return paraJson();
+		}
+
+		public String jogador() {
+			return resultado.getString("jogador").orElse("");
+		}
+
+		public String acao() {
+			return resultado.getString("acao").orElse("");
+		}
+
+		public String detalhe() {
+			return resultado.getString("detalhe").orElse("");
+		}
+
+		public String opcao() {
+			return resultado.getString("opcao").orElse("");
+		}
+
+		public int rodada() {
+			return resultado.getNumber("rodada").map(BigDecimal::intValue).orElse(0);
 		}
 	}
 
 	private final String id;
 	private final List<String> jogadores;
 	private final Preparacao preparacao;
-	private final Map<String, Long> ultimaSequenciaPorJogador = new LinkedHashMap<>();
-	private final Map<String, Map<Long, JsonObject>> resultadosPorJogador = new LinkedHashMap<>();
+	private final DiarioComandos diarioComandos = new DiarioComandos();
 	private final List<Evento> eventos = new ArrayList<>();
 	private final List<MensagemPrivada> mensagensPrivadas = new ArrayList<>();
-	private final Map<String, JsonObject> estadosPrivados = new LinkedHashMap<>();
+	private final Map<String, ObjetoJson> estadosPrivados = new LinkedHashMap<>();
 	private final Map<String, PosicaoNavio> posicoesNavios = new LinkedHashMap<>();
 	private final Map<String, Integer> ouroEnterrado = new LinkedHashMap<>();
 	private final Map<String, Integer> ouroCavernasPorJogador = new LinkedHashMap<>();
@@ -641,7 +668,7 @@ public final class Partida {
 	private BiConsumer<String, List<Integer>> continuacaoDecisao;
 	private Consumer<String> validadorDecisao;
 	private AtaqueMercante ataqueMercante;
-	private final Map<String, JsonObject> relatoriosAtaqueMercante = new LinkedHashMap<>();
+	private final Map<String, ObjetoJson> relatoriosAtaqueMercante = new LinkedHashMap<>();
 	private Rodada rodadaAtual;
 	private Turno turnoAtual;
 	private boolean modoTeste;
@@ -726,7 +753,11 @@ public final class Partida {
 		this.ganchos = ganchos == null ? GanchosPartida.NENHUM : ganchos;
 	}
 
-	public synchronized ResultadoComando aplicarComando(String jogadorId, long sequencia, JsonObject comando) {
+	public synchronized ResultadoComando aplicarComando(String jogadorId, long sequencia, ComandoJogo comando) {
+		return aplicarComando(jogadorId, sequencia, comando == null ? null : comando.documento());
+	}
+
+	synchronized ResultadoComando aplicarComando(String jogadorId, long sequencia, ObjetoJson comando) {
 		validarJogador(jogadorId);
 		if (encerrada) {
 			throw new RegraJogoException(RegraJogoException.PARTIDA_ENCERRADA, "A partida já foi encerrada");
@@ -735,12 +766,11 @@ public final class Partida {
 			throw new RegraJogoException(RegraJogoException.COMANDO_INVALIDO,
 					"Sequência de comando deve ser maior que zero");
 		}
-		long ultima = ultimaSequenciaPorJogador.getOrDefault(jogadorId, 0L);
+		long ultima = diarioComandos.ultimaSequencia(jogadorId);
 		if (sequencia <= ultima) {
-			Map<Long, JsonObject> resultados = resultadosPorJogador.get(jogadorId);
-			JsonObject anterior = resultados == null ? null : resultados.get(sequencia);
+			ObjetoJson anterior = diarioComandos.resultadoAnterior(jogadorId, sequencia);
 			return new ResultadoComando(false, true, sequencia,
-					anterior == null ? JsonObject.empty() : anterior);
+					anterior == null ? ObjetoJson.empty() : anterior);
 		}
 		if (sequencia != ultima + 1) {
 			throw new RegraJogoException(RegraJogoException.FORA_DE_ORDEM,
@@ -848,7 +878,7 @@ public final class Partida {
 			decisaoResolvida = true;
 		}
 		String detalhePublico = "";
-		JsonObject extra = null;
+		ObjetoJson extra = null;
 		boolean encerrarTurno = false;
 		boolean acaoDeTurnoExecutada = false;
 		if (jogoEmTurnos && !decisaoResolvida) {
@@ -890,7 +920,7 @@ public final class Partida {
 			}
 		}
 		eventos.add(new Evento(sequencia, jogadorId, acao, detalhePublico));
-		JsonObject.Builder resultadoBuilder = JsonObject.builder()
+		ObjetoJson.Builder resultadoBuilder = ObjetoJson.builder()
 				.put("sequencia", BigDecimal.valueOf(sequencia))
 				.put("jogador", jogadorId)
 				.put("acao", acao);
@@ -920,18 +950,17 @@ public final class Partida {
 		resultadoBuilder.put("rodada", BigDecimal.valueOf(rodadaAtual == null ? 0 : rodadaAtual.numero()))
 				.put("jogadorAtivo", turnoAtual == null ? "" : turnoAtual.jogadorId())
 				.put("acoesRestantes", BigDecimal.valueOf(turnoAtual == null ? 0 : turnoAtual.acoesRestantes()));
-		JsonObject resultado = resultadoBuilder.build();
-		resultadosPorJogador.computeIfAbsent(jogadorId, chave -> new LinkedHashMap<>()).put(sequencia, resultado);
-		ultimaSequenciaPorJogador.put(jogadorId, sequencia);
+		ObjetoJson resultado = resultadoBuilder.build();
+		diarioComandos.registrarResultado(jogadorId, sequencia, resultado);
 		versao++;
 		return new ResultadoComando(true, false, sequencia, resultado);
 	}
 
-	private record ResultadoAcao(String detalhePublico, JsonObject extra, boolean encerrarTurno) {
+	private record ResultadoAcao(String detalhePublico, ObjetoJson extra, boolean encerrarTurno) {
 	}
 
-	private static JsonObject comandoComAtividade(JsonObject comando, String atividade) {
-		JsonObject.Builder builder = JsonObject.builder();
+	private static ObjetoJson comandoComAtividade(ObjetoJson comando, String atividade) {
+		ObjetoJson.Builder builder = ObjetoJson.builder();
 		if (comando != null) {
 			for (String chave : comando.keys()) {
 				builder.put(chave, comando.get(chave));
@@ -965,24 +994,24 @@ public final class Partida {
 				&& acaoPortoAtual.pertenceA(jogadorId, posicao.portoId());
 	}
 
-	private boolean comandoDeAtividadePortuaria(String acao, JsonObject comando) {
+	private boolean comandoDeAtividadePortuaria(String acao, ObjetoJson comando) {
 		if (ACAO_ENTERRAR_OURO.equals(acao)) {
 			return true;
 		}
 		return ACAO_PORTO.equals(acao) && textoObrigatorio(comando, "atividade") != null;
 	}
 
-	private ResultadoAcao executarMovimento(String jogadorId, long sequencia, JsonObject comando) {
+	private ResultadoAcao executarMovimento(String jogadorId, long sequencia, ObjetoJson comando) {
 		String zonaId = textoObrigatorio(comando, "zona");
 		if (zonaId == null) {
-			JsonObject destino = comando.getObject("destino").orElse(null);
+			ObjetoJson destino = comando.getObject("destino").orElse(null);
 			if (destino != null) {
 				zonaId = textoObrigatorio(destino, "zona");
 			}
 		}
 		String portoId = comando.getString("porto").map(String::trim).orElse("");
 		if (!comando.contains("porto")) {
-			JsonObject destino = comando.getObject("destino").orElse(null);
+			ObjetoJson destino = comando.getObject("destino").orElse(null);
 			if (destino != null) {
 				portoId = destino.getString("porto").map(String::trim).orElse("");
 			}
@@ -1019,7 +1048,7 @@ public final class Partida {
 					turnoAtual.consumirAcao();
 					String detalheFalha = "Navio fantasma: falha no teste de Liderança; movimento para "
 							+ destino.zonaId() + " bloqueado";
-					JsonObject extraFalha = JsonObject.builder()
+					ObjetoJson extraFalha = ObjetoJson.builder()
 							.put("origem", origem.paraJson())
 							.put("destino", destino.paraJson())
 							.put("efeitoRumor", EfeitoCarta.NAVIO_FANTASMA)
@@ -1049,7 +1078,7 @@ public final class Partida {
 						+ testeAporte.sucessos() + " sucesso(s)); tentativa de Aportar encerrada neste turno";
 				registrarEventoPublico(jogadorId, "HABILIDADE_CAPITAO", detalheFalha);
 				registrarMensagemPrivada(jogadorId, detalheFalha);
-				JsonObject extraFalha = JsonObject.builder()
+				ObjetoJson extraFalha = ObjetoJson.builder()
 						.put("origem", origem.paraJson())
 						.put("destino", destino.paraJson())
 						.put("aporte", true)
@@ -1105,7 +1134,7 @@ public final class Partida {
 		if (testeNavioFantasma != null) {
 			detalhe += "; navio fantasma: Liderança SUCESSO";
 		}
-		JsonObject.Builder extraMovimento = JsonObject.builder()
+		ObjetoJson.Builder extraMovimento = ObjetoJson.builder()
 				.put("origem", origem.paraJson())
 				.put("destino", destino.paraJson())
 				.put("cargaDescartada", BigDecimal.valueOf(cargaDescartada));
@@ -1316,27 +1345,27 @@ public final class Partida {
 	}
 
 	private int descartarExcedenteDeCarga(String jogadorId) {
-		JsonObject estado = estadosPrivados.get(jogadorId);
+		ObjetoJson estado = estadosPrivados.get(jogadorId);
 		if (estado == null) {
 			return 0;
 		}
-		JsonArray carga = estado.getArray("carga").orElse(null);
+		ListaJson carga = estado.getArray("carga").orElse(null);
 		int capacidade = capacidadeDeCarga(jogadorId);
 		if (carga == null || carga.size() <= capacidade) {
 			return 0;
 		}
-		List<JsonValue> mantidos = new ArrayList<>(capacidade);
+		List<ValorJson> mantidos = new ArrayList<>(capacidade);
 		for (int indice : PoliticaDescarteCarga.PADRAO.indicesMantidos(carga.size(), capacidade, null)) {
 			mantidos.add(carga.get(indice));
 		}
 		int descartados = carga.size() - mantidos.size();
-		JsonObject.Builder copia = JsonObject.builder();
+		ObjetoJson.Builder copia = ObjetoJson.builder();
 		for (String chave : estado.keys()) {
 			if (!"carga".equals(chave)) {
 				copia.put(chave, estado.get(chave));
 			}
 		}
-		copia.put("carga", JsonArray.of(mantidos.toArray(JsonValue[]::new)));
+		copia.put("carga", ListaJson.of(mantidos.toArray(ValorJson[]::new)));
 		estadosPrivados.put(jogadorId, copia.build());
 		return descartados;
 	}
@@ -1794,8 +1823,8 @@ public final class Partida {
 		return detalhe;
 	}
 
-	private JsonObject.Builder extraBaseRastreio(String alvo, AlvoRastreio alvoValidado, TestePericia teste) {
-		JsonObject.Builder extraBuilder = JsonObject.builder()
+	private ObjetoJson.Builder extraBaseRastreio(String alvo, AlvoRastreio alvoValidado, TestePericia teste) {
+		ObjetoJson.Builder extraBuilder = ObjetoJson.builder()
 				.put("teste", teste.paraJson())
 				.put("sucesso", teste.sucesso())
 				.put("sucessos", BigDecimal.valueOf(teste.sucessos()))
@@ -1809,7 +1838,7 @@ public final class Partida {
 		return extraBuilder;
 	}
 
-	private ResultadoAcao executarRastreio(String jogadorId, long sequencia, JsonObject comando) {
+	private ResultadoAcao executarRastreio(String jogadorId, long sequencia, ObjetoJson comando) {
 		boolean investigarRumor = comando.getBoolean("investigarRumor").orElse(false)
 				|| comando.getString("rumor").map(texto -> !texto.isBlank()).orElse(false);
 		if (investigarRumor) {
@@ -1841,7 +1870,7 @@ public final class Partida {
 		Optional<HabilidadeCapitao> habilidade = habilidadeRepetirSucessosRastrear(jogadorId, alvoValidado, teste);
 		if (habilidade.isPresent()) {
 			String detalhe = detalheTesteRastreio(alvo, teste);
-			JsonObject.Builder extraBuilder = extraBaseRastreio(alvo, alvoValidado, teste)
+			ObjetoJson.Builder extraBuilder = extraBaseRastreio(alvo, alvoValidado, teste)
 					.put("escolhaPendente", true)
 					.put("habilidade", habilidade.get().codigo());
 			String idDecisao = "RASTREAR_HABILIDADE_" + (proximoIdDecisao++);
@@ -1886,7 +1915,7 @@ public final class Partida {
 		if (espiarDispensado) {
 			detalhe += "; Espiar dispensado pela zona " + ZONA_CARTAGENA;
 		}
-		JsonObject.Builder extraBuilder = extraBaseRastreio(alvo, alvoValidado, teste);
+		ObjetoJson.Builder extraBuilder = extraBaseRastreio(alvo, alvoValidado, teste);
 		if (espiarDispensado) {
 			extraBuilder.put("espiarDispensado", true).put("efeitoZona", ZONA_CARTAGENA)
 					.put("sucesso", true);
@@ -1927,7 +1956,7 @@ public final class Partida {
 		if (sucesso && alvoValidado != null && alvoValidado.tipo() == TipoAlvoRastreio.MERCADOR) {
 			return iniciarEncontroMercador(jogadorId, alvoValidado, teste, detalhe, extraBuilder);
 		}
-		JsonObject extra = extraBuilder.build();
+		ObjetoJson extra = extraBuilder.build();
 		if (sucesso) {
 			Optional<JanelaSuspensao> suspensao = alvoValidado != null
 					&& (alvoValidado.tipo() == TipoAlvoRastreio.JOGADOR || alvoValidado.tipo() == TipoAlvoRastreio.NPC)
@@ -1952,7 +1981,7 @@ public final class Partida {
 	}
 
 	private ResultadoAcao iniciarEncontroMercador(String jogadorId, AlvoRastreio alvo, TestePericia teste,
-			String detalheBase, JsonObject.Builder extraBuilder) {
+			String detalheBase, ObjetoJson.Builder extraBuilder) {
 		String zonaId = alvo.identificador();
 		Nacao nacaoZona = tabuleiro == null ? Nacao.DESCONHECIDA : tabuleiro.nacaoDaZona(zonaId);
 		Ficha ficha = tabuleiro == null ? null : tabuleiro.removerMercador(zonaId);
@@ -1962,7 +1991,7 @@ public final class Partida {
 		}
 		Optional<Nacao> nacionalidadeRevelada = FichaMercador.nacionalidadeRevelada(ficha, nacaoZona);
 		boolean provisoriaAplicavel = nacionalidadeRevelada.isPresent();
-		extraBuilder.put("mercador", JsonObject.builder()
+		extraBuilder.put("mercador", ObjetoJson.builder()
 				.put("id", ficha.id())
 				.put("tipo", ficha.tipo().name())
 				.put("nacionalidade", nacionalidadeRevelada.map(Enum::name).orElse(Nacao.DESCONHECIDA.name()))
@@ -2215,7 +2244,7 @@ public final class Partida {
 	private void registrarRerrolagemGloria(String jogadorId, Carta carta, TestePericia teste,
 			List<Integer> indices) {
 		Gloria gloria = new Gloria(carta);
-		JsonObject extra = JsonObject.builder().put("teste", teste.paraJson())
+		ObjetoJson extra = ObjetoJson.builder().put("teste", teste.paraJson())
 				.put("dadosRepetidos", inteirosJson(indices)).build();
 		String detalhe = carta.detalhes().nome() + ": " + indices.size() + " dado(s) repetido(s), "
 				+ teste.sucessos() + " sucesso(s)";
@@ -2491,7 +2520,7 @@ public final class Partida {
 				}
 				Gloria gloria = new Gloria(carta);
 				String detalhe = "Ícone de " + alvo + " cancelado no ataque mercante";
-				JsonObject extra = JsonObject.builder().put("iconeCancelado", alvo).build();
+				ObjetoJson extra = ObjetoJson.builder().put("iconeCancelado", alvo).build();
 				registrarResolucaoGloria(ataque.jogadorId, gloria, new ResultadoEfeitoGloria(false, detalhe, extra));
 				usosGloria.add(new UsoGloria(ataque.jogadorId, carta, gloria.efeitoCodigo(), detalhe, extra));
 				descartarCartaGloria(ataque.jogadorId, carta);
@@ -2765,7 +2794,7 @@ public final class Partida {
 		}
 	}
 
-	private JsonObject relatorioAtaqueMercanteJson(String jogadorId, AtaqueMercante ataque, Navio navio,
+	private ObjetoJson relatorioAtaqueMercanteJson(String jogadorId, AtaqueMercante ataque, Navio navio,
 			Map<LocalImpacto, Integer> impactos, int fuga, int manobrabilidade, int ouroSaque, int ouroRecebido,
 			List<String> locaisDestruidos, List<Carta> cargasPerdidas, String detalhe) {
 		boolean cascoDestruido = locaisDestruidos.contains(LocalImpacto.CASCO.name());
@@ -2786,14 +2815,14 @@ public final class Partida {
 			motivoCodigo = mercadorEscapou ? "MERCADOR_ESCAPOU" : "ATAQUE_SEM_SAQUE";
 			motivo = mercadorEscapou ? "Mercador escapou" : "Ataque mercante sem saque";
 		}
-		List<JsonValue> danosJson = new ArrayList<>();
+		List<ValorJson> danosJson = new ArrayList<>();
 		for (LocalImpacto local : ordemDanosAtaque()) {
 			int valorInicial = navio == null ? 0 : navio.valorInicial(local);
 			int danoFinal = danoDe(jogadorId, local);
 			boolean destruido = locaisDestruidos.contains(local.name());
 			boolean critico = !destruido && valorInicial > 0 && danoFinal > 0
 					&& danoFinal >= valorInicial - 1;
-			danosJson.add(JsonObject.builder()
+			danosJson.add(ObjetoJson.builder()
 					.put("local", local.name())
 					.put("rotulo", rotuloLocalImpacto(local))
 					.put("dano", BigDecimal.valueOf(danoFinal))
@@ -2803,18 +2832,18 @@ public final class Partida {
 					.put("critico", critico)
 					.build());
 		}
-		List<JsonValue> cargasPerdidasJson = new ArrayList<>();
+		List<ValorJson> cargasPerdidasJson = new ArrayList<>();
 		for (Carta carta : cargasPerdidas) {
-			cargasPerdidasJson.add(JsonObject.builder()
+			cargasPerdidasJson.add(ObjetoJson.builder()
 					.put("id", carta.id())
 					.put("mercadoria", mercadoriaDaCargaId(carta.id()))
 					.build());
 		}
 		int recompensaNivel = tabuleiro == null ? 0
 				: tabuleiro.recompensa(jogadorId, ataque.nacionalidade);
-		JsonObject perdas = JsonObject.builder()
+		ObjetoJson perdas = ObjetoJson.builder()
 				.put("cargasPerdidas", BigDecimal.valueOf(cargasPerdidas.size()))
-				.put("cartasCargaPerdidas", JsonArray.of(cargasPerdidasJson.toArray(JsonValue[]::new)))
+				.put("cartasCargaPerdidas", ListaJson.of(cargasPerdidasJson.toArray(ValorJson[]::new)))
 				.put("ouroNaoObtido", BigDecimal.valueOf(ouroSaque))
 				.put("ouroRecebido", BigDecimal.valueOf(ouroRecebido))
 				.put("recompensaNacao", ataque.nacionalidade.name())
@@ -2824,7 +2853,7 @@ public final class Partida {
 				.put("capitaoMorto", capitaesMortos.contains(jogadorId))
 				.build();
 		String estadoFicha = "Ficha de Mercador devolvida virada para baixo à trilha";
-		return JsonObject.builder()
+		return ObjetoJson.builder()
 				.put("jogador", jogadorId)
 				.put("zona", ataque.zonaId)
 				.put("ficha", ataque.ficha.id())
@@ -2836,7 +2865,7 @@ public final class Partida {
 				.put("fuga", BigDecimal.valueOf(fuga))
 				.put("manobrabilidade", BigDecimal.valueOf(manobrabilidade))
 				.putStrings("locaisDestruidos", locaisDestruidos)
-				.put("danos", JsonArray.of(danosJson.toArray(JsonValue[]::new)))
+				.put("danos", ListaJson.of(danosJson.toArray(ValorJson[]::new)))
 				.put("perdas", perdas)
 				.put("estadoFicha", estadoFicha)
 				.put("fichaNaTrilha", true)
@@ -2844,7 +2873,7 @@ public final class Partida {
 				.build();
 	}
 
-	private ResultadoAcao executarAcaoPorto(String jogadorId, long sequencia, JsonObject comando) {
+	private ResultadoAcao executarAcaoPorto(String jogadorId, long sequencia, ObjetoJson comando) {
 		PosicaoNavio posicao = posicoesNavios.get(jogadorId);
 		if (posicao == null || !posicao.emPorto() || tabuleiro == null
 				|| tabuleiro.porto(posicao.portoId()) == null) {
@@ -2867,7 +2896,7 @@ public final class Partida {
 			abrirAcaoPorto(jogadorId, posicao);
 			turnoAtual.registrarAcaoPorto();
 			turnoAtual.consumirAcao();
-			JsonObject extra = extraPorto(servicosPortoJson());
+			ObjetoJson extra = extraPorto(servicosPortoJson());
 			return new ResultadoAcao("Ação de porto em " + portoId, extra, false);
 		}
 		if ("ENTERRAR".equals(atividade) || "ENTERRAR_OURO_NO_PORTO".equals(atividade)) {
@@ -2915,7 +2944,7 @@ public final class Partida {
 		};
 	}
 
-	private void atualizarPreferenciaOuro(JsonObject comando) {
+	private void atualizarPreferenciaOuro(ObjetoJson comando) {
 		if (acaoPortoAtual == null || comando == null) {
 			return;
 		}
@@ -2930,7 +2959,7 @@ public final class Partida {
 	}
 
 	private ResultadoAcao executarEnterroOuroOuCavernas(String jogadorId, long sequencia,
-			JsonObject comando) {
+			ObjetoJson comando) {
 		PosicaoNavio posicao = posicoesNavios.get(jogadorId);
 		if (posicao != null && !posicao.emPorto() && ZONA_CARTAGENA.equals(posicao.zonaId())
 				&& possuiEfeitoRumorVisivel(jogadorId, EfeitoCarta.CAVERNAS_COSTEIRAS)) {
@@ -2941,7 +2970,7 @@ public final class Partida {
 	}
 
 	private ResultadoAcao executarCavernasCosteiras(String jogadorId, long sequencia,
-			JsonObject comando) {
+			ObjetoJson comando) {
 		String operacao = textoObrigatorio(comando, "operacao");
 		operacao = operacao == null ? OPCAO_CAVERNAS_DEPOSITAR : operacao.toUpperCase(Locale.ROOT);
 		if (!OPCAO_CAVERNAS_DEPOSITAR.equals(operacao) && !OPCAO_CAVERNAS_RECUPERAR.equals(operacao)) {
@@ -2988,7 +3017,7 @@ public final class Partida {
 		turnoAtual.consumirAcao();
 		registrarEventoPublico(jogadorId, "CAVERNAS_COSTEIRAS",
 				"Cavernas costeiras: " + operacao + " de ouro (quantia não revelada)");
-		JsonObject extra = JsonObject.builder()
+		ObjetoJson extra = ObjetoJson.builder()
 				.put("atividade", EfeitoCarta.CAVERNAS_COSTEIRAS)
 				.put("operacao", operacao)
 				.put("quantidade", BigDecimal.valueOf(quantidade))
@@ -2999,7 +3028,7 @@ public final class Partida {
 				+ ZONA_CARTAGENA, extra, false);
 	}
 
-	private ResultadoAcao executarEnterroOuro(String jogadorId, long sequencia, JsonObject comando,
+	private ResultadoAcao executarEnterroOuro(String jogadorId, long sequencia, ObjetoJson comando,
 			PosicaoNavio posicao) {
 		Capitao capitao = preparacao == null ? null : preparacao.capitao(jogadorId);
 		String portoOrigem = capitao == null ? "" : capitao.portoOrigem();
@@ -3035,7 +3064,7 @@ public final class Partida {
 				+ "; pontos secretos: " + pontos
 				+ (portoAdicional ? "; porto adicional pela habilidade "
 						+ HabilidadeCapitao.OURO_ENTERRADO_PORTO_ADICIONAL : ""));
-		JsonObject.Builder extraBuilder = JsonObject.builder()
+		ObjetoJson.Builder extraBuilder = ObjetoJson.builder()
 				.put("atividade", AcaoPorto.ATIVIDADE_ENTERRAR_OURO)
 				.put("quantidadeEnterrada", BigDecimal.valueOf(quantidade))
 				.put("ouroEnterrado", BigDecimal.valueOf(total))
@@ -3048,11 +3077,11 @@ public final class Partida {
 			extraBuilder.put("taxaZona", BigDecimal.valueOf(taxaZona))
 					.put("efeitoZona", ZONA_ST_MAARTEN);
 		}
-		JsonObject extra = extraPorto(extraBuilder.build());
+		ObjetoJson extra = extraPorto(extraBuilder.build());
 		return new ResultadoAcao("Enterrou ouro no porto de origem (quantia não revelada)", extra, false);
 	}
 
-	private static int quantidadeOuro(JsonObject comando) {
+	private static int quantidadeOuro(ObjetoJson comando) {
 		if (comando == null) {
 			return 0;
 		}
@@ -3103,8 +3132,8 @@ public final class Partida {
 		recrutamentoPendente = null;
 	}
 
-	private JsonObject servicosPortoJson() {
-		return JsonObject.builder()
+	private ObjetoJson servicosPortoJson() {
+		return ObjetoJson.builder()
 				.putStrings("atividades", List.of(AcaoPorto.ATIVIDADE_VENDER, AcaoPorto.ATIVIDADE_COMPRAR,
 						AcaoPorto.ATIVIDADE_ESTALEIRO, AcaoPorto.ATIVIDADE_RECRUTAR,
 						AcaoPorto.ATIVIDADE_MISSAO, AcaoPorto.ATIVIDADE_RUMOR,
@@ -3117,8 +3146,8 @@ public final class Partida {
 				.build();
 	}
 
-	private JsonObject extraPorto(JsonObject detalhes) {
-		JsonObject.Builder builder = JsonObject.builder()
+	private ObjetoJson extraPorto(ObjetoJson detalhes) {
+		ObjetoJson.Builder builder = ObjetoJson.builder()
 				.put("porto", acaoPortoAtual.portoId())
 				.put("zona", acaoPortoAtual.zonaId());
 		if (detalhes != null) {
@@ -3136,7 +3165,7 @@ public final class Partida {
 		}
 	}
 
-	private ResultadoAcao executarVendaPorto(String jogadorId, long sequencia, JsonObject comando,
+	private ResultadoAcao executarVendaPorto(String jogadorId, long sequencia, ObjetoJson comando,
 			PosicaoNavio posicao) {
 		String portoId = posicao.portoId();
 		if (acaoPortoAtual.vendasBloqueadas()) {
@@ -3199,7 +3228,7 @@ public final class Partida {
 				.orElse(0);
 		boolean peritoConcluido = false;
 		boolean contratadorConcluido = false;
-		List<JsonValue> detalhesVenda = new ArrayList<>();
+		List<ValorJson> detalhesVenda = new ArrayList<>();
 		for (Carga carga : vendidas) {
 			boolean elegivelPerito = peritoAtivo
 					&& "ESPECIARIAS".equalsIgnoreCase(carga.mercadoria())
@@ -3243,7 +3272,7 @@ public final class Partida {
 				emDemanda++;
 			}
 			total += preco;
-			JsonObject.Builder detalheCarga = JsonObject.builder()
+			ObjetoJson.Builder detalheCarga = ObjetoJson.builder()
 					.put("id", carga.id())
 					.put("mercadoria", carga.mercadoria())
 					.put("preco", BigDecimal.valueOf(preco))
@@ -3328,9 +3357,9 @@ public final class Partida {
 							+ (mercadoriaNova.isBlank() ? "" : ": agora " + mercadoriaNova));
 		}
 		acaoPortoAtual.registrar(AcaoPorto.ATIVIDADE_VENDER);
-		JsonObject.Builder extraBuilder = JsonObject.builder()
+		ObjetoJson.Builder extraBuilder = ObjetoJson.builder()
 				.put("atividade", AcaoPorto.ATIVIDADE_VENDER)
-				.put("cargasVendidas", JsonArray.of(detalhesVenda.toArray(JsonValue[]::new)))
+				.put("cargasVendidas", ListaJson.of(detalhesVenda.toArray(ValorJson[]::new)))
 				.put("totalOuros", BigDecimal.valueOf(total))
 				.put("cartasEmDemanda", BigDecimal.valueOf(emDemanda))
 				.put("bonusRumor", BigDecimal.valueOf(bonusRumorTotal))
@@ -3361,7 +3390,7 @@ public final class Partida {
 		if (donaldoEscolhaPendente) {
 			extraBuilder.put("escolhaPendente", true).putStrings("opcoes", donaldoOpcoes);
 		}
-		JsonObject extra = extraPorto(extraBuilder.build());
+		ObjetoJson extra = extraPorto(extraBuilder.build());
 		String detalhe = "Vendeu " + vendidas.size() + " carga(s) no porto " + portoId + " (" + total
 				+ " ouros)";
 		if (bonusRumorTotal > 0) {
@@ -3409,7 +3438,7 @@ public final class Partida {
 				+ " (Donaldo Doze Bolsos): carga perdida " + removida.id());
 	}
 
-	private ResultadoAcao executarCompraPorto(String jogadorId, long sequencia, JsonObject comando,
+	private ResultadoAcao executarCompraPorto(String jogadorId, long sequencia, ObjetoJson comando,
 			PosicaoNavio posicao) {
 		String portoId = posicao.portoId();
 		if (!acaoPortoAtual.compraEmAndamento()) {
@@ -3493,7 +3522,7 @@ public final class Partida {
 		int descontoZona = 0;
 		int itensNormais = 0;
 		String habilidadeExtra = "";
-		List<JsonValue> detalhesCompra = new ArrayList<>();
+		List<ValorJson> detalhesCompra = new ArrayList<>();
 		for (AcaoPorto.ItemOferta item : escolhidos) {
 			int qtdOferta = quantidadeOferta.getOrDefault(item.mercadoria(), 0);
 			int qtdCompra = quantidadeCompra.getOrDefault(item.mercadoria(), 0);
@@ -3516,7 +3545,7 @@ public final class Partida {
 				}
 			}
 			total += preco;
-			JsonObject.Builder detalheItem = JsonObject.builder()
+			ObjetoJson.Builder detalheItem = ObjetoJson.builder()
 					.put("id", item.id())
 					.put("mercadoria", item.mercadoria())
 					.put("quantidadeNaOferta", BigDecimal.valueOf(qtdOferta))
@@ -3552,10 +3581,10 @@ public final class Partida {
 		ultimaCompraPorJogador.put(jogadorId,
 				new UltimaCompra(portoId, turnosJogados.getOrDefault(jogadorId, 0)));
 		acaoPortoAtual.registrar(AcaoPorto.ATIVIDADE_COMPRAR);
-		JsonObject.Builder extraBuilder = JsonObject.builder()
+		ObjetoJson.Builder extraBuilder = ObjetoJson.builder()
 				.put("atividade", AcaoPorto.ATIVIDADE_COMPRAR)
 				.put("consulta", false)
-				.put("cargasCompradas", JsonArray.of(detalhesCompra.toArray(JsonValue[]::new)))
+				.put("cargasCompradas", ListaJson.of(detalhesCompra.toArray(ValorJson[]::new)))
 				.put("totalOuros", BigDecimal.valueOf(total))
 				.put("interpretacaoPreco", interpretacaoPreco.name())
 				.put("ouro", BigDecimal.valueOf(ouroDepois));
@@ -3567,7 +3596,7 @@ public final class Partida {
 			extraBuilder.put("descontoZona", BigDecimal.valueOf(descontoZona))
 					.put("efeitoZona", ZONA_CARTAGENA);
 		}
-		JsonObject extra = extraPorto(extraBuilder.build());
+		ObjetoJson extra = extraPorto(extraBuilder.build());
 		String detalhe = "Comprou " + escolhidos.size() + " carga(s) no porto " + portoId;
 		if (total > 0) {
 			detalhe += " (" + total + " ouros)";
@@ -3644,7 +3673,7 @@ public final class Partida {
 		List<AcaoPorto.ItemOferta> nova = montarOfertaCompra(portoId, 6);
 		acaoPortoAtual.abrirOferta(nova);
 		acaoPortoAtual.marcarOfertaRerrolada();
-		JsonObject extra = extraPorto(JsonObject.builder()
+		ObjetoJson extra = extraPorto(ObjetoJson.builder()
 				.put("atividade", AcaoPorto.ATIVIDADE_COMPRAR)
 				.put("consulta", true)
 				.put("rerolada", true)
@@ -3668,7 +3697,7 @@ public final class Partida {
 	private ResultadoAcao consultaAbertaResultado(String portoId, Carta cargaExtraFrancesa,
 			String efeitoRumor) {
 		List<AcaoPorto.ItemOferta> oferta = acaoPortoAtual.ofertaAberta().orElse(List.of());
-		JsonObject.Builder extraBuilder = JsonObject.builder()
+		ObjetoJson.Builder extraBuilder = ObjetoJson.builder()
 				.put("atividade", AcaoPorto.ATIVIDADE_COMPRAR)
 				.put("consulta", true)
 				.put("tamanhoOferta", BigDecimal.valueOf(oferta.size()))
@@ -3678,7 +3707,7 @@ public final class Partida {
 			extraBuilder.put("efeitoRumor", efeitoRumor);
 		}
 		if (cargaExtraFrancesa != null) {
-			extraBuilder.put("cargaExtra", JsonObject.builder()
+			extraBuilder.put("cargaExtra", ObjetoJson.builder()
 					.put("id", cargaExtraFrancesa.id())
 					.put("mercadoria", preparacao.catalogo().mercadoriaDaCarta(cargaExtraFrancesa.id())
 							.orElse(""))
@@ -3686,7 +3715,7 @@ public final class Partida {
 					.build())
 					.put("habilidade", HabilidadeCapitao.CARGA_ADICIONAL_PORTO_FRANCES_E_OURO_EXTRA_ACUCAR);
 		}
-		JsonObject extra = extraPorto(extraBuilder.build());
+		ObjetoJson extra = extraPorto(extraBuilder.build());
 		return new ResultadoAcao("Consulta de compra secreta no porto " + portoId, extra, false);
 	}
 
@@ -3738,16 +3767,16 @@ public final class Partida {
 		return oferta;
 	}
 
-	private static JsonArray ofertaJson(List<AcaoPorto.ItemOferta> oferta) {
+	private static ListaJson ofertaJson(List<AcaoPorto.ItemOferta> oferta) {
 		Map<String, Integer> quantidade = new LinkedHashMap<>();
 		for (AcaoPorto.ItemOferta item : oferta) {
 			if (!item.ofertaExtra()) {
 				quantidade.merge(item.mercadoria(), 1, Integer::sum);
 			}
 		}
-		List<JsonValue> valores = new ArrayList<>(oferta.size());
+		List<ValorJson> valores = new ArrayList<>(oferta.size());
 		for (AcaoPorto.ItemOferta item : oferta) {
-			JsonObject.Builder builder = JsonObject.builder()
+			ObjetoJson.Builder builder = ObjetoJson.builder()
 					.put("id", item.id())
 					.put("mercadoria", item.mercadoria());
 			if (item.ofertaExtra()) {
@@ -3760,11 +3789,11 @@ public final class Partida {
 			}
 			valores.add(builder.build());
 		}
-		return JsonArray.of(valores.toArray(JsonValue[]::new));
+		return ListaJson.of(valores.toArray(ValorJson[]::new));
 	}
 
-	private JsonObject acaoPortoPrivadoJson() {
-		JsonObject.Builder builder = JsonObject.builder()
+	private ObjetoJson acaoPortoPrivadoJson() {
+		ObjetoJson.Builder builder = ObjetoJson.builder()
 				.put("porto", acaoPortoAtual.portoId())
 				.put("zona", acaoPortoAtual.zonaId())
 				.putStrings("atividadesUtilizadas", acaoPortoAtual.atividadesUtilizadas())
@@ -3779,7 +3808,7 @@ public final class Partida {
 		return builder.build();
 	}
 
-	private ResultadoAcao executarEstaleiro(String jogadorId, long sequencia, JsonObject comando,
+	private ResultadoAcao executarEstaleiro(String jogadorId, long sequencia, ObjetoJson comando,
 			PosicaoNavio posicao) {
 		String servico = textoObrigatorio(comando, "servico");
 		if (servico == null) {
@@ -3804,7 +3833,7 @@ public final class Partida {
 		};
 	}
 
-	private ResultadoAcao executarCompraNavio(String jogadorId, long sequencia, JsonObject comando) {
+	private ResultadoAcao executarCompraNavio(String jogadorId, long sequencia, ObjetoJson comando) {
 		String chave = AcaoPorto.chaveEstaleiro(AcaoPorto.SERVICO_COMPRAR_NAVIO);
 		exigirAtividadeNaoUsada(jogadorId, sequencia, chave);
 		String tipoTexto = textoObrigatorio(comando, "navio");
@@ -3872,7 +3901,7 @@ public final class Partida {
 		limparDanos(jogadorId);
 		boolean gloriaGanha = concederGloriaCompraNavio(jogadorId, tipo);
 		acaoPortoAtual.registrar(chave);
-		JsonObject.Builder extraNavio = JsonObject.builder()
+		ObjetoJson.Builder extraNavio = ObjetoJson.builder()
 				.put("atividade", AcaoPorto.ATIVIDADE_ESTALEIRO)
 				.put("servico", AcaoPorto.SERVICO_COMPRAR_NAVIO)
 				.put("navio", tipo.name())
@@ -3895,7 +3924,7 @@ public final class Partida {
 				&& (tipo == TipoNavio.FRAGATA || tipo == TipoNavio.GALEAO)) {
 			extraNavio.put("efeitoZona", ZONA_CURACAO);
 		}
-		JsonObject extra = extraPorto(extraNavio.build());
+		ObjetoJson extra = extraPorto(extraNavio.build());
 		String detalhe = "Comprou " + tipo.rotulo() + " no porto " + acaoPortoAtual.portoId();
 		if (atual.tipo().podeVender()) {
 			detalhe += " (vendeu " + atual.tipo().rotulo() + ")";
@@ -3908,7 +3937,7 @@ public final class Partida {
 		return new ResultadoAcao(detalhe, extra, false);
 	}
 
-	private ResultadoAcao executarReparo(String jogadorId, long sequencia, JsonObject comando) {
+	private ResultadoAcao executarReparo(String jogadorId, long sequencia, ObjetoJson comando) {
 		String chave = AcaoPorto.chaveEstaleiro(AcaoPorto.SERVICO_REPARAR);
 		Rumor naviosBaratos = efeitoRumorTurnoNoPorto(jogadorId,
 				EfeitoCarta.NAVIOS_BARATOS_E_REPAROS, acaoPortoAtual.portoId());
@@ -3989,7 +4018,7 @@ public final class Partida {
 		int ouroDepois = debitarOuroNoPorto(jogadorId, custo);
 		acaoPortoAtual.registrar(chave);
 		acaoPortoAtual.registrarPontosReparoGratuitos(pontosGratuitos);
-		JsonObject.Builder extraBuilder = JsonObject.builder()
+		ObjetoJson.Builder extraBuilder = ObjetoJson.builder()
 				.put("atividade", AcaoPorto.ATIVIDADE_ESTALEIRO)
 				.put("servico", AcaoPorto.SERVICO_REPARAR)
 				.put("local", local.name())
@@ -4008,7 +4037,7 @@ public final class Partida {
 		if (naviosBaratos != null) {
 			extraBuilder.put("efeitoRumor", EfeitoCarta.NAVIOS_BARATOS_E_REPAROS);
 		}
-		JsonObject extra = extraPorto(extraBuilder.build());
+		ObjetoJson extra = extraPorto(extraBuilder.build());
 		String sufixoGratuito = pontosGratuitos > 0
 				? "; " + pontosGratuitos + " gratuito(s) pela habilidade " + habilidadeAplicada
 				: "";
@@ -4045,12 +4074,12 @@ public final class Partida {
 		}
 		int ouroDepois = debitarOuroNoPorto(jogadorId, custo);
 		acaoPortoAtual.registrar(chave);
-		JsonObject.Builder reparos = JsonObject.builder();
+		ObjetoJson.Builder reparos = ObjetoJson.builder();
 		for (Map.Entry<LocalImpacto, Integer> entrada : reparados.entrySet()) {
 			reparos.put(entrada.getKey().name().toLowerCase(Locale.ROOT),
 					BigDecimal.valueOf(entrada.getValue()));
 		}
-		JsonObject extra = extraPorto(JsonObject.builder()
+		ObjetoJson extra = extraPorto(ObjetoJson.builder()
 				.put("atividade", AcaoPorto.ATIVIDADE_ESTALEIRO)
 				.put("servico", AcaoPorto.SERVICO_REPARAR)
 				.put("local", "TODOS")
@@ -4132,7 +4161,7 @@ public final class Partida {
 		preparacao.removerModificacaoDoPorto(portoId);
 		redistribuirModificacoesPendentes();
 		acaoPortoAtual.registrar(chave);
-		JsonObject.Builder extraBuilder = JsonObject.builder()
+		ObjetoJson.Builder extraBuilder = ObjetoJson.builder()
 				.put("atividade", AcaoPorto.ATIVIDADE_ESTALEIRO)
 				.put("servico", AcaoPorto.SERVICO_MODIFICACAO)
 				.put("modificacao", tipo.name())
@@ -4149,7 +4178,7 @@ public final class Partida {
 		if (naviosBaratosAplicado) {
 			extraBuilder.put("efeitoRumor", EfeitoCarta.NAVIOS_BARATOS_E_REPAROS);
 		}
-		JsonObject extra = extraPorto(extraBuilder.build());
+		ObjetoJson extra = extraPorto(extraBuilder.build());
 		return new ResultadoAcao("Comprou a modificação " + tipo.rotulo() + " no porto " + portoId + " ("
 				+ custo + " ouros)", extra, false);
 	}
@@ -4180,7 +4209,7 @@ public final class Partida {
 		definirCascoReforcadoUsado(jogadorId, false);
 		acaoPortoAtual.registrar(chave);
 		String portoId = acaoPortoAtual.portoId();
-		JsonObject extra = extraPorto(JsonObject.builder()
+		ObjetoJson extra = extraPorto(ObjetoJson.builder()
 				.put("atividade", AcaoPorto.ATIVIDADE_ESTALEIRO)
 				.put("servico", AcaoPorto.SERVICO_REATIVAR_CASCO)
 				.put("modificacao", TipoModificacao.CASCO_REFORCADO.name())
@@ -4191,7 +4220,7 @@ public final class Partida {
 				+ custo + " ouros)", extra, false);
 	}
 
-	private ResultadoAcao executarArmaEspecial(String jogadorId, long sequencia, JsonObject comando) {
+	private ResultadoAcao executarArmaEspecial(String jogadorId, long sequencia, ObjetoJson comando) {
 		String chave = AcaoPorto.chaveEstaleiro(AcaoPorto.SERVICO_ARMA_ESPECIAL);
 		exigirAtividadeNaoUsada(jogadorId, sequencia, chave);
 		String operacao = textoObrigatorio(comando, "operacao");
@@ -4237,7 +4266,7 @@ public final class Partida {
 			definirArmas(jogadorId, armas);
 			int ouroDepois = debitarOuroNoPorto(jogadorId, valor);
 			acaoPortoAtual.registrar(chave);
-			JsonObject extra = extraPorto(JsonObject.builder()
+			ObjetoJson extra = extraPorto(ObjetoJson.builder()
 					.put("atividade", AcaoPorto.ATIVIDADE_ESTALEIRO)
 					.put("servico", AcaoPorto.SERVICO_ARMA_ESPECIAL)
 					.put("operacao", "COMPRAR")
@@ -4261,7 +4290,7 @@ public final class Partida {
 			int ouroDepois = ouroDe(jogadorId) + valor;
 			definirOuro(jogadorId, ouroDepois);
 			acaoPortoAtual.registrar(chave);
-			JsonObject extra = extraPorto(JsonObject.builder()
+			ObjetoJson extra = extraPorto(ObjetoJson.builder()
 					.put("atividade", AcaoPorto.ATIVIDADE_ESTALEIRO)
 					.put("servico", AcaoPorto.SERVICO_ARMA_ESPECIAL)
 					.put("operacao", "VENDER")
@@ -4275,7 +4304,7 @@ public final class Partida {
 				"Operação de arma especial inválida: " + operacao);
 	}
 
-	private ResultadoAcao executarRecrutamento(String jogadorId, long sequencia, JsonObject comando,
+	private ResultadoAcao executarRecrutamento(String jogadorId, long sequencia, ObjetoJson comando,
 			PosicaoNavio posicao) {
 		String operacao = comando.getString("operacao").map(texto -> texto.trim().toUpperCase(Locale.ROOT))
 				.orElse("");
@@ -4361,7 +4390,7 @@ public final class Partida {
 		int tripulacaoDepois = tripulacaoAtualDe(jogadorId);
 		acaoPortoAtual.registrar(AcaoPorto.ATIVIDADE_RECRUTAR);
 		recrutamentoPendente = null;
-		JsonObject.Builder extraBuilder = JsonObject.builder()
+		ObjetoJson.Builder extraBuilder = ObjetoJson.builder()
 				.put("atividade", AcaoPorto.ATIVIDADE_RECRUTAR)
 				.put("sucesso", sucesso)
 				.put("contratados", BigDecimal.valueOf(contratados))
@@ -4381,7 +4410,7 @@ public final class Partida {
 		} else if (muitasBruxas) {
 			extraBuilder.put("efeitoRumor", EfeitoCarta.MUITAS_BRUXAS);
 		}
-		JsonObject extra = extraPorto(extraBuilder.build());
+		ObjetoJson extra = extraPorto(extraBuilder.build());
 		String detalhe = "Recrutar em " + posicao.portoId() + ": "
 				+ (abandonado ? "ABANDONADO (sem teste)"
 						: muitasBruxas ? "MUITAS BRUXAS (sem teste)"
@@ -4423,7 +4452,7 @@ public final class Partida {
 		}
 		recrutamentoPendente = new RecrutamentoPendente(jogadorId, posicao.portoId(), teste, sucesso,
 				abandonado, muitasBruxas, capacidade, atual, faltantes);
-		JsonObject.Builder extraBuilder = JsonObject.builder()
+		ObjetoJson.Builder extraBuilder = ObjetoJson.builder()
 				.put("atividade", AcaoPorto.ATIVIDADE_RECRUTAR)
 				.put("operacao", AcaoPorto.RECRUTAMENTO_TESTAR)
 				.put("sucesso", sucesso)
@@ -4443,7 +4472,7 @@ public final class Partida {
 		} else if (muitasBruxas) {
 			extraBuilder.put("efeitoRumor", EfeitoCarta.MUITAS_BRUXAS);
 		}
-		JsonObject extra = extraPorto(extraBuilder.build());
+		ObjetoJson extra = extraPorto(extraBuilder.build());
 		String detalhe = "Teste de recrutamento em " + posicao.portoId() + ": "
 				+ (abandonado ? "ABANDONADO (sem teste)"
 						: muitasBruxas ? "MUITAS BRUXAS (sem teste)"
@@ -4452,7 +4481,7 @@ public final class Partida {
 		return new ResultadoAcao(detalhe, extra, false);
 	}
 
-	private ResultadoAcao confirmarRecrutamento(String jogadorId, long sequencia, JsonObject comando,
+	private ResultadoAcao confirmarRecrutamento(String jogadorId, long sequencia, ObjetoJson comando,
 			PosicaoNavio posicao) {
 		exigirAtividadeNaoUsada(jogadorId, sequencia, AcaoPorto.ATIVIDADE_RECRUTAR);
 		if (portoAtualNaZona(ZONA_PETITE_GOAVE) && ehPirata(jogadorId)) {
@@ -4516,7 +4545,7 @@ public final class Partida {
 		int tripulacaoDepois = tripulacaoAtualDe(jogadorId);
 		acaoPortoAtual.registrar(AcaoPorto.ATIVIDADE_RECRUTAR);
 		recrutamentoPendente = null;
-		JsonObject.Builder extraBuilder = JsonObject.builder()
+		ObjetoJson.Builder extraBuilder = ObjetoJson.builder()
 				.put("atividade", AcaoPorto.ATIVIDADE_RECRUTAR)
 				.put("operacao", AcaoPorto.RECRUTAMENTO_CONFIRMAR)
 				.put("sucesso", pendente.sucesso())
@@ -4534,7 +4563,7 @@ public final class Partida {
 		} else if (pendente.muitasBruxas()) {
 			extraBuilder.put("efeitoRumor", EfeitoCarta.MUITAS_BRUXAS);
 		}
-		JsonObject extra = extraPorto(extraBuilder.build());
+		ObjetoJson extra = extraPorto(extraBuilder.build());
 		String detalhe = "Recrutar em " + posicao.portoId() + ": "
 				+ (pendente.abandonado() ? "ABANDONADO (sem teste)"
 						: pendente.muitasBruxas() ? "MUITAS BRUXAS (sem teste)"
@@ -4550,7 +4579,7 @@ public final class Partida {
 		boolean cancelado = recrutamentoPendente != null && recrutamentoPendente.jogadorId().equals(jogadorId)
 				&& recrutamentoPendente.portoId().equals(posicao.portoId());
 		recrutamentoPendente = null;
-		JsonObject extra = extraPorto(JsonObject.builder()
+		ObjetoJson extra = extraPorto(ObjetoJson.builder()
 				.put("atividade", AcaoPorto.ATIVIDADE_RECRUTAR)
 				.put("operacao", AcaoPorto.RECRUTAMENTO_CANCELAR)
 				.put("cancelado", cancelado)
@@ -4733,17 +4762,17 @@ public final class Partida {
 		versao++;
 	}
 
-	private static List<String> textoArrayOpcional(JsonObject comando, String chave) {
+	private static List<String> textoArrayOpcional(ObjetoJson comando, String chave) {
 		if (comando == null || !comando.contains(chave)) {
 			return null;
 		}
-		JsonArray array = comando.getArray(chave).orElse(null);
+		ListaJson array = comando.getArray(chave).orElse(null);
 		if (array == null) {
 			return null;
 		}
 		List<String> valores = new ArrayList<>();
-		for (JsonValue valor : array.values()) {
-			if (valor instanceof JsonString texto) {
+		for (ValorJson valor : array.values()) {
+			if (valor instanceof TextoJson texto) {
 				valores.add(texto.value().trim());
 			} else {
 				return null;
@@ -4752,23 +4781,23 @@ public final class Partida {
 		return valores;
 	}
 
-	private static List<Integer> dadosArrayOpcional(JsonObject comando, String chave) {
+	private static List<Integer> dadosArrayOpcional(ObjetoJson comando, String chave) {
 		if (comando == null || !comando.contains(chave)) {
 			return null;
 		}
-		JsonArray array = comando.getArray(chave).orElse(null);
+		ListaJson array = comando.getArray(chave).orElse(null);
 		if (array == null) {
 			return null;
 		}
 		List<Integer> valores = new ArrayList<>();
-		for (JsonValue valor : array.values()) {
-			if (valor instanceof JsonNumber numero) {
+		for (ValorJson valor : array.values()) {
+			if (valor instanceof NumeroJson numero) {
 				try {
 					valores.add(numero.value().intValueExact());
 				} catch (ArithmeticException e) {
 					return null;
 				}
-			} else if (valor instanceof JsonString texto) {
+			} else if (valor instanceof TextoJson texto) {
 				try {
 					valores.add(Integer.parseInt(texto.value().trim()));
 				} catch (NumberFormatException e) {
@@ -4781,17 +4810,17 @@ public final class Partida {
 		return valores;
 	}
 
-	private static JsonArray inteirosJson(List<Integer> valores) {
-		List<JsonValue> elementos = new ArrayList<>(valores.size());
+	private static ListaJson inteirosJson(List<Integer> valores) {
+		List<ValorJson> elementos = new ArrayList<>(valores.size());
 		for (Integer valor : valores) {
-			elementos.add(new JsonNumber(BigDecimal.valueOf(valor)));
+			elementos.add(new NumeroJson(BigDecimal.valueOf(valor)));
 		}
-		return JsonArray.of(elementos.toArray(JsonValue[]::new));
+		return ListaJson.of(elementos.toArray(ValorJson[]::new));
 	}
 
-	private Map<String, JsonValue> mapaEstado(String jogadorId) {
-		Map<String, JsonValue> valores = new LinkedHashMap<>();
-		JsonObject estado = estadosPrivados.get(jogadorId);
+	private Map<String, ValorJson> mapaEstado(String jogadorId) {
+		Map<String, ValorJson> valores = new LinkedHashMap<>();
+		ObjetoJson estado = estadosPrivados.get(jogadorId);
 		if (estado != null) {
 			for (String chave : estado.keys()) {
 				valores.put(chave, estado.get(chave));
@@ -4800,16 +4829,16 @@ public final class Partida {
 		return valores;
 	}
 
-	private void salvarEstado(String jogadorId, Map<String, JsonValue> valores) {
-		JsonObject.Builder builder = JsonObject.builder();
-		for (Map.Entry<String, JsonValue> entrada : valores.entrySet()) {
+	private void salvarEstado(String jogadorId, Map<String, ValorJson> valores) {
+		ObjetoJson.Builder builder = ObjetoJson.builder();
+		for (Map.Entry<String, ValorJson> entrada : valores.entrySet()) {
 			builder.put(entrada.getKey(), entrada.getValue());
 		}
 		estadosPrivados.put(jogadorId, builder.build());
 	}
 
 	private int ouroDe(String jogadorId) {
-		JsonObject estado = estadosPrivados.get(jogadorId);
+		ObjetoJson estado = estadosPrivados.get(jogadorId);
 		if (estado != null) {
 			Optional<BigDecimal> ouro = estado.getNumber("ouro");
 			if (ouro.isPresent()) {
@@ -4820,22 +4849,22 @@ public final class Partida {
 	}
 
 	private void definirOuro(String jogadorId, int ouro) {
-		Map<String, JsonValue> estado = mapaEstado(jogadorId);
-		estado.put("ouro", new JsonNumber(BigDecimal.valueOf(Math.max(0, ouro))));
+		Map<String, ValorJson> estado = mapaEstado(jogadorId);
+		estado.put("ouro", new NumeroJson(BigDecimal.valueOf(Math.max(0, ouro))));
 		salvarEstado(jogadorId, estado);
 	}
 
 	private List<Carga> cargaDe(String jogadorId) {
-		JsonObject estado = estadosPrivados.get(jogadorId);
+		ObjetoJson estado = estadosPrivados.get(jogadorId);
 		if (estado == null) {
 			return new ArrayList<>();
 		}
-		JsonArray array = estado.getArray("carga").orElse(null);
+		ListaJson array = estado.getArray("carga").orElse(null);
 		if (array == null) {
 			return new ArrayList<>();
 		}
 		List<Carga> cargas = new ArrayList<>();
-		for (JsonValue valor : array.values()) {
+		for (ValorJson valor : array.values()) {
 			try {
 				Carga carga = Carga.deJson(valor);
 				if (carga.mercadoria().isEmpty()) {
@@ -4850,27 +4879,27 @@ public final class Partida {
 	}
 
 	private void definirCarga(String jogadorId, List<Carga> cargas) {
-		List<JsonValue> valores = new ArrayList<>(cargas.size());
+		List<ValorJson> valores = new ArrayList<>(cargas.size());
 		for (Carga carga : cargas) {
 			valores.add(carga.paraJson());
 		}
-		Map<String, JsonValue> estado = mapaEstado(jogadorId);
-		estado.put("carga", JsonArray.of(valores.toArray(JsonValue[]::new)));
+		Map<String, ValorJson> estado = mapaEstado(jogadorId);
+		estado.put("carga", ListaJson.of(valores.toArray(ValorJson[]::new)));
 		salvarEstado(jogadorId, estado);
 	}
 
 	private List<TipoModificacao> modificacoesDe(String jogadorId) {
 		List<TipoModificacao> resultado = new ArrayList<>();
-		JsonObject estado = estadosPrivados.get(jogadorId);
+		ObjetoJson estado = estadosPrivados.get(jogadorId);
 		if (estado == null) {
 			return resultado;
 		}
-		JsonArray array = estado.getArray("modificacoes").orElse(null);
+		ListaJson array = estado.getArray("modificacoes").orElse(null);
 		if (array == null) {
 			return resultado;
 		}
-		for (JsonValue valor : array.values()) {
-			if (valor instanceof JsonString texto) {
+		for (ValorJson valor : array.values()) {
+			if (valor instanceof TextoJson texto) {
 				try {
 					resultado.add(TipoModificacao.valueOf(texto.value().trim().toUpperCase(Locale.ROOT)));
 				} catch (IllegalArgumentException ignored) {
@@ -4884,8 +4913,8 @@ public final class Partida {
 	private void definirModificacoes(String jogadorId, List<TipoModificacao> mods) {
 		boolean tinhaCasco = modificacoesDe(jogadorId).contains(TipoModificacao.CASCO_REFORCADO);
 		boolean temCasco = mods.contains(TipoModificacao.CASCO_REFORCADO);
-		Map<String, JsonValue> estado = mapaEstado(jogadorId);
-		estado.put("modificacoes", JsonArray.ofStrings(mods.stream().map(Enum::name).toList()));
+		Map<String, ValorJson> estado = mapaEstado(jogadorId);
+		estado.put("modificacoes", ListaJson.ofStrings(mods.stream().map(Enum::name).toList()));
 		if (!temCasco || !tinhaCasco) {
 			estado.remove("cascoReforcadoUsado");
 		}
@@ -4915,14 +4944,14 @@ public final class Partida {
 		if (parametroInteiroModificacao(TipoModificacao.CASCO_REFORCADO, "absorve-impacto", 0) <= 0) {
 			return false;
 		}
-		JsonObject estado = estadosPrivados.get(jogadorId);
+		ObjetoJson estado = estadosPrivados.get(jogadorId);
 		return estado == null || !estado.getBoolean("cascoReforcadoUsado").orElse(false);
 	}
 
 	private void definirCascoReforcadoUsado(String jogadorId, boolean usado) {
-		Map<String, JsonValue> estado = mapaEstado(jogadorId);
+		Map<String, ValorJson> estado = mapaEstado(jogadorId);
 		if (usado) {
-			estado.put("cascoReforcadoUsado", new JsonBoolean(true));
+			estado.put("cascoReforcadoUsado", new BooleanoJson(true));
 		} else {
 			estado.remove("cascoReforcadoUsado");
 		}
@@ -4937,16 +4966,16 @@ public final class Partida {
 
 	private List<String> armasDe(String jogadorId) {
 		List<String> resultado = new ArrayList<>();
-		JsonObject estado = estadosPrivados.get(jogadorId);
+		ObjetoJson estado = estadosPrivados.get(jogadorId);
 		if (estado == null) {
 			return resultado;
 		}
-		JsonArray array = estado.getArray("armasEspeciais").orElse(null);
+		ListaJson array = estado.getArray("armasEspeciais").orElse(null);
 		if (array == null) {
 			return resultado;
 		}
-		for (JsonValue valor : array.values()) {
-			if (valor instanceof JsonString texto) {
+		for (ValorJson valor : array.values()) {
+			if (valor instanceof TextoJson texto) {
 				resultado.add(texto.value());
 			}
 		}
@@ -4954,17 +4983,17 @@ public final class Partida {
 	}
 
 	private void definirArmas(String jogadorId, List<String> armas) {
-		Map<String, JsonValue> estado = mapaEstado(jogadorId);
-		estado.put("armasEspeciais", JsonArray.ofStrings(armas));
+		Map<String, ValorJson> estado = mapaEstado(jogadorId);
+		estado.put("armasEspeciais", ListaJson.ofStrings(armas));
 		salvarEstado(jogadorId, estado);
 	}
 
 	private int danoDe(String jogadorId, LocalImpacto local) {
-		JsonObject estado = estadosPrivados.get(jogadorId);
+		ObjetoJson estado = estadosPrivados.get(jogadorId);
 		if (estado == null) {
 			return 0;
 		}
-		JsonObject danos = estado.getObject("danos").orElse(null);
+		ObjetoJson danos = estado.getObject("danos").orElse(null);
 		if (danos == null) {
 			return 0;
 		}
@@ -4977,17 +5006,17 @@ public final class Partida {
 	}
 
 	private void definirDano(String jogadorId, LocalImpacto local, int pontos) {
-		Map<String, JsonValue> estado = mapaEstado(jogadorId);
-		Map<String, JsonValue> danos = new LinkedHashMap<>();
-		JsonObject atual = estado.get("danos") instanceof JsonObject objeto ? objeto : JsonObject.empty();
+		Map<String, ValorJson> estado = mapaEstado(jogadorId);
+		Map<String, ValorJson> danos = new LinkedHashMap<>();
+		ObjetoJson atual = estado.get("danos") instanceof ObjetoJson objeto ? objeto : ObjetoJson.empty();
 		for (String chave : atual.keys()) {
 			danos.put(chave, atual.get(chave));
 		}
 		danos.remove(local.name());
 		danos.put(local.name().toLowerCase(Locale.ROOT),
-				new JsonNumber(BigDecimal.valueOf(Math.max(0, pontos))));
-		JsonObject.Builder builder = JsonObject.builder();
-		for (Map.Entry<String, JsonValue> entrada : danos.entrySet()) {
+				new NumeroJson(BigDecimal.valueOf(Math.max(0, pontos))));
+		ObjetoJson.Builder builder = ObjetoJson.builder();
+		for (Map.Entry<String, ValorJson> entrada : danos.entrySet()) {
 			builder.put(entrada.getKey(), entrada.getValue());
 		}
 		estado.put("danos", builder.build());
@@ -4995,7 +5024,7 @@ public final class Partida {
 	}
 
 	private void limparDanos(String jogadorId) {
-		Map<String, JsonValue> estado = mapaEstado(jogadorId);
+		Map<String, ValorJson> estado = mapaEstado(jogadorId);
 		estado.put("danos", danosZeradosJson());
 		salvarEstado(jogadorId, estado);
 	}
@@ -5011,7 +5040,7 @@ public final class Partida {
 	}
 
 	private int tripulacaoAtualDe(String jogadorId) {
-		JsonObject estado = estadosPrivados.get(jogadorId);
+		ObjetoJson estado = estadosPrivados.get(jogadorId);
 		if (estado != null) {
 			Optional<BigDecimal> valor = estado.getNumber("tripulacaoAtual");
 			if (valor.isPresent()) {
@@ -5026,8 +5055,8 @@ public final class Partida {
 	}
 
 	private void definirTripulacaoAtual(String jogadorId, int tripulacao) {
-		Map<String, JsonValue> estado = mapaEstado(jogadorId);
-		estado.put("tripulacaoAtual", new JsonNumber(BigDecimal.valueOf(Math.max(0, tripulacao))));
+		Map<String, ValorJson> estado = mapaEstado(jogadorId);
+		estado.put("tripulacaoAtual", new NumeroJson(BigDecimal.valueOf(Math.max(0, tripulacao))));
 		salvarEstado(jogadorId, estado);
 	}
 
@@ -5046,8 +5075,8 @@ public final class Partida {
 		sincronizarDanoTripulacao(jogadorId);
 	}
 
-	private static JsonObject danosZeradosJson() {
-		JsonObject.Builder builder = JsonObject.builder();
+	private static ObjetoJson danosZeradosJson() {
+		ObjetoJson.Builder builder = ObjetoJson.builder();
 		for (LocalImpacto local : LocalImpacto.values()) {
 			builder.put(local.name().toLowerCase(Locale.ROOT), BigDecimal.ZERO);
 		}
@@ -5280,7 +5309,7 @@ public final class Partida {
 		sincronizarMissoes();
 	}
 
-	private ResultadoAcao executarMissaoPorto(String jogadorId, long sequencia, JsonObject comando,
+	private ResultadoAcao executarMissaoPorto(String jogadorId, long sequencia, ObjetoJson comando,
 			PosicaoNavio posicao) {
 		String operacao = textoObrigatorio(comando, "operacao");
 		operacao = operacao == null ? "REIVINDICAR" : operacao.toUpperCase(Locale.ROOT);
@@ -5338,7 +5367,7 @@ public final class Partida {
 			ouroRecebido = Math.max(0, missao.parametroInteiro("valor-por-posto", 0));
 			definirOuro(jogadorId, ouroDe(jogadorId) + ouroRecebido);
 		}
-		JsonObject.Builder extraBuilder = JsonObject.builder()
+		ObjetoJson.Builder extraBuilder = ObjetoJson.builder()
 				.put("atividade", AcaoPorto.ATIVIDADE_MISSAO)
 				.put("operacao", "PROGRESSO")
 				.put("missao", missao.id())
@@ -5400,7 +5429,7 @@ public final class Partida {
 			if (!teste.sucesso()) {
 				missao.registrarFalha(jogadorId, turnoDoJogador);
 				acaoPortoAtual.registrar(AcaoPorto.ATIVIDADE_MISSAO);
-				JsonObject extra = extraPorto(JsonObject.builder()
+				ObjetoJson extra = extraPorto(ObjetoJson.builder()
 						.put("atividade", AcaoPorto.ATIVIDADE_MISSAO)
 						.put("operacao", "REIVINDICAR")
 						.put("missao", missao.id())
@@ -5421,7 +5450,7 @@ public final class Partida {
 			}
 		}
 		Missao atual = missaoAtivaDoJogador(jogadorId);
-		JsonObject.Builder extraBuilder = JsonObject.builder()
+		ObjetoJson.Builder extraBuilder = ObjetoJson.builder()
 				.put("atividade", AcaoPorto.ATIVIDADE_MISSAO)
 				.put("operacao", "REIVINDICAR")
 				.put("missao", missao.id())
@@ -5564,7 +5593,7 @@ public final class Partida {
 			adicionarRecompensa(jogadorId, nacaoRecompensa, 1, "MISSAO:" + missao.id());
 		}
 		ResultadoConclusaoMissao resultado = aplicarConclusaoMissao(missao, jogadorId, ouroRecebido);
-		JsonObject.Builder extraBuilder = JsonObject.builder()
+		ObjetoJson.Builder extraBuilder = ObjetoJson.builder()
 				.put("atividade", AcaoPorto.ATIVIDADE_MISSAO)
 				.put("operacao", "CONCLUIR")
 				.put("sucesso", true);
@@ -5615,7 +5644,7 @@ public final class Partida {
 		TestePericia influencia = executarTestePericia(jogadorId, Pericia.INFLUENCIA,
 				"MISSAO:" + missao.id() + ":INFLUENCIA");
 		acaoPortoAtual.registrar(AcaoPorto.ATIVIDADE_MISSAO);
-		JsonObject.Builder extraBuilder = JsonObject.builder()
+		ObjetoJson.Builder extraBuilder = ObjetoJson.builder()
 				.put("atividade", AcaoPorto.ATIVIDADE_MISSAO)
 				.put("operacao", "CONCLUIR")
 				.put("testeRastrear", rastrear.paraJson())
@@ -5653,7 +5682,7 @@ public final class Partida {
 		TestePericia teste = executarTestePericia(jogadorId, pericia, "MISSAO:" + missao.id());
 		acaoPortoAtual.registrar(AcaoPorto.ATIVIDADE_MISSAO);
 		adicionarRecompensa(jogadorId, Nacao.ESPANHA, 1, "MISSAO:" + missao.id());
-		JsonObject.Builder extraBuilder = JsonObject.builder()
+		ObjetoJson.Builder extraBuilder = ObjetoJson.builder()
 				.put("atividade", AcaoPorto.ATIVIDADE_MISSAO)
 				.put("operacao", "CONCLUIR")
 				.put("missao", missao.id())
@@ -5679,7 +5708,7 @@ public final class Partida {
 			detalhe = "Missão " + missao.id() + " fracassou no teste de " + pericia;
 		}
 		posicoesNavios.put(jogadorId, PosicaoNavio.noMar(posicao.zonaId()));
-		JsonObject extra = extraPorto(extraBuilder.build());
+		ObjetoJson extra = extraPorto(extraBuilder.build());
 		finalizarAcaoPortoAtual();
 		return new ResultadoAcao(detalhe, extra, false);
 	}
@@ -5763,7 +5792,7 @@ public final class Partida {
 		registrarMensagemPrivada(jogadorId, detalhe);
 	}
 
-	private void preencherConclusaoMissao(JsonObject.Builder builder, Missao missao,
+	private void preencherConclusaoMissao(ObjetoJson.Builder builder, Missao missao,
 			ResultadoConclusaoMissao resultado, String jogadorId) {
 		builder.put("missao", missao.id())
 				.put("missaoConcluida", true)
@@ -5816,7 +5845,7 @@ public final class Partida {
 		return habilidade;
 	}
 
-	private ResultadoAcao executarRumorPorto(String jogadorId, long sequencia, JsonObject comando,
+	private ResultadoAcao executarRumorPorto(String jogadorId, long sequencia, ObjetoJson comando,
 			PosicaoNavio posicao) {
 		String operacao = textoObrigatorio(comando, "operacao");
 		operacao = operacao == null ? "OBTER" : operacao.toUpperCase(Locale.ROOT);
@@ -5855,7 +5884,7 @@ public final class Partida {
 			for (int i = 0; i < teste.quantidadeDados(); i++) {
 				selecionaveis.add(i);
 			}
-			JsonObject.Builder extraBuilder = JsonObject.builder()
+			ObjetoJson.Builder extraBuilder = ObjetoJson.builder()
 					.put("atividade", AcaoPorto.ATIVIDADE_RUMOR)
 					.put("operacao", "OBTER")
 					.put("teste", teste.paraJson())
@@ -5897,7 +5926,7 @@ public final class Partida {
 			boolean habilidadeAplicada) {
 		boolean sucesso = abandonado || visitaMarques || muitasBruxas
 				|| (teste != null && teste.sucesso());
-		JsonObject.Builder extraBuilder = JsonObject.builder()
+		ObjetoJson.Builder extraBuilder = ObjetoJson.builder()
 				.put("atividade", AcaoPorto.ATIVIDADE_RUMOR)
 				.put("operacao", "OBTER")
 				.put("sucesso", sucesso)
@@ -5992,7 +6021,7 @@ public final class Partida {
 		return new ResultadoAcao("Atividade de porto: rumor", extraPorto(extraBuilder.build()), false);
 	}
 
-	private ResultadoAcao executarInvestigarRumorPorto(String jogadorId, long sequencia, JsonObject comando,
+	private ResultadoAcao executarInvestigarRumorPorto(String jogadorId, long sequencia, ObjetoJson comando,
 			PosicaoNavio posicao) {
 		String idInformado = textoObrigatorio(comando, "rumor");
 		Rumor rumor = selecionarRumorSecreto(jogadorId, idInformado);
@@ -6015,7 +6044,7 @@ public final class Partida {
 		TestePericia teste = executarTestePericia(jogadorId, rumor.pericia(),
 				AcaoPorto.ATIVIDADE_INVESTIGAR_RUMOR);
 		ResultadoInvestigacao resolucao = resolverInvestigacaoRumor(jogadorId, rumor, teste);
-		JsonObject.Builder extraBuilder = JsonObject.builder()
+		ObjetoJson.Builder extraBuilder = ObjetoJson.builder()
 				.put("atividade", AcaoPorto.ATIVIDADE_INVESTIGAR_RUMOR)
 				.put("operacao", "INVESTIGAR")
 				.put("sucesso", resolucao.verdadeiro())
@@ -6023,11 +6052,11 @@ public final class Partida {
 				.put("cartaRevelada", resolucao.cartaRevelada())
 				.put("ouro", BigDecimal.valueOf(ouroDe(jogadorId)));
 		preencherResolucaoRumor(extraBuilder, resolucao);
-		JsonObject extra = extraPorto(extraBuilder.build());
+		ObjetoJson extra = extraPorto(extraBuilder.build());
 		return new ResultadoAcao(resolucao.detalhePublico(), extra, false);
 	}
 
-	private ResultadoAcao executarInvestigacaoRumorNoMar(String jogadorId, long sequencia, JsonObject comando) {
+	private ResultadoAcao executarInvestigacaoRumorNoMar(String jogadorId, long sequencia, ObjetoJson comando) {
 		List<Rumor> lista = rumoresSecretos(jogadorId);
 		if (lista.isEmpty()) {
 			throw registrarRejeicao(jogadorId, sequencia, RegraJogoException.RUMOR_INVALIDO,
@@ -6059,7 +6088,7 @@ public final class Partida {
 		TestePericia teste = executarTestePericia(jogadorId, rumor.pericia(), AcaoPorto.ATIVIDADE_INVESTIGAR_RUMOR);
 		turnoAtual.consumirAcao();
 		ResultadoInvestigacao resolucao = resolverInvestigacaoRumor(jogadorId, rumor, teste);
-		JsonObject.Builder extraBuilder = JsonObject.builder()
+		ObjetoJson.Builder extraBuilder = ObjetoJson.builder()
 				.put("atividade", AcaoPorto.ATIVIDADE_INVESTIGAR_RUMOR)
 				.put("operacao", "INVESTIGAR")
 				.put("sucesso", resolucao.verdadeiro())
@@ -6067,11 +6096,11 @@ public final class Partida {
 				.put("cartaRevelada", resolucao.cartaRevelada())
 				.put("ouro", BigDecimal.valueOf(ouroDe(jogadorId)));
 		preencherResolucaoRumor(extraBuilder, resolucao);
-		JsonObject extra = extraBuilder.build();
+		ObjetoJson extra = extraBuilder.build();
 		return new ResultadoAcao(resolucao.detalhePublico(), extra, false);
 	}
 
-	private static void preencherResolucaoRumor(JsonObject.Builder builder, ResultadoInvestigacao resolucao) {
+	private static void preencherResolucaoRumor(ObjetoJson.Builder builder, ResultadoInvestigacao resolucao) {
 		if (!resolucao.efeitoCodigo().isBlank()) {
 			builder.put("efeitoCodigo", resolucao.efeitoCodigo());
 		}
@@ -6852,7 +6881,7 @@ public final class Partida {
 				atual.cartaGloriaConcedida(), atual.ouroRecebido(), atual.rumor()));
 	}
 
-	private ResultadoAcao executarEspecialistaPorto(String jogadorId, long sequencia, JsonObject comando,
+	private ResultadoAcao executarEspecialistaPorto(String jogadorId, long sequencia, ObjetoJson comando,
 			PosicaoNavio posicao) {
 		String cartaId = textoObrigatorio(comando, "carta");
 		if (cartaId == null) {
@@ -6896,7 +6925,7 @@ public final class Partida {
 					"Muitas bruxas: especialista contratado gratuitamente: " + cartaIdFinal);
 			return new ResultadoAcao("Especialista " + cartaIdFinal
 					+ " contratado gratuitamente (Muitas bruxas)",
-					extraPorto(JsonObject.builder()
+					extraPorto(ObjetoJson.builder()
 							.put("atividade", AcaoPorto.ATIVIDADE_ESPECIALISTA)
 							.put("carta", cartaIdFinal)
 							.put("sucesso", true)
@@ -6914,7 +6943,7 @@ public final class Partida {
 			Especialista contratado = contratarEspecialista(jogadorId, carta);
 			registrarMensagemPrivada(jogadorId, "Especialista contratado sem custo: " + cartaIdFinal);
 			return new ResultadoAcao("Especialista " + cartaIdFinal + " contratado por " + jogadorId,
-					extraPorto(JsonObject.builder()
+					extraPorto(ObjetoJson.builder()
 							.put("atividade", AcaoPorto.ATIVIDADE_ESPECIALISTA)
 							.put("carta", cartaIdFinal)
 							.put("teste", teste.paraJson())
@@ -6931,7 +6960,7 @@ public final class Partida {
 			registrarMensagemPrivada(jogadorId,
 					"Falha no teste de Liderança e ouro insuficiente para contratar " + cartaIdFinal);
 			return new ResultadoAcao("Falha no teste de Liderança; sem ouro para pagar 2 ouros",
-					extraPorto(JsonObject.builder()
+					extraPorto(ObjetoJson.builder()
 							.put("atividade", AcaoPorto.ATIVIDADE_ESPECIALISTA)
 							.put("carta", cartaIdFinal)
 							.put("teste", teste.paraJson())
@@ -6959,14 +6988,14 @@ public final class Partida {
 					}
 				}), this::avancarTurnoSeSemAcoes);
 		return new ResultadoAcao("Falha no teste de Liderança para contratar " + cartaIdFinal,
-				extraPorto(JsonObject.builder()
+				extraPorto(ObjetoJson.builder()
 						.put("atividade", AcaoPorto.ATIVIDADE_ESPECIALISTA)
 						.put("carta", cartaIdFinal)
 						.put("teste", teste.paraJson())
 						.put("sucesso", false)
 						.put("contratado", false)
 						.put("escolhaPendente", true)
-						.put("opcoes", JsonArray.ofStrings(List.of(OPCAO_PAGAR_DOIS, OPCAO_DESISTIR)))
+						.put("opcoes", ListaJson.ofStrings(List.of(OPCAO_PAGAR_DOIS, OPCAO_DESISTIR)))
 						.put("ouro", BigDecimal.valueOf(ouro))
 						.build()),
 				false);
@@ -6978,7 +7007,7 @@ public final class Partida {
 		return especialista;
 	}
 
-	private ResultadoAcao executarUsoCartaGloria(String jogadorId, long sequencia, JsonObject comando) {
+	private ResultadoAcao executarUsoCartaGloria(String jogadorId, long sequencia, ObjetoJson comando) {
 		String cartaId = textoObrigatorio(comando, "carta");
 		if (cartaId == null) {
 			cartaId = textoObrigatorio(comando, "cartaId");
@@ -7037,7 +7066,7 @@ public final class Partida {
 		}
 		registrarResolucaoGloria(jogadorId, gloria, resultado);
 		usosGloria.add(new UsoGloria(jogadorId, carta, codigo, resultado.detalhe(), resultado.extra()));
-		JsonObject.Builder extra = JsonObject.builder()
+		ObjetoJson.Builder extra = ObjetoJson.builder()
 				.put("carta", cartaId)
 				.put("efeito", codigo)
 				.put("detalhe", resultado.detalhe());
@@ -7124,7 +7153,7 @@ public final class Partida {
 		if (turnoAtual != null && turnoAtual.jogadorId().equals(jogadorId)) {
 			turnoAtual.adicionarAcoes(acoesAdicionais);
 		}
-		JsonObject extra = JsonObject.builder()
+		ObjetoJson extra = ObjetoJson.builder()
 				.put("teste", teste.paraJson())
 				.put("sucesso", teste.sucesso())
 				.put("acoesAdicionais", BigDecimal.valueOf(acoesAdicionais))
@@ -7170,13 +7199,13 @@ public final class Partida {
 		int nivel = recompensaDe(jogadorId, nacao);
 		if (nivel <= 0) {
 			return new ResultadoEfeitoGloria(false,
-					"Perdão: " + nacao.name() + " sem recompensa para remover", JsonObject.empty());
+					"Perdão: " + nacao.name() + " sem recompensa para remover", ObjetoJson.empty());
 		}
 		int disponivel = saldoDisponivelNoPorto(jogadorId);
 		int remover = Math.min(nivel, disponivel / CUSTO_PERDAO_POR_NIVEL);
 		if (remover <= 0) {
 			return new ResultadoEfeitoGloria(false,
-					"Perdão: ouro insuficiente para remover recompensa de " + nacao.name(), JsonObject.empty());
+					"Perdão: ouro insuficiente para remover recompensa de " + nacao.name(), ObjetoJson.empty());
 		}
 		int pago = remover * CUSTO_PERDAO_POR_NIVEL;
 		debitarOuroNoPorto(jogadorId, pago);
@@ -7184,7 +7213,7 @@ public final class Partida {
 		versao++;
 		String detalhe = "Perdão: removeu " + remover + " nível(is) de recompensa " + nacao.name()
 				+ " por " + pago + " ouros; nível restante " + restante;
-		JsonObject extra = JsonObject.builder()
+		ObjetoJson extra = ObjetoJson.builder()
 				.put("nacao", nacao.name())
 				.put("niveisRemovidos", BigDecimal.valueOf(remover))
 				.put("ouroPago", BigDecimal.valueOf(pago))
@@ -7223,7 +7252,7 @@ public final class Partida {
 		int ouroAlvo = ouroDe(alvoId);
 		if (ouroAlvo < OURO_MALANDRAGEM) {
 			return new ResultadoEfeitoGloria(false,
-					"Malandragem: " + alvoId + " não possui 5 ouros", JsonObject.empty());
+					"Malandragem: " + alvoId + " não possui 5 ouros", ObjetoJson.empty());
 		}
 		definirOuro(alvoId, ouroAlvo - OURO_MALANDRAGEM);
 		definirOuro(jogadorId, ouroDe(jogadorId) + OURO_MALANDRAGEM);
@@ -7231,7 +7260,7 @@ public final class Partida {
 				"Malandragem: " + jogadorId + " roubou 5 ouros de " + alvoId);
 		registrarMensagemPrivada(alvoId, "Malandragem: perdeu 5 ouros para " + jogadorId);
 		versao++;
-		JsonObject extra = JsonObject.builder()
+		ObjetoJson extra = ObjetoJson.builder()
 				.put("alvo", alvoId)
 				.put("ouroRoubado", BigDecimal.valueOf(OURO_MALANDRAGEM))
 				.build();
@@ -7287,7 +7316,7 @@ public final class Partida {
 		int seta = opcao == null ? -1 : opcao.indexOf("->");
 		if (seta <= 0 || seta >= opcao.length() - 2) {
 			return new ResultadoEfeitoGloria(false, "Atividade naval: opção inválida " + opcao,
-					JsonObject.empty());
+					ObjetoJson.empty());
 		}
 		String npcId = opcao.substring(0, seta).trim();
 		String destino = opcao.substring(seta + 2).trim();
@@ -7296,21 +7325,21 @@ public final class Partida {
 				.findFirst().orElse(null);
 		if (npc == null || tabuleiro == null) {
 			return new ResultadoEfeitoGloria(false, "Atividade naval: NPC não encontrado " + npcId,
-					JsonObject.empty());
+					ObjetoJson.empty());
 		}
 		ZonaMaritima zona = tabuleiro.zona(npc.zonaId());
 		if (zona == null || !zona.adjacenteA(destino)) {
 			return new ResultadoEfeitoGloria(false,
 					"Atividade naval: destino não adjacente a " + npc.zonaId() + ": " + destino,
-					JsonObject.empty());
+					ObjetoJson.empty());
 		}
 		if (saldoDisponivelNoPorto(jogadorId) < CUSTO_ATIVIDADE_NAVAL) {
 			return new ResultadoEfeitoGloria(false,
-					"Atividade naval: ouro insuficiente para pagar " + CUSTO_ATIVIDADE_NAVAL, JsonObject.empty());
+					"Atividade naval: ouro insuficiente para pagar " + CUSTO_ATIVIDADE_NAVAL, ObjetoJson.empty());
 		}
 		if (turnoAtual == null || !turnoAtual.jogadorId().equals(jogadorId) || !turnoAtual.possuiAcoes()) {
 			return new ResultadoEfeitoGloria(false,
-					"Atividade naval: ação indisponível no turno de " + jogadorId, JsonObject.empty());
+					"Atividade naval: ação indisponível no turno de " + jogadorId, ObjetoJson.empty());
 		}
 		debitarOuroNoPorto(jogadorId, CUSTO_ATIVIDADE_NAVAL);
 		turnoAtual.consumirAcao();
@@ -7321,7 +7350,7 @@ public final class Partida {
 				"Atividade naval: NPC " + npc.id() + " movido para " + destino + " por "
 						+ CUSTO_ATIVIDADE_NAVAL + " ouros");
 		versao++;
-		JsonObject extra = JsonObject.builder()
+		ObjetoJson extra = ObjetoJson.builder()
 				.put("npc", npc.id())
 				.put("zona", destino)
 				.put("custo", BigDecimal.valueOf(CUSTO_ATIVIDADE_NAVAL))
@@ -7349,7 +7378,7 @@ public final class Partida {
 					"Aprendiz adepto não pode repetir esta carta: " + ultimo.carta().id());
 		}
 		ResultadoEfeitoGloria repetido = aplicarEfeitoGloria(jogadorId, sequencia, new Gloria(ultimo.carta()));
-		JsonObject extra = JsonObject.builder()
+		ObjetoJson extra = ObjetoJson.builder()
 				.put("cartaRepetida", ultimo.carta().id())
 				.put("efeitoRepetido", ultimo.efeito())
 				.put("detalheRepetido", repetido.detalhe())
@@ -7362,7 +7391,7 @@ public final class Partida {
 		sobreviventesProtegidos.add(jogadorId);
 		return new ResultadoEfeitoGloria(false,
 				"Sobrevivente: capitão protegido contra a próxima derrota",
-				JsonObject.builder().put("protegido", true).build());
+				ObjetoJson.builder().put("protegido", true).build());
 	}
 
 	private ResultadoEfeitoGloria aplicarAcumularQualquerPorto(String jogadorId) {
@@ -7374,12 +7403,12 @@ public final class Partida {
 		acumularOuroQualquerPorto.add(jogadorId);
 		return new ResultadoEfeitoGloria(false,
 				"Acumular em qualquer porto: ouro pode ser enterrado neste porto",
-				JsonObject.builder().put("porto", posicao.portoId()).build());
+				ObjetoJson.builder().put("porto", posicao.portoId()).build());
 	}
 
 	private ResultadoEfeitoGloria aplicarContrabando(String jogadorId, long sequencia) {
 		TestePericia teste = executarTestePericia(jogadorId, Pericia.INFLUENCIA, "CARTA_GLORIA");
-		JsonObject.Builder extra = JsonObject.builder().put("teste", teste.paraJson());
+		ObjetoJson.Builder extra = ObjetoJson.builder().put("teste", teste.paraJson());
 		if (teste.sucesso()) {
 			bonusContrabandoPorJogador.put(jogadorId, teste.sucessos());
 			extra.put("sucessos", BigDecimal.valueOf(teste.sucessos()));
@@ -7397,7 +7426,7 @@ public final class Partida {
 
 	private ResultadoEfeitoGloria aplicarMotim(String jogadorId, long sequencia) {
 		TestePericia teste = executarTestePericia(jogadorId, Pericia.LIDERANCA, "CARTA_GLORIA");
-		JsonObject.Builder extra = JsonObject.builder().put("teste", teste.paraJson());
+		ObjetoJson.Builder extra = ObjetoJson.builder().put("teste", teste.paraJson());
 		if (teste.sucesso()) {
 			return new ResultadoEfeitoGloria(false, "Motim: teste de Liderança vencido; nenhum pagamento",
 					extra.put("ouroPago", BigDecimal.ZERO).build());
@@ -7418,7 +7447,7 @@ public final class Partida {
 		TestePericia original = executarTestePericia(jogadorId, Pericia.RASTREAR, "CARTA_GLORIA");
 		boolean convertido = !original.sucesso();
 		TestePericia teste = convertido ? forcarSucessoUltimoTeste(original) : original;
-		JsonObject extra = JsonObject.builder()
+		ObjetoJson extra = ObjetoJson.builder()
 				.put("teste", teste.paraJson())
 				.put("convertido", convertido)
 				.build();
@@ -7434,7 +7463,7 @@ public final class Partida {
 					"Falsas acusações exigem estar em um porto");
 		}
 		TestePericia teste = executarTestePericia(jogadorId, Pericia.INFLUENCIA, "CARTA_GLORIA");
-		JsonObject.Builder extra = JsonObject.builder().put("teste", teste.paraJson());
+		ObjetoJson.Builder extra = ObjetoJson.builder().put("teste", teste.paraJson());
 		if (!teste.sucesso()) {
 			return new ResultadoEfeitoGloria(false, "Falsas acusações falharam no teste de Influência",
 					extra.put("recompensaAdicionada", BigDecimal.ZERO).build());
@@ -7484,7 +7513,7 @@ public final class Partida {
 					"Tramar exige uma recompensa para transferir");
 		}
 		TestePericia teste = executarTestePericia(jogadorId, Pericia.INFLUENCIA, "CARTA_GLORIA");
-		JsonObject.Builder extra = JsonObject.builder().put("teste", teste.paraJson());
+		ObjetoJson.Builder extra = ObjetoJson.builder().put("teste", teste.paraJson());
 		if (!teste.sucesso()) {
 			return new ResultadoEfeitoGloria(false, "Tramar falhou no teste de Influência",
 					extra.put("transferida", false).build());
@@ -7524,7 +7553,7 @@ public final class Partida {
 		int indice = aleatoriedade().proximoInt(lista.size());
 		Especialista sorteado = lista.get(indice);
 		TestePericia teste = executarTestePericia(alvo, Pericia.LIDERANCA, "CARTA_GLORIA");
-		JsonObject.Builder extra = JsonObject.builder()
+		ObjetoJson.Builder extra = ObjetoJson.builder()
 				.put("alvo", alvo)
 				.put("especialista", sorteado.id())
 				.put("teste", teste.paraJson());
@@ -7545,7 +7574,7 @@ public final class Partida {
 					"Traído exige um capitão pirata");
 		}
 		TestePericia teste = executarTestePericia(jogadorId, Pericia.LIDERANCA, "CARTA_GLORIA");
-		JsonObject.Builder extra = JsonObject.builder().put("teste", teste.paraJson());
+		ObjetoJson.Builder extra = ObjetoJson.builder().put("teste", teste.paraJson());
 		if (teste.sucesso()) {
 			return new ResultadoEfeitoGloria(false, "Traído: teste de Liderança vencido",
 					extra.put("ouroPago", BigDecimal.ZERO).build());
@@ -7568,7 +7597,7 @@ public final class Partida {
 		neblinaCombateAtiva.add(jogadorId);
 		return new ResultadoEfeitoGloria(false,
 				"Neblina: efeito preparado para " + contextoUso.name(),
-				JsonObject.builder().put("contexto", contextoUso.name()).put("neblinaAtiva", true).build());
+				ObjetoJson.builder().put("contexto", contextoUso.name()).put("neblinaAtiva", true).build());
 	}
 
 	private ResultadoEfeitoGloria aplicarEscolta(String jogadorId, long sequencia) {
@@ -7594,7 +7623,7 @@ public final class Partida {
 		naval.moverPara(destino);
 		return new ResultadoEfeitoGloria(false,
 				"Escolta: navio naval " + naval.id() + " movido para " + destino + " por 5 ouros",
-				JsonObject.builder().put("npc", naval.id()).put("zona", destino)
+				ObjetoJson.builder().put("npc", naval.id()).put("zona", destino)
 						.put("custo", BigDecimal.valueOf(5)).build());
 	}
 
@@ -7613,7 +7642,7 @@ public final class Partida {
 		}
 		return new ResultadoEfeitoGloria(false,
 				"Reparos emergenciais: " + cancelados + " impacto(s) cancelado(s)/reparado(s)",
-				JsonObject.builder().put("impactosCancelados", BigDecimal.valueOf(cancelados)).build());
+				ObjetoJson.builder().put("impactosCancelados", BigDecimal.valueOf(cancelados)).build());
 	}
 
 	private ResultadoEfeitoGloria aplicarBrindemRapazes(String jogadorId, long sequencia) {
@@ -7623,7 +7652,7 @@ public final class Partida {
 					"Brindem rapazes exige outro jogador");
 		}
 		TestePericia teste = executarTestePericia(alvo, Pericia.LIDERANCA, "CARTA_GLORIA");
-		JsonObject.Builder extra = JsonObject.builder().put("alvo", alvo).put("teste", teste.paraJson());
+		ObjetoJson.Builder extra = ObjetoJson.builder().put("alvo", alvo).put("teste", teste.paraJson());
 		if (teste.sucesso()) {
 			return new ResultadoEfeitoGloria(false,
 					"Brindem rapazes: " + alvo + " passou no teste de Liderança",
@@ -7652,7 +7681,7 @@ public final class Partida {
 		int sucessos = rolagem.sucessos();
 		return new ResultadoEfeitoGloria(false,
 				"Presa fácil: " + sucessos + " sucesso(s) para ignorar impactos",
-				JsonObject.builder().put("dadosRolados", BigDecimal.valueOf(dados))
+				ObjetoJson.builder().put("dadosRolados", BigDecimal.valueOf(dados))
 						.put("sucessos", BigDecimal.valueOf(sucessos))
 						.put("impactosIgnorados", BigDecimal.valueOf(sucessos)).build());
 	}
@@ -7661,14 +7690,14 @@ public final class Partida {
 		TestePericia teste = executarTestePericia(jogadorId, Pericia.LIDERANCA, "CARTA_GLORIA");
 		return new ResultadoEfeitoGloria(false,
 				"Rerrolar combate de tripulação: novo teste de Liderança com " + teste.sucessos() + " sucesso(s)",
-				JsonObject.builder().put("teste", teste.paraJson()).put("rerrolado", true).build());
+				ObjetoJson.builder().put("teste", teste.paraJson()).put("rerrolado", true).build());
 	}
 
 	private ResultadoEfeitoGloria aplicarRerrolarCanhao(String jogadorId) {
 		TestePericia teste = executarTestePericia(jogadorId, Pericia.NAVEGACAO, "CARTA_GLORIA");
 		return new ResultadoEfeitoGloria(false,
 				"Rerrolar canhão: novo teste de Navegação com " + teste.sucessos() + " sucesso(s)",
-				JsonObject.builder().put("teste", teste.paraJson()).put("rerrolado", true).build());
+				ObjetoJson.builder().put("teste", teste.paraJson()).put("rerrolado", true).build());
 	}
 
 	private ResultadoEfeitoGloria aplicarRecargaRapida(String jogadorId) {
@@ -7687,7 +7716,7 @@ public final class Partida {
 		return new ResultadoEfeitoGloria(false,
 				"Recarga rápida: " + sucessos + " impacto(s) adicional(is)"
 						+ (alvo == null ? "" : " em " + alvo),
-				JsonObject.builder().put("dadosRolados", BigDecimal.valueOf(dados))
+				ObjetoJson.builder().put("dadosRolados", BigDecimal.valueOf(dados))
 						.put("sucessos", BigDecimal.valueOf(sucessos))
 						.put("impactosAdicionais", BigDecimal.valueOf(causados))
 						.put("alvo", alvo == null ? "" : alvo).build());
@@ -7697,7 +7726,7 @@ public final class Partida {
 		TestePericia teste = executarTestePericia(jogadorId, Pericia.NAVEGACAO, "CARTA_GLORIA");
 		return new ResultadoEfeitoGloria(false,
 				"Rerrolar navegação: novo teste de Navegação com " + teste.sucessos() + " sucesso(s)",
-				JsonObject.builder().put("teste", teste.paraJson()).put("rerrolado", true).build());
+				ObjetoJson.builder().put("teste", teste.paraJson()).put("rerrolado", true).build());
 	}
 
 	private ResultadoEfeitoGloria aplicarTiroFrouxo(String jogadorId) {
@@ -7712,17 +7741,17 @@ public final class Partida {
 		}
 		return new ResultadoEfeitoGloria(false,
 				"Tiro frouxo: " + cancelados + " impacto(s) cancelado(s)",
-				JsonObject.builder().put("impactosCancelados", BigDecimal.valueOf(cancelados)).build());
+				ObjetoJson.builder().put("impactosCancelados", BigDecimal.valueOf(cancelados)).build());
 	}
 
 	private ResultadoEfeitoGloria aplicarEvitarAbordagem(String jogadorId) {
 		return new ResultadoEfeitoGloria(false, "Evitar abordagem: abordagem oponente cancelada",
-				JsonObject.builder().put("abordagemEvitada", true).build());
+				ObjetoJson.builder().put("abordagemEvitada", true).build());
 	}
 
 	private ResultadoEfeitoGloria aplicarRajadaDeVento(String jogadorId) {
 		return new ResultadoEfeitoGloria(false, "Rajada de vento: sucesso adicionado à disputa",
-				JsonObject.builder().put("sucessoAdicionado", BigDecimal.ONE)
+				ObjetoJson.builder().put("sucessoAdicionado", BigDecimal.ONE)
 						.put("sucessoRemovidoOponente", false).build());
 	}
 
@@ -7730,14 +7759,14 @@ public final class Partida {
 		navioComHistoriaAtivo.add(jogadorId);
 		Navio navio = preparacao == null ? null : preparacao.navio(jogadorId);
 		return new ResultadoEfeitoGloria(false, "Navio com uma história: navio preservado para o sucessor",
-				JsonObject.builder().put("navioPreservado", navio == null ? "" : navio.tipo().name()).build());
+				ObjetoJson.builder().put("navioPreservado", navio == null ? "" : navio.tipo().name()).build());
 	}
 
 	private ResultadoEfeitoGloria aplicarAmizadeConveniente(String jogadorId) {
 		TestePericia original = executarTestePericia(jogadorId, Pericia.INFLUENCIA, "CARTA_GLORIA");
 		boolean convertido = !original.sucesso();
 		TestePericia teste = convertido ? forcarSucessoUltimoTeste(original) : original;
-		JsonObject extra = JsonObject.builder().put("teste", teste.paraJson()).put("convertido", convertido).build();
+		ObjetoJson extra = ObjetoJson.builder().put("teste", teste.paraJson()).put("convertido", convertido).build();
 		return new ResultadoEfeitoGloria(false,
 				"Amizade conveniente: " + (convertido ? "falha convertida em sucesso" : "teste já bem-sucedido"),
 				extra);
@@ -7767,7 +7796,7 @@ public final class Partida {
 		int nivel = adicionarRecompensa(alvo, nacao, 1, "GLORIA_VITIMA_DE_INFLUENCIA");
 		return new ResultadoEfeitoGloria(false,
 				"Vítima de influência: " + alvo + " recebeu recompensa de " + nacao.name(),
-				JsonObject.builder().put("alvo", alvo).put("nacao", nacao.name())
+				ObjetoJson.builder().put("alvo", alvo).put("nacao", nacao.name())
 						.put("recompensaNivel", BigDecimal.valueOf(nivel)).build());
 	}
 
@@ -7788,7 +7817,7 @@ public final class Partida {
 		naval.moverPara(destino);
 		return new ResultadoEfeitoGloria(false,
 				"Diário do capitão: " + naval.id() + " moveu de " + origem + " para " + destino,
-				JsonObject.builder().put("npc", naval.id()).put("origem", origem).put("destino", destino).build());
+				ObjetoJson.builder().put("npc", naval.id()).put("origem", origem).put("destino", destino).build());
 	}
 
 	private ResultadoEfeitoGloria aplicarSubornoNoMar(String jogadorId, long sequencia) {
@@ -7799,7 +7828,7 @@ public final class Partida {
 		}
 		definirOuro(jogadorId, ouro - 5);
 		return new ResultadoEfeitoGloria(false, "Suborno no mar: pagou 5 ouros para evitar a batalha",
-				JsonObject.builder().put("custo", BigDecimal.valueOf(5)).put("batalhaEvitada", true).build());
+				ObjetoJson.builder().put("custo", BigDecimal.valueOf(5)).put("batalhaEvitada", true).build());
 	}
 
 	private ResultadoEfeitoGloria aplicarGrandeEscapada(String jogadorId) {
@@ -7812,18 +7841,18 @@ public final class Partida {
 			ataqueMercante = null;
 			return new ResultadoEfeitoGloria(false,
 					"Grande escapada: ataque mercante encerrado; " + descartadas + " carta(s) descartada(s)",
-					JsonObject.builder().put("ataqueEncerrado", true)
+					ObjetoJson.builder().put("ataqueEncerrado", true)
 							.put("cartasDescartadas", BigDecimal.valueOf(descartadas)).build());
 		}
 		return new ResultadoEfeitoGloria(false, "Grande escapada: fuga preparada",
-				JsonObject.builder().put("fuga", true).put("ataqueEncerrado", false).build());
+				ObjetoJson.builder().put("fuga", true).put("ataqueEncerrado", false).build());
 	}
 
 	private ResultadoEfeitoGloria aplicarAcabarComORum(String jogadorId) {
 		TestePericia original = executarTestePericia(jogadorId, Pericia.INFLUENCIA, "CARTA_GLORIA");
 		boolean convertido = !original.sucesso();
 		TestePericia teste = convertido ? forcarSucessoUltimoTeste(original) : original;
-		JsonObject.Builder extra = JsonObject.builder()
+		ObjetoJson.Builder extra = ObjetoJson.builder()
 				.put("teste", teste.paraJson())
 				.put("convertido", convertido);
 		Carga rum = cargaDe(jogadorId).stream()
@@ -7848,7 +7877,7 @@ public final class Partida {
 	private ResultadoEfeitoGloria aplicarSalveOQuePuder(String jogadorId) {
 		int reparados = repararDanosJogador(jogadorId, 3);
 		return new ResultadoEfeitoGloria(false, "Salve o que puder: " + reparados + " ponto(s) de dano reparado(s)",
-				JsonObject.builder().put("danosReparados", BigDecimal.valueOf(reparados)).build());
+				ObjetoJson.builder().put("danosReparados", BigDecimal.valueOf(reparados)).build());
 	}
 
 	private ResultadoEfeitoGloria aplicarNovosTruques(String jogadorId, long sequencia) {
@@ -7868,7 +7897,7 @@ public final class Partida {
 		}
 		return new ResultadoEfeitoGloria(false,
 				"Novos truques: embaralhou " + embaralhadas + " carta(s) e comprou " + compradas,
-				JsonObject.builder().put("cartasEmbaralhadas", BigDecimal.valueOf(embaralhadas))
+				ObjetoJson.builder().put("cartasEmbaralhadas", BigDecimal.valueOf(embaralhadas))
 						.put("cartasCompradas", BigDecimal.valueOf(compradas))
 						.put("devolverCartaAoBaralho", true).build());
 	}
@@ -7888,7 +7917,7 @@ public final class Partida {
 		if (atual == null) {
 			adicionarRumorSecreto(jogadorId, novo);
 			return new ResultadoEfeitoGloria(false, "Interrogar: rumor " + novo.id() + " obtido",
-					JsonObject.builder().put("rumor", novo.id()).build());
+					ObjetoJson.builder().put("rumor", novo.id()).build());
 		}
 		List<String> opcoes = List.of(atual.id(), novo.id());
 		return abrirEscolhaGloria(jogadorId, gloria, "Interrogar: escolher rumor para conservar", opcoes,
@@ -7925,7 +7954,7 @@ public final class Partida {
 		npc.moverPara(destino);
 		return new ResultadoEfeitoGloria(false,
 				"Ele foi por ali: NPC " + npc.id() + " movido de " + origem + " para " + destino,
-				JsonObject.builder().put("npc", npc.id()).put("origem", origem).put("destino", destino).build());
+				ObjetoJson.builder().put("npc", npc.id()).put("origem", origem).put("destino", destino).build());
 	}
 
 	private String outroJogadorNoMar(String jogadorId) {
@@ -8018,7 +8047,7 @@ public final class Partida {
 			String detalhe = continuacao.apply(opcao);
 			atualizarResolucaoGloria(jogadorId, gloria, detalhe);
 		}), this::avancarTurnoSeSemAcoes);
-		return new ResultadoEfeitoGloria(true, "Escolha pendente: " + descricao, JsonObject.empty());
+		return new ResultadoEfeitoGloria(true, "Escolha pendente: " + descricao, ObjetoJson.empty());
 	}
 
 	private void registrarResolucaoGloria(String jogadorId, Gloria gloria, ResultadoEfeitoGloria resultado) {
@@ -8043,7 +8072,7 @@ public final class Partida {
 
 	private ResultadoAcao executarPassar(String jogadorId) {
 		turnoAtual.encerrar();
-		return new ResultadoAcao("Passou o turno (ações restantes encerradas)", JsonObject.empty(), true);
+		return new ResultadoAcao("Passou o turno (ações restantes encerradas)", ObjetoJson.empty(), true);
 	}
 
 	private void avancarTurnoSeSemAcoes() {
@@ -8134,9 +8163,9 @@ public final class Partida {
 				}
 			}
 		}
-		JsonArray mesa = ResumoEventosPublicos.montarMesa(periodo, eventoAtivoId, eventoAtivoNome,
+		ListaJson mesa = ResumoEventosPublicos.montarMesa(periodo, eventoAtivoId, eventoAtivoNome,
 				eventoAtivoTexto, detalheResolvido, nomesPublicos());
-		JsonArray outros = ResumoEventosPublicos.agruparOutrosJogadores(periodo, jogadorId,
+		ListaJson outros = ResumoEventosPublicos.agruparOutrosJogadores(periodo, jogadorId,
 				this::nomeCapitao, this::nacaoCapitao, nomesPublicos());
 		ResumoInicioTurno resumo = new ResumoInicioTurno(id, numeroRodada, turnoDoJogador, mesa, outros);
 		marcoEventosPorJogador.put(jogadorId, fim);
@@ -8272,7 +8301,7 @@ public final class Partida {
 		return "";
 	}
 
-	private ResultadoComando aplicarConfirmarResumo(String jogadorId, long sequencia, JsonObject comando) {
+	private ResultadoComando aplicarConfirmarResumo(String jogadorId, long sequencia, ObjetoJson comando) {
 		ResumoInicioTurno resumo = resumoTurnoPorJogador.get(jogadorId);
 		if (resumo == null) {
 			throw registrarRejeicao(jogadorId, sequencia, RegraJogoException.COMANDO_INVALIDO,
@@ -8290,7 +8319,7 @@ public final class Partida {
 		if (!resumo.lido()) {
 			resumo.marcarLido();
 		}
-		JsonObject resultado = JsonObject.builder()
+		ObjetoJson resultado = ObjetoJson.builder()
 				.put("sequencia", BigDecimal.valueOf(sequencia))
 				.put("jogador", jogadorId)
 				.put("acao", ACAO_CONFIRMAR_RESUMO)
@@ -8300,13 +8329,12 @@ public final class Partida {
 				.put("jogadorAtivo", turnoAtual == null ? "" : turnoAtual.jogadorId())
 				.put("acoesRestantes", BigDecimal.valueOf(turnoAtual == null ? 0 : turnoAtual.acoesRestantes()))
 				.build();
-		resultadosPorJogador.computeIfAbsent(jogadorId, chave -> new LinkedHashMap<>()).put(sequencia, resultado);
-		ultimaSequenciaPorJogador.put(jogadorId, sequencia);
+		diarioComandos.registrarResultado(jogadorId, sequencia, resultado);
 		versao++;
 		return new ResultadoComando(true, false, sequencia, resultado);
 	}
 
-	private ResultadoComando aplicarEscolhaEvento(String jogadorId, long sequencia, JsonObject comando) {
+	private ResultadoComando aplicarEscolhaEvento(String jogadorId, long sequencia, ObjetoJson comando) {
 		if (!modoTeste) {
 			throw registrarRejeicao(jogadorId, sequencia, RegraJogoException.COMANDO_INVALIDO,
 					"A escolha manual de evento só está disponível no modo teste");
@@ -8345,7 +8373,7 @@ public final class Partida {
 		iniciarEventoDaRodada(rodada, cartaEvento);
 		String detalhe = "Evento escolhido no modo teste: " + cartaEvento.id();
 		eventos.add(new Evento(sequencia, jogadorId, ACAO_ESCOLHER_EVENTO, detalhe));
-		JsonObject resultado = JsonObject.builder()
+		ObjetoJson resultado = ObjetoJson.builder()
 				.put("sequencia", BigDecimal.valueOf(sequencia))
 				.put("jogador", jogadorId)
 				.put("acao", ACAO_ESCOLHER_EVENTO)
@@ -8356,14 +8384,12 @@ public final class Partida {
 				.put("jogadorAtivo", turnoAtual == null ? "" : turnoAtual.jogadorId())
 				.put("acoesRestantes", BigDecimal.valueOf(turnoAtual == null ? 0 : turnoAtual.acoesRestantes()))
 				.build();
-		resultadosPorJogador.computeIfAbsent(jogadorId, chave -> new LinkedHashMap<>())
-				.put(sequencia, resultado);
-		ultimaSequenciaPorJogador.put(jogadorId, sequencia);
+		diarioComandos.registrarResultado(jogadorId, sequencia, resultado);
 		versao++;
 		return new ResultadoComando(true, false, sequencia, resultado);
 	}
 
-	private ResultadoComando aplicarAdicionarCartaTeste(String jogadorId, long sequencia, JsonObject comando) {
+	private ResultadoComando aplicarAdicionarCartaTeste(String jogadorId, long sequencia, ObjetoJson comando) {
 		if (!modoTeste) {
 			throw registrarRejeicao(jogadorId, sequencia, RegraJogoException.COMANDO_INVALIDO,
 					"Adicionar cartas ao inventário só está disponível no modo teste");
@@ -8426,7 +8452,7 @@ public final class Partida {
 		};
 		eventos.add(new Evento(sequencia, jogadorId, ACAO_ADICIONAR_CARTA_TESTE, detalhe));
 		registrarMensagemPrivada(alvo, detalhe);
-		JsonObject resultado = JsonObject.builder()
+		ObjetoJson resultado = ObjetoJson.builder()
 				.put("sequencia", BigDecimal.valueOf(sequencia))
 				.put("jogador", jogadorId)
 				.put("acao", ACAO_ADICIONAR_CARTA_TESTE)
@@ -8439,9 +8465,7 @@ public final class Partida {
 				.put("jogadorAtivo", turnoAtual == null ? "" : turnoAtual.jogadorId())
 				.put("acoesRestantes", BigDecimal.valueOf(turnoAtual == null ? 0 : turnoAtual.acoesRestantes()))
 				.build();
-		resultadosPorJogador.computeIfAbsent(jogadorId, chave -> new LinkedHashMap<>())
-				.put(sequencia, resultado);
-		ultimaSequenciaPorJogador.put(jogadorId, sequencia);
+		diarioComandos.registrarResultado(jogadorId, sequencia, resultado);
 		versao++;
 		return new ResultadoComando(true, false, sequencia, resultado);
 	}
@@ -8507,14 +8531,14 @@ public final class Partida {
 		}
 	}
 
-	private static String textoObrigatorio(JsonObject objeto, String chave) {
+	private static String textoObrigatorio(ObjetoJson objeto, String chave) {
 		if (objeto == null) {
 			return null;
 		}
 		return objeto.getString(chave).map(String::trim).filter(texto -> !texto.isEmpty()).orElse(null);
 	}
 
-	private ResultadoComando aplicarComandoDraft(String jogadorId, long sequencia, JsonObject comando) {
+	private ResultadoComando aplicarComandoDraft(String jogadorId, long sequencia, ObjetoJson comando) {
 		if (preparacao == null || !preparacao.draftAtivo()) {
 			throw registrarRejeicao(jogadorId, sequencia, RegraJogoException.DECISAO_INVALIDA,
 					"Não existe Card Drafting ativo");
@@ -8530,7 +8554,7 @@ public final class Partida {
 		} catch (RegraJogoException e) {
 			throw registrarRejeicao(jogadorId, sequencia, e.codigo(), e.getMessage());
 		}
-		JsonObject resultado = JsonObject.builder()
+		ObjetoJson resultado = ObjetoJson.builder()
 				.put("sequencia", BigDecimal.valueOf(sequencia))
 				.put("jogador", jogadorId)
 				.put("acao", Preparacao.ACAO_ESCOLHER_CAPITAO_DRAFT)
@@ -8540,8 +8564,7 @@ public final class Partida {
 				.put("draftAtivo", preparacao.draftAtivo())
 				.put("rodadaDraft", BigDecimal.valueOf(preparacao.rodadaDraft()))
 				.build();
-		resultadosPorJogador.computeIfAbsent(jogadorId, chave -> new LinkedHashMap<>()).put(sequencia, resultado);
-		ultimaSequenciaPorJogador.put(jogadorId, sequencia);
+		diarioComandos.registrarResultado(jogadorId, sequencia, resultado);
 		if (aplicado) {
 			eventos.add(new Evento(sequencia, jogadorId, Preparacao.ACAO_ESCOLHER_CAPITAO_DRAFT,
 					"Capitão escolhido no Card Drafting: " + capitaoId));
@@ -8551,7 +8574,7 @@ public final class Partida {
 	}
 
 	private ResultadoComando aplicarComandoPreparacao(String jogadorId, long sequencia, String acao,
-			JsonObject comando) {
+			ObjetoJson comando) {
 		if (preparacao.draftAtivo()) {
 			throw registrarRejeicao(jogadorId, sequencia, RegraJogoException.DECISAO_INVALIDA,
 					"Conclua o Card Drafting antes de escolher capitão e embarcação");
@@ -8574,7 +8597,7 @@ public final class Partida {
 		} catch (RegraJogoException e) {
 			throw registrarRejeicao(jogadorId, sequencia, e.codigo(), e.getMessage());
 		}
-		JsonObject.Builder resultadoBuilder = JsonObject.builder()
+		ObjetoJson.Builder resultadoBuilder = ObjetoJson.builder()
 				.put("sequencia", BigDecimal.valueOf(sequencia))
 				.put("jogador", jogadorId)
 				.put("acao", acao)
@@ -8586,9 +8609,8 @@ public final class Partida {
 		if (capitaoEscolhido != null) {
 			resultadoBuilder.put("capitao", capitaoEscolhido.id());
 		}
-		JsonObject resultado = resultadoBuilder.build();
-		resultadosPorJogador.computeIfAbsent(jogadorId, chave -> new LinkedHashMap<>()).put(sequencia, resultado);
-		ultimaSequenciaPorJogador.put(jogadorId, sequencia);
+		ObjetoJson resultado = resultadoBuilder.build();
+		diarioComandos.registrarResultado(jogadorId, sequencia, resultado);
 		if (escolha.duplicado()) {
 			return new ResultadoComando(false, true, sequencia, resultado);
 		}
@@ -8601,7 +8623,7 @@ public final class Partida {
 		return new ResultadoComando(true, false, sequencia, resultado);
 	}
 
-	private ResultadoComando aplicarEscolhaSucessor(String jogadorId, long sequencia, JsonObject comando) {
+	private ResultadoComando aplicarEscolhaSucessor(String jogadorId, long sequencia, ObjetoJson comando) {
 		SucessaoPendente pendente = sucessoesPendentes.get(jogadorId);
 		if (preparacao == null || preparacao.modo() != ModoCapitaes.LOTE_ESCOLHA
 				|| pendente == null || !pendente.escolhaPendente()) {
@@ -8652,7 +8674,7 @@ public final class Partida {
 		if (turnoAguardando) {
 			iniciarTurno(jogadorId);
 		}
-		JsonObject resultado = JsonObject.builder()
+		ObjetoJson resultado = ObjetoJson.builder()
 				.put("sequencia", BigDecimal.valueOf(sequencia))
 				.put("jogador", jogadorId)
 				.put("acao", ACAO_ESCOLHER_SUCESSOR)
@@ -8664,8 +8686,7 @@ public final class Partida {
 				.put("jogadorAtivo", turnoAtual == null ? "" : turnoAtual.jogadorId())
 				.put("acoesRestantes", BigDecimal.valueOf(turnoAtual == null ? 0 : turnoAtual.acoesRestantes()))
 				.build();
-		resultadosPorJogador.computeIfAbsent(jogadorId, chave -> new LinkedHashMap<>()).put(sequencia, resultado);
-		ultimaSequenciaPorJogador.put(jogadorId, sequencia);
+		diarioComandos.registrarResultado(jogadorId, sequencia, resultado);
 		versao++;
 		return new ResultadoComando(true, false, sequencia, resultado);
 	}
@@ -8731,36 +8752,43 @@ public final class Partida {
 		}
 	}
 
-	public synchronized void definirEstadoPrivado(String jogadorId, JsonObject privado) {
+	public synchronized void definirEstadoPrivado(String jogadorId, ObjetoJson privado) {
 		validarJogador(jogadorId);
-		estadosPrivados.put(jogadorId, privado == null ? JsonObject.empty() : privado);
+		estadosPrivados.put(jogadorId, privado == null ? ObjetoJson.empty() : privado.copia());
 		versao++;
 	}
 
-	public synchronized JsonObject visaoPara(String jogadorId) {
+	public synchronized VisaoJogador visaoPara(String jogadorId) {
 		validarJogador(jogadorId);
 		VisaoPublica publica = visaoPublicaPara(jogadorId);
 		VisaoPrivada privada = visaoPrivadaPara(jogadorId);
-		JsonObject.Builder builder = JsonObject.builder()
+		VisaoPreparacao preparacaoVisao = preparacao == null ? null : preparacao.visaoPara(jogadorId);
+		ObjetoJson privado = estadosPrivados.getOrDefault(jogadorId, ObjetoJson.empty());
+		ObjetoJson.Builder builder = ObjetoJson.builder()
 				.put("partida", id)
 				.put("versao", BigDecimal.valueOf(versao))
 				.put("estado", encerrada ? "ENCERRADA" : "EM_ANDAMENTO")
 				.putStrings("jogadores", jogadores)
 				.put("eventos", eventosJsonArray())
-				.put("privado", estadosPrivados.getOrDefault(jogadorId, JsonObject.empty()))
+				.put("privado", privado)
 				.put("visaoPublica", publica.paraJson())
 				.put("visaoPrivada", privada.paraJson());
-		if (preparacao != null) {
-			builder.put("preparacao", preparacao.visaoPara(jogadorId).paraJson());
+		if (preparacaoVisao != null) {
+			builder.put("preparacao", preparacaoVisao.paraJson());
 		}
+		DecisaoPendente decisaoPropria = null;
+		String aguardando = "";
 		if (decisaoPendente != null) {
 			if (decisaoPendente.jogadorId().equals(jogadorId)) {
+				decisaoPropria = decisaoPendente;
 				builder.put("decisaoPendente", decisaoPendente.paraJson());
 			} else {
-				builder.put("aguardandoJogador", decisaoPendente.jogadorId());
+				aguardando = decisaoPendente.jogadorId();
+				builder.put("aguardandoJogador", aguardando);
 			}
 		}
-		return builder.build();
+		return new VisaoJogador(jogadorId, publica, privada, preparacaoVisao, decisaoPropria, aguardando,
+				builder.build());
 	}
 
 	/**
@@ -8770,7 +8798,7 @@ public final class Partida {
 	public synchronized VisaoPublica visaoPublicaPara(String jogadorId) {
 		validarJogador(jogadorId);
 		sincronizarAndamentoComPreparacao();
-		JsonObject.Builder builder = JsonObject.builder()
+		ObjetoJson.Builder builder = ObjetoJson.builder()
 				.put("partida", id)
 				.put("versao", BigDecimal.valueOf(versao))
 				.put("estado", encerrada ? "ENCERRADA" : "EM_ANDAMENTO")
@@ -8787,9 +8815,9 @@ public final class Partida {
 				.put("desempateUtilizado", resultado == null ? "" : resultado.desempate())
 				.put("guerras", guerrasPublicasJson())
 				.putStrings("ordemTurnos", rodadaAtual == null ? List.of() : rodadaAtual.ordem())
-				.put("etapasRodada", rodadaAtual == null ? JsonArray.empty() : rodadaAtual.etapasJson())
+				.put("etapasRodada", rodadaAtual == null ? ListaJson.empty() : rodadaAtual.etapasJson())
 				.put("eventoAtual", rodadaAtual == null ? null : rodadaAtual.eventoJson())
-				.put("turno", turnoAtual == null ? JsonNull.INSTANCE : turnoAtual.paraJson())
+				.put("turno", turnoAtual == null ? NuloJson.INSTANCE : turnoAtual.paraJson())
 				.put("testesPericia", testesPericiaJson())
 				.put("eventos", eventosJsonArray())
 				.put("modoTeste", modoTeste);
@@ -8797,7 +8825,7 @@ public final class Partida {
 			builder.put("selecaoEvento", selecaoEventoJson());
 		}
 		if (tabuleiro != null) {
-			JsonObject mesa = tabuleiro.visaoPublicaJson();
+			ObjetoJson mesa = tabuleiro.visaoPublicaJson();
 			builder.put("tabuleiro", mesa);
 			for (String chave : mesa.keys()) {
 				builder.put(chave, mesa.get(chave));
@@ -8809,26 +8837,26 @@ public final class Partida {
 		builder.put("posicoes", posicoesPublicasJson());
 		builder.put("npcs", npcsPublicosJson());
 		builder.put("emCombate", emCombate());
-		builder.put("combate", combateAtual == null ? JsonNull.INSTANCE : combatePublicoJson(jogadorId));
+		builder.put("combate", combateAtual == null ? NuloJson.INSTANCE : combatePublicoJson(jogadorId));
 		builder.put("combateTripulacao",
-				tripulacaoCombateAtual == null ? JsonNull.INSTANCE : tripulacaoCombateAtual.paraJson());
-		builder.put("eventosResolvidos", JsonArray.of(resolucoesEvento.stream()
-				.map(ResolucaoEvento::paraJson).toArray(JsonValue[]::new)));
-		builder.put("encontrosNpc", JsonArray.of(encontrosNpc.stream()
-				.map(EncontroNpc::paraJson).toArray(JsonValue[]::new)));
+				tripulacaoCombateAtual == null ? NuloJson.INSTANCE : tripulacaoCombateAtual.paraJson());
+		builder.put("eventosResolvidos", ListaJson.of(resolucoesEvento.stream()
+				.map(ResolucaoEvento::paraJson).toArray(ValorJson[]::new)));
+		builder.put("encontrosNpc", ListaJson.of(encontrosNpc.stream()
+				.map(EncontroNpc::paraJson).toArray(ValorJson[]::new)));
 		builder.put("missoes", missoesPublicasJson());
 		builder.put("rumoresVisiveis", rumoresVisiveisJson());
 		builder.put("especialistas", especialistasPublicosJson());
 		builder.put("gloriaCausas", registrosGloriaJson());
 		builder.put("limiteMaoGloria", BigDecimal.valueOf(LIMITE_MAO_GLORIA));
-		builder.put("capitaesMortos", JsonArray.ofStrings(List.copyOf(capitaesMortos)));
-		builder.put("capitaesEmSucessao", JsonArray.ofStrings(List.copyOf(sucessoesPendentes.keySet())));
+		builder.put("capitaesMortos", ListaJson.ofStrings(List.copyOf(capitaesMortos)));
+		builder.put("capitaesEmSucessao", ListaJson.ofStrings(List.copyOf(sucessoesPendentes.keySet())));
 		if (!declaracoesVitoria.isEmpty()) {
-			List<JsonValue> declaracoesJson = new ArrayList<>(declaracoesVitoria.size());
+			List<ValorJson> declaracoesJson = new ArrayList<>(declaracoesVitoria.size());
 			for (DeclaracaoRegistrada declaracao : declaracoesVitoria) {
 				declaracoesJson.add(declaracao.paraJson());
 			}
-			builder.put("declaracoesVitoria", JsonArray.of(declaracoesJson.toArray(JsonValue[]::new)));
+			builder.put("declaracoesVitoria", ListaJson.of(declaracoesJson.toArray(ValorJson[]::new)));
 			builder.put("declaracaoVitoria",
 					declaracoesVitoria.get(declaracoesVitoria.size() - 1).paraJson());
 		}
@@ -8849,13 +8877,13 @@ public final class Partida {
 	 * controlador de NPC ou espectador). Não expõe mão, carga nem cartas
 	 * privadas de qualquer jogador.
 	 */
-	private JsonObject combatePublicoJson(String visualizadorId) {
+	private ObjetoJson combatePublicoJson(String visualizadorId) {
 		Combate combate = combateAtual;
 		if (combate == null) {
-			return JsonObject.empty();
+			return ObjetoJson.empty();
 		}
-		JsonObject.Builder builder = JsonObject.builder();
-		JsonObject base = combate.paraJson();
+		ObjetoJson.Builder builder = ObjetoJson.builder();
+		ObjetoJson base = combate.paraJson();
 		for (String chave : base.keys()) {
 			builder.put(chave, base.get(chave));
 		}
@@ -8888,14 +8916,14 @@ public final class Partida {
 		String zonaNome = nomeZona(zonaId);
 		builder.put("zonaId", zonaId);
 		builder.put("zonaNome", zonaNome == null || zonaNome.isBlank() ? "Mar das Antilhas" : zonaNome);
-		builder.put("participantes", JsonArray.of(
+		builder.put("participantes", ListaJson.of(
 				participanteCombateJson(combate.agressorId(), "AGRESSOR"),
 				participanteCombateJson(combate.defensorId(), "DEFENSOR")));
-		List<JsonValue> impactos = new ArrayList<>(impactosCombateAtual.size());
+		List<ValorJson> impactos = new ArrayList<>(impactosCombateAtual.size());
 		for (ImpactoCombate impacto : impactosCombateAtual) {
 			impactos.add(impacto.paraJson());
 		}
-		builder.put("impactos", JsonArray.of(impactos.toArray(JsonValue[]::new)));
+		builder.put("impactos", ListaJson.of(impactos.toArray(ValorJson[]::new)));
 		builder.put("impactosPendentes", BigDecimal.valueOf(impactosPendentesCombate.size()));
 		return builder.build();
 	}
@@ -8907,8 +8935,8 @@ public final class Partida {
 		return npcPorId(participanteId).map(Npc::zonaId).orElse("");
 	}
 
-	private JsonObject participanteCombateJson(String participanteId, String papel) {
-		JsonObject.Builder builder = JsonObject.builder()
+	private ObjetoJson participanteCombateJson(String participanteId, String papel) {
+		ObjetoJson.Builder builder = ObjetoJson.builder()
 				.put("id", participanteId)
 				.put("papel", papel)
 				.put("tipo", tipoParticipanteCombate(participanteId).name())
@@ -8995,23 +9023,23 @@ public final class Partida {
 				.put("navegacao", BigDecimal.valueOf(navegacao))
 				.put("lideranca", BigDecimal.valueOf(lideranca))
 				.put("afundado", localDestruidoParticipante(participanteId, LocalImpacto.CASCO))
-				.put("destruidos", JsonArray.ofStrings(destruidos));
+				.put("destruidos", ListaJson.ofStrings(destruidos));
 		return builder.build();
 	}
 
-	private JsonObject ataqueMercanteJson() {
+	private ObjetoJson ataqueMercanteJson() {
 		if (ataqueMercante == null) {
-			return JsonObject.empty();
+			return ObjetoJson.empty();
 		}
-		List<JsonValue> cartas = new ArrayList<>(ataqueMercante.cartas.size());
+		List<ValorJson> cartas = new ArrayList<>(ataqueMercante.cartas.size());
 		for (Carta carta : ataqueMercante.cartas) {
 			cartas.add(cartaCargaAtaqueJson(carta));
 		}
-		JsonObject.Builder cancelados = JsonObject.builder();
+		ObjetoJson.Builder cancelados = ObjetoJson.builder();
 		for (Map.Entry<LocalImpacto, Integer> entrada : ataqueMercante.impactosCancelados.entrySet()) {
 			cancelados.put(entrada.getKey().name(), BigDecimal.valueOf(entrada.getValue()));
 		}
-		return JsonObject.builder()
+		return ObjetoJson.builder()
 				.put("jogador", ataqueMercante.jogadorId)
 				.put("zona", ataqueMercante.zonaId)
 				.put("ficha", ataqueMercante.ficha.id())
@@ -9020,20 +9048,20 @@ public final class Partida {
 				.put("falhasRestantes", BigDecimal.valueOf(ataqueMercante.falhasRestantes))
 				.put("impactosCancelados", cancelados.build())
 				.put("fugasCanceladas", BigDecimal.valueOf(ataqueMercante.fugasCanceladas))
-				.put("cartas", JsonArray.of(cartas.toArray(JsonValue[]::new)))
+				.put("cartas", ListaJson.of(cartas.toArray(ValorJson[]::new)))
 				.build();
 	}
 
-	private JsonObject cartaCargaAtaqueJson(Carta carta) {
+	private ObjetoJson cartaCargaAtaqueJson(Carta carta) {
 		DetalhesCarta detalhes = carta.detalhes();
-		JsonObject.Builder impactos = JsonObject.builder();
+		ObjetoJson.Builder impactos = ObjetoJson.builder();
 		for (LocalImpacto local : LocalImpacto.values()) {
 			int valor = detalhes.impacto(local);
 			if (valor > 0) {
 				impactos.put(local.name().toLowerCase(Locale.ROOT), BigDecimal.valueOf(valor));
 			}
 		}
-		return JsonObject.builder()
+		return ObjetoJson.builder()
 				.put("id", carta.id())
 				.put("mercadoria", mercadoriaDaCargaId(carta.id()))
 				.put("saqueOuro", BigDecimal.valueOf(detalhes.saqueOuro()))
@@ -9044,12 +9072,12 @@ public final class Partida {
 				.build();
 	}
 
-	private JsonArray npcsPublicosJson() {
-		List<JsonValue> valores = new ArrayList<>(npcsAtivos.size());
+	private ListaJson npcsPublicosJson() {
+		List<ValorJson> valores = new ArrayList<>(npcsAtivos.size());
 		for (Npc npc : npcsAtivos.values()) {
 			valores.add(npc.paraJson());
 		}
-		return JsonArray.of(valores.toArray(JsonValue[]::new));
+		return ListaJson.of(valores.toArray(ValorJson[]::new));
 	}
 
 	/**
@@ -9058,11 +9086,11 @@ public final class Partida {
 	public synchronized VisaoPrivada visaoPrivadaPara(String jogadorId) {
 		validarJogador(jogadorId);
 		sincronizarAndamentoComPreparacao();
-		JsonObject estadoPrivado = estadosPrivados.getOrDefault(jogadorId, JsonObject.empty());
-		JsonObject preparacaoPrivada = preparacao == null ? JsonObject.empty()
+		ObjetoJson estadoPrivado = estadosPrivados.getOrDefault(jogadorId, ObjetoJson.empty());
+		ObjetoJson preparacaoPrivada = preparacao == null ? ObjetoJson.empty()
 				: preparacao.visaoPara(jogadorId).privada();
-		JsonObject recursos = montarRecursos(jogadorId, preparacaoPrivada, estadoPrivado);
-		JsonObject.Builder builder = JsonObject.builder().put("jogador", jogadorId);
+		ObjetoJson recursos = montarRecursos(jogadorId, preparacaoPrivada, estadoPrivado);
+		ObjetoJson.Builder builder = ObjetoJson.builder().put("jogador", jogadorId);
 		ResumoInicioTurno resumo = resumoTurnoPorJogador.get(jogadorId);
 		if (resumo != null && !resumo.lido()) {
 			builder.put("resumoTurno", resumo.paraJson());
@@ -9076,7 +9104,7 @@ public final class Partida {
 			boolean disponivel = !encerrada && !usado && turnoAtual != null
 					&& turnoAtual.jogadorId().equals(jogadorId) && decisaoPendente == null
 					&& !emCombate() && ataqueMercante == null;
-			builder.put("clemencia", JsonObject.builder()
+			builder.put("clemencia", ObjetoJson.builder()
 					.put("evento", clemencia.id())
 					.put("custo", BigDecimal.valueOf(5))
 					.put("usado", usado)
@@ -9090,7 +9118,7 @@ public final class Partida {
 		if (ataqueMercante != null && ataqueMercante.jogadorId.equals(jogadorId)) {
 			builder.put("ataqueMercante", ataqueMercanteJson());
 		}
-		JsonObject relatorioAtaque = relatoriosAtaqueMercante.get(jogadorId);
+		ObjetoJson relatorioAtaque = relatoriosAtaqueMercante.get(jogadorId);
 		if (relatorioAtaque != null) {
 			builder.put("relatorioAtaqueMercante", relatorioAtaque);
 		}
@@ -9103,7 +9131,7 @@ public final class Partida {
 		}
 		SucessaoPendente sucessao = sucessoesPendentes.get(jogadorId);
 		if (sucessao != null) {
-			JsonObject.Builder sucessaoBuilder = JsonObject.builder()
+			ObjetoJson.Builder sucessaoBuilder = ObjetoJson.builder()
 					.put("motivo", sucessao.motivo.name())
 					.put("escolhaPendente", sucessao.escolhaPendente())
 					.put("capitao", sucessao.capitao == null ? "" : sucessao.capitao.id())
@@ -9124,16 +9152,16 @@ public final class Partida {
 		return new VisaoPrivada(jogadorId, builder.build());
 	}
 
-	private JsonArray eventosJsonArray() {
-		List<JsonValue> eventosJson = new ArrayList<>(eventos.size());
+	private ListaJson eventosJsonArray() {
+		List<ValorJson> eventosJson = new ArrayList<>(eventos.size());
 		for (Evento evento : eventos) {
 			eventosJson.add(evento.paraJson());
 		}
-		return JsonArray.of(eventosJson.toArray(JsonValue[]::new));
+		return ListaJson.of(eventosJson.toArray(ValorJson[]::new));
 	}
 
-	private JsonArray guerrasPublicasJson() {
-		List<JsonValue> guerrasJson = new ArrayList<>();
+	private ListaJson guerrasPublicasJson() {
+		List<ValorJson> guerrasJson = new ArrayList<>();
 		for (Nacao primeira : Nacao.values()) {
 			Set<Nacao> adversarias = guerras.get(primeira);
 			if (adversarias == null) {
@@ -9141,36 +9169,36 @@ public final class Partida {
 			}
 			for (Nacao segunda : adversarias) {
 				if (primeira.ordinal() < segunda.ordinal()) {
-					guerrasJson.add(JsonObject.builder()
+					guerrasJson.add(ObjetoJson.builder()
 							.put("primeira", primeira.name())
 							.put("segunda", segunda.name())
 							.build());
 				}
 			}
 		}
-		return JsonArray.of(guerrasJson.toArray(JsonValue[]::new));
+		return ListaJson.of(guerrasJson.toArray(ValorJson[]::new));
 	}
 
-	private JsonArray mensagensPrivadasJson(String jogadorId) {
-		List<JsonValue> mensagens = new ArrayList<>();
+	private ListaJson mensagensPrivadasJson(String jogadorId) {
+		List<ValorJson> mensagens = new ArrayList<>();
 		for (MensagemPrivada mensagem : mensagensPrivadas) {
 			if (mensagem.destinatarioId().equals(jogadorId)) {
 				mensagens.add(mensagem.paraJson());
 			}
 		}
-		return JsonArray.of(mensagens.toArray(JsonValue[]::new));
+		return ListaJson.of(mensagens.toArray(ValorJson[]::new));
 	}
 
-	private JsonArray testesPericiaJson() {
-		List<JsonValue> testes = new ArrayList<>(testesPericia.size());
+	private ListaJson testesPericiaJson() {
+		List<ValorJson> testes = new ArrayList<>(testesPericia.size());
 		for (TestePericia teste : testesPericia) {
 			testes.add(teste.paraJson());
 		}
-		return JsonArray.of(testes.toArray(JsonValue[]::new));
+		return ListaJson.of(testes.toArray(ValorJson[]::new));
 	}
 
-	private JsonObject missaoPrivadaJson(Missao missao, String jogadorId) {
-		JsonObject base = missao.paraJson();
+	private ObjetoJson missaoPrivadaJson(Missao missao, String jogadorId) {
+		ObjetoJson base = missao.paraJson();
 		String conclusaoZona = missao.metadado("conclusao-zona");
 		boolean postos = EfeitoCarta.POSTOS_COMERCIAIS_HOLANDESES.equals(missao.detalhes().efeito().codigo());
 		boolean eventos = EfeitoCarta.MERCADORES_FRANCESES_DEVEM_MORRER
@@ -9178,7 +9206,7 @@ public final class Partida {
 		if (conclusaoZona.isBlank() && !postos && !eventos) {
 			return base;
 		}
-		JsonObject.Builder builder = JsonObject.builder();
+		ObjetoJson.Builder builder = ObjetoJson.builder();
 		for (String chave : base.keys()) {
 			builder.put(chave, base.get(chave));
 		}
@@ -9198,10 +9226,10 @@ public final class Partida {
 		return builder.build();
 	}
 
-	private JsonObject montarRecursos(String jogadorId, JsonObject preparacaoPrivada, JsonObject estadoPrivado) {		Map<String, JsonValue> valores = new LinkedHashMap<>();
+	private ObjetoJson montarRecursos(String jogadorId, ObjetoJson preparacaoPrivada, ObjetoJson estadoPrivado) {		Map<String, ValorJson> valores = new LinkedHashMap<>();
 		for (String chave : List.of("capitao", "navio", "posicao", "locaisImpacto", "tripulacao", "ouro",
 				"cartasGloria")) {
-			JsonValue valor = preparacaoPrivada.get(chave);
+			ValorJson valor = preparacaoPrivada.get(chave);
 			if (valor != null) {
 				valores.put(chave, valor);
 			}
@@ -9209,44 +9237,44 @@ public final class Partida {
 		for (String chave : estadoPrivado.keys()) {
 			valores.put(chave, estadoPrivado.get(chave));
 		}
-		valores.putIfAbsent("carga", JsonArray.empty());
+		valores.putIfAbsent("carga", ListaJson.empty());
 		if (!valores.containsKey("cartas")) {
-			JsonValue cartasGloria = valores.get("cartasGloria");
-			valores.put("cartas", cartasGloria == null ? JsonArray.empty() : cartasGloria);
+			ValorJson cartasGloria = valores.get("cartasGloria");
+			valores.put("cartas", cartasGloria == null ? ListaJson.empty() : cartasGloria);
 		}
 		Missao missao = missaoAtivaDoJogador(jogadorId);
 		if (missao != null) {
 			valores.put("missao", missaoPrivadaJson(missao, jogadorId));
 		} else {
-			valores.putIfAbsent("missao", JsonNull.INSTANCE);
+			valores.putIfAbsent("missao", NuloJson.INSTANCE);
 		}
 		List<Rumor> rumoresSecretosJogador = rumoresSecretos(jogadorId);
 		Rumor rumor = rumoresSecretosJogador.isEmpty() ? null : rumoresSecretosJogador.get(0);
 		if (rumor != null) {
 			valores.put("rumor", rumor.paraJson());
-			valores.put("rumores", JsonArray.of(rumoresSecretosJogador.stream().map(Rumor::paraJson)
-					.toArray(JsonValue[]::new)));
+			valores.put("rumores", ListaJson.of(rumoresSecretosJogador.stream().map(Rumor::paraJson)
+					.toArray(ValorJson[]::new)));
 		} else {
-			valores.putIfAbsent("rumor", JsonNull.INSTANCE);
+			valores.putIfAbsent("rumor", NuloJson.INSTANCE);
 		}
-		valores.putIfAbsent("modificacoes", JsonArray.empty());
-		valores.putIfAbsent("armasEspeciais", JsonArray.empty());
+		valores.putIfAbsent("modificacoes", ListaJson.empty());
+		valores.putIfAbsent("armasEspeciais", ListaJson.empty());
 		List<Especialista> especialistas = especialistasPorJogador.getOrDefault(jogadorId, List.of());
 		if (!especialistas.isEmpty()) {
-			valores.put("especialistas", JsonArray.of(especialistasParaJson(especialistas)
-					.toArray(JsonValue[]::new)));
+			valores.put("especialistas", ListaJson.of(especialistasParaJson(especialistas)
+					.toArray(ValorJson[]::new)));
 		} else {
-			valores.putIfAbsent("especialistas", JsonArray.empty());
+			valores.putIfAbsent("especialistas", ListaJson.empty());
 		}
 		List<Carta> gloriaDescartada = cartasGloriaParaRecolherPorJogador.getOrDefault(jogadorId, List.of());
 		if (!gloriaDescartada.isEmpty()) {
-			valores.put("cartasGloriaDescartadas", JsonArray.ofStrings(
+			valores.put("cartasGloriaDescartadas", ListaJson.ofStrings(
 					gloriaDescartada.stream().map(Carta::id).toList()));
 		}
 		List<Rumor> visiveis = rumoresVisiveisPorJogador.getOrDefault(jogadorId, List.of());
 		if (!visiveis.isEmpty()) {
-			valores.put("rumoresVisiveis", JsonArray.of(visiveis.stream().map(Rumor::paraJson)
-					.toArray(JsonValue[]::new)));
+			valores.put("rumoresVisiveis", ListaJson.of(visiveis.stream().map(Rumor::paraJson)
+					.toArray(ValorJson[]::new)));
 		}
 		ResolucaoRumor resolucaoRumor = resolucaoRumorPorJogador.get(jogadorId);
 		if (resolucaoRumor != null) {
@@ -9257,14 +9285,14 @@ public final class Partida {
 			valores.put("resolucaoGloria", resolucaoGloria.paraJson());
 		}
 		if (!valores.containsKey("tripulacaoAtual")) {
-			JsonValue tripulacao = valores.get("tripulacao");
-			valores.put("tripulacaoAtual", tripulacao == null ? new JsonNumber(BigDecimal.ZERO) : tripulacao);
+			ValorJson tripulacao = valores.get("tripulacao");
+			valores.put("tripulacaoAtual", tripulacao == null ? new NumeroJson(BigDecimal.ZERO) : tripulacao);
 		}
 		if (!valores.containsKey("danos")) {
 			valores.put("danos", danosZeradosJson());
 		}
-		JsonObject.Builder builder = JsonObject.builder();
-		for (Map.Entry<String, JsonValue> entrada : valores.entrySet()) {
+		ObjetoJson.Builder builder = ObjetoJson.builder();
+		for (Map.Entry<String, ValorJson> entrada : valores.entrySet()) {
 			builder.put(entrada.getKey(), entrada.getValue());
 		}
 		int enterrado = ouroEnterrado.getOrDefault(jogadorId, 0);
@@ -9276,8 +9304,8 @@ public final class Partida {
 		return builder.build();
 	}
 
-	private JsonObject posicoesPublicasJson() {
-		JsonObject.Builder builder = JsonObject.builder();
+	private ObjetoJson posicoesPublicasJson() {
+		ObjetoJson.Builder builder = ObjetoJson.builder();
 		if (preparacao == null || !preparacao.revelada()) {
 			return builder.build();
 		}
@@ -9290,48 +9318,48 @@ public final class Partida {
 		return builder.build();
 	}
 
-	private JsonArray missoesPublicasJson() {
-		return JsonArray.of(missoes.stream().map(Missao::paraJson).toArray(JsonValue[]::new));
+	private ListaJson missoesPublicasJson() {
+		return ListaJson.of(missoes.stream().map(Missao::paraJson).toArray(ValorJson[]::new));
 	}
 
-	private JsonArray rumoresVisiveisJson() {
-		List<JsonValue> valores = new ArrayList<>();
+	private ListaJson rumoresVisiveisJson() {
+		List<ValorJson> valores = new ArrayList<>();
 		for (Map.Entry<String, List<Rumor>> entrada : rumoresVisiveisPorJogador.entrySet()) {
 			for (Rumor rumor : entrada.getValue()) {
-				valores.add(JsonObject.builder()
+				valores.add(ObjetoJson.builder()
 						.put("jogador", entrada.getKey())
 						.put("rumor", rumor.paraJson())
 						.build());
 			}
 		}
-		return JsonArray.of(valores.toArray(JsonValue[]::new));
+		return ListaJson.of(valores.toArray(ValorJson[]::new));
 	}
 
-	private List<JsonValue> especialistasParaJson(List<Especialista> especialistas) {
-		List<JsonValue> valores = new ArrayList<>(especialistas.size());
+	private List<ValorJson> especialistasParaJson(List<Especialista> especialistas) {
+		List<ValorJson> valores = new ArrayList<>(especialistas.size());
 		for (Especialista especialista : especialistas) {
 			valores.add(especialista.paraJson());
 		}
 		return valores;
 	}
 
-	private JsonArray especialistasPublicosJson() {
-		List<JsonValue> valores = new ArrayList<>();
+	private ListaJson especialistasPublicosJson() {
+		List<ValorJson> valores = new ArrayList<>();
 		for (List<Especialista> lista : especialistasPorJogador.values()) {
 			valores.addAll(especialistasParaJson(lista));
 		}
-		return JsonArray.of(valores.toArray(JsonValue[]::new));
+		return ListaJson.of(valores.toArray(ValorJson[]::new));
 	}
 
-	private JsonArray registrosGloriaJson() {
-		return JsonArray.of(registrosGloria.stream().map(RegistroGloria::paraJson)
-				.toArray(JsonValue[]::new));
+	private ListaJson registrosGloriaJson() {
+		return ListaJson.of(registrosGloria.stream().map(RegistroGloria::paraJson)
+				.toArray(ValorJson[]::new));
 	}
 
-	private JsonArray naviosPublicosJson() {
-		List<JsonValue> naviosJson = new ArrayList<>();
+	private ListaJson naviosPublicosJson() {
+		List<ValorJson> naviosJson = new ArrayList<>();
 		if (preparacao == null || !preparacao.revelada()) {
-			return JsonArray.of(naviosJson.toArray(JsonValue[]::new));
+			return ListaJson.of(naviosJson.toArray(ValorJson[]::new));
 		}
 		for (String jogador : jogadores) {
 			PosicaoNavio posicao = posicoesNavios.get(jogador);
@@ -9340,26 +9368,26 @@ public final class Partida {
 			}
 			Capitao capitao = preparacao.capitao(jogador);
 			Navio navio = preparacao.navio(jogador);
-			naviosJson.add(JsonObject.builder()
+			naviosJson.add(ObjetoJson.builder()
 					.put("jogador", jogador)
 					.put("posicao", posicao.paraJson())
 					.put("capitao", capitaoPublicoJson(capitao))
 					.put("navio", navioPublicoJson(navio))
 					.put("gloriaPublica", BigDecimal.valueOf(tabuleiro == null ? 0
 							: tabuleiro.gloriaPorJogador().getOrDefault(jogador, 0)))
-					.put("recompensas", JsonArray.empty())
+					.put("recompensas", ListaJson.empty())
 					.build());
 		}
-		return JsonArray.of(naviosJson.toArray(JsonValue[]::new));
+		return ListaJson.of(naviosJson.toArray(ValorJson[]::new));
 	}
 
-	private static JsonObject capitaoPublicoJson(Capitao capitao) {
-		JsonObject.Builder builder = JsonObject.builder()
+	private static ObjetoJson capitaoPublicoJson(Capitao capitao) {
+		ObjetoJson.Builder builder = ObjetoJson.builder()
 				.put("id", capitao.id())
 				.put("nome", capitao.nome())
 				.put("nacionalidade", capitao.nacionalidade().name())
 				.put("portoOrigem", capitao.portoOrigem())
-				.put("pericias", JsonObject.builder()
+				.put("pericias", ObjetoJson.builder()
 						.put("navegacao", BigDecimal.valueOf(capitao.pericias().navegacao()))
 						.put("rastrear", BigDecimal.valueOf(capitao.pericias().rastrear()))
 						.put("lideranca", BigDecimal.valueOf(capitao.pericias().lideranca()))
@@ -9373,8 +9401,8 @@ public final class Partida {
 		return builder.build();
 	}
 
-	private static JsonObject navioPublicoJson(Navio navio) {
-		return JsonObject.builder()
+	private static ObjetoJson navioPublicoJson(Navio navio) {
+		return ObjetoJson.builder()
 				.put("id", navio.id())
 				.put("tipo", navio.tipo().name())
 				.put("tipoRotulo", navio.tipo().rotulo())
@@ -9461,10 +9489,10 @@ public final class Partida {
 				: Optional.of(resolucoesEvento.get(resolucoesEvento.size() - 1));
 	}
 
-	private JsonObject selecaoEventoJson() {
-		List<JsonValue> opcoes = new ArrayList<>(selecaoEventoPendente.size());
+	private ObjetoJson selecaoEventoJson() {
+		List<ValorJson> opcoes = new ArrayList<>(selecaoEventoPendente.size());
 		for (Carta carta : selecaoEventoPendente) {
-			JsonObject.Builder opcao = JsonObject.builder()
+			ObjetoJson.Builder opcao = ObjetoJson.builder()
 					.put("id", carta.id())
 					.put("texto", carta.texto())
 					.put("efeitoResolvido", carta.efeitoResolvido())
@@ -9480,13 +9508,13 @@ public final class Partida {
 			}
 			opcoes.add(opcao.build());
 		}
-		return JsonObject.builder()
+		return ObjetoJson.builder()
 				.put("pendente", true)
 				.put("rodada", BigDecimal.valueOf(rodadaAtual == null ? 0 : rodadaAtual.numero()))
 				.put("responsavel", jogadores.get(0))
 				.putStrings("utilizados", preparacao == null ? List.of()
 						: preparacao.eventosUtilizados().stream().sorted().toList())
-				.put("opcoes", JsonArray.of(opcoes.toArray(JsonValue[]::new)))
+				.put("opcoes", ListaJson.of(opcoes.toArray(ValorJson[]::new)))
 				.build();
 	}
 
@@ -12062,13 +12090,13 @@ public final class Partida {
 		ultimaCompraPorJogador.remove(jogadorId);
 		comprasComGloria.remove(jogadorId);
 		perdoesUsados.removeIf(chave -> chave.endsWith(":" + jogadorId));
-		Map<String, JsonValue> estado = new LinkedHashMap<>();
-		estado.put("ouro", new JsonNumber(BigDecimal.ZERO));
-		estado.put("tripulacaoAtual", new JsonNumber(BigDecimal.ZERO));
+		Map<String, ValorJson> estado = new LinkedHashMap<>();
+		estado.put("ouro", new NumeroJson(BigDecimal.ZERO));
+		estado.put("tripulacaoAtual", new NumeroJson(BigDecimal.ZERO));
 		estado.put("danos", danosZeradosJson());
-		estado.put("carga", JsonArray.empty());
-		estado.put("armasEspeciais", JsonArray.empty());
-		estado.put("modificacoes", JsonArray.empty());
+		estado.put("carga", ListaJson.empty());
+		estado.put("armasEspeciais", ListaJson.empty());
+		estado.put("modificacoes", ListaJson.empty());
 		salvarEstado(jogadorId, estado);
 		if (preparacao != null) {
 			preparacao.definirOuroInicial(jogadorId, 0);
@@ -12158,13 +12186,13 @@ public final class Partida {
 		portoOuroEnterrado.put(jogadorId, novo.portoOrigem());
 		preparacao.definirOuroInicial(jogadorId, regra.ouroABordo());
 		List<Carta> cartasIniciais = preparacao.adicionarCartasGloriaIniciais(jogadorId);
-		Map<String, JsonValue> estado = new LinkedHashMap<>();
-		estado.put("ouro", new JsonNumber(BigDecimal.valueOf(regra.ouroABordo())));
-		estado.put("tripulacaoAtual", new JsonNumber(BigDecimal.valueOf(navio.tripulacao())));
+		Map<String, ValorJson> estado = new LinkedHashMap<>();
+		estado.put("ouro", new NumeroJson(BigDecimal.valueOf(regra.ouroABordo())));
+		estado.put("tripulacaoAtual", new NumeroJson(BigDecimal.valueOf(navio.tripulacao())));
 		estado.put("danos", danosZeradosJson());
-		estado.put("carga", JsonArray.empty());
-		estado.put("armasEspeciais", JsonArray.empty());
-		estado.put("modificacoes", JsonArray.empty());
+		estado.put("carga", ListaJson.empty());
+		estado.put("armasEspeciais", ListaJson.empty());
+		estado.put("modificacoes", ListaJson.empty());
 		salvarEstado(jogadorId, estado);
 		posicoesNavios.put(jogadorId, PosicaoNavio.emPorto(zonaDoPorto(novo.portoOrigem()),
 				novo.portoOrigem()));
@@ -12277,7 +12305,7 @@ public final class Partida {
 		}
 		descartarPossesDoCapitao(jogadorId, false);
 		if (preparacao != null && preparacao.modo() == ModoCapitaes.LOTE_ESCOLHA) {
-			JsonObject.Builder extraLote = JsonObject.builder().put("aposentado", true);
+			ObjetoJson.Builder extraLote = ObjetoJson.builder().put("aposentado", true);
 			if (!preparacao.temCapitaoNoLote(jogadorId)) {
 				encerrarSemSubstituto();
 				registrarEventoPublico(jogadorId, "APOSENTADORIA",
@@ -12295,7 +12323,7 @@ public final class Partida {
 					+ " aposentou-se; escolha o sucessor do lote", extraLote.build(), true);
 		}
 		Optional<Capitao> sucessor = sortearSucessor(jogadorId);
-		JsonObject.Builder extra = JsonObject.builder().put("aposentado", true);
+		ObjetoJson.Builder extra = ObjetoJson.builder().put("aposentado", true);
 		if (sucessor.isEmpty()) {
 			encerrarSemSubstituto();
 			registrarEventoPublico(jogadorId, "APOSENTADORIA",
@@ -12316,7 +12344,7 @@ public final class Partida {
 				+ " aposentou-se; sucessão preparada para o próximo turno", extra.build(), true);
 	}
 
-	private ResultadoAcao executarSaque(String jogadorId, long sequencia, JsonObject comando) {
+	private ResultadoAcao executarSaque(String jogadorId, long sequencia, ObjetoJson comando) {
 		String modo = textoObrigatorio(comando, "modo");
 		if (modo == null) {
 			modo = textoObrigatorio(comando, "operacao");
@@ -12344,7 +12372,7 @@ public final class Partida {
 		} catch (RegraJogoException e) {
 			throw registrarRejeicao(jogadorId, sequencia, e.codigo(), e.getMessage());
 		}
-		JsonObject extra = JsonObject.builder()
+		ObjetoJson extra = ObjetoJson.builder()
 				.put("saque", resultado.paraJson())
 				.put("ouroRecebido", BigDecimal.valueOf(resultado.ouroRecebido()))
 				.put("navioCapturado", resultado.navioCapturado())
@@ -12355,7 +12383,7 @@ public final class Partida {
 				+ (resultado.navioCapturado() ? ", navio capturado" : ""), extra, false);
 	}
 
-	private static boolean possuiCamposSelecaoSaque(JsonObject comando) {
+	private static boolean possuiCamposSelecaoSaque(ObjetoJson comando) {
 		if (comando == null) {
 			return false;
 		}
@@ -12368,15 +12396,15 @@ public final class Partida {
 		return false;
 	}
 
-	private static Saque.Escolha lerEscolhaSaque(JsonObject comando) {
-		JsonObject cmd = comando == null ? JsonObject.empty() : comando;
+	private static Saque.Escolha lerEscolhaSaque(ObjetoJson comando) {
+		ObjetoJson cmd = comando == null ? ObjetoJson.empty() : comando;
 		return new Saque.Escolha(ouroSaque(cmd), listaTextoSaque(cmd, "cargas"),
 				listaTextoSaque(cmd, "cartas", "cartasGloria"), booleanoSaque(cmd, "rumor"),
 				listaTextoSaque(cmd, "armas"), listaTextoSaque(cmd, "especialistas"),
 				booleanoSaque(cmd, "capturarNavio"));
 	}
 
-	private static int ouroSaque(JsonObject comando) {
+	private static int ouroSaque(ObjetoJson comando) {
 		for (String chave : List.of("ouro", "ouroSaque")) {
 			if (!comando.contains(chave)) {
 				continue;
@@ -12415,7 +12443,7 @@ public final class Partida {
 		return 0;
 	}
 
-	private static List<String> listaTextoSaque(JsonObject comando, String... chaves) {
+	private static List<String> listaTextoSaque(ObjetoJson comando, String... chaves) {
 		for (String chave : chaves) {
 			if (!comando.contains(chave)) {
 				continue;
@@ -12430,7 +12458,7 @@ public final class Partida {
 		return List.of();
 	}
 
-	private static boolean booleanoSaque(JsonObject comando, String chave) {
+	private static boolean booleanoSaque(ObjetoJson comando, String chave) {
 		if (!comando.contains(chave)) {
 			return false;
 		}
@@ -12440,7 +12468,7 @@ public final class Partida {
 
 	private ResultadoAcao executarDeclaracaoVitoria(String jogadorId, long sequencia) {
 		DeclaracaoRegistrada declaracao = registrarDeclaracaoVitoria(jogadorId, sequencia);
-		JsonObject extra = JsonObject.builder()
+		ObjetoJson extra = ObjetoJson.builder()
 				.put("declaracaoVitoria", declaracao.paraJson())
 				.put("gloriaPublica", BigDecimal.valueOf(declaracao.gloriaPublica()))
 				.put("ouroEnterrado", BigDecimal.valueOf(declaracao.ouroEnterrado()))
@@ -12917,7 +12945,7 @@ public final class Partida {
 				.findFirst().orElse(null);
 	}
 
-	private ResultadoAcao executarPerdaoClemencia(String jogadorId, long sequencia, JsonObject comando) {
+	private ResultadoAcao executarPerdaoClemencia(String jogadorId, long sequencia, ObjetoJson comando) {
 		if (emCombate() || ataqueMercante != null) {
 			throw registrarRejeicao(jogadorId, sequencia, RegraJogoException.EVENTO_INVALIDO,
 					"Perdão não pode ser usado durante combate ou ataque mercante");
@@ -12943,7 +12971,7 @@ public final class Partida {
 			throw registrarRejeicao(jogadorId, sequencia, e.codigo(), e.getMessage());
 		}
 		String detalhe = "Perdão de " + nacao.name() + " obtido por 5 ouros";
-		return new ResultadoAcao(detalhe, JsonObject.builder()
+		return new ResultadoAcao(detalhe, ObjetoJson.builder()
 				.put("evento", eventoId).put("nacao", nacao.name())
 				.put("custo", BigDecimal.valueOf(5))
 				.put("recompensaRestante", BigDecimal.ZERO).build(), false);
@@ -13307,7 +13335,7 @@ public final class Partida {
 	}
 
 	public synchronized long ultimaSequencia(String jogadorId) {
-		return ultimaSequenciaPorJogador.getOrDefault(jogadorId, 0L);
+		return diarioComandos.ultimaSequencia(jogadorId);
 	}
 
 	public synchronized List<Evento> eventos() {
@@ -13334,8 +13362,9 @@ public final class Partida {
 		return preparacao;
 	}
 
-	public synchronized JsonObject estadoPrivado(String jogadorId) {
-		return estadosPrivados.get(jogadorId);
+	public synchronized ObjetoJson estadoPrivado(String jogadorId) {
+		ObjetoJson privado = estadosPrivados.get(jogadorId);
+		return privado == null ? null : privado.copia();
 	}
 
 	public synchronized Tabuleiro tabuleiro() {
@@ -13841,13 +13870,12 @@ public final class Partida {
 	 * que o cliente continue na sequência seguinte sem repetir a tentativa.
 	 */
 	private RegraJogoException registrarRejeicao(String jogadorId, long sequencia, String codigo, String mensagem) {
-		JsonObject rejeicao = JsonObject.builder()
+		ObjetoJson rejeicao = ObjetoJson.builder()
 				.put("rejeitado", true)
 				.put("codigo", codigo)
 				.put("mensagem", mensagem)
 				.build();
-		resultadosPorJogador.computeIfAbsent(jogadorId, chave -> new LinkedHashMap<>()).put(sequencia, rejeicao);
-		ultimaSequenciaPorJogador.put(jogadorId, sequencia);
+		diarioComandos.registrarRejeicao(jogadorId, sequencia, rejeicao);
 		return new RegraJogoException(codigo, mensagem);
 	}
 }

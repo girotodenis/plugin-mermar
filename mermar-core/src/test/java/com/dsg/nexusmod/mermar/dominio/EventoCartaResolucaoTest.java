@@ -11,7 +11,8 @@ import java.util.Optional;
 
 import org.junit.jupiter.api.Test;
 
-import com.dsg.nexusmod.json.JsonObject;
+import com.dsg.nexusmod.mermar.dominio.json.ObjetoJson;
+import com.dsg.nexusmod.mermar.recursos.CatalogoXml;
 
 /** Resolução provisória de cada carta de evento oficial do catálogo. */
 class EventoCartaResolucaoTest {
@@ -21,12 +22,12 @@ class EventoCartaResolucaoTest {
 	private static final String FILLER = "CARTA-EVENTO-03";
 	private static final String FILLER_ALTERNATIVO = "CARTA-EVENTO-16";
 
-	private static JsonObject passar() {
-		return JsonObject.builder().put("acao", Partida.ACAO_PASSAR).build();
+	private static ObjetoJson passar() {
+		return ObjetoJson.builder().put("acao", Partida.ACAO_PASSAR).build();
 	}
 
-	private static JsonObject mover(String zona, String porto) {
-		JsonObject.Builder builder = JsonObject.builder()
+	private static ObjetoJson mover(String zona, String porto) {
+		ObjetoJson.Builder builder = ObjetoJson.builder()
 				.put("acao", Partida.ACAO_MOVER)
 				.put("zona", zona);
 		if (porto != null && !porto.isBlank()) {
@@ -44,7 +45,7 @@ class EventoCartaResolucaoTest {
 	}
 
 	private static Preparacao preparacaoComEvento(int numeroEvento, String... depoisIds) {
-		Catalogo catalogo = Catalogo.carregar();
+		Catalogo catalogo = CatalogoXml.carregar();
 		Preparacao preparacao = new Preparacao(catalogo, List.of(J1, J2),
 				new FixtureFase10.AleatoriedadeNeutra());
 		preparacao.escolherNavio(J1, TipoNavio.ESCUNA);

@@ -9,21 +9,21 @@ import java.math.BigDecimal;
 
 import org.junit.jupiter.api.Test;
 
-import com.dsg.nexusmod.json.JsonObject;
+import com.dsg.nexusmod.mermar.dominio.json.ObjetoJson;
 
 class RecrutamentoTest {
 
-	private static Partida.ResultadoComando enviar(Partida partida, String jogador, JsonObject comando) {
+	private static Partida.ResultadoComando enviar(Partida partida, String jogador, ObjetoJson comando) {
 		return partida.aplicarComando(jogador, partida.ultimaSequencia(jogador) + 1, comando);
 	}
 
-	private static RegraJogoException recusar(Partida partida, String jogador, JsonObject comando) {
+	private static RegraJogoException recusar(Partida partida, String jogador, ObjetoJson comando) {
 		return assertThrows(RegraJogoException.class,
 				() -> partida.aplicarComando(jogador, partida.ultimaSequencia(jogador) + 1, comando));
 	}
 
-	private static JsonObject recrutar(Integer tripulantes) {
-		JsonObject.Builder builder = JsonObject.builder()
+	private static ObjetoJson recrutar(Integer tripulantes) {
+		ObjetoJson.Builder builder = ObjetoJson.builder()
 				.put("acao", Partida.ACAO_PORTO)
 				.put("atividade", AcaoPorto.ATIVIDADE_RECRUTAR);
 		if (tripulantes != null) {
@@ -33,7 +33,7 @@ class RecrutamentoTest {
 	}
 
 	private static void definir(Partida partida, String jogador, int tripulacaoAtual, int ouro) {
-		partida.definirEstadoPrivado(jogador, JsonObject.builder()
+		partida.definirEstadoPrivado(jogador, ObjetoJson.builder()
 				.put("tripulacaoAtual", BigDecimal.valueOf(tripulacaoAtual))
 				.put("ouro", BigDecimal.valueOf(ouro))
 				.build());
@@ -128,8 +128,8 @@ class RecrutamentoTest {
 		assertEquals(2, partida.acoesRestantes(), "atividades da mesma ação de porto não consomem nova ação");
 	}
 
-	private static JsonObject operacaoRecrutamento(String operacao, Integer tripulantes) {
-		JsonObject.Builder builder = JsonObject.builder()
+	private static ObjetoJson operacaoRecrutamento(String operacao, Integer tripulantes) {
+		ObjetoJson.Builder builder = ObjetoJson.builder()
 				.put("acao", Partida.ACAO_PORTO)
 				.put("atividade", AcaoPorto.ATIVIDADE_RECRUTAR)
 				.put("operacao", operacao);

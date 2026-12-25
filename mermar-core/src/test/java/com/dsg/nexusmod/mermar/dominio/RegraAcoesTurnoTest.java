@@ -12,8 +12,8 @@ import java.util.List;
 
 import org.junit.jupiter.api.Test;
 
-import com.dsg.nexusmod.json.JsonArray;
-import com.dsg.nexusmod.json.JsonObject;
+import com.dsg.nexusmod.mermar.dominio.json.ListaJson;
+import com.dsg.nexusmod.mermar.dominio.json.ObjetoJson;
 
 class RegraAcoesTurnoTest {
 
@@ -21,19 +21,19 @@ class RegraAcoesTurnoTest {
 	private static final String PORTO_J1 = "P01";
 	private static final String MERCADOR_Z01 = "MERCADOR-Z01";
 
-	private static Partida.ResultadoComando enviar(Partida partida, String jogador, JsonObject comando) {
+	private static Partida.ResultadoComando enviar(Partida partida, String jogador, ObjetoJson comando) {
 		return partida.aplicarComando(jogador, partida.ultimaSequencia(jogador) + 1, comando);
 	}
 
-	private static RegraJogoException recusar(Partida partida, String jogador, JsonObject comando) {
+	private static RegraJogoException recusar(Partida partida, String jogador, ObjetoJson comando) {
 		return assertThrows(RegraJogoException.class,
 				() -> partida.aplicarComando(jogador, partida.ultimaSequencia(jogador) + 1, comando));
 	}
 
 	private static void definirCargaEOuro(Partida partida, String jogador, List<String> cargas, Integer ouro) {
-		JsonObject.Builder builder = JsonObject.builder();
+		ObjetoJson.Builder builder = ObjetoJson.builder();
 		if (cargas != null) {
-			builder.put("carga", JsonArray.ofStrings(cargas));
+			builder.put("carga", ListaJson.ofStrings(cargas));
 		}
 		if (ouro != null) {
 			builder.put("ouro", BigDecimal.valueOf(ouro));
@@ -41,12 +41,12 @@ class RegraAcoesTurnoTest {
 		partida.definirEstadoPrivado(jogador, builder.build());
 	}
 
-	private static JsonObject comando(String acao) {
-		return JsonObject.builder().put("acao", acao).build();
+	private static ObjetoJson comando(String acao) {
+		return ObjetoJson.builder().put("acao", acao).build();
 	}
 
-	private static JsonObject mover(String zona, String porto) {
-		JsonObject.Builder builder = JsonObject.builder()
+	private static ObjetoJson mover(String zona, String porto) {
+		ObjetoJson.Builder builder = ObjetoJson.builder()
 				.put("acao", Partida.ACAO_MOVER)
 				.put("zona", zona);
 		if (porto != null && !porto.isBlank()) {
@@ -55,41 +55,41 @@ class RegraAcoesTurnoTest {
 		return builder.build();
 	}
 
-	private static JsonObject aportar() {
+	private static ObjetoJson aportar() {
 		return comando(Partida.ACAO_PORTO);
 	}
 
-	private static JsonObject comprar() {
-		return JsonObject.builder()
+	private static ObjetoJson comprar() {
+		return ObjetoJson.builder()
 				.put("acao", Partida.ACAO_PORTO)
 				.put("atividade", AcaoPorto.ATIVIDADE_COMPRAR)
 				.build();
 	}
 
-	private static JsonObject concluirCompraSemCargas() {
-		return JsonObject.builder()
+	private static ObjetoJson concluirCompraSemCargas() {
+		return ObjetoJson.builder()
 				.put("acao", Partida.ACAO_PORTO)
 				.put("atividade", AcaoPorto.ATIVIDADE_COMPRAR)
-				.put("cargas", JsonArray.ofStrings(List.of()))
+				.put("cargas", ListaJson.ofStrings(List.of()))
 				.build();
 	}
 
-	private static JsonObject vender(String... ids) {
-		return JsonObject.builder()
+	private static ObjetoJson vender(String... ids) {
+		return ObjetoJson.builder()
 				.put("acao", Partida.ACAO_PORTO)
 				.put("atividade", AcaoPorto.ATIVIDADE_VENDER)
-				.put("cargas", JsonArray.ofStrings(List.of(ids)))
+				.put("cargas", ListaJson.ofStrings(List.of(ids)))
 				.build();
 	}
 
-	private static JsonObject rastrear(String alvo) {
-		return JsonObject.builder()
+	private static ObjetoJson rastrear(String alvo) {
+		return ObjetoJson.builder()
 				.put("acao", Partida.ACAO_RASTREAR)
 				.put("alvo", alvo)
 				.build();
 	}
 
-	private static JsonObject passar() {
+	private static ObjetoJson passar() {
 		return comando(Partida.ACAO_PASSAR);
 	}
 

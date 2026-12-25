@@ -20,6 +20,7 @@ import com.dsg.nexusmod.mermar.dominio.Partida;
 import com.dsg.nexusmod.mermar.rede.BarramentoRede;
 import com.dsg.nexusmod.mermar.rede.Envelope;
 import com.dsg.nexusmod.mermar.rede.TipoMensagem;
+import com.dsg.nexusmod.mermar.recursos.CatalogoXml;
 
 class TelaResolucaoRumorTest {
 
@@ -150,7 +151,7 @@ class TelaResolucaoRumorTest {
 
 	private static TelaResolucaoRumor tela(EnviadorFake enviador, BarramentoRede barramento,
 			List<Boolean> voltou) {
-		return new TelaResolucaoRumor(Catalogo.carregar(), enviador, barramento, () -> voltou.add(true));
+		return new TelaResolucaoRumor(CatalogoXml.carregar(), enviador, barramento, () -> voltou.add(true));
 	}
 
 	private static void pintar(TelaResolucaoRumor tela) {

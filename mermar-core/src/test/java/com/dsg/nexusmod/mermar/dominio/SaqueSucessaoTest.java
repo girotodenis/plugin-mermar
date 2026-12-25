@@ -12,34 +12,34 @@ import java.util.List;
 
 import org.junit.jupiter.api.Test;
 
-import com.dsg.nexusmod.json.JsonArray;
-import com.dsg.nexusmod.json.JsonObject;
+import com.dsg.nexusmod.mermar.dominio.json.ListaJson;
+import com.dsg.nexusmod.mermar.dominio.json.ObjetoJson;
 
 class SaqueSucessaoTest {
 
-	private static Partida.ResultadoComando enviar(Partida partida, String jogador, JsonObject comando) {
+	private static Partida.ResultadoComando enviar(Partida partida, String jogador, ObjetoJson comando) {
 		return partida.aplicarComando(jogador, partida.ultimaSequencia(jogador) + 1, comando);
 	}
 
-	private static RegraJogoException recusar(Partida partida, String jogador, JsonObject comando) {
+	private static RegraJogoException recusar(Partida partida, String jogador, ObjetoJson comando) {
 		return assertThrows(RegraJogoException.class,
 				() -> partida.aplicarComando(jogador, partida.ultimaSequencia(jogador) + 1, comando));
 	}
 
-	private static JsonObject passar() {
-		return JsonObject.builder().put("acao", Partida.ACAO_PASSAR).build();
+	private static ObjetoJson passar() {
+		return ObjetoJson.builder().put("acao", Partida.ACAO_PASSAR).build();
 	}
 
-	private static JsonObject aposentar() {
-		return JsonObject.builder().put("acao", Partida.ACAO_APOSENTAR).build();
+	private static ObjetoJson aposentar() {
+		return ObjetoJson.builder().put("acao", Partida.ACAO_APOSENTAR).build();
 	}
 
-	private static JsonObject mover(String zona) {
-		return JsonObject.builder().put("acao", Partida.ACAO_MOVER).put("zona", zona).build();
+	private static ObjetoJson mover(String zona) {
+		return ObjetoJson.builder().put("acao", Partida.ACAO_MOVER).put("zona", zona).build();
 	}
 
-	private static JsonObject atividade(String atividade) {
-		JsonObject.Builder builder = JsonObject.builder()
+	private static ObjetoJson atividade(String atividade) {
+		ObjetoJson.Builder builder = ObjetoJson.builder()
 				.put("acao", Partida.ACAO_PORTO)
 				.put("atividade", atividade);
 		return builder.build();
@@ -132,7 +132,7 @@ class SaqueSucessaoTest {
 		assertTrue(partida.saquePendente("J1").isPresent());
 		int acoesAntes = partida.acoesRestantes();
 		long sequencia = partida.ultimaSequencia("J1") + 1;
-		JsonObject comandoSaque = JsonObject.builder()
+		ObjetoJson comandoSaque = ObjetoJson.builder()
 				.put("acao", Partida.ACAO_APLICAR_SAQUE)
 				.put("modo", "TUDO")
 				.build();
@@ -166,7 +166,7 @@ class SaqueSucessaoTest {
 		assertEquals(cartasGloriaTotalAntes, cartasGloriaEmJogo(partida));
 		assertEquals(acoesAntes, partida.acoesRestantes());
 
-		RegraJogoException semSaque = recusar(partida, "J1", JsonObject.builder()
+		RegraJogoException semSaque = recusar(partida, "J1", ObjetoJson.builder()
 				.put("acao", Partida.ACAO_APLICAR_SAQUE)
 				.put("modo", "TUDO")
 				.build());
@@ -187,13 +187,13 @@ class SaqueSucessaoTest {
 		partida.iniciarCombateTripulacaoEntreJogadores("J1", "J2");
 		int ouroAntes = partida.ouro("J1");
 
-		Partida.ResultadoComando comando = enviar(partida, "J1", JsonObject.builder()
+		Partida.ResultadoComando comando = enviar(partida, "J1", ObjetoJson.builder()
 				.put("acao", Partida.ACAO_APLICAR_SAQUE)
 				.put("modo", "SELECAO")
 				.put("ouro", BigDecimal.valueOf(3))
-				.put("cargas", JsonArray.ofStrings(List.of("CARGA-02")))
-				.put("cartas", JsonArray.ofStrings(List.of(cartaJ2)))
-				.put("armas", JsonArray.ofStrings(List.of("ARMA-01")))
+				.put("cargas", ListaJson.ofStrings(List.of("CARGA-02")))
+				.put("cartas", ListaJson.ofStrings(List.of(cartaJ2)))
+				.put("armas", ListaJson.ofStrings(List.of("ARMA-01")))
 				.put("rumor", false)
 				.put("capturarNavio", false)
 				.build());
@@ -205,7 +205,7 @@ class SaqueSucessaoTest {
 		assertTrue(partida.preparacao().cartasGloria("J1").stream()
 				.anyMatch(carta -> carta.id().equals(cartaJ2)));
 		assertTrue(partida.saquePendente("J1").isEmpty());
-		JsonObject saque = comando.resultado().getObject("saque").orElseThrow();
+		ObjetoJson saque = comando.resultado().getObject("saque").orElseThrow();
 		assertEquals(3, saque.getNumber("ouroRecebido").orElseThrow().intValue());
 		assertTrue(saque.getArray("descartados").orElseThrow().toString().contains("CARGA:CARGA-01"),
 				"itens não selecionados são descartados");
@@ -217,7 +217,7 @@ class SaqueSucessaoTest {
 		FixtureFase12.definirOuro(partida, "J2", 7);
 		partida.iniciarCombateTripulacaoEntreJogadores("J1", "J2");
 
-		RegraJogoException ouroExcedente = recusar(partida, "J1", JsonObject.builder()
+		RegraJogoException ouroExcedente = recusar(partida, "J1", ObjetoJson.builder()
 				.put("acao", Partida.ACAO_APLICAR_SAQUE)
 				.put("modo", "SELECAO")
 				.put("ouro", BigDecimal.valueOf(99))
@@ -225,9 +225,9 @@ class SaqueSucessaoTest {
 		assertEquals(RegraJogoException.SAQUE_INVALIDO, ouroExcedente.codigo());
 		assertTrue(partida.saquePendente("J1").isPresent());
 
-		RegraJogoException cargaInexistente = recusar(partida, "J1", JsonObject.builder()
+		RegraJogoException cargaInexistente = recusar(partida, "J1", ObjetoJson.builder()
 				.put("acao", Partida.ACAO_APLICAR_SAQUE)
-				.put("cargas", JsonArray.ofStrings(List.of("CARGA-999")))
+				.put("cargas", ListaJson.ofStrings(List.of("CARGA-999")))
 				.build());
 		assertEquals(RegraJogoException.SAQUE_INVALIDO, cargaInexistente.codigo());
 		assertTrue(partida.saquePendente("J1").isPresent(), "seleção inválida não consome o saque");
@@ -240,11 +240,11 @@ class SaqueSucessaoTest {
 		FixtureFase12.definirCarga(partida, "J2", new Carga("CARGA-01", "ACUCAR"));
 		partida.iniciarCombateTripulacaoEntreJogadores("J1", "J2");
 
-		JsonObject publica = partida.visaoPublicaPara("J2").paraJson();
+		ObjetoJson publica = partida.visaoPublicaPara("J2").paraJson();
 		assertFalse(publica.toString().contains("saquePendente"));
 		assertFalse(partida.visaoPrivadaPara("J2").paraJson().toString().contains("saquePendente"));
 		assertFalse(partida.visaoPara("J2").toString().contains("saquePendente"));
-		JsonObject saque = partida.visaoPrivadaPara("J1").paraJson()
+		ObjetoJson saque = partida.visaoPrivadaPara("J1").paraJson()
 				.getObject("saquePendente").orElseThrow();
 		assertEquals(7, saque.getNumber("ouroDisponivel").orElseThrow().intValue());
 		assertEquals(1, saque.getArray("cargas").orElseThrow().size());
@@ -323,7 +323,7 @@ class SaqueSucessaoTest {
 
 		// J1 passa; J2 contrata especialista, depois obtém rumor e reivindica missão.
 		enviar(partida, "J1", passar());
-		assertTrue(enviar(partida, "J2", JsonObject.builder()
+		assertTrue(enviar(partida, "J2", ObjetoJson.builder()
 				.put("acao", Partida.ACAO_PORTO)
 				.put("atividade", AcaoPorto.ATIVIDADE_ESPECIALISTA)
 				.put("carta", "GLORIA-10")
@@ -338,7 +338,7 @@ class SaqueSucessaoTest {
 		enviar(partida, "J2", passar());
 
 		enviar(partida, "J1", passar());
-		assertTrue(enviar(partida, "J2", JsonObject.builder()
+		assertTrue(enviar(partida, "J2", ObjetoJson.builder()
 				.put("acao", Partida.ACAO_PORTO)
 				.put("atividade", AcaoPorto.ATIVIDADE_MISSAO)
 				.put("operacao", "REIVINDICAR")
@@ -614,7 +614,7 @@ class SaqueSucessaoTest {
 	@Test
 	void aposentadoriaProibidaAposExecutarAcao() {
 		Partida partida = FixtureFase12.partida(5, dadoSucesso());
-		assertTrue(enviar(partida, "J1", JsonObject.builder()
+		assertTrue(enviar(partida, "J1", ObjetoJson.builder()
 				.put("acao", Partida.ACAO_PORTO)
 				.build()).aplicado());
 
@@ -629,7 +629,7 @@ class SaqueSucessaoTest {
 		assertNotNull(decisao, "esperava decisão pendente");
 		assertTrue(partida.aplicarComando(decisao.jogadorId(),
 				partida.ultimaSequencia(decisao.jogadorId()) + 1,
-				JsonObject.builder()
+				ObjetoJson.builder()
 						.put("acao", Partida.ACAO_RESOLVER_DECISAO)
 						.put("decisaoId", decisao.id())
 						.put("opcao", opcao)

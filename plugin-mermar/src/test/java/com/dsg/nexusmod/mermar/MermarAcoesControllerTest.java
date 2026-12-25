@@ -23,11 +23,12 @@ import com.dsg.nexusmod.mermar.rede.BarramentoRede;
 import com.dsg.nexusmod.mermar.rede.ConfiguracaoRede;
 import com.dsg.nexusmod.mermar.rede.Envelope;
 import com.dsg.nexusmod.mermar.rede.TipoMensagem;
+import com.dsg.nexusmod.mermar.recursos.CatalogoXml;
 
 class MermarAcoesControllerTest {
 
 	private static MermarEstadoJogo estadoSincrono() {
-		return new MermarEstadoJogo(Catalogo.carregar(), ConfiguracaoRede.carregar(),
+		return new MermarEstadoJogo(CatalogoXml.carregar(), ConfiguracaoRede.carregar(),
 				new BarramentoRede(Runnable::run));
 	}
 

@@ -56,6 +56,7 @@ import com.dsg.nexusmod.mermar.rede.BarramentoRede;
 import com.dsg.nexusmod.mermar.rede.Envelope;
 import com.dsg.nexusmod.mermar.rede.SessaoRede;
 import com.dsg.nexusmod.mermar.rede.TipoMensagem;
+import com.dsg.nexusmod.mermar.recursos.CatalogoXml;
 
 /**
  * Painel de ações jogáveis: envia comandos autorizados ao servidor da sala e
@@ -226,7 +227,7 @@ final class AcoesPanel extends JPanel implements Notificavel {
 	}
 
 	AcoesPanel(SessaoRede sessao) {
-		this(sessao, Catalogo.carregar());
+		this(sessao, CatalogoXml.carregar());
 	}
 
 	AcoesPanel(SessaoRede sessao, Catalogo catalogo) {
@@ -234,12 +235,12 @@ final class AcoesPanel extends JPanel implements Notificavel {
 	}
 
 	AcoesPanel(Enviador enviador) {
-		this(enviador, Catalogo.carregar());
+		this(enviador, CatalogoXml.carregar());
 	}
 
 	AcoesPanel(Enviador enviador, Catalogo catalogo) {
 		this.enviador = enviador;
-		this.catalogo = catalogo == null ? Catalogo.carregar() : catalogo;
+		this.catalogo = catalogo == null ? CatalogoXml.carregar() : catalogo;
 		this.informacoesPanel = new InformacoesPanel(this.catalogo);
 		this.demandasPanel = new DemandasPanel(this.catalogo);
 		this.cartasJogador = new CartasJogadorPanel(this.catalogo, this::enviarEscolhaNavio);

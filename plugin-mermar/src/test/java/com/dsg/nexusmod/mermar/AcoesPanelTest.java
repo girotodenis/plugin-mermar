@@ -43,6 +43,8 @@ import com.dsg.nexusmod.mermar.dominio.PosicaoNavio;
 import com.dsg.nexusmod.mermar.dominio.Preparacao;
 import com.dsg.nexusmod.mermar.dominio.TipoNavio;
 import com.dsg.nexusmod.mermar.rede.BarramentoRede;
+import com.dsg.nexusmod.mermar.recursos.CatalogoXml;
+import com.dsg.nexusmod.mermar.rede.AdaptadorProtocoloJson;
 
 class AcoesPanelTest {
 
@@ -59,7 +61,7 @@ class AcoesPanelTest {
 	}
 
 	private static Partida partidaRevelada() {
-		Preparacao preparacao = new Preparacao(Catalogo.carregar(), List.of("J1", "J2"),
+		Preparacao preparacao = new Preparacao(CatalogoXml.carregar(), List.of("J1", "J2"),
 				new AleatoriedadeNeutra());
 		preparacao.escolherNavio("J1", TipoNavio.ESCUNA);
 		preparacao.escolherNavio("J2", TipoNavio.CARAVELA);
@@ -160,7 +162,7 @@ class AcoesPanelTest {
 		Partida partida = partidaRevelada();
 		List<JsonObject> enviados = new CopyOnWriteArrayList<>();
 		AcoesPanel painel = new AcoesPanel(enviados::add);
-		painel.atualizar(partida.visaoPara("J1"));
+		painel.atualizar(AdaptadorProtocoloJson.paraHost(partida.visaoPara("J1")));
 
 		JButton passar = achar(painel, JButton.class, "Passar");
 		assertNotNull(passar);
@@ -174,8 +176,8 @@ class AcoesPanelTest {
 		JsonObject comandoPorto = aguardarComando(enviados,
 				comando -> Partida.ACAO_PORTO.equals(comando.getString("acao").orElse(""))
 						&& !comando.contains("atividade"));
-		partida.aplicarComando("J1", partida.ultimaSequencia("J1") + 1, comandoPorto);
-		painel.atualizar(partida.visaoPara("J1"));
+		partida.aplicarComando("J1", partida.ultimaSequencia("J1") + 1, AdaptadorProtocoloJson.paraComando(comandoPorto));
+		painel.atualizar(AdaptadorProtocoloJson.paraHost(partida.visaoPara("J1")));
 
 		JButton consultar = achar(painel, JButton.class, "Consultar oferta");
 		assertNotNull(consultar);
@@ -184,8 +186,8 @@ class AcoesPanelTest {
 		consultar.doClick();
 		JsonObject consulta = aguardarComando(enviados,
 				comando -> AcaoPorto.ATIVIDADE_COMPRAR.equals(comando.getString("atividade").orElse("")));
-		partida.aplicarComando("J1", partida.ultimaSequencia("J1") + 1, consulta);
-		painel.atualizar(partida.visaoPara("J1"));
+		partida.aplicarComando("J1", partida.ultimaSequencia("J1") + 1, AdaptadorProtocoloJson.paraComando(consulta));
+		painel.atualizar(AdaptadorProtocoloJson.paraHost(partida.visaoPara("J1")));
 
 		JList<?> ofertaList = achar(painel, JList.class, "ofertaList");
 		assertNotNull(ofertaList);
@@ -213,13 +215,13 @@ class AcoesPanelTest {
 		Partida partida = partidaRevelada();
 		List<JsonObject> enviados = new CopyOnWriteArrayList<>();
 		AcoesPanel painel = new AcoesPanel(enviados::add);
-		painel.atualizar(partida.visaoPara("J2"));
+		painel.atualizar(AdaptadorProtocoloJson.paraHost(partida.visaoPara("J2")));
 		JButton passarJ2 = achar(painel, JButton.class, "Passar");
 		assertNotNull(passarJ2);
 		assertFalse(passarJ2.isEnabled(), "J2 não pode agir no turno de J1");
 
 		partida.definirDecisaoPendente("DEC-TESTE", "J1", "Escolher uma opção", List.of("A", "B"));
-		painel.atualizar(partida.visaoPara("J1"));
+		painel.atualizar(AdaptadorProtocoloJson.paraHost(partida.visaoPara("J1")));
 		JComboBox<?> opcoes = achar(painel, JComboBox.class, "decisaoOpcoesCombo");
 		assertNotNull(opcoes);
 		assertEquals(2, opcoes.getItemCount());
@@ -498,8 +500,8 @@ class AcoesPanelTest {
 								.put("tipoAlvo", "JOGADOR")
 								.put("ouroDisponivel", BigDecimal.valueOf(7))
 								.put("cargas", JsonArray.of(
-										new Carga("CARGA-01", "ACUCAR").paraJson(),
-										new Carga("CARGA-02", "RUM").paraJson()))
+										AdaptadorProtocoloJson.paraHost(new Carga("CARGA-01", "ACUCAR").paraJson()),
+										AdaptadorProtocoloJson.paraHost(new Carga("CARGA-02", "RUM").paraJson())))
 								.put("cartasGloria", JsonArray.ofStrings(List.of("CARTA-GLORIA-01")))
 								.put("rumor", "CARTA-RUMOR-01")
 								.put("armas", JsonArray.ofStrings(List.of("ARMA-01")))
@@ -853,8 +855,8 @@ class AcoesPanelTest {
 								.put("ouro", BigDecimal.TEN)
 								.put("ouroEnterrado", BigDecimal.ZERO)
 								.put("carga", JsonArray.of(
-										new Carga("CARGA-01", "ACUCAR").paraJson(),
-										new Carga("CARGA-02", "RUM").paraJson()))
+										AdaptadorProtocoloJson.paraHost(new Carga("CARGA-01", "ACUCAR").paraJson()),
+										AdaptadorProtocoloJson.paraHost(new Carga("CARGA-02", "RUM").paraJson())))
 								.put("cartas", JsonArray.of(JsonObject.builder()
 										.put("id", "CARTA-GLORIA-01")
 										.put("texto", "Receba 2 ouros extras ao vender mercadorias.")
@@ -1297,7 +1299,7 @@ class AcoesPanelTest {
 		AcoesPanel painel = new AcoesPanel(enviados::add);
 		List<String> acionados = new CopyOnWriteArrayList<>();
 		painel.definirAoResolverRumor(acionados::add);
-		painel.atualizar(comRumor(partida.visaoPara("J1"), "PORTO", "P01"));
+		painel.atualizar(comRumor(AdaptadorProtocoloJson.paraHost(partida.visaoPara("J1")), "PORTO", "P01"));
 
 		JButton porto = achar(painel, JButton.class, "Investigar rumor (porto)");
 		JButton mar = achar(painel, JButton.class, "Investigar rumor (mar)");
@@ -1309,7 +1311,7 @@ class AcoesPanelTest {
 		assertEquals(List.of("PORTO"), acionados);
 		assertTrue(enviados.isEmpty(), "redirecionar não envia comando direto");
 
-		painel.atualizar(comRumor(partida.visaoPara("J1"), "PORTO", "P02"));
+		painel.atualizar(comRumor(AdaptadorProtocoloJson.paraHost(partida.visaoPara("J1")), "PORTO", "P02"));
 		assertFalse(achar(painel, JButton.class, "Investigar rumor (porto)").isEnabled(),
 				"rumor de outro porto não habilita o botão legado");
 	}
@@ -1320,7 +1322,7 @@ class AcoesPanelTest {
 		partida.registrarMovimento("J1", "Z01", "");
 		List<JsonObject> enviados = new CopyOnWriteArrayList<>();
 		AcoesPanel painel = new AcoesPanel(enviados::add);
-		painel.atualizar(comRumor(partida.visaoPara("J1"), "RASTREAR", "Z01"));
+		painel.atualizar(comRumor(AdaptadorProtocoloJson.paraHost(partida.visaoPara("J1")), "RASTREAR", "Z01"));
 
 		JButton mar = achar(painel, JButton.class, "Investigar rumor (mar)");
 		assertTrue(mar.isEnabled(), "rumor de mar na zona atual habilita o botão legado");
@@ -1329,14 +1331,14 @@ class AcoesPanelTest {
 				c -> Partida.ACAO_RASTREAR.equals(c.getString("acao").orElse("")));
 		assertTrue(comando.getBoolean("investigarRumor").orElse(false));
 
-		painel.atualizar(comRumor(partida.visaoPara("J1"), "RASTREAR", "Z99"));
+		painel.atualizar(comRumor(AdaptadorProtocoloJson.paraHost(partida.visaoPara("J1")), "RASTREAR", "Z99"));
 		assertFalse(achar(painel, JButton.class, "Investigar rumor (mar)").isEnabled(),
 				"rumor de outra zona não habilita o botão legado");
 	}
 
 	@Test
 	void cartaDeMissaoExibeProgressoEBotaoDeAcao() {
-		CartasJogadorPanel painel = new CartasJogadorPanel(Catalogo.carregar());
+		CartasJogadorPanel painel = new CartasJogadorPanel(CatalogoXml.carregar());
 		List<Boolean> chamados = new CopyOnWriteArrayList<>();
 		painel.definirAoResolverMissao(() -> chamados.add(true));
 		JsonObject missao = JsonObject.builder().put("id", "CARTA-MISSAO-16")
@@ -1424,7 +1426,7 @@ class AcoesPanelTest {
 		assertEquals(3, partida.acoesRestantes(), "turno inicia com três ações");
 		List<JsonObject> enviados = new CopyOnWriteArrayList<>();
 		AcoesPanel painel = new AcoesPanel(enviados::add);
-		painel.atualizar(comModoTeste(partida.visaoPara("J1")));
+		painel.atualizar(comModoTeste(AdaptadorProtocoloJson.paraHost(partida.visaoPara("J1"))));
 
 		JButton passar = achar(painel, JButton.class, "Passar");
 		assertNotNull(passar);
@@ -1468,7 +1470,7 @@ class AcoesPanelTest {
 
 		List<JsonObject> enviados = new CopyOnWriteArrayList<>();
 		AcoesPanel painel = new AcoesPanel(enviados::add);
-		painel.atualizar(partida.visaoPara("J1"));
+		painel.atualizar(AdaptadorProtocoloJson.paraHost(partida.visaoPara("J1")));
 
 		assertTrue(achar(painel, JButton.class, "Passar").isEnabled(),
 				"com a sessão de porto aberta o jogador ainda pode passar a vez");
@@ -1485,7 +1487,7 @@ class AcoesPanelTest {
 	}
 
 	private static void aplicar(Partida partida, String jogador, JsonObject comando) {
-		assertTrue(partida.aplicarComando(jogador, partida.ultimaSequencia(jogador) + 1, comando).aplicado());
+		assertTrue(partida.aplicarComando(jogador, partida.ultimaSequencia(jogador) + 1, AdaptadorProtocoloJson.paraComando(comando)).aplicado());
 	}
 
 	@Test

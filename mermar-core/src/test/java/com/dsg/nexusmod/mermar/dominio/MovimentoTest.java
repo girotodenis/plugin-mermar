@@ -14,14 +14,14 @@ import java.util.Optional;
 
 import org.junit.jupiter.api.Test;
 
-import com.dsg.nexusmod.json.JsonArray;
-import com.dsg.nexusmod.json.JsonObject;
-import com.dsg.nexusmod.json.JsonValue;
+import com.dsg.nexusmod.mermar.dominio.json.ListaJson;
+import com.dsg.nexusmod.mermar.dominio.json.ObjetoJson;
+import com.dsg.nexusmod.mermar.dominio.json.ValorJson;
 
 class MovimentoTest {
 
-	private static JsonObject mover(String zona, String porto) {
-		JsonObject.Builder builder = JsonObject.builder()
+	private static ObjetoJson mover(String zona, String porto) {
+		ObjetoJson.Builder builder = ObjetoJson.builder()
 				.put("acao", Partida.ACAO_MOVER)
 				.put("zona", zona);
 		if (porto != null && !porto.isBlank()) {
@@ -30,22 +30,22 @@ class MovimentoTest {
 		return builder.build();
 	}
 
-	private static JsonObject comando(String acao) {
-		return JsonObject.builder().put("acao", acao).build();
+	private static ObjetoJson comando(String acao) {
+		return ObjetoJson.builder().put("acao", acao).build();
 	}
 
-	private static PosicaoNavio posicaoPublica(JsonObject publica, String jogador) {
+	private static PosicaoNavio posicaoPublica(ObjetoJson publica, String jogador) {
 		return parsePosicao(publica.getObject("posicoes").orElseThrow().getObject(jogador).orElseThrow());
 	}
 
-	private static PosicaoNavio parsePosicao(JsonObject posicao) {
+	private static PosicaoNavio parsePosicao(ObjetoJson posicao) {
 		return new PosicaoNavio(posicao.getString("zona").orElse(""), posicao.getString("porto").orElse(""),
 				posicao.getString("local").orElse(""));
 	}
 
-	private static JsonObject portoPublico(JsonObject publica, String portoId) {
-		for (JsonValue valor : publica.getArray("portos").orElseThrow().values()) {
-			if (valor instanceof JsonObject porto && portoId.equals(porto.getString("id").orElse(""))) {
+	private static ObjetoJson portoPublico(ObjetoJson publica, String portoId) {
+		for (ValorJson valor : publica.getArray("portos").orElseThrow().values()) {
+			if (valor instanceof ObjetoJson porto && portoId.equals(porto.getString("id").orElse(""))) {
 				return porto;
 			}
 		}
@@ -77,7 +77,7 @@ class MovimentoTest {
 		assertEquals("J2", terceira.resultado().getString("jogadorAtivo").orElse(""));
 		assertEquals(3, terceira.resultado().getNumber("acoesRestantes").orElseThrow().intValue());
 
-		JsonObject publica = partida.visaoPublicaPara("J1").paraJson();
+		ObjetoJson publica = partida.visaoPublicaPara("J1").paraJson();
 		assertEquals(PosicaoNavio.emPorto("Z02", "P02"), posicaoPublica(publica, "J1"));
 		assertFalse(publica.toString().contains("CARGA"));
 	}
@@ -93,10 +93,10 @@ class MovimentoTest {
 		assertNotNull(modificacaoP04);
 
 		for (String jogador : List.of("J1", "J2")) {
-			JsonObject publica = partida.visaoPublicaPara(jogador).paraJson();
+			ObjetoJson publica = partida.visaoPublicaPara(jogador).paraJson();
 			assertModificacaoRevelada(publica, "P01", modificacaoP01);
 			assertModificacaoRevelada(publica, "P02", modificacaoP02);
-			JsonObject oculta = portoPublico(publica, "P04").getObject("modificacao").orElseThrow();
+			ObjetoJson oculta = portoPublico(publica, "P04").getObject("modificacao").orElseThrow();
 			assertFalse(oculta.getBoolean("revelada").orElse(true));
 			assertTrue(oculta.getBoolean("viradaParaBaixo").orElse(false));
 			assertTrue(oculta.getString("id").orElse("").isEmpty());
@@ -110,9 +110,9 @@ class MovimentoTest {
 		assertNotNull(modificacaoP04);
 		assertFalse(partida.tabuleiro().modificacaoRevelada("P04"));
 		for (String jogador : List.of("J1", "J2")) {
-			JsonObject publica = partida.visaoPublicaPara(jogador).paraJson();
+			ObjetoJson publica = partida.visaoPublicaPara(jogador).paraJson();
 			assertFalse(publica.toString().contains(modificacaoP04.id()));
-			JsonObject modificacao = portoPublico(publica, "P04").getObject("modificacao").orElseThrow();
+			ObjetoJson modificacao = portoPublico(publica, "P04").getObject("modificacao").orElseThrow();
 			assertFalse(modificacao.getBoolean("revelada").orElse(true));
 			assertTrue(modificacao.getBoolean("viradaParaBaixo").orElse(false));
 			assertTrue(modificacao.getString("id").orElse("").isEmpty());
@@ -125,15 +125,15 @@ class MovimentoTest {
 		assertEquals(PosicaoNavio.emPorto("Z04", "P04"), partida.posicaoNavio("J1"));
 		assertTrue(partida.tabuleiro().modificacaoRevelada("P04"));
 		for (String jogador : List.of("J1", "J2")) {
-			JsonObject publica = partida.visaoPublicaPara(jogador).paraJson();
+			ObjetoJson publica = partida.visaoPublicaPara(jogador).paraJson();
 			assertTrue(publica.toString().contains(modificacaoP04.id()),
 					"modificação revelada para todos os jogadores assim que alguém atraca no porto");
 			assertModificacaoRevelada(publica, "P04", modificacaoP04);
 		}
 	}
 
-	private static void assertModificacaoRevelada(JsonObject publica, String portoId, Carta modificacao) {
-		JsonObject json = portoPublico(publica, portoId).getObject("modificacao").orElseThrow();
+	private static void assertModificacaoRevelada(ObjetoJson publica, String portoId, Carta modificacao) {
+		ObjetoJson json = portoPublico(publica, portoId).getObject("modificacao").orElseThrow();
 		assertTrue(json.getBoolean("revelada").orElse(false));
 		assertFalse(json.getBoolean("viradaParaBaixo").orElse(true));
 		assertEquals(modificacao.id(), json.getString("id").orElse(""));
@@ -236,8 +236,8 @@ class MovimentoTest {
 	@Test
 	void cargaExcedenteEDescartadaAoSairDoPorto() {
 		Partida partida = FixtureFase06.partida();
-		partida.definirEstadoPrivado("J1", JsonObject.builder()
-				.put("carga", JsonArray.ofStrings(List.of("CARGA_A", "CARGA_B", "CARGA_C")))
+		partida.definirEstadoPrivado("J1", ObjetoJson.builder()
+				.put("carga", ListaJson.ofStrings(List.of("CARGA_A", "CARGA_B", "CARGA_C")))
 				.put("segredo", "NAO_VAZAR")
 				.build());
 		assertEquals(2, partida.preparacao().navio("J1").carga(), "escuna tem capacidade 2");
@@ -245,13 +245,13 @@ class MovimentoTest {
 		Partida.ResultadoComando saida = partida.aplicarComando("J1", 1, mover("Z01", ""));
 		assertTrue(saida.aplicado());
 		assertEquals(1, saida.resultado().getNumber("cargaDescartada").orElseThrow().intValue());
-		JsonArray carga = partida.estadoPrivado("J1").getArray("carga").orElseThrow();
+		ListaJson carga = partida.estadoPrivado("J1").getArray("carga").orElseThrow();
 		assertEquals(2, carga.size());
 		assertEquals("CARGA_A", carga.get(0).toJavaObject());
 		assertEquals("CARGA_B", carga.get(1).toJavaObject());
 		assertTrue(partida.estadoPrivado("J1").getString("segredo").isPresent());
 
-		JsonObject publica = partida.visaoPublicaPara("J1").paraJson();
+		ObjetoJson publica = partida.visaoPublicaPara("J1").paraJson();
 		assertFalse(publica.toString().contains("CARGA_A"));
 		assertFalse(publica.toString().contains("CARGA_C"));
 		assertFalse(publica.toString().contains("NAO_VAZAR"));
@@ -276,12 +276,12 @@ class MovimentoTest {
 		});
 		assertEquals(2, partida.preparacao().capitao("J1").valor(Pericia.RASTREAR));
 		partida.registrarMovimento("J1", "Z01", "");
-		partida.definirEstadoPrivado("J1", JsonObject.builder()
+		partida.definirEstadoPrivado("J1", ObjetoJson.builder()
 				.put("segredo", "SEGREDO_TESTE")
-				.put("carga", JsonArray.ofStrings(List.of("CARGA_PRIVADA")))
+				.put("carga", ListaJson.ofStrings(List.of("CARGA_PRIVADA")))
 				.build());
 
-		Partida.ResultadoComando resultado = partida.aplicarComando("J1", 1, JsonObject.builder()
+		Partida.ResultadoComando resultado = partida.aplicarComando("J1", 1, ObjetoJson.builder()
 				.put("acao", Partida.ACAO_RASTREAR)
 				.put("alvo", "MERCADOR-Z01")
 				.build());
@@ -296,9 +296,9 @@ class MovimentoTest {
 		assertEquals(3, teste.somaNumerica());
 		assertTrue(teste.sucesso());
 
-		JsonObject publica = partida.visaoPublicaPara("J1").paraJson();
-		JsonObject testeJson = publica.getArray("testesPericia").orElseThrow().values().stream()
-				.filter(JsonObject.class::isInstance).map(JsonObject.class::cast).findFirst().orElseThrow();
+		ObjetoJson publica = partida.visaoPublicaPara("J1").paraJson();
+		ObjetoJson testeJson = publica.getArray("testesPericia").orElseThrow().values().stream()
+				.filter(ObjetoJson.class::isInstance).map(ObjetoJson.class::cast).findFirst().orElseThrow();
 		assertEquals(3, testeJson.getNumber("quantidadeDados").orElseThrow().intValue());
 		assertEquals(1, testeJson.getNumber("sucessos").orElseThrow().intValue());
 		assertEquals(3, testeJson.getArray("dados").orElseThrow().size());
@@ -310,14 +310,14 @@ class MovimentoTest {
 		Partida.DecisaoPendente decisao = partida.decisaoPendente();
 		assertNotNull(decisao, "encontro mercante provisório abre decisão de ataque");
 		assertTrue(decisao.id().startsWith("MERCANTE_ATAQUE_"));
-		assertTrue(partida.aplicarComando("J1", 2, JsonObject.builder()
+		assertTrue(partida.aplicarComando("J1", 2, ObjetoJson.builder()
 				.put("acao", Partida.ACAO_RESOLVER_DECISAO)
 				.put("decisaoId", decisao.id())
 				.put("opcao", Partida.OPCAO_DEIXAR_PARTIR_MERCANTE)
 				.build()).aplicado());
 
 		RegraJogoException repetido = assertThrows(RegraJogoException.class,
-				() -> partida.aplicarComando("J1", 3, JsonObject.builder()
+				() -> partida.aplicarComando("J1", 3, ObjetoJson.builder()
 						.put("acao", Partida.ACAO_RASTREAR)
 						.put("alvo", "MERCADOR-Z01")
 						.build()));
@@ -360,7 +360,7 @@ class MovimentoTest {
 				() -> partida.aplicarComando("J1", 2, mover("Z02", "")));
 		assertEquals(RegraJogoException.AGUARDANDO_DECISAO, bloqueado.codigo());
 
-		partida.aplicarComando("J2", 1, JsonObject.builder()
+		partida.aplicarComando("J2", 1, ObjetoJson.builder()
 				.put("acao", Partida.ACAO_RESOLVER_DECISAO)
 				.put("decisaoId", "NPC-1")
 				.put("opcao", "IGNORAR")
@@ -398,7 +398,7 @@ class MovimentoTest {
 		assertNotNull(partida.decisaoPendente());
 		assertTrue(retomada.isEmpty());
 
-		partida.aplicarComando("J2", 1, JsonObject.builder()
+		partida.aplicarComando("J2", 1, ObjetoJson.builder()
 				.put("acao", Partida.ACAO_RESOLVER_DECISAO)
 				.put("decisaoId", "COMBATE-1")
 				.put("opcao", "FUGIR")

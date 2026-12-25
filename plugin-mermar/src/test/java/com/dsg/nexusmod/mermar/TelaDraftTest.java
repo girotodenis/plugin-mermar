@@ -23,6 +23,7 @@ import com.dsg.nexusmod.json.JsonArray;
 import com.dsg.nexusmod.json.JsonObject;
 import com.dsg.nexusmod.mermar.dominio.Catalogo;
 import com.dsg.nexusmod.mermar.dominio.Preparacao;
+import com.dsg.nexusmod.mermar.recursos.CatalogoXml;
 
 class TelaDraftTest {
 
@@ -96,7 +97,7 @@ class TelaDraftTest {
 	@Test
 	void exibeCartoesCompactosEmListaVertical() throws Exception {
 		SwingUtilities.invokeAndWait(() -> {
-			TelaDraft tela = new TelaDraft(Catalogo.carregar(), comando -> {}, null, null);
+			TelaDraft tela = new TelaDraft(CatalogoXml.carregar(), comando -> {}, null, null);
 			tela.iniciar(estado(false, JsonArray.of(capitao("A"), capitao("B"), capitao("C")),
 					JsonArray.empty()));
 			tela.setSize(1180, 900);
@@ -125,7 +126,7 @@ class TelaDraftTest {
 		CountDownLatch envio = new CountDownLatch(1);
 		AtomicReference<TelaDraft> referencia = new AtomicReference<>();
 		SwingUtilities.invokeAndWait(() -> {
-			TelaDraft tela = new TelaDraft(Catalogo.carregar(), comando -> {
+			TelaDraft tela = new TelaDraft(CatalogoXml.carregar(), comando -> {
 				enviado.set(comando);
 				envio.countDown();
 			}, null, null);

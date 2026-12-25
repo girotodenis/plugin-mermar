@@ -5,9 +5,9 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
 
-import com.dsg.nexusmod.json.JsonArray;
-import com.dsg.nexusmod.json.JsonObject;
-import com.dsg.nexusmod.json.JsonValue;
+import com.dsg.nexusmod.mermar.dominio.json.ListaJson;
+import com.dsg.nexusmod.mermar.dominio.json.ObjetoJson;
+import com.dsg.nexusmod.mermar.dominio.json.ValorJson;
 
 /**
  * Rodada da partida: ordem dos jogadores e etapas obrigatórias executadas
@@ -31,8 +31,8 @@ public final class Rodada {
 			detalhe = detalhe == null ? "" : detalhe;
 		}
 
-		public JsonObject paraJson() {
-			return JsonObject.builder()
+		public ObjetoJson paraJson() {
+			return ObjetoJson.builder()
 					.put("etapa", etapa.name())
 					.put("detalhe", detalhe)
 					.build();
@@ -116,11 +116,11 @@ public final class Rodada {
 		return true;
 	}
 
-	public synchronized JsonObject eventoJson() {
+	public synchronized ObjetoJson eventoJson() {
 		if (evento == null) {
 			return null;
 		}
-		JsonObject.Builder builder = JsonObject.builder()
+		ObjetoJson.Builder builder = ObjetoJson.builder()
 				.put("id", evento.id())
 				.put("tipo", evento.tipo().name())
 				.put("texto", evento.texto())
@@ -138,16 +138,16 @@ public final class Rodada {
 		return builder.build();
 	}
 
-	public synchronized JsonArray etapasJson() {
-		List<JsonValue> valores = new ArrayList<>(etapas.size());
+	public synchronized ListaJson etapasJson() {
+		List<ValorJson> valores = new ArrayList<>(etapas.size());
 		for (RegistroEtapa registro : etapas) {
 			valores.add(registro.paraJson());
 		}
-		return JsonArray.of(valores.toArray(JsonValue[]::new));
+		return ListaJson.of(valores.toArray(ValorJson[]::new));
 	}
 
-	public synchronized JsonObject paraJson() {
-		JsonObject.Builder builder = JsonObject.builder()
+	public synchronized ObjetoJson paraJson() {
+		ObjetoJson.Builder builder = ObjetoJson.builder()
 				.put("numero", BigDecimal.valueOf(numero))
 				.putStrings("ordem", ordem)
 				.put("jogadorAtual", turnosIniciados ? jogadorAtual() : "")

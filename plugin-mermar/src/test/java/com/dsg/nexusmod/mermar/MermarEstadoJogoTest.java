@@ -26,12 +26,13 @@ import com.dsg.nexusmod.mermar.rede.BarramentoRede;
 import com.dsg.nexusmod.mermar.rede.ConfiguracaoRede;
 import com.dsg.nexusmod.mermar.rede.Envelope;
 import com.dsg.nexusmod.mermar.rede.TipoMensagem;
+import com.dsg.nexusmod.mermar.recursos.CatalogoXml;
 
 class MermarEstadoJogoTest {
 
 	@Test
 	void estadoCarregaCatalogoConsolidadoEConteudoCompleto() {
-		Catalogo catalogo = Catalogo.carregar();
+		Catalogo catalogo = CatalogoXml.carregar();
 		MermarEstadoJogo estado = new MermarEstadoJogo(catalogo);
 
 		assertSame(catalogo, estado.catalogo());
@@ -56,7 +57,7 @@ class MermarEstadoJogoTest {
 	@Test
 	void cacheGuardaUltimoEstadoAutorizadoEConexaoELimpaEmEncerrar() {
 		BarramentoRede barramento = new BarramentoRede(Runnable::run);
-		MermarEstadoJogo estado = new MermarEstadoJogo(Catalogo.carregar(), ConfiguracaoRede.carregar(),
+		MermarEstadoJogo estado = new MermarEstadoJogo(CatalogoXml.carregar(), ConfiguracaoRede.carregar(),
 				barramento);
 		JsonObject sala = JsonObject.builder().put("id", "SALA-1").build();
 		JsonObject partida = JsonObject.builder().put("visaoPublica", JsonObject.empty()).build();
@@ -86,7 +87,7 @@ class MermarEstadoJogoTest {
 	@Test
 	void limparCacheRemoveEstadoDePartidaSalaEConexao() {
 		BarramentoRede barramento = new BarramentoRede(Runnable::run);
-		MermarEstadoJogo estado = new MermarEstadoJogo(Catalogo.carregar(), ConfiguracaoRede.carregar(),
+		MermarEstadoJogo estado = new MermarEstadoJogo(CatalogoXml.carregar(), ConfiguracaoRede.carregar(),
 				barramento);
 		barramento.publicar(new Envelope(TipoMensagem.ESTADO_SALA, "SALA-1", "J1", 1,
 				JsonObject.builder().put("id", "SALA-1").build()));
@@ -109,7 +110,7 @@ class MermarEstadoJogoTest {
 				(proxy, method, args) -> "scope".equals(method.getName()) ? escopo : null);
 
 		MermarEstadoJogo criadoPeloProvider = MermarEstadoJogo.obter(services);
-		MermarEstadoJogo estadoDoPlugin = new MermarEstadoJogo(Catalogo.carregar());
+		MermarEstadoJogo estadoDoPlugin = new MermarEstadoJogo(CatalogoXml.carregar());
 
 		MermarEstadoJogo publicado = MermarEstadoJogo.publicarNaSessao(services, estadoDoPlugin);
 

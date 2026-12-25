@@ -19,11 +19,12 @@ import com.dsg.nexusmod.mermar.rede.BarramentoRede;
 import com.dsg.nexusmod.mermar.rede.ConfiguracaoRede;
 import com.dsg.nexusmod.mermar.rede.Envelope;
 import com.dsg.nexusmod.mermar.rede.TipoMensagem;
+import com.dsg.nexusmod.mermar.recursos.CatalogoXml;
 
 class MermarCabecalhoPanelTest {
 
 	private final BarramentoRede barramento = new BarramentoRede(Runnable::run);
-	private final MermarEstadoJogo estado = new MermarEstadoJogo(Catalogo.carregar(),
+	private final MermarEstadoJogo estado = new MermarEstadoJogo(CatalogoXml.carregar(),
 			ConfiguracaoRede.carregar(), barramento);
 	private final MermarCabecalhoPanel painel = new MermarCabecalhoPanel(estado);
 

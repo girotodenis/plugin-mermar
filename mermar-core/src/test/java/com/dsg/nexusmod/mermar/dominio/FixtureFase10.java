@@ -6,6 +6,7 @@ import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
+import com.dsg.nexusmod.mermar.recursos.CatalogoXml;
 
 /** Fixtures determinísticas da fase 10, sem conteúdo oficial do jogo base. */
 final class FixtureFase10 {
@@ -143,7 +144,7 @@ final class FixtureFase10 {
 				return super.getResourceAsStream(name);
 			}
 		};
-		return Catalogo.carregar(comFixtures);
+		return CatalogoXml.carregar(comFixtures);
 	}
 
 	private static InputStream stream(String xml) {

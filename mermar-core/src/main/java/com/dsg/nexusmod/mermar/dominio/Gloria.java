@@ -4,7 +4,7 @@ import java.util.Arrays;
 import java.util.List;
 import java.util.Objects;
 
-import com.dsg.nexusmod.json.JsonObject;
+import com.dsg.nexusmod.mermar.dominio.json.ObjetoJson;
 
 /** Carta de glória recebida pelo jogador, com janela e efeito classificados. */
 public final class Gloria {
@@ -108,8 +108,8 @@ public final class Gloria {
 		return "";
 	}
 
-	public JsonObject paraJson() {
-		JsonObject.Builder builder = JsonObject.builder()
+	public ObjetoJson paraJson() {
+		ObjetoJson.Builder builder = ObjetoJson.builder()
 				.put("id", id())
 				.put("tipo", carta.tipo().name())
 				.put("texto", carta.texto())
@@ -125,7 +125,7 @@ public final class Gloria {
 			builder.put("especialista", detalhes.especialista().name());
 		}
 		if (!detalhes.janelas().isEmpty()) {
-			builder.put("janelas", com.dsg.nexusmod.json.JsonArray.ofStrings(
+			builder.put("janelas", com.dsg.nexusmod.mermar.dominio.json.ListaJson.ofStrings(
 					detalhes.janelas().stream().map(Enum::name).toList()));
 		}
 		String motivo = motivoPlaceholder();

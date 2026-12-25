@@ -62,6 +62,7 @@ import com.dsg.nexusmod.mermar.dominio.TipoCarta;
 import com.dsg.nexusmod.mermar.rede.BarramentoRede;
 import com.dsg.nexusmod.mermar.rede.Envelope;
 import com.dsg.nexusmod.mermar.rede.TipoMensagem;
+import com.dsg.nexusmod.mermar.recursos.CatalogoXml;
 
 /**
  * Tela dedicada do ataque mercante. Abre quando uma decisão do encontro com
@@ -160,7 +161,7 @@ final class TelaAtaqueMercante extends JPanel implements Notificavel {
 	private transient BarramentoRede.Ouvinte ouvinte;
 
 	TelaAtaqueMercante(Catalogo catalogo, Enviador enviador, BarramentoRede barramento, Runnable aoVoltar) {
-		this.catalogo = catalogo == null ? Catalogo.carregar() : catalogo;
+		this.catalogo = catalogo == null ? CatalogoXml.carregar() : catalogo;
 		this.enviador = enviador;
 		this.barramento = barramento;
 		this.aoVoltar = aoVoltar == null ? () -> {

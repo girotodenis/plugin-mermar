@@ -5,9 +5,9 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
 
-import com.dsg.nexusmod.json.JsonArray;
-import com.dsg.nexusmod.json.JsonObject;
-import com.dsg.nexusmod.json.JsonValue;
+import com.dsg.nexusmod.mermar.dominio.json.ListaJson;
+import com.dsg.nexusmod.mermar.dominio.json.ObjetoJson;
+import com.dsg.nexusmod.mermar.dominio.json.ValorJson;
 
 /**
  * Teste de perícia auditável: quantidade de dados = valor da perícia +
@@ -28,8 +28,8 @@ public record TestePericia(String id, String jogadorId, Pericia pericia, int val
 			descricao = descricao == null || descricao.isBlank() ? "modificador" : descricao.trim();
 		}
 
-		public JsonObject paraJson() {
-			return JsonObject.builder()
+		public ObjetoJson paraJson() {
+			return ObjetoJson.builder()
 					.put("descricao", descricao)
 					.put("valor", BigDecimal.valueOf(valor))
 					.build();
@@ -122,22 +122,22 @@ public record TestePericia(String id, String jogadorId, Pericia pericia, int val
 		return Integer.compare(primeiro.somaNumerica(), segundo.somaNumerica());
 	}
 
-	public JsonObject paraJson() {
-		List<JsonValue> modsJson = new ArrayList<>(modificadores.size());
+	public ObjetoJson paraJson() {
+		List<ValorJson> modsJson = new ArrayList<>(modificadores.size());
 		for (Modificador modificador : modificadores) {
 			if (modificador != null) {
 				modsJson.add(modificador.paraJson());
 			}
 		}
-		List<JsonValue> facesJson = new ArrayList<>(rolagem.quantidade());
+		List<ValorJson> facesJson = new ArrayList<>(rolagem.quantidade());
 		for (FaceDado face : rolagem.dados()) {
-			facesJson.add(JsonObject.builder()
+			facesJson.add(ObjetoJson.builder()
 					.put("face", face.name())
 					.put("sucesso", face.sucesso())
 					.put("valorNumerico", BigDecimal.valueOf(face.valorNumerico()))
 					.build());
 		}
-		return JsonObject.builder()
+		return ObjetoJson.builder()
 				.put("id", id)
 				.put("jogador", jogadorId)
 				.put("pericia", pericia.name())
@@ -145,8 +145,8 @@ public record TestePericia(String id, String jogadorId, Pericia pericia, int val
 				.put("contexto", contexto)
 				.put("criterio", criterio.name())
 				.put("quantidadeDados", BigDecimal.valueOf(quantidadeDados))
-				.put("dados", JsonArray.of(facesJson.toArray(JsonValue[]::new)))
-				.put("modificadores", JsonArray.of(modsJson.toArray(JsonValue[]::new)))
+				.put("dados", ListaJson.of(facesJson.toArray(ValorJson[]::new)))
+				.put("modificadores", ListaJson.of(modsJson.toArray(ValorJson[]::new)))
 				.put("totalModificadores", BigDecimal.valueOf(totalModificadores()))
 				.put("sucesso", sucesso())
 				.put("sucessos", BigDecimal.valueOf(sucessos()))

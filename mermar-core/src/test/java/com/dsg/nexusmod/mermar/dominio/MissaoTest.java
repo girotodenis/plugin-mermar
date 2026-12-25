@@ -12,21 +12,22 @@ import java.util.List;
 
 import org.junit.jupiter.api.Test;
 
-import com.dsg.nexusmod.json.JsonObject;
+import com.dsg.nexusmod.mermar.dominio.json.ObjetoJson;
+import com.dsg.nexusmod.mermar.recursos.CatalogoXml;
 
 class MissaoTest {
 
-	private static Partida.ResultadoComando enviar(Partida partida, String jogador, JsonObject comando) {
+	private static Partida.ResultadoComando enviar(Partida partida, String jogador, ObjetoJson comando) {
 		return partida.aplicarComando(jogador, partida.ultimaSequencia(jogador) + 1, comando);
 	}
 
-	private static RegraJogoException recusar(Partida partida, String jogador, JsonObject comando) {
+	private static RegraJogoException recusar(Partida partida, String jogador, ObjetoJson comando) {
 		return assertThrows(RegraJogoException.class,
 				() -> partida.aplicarComando(jogador, partida.ultimaSequencia(jogador) + 1, comando));
 	}
 
-	private static JsonObject missao(String operacao, String id) {
-		JsonObject.Builder builder = JsonObject.builder()
+	private static ObjetoJson missao(String operacao, String id) {
+		ObjetoJson.Builder builder = ObjetoJson.builder()
 				.put("acao", Partida.ACAO_PORTO)
 				.put("atividade", AcaoPorto.ATIVIDADE_MISSAO)
 				.put("missao", id);
@@ -36,12 +37,12 @@ class MissaoTest {
 		return builder.build();
 	}
 
-	private static JsonObject passar() {
-		return JsonObject.builder().put("acao", Partida.ACAO_PASSAR).build();
+	private static ObjetoJson passar() {
+		return ObjetoJson.builder().put("acao", Partida.ACAO_PASSAR).build();
 	}
 
-	private static JsonObject rastrear(String alvo) {
-		JsonObject.Builder builder = JsonObject.builder().put("acao", Partida.ACAO_RASTREAR);
+	private static ObjetoJson rastrear(String alvo) {
+		ObjetoJson.Builder builder = ObjetoJson.builder().put("acao", Partida.ACAO_RASTREAR);
 		if (alvo != null) {
 			builder.put("alvo", alvo);
 		}
@@ -91,7 +92,7 @@ class MissaoTest {
 	}
 
 	private static Partida partidaOficial(String missaoPrimeira) {
-		return partida(Catalogo.carregar(), missaoPrimeira, Dado.comSorteio(() -> FaceDado.SUCESSO_1));
+		return partida(CatalogoXml.carregar(), missaoPrimeira, Dado.comSorteio(() -> FaceDado.SUCESSO_1));
 	}
 
 	private static void posicionarNoPorto(Partida partida, String jogador, String porto) {
@@ -105,7 +106,7 @@ class MissaoTest {
 	private static void resolver(Partida partida, String opcao) {
 		Partida.DecisaoPendente decisao = partida.decisaoPendente();
 		assertNotNull(decisao, "esperava decisão pendente");
-		assertTrue(enviar(partida, decisao.jogadorId(), JsonObject.builder()
+		assertTrue(enviar(partida, decisao.jogadorId(), ObjetoJson.builder()
 				.put("acao", Partida.ACAO_RESOLVER_DECISAO)
 				.put("decisaoId", decisao.id())
 				.put("opcao", opcao)
@@ -160,7 +161,7 @@ class MissaoTest {
 		assertEquals(3, partida.missoes().size(), "nova missão é revelada ao reivindicar");
 		assertTrue(partida.missoes().stream()
 				.anyMatch(m -> m.id().equals("MISSAO-03") && m.status() == Missao.Status.DISPONIVEL));
-		JsonObject publica = partida.visaoPublicaPara("J2").paraJson();
+		ObjetoJson publica = partida.visaoPublicaPara("J2").paraJson();
 		assertTrue(publica.getArray("missoes").orElseThrow().toString().contains("MISSAO-01"));
 		assertTrue(publica.getArray("missoes").orElseThrow().toString().contains("J1"));
 		assertEquals("MISSAO-01", partida.visaoPrivadaPara("J1").paraJson().getObject("recursos")
@@ -204,7 +205,7 @@ class MissaoTest {
 		assertEquals(List.of("MISSAO-01", "MISSAO-03"), partida.decisaoPendente().opcoes());
 		assertFalse(partida.visaoPublicaPara("J2").paraJson().toString().contains("Limite de uma missão"));
 
-		Partida.ResultadoComando escolheu = enviar(partida, "J1", JsonObject.builder()
+		Partida.ResultadoComando escolheu = enviar(partida, "J1", ObjetoJson.builder()
 				.put("acao", Partida.ACAO_RESOLVER_DECISAO)
 				.put("decisaoId", partida.decisaoPendente().id())
 				.put("opcao", "MISSAO-03")
@@ -225,7 +226,7 @@ class MissaoTest {
 		assertTrue(enviar(partida, "J1", missao(null, "MISSAO-01")).aplicado());
 		avancarParaProximoTurnoDeJ1(partida);
 		assertTrue(enviar(partida, "J1", missao(null, "MISSAO-03")).aplicado());
-		assertTrue(enviar(partida, "J1", JsonObject.builder()
+		assertTrue(enviar(partida, "J1", ObjetoJson.builder()
 				.put("acao", Partida.ACAO_RESOLVER_DECISAO)
 				.put("decisaoId", partida.decisaoPendente().id())
 				.put("opcao", "MISSAO-03")
@@ -302,7 +303,7 @@ class MissaoTest {
 
 	@Test
 	void missaoOficialDeRastrearNoMarDescartaNaFalha() {
-		Catalogo catalogo = Catalogo.carregar();
+		Catalogo catalogo = CatalogoXml.carregar();
 		Preparacao preparacao = new Preparacao(catalogo, List.of("J1", "J2"),
 				missoesPrimeiro("CARTA-MISSAO-02"));
 		int dadosInfluencia = preparacao.capitao("J1").valor(Pericia.INFLUENCIA);
@@ -332,7 +333,7 @@ class MissaoTest {
 
 	@Test
 	void missoesOficiais14E19FicamProntasParaJogar() {
-		Catalogo catalogo = Catalogo.carregar();
+		Catalogo catalogo = CatalogoXml.carregar();
 		for (String id : List.of("CARTA-MISSAO-14", "CARTA-MISSAO-19")) {
 			Carta carta = catalogo.cartas(TipoCarta.MISSAO).stream()
 					.filter(item -> item.id().equals(id)).findFirst().orElseThrow();

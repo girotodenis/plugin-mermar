@@ -22,6 +22,7 @@ import com.dsg.nexusmod.mermar.dominio.Preparacao;
 import com.dsg.nexusmod.mermar.dominio.Sala;
 import com.dsg.nexusmod.mermar.dominio.SalaSnapshot;
 import com.dsg.nexusmod.mermar.dominio.TipoNavio;
+import com.dsg.nexusmod.mermar.recursos.CatalogoXml;
 
 class TabuleiroRedeTest {
 
@@ -115,7 +116,7 @@ class TabuleiroRedeTest {
 		Coletor hostBus = new Coletor();
 		Coletor guestBus = new Coletor();
 		try (ServidorPartida servidor = new ServidorPartida("P-05", "Sala Tabuleiro", "Anfitriao", 0,
-				configuracao, new BarramentoRede(Runnable::run), Catalogo.carregar(), new AleatoriedadeFixa())) {
+				configuracao, new BarramentoRede(Runnable::run), CatalogoXml.carregar(), new AleatoriedadeFixa())) {
 			servidor.iniciar();
 			ClientePartida host = novoCliente(servidor.portaLocal(), configuracao, hostBus);
 			host.conectar("Anfitriao", servidor.anfitriaoId(), servidor.anfitriaoToken());
@@ -125,8 +126,8 @@ class TabuleiroRedeTest {
 			String guestId = guest.idJogador();
 			guest.marcarPronto(true);
 			hostBus.aguardar(TipoMensagem.ESTADO_SALA,
-					e -> SalaSnapshot.deJson(e.payload()).participantes().size() == 2
-							&& SalaSnapshot.deJson(e.payload()).participante(guestId).pronto(),
+					e -> AdaptadorProtocoloJson.salaSnapshotDeHost(e.payload()).participantes().size() == 2
+							&& AdaptadorProtocoloJson.salaSnapshotDeHost(e.payload()).participante(guestId).pronto(),
 					3000);
 
 			host.iniciarPartida();
@@ -147,15 +148,15 @@ class TabuleiroRedeTest {
 			hostBus.limpar();
 			guestBus.limpar();
 
-			servidor.partida().definirEstadoPrivado(hostId, JsonObject.builder()
+			servidor.partida().definirEstadoPrivado(hostId, AdaptadorProtocoloJson.paraNucleo(JsonObject.builder()
 					.put("ouro", BigDecimal.valueOf(47))
 					.put("carga", JsonArray.ofStrings(List.of("CARGA_ANFITRIAO")))
 					.put("segredo", "SEGREDO_ANFITRIAO")
-					.build());
-			servidor.partida().definirEstadoPrivado(guestId, JsonObject.builder()
+					.build()));
+			servidor.partida().definirEstadoPrivado(guestId, AdaptadorProtocoloJson.paraNucleo(JsonObject.builder()
 					.put("missao", "MISSAO_CONVIDADO")
 					.put("segredo", "SEGREDO_CONVIDADO")
-					.build());
+					.build()));
 			servidor.partida().registrarMensagemPrivada(hostId, "MENSAGEM_SO_ANFITRIAO");
 			servidor.partida().registrarMensagemPrivada(guestId, "MENSAGEM_SO_CONVIDADO");
 			servidor.partida().anunciarEnterroOuro(hostId, 54321);
@@ -206,8 +207,8 @@ class TabuleiroRedeTest {
 
 			guest.desconectar();
 			hostBus.aguardar(TipoMensagem.ESTADO_SALA,
-					e -> SalaSnapshot.deJson(e.payload()).participante(guestId) != null
-							&& !SalaSnapshot.deJson(e.payload()).participante(guestId).conectado(),
+					e -> AdaptadorProtocoloJson.salaSnapshotDeHost(e.payload()).participante(guestId) != null
+							&& !AdaptadorProtocoloJson.salaSnapshotDeHost(e.payload()).participante(guestId).conectado(),
 					3000);
 			guestBus.limpar();
 			guest.reconectar();

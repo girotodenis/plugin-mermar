@@ -23,6 +23,7 @@ import com.dsg.nexusmod.mermar.dominio.Preparacao;
 import com.dsg.nexusmod.mermar.dominio.Sala;
 import com.dsg.nexusmod.mermar.dominio.SalaSnapshot;
 import com.dsg.nexusmod.mermar.dominio.TipoNavio;
+import com.dsg.nexusmod.mermar.recursos.CatalogoXml;
 
 class PreparacaoRedeTest {
 
@@ -83,8 +84,8 @@ class PreparacaoRedeTest {
 
 		private SalaSnapshot aguardarSala(Predicate<SalaSnapshot> condicao, long timeoutMs) {
 			Envelope envelope = aguardar(TipoMensagem.ESTADO_SALA,
-					e -> condicao.test(SalaSnapshot.deJson(e.payload())), timeoutMs);
-			return SalaSnapshot.deJson(envelope.payload());
+					e -> condicao.test(AdaptadorProtocoloJson.salaSnapshotDeHost(e.payload())), timeoutMs);
+			return AdaptadorProtocoloJson.salaSnapshotDeHost(envelope.payload());
 		}
 	}
 
@@ -127,7 +128,7 @@ class PreparacaoRedeTest {
 		Coletor hostBus = new Coletor();
 		Coletor guestBus = new Coletor();
 		try (ServidorPartida servidor = new ServidorPartida("P-04", "Sala Preparacao", "Anfitriao", 0,
-				configuracao, new BarramentoRede(Runnable::run), Catalogo.carregar(), new AleatoriedadeFixa(0))) {
+				configuracao, new BarramentoRede(Runnable::run), CatalogoXml.carregar(), new AleatoriedadeFixa(0))) {
 			servidor.iniciar();
 			ClientePartida host = novoCliente(servidor.portaLocal(), configuracao, hostBus);
 			host.conectar("Anfitriao", servidor.anfitriaoId(), servidor.anfitriaoToken());
@@ -262,7 +263,7 @@ class PreparacaoRedeTest {
 		Coletor hostBus = new Coletor();
 		Coletor guestBus = new Coletor();
 		try (ServidorPartida servidor = new ServidorPartida("P-LOTE", "Sala Lote", "Anfitriao", 0,
-				configuracao, new BarramentoRede(Runnable::run), Catalogo.carregar(),
+				configuracao, new BarramentoRede(Runnable::run), CatalogoXml.carregar(),
 				new AleatoriedadeFixa(0), false, ModoCapitaes.LOTE_ESCOLHA)) {
 			servidor.iniciar();
 			ClientePartida host = novoCliente(servidor.portaLocal(), configuracao, hostBus);
@@ -318,7 +319,7 @@ class PreparacaoRedeTest {
 		ConfiguracaoRede configuracao = config();
 		Coletor hostBus = new Coletor();
 		try (ServidorPartida servidor = new ServidorPartida("P-LOTE-P", "Sala Lote Passivo", "Anfitriao", 0,
-				configuracao, new BarramentoRede(Runnable::run), Catalogo.carregar(),
+				configuracao, new BarramentoRede(Runnable::run), CatalogoXml.carregar(),
 				new AleatoriedadeFixa(0), true, ModoCapitaes.LOTE_ESCOLHA)) {
 			servidor.iniciar();
 			ClientePartida host = novoCliente(servidor.portaLocal(), configuracao, hostBus);

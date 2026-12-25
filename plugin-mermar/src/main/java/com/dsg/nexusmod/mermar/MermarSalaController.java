@@ -13,6 +13,7 @@ import com.dsg.nexusmod.ui.lifecycle.OnChange;
 import com.dsg.nexusmod.ui.lifecycle.OnDispose;
 import com.dsg.nexusmod.ui.lifecycle.OnHide;
 import com.dsg.nexusmod.ui.lifecycle.OnInit;
+import com.dsg.nexusmod.mermar.recursos.CatalogoXml;
 
 /**
  * Tela dedicada da Sala em rede: hospeda o {@link SalaPanel} e reaplica o
@@ -26,7 +27,7 @@ final class MermarSalaController implements ControllerContent<JPanel> {
 	private UiHost host;
 
 	MermarSalaController() {
-		this(new MermarEstadoJogo(Catalogo.carregar()));
+		this(new MermarEstadoJogo(CatalogoXml.carregar()));
 	}
 
 	MermarSalaController(MermarEstadoJogo estado) {

@@ -26,6 +26,7 @@ import com.dsg.nexusmod.mermar.dominio.Catalogo;
 import com.dsg.nexusmod.mermar.dominio.Partida;
 import com.dsg.nexusmod.mermar.rede.Envelope;
 import com.dsg.nexusmod.mermar.rede.TipoMensagem;
+import com.dsg.nexusmod.mermar.recursos.CatalogoXml;
 
 class TelaCompraMercadoriaTest {
 
@@ -141,7 +142,7 @@ class TelaCompraMercadoriaTest {
 	@Test
 	void iniciarConsultaOfertaAutomaticamenteQuandoPodeOperar() {
 		List<JsonObject> enviados = new CopyOnWriteArrayList<>();
-		TelaCompraMercadoria tela = new TelaCompraMercadoria(Catalogo.carregar(), enviados::add, null,
+		TelaCompraMercadoria tela = new TelaCompraMercadoria(CatalogoXml.carregar(), enviados::add, null,
 				() -> {
 				});
 		tela.iniciar(payload(false, "J1", 20, List.of(), List.of(), "OFERTA"));
@@ -155,7 +156,7 @@ class TelaCompraMercadoriaTest {
 	@Test
 	void foraDaVezNaoConsultaOfertaNemHabilitaConfirmacao() throws Exception {
 		List<JsonObject> enviados = new CopyOnWriteArrayList<>();
-		TelaCompraMercadoria tela = new TelaCompraMercadoria(Catalogo.carregar(), enviados::add, null,
+		TelaCompraMercadoria tela = new TelaCompraMercadoria(CatalogoXml.carregar(), enviados::add, null,
 				() -> {
 				});
 		tela.iniciar(payload(false, "J2", 20, List.of(), List.of(), "OFERTA"));
@@ -177,7 +178,7 @@ class TelaCompraMercadoriaTest {
 				ofertaItem("OFERTA-5", "CAFE", 2),
 				ofertaItem("OFERTA-6", "CACAU", 1));
 		List<JsonObject> carga = List.of(cargaItem("CARGA-1", "TABACO"), cargaItem("CARGA-2", "TECIDO"));
-		TelaCompraMercadoria tela = new TelaCompraMercadoria(Catalogo.carregar(), enviados::add, null,
+		TelaCompraMercadoria tela = new TelaCompraMercadoria(CatalogoXml.carregar(), enviados::add, null,
 				() -> {
 				});
 		tela.iniciar(payload(true, "J1", 100, oferta, carga, "OFERTA"));
@@ -219,7 +220,7 @@ class TelaCompraMercadoriaTest {
 				ofertaItem("OFERTA-1", "RUM", 3),
 				ofertaItem("OFERTA-2", "RUM", 3),
 				ofertaItem("OFERTA-3", "RUM", 3));
-		TelaCompraMercadoria tela = new TelaCompraMercadoria(Catalogo.carregar(), comando -> {
+		TelaCompraMercadoria tela = new TelaCompraMercadoria(CatalogoXml.carregar(), comando -> {
 		}, null, () -> {
 		});
 		tela.iniciar(payload(true, "J1", 100, oferta, List.of(), "COMPRA"));
@@ -237,7 +238,7 @@ class TelaCompraMercadoriaTest {
 		List<JsonObject> enviados = new CopyOnWriteArrayList<>();
 		List<Integer> voltas = new ArrayList<>();
 		List<JsonObject> oferta = List.of(ofertaItem("OFERTA-1", "RUM", 1));
-		TelaCompraMercadoria tela = new TelaCompraMercadoria(Catalogo.carregar(), enviados::add, null,
+		TelaCompraMercadoria tela = new TelaCompraMercadoria(CatalogoXml.carregar(), enviados::add, null,
 				() -> voltas.add(1));
 		tela.iniciar(payload(true, "J1", 100, oferta, List.of(), "OFERTA"));
 
@@ -252,7 +253,7 @@ class TelaCompraMercadoriaTest {
 	void resultadoDeCompraAplicadoVoltaAoJogadorEnquantoConsultaMantemATela() {
 		List<Integer> voltas = new ArrayList<>();
 		List<JsonObject> oferta = List.of(ofertaItem("OFERTA-1", "RUM", 1));
-		TelaCompraMercadoria tela = new TelaCompraMercadoria(Catalogo.carregar(), comando -> {
+		TelaCompraMercadoria tela = new TelaCompraMercadoria(CatalogoXml.carregar(), comando -> {
 		}, null, () -> voltas.add(1));
 		tela.iniciar(payload(true, "J1", 100, oferta, List.of(), "OFERTA"));
 
@@ -286,7 +287,7 @@ class TelaCompraMercadoriaTest {
 	@Test
 	void erroDeComandoMantemATelaComFeedback() {
 		List<Integer> voltas = new ArrayList<>();
-		TelaCompraMercadoria tela = new TelaCompraMercadoria(Catalogo.carregar(), comando -> {
+		TelaCompraMercadoria tela = new TelaCompraMercadoria(CatalogoXml.carregar(), comando -> {
 		}, null, () -> voltas.add(1));
 		tela.iniciar(payload(true, "J1", 100, List.of(ofertaItem("OFERTA-1", "RUM", 1)), List.of(),
 				"OFERTA"));

@@ -56,16 +56,19 @@ class ConsistenciaRedeFase14Test {
 	}
 
 	private static void definirEstado(Partida partida, String jogadorId, JsonObject extras) {
-		JsonObject atual = partida.estadoPrivado(jogadorId);
-		JsonObject.Builder builder = JsonObject.builder();
+		com.dsg.nexusmod.mermar.dominio.json.ObjetoJson atual = partida.estadoPrivado(jogadorId);
+		com.dsg.nexusmod.mermar.dominio.json.ObjetoJson.Builder builder =
+				com.dsg.nexusmod.mermar.dominio.json.ObjetoJson.builder();
 		if (atual != null) {
 			for (String chave : atual.keys()) {
 				builder.put(chave, atual.get(chave));
 			}
 		}
 		if (extras != null) {
-			for (String chave : extras.keys()) {
-				builder.put(chave, extras.get(chave));
+			com.dsg.nexusmod.mermar.dominio.json.ObjetoJson extra =
+					AdaptadorProtocoloJson.paraNucleo(extras);
+			for (String chave : extra.keys()) {
+				builder.put(chave, extra.get(chave));
 			}
 		}
 		partida.definirEstadoPrivado(jogadorId, builder.build());
@@ -425,8 +428,8 @@ class ConsistenciaRedeFase14Test {
 			definirEstado(partida, guestId, JsonObject.builder()
 					.put("tripulacaoAtual", BigDecimal.ZERO)
 					.put("ouro", BigDecimal.valueOf(7))
-					.put("carga", JsonArray.of(new Carga("CARGA-01", "ACUCAR").paraJson(),
-							new Carga("CARGA-02", "RUM").paraJson()))
+					.put("carga", JsonArray.of(AdaptadorProtocoloJson.paraHost(new Carga("CARGA-01", "ACUCAR").paraJson()),
+							AdaptadorProtocoloJson.paraHost(new Carga("CARGA-02", "RUM").paraJson())))
 					.build());
 			hostBus.limpar();
 			guestBus.limpar();
@@ -477,7 +480,7 @@ class ConsistenciaRedeFase14Test {
 			String hostId = host.idJogador();
 			iniciarComPreparacaoRevelada(servidor, host, guest, hostBus, guestBus);
 			Partida partida = servidor.partida();
-			String zonaHost = RedeFase14Fixture.posicao(partida.visaoPublicaPara(hostId).paraJson(), hostId)
+			String zonaHost = RedeFase14Fixture.posicao(AdaptadorProtocoloJson.paraHost(partida.visaoPublicaPara(hostId)), hostId)
 					.getString("zona").orElse("");
 			assertTrue(zonaHost.matches("Z\\d{2}"), "zona inicial do anfitrião deve ser válida: " + zonaHost);
 			partida.inserirNpc(new Npc("NPC-GUIADO", "Capitão Guiado", CategoriaNpc.PIRATA,
@@ -646,7 +649,7 @@ class ConsistenciaRedeFase14Test {
 			guestBus.aguardarPartida(payload -> RedeFase14Fixture.decisaoPendente(payload) != null
 					&& "DEC-ABANDONO".equals(RedeFase14Fixture.decisaoPendente(payload)
 							.getString("id").orElse(""))
-					&& payload.getObject("sala").map(SalaSnapshot::deJson)
+					&& payload.getObject("sala").map(AdaptadorProtocoloJson::salaSnapshotDeHost)
 							.map(estado -> estado.participante(guestId) != null
 									&& estado.participante(guestId).conectado())
 							.orElse(false), 3000);

@@ -16,13 +16,14 @@ import com.dsg.nexusmod.mermar.dominio.Catalogo;
 import com.dsg.nexusmod.mermar.dominio.ModoCapitaes;
 import com.dsg.nexusmod.mermar.dominio.RegraJogoException;
 import com.dsg.nexusmod.mermar.rede.BarramentoRede.EstadoConexao;
+import com.dsg.nexusmod.mermar.recursos.CatalogoXml;
 
 class SenhaSalaRedeTest {
 
 	private static ServidorPartida servidor(String partidaId, ConfiguracaoRede configuracao, String senha)
 			throws IOException {
 		return new ServidorPartida(partidaId, "Sala Protegida", "Anfitriao", 0, configuracao,
-				new BarramentoRede(Runnable::run), Catalogo.carregar(),
+				new BarramentoRede(Runnable::run), CatalogoXml.carregar(),
 				new RedeFase14Fixture.AleatoriedadeNeutra(), 0, ModoCapitaes.SORTEIO_DIRETO, false, senha);
 	}
 

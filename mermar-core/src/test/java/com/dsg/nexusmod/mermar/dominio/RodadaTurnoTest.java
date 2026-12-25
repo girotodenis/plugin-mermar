@@ -13,16 +13,16 @@ import java.util.Optional;
 
 import org.junit.jupiter.api.Test;
 
-import com.dsg.nexusmod.json.JsonObject;
+import com.dsg.nexusmod.mermar.dominio.json.ObjetoJson;
 
 class RodadaTurnoTest {
 
-	private static JsonObject comando(String acao) {
-		return JsonObject.builder().put("acao", acao).build();
+	private static ObjetoJson comando(String acao) {
+		return ObjetoJson.builder().put("acao", acao).build();
 	}
 
-	private static JsonObject mover(String zona, String porto) {
-		JsonObject.Builder builder = JsonObject.builder()
+	private static ObjetoJson mover(String zona, String porto) {
+		ObjetoJson.Builder builder = ObjetoJson.builder()
 				.put("acao", Partida.ACAO_MOVER)
 				.put("zona", zona);
 		if (porto != null && !porto.isBlank()) {
@@ -88,7 +88,7 @@ class RodadaTurnoTest {
 		assertEquals(List.of(Rodada.Etapa.VERIFICAR_TRILHA_MERCADORES, Rodada.Etapa.COMPRAR_EVENTO),
 				rodada.etapas().stream().map(Rodada.RegistroEtapa::etapa).toList());
 		assertEquals("sem_carta", rodada.etapas().get(1).detalhe());
-		JsonObject publica = partida.visaoPublicaPara("J1").paraJson();
+		ObjetoJson publica = partida.visaoPublicaPara("J1").paraJson();
 		assertEquals("ENCERRADA", publica.getString("estado").orElse(""));
 		assertEquals(Partida.MOTIVO_SEM_EVENTO, publica.getString("motivoEncerramento").orElse(""));
 		RegraJogoException encerrada = assertThrows(RegraJogoException.class,
@@ -165,19 +165,19 @@ class RodadaTurnoTest {
 		assertEquals(eventosAntes, partida.totalEventos());
 
 		partida.definirDecisaoPendente("REACAO", "J2", "Responder janela reativa", List.of("ACEITAR"));
-		JsonObject publica = partida.visaoPublicaPara("J1").paraJson();
+		ObjetoJson publica = partida.visaoPublicaPara("J1").paraJson();
 		assertEquals("J2", publica.getString("aguardandoDecisaoDe").orElse(""));
 		assertFalse(publica.toString().contains("Responder janela reativa"));
-		JsonObject privadaJ1 = partida.visaoPrivadaPara("J1").paraJson();
+		ObjetoJson privadaJ1 = partida.visaoPrivadaPara("J1").paraJson();
 		assertFalse(privadaJ1.contains("decisaoPendente"));
-		JsonObject privadaJ2 = partida.visaoPrivadaPara("J2").paraJson();
+		ObjetoJson privadaJ2 = partida.visaoPrivadaPara("J2").paraJson();
 		assertTrue(privadaJ2.getObject("decisaoPendente").isPresent());
 
 		RegraJogoException j1Bloqueado = assertThrows(RegraJogoException.class,
 				() -> partida.aplicarComando("J1", 1, comando(Partida.ACAO_PASSAR)));
 		assertEquals(RegraJogoException.AGUARDANDO_DECISAO, j1Bloqueado.codigo());
 
-		Partida.ResultadoComando resolvido = partida.aplicarComando("J2", 2, JsonObject.builder()
+		Partida.ResultadoComando resolvido = partida.aplicarComando("J2", 2, ObjetoJson.builder()
 				.put("acao", Partida.ACAO_RESOLVER_DECISAO)
 				.put("decisaoId", "REACAO")
 				.put("opcao", "ACEITAR")
@@ -224,7 +224,7 @@ class RodadaTurnoTest {
 		assertTrue(continuacao.isEmpty(), "suspensão não pode resolver sem escolha");
 
 		RegraJogoException ilegal = assertThrows(RegraJogoException.class,
-				() -> partida.aplicarComando("J1", 2, JsonObject.builder()
+				() -> partida.aplicarComando("J1", 2, ObjetoJson.builder()
 						.put("acao", Partida.ACAO_RESOLVER_DECISAO)
 						.put("decisaoId", "EV1")
 						.put("opcao", "X")
@@ -232,7 +232,7 @@ class RodadaTurnoTest {
 		assertEquals(RegraJogoException.DECISAO_INVALIDA, ilegal.codigo());
 		assertNotNull(partida.decisaoPendente());
 
-		Partida.ResultadoComando resolvido = partida.aplicarComando("J1", 3, JsonObject.builder()
+		Partida.ResultadoComando resolvido = partida.aplicarComando("J1", 3, ObjetoJson.builder()
 				.put("acao", Partida.ACAO_RESOLVER_DECISAO)
 				.put("decisaoId", "EV1")
 				.put("opcao", "B")

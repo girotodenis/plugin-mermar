@@ -17,6 +17,7 @@ import java.util.Map;
 import java.util.Set;
 
 import org.junit.jupiter.api.Test;
+import com.dsg.nexusmod.mermar.recursos.CatalogoXml;
 
 /** Transcrição provisória da Sessão 03 (CM-02, CM-03, CM-08) e bloqueios mantidos. */
 class CatalogoSessao03Test {
@@ -32,7 +33,7 @@ class CatalogoSessao03Test {
 				return super.getResourceAsStream(name);
 			}
 		};
-		return Catalogo.carregar(custom);
+		return CatalogoXml.carregar(custom);
 	}
 
 	private static Catalogo catalogoComFichas(String xml) {
@@ -46,12 +47,12 @@ class CatalogoSessao03Test {
 				return super.getResourceAsStream(name);
 			}
 		};
-		return Catalogo.carregar(custom);
+		return CatalogoXml.carregar(custom);
 	}
 
 	@Test
 	void carregaDezesseisCapitaesComAtributosEPortaONacaoDerivadosDoMapa() {
-		Catalogo catalogo = Catalogo.carregar();
+		Catalogo catalogo = CatalogoXml.carregar();
 		MapaCatalogo mapa = catalogo.mapa();
 		Map<String, ZonaMapa> portos = mapa.portosPorId();
 
@@ -96,7 +97,7 @@ class CatalogoSessao03Test {
 
 	@Test
 	void carregaVinteEmbarcacoesEmCincoTiposComAtributosDeNaviosMd() {
-		Catalogo catalogo = Catalogo.carregar();
+		Catalogo catalogo = CatalogoXml.carregar();
 		assertEquals(20, catalogo.navios().size());
 
 		Map<TipoNavio, Integer> quantidadePorTipo = new EnumMap<>(TipoNavio.class);
@@ -160,7 +161,7 @@ class CatalogoSessao03Test {
 
 	@Test
 	void cargaDeCargaMdMantemSessentaEQuatroCartasEBlockEfeitos() {
-		Catalogo catalogo = Catalogo.carregar();
+		Catalogo catalogo = CatalogoXml.carregar();
 		List<Carta> cargas = catalogo.cartas(TipoCarta.CARGA);
 		assertEquals(64, cargas.size());
 

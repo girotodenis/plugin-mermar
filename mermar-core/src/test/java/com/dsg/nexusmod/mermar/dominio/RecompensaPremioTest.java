@@ -9,22 +9,22 @@ import java.util.List;
 
 import org.junit.jupiter.api.Test;
 
-import com.dsg.nexusmod.json.JsonObject;
+import com.dsg.nexusmod.mermar.dominio.json.ObjetoJson;
 import com.dsg.nexusmod.mermar.FixtureMapaOficial;
 
 class RecompensaPremioTest {
 
-	private static Partida.ResultadoComando enviar(Partida partida, String jogador, JsonObject comando) {
+	private static Partida.ResultadoComando enviar(Partida partida, String jogador, ObjetoJson comando) {
 		return partida.aplicarComando(jogador, partida.ultimaSequencia(jogador) + 1, comando);
 	}
 
-	private static RegraJogoException recusar(Partida partida, String jogador, JsonObject comando) {
+	private static RegraJogoException recusar(Partida partida, String jogador, ObjetoJson comando) {
 		return assertThrows(RegraJogoException.class,
 				() -> partida.aplicarComando(jogador, partida.ultimaSequencia(jogador) + 1, comando));
 	}
 
-	private static JsonObject mover(String zona, String porto) {
-		JsonObject.Builder builder = JsonObject.builder()
+	private static ObjetoJson mover(String zona, String porto) {
+		ObjetoJson.Builder builder = ObjetoJson.builder()
 				.put("acao", Partida.ACAO_MOVER)
 				.put("zona", zona);
 		if (porto != null && !porto.isBlank()) {
@@ -53,8 +53,8 @@ class RecompensaPremioTest {
 			partida.registrarRecompensaPorDerrotaNaval("J1", Nacao.INGLATERRA);
 		}
 		assertEquals(Partida.LIMITE_RECOMPENSA_POR_NACAO, partida.tabuleiro().recompensa("J1", Nacao.INGLATERRA));
-		JsonObject publica = partida.visaoPublicaPara("J1").paraJson();
-		JsonObject trilha = publica.getObject("trilhaRecompensas").orElseThrow();
+		ObjetoJson publica = partida.visaoPublicaPara("J1").paraJson();
+		ObjetoJson trilha = publica.getObject("trilhaRecompensas").orElseThrow();
 		assertTrue(trilha.getBoolean("implementado").orElse(false));
 		assertEquals(5, trilha.getNumber("maximoPorNacao").orElseThrow().intValue());
 		assertTrue(trilha.getObject("porJogador").orElseThrow().toString()

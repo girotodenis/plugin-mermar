@@ -14,27 +14,28 @@ import java.util.Map;
 
 import org.junit.jupiter.api.Test;
 
-import com.dsg.nexusmod.json.JsonArray;
-import com.dsg.nexusmod.json.JsonObject;
+import com.dsg.nexusmod.mermar.dominio.json.ListaJson;
+import com.dsg.nexusmod.mermar.dominio.json.ObjetoJson;
+import com.dsg.nexusmod.mermar.recursos.CatalogoXml;
 
 class HabilidadeCapitaoTest {
 
-	private static Partida.ResultadoComando enviar(Partida partida, String jogador, JsonObject comando) {
+	private static Partida.ResultadoComando enviar(Partida partida, String jogador, ObjetoJson comando) {
 		return partida.aplicarComando(jogador, partida.ultimaSequencia(jogador) + 1, comando);
 	}
 
 	private static Partida.ResultadoComando responder(Partida partida, String opcao) {
 		Partida.DecisaoPendente decisao = partida.decisaoPendente();
 		assertNotNull(decisao, "esperava decisão pendente");
-		return enviar(partida, decisao.jogadorId(), JsonObject.builder()
+		return enviar(partida, decisao.jogadorId(), ObjetoJson.builder()
 				.put("acao", Partida.ACAO_RESOLVER_DECISAO)
 				.put("decisaoId", decisao.id())
 				.put("opcao", opcao)
 				.build());
 	}
 
-	private static JsonObject reparar(String local, int pontos) {
-		return JsonObject.builder()
+	private static ObjetoJson reparar(String local, int pontos) {
+		return ObjetoJson.builder()
 				.put("acao", Partida.ACAO_PORTO)
 				.put("atividade", AcaoPorto.ATIVIDADE_ESTALEIRO)
 				.put("servico", AcaoPorto.SERVICO_REPARAR)
@@ -43,16 +44,16 @@ class HabilidadeCapitaoTest {
 				.build();
 	}
 
-	private static JsonObject estaleiroModificacao() {
-		return JsonObject.builder()
+	private static ObjetoJson estaleiroModificacao() {
+		return ObjetoJson.builder()
 				.put("acao", Partida.ACAO_PORTO)
 				.put("atividade", AcaoPorto.ATIVIDADE_ESTALEIRO)
 				.put("servico", AcaoPorto.SERVICO_MODIFICACAO)
 				.build();
 	}
 
-	private static JsonObject passar() {
-		return JsonObject.builder().put("acao", Partida.ACAO_PASSAR).build();
+	private static ObjetoJson passar() {
+		return ObjetoJson.builder().put("acao", Partida.ACAO_PASSAR).build();
 	}
 
 	private static Capitao capitaoComHabilidade(String id, String codigo, Map<String, String> parametros) {
@@ -73,13 +74,13 @@ class HabilidadeCapitaoTest {
 		return mapa;
 	}
 
-	private static void definirEstado(Partida partida, String jogador, JsonObject estado) {
+	private static void definirEstado(Partida partida, String jogador, ObjetoJson estado) {
 		partida.definirEstadoPrivado(jogador, estado);
 	}
 
 	@Test
 	void catalogoClassificaDezesseisHabilidadesProvisoriasSemPendentes() {
-		Catalogo catalogo = Catalogo.carregar();
+		Catalogo catalogo = CatalogoXml.carregar();
 		long aplicaveis = catalogo.capitaes().stream()
 				.filter(capitao -> capitao.habilidade().efeitoProvisorioAplicavel())
 				.count();
@@ -109,7 +110,7 @@ class HabilidadeCapitaoTest {
 		Partida partida = FixtureFase07.partida();
 		definirCapitao(partida, "J1", capitaoComHabilidade("CAP-HAB-01",
 				HabilidadeCapitao.MODIFICACOES_POR_UM_OURO, parametros("custo", "1")));
-		definirEstado(partida, "J1", JsonObject.builder().put("ouro", BigDecimal.valueOf(20)).build());
+		definirEstado(partida, "J1", ObjetoJson.builder().put("ouro", BigDecimal.valueOf(20)).build());
 
 		Partida.ResultadoComando compra = enviar(partida, "J1", estaleiroModificacao());
 
@@ -145,9 +146,9 @@ class HabilidadeCapitaoTest {
 		definirCapitao(ingles, "J1", capitaoComHabilidade("CAP-HAB-03",
 				HabilidadeCapitao.REPARO_GRATUITO_PORTO_INGLES,
 				parametros("nacao", "INGLATERRA", "pontos", "1")));
-		definirEstado(ingles, "J1", JsonObject.builder()
+		definirEstado(ingles, "J1", ObjetoJson.builder()
 				.put("ouro", BigDecimal.valueOf(10))
-				.put("danos", JsonObject.builder().put("casco", BigDecimal.valueOf(2)).build())
+				.put("danos", ObjetoJson.builder().put("casco", BigDecimal.valueOf(2)).build())
 				.build());
 
 		Partida.ResultadoComando reparo = enviar(ingles, "J1", reparar("CASCO", 2));
@@ -161,9 +162,9 @@ class HabilidadeCapitaoTest {
 				HabilidadeCapitao.REPARO_GRATUITO_PORTO_INGLES,
 				parametros("nacao", "INGLATERRA", "pontos", "1")));
 		espanhol.registrarMovimento("J1", "Z02", "P02");
-		definirEstado(espanhol, "J1", JsonObject.builder()
+		definirEstado(espanhol, "J1", ObjetoJson.builder()
 				.put("ouro", BigDecimal.valueOf(10))
-				.put("danos", JsonObject.builder().put("casco", BigDecimal.valueOf(1)).build())
+				.put("danos", ObjetoJson.builder().put("casco", BigDecimal.valueOf(1)).build())
 				.build());
 
 		Partida.ResultadoComando semGratuidade = enviar(espanhol, "J1", reparar("CASCO", 1));
@@ -175,9 +176,9 @@ class HabilidadeCapitaoTest {
 		definirCapitao(multiplos, "J1", capitaoComHabilidade("CAP-HAB-03C",
 				HabilidadeCapitao.REPARO_GRATUITO_PORTO_INGLES,
 				parametros("nacao", "INGLATERRA", "pontos", "1")));
-		definirEstado(multiplos, "J1", JsonObject.builder()
+		definirEstado(multiplos, "J1", ObjetoJson.builder()
 				.put("ouro", BigDecimal.valueOf(10))
-				.put("danos", JsonObject.builder()
+				.put("danos", ObjetoJson.builder()
 						.put("casco", BigDecimal.valueOf(1))
 						.put("mastros", BigDecimal.valueOf(1))
 						.build())
@@ -202,7 +203,7 @@ class HabilidadeCapitaoTest {
 				HabilidadeCapitao.OURO_ENTERRADO_PORTO_ADICIONAL,
 				parametros("portos", "Curaçao,Caracas,Cartagena,Trinidad")));
 		partida.registrarMovimento("J1", "Z12", "P12");
-		definirEstado(partida, "J1", JsonObject.builder().put("ouro", BigDecimal.valueOf(10)).build());
+		definirEstado(partida, "J1", ObjetoJson.builder().put("ouro", BigDecimal.valueOf(10)).build());
 
 		partida.enterrarOuro("J1", 4);
 		assertEquals(4, partida.ouroEnterrado("J1"));
@@ -218,7 +219,7 @@ class HabilidadeCapitaoTest {
 				HabilidadeCapitao.OURO_ENTERRADO_PORTO_ADICIONAL,
 				parametros("portos", "Curaçao,Caracas,Cartagena,Trinidad")));
 		outroPorto.registrarMovimento("J1", "Z02", "P02");
-		definirEstado(outroPorto, "J1", JsonObject.builder().put("ouro", BigDecimal.valueOf(10)).build());
+		definirEstado(outroPorto, "J1", ObjetoJson.builder().put("ouro", BigDecimal.valueOf(10)).build());
 		RegraJogoException recusa = assertThrows(RegraJogoException.class,
 				() -> outroPorto.enterrarOuro("J1", 1));
 		assertEquals(RegraJogoException.OURO_ENTERRO_INVALIDO, recusa.codigo());
@@ -233,7 +234,7 @@ class HabilidadeCapitaoTest {
 						"ataqueMercante", "true")));
 		partida.registrarMovimento("J1", "Z01", "");
 
-		assertTrue(enviar(partida, "J1", JsonObject.builder()
+		assertTrue(enviar(partida, "J1", ObjetoJson.builder()
 				.put("acao", Partida.ACAO_RASTREAR)
 				.put("alvo", "MERCADOR-Z01")
 				.build()).aplicado());
@@ -374,7 +375,7 @@ class HabilidadeCapitaoTest {
 		definirCapitao(partida, "J1", capitaoComHabilidade("CAP-HAB-14",
 				HabilidadeCapitao.IGNORAR_TEMPESTADES, parametros()));
 
-		assertTrue(enviar(partida, "J1", JsonObject.builder()
+		assertTrue(enviar(partida, "J1", ObjetoJson.builder()
 				.put("acao", Partida.ACAO_MOVER)
 				.put("zona", "Z01")
 				.build()).aplicado());
@@ -389,8 +390,8 @@ class HabilidadeCapitaoTest {
 			danoTotal += partida.dano("J1", local);
 		}
 		assertEquals(0, danoTotal, "tempestade não aplica impactos no fim do turno");
-		JsonObject publica = partida.visaoPublicaPara("J1").paraJson();
-		assertTrue(publica.getArray("eventos").orElse(JsonArray.empty()).toString()
+		ObjetoJson publica = partida.visaoPublicaPara("J1").paraJson();
+		assertTrue(publica.getArray("eventos").orElse(ListaJson.empty()).toString()
 				.contains(HabilidadeCapitao.IGNORAR_TEMPESTADES));
 	}
 

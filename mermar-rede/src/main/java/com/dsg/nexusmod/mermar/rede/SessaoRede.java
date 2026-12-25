@@ -4,12 +4,14 @@ import java.io.IOException;
 import java.util.Objects;
 import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.Executor;
 
 import com.dsg.nexusmod.json.JsonObject;
 import com.dsg.nexusmod.mermar.dominio.Aleatoriedade;
 import com.dsg.nexusmod.mermar.dominio.Catalogo;
 import com.dsg.nexusmod.mermar.dominio.ModoCapitaes;
 import com.dsg.nexusmod.mermar.dominio.TipoNavio;
+import com.dsg.nexusmod.mermar.recursos.CatalogoXml;
 
 /**
  * Coordena a sessão de rede do plugin: cria o servidor anfitrião (com cliente
@@ -30,12 +32,12 @@ public final class SessaoRede implements AutoCloseable {
 	private volatile ClientePartida cliente;
 	private volatile boolean anfitriao;
 
-	public SessaoRede(ConfiguracaoRede configuracao) {
-		this(configuracao, new BarramentoRede());
+	public SessaoRede(ConfiguracaoRede configuracao, Executor executor) {
+		this(configuracao, new BarramentoRede(executor));
 	}
 
 	public SessaoRede(ConfiguracaoRede configuracao, BarramentoRede barramento) {
-		this(configuracao, barramento, Catalogo.carregar(), Aleatoriedade.deProducao());
+		this(configuracao, barramento, CatalogoXml.carregar(), Aleatoriedade.deProducao());
 	}
 
 	public SessaoRede(ConfiguracaoRede configuracao, BarramentoRede barramento, Catalogo catalogo,

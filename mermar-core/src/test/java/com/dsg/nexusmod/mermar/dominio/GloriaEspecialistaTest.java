@@ -12,21 +12,22 @@ import java.util.List;
 
 import org.junit.jupiter.api.Test;
 
-import com.dsg.nexusmod.json.JsonObject;
+import com.dsg.nexusmod.mermar.dominio.json.ObjetoJson;
+import com.dsg.nexusmod.mermar.recursos.CatalogoXml;
 
 class GloriaEspecialistaTest {
 
-	private static Partida.ResultadoComando enviar(Partida partida, String jogador, JsonObject comando) {
+	private static Partida.ResultadoComando enviar(Partida partida, String jogador, ObjetoJson comando) {
 		return partida.aplicarComando(jogador, partida.ultimaSequencia(jogador) + 1, comando);
 	}
 
-	private static RegraJogoException recusar(Partida partida, String jogador, JsonObject comando) {
+	private static RegraJogoException recusar(Partida partida, String jogador, ObjetoJson comando) {
 		return assertThrows(RegraJogoException.class,
 				() -> partida.aplicarComando(jogador, partida.ultimaSequencia(jogador) + 1, comando));
 	}
 
-	private static JsonObject passar() {
-		return JsonObject.builder().put("acao", Partida.ACAO_PASSAR).build();
+	private static ObjetoJson passar() {
+		return ObjetoJson.builder().put("acao", Partida.ACAO_PASSAR).build();
 	}
 
 	private static void avancarParaProximoTurnoDeJ1(Partida partida) {
@@ -35,15 +36,15 @@ class GloriaEspecialistaTest {
 		assertEquals("J1", partida.jogadorAtivo());
 	}
 
-	private static JsonObject usarCarta(String id) {
-		return JsonObject.builder()
+	private static ObjetoJson usarCarta(String id) {
+		return ObjetoJson.builder()
 				.put("acao", Partida.ACAO_USAR_CARTA_GLORIA)
 				.put("carta", id)
 				.build();
 	}
 
-	private static JsonObject especialista(String id) {
-		return JsonObject.builder()
+	private static ObjetoJson especialista(String id) {
+		return ObjetoJson.builder()
 				.put("acao", Partida.ACAO_PORTO)
 				.put("atividade", AcaoPorto.ATIVIDADE_ESPECIALISTA)
 				.put("carta", id)
@@ -68,7 +69,7 @@ class GloriaEspecialistaTest {
 	}
 
 	private static Partida partidaOficial() {
-		Preparacao preparacao = new Preparacao(Catalogo.carregar(), List.of("J1", "J2"),
+		Preparacao preparacao = new Preparacao(CatalogoXml.carregar(), List.of("J1", "J2"),
 				new AleatoriedadeNeutra());
 		preparacao.escolherNavio("J1", TipoNavio.CARAVELA);
 		preparacao.escolherNavio("J2", TipoNavio.ESCUNA);
@@ -77,13 +78,13 @@ class GloriaEspecialistaTest {
 	}
 
 	private static Carta cartaOficial(String id) {
-		return cartaGloria(Catalogo.carregar(), id);
+		return cartaGloria(CatalogoXml.carregar(), id);
 	}
 
 	private static void resolverDecisao(Partida partida, String opcao) {
 		Partida.DecisaoPendente decisao = partida.decisaoPendente();
 		assertTrue(decisao != null, "esperava decisão pendente");
-		assertTrue(enviar(partida, decisao.jogadorId(), JsonObject.builder()
+		assertTrue(enviar(partida, decisao.jogadorId(), ObjetoJson.builder()
 				.put("acao", Partida.ACAO_RESOLVER_DECISAO)
 				.put("decisaoId", decisao.id())
 				.put("opcao", opcao)
@@ -119,7 +120,7 @@ class GloriaEspecialistaTest {
 		assertEquals(5, partida.preparacao().cartasGloria("J1").size(), "carta não foi usada antes do descarte");
 
 		String descartar = decisao.opcoes().get(0);
-		assertTrue(enviar(partida, "J1", JsonObject.builder()
+		assertTrue(enviar(partida, "J1", ObjetoJson.builder()
 				.put("acao", Partida.ACAO_RESOLVER_DECISAO)
 				.put("decisaoId", decisao.id())
 				.put("opcao", descartar)
@@ -350,14 +351,14 @@ class GloriaEspecialistaTest {
 		Partida partida = FixtureFase08.partida();
 		assertTrue(enviar(partida, "J1", especialista("GLORIA-08")).aplicado());
 		assertEquals(1, partida.especialistasDe("J1").size());
-		JsonObject dados = partida.visaoPrivadaPara("J1").paraJson().getObject("dados").orElseThrow();
-		JsonObject.Builder novo = JsonObject.builder();
+		ObjetoJson dados = partida.visaoPrivadaPara("J1").paraJson().getObject("dados").orElseThrow();
+		ObjetoJson.Builder novo = ObjetoJson.builder();
 		for (String chave : dados.keys()) {
 			if (!"danos".equals(chave)) {
 				novo.put(chave, dados.get(chave));
 			}
 		}
-		novo.put("danos", JsonObject.builder()
+		novo.put("danos", ObjetoJson.builder()
 				.put("casco", BigDecimal.ONE)
 				.put("carga", BigDecimal.ZERO)
 				.put("mastros", BigDecimal.ZERO)
@@ -413,7 +414,7 @@ class GloriaEspecialistaTest {
 		assertEquals(List.of(Partida.OPCAO_PAGAR_DOIS, Partida.OPCAO_DESISTIR),
 				partida.decisaoPendente().opcoes());
 
-		assertTrue(enviar(partida, "J1", JsonObject.builder()
+		assertTrue(enviar(partida, "J1", ObjetoJson.builder()
 				.put("acao", Partida.ACAO_RESOLVER_DECISAO)
 				.put("decisaoId", partida.decisaoPendente().id())
 				.put("opcao", Partida.OPCAO_PAGAR_DOIS)
@@ -424,7 +425,7 @@ class GloriaEspecialistaTest {
 
 		Partida outra = FixtureFase08.partida(Dado.comResultadosFixos(falha));
 		assertTrue(enviar(outra, "J1", especialista("GLORIA-07")).aplicado());
-		assertTrue(enviar(outra, "J1", JsonObject.builder()
+		assertTrue(enviar(outra, "J1", ObjetoJson.builder()
 				.put("acao", Partida.ACAO_RESOLVER_DECISAO)
 				.put("decisaoId", outra.decisaoPendente().id())
 				.put("opcao", Partida.OPCAO_DESISTIR)
@@ -435,7 +436,7 @@ class GloriaEspecialistaTest {
 
 	@Test
 	void auditoriaDeCatalogoClassificaEfeitosComoConfirmadosOuPlaceholder() {
-		Catalogo real = Catalogo.carregar();
+		Catalogo real = CatalogoXml.carregar();
 		assertTrue(real.cartas().stream().noneMatch(Carta::placeholder),
 				"catálogo oficial consolidado sem placeholder");
 		assertTrue(real.cartas().stream().noneMatch(carta -> carta.detalhes().placeholder()),

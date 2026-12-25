@@ -63,6 +63,7 @@ import com.dsg.nexusmod.mermar.dominio.TipoModificacao;
 import com.dsg.nexusmod.mermar.dominio.TipoNavio;
 import com.dsg.nexusmod.mermar.dominio.Turno;
 import com.dsg.nexusmod.mermar.dominio.ZonaMapa;
+import com.dsg.nexusmod.mermar.recursos.CatalogoXml;
 
 /**
  * Cartões do painel lateral: "Seu capitão", "Sua embarcação" (com o cartão
@@ -92,7 +93,7 @@ final class CartasJogadorPanel extends JPanel {
 	}
 
 	CartasJogadorPanel(Catalogo catalogo, Consumer<TipoNavio> ouvinteEscolhaNavio) {
-		this.catalogo = catalogo == null ? Catalogo.carregar() : catalogo;
+		this.catalogo = catalogo == null ? CatalogoXml.carregar() : catalogo;
 		this.cartaoCapitao = new CartaoCapitao(this.catalogo, this::solicitarMenuAcoes);
 		this.cartaoEmbarcacao = new CartaoEmbarcacao(this.catalogo, ouvinteEscolhaNavio);
 		this.cartaoZona = new CartaoZona(this.catalogo, this::solicitarMenuZona);

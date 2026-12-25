@@ -56,6 +56,7 @@ import com.dsg.nexusmod.mermar.dominio.ZonaMapa;
 import com.dsg.nexusmod.mermar.rede.BarramentoRede;
 import com.dsg.nexusmod.mermar.rede.Envelope;
 import com.dsg.nexusmod.mermar.rede.TipoMensagem;
+import com.dsg.nexusmod.mermar.recursos.CatalogoXml;
 
 /**
  * Tela de relatório da reivindicação de missão: mostra a carta, os dados
@@ -139,7 +140,7 @@ final class TelaRelatorioMissao extends JPanel implements Notificavel {
 
 	TelaRelatorioMissao(Catalogo catalogo, Enviador enviador, BarramentoRede barramento, Runnable aoVoltar,
 			String missaoId) {
-		this.catalogo = catalogo == null ? Catalogo.carregar() : catalogo;
+		this.catalogo = catalogo == null ? CatalogoXml.carregar() : catalogo;
 		this.enviador = enviador;
 		this.barramento = barramento;
 		this.aoVoltar = aoVoltar == null ? () -> {

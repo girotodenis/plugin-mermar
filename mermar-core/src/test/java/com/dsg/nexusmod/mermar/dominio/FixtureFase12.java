@@ -5,6 +5,7 @@ import java.io.InputStream;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.List;
+import com.dsg.nexusmod.mermar.recursos.CatalogoXml;
 
 /** Fixtures determinísticas da fase 12 (saque, captura, morte, sucessão e aposentadoria). */
 final class FixtureFase12 {
@@ -41,7 +42,7 @@ final class FixtureFase12 {
 				return super.getResourceAsStream(name);
 			}
 		};
-		return Catalogo.carregar(comFixtures);
+		return CatalogoXml.carregar(comFixtures);
 	}
 
 	private static InputStream stream(String xml) {
@@ -241,9 +242,9 @@ final class FixtureFase12 {
 		return partida(5, Dado.comSorteio(() -> FaceDado.SUCESSO_1));
 	}
 
-	static void adicionarEstado(Partida partida, String jogador, com.dsg.nexusmod.json.JsonObject extras) {
-		com.dsg.nexusmod.json.JsonObject atual = partida.estadoPrivado(jogador);
-		com.dsg.nexusmod.json.JsonObject.Builder builder = com.dsg.nexusmod.json.JsonObject.builder();
+	static void adicionarEstado(Partida partida, String jogador, com.dsg.nexusmod.mermar.dominio.json.ObjetoJson extras) {
+		com.dsg.nexusmod.mermar.dominio.json.ObjetoJson atual = partida.estadoPrivado(jogador);
+		com.dsg.nexusmod.mermar.dominio.json.ObjetoJson.Builder builder = com.dsg.nexusmod.mermar.dominio.json.ObjetoJson.builder();
 		if (atual != null) {
 			for (String chave : atual.keys()) {
 				builder.put(chave, atual.get(chave));
@@ -258,44 +259,44 @@ final class FixtureFase12 {
 	}
 
 	static void definirOuro(Partida partida, String jogador, int ouro) {
-		adicionarEstado(partida, jogador, com.dsg.nexusmod.json.JsonObject.builder()
+		adicionarEstado(partida, jogador, com.dsg.nexusmod.mermar.dominio.json.ObjetoJson.builder()
 				.put("ouro", java.math.BigDecimal.valueOf(ouro)).build());
 	}
 
 	static void definirCarga(Partida partida, String jogador, Carga... cargas) {
-		List<com.dsg.nexusmod.json.JsonValue> valores = new ArrayList<>();
+		List<com.dsg.nexusmod.mermar.dominio.json.ValorJson> valores = new ArrayList<>();
 		for (Carga carga : cargas) {
 			valores.add(carga.paraJson());
 		}
-		adicionarEstado(partida, jogador, com.dsg.nexusmod.json.JsonObject.builder()
-				.put("carga", com.dsg.nexusmod.json.JsonArray.of(
-						valores.toArray(com.dsg.nexusmod.json.JsonValue[]::new)))
+		adicionarEstado(partida, jogador, com.dsg.nexusmod.mermar.dominio.json.ObjetoJson.builder()
+				.put("carga", com.dsg.nexusmod.mermar.dominio.json.ListaJson.of(
+						valores.toArray(com.dsg.nexusmod.mermar.dominio.json.ValorJson[]::new)))
 				.build());
 	}
 
 	static void definirArmas(Partida partida, String jogador, String... armas) {
-		adicionarEstado(partida, jogador, com.dsg.nexusmod.json.JsonObject.builder()
-				.put("armasEspeciais", com.dsg.nexusmod.json.JsonArray.ofStrings(List.of(armas)))
+		adicionarEstado(partida, jogador, com.dsg.nexusmod.mermar.dominio.json.ObjetoJson.builder()
+				.put("armasEspeciais", com.dsg.nexusmod.mermar.dominio.json.ListaJson.ofStrings(List.of(armas)))
 				.build());
 	}
 
 	static void definirModificacoes(Partida partida, String jogador, TipoModificacao... mods) {
 		List<String> nomes = java.util.Arrays.stream(mods).map(Enum::name).toList();
-		adicionarEstado(partida, jogador, com.dsg.nexusmod.json.JsonObject.builder()
-				.put("modificacoes", com.dsg.nexusmod.json.JsonArray.ofStrings(nomes))
+		adicionarEstado(partida, jogador, com.dsg.nexusmod.mermar.dominio.json.ObjetoJson.builder()
+				.put("modificacoes", com.dsg.nexusmod.mermar.dominio.json.ListaJson.ofStrings(nomes))
 				.build());
 	}
 
 	static void definirDanosCasco(Partida partida, String jogador, int pontos) {
-		com.dsg.nexusmod.json.JsonObject atual = partida.estadoPrivado(jogador);
-		com.dsg.nexusmod.json.JsonObject.Builder danos = com.dsg.nexusmod.json.JsonObject.builder();
-		com.dsg.nexusmod.json.JsonObject danosAtuais = atual == null ? com.dsg.nexusmod.json.JsonObject.empty()
-				: atual.getObject("danos").orElse(com.dsg.nexusmod.json.JsonObject.empty());
+		com.dsg.nexusmod.mermar.dominio.json.ObjetoJson atual = partida.estadoPrivado(jogador);
+		com.dsg.nexusmod.mermar.dominio.json.ObjetoJson.Builder danos = com.dsg.nexusmod.mermar.dominio.json.ObjetoJson.builder();
+		com.dsg.nexusmod.mermar.dominio.json.ObjetoJson danosAtuais = atual == null ? com.dsg.nexusmod.mermar.dominio.json.ObjetoJson.empty()
+				: atual.getObject("danos").orElse(com.dsg.nexusmod.mermar.dominio.json.ObjetoJson.empty());
 		for (String chave : danosAtuais.keys()) {
 			danos.put(chave, danosAtuais.get(chave));
 		}
 		danos.put("casco", java.math.BigDecimal.valueOf(pontos));
-		adicionarEstado(partida, jogador, com.dsg.nexusmod.json.JsonObject.builder()
+		adicionarEstado(partida, jogador, com.dsg.nexusmod.mermar.dominio.json.ObjetoJson.builder()
 				.put("danos", danos.build())
 				.build());
 	}
