@@ -51,7 +51,7 @@
 		<vizinho borda="SE" direcao="SUDESTE" zona="Z07" />
 		<efeito confirmado="true">O capitão pode ignorar os efeitos de tempestades. Piratas são invisíveis para embarcações navais francesas, a menos que tenham recompensa francesa; piratas NPC nunca rastreiam capitães franceses.</efeito>
 	</zona>
-	<zona id="Z05" nome="Petite Goave" porto="Petite Goave" nacionalidade="FRANCA" x="397" y="442" porto-x="369" porto-y="361" transparencia="0.01">
+	<zona id="Z05" nome="Petite Goave" porto="Petite Goave" nacionalidade="FRANCA" x="397" y="442" porto-x="312" porto-y="392" transparencia="0.01">
 		<vizinho borda="N" direcao="NORTE" zona="Z04" />
 		<vizinho borda="L" direcao="LESTE" zona="Z07" />
 		<vizinho borda="O" direcao="OESTE" zona="Z09" />
