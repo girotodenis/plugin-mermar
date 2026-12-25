@@ -6,7 +6,7 @@ nenhuma fase.
 
 | Fase | Plano | Estado | Agente | Commit | Resultado |
 |---|---|---|---|---|---|
-| 1 | [Diagnóstico e contratos](01-diagnostico-contratos.md) | pendente | — | — | — |
+| 1 | [Diagnóstico e contratos](01-diagnostico-contratos.md) | concluída | Agente fase 1 (Copilot) | — (hash registrado pela fase 2) | Linha de base verde: 1025 testes, 0 falhas, 1 ignorado esperado; contratos, inventário e estratégia registrados |
 | 2 | [Modularização](02-modularizacao.md) | pendente | — | — | — |
 | 3 | [Fronteira do domínio](03-fronteira-dominio.md) | pendente | — | — | — |
 | 4 | [Casos de uso e fluxo](04-casos-de-uso-fluxo.md) | pendente | — | — | — |
@@ -35,3 +35,403 @@ Próximo passo:
 Se uma fase estiver bloqueada, anotar o motivo e as evidências aqui sem marcar
 conclusão. Respeitar o protocolo de isolamento de alterações e commit do
 controlador.
+
+## Fase 1 — concluída
+
+```text
+Fase e agente: Fase 1 — Diagnóstico e contratos; Agente fase 1 (Copilot)
+Commit anterior: 36ea9ce ("o plano mvc"); branch mvc; worktree inicial tinha apenas
+  docs/plano/mvc/estado.md modificado (linha da Fase 1 em bloqueada, sem commit).
+Commit desta fase: criado localmente ao final desta execução; o hash não pode constar
+  do próprio commit e deve ser lido do Git e registrado na Fase 2 (ver git log -1).
+
+Entregas e contratos:
+  1) Restauração da linha de base (ajuste de fixture preexistente, autorizado pelo
+     usuário/orquestrador como opção 1):
+     - Falha anterior: mvn -B clean verify = BUILD FAILURE; Tests run: 1025, Failures: 1,
+       Errors: 0, Skipped: 1. Falha em
+       ConsistenciaRedeFase14Test.selecaoParcialDeDadosDeGanchosPelaRedeEConservadaNaReconexao:
+       "Opção ilegal para a decisão COMBATE_DECLARACAO_4: ATIRAR" (ERRO DECISAO_INVALIDA).
+       Causa preexistente: navios do fixture tinham canhoes=0 e Combate.acaoPermitida
+       (commit 1b03a60) exige canhoesAtuais > 0 para ATIRAR na rodada 2. Reprodução
+       isolada 9/9 antes do ajuste.
+     - Ajuste em
+       src/test/java/com/dsg/nexusmod/mermar/rede/ConsistenciaRedeFase14Test.java:
+       os dois navios criados passaram a ter canhoes=1 (substituindo canhoes=0). Para
+       preservar a intenção determinística do teste (janela de ganchos sem impactos
+       aleatórios da rodada 1), o helper de fixture definirDanoCanhoes marca dano 1 em
+       CANHOES durante a rodada 1; após a declaração ATIRAR do convidado na rodada 1,
+       restaura o dano para 0 antes de a declaração da rodada 2 ser montada. A rodada 1
+       continua usando ATIRAR (legal por rodada <= 1) sem impactos; na rodada 2 o
+       convidado usa ATIRAR com canhões ativos, exercitando a regra atual. Nenhuma
+       linha de produção, regra ou expectativa não decorrente do fixture foi alterada.
+       Um ensaio inicial apenas com canhoes=1 sem o estado de dano apresentou flutuação
+       (8 falhas em 20 execuções, por decisões/impactos aleatórios), por isso foi
+       substituído pelo fixture determinístico acima.
+     - Resultado após o ajuste: mvn -B clean verify = BUILD SUCCESS; Tests run: 1025,
+       Failures: 0, Errors: 0, Skipped: 1 (relatórios Surefire: 113 suítes XML).
+       Teste isolado do cenário ajustado: 20/20 execuções passaram.
+       Teste ignorado esperado: TunelPublicoRealTest (Assumptions.assumeTrue em
+       mermar.teste.bore.real=false; integração com bore.pub real desativada por padrão).
+
+  2) Inventário de fronteiras reais e consumidores (tarefa 2):
+     - Domínio (`com.dsg.nexusmod.mermar.dominio`, ~24.534 linhas):
+       * Partida.java (13.853 linhas): agregado autoritativo sincronizado; aplicarComando,
+         sequência/idempotência por jogador, evento público, estado privado por jogador,
+         turnos/ações, preparação sincronizada, decisões pendentes, combate naval e de
+         tripulação, porto/comércio, rumores/missões, saque/sucessão, visões e JSON do host.
+       * Preparacao.java (1.560 linhas): escolha secreta/draft de capitães, lotes,
+         suprimento inicial, visão pública/privada de preparação; usa Catalogo e JSON do host.
+       * Catalogo.java (1.016 linhas): catálogo imutável carregado por
+         ClassLoader.getResourceAsStream("mermar/catalogos/{mapa,capitaes,navios,cartas,fichas}.xml"),
+         parser DOM com proteção XXE/DTD externa, validação de placeholders, mapa e fichas;
+         consome apenas JDK/XML + slf4j (sem JSON do host).
+       * VisaoPublica/VisaoPrivada/VisaoPreparacao: invólucros de JsonObject; pública igual
+         para todos, privada calculada por destinatário; Partida.visaoPara compõe
+         publica/privada/privado/eventos/decisão pendente.
+       * Sala/SalaSnapshot: sala autoritativa de lobby (limites, senha, pronto, conexão,
+         reconexão, estado) com snapshot JSON; consumido por ServidorPartida e sala/UI.
+       * Demais tipos de domínio que usam JSON do host (27 arquivos): AcaoPorto, AtivacaoNpc,
+         Carga, Combate, ControleNpc, DetalhesCarta, EntradaNpc, Especialista,
+         EventoDetalhes, Gloria, HabilidadeCapitao, LocalizacaoDano, Missao, Npc, Partida,
+         PosicaoNavio, Preparacao, ResumoEventosPublicos, Rodada, Rumor, SalaSnapshot, Saque,
+         Tabuleiro, TestePericia, Tripulacao, Turno, VisaoPreparacao, VisaoPrivada,
+         VisaoPublica. O domínio não importa Swing/AWT, PF4J nem UI; depende de
+         com.dsg.nexusmod.json.* e slf4j.
+       * Demais tipos de domínio (Navio, Capitao, Carta, Ficha, MapaCatalogo, Npc, Dado, etc.)
+         são usados pelos controllers/telas e por Preparacao/Partida; Dado e Aleatoriedade são
+         as portas de aleatoriedade (Partida usa Dado.aleatorio() por padrão; testes injetam
+         Dado.comResultadosFixos/comSorteio).
+     - Rede (`com.dsg.nexusmod.mermar.rede`, ~3.737 linhas):
+       * ServidorPartida.java (850): ServerSocket/TCP, handshake ENTRAR, identidade/token,
+         senha, prontidão/início, validação de envelope, aplicação de COMANDO, envio de
+         RESULTADO_COMANDO/ERRO, publicação de ESTADO_SALA/ESTADO_PARTIDA autorizada por
+         jogador, heartbeat, reconexão/substituição de conexão, processarJogadorPassivo
+         (loop limitado a 64 comandos) e contratação de Partida/Dado.aleatorio().
+       * ClientePartida.java (624): handshake, identidade/token de reconexão, leitura em
+         thread virtual, heartbeat, sequência crescente de comandos (AtomicLong), helpers
+         tipados (escolherNavio, mover, rastrear, acaoPorto, resolverDecisao etc.),
+         reenviar envelope, desconectar/reconectar/fechar; entrega ao BarramentoRede.
+       * SessaoRede.java (342): ciclo de vida anfitrião/convidado, servidor + cliente loopback
+         do anfitrião, reconexão, publicação/parada de túnel bore, fechamento de recursos.
+       * BarramentoRede.java (108): publicação de Envelope/EstadoConexao para Ouvintes;
+         executor padrão = SwingUtilities::invokeLater (EDT) — ponto de acoplamento tecnológico
+         a neutralizar na fase 3/4; construtor aceita Executor para testes.
+       * Protocolo.java (118): framing 4 bytes big-endian + JSON UTF-8, máximo 1 MiB,
+         validação de tamanho/UTF-8/JSON/Envelope, PING/PONG.
+       * Envelope.java, TipoMensagem.java, CodigosErro.java, CanalMensagens.java,
+         Heartbeat.java, JsonTexto.java, ConfiguracaoRede.java, ConfiguracaoPublicacao.java,
+         BinarioBore.java (extração/hash/cache do bore embutido), TunelPublico.java,
+         ConviteSala.java, SalaHospedada.java, EnderecoPublico.java, FalhaConexaoException.java,
+         ProtocoloException.java.
+       * ConfiguracaoRede/ConfiguracaoPublicacao leem mermar/rede.properties; BinarioBore lê
+         mermar/bore/v0.6.0/{bore-linux-x86_64,SHA256SUMS} e usa properties do SO/PATH/cache.
+     - Apresentação, controllers e estado compartilhado (pacote raiz):
+       * MermarEstadoJogo.java: estado da sessão do plugin; catalogo, configuracaoRede,
+         SessaoRede, BarramentoRede, cache volátil de último ESTADO_SALA/ESTADO_PARTIDA,
+         notificador, callbacks de abertura e modo/capitaes/draft via settings do host;
+         não usa campos estáticos de rede/partida.
+       * MermarTelaController.java (1.983 linhas): dono do TabuleiroPanel e telas dedicadas,
+         ouvinte de rede, timers Swing, rota de movimento (enviarProximoTrecho/verificarProximoTrecho),
+         leitura direta de JSON e envio de comandos JSON via SessaoRede. Prioridade de
+         apresentação em apresentarVisaoPartida: selecaoEvento do responsável primeiro (retorna),
+         atualização de telaResolucaoGloria (retorna), draft/seleção de capitães (draft
+         substitui seleção), depois combate/ataque/resumo de início de turno; resumo só abre
+         para o jogador ativo, sem decisão pendente, não lido e sem telas dedicadas abertas.
+         fecharTelasDedicadas/fecharTelasDedicadasExcetoResumo/onHide/onDispose restauram o
+         tabuleiro, param animação, fecham menus/listeners e liberam recursos.
+       * MermarAcoesController, MermarSalaController, MermarCapitaesController,
+         MermarCartasCatalogoController, MermarCabecalhoPanel/Provider, MermarTelaProvider,
+         MermarTemaProvider, MermarSettingsContributor, MermarPlugin: integração PF4J/host,
+         contribuições de tela/cabeçalho/tema/settings e injeção de PluginServices/sessão.
+       * TabuleiroPanel.java (2.382 linhas): desenho Java2D/Swing + leitura direta de
+         visão pública/privada JSON, menus flutuantes, disponibilidade de ações, animação,
+         correlação de rota; mistura dados, formatação e desenho.
+       * ItensZona.java (coleta itens públicos da zona: navios/NPCs/mercador/fichas/cartas de
+         modificação/missões/eventos, rótulos e dados para clique) e DetalheItemZona.java
+         (monta seções/linhas/formatos e imagens a partir do JSON/catálogo): misturam
+         seleção de dados, regras de apresentação, formatação e desenho. Consumidores:
+         TabuleiroPanel, MenuZonaFlutuante, MermarTelaController e testes de painel.
+       * Demais telas Swing (TelaCombate, TelaAtaqueMercante, TelaEstaleiro, TelaComercioPorto,
+         TelaCompraMercadoria, TelaVendaMercadoria, TelaDraft, TelaSelecaoCapitaes,
+         TelaResumoInicioTurno, TelaSelecaoEvento, telas de resolução/relatório, ajuda etc.):
+         consomem JSON, catálogo, regras de disponibilidade e SessaoRede; formatam/desenham.
+       * Editor de mapa (EditorMapaMermar/Panel/Previa, MapaXmlEditor), ArtesMermar,
+         RotulosMapa, TokensCarga, RecompensasPublicas, Notificador/Notificavel, etc.:
+         recursos/arte/mapa e utilidades de apresentação; preservar no módulo do plugin.
+     - Testes, fixtures, recursos, scripts e CI:
+       * 125 arquivos Java de teste (59 em dominio, 20 em rede — incluindo
+         RedeFase14Fixture.java — e 46 no pacote raiz incluindo fixtures/apoio);
+         113 classes de teste executadas na linha de base; 570 testes de domínio,
+         81 de rede e 374 de UI/raiz.
+       * Fixtures relevantes: FixtureFase06..12, FixtureMetadados, FixtureMapaOficial,
+         RedeFase14Fixture, UiHostFake, NotificacoesFake; resources de teste em
+         src/test/resources/{fixture-bore,mermar/catalogos/fixture-teste-*}.
+       * Recursos de produção: src/main/resources/mermar/catalogos/*.xml,
+         src/main/resources/mermar/rede.properties, src/main/resources/mermar/arte/*.jpeg,
+         src/main/resources/plugin.properties, src/main/resources-bin/mermar/bore/v0.6.0/*.
+       * PF4J/extensões: MermarTelaProvider, MermarCabecalhoProvider, MermarTemaProvider,
+         MermarSettingsContributor (META-INF/extensions.idx gerado pelo
+         ExtensionAnnotationProcessor); plugin.properties filtrado pelo Maven com
+         plugin.id=mermar/plugin.version=${project.version}.
+       * Scripts/CI: mermar.sh (mvn -B -DskipTests clean package; procura
+         target/plugin-mermar-*.jar; instala em plugins do NexusMod), editor-mapa.sh
+         (mvn compile dependency:build-classpath e classes em target/classes),
+         scripts/gerar-site.py (lê target/classes/plugin.properties e recebe JAR),
+         scripts/atualizar-bore.sh (caminho src/main/resources-bin e BinarioBore),
+         .github/workflows/publicar-pages.yml (instala nexusmod-api do checkout NexusMod,
+         mvn -B -DskipTests package, valida target/classes/plugin.properties e
+         target/plugin-mermar-${VERSION}.jar). README documenta build/paths/JAR (nota:
+         contagem antiga de 857 testes no README está desatualizada; não alterada nesta fase).
+     - Acoplamentos de build/host: pom.xml tem nexusmod-api compile (não embutido hoje),
+       slf4j-api/flatlaf provided, JUnit test, compiler release 25, resource filtering em
+       src/main/resources e resources-bin sem filtro, annotationProcessor PF4J; não há
+       shading/dependências de plugin no JAR atual.
+
+  3) Contratos observáveis atuais (tarefa 3):
+     - Transporte: TCP; cada mensagem = 4 bytes big-endian de tamanho + corpo JSON UTF-8;
+       tamanho >0 e <=1.048.576 bytes; UTF-8 estrito; envelope objeto JSON com campos
+       tipo, partida, jogador, sequencia, payload (payload objeto; ausente/null vira vazio).
+       Tipos: ENTRAR, BEM_VINDO, ESTADO_SALA, PRONTO, INICIAR, SAIR, COMANDO,
+       RESULTADO_COMANDO, ESTADO_PARTIDA, ERRO, PING, PONG. Sequência de envelope >=0;
+       comandos exigem sequência >=1 e crescente por jogador.
+     - Handshake/identidade: ENTRAR sem token cria J<n> novo com tokenReconexao; com token e
+       id reconecta o mesmo assento, exige id/token válidos, devolve BEM_VINDO (jogadorId,
+       nome, tokenReconexao, anfitriao, partida, sala) e, se a partida já iniciou, reenvia
+       ESTADO_PARTIDA ao reconectado; nova entrada após início é recusada; senha opcional
+       da sala; identidade do envelope deve bater com a conexão autenticada; partida
+       desconhecida -> PARTIDA_DESCONHECIDA.
+     - Comandos: COMANDO transporta {acao,...}. Ações observáveis: ESCOLHER_NAVIO,
+       ESCOLHER_CAPITAO_DRAFT, ESCOLHER_SUCESSOR, RESOLVER_DECISAO (decisaoId, opcao,
+       dados opcionais), CONFIRMAR_RESUMO (resumoId), ESCOLHER_EVENTO, ADICIONAR_CARTA_TESTE,
+       MOVER (zona/porto ou destino), RASTREAR (alvo/investigarRumor), ACAO_PORTO (atividade
+       e parâmetros), PASSAR, USAR_CARTA_GLORIA (carta), APOSENTAR, DECLARAR_VITORIA
+       (aliases DECLARAR/DECLARAR_META), APLICAR_SAQUE (modo), PAGAR_PERDAO,
+       ENTERRAR_OURO (alias ENTERRAR). Atividades de porto em AcaoPorto (vender, comprar,
+       estaleiro, recrutar, missão, rumor, investigar rumor, especialista, enterrar ouro etc.).
+       Opções de decisões incluem ATIRAR/ABORDAR/FUGIR, USAR_GANCHOS/NAO_USAR,
+       USAR_PUAS/NAO_USAR, USAR_CASCO_REFORCADO/NAO_USAR, USAR_HABILIDADE/NAO_USAR,
+       opções/índices de cartas/dados e locais de impacto.
+     - Respostas e efeitos: RESULTADO_COMANDO tem {sequencia, aplicado, duplicado, resultado};
+       resultado aplicado contém sequencia, jogador, acao, opcionalmente opcao/dados/detalhe,
+       chaves extras da ação, rodada, jogadorAtivo, acoesRestantes; aplicado=true publica
+       ESTADO_PARTIDA autorizado a todos os conectados (mais ESTADO_SALA quando aplicável).
+       Sequência <= última sequência do jogador: não reaplica; devolve duplicado=true,
+       aplicado=false e o resultado anterior armazenado (inclusive rejeições armazenadas).
+       Sequência fora de ordem -> ERRO FORA_DE_ORDEM e não avança estado nem sequência.
+       Rejeição de regra -> ERRO {codigo, mensagem}; a sequência é consumida e o resultado
+       rejeitado fica armazenado (repetir a mesma sequência retorna duplicado com rejeitado=true);
+       não publica ESTADO_PARTIDA. Códigos de rede em CodigosErro (CONEXAO_RECUSADA,
+       PARTIDA_DESCONHECIDA, MENSAGEM_INVALIDA, PARTIDA_NAO_INICIADA, COMANDO_INVALIDO,
+       FORA_DE_ORDEM) e códigos de RegraJogoException (SALA_CHEIA, NAO_ANFITRIAO,
+       INICIO_INVALIDO, FORA_DO_TURNO, SEM_ACOES, AGUARDANDO_DECISAO, DECISAO_INVALIDA,
+       MOVIMENTO_INVALIDO, PORTO_PROIBIDO, ACAO_PORTO_*, OURO_INSUFICIENTE,
+       DECISAO_INVALIDA, PARTIDA_ENCERRADA, etc.).
+     - Visões/autorização: ESTADO_PARTIDA para cada destinatário = visaoPara(jogador) +
+       sala (SalaSnapshot). visaoPara contém partida, versao, estado, jogadores, eventos,
+       privado (somente do próprio jogador), visaoPublica (idêntica para todos, sem dados
+       privados de terceiros), visaoPrivada (somente do destinatário), preparacao (quando há)
+       e decisaoPendente somente para o dono (para os demais, aguardandoJogador). Dados
+       privados incluem mãos/cartas, carga, ouro enterrado, rumor/missão secreta, saque
+       pendente, decisão/mensagens privadas; nunca devem aparecer na visão pública nem em
+       outro destinatário. Partida/publicação é calculada no servidor; cliente não envia
+       agregados.
+     - Fluxo de apresentação: eventos/views da rede chegam via BarramentoRede (por padrão
+       EDT) e alimentam MermarEstadoJogo/MermarTelaController; controllers/telas leem JSON e
+       enviam comandos via SessaoRede/ClientePartida em threads virtuais quando fora da EDT;
+       prioridade/fechamento de telas conforme item 2; rota de movimento correlaciona
+       RESULTADO_COMANDO por sequência e ESTADO_PARTIDA, interrompe em falha/timeout/decisão,
+       chama animação no TabuleiroPanel e só então apresenta a próxima tela; onHide/onDispose
+       cancelam timers, fecham menus/telas, removem ouvintes e param animação; notificações
+       são encaminhadas pelo Notificador ao host. A animação/renderização permanecem na view.
+
+  4) Contratos-alvo iniciais definidos para a migração (tarefa 4; não são formato definitivo
+     antes da validação das fases seguintes):
+     - Comando de caso de uso: intenção tipada (ação + parâmetros validados) despachada ao
+       agregado/serviço autoritativo; resultado tipado com aplicado/duplicado/sequência e
+       dados públicos da transição; erro tipado por código estável equivalente aos códigos
+       atuais; consulta/visão autorizada devolve snapshot público idêntico para todos e
+       snapshot privado somente do destinatário. Nada de entidades/agregados completos no
+       cliente. Na Fase 2 o adaptador XML/JSON do host pode permanecer no núcleo como dívida
+       explícita; a troca para tipos próprios é da Fase 3.
+     - Model de tela -> controller MVC -> entrada tipada -> caso de uso: model contém apenas
+       dados de apresentação já autorizados e disponibilidade/motivos; controller traduz
+       seleção em comando tipado e resultado/visão em novo model; não altera entidades nem
+       recalcula regras; identidade/authorização vêm da sessão autenticada, não do payload
+       da tela; ações indisponíveis exibem motivo derivado do estado neutro, e a validação
+       final permanece no domínio/servidor.
+     - Estado de fluxo compartilhável: estado neutro com etapa atual, opções disponíveis,
+       motivos de bloqueio, identificação de decisão pendente e efeitos de transição; sem
+       Swing, sem JSON do host e sem dados privados de terceiros; criação de componentes,
+       layout, desenho, ícones e animação continuam na tecnologia; sinais explícitos de
+       conclusão de animação e agenda/relógio injetados.
+     - Adaptadores: porta de partida/casos de uso com adaptador local (testes/consumidor
+       independente) e adaptador remoto sobre o protocolo existente; ambos usam os mesmos
+       casos de uso autoritativos; o servidor continua autoritativo; adaptadores de
+       protocolo/resource/configuração ficam nas bordas, preservando compatibilidade por
+       conversão de nomes/valores opcionais/erros/sequências. Barramento neutro com executor
+       injetado; adapter Swing/EDT fica no plugin (Fase 3/4/5).
+     - Dono das decisões: domínio/agregado decide regras, invariantes, fases, desfechos e
+       aleatoriedade; servidor decide autenticação, sequência/idempotência, reconexão e
+       publicação autorizada; aplicação/coordenação compartilhável (Fase 4) decide caso de
+       uso, fluxo e disponibilidades; controller traduz model<->comando; view decide
+       renderização/interação/animação; adaptadores decidem wire/transporte/recursos.
+       Modelos são atualizados somente a partir de visões autorizadas e resultados de casos
+       de uso; incompatibilidades de protocolo são evitadas por conversão na borda e testes
+       de contrato com dois jogadores, duplicata, rejeição, reconexão e visualização pública
+       contra vazamento privado.
+
+  5) Estratégia de extração gradual para a Fase 2 (tarefa 5):
+     - Recomendação de reator mínimo com 3 módulos, justificada pelo grafo real de
+       dependências (o domínio não usa rede/UI; a rede usa domínio; o plugin usa ambos) e
+       pela exigência da Fase 3 de compilar o núcleo sem rede/Swing:
+       * mermar-core: com.dsg.nexusmod.mermar.dominio (e, na Fase 4, aplicação/fluxo
+         compartilhável). Mantém temporariamente dependência compile de nexusmod-api para
+         JSON do host e slf4j-api; recursos mermar/catalogos/*.xml.
+       * mermar-rede: com.dsg.nexusmod.mermar.rede (protocolo, cliente/servidor, sessão,
+         bore, configurações e BarramentoRede). Depende de mermar-core, nexusmod-api JSON e
+         slf4j-api; recursos mermar/rede.properties e mermar/bore/. É adaptador externo,
+         não parte do núcleo independente. Alternativa mínima de 2 módulos (dominio+rede no
+         mesmo JAR) é possível, mas exigirá uma nova divisão na Fase 3 para cumprir a
+         ausência de rede/Swing; por isso a divisão em 3 é preferível já na Fase 2.
+       * plugin-mermar (pacote raiz atual): UI Swing/Java2D, controllers, estado do plugin,
+         providers PF4J, recursos de arte e plugin.properties; depende de mermar-core e
+         mermar-rede; mantém flatlaf/slf4j provided e nexusmod-api.
+     - Dívidas explícitas a manter e remover nas fases responsáveis: JSON do host no
+       mermar-core (remover na Fase 3, movendo conversão para adaptadores externos ao
+       núcleo); Catalogo/leitura XML e logging no core (separar carregador na Fase 3);
+       BarramentoRede com default SwingUtilities::invokeLater (neutralizar executor na
+       Fase 3 e manter implementação EDT no plugin; até lá não declarar neutralidade total);
+       Dado.aleatorio()/sessão/Partida default e automação de jogador passivo (injetar
+       portas/políticas nas Fases 3/4); previsões/regras duplicadas em telas e
+       ItensZona/DetalheItemZona (Fase 5).
+     - Conservação do empacotamento e caminhos: manter o pom raiz como artifactId
+       plugin-mermar (jar) com <modules> para mermar-core/mermar-rede, ou, se virar
+       agregador, ajustar todos os consumidores conjuntamente. Preferência: manter
+       target/plugin-mermar-0.0.7.jar e target/classes/plugin.properties na raiz para não
+       quebrar mermar.sh, scripts/gerar-site.py e CI. O plugin deve incorporar as classes
+       de mermar-core/mermar-rede no JAR do plugin (shade/unpack seguro) sem embutir
+       nexusmod-api, flatlaf, slf4j-api ou PF4J do host, sem duplicar APIs do host e sem
+       assumir que o host/PF4J resolverá dependências Maven; verificar com jar tf,
+       plugin.properties, META-INF/extensions.idx (4 providers), recursos XML/imagens,
+       bore/SHA256 e smoke test no host se possível. Não alterar a versão Java (release 25)
+       nem scopes provided.
+     - Recursos e testes: mover catalogs XML junto com Catalogo (core), rede.properties e
+       resources-bin/bore junto com rede, arte/plugin.properties junto com o plugin; manter
+       caminhos lógicos mermar/... para não alterar ClassLoader e fixtures; mover testes
+       de dominio (59 arquivos/570 testes + FixtureFase*/FixtureMetadados) e rede (20/81 +
+       RedeFase14Fixture) com seus recursos de teste; manter testes de UI/fixtures raiz no
+       plugin; preservar pacotes para reduzir mudanças; investigar descoberta Surefire e
+       contagens (esperado 1025 executados, 1 ignorado permitido) em mvn -B clean verify.
+     - Scripts/CI: ajustar editor-mapa.sh (classpath precisa incluir classes/JARs dos
+       módulos se o plugin não expuser target/classes do core; hoje usa target/classes +
+       dependency:build-classpath), mermar.sh (se JAR final continuar na raiz, manter; se
+       não, alterar find/cópia), scripts/atualizar-bore.sh (novo caminho de
+       resources-bin/BinarioBore se mover), scripts/gerar-site.py e workflow (JAR/properties
+       e mvn package de todos os módulos), README (comandos/paths/contagem antiga de testes)
+       e .vscode settings; não presumir que um JAR Maven com dependências seja carregado
+       automaticamente pelo host.
+
+  6) Testes de caracterização (tarefa 6):
+     - Cobertura existente considerada linha de base comportamental: 1025 testes verdes
+       (570 domínio, 81 rede, 374 UI/raiz), incluindo PartidaTest/PartidaVisaoTest/
+       RegraAcoesTurnoTest/PreparacaoTest/CombateNaval*/CombateRegras*/Rumor*/Missao*/Saque/
+       Sucessao, ProtocoloTest/ServidorClienteTest/ConsistenciaRedeFase14Test/
+       TabuleiroRedeTest/TurnoRedeTest/ComercioRedeTest/PreparacaoRedeTest/
+       PartidaCompletaRedeTest/JogadorPassivoRedeTest/HeartbeatTest/TunelPublicoTest/
+       SessaoRedePublicacaoTest, e UI MermarTelaControllerTest/MermarAcoesControllerTest/
+       MermarEstadoJogoTest/TabuleiroPanelVisaoTest/TelaCombateTest/InformacoesPanelTest/
+       DemandasPanelTest etc. A suíte atual cobre ordem de telas, decisões, rejeição,
+       duplicata, reconexão, isolamento privado e renderização headless; serve de
+       caracterização para a modularização estrutural da Fase 2.
+     - Lacunas identificadas para as próximas fases (não foram adicionadas agora porque a
+       Fase 1 não migrou fluxo de comportamento e a Fase 2 é estrutural; adicionar somente
+       quando o fluxo correspondente for migrado):
+       * Fase 3: contrato de compatibilidade serializada/golden de todos os campos de
+         visões/resultados e conversão de adaptadores; ERRO/rejeição/duplicata no nível de
+         protocolo com sequência consumida; visões de dois jogadores para cada decisão
+         migrada.
+       * Fase 3/5: política de entrega do BarramentoRede no executor padrão EDT,
+         remoção/cancelamento de ouvintes e ciclo de vida de timers/recursos.
+       * Fase 4/5: prioridade combinada de telas concorrentes (seleção de evento x glória x
+         draft/seleção x combate/ataque x resumo), transições de reconexão com múltiplas
+         pendências e rota de movimento com respostas fora de ordem/timeout/interrupção.
+       * Fase 5: testes diretos de ItensZona/DetalheItemZona (seleção de dados, rótulos,
+         formatação e privacidade) e de models de tela/controllers sem Swing/JSON.
+       * Fase 2/6: carregamento do plugin empacotado/PF4J e do bore a partir do JAR,
+         resources pelo ClassLoader e smoke test do host no ambiente disponível.
+     - Nenhum teste novo de comportamento foi adicionado nesta fase; a única alteração de
+       teste foi o fixture autorizado de ConsistenciaRedeFase14Test descrito acima.
+
+Adaptações temporárias / fase responsável pela remoção:
+  Nenhuma adaptação temporária em produção foi introduzida nesta fase. O ajuste de fixture
+  em ConsistenciaRedeFase14Test fica no teste e pode ser mantido enquanto esse cenário
+  usar rodada 1 sem impactos; a Fase 2 deve preservá-lo ao mover os testes de rede.
+  Dívidas a remover nas fases seguintes: JSON do host no núcleo (Fase 3), carregador XML/
+  logging fora do núcleo (Fase 3), Swing/EDT no BarramentoRede (Fase 3, com adaptador no
+  plugin), políticas/aleatoriedade/automação de jogador passivo no núcleo (Fases 3/4),
+  regras de disponibilidade/formatação em telas e ItensZona/DetalheItemZona (Fase 5).
+
+Verificações, quantidade de testes e resultados:
+  Ambiente: OpenJDK 25.0.4 (Amazon Corretto 25.0.4.7.1), Apache Maven 3.9.16,
+  nexusmod-api 1.0.0 presente em ~/.m2/repository/com/dsg/nexusmod/nexusmod-api/1.0.0/.
+  Antes do ajuste (baseline bloqueada):
+    Comando: mvn -B clean verify
+    Resultado: BUILD FAILURE (exit 1) — Tests run: 1025, Failures: 1, Errors: 0, Skipped: 1
+    Falha: ConsistenciaRedeFase14Test.selecaoParcialDeDadosDeGanchosPelaRedeEConservadaNaReconexao
+  Depois do ajuste (baseline restaurada):
+    Comando: mvn -B clean verify
+    Resultado: BUILD SUCCESS (exit 0) — Tests run: 1025, Failures: 0, Errors: 0, Skipped: 1
+    Evidência: 113 arquivos TEST-*.xml em target/surefire-reports; soma reportada = tests=1025,
+    failures=0, errors=0, skipped=1. Único teste ignorado:
+    com.dsg.nexusmod.mermar.rede.TunelPublicoRealTest (Assumptions.assumeTrue em
+    mermar.teste.bore.real=false; integração com bore.pub real desativada por padrão).
+    Isolado do cenário ajustado: 20 execuções, 20 passes.
+    Empacotamento verificado: target/plugin-mermar-0.0.7.jar (10.319.438 bytes),
+    target/classes/plugin.properties com plugin.version=0.0.7, META-INF/extensions.idx com
+    4 providers PF4J, recursos mermar/catalogos/*.xml, rede.properties e
+    mermar/bore/v0.6.0/bore-linux-x86_64 + SHA256SUMS presentes no JAR.
+  Nenhum comando com -DskipTests foi usado na verificação da fase.
+
+Compatibilidade e limitações:
+  - Nenhuma regra de produção, protocolo, UI, formato de mensagem, ordem de fluxo ou
+    conteúdo foi alterada nesta fase; a aplicação compilou e os 1024 testes restantes
+    continuaram verdes após o ajuste de fixture. O JAR, plugin.properties, recursos,
+    processador PF4J e scripts permanecem compatíveis no estado atual (não modularizado).
+  - Limitação assumida: a linha de base só foi possível após decisão do usuário/orquestrador
+    de ajustar o fixture (opção 1); a regra Combate.acaoPermitida permanece intacta.
+  - Limitação de ambiente: TunelPublicoRealTest é ignorado por padrão (depende de rede
+    externa bore.pub); não é falha nem teste não descoberto.
+  - Limitação de evidência: o carregamento pelo NexusMod host e a integração PF4J em tempo
+    de execução não foram executados nesta fase (sem host/ambiente de desktop); o JAR e
+    metadados foram inspecionados, e a verificação real de carregamento é responsabilidade
+    da Fase 2/6 conforme o plano.
+  - README ainda menciona contagem antiga de 857 testes; não foi alterado nesta fase porque
+    a contagem atual e os comandos de build serão atualizados ao ajustar scripts/CI na
+    Fase 2/6 (registrado como pendência documental).
+  - O inventário/contratos acima descrevem símbolos e arquivos atuais; não usar números de
+    linha antigos após a modularização.
+
+Bloqueios / decisões:
+  - Bloqueio anterior (linha de base vermelha) resolvido: decisão explícita do
+    usuário/orquestrador pela opção 1 (ajustar fixture, sem alterar produção nem regra de
+    Combate.acaoPermitida); evidências antes/depois acima. Sem bloqueios remanescentes.
+  - Decisão registrada para a Fase 2: não assumir que PF4J/host carrega dependências Maven;
+    preferir 3 módulos e incorporar core/rede ao JAR do plugin, preservando o caminho do
+    artefato ou atualizando todos os consumidores (scripts/CI/README) conjuntamente.
+  - Decisão/limitação de escopo: BarramentoRede permanece com default Swing/EDT na Fase 2;
+    sua neutralização pertence à Fase 3 (adaptador Swing no plugin) e não se deve declarar
+    o núcleo independente antes disso nem antes de remover JSON do host.
+
+Próximo passo:
+  Iniciar a Fase 2 ([02-modularizacao.md](02-modularizacao.md)) com agente novo, lendo este
+  estado, os contratos/inventário acima e o commit desta fase. Ponto de entrada concreto:
+  criar o reator mantendo o caminho do plugin/JAR; mover dominio (com catalogos/*.xml,
+  testes e fixtures) para mermar-core, rede (com rede.properties, bore e testes/fixture)
+  para mermar-rede, deixando UI/controllers/PF4J no plugin-mermar; configurar o
+  empacotamento embutindo core/rede sem APIs provided/host; ajustar/verificar scripts,
+  editor, gerador de site, workflow PF4J e README; e executar mvn -B clean verify com
+  relatórios comparáveis (esperado 1025 executados, 1 ignorado permitido) antes de
+  inspecionar o JAR e criar o commit local da Fase 2. Registrar o hash desta Fase 1
+  na transferência da Fase 2.
+```

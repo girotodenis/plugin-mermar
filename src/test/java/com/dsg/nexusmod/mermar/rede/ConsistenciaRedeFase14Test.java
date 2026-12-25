@@ -71,6 +71,14 @@ class ConsistenciaRedeFase14Test {
 		partida.definirEstadoPrivado(jogadorId, builder.build());
 	}
 
+	private static void definirDanoCanhoes(Partida partida, String jogadorId, int dano) {
+		definirEstado(partida, jogadorId, JsonObject.builder()
+				.put("danos", JsonObject.builder()
+						.put("canhoes", BigDecimal.valueOf(dano))
+						.build())
+				.build());
+	}
+
 	private static JsonObject aguardarDecisaoRede(Coletor bus, Partida partida) {
 		Partida.DecisaoPendente atual = partida.decisaoPendente();
 		assertNotNull(atual, "esperava decisão pendente na partida");
@@ -340,12 +348,16 @@ class ConsistenciaRedeFase14Test {
 			iniciarComPreparacaoRevelada(servidor, host, guest, hostBus, guestBus);
 
 			servidor.partida().preparacao().substituirNavio(hostId,
-					new Navio("NAVIO-" + hostId, TipoNavio.ESCUNA, 5, 2, 5, 0, 4, false));
+					new Navio("NAVIO-" + hostId, TipoNavio.ESCUNA, 5, 2, 5, 1, 4, false));
 			servidor.partida().preparacao().substituirNavio(guestId,
-					new Navio("NAVIO-" + guestId, TipoNavio.CARAVELA, 5, 4, 5, 0, 2, false));
+					new Navio("NAVIO-" + guestId, TipoNavio.CARAVELA, 5, 4, 5, 1, 2, false));
 			definirEstado(servidor.partida(), hostId, JsonObject.builder()
 					.put("armasEspeciais", JsonArray.ofStrings(List.of("ARMA-GANCHOS")))
 					.build());
+			// Rodada 1 sem impactos: canhões danificados impedem tiros; são reativados antes da rodada 2,
+			// quando ATIRAR passa a exigir canhões ativos.
+			definirDanoCanhoes(servidor.partida(), hostId, 1);
+			definirDanoCanhoes(servidor.partida(), guestId, 1);
 			servidor.partida().iniciarCombateNaval(hostId, guestId);
 			servidor.publicarEstadoPartida();
 
@@ -355,6 +367,8 @@ class ConsistenciaRedeFase14Test {
 			JsonObject guestDeclara = aguardarDecisaoRede(guestBus, servidor.partida());
 			assertEquals(guestId, guestDeclara.getString("jogador").orElse(""));
 			resolverDecisaoRede(guest, guestBus, guestDeclara.getString("id").orElse(""), "ATIRAR", null);
+			definirDanoCanhoes(servidor.partida(), hostId, 0);
+			definirDanoCanhoes(servidor.partida(), guestId, 0);
 
 			JsonObject hostRodada2 = aguardarDecisaoRede(hostBus, servidor.partida());
 			resolverDecisaoRede(host, hostBus, hostRodada2.getString("id").orElse(""), "ABORDAR", null);
