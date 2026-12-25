@@ -1,6 +1,8 @@
 package com.dsg.nexusmod.mermar;
 
 import java.awt.Color;
+import java.awt.Graphics2D;
+import java.awt.RenderingHints;
 import java.awt.image.BufferedImage;
 import java.io.IOException;
 import java.io.InputStream;
@@ -24,7 +26,7 @@ import com.dsg.nexusmod.mermar.dominio.Catalogo;
 import com.dsg.nexusmod.mermar.dominio.TipoModificacao;
 
 /**
- * Recorta retratos, embarcações, medalhões de porto, sprites de NPCs e tokens
+ * Recorta retratos, embarcações, ícones de porto, sprites de NPCs e tokens
  * de carga das folhas de arte do plugin ({@code capitaes.jpeg},
  * {@code barcos.jpeg}, {@code porto.jpeg}, {@code arte_npc.jpeg} e
  * {@code carga.jpeg}). Os recortes são cacheados por posição da grade; se a
@@ -71,11 +73,13 @@ final class ArtesMermar {
 	private static final int NPC_COMPONENTE_MINIMO = 300;
 	private static final int NPC_DISTANCIA_COMPONENTES = 10;
 
-	// porto.jpeg: grade 2x2 de medalhões circulares por nacionalidade
-	// (Espanha/Inglaterra na linha 0; França/Holanda na linha 1).
-	private static final int[] PORTO_CENTROS_X = { 264, 759 };
-	private static final int[] PORTO_CENTROS_Y = { 266, 759 };
-	private static final int PORTO_RAIO = 236;
+	// porto.jpeg: grade 2x2 de ilhas portuárias por nacionalidade
+	// (Espanha/Inglaterra na linha 0; França/Holanda na linha 1) sobre fundo
+	// verde-chave removido no recorte. Cada ícone sai com 175x90 px.
+	private static final int PORTO_COLUNAS = 2;
+	private static final int PORTO_LINHAS = 2;
+	private static final int PORTO_LARGURA = 175;
+	private static final int PORTO_ALTURA = 90;
 
 	// carga.jpeg: grade 4x5; as três primeiras linhas são tokens de demanda
 	// (Cacau, Algodão, Tabaco, Açúcar / Rum, Madeira, Especiarias, Tecido /
@@ -430,7 +434,7 @@ final class ArtesMermar {
 		return sprite;
 	}
 
-	/** Retorna o medalhão do porto conforme a nacionalidade, ou {@code null}. */
+	/** Retorna a imagem do porto conforme a nacionalidade (175×90 px), ou {@code null}. */
 	static BufferedImage porto(String nacionalidade) {
 		int[] posicao = posicaoPorto(nacionalidade);
 		return posicao == null ? null : porto(posicao[0], posicao[1]);
@@ -448,7 +452,7 @@ final class ArtesMermar {
 	}
 
 	static BufferedImage porto(int linha, int coluna) {
-		if (linha < 0 || linha >= PORTO_CENTROS_Y.length || coluna < 0 || coluna >= PORTO_CENTROS_X.length) {
+		if (linha < 0 || linha >= PORTO_LINHAS || coluna < 0 || coluna >= PORTO_COLUNAS) {
 			return null;
 		}
 		String chave = linha + ":" + coluna;
@@ -892,28 +896,99 @@ final class ArtesMermar {
 	}
 
 	private static BufferedImage recortarPorto(BufferedImage folha, int linha, int coluna) {
-		int cx = PORTO_CENTROS_X[coluna];
-		int cy = PORTO_CENTROS_Y[linha];
-		int r = PORTO_RAIO;
-		int tamanho = r * 2;
-		BufferedImage porto = new BufferedImage(tamanho, tamanho, BufferedImage.TYPE_INT_ARGB);
-		for (int y = 0; y < tamanho; y++) {
-			for (int x = 0; x < tamanho; x++) {
-				double dx = x + 0.5 - r;
-				double dy = y + 0.5 - r;
-				double distancia = Math.sqrt(dx * dx + dy * dy);
-				if (distancia > r + 0.5) {
-					continue;
+		int celulaLargura = folha.getWidth() / PORTO_COLUNAS;
+		int celulaAltura = folha.getHeight() / PORTO_LINHAS;
+		int x0 = coluna * celulaLargura;
+		int y0 = linha * celulaAltura;
+		int largura = Math.min(celulaLargura, folha.getWidth() - x0);
+		int altura = Math.min(celulaAltura, folha.getHeight() - y0);
+		if (largura <= 0 || altura <= 0) {
+			return null;
+		}
+		int[] pixels = folha.getRGB(x0, y0, largura, altura, null, 0, largura);
+		int[] fila = new int[pixels.length];
+		boolean[] mantido = new boolean[pixels.length];
+		for (int i = 0; i < pixels.length; i++) {
+			mantido[i] = !verdeChave(pixels[i]);
+		}
+		boolean[] visitado = new boolean[pixels.length];
+		boolean[] selecionado = new boolean[pixels.length];
+		int maiorTamanho = 0;
+		for (int inicio = 0; inicio < pixels.length; inicio++) {
+			if (!mantido[inicio] || visitado[inicio]) {
+				continue;
+			}
+			int quantidade = buscarComponente(inicio, mantido, visitado, fila, largura, altura);
+			if (quantidade > maiorTamanho) {
+				maiorTamanho = quantidade;
+				java.util.Arrays.fill(selecionado, false);
+				for (int k = 0; k < quantidade; k++) {
+					selecionado[fila[k]] = true;
 				}
-				double alpha = distancia <= r - 0.5 ? 255.0 : (r + 0.5 - distancia) * 255.0;
-				int a = (int) Math.round(Math.max(0, Math.min(255, alpha)));
-				int px = Math.max(0, Math.min(folha.getWidth() - 1, cx - r + x));
-				int py = Math.max(0, Math.min(folha.getHeight() - 1, cy - r + y));
-				int rgb = folha.getRGB(px, py) & 0xFFFFFF;
-				porto.setRGB(x, y, (a << 24) | rgb);
 			}
 		}
-		return porto;
+		int minX = largura;
+		int minY = altura;
+		int maxX = -1;
+		int maxY = -1;
+		for (int i = 0; i < pixels.length; i++) {
+			if (!selecionado[i]) {
+				continue;
+			}
+			int x = i % largura;
+			int y = i / largura;
+			if (x < minX) {
+				minX = x;
+			}
+			if (x > maxX) {
+				maxX = x;
+			}
+			if (y < minY) {
+				minY = y;
+			}
+			if (y > maxY) {
+				maxY = y;
+			}
+		}
+		if (maxX < minX || maxY < minY) {
+			return null;
+		}
+		BufferedImage recorte = new BufferedImage(maxX - minX + 1, maxY - minY + 1,
+				BufferedImage.TYPE_INT_ARGB);
+		for (int y = minY; y <= maxY; y++) {
+			for (int x = minX; x <= maxX; x++) {
+				int indice = y * largura + x;
+				if (selecionado[indice]) {
+					recorte.setRGB(x - minX, y - minY, 0xFF000000 | (pixels[indice] & 0xFFFFFF));
+				}
+			}
+		}
+		return ajustarParaCaixa(recorte, PORTO_LARGURA, PORTO_ALTURA);
+	}
+
+	private static boolean verdeChave(int rgb) {
+		int r = (rgb >> 16) & 0xFF;
+		int g = (rgb >> 8) & 0xFF;
+		int b = rgb & 0xFF;
+		return g > 120 && g > r * 1.5 && g > b * 1.5;
+	}
+
+	private static BufferedImage ajustarParaCaixa(BufferedImage origem, int largura, int altura) {
+		BufferedImage destino = new BufferedImage(largura, altura, BufferedImage.TYPE_INT_ARGB);
+		Graphics2D g = destino.createGraphics();
+		try {
+			g.setRenderingHint(RenderingHints.KEY_INTERPOLATION, RenderingHints.VALUE_INTERPOLATION_BILINEAR);
+			g.setRenderingHint(RenderingHints.KEY_ALPHA_INTERPOLATION,
+					RenderingHints.VALUE_ALPHA_INTERPOLATION_QUALITY);
+			double escala = Math.min(largura / (double) origem.getWidth(), altura / (double) origem.getHeight());
+			int larguraDestino = (int) Math.round(origem.getWidth() * escala);
+			int alturaDestino = (int) Math.round(origem.getHeight() * escala);
+			g.drawImage(origem, (largura - larguraDestino) / 2, (altura - alturaDestino) / 2,
+					larguraDestino, alturaDestino, null);
+		} finally {
+			g.dispose();
+		}
+		return destino;
 	}
 
 	private static BufferedImage obterFolhaCapitaes() {

@@ -757,7 +757,7 @@ O plugin Mermar possui nove telas no grupo `Mermar`:
     para baixo (a ficha de demanda reposta após venda em demanda entra sempre
     virada para cima, pública), navios desenhados com sprites recortados de
     `mermar/arte/barcos.jpeg` (cor do jogador × tipo do navio), portos com
-    medalhões recortados de `mermar/arte/porto.jpeg` conforme a nacionalidade
+    ícones recortados de `mermar/arte/porto.jpeg` (175×90 px) conforme a nacionalidade
     (Espanha, Inglaterra, França ou Holanda; nacionalidade desconhecida mantém
     o anel de reserva), NPCs com sprites recortados de
     `mermar/arte/arte_npc.jpeg` (nação naval ou pirata × embarcação) e um
@@ -1060,7 +1060,7 @@ geram notificação.
 
 O cabeçalho do Mermar organiza em quatro divisões o indicador de vez/ações,
 carta de evento e rodada, cartas de missão com suas zonas e estado de guerra.
-Em guerra, a divisão exibe em fundo vermelho os medalhões das nações em conflito,
+Em guerra, a divisão exibe em fundo vermelho os ícones das nações em conflito,
 separados por “×”; em paz, exibe “PAZ” em amarelo sobre fundo azul. Ao passar o
 mouse sobre ou clicar no nome de uma carta, a prévia ilustrada da própria carta
 aparece.
@@ -1128,7 +1128,7 @@ base.
   16 portos do `mapa.xml` conferido (nomes e vizinhos de `zonas-e-vizinhos.md`);
   os retratos dos capitães são recortados de `mermar/arte/capitaes.jpeg`, as
   embarcações do tabuleiro e do cartão **Sua embarcação** de
-  `mermar/arte/barcos.jpeg`, os medalhões de porto de
+  `mermar/arte/barcos.jpeg`, os ícones de porto de
   `mermar/arte/porto.jpeg` (por nacionalidade) e os NPCs do mapa, do menu da
   zona e do detalhe usam recortes de `mermar/arte/arte_npc.jpeg` (artes
   provisórias, com direitos de distribuição pendentes conforme o relatório de
@@ -1194,7 +1194,7 @@ Além dos testes de domínio das fases 01–13, a fase 14 acrescentou:
   **Missões**, **Rumores** e **Barcos** (contagem, título, texto sem prefixo
   técnico, destaques, atributos, selo provisório, pintura headless), as seis
   ilustrações de topo, os sprites de NPC recortados de `arte_npc.jpeg` e os
-  medalhões de porto recortados de `porto.jpeg`;
+  ícones de porto recortados de `porto.jpeg`;
 - `DemandasPanelTest` e `AcoesPanelTest` — aba **Demanda** do painel de ações
   (zonas do catálogo sem partida, demanda vigente com nome/token, demanda
   oculta, zona sem porto, partida encerrada, resumo e sincronização com o

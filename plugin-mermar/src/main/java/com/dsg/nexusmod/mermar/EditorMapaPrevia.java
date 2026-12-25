@@ -121,11 +121,15 @@ final class EditorMapaPrevia extends JPanel {
 			}
 			double px = area.px(zona.portoX() / LARGURA_ARTE);
 			double py = area.py(zona.portoY() / ALTURA_ARTE);
-			BufferedImage medalhao = ArtesMermar.porto(zona.nacionalidade());
-			if (medalhao != null) {
+			BufferedImage imagemPorto = ArtesMermar.porto(zona.nacionalidade());
+			if (imagemPorto != null) {
 				int lado = raio * 2;
-				g2.drawImage(medalhao, (int) Math.round(px - lado / 2.0), (int) Math.round(py - lado / 2.0),
-						lado, lado, null);
+				double escala = Math.min(lado / (double) imagemPorto.getWidth(),
+						lado / (double) imagemPorto.getHeight());
+				int largura = (int) Math.round(imagemPorto.getWidth() * escala);
+				int altura = (int) Math.round(imagemPorto.getHeight() * escala);
+				g2.drawImage(imagemPorto, (int) Math.round(px - largura / 2.0),
+						(int) Math.round(py - altura / 2.0), largura, altura, null);
 			} else {
 				g2.setColor(new Color(242, 208, 138, 60));
 				g2.fill(new Ellipse2D.Double(px - raio, py - raio, raio * 2, raio * 2));

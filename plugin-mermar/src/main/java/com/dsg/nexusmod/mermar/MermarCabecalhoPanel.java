@@ -282,8 +282,12 @@ final class MermarCabecalhoPanel extends JPanel {
 
 	private ImageIcon iconePorto(String nacionalidade) {
 		java.awt.image.BufferedImage imagem = ArtesMermar.porto(nacionalidade);
-		return imagem == null ? null : new ImageIcon(
-				imagem.getScaledInstance(TAMANHO_ICONE_PORTO, TAMANHO_ICONE_PORTO, Image.SCALE_SMOOTH));
+		if (imagem == null) {
+			return null;
+		}
+		int altura = Math.max(1, (int) Math.round(
+				TAMANHO_ICONE_PORTO * imagem.getHeight() / (double) imagem.getWidth()));
+		return new ImageIcon(imagem.getScaledInstance(TAMANHO_ICONE_PORTO, altura, Image.SCALE_SMOOTH));
 	}
 
 	private void adicionarSeparador(String texto, Color cor, float tamanho) {

@@ -1032,9 +1032,11 @@ public class TabuleiroPanel extends JPanel {
 			double px = posicao.px();
 			double py = posicao.py();
 			double r = posicao.raio();
-			BufferedImage medalhao = ArtesMermar.porto(porto.nacionalidade());
-			if (medalhao != null) {
-				desenharImagemQuadrado(g2, medalhao, px, py, (int) Math.round(r * 2));
+			BufferedImage imagemPorto = ArtesMermar.porto(porto.nacionalidade());
+			double meioPorto = r;
+			if (imagemPorto != null) {
+				desenharImagem(g2, imagemPorto, px, py);
+				meioPorto = imagemPorto.getHeight() / 2.0;
 			} else {
 				Ellipse2D.Double anel = new Ellipse2D.Double(px - r, py - r, r * 2, r * 2);
 				g2.setColor(new Color(242, 208, 138, 35));
@@ -1046,7 +1048,7 @@ public class TabuleiroPanel extends JPanel {
 
 			g2.setFont(fontePorto);
 			FontMetrics fmPorto = g2.getFontMetrics();
-			int textoY = (int) Math.round(py + r + fmPorto.getAscent() + 2);
+			int textoY = (int) Math.round(py + meioPorto + fmPorto.getAscent() + 2);
 			String rotulo = rotuloPorto(porto);
 			int larguraRotulo = fmPorto.stringWidth(rotulo);
 			float textoX = (float) (px - larguraRotulo / 2.0);
@@ -1071,13 +1073,12 @@ public class TabuleiroPanel extends JPanel {
 		}
 	}
 
-	private static void desenharImagemQuadrado(Graphics2D g2, BufferedImage imagem, double px, double py,
-			int lado) {
+	private static void desenharImagem(Graphics2D g2, BufferedImage imagem, double px, double py) {
 		Graphics2D tg = (Graphics2D) g2.create();
 		try {
 			tg.setRenderingHint(RenderingHints.KEY_INTERPOLATION, RenderingHints.VALUE_INTERPOLATION_BILINEAR);
-			tg.drawImage(imagem, (int) Math.round(px - lado / 2.0), (int) Math.round(py - lado / 2.0), lado, lado,
-					null);
+			tg.drawImage(imagem, (int) Math.round(px - imagem.getWidth() / 2.0),
+					(int) Math.round(py - imagem.getHeight() / 2.0), null);
 		} finally {
 			tg.dispose();
 		}
@@ -1429,14 +1430,27 @@ public class TabuleiroPanel extends JPanel {
 	private PortoRender portoNoPonto(int x, int y, int largura, int altura) {
 		AreaImagem imagem = areaImagem(largura, altura);
 		double base = Math.min(largura, altura);
+		PortoRender maisProximo = null;
+		double menorDistancia = Double.MAX_VALUE;
 		for (PortoRender porto : portosRender) {
 			PortoMapa posicao = posicaoPorto(porto, imagem, base);
-			if (posicao != null && Math.abs(x - posicao.px()) <= posicao.raio()
-					&& Math.abs(y - posicao.py()) <= posicao.raio()) {
-				return porto;
+			if (posicao == null) {
+				continue;
+			}
+			BufferedImage imagemPorto = ArtesMermar.porto(porto.nacionalidade());
+			double meiaLargura = imagemPorto == null ? posicao.raio() : imagemPorto.getWidth() / 2.0;
+			double meiaAltura = imagemPorto == null ? posicao.raio() : imagemPorto.getHeight() / 2.0;
+			double dx = x - posicao.px();
+			double dy = y - posicao.py();
+			if (Math.abs(dx) <= meiaLargura && Math.abs(dy) <= meiaAltura) {
+				double distancia = dx * dx + dy * dy;
+				if (distancia < menorDistancia) {
+					menorDistancia = distancia;
+					maisProximo = porto;
+				}
 			}
 		}
-		return null;
+		return maisProximo;
 	}
 
 	private ZonaRender zonaNoPonto(int x, int y, int largura, int altura) {

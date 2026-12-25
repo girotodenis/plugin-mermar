@@ -257,11 +257,11 @@ class ArtesMermarTest {
 				ArtesMermar.porto("HOLANDA"));
 		for (BufferedImage medalhao : medalhoes) {
 			assertNotNull(medalhao);
-			assertEquals(472, medalhao.getWidth());
-			assertEquals(472, medalhao.getHeight());
-			assertEquals(0, medalhao.getRGB(0, 0) >>> 24, "canto do medalhão deve ser transparente");
-			assertTrue((medalhao.getRGB(236, 236) >>> 24) > 0, "centro do medalhão deve ser opaco");
-			assertTrue(contarOpacos(medalhao) > 100000, "medalhão do porto não deve ser vazio");
+			assertEquals(175, medalhao.getWidth());
+			assertEquals(90, medalhao.getHeight());
+			assertEquals(0, medalhao.getRGB(0, 0) >>> 24, "canto do porto deve ser transparente");
+			assertTrue((medalhao.getRGB(87, 45) >>> 24) > 0, "centro do porto deve ser opaco");
+			assertTrue(contarOpacos(medalhao) > 5000, "imagem do porto não deve ser vazia");
 		}
 		for (int i = 0; i < medalhoes.size(); i++) {
 			for (int j = i + 1; j < medalhoes.size(); j++) {
