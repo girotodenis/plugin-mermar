@@ -15,6 +15,7 @@ import java.awt.image.BufferedImage;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
+import java.util.function.Consumer;
 
 import com.dsg.nexusmod.json.JsonObject;
 import com.dsg.nexusmod.mermar.dominio.Catalogo;
@@ -46,7 +47,17 @@ final class MenuZonaFlutuante {
 	record ItemMenu(ItensZona.Item item, Retangulo area) {
 	}
 
-	record Layout(Retangulo caixa, List<ItemMenu> itens, Retangulo caixaSubmenu, int indiceSubmenu) {
+	record Rota(MenuAcoesFlutuante.OpcaoMover destino, List<String> etapas) {
+		Rota {
+			etapas = List.copyOf(etapas);
+		}
+	}
+
+	record ItemRota(Rota rota, Retangulo area) {
+	}
+
+	record Layout(Retangulo caixa, List<ItemMenu> itens, Retangulo caixaSubmenu, int indiceSubmenu,
+			Retangulo acaoMover, List<ItemRota> rotas, int primeiraRota, Retangulo anterior, Retangulo proxima) {
 
 		boolean dentroDePainel(double x, double y) {
 			return caixa.contem(x, y) || (caixaSubmenu != null && caixaSubmenu.contem(x, y));
@@ -71,6 +82,9 @@ final class MenuZonaFlutuante {
 	private static final double PADDING_SUBMENU = 12;
 	private static final double MARGEM_TELA = 8;
 	private static final double DISTANCIA_ANCORA = 64;
+	private static final double ALTURA_ROTA = 70;
+	private static final double ALTURA_CONTROLE = 22;
+	private static final int HOVER_MOVER = -2;
 
 	private static final Color COR_PAINEL = new Color(8, 20, 32, 238);
 	private static final Color COR_BORDA = new Color(0xF2D08A);
@@ -86,6 +100,9 @@ final class MenuZonaFlutuante {
 	private String zonaNome = "";
 	private List<ItensZona.Item> itens = List.of();
 	private int itemSobMouse = -1;
+	private List<Rota> rotas = List.of();
+	private int primeiraRota;
+	private int rotaSobMouse = -1;
 	private Catalogo catalogo;
 
 	void definirCatalogo(Catalogo catalogo) {
@@ -117,7 +134,22 @@ final class MenuZonaFlutuante {
 		this.zonaNome = zonaNome == null ? "" : zonaNome;
 		this.itens = itens == null ? List.of() : List.copyOf(itens);
 		this.itemSobMouse = -1;
+		this.rotas = List.of();
+		this.primeiraRota = 0;
+		this.rotaSobMouse = -1;
 		this.aberto = true;
+	}
+
+	void atualizarRotas(List<Rota> novasRotas) {
+		List<Rota> atualizadas = List.copyOf(novasRotas);
+		if (!rotas.equals(atualizadas)) {
+			rotas = atualizadas;
+			primeiraRota = 0;
+			rotaSobMouse = -1;
+			if (itemSobMouse == HOVER_MOVER) {
+				itemSobMouse = -1;
+			}
+		}
 	}
 
 	void atualizarItens(List<ItensZona.Item> novosItens) {
@@ -131,17 +163,48 @@ final class MenuZonaFlutuante {
 		aberto = false;
 		itemSobMouse = -1;
 		itens = List.of();
+		rotas = List.of();
+		primeiraRota = 0;
+		rotaSobMouse = -1;
 	}
 
 	void limparHover() {
 		itemSobMouse = -1;
+		rotaSobMouse = -1;
 	}
 
-	boolean clicar(int x, int y, int largura, int altura, int anchorX, int anchorY) {
+	boolean clicar(int x, int y, int largura, int altura, int anchorX, int anchorY,
+			Consumer<MenuAcoesFlutuante.OpcaoMover> aoMover) {
 		if (!aberto) {
 			return false;
 		}
 		Layout layout = calcularLayout(largura, altura, anchorX, anchorY);
+		if (layout.anterior() != null && layout.anterior().contem(x, y)) {
+			rolar(-1, layout);
+			return true;
+		}
+		if (layout.proxima() != null && layout.proxima().contem(x, y)) {
+			rolar(1, layout);
+			return true;
+		}
+		for (ItemRota item : layout.rotas()) {
+			if (item.area().contem(x, y)) {
+				MenuAcoesFlutuante.OpcaoMover destino = item.rota().destino();
+				fechar();
+				aoMover.accept(destino);
+				return true;
+			}
+		}
+		if (layout.acaoMover() != null && layout.acaoMover().contem(x, y)) {
+			if (rotas.size() == 1) {
+				MenuAcoesFlutuante.OpcaoMover destino = rotas.get(0).destino();
+				fechar();
+				aoMover.accept(destino);
+			} else {
+				itemSobMouse = HOVER_MOVER;
+			}
+			return true;
+		}
 		if (layout.dentroDePainel(x, y)) {
 			return true;
 		}
@@ -155,19 +218,50 @@ final class MenuZonaFlutuante {
 		}
 		Layout layout = calcularLayout(largura, altura, anchorX, anchorY);
 		int anterior = itemSobMouse;
+		int rotaAnterior = rotaSobMouse;
+		rotaSobMouse = -1;
 		int indice = layout.indice(x, y);
 		if (indice >= 0) {
 			itemSobMouse = indice;
+		} else if (layout.acaoMover() != null && layout.acaoMover().contem(x, y)) {
+			itemSobMouse = HOVER_MOVER;
+		} else if (itemSobMouse == HOVER_MOVER && layout.caixaSubmenu() != null
+				&& layout.caixaSubmenu().contem(x, y)) {
+			for (int i = 0; i < layout.rotas().size(); i++) {
+				if (layout.rotas().get(i).area().contem(x, y)) {
+					rotaSobMouse = i;
+					break;
+				}
+			}
 		} else if (!layout.dentroDePainel(x, y)) {
 			itemSobMouse = -1;
 		}
-		return anterior != itemSobMouse;
+		return anterior != itemSobMouse || rotaAnterior != rotaSobMouse;
+	}
+
+	boolean rolar(int x, int y, int quantidade, int largura, int altura, int anchorX, int anchorY) {
+		Layout layout = calcularLayout(largura, altura, anchorX, anchorY);
+		if (itemSobMouse != HOVER_MOVER || layout.caixaSubmenu() == null
+				|| !layout.caixaSubmenu().contem(x, y)) {
+			return false;
+		}
+		rolar(quantidade, layout);
+		return true;
+	}
+
+	private void rolar(int quantidade, Layout layout) {
+		int maximo = Math.max(0, rotas.size() - layout.rotas().size());
+		primeiraRota = Math.max(0, Math.min(maximo, layout.primeiraRota() + quantidade));
+		rotaSobMouse = -1;
 	}
 
 	Layout calcularLayout(int largura, int altura, int anchorX, int anchorY) {
 		double larguraPainel = Math.max(1, largura);
 		double alturaPainel = Math.max(1, altura);
-		int quantidade = itens.size();
+		double larguraMenu = rotas.size() > 1
+				? Math.min(LARGURA_PAINEL, Math.max(1, (larguraPainel - MARGEM_TELA * 2) / 2))
+				: LARGURA_PAINEL;
+		int quantidade = itens.size() + (rotas.isEmpty() ? 0 : 1);
 		double espacos = Math.max(0, quantidade - 1) * ESPACO_ITEM;
 		double alturaDisponivel = Math.max(60, alturaPainel - MARGEM_TELA * 2);
 		double alturaItem = ALTURA_ITEM;
@@ -180,30 +274,68 @@ final class MenuZonaFlutuante {
 			alturaCaixa = PADDING * 2 + 34;
 		}
 		double x = anchorX + DISTANCIA_ANCORA;
-		if (x + LARGURA_PAINEL > larguraPainel - MARGEM_TELA) {
-			x = anchorX - DISTANCIA_ANCORA - LARGURA_PAINEL;
+		if (x + larguraMenu > larguraPainel - MARGEM_TELA) {
+			x = anchorX - DISTANCIA_ANCORA - larguraMenu;
 		}
 		x = Math.max(MARGEM_TELA,
-				Math.min(x, Math.max(MARGEM_TELA, larguraPainel - LARGURA_PAINEL - MARGEM_TELA)));
+				Math.min(x, Math.max(MARGEM_TELA, larguraPainel - larguraMenu - MARGEM_TELA)));
+		double larguraRotas = Math.min(LARGURA_SUBMENU,
+				Math.max(1, larguraPainel - larguraMenu - MARGEM_TELA * 2));
+		if (rotas.size() > 1 && larguraPainel > larguraMenu + 2 * MARGEM_TELA) {
+			if (x + larguraMenu + larguraRotas > larguraPainel - MARGEM_TELA
+					&& x - larguraRotas < MARGEM_TELA) {
+				x = larguraPainel - MARGEM_TELA - larguraMenu - larguraRotas;
+			}
+		}
 		double y = anchorY - alturaCaixa / 2.0;
 		y = Math.max(MARGEM_TELA, Math.min(y, Math.max(MARGEM_TELA, alturaPainel - alturaCaixa - MARGEM_TELA)));
-		Retangulo caixa = new Retangulo(x, y, LARGURA_PAINEL, alturaCaixa);
-		List<ItemMenu> itensComArea = new ArrayList<>(quantidade);
-		for (int i = 0; i < quantidade; i++) {
-			Retangulo area = new Retangulo(x + PADDING, y + PADDING + i * (alturaItem + ESPACO_ITEM),
-					LARGURA_PAINEL - PADDING * 2, alturaItem);
+		Retangulo caixa = new Retangulo(x, y, larguraMenu, alturaCaixa);
+		Retangulo acaoMover = rotas.isEmpty() ? null
+				: new Retangulo(x + PADDING, y + PADDING, larguraMenu - PADDING * 2, alturaItem);
+		List<ItemMenu> itensComArea = new ArrayList<>(itens.size());
+		for (int i = 0; i < itens.size(); i++) {
+			int linha = i + (acaoMover == null ? 0 : 1);
+			Retangulo area = new Retangulo(x + PADDING, y + PADDING + linha * (alturaItem + ESPACO_ITEM),
+					larguraMenu - PADDING * 2, alturaItem);
 			itensComArea.add(new ItemMenu(itens.get(i), area));
 		}
 
 		Retangulo caixaSubmenu = null;
 		int indiceSubmenu = -1;
-		if (itemSobMouse >= 0 && itemSobMouse < quantidade && itens.get(itemSobMouse).clicavel()) {
+		List<ItemRota> rotasVisiveis = new ArrayList<>();
+		Retangulo anterior = null;
+		Retangulo proxima = null;
+		int inicio = 0;
+		if (itemSobMouse == HOVER_MOVER && rotas.size() > 1) {
+			double larguraSub = larguraRotas;
+			int visiveis = Math.max(1, Math.min(rotas.size(),
+					(int) ((alturaDisponivel - PADDING_SUBMENU * 2 - ALTURA_CONTROLE * 2) / ALTURA_ROTA)));
+			inicio = Math.min(primeiraRota, rotas.size() - visiveis);
+			double alturaSub = PADDING_SUBMENU * 2 + visiveis * ALTURA_ROTA + ALTURA_CONTROLE * 2;
+			double xSub = x + larguraMenu;
+			if (xSub + larguraSub > larguraPainel - MARGEM_TELA) {
+				xSub = x - larguraSub;
+			}
+			xSub = Math.max(MARGEM_TELA, xSub);
+			double ySub = Math.max(MARGEM_TELA, Math.min(acaoMover.y(),
+					alturaPainel - alturaSub - MARGEM_TELA));
+			caixaSubmenu = new Retangulo(xSub, ySub, larguraSub, alturaSub);
+			anterior = new Retangulo(xSub + PADDING_SUBMENU, ySub + PADDING_SUBMENU,
+					larguraSub - PADDING_SUBMENU * 2, ALTURA_CONTROLE);
+			for (int i = 0; i < visiveis; i++) {
+				Retangulo area = new Retangulo(anterior.x(), anterior.y() + ALTURA_CONTROLE + i * ALTURA_ROTA,
+						anterior.largura(), ALTURA_ROTA);
+				rotasVisiveis.add(new ItemRota(rotas.get(inicio + i), area));
+			}
+			proxima = new Retangulo(anterior.x(), anterior.y() + ALTURA_CONTROLE + visiveis * ALTURA_ROTA,
+					anterior.largura(), ALTURA_CONTROLE);
+		} else if (itemSobMouse >= 0 && itemSobMouse < itens.size() && itens.get(itemSobMouse).clicavel()) {
 			indiceSubmenu = itemSobMouse;
 			DetalheItemZona.Detalhe detalhe = DetalheItemZona.construir(itens.get(indiceSubmenu), catalogo);
 			int larguraConteudo = (int) LARGURA_SUBMENU - (int) (PADDING_SUBMENU * 2);
 			double alturaDesejada = detalhe.alturaEstimada(larguraConteudo) + PADDING_SUBMENU * 2;
 			double alturaSub = Math.max(120, Math.min(alturaDisponivel, alturaDesejada));
-			double xSub = x + LARGURA_PAINEL;
+			double xSub = x + larguraMenu;
 			if (xSub + LARGURA_SUBMENU > larguraPainel - MARGEM_TELA) {
 				xSub = x - LARGURA_SUBMENU;
 			}
@@ -214,7 +346,8 @@ final class MenuZonaFlutuante {
 					Math.min(yReferencia, Math.max(MARGEM_TELA, alturaPainel - alturaSub - MARGEM_TELA)));
 			caixaSubmenu = new Retangulo(xSub, ySub, LARGURA_SUBMENU, alturaSub);
 		}
-		return new Layout(caixa, List.copyOf(itensComArea), caixaSubmenu, indiceSubmenu);
+		return new Layout(caixa, List.copyOf(itensComArea), caixaSubmenu, indiceSubmenu, acaoMover,
+				List.copyOf(rotasVisiveis), inicio, anterior, proxima);
 	}
 
 	void desenhar(Graphics2D g2, int largura, int altura, int anchorX, int anchorY) {
@@ -227,7 +360,10 @@ final class MenuZonaFlutuante {
 			aplicarHints(g);
 			desenharConexao(g, anchorX, anchorY, layout.caixa());
 			desenharFundoPainel(g, layout.caixa());
-			if (itens.isEmpty()) {
+			if (layout.acaoMover() != null) {
+				desenharAcaoMover(g, layout.acaoMover(), itemSobMouse == HOVER_MOVER);
+			}
+			if (itens.isEmpty() && layout.acaoMover() == null) {
 				g.setFont(new Font(Font.SANS_SERIF, Font.PLAIN, 12));
 				g.setColor(COR_TEXTO_SECUNDARIO);
 				String texto = "Nenhum item público nesta zona.";
@@ -244,9 +380,53 @@ final class MenuZonaFlutuante {
 				DetalheItemZona.Detalhe detalhe = DetalheItemZona.construir(
 						itens.get(layout.indiceSubmenu()), catalogo);
 				desenharSubmenu(g, layout.caixaSubmenu(), detalhe);
+			} else if (!layout.rotas().isEmpty()) {
+				desenharRotas(g, layout);
 			}
 		} finally {
 			g.dispose();
+		}
+	}
+
+	private void desenharAcaoMover(Graphics2D g, Retangulo area, boolean destacado) {
+		g.setColor(destacado ? COR_DESTAQUE : COR_ITEM_FUNDO);
+		g.fill(new RoundRectangle2D.Double(area.x(), area.y(), area.largura(), area.altura(), 10, 10));
+		g.setFont(new Font(Font.SANS_SERIF, Font.BOLD, 13));
+		g.setColor(COR_TEXTO);
+		g.drawString("Mover para aqui", (float) (area.x() + 14), (float) (area.centroY() + 5));
+		if (rotas.size() > 1) {
+			g.setColor(COR_BORDA);
+			g.drawString("›", (float) (area.x() + area.largura() - 15), (float) (area.centroY() + 5));
+		}
+	}
+
+	private void desenharRotas(Graphics2D g, Layout layout) {
+		desenharFundoPainel(g, layout.caixaSubmenu());
+		g.setFont(new Font(Font.SANS_SERIF, Font.BOLD, 11));
+		g.setColor(COR_TEXTO_SECUNDARIO);
+		g.drawString(layout.primeiraRota() > 0 ? "▲ Rotas anteriores" : "Escolha uma rota",
+				(float) layout.anterior().x(), (float) (layout.anterior().y() + 15));
+		for (int i = 0; i < layout.rotas().size(); i++) {
+			ItemRota item = layout.rotas().get(i);
+			Retangulo area = item.area();
+			g.setColor(i == rotaSobMouse ? COR_DESTAQUE : COR_ITEM_FUNDO);
+			g.fill(new RoundRectangle2D.Double(area.x(), area.y(), area.largura(), area.altura() - 3, 8, 8));
+			g.setFont(new Font(Font.SANS_SERIF, Font.BOLD, 11));
+			g.setColor(COR_BORDA);
+			int custo = item.rota().destino().rota().size();
+			g.drawString(custo + (custo == 1 ? " ação" : " ações"),
+					(float) (area.x() + 8), (float) (area.y() + 14));
+			g.setFont(new Font(Font.SANS_SERIF, Font.PLAIN, 10));
+			g.setColor(COR_TEXTO);
+			for (int etapa = 0; etapa < item.rota().etapas().size(); etapa++) {
+				g.drawString(limitar(g, item.rota().etapas().get(etapa), (int) area.largura() - 16),
+						(float) (area.x() + 8), (float) (area.y() + 28 + etapa * 12));
+			}
+		}
+		if (layout.primeiraRota() + layout.rotas().size() < rotas.size()) {
+			g.setFont(new Font(Font.SANS_SERIF, Font.BOLD, 11));
+			g.setColor(COR_TEXTO_SECUNDARIO);
+			g.drawString("▼ Mais rotas", (float) layout.proxima().x(), (float) (layout.proxima().y() + 15));
 		}
 	}
 

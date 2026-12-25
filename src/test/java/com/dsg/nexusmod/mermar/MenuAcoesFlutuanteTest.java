@@ -8,11 +8,13 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.awt.Graphics2D;
 import java.awt.event.MouseEvent;
+import java.awt.event.MouseWheelEvent;
 import java.awt.image.BufferedImage;
 import java.math.BigDecimal;
 import java.net.ServerSocket;
 import java.util.ArrayList;
 import java.util.Collections;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -194,6 +196,54 @@ class MenuAcoesFlutuanteTest {
 		TabuleiroPanel.PosicaoNavioProprio posicao = panel.posicaoNavioProprio();
 		return panel.menuAcoes().calcularLayout(LARGURA, ALTURA, (int) Math.round(posicao.x()),
 				(int) Math.round(posicao.y()), panel.contextoMenuAtual());
+	}
+
+	private static MenuZonaFlutuante.Layout layoutZonaAtual(TabuleiroPanel panel) {
+		int largura = panel.getWidth();
+		int altura = panel.getHeight();
+		double[] ancora = panel.posicaoAncoraZona(panel.menuZona().zonaId(), largura, altura);
+		assertNotNull(ancora);
+		return panel.menuZona().calcularLayout(largura, altura, (int) Math.round(ancora[0]),
+				(int) Math.round(ancora[1]));
+	}
+
+	private static void escolherRotaPelaZona(TabuleiroPanel panel, String zona, List<String> rota) {
+		assertTrue(panel.abrirMenuZona(zona));
+		MenuZonaFlutuante.Retangulo acao = layoutZonaAtual(panel).acaoMover();
+		assertNotNull(acao);
+		moverMouse(panel, acao.centroX(), acao.centroY());
+		MenuZonaFlutuante.Layout layout = layoutZonaAtual(panel);
+		if (layout.rotas().isEmpty()) {
+			clicarEm(panel, acao.centroX(), acao.centroY());
+			return;
+		}
+		for (int tentativa = 0; tentativa < 100; tentativa++) {
+			layout = layoutZonaAtual(panel);
+			Optional<MenuZonaFlutuante.ItemRota> item = layout.rotas().stream()
+					.filter(opcao -> opcao.rota().destino().rota().equals(rota)).findFirst();
+			if (item.isPresent()) {
+				clicarEm(panel, item.get().area().centroX(), item.get().area().centroY());
+				return;
+			}
+			clicarEm(panel, layout.proxima().centroX(), layout.proxima().centroY());
+		}
+		throw new AssertionError("Rota não encontrada: " + rota);
+	}
+
+	private static JsonObject visaoCom(JsonObject original, String chave, String valor) {
+		JsonObject.Builder builder = JsonObject.builder();
+		for (String campo : original.keys()) {
+			builder.put(campo, original.get(campo));
+		}
+		return builder.put(chave, valor).build();
+	}
+
+	private static JsonObject visaoComAcoes(JsonObject original, int acoes) {
+		JsonObject.Builder builder = JsonObject.builder();
+		for (String campo : original.keys()) {
+			builder.put(campo, original.get(campo));
+		}
+		return builder.put("acoesRestantes", BigDecimal.valueOf(acoes)).build();
 	}
 
 	private static MenuAcoesFlutuante.ItemPrincipal itemPrincipal(TabuleiroPanel panel,
@@ -592,21 +642,149 @@ class MenuAcoesFlutuanteTest {
 	}
 
 	@Test
+	void menuDaZonaListaTodasAsRotasEPermiteEscolherInclusiveAposRolar() {
+		Partida partida = partida();
+		partida.registrarMovimento("J1", "Z04", "");
+		TabuleiroPanel panel = painelCom(partida);
+		List<MenuAcoesFlutuante.OpcaoMover> movidos = new ArrayList<>();
+		panel.definirOuvinteMenuAcoes(new MenuAcoesFlutuante.Ouvinte() {
+			@Override
+			public void aoMover(MenuAcoesFlutuante.OpcaoMover destino) {
+				movidos.add(destino);
+			}
+			@Override
+			public void aoRastrear() {
+			}
+			@Override
+			public void aoPorto(String atividade) {
+			}
+		});
+		assertTrue(panel.abrirMenuZona("Z10"));
+		var acao = layoutZonaAtual(panel).acaoMover();
+		assertNotNull(acao);
+		moverMouse(panel, acao.centroX(), acao.centroY());
+		var inicio = layoutZonaAtual(panel);
+		assertTrue(inicio.rotas().stream().anyMatch(item -> item.rota().destino().rota().size() == 2));
+		assertTrue(inicio.rotas().size() < 9);
+		Set<List<String>> caminhos = new HashSet<>();
+		inicio.rotas().forEach(item -> caminhos.add(item.rota().destino().rota()));
+		int x = (int) inicio.caixaSubmenu().centroX();
+		int y = (int) inicio.caixaSubmenu().centroY();
+		panel.dispatchEvent(new MouseWheelEvent(panel, MouseEvent.MOUSE_WHEEL, System.currentTimeMillis(), 0,
+				x, y, 0, false, MouseWheelEvent.WHEEL_UNIT_SCROLL, 1, 10));
+		var fim = layoutZonaAtual(panel);
+		fim.rotas().forEach(item -> caminhos.add(item.rota().destino().rota()));
+		assertEquals(9, caminhos.size(), "todas as rotas distintas devem ficar acessíveis");
+		assertTrue(fim.rotas().stream().anyMatch(item -> item.rota().destino().rota().size() == 3));
+		var ultima = fim.rotas().get(fim.rotas().size() - 1);
+		List<String> escolhida = ultima.rota().destino().rota();
+		clicarEm(panel, ultima.area().centroX(), ultima.area().centroY());
+		assertEquals(List.of(escolhida), movidos.stream().map(MenuAcoesFlutuante.OpcaoMover::rota).toList());
+		assertFalse(panel.menuZona().isAberto());
+
+		panel.setSize(360, 300);
+		assertTrue(panel.abrirMenuZona("Z10"));
+		acao = layoutZonaAtual(panel).acaoMover();
+		moverMouse(panel, acao.centroX(), acao.centroY());
+		var compacto = layoutZonaAtual(panel);
+		assertTrue(compacto.caixaSubmenu().x() >= 0);
+		assertTrue(compacto.caixaSubmenu().x() + compacto.caixaSubmenu().largura() <= 360);
+		assertTrue(compacto.rotas().get(0).area().largura() > 0);
+		clicarEm(panel, compacto.proxima().centroX(), compacto.proxima().centroY());
+		assertEquals(1, layoutZonaAtual(panel).primeiraRota());
+		clicarEm(panel, layoutZonaAtual(panel).anterior().centroX(), layoutZonaAtual(panel).anterior().centroY());
+		assertEquals(0, layoutZonaAtual(panel).primeiraRota());
+		var outra = layoutZonaAtual(panel).rotas().get(0);
+		clicarEm(panel, outra.area().centroX(), outra.area().centroY());
+		assertEquals(outra.rota().destino().rota(), movidos.get(1).rota());
+		panel.liberarRecursos();
+	}
+
+	@Test
+	void menuDaZonaAtualizaDisponibilidadeSemOcultarItensPublicos() {
+		Partida partida = partida();
+		partida.registrarMovimento("J1", "Z04", "");
+		TabuleiroPanel panel = painelCom(partida);
+		JsonObject publica = partida.visaoPublicaPara("J1").paraJson();
+		assertTrue(panel.abrirMenuZona("Z10"));
+		assertNotNull(layoutZonaAtual(panel).acaoMover());
+		int itens = panel.menuZona().itens().size();
+
+		panel.atualizarVisaoPublica(visaoComAcoes(publica, 1), "J1", Map.of(), Set.of(), cargaDeTeste());
+		assertTrue(panel.menuZona().isAberto());
+		assertNull(layoutZonaAtual(panel).acaoMover(), "destino de dois trechos não cabe em uma ação");
+		assertEquals(itens, panel.menuZona().itens().size());
+
+		assertTrue(panel.abrirMenuZona("Z05"));
+		assertNotNull(layoutZonaAtual(panel).acaoMover(), "zona adjacente cabe em uma ação");
+		panel.atualizarVisaoPublica(visaoComAcoes(publica, 0), "J1", Map.of(), Set.of(), cargaDeTeste());
+		assertNull(layoutZonaAtual(panel).acaoMover());
+		panel.atualizarVisaoPublica(visaoCom(publica, "aguardandoJogador", "J2"),
+				"J1", Map.of(), Set.of(), cargaDeTeste());
+		assertNull(layoutZonaAtual(panel).acaoMover());
+		panel.atualizarVisaoPublica(visaoCom(publica, "jogadorAtivo", "J2"),
+				"J1", Map.of(), Set.of(), cargaDeTeste());
+		assertTrue(panel.menuZona().isAberto());
+		assertNull(layoutZonaAtual(panel).acaoMover(), "fora da vez a ação não aparece");
+		partida.registrarMovimento("J1", "Z04", "P04");
+		panel.atualizarVisaoPublica(partida.visaoPublicaPara("J1").paraJson(), "J1", Map.of(), Set.of(),
+				cargaDeTeste());
+		assertTrue(panel.abrirMenuZona("Z05"));
+		assertNull(layoutZonaAtual(panel).acaoMover(), "embarcação atracada não pode navegar");
+		panel.liberarRecursos();
+	}
+
+	@Test
+	void menuDaZonaComUmaUnicaRotaSelecionaDiretamente() {
+		Partida partida = partida();
+		partida.registrarMovimento("J1", "Z04", "");
+		TabuleiroPanel panel = painelCom(partida);
+		panel.atualizarVisaoPublica(visaoComAcoes(partida.visaoPublicaPara("J1").paraJson(), 1),
+				"J1", Map.of(), Set.of(), cargaDeTeste());
+		List<MenuAcoesFlutuante.OpcaoMover> movidos = new ArrayList<>();
+		panel.definirOuvinteMenuAcoes(new MenuAcoesFlutuante.Ouvinte() {
+			@Override
+			public void aoMover(MenuAcoesFlutuante.OpcaoMover destino) {
+				movidos.add(destino);
+			}
+			@Override
+			public void aoRastrear() {
+			}
+			@Override
+			public void aoPorto(String atividade) {
+			}
+		});
+		escolherRotaPelaZona(panel, "Z05", List.of("Z05"));
+		assertEquals(List.of(List.of("Z05")), movidos.stream().map(MenuAcoesFlutuante.OpcaoMover::rota).toList());
+		panel.liberarRecursos();
+	}
+
+	@Test
 	void rotaEmRedeExecutaCadaTrechoComUmaAcao() throws Exception {
-		verificarRotaEmRede(false, 2);
+		verificarRotaEmRede(false, 2, false);
 	}
 
 	@Test
 	void rotaEmRedeDeTresTrechosConsomeTresAcoes() throws Exception {
-		verificarRotaEmRede(false, 3);
+		verificarRotaEmRede(false, 3, false);
 	}
 
 	@Test
 	void rotaEmRedeParaNaZonaDeInterrupcaoSemConsumirTrechosRestantes() throws Exception {
-		verificarRotaEmRede(true, 2);
+		verificarRotaEmRede(true, 2, false);
 	}
 
-	private void verificarRotaEmRede(boolean interromper, int trechos) throws Exception {
+	@Test
+	void rotaPelaZonaEmRedeConsomeTresAcoes() throws Exception {
+		verificarRotaEmRede(false, 3, true);
+	}
+
+	@Test
+	void rotaPelaZonaEmRedeInterrompeNoEncontro() throws Exception {
+		verificarRotaEmRede(true, 2, true);
+	}
+
+	private void verificarRotaEmRede(boolean interromper, int trechos, boolean pelaZona) throws Exception {
 		int porta;
 		try (ServerSocket socket = new ServerSocket(0)) {
 			porta = socket.getLocalPort();
@@ -681,7 +859,11 @@ class MenuAcoesFlutuanteTest {
 					escolhido = layoutAtual(panel).niveisMover().get(1).itens().get(0);
 					destinos[2] = escolhido.destino().zona();
 				}
-				clicarEm(panel, escolhido.area().centroX(), escolhido.area().centroY());
+				if (pelaZona) {
+					escolherRotaPelaZona(panel, escolhido.destino().zona(), escolhido.destino().rota());
+				} else {
+					clicarEm(panel, escolhido.area().centroX(), escolhido.area().centroY());
+				}
 			});
 			assertTrue(aguardarCondicao(() -> partida.posicaoNavio(jogador).zonaId()
 					.equals(interromper ? destinos[0] : destinos[trechos - 1]), 6000));

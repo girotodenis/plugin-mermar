@@ -14,6 +14,7 @@ import java.awt.Graphics2D;
 import java.awt.RenderingHints;
 import java.awt.event.MouseAdapter;
 import java.awt.event.MouseEvent;
+import java.awt.event.MouseWheelEvent;
 import java.awt.geom.Ellipse2D;
 import java.awt.geom.Line2D;
 import java.awt.geom.Path2D;
@@ -24,6 +25,7 @@ import java.io.InputStream;
 import java.math.BigDecimal;
 import java.text.Normalizer;
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -310,6 +312,17 @@ public class TabuleiroPanel extends JPanel {
 			}
 
 			@Override
+			public void mouseWheelMoved(MouseWheelEvent e) {
+				if (menuZona.isAberto()) {
+					double[] ancora = posicaoAncoraZona(menuZona.zonaId(), getWidth(), getHeight());
+					if (ancora != null && menuZona.rolar(e.getX(), e.getY(), e.getWheelRotation(),
+							getWidth(), getHeight(), (int) Math.round(ancora[0]), (int) Math.round(ancora[1]))) {
+						repaint();
+					}
+				}
+			}
+
+			@Override
 			public void mouseExited(MouseEvent e) {
 				if (menuAcoes.isAberto()) {
 					menuAcoes.limparHover();
@@ -323,6 +336,7 @@ public class TabuleiroPanel extends JPanel {
 		};
 		addMouseListener(interacao);
 		addMouseMotionListener(interacao);
+		addMouseWheelListener(interacao);
 		inicializarMapaPadrao();
 	}
 
@@ -396,6 +410,7 @@ public class TabuleiroPanel extends JPanel {
 		movimentoEmAndamento = ativo;
 		if (ativo) {
 			menuAcoes.fechar();
+			menuZona.fechar();
 		} else {
 			animacaoNavio = null;
 			aoTerminarMovimento = null;
@@ -702,6 +717,7 @@ public class TabuleiroPanel extends JPanel {
 			} else {
 				menuZona.atualizarItens(ItensZona.coletar(ultimaVisaoPublica, menuZona.zonaId(),
 						this.nomesJogadores, catalogo));
+				menuZona.atualizarRotas(rotasParaZona(menuZona.zonaId()));
 			}
 		}
 		cacheMapa = null;
@@ -1391,7 +1407,7 @@ public class TabuleiroPanel extends JPanel {
 		return Math.hypot(x - navio.px(), y - navio.py()) <= raio;
 	}
 
-	private double[] posicaoAncoraZona(String zonaId, int largura, int altura) {
+	double[] posicaoAncoraZona(String zonaId, int largura, int altura) {
 		int indice = indiceDaZona(zonaId);
 		if (indice < 0) {
 			return null;
@@ -1450,6 +1466,7 @@ public class TabuleiroPanel extends JPanel {
 		List<ItensZona.Item> itens = ItensZona.coletar(ultimaVisaoPublica, zona.id(), nomesJogadores, catalogo);
 		menuAcoes.fechar();
 		menuZona.abrir(zona.id(), nome, itens);
+		menuZona.atualizarRotas(rotasParaZona(zona.id()));
 	}
 
 	/**
@@ -1522,10 +1539,19 @@ public class TabuleiroPanel extends JPanel {
 			return;
 		}
 		if (menuZona.isAberto()) {
+			String zonaDestino = menuZona.zonaId();
 			double[] ancora = posicaoAncoraZona(menuZona.zonaId(), largura, altura);
 			int ax = ancora == null ? 0 : (int) Math.round(ancora[0]);
 			int ay = ancora == null ? 0 : (int) Math.round(ancora[1]);
-			menuZona.clicar(e.getX(), e.getY(), largura, altura, ax, ay);
+			menuZona.clicar(e.getX(), e.getY(), largura, altura, ax, ay, destino -> {
+				boolean disponivel = rotasParaZona(zonaDestino).stream()
+						.anyMatch(rota -> rota.destino().rota().equals(destino.rota()));
+				if (disponivel && ouvinteMenuAcoes != null) {
+					ouvinteMenuAcoes.aoMover(destino);
+				} else if (!disponivel) {
+					LOG.warn("Rota para {} não está mais disponível: {}", zonaDestino, destino.rota());
+				}
+			});
 			repaint();
 			return;
 		}
@@ -1590,10 +1616,16 @@ public class TabuleiroPanel extends JPanel {
 			int indice = menuZona.itemSobMouse();
 			boolean sobreItemClicavel = indice >= 0 && indice < menuZona.itens().size()
 					&& menuZona.itens().get(indice).clicavel();
+			MenuZonaFlutuante.Layout layout = menuZona.calcularLayout(largura, altura, ax, ay);
+			sobreItemClicavel |= layout.acaoMover() != null && layout.acaoMover().contem(e.getX(), e.getY());
+			sobreItemClicavel |= layout.rotas().stream().anyMatch(item -> item.area().contem(e.getX(), e.getY()));
+			setToolTipText(layout.rotas().stream().filter(item -> item.area().contem(e.getX(), e.getY()))
+					.map(item -> String.join(" → ", item.rota().etapas())).findFirst().orElse(null));
 			setCursor(sobreItemClicavel ? Cursor.getPredefinedCursor(Cursor.HAND_CURSOR)
 					: Cursor.getDefaultCursor());
 			return;
 		}
+		setToolTipText(null);
 		boolean sobre = (meu != null && sobreNavio(meu, e.getX(), e.getY()))
 				|| portoNoPonto(e.getX(), e.getY(), largura, altura) != null
 				|| npcNoPonto(e.getX(), e.getY(), largura, altura) != null
@@ -2095,6 +2127,33 @@ public class TabuleiroPanel extends JPanel {
 			return List.of();
 		}
 		return destinosMenu(zonaId, List.of(zonaId), Math.min(3, acoesRestantes));
+	}
+
+	private List<MenuZonaFlutuante.Rota> rotasParaZona(String zonaId) {
+		MenuAcoesFlutuante.Contexto contexto = contextoMenuAtual();
+		if (movimentoEmAndamento || !contexto.podeConsumirAcao() || contexto.emPorto()) {
+			return List.of();
+		}
+		List<MenuZonaFlutuante.Rota> rotas = new ArrayList<>();
+		coletarRotas(contexto.destinos(), zonaId, rotas);
+		rotas.sort(Comparator.comparingInt((MenuZonaFlutuante.Rota rota) -> rota.destino().rota().size())
+				.thenComparing(rota -> String.join("/", rota.destino().rota())));
+		return List.copyOf(rotas);
+	}
+
+	private void coletarRotas(List<MenuAcoesFlutuante.OpcaoMover> opcoes, String zonaId,
+			List<MenuZonaFlutuante.Rota> rotas) {
+		for (MenuAcoesFlutuante.OpcaoMover opcao : opcoes) {
+			if (opcao.zona().equals(zonaId)) {
+				List<String> etapas = new ArrayList<>();
+				for (String id : opcao.rota()) {
+					int indice = indiceDaZona(id);
+					etapas.add(id + " — " + (indice < 0 ? id : rotuloZona(zonasRender.get(indice), indice)));
+				}
+				rotas.add(new MenuZonaFlutuante.Rota(opcao, etapas));
+			}
+			coletarRotas(opcao.proximas(), zonaId, rotas);
+		}
 	}
 
 	private List<MenuAcoesFlutuante.OpcaoMover> destinosMenu(String zonaId, List<String> visitadas, int restantes) {

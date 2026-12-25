@@ -492,7 +492,13 @@ O plugin Mermar possui nove telas no grupo `Mermar`:
     carta, dados do NPC com o sprite de `mermar/arte/arte_npc.jpeg`): ao descer
     para o próximo item o submenu é fechado e atualizado; itens sem detalhes,
     como o token de demanda, não abrem submenu; no mapa, clicar em um NPC abre
-    o mesmo menu da zona do NPC;
+    o mesmo menu da zona do NPC. Durante sua vez, se o navio estiver no mar e
+    houver ações suficientes para alcançar a zona, **Mover para aqui** permite
+    navegar até ela. Quando houver mais de uma rota, o submenu apresenta os
+    trechos e o custo de cada uma, com rolagem para as demais opções. O
+    movimento usa a mesma confirmação (dispensada no modo teste), animação e
+    interrupção por encontros do menu do jogador, cobrando apenas os trechos
+    efetivamente percorridos;
   - **painel integrado de ações** à direita do tabuleiro, com rolagem vertical
     e quatro abas superiores — **Jogador**,
     **Partida**, **Demanda** e **Ajuda** —, com cartões em fontes compactas no
