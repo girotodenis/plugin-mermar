@@ -1,5 +1,7 @@
 package com.dsg.nexusmod.mermar;
 
+import com.dsg.nexusmod.mermar.apresentacao.evento.EventoJogo;
+
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -83,10 +85,10 @@ class TelaEnterrarOuroTest {
 		return new Envelope(TipoMensagem.RESULTADO_COMANDO, "P1", "J1", 1, resposta);
 	}
 
-	private static JsonObject aguardarComando(List<JsonObject> enviados, Predicate<JsonObject> condicao) {
+	private static EventoJogo aguardarComando(List<EventoJogo> enviados, Predicate<EventoJogo> condicao) {
 		long prazo = System.nanoTime() + 2_000_000_000L;
 		while (System.nanoTime() < prazo) {
-			for (JsonObject comando : enviados) {
+			for (EventoJogo comando : enviados) {
 				if (condicao.test(comando)) {
 					return comando;
 				}
@@ -101,9 +103,9 @@ class TelaEnterrarOuroTest {
 		throw new AssertionError("Comando não enviado; enviados=" + enviados);
 	}
 
-	private static TelaEnterrarOuro tela(List<JsonObject> enviados, BarramentoRede barramento,
+	private static TelaEnterrarOuro tela(List<EventoJogo> enviados, BarramentoRede barramento,
 			List<Boolean> voltou) {
-		return new TelaEnterrarOuro(CatalogoXml.carregar(), enviados::add, barramento,
+		return new TelaEnterrarOuro(CatalogoXml.carregar(), enviados::add, ModelosTeste.fonte(barramento),
 				() -> voltou.add(true));
 	}
 
@@ -122,10 +124,10 @@ class TelaEnterrarOuroTest {
 	@Test
 	void selecionaQuantiaPorStepperAtalhosECampoEEnviaComando() {
 		BarramentoRede barramento = new BarramentoRede(Runnable::run);
-		List<JsonObject> enviados = new CopyOnWriteArrayList<>();
+		List<EventoJogo> enviados = new CopyOnWriteArrayList<>();
 		List<Boolean> voltou = new ArrayList<>();
 		TelaEnterrarOuro tela = tela(enviados, barramento, voltou);
-		tela.iniciar(payload(45, 15, 2, "Z01", "P01", "P01", List.of()));
+		tela.iniciar(ModelosTeste.visao(payload(45, 15, 2, "Z01", "P01", "P01", List.of())));
 
 		assertEquals(15, tela.ouroEnterradoTotal());
 		assertEquals(1, tela.pontosSecretosAtuais());
@@ -150,7 +152,7 @@ class TelaEnterrarOuroTest {
 		tela.campoQuantidadeTela().setText("12");
 		assertEquals(12, tela.quantidadeSelecionada());
 		tela.botaoConfirmar().doClick();
-		JsonObject comando = aguardarComando(enviados,
+		EventoJogo comando = aguardarComando(enviados,
 				c -> AcaoPorto.ATIVIDADE_ENTERRAR_OURO.equals(c.getString("atividade").orElse("")));
 		assertEquals(Partida.ACAO_PORTO, comando.getString("acao").orElse(""));
 		assertEquals(12, comando.getNumber("quantidade").orElseThrow().intValue());
@@ -168,10 +170,10 @@ class TelaEnterrarOuroTest {
 	@Test
 	void stMaartenDescontaTaxaDeCincoOuroDoMaximo() {
 		BarramentoRede barramento = new BarramentoRede(Runnable::run);
-		List<JsonObject> enviados = new CopyOnWriteArrayList<>();
+		List<EventoJogo> enviados = new CopyOnWriteArrayList<>();
 		List<Boolean> voltou = new ArrayList<>();
 		TelaEnterrarOuro tela = tela(enviados, barramento, voltou);
-		tela.iniciar(payload(20, 8, 2, "Z13", "P01", "P01", List.of()));
+		tela.iniciar(ModelosTeste.visao(payload(20, 8, 2, "Z13", "P01", "P01", List.of())));
 
 		assertEquals(5, tela.taxaZona());
 		assertEquals(15, tela.maximoSelecionavelTela());
@@ -188,7 +190,7 @@ class TelaEnterrarOuroTest {
 		tela.botaoTudoTela().doClick();
 		assertTrue(tela.botaoConfirmar().isEnabled());
 		tela.botaoConfirmar().doClick();
-		JsonObject comando = aguardarComando(enviados,
+		EventoJogo comando = aguardarComando(enviados,
 				c -> AcaoPorto.ATIVIDADE_ENTERRAR_OURO.equals(c.getString("atividade").orElse("")));
 		assertEquals(15, comando.getNumber("quantidade").orElseThrow().intValue());
 
@@ -204,10 +206,10 @@ class TelaEnterrarOuroTest {
 	@Test
 	void resultadoDuplicadoReabilitaOConfirmar() {
 		BarramentoRede barramento = new BarramentoRede(Runnable::run);
-		List<JsonObject> enviados = new CopyOnWriteArrayList<>();
+		List<EventoJogo> enviados = new CopyOnWriteArrayList<>();
 		List<Boolean> voltou = new ArrayList<>();
 		TelaEnterrarOuro tela = tela(enviados, barramento, voltou);
-		tela.iniciar(payload(50, 0, 2, "Z01", "P01", "P01", List.of()));
+		tela.iniciar(ModelosTeste.visao(payload(50, 0, 2, "Z01", "P01", "P01", List.of())));
 		tela.botaoTudoTela().doClick();
 		tela.botaoConfirmar().doClick();
 		aguardarComando(enviados,
@@ -229,11 +231,11 @@ class TelaEnterrarOuroTest {
 	@Test
 	void atividadeJaUsadaBloqueiaEnterroEMantemSaida() {
 		BarramentoRede barramento = new BarramentoRede(Runnable::run);
-		List<JsonObject> enviados = new CopyOnWriteArrayList<>();
+		List<EventoJogo> enviados = new CopyOnWriteArrayList<>();
 		List<Boolean> voltou = new ArrayList<>();
 		TelaEnterrarOuro tela = tela(enviados, barramento, voltou);
-		tela.iniciar(payload(50, 0, 1, "Z01", "P01", "P01",
-				List.of(AcaoPorto.ATIVIDADE_ENTERRAR_OURO)));
+		tela.iniciar(ModelosTeste.visao(payload(50, 0, 1, "Z01", "P01", "P01",
+				List.of(AcaoPorto.ATIVIDADE_ENTERRAR_OURO))));
 
 		assertFalse(tela.botaoConfirmar().isEnabled());
 		assertTrue(tela.textoMotivo().contains("já foi realizado"));
@@ -248,7 +250,7 @@ class TelaEnterrarOuroTest {
 	@Test
 	void foraDaVezDesabilitaControlesDeEnterro() {
 		BarramentoRede barramento = new BarramentoRede(Runnable::run);
-		List<JsonObject> enviados = new CopyOnWriteArrayList<>();
+		List<EventoJogo> enviados = new CopyOnWriteArrayList<>();
 		List<Boolean> voltou = new ArrayList<>();
 		JsonObject payload = payload(100, 0, 2, "Z01", "P02", "P01", List.of());
 		JsonObject publica = payload.getObject("visaoPublica").orElseThrow();
@@ -264,7 +266,7 @@ class TelaEnterrarOuroTest {
 				.put("visaoPrivada", payload.getObject("visaoPrivada").orElse(JsonObject.empty()))
 				.build();
 		TelaEnterrarOuro tela = tela(enviados, barramento, voltou);
-		tela.iniciar(outroTurno);
+		tela.iniciar(ModelosTeste.visao(outroTurno));
 
 		assertFalse(tela.botaoConfirmar().isEnabled());
 		assertFalse(tela.botaoTudoTela().isEnabled());

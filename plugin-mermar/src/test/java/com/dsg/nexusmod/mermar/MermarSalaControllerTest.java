@@ -91,8 +91,8 @@ class MermarSalaControllerTest {
 			estadoConvidado.rede().entrar("127.0.0.1", porta, "Beto");
 			aguardar(() -> estadoAnfitriao.ultimoEstadoSala() != null
 					&& estadoConvidado.ultimoEstadoSala() != null
-					&& estadoAnfitriao.ultimoEstadoSala().getArray("participantes").map(a -> a.size()).orElse(0) == 2
-					&& estadoConvidado.ultimoEstadoSala().getArray("participantes").map(a -> a.size()).orElse(0) == 2,
+					&& estadoAnfitriao.ultimoEstadoSala().participantes().size() == 2
+					&& estadoConvidado.ultimoEstadoSala().participantes().size() == 2,
 					3000);
 			UiHostFake hostAnfitriao = new UiHostFake();
 			UiHostFake hostConvidado = new UiHostFake();

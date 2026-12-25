@@ -1,5 +1,7 @@
 package com.dsg.nexusmod.mermar;
 
+import com.dsg.nexusmod.mermar.apresentacao.evento.EventoJogo;
+
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
@@ -76,10 +78,10 @@ class PainelAcaoPortoModalTest {
 				.build();
 	}
 
-	private static JsonObject aguardarComando(List<JsonObject> enviados, Predicate<JsonObject> condicao) {
+	private static EventoJogo aguardarComando(List<EventoJogo> enviados, Predicate<EventoJogo> condicao) {
 		long prazo = System.nanoTime() + 2_000_000_000L;
 		while (System.nanoTime() < prazo) {
-			for (JsonObject comando : enviados) {
+			for (EventoJogo comando : enviados) {
 				if (condicao.test(comando)) {
 					return comando;
 				}
@@ -115,10 +117,10 @@ class PainelAcaoPortoModalTest {
 
 	@Test
 	void abrirModalNaoEnviaComandoENaoConfirmaOperacao() {
-		List<JsonObject> enviados = new CopyOnWriteArrayList<>();
+		List<EventoJogo> enviados = new CopyOnWriteArrayList<>();
 		PainelAcaoPortoModal painel = new PainelAcaoPortoModal(CatalogoXml.carregar(), enviados::add,
 				AcaoPorto.ATIVIDADE_RUMOR);
-		painel.atualizar(payloadPorto("J1"));
+		painel.atualizar(ModelosTeste.visao(payloadPorto("J1")));
 
 		assertTrue(enviados.isEmpty(), "abrir a modal não pode enviar comando");
 		assertFalse(painel.operacaoConfirmada());
@@ -128,27 +130,27 @@ class PainelAcaoPortoModalTest {
 
 	@Test
 	void recrutarEnviaComandoDeAtividadeDoPorto() {
-		List<JsonObject> enviados = new CopyOnWriteArrayList<>();
+		List<EventoJogo> enviados = new CopyOnWriteArrayList<>();
 		PainelAcaoPortoModal painel = new PainelAcaoPortoModal(CatalogoXml.carregar(), enviados::add,
 				AcaoPorto.ATIVIDADE_RECRUTAR);
-		painel.atualizar(payloadPorto("J1"));
+		painel.atualizar(ModelosTeste.visao(payloadPorto("J1")));
 
 		JButton recrutar = achar(painel, JButton.class, "Recrutar");
 		assertNotNull(recrutar);
 		assertTrue(recrutar.isEnabled());
 		recrutar.doClick();
 
-		JsonObject comando = aguardarComando(enviados,
+		EventoJogo comando = aguardarComando(enviados,
 				enviado -> AcaoPorto.ATIVIDADE_RECRUTAR.equals(enviado.getString("atividade").orElse("")));
 		assertEquals(Partida.ACAO_PORTO, comando.getString("acao").orElse(""));
 	}
 
 	@Test
 	void foraDaVezControlesFicamDesabilitados() {
-		List<JsonObject> enviados = new CopyOnWriteArrayList<>();
+		List<EventoJogo> enviados = new CopyOnWriteArrayList<>();
 		PainelAcaoPortoModal painel = new PainelAcaoPortoModal(CatalogoXml.carregar(), enviados::add,
 				AcaoPorto.ATIVIDADE_RECRUTAR);
-		painel.atualizar(payloadPorto("J2"));
+		painel.atualizar(ModelosTeste.visao(payloadPorto("J2")));
 
 		JButton recrutar = achar(painel, JButton.class, "Recrutar");
 		JButton estaleiro = achar(painel, JButton.class, "Executar estaleiro");
@@ -165,13 +167,13 @@ class PainelAcaoPortoModalTest {
 	void resultadoAplicadoAtualizaFeedbackEMarcaOperacaoConfirmada() {
 		PainelAcaoPortoModal painel = new PainelAcaoPortoModal(CatalogoXml.carregar(), comando -> {
 		}, AcaoPorto.ATIVIDADE_RUMOR);
-		painel.atualizar(payloadPorto("J1"));
+		painel.atualizar(ModelosTeste.visao(payloadPorto("J1")));
 		JsonObject payload = JsonObject.builder()
 				.put("aplicado", true)
 				.put("duplicado", false)
 				.put("resultado", JsonObject.builder().put("detalhe", "Rumor obtido").build())
 				.build();
-		painel.aoReceber(new Envelope(TipoMensagem.RESULTADO_COMANDO, "P1", "J1", 1, payload));
+		painel.aoReceberResultado(ModelosTeste.resultado(new Envelope(TipoMensagem.RESULTADO_COMANDO, "P1", "J1", 1, payload)));
 
 		assertTrue(painel.operacaoConfirmada());
 		assertEquals("Rumor obtido", painel.textoFeedback());
@@ -184,20 +186,20 @@ class PainelAcaoPortoModalTest {
 		PainelAcaoPortoModal painel = new PainelAcaoPortoModal(CatalogoXml.carregar(), comando -> {
 		}, AcaoPorto.ATIVIDADE_RUMOR);
 		painel.definirNotificador(notificacoes.notificador());
-		painel.atualizar(payloadPorto("J1"));
+		painel.atualizar(ModelosTeste.visao(payloadPorto("J1")));
 
 		SwingUtilities.invokeAndWait(() -> {
-			painel.aoReceber(new Envelope(TipoMensagem.RESULTADO_COMANDO, "P1", "J1", 1,
+			painel.aoReceberResultado(ModelosTeste.resultado(new Envelope(TipoMensagem.RESULTADO_COMANDO, "P1", "J1", 1,
 					JsonObject.builder()
 							.put("aplicado", true)
 							.put("duplicado", false)
 							.put("resultado", JsonObject.builder().put("detalhe", "Rumor obtido").build())
-							.build()));
-			painel.aoReceber(new Envelope(TipoMensagem.ERRO, "P1", "J1", 2,
+							.build())));
+			painel.aoReceberErro(ModelosTeste.erro(new Envelope(TipoMensagem.ERRO, "P1", "J1", 2,
 					JsonObject.builder()
 							.put("codigo", "PORTO_INVALIDO")
 							.put("mensagem", "sem porto")
-							.build()));
+							.build())));
 		});
 
 		assertEquals("PORTO_INVALIDO: sem porto", painel.textoFeedback());
@@ -238,12 +240,12 @@ class PainelAcaoPortoModalTest {
 
 	@Test
 	void investigarRumorPortoRedirecionaParaFluxoDedicadoQuandoHaCallback() {
-		List<JsonObject> enviados = new CopyOnWriteArrayList<>();
+		List<EventoJogo> enviados = new CopyOnWriteArrayList<>();
 		PainelAcaoPortoModal painel = new PainelAcaoPortoModal(CatalogoXml.carregar(), enviados::add,
 				AcaoPorto.ATIVIDADE_RUMOR);
 		List<Boolean> redirecionados = new CopyOnWriteArrayList<>();
 		painel.definirAoInvestigarRumor(() -> redirecionados.add(true));
-		painel.atualizar(comRumorDePorto(payloadPorto("J1")));
+		painel.atualizar(ModelosTeste.visao(comRumorDePorto(payloadPorto("J1"))));
 
 		JButton investigar = achar(painel, JButton.class, "Investigar rumor (porto)");
 		assertNotNull(investigar);
@@ -254,7 +256,7 @@ class PainelAcaoPortoModalTest {
 
 		PainelAcaoPortoModal semRumor = new PainelAcaoPortoModal(CatalogoXml.carregar(), enviados::add,
 				AcaoPorto.ATIVIDADE_RUMOR);
-		semRumor.atualizar(payloadPorto("J1"));
+		semRumor.atualizar(ModelosTeste.visao(payloadPorto("J1")));
 		assertFalse(achar(semRumor, JButton.class, "Investigar rumor (porto)").isEnabled(),
 				"sem rumor ativo o botão legado fica desabilitado");
 	}
@@ -278,7 +280,7 @@ class PainelAcaoPortoModalTest {
 	void comboLegadoDeMissaoOfereceApenasReivindicar() {
 		PainelAcaoPortoModal painel = new PainelAcaoPortoModal(CatalogoXml.carregar(), comando -> {
 		}, AcaoPorto.ATIVIDADE_MISSAO);
-		painel.atualizar(payloadPorto("J1"));
+		painel.atualizar(ModelosTeste.visao(payloadPorto("J1")));
 		JComboBox<?> combo = acharCombo(painel, "operacaoMissaoComboModal");
 		assertNotNull(combo);
 		assertEquals(1, combo.getItemCount());
@@ -287,12 +289,12 @@ class PainelAcaoPortoModalTest {
 
 	@Test
 	void obterRumorRedirecionaParaTelaDedicadaQuandoHaCallback() {
-		List<JsonObject> enviados = new CopyOnWriteArrayList<>();
+		List<EventoJogo> enviados = new CopyOnWriteArrayList<>();
 		PainelAcaoPortoModal painel = new PainelAcaoPortoModal(CatalogoXml.carregar(), enviados::add,
 				AcaoPorto.ATIVIDADE_RUMOR);
 		List<Boolean> redirecionados = new CopyOnWriteArrayList<>();
 		painel.definirAoObterRumor(() -> redirecionados.add(true));
-		painel.atualizar(payloadPorto("J1"));
+		painel.atualizar(ModelosTeste.visao(payloadPorto("J1")));
 
 		JButton obter = achar(painel, JButton.class, "Obter rumor");
 		assertNotNull(obter);
@@ -303,11 +305,11 @@ class PainelAcaoPortoModalTest {
 
 		PainelAcaoPortoModal legado = new PainelAcaoPortoModal(CatalogoXml.carregar(), enviados::add,
 				AcaoPorto.ATIVIDADE_RUMOR);
-		legado.atualizar(payloadPorto("J1"));
+		legado.atualizar(ModelosTeste.visao(payloadPorto("J1")));
 		JButton obterLegado = achar(legado, JButton.class, "Obter rumor");
 		assertNotNull(obterLegado);
 		obterLegado.doClick();
-		JsonObject comando = aguardarComando(enviados,
+		EventoJogo comando = aguardarComando(enviados,
 				c -> AcaoPorto.ATIVIDADE_RUMOR.equals(c.getString("atividade").orElse("")));
 		assertEquals("OBTER", comando.getString("operacao").orElse(""));
 	}

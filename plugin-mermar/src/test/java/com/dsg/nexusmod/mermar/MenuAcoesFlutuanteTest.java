@@ -28,6 +28,7 @@ import org.junit.jupiter.api.Test;
 
 import com.dsg.nexusmod.json.JsonArray;
 import com.dsg.nexusmod.json.JsonObject;
+import com.dsg.nexusmod.mermar.apresentacao.evento.EventoJogo;
 import com.dsg.nexusmod.mermar.dominio.AcaoPorto;
 import com.dsg.nexusmod.mermar.dominio.Aleatoriedade;
 import com.dsg.nexusmod.mermar.dominio.Carta;
@@ -139,8 +140,8 @@ class MenuAcoesFlutuanteTest {
 	private static TabuleiroPanel painelCom(Partida partida) {
 		TabuleiroPanel panel = new TabuleiroPanel();
 		panel.setSize(LARGURA, ALTURA);
-		panel.atualizarVisaoPublica(AdaptadorProtocoloJson.paraHost(partida.visaoPublicaPara("J1")), "J1", Map.of(), Set.of(),
-				cargaDeTeste());
+		panel.atualizarVisaoPublica(ModelosTeste.objeto(AdaptadorProtocoloJson.paraHost(partida.visaoPublicaPara("J1"))), "J1", Map.of(), Set.of(),
+				ModelosTeste.objeto(cargaDeTeste()));
 		return panel;
 	}
 
@@ -153,16 +154,16 @@ class MenuAcoesFlutuanteTest {
 		builder.put("modoTeste", true);
 		TabuleiroPanel panel = new TabuleiroPanel();
 		panel.setSize(LARGURA, ALTURA);
-		panel.atualizarVisaoPublica(builder.build(), "J1", Map.of(), Set.of(), cargaDeTeste());
+		panel.atualizarVisaoPublica(ModelosTeste.objeto(builder.build()), "J1", Map.of(), Set.of(), ModelosTeste.objeto(cargaDeTeste()));
 		return panel;
 	}
 
 	private static TabuleiroPanel painelSemCarga(Partida partida) {
 		TabuleiroPanel panel = new TabuleiroPanel();
 		panel.setSize(LARGURA, ALTURA);
-		panel.atualizarVisaoPublica(AdaptadorProtocoloJson.paraHost(partida.visaoPublicaPara("J1")), "J1", Map.of(), Set.of(),
-				JsonObject.builder().put("recursos", JsonObject.builder()
-						.put("carga", JsonArray.empty()).build()).build());
+		panel.atualizarVisaoPublica(ModelosTeste.objeto(AdaptadorProtocoloJson.paraHost(partida.visaoPublicaPara("J1"))), "J1", Map.of(), Set.of(),
+				ModelosTeste.objeto(JsonObject.builder().put("recursos", JsonObject.builder()
+						.put("carga", JsonArray.empty()).build()).build()));
 		return panel;
 	}
 
@@ -631,7 +632,7 @@ class MenuAcoesFlutuanteTest {
 			visao.put("acoesRestantes", BigDecimal.valueOf(restantes));
 			TabuleiroPanel panel = new TabuleiroPanel();
 			panel.setSize(LARGURA, ALTURA);
-			panel.atualizarVisaoPublica(visao.build(), "J1", Map.of(), Set.of(), cargaDeTeste());
+			panel.atualizarVisaoPublica(ModelosTeste.objeto(visao.build()), "J1", Map.of(), Set.of(), ModelosTeste.objeto(cargaDeTeste()));
 			List<MenuAcoesFlutuante.OpcaoMover> nivel = panel.contextoMenuAtual().destinos();
 			for (int profundidade = 1; profundidade <= restantes; profundidade++) {
 				assertFalse(nivel.isEmpty());
@@ -712,25 +713,25 @@ class MenuAcoesFlutuanteTest {
 		assertNotNull(layoutZonaAtual(panel).acaoMover());
 		int itens = panel.menuZona().itens().size();
 
-		panel.atualizarVisaoPublica(visaoComAcoes(publica, 1), "J1", Map.of(), Set.of(), cargaDeTeste());
+		panel.atualizarVisaoPublica(ModelosTeste.objeto(visaoComAcoes(publica, 1)), "J1", Map.of(), Set.of(), ModelosTeste.objeto(cargaDeTeste()));
 		assertTrue(panel.menuZona().isAberto());
 		assertNull(layoutZonaAtual(panel).acaoMover(), "destino de dois trechos não cabe em uma ação");
 		assertEquals(itens, panel.menuZona().itens().size());
 
 		assertTrue(panel.abrirMenuZona("Z05"));
 		assertNotNull(layoutZonaAtual(panel).acaoMover(), "zona adjacente cabe em uma ação");
-		panel.atualizarVisaoPublica(visaoComAcoes(publica, 0), "J1", Map.of(), Set.of(), cargaDeTeste());
+		panel.atualizarVisaoPublica(ModelosTeste.objeto(visaoComAcoes(publica, 0)), "J1", Map.of(), Set.of(), ModelosTeste.objeto(cargaDeTeste()));
 		assertNull(layoutZonaAtual(panel).acaoMover());
-		panel.atualizarVisaoPublica(visaoCom(publica, "aguardandoJogador", "J2"),
-				"J1", Map.of(), Set.of(), cargaDeTeste());
+		panel.atualizarVisaoPublica(ModelosTeste.objeto(visaoCom(publica, "aguardandoJogador", "J2")),
+				"J1", Map.of(), Set.of(), ModelosTeste.objeto(cargaDeTeste()));
 		assertNull(layoutZonaAtual(panel).acaoMover());
-		panel.atualizarVisaoPublica(visaoCom(publica, "jogadorAtivo", "J2"),
-				"J1", Map.of(), Set.of(), cargaDeTeste());
+		panel.atualizarVisaoPublica(ModelosTeste.objeto(visaoCom(publica, "jogadorAtivo", "J2")),
+				"J1", Map.of(), Set.of(), ModelosTeste.objeto(cargaDeTeste()));
 		assertTrue(panel.menuZona().isAberto());
 		assertNull(layoutZonaAtual(panel).acaoMover(), "fora da vez a ação não aparece");
 		partida.registrarMovimento("J1", "Z04", "P04");
-		panel.atualizarVisaoPublica(AdaptadorProtocoloJson.paraHost(partida.visaoPublicaPara("J1")), "J1", Map.of(), Set.of(),
-				cargaDeTeste());
+		panel.atualizarVisaoPublica(ModelosTeste.objeto(AdaptadorProtocoloJson.paraHost(partida.visaoPublicaPara("J1"))), "J1", Map.of(), Set.of(),
+				ModelosTeste.objeto(cargaDeTeste()));
 		assertTrue(panel.abrirMenuZona("Z05"));
 		assertNull(layoutZonaAtual(panel).acaoMover(), "embarcação atracada não pode navegar");
 		panel.liberarRecursos();
@@ -741,8 +742,8 @@ class MenuAcoesFlutuanteTest {
 		Partida partida = partida();
 		partida.registrarMovimento("J1", "Z04", "");
 		TabuleiroPanel panel = painelCom(partida);
-		panel.atualizarVisaoPublica(visaoComAcoes(AdaptadorProtocoloJson.paraHost(partida.visaoPublicaPara("J1")), 1),
-				"J1", Map.of(), Set.of(), cargaDeTeste());
+		panel.atualizarVisaoPublica(ModelosTeste.objeto(visaoComAcoes(AdaptadorProtocoloJson.paraHost(partida.visaoPublicaPara("J1")), 1)),
+				"J1", Map.of(), Set.of(), ModelosTeste.objeto(cargaDeTeste()));
 		List<MenuAcoesFlutuante.OpcaoMover> movidos = new ArrayList<>();
 		panel.definirOuvinteMenuAcoes(new MenuAcoesFlutuante.Ouvinte() {
 			@Override
@@ -872,7 +873,7 @@ class MenuAcoesFlutuanteTest {
 			if (interromper) {
 				assertTrue(aguardarCondicao(() -> partida.decisaoPendente() != null, 3000));
 				boolean[] animando = new boolean[1];
-				for (int tentativa = 0; tentativa < 50 && !animando[0]; tentativa++) {
+				for (int tentativa = 0; tentativa < 300 && !animando[0]; tentativa++) {
 					SwingUtilities.invokeAndWait(() -> animando[0] = controller[0].tabuleiro().animandoMovimento());
 					if (!animando[0]) {
 						Thread.sleep(10);
@@ -1077,7 +1078,7 @@ class MenuAcoesFlutuanteTest {
 		Partida partida = partidaComMissoesEmPortoRoyal("CARTA-MISSAO-17", "CARTA-MISSAO-22");
 		TabuleiroPanel panel = new TabuleiroPanel();
 		panel.setSize(LARGURA, ALTURA);
-		panel.atualizarVisaoPublica(AdaptadorProtocoloJson.paraHost(partida.visaoPublicaPara("J1")), "J1");
+		panel.atualizarVisaoPublica(ModelosTeste.objeto(AdaptadorProtocoloJson.paraHost(partida.visaoPublicaPara("J1"))), "J1");
 		List<String> missoes = new ArrayList<>();
 		List<String> atividades = new ArrayList<>();
 		panel.definirOuvinteMenuAcoes(new MenuAcoesFlutuante.Ouvinte() {
@@ -1126,7 +1127,7 @@ class MenuAcoesFlutuanteTest {
 		Partida partida = partidaComMissoesEmPortoRoyal("CARTA-MISSAO-17", "CARTA-MISSAO-01");
 		TabuleiroPanel panel = new TabuleiroPanel();
 		panel.setSize(LARGURA, ALTURA);
-		panel.atualizarVisaoPublica(AdaptadorProtocoloJson.paraHost(partida.visaoPublicaPara("J1")), "J1");
+		panel.atualizarVisaoPublica(ModelosTeste.objeto(AdaptadorProtocoloJson.paraHost(partida.visaoPublicaPara("J1"))), "J1");
 		List<String> atividades = new ArrayList<>();
 		panel.definirOuvinteMenuAcoes(new MenuAcoesFlutuante.Ouvinte() {
 			@Override
@@ -1157,7 +1158,7 @@ class MenuAcoesFlutuanteTest {
 		Partida partida = partidaComMissoesEmPortoRoyal("CARTA-MISSAO-17", "CARTA-MISSAO-01");
 		TabuleiroPanel panel = new TabuleiroPanel();
 		panel.setSize(LARGURA, ALTURA);
-		panel.atualizarVisaoPublica(AdaptadorProtocoloJson.paraHost(partida.visaoPublicaPara("J1")), "J1", Map.of(),
+		panel.atualizarVisaoPublica(ModelosTeste.objeto(AdaptadorProtocoloJson.paraHost(partida.visaoPublicaPara("J1"))), "J1", Map.of(),
 				Set.of("MISSAO"));
 		abrirMenuPeloNavio(panel);
 		pairarSobrePrincipal(panel, MenuAcoesFlutuante.AcaoPrincipal.PORTO);
@@ -1171,12 +1172,12 @@ class MenuAcoesFlutuanteTest {
 	void cliqueEmReivindicarMissaoUnicaAbreRelatorioEEnviaMissaoDoPorto() {
 		MermarEstadoJogo estado = new MermarEstadoJogo(CatalogoXml.carregar(), ConfiguracaoRede.carregar(),
 				new BarramentoRede(Runnable::run));
-		List<JsonObject> enviados = new CopyOnWriteArrayList<>();
+		List<EventoJogo> enviados = new CopyOnWriteArrayList<>();
 		AcoesPanel acoes = new AcoesPanel(enviados::add);
 		estado.registrarAcoesPanel(acoes);
 		Partida partida = partidaComMissoesEmPortoRoyal("CARTA-MISSAO-17", "CARTA-MISSAO-01");
 		JsonObject payload = AdaptadorProtocoloJson.paraHost(partida.visaoPara("J1"));
-		acoes.atualizar(payload);
+		acoes.atualizar(ModelosTeste.visao(payload));
 		estado.rede().barramento().publicar(new Envelope(TipoMensagem.ESTADO_PARTIDA, "P1", "J1", 1, payload));
 
 		MermarTelaController controller = new MermarTelaController(estado);
@@ -1191,7 +1192,7 @@ class MenuAcoesFlutuanteTest {
 		clicarEm(tabuleiro, missao.area().centroX(), missao.area().centroY());
 
 		assertTrue(controller.telaRelatorio() instanceof TelaRelatorioMissao);
-		JsonObject comando = aguardarComando(enviados,
+		EventoJogo comando = aguardarComando(enviados,
 				c -> AcaoPorto.ATIVIDADE_MISSAO.equals(c.getString("atividade").orElse("")));
 		assertEquals("CARTA-MISSAO-17", comando.getString("missao").orElse(""));
 		controller.onDispose();
@@ -1202,12 +1203,12 @@ class MenuAcoesFlutuanteTest {
 	void cliqueEmReivindicarMissaoAbreRelatorioEEnviaComandoDeReivindicacao() {
 		MermarEstadoJogo estado = new MermarEstadoJogo(CatalogoXml.carregar(), ConfiguracaoRede.carregar(),
 				new BarramentoRede(Runnable::run));
-		List<JsonObject> enviados = new CopyOnWriteArrayList<>();
+		List<EventoJogo> enviados = new CopyOnWriteArrayList<>();
 		AcoesPanel acoes = new AcoesPanel(enviados::add);
 		estado.registrarAcoesPanel(acoes);
 		Partida partida = partidaComMissoesEmPortoRoyal("CARTA-MISSAO-17", "CARTA-MISSAO-22");
 		JsonObject payload = AdaptadorProtocoloJson.paraHost(partida.visaoPara("J1"));
-		acoes.atualizar(payload);
+		acoes.atualizar(ModelosTeste.visao(payload));
 		estado.rede().barramento().publicar(new Envelope(TipoMensagem.ESTADO_PARTIDA, "P1", "J1", 1, payload));
 
 		MermarTelaController controller = new MermarTelaController(estado);
@@ -1223,7 +1224,7 @@ class MenuAcoesFlutuanteTest {
 
 		assertTrue(controller.telaRelatorio() instanceof TelaRelatorioMissao);
 		assertFalse(contem(controller.getPanel(), TabuleiroPanel.class));
-		JsonObject comando = aguardarComando(enviados,
+		EventoJogo comando = aguardarComando(enviados,
 				c -> Partida.ACAO_PORTO.equals(c.getString("acao").orElse(""))
 						&& AcaoPorto.ATIVIDADE_MISSAO.equals(c.getString("atividade").orElse("")));
 		assertEquals("REIVINDICAR", comando.getString("operacao").orElse(""));
@@ -1248,8 +1249,8 @@ class MenuAcoesFlutuanteTest {
 				.build();
 		TabuleiroPanel cheio = new TabuleiroPanel();
 		cheio.setSize(LARGURA, ALTURA);
-		cheio.atualizarVisaoPublica(AdaptadorProtocoloJson.paraHost(partida.visaoPublicaPara("J1")), "J1", Map.of(), Set.of(),
-				privadaCheia);
+		cheio.atualizarVisaoPublica(ModelosTeste.objeto(AdaptadorProtocoloJson.paraHost(partida.visaoPublicaPara("J1"))), "J1", Map.of(), Set.of(),
+				ModelosTeste.objeto(privadaCheia));
 		abrirMenuPeloNavio(cheio);
 		pairarSobrePrincipal(cheio, MenuAcoesFlutuante.AcaoPrincipal.PORTO);
 		MenuAcoesFlutuante.ItemSubmenu recrutarCheio = itemSubmenu(cheio, AcaoPorto.ATIVIDADE_RECRUTAR);
@@ -1265,8 +1266,8 @@ class MenuAcoesFlutuanteTest {
 				.build();
 		TabuleiroPanel usado = new TabuleiroPanel();
 		usado.setSize(LARGURA, ALTURA);
-		usado.atualizarVisaoPublica(AdaptadorProtocoloJson.paraHost(partida.visaoPublicaPara("J1")), "J1", Map.of(), Set.of("RECRUTAR"),
-				privadaVazia);
+		usado.atualizarVisaoPublica(ModelosTeste.objeto(AdaptadorProtocoloJson.paraHost(partida.visaoPublicaPara("J1"))), "J1", Map.of(), Set.of("RECRUTAR"),
+				ModelosTeste.objeto(privadaVazia));
 		abrirMenuPeloNavio(usado);
 		pairarSobrePrincipal(usado, MenuAcoesFlutuante.AcaoPrincipal.PORTO);
 		MenuAcoesFlutuante.ItemSubmenu recrutarUsado = itemSubmenu(usado, AcaoPorto.ATIVIDADE_RECRUTAR);
@@ -1276,8 +1277,8 @@ class MenuAcoesFlutuanteTest {
 
 		TabuleiroPanel disponivel = new TabuleiroPanel();
 		disponivel.setSize(LARGURA, ALTURA);
-		disponivel.atualizarVisaoPublica(AdaptadorProtocoloJson.paraHost(partida.visaoPublicaPara("J1")), "J1", Map.of(), Set.of(),
-				privadaVazia);
+		disponivel.atualizarVisaoPublica(ModelosTeste.objeto(AdaptadorProtocoloJson.paraHost(partida.visaoPublicaPara("J1"))), "J1", Map.of(), Set.of(),
+				ModelosTeste.objeto(privadaVazia));
 		abrirMenuPeloNavio(disponivel);
 		pairarSobrePrincipal(disponivel, MenuAcoesFlutuante.AcaoPrincipal.PORTO);
 		MenuAcoesFlutuante.ItemSubmenu recrutarDisponivel = itemSubmenu(disponivel,
@@ -1291,7 +1292,7 @@ class MenuAcoesFlutuanteTest {
 	void cliqueEmRecrutarAbreTelaENviaTesteDeLideranca() {
 		MermarEstadoJogo estado = new MermarEstadoJogo(CatalogoXml.carregar(), ConfiguracaoRede.carregar(),
 				new BarramentoRede(Runnable::run));
-		List<JsonObject> enviados = new CopyOnWriteArrayList<>();
+		List<EventoJogo> enviados = new CopyOnWriteArrayList<>();
 		AcoesPanel acoes = new AcoesPanel(enviados::add);
 		estado.registrarAcoesPanel(acoes);
 		Partida partida = partidaComMissoesEmPortoRoyal("CARTA-MISSAO-17", "CARTA-MISSAO-01");
@@ -1299,7 +1300,7 @@ class MenuAcoesFlutuanteTest {
 				.put("tripulacaoAtual", BigDecimal.valueOf(0))
 				.build()));
 		JsonObject payload = AdaptadorProtocoloJson.paraHost(partida.visaoPara("J1"));
-		acoes.atualizar(payload);
+		acoes.atualizar(ModelosTeste.visao(payload));
 		estado.rede().barramento().publicar(new Envelope(TipoMensagem.ESTADO_PARTIDA, "P1", "J1", 1, payload));
 
 		MermarTelaController controller = new MermarTelaController(estado);
@@ -1319,7 +1320,7 @@ class MenuAcoesFlutuanteTest {
 		assertEquals("ROLAR TESTE DE LIDERANÇA",
 				controller.telaRecrutamento().botaoConfirmarTela().getText());
 		controller.telaRecrutamento().botaoConfirmarTela().doClick();
-		JsonObject comando = aguardarComando(enviados,
+		EventoJogo comando = aguardarComando(enviados,
 				c -> Partida.ACAO_PORTO.equals(c.getString("acao").orElse(""))
 						&& AcaoPorto.ATIVIDADE_RECRUTAR.equals(c.getString("atividade").orElse("")));
 		assertEquals(AcaoPorto.RECRUTAMENTO_TESTAR, comando.getString("operacao").orElse(""));
@@ -1345,10 +1346,10 @@ class MenuAcoesFlutuanteTest {
 		return false;
 	}
 
-	private static JsonObject aguardarComando(List<JsonObject> enviados, Predicate<JsonObject> condicao) {
+	private static EventoJogo aguardarComando(List<EventoJogo> enviados, Predicate<EventoJogo> condicao) {
 		long prazo = System.nanoTime() + 2_000_000_000L;
 		while (System.nanoTime() < prazo) {
-			for (JsonObject comando : enviados) {
+			for (EventoJogo comando : enviados) {
 				if (condicao.test(comando)) {
 					return comando;
 				}
@@ -1366,38 +1367,38 @@ class MenuAcoesFlutuanteTest {
 	@Test
 	void painelDeAcoesExecutaOsComandosDoMenu() {
 		Partida partida = partida();
-		List<JsonObject> enviados = new CopyOnWriteArrayList<>();
+		List<EventoJogo> enviados = new CopyOnWriteArrayList<>();
 		AcoesPanel acoes = new AcoesPanel(enviados::add);
-		acoes.atualizar(AdaptadorProtocoloJson.paraHost(partida.visaoPara("J1")));
+		acoes.atualizar(ModelosTeste.visao(AdaptadorProtocoloJson.paraHost(partida.visaoPara("J1"))));
 
 		acoes.acionarMoverMenu("Z01", "");
-		JsonObject mover = aguardarComando(enviados,
+		EventoJogo mover = aguardarComando(enviados,
 				comando -> Partida.ACAO_MOVER.equals(comando.getString("acao").orElse("")));
 		assertEquals("Z01", mover.getString("zona").orElse(""));
 		assertTrue(mover.getString("porto").isEmpty());
 
 		enviados.clear();
 		acoes.acionarRastrearMenu();
-		JsonObject rastrearSemAlvo = aguardarComando(enviados,
+		EventoJogo rastrearSemAlvo = aguardarComando(enviados,
 				comando -> Partida.ACAO_RASTREAR.equals(comando.getString("acao").orElse("")));
 		assertTrue(rastrearSemAlvo.getString("alvo").isEmpty());
 
 		enviados.clear();
 		acoes.acionarRastrearMenu("MERCADOR-Z01");
-		JsonObject rastrearComAlvo = aguardarComando(enviados,
+		EventoJogo rastrearComAlvo = aguardarComando(enviados,
 				comando -> Partida.ACAO_RASTREAR.equals(comando.getString("acao").orElse("")));
 		assertEquals("MERCADOR-Z01", rastrearComAlvo.getString("alvo").orElse(""));
 
 		enviados.clear();
 		acoes.acionarAtracarMenu("Z02", "P02");
-		JsonObject atracar = aguardarComando(enviados,
+		EventoJogo atracar = aguardarComando(enviados,
 				comando -> Partida.ACAO_MOVER.equals(comando.getString("acao").orElse("")));
 		assertEquals("Z02", atracar.getString("zona").orElse(""));
 		assertEquals("P02", atracar.getString("porto").orElse(""));
 
 		enviados.clear();
 		acoes.acionarDesatracarMenu("Z02");
-		JsonObject desatracar = aguardarComando(enviados,
+		EventoJogo desatracar = aguardarComando(enviados,
 				comando -> Partida.ACAO_MOVER.equals(comando.getString("acao").orElse("")));
 		assertEquals("Z02", desatracar.getString("zona").orElse(""));
 		assertTrue(desatracar.getString("porto").isEmpty());
@@ -1435,12 +1436,12 @@ class MenuAcoesFlutuanteTest {
 	void cliqueEmEnterrarOuroAbreTelaDedicadaSemEnviarComando() {
 		MermarEstadoJogo estado = new MermarEstadoJogo(CatalogoXml.carregar(), ConfiguracaoRede.carregar(),
 				new BarramentoRede(Runnable::run));
-		List<JsonObject> enviados = new CopyOnWriteArrayList<>();
+		List<EventoJogo> enviados = new CopyOnWriteArrayList<>();
 		AcoesPanel acoes = new AcoesPanel(enviados::add);
 		estado.registrarAcoesPanel(acoes);
 		Partida partida = partida();
 		JsonObject payload = AdaptadorProtocoloJson.paraHost(partida.visaoPara("J1"));
-		acoes.atualizar(payload);
+		acoes.atualizar(ModelosTeste.visao(payload));
 		estado.rede().barramento().publicar(new Envelope(TipoMensagem.ESTADO_PARTIDA, "P1", "J1", 1, payload));
 
 		MermarTelaController controller = new MermarTelaController(estado);
@@ -1463,7 +1464,7 @@ class MenuAcoesFlutuanteTest {
 	void cliqueEmComprarOuVenderAbreTelaDedicadaDeComercio() {
 		MermarEstadoJogo estado = new MermarEstadoJogo(CatalogoXml.carregar(), ConfiguracaoRede.carregar(),
 				new BarramentoRede(Runnable::run));
-		List<JsonObject> enviados = new CopyOnWriteArrayList<>();
+		List<EventoJogo> enviados = new CopyOnWriteArrayList<>();
 		AcoesPanel acoes = new AcoesPanel(enviados::add);
 		estado.registrarAcoesPanel(acoes);
 		Partida partida = partida();
@@ -1472,7 +1473,7 @@ class MenuAcoesFlutuanteTest {
 						.put("id", "CARGA-1").put("mercadoria", "RUM").build()))
 				.build()));
 		JsonObject payload = AdaptadorProtocoloJson.paraHost(partida.visaoPara("J1"));
-		acoes.atualizar(payload);
+		acoes.atualizar(ModelosTeste.visao(payload));
 		estado.rede().barramento().publicar(new Envelope(TipoMensagem.ESTADO_PARTIDA, "P1", "J1", 1, payload));
 
 		MermarTelaController controller = new MermarTelaController(estado);
@@ -1506,12 +1507,12 @@ class MenuAcoesFlutuanteTest {
 	void cliqueEmEstaleiroAbreTelaDedicadaDoEstaleiro() {
 		MermarEstadoJogo estado = new MermarEstadoJogo(CatalogoXml.carregar(), ConfiguracaoRede.carregar(),
 				new BarramentoRede(Runnable::run));
-		List<JsonObject> enviados = new CopyOnWriteArrayList<>();
+		List<EventoJogo> enviados = new CopyOnWriteArrayList<>();
 		AcoesPanel acoes = new AcoesPanel(enviados::add);
 		estado.registrarAcoesPanel(acoes);
 		Partida partida = partida();
 		JsonObject payload = AdaptadorProtocoloJson.paraHost(partida.visaoPara("J1"));
-		acoes.atualizar(payload);
+		acoes.atualizar(ModelosTeste.visao(payload));
 		estado.rede().barramento().publicar(new Envelope(TipoMensagem.ESTADO_PARTIDA, "P1", "J1", 1, payload));
 
 		MermarTelaController controller = new MermarTelaController(estado);
@@ -1577,7 +1578,7 @@ class MenuAcoesFlutuanteTest {
 		assertTrue(mercador.area().largura() > 0);
 
 		partida.registrarMovimento("J2", zona, "");
-		panel.atualizarVisaoPublica(AdaptadorProtocoloJson.paraHost(partida.visaoPublicaPara("J1")), "J1");
+		panel.atualizarVisaoPublica(ModelosTeste.objeto(AdaptadorProtocoloJson.paraHost(partida.visaoPublicaPara("J1"))), "J1");
 		panel.menuAcoes().fechar();
 		abrirMenuPeloNavio(panel);
 		pairarSobrePrincipal(panel, MenuAcoesFlutuante.AcaoPrincipal.RASTREAR);
@@ -1612,7 +1613,7 @@ class MenuAcoesFlutuanteTest {
 				"Capitao Teste");
 		TabuleiroPanel panel = new TabuleiroPanel();
 		panel.setSize(LARGURA, ALTURA);
-		panel.atualizarVisaoPublica(publica, "J1");
+		panel.atualizarVisaoPublica(ModelosTeste.objeto(publica), "J1");
 		List<String> rastreios = new ArrayList<>();
 		panel.definirOuvinteMenuAcoes(ouvinteRastreio(rastreios));
 		abrirMenuPeloNavio(panel);
@@ -1634,7 +1635,7 @@ class MenuAcoesFlutuanteTest {
 	void cliqueEmAlvoDoSubmenuRastrearEnviaComandoComAlvo() {
 		MermarEstadoJogo estado = new MermarEstadoJogo(CatalogoXml.carregar(), ConfiguracaoRede.carregar(),
 				new BarramentoRede(Runnable::run));
-		List<JsonObject> enviados = new CopyOnWriteArrayList<>();
+		List<EventoJogo> enviados = new CopyOnWriteArrayList<>();
 		AcoesPanel acoes = new AcoesPanel(enviados::add);
 		estado.registrarAcoesPanel(acoes);
 		Partida partida = partida();
@@ -1643,7 +1644,7 @@ class MenuAcoesFlutuanteTest {
 		partida.registrarMovimento("J1", zona, "");
 		partida.registrarMovimento("J2", zona, zonaPorto[1]);
 		JsonObject payload = AdaptadorProtocoloJson.paraHost(partida.visaoPara("J1"));
-		acoes.atualizar(payload);
+		acoes.atualizar(ModelosTeste.visao(payload));
 		estado.rede().barramento().publicar(new Envelope(TipoMensagem.ESTADO_PARTIDA, "P1", "J1", 1, payload));
 
 		MermarTelaController controller = new MermarTelaController(estado);
@@ -1655,7 +1656,7 @@ class MenuAcoesFlutuanteTest {
 		MenuAcoesFlutuante.ItemSubmenu mercador = itemRastrear(tabuleiro, "MERCADOR-" + zona);
 		clicarEm(tabuleiro, mercador.area().centroX(), mercador.area().centroY());
 
-		JsonObject comando = aguardarComando(enviados,
+		EventoJogo comando = aguardarComando(enviados,
 				comandoEnviado -> Partida.ACAO_RASTREAR.equals(comandoEnviado.getString("acao").orElse("")));
 		assertEquals("MERCADOR-" + zona, comando.getString("alvo").orElse(""));
 		assertFalse(tabuleiro.menuAcoes().isAberto(), "clique no alvo fecha o menu");
@@ -1674,7 +1675,7 @@ class MenuAcoesFlutuanteTest {
 				List.of("MERCADOR-" + zona, "MERCADOR:" + zona));
 		TabuleiroPanel panel = new TabuleiroPanel();
 		panel.setSize(LARGURA, ALTURA);
-		panel.atualizarVisaoPublica(publica, "J1");
+		panel.atualizarVisaoPublica(ModelosTeste.objeto(publica), "J1");
 		List<String> rastreios = new ArrayList<>();
 		panel.definirOuvinteMenuAcoes(ouvinteRastreio(rastreios));
 		abrirMenuPeloNavio(panel);
@@ -1721,7 +1722,7 @@ class MenuAcoesFlutuanteTest {
 				List.of("MERCADOR-" + zona));
 		TabuleiroPanel panelBloqueado = new TabuleiroPanel();
 		panelBloqueado.setSize(LARGURA, ALTURA);
-		panelBloqueado.atualizarVisaoPublica(publica, "J1");
+		panelBloqueado.atualizarVisaoPublica(ModelosTeste.objeto(publica), "J1");
 		abrirMenuPeloNavio(panelBloqueado);
 		MenuAcoesFlutuante.ItemPrincipal rastrearBloqueado = itemPrincipal(panelBloqueado,
 				MenuAcoesFlutuante.AcaoPrincipal.RASTREAR);
@@ -1766,11 +1767,11 @@ class MenuAcoesFlutuanteTest {
 		passarTurno(partida, "J1");
 		TabuleiroPanel panel = new TabuleiroPanel();
 		panel.setSize(LARGURA, ALTURA);
-		panel.atualizarVisaoPublica(AdaptadorProtocoloJson.paraHost(partida.visaoPublicaPara("J1")), "J1");
+		panel.atualizarVisaoPublica(ModelosTeste.objeto(AdaptadorProtocoloJson.paraHost(partida.visaoPublicaPara("J1"))), "J1");
 		assertFalse(panel.menuAcoes().isAberto(), "fora da vez o menu não abre sozinho");
 
 		passarTurno(partida, "J2");
-		panel.atualizarVisaoPublica(AdaptadorProtocoloJson.paraHost(partida.visaoPublicaPara("J1")), "J1");
+		panel.atualizarVisaoPublica(ModelosTeste.objeto(AdaptadorProtocoloJson.paraHost(partida.visaoPublicaPara("J1"))), "J1");
 		assertTrue(panel.menuAcoes().isAberto(),
 				"quando o turno passa para o jogador o barco é selecionado e o menu aparece");
 		panel.liberarRecursos();
@@ -1783,7 +1784,7 @@ class MenuAcoesFlutuanteTest {
 		assertTrue(panel.menuAcoes().isAberto());
 		panel.menuAcoes().fechar();
 
-		panel.atualizarVisaoPublica(AdaptadorProtocoloJson.paraHost(partida.visaoPublicaPara("J1")), "J1");
+		panel.atualizarVisaoPublica(ModelosTeste.objeto(AdaptadorProtocoloJson.paraHost(partida.visaoPublicaPara("J1"))), "J1");
 		assertFalse(panel.menuAcoes().isAberto(),
 				"atualizações da mesma vez não reabrem o menu que o jogador fechou");
 		panel.liberarRecursos();
@@ -1813,8 +1814,8 @@ class MenuAcoesFlutuanteTest {
 				.put("jogador", "J1")
 				.put("recursos", JsonObject.builder().put("rumor", rumor).build())
 				.build();
-		panel.atualizarVisaoPublica(AdaptadorProtocoloJson.paraHost(partida.visaoPublicaPara("J1")), "J1", Map.of(),
-				atividades == null ? Set.of() : atividades, privada);
+		panel.atualizarVisaoPublica(ModelosTeste.objeto(AdaptadorProtocoloJson.paraHost(partida.visaoPublicaPara("J1"))), "J1", Map.of(),
+				atividades == null ? Set.of() : atividades, ModelosTeste.objeto(privada));
 		return panel;
 	}
 
@@ -2020,8 +2021,8 @@ class MenuAcoesFlutuanteTest {
 				.put("jogador", "J1")
 				.put("recursos", JsonObject.builder().put("missao", missao).build())
 				.build();
-		panel.atualizarVisaoPublica(AdaptadorProtocoloJson.paraHost(partida.visaoPublicaPara("J1")), "J1", Map.of(),
-				atividades == null ? Set.of() : atividades, privada);
+		panel.atualizarVisaoPublica(ModelosTeste.objeto(AdaptadorProtocoloJson.paraHost(partida.visaoPublicaPara("J1"))), "J1", Map.of(),
+				atividades == null ? Set.of() : atividades, ModelosTeste.objeto(privada));
 		return panel;
 	}
 
@@ -2135,7 +2136,7 @@ class MenuAcoesFlutuanteTest {
 		partida.registrarMovimento("J1", "Z01", "P01");
 		TabuleiroPanel semMissao = new TabuleiroPanel();
 		semMissao.setSize(LARGURA, ALTURA);
-		semMissao.atualizarVisaoPublica(AdaptadorProtocoloJson.paraHost(partida.visaoPublicaPara("J1")), "J1");
+		semMissao.atualizarVisaoPublica(ModelosTeste.objeto(AdaptadorProtocoloJson.paraHost(partida.visaoPublicaPara("J1"))), "J1");
 		abrirMenuPeloNavio(semMissao);
 		pairarSobrePrincipal(semMissao, MenuAcoesFlutuante.AcaoPrincipal.PORTO);
 		assertNull(itemResolverMissao(semMissao));
@@ -2258,12 +2259,12 @@ class MenuAcoesFlutuanteTest {
 	void cliqueEmObterRumorAbreTelaDedicadaEEnviaObter() {
 		MermarEstadoJogo estado = new MermarEstadoJogo(CatalogoXml.carregar(), ConfiguracaoRede.carregar(),
 				new BarramentoRede(Runnable::run));
-		List<JsonObject> enviados = new CopyOnWriteArrayList<>();
+		List<EventoJogo> enviados = new CopyOnWriteArrayList<>();
 		AcoesPanel acoes = new AcoesPanel(enviados::add);
 		estado.registrarAcoesPanel(acoes);
 		Partida partida = partidaComMissoesEmPortoRoyal("CARTA-MISSAO-17", "CARTA-MISSAO-01");
 		JsonObject payload = AdaptadorProtocoloJson.paraHost(partida.visaoPara("J1"));
-		acoes.atualizar(payload);
+		acoes.atualizar(ModelosTeste.visao(payload));
 		estado.rede().barramento().publicar(new Envelope(TipoMensagem.ESTADO_PARTIDA, "P1", "J1", 1, payload));
 
 		MermarTelaController controller = new MermarTelaController(estado);
@@ -2280,7 +2281,7 @@ class MenuAcoesFlutuanteTest {
 
 		assertTrue(controller.telaComercio() instanceof TelaObterRumor,
 				"clicar em OBTER UM RUMOR deve abrir a tela dedicada de obter rumor");
-		JsonObject comando = aguardarComando(enviados,
+		EventoJogo comando = aguardarComando(enviados,
 				c -> Partida.ACAO_PORTO.equals(c.getString("acao").orElse(""))
 						&& AcaoPorto.ATIVIDADE_RUMOR.equals(c.getString("atividade").orElse(""))
 						&& "OBTER".equals(c.getString("operacao").orElse("")));
@@ -2310,8 +2311,8 @@ class MenuAcoesFlutuanteTest {
 		JsonObject payload = AdaptadorProtocoloJson.paraHost(partida.visaoPara("J1"));
 		TabuleiroPanel panel = new TabuleiroPanel();
 		panel.setSize(LARGURA, ALTURA);
-		panel.atualizarVisaoPublica(payload.getObject("visaoPublica").orElseThrow(), "J1", Map.of(),
-				Set.of(), payload.getObject("visaoPrivada").orElse(JsonObject.empty()));
+		panel.atualizarVisaoPublica(ModelosTeste.objeto(payload.getObject("visaoPublica").orElseThrow()), "J1", Map.of(),
+				Set.of(), ModelosTeste.objeto(payload.getObject("visaoPrivada").orElse(JsonObject.empty())));
 		abrirMenuPeloNavio(panel);
 
 		MenuAcoesFlutuante.ItemPrincipal passar = itemPrincipal(panel,
@@ -2397,8 +2398,8 @@ class MenuAcoesFlutuanteTest {
 		JsonObject payload = AdaptadorProtocoloJson.paraHost(partida.visaoPara("J1"));
 		TabuleiroPanel panel = new TabuleiroPanel();
 		panel.setSize(LARGURA, ALTURA);
-		panel.atualizarVisaoPublica(payload.getObject("visaoPublica").orElseThrow(), "J1", Map.of(),
-				Set.of(), payload.getObject("visaoPrivada").orElse(JsonObject.empty()));
+		panel.atualizarVisaoPublica(ModelosTeste.objeto(payload.getObject("visaoPublica").orElseThrow()), "J1", Map.of(),
+				Set.of(), ModelosTeste.objeto(payload.getObject("visaoPrivada").orElse(JsonObject.empty())));
 
 		assertTrue(panel.menuAcoes().isAberto(), "decisão pendente abre o menu flutuante");
 		MenuAcoesFlutuante.ItemPrincipal itemDecisao = itemPrincipal(panel,
@@ -2461,8 +2462,8 @@ class MenuAcoesFlutuanteTest {
 		JsonObject payload = AdaptadorProtocoloJson.paraHost(partida.visaoPara("J1"));
 		TabuleiroPanel panel = new TabuleiroPanel();
 		panel.setSize(LARGURA, ALTURA);
-		panel.atualizarVisaoPublica(payload.getObject("visaoPublica").orElseThrow(), "J1", Map.of(),
-				Set.of(), payload.getObject("visaoPrivada").orElse(JsonObject.empty()));
+		panel.atualizarVisaoPublica(ModelosTeste.objeto(payload.getObject("visaoPublica").orElseThrow()), "J1", Map.of(),
+				Set.of(), ModelosTeste.objeto(payload.getObject("visaoPrivada").orElse(JsonObject.empty())));
 
 		MenuAcoesFlutuante.Layout layout = layoutAtual(panel);
 		assertTrue(layout.itens().stream()

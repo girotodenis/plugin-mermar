@@ -6,9 +6,10 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.Optional;
 
-import com.dsg.nexusmod.json.JsonArray;
-import com.dsg.nexusmod.json.JsonObject;
-import com.dsg.nexusmod.json.JsonValue;
+import com.dsg.nexusmod.mermar.apresentacao.ListaApresentacao;
+import com.dsg.nexusmod.mermar.apresentacao.ModeloItemZona;
+import com.dsg.nexusmod.mermar.apresentacao.ObjetoApresentacao;
+import com.dsg.nexusmod.mermar.apresentacao.ValorApresentacao;
 import com.dsg.nexusmod.mermar.dominio.Carta;
 import com.dsg.nexusmod.mermar.dominio.Catalogo;
 import com.dsg.nexusmod.mermar.dominio.TipoModificacao;
@@ -21,34 +22,17 @@ import com.dsg.nexusmod.mermar.dominio.ZonaMapa;
  */
 final class ItensZona {
 
-	enum Tipo {
-		NAVIO, NPC, MERCADOR, DEMANDA, MODIFICACAO, MISSAO, EVENTO
-	}
-
-	record Item(Tipo tipo, String id, String titulo, String subtitulo, String zona, boolean oculto,
-			boolean clicavel, int corIndice, JsonObject dados) {
-
-		Item {
-			tipo = tipo == null ? Tipo.MERCADOR : tipo;
-			id = id == null ? "" : id;
-			titulo = titulo == null ? "" : titulo;
-			subtitulo = subtitulo == null ? "" : subtitulo;
-			zona = zona == null ? "" : zona;
-			dados = dados == null ? JsonObject.empty() : dados;
-		}
-	}
-
 	private ItensZona() {
 	}
 
-	static List<Item> coletar(JsonObject visaoPublica, String zonaId, Map<String, String> nomesJogadores,
+	static List<ModeloItemZona> coletar(ObjetoApresentacao visaoPublica, String zonaId, Map<String, String> nomesJogadores,
 			Catalogo catalogo) {
 		if (visaoPublica == null || zonaId == null || zonaId.isBlank()) {
 			return List.of();
 		}
 		Map<String, String> nomes = nomesJogadores == null ? Map.of() : nomesJogadores;
-		JsonObject mesa = visaoPublica.getObject("tabuleiro").orElse(visaoPublica);
-		List<Item> itens = new ArrayList<>();
+		ObjetoApresentacao mesa = visaoPublica.getObject("tabuleiro").orElse(visaoPublica);
+		List<ModeloItemZona> itens = new ArrayList<>();
 
 		coletarNavios(visaoPublica, mesa, zonaId, nomes, itens);
 		coletarNpcs(visaoPublica, mesa, zonaId, itens);
@@ -59,13 +43,13 @@ final class ItensZona {
 		return List.copyOf(itens);
 	}
 
-	private static void coletarNavios(JsonObject visaoPublica, JsonObject mesa, String zonaId,
-			Map<String, String> nomes, List<Item> itens) {
-		for (JsonValue valor : array(visaoPublica, mesa, "navios").values()) {
-			if (!(valor instanceof JsonObject navio)) {
+	private static void coletarNavios(ObjetoApresentacao visaoPublica, ObjetoApresentacao mesa, String zonaId,
+			Map<String, String> nomes, List<ModeloItemZona> itens) {
+		for (ValorApresentacao valor : array(visaoPublica, mesa, "navios").values()) {
+			if (!(valor instanceof ObjetoApresentacao navio)) {
 				continue;
 			}
-			JsonObject posicao = navio.getObject("posicao").orElse(JsonObject.empty());
+			ObjetoApresentacao posicao = navio.getObject("posicao").orElse(ObjetoApresentacao.empty());
 			if (!zonaId.equals(posicao.getString("zona").orElse(""))) {
 				continue;
 			}
@@ -73,7 +57,7 @@ final class ItensZona {
 			if (jogador.isBlank()) {
 				continue;
 			}
-			JsonObject dadosNavio = navio.getObject("navio").orElse(JsonObject.empty());
+			ObjetoApresentacao dadosNavio = navio.getObject("navio").orElse(ObjetoApresentacao.empty());
 			String tipoRotulo = dadosNavio.getString("tipoRotulo")
 					.or(() -> dadosNavio.getString("tipo"))
 					.orElse("Navio");
@@ -81,20 +65,20 @@ final class ItensZona {
 			boolean emPorto = !"MAR".equalsIgnoreCase(posicao.getString("local").orElse("MAR"));
 			String subtitulo = "Jogador " + nomeJogador + (emPorto ? " · porto" : " · mar");
 			Map<String, Integer> recompensas = RecompensasPublicas.doJogador(visaoPublica, jogador);
-			JsonObject dados = copiar(navio)
+			ObjetoApresentacao dados = copiar(navio)
 					.put("jogadorNome", nomeJogador)
 					.put("situacaoPirata", RecompensasPublicas.situacao(recompensas))
 					.put("recompensasTexto", RecompensasPublicas.descrever(recompensas))
 					.put("zona", zonaId)
 					.build();
-			itens.add(new Item(Tipo.NAVIO, "navio:" + jogador, tipoRotulo, subtitulo, zonaId, false, true,
+			itens.add(new ModeloItemZona(ModeloItemZona.Tipo.NAVIO, "navio:" + jogador, tipoRotulo, subtitulo, zonaId, false, true,
 					ArtesMermar.corJogador(visaoPublica, jogador), dados));
 		}
 	}
 
-	private static void coletarNpcs(JsonObject visaoPublica, JsonObject mesa, String zonaId, List<Item> itens) {
-		for (JsonValue valor : array(visaoPublica, mesa, "npcs").values()) {
-			if (!(valor instanceof JsonObject npc)) {
+	private static void coletarNpcs(ObjetoApresentacao visaoPublica, ObjetoApresentacao mesa, String zonaId, List<ModeloItemZona> itens) {
+		for (ValorApresentacao valor : array(visaoPublica, mesa, "npcs").values()) {
+			if (!(valor instanceof ObjetoApresentacao npc)) {
 				continue;
 			}
 			if (!zonaId.equals(npc.getString("zona").orElse(""))) {
@@ -114,16 +98,16 @@ final class ItensZona {
 			if (!nacao.isBlank() && !"DESCONHECIDA".equalsIgnoreCase(nacao)) {
 				subtitulo.append(" · ").append(rotuloNacao(nacao));
 			}
-			JsonObject dados = copiar(npc).put("zona", zonaId).build();
-			itens.add(new Item(Tipo.NPC, "npc:" + id, "NPC " + embarcacao, subtitulo.toString(), zonaId,
+			ObjetoApresentacao dados = copiar(npc).put("zona", zonaId).build();
+			itens.add(new ModeloItemZona(ModeloItemZona.Tipo.NPC, "npc:" + id, "NPC " + embarcacao, subtitulo.toString(), zonaId,
 					false, true, corNpc(categoria, nacao), dados));
 		}
 	}
 
-	private static void coletarMercador(JsonObject visaoPublica, JsonObject mesa, String zonaId,
-			List<Item> itens) {
-		for (JsonValue valor : array(visaoPublica, mesa, "mercadoresPorZona").values()) {
-			if (!(valor instanceof JsonObject mercador)) {
+	private static void coletarMercador(ObjetoApresentacao visaoPublica, ObjetoApresentacao mesa, String zonaId,
+			List<ModeloItemZona> itens) {
+		for (ValorApresentacao valor : array(visaoPublica, mesa, "mercadoresPorZona").values()) {
+			if (!(valor instanceof ObjetoApresentacao mercador)) {
 				continue;
 			}
 			if (!zonaId.equals(mercador.getString("zona").orElse(""))
@@ -135,16 +119,16 @@ final class ItensZona {
 			String subtitulo = oculto ? "Virada para baixo · oculta"
 					: (nacionalidade.isBlank() ? "Presente na zona"
 							: "Presente na zona · " + rotuloNacao(nacionalidade));
-			JsonObject dados = copiar(mercador).put("zona", zonaId).build();
-			itens.add(new Item(Tipo.MERCADOR, "mercador:" + zonaId, "Ficha de mercador", subtitulo, zonaId,
+			ObjetoApresentacao dados = copiar(mercador).put("zona", zonaId).build();
+			itens.add(new ModeloItemZona(ModeloItemZona.Tipo.MERCADOR, "mercador:" + zonaId, "Ficha de mercador", subtitulo, zonaId,
 					oculto, true, 2, dados));
 		}
 	}
 
-	private static void coletarPorto(JsonObject visaoPublica, JsonObject mesa, String zonaId, Catalogo catalogo,
-			List<Item> itens) {
-		for (JsonValue valor : array(visaoPublica, mesa, "portos").values()) {
-			if (!(valor instanceof JsonObject porto)) {
+	private static void coletarPorto(ObjetoApresentacao visaoPublica, ObjetoApresentacao mesa, String zonaId, Catalogo catalogo,
+			List<ModeloItemZona> itens) {
+		for (ValorApresentacao valor : array(visaoPublica, mesa, "portos").values()) {
+			if (!(valor instanceof ObjetoApresentacao porto)) {
 				continue;
 			}
 			if (!zonaId.equals(porto.getString("zona").orElse(""))) {
@@ -160,9 +144,9 @@ final class ItensZona {
 		}
 	}
 
-	private static void coletarDemanda(String zonaId, String portoId, String portoNome, JsonObject porto,
-			List<Item> itens) {
-		JsonObject demanda = porto.getObject("demanda").orElse(JsonObject.empty());
+	private static void coletarDemanda(String zonaId, String portoId, String portoNome, ObjetoApresentacao porto,
+			List<ModeloItemZona> itens) {
+		ObjetoApresentacao demanda = porto.getObject("demanda").orElse(ObjetoApresentacao.empty());
 		if (demanda.isEmpty()) {
 			return;
 		}
@@ -179,7 +163,7 @@ final class ItensZona {
 			String descricao = demanda.getString("descricao").orElse(demanda.getString("id").orElse("?"));
 			titulo = "Token de demanda — " + descricao;
 		}
-		JsonObject dados = JsonObject.builder()
+		ObjetoApresentacao dados = ObjetoApresentacao.builder()
 				.put("portoId", portoId)
 				.put("portoNome", portoNome)
 				.put("zona", zonaId)
@@ -192,12 +176,12 @@ final class ItensZona {
 				.put("mercadoriaNome", nomeDemanda)
 				.put("placeholder", demanda.getBoolean("placeholder").orElse(false))
 				.build();
-		itens.add(new Item(Tipo.DEMANDA, "demanda:" + portoId, titulo, portoNome, zonaId, oculta, false, 2, dados));
+		itens.add(new ModeloItemZona(ModeloItemZona.Tipo.DEMANDA, "demanda:" + portoId, titulo, portoNome, zonaId, oculta, false, 2, dados));
 	}
 
-	private static void coletarModificacao(String zonaId, String portoId, String portoNome, JsonObject porto,
-			Catalogo catalogo, List<Item> itens) {
-		JsonObject modificacao = porto.getObject("modificacao").orElse(JsonObject.empty());
+	private static void coletarModificacao(String zonaId, String portoId, String portoNome, ObjetoApresentacao porto,
+			Catalogo catalogo, List<ModeloItemZona> itens) {
+		ObjetoApresentacao modificacao = porto.getObject("modificacao").orElse(ObjetoApresentacao.empty());
 		if (modificacao.isEmpty()) {
 			return;
 		}
@@ -217,7 +201,7 @@ final class ItensZona {
 			titulo = idCarta.isBlank() ? "Carta de modificação" : idCarta;
 		}
 		TipoModificacao tipoModificacao = tipoModificacao(modificacao, catalogo);
-		JsonObject.Builder dadosBuilder = copiar(modificacao)
+		ObjetoApresentacao.Builder dadosBuilder = copiar(modificacao)
 				.put("portoId", portoId)
 				.put("portoNome", portoNome)
 				.put("zona", zonaId)
@@ -226,49 +210,23 @@ final class ItensZona {
 		if (tipoModificacao != null) {
 			dadosBuilder.put("modificacao", tipoModificacao.name());
 		}
-		JsonObject dados = dadosBuilder.build();
-		itens.add(new Item(Tipo.MODIFICACAO, "modificacao:" + portoId, titulo,
+		ObjetoApresentacao dados = dadosBuilder.build();
+		itens.add(new ModeloItemZona(ModeloItemZona.Tipo.MODIFICACAO, "modificacao:" + portoId, titulo,
 				"Carta de modificação · " + portoNome, zonaId, oculta, true, 2, dados));
 	}
 
-	static TipoModificacao tipoModificacao(JsonObject dados, Catalogo catalogo) {
-		if (dados == null || dados.isEmpty()) {
-			return null;
-		}
-		String nome = dados.getString("modificacao").orElse("").trim();
-		if (!nome.isBlank()) {
-			try {
-				return TipoModificacao.valueOf(nome.toUpperCase(Locale.ROOT));
-			} catch (IllegalArgumentException ignorado) {
-				// Tenta resolver pelo catálogo ou pelo rótulo.
-			}
-		}
-		String id = dados.getString("id").orElse("").trim();
-		if (catalogo != null && !id.isBlank()) {
-			Optional<TipoModificacao> doCatalogo = catalogo.tipoModificacaoDaCarta(id);
-			if (doCatalogo.isPresent()) {
-				return doCatalogo.get();
-			}
-		}
-		String rotulo = dados.getString("rotulo").orElse("").trim();
-		if (!rotulo.isBlank()) {
-			for (TipoModificacao tipo : TipoModificacao.values()) {
-				if (tipo.rotulo().equalsIgnoreCase(rotulo)) {
-					return tipo;
-				}
-			}
-		}
-		return null;
+	static TipoModificacao tipoModificacao(ObjetoApresentacao dados, Catalogo catalogo) {
+		return ModeloItemZona.tipoModificacao(dados, catalogo);
 	}
 
-	private static void coletarMissoes(JsonObject visaoPublica, JsonObject mesa, String zonaId, Catalogo catalogo,
-			List<Item> itens) {
-		for (JsonValue valor : array(visaoPublica, mesa, "missoesReveladas").values()) {
-			if (!(valor instanceof JsonObject missao)) {
+	private static void coletarMissoes(ObjetoApresentacao visaoPublica, ObjetoApresentacao mesa, String zonaId, Catalogo catalogo,
+			List<ModeloItemZona> itens) {
+		for (ValorApresentacao valor : array(visaoPublica, mesa, "missoesReveladas").values()) {
+			if (!(valor instanceof ObjetoApresentacao missao)) {
 				continue;
 			}
 			String id = missao.getString("id").orElse("");
-			JsonObject detalhes = missao.getObject("detalhes").orElse(JsonObject.empty());
+			ObjetoApresentacao detalhes = missao.getObject("detalhes").orElse(ObjetoApresentacao.empty());
 			Carta carta = buscarCarta(catalogo, id);
 			String local = detalhes.getString("local").filter(texto -> !texto.isBlank())
 					.or(() -> carta == null ? Optional.empty() : Optional.ofNullable(carta.detalhes().local()))
@@ -282,19 +240,19 @@ final class ItensZona {
 							.orElse(id.isBlank() ? "Carta de missão" : id);
 			String nomeLocal = nomeLocal(local, visaoPublica, mesa, catalogo);
 			String subtitulo = "Carta de missão" + (nomeLocal.isBlank() ? "" : " · " + nomeLocal);
-			JsonObject dados = copiar(missao)
+			ObjetoApresentacao dados = copiar(missao)
 					.put("zona", zonaId)
 					.put("nome", nome)
 					.put("local", local)
 					.build();
-			itens.add(new Item(Tipo.MISSAO, "missao:" + (id.isBlank() ? zonaId : id), nome, subtitulo, zonaId,
+			itens.add(new ModeloItemZona(ModeloItemZona.Tipo.MISSAO, "missao:" + (id.isBlank() ? zonaId : id), nome, subtitulo, zonaId,
 					false, true, 2, dados));
 		}
 	}
 
-	private static String nomeLocal(String local, JsonObject visaoPublica, JsonObject mesa, Catalogo catalogo) {
-		for (JsonValue valor : array(visaoPublica, mesa, "portos").values()) {
-			if (valor instanceof JsonObject porto && local.equalsIgnoreCase(porto.getString("id").orElse(""))) {
+	private static String nomeLocal(String local, ObjetoApresentacao visaoPublica, ObjetoApresentacao mesa, Catalogo catalogo) {
+		for (ValorApresentacao valor : array(visaoPublica, mesa, "portos").values()) {
+			if (valor instanceof ObjetoApresentacao porto && local.equalsIgnoreCase(porto.getString("id").orElse(""))) {
 				String zonaId = porto.getString("zona").orElse("");
 				return RotulosMapa.rotuloPorto(porto.getString("nome").orElse(""), zonaId, "", catalogo);
 			}
@@ -312,9 +270,9 @@ final class ItensZona {
 		return local;
 	}
 
-	private static void coletarEvento(JsonObject visaoPublica, JsonObject mesa, String zonaId, Catalogo catalogo,
-			List<Item> itens) {
-		JsonObject evento = visaoPublica.getObject("eventoAtual")
+	private static void coletarEvento(ObjetoApresentacao visaoPublica, ObjetoApresentacao mesa, String zonaId, Catalogo catalogo,
+			List<ModeloItemZona> itens) {
+		ObjetoApresentacao evento = visaoPublica.getObject("eventoAtual")
 				.or(() -> mesa.getObject("eventoAtual"))
 				.orElse(visaoPublica.getObject("evento").orElse(null));
 		if (evento == null || evento.isEmpty()) {
@@ -330,7 +288,7 @@ final class ItensZona {
 		}
 		String titulo = dadosCarta != null && !dadosCarta.titulo().isBlank() ? dadosCarta.titulo()
 				: evento.getString("nome").orElse(eventoId.isBlank() ? "Carta de evento" : "Evento " + eventoId);
-		JsonObject.Builder dados = copiar(evento).put("zona", zonaId);
+		ObjetoApresentacao.Builder dados = copiar(evento).put("zona", zonaId);
 		if (dadosCarta != null) {
 			dados.put("nome", dadosCarta.titulo());
 		}
@@ -338,18 +296,18 @@ final class ItensZona {
 			dados.put("local", local);
 		}
 		String nomeLocal = local.isBlank() ? "" : nomeLocal(local, visaoPublica, mesa, catalogo);
-		itens.add(new Item(Tipo.EVENTO, "evento:" + (eventoId.isBlank() ? zonaId : eventoId), titulo,
+		itens.add(new ModeloItemZona(ModeloItemZona.Tipo.EVENTO, "evento:" + (eventoId.isBlank() ? zonaId : eventoId), titulo,
 				"Carta de evento" + (nomeLocal.isBlank() ? "" : " · " + nomeLocal), zonaId, false, true, 2,
 				dados.build()));
 	}
 
-	private static boolean localPertenceAZona(String local, String zonaId, JsonObject visaoPublica, JsonObject mesa,
+	private static boolean localPertenceAZona(String local, String zonaId, ObjetoApresentacao visaoPublica, ObjetoApresentacao mesa,
 			Catalogo catalogo) {
 		if (local.equalsIgnoreCase(zonaId)) {
 			return true;
 		}
-		for (JsonValue valor : array(visaoPublica, mesa, "portos").values()) {
-			if (valor instanceof JsonObject porto && local.equalsIgnoreCase(porto.getString("id").orElse(""))) {
+		for (ValorApresentacao valor : array(visaoPublica, mesa, "portos").values()) {
+			if (valor instanceof ObjetoApresentacao porto && local.equalsIgnoreCase(porto.getString("id").orElse(""))) {
 				return zonaId.equalsIgnoreCase(porto.getString("zona").orElse(""));
 			}
 		}
@@ -383,16 +341,16 @@ final class ItensZona {
 		return null;
 	}
 
-	private static JsonArray array(JsonObject principal, JsonObject mesa, String chave) {
-		Optional<JsonArray> direto = principal.getArray(chave);
+	private static ListaApresentacao array(ObjetoApresentacao principal, ObjetoApresentacao mesa, String chave) {
+		Optional<ListaApresentacao> direto = principal.getArray(chave);
 		if (direto.isPresent()) {
 			return direto.get();
 		}
-		return mesa.getArray(chave).orElse(JsonArray.empty());
+		return mesa.getArray(chave).orElse(ListaApresentacao.empty());
 	}
 
-	private static JsonObject.Builder copiar(JsonObject origem) {
-		JsonObject.Builder builder = JsonObject.builder();
+	private static ObjetoApresentacao.Builder copiar(ObjetoApresentacao origem) {
+		ObjetoApresentacao.Builder builder = ObjetoApresentacao.builder();
 		for (String chave : origem.keys()) {
 			builder.put(chave, origem.get(chave));
 		}

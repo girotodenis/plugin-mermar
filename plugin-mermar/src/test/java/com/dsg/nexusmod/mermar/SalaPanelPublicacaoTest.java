@@ -25,6 +25,7 @@ import javax.swing.border.TitledBorder;
 
 import org.junit.jupiter.api.Test;
 
+import com.dsg.nexusmod.mermar.apresentacao.controlador.ControladorPartida;
 import com.dsg.nexusmod.mermar.dominio.Catalogo;
 import com.dsg.nexusmod.mermar.rede.BarramentoRede;
 import com.dsg.nexusmod.mermar.rede.ConfiguracaoPublicacao;
@@ -45,7 +46,7 @@ class SalaPanelPublicacaoTest {
 		TunelPublico tunel = new TunelPublico(argumentos -> processo, cfg -> Path.of("/fake/bore"));
 		SessaoRede sessao = new SessaoRede(configuracao, new BarramentoRede(Runnable::run), CatalogoXml.carregar(),
 				limite -> 0, publicacao, tunel);
-		SalaPanel panel = new SalaPanel(sessao);
+		SalaPanel panel = new SalaPanel(controladorSala(sessao));
 		try {
 			panel.iniciar();
 			assertFalse(panel.publicacaoVisivel(), "publicação deve ficar oculta sem sala ativa");
@@ -56,7 +57,9 @@ class SalaPanelPublicacaoTest {
 			campo(criar, "Porta").setText(String.valueOf(porta));
 			campo(criar, "Senha da sala (opcional)").setText("segredo");
 			botao(panel, "Criar sala e aguardar").doClick();
-			aguardar(() -> sessao.anfitriao() && panel.publicacaoVisivel(), 3000);
+			aguardar(() -> sessao.anfitriao() && panel.publicacaoVisivel()
+					&& botaoOuNulo(panel, "Publicar para internet") != null
+					&& botao(panel, "Publicar para internet").isEnabled(), 5000);
 
 			assertTrue(panel.enderecoPublicoExibido().isEmpty());
 			botao(panel, "Publicar para internet").doClick();
@@ -91,7 +94,7 @@ class SalaPanelPublicacaoTest {
 	void colarConvitePreencheHostPortaESenha() {
 		SessaoRede sessao = new SessaoRede(new ConfiguracaoRede(0, 2, 5, false, 2000, 10_000, 30_000), Runnable::run);
 		try {
-			SalaPanel panel = new SalaPanel(sessao);
+			SalaPanel panel = new SalaPanel(controladorSala(sessao));
 			assertTrue(panel.aplicarConvite("Sala Mermar\nEndereço: bore.pub:45678\nSenha: abc"));
 			assertEquals("bore.pub", panel.campoHostEntrar());
 			assertEquals("45678", panel.campoPortaEntrar());
@@ -111,13 +114,20 @@ class SalaPanelPublicacaoTest {
 				limite -> 0, desabilitada, new TunelPublico());
 		try {
 			sessao.hospedar("Sala Teste", "Ana", porta);
-			SalaPanel panel = new SalaPanel(sessao);
+			SalaPanel panel = new SalaPanel(controladorSala(sessao));
 			panel.iniciar();
 			assertFalse(panel.publicacaoVisivel());
 			panel.parar();
 		} finally {
 			sessao.close();
 		}
+	}
+
+
+	private static ControladorSala controladorSala(SessaoRede sessao) {
+		ControladorPartida partida = new ControladorPartida(new AdaptadorEventosRede.CanalRede(sessao));
+		return new ControladorSala(sessao, partida, () -> {
+		});
 	}
 
 	private static int portaDisponivel() throws IOException {

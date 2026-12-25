@@ -12,9 +12,10 @@ import java.util.List;
 
 import org.junit.jupiter.api.Test;
 
-import com.dsg.nexusmod.json.JsonArray;
-import com.dsg.nexusmod.json.JsonObject;
-import com.dsg.nexusmod.json.JsonValue;
+import com.dsg.nexusmod.mermar.apresentacao.ListaApresentacao;
+import com.dsg.nexusmod.mermar.apresentacao.ListaApresentacao;
+import com.dsg.nexusmod.mermar.apresentacao.ObjetoApresentacao;
+import com.dsg.nexusmod.mermar.apresentacao.ValorApresentacao;
 import com.dsg.nexusmod.mermar.dominio.Catalogo;
 import com.dsg.nexusmod.mermar.dominio.Preparacao;
 import com.dsg.nexusmod.mermar.dominio.Tabuleiro;
@@ -23,8 +24,8 @@ import com.dsg.nexusmod.mermar.rede.AdaptadorProtocoloJson;
 
 class DemandasPanelTest {
 
-	static JsonObject demandaRevelada(String mercadoria, String descricao, boolean placeholder) {
-		return JsonObject.builder()
+	static ObjetoApresentacao demandaRevelada(String mercadoria, String descricao, boolean placeholder) {
+		return ObjetoApresentacao.builder()
 				.put("revelada", true)
 				.put("viradaParaBaixo", false)
 				.put("id", "FICHA-DEMANDA-01")
@@ -35,15 +36,15 @@ class DemandasPanelTest {
 				.build();
 	}
 
-	static JsonObject demandaOculta() {
-		return JsonObject.builder()
+	static ObjetoApresentacao demandaOculta() {
+		return ObjetoApresentacao.builder()
 				.put("revelada", false)
 				.put("viradaParaBaixo", true)
 				.build();
 	}
 
-	static JsonObject porto(String id, String nome, String zona, String nacao, JsonObject demanda) {
-		JsonObject.Builder builder = JsonObject.builder()
+	static ObjetoApresentacao porto(String id, String nome, String zona, String nacao, ObjetoApresentacao demanda) {
+		ObjetoApresentacao.Builder builder = ObjetoApresentacao.builder()
 				.put("id", id)
 				.put("nome", nome)
 				.put("zona", zona)
@@ -54,8 +55,8 @@ class DemandasPanelTest {
 		return builder.build();
 	}
 
-	static JsonObject zona(String id, String nome, boolean possuiPorto, String nacao) {
-		return JsonObject.builder()
+	static ObjetoApresentacao zona(String id, String nome, boolean possuiPorto, String nacao) {
+		return ObjetoApresentacao.builder()
 				.put("id", id)
 				.put("nome", nome)
 				.put("possuiPorto", possuiPorto)
@@ -63,13 +64,13 @@ class DemandasPanelTest {
 				.build();
 	}
 
-	static JsonObject payloadPartida(String estado, List<JsonObject> zonas, List<JsonObject> portos) {
-		JsonObject publica = JsonObject.builder()
+	static ObjetoApresentacao payloadPartida(String estado, List<ObjetoApresentacao> zonas, List<ObjetoApresentacao> portos) {
+		ObjetoApresentacao publica = ObjetoApresentacao.builder()
 				.put("estado", estado)
-				.put("zonas", JsonArray.of(zonas.toArray(JsonValue[]::new)))
-				.put("portos", JsonArray.of(portos.toArray(JsonValue[]::new)))
+				.put("zonas", ListaApresentacao.of(zonas.toArray(ValorApresentacao[]::new)))
+				.put("portos", ListaApresentacao.of(portos.toArray(ValorApresentacao[]::new)))
 				.build();
-		return JsonObject.builder()
+		return ObjetoApresentacao.builder()
 				.put("estado", estado)
 				.put("visaoPublica", publica)
 				.build();
@@ -104,7 +105,7 @@ class DemandasPanelTest {
 	@Test
 	void partidaAtivaExibeDemandaVigenteComNomeETokenEMarcaOcultas() {
 		DemandasPanel painel = new DemandasPanel(CatalogoXml.carregar());
-		JsonObject payload = payloadPartida("EM_ANDAMENTO",
+		ObjetoApresentacao payload = payloadPartida("EM_ANDAMENTO",
 				List.of(zona("Z01", "Nassau", true, "INGLATERRA"),
 						zona("Z02", "Havana", true, "ESPANHA"),
 						zona("Z17", "Mar do Caribe", false, "DESCONHECIDA")),
@@ -150,11 +151,11 @@ class DemandasPanelTest {
 		Preparacao preparacao = new Preparacao(catalogo, List.of("J1", "J2"),
 				new FixtureMapaOficial.AleatoriedadeNeutra());
 		Tabuleiro tabuleiro = new Tabuleiro(preparacao);
-		JsonObject publica = JsonObject.builder()
+		ObjetoApresentacao publica = ObjetoApresentacao.builder()
 				.put("estado", "EM_ANDAMENTO")
-				.put("tabuleiro", AdaptadorProtocoloJson.paraHost(tabuleiro.visaoPublicaJson()))
+				.put("tabuleiro", ModelosTeste.objeto(AdaptadorProtocoloJson.paraHost(tabuleiro.visaoPublicaJson())))
 				.build();
-		JsonObject payload = JsonObject.builder()
+		ObjetoApresentacao payload = ObjetoApresentacao.builder()
 				.put("estado", "EM_ANDAMENTO")
 				.put("visaoPublica", publica)
 				.build();
@@ -184,7 +185,7 @@ class DemandasPanelTest {
 	@Test
 	void demandaReveladaSemMercadoriaUsaDescricaoOuIdComoNome() {
 		DemandasPanel painel = new DemandasPanel(CatalogoXml.carregar());
-		JsonObject demanda = JsonObject.builder()
+		ObjetoApresentacao demanda = ObjetoApresentacao.builder()
 				.put("revelada", true)
 				.put("viradaParaBaixo", false)
 				.put("id", "FICHA-DEMANDA-X")
@@ -192,7 +193,7 @@ class DemandasPanelTest {
 				.put("mercadoria", "")
 				.put("placeholder", true)
 				.build();
-		JsonObject payload = payloadPartida("EM_ANDAMENTO",
+		ObjetoApresentacao payload = payloadPartida("EM_ANDAMENTO",
 				List.of(zona("Z01", "Nassau", true, "INGLATERRA")),
 				List.of(porto("P01", "Nassau", "Z01", "INGLATERRA", demanda)));
 
@@ -203,7 +204,7 @@ class DemandasPanelTest {
 		assertEquals("", linha.mercadoria());
 		assertTrue(linha.demandaVisivel());
 
-		JsonObject semDados = JsonObject.builder()
+		ObjetoApresentacao semDados = ObjetoApresentacao.builder()
 				.put("revelada", true)
 				.put("viradaParaBaixo", false)
 				.build();
@@ -239,7 +240,7 @@ class DemandasPanelTest {
 	@Test
 	void pintaAsLinhasComTokensGrandesSemErro() {
 		DemandasPanel painel = new DemandasPanel(CatalogoXml.carregar());
-		JsonObject payload = payloadPartida("EM_ANDAMENTO",
+		ObjetoApresentacao payload = payloadPartida("EM_ANDAMENTO",
 				List.of(zona("Z01", "Nassau", true, "INGLATERRA"),
 						zona("Z02", "Havana", true, "ESPANHA"),
 						zona("Z17", "Mar do Caribe", false, "DESCONHECIDA")),

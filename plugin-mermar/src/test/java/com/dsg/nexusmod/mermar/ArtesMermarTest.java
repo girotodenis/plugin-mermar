@@ -14,7 +14,8 @@ import javax.swing.Icon;
 
 import org.junit.jupiter.api.Test;
 
-import com.dsg.nexusmod.json.JsonObject;
+import com.dsg.nexusmod.mermar.apresentacao.ListaApresentacao;
+import com.dsg.nexusmod.mermar.apresentacao.ObjetoApresentacao;
 import com.dsg.nexusmod.mermar.dominio.ArmasEspeciais;
 import com.dsg.nexusmod.mermar.dominio.Catalogo;
 import com.dsg.nexusmod.mermar.dominio.TipoModificacao;
@@ -167,14 +168,14 @@ class ArtesMermarTest {
 
 	@Test
 	void corDoJogadorUsaOrdemDaVisaoPublica() {
-		JsonObject publica = JsonObject.builder()
+		ObjetoApresentacao publica = ObjetoApresentacao.builder()
 				.putStrings("jogadores", List.of("J1", "J2", "J3"))
 				.build();
 		assertEquals(0, ArtesMermar.corJogador(publica, "J1"));
 		assertEquals(1, ArtesMermar.corJogador(publica, "J2"));
 		assertEquals(2, ArtesMermar.corJogador(publica, "J3"));
-		assertEquals(0, ArtesMermar.corJogador(JsonObject.empty(), "J1"));
-		assertEquals(1, ArtesMermar.corJogador(JsonObject.empty(), "J2"));
+		assertEquals(0, ArtesMermar.corJogador(ObjetoApresentacao.empty(), "J1"));
+		assertEquals(1, ArtesMermar.corJogador(ObjetoApresentacao.empty(), "J2"));
 	}
 
 	@Test

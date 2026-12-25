@@ -29,17 +29,16 @@ import javax.swing.SwingConstants;
 import javax.swing.event.DocumentEvent;
 import javax.swing.event.DocumentListener;
 
-import com.dsg.nexusmod.json.JsonArray;
-import com.dsg.nexusmod.json.JsonObject;
-import com.dsg.nexusmod.json.JsonValue;
+import com.dsg.nexusmod.mermar.apresentacao.ListaApresentacao;
+import com.dsg.nexusmod.mermar.apresentacao.ObjetoApresentacao;
+import com.dsg.nexusmod.mermar.apresentacao.ValorApresentacao;
 import com.dsg.nexusmod.mermar.dominio.AcaoPorto;
 import com.dsg.nexusmod.mermar.dominio.Catalogo;
 import com.dsg.nexusmod.mermar.dominio.HabilidadeCapitao;
 import com.dsg.nexusmod.mermar.dominio.OuroEnterrado;
-import com.dsg.nexusmod.mermar.dominio.Partida;
-import com.dsg.nexusmod.mermar.rede.BarramentoRede;
-import com.dsg.nexusmod.mermar.rede.Envelope;
-import com.dsg.nexusmod.mermar.rede.TipoMensagem;
+import com.dsg.nexusmod.mermar.apresentacao.ModeloResultado;
+import com.dsg.nexusmod.mermar.apresentacao.controlador.FonteAtualizacoesPartida;
+import com.dsg.nexusmod.mermar.apresentacao.evento.EventoJogo;
 
 /**
  * Tela dedicada "Enterrar tesouro" no porto de origem do capitão. Mostra o
@@ -83,9 +82,9 @@ final class TelaEnterrarOuro extends TelaComercioPorto {
 	private boolean atualizandoCampo;
 	private boolean enviando;
 
-	TelaEnterrarOuro(Catalogo catalogo, Enviador enviador, BarramentoRede barramento,
+	TelaEnterrarOuro(Catalogo catalogo, Enviador enviador, FonteAtualizacoesPartida fonte,
 			Runnable aoVoltar) {
-		super(catalogo, enviador, barramento, aoVoltar, "ENTERRAR TESOURO (1 AÇÃO)");
+		super(catalogo, enviador, fonte, aoVoltar, "ENTERRAR TESOURO (1 AÇÃO)");
 		botaoConfirmar.setName("confirmarEnterro");
 		botaoConfirmar.setFont(EstiloComercioPorto.fonte(Font.BOLD, 13f));
 		botaoConfirmar.setToolTipText("Enterra a quantia selecionada (custa 1 ação de porto)");
@@ -276,11 +275,11 @@ final class TelaEnterrarOuro extends TelaComercioPorto {
 
 	@Override
 	protected void aoAtualizar() {
-		JsonObject capitao = recursos.getObject("capitao").orElse(JsonObject.empty());
+		ObjetoApresentacao capitao = recursos.getObject("capitao").orElse(ObjetoApresentacao.empty());
 		portoOrigem = capitao.getString("portoOrigem").orElse("");
 		portoOrigemNome = nomePorto(portoOrigem);
-		JsonObject posicao = publica.getObject("posicoes")
-				.flatMap(posicoes -> posicoes.getObject(meuId)).orElse(JsonObject.empty());
+		ObjetoApresentacao posicao = publica.getObject("posicoes")
+				.flatMap(posicoes -> posicoes.getObject(meuId)).orElse(ObjetoApresentacao.empty());
 		zonaAtual = posicao.getString("zona").orElse("");
 		taxaZona = ZONA_ST_MAARTEN.equalsIgnoreCase(zonaAtual) ? TAXA_ST_MAARTEN : 0;
 
@@ -306,9 +305,9 @@ final class TelaEnterrarOuro extends TelaComercioPorto {
 		if (procurado.isEmpty()) {
 			return "";
 		}
-		JsonObject mesa = publica.getObject("tabuleiro").orElse(publica);
-		for (JsonValue valor : mesa.getArray("portos").orElse(JsonArray.empty()).values()) {
-			if (valor instanceof JsonObject objeto
+		ObjetoApresentacao mesa = publica.getObject("tabuleiro").orElse(publica);
+		for (ValorApresentacao valor : mesa.getArray("portos").orElse(ListaApresentacao.empty()).values()) {
+			if (valor instanceof ObjetoApresentacao objeto
 					&& procurado.equals(objeto.getString("id").orElse(""))) {
 				String nome = objeto.getString("nome").orElse("");
 				return nome.isBlank() ? procurado : nome;
@@ -399,8 +398,8 @@ final class TelaEnterrarOuro extends TelaComercioPorto {
 	}
 
 	private java.util.Set<String> portosAdicionais() {
-		JsonObject capitao = recursos.getObject("capitao").orElse(JsonObject.empty());
-		JsonObject habilidade = capitao.getObject("habilidade").orElse(JsonObject.empty());
+		ObjetoApresentacao capitao = recursos.getObject("capitao").orElse(ObjetoApresentacao.empty());
+		ObjetoApresentacao habilidade = capitao.getObject("habilidade").orElse(ObjetoApresentacao.empty());
 		if (!HabilidadeCapitao.OURO_ENTERRADO_PORTO_ADICIONAL
 				.equalsIgnoreCase(habilidade.getString("codigo").orElse(""))) {
 			return java.util.Set.of();
@@ -538,15 +537,11 @@ final class TelaEnterrarOuro extends TelaComercioPorto {
 		}
 		enviando = true;
 		atualizarUI();
-		enviar(JsonObject.builder()
-				.put("acao", Partida.ACAO_PORTO)
-				.put("atividade", AcaoPorto.ATIVIDADE_ENTERRAR_OURO)
-				.put("quantidade", BigDecimal.valueOf(quantidadeSelecionada))
-				.build(), "Enterrar ouro no porto");
+		enviar(new EventoJogo.EnterrarOuro(quantidadeSelecionada), "Enterrar ouro no porto");
 	}
 
 	@Override
-	protected boolean aoResultadoAplicado(JsonObject resultado) {
+	protected boolean aoResultadoAplicado(ObjetoApresentacao resultado) {
 		if (!AcaoPorto.ATIVIDADE_ENTERRAR_OURO
 				.equalsIgnoreCase(resultado.getString("atividade").orElse(""))) {
 			return false;
@@ -563,14 +558,11 @@ final class TelaEnterrarOuro extends TelaComercioPorto {
 	}
 
 	@Override
-	void aoReceber(Envelope envelope) {
-		super.aoReceber(envelope);
-		if (envelope != null && envelope.tipo() == TipoMensagem.RESULTADO_COMANDO) {
-			JsonObject resposta = envelope.payload();
-			if (!resposta.getBoolean("aplicado").orElse(false)) {
-				enviando = false;
-				atualizarUI();
-			}
+	void aoReceberResultado(ModeloResultado resposta) {
+		super.aoReceberResultado(resposta);
+		if (resposta != null && !resposta.aplicado()) {
+			enviando = false;
+			atualizarUI();
 		}
 	}
 

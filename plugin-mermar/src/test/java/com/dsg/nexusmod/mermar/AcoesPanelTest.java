@@ -32,7 +32,12 @@ import com.dsg.nexusmod.json.JsonArray;
 import com.dsg.nexusmod.json.JsonNull;
 import com.dsg.nexusmod.json.JsonNumber;
 import com.dsg.nexusmod.json.JsonObject;
+import com.dsg.nexusmod.mermar.apresentacao.ListaApresentacao;
+import com.dsg.nexusmod.mermar.apresentacao.NumeroApresentacao;
+import com.dsg.nexusmod.mermar.apresentacao.evento.EventoJogo;
+import com.dsg.nexusmod.mermar.aplicacao.porta.EstadoConexao;
 import com.dsg.nexusmod.mermar.dominio.AcaoPorto;
+import com.dsg.nexusmod.mermar.dominio.ComandoJogo;
 import com.dsg.nexusmod.mermar.dominio.Aleatoriedade;
 import com.dsg.nexusmod.mermar.dominio.Carga;
 import com.dsg.nexusmod.mermar.dominio.Catalogo;
@@ -130,10 +135,10 @@ class AcoesPanelTest {
 				System.currentTimeMillis(), 0, 5, 5, 1, false, MouseEvent.BUTTON1));
 	}
 
-	private static JsonObject aguardarComando(List<JsonObject> enviados, Predicate<JsonObject> condicao) {
+	private static EventoJogo aguardarComando(List<EventoJogo> enviados, Predicate<EventoJogo> condicao) {
 		long prazo = System.nanoTime() + 2_000_000_000L;
 		while (System.nanoTime() < prazo) {
-			for (JsonObject comando : enviados) {
+			for (EventoJogo comando : enviados) {
 				if (condicao.test(comando)) {
 					return comando;
 				}
@@ -160,9 +165,9 @@ class AcoesPanelTest {
 	@SuppressWarnings({ "unchecked", "rawtypes" })
 	void controlesDeTurnoPortoEConsultaDeCompraEnviamComandosCorretos() {
 		Partida partida = partidaRevelada();
-		List<JsonObject> enviados = new CopyOnWriteArrayList<>();
+		List<EventoJogo> enviados = new CopyOnWriteArrayList<>();
 		AcoesPanel painel = new AcoesPanel(enviados::add);
-		painel.atualizar(AdaptadorProtocoloJson.paraHost(partida.visaoPara("J1")));
+		painel.atualizar(ModelosTeste.visao(AdaptadorProtocoloJson.paraHost(partida.visaoPara("J1"))));
 
 		JButton passar = achar(painel, JButton.class, "Passar");
 		assertNotNull(passar);
@@ -173,21 +178,21 @@ class AcoesPanelTest {
 		assertTrue(abrirPorto.isEnabled(), "J1 começa em porto válido do mapa placeholder");
 		enviados.clear();
 		abrirPorto.doClick();
-		JsonObject comandoPorto = aguardarComando(enviados,
+		EventoJogo comandoPorto = aguardarComando(enviados,
 				comando -> Partida.ACAO_PORTO.equals(comando.getString("acao").orElse(""))
 						&& !comando.contains("atividade"));
-		partida.aplicarComando("J1", partida.ultimaSequencia("J1") + 1, AdaptadorProtocoloJson.paraComando(comandoPorto));
-		painel.atualizar(AdaptadorProtocoloJson.paraHost(partida.visaoPara("J1")));
+		partida.aplicarComando("J1", partida.ultimaSequencia("J1") + 1, comandoDe(comandoPorto));
+		painel.atualizar(ModelosTeste.visao(AdaptadorProtocoloJson.paraHost(partida.visaoPara("J1"))));
 
 		JButton consultar = achar(painel, JButton.class, "Consultar oferta");
 		assertNotNull(consultar);
 		assertTrue(consultar.isEnabled(), "ação de porto aberta deve permitir consultar oferta");
 		enviados.clear();
 		consultar.doClick();
-		JsonObject consulta = aguardarComando(enviados,
+		EventoJogo consulta = aguardarComando(enviados,
 				comando -> AcaoPorto.ATIVIDADE_COMPRAR.equals(comando.getString("atividade").orElse("")));
-		partida.aplicarComando("J1", partida.ultimaSequencia("J1") + 1, AdaptadorProtocoloJson.paraComando(consulta));
-		painel.atualizar(AdaptadorProtocoloJson.paraHost(partida.visaoPara("J1")));
+		partida.aplicarComando("J1", partida.ultimaSequencia("J1") + 1, comandoDe(consulta));
+		painel.atualizar(ModelosTeste.visao(AdaptadorProtocoloJson.paraHost(partida.visaoPara("J1"))));
 
 		JList<?> ofertaList = achar(painel, JList.class, "ofertaList");
 		assertNotNull(ofertaList);
@@ -204,7 +209,7 @@ class AcoesPanelTest {
 		assertTrue(comprar.isEnabled());
 		enviados.clear();
 		comprar.doClick();
-		JsonObject compra = aguardarComando(enviados,
+		EventoJogo compra = aguardarComando(enviados,
 				comando -> AcaoPorto.ATIVIDADE_COMPRAR.equals(comando.getString("atividade").orElse(""))
 						&& comando.getArray("cargas").map(array -> array.size() > 0).orElse(false));
 		assertEquals(1, compra.getArray("cargas").orElseThrow().size());
@@ -213,15 +218,15 @@ class AcoesPanelTest {
 	@Test
 	void jogadorForaDoTurnoEFicaoPendenteSaoExibidosEDecisaoEnviaOpcao() {
 		Partida partida = partidaRevelada();
-		List<JsonObject> enviados = new CopyOnWriteArrayList<>();
+		List<EventoJogo> enviados = new CopyOnWriteArrayList<>();
 		AcoesPanel painel = new AcoesPanel(enviados::add);
-		painel.atualizar(AdaptadorProtocoloJson.paraHost(partida.visaoPara("J2")));
+		painel.atualizar(ModelosTeste.visao(AdaptadorProtocoloJson.paraHost(partida.visaoPara("J2"))));
 		JButton passarJ2 = achar(painel, JButton.class, "Passar");
 		assertNotNull(passarJ2);
 		assertFalse(passarJ2.isEnabled(), "J2 não pode agir no turno de J1");
 
 		partida.definirDecisaoPendente("DEC-TESTE", "J1", "Escolher uma opção", List.of("A", "B"));
-		painel.atualizar(AdaptadorProtocoloJson.paraHost(partida.visaoPara("J1")));
+		painel.atualizar(ModelosTeste.visao(AdaptadorProtocoloJson.paraHost(partida.visaoPara("J1"))));
 		JComboBox<?> opcoes = achar(painel, JComboBox.class, "decisaoOpcoesCombo");
 		assertNotNull(opcoes);
 		assertEquals(2, opcoes.getItemCount());
@@ -230,7 +235,7 @@ class AcoesPanelTest {
 		assertNotNull(responder);
 		assertTrue(responder.isEnabled());
 		responder.doClick();
-		JsonObject decisao = aguardarComando(enviados,
+		EventoJogo decisao = aguardarComando(enviados,
 				comando -> Partida.ACAO_RESOLVER_DECISAO.equals(comando.getString("acao").orElse("")));
 		assertEquals("DEC-TESTE", decisao.getString("decisaoId").orElse(""));
 		assertEquals("B", decisao.getString("opcao").orElse(""));
@@ -255,9 +260,9 @@ class AcoesPanelTest {
 								new JsonNumber(BigDecimal.ONE), new JsonNumber(BigDecimal.valueOf(2))))
 						.build())
 				.build();
-		List<JsonObject> enviados = new CopyOnWriteArrayList<>();
+		List<EventoJogo> enviados = new CopyOnWriteArrayList<>();
 		AcoesPanel painel = new AcoesPanel(enviados::add);
-		painel.atualizar(payload);
+		painel.atualizar(ModelosTeste.visao(payload));
 
 		JList<?> dados = achar(painel, JList.class, "decisaoDadosList");
 		assertNotNull(dados);
@@ -268,14 +273,14 @@ class AcoesPanelTest {
 		assertNotNull(responder);
 		assertTrue(responder.isEnabled());
 		responder.doClick();
-		JsonObject comando = aguardarComando(enviados,
+		EventoJogo comando = aguardarComando(enviados,
 				enviado -> Partida.ACAO_RESOLVER_DECISAO.equals(enviado.getString("acao").orElse("")));
 		assertEquals("COMBATE_GANCHOS_1", comando.getString("decisaoId").orElse(""));
 		assertEquals(Partida.OPCAO_USAR_GANCHOS, comando.getString("opcao").orElse(""));
-		JsonArray array = comando.getArray("dados").orElseThrow();
+		ListaApresentacao array = comando.getArray("dados").orElseThrow();
 		assertEquals(2, array.size());
-		assertEquals(1, ((JsonNumber) array.get(0)).value().intValue());
-		assertEquals(2, ((JsonNumber) array.get(1)).value().intValue());
+		assertEquals(1, ((NumeroApresentacao) array.get(0)).value().intValue());
+		assertEquals(2, ((NumeroApresentacao) array.get(1)).value().intValue());
 	}
 
 	@Test
@@ -300,15 +305,15 @@ class AcoesPanelTest {
 								.build())
 						.build())
 				.build();
-		List<JsonObject> enviados = new CopyOnWriteArrayList<>();
+		List<EventoJogo> enviados = new CopyOnWriteArrayList<>();
 		AcoesPanel painel = new AcoesPanel(enviados::add);
-		painel.atualizar(payload);
+		painel.atualizar(ModelosTeste.visao(payload));
 
 		JButton saquear = achar(painel, JButton.class, "Saquear tudo");
 		assertNotNull(saquear);
 		assertTrue(saquear.isEnabled());
 		saquear.doClick();
-		JsonObject comando = aguardarComando(enviados,
+		EventoJogo comando = aguardarComando(enviados,
 				comandoSaque -> Partida.ACAO_APLICAR_SAQUE.equals(comandoSaque.getString("acao").orElse("")));
 		assertEquals("TUDO", comando.getString("modo").orElse(""));
 	}
@@ -376,9 +381,9 @@ class AcoesPanelTest {
 								.build())
 						.build())
 				.build();
-		List<JsonObject> enviados = new CopyOnWriteArrayList<>();
+		List<EventoJogo> enviados = new CopyOnWriteArrayList<>();
 		AcoesPanel painel = new AcoesPanel(enviados::add);
-		painel.atualizar(payload);
+		painel.atualizar(ModelosTeste.visao(payload));
 
 		JComboBox<?> opcoes = achar(painel, JComboBox.class, "decisaoOpcoesCombo");
 		assertNotNull(opcoes);
@@ -388,7 +393,7 @@ class AcoesPanelTest {
 		assertNotNull(responder);
 		assertTrue(responder.isEnabled());
 		responder.doClick();
-		JsonObject comando = aguardarComando(enviados,
+		EventoJogo comando = aguardarComando(enviados,
 				enviado -> Partida.ACAO_RESOLVER_DECISAO.equals(enviado.getString("acao").orElse("")));
 		assertEquals("DEC-PRIVADA", comando.getString("decisaoId").orElse(""));
 		assertEquals("B", comando.getString("opcao").orElse(""));
@@ -396,9 +401,9 @@ class AcoesPanelTest {
 
 	@Test
 	void selecaoGuiadaDeAlvosListaJogadorNpcEMercadorDaZonaAtual() {
-		List<JsonObject> enviados = new CopyOnWriteArrayList<>();
+		List<EventoJogo> enviados = new CopyOnWriteArrayList<>();
 		AcoesPanel painel = new AcoesPanel(enviados::add);
-		painel.atualizar(payloadComPosicoesEAlvos());
+		painel.atualizar(ModelosTeste.visao(payloadComPosicoesEAlvos()));
 
 		JComboBox<?> alvoCombo = achar(painel, JComboBox.class, "alvoCombo");
 		assertNotNull(alvoCombo);
@@ -408,7 +413,7 @@ class AcoesPanelTest {
 		assertFalse(rastrear.isEnabled(), "atracado no porto não pode rastrear");
 		assertFalse(alvoCombo.isEnabled(), "alvos de rastreio ficam bloqueados no porto");
 
-		painel.atualizar(payloadComPosicoesEAlvos("MAR"));
+		painel.atualizar(ModelosTeste.visao(payloadComPosicoesEAlvos("MAR")));
 		alvoCombo = achar(painel, JComboBox.class, "alvoCombo");
 		rastrear = achar(painel, JButton.class, "Rastrear");
 		assertNotNull(alvoCombo);
@@ -421,7 +426,7 @@ class AcoesPanelTest {
 			selecionarPorTexto(alvoCombo, caso[0]);
 			enviados.clear();
 			rastrear.doClick();
-			JsonObject comando = aguardarComando(enviados,
+			EventoJogo comando = aguardarComando(enviados,
 					enviado -> Partida.ACAO_RASTREAR.equals(enviado.getString("acao").orElse("")));
 			assertEquals(caso[1], comando.getString("alvo").orElse(""));
 		}
@@ -439,9 +444,9 @@ class AcoesPanelTest {
 						.put("porto", JsonObject.builder().put("porto", "P01").build())
 						.build())
 				.build();
-		List<JsonObject> enviados = new CopyOnWriteArrayList<>();
+		List<EventoJogo> enviados = new CopyOnWriteArrayList<>();
 		AcoesPanel painel = new AcoesPanel(enviados::add);
-		painel.atualizar(payload);
+		painel.atualizar(ModelosTeste.visao(payload));
 
 		JComboBox<?> servico = achar(painel, JComboBox.class, "servicoCombo");
 		JComboBox<?> arma = achar(painel, JComboBox.class, "armaCombo");
@@ -457,7 +462,7 @@ class AcoesPanelTest {
 		assertNotNull(estaleiro);
 		assertTrue(estaleiro.isEnabled());
 		estaleiro.doClick();
-		JsonObject compra = aguardarComando(enviados,
+		EventoJogo compra = aguardarComando(enviados,
 				enviado -> AcaoPorto.SERVICO_ARMA_ESPECIAL.equals(enviado.getString("servico").orElse("")));
 		assertEquals("CARTA-ARMA_ESPECIAL-01", compra.getString("arma").orElse(""));
 		assertEquals("COMPRAR", compra.getString("operacao").orElse(""));
@@ -467,7 +472,7 @@ class AcoesPanelTest {
 		assertEquals(1, arma.getItemCount(), "venda guiada lista apenas armas possuídas");
 		selecionarPorTexto(arma, "ARMA-OWNED");
 		estaleiro.doClick();
-		JsonObject venda = aguardarComando(enviados,
+		EventoJogo venda = aguardarComando(enviados,
 				enviado -> "VENDER".equals(enviado.getString("operacao").orElse("")));
 		assertEquals("ARMA-OWNED", venda.getString("arma").orElse(""));
 
@@ -480,7 +485,7 @@ class AcoesPanelTest {
 		assertTrue(contratar.isEnabled());
 		enviados.clear();
 		contratar.doClick();
-		JsonObject contrato = aguardarComando(enviados,
+		EventoJogo contrato = aguardarComando(enviados,
 				enviado -> AcaoPorto.ATIVIDADE_ESPECIALISTA.equals(enviado.getString("atividade").orElse("")));
 		assertEquals("CARTA-GLORIA-63", contrato.getString("carta").orElse(""));
 	}
@@ -510,9 +515,9 @@ class AcoesPanelTest {
 								.build())
 						.build())
 				.build();
-		List<JsonObject> enviados = new CopyOnWriteArrayList<>();
+		List<EventoJogo> enviados = new CopyOnWriteArrayList<>();
 		AcoesPanel painel = new AcoesPanel(enviados::add);
-		painel.atualizar(payload);
+		painel.atualizar(ModelosTeste.visao(payload));
 
 		JTextField ouro = achar(painel, JTextField.class, "saqueOuroField");
 		JList<?> cargas = achar(painel, JList.class, "saqueCargasList");
@@ -541,7 +546,7 @@ class AcoesPanelTest {
 		assertTrue(aplicar.isEnabled());
 		aplicar.doClick();
 
-		JsonObject comando = aguardarComando(enviados,
+		EventoJogo comando = aguardarComando(enviados,
 				enviado -> "SELECAO".equals(enviado.getString("modo").orElse("")));
 		assertEquals(3, comando.getNumber("ouro").orElseThrow().intValue());
 		assertEquals("CARGA-02", comando.getArray("cargas").orElseThrow().values().get(0).toJavaObject());
@@ -571,7 +576,7 @@ class AcoesPanelTest {
 				painel.abasPrincipais().getComponentAt(3));
 		assertSame(painel.ajudaPanel(), rolagemAjuda.getViewport().getView());
 
-		painel.atualizar(JsonObject.builder()
+		painel.atualizar(ModelosTeste.visao(JsonObject.builder()
 				.put("visaoPublica", JsonObject.builder()
 						.put("estado", "EM_ANDAMENTO")
 						.put("rodada", BigDecimal.valueOf(3))
@@ -579,14 +584,14 @@ class AcoesPanelTest {
 						.put("acoesRestantes", BigDecimal.valueOf(2))
 						.build())
 				.put("visaoPrivada", JsonObject.builder().put("jogador", "J1").build())
-				.build());
+				.build()));
 		assertTrue(painel.informacoesPanel().textoIndicadores().contains("Rodada: 3"));
 		assertTrue(painel.informacoesPanel().textoIndicadores().contains("Ações restantes: 2"));
 
-		painel.atualizar(DemandasPanelTest.payloadPartida("EM_ANDAMENTO",
+		painel.atualizar(ModelosTeste.visao(DemandasPanelTest.payloadPartida("EM_ANDAMENTO",
 				List.of(DemandasPanelTest.zona("Z01", "Nassau", true, "INGLATERRA")),
 				List.of(DemandasPanelTest.porto("P01", "Nassau", "Z01", "INGLATERRA",
-						DemandasPanelTest.demandaRevelada("ACUCAR", "Demanda", true)))));
+						DemandasPanelTest.demandaRevelada("ACUCAR", "Demanda", true))))));
 		assertEquals("Açúcar", painel.demandasPanel().linha("Z01").demandaNome());
 	}
 
@@ -624,7 +629,7 @@ class AcoesPanelTest {
 								.build())
 						.build())
 				.build();
-		painel.atualizar(preparacaoEmLote);
+		painel.atualizar(ModelosTeste.visao(preparacaoEmLote));
 		assertEquals("Preparação — capitão e embarcação", painel.ajudaPanel().topico());
 		assertTrue(painel.ajudaPanel().textoOQueFazer().contains("capitão do seu lote"));
 
@@ -639,7 +644,7 @@ class AcoesPanelTest {
 						.build())
 				.put("visaoPrivada", JsonObject.builder().put("jogador", "J1").build())
 				.build();
-		painel.atualizar(noMar);
+		painel.atualizar(ModelosTeste.visao(noMar));
 		assertEquals("No mapa (mar)", painel.ajudaPanel().topico());
 		assertTrue(painel.ajudaPanel().textoRegra().contains("Atracar"));
 		assertTrue(painel.ajudaPanel().textoRegra().contains("Desatracar"));
@@ -668,7 +673,7 @@ class AcoesPanelTest {
 								.build())
 						.build())
 				.build();
-		painel.atualizar(noPorto);
+		painel.atualizar(ModelosTeste.visao(noPorto));
 		assertEquals("Vender mercadoria", painel.ajudaPanel().topico());
 
 		painel.portoAbas().setSelectedIndex(AjudaContextual.ABA_PORTO_COMPRAR);
@@ -690,7 +695,7 @@ class AcoesPanelTest {
 	@Test
 	void focoDoMenuFlutuanteTrocaAjudaERestauraAoLimpar() {
 		AcoesPanel painel = new AcoesPanel(comando -> { });
-		painel.atualizar(JsonObject.builder()
+		painel.atualizar(ModelosTeste.visao(JsonObject.builder()
 				.put("visaoPublica", JsonObject.builder()
 						.put("estado", "EM_ANDAMENTO")
 						.put("jogadorAtivo", "J1")
@@ -700,7 +705,7 @@ class AcoesPanelTest {
 								.build())
 						.build())
 				.put("visaoPrivada", JsonObject.builder().put("jogador", "J1").build())
-				.build());
+				.build()));
 		assertEquals("No mapa (mar)", painel.ajudaPanel().topico());
 
 		painel.definirFocoAjudaMenu(new AjudaContextual.FocoMenu(
@@ -739,10 +744,10 @@ class AcoesPanelTest {
 								.build())
 						.build())
 				.build();
-		List<JsonObject> enviados = new CopyOnWriteArrayList<>();
+		List<EventoJogo> enviados = new CopyOnWriteArrayList<>();
 		AcoesPanel painel = new AcoesPanel(enviados::add);
 
-		painel.atualizar(payloadPendente);
+		painel.atualizar(ModelosTeste.visao(payloadPendente));
 		assertTrue(painel.cartasJogador().escolhaNavioVisivel());
 		JButton escuna = achar(painel, JButton.class, "Escuna");
 		JButton caravela = achar(painel, JButton.class, "Caravela");
@@ -752,7 +757,7 @@ class AcoesPanelTest {
 		assertTrue(caravela.isEnabled());
 
 		caravela.doClick();
-		JsonObject comando = aguardarComando(enviados,
+		EventoJogo comando = aguardarComando(enviados,
 				enviado -> Preparacao.ACAO_ESCOLHER_NAVIO.equals(enviado.getString("acao").orElse("")));
 		assertEquals(TipoNavio.CARAVELA.name(), comando.getString("navio").orElse(""));
 
@@ -767,7 +772,7 @@ class AcoesPanelTest {
 								.build())
 						.build())
 				.build();
-		painel.atualizar(payloadRegistrado);
+		painel.atualizar(ModelosTeste.visao(payloadRegistrado));
 		assertFalse(painel.cartasJogador().escolhaNavioVisivel(),
 				"após a escolha os botões-token somem");
 		assertFalse(escuna.isEnabled());
@@ -788,7 +793,7 @@ class AcoesPanelTest {
 								.build())
 						.build())
 				.build();
-		painel.atualizar(payloadRevelado);
+		painel.atualizar(ModelosTeste.visao(payloadRevelado));
 		assertFalse(painel.cartasJogador().escolhaNavioVisivel());
 		assertFalse(escuna.isEnabled());
 		assertFalse(caravela.isEnabled());
@@ -882,7 +887,7 @@ class AcoesPanelTest {
 	@Test
 	void cartoesAcimaDasAbasExibemCapitaoEmbarcacaoEABordo() {
 		AcoesPanel painel = new AcoesPanel(comando -> { });
-		painel.atualizar(payloadCartasJogador(0, 2, false, false));
+		painel.atualizar(ModelosTeste.visao(payloadCartasJogador(0, 2, false, false)));
 
 		String capitao = painel.cartasJogador().textoCapitao();
 		assertTrue(capitao.contains("Frances Wright"));
@@ -929,7 +934,7 @@ class AcoesPanelTest {
 		JsonObject payload = comRecompensasPublicas(payloadCartasJogador(0, 2, false, false), "J1",
 				"ESPANHA=2", "INGLATERRA=1");
 		AcoesPanel painel = new AcoesPanel(comando -> { });
-		painel.atualizar(payload);
+		painel.atualizar(ModelosTeste.visao(payload));
 
 		String capitao = painel.cartasJogador().textoCapitao();
 		assertTrue(capitao.contains("Pirataria: Pirata"));
@@ -973,14 +978,14 @@ class AcoesPanelTest {
 
 	@Test
 	void clemenciaMostraIconesElegiveisEExigeConfirmacaoAntesDeEnviar() {
-		List<JsonObject> enviados = new CopyOnWriteArrayList<>();
+		List<EventoJogo> enviados = new CopyOnWriteArrayList<>();
 		List<String> confirmacoes = new CopyOnWriteArrayList<>();
 		AcoesPanel painel = new AcoesPanel(enviados::add);
 		JsonObject base = comRecompensasPublicas(payloadCartasJogador(0, 2, false, false), "J1",
 				"ESPANHA=2", "INGLATERRA=1", "FRANCA=1");
-		painel.atualizar(base);
+		painel.atualizar(ModelosTeste.visao(base));
 		assertNull(acharPorNome(painel, JButton.class, "perdao:INGLATERRA"));
-		painel.atualizar(comClemencia(base, true, true, false));
+		painel.atualizar(ModelosTeste.visao(comClemencia(base, true, true, false)));
 		JButton botao = acharPorNome(painel, JButton.class, "perdao:INGLATERRA");
 		assertNotNull(botao);
 		assertNotNull(botao.getIcon());
@@ -996,15 +1001,15 @@ class AcoesPanelTest {
 		assertTrue(enviados.isEmpty());
 		painel.definirConfirmacaoPerdao((nacao, custo) -> true);
 		botao.doClick();
-		JsonObject comando = aguardarComando(enviados,
+		EventoJogo comando = aguardarComando(enviados,
 				c -> Partida.ACAO_PAGAR_PERDAO.equals(c.getString("acao").orElse("")));
 		assertEquals("CARTA-EVENTO-03", comando.getString("evento").orElse(""));
 		assertEquals("INGLATERRA", comando.getString("nacao").orElse(""));
 		assertFalse(botao.isEnabled());
-		painel.atualizarEstadoConexao(BarramentoRede.EstadoConexao.DESCONECTADO, "");
-		painel.atualizar(comClemencia(base, true, true, false));
+		painel.atualizarEstadoConexao(EstadoConexao.DESCONECTADO, "");
+		painel.atualizar(ModelosTeste.visao(comClemencia(base, true, true, false)));
 		assertTrue(acharPorNome(painel, JButton.class, "perdao:INGLATERRA").isEnabled());
-		painel.atualizar(comClemencia(base, false, true, true));
+		painel.atualizar(ModelosTeste.visao(comClemencia(base, false, true, true)));
 		assertNull(acharPorNome(painel, JButton.class, "perdao:FRANCA"));
 	}
 
@@ -1013,9 +1018,9 @@ class AcoesPanelTest {
 		AcoesPanel painel = new AcoesPanel(comando -> {});
 		JsonObject base = comRecompensasPublicas(payloadCartasJogador(0, 2, false, false), "J1",
 				"INGLATERRA=1");
-		painel.atualizar(comClemencia(base, false, true, false));
+		painel.atualizar(ModelosTeste.visao(comClemencia(base, false, true, false)));
 		assertFalse(acharPorNome(painel, JButton.class, "perdao:INGLATERRA").isEnabled());
-		painel.atualizar(comClemencia(base, true, false, false));
+		painel.atualizar(ModelosTeste.visao(comClemencia(base, true, false, false)));
 		JButton botao = acharPorNome(painel, JButton.class, "perdao:INGLATERRA");
 		assertFalse(botao.isEnabled());
 		assertTrue(botao.getToolTipText().contains("insuficiente"));
@@ -1024,7 +1029,7 @@ class AcoesPanelTest {
 	@Test
 	void cartoesRefletemDanosEMissaoERumorPrivados() {
 		AcoesPanel painel = new AcoesPanel(comando -> { });
-		painel.atualizar(payloadCartasJogador(1, 1, true, true));
+		painel.atualizar(ModelosTeste.visao(payloadCartasJogador(1, 1, true, true)));
 
 		String embarcacao = painel.cartasJogador().textoEmbarcacao();
 		assertTrue(embarcacao.contains("Com danos (2)"));
@@ -1064,7 +1069,7 @@ class AcoesPanelTest {
 				.put("detalhe", "Navegar perfeitamente: +1 ação(ões) adicional(is)")
 				.build();
 		AcoesPanel painel = new AcoesPanel(comando -> { });
-		painel.atualizar(comCartasGloria(payloadCartasJogador(0, 2, false, false), cartas, resolucao));
+		painel.atualizar(ModelosTeste.visao(comCartasGloria(payloadCartasJogador(0, 2, false, false), cartas, resolucao)));
 
 		String texto = painel.cartasJogador().textoAbaABordo(1);
 		assertTrue(texto.contains("efeito provisório aplicável"));
@@ -1151,7 +1156,7 @@ class AcoesPanelTest {
 				.put("rotulo", "Casco reforçado").put("efeito", "Pode absorver um impacto")
 				.build();
 		AcoesPanel painel = new AcoesPanel(comando -> { });
-		painel.atualizar(payloadZona(demanda, modificacao, false));
+		painel.atualizar(ModelosTeste.visao(payloadZona(demanda, modificacao, false)));
 
 		String zona = painel.cartasJogador().textoZona();
 		assertTrue(zona.contains("Havana"));
@@ -1174,7 +1179,7 @@ class AcoesPanelTest {
 				.put("placeholder", true).put("provisorio", true)
 				.build();
 		AcoesPanel painel = new AcoesPanel(comando -> { });
-		painel.atualizar(payloadZona(demanda, modificacao, false));
+		painel.atualizar(ModelosTeste.visao(payloadZona(demanda, modificacao, false)));
 
 		assertTrue(painel.cartasJogador().textoZona()
 				.contains("Pública: Casco reforçado — Pode absorver um impacto (PROVISÓRIO)"));
@@ -1184,26 +1189,26 @@ class AcoesPanelTest {
 	void cartaoZonaExibeDemandaModificacaoOcultasUsadasEAusentes() {
 		AcoesPanel painel = new AcoesPanel(comando -> { });
 		JsonObject oculta = JsonObject.builder().put("revelada", false).put("viradaParaBaixo", true).build();
-		painel.atualizar(payloadZona(oculta, oculta, false));
+		painel.atualizar(ModelosTeste.visao(payloadZona(oculta, oculta, false)));
 		String zonaOculta = painel.cartasJogador().textoZona();
 		assertTrue(zonaOculta.contains("Demanda: Presente, virada para baixo (oculta)."));
 		assertTrue(zonaOculta.contains("Modificação à venda: Oculta, virada para baixo."));
 
 		JsonObject vazia = JsonObject.builder().put("revelada", true).put("viradaParaBaixo", false).build();
-		painel.atualizar(payloadZona(vazia, vazia, false));
+		painel.atualizar(ModelosTeste.visao(payloadZona(vazia, vazia, false)));
 		String zonaVazia = painel.cartasJogador().textoZona();
 		assertTrue(zonaVazia.contains("Sem demanda disponível"));
 		assertTrue(zonaVazia.contains("Nenhuma modificação disponível para venda."));
 
-		painel.atualizar(payloadZona(oculta, oculta, true));
+		painel.atualizar(ModelosTeste.visao(payloadZona(oculta, oculta, true)));
 		assertTrue(painel.cartasJogador().textoZona().contains("Já usada neste turno"));
 	}
 
 	@Test
 	void abaJogadorExibeZonaEAcoesSemBotaoAbrirAcoes() {
 		AcoesPanel painel = new AcoesPanel(comando -> { });
-		painel.atualizar(payloadZona(JsonObject.builder().put("revelada", false).build(),
-				JsonObject.builder().put("revelada", false).build(), false));
+		painel.atualizar(ModelosTeste.visao(payloadZona(JsonObject.builder().put("revelada", false).build(),
+				JsonObject.builder().put("revelada", false).build(), false)));
 		assertNull(achar(painel, JButton.class, "Abrir ações da partida"));
 		assertTrue(painel.cartasJogador().cartaoZona().isVisible());
 		assertFalse(painel.abas().getParent().isVisible());
@@ -1240,7 +1245,7 @@ class AcoesPanelTest {
 						.build())
 				.build();
 		AcoesPanel painel = new AcoesPanel(comando -> { });
-		painel.atualizar(payload);
+		painel.atualizar(ModelosTeste.visao(payload));
 
 		JComboBox<?> opcoes = achar(painel, JComboBox.class, "decisaoOpcoesCombo");
 		assertNotNull(opcoes);
@@ -1295,11 +1300,11 @@ class AcoesPanelTest {
 	void botaoLegadoDeRumorNoPortoSoHabilitaNoLocalCorretoERedirecionaParaResolucao() {
 		Partida partida = partidaRevelada();
 		partida.registrarMovimento("J1", "Z01", "P01");
-		List<JsonObject> enviados = new CopyOnWriteArrayList<>();
+		List<EventoJogo> enviados = new CopyOnWriteArrayList<>();
 		AcoesPanel painel = new AcoesPanel(enviados::add);
 		List<String> acionados = new CopyOnWriteArrayList<>();
 		painel.definirAoResolverRumor(acionados::add);
-		painel.atualizar(comRumor(AdaptadorProtocoloJson.paraHost(partida.visaoPara("J1")), "PORTO", "P01"));
+		painel.atualizar(ModelosTeste.visao(comRumor(AdaptadorProtocoloJson.paraHost(partida.visaoPara("J1")), "PORTO", "P01")));
 
 		JButton porto = achar(painel, JButton.class, "Investigar rumor (porto)");
 		JButton mar = achar(painel, JButton.class, "Investigar rumor (mar)");
@@ -1311,7 +1316,7 @@ class AcoesPanelTest {
 		assertEquals(List.of("PORTO"), acionados);
 		assertTrue(enviados.isEmpty(), "redirecionar não envia comando direto");
 
-		painel.atualizar(comRumor(AdaptadorProtocoloJson.paraHost(partida.visaoPara("J1")), "PORTO", "P02"));
+		painel.atualizar(ModelosTeste.visao(comRumor(AdaptadorProtocoloJson.paraHost(partida.visaoPara("J1")), "PORTO", "P02")));
 		assertFalse(achar(painel, JButton.class, "Investigar rumor (porto)").isEnabled(),
 				"rumor de outro porto não habilita o botão legado");
 	}
@@ -1320,18 +1325,18 @@ class AcoesPanelTest {
 	void botaoLegadoDeRumorNoMarSoHabilitaNaZonaDoRumorEEnviaQuandoSemCallback() {
 		Partida partida = partidaRevelada();
 		partida.registrarMovimento("J1", "Z01", "");
-		List<JsonObject> enviados = new CopyOnWriteArrayList<>();
+		List<EventoJogo> enviados = new CopyOnWriteArrayList<>();
 		AcoesPanel painel = new AcoesPanel(enviados::add);
-		painel.atualizar(comRumor(AdaptadorProtocoloJson.paraHost(partida.visaoPara("J1")), "RASTREAR", "Z01"));
+		painel.atualizar(ModelosTeste.visao(comRumor(AdaptadorProtocoloJson.paraHost(partida.visaoPara("J1")), "RASTREAR", "Z01")));
 
 		JButton mar = achar(painel, JButton.class, "Investigar rumor (mar)");
 		assertTrue(mar.isEnabled(), "rumor de mar na zona atual habilita o botão legado");
 		mar.doClick();
-		JsonObject comando = aguardarComando(enviados,
+		EventoJogo comando = aguardarComando(enviados,
 				c -> Partida.ACAO_RASTREAR.equals(c.getString("acao").orElse("")));
 		assertTrue(comando.getBoolean("investigarRumor").orElse(false));
 
-		painel.atualizar(comRumor(AdaptadorProtocoloJson.paraHost(partida.visaoPara("J1")), "RASTREAR", "Z99"));
+		painel.atualizar(ModelosTeste.visao(comRumor(AdaptadorProtocoloJson.paraHost(partida.visaoPara("J1")), "RASTREAR", "Z99")));
 		assertFalse(achar(painel, JButton.class, "Investigar rumor (mar)").isEnabled(),
 				"rumor de outra zona não habilita o botão legado");
 	}
@@ -1345,9 +1350,9 @@ class AcoesPanelTest {
 				.put("nome", "Postos comerciais holandeses").put("conclusao", "PROGRESSO_EM_PORTOS")
 				.put("postosEstabelecidos", BigDecimal.ONE).put("postosNecessarios", BigDecimal.valueOf(4))
 				.build();
-		painel.atualizar(JsonObject.empty(), JsonObject.builder()
-				.put("recursos", JsonObject.builder().put("missao", missao).build()).build(),
-				JsonObject.empty(), "J1");
+		painel.atualizar(ModelosTeste.objeto(JsonObject.empty()), ModelosTeste.objeto(JsonObject.builder()
+				.put("recursos", JsonObject.builder().put("missao", missao).build()).build()),
+				ModelosTeste.objeto(JsonObject.empty()), "J1");
 		assertTrue(painel.textoAbaABordo(2).contains("1/4"));
 		JButton botao = acharPorNome(painel, JButton.class, "acaoMissao");
 		assertNotNull(botao);
@@ -1358,7 +1363,7 @@ class AcoesPanelTest {
 
 	@Test
 	void comboLegadoDeMissaoNaoOfereceConcluirEResolverMissaoEnviaComandosDaTela() {
-		List<JsonObject> enviados = new CopyOnWriteArrayList<>();
+		List<EventoJogo> enviados = new CopyOnWriteArrayList<>();
 		AcoesPanel painel = new AcoesPanel(enviados::add);
 		JComboBox<?> combo = achar(painel, JComboBox.class, "operacaoMissaoCombo");
 		assertNotNull(combo);
@@ -1366,19 +1371,19 @@ class AcoesPanelTest {
 		assertEquals("REIVINDICAR", combo.getItemAt(0));
 
 		painel.acionarResolverMissaoMenu("ACAO_PORTO", "CARTA-MISSAO-01", "CONCLUIR");
-		JsonObject concluir = aguardarComando(enviados,
+		EventoJogo concluir = aguardarComando(enviados,
 				c -> Partida.ACAO_PORTO.equals(c.getString("acao").orElse(""))
 						&& AcaoPorto.ATIVIDADE_MISSAO.equals(c.getString("atividade").orElse("")));
 		assertEquals("CONCLUIR", concluir.getString("operacao").orElse(""));
 		assertEquals("CARTA-MISSAO-01", concluir.getString("missao").orElse(""));
 
 		painel.acionarResolverMissaoMenu("PROGRESSO_EM_PORTOS", "CARTA-MISSAO-16", "PROGRESSO");
-		JsonObject progresso = aguardarComando(enviados,
+		EventoJogo progresso = aguardarComando(enviados,
 				c -> "PROGRESSO".equals(c.getString("operacao").orElse("")));
 		assertEquals("CARTA-MISSAO-16", progresso.getString("missao").orElse(""));
 
 		painel.acionarResolverMissaoMenu("RASTREAR_NO_MAR", "CARTA-MISSAO-02", "CONCLUIR");
-		JsonObject rastrear = aguardarComando(enviados,
+		EventoJogo rastrear = aguardarComando(enviados,
 				c -> Partida.ACAO_RASTREAR.equals(c.getString("acao").orElse("")));
 		assertFalse(rastrear.getBoolean("investigarRumor").orElse(false));
 	}
@@ -1397,11 +1402,11 @@ class AcoesPanelTest {
 						.put("porto", JsonObject.builder().put("porto", "P01").build())
 						.build())
 				.build();
-		List<JsonObject> enviados = new CopyOnWriteArrayList<>();
+		List<EventoJogo> enviados = new CopyOnWriteArrayList<>();
 		AcoesPanel painel = new AcoesPanel(enviados::add);
 		List<Boolean> redirecionados = new CopyOnWriteArrayList<>();
 		painel.definirAoObterRumor(() -> redirecionados.add(true));
-		painel.atualizar(payload);
+		painel.atualizar(ModelosTeste.visao(payload));
 
 		JButton obter = achar(painel, JButton.class, "Obter rumor");
 		assertNotNull(obter);
@@ -1411,11 +1416,11 @@ class AcoesPanelTest {
 		assertTrue(enviados.isEmpty(), "redirecionar não envia comando direto");
 
 		AcoesPanel legado = new AcoesPanel(enviados::add);
-		legado.atualizar(payload);
+		legado.atualizar(ModelosTeste.visao(payload));
 		JButton obterLegado = achar(legado, JButton.class, "Obter rumor");
 		assertNotNull(obterLegado);
 		obterLegado.doClick();
-		JsonObject comando = aguardarComando(enviados,
+		EventoJogo comando = aguardarComando(enviados,
 				c -> AcaoPorto.ATIVIDADE_RUMOR.equals(c.getString("atividade").orElse("")));
 		assertEquals("OBTER", comando.getString("operacao").orElse(""));
 	}
@@ -1424,9 +1429,9 @@ class AcoesPanelTest {
 	void modoTesteHabilitaPassarMesmoComAcoesRestantes() {
 		Partida partida = partidaRevelada();
 		assertEquals(3, partida.acoesRestantes(), "turno inicia com três ações");
-		List<JsonObject> enviados = new CopyOnWriteArrayList<>();
+		List<EventoJogo> enviados = new CopyOnWriteArrayList<>();
 		AcoesPanel painel = new AcoesPanel(enviados::add);
-		painel.atualizar(comModoTeste(AdaptadorProtocoloJson.paraHost(partida.visaoPara("J1"))));
+		painel.atualizar(ModelosTeste.visao(comModoTeste(AdaptadorProtocoloJson.paraHost(partida.visaoPara("J1")))));
 
 		JButton passar = achar(painel, JButton.class, "Passar");
 		assertNotNull(passar);
@@ -1468,9 +1473,9 @@ class AcoesPanelTest {
 		assertEquals(0, partida.acoesRestantes());
 		assertNotNull(partida.acaoPortoAtual());
 
-		List<JsonObject> enviados = new CopyOnWriteArrayList<>();
+		List<EventoJogo> enviados = new CopyOnWriteArrayList<>();
 		AcoesPanel painel = new AcoesPanel(enviados::add);
-		painel.atualizar(AdaptadorProtocoloJson.paraHost(partida.visaoPara("J1")));
+		painel.atualizar(ModelosTeste.visao(AdaptadorProtocoloJson.paraHost(partida.visaoPara("J1"))));
 
 		assertTrue(achar(painel, JButton.class, "Passar").isEnabled(),
 				"com a sessão de porto aberta o jogador ainda pode passar a vez");
@@ -1486,6 +1491,10 @@ class AcoesPanelTest {
 				.getString("acao").orElse(""));
 	}
 
+	private static ComandoJogo comandoDe(EventoJogo evento) {
+		return ComandoJogo.de(evento.dados().paraObjetoJson());
+	}
+
 	private static void aplicar(Partida partida, String jogador, JsonObject comando) {
 		assertTrue(partida.aplicarComando(jogador, partida.ultimaSequencia(jogador) + 1, AdaptadorProtocoloJson.paraComando(comando)).aplicado());
 	}
@@ -1493,7 +1502,7 @@ class AcoesPanelTest {
 	@Test
 	void cartaoDoCapitaoExibeOuroDisponivelEAcoesRestantesAoLadoDoNome() {
 		AcoesPanel painel = new AcoesPanel(comando -> { });
-		painel.atualizar(payloadCartasJogador(0, 2, false, false));
+		painel.atualizar(ModelosTeste.visao(payloadCartasJogador(0, 2, false, false)));
 
 		String capitao = painel.cartasJogador().textoCapitao();
 		assertTrue(capitao.contains("Ouro disponível 10"), "ouro disponível vem de recursos.ouro");
@@ -1506,7 +1515,7 @@ class AcoesPanelTest {
 				JsonArray.ofStrings(List.of("DORMITORIOS_EXTRAS", "VELAS_E_AMARRACOES_AVANCADAS")),
 				JsonArray.ofStrings(List.of("GANCHOS")));
 		AcoesPanel painel = new AcoesPanel(comando -> { });
-		painel.atualizar(payload);
+		painel.atualizar(ModelosTeste.visao(payload));
 
 		String embarcacao = painel.cartasJogador().textoEmbarcacao();
 		assertTrue(embarcacao.contains("Melhorias: Dormitórios extras, Velas e amarrações avançadas"));
@@ -1516,7 +1525,7 @@ class AcoesPanelTest {
 	@Test
 	void cartaoDaEmbarcacaoSemEquipamentoIndicaAusencia() {
 		AcoesPanel painel = new AcoesPanel(comando -> { });
-		painel.atualizar(payloadCartasJogador(0, 2, false, false));
+		painel.atualizar(ModelosTeste.visao(payloadCartasJogador(0, 2, false, false)));
 
 		String embarcacao = painel.cartasJogador().textoEmbarcacao();
 		assertTrue(embarcacao.contains("Melhorias: Nenhuma"));
@@ -1554,7 +1563,7 @@ class AcoesPanelTest {
 		AcoesPanel painel = new AcoesPanel(comando -> { });
 		int[] aberturas = { 0 };
 		painel.definirAbrirMenuAcoes(() -> aberturas[0]++);
-		painel.atualizar(payloadCartasJogador(0, 2, false, false));
+		painel.atualizar(ModelosTeste.visao(payloadCartasJogador(0, 2, false, false)));
 
 		JComponent avatar = acharPorNome(painel, JComponent.class, "avatarCapitao");
 		assertNotNull(avatar, "imagem do capitão deve estar presente no card");
@@ -1568,8 +1577,8 @@ class AcoesPanelTest {
 		AcoesPanel painel = new AcoesPanel(comando -> { });
 		List<String> zonasAbertas = new CopyOnWriteArrayList<>();
 		painel.definirAbrirMenuZona(zonasAbertas::add);
-		painel.atualizar(payloadZona(JsonObject.builder().put("revelada", false).build(),
-				JsonObject.builder().put("revelada", false).build(), false));
+		painel.atualizar(ModelosTeste.visao(payloadZona(JsonObject.builder().put("revelada", false).build(),
+				JsonObject.builder().put("revelada", false).build(), false)));
 
 		JComponent icone = acharPorNome(painel, JComponent.class, "iconeZona");
 		JLabel nome = acharPorNome(painel, JLabel.class, "nomeZona");
@@ -1586,7 +1595,7 @@ class AcoesPanelTest {
 	@Test
 	void abasABordoExibemCartasEmCartoesPequenos() {
 		AcoesPanel painel = new AcoesPanel(comando -> { });
-		painel.atualizar(payloadCartasJogador(0, 2, true, true));
+		painel.atualizar(ModelosTeste.visao(payloadCartasJogador(0, 2, true, true)));
 
 		var abas = painel.cartasJogador().abasABordo();
 		assertEquals(1, contarPorNome(abas.getComponentAt(1), "cartaPequena"),
@@ -1599,12 +1608,12 @@ class AcoesPanelTest {
 
 	@Test
 	void menuDeDecisaoEnviaResolucaoComIdEOpcao() {
-		List<JsonObject> enviados = new CopyOnWriteArrayList<>();
+		List<EventoJogo> enviados = new CopyOnWriteArrayList<>();
 		AcoesPanel painel = new AcoesPanel(enviados::add);
 
 		painel.acionarResolverDecisaoMenu("COMBATE_DECLARACAO_1", "ATIRAR");
 
-		JsonObject comando = aguardarComando(enviados,
+		EventoJogo comando = aguardarComando(enviados,
 				c -> Partida.ACAO_RESOLVER_DECISAO.equals(c.getString("acao").orElse("")));
 		assertEquals("COMBATE_DECLARACAO_1", comando.getString("decisaoId").orElse(""));
 		assertEquals("ATIRAR", comando.getString("opcao").orElse(""));
@@ -1630,7 +1639,7 @@ class AcoesPanelTest {
 						.build())
 				.build();
 
-		painel.atualizar(payload);
+		painel.atualizar(ModelosTeste.visao(payload));
 
 		assertEquals(0, painel.abasPrincipais().getSelectedIndex(),
 				"decisão pendente traz o jogador para a aba Jogador");

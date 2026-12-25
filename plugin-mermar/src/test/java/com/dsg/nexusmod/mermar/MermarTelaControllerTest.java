@@ -1,5 +1,7 @@
 package com.dsg.nexusmod.mermar;
 
+import com.dsg.nexusmod.mermar.apresentacao.evento.EventoJogo;
+
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
@@ -432,11 +434,11 @@ class MermarTelaControllerTest {
 				.build();
 	}
 
-	private static JsonObject aguardarComando(List<JsonObject> enviados,
-			java.util.function.Predicate<JsonObject> condicao) {
+	private static EventoJogo aguardarComando(List<EventoJogo> enviados,
+			java.util.function.Predicate<EventoJogo> condicao) {
 		long prazo = System.nanoTime() + 2_000_000_000L;
 		while (System.nanoTime() < prazo) {
-			for (JsonObject comando : enviados) {
+			for (EventoJogo comando : enviados) {
 				if (condicao.test(comando)) {
 					return comando;
 				}
@@ -454,7 +456,7 @@ class MermarTelaControllerTest {
 	@Test
 	void abrirTelaResolucaoRumorNoPortoEnviaInvestigacaoEVoltaAoTabuleiro() {
 		MermarEstadoJogo estado = estadoSincrono();
-		List<JsonObject> enviados = new java.util.concurrent.CopyOnWriteArrayList<>();
+		List<EventoJogo> enviados = new java.util.concurrent.CopyOnWriteArrayList<>();
 		AcoesPanel acoes = new AcoesPanel(enviados::add);
 		estado.registrarAcoesPanel(acoes);
 		MermarTelaController controller = new MermarTelaController(estado);
@@ -466,7 +468,7 @@ class MermarTelaControllerTest {
 		assertNotNull(controller.telaRumor());
 		assertTrue(contem(controller.getPanel(), TelaResolucaoRumor.class));
 		assertFalse(contem(controller.getPanel(), TabuleiroPanel.class));
-		JsonObject comando = aguardarComando(enviados,
+		EventoJogo comando = aguardarComando(enviados,
 				c -> Partida.ACAO_PORTO.equals(c.getString("acao").orElse(""))
 						&& AcaoPorto.ATIVIDADE_RUMOR.equals(c.getString("atividade").orElse("")));
 		assertEquals("INVESTIGAR", comando.getString("operacao").orElse(""));
@@ -481,7 +483,7 @@ class MermarTelaControllerTest {
 	@Test
 	void abrirTelaResolucaoRumorNoMarEnviaRastrearComInvestigacaoEFecharRemoveTela() {
 		MermarEstadoJogo estado = estadoSincrono();
-		List<JsonObject> enviados = new java.util.concurrent.CopyOnWriteArrayList<>();
+		List<EventoJogo> enviados = new java.util.concurrent.CopyOnWriteArrayList<>();
 		AcoesPanel acoes = new AcoesPanel(enviados::add);
 		estado.registrarAcoesPanel(acoes);
 		MermarTelaController controller = new MermarTelaController(estado);
@@ -491,7 +493,7 @@ class MermarTelaControllerTest {
 
 		controller.abrirTelaResolucaoRumor();
 		assertNotNull(controller.telaRumor());
-		JsonObject comando = aguardarComando(enviados,
+		EventoJogo comando = aguardarComando(enviados,
 				c -> Partida.ACAO_RASTREAR.equals(c.getString("acao").orElse("")));
 		assertTrue(comando.getBoolean("investigarRumor").orElse(false));
 		assertEquals("RUMOR-01", comando.getString("rumor").orElse(""));
@@ -557,7 +559,7 @@ class MermarTelaControllerTest {
 	@Test
 	void acaoDaCartaEnviaProgressoEmPortoValidoERecusaPortoHolandes() {
 		MermarEstadoJogo estado = estadoSincrono();
-		List<JsonObject> enviados = new java.util.concurrent.CopyOnWriteArrayList<>();
+		List<EventoJogo> enviados = new java.util.concurrent.CopyOnWriteArrayList<>();
 		AcoesPanel acoes = new AcoesPanel(enviados::add);
 		estado.registrarAcoesPanel(acoes);
 		MermarTelaController controller = new MermarTelaController(estado);
@@ -577,7 +579,7 @@ class MermarTelaControllerTest {
 				payloadComMissao(missao, true, "P01")));
 		estado.solicitarResolucaoMissao();
 		assertNotNull(controller.telaMissao(), controller.statusLabel().getText());
-		JsonObject comando = aguardarComando(enviados,
+		EventoJogo comando = aguardarComando(enviados,
 				c -> "PROGRESSO".equals(c.getString("operacao").orElse("")));
 		assertEquals("CARTA-MISSAO-16", comando.getString("missao").orElse(""));
 		controller.onDispose();
@@ -587,7 +589,7 @@ class MermarTelaControllerTest {
 	@Test
 	void abrirTelaResolucaoMissaoNoPortoEnviaConcluirEVoltaAoTabuleiro() {
 		MermarEstadoJogo estado = estadoSincrono();
-		List<JsonObject> enviados = new java.util.concurrent.CopyOnWriteArrayList<>();
+		List<EventoJogo> enviados = new java.util.concurrent.CopyOnWriteArrayList<>();
 		AcoesPanel acoes = new AcoesPanel(enviados::add);
 		estado.registrarAcoesPanel(acoes);
 		MermarTelaController controller = new MermarTelaController(estado);
@@ -600,7 +602,7 @@ class MermarTelaControllerTest {
 		assertNotNull(controller.telaMissao());
 		assertTrue(contem(controller.getPanel(), TelaResolucaoMissao.class));
 		assertFalse(contem(controller.getPanel(), TabuleiroPanel.class));
-		JsonObject comando = aguardarComando(enviados,
+		EventoJogo comando = aguardarComando(enviados,
 				c -> Partida.ACAO_PORTO.equals(c.getString("acao").orElse(""))
 						&& AcaoPorto.ATIVIDADE_MISSAO.equals(c.getString("atividade").orElse("")));
 		assertEquals("CONCLUIR", comando.getString("operacao").orElse(""));
@@ -616,7 +618,7 @@ class MermarTelaControllerTest {
 	@Test
 	void abrirTelaResolucaoMissaoNoMarEnviaRastrearEFecharRemoveTela() {
 		MermarEstadoJogo estado = estadoSincrono();
-		List<JsonObject> enviados = new java.util.concurrent.CopyOnWriteArrayList<>();
+		List<EventoJogo> enviados = new java.util.concurrent.CopyOnWriteArrayList<>();
 		AcoesPanel acoes = new AcoesPanel(enviados::add);
 		estado.registrarAcoesPanel(acoes);
 		MermarTelaController controller = new MermarTelaController(estado);
@@ -627,7 +629,7 @@ class MermarTelaControllerTest {
 
 		controller.abrirTelaResolucaoMissao();
 		assertNotNull(controller.telaMissao());
-		JsonObject comando = aguardarComando(enviados,
+		EventoJogo comando = aguardarComando(enviados,
 				c -> Partida.ACAO_RASTREAR.equals(c.getString("acao").orElse("")));
 		assertFalse(comando.getBoolean("investigarRumor").orElse(false));
 
@@ -725,7 +727,7 @@ class MermarTelaControllerTest {
 	@Test
 	void confirmarResumoEnviaComandoFechaTelaEDevolveTabuleiroSemReabrirMesmoId() {
 		MermarEstadoJogo estado = estadoSincrono();
-		List<JsonObject> enviados = new java.util.concurrent.CopyOnWriteArrayList<>();
+		List<EventoJogo> enviados = new java.util.concurrent.CopyOnWriteArrayList<>();
 		AcoesPanel acoes = new AcoesPanel(enviados::add);
 		estado.registrarAcoesPanel(acoes);
 		MermarTelaController controller = new MermarTelaController(estado);
@@ -741,7 +743,7 @@ class MermarTelaControllerTest {
 		tela.botaoConfirmar().doClick();
 		assertNull(controller.telaResumo());
 		assertTrue(contem(controller.getPanel(), TabuleiroPanel.class));
-		JsonObject comando = aguardarComando(enviados,
+		EventoJogo comando = aguardarComando(enviados,
 				c -> Partida.ACAO_CONFIRMAR_RESUMO.equals(c.getString("acao").orElse("")));
 		assertEquals("R1-J1-T1", comando.getString("resumoId").orElse(""));
 
@@ -1058,14 +1060,14 @@ class MermarTelaControllerTest {
 		MermarTelaController controller = new MermarTelaController(estado);
 		controller.onInit(new UiHostFake());
 
-		controller.atualizarVisaoPartida(payloadPreparacaoLote(false, true));
+		controller.atualizarVisaoPartida(ModelosTeste.visao(payloadPreparacaoLote(false, true)));
 
 		assertNotNull(controller.telaSelecaoCapitaes());
 		assertEquals(TelaSelecaoCapitaes.ModoSelecao.INICIAL, controller.telaSelecaoCapitaes().modo());
 		assertFalse(contem(controller.getPanel(), TabuleiroPanel.class),
 				"tela de seleção substitui o tabuleiro enquanto pendente");
 
-		controller.atualizarVisaoPartida(payloadPreparacaoLote(true, false));
+		controller.atualizarVisaoPartida(ModelosTeste.visao(payloadPreparacaoLote(true, false)));
 
 		assertNull(controller.telaSelecaoCapitaes());
 		assertTrue(contem(controller.getPanel(), TabuleiroPanel.class),
@@ -1080,7 +1082,7 @@ class MermarTelaControllerTest {
 		MermarTelaController controller = new MermarTelaController(estado);
 		controller.onInit(new UiHostFake());
 
-		controller.atualizarVisaoPartida(payloadPreparacaoSorteioDireto());
+		controller.atualizarVisaoPartida(ModelosTeste.visao(payloadPreparacaoSorteioDireto()));
 
 		assertNull(controller.telaSelecaoCapitaes());
 		assertTrue(contem(controller.getPanel(), TabuleiroPanel.class));
@@ -1094,12 +1096,12 @@ class MermarTelaControllerTest {
 		MermarTelaController controller = new MermarTelaController(estado);
 		controller.onInit(new UiHostFake());
 
-		controller.atualizarVisaoPartida(payloadSucessaoLote(true));
+		controller.atualizarVisaoPartida(ModelosTeste.visao(payloadSucessaoLote(true)));
 		assertNotNull(controller.telaSelecaoCapitaes());
 		assertEquals(TelaSelecaoCapitaes.ModoSelecao.SUCESSAO,
 				controller.telaSelecaoCapitaes().modo());
 
-		controller.atualizarVisaoPartida(payloadSucessaoLote(false));
+		controller.atualizarVisaoPartida(ModelosTeste.visao(payloadSucessaoLote(false)));
 		assertNull(controller.telaSelecaoCapitaes());
 		assertTrue(contem(controller.getPanel(), TabuleiroPanel.class));
 		controller.onDispose();
@@ -1112,13 +1114,13 @@ class MermarTelaControllerTest {
 		MermarTelaController controller = new MermarTelaController(estado);
 		controller.onInit(new UiHostFake());
 
-		controller.atualizarVisaoPartida(payloadSelecaoEvento(true));
+		controller.atualizarVisaoPartida(ModelosTeste.visao(payloadSelecaoEvento(true)));
 
 		assertNotNull(controller.telaSelecaoEvento());
 		assertFalse(contem(controller.getPanel(), TabuleiroPanel.class),
 				"seleção de evento substitui o tabuleiro enquanto pendente");
 
-		controller.atualizarVisaoPartida(payloadSelecaoEvento(false));
+		controller.atualizarVisaoPartida(ModelosTeste.visao(payloadSelecaoEvento(false)));
 
 		assertNull(controller.telaSelecaoEvento());
 		assertTrue(contem(controller.getPanel(), TabuleiroPanel.class),
@@ -1134,11 +1136,11 @@ class MermarTelaControllerTest {
 		UiHostFake host = new UiHostFake();
 		controller.onInit(host);
 
-		SwingUtilities.invokeAndWait(() -> estado.acoesPanel().aoReceber(new Envelope(TipoMensagem.ERRO,
+		SwingUtilities.invokeAndWait(() -> estado.acoesPanel().aoReceberErro(ModelosTeste.erro(new Envelope(TipoMensagem.ERRO,
 				"", "", 1, JsonObject.builder()
 						.put("codigo", "ERRO_TESTE")
 						.put("mensagem", "falha de teste")
-						.build())));
+						.build()))));
 
 		assertTrue(estado.acoesPanel().textoFeedback().contains("ERRO_TESTE: falha de teste"));
 		assertTrue(host.notificacoes.enviadas.stream()

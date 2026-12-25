@@ -27,14 +27,16 @@ import javax.swing.Scrollable;
 import javax.swing.SwingConstants;
 import javax.swing.SwingUtilities;
 
-import com.dsg.nexusmod.json.JsonArray;
-import com.dsg.nexusmod.json.JsonObject;
-import com.dsg.nexusmod.json.JsonValue;
+import com.dsg.nexusmod.mermar.apresentacao.ListaApresentacao;
+import com.dsg.nexusmod.mermar.apresentacao.ModeloPartida;
+import com.dsg.nexusmod.mermar.apresentacao.ObjetoApresentacao;
+import com.dsg.nexusmod.mermar.apresentacao.ValorApresentacao;
+import com.dsg.nexusmod.mermar.apresentacao.controlador.FonteAtualizacoesPartida;
+import com.dsg.nexusmod.mermar.apresentacao.controlador.OuvinteTelaPartida;
+import com.dsg.nexusmod.mermar.apresentacao.evento.EventoJogo;
+import com.dsg.nexusmod.mermar.aplicacao.porta.Assinatura;
+import com.dsg.nexusmod.mermar.aplicacao.porta.ErroJogo;
 import com.dsg.nexusmod.mermar.dominio.Catalogo;
-import com.dsg.nexusmod.mermar.dominio.Preparacao;
-import com.dsg.nexusmod.mermar.rede.BarramentoRede;
-import com.dsg.nexusmod.mermar.rede.Envelope;
-import com.dsg.nexusmod.mermar.rede.TipoMensagem;
 
 /** Tela dedicada ao draft Pick and Pass de capitães. */
 final class TelaDraft extends JPanel implements Notificavel {
@@ -43,7 +45,7 @@ final class TelaDraft extends JPanel implements Notificavel {
 
 	@FunctionalInterface
 	interface Enviador {
-		void enviar(JsonObject comando) throws IOException;
+		void enviar(EventoJogo comando) throws IOException;
 	}
 
 	private record CartaDraft(String id, String nome, String nacionalidade, String porto,
@@ -52,7 +54,7 @@ final class TelaDraft extends JPanel implements Notificavel {
 
 	private final transient Catalogo catalogo;
 	private final transient Enviador enviador;
-	private final transient BarramentoRede barramento;
+	private final transient FonteAtualizacoesPartida fonte;
 	private final transient Runnable aoConcluir;
 	private transient Notificador notificador = new Notificador();
 	private final JLabel titulo = new JLabel("CARD DRAFTING / PICK AND PASS", SwingConstants.LEFT);
@@ -64,7 +66,7 @@ final class TelaDraft extends JPanel implements Notificavel {
 	private final JButton confirmar = new EstiloComercioPorto.BotaoPorto(
 			"CONFIRMAR E PASSAR RESTANTES", true);
 	private final Map<String, CartaDraft> cartas = new LinkedHashMap<>();
-	private transient BarramentoRede.Ouvinte ouvinte;
+	private transient Assinatura assinatura;
 	private String selecionada = "";
 	private boolean confirmado;
 	private boolean enviando;
@@ -72,10 +74,10 @@ final class TelaDraft extends JPanel implements Notificavel {
 	private boolean concluindo;
 	private String sentido = "ESQUERDA";
 
-	TelaDraft(Catalogo catalogo, Enviador enviador, BarramentoRede barramento, Runnable aoConcluir) {
+	TelaDraft(Catalogo catalogo, Enviador enviador, FonteAtualizacoesPartida fonte, Runnable aoConcluir) {
 		this.catalogo = catalogo;
 		this.enviador = enviador;
-		this.barramento = barramento;
+		this.fonte = fonte;
 		this.aoConcluir = aoConcluir == null ? () -> {
 		} : aoConcluir;
 		setLayout(new BorderLayout(12, 12));
@@ -150,7 +152,7 @@ final class TelaDraft extends JPanel implements Notificavel {
 		return label;
 	}
 
-	void iniciar(JsonObject payload) {
+	void iniciar(ModeloPartida payload) {
 		jaAtiva = false;
 		concluindo = false;
 		registrarOuvinte();
@@ -158,21 +160,21 @@ final class TelaDraft extends JPanel implements Notificavel {
 	}
 
 	void desativar() {
-		if (barramento != null && ouvinte != null) {
-			barramento.removerOuvinte(ouvinte);
+		if (assinatura != null) {
+			assinatura.cancelar();
 		}
-		ouvinte = null;
+		assinatura = null;
 	}
 
-	void atualizar(JsonObject payload) {
+	void atualizar(ModeloPartida payload) {
 		if (concluindo || payload == null) {
 			return;
 		}
-		JsonObject preparacao = payload.getObject("preparacao").orElse(JsonObject.empty());
-		JsonObject publica = preparacao.getObject("publica").orElse(JsonObject.empty());
-		JsonObject privada = preparacao.getObject("privada").orElse(JsonObject.empty());
-		JsonObject draftPublico = publica.getObject("draft").orElse(JsonObject.empty());
-		JsonObject draftPrivado = privada.getObject("draft").orElse(JsonObject.empty());
+		ObjetoApresentacao preparacao = payload.getObject("preparacao").orElse(ObjetoApresentacao.empty());
+		ObjetoApresentacao publica = preparacao.getObject("publica").orElse(ObjetoApresentacao.empty());
+		ObjetoApresentacao privada = preparacao.getObject("privada").orElse(ObjetoApresentacao.empty());
+		ObjetoApresentacao draftPublico = publica.getObject("draft").orElse(ObjetoApresentacao.empty());
+		ObjetoApresentacao draftPrivado = privada.getObject("draft").orElse(ObjetoApresentacao.empty());
 		boolean ativo = draftPublico.getBoolean("ativo").orElse(false)
 				&& draftPrivado.getBoolean("ativo").orElse(false);
 		if (ativo) {
@@ -192,7 +194,7 @@ final class TelaDraft extends JPanel implements Notificavel {
 		sentido = draftPublico.getString("sentido").orElse("ESQUERDA");
 		rodadas.setText("Rodada " + rodada + "/" + total + "  •  Sentido: "
 				+ ("ESQUERDA".equalsIgnoreCase(sentido) ? "-> Esquerda" : "<- Direita"));
-		JsonObject status = draftPublico.getObject("status").orElse(JsonObject.empty());
+		ObjetoApresentacao status = draftPublico.getObject("status").orElse(ObjetoApresentacao.empty());
 		StringBuilder statusTexto = new StringBuilder();
 		for (String chave : status.keys()) {
 			if (!statusTexto.isEmpty()) {
@@ -204,8 +206,8 @@ final class TelaDraft extends JPanel implements Notificavel {
 		statusJogadores.setText(statusTexto.toString());
 
 		cartas.clear();
-		List<CartaDraft> mao = lerCartas(draftPrivado.getArray("mao").orElse(JsonArray.empty()));
-		List<CartaDraft> reserva = lerCartas(draftPrivado.getArray("reserva").orElse(JsonArray.empty()));
+		List<CartaDraft> mao = lerCartas(draftPrivado.getArray("mao").orElse(ListaApresentacao.empty()));
+		List<CartaDraft> reserva = lerCartas(draftPrivado.getArray("reserva").orElse(ListaApresentacao.empty()));
 		for (CartaDraft carta : mao) {
 			cartas.put(carta.id(), carta);
 		}
@@ -285,10 +287,7 @@ final class TelaDraft extends JPanel implements Notificavel {
 		atualizarBotoes();
 		reconstruirMao(new ArrayList<>(cartas.values()));
 		feedback("Enviando escolha...", EstiloComercioPorto.CREME);
-		JsonObject comando = JsonObject.builder()
-				.put("acao", Preparacao.ACAO_ESCOLHER_CAPITAO_DRAFT)
-				.put("capitao", selecionada)
-				.build();
+		EventoJogo comando = new EventoJogo.EscolherCapitaoDraft(selecionada);
 		Thread.ofVirtual().name("mermar-draft").start(() -> {
 			try {
 				if (enviador == null) {
@@ -307,26 +306,26 @@ final class TelaDraft extends JPanel implements Notificavel {
 	}
 
 	private void registrarOuvinte() {
-		if (barramento == null || ouvinte != null) {
+		if (fonte == null || assinatura != null) {
 			return;
 		}
-		ouvinte = new BarramentoRede.Ouvinte() {
+		assinatura = fonte.assinar(new OuvinteTelaPartida() {
 			@Override
-			public void aoReceber(Envelope envelope) {
-				if (envelope.tipo() == TipoMensagem.ESTADO_PARTIDA) {
-					SwingUtilities.invokeLater(() -> atualizar(envelope.payload()));
-				} else if (envelope.tipo() == TipoMensagem.ERRO) {
-					String mensagem = envelope.payload().getString("mensagem").orElse("Falha no draft");
-					SwingUtilities.invokeLater(() -> {
-						enviando = false;
-						atualizarBotoes();
-						reconstruirMao(new ArrayList<>(cartas.values()));
-						feedback(mensagem, EstiloComercioPorto.VERMELHO_ERRO);
-					});
-				}
+			public void aoAtualizarPartida(ModeloPartida modelo) {
+				SwingUtilities.invokeLater(() -> atualizar(modelo));
 			}
-		};
-		barramento.adicionarOuvinte(ouvinte);
+
+			@Override
+			public void aoReceberErro(ErroJogo erro) {
+				String mensagem = erro == null || erro.mensagem().isBlank() ? "Falha no draft" : erro.mensagem();
+				SwingUtilities.invokeLater(() -> {
+					enviando = false;
+					atualizarBotoes();
+					reconstruirMao(new ArrayList<>(cartas.values()));
+					feedback(mensagem, EstiloComercioPorto.VERMELHO_ERRO);
+				});
+			}
+		});
 	}
 
 	private void atualizarBotoes() {
@@ -350,20 +349,20 @@ final class TelaDraft extends JPanel implements Notificavel {
 		this.notificador = notificador == null ? new Notificador() : notificador;
 	}
 
-	private static int inteiro(JsonObject objeto, String chave, int padrao) {
+	private static int inteiro(ObjetoApresentacao objeto, String chave, int padrao) {
 		return objeto == null ? padrao : objeto.getNumber(chave).map(BigDecimal::intValue).orElse(padrao);
 	}
 
-	private static List<CartaDraft> lerCartas(JsonArray array) {
+	private static List<CartaDraft> lerCartas(ListaApresentacao array) {
 		List<CartaDraft> cartas = new ArrayList<>();
 		if (array == null) {
 			return cartas;
 		}
-		for (JsonValue valor : array.values()) {
-			if (valor instanceof JsonObject carta) {
+		for (ValorApresentacao valor : array.values()) {
+			if (valor instanceof ObjetoApresentacao carta) {
 				String id = carta.getString("id").orElse("");
 				if (!id.isBlank()) {
-					JsonObject pericias = carta.getObject("pericias").orElse(JsonObject.empty());
+					ObjetoApresentacao pericias = carta.getObject("pericias").orElse(ObjetoApresentacao.empty());
 					cartas.add(new CartaDraft(id,
 							carta.getString("nome").orElse(id),
 							carta.getString("nacionalidade").orElse(""),

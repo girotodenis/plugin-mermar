@@ -151,7 +151,7 @@ class TelaResolucaoRumorTest {
 
 	private static TelaResolucaoRumor tela(EnviadorFake enviador, BarramentoRede barramento,
 			List<Boolean> voltou) {
-		return new TelaResolucaoRumor(CatalogoXml.carregar(), enviador, barramento, () -> voltou.add(true));
+		return new TelaResolucaoRumor(CatalogoXml.carregar(), enviador, ModelosTeste.fonte(barramento), () -> voltou.add(true));
 	}
 
 	private static void pintar(TelaResolucaoRumor tela) {
@@ -172,7 +172,7 @@ class TelaResolucaoRumorTest {
 		TelaResolucaoRumor tela = tela(comando -> {
 		}, barramento, voltou);
 		JsonObject rumor = rumor("PORTO", "P01", false);
-		tela.iniciar(payload(true, "P01"), rumor);
+		tela.iniciar(ModelosTeste.visao(payload(true, "P01")), ModelosTeste.objeto(rumor));
 
 		assertEquals("PORTO DE NASSAU - RESOLVER RUMOR", tela.tituloTela());
 		assertEquals("Rumor verdadeiro de porto", tela.tituloRumor());
@@ -200,7 +200,7 @@ class TelaResolucaoRumorTest {
 		TelaResolucaoRumor tela = tela(comando -> {
 		}, barramento, new ArrayList<>());
 		JsonObject rumor = rumor("RASTREAR", "Z01", false);
-		tela.iniciar(payload(false, "Z01"), rumor);
+		tela.iniciar(ModelosTeste.visao(payload(false, "Z01")), ModelosTeste.objeto(rumor));
 
 		assertEquals("MAR DE NASSAU - RESOLVER RUMOR", tela.tituloTela());
 		assertTrue(tela.textoRequisito().contains("Rastrear no mar de Nassau"));
@@ -215,7 +215,7 @@ class TelaResolucaoRumorTest {
 		TelaResolucaoRumor tela = tela(comando -> {
 		}, barramento, voltou);
 		JsonObject rumor = rumor("PORTO", "P01", true);
-		tela.iniciar(payload(true, "P01"), rumor);
+		tela.iniciar(ModelosTeste.visao(payload(true, "P01")), ModelosTeste.objeto(rumor));
 		assertEquals("NÃO descartar se bem-sucedido", tela.textoNota());
 
 		barramento.publicar(resultado(true, testeSucesso(), true, false, true, true, 5,
@@ -257,7 +257,7 @@ class TelaResolucaoRumorTest {
 		TelaResolucaoRumor tela = tela(comando -> {
 		}, barramento, voltou);
 		JsonObject rumor = rumor("PORTO", "P01", false);
-		tela.iniciar(payload(true, "P01"), rumor);
+		tela.iniciar(ModelosTeste.visao(payload(true, "P01")), ModelosTeste.objeto(rumor));
 
 		barramento.publicar(resultado(false, testeFalha(), false, true, false, false, 0, "", false,
 				rumor));
@@ -283,7 +283,7 @@ class TelaResolucaoRumorTest {
 		List<Boolean> voltou = new ArrayList<>();
 		TelaResolucaoRumor tela = tela(comando -> {
 		}, barramento, voltou);
-		tela.iniciar(payload(true, "P01"), rumor("PORTO", "P01", false));
+		tela.iniciar(ModelosTeste.visao(payload(true, "P01")), ModelosTeste.objeto(rumor("PORTO", "P01", false)));
 
 		barramento.publicar(new Envelope(TipoMensagem.ERRO, "P1", "J1", 1,
 				JsonObject.builder()
@@ -307,7 +307,7 @@ class TelaResolucaoRumorTest {
 		TelaResolucaoRumor tela = tela(comando -> {
 		}, barramento, new ArrayList<>());
 		JsonObject rumor = rumor("PORTO", "P01", false);
-		tela.iniciar(payload(true, "P01"), rumor);
+		tela.iniciar(ModelosTeste.visao(payload(true, "P01")), ModelosTeste.objeto(rumor));
 
 		barramento.publicar(resultado(true, testeSucesso(), false, true, true, true, 5,
 				"Escolha do efeito pendente", true, rumor));

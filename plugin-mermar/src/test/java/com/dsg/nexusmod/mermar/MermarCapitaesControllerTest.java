@@ -29,19 +29,29 @@ class MermarCapitaesControllerTest {
 
 	private static JsonObject sala(String nomeJ1, String nomeJ2) {
 		return JsonObject.builder()
+				.put("id", "S1")
+				.put("nome", "Sala Teste")
+				.put("estado", "INICIADA")
+				.put("limiteMinimo", java.math.BigDecimal.valueOf(2))
+				.put("limiteMaximo", java.math.BigDecimal.valueOf(5))
+				.put("intervaloConfirmado", false)
+				.put("anfitriao", "J1")
 				.put("participantes", JsonArray.of(
-						JsonObject.builder().put("id", "J1").put("nome", nomeJ1).build(),
-						JsonObject.builder().put("id", "J2").put("nome", nomeJ2).build()))
+						JsonObject.builder().put("id", "J1").put("nome", nomeJ1).put("anfitriao", true)
+								.put("pronto", true).put("conectado", true).build(),
+						JsonObject.builder().put("id", "J2").put("nome", nomeJ2).put("anfitriao", false)
+								.put("pronto", true).put("conectado", true).build()))
 				.build();
 	}
 
 	private static JsonObject partida(String capitaoJ1, String capitaoJ2) {
 		return JsonObject.builder()
-				.put("estado", "EM_ANDAMENTO")
+				.put("estado", "INICIADA")
 				.putStrings("jogadores", List.of("J1", "J2"))
 				.put("visaoPublica", JsonObject.builder()
 						.putStrings("jogadores", List.of("J1", "J2"))
 						.build())
+				.put("visaoPrivada", JsonObject.builder().put("jogador", "J1").build())
 				.put("preparacao", JsonObject.builder()
 						.put("publica", JsonObject.builder()
 								.put("revelada", true)

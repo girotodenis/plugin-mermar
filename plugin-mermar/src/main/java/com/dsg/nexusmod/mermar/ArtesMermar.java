@@ -14,10 +14,10 @@ import javax.imageio.ImageIO;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
-import com.dsg.nexusmod.json.JsonArray;
-import com.dsg.nexusmod.json.JsonObject;
-import com.dsg.nexusmod.json.JsonString;
-import com.dsg.nexusmod.json.JsonValue;
+import com.dsg.nexusmod.mermar.apresentacao.ListaApresentacao;
+import com.dsg.nexusmod.mermar.apresentacao.ObjetoApresentacao;
+import com.dsg.nexusmod.mermar.apresentacao.TextoApresentacao;
+import com.dsg.nexusmod.mermar.apresentacao.ValorApresentacao;
 import com.dsg.nexusmod.mermar.dominio.ArmasEspeciais;
 import com.dsg.nexusmod.mermar.dominio.Capitao;
 import com.dsg.nexusmod.mermar.dominio.Catalogo;
@@ -347,12 +347,12 @@ final class ArtesMermar {
 	}
 
 	/** Índice de cor (linha de {@code barcos.jpeg}) do jogador na visão pública. */
-	static int corJogador(JsonObject visaoPublica, String jogadorId) {
+	static int corJogador(ObjetoApresentacao visaoPublica, String jogadorId) {
 		if (visaoPublica != null && jogadorId != null && !jogadorId.isBlank()) {
-			JsonArray jogadores = visaoPublica.getArray("jogadores").orElse(JsonArray.empty());
+			ListaApresentacao jogadores = visaoPublica.getArray("jogadores").orElse(ListaApresentacao.empty());
 			for (int i = 0; i < jogadores.size(); i++) {
-				JsonValue valor = jogadores.get(i);
-				String id = valor instanceof JsonString texto ? texto.value()
+				ValorApresentacao valor = jogadores.get(i);
+				String id = valor instanceof TextoApresentacao texto ? texto.value()
 						: valor == null ? "" : String.valueOf(valor.toJavaObject());
 				if (jogadorId.equals(id)) {
 					return i % CORES_BARCOS.length;

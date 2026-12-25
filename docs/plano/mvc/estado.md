@@ -9,8 +9,8 @@ nenhuma fase.
 | 1 | [Diagnóstico e contratos](01-diagnostico-contratos.md) | concluída | Agente fase 1 (Copilot) | 71b0b6a | Linha de base verde: 1025 testes, 0 falhas, 1 ignorado esperado; contratos, inventário e estratégia registrados |
 | 2 | [Modularização](02-modularizacao.md) | concluída | Agente fase 2 (Copilot) | 176e0ee | Reator Maven com 3 módulos; plugin carregado via PF4J; 1031 testes, 0 falhas, 1 ignorado esperado; scripts/CI/README ajustados |
 | 3 | [Fronteira do domínio](03-fronteira-dominio.md) | concluída | Agente fase 3 (Copilot) | bdd54f1 | Núcleo independente de nexusmod-api/Swing/PF4J/rede (JSON neutro próprio, adaptador de protocolo na rede, catálogo sem XML/logging, snapshots autorizados); 1042 testes, 0 falhas, 1 ignorado esperado; JAR/PF4J OK |
-| 4 | [Casos de uso e fluxo](04-casos-de-uso-fluxo.md) | concluída | Agente fase 4 (Copilot) | — (hash registrado pela fase 5) | Casos de uso/serviço tipados, porta local/remota, política automática, fluxo neutro, rota por etapas com agenda injetada, previsões compartilhadas e contratos de listeners; 1073 testes, 0 falhas, 1 ignorado esperado; núcleo independente e JAR/PF4J OK |
-| 5 | [MVC da apresentação](05-mvc-apresentacao.md) | pendente | — | — | — |
+| 4 | [Casos de uso e fluxo](04-casos-de-uso-fluxo.md) | concluída | Agente fase 4 (Copilot) | 962b577 | Casos de uso/serviço tipados, porta local/remota, política automática, fluxo neutro, rota por etapas com agenda injetada, previsões compartilhadas e contratos de listeners; 1073 testes, 0 falhas, 1 ignorado esperado; núcleo independente e JAR/PF4J OK |
+| 5 | [MVC da apresentação](05-mvc-apresentacao.md) | concluída | Agente fase 5 (Copilot) | — (hash registrado pela fase 6) | Models/eventos/controllers neutros no núcleo; telas Swing sem JSON/rede diretos; adaptador de borda único; 1089 testes, 0 falhas, 1 ignorado esperado; núcleo independente e JAR/PF4J OK |
 | 6 | [Validação da biblioteca](06-validacao-biblioteca.md) | pendente | — | — | — |
 
 Preencher o hash de uma fase ao iniciar a seguinte, consultando o Git; o último
@@ -999,4 +999,189 @@ Próximo passo:
   `plugin-mermar/.../MermarTelaController`/`AdaptadorVisaoFluxo`/`AdaptadorRotaRede`/
   `AgendadorEdtSwing`, telas Swing ainda sobre JSON do host, testes novos e este estado.
   A Fase 5 deve registrar o hash do commit desta Fase 4 na linha da Fase 4 da tabela acima.
+```
+
+## Fase 5 — concluída
+
+```text
+Fase e agente: Fase 5 — MVC da apresentação; Agente fase 5 (Copilot)
+Commit anterior: 962b577 ("Fase 4: casos de uso, fluxo neutro e porta de partida");
+  branch mvc. Hash do commit desta Fase 5 lido do Git e registrado na linha da Fase 5
+  da tabela pela Fase 6 (não antecipado aqui).
+
+Entregas e contratos:
+  1) Camada de apresentação neutra em `mermar-core/.../apresentacao` (sem JSON do host,
+     Swing/AWT, PF4J, rede, slf4j ou nexusmod-api):
+     - valores/modelos neutros: `ValorApresentacao`, `TextoApresentacao`,
+       `NumeroApresentacao`, `IndicadorApresentacao`, `AusenteApresentacao`,
+       `ObjetoApresentacao`, `ListaApresentacao`, `ModeloPartida`, `ModeloResultado`,
+       `ModeloSala`, `ModeloItemZona`, `DecisaoApresentacao`, `PreparacaoApresentacao`;
+     - eventos tipados em `apresentacao.evento.EventoJogo` cobrindo preparação/draft/
+       sucessão/evento/carta, turno/movimento/rastreio/rumor/decisão/resumo/glória,
+       saque/perdão, porto/comércio/estaleiro/recrutamento/missão/rumor/especialista/
+       enterro; cada evento expõe somente a seleção do usuário e um documento neutro de
+       inspeção compatível com os nomes de campo do domínio;
+     - contratos de controller em `apresentacao.controlador`: `CanalIntencoes`,
+       `OuvinteTelaPartida`, `FonteAtualizacoesPartida`, `ControladorPreparacao`,
+       `ControladorTurnoAcoes`, `ControladorPorto` e `ControladorPartida` (tradução
+       evento→IntencaoJogo, despacho pelo canal injetado, cache de ModeloPartida/
+       ModeloSala, entrega de resultado/erro/conexão e assinaturas canceláveis);
+     - `ModeloPartida` deriva da VisaoJogador autorizada (visão pública, privada do próprio
+       jogador, decisão/preparação autorizadas e nomes resolvidos); `ModeloSala` contém
+       snapshot público e conexão sem tokens; `ModeloItemZona` é neutro e não contém
+       BufferedImage/AWT/JSON do host/rede; imagens, dimensionamento e desenho continuam em
+       `DetalheItemZona`/`ItensZona` no plugin.
+  2) Fatias migradas no plugin (views recebem models/eventos e emitem eventos; controllers
+     traduzem para intenções e devolvem models):
+     - sala/conexão/preparação/draft/seleção: `AdaptadorEventosRede` (único ponto de
+       protocolo/JSON/rede do plugin, valida identidade/destinatário/privacidade, converte
+       ESTADO_PARTIDA/ESTADO_SALA/RESULTADO_COMANDO/ERRO/conexão e implementa o canal de
+       intenções via AdaptadorProtocoloJson+SessaoRede), `ControladorSala` (hospedar/entrar/
+       pronto/iniciar/reconectar/sair/publicar/pararPublicacao/convite/conexão sobre
+       SessaoRede), `MermarEstadoJogo` com cache tipado e limpeza, `SalaPanel`,
+       `MermarSalaController`, `MermarCapitaesController`, `MermarCabecalhoPanel`,
+       `TelaDraft`, `TelaSelecaoCapitaes`, `TelaSelecaoEvento`, `TelaResumoInicioTurno`;
+     - tabuleiro/menus/ações/detalhes/ajuda: `TabuleiroPanel`, `MenuZonaFlutuante`,
+       `ItensZona` (retorna List<ModeloItemZona>), `DetalheItemZona` (mantém BufferedImage/
+       desenho), `AcoesPanel`, `PainelAcaoPortoModal`, `DialogoAcaoPorto`,
+       `CartasJogadorPanel`, rejeições/ajuda contextual preservados; `MermarTelaController`,
+       `MermarAcoesController`, `AdaptadorVisaoFluxo`/`AdaptadorRotaRede` passaram a aceitar
+       ModeloPartida/ModeloResultado neutralizados (sem Assinatura direta de rede nas views);
+       `MermarTelaController` assina o ControladorPartida e envia eventos pelo canal;
+     - compra/venda/estaleiro/recrutamento/rumor/missões: `TelaComercioPorto` e subclasses
+       `TelaCompraMercadoria`, `TelaVendaMercadoria`, `TelaEstaleiro`,
+       `TelaRecrutamentoTripulacao`, `TelaObterRumor`, `TelaEnterrarOuro`,
+       `TelaResolucaoRumor`, `TelaResolucaoMissao`, `TelaRelatorioMissao`; cálculos de
+       disponibilidade/preço passam por `PrevisaoPorto`/`PrevisaoEstaleiro` do núcleo
+       (incluído `PrevisaoEstaleiro.custoModificacao`), removendo chamadas diretas de regra
+       nas views;
+     - combate/ataque mercante/glória/decisões/saque/sucessão/fim: `TelaCombate`,
+       `TelaAtaqueMercante`, `TelaResolucaoGloria`, `TelaSelecaoCapitaes` e ações de
+       resumo/saque/sucessão via EventoJogo (incluindo timeout, decisões pendentes e
+       fechamento de telas dedicadas);
+     - catálogos/editor de mapa/cabeçalho/notificações/ciclo de vida: editor e catálogos
+       mantidos no plugin sem perda de funcionalidades; cabeçalho/notificações preservados;
+       listener de views/controllers cancelado em desativar/onHide/onDispose; atualizações
+       aplicadas na EDT; `MermarEstadoJogo.encerrar/limparCache` cancela assinaturas,
+       adaptador de rede e limpa snapshot/conexão.
+  3) Fronteira de protocolo e privacidade:
+     - apenas `AdaptadorEventosRede` importa `com.dsg.nexusmod.json` no `main` do plugin;
+       apenas `AdaptadorEventosRede`, `ControladorSala` e `MermarEstadoJogo` importam
+       `mermar.rede` no `main` do plugin; nenhuma view importa rede/protocolo/JSON do host;
+     - `AdaptadorEventosRede` descarta envelope cuja visão privada pertence a outro jogador
+       (ou cujo destinatário não é a identidade autenticada) sem entregar modelo à view e
+       converte documento inválido em erro PROTOCOLO, sem fallback permissivo de dados
+       privados; `ModeloPartida` separa público/privado;
+     - `AdaptadorProtocoloJson` permanece em `mermar-rede` e mantém compatibilidade de
+       protocolo; nenhum agregado/entidade completa é reconstruído nas views.
+  4) Remoção de adaptadores temporários:
+     - nenhum adaptador temporário ficou sem consumidor: `AdaptadorPartidaLocal`,
+       `AdaptadorProtocoloJson`, `AdaptadorPartidaRemota`, `AdaptadorRotaRede`,
+       `AdaptadorVisaoFluxo` e `AdaptadorEventosRede` têm consumidores/testes e foram
+       mantidos; `ControladorSala` substitui o acesso direto de `SalaPanel` à SessaoRede;
+       `MermarEstadoJogo` deixa de expor JSON/rede às views.
+  5) Testes novos e adaptação de caracterização:
+     - núcleo: `ControladorApresentacaoTest` (7 testes: tradução de todas as fatias,
+       rejeição de dados ausentes, despacho/erro de canal, assinatura/cache/resultado/erro/
+       conexão, rejeição de visão privada de outro jogador) e `ModelosApresentacaoTest`
+       (5 testes: separação público/privado, preparação/draft/decisão, resultado, sala sem
+       tokens, neutralidade dos modelos sem BufferedImage/AWT/JSON/rede);
+     - plugin: `ApresentacaoPrivacidadeECicloVidaTest` (4 testes: privacidade/descarte de
+       visão alheia na fronteira do adapter, erro de documento inválido, cancelamento
+       idempotente de assinatura em compra/ataque/draft, fonte de resultados/erros e
+       ciclo de vida de SalaPanel);
+     - fixtures/helpers existentes adaptados para models/eventos (`ModelosTeste` para
+       conversão de fixtures de teste); nenhum teste removido; 2 esperas sensíveis a
+       timing foram reforçadas sem alterar comportamento (botão de publicar habilitado em
+       SalaPanelPublicacaoTest e polling de animação em MenuAcoesFlutuanteTest).
+
+Adaptações temporárias / fase responsável pela remoção:
+  - Views ainda populam widgets extraindo campos de `ObjetoApresentacao` (modelo neutro);
+    não acessam JSON do host, rede, agregados nem decidem regras. Um refinamento opcional
+    de submodels específicos por widget (cartas/comércio/estaleiro) pode ser avaliado na
+    Fase 6, se necessário; não há adaptador temporário bloqueante.
+  - Payloads de teste/fixtures legados que omitiam `visaoPrivada` ou campos completos de
+    `SalaSnapshot` foram completados nos testes; o adapter de produção continua estrito
+    quanto à identidade/privacidade e ao snapshot autorizado.
+  - `plugin-mermar` mantém dependências provided do host e `mermar-rede` mantém JSON do
+    host somente no adaptador de protocolo; revisão final de dependências/limites e
+    remoção de eventuais wrappers legados de compatibilidade (ex.: overloads package-private
+    de `Partida`/servidor usados por testes) fica para a Fase 6.
+  - Editor de mapa, catálogos e notificações permanecem como apresentação Swing no plugin
+    (não migram para o núcleo); nenhuma funcionalidade foi removida.
+
+Verificações, quantidade de testes e resultados:
+  Ambiente: OpenJDK 25.0.4 (Amazon Corretto 25.0.4.7.1), Apache Maven 3.9.16,
+  nexusmod-api 1.0.0 em ~/.m2/repository; sem display (headless).
+  - `mvn -B clean verify` (raiz; sem -DskipTests e sem perfis que omitam testes)
+    => BUILD SUCCESS (exit 0); soma dos relatórios Surefire:
+      mermar-core: 62 suítes, 615 testes, 0 falhas, 0 erros, 0 ignorados;
+      mermar-rede: 23 suítes, 89 testes, 0 falhas, 0 erros, 1 ignorado esperado
+        (TunelPublicoRealTest, Assumptions.assumeTrue em mermar.teste.bore.real=false);
+      plugin-mermar: 45 suítes, 385 testes, 0 falhas, 0 erros, 0 ignorados;
+      total: 130 suítes, 1089 testes, 0 falhas, 0 erros, 1 ignorado esperado.
+    Linha de base anterior (1073) preservada: 603 core + 89 rede + 381 plugin; novos 16
+    testes (12 core + 4 plugin). Nenhum teste existente foi removido ou alterado para
+    mascarar falha; cenários de UX de caracterização (ordem/prioridade de telas, rota e
+    animação, confirmações, ajuda, notificações, reabertura/reconexão, ajuda contextual,
+    foco e fechamento) continuam verdes.
+  - Isolamento do núcleo:
+    `mvn -B -f mermar-core/pom.xml dependency:tree` => apenas JUnit Jupiter em escopo test;
+    `jdeps --ignore-missing-deps --multi-release 25 -summary
+    mermar-core/target/mermar-core-0.0.7.jar` => apenas `java.base` e `java.xml`;
+    busca em `mermar-core/src/main/java` por imports de `javax.swing`, `java.awt`,
+    `com.dsg.nexusmod.json`, `org.pf4j`, `java.net`, `org.slf4j` e `mermar.rede` => 0
+    ocorrências.
+  - Artefato e PF4J:
+    `plugin-mermar/target/plugin-mermar-0.0.7.jar`: 10.568.694 bytes, SHA-256
+    558f0c2b0daf957646daa8e6306ac2b18ffd767f4a37ca69990687eef1f2efd0; 711 entradas;
+    `plugin.properties` com plugin.id=mermar/plugin.version=0.0.7; `META-INF/extensions.idx`
+    com 4 providers (MermarTemaProvider, MermarSettingsContributor, MermarTelaProvider,
+    MermarCabecalhoProvider); 54 classes de apresentação, 52 de aplicação, 189 de domínio,
+    42 de rede; entradas proibidas de host (org/pf4j, com/dsg/nexusmod/json,
+    com/dsg/nexusmod/domain, osgi, di, ui, org/slf4j, formdev, javax/swing, java/net) = 0;
+    recursos mermar/catalogos/{mapa,mapa_v1,capitaes,cartas,fichas,navios}.xml,
+    mermar/rede.properties, mermar/arte/arte_tabuleiro.jpeg,
+    META-INF/extensions.idx e plugin.properties presentes.
+    Smoke headless PF4J com libs de ../NexusMod/dist/target/NexusMod-app/lib em jshell:
+    loadPlugins => loaded=1; startPlugins => started=1, plugin=mermar version=0.0.7
+    state=STARTED class=com.dsg.nexusmod.mermar.MermarPlugin com PluginClassLoader;
+    extensions=4; recursos (mapa.xml, capitaes.xml, rede.properties, arte_tabuleiro.jpeg,
+    plugin.properties, extensions.idx) resolveram por `jar:`; stopPlugins => STOPPED,
+    unloadPlugins => 0 plugins; artefatos temporários do smoke removidos
+    (plugin-mermar/target/smoke-plugins e app.home_IS_UNDEFINED). Sem display, a GUI
+    completa do NexusMod não foi aberta.
+
+Compatibilidade e limitações:
+  - Protocolo, regras e comportamento observável preservados: o servidor continua sendo
+    a autoridade única; o cliente apenas traduz eventos de apresentação em IntencaoJogo
+    e entrega models autorizados. Os testes de rede/UI de caracterização e os novos testes
+    de controller/view/privacidade/ciclo de vida passaram.
+  - A borda `AdaptadorEventosRede` mantém compatibilidade com o protocolo JSON atual e
+    converte para tipos neutros; payloads sem visão privada/vínculo de identidade ou com
+    snapshot de sala incompleto são rejeitados como PROTOCOLO (comportamento intencional
+    de privacidade/autorização), não havendo fallback que exponha dados privados.
+  - Limitação de ambiente: validação headless por testes Swing, rede loopback e smoke
+    PF4J; `mvn install`, publicação remota, GitHub Pages, hot deploy e GUI completa do
+    host não foram executados por ausência de display. Não há bloqueios.
+
+Bloqueios / decisões:
+  - Sem bloqueios. Decisões: (a) concentrar JSON/protocolo/rede do plugin em
+    `AdaptadorEventosRede` e `ControladorSala`; (b) manter `ObjetoApresentacao` como
+    documento neutro compatível de inspeção/leitura para as views e `EventoJogo` como
+    contrato de entrada, com tradução exclusiva nos controllers; (c) validar
+    identidade/privacidade no adapter e separar público/privado no ModeloPartida;
+    (d) manter previsões/regras no núcleo (`PrevisaoPorto`, `PrevisaoEstaleiro`, fluxo e
+    rota neutros) e desenho/animação/seleção visual em Swing; (e) limpar snapshot/conexão
+    em `ControladorPartida.limparCache` e cancelar assinaturas/adaptador em
+    encerrar/desativar/onHide/onDispose.
+
+Próximo passo:
+  Iniciar a Fase 6 ([06-validacao-biblioteca.md](06-validacao-biblioteca.md)) com agente
+  novo e contexto próprio, registrando na linha da Fase 5 da tabela o hash deste commit
+  (obtido com `git log -1`). Pontos de entrada atuais: modelos/eventos/controllers em
+  `mermar-core/.../apresentacao`, adaptador de borda `AdaptadorEventosRede` e
+  `ControladorSala` no plugin, integração `MermarEstadoJogo`/`MermarTelaController`,
+  views Swing sobre models/eventos, testes novos (`ControladorApresentacaoTest`,
+  `ModelosApresentacaoTest`, `ApresentacaoPrivacidadeECicloVidaTest`) e este estado.
 ```

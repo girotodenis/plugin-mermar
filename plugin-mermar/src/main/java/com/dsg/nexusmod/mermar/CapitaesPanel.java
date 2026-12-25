@@ -35,10 +35,10 @@ import javax.swing.JPanel;
 import javax.swing.Scrollable;
 import javax.swing.UIManager;
 
-import com.dsg.nexusmod.json.JsonArray;
-import com.dsg.nexusmod.json.JsonObject;
-import com.dsg.nexusmod.json.JsonString;
-import com.dsg.nexusmod.json.JsonValue;
+import com.dsg.nexusmod.mermar.apresentacao.ListaApresentacao;
+import com.dsg.nexusmod.mermar.apresentacao.ObjetoApresentacao;
+import com.dsg.nexusmod.mermar.apresentacao.TextoApresentacao;
+import com.dsg.nexusmod.mermar.apresentacao.ValorApresentacao;
 import com.dsg.nexusmod.mermar.dominio.Capitao;
 import com.dsg.nexusmod.mermar.dominio.Catalogo;
 import com.dsg.nexusmod.mermar.dominio.HabilidadeCapitao;
@@ -101,9 +101,9 @@ final class CapitaesPanel extends JPanel implements Scrollable {
 	 * {@code null} quando não há partida ativa; {@code estadoSala} é o último
 	 * retrato da sala, usado para resolver o nome dos jogadores.
 	 */
-	void atualizar(JsonObject payloadPartida, JsonObject estadoSala, String meuId, String meuNome) {
-		JsonObject payload = payloadPartida == null ? JsonObject.empty() : payloadPartida;
-		JsonObject publica = payload.getObject("visaoPublica").orElse(JsonObject.empty());
+	void atualizar(ObjetoApresentacao payloadPartida, ObjetoApresentacao estadoSala, String meuId, String meuNome) {
+		ObjetoApresentacao payload = payloadPartida == null ? ObjetoApresentacao.empty() : payloadPartida;
+		ObjetoApresentacao publica = payload.getObject("visaoPublica").orElse(ObjetoApresentacao.empty());
 		String estado = payload.getString("estado").or(() -> publica.getString("estado")).orElse("");
 		boolean jogoAtivo = !payload.isEmpty() && !"ENCERRADA".equalsIgnoreCase(estado);
 
@@ -189,36 +189,36 @@ final class CapitaesPanel extends JPanel implements Scrollable {
 				RecompensasPublicas.descrever(recompensas)));
 	}
 
-	private static Map<String, Map<String, Integer>> extrairRecompensasPorJogador(JsonObject payload,
+	private static Map<String, Map<String, Integer>> extrairRecompensasPorJogador(ObjetoApresentacao payload,
 			List<String> ordemJogadores) {
 		Map<String, Map<String, Integer>> resultado = new LinkedHashMap<>();
-		JsonObject publica = payload.getObject("visaoPublica").orElse(JsonObject.empty());
+		ObjetoApresentacao publica = payload.getObject("visaoPublica").orElse(ObjetoApresentacao.empty());
 		for (String jogador : ordemJogadores) {
 			resultado.put(jogador, RecompensasPublicas.doJogador(publica, jogador));
 		}
 		return resultado;
 	}
 
-	private static List<String> extrairOrdemJogadores(JsonObject payload, JsonObject estadoSala,
+	private static List<String> extrairOrdemJogadores(ObjetoApresentacao payload, ObjetoApresentacao estadoSala,
 			Map<String, String> capitaesPorJogador) {
 		LinkedHashSet<String> ordem = new LinkedHashSet<>();
-		adicionarIds(payload.getArray("jogadores").orElse(JsonArray.empty()), ordem);
+		adicionarIds(payload.getArray("jogadores").orElse(ListaApresentacao.empty()), ordem);
 		payload.getObject("visaoPublica")
 				.flatMap(publica -> publica.getArray("jogadores"))
 				.ifPresent(array -> adicionarIds(array, ordem));
-		JsonObject salaNoPayload = payload.getObject("sala").orElse(null);
+		ObjetoApresentacao salaNoPayload = payload.getObject("sala").orElse(null);
 		adicionarParticipantes(salaNoPayload, ordem);
 		adicionarParticipantes(estadoSala, ordem);
 		ordem.addAll(capitaesPorJogador.keySet());
 		return new ArrayList<>(ordem);
 	}
 
-	private static void adicionarParticipantes(JsonObject sala, LinkedHashSet<String> ordem) {
+	private static void adicionarParticipantes(ObjetoApresentacao sala, LinkedHashSet<String> ordem) {
 		if (sala == null) {
 			return;
 		}
-		for (JsonValue valor : sala.getArray("participantes").orElse(JsonArray.empty()).values()) {
-			if (valor instanceof JsonObject participante) {
+		for (ValorApresentacao valor : sala.getArray("participantes").orElse(ListaApresentacao.empty()).values()) {
+			if (valor instanceof ObjetoApresentacao participante) {
 				String id = participante.getString("id").orElse("");
 				if (!id.isBlank()) {
 					ordem.add(id);
@@ -227,9 +227,9 @@ final class CapitaesPanel extends JPanel implements Scrollable {
 		}
 	}
 
-	private static void adicionarIds(JsonArray array, LinkedHashSet<String> ordem) {
-		for (JsonValue valor : array.values()) {
-			String id = valor instanceof JsonString texto ? texto.value() : valor == null ? ""
+	private static void adicionarIds(ListaApresentacao array, LinkedHashSet<String> ordem) {
+		for (ValorApresentacao valor : array.values()) {
+			String id = valor instanceof TextoApresentacao texto ? texto.value() : valor == null ? ""
 					: String.valueOf(valor.toJavaObject());
 			if (id != null && !id.isBlank()) {
 				ordem.add(id);
@@ -237,11 +237,11 @@ final class CapitaesPanel extends JPanel implements Scrollable {
 		}
 	}
 
-	private static Map<String, String> extrairCapitaesPorJogador(JsonObject payload, String meuId) {
+	private static Map<String, String> extrairCapitaesPorJogador(ObjetoApresentacao payload, String meuId) {
 		LinkedHashMap<String, String> capitaes = new LinkedHashMap<>();
-		JsonObject preparacao = payload.getObject("preparacao").orElse(JsonObject.empty());
-		JsonObject prepPublica = preparacao.getObject("publica").orElse(JsonObject.empty());
-		JsonObject capitaesPublicos = prepPublica.getObject("capitaes").orElse(JsonObject.empty());
+		ObjetoApresentacao preparacao = payload.getObject("preparacao").orElse(ObjetoApresentacao.empty());
+		ObjetoApresentacao prepPublica = preparacao.getObject("publica").orElse(ObjetoApresentacao.empty());
+		ObjetoApresentacao capitaesPublicos = prepPublica.getObject("capitaes").orElse(ObjetoApresentacao.empty());
 		for (String jogador : capitaesPublicos.keys()) {
 			String capitaoId = idCapitao(capitaesPublicos.get(jogador));
 			if (!capitaoId.isBlank()) {
@@ -249,9 +249,9 @@ final class CapitaesPanel extends JPanel implements Scrollable {
 			}
 		}
 
-		JsonObject publica = payload.getObject("visaoPublica").orElse(JsonObject.empty());
-		for (JsonValue valor : publica.getArray("navios").orElse(JsonArray.empty()).values()) {
-			if (!(valor instanceof JsonObject navio)) {
+		ObjetoApresentacao publica = payload.getObject("visaoPublica").orElse(ObjetoApresentacao.empty());
+		for (ValorApresentacao valor : publica.getArray("navios").orElse(ListaApresentacao.empty()).values()) {
+			if (!(valor instanceof ObjetoApresentacao navio)) {
 				continue;
 			}
 			String jogador = navio.getString("jogador").orElse("");
@@ -261,16 +261,16 @@ final class CapitaesPanel extends JPanel implements Scrollable {
 			}
 		}
 
-		JsonObject privada = payload.getObject("visaoPrivada").orElse(JsonObject.empty());
+		ObjetoApresentacao privada = payload.getObject("visaoPrivada").orElse(ObjetoApresentacao.empty());
 		String jogadorPrivado = privada.getString("jogador")
 				.filter(texto -> !texto.isBlank())
 				.orElse(meuId == null ? "" : meuId);
-		String capitaoPrivado = idCapitao(privada.getObject("recursos").orElse(JsonObject.empty()).get("capitao"));
+		String capitaoPrivado = idCapitao(privada.getObject("recursos").orElse(ObjetoApresentacao.empty()).get("capitao"));
 		if (capitaoPrivado.isBlank()) {
-			capitaoPrivado = idCapitao(privada.getObject("preparacao").orElse(JsonObject.empty()).get("capitao"));
+			capitaoPrivado = idCapitao(privada.getObject("preparacao").orElse(ObjetoApresentacao.empty()).get("capitao"));
 		}
 		if (capitaoPrivado.isBlank()) {
-			capitaoPrivado = idCapitao(preparacao.getObject("privada").orElse(JsonObject.empty()).get("capitao"));
+			capitaoPrivado = idCapitao(preparacao.getObject("privada").orElse(ObjetoApresentacao.empty()).get("capitao"));
 		}
 		if (!jogadorPrivado.isBlank() && !capitaoPrivado.isBlank()) {
 			capitaes.put(jogadorPrivado, capitaoPrivado);
@@ -278,17 +278,17 @@ final class CapitaesPanel extends JPanel implements Scrollable {
 		return capitaes;
 	}
 
-	private static String idCapitao(JsonValue valor) {
-		if (valor instanceof JsonObject objeto) {
+	private static String idCapitao(ValorApresentacao valor) {
+		if (valor instanceof ObjetoApresentacao objeto) {
 			return objeto.getString("id").orElse("");
 		}
-		if (valor instanceof JsonString texto) {
+		if (valor instanceof TextoApresentacao texto) {
 			return texto.value().trim();
 		}
 		return "";
 	}
 
-	private static Map<String, String> extrairNomesJogadores(JsonObject payload, JsonObject estadoSala, String meuId,
+	private static Map<String, String> extrairNomesJogadores(ObjetoApresentacao payload, ObjetoApresentacao estadoSala, String meuId,
 			String meuNome) {
 		LinkedHashMap<String, String> nomes = new LinkedHashMap<>();
 		lerParticipantes(estadoSala, nomes);
@@ -299,12 +299,12 @@ final class CapitaesPanel extends JPanel implements Scrollable {
 		return nomes;
 	}
 
-	private static void lerParticipantes(JsonObject sala, Map<String, String> nomes) {
+	private static void lerParticipantes(ObjetoApresentacao sala, Map<String, String> nomes) {
 		if (sala == null) {
 			return;
 		}
-		for (JsonValue valor : sala.getArray("participantes").orElse(JsonArray.empty()).values()) {
-			if (!(valor instanceof JsonObject participante)) {
+		for (ValorApresentacao valor : sala.getArray("participantes").orElse(ListaApresentacao.empty()).values()) {
+			if (!(valor instanceof ObjetoApresentacao participante)) {
 				continue;
 			}
 			String id = participante.getString("id").orElse("");

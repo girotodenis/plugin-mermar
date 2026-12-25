@@ -1,5 +1,7 @@
 package com.dsg.nexusmod.mermar;
 
+import com.dsg.nexusmod.mermar.apresentacao.evento.EventoJogo;
+
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
@@ -202,10 +204,10 @@ class TelaAtaqueMercanteTest {
 		return null;
 	}
 
-	private static JsonObject aguardarComando(List<JsonObject> enviados, Predicate<JsonObject> condicao) {
+	private static EventoJogo aguardarComando(List<EventoJogo> enviados, Predicate<EventoJogo> condicao) {
 		long prazo = System.nanoTime() + 2_000_000_000L;
 		while (System.nanoTime() < prazo) {
-			for (JsonObject comando : enviados) {
+			for (EventoJogo comando : enviados) {
 				if (condicao.test(comando)) {
 					return comando;
 				}
@@ -239,17 +241,17 @@ class TelaAtaqueMercanteTest {
 
 	@Test
 	void janelaDeGloriaEnviaCartaEDadosSelecionados() {
-		List<JsonObject> enviados = new CopyOnWriteArrayList<>();
+		List<EventoJogo> enviados = new CopyOnWriteArrayList<>();
 		TelaAtaqueMercante tela = new TelaAtaqueMercante(CatalogoXml.carregar(), enviados::add, null, () -> { });
-		tela.iniciar(comDadosSelecionaveis(payload("MERCANTE_GLORIA_NAVEGACAO_1",
-				List.of("CARTA-GLORIA-29", Partida.OPCAO_NAO_USAR), ataqueJson()), 0, 1, 2));
+		tela.iniciar(ModelosTeste.visao(comDadosSelecionaveis(payload("MERCANTE_GLORIA_NAVEGACAO_1",
+				List.of("CARTA-GLORIA-29", Partida.OPCAO_NAO_USAR), ataqueJson()), 0, 1, 2)));
 		assertEquals("CONTINUAR SEM USAR CARTA", tela.botaoPrincipal().getText());
 		tela.selecionarOpcao("CARTA-GLORIA-29");
 		JToggleButton dado = dado(tela, "dadoGloriaMercante:1");
 		assertNotNull(dado);
 		dado.doClick();
 		tela.botaoPrincipal().doClick();
-		JsonObject comando = aguardarComando(enviados,
+		EventoJogo comando = aguardarComando(enviados,
 				enviado -> "CARTA-GLORIA-29".equals(enviado.getString("opcao").orElse("")));
 		assertEquals("MERCANTE_GLORIA_NAVEGACAO_1", comando.getString("decisaoId").orElse(""));
 		assertEquals(BigDecimal.ONE, comando.getArray("dados").orElseThrow().get(0).toJavaObject());
@@ -257,27 +259,27 @@ class TelaAtaqueMercanteTest {
 
 	@Test
 	void janelaDeGloriaEnviaCartaEIconeEscolhidos() {
-		List<JsonObject> enviados = new CopyOnWriteArrayList<>();
+		List<EventoJogo> enviados = new CopyOnWriteArrayList<>();
 		TelaAtaqueMercante tela = new TelaAtaqueMercante(CatalogoXml.carregar(), enviados::add, null, () -> { });
-		tela.iniciar(payload("MERCANTE_GLORIA_ICONES_2",
-				List.of(Partida.OPCAO_NAO_USAR, "CARTA-GLORIA-14@CASCO"), ataqueJson()));
+		tela.iniciar(ModelosTeste.visao(payload("MERCANTE_GLORIA_ICONES_2",
+				List.of(Partida.OPCAO_NAO_USAR, "CARTA-GLORIA-14@CASCO"), ataqueJson())));
 		assertEquals("CONTINUAR SEM USAR CARTA", tela.botaoPrincipal().getText());
 		tela.selecionarOpcao("CARTA-GLORIA-14@CASCO");
 		assertEquals("USAR CARTA DE GLÓRIA", tela.botaoPrincipal().getText());
 		tela.botaoPrincipal().doClick();
-		JsonObject comando = aguardarComando(enviados,
+		EventoJogo comando = aguardarComando(enviados,
 				enviado -> "CARTA-GLORIA-14@CASCO".equals(enviado.getString("opcao").orElse("")));
 		assertEquals("MERCANTE_GLORIA_ICONES_2", comando.getString("decisaoId").orElse(""));
 	}
 
 	@Test
 	void decisaoDeAtaqueSelecionaAtacarEEnviaResolucao() {
-		List<JsonObject> enviados = new CopyOnWriteArrayList<>();
+		List<EventoJogo> enviados = new CopyOnWriteArrayList<>();
 		TelaAtaqueMercante tela = new TelaAtaqueMercante(CatalogoXml.carregar(), enviados::add, null,
 				() -> {
 				});
-		tela.iniciar(payload("MERCANTE_ATAQUE_1",
-				List.of(Partida.OPCAO_ATACAR_MERCANTE, Partida.OPCAO_DEIXAR_PARTIR_MERCANTE), null));
+		tela.iniciar(ModelosTeste.visao(payload("MERCANTE_ATAQUE_1",
+				List.of(Partida.OPCAO_ATACAR_MERCANTE, Partida.OPCAO_DEIXAR_PARTIR_MERCANTE), null)));
 
 		assertEquals("MERCANTE_ATAQUE_1", tela.decisaoIdAtual());
 		assertEquals(Partida.OPCAO_ATACAR_MERCANTE, tela.opcaoSelecionada());
@@ -286,7 +288,7 @@ class TelaAtaqueMercanteTest {
 		assertTrue(tela.botaoPrincipal().isEnabled());
 		tela.botaoPrincipal().doClick();
 
-		JsonObject comando = aguardarComando(enviados,
+		EventoJogo comando = aguardarComando(enviados,
 				enviado -> Partida.ACAO_RESOLVER_DECISAO.equals(enviado.getString("acao").orElse("")));
 		assertEquals("MERCANTE_ATAQUE_1", comando.getString("decisaoId").orElse(""));
 		assertEquals(Partida.OPCAO_ATACAR_MERCANTE, comando.getString("opcao").orElse(""));
@@ -294,14 +296,14 @@ class TelaAtaqueMercanteTest {
 
 	@Test
 	void decisaoDeCargaSelecionaOpcaoPorBotaoEEnviaOperacao() {
-		List<JsonObject> enviados = new CopyOnWriteArrayList<>();
+		List<EventoJogo> enviados = new CopyOnWriteArrayList<>();
 		TelaAtaqueMercante tela = new TelaAtaqueMercante(CatalogoXml.carregar(), enviados::add, null,
 				() -> {
 				});
 		List<String> opcoes = List.of(Partida.OPCAO_ADICIONAR_CARGA,
 				Partida.OPCAO_DESCARTAR_CARGA + "CARTA-CARGA-01",
 				Partida.OPCAO_TROCAR_CARGA + "CARTA-CARGA-01", Partida.OPCAO_PARAR);
-		tela.iniciar(payload("MERCANTE_CARGA_2", opcoes, ataqueJson()));
+		tela.iniciar(ModelosTeste.visao(payload("MERCANTE_CARGA_2", opcoes, ataqueJson())));
 
 		assertEquals(Partida.OPCAO_PARAR, tela.opcaoSelecionada());
 		assertEquals("PARAR E RESOLVER ATAQUE", tela.textoBotaoPrincipal());
@@ -313,7 +315,7 @@ class TelaAtaqueMercanteTest {
 		assertEquals("CONFIRMAR DESCARTE", tela.textoBotaoPrincipal());
 
 		tela.botaoPrincipal().doClick();
-		JsonObject comando = aguardarComando(enviados,
+		EventoJogo comando = aguardarComando(enviados,
 				enviado -> Partida.ACAO_RESOLVER_DECISAO.equals(enviado.getString("acao").orElse("")));
 		assertEquals(Partida.OPCAO_DESCARTAR_CARGA + "CARTA-CARGA-01",
 				comando.getString("opcao").orElse(""));
@@ -321,33 +323,33 @@ class TelaAtaqueMercanteTest {
 
 	@Test
 	void decisaoDeCargaMantidaConfirmaCartaSelecionada() {
-		List<JsonObject> enviados = new CopyOnWriteArrayList<>();
+		List<EventoJogo> enviados = new CopyOnWriteArrayList<>();
 		String opcao = Partida.OPCAO_MANTER_CARGAS + "CARTA-CARGA-02";
 		TelaAtaqueMercante tela = new TelaAtaqueMercante(CatalogoXml.carregar(), enviados::add, null,
 				() -> {
 				});
-		tela.iniciar(payload("MERCANTE_MANTER_CARGA_3", List.of(opcao), ataqueJson()));
+		tela.iniciar(ModelosTeste.visao(payload("MERCANTE_MANTER_CARGA_3", List.of(opcao), ataqueJson())));
 
 		assertEquals(opcao, tela.opcaoSelecionada());
 		assertEquals("CONFIRMAR CARGA", tela.textoBotaoPrincipal());
 		tela.botaoPrincipal().doClick();
 
-		JsonObject comando = aguardarComando(enviados,
+		EventoJogo comando = aguardarComando(enviados,
 				enviado -> Partida.ACAO_RESOLVER_DECISAO.equals(enviado.getString("acao").orElse("")));
 		assertEquals(opcao, comando.getString("opcao").orElse(""));
 	}
 
 	@Test
 	void desistirEmDecisaoDeAtaqueEnviaDeixarPartirEVoltaAoTabuleiroAoReceberEstado() {
-		List<JsonObject> enviados = new CopyOnWriteArrayList<>();
+		List<EventoJogo> enviados = new CopyOnWriteArrayList<>();
 		List<Integer> voltas = new ArrayList<>();
 		TelaAtaqueMercante tela = new TelaAtaqueMercante(CatalogoXml.carregar(), enviados::add, null,
 				() -> voltas.add(1));
-		tela.iniciar(payload("MERCANTE_ATAQUE_1",
-				List.of(Partida.OPCAO_ATACAR_MERCANTE, Partida.OPCAO_DEIXAR_PARTIR_MERCANTE), null));
+		tela.iniciar(ModelosTeste.visao(payload("MERCANTE_ATAQUE_1",
+				List.of(Partida.OPCAO_ATACAR_MERCANTE, Partida.OPCAO_DEIXAR_PARTIR_MERCANTE), null)));
 
 		tela.botaoDesistir().doClick();
-		JsonObject comando = aguardarComando(enviados,
+		EventoJogo comando = aguardarComando(enviados,
 				enviado -> Partida.ACAO_RESOLVER_DECISAO.equals(enviado.getString("acao").orElse("")));
 		assertEquals(Partida.OPCAO_DEIXAR_PARTIR_MERCANTE, comando.getString("opcao").orElse(""));
 		assertTrue(voltas.isEmpty());
@@ -355,21 +357,21 @@ class TelaAtaqueMercanteTest {
 		JsonObject resultado = JsonObject.builder().put("aplicado", true).put("duplicado", false)
 				.put("resultado", JsonObject.builder().put("detalhe", "Mercador deixado partir").build())
 				.build();
-		tela.aoReceber(new Envelope(TipoMensagem.RESULTADO_COMANDO, "P1", "J1", 1, resultado));
+		tela.aoReceberResultado(ModelosTeste.resultado(new Envelope(TipoMensagem.RESULTADO_COMANDO, "P1", "J1", 1, resultado)));
 		assertTrue(tela.operacaoConfirmada());
 		assertTrue(voltas.isEmpty(), "aguarda o estado da partida antes de voltar");
-		tela.aoReceber(new Envelope(TipoMensagem.ESTADO_PARTIDA, "P1", "J1", 2,
-				payload(null, List.of(), null)));
+		tela.atualizar(ModelosTeste.visao(new Envelope(TipoMensagem.ESTADO_PARTIDA, "P1", "J1", 2,
+				payload(null, List.of(), null))));
 		assertEquals(1, voltas.size());
 	}
 
 	@Test
 	void desistirEmDecisaoDeNacionalidadeVoltaSemEnviarComando() {
-		List<JsonObject> enviados = new CopyOnWriteArrayList<>();
+		List<EventoJogo> enviados = new CopyOnWriteArrayList<>();
 		List<Integer> voltas = new ArrayList<>();
 		TelaAtaqueMercante tela = new TelaAtaqueMercante(CatalogoXml.carregar(), enviados::add, null,
 				() -> voltas.add(1));
-		tela.iniciar(payload("MERCANTE_NACIONALIDADE_3", List.of("ESPANHA", "INGLATERRA"), null));
+		tela.iniciar(ModelosTeste.visao(payload("MERCANTE_NACIONALIDADE_3", List.of("ESPANHA", "INGLATERRA"), null)));
 
 		tela.botaoDesistir().doClick();
 
@@ -383,34 +385,34 @@ class TelaAtaqueMercanteTest {
 		List<Integer> voltas = new ArrayList<>();
 		TelaAtaqueMercante tela = new TelaAtaqueMercante(CatalogoXml.carregar(), comando -> {
 		}, null, () -> voltas.add(1));
-		tela.iniciar(payload("MERCANTE_ATAQUE_1",
-				List.of(Partida.OPCAO_ATACAR_MERCANTE, Partida.OPCAO_DEIXAR_PARTIR_MERCANTE), null));
+		tela.iniciar(ModelosTeste.visao(payload("MERCANTE_ATAQUE_1",
+				List.of(Partida.OPCAO_ATACAR_MERCANTE, Partida.OPCAO_DEIXAR_PARTIR_MERCANTE), null)));
 
 		JsonObject resultado = JsonObject.builder().put("aplicado", true).put("duplicado", false)
 				.put("resultado", JsonObject.builder().put("detalhe", "Ataque iniciado").build()).build();
-		tela.aoReceber(new Envelope(TipoMensagem.RESULTADO_COMANDO, "P1", "J1", 1, resultado));
+		tela.aoReceberResultado(ModelosTeste.resultado(new Envelope(TipoMensagem.RESULTADO_COMANDO, "P1", "J1", 1, resultado)));
 		List<String> opcoesCarga = List.of(Partida.OPCAO_ADICIONAR_CARGA, Partida.OPCAO_PARAR);
-		tela.aoReceber(new Envelope(TipoMensagem.ESTADO_PARTIDA, "P1", "J1", 2,
-				payload("MERCANTE_CARGA_2", opcoesCarga, ataqueJson())));
+		tela.atualizar(ModelosTeste.visao(new Envelope(TipoMensagem.ESTADO_PARTIDA, "P1", "J1", 2,
+				payload("MERCANTE_CARGA_2", opcoesCarga, ataqueJson()))));
 		assertTrue(voltas.isEmpty());
 		assertEquals("MERCANTE_CARGA_2", tela.decisaoIdAtual());
 		assertEquals(Partida.OPCAO_PARAR, tela.opcaoSelecionada());
 
-		tela.aoReceber(new Envelope(TipoMensagem.ESTADO_PARTIDA, "P1", "J1", 3,
-				payload(null, List.of(), null)));
+		tela.atualizar(ModelosTeste.visao(new Envelope(TipoMensagem.ESTADO_PARTIDA, "P1", "J1", 3,
+				payload(null, List.of(), null))));
 		assertEquals(1, voltas.size());
 	}
 
 	@Test
 	void derrotaMantemTelaComRelatorioInlineEApenasConfirmarVolta() {
-		List<JsonObject> enviados = new CopyOnWriteArrayList<>();
+		List<EventoJogo> enviados = new CopyOnWriteArrayList<>();
 		List<Integer> voltas = new ArrayList<>();
 		TelaAtaqueMercante tela = new TelaAtaqueMercante(CatalogoXml.carregar(), enviados::add, null,
 				() -> voltas.add(1));
-		tela.iniciar(payload("MERCANTE_CARGA_2", List.of(Partida.OPCAO_PARAR), ataqueJson()));
+		tela.iniciar(ModelosTeste.visao(payload("MERCANTE_CARGA_2", List.of(Partida.OPCAO_PARAR), ataqueJson())));
 
 		JsonObject derrota = comRelatorioDeDerrota(payload(null, List.of(), null));
-		tela.aoReceber(new Envelope(TipoMensagem.ESTADO_PARTIDA, "P1", "J1", 2, derrota));
+		tela.atualizar(ModelosTeste.visao(new Envelope(TipoMensagem.ESTADO_PARTIDA, "P1", "J1", 2, derrota)));
 
 		assertTrue(tela.emResultadoDerrota());
 		assertTrue(voltas.isEmpty(), "derrota não fecha a tela antes de confirmar");
@@ -451,11 +453,11 @@ class TelaAtaqueMercanteTest {
 		List<Integer> voltas = new ArrayList<>();
 		TelaAtaqueMercante tela = new TelaAtaqueMercante(CatalogoXml.carregar(), comando -> {
 		}, null, () -> voltas.add(1));
-		tela.iniciar(payload("MERCANTE_ATAQUE_1",
-				List.of(Partida.OPCAO_ATACAR_MERCANTE, Partida.OPCAO_DEIXAR_PARTIR_MERCANTE), null));
+		tela.iniciar(ModelosTeste.visao(payload("MERCANTE_ATAQUE_1",
+				List.of(Partida.OPCAO_ATACAR_MERCANTE, Partida.OPCAO_DEIXAR_PARTIR_MERCANTE), null)));
 		JsonObject erro = JsonObject.builder().put("codigo", "ATAQUE_MERCANTE_INVALIDO")
 				.put("mensagem", "Ataque bloqueado").build();
-		tela.aoReceber(new Envelope(TipoMensagem.ERRO, "P1", "J1", 1, erro));
+		tela.aoReceberErro(ModelosTeste.erro(new Envelope(TipoMensagem.ERRO, "P1", "J1", 1, erro)));
 
 		assertTrue(tela.textoFeedback().contains("ATAQUE_MERCANTE_INVALIDO"));
 		assertTrue(voltas.isEmpty());

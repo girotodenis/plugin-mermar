@@ -5,11 +5,14 @@ import java.awt.BorderLayout;
 import javax.swing.JPanel;
 
 import com.dsg.nexusmod.controller.ControllerContent;
-import com.dsg.nexusmod.json.JsonObject;
+import com.dsg.nexusmod.mermar.apresentacao.ModeloPartida;
+import com.dsg.nexusmod.mermar.apresentacao.ModeloResultado;
+import com.dsg.nexusmod.mermar.apresentacao.ModeloSala;
+import com.dsg.nexusmod.mermar.apresentacao.controlador.OuvinteTelaPartida;
+import com.dsg.nexusmod.mermar.aplicacao.porta.Assinatura;
+import com.dsg.nexusmod.mermar.aplicacao.porta.ErroJogo;
+import com.dsg.nexusmod.mermar.aplicacao.porta.EstadoConexao;
 import com.dsg.nexusmod.mermar.dominio.Catalogo;
-import com.dsg.nexusmod.mermar.rede.BarramentoRede;
-import com.dsg.nexusmod.mermar.rede.Envelope;
-import com.dsg.nexusmod.mermar.rede.TipoMensagem;
 import com.dsg.nexusmod.ui.lifecycle.OnChange;
 import com.dsg.nexusmod.ui.lifecycle.OnDispose;
 import com.dsg.nexusmod.ui.lifecycle.OnHide;
@@ -25,15 +28,14 @@ final class MermarAcoesController implements ControllerContent<JPanel> {
 	private final MermarEstadoJogo estado;
 	private final AcoesPanel acoesPanel;
 	private final JPanel panel = new JPanel(new BorderLayout());
-	private BarramentoRede.Ouvinte ouvinte;
-	private boolean ouvindo;
+	private transient Assinatura assinatura;
 
 	MermarAcoesController() {
 		this(new MermarEstadoJogo(CatalogoXml.carregar()));
 	}
 
 	MermarAcoesController(MermarEstadoJogo estado) {
-		this(estado, new AcoesPanel(estado.rede(), estado.catalogo()));
+		this(estado, new AcoesPanel(evento -> estado.controlador().despachar(evento), estado.catalogo()));
 	}
 
 	MermarAcoesController(MermarEstadoJogo estado, AcoesPanel acoesPanel) {
@@ -97,39 +99,48 @@ final class MermarAcoesController implements ControllerContent<JPanel> {
 	}
 
 	private void iniciarOuvinte() {
-		if (ouvindo) {
+		if (assinatura != null) {
 			return;
 		}
-		if (ouvinte == null) {
-			ouvinte = new BarramentoRede.Ouvinte() {
-				@Override
-				public void aoReceber(Envelope envelope) {
-					acoesPanel.aoReceber(envelope);
-					if (envelope.tipo() == TipoMensagem.ESTADO_PARTIDA) {
-						acoesPanel.atualizar(envelope.payload());
-					}
-				}
+		assinatura = estado.controlador().assinar(new OuvinteTelaPartida() {
+			@Override
+			public void aoAtualizarPartida(ModeloPartida modelo) {
+				acoesPanel.atualizar(modelo);
+			}
 
-				@Override
-				public void aoMudarEstado(BarramentoRede.EstadoConexao estadoConexao, String detalhe) {
-					acoesPanel.atualizarEstadoConexao(estadoConexao, detalhe);
+			@Override
+			public void aoReceberResultado(ModeloResultado resultado) {
+				acoesPanel.aoReceberResultado(resultado);
+			}
+
+			@Override
+			public void aoReceberErro(ErroJogo erro) {
+				acoesPanel.aoReceberErro(erro);
+			}
+
+			@Override
+			public void aoMudarConexao(EstadoConexao conexao, String detalhe) {
+				acoesPanel.atualizarEstadoConexao(conexao, detalhe);
+			}
+
+			@Override
+			public void aoAtualizarSala(ModeloSala sala) {
+				if (sala != null) {
+					acoesPanel.atualizarEstadoConexao(sala.conexao(), sala.detalhe());
 				}
-			};
-		}
-		estado.rede().barramento().adicionarOuvinte(ouvinte);
-		ouvindo = true;
+			}
+		});
 	}
 
 	private void pararOuvinte() {
-		if (!ouvindo || ouvinte == null) {
-			return;
+		if (assinatura != null) {
+			assinatura.cancelar();
+			assinatura = null;
 		}
-		estado.rede().barramento().removerOuvinte(ouvinte);
-		ouvindo = false;
 	}
 
 	private void aplicarCache() {
-		JsonObject payload = estado.ultimoEstadoPartida();
+		ModeloPartida payload = estado.ultimoEstadoPartida();
 		if (payload != null) {
 			acoesPanel.atualizar(payload);
 		}

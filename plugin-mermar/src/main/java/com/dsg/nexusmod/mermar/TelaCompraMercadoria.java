@@ -25,15 +25,15 @@ import javax.swing.JPanel;
 import javax.swing.JScrollPane;
 import javax.swing.SwingConstants;
 
-import com.dsg.nexusmod.json.JsonArray;
-import com.dsg.nexusmod.json.JsonObject;
+import com.dsg.nexusmod.mermar.apresentacao.ListaApresentacao;
+import com.dsg.nexusmod.mermar.apresentacao.ObjetoApresentacao;
 import com.dsg.nexusmod.mermar.aplicacao.previsao.Disponibilidade;
 import com.dsg.nexusmod.mermar.aplicacao.previsao.PrevisaoPorto;
 import com.dsg.nexusmod.mermar.dominio.AcaoPorto;
 import com.dsg.nexusmod.mermar.dominio.Catalogo;
 import com.dsg.nexusmod.mermar.dominio.InterpretacaoPrecoCompra;
-import com.dsg.nexusmod.mermar.dominio.Partida;
-import com.dsg.nexusmod.mermar.rede.BarramentoRede;
+import com.dsg.nexusmod.mermar.apresentacao.controlador.FonteAtualizacoesPartida;
+import com.dsg.nexusmod.mermar.apresentacao.evento.EventoJogo;
 
 /**
  * Tela dedicada de compra de mercadorias no porto. Ao abrir, consulta a oferta
@@ -67,8 +67,8 @@ final class TelaCompraMercadoria extends TelaComercioPorto {
 	private boolean consultaSolicitada;
 	private boolean ofertaAnunciada;
 
-	TelaCompraMercadoria(Catalogo catalogo, Enviador enviador, BarramentoRede barramento, Runnable aoVoltar) {
-		super(catalogo, enviador, barramento, aoVoltar, "CONFIRMAR COMPRA");
+	TelaCompraMercadoria(Catalogo catalogo, Enviador enviador, FonteAtualizacoesPartida fonte, Runnable aoVoltar) {
+		super(catalogo, enviador, fonte, aoVoltar, "CONFIRMAR COMPRA");
 		painelCartoes.setOpaque(false);
 		rolagemCartoes = new JScrollPane(painelCartoes);
 		rolagemCartoes.setBorder(null);
@@ -243,15 +243,12 @@ final class TelaCompraMercadoria extends TelaComercioPorto {
 		}
 		consultaSolicitada = true;
 		consultando = true;
-		enviar(JsonObject.builder()
-				.put("acao", Partida.ACAO_PORTO)
-				.put("atividade", AcaoPorto.ATIVIDADE_COMPRAR)
-				.build(), "Consultar oferta");
+		enviar(new EventoJogo.ConsultarCompra(), "Consultar oferta");
 		atualizarAreaCartoes();
 	}
 
 	@Override
-	protected boolean aoResultadoAplicado(JsonObject resultado) {
+	protected boolean aoResultadoAplicado(ObjetoApresentacao resultado) {
 		boolean consulta = resultado.getBoolean("consulta").orElse(false);
 		if (consulta) {
 			consultando = false;
@@ -280,11 +277,7 @@ final class TelaCompraMercadoria extends TelaComercioPorto {
 			return;
 		}
 		List<String> ids = idsSelecionados();
-		enviar(JsonObject.builder()
-				.put("acao", Partida.ACAO_PORTO)
-				.put("atividade", AcaoPorto.ATIVIDADE_COMPRAR)
-				.put("cargas", JsonArray.ofStrings(ids))
-				.build(), ids.isEmpty() ? "Concluir consulta sem comprar" : "Comprar cargas");
+		enviar(new EventoJogo.Comprar(ids), ids.isEmpty() ? "Concluir consulta sem comprar" : "Comprar cargas");
 	}
 
 	private void atualizarAreaCartoes() {

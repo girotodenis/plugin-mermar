@@ -24,16 +24,23 @@ import org.slf4j.LoggerFactory;
 
 import com.dsg.nexusmod.controller.ControllerContent;
 import com.dsg.nexusmod.controller.UiHost;
-import com.dsg.nexusmod.json.JsonArray;
-import com.dsg.nexusmod.json.JsonObject;
-import com.dsg.nexusmod.json.JsonString;
-import com.dsg.nexusmod.json.JsonValue;
+import com.dsg.nexusmod.mermar.apresentacao.ListaApresentacao;
+import com.dsg.nexusmod.mermar.apresentacao.TextoApresentacao;
 import com.dsg.nexusmod.mermar.aplicacao.fluxo.AcaoFluxo;
 import com.dsg.nexusmod.mermar.aplicacao.fluxo.CoordenadorFluxoJogo;
 import com.dsg.nexusmod.mermar.aplicacao.fluxo.ContextoTelasFluxo;
 import com.dsg.nexusmod.mermar.aplicacao.fluxo.EfeitoFluxo;
 import com.dsg.nexusmod.mermar.aplicacao.fluxo.EstadoFluxoJogo;
 import com.dsg.nexusmod.mermar.aplicacao.fluxo.EtapaFluxo;
+import com.dsg.nexusmod.mermar.apresentacao.ModeloPartida;
+import com.dsg.nexusmod.mermar.apresentacao.ModeloResultado;
+import com.dsg.nexusmod.mermar.apresentacao.ObjetoApresentacao;
+import com.dsg.nexusmod.mermar.apresentacao.ValorApresentacao;
+import com.dsg.nexusmod.mermar.apresentacao.controlador.OuvinteTelaPartida;
+import com.dsg.nexusmod.mermar.apresentacao.evento.EventoJogo;
+import com.dsg.nexusmod.mermar.aplicacao.porta.Assinatura;
+import com.dsg.nexusmod.mermar.aplicacao.porta.ErroJogo;
+import com.dsg.nexusmod.mermar.aplicacao.porta.EstadoConexao;
 import com.dsg.nexusmod.mermar.aplicacao.fluxo.VisaoFluxo;
 import com.dsg.nexusmod.mermar.aplicacao.rota.CoordenadorRotaMovimento;
 import com.dsg.nexusmod.mermar.aplicacao.rota.EstadoRota;
@@ -44,12 +51,6 @@ import com.dsg.nexusmod.mermar.dominio.Partida;
 import com.dsg.nexusmod.mermar.dominio.Preparacao;
 import com.dsg.nexusmod.mermar.aplicacao.previsao.PrevisaoMissao;
 import com.dsg.nexusmod.mermar.aplicacao.previsao.PrevisaoRumor;
-import com.dsg.nexusmod.mermar.rede.AdaptadorPartidaRemota;
-import com.dsg.nexusmod.mermar.rede.AdaptadorProtocoloJson;
-import com.dsg.nexusmod.mermar.rede.BarramentoRede;
-import com.dsg.nexusmod.mermar.rede.ClientePartida;
-import com.dsg.nexusmod.mermar.rede.Envelope;
-import com.dsg.nexusmod.mermar.rede.TipoMensagem;
 import com.dsg.nexusmod.ui.lifecycle.OnChange;
 import com.dsg.nexusmod.ui.lifecycle.OnDispose;
 import com.dsg.nexusmod.ui.lifecycle.OnHide;
@@ -82,8 +83,7 @@ public class MermarTelaController implements ControllerContent<JPanel> {
 	private TelaSelecaoCapitaes telaSelecaoCapitaes;
 	private TelaDraft telaDraft;
 	private TelaSelecaoEvento telaSelecaoEvento;
-	private BarramentoRede.Ouvinte ouvintePartida;
-	private boolean ouvindo;
+	private transient Assinatura assinaturaPartida;
 	private final CoordenadorFluxoJogo fluxoJogo = new CoordenadorFluxoJogo();
 	private final CoordenadorRotaMovimento rotaMovimento = new CoordenadorRotaMovimento(
 			new AgendadorEdtSwing(), CoordenadorRotaMovimento.TIMEOUT_PADRAO_MS,
@@ -251,18 +251,16 @@ public class MermarTelaController implements ControllerContent<JPanel> {
 		definirTelaAjuda(telaAjudaAtual());
 	}
 
-	void atualizarVisaoPartida(JsonObject payload) {
-		JsonObject visaoPublica = payload.getObject("visaoPublica").orElse(JsonObject.empty());
-		ClientePartida cliente = estado.rede().cliente();
-		String meuId = cliente == null || cliente.idJogador() == null ? "" : cliente.idJogador();
-		if (meuId.isBlank()) {
-			meuId = payload.getObject("visaoPrivada")
-					.flatMap(privada -> privada.getString("jogador"))
-					.orElse("");
+	void atualizarVisaoPartida(ModeloPartida payload) {
+		if (payload == null) {
+			return;
 		}
-		tabuleiro.atualizarVisaoPublica(visaoPublica, meuId, extrairNomesJogadores(payload),
-				extrairAtividadesPorto(payload),
-				payload.getObject("visaoPrivada").orElse(JsonObject.empty()));
+		String meuId = payload.jogadorId();
+		if (meuId == null || meuId.isBlank()) {
+			meuId = estado.controladorSala().meuId() == null ? "" : estado.controladorSala().meuId();
+		}
+		tabuleiro.atualizarVisaoPublica(payload.publica(), meuId, payload.nomesJogadores(),
+				payload.atividadesPortoUtilizadas(), payload.privada());
 		String jogador = meuId;
 		if (rotaMovimento.ativa()) {
 			EstadoRota estadoRota = AdaptadorRotaRede.estado(payload, rotaMovimento.jogadorId());
@@ -280,7 +278,7 @@ public class MermarTelaController implements ControllerContent<JPanel> {
 		apresentarVisaoPartida(payload, meuId);
 	}
 
-	private void apresentarVisaoPartida(JsonObject payload, String meuId) {
+	private void apresentarVisaoPartida(ModeloPartida payload, String meuId) {
 		ContextoTelasFluxo contexto = ContextoTelasFluxo.builder()
 				.selecaoEventoAberta(telaSelecaoEvento != null)
 				.draftAberto(telaDraft != null)
@@ -295,13 +293,13 @@ public class MermarTelaController implements ControllerContent<JPanel> {
 				.resolucaoMissaoAberta(telaResolucaoMissao != null)
 				.gloriaAberta(telaResolucaoGloria != null)
 				.build();
-		VisaoFluxo visaoFluxo = AdaptadorVisaoFluxo.converter(payload, meuId);
+		VisaoFluxo visaoFluxo = AdaptadorVisaoFluxo.converter(payload.documento(), meuId);
 		EstadoFluxoJogo estadoFluxo = fluxoJogo.avaliar(visaoFluxo, contexto);
 		aplicarEstadoFluxo(estadoFluxo, payload);
 		definirTelaAjuda(telaAjudaAtual());
 	}
 
-	private void aplicarEstadoFluxo(EstadoFluxoJogo estadoFluxo, JsonObject payload) {
+	private void aplicarEstadoFluxo(EstadoFluxoJogo estadoFluxo, ModeloPartida payload) {
 		if (estadoFluxo.contemEfeito(EfeitoFluxo.FECHAR_SELECAO_EVENTO)) {
 			fecharTelaSelecaoEvento();
 		}
@@ -366,9 +364,9 @@ public class MermarTelaController implements ControllerContent<JPanel> {
 		}
 	}
 
-	void abrirTelaSelecaoEvento(JsonObject payload) {
+	void abrirTelaSelecaoEvento(ModeloPartida payload) {
 		fecharTelasDedicadas();
-		telaSelecaoEvento = comNotificador(new TelaSelecaoEvento(estado.rede()::enviarComando,
+		telaSelecaoEvento = comNotificador(new TelaSelecaoEvento(this::enviarEvento,
 				this::fecharTelaSelecaoEvento));
 		tabuleiro.pararAnimacao();
 		if (tabuleiro.getParent() == panel) {
@@ -399,7 +397,7 @@ public class MermarTelaController implements ControllerContent<JPanel> {
 		definirTelaAjuda(telaAjudaAtual());
 	}
 
-	void abrirTelaDraft(JsonObject payload) {
+	void abrirTelaDraft(ModeloPartida payload) {
 		fecharTelaResumoInicioTurno();
 		descartarTelaCombate();
 		if (telaSelecaoCapitaes != null) {
@@ -411,8 +409,8 @@ public class MermarTelaController implements ControllerContent<JPanel> {
 			telaDraft.desativar();
 			panel.remove(telaDraft);
 		}
-		telaDraft = comNotificador(new TelaDraft(estado.catalogo(), estado.rede()::enviarComando,
-				estado.rede().barramento(), this::fecharTelaDraft));
+		telaDraft = comNotificador(new TelaDraft(estado.catalogo(), this::enviarEvento,
+				estado.controlador(), this::fecharTelaDraft));
 		tabuleiro.pararAnimacao();
 		if (tabuleiro.getParent() == panel) {
 			panel.remove(tabuleiro);
@@ -443,7 +441,7 @@ public class MermarTelaController implements ControllerContent<JPanel> {
 		definirTelaAjuda(AjudaContextual.Tela.TABULEIRO);
 	}
 
-	void abrirTelaSelecaoCapitaes(JsonObject payload) {
+	void abrirTelaSelecaoCapitaes(ModeloPartida payload) {
 		fecharTelaResumoInicioTurno();
 		descartarTelaCombate();
 		if (telaComercio != null) {
@@ -481,7 +479,7 @@ public class MermarTelaController implements ControllerContent<JPanel> {
 			panel.remove(telaSelecaoCapitaes);
 		}
 		telaSelecaoCapitaes = comNotificador(new TelaSelecaoCapitaes(estado.catalogo(),
-				estado.rede()::enviarComando, estado.rede().barramento(), this::fecharTelaSelecaoCapitaes));
+				this::enviarEvento, estado.controlador(), this::fecharTelaSelecaoCapitaes));
 		tabuleiro.pararAnimacao();
 		if (tabuleiro.getParent() == panel) {
 			panel.remove(tabuleiro);
@@ -512,14 +510,14 @@ public class MermarTelaController implements ControllerContent<JPanel> {
 		definirTelaAjuda(AjudaContextual.Tela.TABULEIRO);
 	}
 
-	void abrirTelaResumoInicioTurno(JsonObject payload) {
+	void abrirTelaResumoInicioTurno(ModeloPartida payload) {
 		if (telaResumoInicioTurno != null) {
 			telaResumoInicioTurno.desativar();
 			panel.remove(telaResumoInicioTurno);
 		}
 		fecharTelasDedicadasExcetoResumo();
 		telaResumoInicioTurno = new TelaResumoInicioTurno(estado.catalogo(),
-				this::confirmarResumoInicioTurno, estado.rede().barramento());
+				this::confirmarResumoInicioTurno, estado.controlador());
 		tabuleiro.pararAnimacao();
 		if (tabuleiro.getParent() == panel) {
 			panel.remove(tabuleiro);
@@ -594,21 +592,17 @@ public class MermarTelaController implements ControllerContent<JPanel> {
 	}
 
 	private void enviarConfirmacaoResumo(String resumoId) {
-		JsonObject.Builder comando = JsonObject.builder().put("acao", Partida.ACAO_CONFIRMAR_RESUMO);
-		if (resumoId != null && !resumoId.isBlank()) {
-			comando.put("resumoId", resumoId);
-		}
-		JsonObject payload = comando.build();
+		EventoJogo evento = new EventoJogo.ConfirmarResumo(resumoId);
 		AcoesPanel acoes = estado.acoesPanel();
 		if (acoes != null) {
 			try {
-				acoes.enviarComandoDireto(payload);
+				acoes.enviarComandoDireto(evento);
 			} catch (Exception e) {
 				log.debug("Falha ao enviar confirmação do resumo", e);
 			}
 			return;
 		}
-		enviarComandoMenu(payload);
+		enviarEventoMenu(evento);
 	}
 
 	private void fecharTelaResumoInicioTurno() {
@@ -620,30 +614,8 @@ public class MermarTelaController implements ControllerContent<JPanel> {
 		telaResumoInicioTurno = null;
 	}
 
-	private static Set<String> extrairAtividadesPorto(JsonObject payload) {
-		if (payload == null) {
-			return Set.of();
-		}
-		JsonObject porto = payload.getObject("visaoPrivada")
-				.flatMap(privada -> privada.getObject("porto")).orElse(null);
-		if (porto == null) {
-			return Set.of();
-		}
-		Set<String> atividades = new LinkedHashSet<>();
-		for (JsonValue valor : porto.getArray("atividadesUtilizadas").orElse(JsonArray.empty()).values()) {
-			if (valor instanceof JsonString texto && !texto.value().isBlank()) {
-				atividades.add(texto.value());
-			} else if (valor != null) {
-				String texto = String.valueOf(valor.toJavaObject());
-				if (!texto.isBlank() && !"null".equals(texto)) {
-					atividades.add(texto);
-				}
-			}
-		}
-		return Set.copyOf(atividades);
-	}
 
-	void abrirTelaCombate(JsonObject payload) {
+	void abrirTelaCombate(ModeloPartida payload) {
 		fecharTelaResumoInicioTurno();
 		descartarTelaCombate();
 		if (telaAtaque != null) {
@@ -676,8 +648,8 @@ public class MermarTelaController implements ControllerContent<JPanel> {
 			panel.remove(telaResolucaoMissao);
 			telaResolucaoMissao = null;
 		}
-		telaCombate = comNotificador(new TelaCombate(estado.catalogo(), estado.rede()::enviarComando,
-				estado.rede().barramento(), this::fecharTelaCombate));
+		telaCombate = comNotificador(new TelaCombate(estado.catalogo(), this::enviarEvento,
+				estado.controlador(), this::fecharTelaCombate));
 		tabuleiro.pararAnimacao();
 		if (tabuleiro.getParent() == panel) {
 			panel.remove(tabuleiro);
@@ -694,10 +666,9 @@ public class MermarTelaController implements ControllerContent<JPanel> {
 		TelaCombate tela = telaCombate;
 		if (tela != null) {
 			if (tela.emResultado()) {
-				JsonObject publica = estado.ultimoEstadoPartida() == null ? JsonObject.empty()
-						: estado.ultimoEstadoPartida().getObject("visaoPublica")
-								.orElse(JsonObject.empty());
-				JsonObject combate = publica.getObject("combate").orElse(JsonObject.empty());
+				ObjetoApresentacao publica = estado.ultimoEstadoPartida() == null ? ObjetoApresentacao.empty()
+						: estado.ultimoEstadoPartida().publica();
+				ObjetoApresentacao combate = publica.getObject("combate").orElse(ObjetoApresentacao.empty());
 				String assinatura = CoordenadorFluxoJogo.assinaturaResultadoCombate(
 						tela.numeroCombate(), combate.getString("agressor").orElse(""),
 						combate.getString("defensor").orElse(""),
@@ -708,9 +679,9 @@ public class MermarTelaController implements ControllerContent<JPanel> {
 			}
 		}
 		voltarAoTabuleiro();
-		JsonObject ultimo = estado.ultimoEstadoPartida();
+		ModeloPartida ultimo = estado.ultimoEstadoPartida();
 		if (ultimo != null) {
-			VisaoFluxo visao = AdaptadorVisaoFluxo.converter(ultimo, null);
+			VisaoFluxo visao = AdaptadorVisaoFluxo.converter(ultimo.documento(), null);
 			if (fluxoJogo.deveApresentarResumo(visao)) {
 				abrirTelaResumoInicioTurno(ultimo);
 			}
@@ -725,7 +696,7 @@ public class MermarTelaController implements ControllerContent<JPanel> {
 		}
 	}
 
-	void abrirTelaAtaqueMercante(JsonObject payload) {
+	void abrirTelaAtaqueMercante(ModeloPartida payload) {
 		fecharTelaResumoInicioTurno();
 		if (telaAtaque != null) {
 			telaAtaque.desativar();
@@ -753,7 +724,7 @@ public class MermarTelaController implements ControllerContent<JPanel> {
 			telaResolucaoMissao = null;
 		}
 		telaAtaque = comNotificador(new TelaAtaqueMercante(estado.catalogo(),
-				estado.rede()::enviarComando, estado.rede().barramento(), this::voltarAoTabuleiro));
+				this::enviarEvento, estado.controlador(), this::voltarAoTabuleiro));
 		tabuleiro.pararAnimacao();
 		if (tabuleiro.getParent() == panel) {
 			panel.remove(tabuleiro);
@@ -766,37 +737,9 @@ public class MermarTelaController implements ControllerContent<JPanel> {
 		definirTelaAjuda(AjudaContextual.Tela.ATAQUE_MERCANTE);
 	}
 
-	private Map<String, String> extrairNomesJogadores(JsonObject payload) {
-		LinkedHashMap<String, String> nomes = new LinkedHashMap<>();
-		lerParticipantes(estado.ultimoEstadoSala(), nomes);
-		JsonObject sala = payload == null ? null : payload.getObject("sala").orElse(null);
-		lerParticipantes(sala, nomes);
-		ClientePartida cliente = estado.rede().cliente();
-		if (cliente != null && cliente.idJogador() != null && !cliente.idJogador().isBlank()
-				&& cliente.nome() != null && !cliente.nome().isBlank()) {
-			nomes.putIfAbsent(cliente.idJogador(), cliente.nome());
-		}
-		return nomes;
-	}
-
-	private static void lerParticipantes(JsonObject sala, Map<String, String> nomes) {
-		if (sala == null) {
-			return;
-		}
-		for (JsonValue valor : sala.getArray("participantes").orElse(JsonArray.empty()).values()) {
-			if (!(valor instanceof JsonObject participante)) {
-				continue;
-			}
-			String id = participante.getString("id").orElse("");
-			String nome = participante.getString("nome").orElse("");
-			if (!id.isBlank() && !nome.isBlank()) {
-				nomes.put(id, nome);
-			}
-		}
-	}
 
 	private void aplicarEstadoCache() {
-		JsonObject partida = estado.ultimoEstadoPartida();
+		ModeloPartida partida = estado.ultimoEstadoPartida();
 		if (partida != null) {
 			atualizarVisaoPartida(partida);
 		} else {
@@ -862,43 +805,45 @@ public class MermarTelaController implements ControllerContent<JPanel> {
 	}
 
 	private void iniciarOuvinte() {
-		if (ouvindo) {
+		if (assinaturaPartida != null) {
 			return;
 		}
-		if (ouvintePartida == null) {
-			ouvintePartida = new BarramentoRede.Ouvinte() {
-				@Override
-				public void aoReceber(Envelope envelope) {
-					if (envelope.tipo() == TipoMensagem.ESTADO_PARTIDA) {
-						atualizarVisaoPartida(envelope.payload());
-					} else if (rotaMovimento.ativa() && envelope.tipo() == TipoMensagem.RESULTADO_COMANDO) {
-						tratarEventosRota(rotaMovimento.aoReceberResultado(
-								AdaptadorRotaRede.resultado(envelope.payload())));
-					} else if (rotaMovimento.ativa() && envelope.tipo() == TipoMensagem.ERRO) {
-						tratarEventosRota(rotaMovimento.aoReceberErro(
-								envelope.payload().getString("mensagem").orElse("Movimento recusado.")));
-					}
-				}
+		assinaturaPartida = estado.controlador().assinar(new OuvinteTelaPartida() {
+			@Override
+			public void aoAtualizarPartida(ModeloPartida modelo) {
+				atualizarVisaoPartida(modelo);
+			}
 
-				@Override
-				public void aoMudarEstado(BarramentoRede.EstadoConexao conexao, String detalhe) {
-					if (rotaMovimento.ativa() && conexao != BarramentoRede.EstadoConexao.CONECTADO) {
-						tratarEventosRota(rotaMovimento.aoMudarConexao(
-								AdaptadorPartidaRemota.traduzirEstado(conexao), detalhe));
-					}
+			@Override
+			public void aoReceberResultado(ModeloResultado resultado) {
+				if (rotaMovimento.ativa()) {
+					tratarEventosRota(rotaMovimento.aoReceberResultado(
+							AdaptadorRotaRede.resultado(resultado)));
 				}
-			};
-		}
-		estado.rede().barramento().adicionarOuvinte(ouvintePartida);
-		ouvindo = true;
+			}
+
+			@Override
+			public void aoReceberErro(ErroJogo erro) {
+				if (rotaMovimento.ativa() && erro != null) {
+					tratarEventosRota(rotaMovimento.aoReceberErro(
+							erro.mensagem().isBlank() ? "Movimento recusado." : erro.mensagem()));
+				}
+			}
+
+			@Override
+			public void aoMudarConexao(EstadoConexao conexao, String detalhe) {
+				if (rotaMovimento.ativa() && conexao != EstadoConexao.CONECTADO) {
+					tratarEventosRota(rotaMovimento.aoMudarConexao(conexao, detalhe));
+				}
+			}
+		});
 	}
 
 	private void pararOuvinte() {
-		if (!ouvindo || ouvintePartida == null) {
-			return;
+		if (assinaturaPartida != null) {
+			assinaturaPartida.cancelar();
+			assinaturaPartida = null;
 		}
-		estado.rede().barramento().removerOuvinte(ouvintePartida);
-		ouvindo = false;
 	}
 
 	private void executarMoverMenu(MenuAcoesFlutuante.OpcaoMover destino) {
@@ -925,12 +870,12 @@ public class MermarTelaController implements ControllerContent<JPanel> {
 			mostrarAvisoStatus("A rota não está mais disponível. Escolha o destino novamente.");
 			return;
 		}
-		ClientePartida cliente = estado.rede().cliente();
-		if (!estado.rede().ativa() || cliente == null || cliente.idJogador() == null) {
+		String meuId = estado.controladorSala().meuId();
+		if (!estado.controladorSala().ativa() || meuId == null || meuId.isBlank()) {
 			mostrarAvisoStatus("Sem conexão ativa para mover o navio.");
 			return;
 		}
-		List<EventoRota> eventos = rotaMovimento.iniciar(cliente.idJogador(), destino.rota());
+		List<EventoRota> eventos = rotaMovimento.iniciar(meuId, destino.rota());
 		tabuleiro.definirMovimentoEmAndamento(true);
 		tratarEventosRota(eventos);
 	}
@@ -970,15 +915,14 @@ public class MermarTelaController implements ControllerContent<JPanel> {
 	}
 
 	private void enviarComandoRota(EventoRota.EnviarTrecho trecho) {
-		JsonObject comando = AdaptadorProtocoloJson.paraHost(trecho.intencao().documento());
 		long idRota = rotaMovimento.idRota();
 		Thread.ofVirtual().name("mermar-rota").start(() -> {
 			try {
-				Envelope enviado = estado.rede().enviarComando(comando);
+				long sequencia = estado.controlador().enviarIntencao(trecho.intencao());
 				SwingUtilities.invokeLater(() -> {
 					if (rotaMovimento.ativa() && rotaMovimento.idRota() == idRota
 							&& rotaMovimento.indiceAtual() == trecho.indice()) {
-						tratarEventosRota(rotaMovimento.registrarSequencia(enviado.sequencia()));
+						tratarEventosRota(rotaMovimento.registrarSequencia(sequencia));
 					}
 				});
 			} catch (java.io.IOException e) {
@@ -1004,11 +948,7 @@ public class MermarTelaController implements ControllerContent<JPanel> {
 			acoes.acionarRastrearMenu(alvo);
 			return;
 		}
-		JsonObject.Builder comando = JsonObject.builder().put("acao", Partida.ACAO_RASTREAR);
-		if (alvo != null && !alvo.isBlank()) {
-			comando.put("alvo", alvo.trim());
-		}
-		enviarComandoMenu(comando.build());
+		enviarEventoMenu(new EventoJogo.Rastrear(alvo));
 	}
 
 	private void executarAtracarMenu(String zona, String porto) {
@@ -1020,11 +960,7 @@ public class MermarTelaController implements ControllerContent<JPanel> {
 			acoes.acionarAtracarMenu(zona, porto);
 			return;
 		}
-		enviarComandoMenu(JsonObject.builder()
-				.put("acao", Partida.ACAO_MOVER)
-				.put("zona", zona)
-				.put("porto", porto)
-				.build());
+		enviarEventoMenu(new EventoJogo.Mover(zona, porto));
 	}
 
 	private void executarDesatracarMenu(String zona) {
@@ -1036,10 +972,7 @@ public class MermarTelaController implements ControllerContent<JPanel> {
 			acoes.acionarDesatracarMenu(zona);
 			return;
 		}
-		enviarComandoMenu(JsonObject.builder()
-				.put("acao", Partida.ACAO_MOVER)
-				.put("zona", zona)
-				.build());
+		enviarEventoMenu(new EventoJogo.Mover(zona, null));
 	}
 
 	private void executarResolverDecisaoMenu(String decisaoId, String opcao) {
@@ -1051,11 +984,7 @@ public class MermarTelaController implements ControllerContent<JPanel> {
 			acoes.acionarResolverDecisaoMenu(decisaoId, opcao);
 			return;
 		}
-		enviarComandoMenu(JsonObject.builder()
-				.put("acao", Partida.ACAO_RESOLVER_DECISAO)
-				.put("decisaoId", decisaoId)
-				.put("opcao", opcao)
-				.build());
+		enviarEventoMenu(new EventoJogo.ResolverDecisao(decisaoId, opcao));
 	}
 
 	private void executarPassarMenu() {
@@ -1064,7 +993,7 @@ public class MermarTelaController implements ControllerContent<JPanel> {
 			acoes.acionarPassarMenu();
 			return;
 		}
-		enviarComandoMenu(JsonObject.builder().put("acao", Partida.ACAO_PASSAR).build());
+		enviarEventoMenu(new EventoJogo.Passar());
 	}
 
 	private void executarPortoMenu(String atividade) {
@@ -1115,12 +1044,7 @@ public class MermarTelaController implements ControllerContent<JPanel> {
 			acoes.acionarReivindicarMissaoMenu(id);
 			return;
 		}
-		enviarComandoMenu(JsonObject.builder()
-				.put("acao", Partida.ACAO_PORTO)
-				.put("atividade", AcaoPorto.ATIVIDADE_MISSAO)
-				.put("operacao", "REIVINDICAR")
-				.put("missao", id)
-				.build());
+		enviarEventoMenu(new EventoJogo.Missao("REIVINDICAR", id));
 	}
 
 	void abrirTelaRelatorioMissao(String missaoId) {
@@ -1158,7 +1082,7 @@ public class MermarTelaController implements ControllerContent<JPanel> {
 			telaResolucaoMissao = null;
 		}
 		telaRelatorio = comNotificador(new TelaRelatorioMissao(estado.catalogo(),
-				estado.rede()::enviarComando, estado.rede().barramento(), this::voltarAoTabuleiro,
+				this::enviarEvento, estado.controlador(), this::voltarAoTabuleiro,
 				missaoId));
 		tabuleiro.pararAnimacao();
 		if (tabuleiro.getParent() == panel) {
@@ -1173,10 +1097,9 @@ public class MermarTelaController implements ControllerContent<JPanel> {
 	}
 
 	void abrirTelaResolucaoRumor() {
-		JsonObject payload = estado.ultimoEstadoPartida();
-		JsonObject rumor = payload == null ? null
-				: payload.getObject("visaoPrivada")
-						.flatMap(privada -> privada.getObject("recursos"))
+		ModeloPartida payload = estado.ultimoEstadoPartida();
+		ObjetoApresentacao rumor = payload == null ? null
+				: payload.privada().getObject("recursos")
 						.flatMap(recursos -> recursos.getObject("rumor")).orElse(null);
 		abrirTelaResolucaoRumor(rumor);
 	}
@@ -1187,7 +1110,7 @@ public class MermarTelaController implements ControllerContent<JPanel> {
 		}
 		voltarAoTabuleiro();
 		telaResolucaoGloria = comNotificador(new TelaResolucaoGloria(estado.catalogo(), cartaId,
-				estado.rede()::enviarComando, estado.rede().barramento(), this::voltarAoTabuleiro));
+				this::enviarEvento, estado.controlador(), this::voltarAoTabuleiro));
 		tabuleiro.pararAnimacao();
 		panel.remove(tabuleiro);
 		panel.add(telaResolucaoGloria, BorderLayout.CENTER);
@@ -1196,7 +1119,7 @@ public class MermarTelaController implements ControllerContent<JPanel> {
 		panel.repaint();
 	}
 
-	void abrirTelaResolucaoRumor(JsonObject rumor) {
+	void abrirTelaResolucaoRumor(ObjetoApresentacao rumor) {
 		if (rumor == null || rumor.isEmpty()) {
 			return;
 		}
@@ -1232,7 +1155,7 @@ public class MermarTelaController implements ControllerContent<JPanel> {
 			telaRecrutamento = null;
 		}
 		telaResolucaoRumor = comNotificador(new TelaResolucaoRumor(estado.catalogo(),
-				estado.rede()::enviarComando, estado.rede().barramento(), this::voltarAoTabuleiro));
+				this::enviarEvento, estado.controlador(), this::voltarAoTabuleiro));
 		tabuleiro.pararAnimacao();
 		if (tabuleiro.getParent() == panel) {
 			panel.remove(tabuleiro);
@@ -1246,7 +1169,7 @@ public class MermarTelaController implements ControllerContent<JPanel> {
 		enviarComandoResolverRumor(rumor);
 	}
 
-	private void enviarComandoResolverRumor(JsonObject rumor) {
+	private void enviarComandoResolverRumor(ObjetoApresentacao rumor) {
 		String acao = rumor.getString("acao").orElse("").trim().toUpperCase(Locale.ROOT);
 		String rumorId = rumor.getString("id").orElse("");
 		AcoesPanel acoes = estado.acoesPanel();
@@ -1254,18 +1177,11 @@ public class MermarTelaController implements ControllerContent<JPanel> {
 			acoes.acionarResolverRumorMenu(acao, rumorId);
 			return;
 		}
-		JsonObject.Builder comando;
 		if (PrevisaoRumor.investigaRastreando(acao)) {
-			comando = JsonObject.builder().put("acao", Partida.ACAO_RASTREAR).put("investigarRumor", true);
-			if (!rumorId.isBlank()) {
-				comando.put("rumor", rumorId);
-			}
+			enviarEventoMenu(new EventoJogo.InvestigarRumor(rumorId));
 		} else {
-			comando = JsonObject.builder().put("acao", Partida.ACAO_PORTO)
-					.put("atividade", AcaoPorto.ATIVIDADE_RUMOR)
-					.put("operacao", PrevisaoRumor.operacaoInvestigacaoRumor(acao));
+			enviarEventoMenu(new EventoJogo.Rumor(PrevisaoRumor.operacaoInvestigacaoRumor(acao)));
 		}
-		enviarComandoMenu(comando.build());
 	}
 
 	private void resolverMissaoPelaCarta() {
@@ -1283,15 +1199,14 @@ public class MermarTelaController implements ControllerContent<JPanel> {
 	}
 
 	void abrirTelaResolucaoMissao() {
-		JsonObject payload = estado.ultimoEstadoPartida();
-		JsonObject missao = payload == null ? null
-				: payload.getObject("visaoPrivada")
-						.flatMap(privada -> privada.getObject("recursos"))
+		ModeloPartida payload = estado.ultimoEstadoPartida();
+		ObjetoApresentacao missao = payload == null ? null
+				: payload.privada().getObject("recursos")
 						.flatMap(recursos -> recursos.getObject("missao")).orElse(null);
 		abrirTelaResolucaoMissao(missao);
 	}
 
-	void abrirTelaResolucaoMissao(JsonObject missao) {
+	void abrirTelaResolucaoMissao(ObjetoApresentacao missao) {
 		if (missao == null || missao.isEmpty()) {
 			return;
 		}
@@ -1327,7 +1242,7 @@ public class MermarTelaController implements ControllerContent<JPanel> {
 			telaResolucaoRumor = null;
 		}
 		telaResolucaoMissao = comNotificador(new TelaResolucaoMissao(estado.catalogo(),
-				estado.rede()::enviarComando, estado.rede().barramento(), this::voltarAoTabuleiro));
+				this::enviarEvento, estado.controlador(), this::voltarAoTabuleiro));
 		tabuleiro.pararAnimacao();
 		if (tabuleiro.getParent() == panel) {
 			panel.remove(tabuleiro);
@@ -1341,7 +1256,7 @@ public class MermarTelaController implements ControllerContent<JPanel> {
 		enviarComandoResolverMissao(missao);
 	}
 
-	private void enviarComandoResolverMissao(JsonObject missao) {
+	private void enviarComandoResolverMissao(ObjetoApresentacao missao) {
 		String conclusao = missao.getString("conclusao").orElse("").trim().toUpperCase(Locale.ROOT);
 		String missaoId = missao.getString("id").orElse("");
 		int postos = missao.getNumber("postosEstabelecidos").map(BigDecimal::intValue).orElse(0);
@@ -1352,17 +1267,11 @@ public class MermarTelaController implements ControllerContent<JPanel> {
 			acoes.acionarResolverMissaoMenu(conclusao, missaoId, operacao);
 			return;
 		}
-		JsonObject comando;
 		if (PrevisaoMissao.usaRastrearNoMar(conclusao)) {
-			comando = JsonObject.builder().put("acao", Partida.ACAO_RASTREAR).build();
+			enviarEventoMenu(new EventoJogo.Rastrear(null));
 		} else {
-			comando = JsonObject.builder().put("acao", Partida.ACAO_PORTO)
-					.put("atividade", AcaoPorto.ATIVIDADE_MISSAO)
-					.put("operacao", operacao)
-					.put("missao", missaoId)
-					.build();
+			enviarEventoMenu(new EventoJogo.Missao(operacao, missaoId));
 		}
-		enviarComandoMenu(comando);
 	}
 
 	void abrirTelaRecrutamento() {
@@ -1398,7 +1307,7 @@ public class MermarTelaController implements ControllerContent<JPanel> {
 			telaResolucaoMissao = null;
 		}
 		telaRecrutamento = comNotificador(new TelaRecrutamentoTripulacao(estado.catalogo(),
-				enviadorTela(), estado.rede().barramento(), this::voltarAoTabuleiro));
+				enviadorTela(), estado.controlador(), this::voltarAoTabuleiro));
 		tabuleiro.pararAnimacao();
 		if (tabuleiro.getParent() == panel) {
 			panel.remove(tabuleiro);
@@ -1416,40 +1325,41 @@ public class MermarTelaController implements ControllerContent<JPanel> {
 		if (acoes != null) {
 			return acoes::enviarComandoDireto;
 		}
-		return estado.rede()::enviarComando;
+		return this::enviarEvento;
 	}
 
 	void abrirTelaCompra() {
 		mostrarTelaComercio(comNotificador(new TelaCompraMercadoria(estado.catalogo(),
-				estado.rede()::enviarComando, estado.rede().barramento(), this::voltarAoTabuleiro)));
+				this::enviarEvento, estado.controlador(), this::voltarAoTabuleiro)));
 		definirTelaAjuda(AjudaContextual.Tela.COMPRA);
 	}
 
 	void abrirTelaVenda() {
-		if (!TelaVendaMercadoria.temMercadoriaParaVender(estado.ultimoEstadoPartida())) {
+		ModeloPartida partidaAtual = estado.ultimoEstadoPartida();
+		if (partidaAtual == null || !TelaVendaMercadoria.temMercadoriaParaVender(partidaAtual.documento())) {
 			mostrarAvisoStatus("Porão vazio — não há mercadorias para vender neste porto.");
 			return;
 		}
 		mostrarTelaComercio(comNotificador(new TelaVendaMercadoria(estado.catalogo(),
-				estado.rede()::enviarComando, estado.rede().barramento(), this::voltarAoTabuleiro)));
+				this::enviarEvento, estado.controlador(), this::voltarAoTabuleiro)));
 		definirTelaAjuda(AjudaContextual.Tela.VENDA);
 	}
 
 	void abrirTelaEstaleiro() {
 		mostrarTelaComercio(comNotificador(new TelaEstaleiro(estado.catalogo(),
-				estado.rede()::enviarComando, estado.rede().barramento(), this::voltarAoTabuleiro)));
+				this::enviarEvento, estado.controlador(), this::voltarAoTabuleiro)));
 		definirTelaAjuda(AjudaContextual.Tela.ESTALEIRO);
 	}
 
 	void abrirTelaObterRumor() {
 		mostrarTelaComercio(comNotificador(new TelaObterRumor(estado.catalogo(), enviadorTela(),
-				estado.rede().barramento(), this::voltarAoTabuleiro)));
+				estado.controlador(), this::voltarAoTabuleiro)));
 		definirTelaAjuda(AjudaContextual.Tela.OBTER_RUMOR);
 	}
 
 	void abrirTelaEnterrarOuro() {
 		mostrarTelaComercio(comNotificador(new TelaEnterrarOuro(estado.catalogo(), enviadorTela(),
-				estado.rede().barramento(), this::voltarAoTabuleiro)));
+				estado.controlador(), this::voltarAoTabuleiro)));
 		definirTelaAjuda(AjudaContextual.Tela.ENTERRAR_OURO);
 	}
 
@@ -1703,17 +1613,19 @@ public class MermarTelaController implements ControllerContent<JPanel> {
 		dialogo.setVisible(true);
 	}
 
-	private void enviarComandoMenu(JsonObject comando) {
-		if (comando == null || !estado.rede().ativa()) {
+	private void enviarEvento(EventoJogo evento) throws java.io.IOException {
+		if (evento == null) {
 			return;
 		}
-		Thread.ofVirtual().name("mermar-menu-acao").start(() -> {
-			try {
-				estado.rede().enviarComando(comando);
-			} catch (Exception e) {
-				log.debug("Falha ao enviar comando do menu flutuante", e);
-			}
-		});
+		estado.controlador().despachar(evento);
+	}
+
+	private void enviarEventoMenu(EventoJogo evento) {
+		try {
+			enviarEvento(evento);
+		} catch (java.io.IOException e) {
+			log.debug("Falha ao enviar comando do menu flutuante", e);
+		}
 	}
 
 	@OnHide

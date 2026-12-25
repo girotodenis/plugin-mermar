@@ -7,10 +7,10 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 
-import com.dsg.nexusmod.json.JsonArray;
-import com.dsg.nexusmod.json.JsonObject;
-import com.dsg.nexusmod.json.JsonString;
-import com.dsg.nexusmod.json.JsonValue;
+import com.dsg.nexusmod.mermar.apresentacao.ListaApresentacao;
+import com.dsg.nexusmod.mermar.apresentacao.ObjetoApresentacao;
+import com.dsg.nexusmod.mermar.apresentacao.TextoApresentacao;
+import com.dsg.nexusmod.mermar.apresentacao.ValorApresentacao;
 
 /**
  * Lê a trilha pública de recompensas e descreve a situação de pirataria de um
@@ -22,29 +22,29 @@ final class RecompensasPublicas {
 	private RecompensasPublicas() {
 	}
 
-	static Map<String, Integer> doJogador(JsonObject visaoPublica, String jogadorId) {
+	static Map<String, Integer> doJogador(ObjetoApresentacao visaoPublica, String jogadorId) {
 		Map<String, Integer> resultado = new LinkedHashMap<>();
 		if (visaoPublica == null || jogadorId == null || jogadorId.isBlank()) {
 			return resultado;
 		}
-		JsonObject tabuleiro = visaoPublica.getObject("tabuleiro").orElse(JsonObject.empty());
-		for (JsonObject fonte : List.of(visaoPublica, tabuleiro)) {
-			JsonObject trilha = fonte.getObject("trilhaRecompensas").orElse(null);
+		ObjetoApresentacao tabuleiro = visaoPublica.getObject("tabuleiro").orElse(ObjetoApresentacao.empty());
+		for (ObjetoApresentacao fonte : List.of(visaoPublica, tabuleiro)) {
+			ObjetoApresentacao trilha = fonte.getObject("trilhaRecompensas").orElse(null);
 			if (trilha == null) {
 				continue;
 			}
-			JsonObject porJogador = trilha.getObject("porJogador").orElse(null);
+			ObjetoApresentacao porJogador = trilha.getObject("porJogador").orElse(null);
 			if (porJogador == null) {
 				continue;
 			}
-			JsonValue valor = porJogador.get(jogadorId);
-			if (valor instanceof JsonArray linhas) {
-				for (JsonValue item : linhas.values()) {
-					String linha = item instanceof JsonString texto ? texto.value()
+			ValorApresentacao valor = porJogador.get(jogadorId);
+			if (valor instanceof ListaApresentacao linhas) {
+				for (ValorApresentacao item : linhas.values()) {
+					String linha = item instanceof TextoApresentacao texto ? texto.value()
 							: item == null ? "" : String.valueOf(item.toJavaObject());
 					adicionar(resultado, linha);
 				}
-			} else if (valor instanceof JsonObject objeto) {
+			} else if (valor instanceof ObjetoApresentacao objeto) {
 				for (String nacao : objeto.keys()) {
 					int nivel = objeto.getNumber(nacao).map(BigDecimal::intValue).orElse(0);
 					if (nivel > 0) {

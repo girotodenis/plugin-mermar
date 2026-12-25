@@ -9,15 +9,18 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.lang.reflect.Proxy;
+import java.math.BigDecimal;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
 import org.junit.jupiter.api.Test;
 
+import com.dsg.nexusmod.json.JsonArray;
 import com.dsg.nexusmod.json.JsonObject;
 import com.dsg.nexusmod.osgi.PluginServices;
 import com.dsg.nexusmod.osgi.SimplePluginScope;
+import com.dsg.nexusmod.mermar.aplicacao.porta.EstadoConexao;
 import com.dsg.nexusmod.mermar.dominio.Catalogo;
 import com.dsg.nexusmod.mermar.dominio.ModoCapitaes;
 import com.dsg.nexusmod.ui.SettingsContributor;
@@ -59,23 +62,37 @@ class MermarEstadoJogoTest {
 		BarramentoRede barramento = new BarramentoRede(Runnable::run);
 		MermarEstadoJogo estado = new MermarEstadoJogo(CatalogoXml.carregar(), ConfiguracaoRede.carregar(),
 				barramento);
-		JsonObject sala = JsonObject.builder().put("id", "SALA-1").build();
-		JsonObject partida = JsonObject.builder().put("visaoPublica", JsonObject.empty()).build();
+		JsonObject sala = JsonObject.builder()
+				.put("id", "SALA-1")
+				.put("nome", "Sala Teste")
+				.put("estado", "INICIADA")
+				.put("limiteMinimo", BigDecimal.valueOf(2))
+				.put("limiteMaximo", BigDecimal.valueOf(5))
+				.put("intervaloConfirmado", false)
+				.put("anfitriao", "J1")
+				.put("participantes", JsonArray.of(
+						JsonObject.builder().put("id", "J1").put("nome", "Ana").put("anfitriao", true)
+								.put("pronto", true).put("conectado", true).build(),
+						JsonObject.builder().put("id", "J2").put("nome", "Bruno").put("anfitriao", false)
+								.put("pronto", true).put("conectado", true).build()))
+				.build();
+		JsonObject partida = JsonObject.builder().put("visaoPublica", JsonObject.empty())
+				.put("visaoPrivada", JsonObject.builder().put("jogador", "J1").build()).build();
 
 		barramento.publicar(new Envelope(TipoMensagem.ESTADO_SALA, "SALA-1", "J1", 1, sala));
 		barramento.publicar(new Envelope(TipoMensagem.ESTADO_PARTIDA, "P1", "J1", 2, partida));
 		barramento.publicarEstado(BarramentoRede.EstadoConexao.CONECTADO, "Conectado ao anfitrião");
 
-		assertEquals("SALA-1", estado.ultimoEstadoSala().getString("id").orElse(""));
+		assertEquals("SALA-1", estado.ultimoEstadoSala().id());
 		assertNotNull(estado.ultimoEstadoPartida());
-		assertEquals(BarramentoRede.EstadoConexao.CONECTADO, estado.ultimoEstadoConexao());
+		assertEquals(EstadoConexao.CONECTADO, estado.ultimoEstadoConexao());
 		assertEquals("Conectado ao anfitrião", estado.ultimoDetalheConexao());
 		assertTrue(estado.partidaAtiva());
 
 		estado.encerrar();
 		assertNull(estado.ultimoEstadoSala());
 		assertNull(estado.ultimoEstadoPartida());
-		assertEquals(BarramentoRede.EstadoConexao.DESCONECTADO, estado.ultimoEstadoConexao());
+		assertEquals(EstadoConexao.DESCONECTADO, estado.ultimoEstadoConexao());
 		assertEquals("", estado.ultimoDetalheConexao());
 		assertFalse(estado.partidaAtiva());
 
@@ -90,9 +107,23 @@ class MermarEstadoJogoTest {
 		MermarEstadoJogo estado = new MermarEstadoJogo(CatalogoXml.carregar(), ConfiguracaoRede.carregar(),
 				barramento);
 		barramento.publicar(new Envelope(TipoMensagem.ESTADO_SALA, "SALA-1", "J1", 1,
-				JsonObject.builder().put("id", "SALA-1").build()));
+				JsonObject.builder()
+				.put("id", "SALA-1")
+				.put("nome", "Sala Teste")
+				.put("estado", "INICIADA")
+				.put("limiteMinimo", BigDecimal.valueOf(2))
+				.put("limiteMaximo", BigDecimal.valueOf(5))
+				.put("intervaloConfirmado", false)
+				.put("anfitriao", "J1")
+				.put("participantes", JsonArray.of(
+						JsonObject.builder().put("id", "J1").put("nome", "Ana").put("anfitriao", true)
+								.put("pronto", true).put("conectado", true).build(),
+						JsonObject.builder().put("id", "J2").put("nome", "Bruno").put("anfitriao", false)
+								.put("pronto", true).put("conectado", true).build()))
+				.build()));
 		barramento.publicar(new Envelope(TipoMensagem.ESTADO_PARTIDA, "P1", "J1", 2,
-				JsonObject.builder().put("visaoPublica", JsonObject.empty()).build()));
+				JsonObject.builder().put("visaoPublica", JsonObject.empty())
+						.put("visaoPrivada", JsonObject.builder().put("jogador", "J1").build()).build()));
 
 		estado.limparCache();
 

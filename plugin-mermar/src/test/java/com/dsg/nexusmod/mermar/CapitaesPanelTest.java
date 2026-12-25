@@ -11,46 +11,47 @@ import java.util.List;
 
 import org.junit.jupiter.api.Test;
 
-import com.dsg.nexusmod.json.JsonArray;
-import com.dsg.nexusmod.json.JsonObject;
-import com.dsg.nexusmod.json.JsonValue;
+import com.dsg.nexusmod.mermar.apresentacao.ListaApresentacao;
+import com.dsg.nexusmod.mermar.apresentacao.ListaApresentacao;
+import com.dsg.nexusmod.mermar.apresentacao.ObjetoApresentacao;
+import com.dsg.nexusmod.mermar.apresentacao.ValorApresentacao;
 import com.dsg.nexusmod.mermar.dominio.Capitao;
 import com.dsg.nexusmod.mermar.dominio.Catalogo;
 import com.dsg.nexusmod.mermar.recursos.CatalogoXml;
 
 class CapitaesPanelTest {
 
-	private static JsonObject sala(String... idsNomes) {
-		List<JsonValue> participantes = new ArrayList<>();
+	private static ObjetoApresentacao sala(String... idsNomes) {
+		List<ValorApresentacao> participantes = new ArrayList<>();
 		for (int i = 0; i + 1 < idsNomes.length; i += 2) {
-			participantes.add(JsonObject.builder()
+			participantes.add(ObjetoApresentacao.builder()
 					.put("id", idsNomes[i])
 					.put("nome", idsNomes[i + 1])
 					.build());
 		}
-		return JsonObject.builder()
-				.put("participantes", JsonArray.of(participantes.toArray(JsonValue[]::new)))
+		return ObjetoApresentacao.builder()
+				.put("participantes", ListaApresentacao.of(participantes.toArray(ValorApresentacao[]::new)))
 				.build();
 	}
 
-	private static JsonObject capitaesPublicos(String jogador1, String capitao1, String jogador2, String capitao2) {
-		return JsonObject.builder()
-				.put(jogador1, JsonObject.builder().put("id", capitao1).build())
-				.put(jogador2, JsonObject.builder().put("id", capitao2).build())
+	private static ObjetoApresentacao capitaesPublicos(String jogador1, String capitao1, String jogador2, String capitao2) {
+		return ObjetoApresentacao.builder()
+				.put(jogador1, ObjetoApresentacao.builder().put("id", capitao1).build())
+				.put(jogador2, ObjetoApresentacao.builder().put("id", capitao2).build())
 				.build();
 	}
 
-	private static JsonObject partidaRevelada(String estado, JsonObject sala, JsonObject capitaes) {
-		return JsonObject.builder()
+	private static ObjetoApresentacao partidaRevelada(String estado, ObjetoApresentacao sala, ObjetoApresentacao capitaes) {
+		return ObjetoApresentacao.builder()
 				.put("estado", estado)
 				.putStrings("jogadores", List.of("J1", "J2"))
 				.put("sala", sala)
-				.put("visaoPublica", JsonObject.builder()
+				.put("visaoPublica", ObjetoApresentacao.builder()
 						.put("estado", estado)
 						.putStrings("jogadores", List.of("J1", "J2"))
 						.build())
-				.put("preparacao", JsonObject.builder()
-						.put("publica", JsonObject.builder()
+				.put("preparacao", ObjetoApresentacao.builder()
+						.put("publica", ObjetoApresentacao.builder()
 								.put("revelada", true)
 								.put("capitaes", capitaes)
 								.build())
@@ -87,7 +88,7 @@ class CapitaesPanelTest {
 	void partidaAtivaColocaCapitaesEmJogoPrimeiroComNomeDoJogadorEEsmaeceOsDemais() {
 		Catalogo catalogo = CatalogoXml.carregar();
 		CapitaesPanel painel = new CapitaesPanel(catalogo);
-		JsonObject payload = partidaRevelada("EM_ANDAMENTO", sala("J1", "Ana", "J2", "Bruno"),
+		ObjetoApresentacao payload = partidaRevelada("EM_ANDAMENTO", sala("J1", "Ana", "J2", "Bruno"),
 				capitaesPublicos("J1", "CAP-05", "J2", "CAP-02"));
 
 		painel.atualizar(payload, null, "J1", "Ana");
@@ -108,7 +109,7 @@ class CapitaesPanelTest {
 	void capitaesEmJogoExibemPiratariaENacoesQueOsCacam() {
 		Catalogo catalogo = CatalogoXml.carregar();
 		CapitaesPanel painel = new CapitaesPanel(catalogo);
-		JsonObject payload = comRecompensasPublicas(
+		ObjetoApresentacao payload = comRecompensasPublicas(
 				partidaRevelada("EM_ANDAMENTO", sala("J1", "Ana", "J2", "Bruno"),
 						capitaesPublicos("J1", "CAP-05", "J2", "CAP-02")),
 				"J1", "ESPANHA=2", "INGLATERRA=1");
@@ -122,18 +123,18 @@ class CapitaesPanelTest {
 		assertEquals("", painel.situacaoPirataDoCapitao("CAP-01"));
 	}
 
-	private static JsonObject comRecompensasPublicas(JsonObject payload, String jogadorId, String... linhas) {
-		JsonObject base = payload.getObject("visaoPublica").orElse(JsonObject.empty());
-		JsonObject.Builder publica = JsonObject.builder();
+	private static ObjetoApresentacao comRecompensasPublicas(ObjetoApresentacao payload, String jogadorId, String... linhas) {
+		ObjetoApresentacao base = payload.getObject("visaoPublica").orElse(ObjetoApresentacao.empty());
+		ObjetoApresentacao.Builder publica = ObjetoApresentacao.builder();
 		for (String chave : base.keys()) {
 			publica.put(chave, base.get(chave));
 		}
-		publica.put("trilhaRecompensas", JsonObject.builder()
-				.put("porJogador", JsonObject.builder()
+		publica.put("trilhaRecompensas", ObjetoApresentacao.builder()
+				.put("porJogador", ObjetoApresentacao.builder()
 						.putStrings(jogadorId, List.of(linhas))
 						.build())
 				.build());
-		JsonObject.Builder total = JsonObject.builder();
+		ObjetoApresentacao.Builder total = ObjetoApresentacao.builder();
 		for (String chave : payload.keys()) {
 			total.put(chave, payload.get(chave));
 		}
@@ -145,13 +146,13 @@ class CapitaesPanelTest {
 	void capitaoPrivadoEmPreparacaoSecretaAparecePrimeiroSemRevelarOsDemais() {
 		Catalogo catalogo = CatalogoXml.carregar();
 		CapitaesPanel painel = new CapitaesPanel(catalogo);
-		JsonObject payload = JsonObject.builder()
+		ObjetoApresentacao payload = ObjetoApresentacao.builder()
 				.put("estado", "EM_ANDAMENTO")
-				.put("visaoPublica", JsonObject.builder().putStrings("jogadores", List.of("J1", "J2")).build())
-				.put("visaoPrivada", JsonObject.builder()
+				.put("visaoPublica", ObjetoApresentacao.builder().putStrings("jogadores", List.of("J1", "J2")).build())
+				.put("visaoPrivada", ObjetoApresentacao.builder()
 						.put("jogador", "J1")
-						.put("recursos", JsonObject.builder()
-								.put("capitao", JsonObject.builder().put("id", "CAP-07").build())
+						.put("recursos", ObjetoApresentacao.builder()
+								.put("capitao", ObjetoApresentacao.builder().put("id", "CAP-07").build())
 								.build())
 						.build())
 				.put("sala", sala("J1", "Ana", "J2", "Bruno"))
@@ -170,7 +171,7 @@ class CapitaesPanelTest {
 	void partidaEncerradaVoltaParaOrdemDoCatalogoSemEsmaecer() {
 		Catalogo catalogo = CatalogoXml.carregar();
 		CapitaesPanel painel = new CapitaesPanel(catalogo);
-		JsonObject payload = partidaRevelada("ENCERRADA", sala("J1", "Ana", "J2", "Bruno"),
+		ObjetoApresentacao payload = partidaRevelada("ENCERRADA", sala("J1", "Ana", "J2", "Bruno"),
 				capitaesPublicos("J1", "CAP-05", "J2", "CAP-02"));
 
 		painel.atualizar(payload, null, "J1", "Ana");
@@ -185,14 +186,14 @@ class CapitaesPanelTest {
 	void usaNaviosDaVisaoPublicaQuandoNaoHaPreparacao() {
 		Catalogo catalogo = CatalogoXml.carregar();
 		CapitaesPanel painel = new CapitaesPanel(catalogo);
-		JsonObject payload = JsonObject.builder()
+		ObjetoApresentacao payload = ObjetoApresentacao.builder()
 				.put("estado", "EM_ANDAMENTO")
 				.putStrings("jogadores", List.of("J1", "J2"))
-				.put("visaoPublica", JsonObject.builder()
+				.put("visaoPublica", ObjetoApresentacao.builder()
 						.putStrings("jogadores", List.of("J1", "J2"))
-						.put("navios", JsonArray.of(JsonObject.builder()
+						.put("navios", ListaApresentacao.of(ObjetoApresentacao.builder()
 								.put("jogador", "J1")
-								.put("capitao", JsonObject.builder().put("id", "CAP-01").build())
+								.put("capitao", ObjetoApresentacao.builder().put("id", "CAP-01").build())
 								.build()))
 						.build())
 				.build();

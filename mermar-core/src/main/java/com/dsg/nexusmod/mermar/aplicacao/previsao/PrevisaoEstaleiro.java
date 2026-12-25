@@ -33,6 +33,10 @@ public final class PrevisaoEstaleiro {
 		return RegrasEstaleiro.CUSTO_MODIFICACAO_PADRAO;
 	}
 
+	public static int custoModificacao(int custoPadrao) {
+		return RegrasEstaleiro.custoModificacao(custoPadrao);
+	}
+
 	public static int custoCompraArma() {
 		return RegrasEstaleiro.CUSTO_COMPRA_ARMA_PADRAO;
 	}

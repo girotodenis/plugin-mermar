@@ -27,10 +27,10 @@ import javax.swing.Scrollable;
 import javax.swing.JTextArea;
 import javax.swing.JToolTip;
 
-import com.dsg.nexusmod.json.JsonArray;
-import com.dsg.nexusmod.json.JsonNull;
-import com.dsg.nexusmod.json.JsonObject;
-import com.dsg.nexusmod.json.JsonValue;
+import com.dsg.nexusmod.mermar.apresentacao.ListaApresentacao;
+import com.dsg.nexusmod.mermar.apresentacao.AusenteApresentacao;
+import com.dsg.nexusmod.mermar.apresentacao.ObjetoApresentacao;
+import com.dsg.nexusmod.mermar.apresentacao.ValorApresentacao;
 import com.dsg.nexusmod.mermar.dominio.Carta;
 import com.dsg.nexusmod.mermar.dominio.Catalogo;
 import com.dsg.nexusmod.mermar.dominio.ResumoEventosPublicos;
@@ -217,14 +217,14 @@ final class InformacoesPanel extends JPanel implements Scrollable {
 		}
 	}
 
-	void atualizar(JsonObject visaoPublica, JsonObject visaoPrivada, JsonObject payloadCompleto) {
-		JsonObject publica = visaoPublica == null ? JsonObject.empty() : visaoPublica;
-		JsonObject privada = visaoPrivada == null ? JsonObject.empty() : visaoPrivada;
+	void atualizar(ObjetoApresentacao visaoPublica, ObjetoApresentacao visaoPrivada, ObjetoApresentacao payloadCompleto) {
+		ObjetoApresentacao publica = visaoPublica == null ? ObjetoApresentacao.empty() : visaoPublica;
+		ObjetoApresentacao privada = visaoPrivada == null ? ObjetoApresentacao.empty() : visaoPrivada;
 		if (publica.isEmpty() && payloadCompleto != null) {
-			publica = payloadCompleto.getObject("visaoPublica").orElse(JsonObject.empty());
+			publica = payloadCompleto.getObject("visaoPublica").orElse(ObjetoApresentacao.empty());
 		}
 		if (privada.isEmpty() && payloadCompleto != null) {
-			privada = payloadCompleto.getObject("visaoPrivada").orElse(JsonObject.empty());
+			privada = payloadCompleto.getObject("visaoPrivada").orElse(ObjetoApresentacao.empty());
 		}
 		meuId = privada.getString("jogador").orElse("");
 		nomesJogadores = extrairNomesJogadores(privada, payloadCompleto);
@@ -236,9 +236,9 @@ final class InformacoesPanel extends JPanel implements Scrollable {
 		atualizarMensagensPrivadas(privada);
 	}
 
-	private Map<String, String> extrairNomesJogadores(JsonObject privada, JsonObject payloadCompleto) {
+	private Map<String, String> extrairNomesJogadores(ObjetoApresentacao privada, ObjetoApresentacao payloadCompleto) {
 		Map<String, String> nomes = new LinkedHashMap<>();
-		JsonObject payload = payloadCompleto == null ? JsonObject.empty() : payloadCompleto;
+		ObjetoApresentacao payload = payloadCompleto == null ? ObjetoApresentacao.empty() : payloadCompleto;
 		payload.getObject("preparacao").flatMap(prep -> prep.getObject("publica"))
 				.flatMap(pub -> pub.getObject("capitaes")).ifPresent(capitaes -> {
 					for (String id : capitaes.keys()) {
@@ -250,8 +250,8 @@ final class InformacoesPanel extends JPanel implements Scrollable {
 					}
 				});
 		payload.getObject("sala").ifPresent(sala -> {
-			for (JsonValue valor : sala.getArray("participantes").orElse(JsonArray.empty()).values()) {
-				if (valor instanceof JsonObject participante) {
+			for (ValorApresentacao valor : sala.getArray("participantes").orElse(ListaApresentacao.empty()).values()) {
+				if (valor instanceof ObjetoApresentacao participante) {
 					String id = participante.getString("id").orElse("");
 					String nome = participante.getString("nome").orElse("");
 					if (!id.isBlank() && !nome.isBlank()) {
@@ -269,7 +269,7 @@ final class InformacoesPanel extends JPanel implements Scrollable {
 		return Map.copyOf(nomes);
 	}
 
-	private ResumoEventosPublicos.Nomes criarNomes(JsonObject publica) {
+	private ResumoEventosPublicos.Nomes criarNomes(ObjetoApresentacao publica) {
 		return new ResumoEventosPublicos.Nomes() {
 			@Override
 			public String porto(String id) {
@@ -311,7 +311,7 @@ final class InformacoesPanel extends JPanel implements Scrollable {
 		return nome == null || nome.isBlank() ? "" : nome;
 	}
 
-	private String rotuloPorto(String id, JsonObject publica) {
+	private String rotuloPorto(String id, ObjetoApresentacao publica) {
 		if (id == null || id.isBlank()) {
 			return "";
 		}
@@ -324,9 +324,9 @@ final class InformacoesPanel extends JPanel implements Scrollable {
 				}
 			}
 		}
-		JsonObject mesa = publica.getObject("tabuleiro").orElse(publica);
-		for (JsonValue valor : mesa.getArray("portos").orElse(JsonArray.empty()).values()) {
-			if (valor instanceof JsonObject porto && id.equals(porto.getString("id").orElse(""))) {
+		ObjetoApresentacao mesa = publica.getObject("tabuleiro").orElse(publica);
+		for (ValorApresentacao valor : mesa.getArray("portos").orElse(ListaApresentacao.empty()).values()) {
+			if (valor instanceof ObjetoApresentacao porto && id.equals(porto.getString("id").orElse(""))) {
 				String nome = porto.getString("nome").orElse("");
 				if (!nome.isBlank()) {
 					return nome.replaceAll("\\s+", " ").trim();
@@ -336,7 +336,7 @@ final class InformacoesPanel extends JPanel implements Scrollable {
 		return id;
 	}
 
-	private String rotuloZona(String id, JsonObject publica) {
+	private String rotuloZona(String id, ObjetoApresentacao publica) {
 		if (id == null || id.isBlank()) {
 			return "";
 		}
@@ -346,9 +346,9 @@ final class InformacoesPanel extends JPanel implements Scrollable {
 				return zona.nome().replaceAll("\\s+", " ").trim();
 			}
 		}
-		JsonObject mesa = publica.getObject("tabuleiro").orElse(publica);
-		for (JsonValue valor : mesa.getArray("zonas").orElse(JsonArray.empty()).values()) {
-			if (valor instanceof JsonObject zona && id.equals(zona.getString("id").orElse(""))) {
+		ObjetoApresentacao mesa = publica.getObject("tabuleiro").orElse(publica);
+		for (ValorApresentacao valor : mesa.getArray("zonas").orElse(ListaApresentacao.empty()).values()) {
+			if (valor instanceof ObjetoApresentacao zona && id.equals(zona.getString("id").orElse(""))) {
 				String nome = zona.getString("nome").orElse("");
 				if (!nome.isBlank()) {
 					return nome.replaceAll("\\s+", " ").trim();
@@ -358,12 +358,12 @@ final class InformacoesPanel extends JPanel implements Scrollable {
 		return id;
 	}
 
-	private String nomeNpc(String id, JsonObject publica) {
+	private String nomeNpc(String id, ObjetoApresentacao publica) {
 		if (id == null || id.isBlank()) {
 			return "";
 		}
-		for (JsonValue valor : publica.getArray("npcs").orElse(JsonArray.empty()).values()) {
-			if (valor instanceof JsonObject npc && id.equalsIgnoreCase(npc.getString("id").orElse(""))) {
+		for (ValorApresentacao valor : publica.getArray("npcs").orElse(ListaApresentacao.empty()).values()) {
+			if (valor instanceof ObjetoApresentacao npc && id.equalsIgnoreCase(npc.getString("id").orElse(""))) {
 				String capitao = npc.getString("capitao").orElse("");
 				if (!capitao.isBlank()) {
 					return capitao;
@@ -442,7 +442,7 @@ final class InformacoesPanel extends JPanel implements Scrollable {
 		return testesArea.getText();
 	}
 
-	private void atualizarIndicadores(JsonObject publica, JsonObject privada,
+	private void atualizarIndicadores(ObjetoApresentacao publica, ObjetoApresentacao privada,
 			ResumoEventosPublicos.Nomes nomes) {
 		int rodada = numeroInteiro(publica, "rodada");
 		String jogadorAtivo = publica.getString("jogadorAtivo").orElse("");
@@ -459,7 +459,7 @@ final class InformacoesPanel extends JPanel implements Scrollable {
 				.append("\nAções restantes: ").append(acoes);
 		boolean acaoPortoUtilizada = publica.getBoolean("acaoPortoUtilizada").orElse(false);
 		texto.append(" | Ação de porto: ").append(acaoPortoUtilizada ? "utilizada neste turno" : "disponível");
-		JsonObject evento = publica.getObject("eventoAtual").orElse(null);
+		ObjetoApresentacao evento = publica.getObject("eventoAtual").orElse(null);
 		if (evento != null && !evento.isEmpty()) {
 			String eventoId = evento.getString("id").orElse("");
 			String nomeEvento = nomeCarta(eventoId);
@@ -478,11 +478,11 @@ final class InformacoesPanel extends JPanel implements Scrollable {
 				texto.append("\n  → ").append(detalheEvento);
 			}
 		}
-		JsonObject capitaoPrivado = privada.getObject("recursos")
+		ObjetoApresentacao capitaoPrivado = privada.getObject("recursos")
 				.flatMap(recursos -> recursos.getObject("capitao"))
 				.orElse(null);
 		if (capitaoPrivado != null) {
-			JsonObject habilidade = capitaoPrivado.getObject("habilidade").orElse(null);
+			ObjetoApresentacao habilidade = capitaoPrivado.getObject("habilidade").orElse(null);
 			if (habilidade != null) {
 				String nomeHabilidade = capitaoPrivado.getString("habilidadeEspecial").map(String::trim)
 						.orElse("");
@@ -503,13 +503,13 @@ final class InformacoesPanel extends JPanel implements Scrollable {
 		if (!motivoEncerramento.isBlank()) {
 			texto.append("\nEncerrada: ").append(motivoEncerramento);
 		}
-		JsonObject resultado = publica.getObject("resultado").orElse(null);
+		ObjetoApresentacao resultado = publica.getObject("resultado").orElse(null);
 		if (resultado != null && !resultado.isEmpty()) {
 			String condicao = resultado.getString("condicaoEncerramento")
 					.filter(textoCondicao -> !textoCondicao.isBlank())
 					.orElse(motivoEncerramento);
 			String desempate = resultado.getString("desempate").orElse("");
-			List<String> vencedores = textos(resultado.getArray("vencedores").orElse(JsonArray.empty()));
+			List<String> vencedores = textos(resultado.getArray("vencedores").orElse(ListaApresentacao.empty()));
 			List<String> nomesVencedores = new ArrayList<>();
 			for (String vencedor : vencedores) {
 				String nomeVencedor = nomeJogador(vencedor);
@@ -522,9 +522,9 @@ final class InformacoesPanel extends JPanel implements Scrollable {
 			if (!nomesVencedores.isEmpty()) {
 				texto.append("\nVencedores: ").append(String.join(", ", nomesVencedores));
 			}
-			JsonArray pontuacoes = resultado.getArray("pontuacoes").orElse(JsonArray.empty());
-			for (JsonValue valor : pontuacoes.values()) {
-				if (valor instanceof JsonObject pontuacao) {
+			ListaApresentacao pontuacoes = resultado.getArray("pontuacoes").orElse(ListaApresentacao.empty());
+			for (ValorApresentacao valor : pontuacoes.values()) {
+				if (valor instanceof ObjetoApresentacao pontuacao) {
 					String nomePontuador = nomeJogador(pontuacao.getString("jogador").orElse(""));
 					texto.append("\n  ").append(nomePontuador.isBlank() ? "Capitão" : nomePontuador)
 							.append(": pública ").append(numeroInteiro(pontuacao, "gloriaPublica"))
@@ -535,7 +535,7 @@ final class InformacoesPanel extends JPanel implements Scrollable {
 				}
 			}
 		}
-		JsonObject declaracao = publica.getObject("declaracaoVitoria").orElse(null);
+		ObjetoApresentacao declaracao = publica.getObject("declaracaoVitoria").orElse(null);
 		if (declaracao != null && !declaracao.isEmpty() && resultado == null) {
 			String declarante = nomeJogador(declaracao.getString("jogador").orElse(""));
 			texto.append("\nDeclaração de vitória: ")
@@ -546,7 +546,7 @@ final class InformacoesPanel extends JPanel implements Scrollable {
 					.append(" (ouro enterrado revelado ").append(numeroInteiro(declaracao, "ouroEnterrado"))
 					.append(", meta ").append(numeroInteiro(declaracao, "meta")).append(")");
 		}
-		JsonObject combate = publica.getObject("combate").orElse(null);
+		ObjetoApresentacao combate = publica.getObject("combate").orElse(null);
 		if (combate != null && !combate.isEmpty()) {
 			boolean encerrado = combate.getBoolean("encerrado").orElse(false);
 			String agressor = nomeJogador(combate.getString("agressor").orElse(""));
@@ -557,11 +557,11 @@ final class InformacoesPanel extends JPanel implements Scrollable {
 					.append(" | ").append(combate.getString("desfecho").orElse(""))
 					.append(encerrado ? " (encerrado)" : " (em andamento)");
 		}
-		JsonObject decisao = privada.getObject("decisaoPendente").orElse(null);
+		ObjetoApresentacao decisao = privada.getObject("decisaoPendente").orElse(null);
 		if (decisao != null) {
 			texto.append("\nDecisão pendente: SUA — ")
 					.append(decisao.getString("descricao").orElse("escolha pendente"));
-			List<String> opcoes = textos(decisao.getArray("opcoes").orElse(JsonArray.empty()));
+			List<String> opcoes = textos(decisao.getArray("opcoes").orElse(ListaApresentacao.empty()));
 			if (!opcoes.isEmpty()) {
 				texto.append(" (opções legais: ").append(String.join(", ", opcoes)).append(")");
 			}
@@ -575,8 +575,8 @@ final class InformacoesPanel extends JPanel implements Scrollable {
 		indicadoresArea.setText(texto.toString());
 	}
 
-	private void atualizarMesa(JsonObject publica, JsonObject payloadCompleto) {
-		JsonObject mesa = publica.getObject("tabuleiro").orElse(publica);
+	private void atualizarMesa(ObjetoApresentacao publica, ObjetoApresentacao payloadCompleto) {
+		ObjetoApresentacao mesa = publica.getObject("tabuleiro").orElse(publica);
 		if (mesa.isEmpty() && payloadCompleto != null) {
 			mesa = payloadCompleto.getObject("tabuleiro").orElse(mesa);
 		}
@@ -586,24 +586,24 @@ final class InformacoesPanel extends JPanel implements Scrollable {
 			topo.append(mesa.getString("avisoMapa").orElse("MAPA PLACEHOLDER — mapa oficial pendente"))
 					.append("\n");
 		}
-		int zonas = mesa.getArray("zonas").map(JsonArray::size).orElse(0);
-		int portos = mesa.getArray("portos").map(JsonArray::size).orElse(0);
+		int zonas = mesa.getArray("zonas").map(ListaApresentacao::size).orElse(0);
+		int portos = mesa.getArray("portos").map(ListaApresentacao::size).orElse(0);
 		topo.append("Zonas: ").append(zonas).append(" | Portos: ").append(portos);
 		mesaTopoArea.setText(topo.toString());
 
 		atualizarMissoesExpostas(mesa);
 
 		StringBuilder texto = new StringBuilder();
-		JsonObject gloria = mesa.getObject("trilhaGloria")
+		ObjetoApresentacao gloria = mesa.getObject("trilhaGloria")
 				.flatMap(trilha -> trilha.getObject("valores"))
 				.orElse(null);
 		if (gloria == null) {
-			gloria = mesa.getObject("gloriaPublica").orElse(JsonObject.empty());
+			gloria = mesa.getObject("gloriaPublica").orElse(ObjetoApresentacao.empty());
 		}
 		texto.append("Glória pública: ").append(mapaValoresNomes(gloria));
 
-		JsonObject trilhaRecompensas = mesa.getObject("trilhaRecompensas").orElse(JsonObject.empty());
-		JsonObject recompensas = trilhaRecompensas.getObject("porJogador").orElse(JsonObject.empty());
+		ObjetoApresentacao trilhaRecompensas = mesa.getObject("trilhaRecompensas").orElse(ObjetoApresentacao.empty());
+		ObjetoApresentacao recompensas = trilhaRecompensas.getObject("porJogador").orElse(ObjetoApresentacao.empty());
 		texto.append("\nRecompensas: ").append(mapaValoresNomes(recompensas));
 		if (!trilhaRecompensas.isEmpty()) {
 			if (trilhaRecompensas.getBoolean("placeholder").orElse(false)) {
@@ -612,30 +612,30 @@ final class InformacoesPanel extends JPanel implements Scrollable {
 						.orElse("fichas provisórias sem dados mínimos");
 				texto.append(" | trilha pendente: ").append(motivo);
 			} else {
-				int fichasRecompensa = trilhaRecompensas.getArray("fichas").map(JsonArray::size).orElse(0);
+				int fichasRecompensa = trilhaRecompensas.getArray("fichas").map(ListaApresentacao::size).orElse(0);
 				texto.append(" | trilha: ").append(fichasRecompensa).append(" fichas estruturadas");
 			}
 		}
 
-		int mercadores = mesa.getArray("trilhaMercadores").map(JsonArray::size).orElse(0);
+		int mercadores = mesa.getArray("trilhaMercadores").map(ListaApresentacao::size).orElse(0);
 		int fichasNaTrilha = numeroInteiro(mesa, "fichasNaTrilhaMercadores");
 		texto.append("\nMercadores: ").append(mercadores).append(" zonas (virados para baixo)")
 				.append(" | na trilha: ").append(fichasNaTrilha);
 
-		JsonObject reservas = mesa.getObject("reservas").orElse(JsonObject.empty());
+		ObjetoApresentacao reservas = mesa.getObject("reservas").orElse(ObjetoApresentacao.empty());
 		if (!reservas.isEmpty()) {
 			texto.append("\nReservas: ").append(mapaValores(reservas));
 		}
 
 		List<String> navios = new ArrayList<>();
 		publica.getArray("navios").ifPresent(array -> {
-			for (JsonValue valor : array.values()) {
-				if (valor instanceof JsonObject navio) {
+			for (ValorApresentacao valor : array.values()) {
+				if (valor instanceof ObjetoApresentacao navio) {
 					String jogador = nomeJogador(navio.getString("jogador").orElse(""));
 					if (jogador.isBlank()) {
 						jogador = "Capitão";
 					}
-					JsonObject posicao = navio.getObject("posicao").orElse(JsonObject.empty());
+					ObjetoApresentacao posicao = navio.getObject("posicao").orElse(ObjetoApresentacao.empty());
 					String local = posicao.getString("local").orElse("MAR");
 					String zona = posicao.getString("zona").orElse("");
 					String porto = posicao.getString("porto").orElse("");
@@ -651,8 +651,8 @@ final class InformacoesPanel extends JPanel implements Scrollable {
 		}
 		List<String> npcs = new ArrayList<>();
 		publica.getArray("npcs").ifPresent(array -> {
-			for (JsonValue valor : array.values()) {
-				if (valor instanceof JsonObject npc) {
+			for (ValorApresentacao valor : array.values()) {
+				if (valor instanceof ObjetoApresentacao npc) {
 					String id = npc.getString("id").orElse("");
 					String capitao = npc.getString("capitao").orElse("");
 					if (capitao.isBlank()) {
@@ -673,7 +673,7 @@ final class InformacoesPanel extends JPanel implements Scrollable {
 		mesaArea.setText(texto.toString());
 	}
 
-	private String mapaValoresNomes(JsonObject objeto) {
+	private String mapaValoresNomes(ObjetoApresentacao objeto) {
 		if (objeto.isEmpty()) {
 			return "—";
 		}
@@ -685,13 +685,13 @@ final class InformacoesPanel extends JPanel implements Scrollable {
 		return String.join(", ", partes);
 	}
 
-	private void atualizarMissoesExpostas(JsonObject mesa) {
+	private void atualizarMissoesExpostas(ObjetoApresentacao mesa) {
 		List<MissaoExposta> missoes = new ArrayList<>();
 		mesa.getArray("missoesReveladas").ifPresent(array -> {
-			for (JsonValue valor : array.values()) {
-				if (valor instanceof JsonObject missao) {
+			for (ValorApresentacao valor : array.values()) {
+				if (valor instanceof ObjetoApresentacao missao) {
 					String id = missao.getString("id").orElse("");
-					JsonObject detalhes = missao.getObject("detalhes").orElse(JsonObject.empty());
+					ObjetoApresentacao detalhes = missao.getObject("detalhes").orElse(ObjetoApresentacao.empty());
 					Carta carta = buscarCarta(id);
 					CartasCatalogo.Dados dados = carta == null ? null : CartasCatalogo.dadoDeCarta(catalogo, carta);
 					String nome = dados != null && !dados.titulo().isBlank() ? dados.titulo()
@@ -759,13 +759,13 @@ final class InformacoesPanel extends JPanel implements Scrollable {
 		return null;
 	}
 
-	private String nomeZonaDoLocal(String local, JsonObject mesa) {
+	private String nomeZonaDoLocal(String local, ObjetoApresentacao mesa) {
 		if (local == null || local.isBlank()) {
 			return "";
 		}
 		String zonaId = "";
-		for (JsonValue valor : mesa.getArray("portos").orElse(JsonArray.empty()).values()) {
-			if (valor instanceof JsonObject porto && local.equalsIgnoreCase(porto.getString("id").orElse(""))) {
+		for (ValorApresentacao valor : mesa.getArray("portos").orElse(ListaApresentacao.empty()).values()) {
+			if (valor instanceof ObjetoApresentacao porto && local.equalsIgnoreCase(porto.getString("id").orElse(""))) {
 				zonaId = porto.getString("zona").orElse("");
 				String nomeZona = nomeDaZona(mesa, zonaId);
 				if (!nomeZona.isBlank()) {
@@ -787,12 +787,12 @@ final class InformacoesPanel extends JPanel implements Scrollable {
 		return zonaId;
 	}
 
-	private String nomeDaZona(JsonObject mesa, String zonaId) {
+	private String nomeDaZona(ObjetoApresentacao mesa, String zonaId) {
 		if (zonaId == null || zonaId.isBlank()) {
 			return "";
 		}
-		for (JsonValue valor : mesa.getArray("zonas").orElse(JsonArray.empty()).values()) {
-			if (valor instanceof JsonObject zona && zonaId.equalsIgnoreCase(zona.getString("id").orElse(""))) {
+		for (ValorApresentacao valor : mesa.getArray("zonas").orElse(ListaApresentacao.empty()).values()) {
+			if (valor instanceof ObjetoApresentacao zona && zonaId.equalsIgnoreCase(zona.getString("id").orElse(""))) {
 				return zona.getString("nome").orElse("");
 			}
 		}
@@ -835,18 +835,18 @@ final class InformacoesPanel extends JPanel implements Scrollable {
 		}
 	}
 
-	private void atualizarTestes(JsonObject publica) {
-		JsonArray testes = publica.getArray("testesPericia").orElse(JsonArray.empty());
+	private void atualizarTestes(ObjetoApresentacao publica) {
+		ListaApresentacao testes = publica.getArray("testesPericia").orElse(ListaApresentacao.empty());
 		List<String> linhas = new ArrayList<>();
-		for (JsonValue valor : testes.values()) {
-			if (valor instanceof JsonObject teste) {
+		for (ValorApresentacao valor : testes.values()) {
+			if (valor instanceof ObjetoApresentacao teste) {
 				StringBuilder linha = new StringBuilder();
 				String nomeJogadorTeste = nomeJogador(teste.getString("jogador").orElse(""));
 				linha.append(nomeJogadorTeste.isBlank() ? "Capitão" : nomeJogadorTeste).append(" — ")
 						.append(TelaRelatorioMissao.rotuloPericia(teste.getString("pericia").orElse("")))
 						.append(": ")
 						.append(numeroInteiro(teste, "quantidadeDados")).append(" dado(s)");
-				JsonArray modificadores = teste.getArray("modificadores").orElse(JsonArray.empty());
+				ListaApresentacao modificadores = teste.getArray("modificadores").orElse(ListaApresentacao.empty());
 				if (!modificadores.isEmpty()) {
 					linha.append(" (mod. ").append(numeroInteiro(teste, "totalModificadores")).append(")");
 				}
@@ -859,14 +859,14 @@ final class InformacoesPanel extends JPanel implements Scrollable {
 		testesArea.setText(linhas.isEmpty() ? "Sem testes de perícia registrados." : String.join("\n", linhas));
 	}
 
-	private static String detalheResolucaoEvento(JsonObject publica, String eventoId) {
+	private static String detalheResolucaoEvento(ObjetoApresentacao publica, String eventoId) {
 		if (eventoId == null || eventoId.isBlank()) {
 			return "";
 		}
-		JsonArray resolucoes = publica.getArray("eventosResolvidos").orElse(JsonArray.empty());
+		ListaApresentacao resolucoes = publica.getArray("eventosResolvidos").orElse(ListaApresentacao.empty());
 		String detalhe = "";
-		for (JsonValue valor : resolucoes.values()) {
-			if (valor instanceof JsonObject resolucao
+		for (ValorApresentacao valor : resolucoes.values()) {
+			if (valor instanceof ObjetoApresentacao resolucao
 					&& eventoId.equals(resolucao.getString("evento").orElse(""))) {
 				detalhe = resolucao.getString("detalhe").orElse("");
 			}
@@ -874,18 +874,18 @@ final class InformacoesPanel extends JPanel implements Scrollable {
 		return detalhe;
 	}
 
-	private void atualizarHistorico(JsonObject publica, JsonObject payloadCompleto,
+	private void atualizarHistorico(ObjetoApresentacao publica, ObjetoApresentacao payloadCompleto,
 			ResumoEventosPublicos.Nomes nomes) {
-		JsonArray eventos = publica.getArray("eventos").orElse(null);
+		ListaApresentacao eventos = publica.getArray("eventos").orElse(null);
 		if (eventos == null && payloadCompleto != null) {
 			eventos = payloadCompleto.getArray("eventos").orElse(null);
 		}
 		if (eventos == null) {
-			eventos = JsonArray.empty();
+			eventos = ListaApresentacao.empty();
 		}
 		List<String> linhas = new ArrayList<>();
-		for (JsonValue valor : eventos.values()) {
-			if (valor instanceof JsonObject evento) {
+		for (ValorApresentacao valor : eventos.values()) {
+			if (valor instanceof ObjetoApresentacao evento) {
 				String jogador = nomeJogador(evento.getString("jogador").orElse(""));
 				String acao = ResumoEventosPublicos.rotuloAcao(evento.getString("acao").orElse(""));
 				String linha = (jogador.isBlank() ? "Capitão" : jogador) + ": " + acao;
@@ -900,28 +900,28 @@ final class InformacoesPanel extends JPanel implements Scrollable {
 		historicoArea.setText(linhas.isEmpty() ? "Sem ações públicas registradas." : String.join("\n", linhas));
 	}
 
-	private void atualizarMensagensPrivadas(JsonObject privada) {
-		JsonArray mensagens = privada.getArray("mensagensPrivadas").orElse(JsonArray.empty());
+	private void atualizarMensagensPrivadas(ObjetoApresentacao privada) {
+		ListaApresentacao mensagens = privada.getArray("mensagensPrivadas").orElse(ListaApresentacao.empty());
 		List<String> linhas = new ArrayList<>();
-		for (JsonValue valor : mensagens.values()) {
-			if (valor instanceof JsonObject mensagem) {
+		for (ValorApresentacao valor : mensagens.values()) {
+			if (valor instanceof ObjetoApresentacao mensagem) {
 				linhas.add(mensagem.getString("texto").orElse(""));
 			}
 		}
 		mensagensArea.setText(linhas.isEmpty() ? "Sem mensagens privadas." : String.join("\n", linhas));
 	}
 
-	private static List<String> textos(JsonArray array) {
+	private static List<String> textos(ListaApresentacao array) {
 		List<String> resultado = new ArrayList<>();
-		for (JsonValue valor : array.values()) {
-			if (valor != null && !(valor instanceof JsonNull)) {
+		for (ValorApresentacao valor : array.values()) {
+			if (valor != null && !(valor instanceof AusenteApresentacao)) {
 				resultado.add(String.valueOf(valor.toJavaObject()));
 			}
 		}
 		return resultado;
 	}
 
-	private static String mapaValores(JsonObject objeto) {
+	private static String mapaValores(ObjetoApresentacao objeto) {
 		if (objeto.isEmpty()) {
 			return "—";
 		}
@@ -932,27 +932,27 @@ final class InformacoesPanel extends JPanel implements Scrollable {
 		return String.join(", ", partes);
 	}
 
-	private static String valorOuAusente(JsonObject objeto, String chave) {
-		JsonValue valor = objeto.get(chave);
-		if (valor == null || valor instanceof JsonNull) {
+	private static String valorOuAusente(ObjetoApresentacao objeto, String chave) {
+		ValorApresentacao valor = objeto.get(chave);
+		if (valor == null || valor instanceof AusenteApresentacao) {
 			return "—";
 		}
 		String formatado = formatarValor(valor);
 		return formatado.isBlank() ? "—" : formatado;
 	}
 
-	private static String listaOuValor(JsonObject objeto, String chave) {
-		JsonValue valor = objeto.get(chave);
-		if (valor == null || valor instanceof JsonNull) {
+	private static String listaOuValor(ObjetoApresentacao objeto, String chave) {
+		ValorApresentacao valor = objeto.get(chave);
+		if (valor == null || valor instanceof AusenteApresentacao) {
 			return "—";
 		}
-		if (valor instanceof JsonArray array) {
+		if (valor instanceof ListaApresentacao array) {
 			if (array.isEmpty()) {
 				return "nenhuma";
 			}
 			List<String> itens = new ArrayList<>();
-			for (JsonValue item : array.values()) {
-				if (item instanceof JsonObject objetoItem) {
+			for (ValorApresentacao item : array.values()) {
+				if (item instanceof ObjetoApresentacao objetoItem) {
 					itens.add(objetoItem.getString("id").or(() -> objetoItem.getString("texto"))
 							.orElse(String.valueOf(item.toJavaObject())));
 				} else {
@@ -964,16 +964,16 @@ final class InformacoesPanel extends JPanel implements Scrollable {
 		return formatarValor(valor);
 	}
 
-	private static String formatarValor(JsonValue valor) {
-		if (valor == null || valor instanceof JsonNull) {
+	private static String formatarValor(ValorApresentacao valor) {
+		if (valor == null || valor instanceof AusenteApresentacao) {
 			return "—";
 		}
-		if (valor instanceof JsonObject objeto) {
+		if (valor instanceof ObjetoApresentacao objeto) {
 			return mapaValores(objeto);
 		}
-		if (valor instanceof JsonArray array) {
+		if (valor instanceof ListaApresentacao array) {
 			List<String> itens = new ArrayList<>();
-			for (JsonValue item : array.values()) {
+			for (ValorApresentacao item : array.values()) {
 				itens.add(formatarValor(item));
 			}
 			return "[" + String.join(", ", itens) + "]";
@@ -981,7 +981,7 @@ final class InformacoesPanel extends JPanel implements Scrollable {
 		return String.valueOf(valor.toJavaObject());
 	}
 
-	private static int numeroInteiro(JsonObject objeto, String chave) {
+	private static int numeroInteiro(ObjetoApresentacao objeto, String chave) {
 		return objeto.getNumber(chave).map(BigDecimal::intValue).orElse(0);
 	}
 }

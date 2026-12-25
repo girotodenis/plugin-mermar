@@ -18,6 +18,7 @@ import org.junit.jupiter.api.Test;
 
 import com.dsg.nexusmod.json.JsonArray;
 import com.dsg.nexusmod.json.JsonObject;
+import com.dsg.nexusmod.mermar.apresentacao.evento.EventoJogo;
 import com.dsg.nexusmod.mermar.dominio.Catalogo;
 import com.dsg.nexusmod.mermar.rede.BarramentoRede;
 import com.dsg.nexusmod.mermar.rede.ConfiguracaoRede;
@@ -59,7 +60,7 @@ class MermarAcoesControllerTest {
 		MermarEstadoJogo estado = estadoSincrono();
 		estado.rede().barramento().publicar(new Envelope(TipoMensagem.ESTADO_PARTIDA, "P1", "J1", 1,
 				payloadPreparacao(false)));
-		List<JsonObject> enviados = new CopyOnWriteArrayList<>();
+		List<EventoJogo> enviados = new CopyOnWriteArrayList<>();
 		AcoesPanel acoes = new AcoesPanel(enviados::add);
 		MermarAcoesController controller = new MermarAcoesController(estado, acoes);
 

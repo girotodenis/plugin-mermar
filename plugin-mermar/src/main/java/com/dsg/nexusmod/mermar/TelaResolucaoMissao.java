@@ -36,9 +36,16 @@ import javax.swing.SwingConstants;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
-import com.dsg.nexusmod.json.JsonArray;
-import com.dsg.nexusmod.json.JsonObject;
-import com.dsg.nexusmod.json.JsonValue;
+import com.dsg.nexusmod.mermar.apresentacao.ListaApresentacao;
+import com.dsg.nexusmod.mermar.apresentacao.ModeloPartida;
+import com.dsg.nexusmod.mermar.apresentacao.ModeloResultado;
+import com.dsg.nexusmod.mermar.apresentacao.ObjetoApresentacao;
+import com.dsg.nexusmod.mermar.apresentacao.ValorApresentacao;
+import com.dsg.nexusmod.mermar.apresentacao.controlador.FonteAtualizacoesPartida;
+import com.dsg.nexusmod.mermar.apresentacao.controlador.OuvinteTelaPartida;
+import com.dsg.nexusmod.mermar.apresentacao.evento.EventoJogo;
+import com.dsg.nexusmod.mermar.aplicacao.porta.Assinatura;
+import com.dsg.nexusmod.mermar.aplicacao.porta.ErroJogo;
 import com.dsg.nexusmod.mermar.dominio.AcaoPorto;
 import com.dsg.nexusmod.mermar.dominio.Carta;
 import com.dsg.nexusmod.mermar.dominio.Catalogo;
@@ -48,9 +55,6 @@ import com.dsg.nexusmod.mermar.dominio.Partida;
 import com.dsg.nexusmod.mermar.dominio.TipoCarta;
 import com.dsg.nexusmod.mermar.dominio.Turno;
 import com.dsg.nexusmod.mermar.dominio.ZonaMapa;
-import com.dsg.nexusmod.mermar.rede.BarramentoRede;
-import com.dsg.nexusmod.mermar.rede.Envelope;
-import com.dsg.nexusmod.mermar.rede.TipoMensagem;
 import com.dsg.nexusmod.mermar.recursos.CatalogoXml;
 
 /**
@@ -69,12 +73,12 @@ final class TelaResolucaoMissao extends JPanel implements Notificavel {
 
 	@FunctionalInterface
 	interface Enviador {
-		void enviar(JsonObject comando) throws IOException;
+		void enviar(EventoJogo comando) throws IOException;
 	}
 
 	private final transient Catalogo catalogo;
 	private final transient Enviador enviador;
-	private final transient BarramentoRede barramento;
+	private final transient FonteAtualizacoesPartida fonte;
 	private final transient Runnable aoVoltar;
 	private transient Notificador notificador = new Notificador();
 	private final JLabel feedbackLabel = new JLabel("Rolando os dados...", SwingConstants.CENTER);
@@ -82,10 +86,10 @@ final class TelaResolucaoMissao extends JPanel implements Notificavel {
 			TEXTO_BOTAO, true);
 	private final PainelResolucao painelResolucao = new PainelResolucao();
 
-	private transient JsonObject payload = JsonObject.empty();
-	private transient JsonObject publica = JsonObject.empty();
-	private transient JsonObject privada = JsonObject.empty();
-	private JsonObject missao = JsonObject.empty();
+	private transient ModeloPartida payload = ModeloPartida.vazia();
+	private transient ObjetoApresentacao publica = ObjetoApresentacao.empty();
+	private transient ObjetoApresentacao privada = ObjetoApresentacao.empty();
+	private ObjetoApresentacao missao = ObjetoApresentacao.empty();
 	private String meuId = "";
 	private String capitaoNome = "";
 	private String navioTipo = "";
@@ -140,12 +144,12 @@ final class TelaResolucaoMissao extends JPanel implements Notificavel {
 	private boolean operacaoConfirmada;
 	private boolean voltando;
 	private boolean iniciado;
-	private transient BarramentoRede.Ouvinte ouvinte;
+	private transient Assinatura assinatura;
 
-	TelaResolucaoMissao(Catalogo catalogo, Enviador enviador, BarramentoRede barramento, Runnable aoVoltar) {
+	TelaResolucaoMissao(Catalogo catalogo, Enviador enviador, FonteAtualizacoesPartida fonte, Runnable aoVoltar) {
 		this.catalogo = catalogo == null ? CatalogoXml.carregar() : catalogo;
 		this.enviador = enviador;
-		this.barramento = barramento;
+		this.fonte = fonte;
 		this.aoVoltar = aoVoltar == null ? () -> {
 		} : aoVoltar;
 		setLayout(new BorderLayout(0, 8));
@@ -183,11 +187,11 @@ final class TelaResolucaoMissao extends JPanel implements Notificavel {
 		});
 	}
 
-	void iniciar(JsonObject estadoInicial) {
+	void iniciar(ModeloPartida estadoInicial) {
 		iniciar(estadoInicial, extrairMissao(estadoInicial));
 	}
 
-	void iniciar(JsonObject estadoInicial, JsonObject missaoInicial) {
+	void iniciar(ModeloPartida estadoInicial, ObjetoApresentacao missaoInicial) {
 		if (iniciado) {
 			return;
 		}
@@ -200,31 +204,47 @@ final class TelaResolucaoMissao extends JPanel implements Notificavel {
 	}
 
 	void desativar() {
-		if (barramento != null && ouvinte != null) {
-			barramento.removerOuvinte(ouvinte);
+		if (assinatura != null) {
+			assinatura.cancelar();
 		}
-		ouvinte = null;
+		assinatura = null;
 	}
 
-	private static JsonObject extrairMissao(JsonObject estado) {
+	private static ObjetoApresentacao extrairMissao(ModeloPartida estado) {
 		if (estado == null) {
-			return JsonObject.empty();
+			return ObjetoApresentacao.empty();
 		}
 		return estado.getObject("visaoPrivada")
 				.flatMap(privada -> privada.getObject("recursos"))
 				.flatMap(recursos -> recursos.getObject("missao"))
-				.orElse(JsonObject.empty());
+				.orElse(ObjetoApresentacao.empty());
 	}
 
 	private void registrarOuvinte() {
-		if (barramento == null || ouvinte != null) {
+		if (fonte == null || assinatura != null) {
 			return;
 		}
-		ouvinte = envelope -> aoReceber(envelope);
-		barramento.adicionarOuvinte(ouvinte);
+		assinatura = fonte.assinar(new OuvinteTelaPartida() {
+			@Override
+			public void aoAtualizarPartida(ModeloPartida modelo) {
+				atualizarEstado(modelo);
+			}
+
+			@Override
+			public void aoReceberResultado(ModeloResultado resultado) {
+				TelaResolucaoMissao.this.aoReceberResultado(resultado);
+			}
+
+			@Override
+			public void aoReceberErro(ErroJogo erro) {
+				String codigo = erro == null ? "ERRO" : erro.codigo();
+				String mensagem = erro == null || erro.mensagem().isBlank() ? "Falha no comando" : erro.mensagem();
+				mostrarErro(codigo + ": " + mensagem);
+			}
+		});
 	}
 
-	private void aplicarMissao(JsonObject missaoJson) {
+	private void aplicarMissao(ObjetoApresentacao missaoJson) {
 		if (missaoJson == null || missaoJson.isEmpty()) {
 			return;
 		}
@@ -283,18 +303,18 @@ final class TelaResolucaoMissao extends JPanel implements Notificavel {
 		recalcularCamposMissao();
 	}
 
-	private void atualizarEstado(JsonObject payloadRecebido) {
-		payload = payloadRecebido == null ? JsonObject.empty() : payloadRecebido;
-		publica = payload.getObject("visaoPublica").orElse(JsonObject.empty());
-		privada = payload.getObject("visaoPrivada").orElse(JsonObject.empty());
+	private void atualizarEstado(ModeloPartida payloadRecebido) {
+		payload = payloadRecebido == null ? ModeloPartida.vazia() : payloadRecebido;
+		publica = payload.getObject("visaoPublica").orElse(ObjetoApresentacao.empty());
+		privada = payload.getObject("visaoPrivada").orElse(ObjetoApresentacao.empty());
 		meuId = privada.getString("jogador").orElse(meuId);
 		if (!resultadoProcessado && missao.isEmpty()) {
 			aplicarMissao(extrairMissao(payload));
 		}
-		JsonObject recursos = privada.getObject("recursos").orElse(JsonObject.empty());
-		JsonObject capitao = recursos.getObject("capitao").orElse(JsonObject.empty());
+		ObjetoApresentacao recursos = privada.getObject("recursos").orElse(ObjetoApresentacao.empty());
+		ObjetoApresentacao capitao = recursos.getObject("capitao").orElse(ObjetoApresentacao.empty());
 		capitaoNome = capitao.getString("nome").orElse(capitaoNome);
-		JsonObject navio = recursos.getObject("navio").orElse(JsonObject.empty());
+		ObjetoApresentacao navio = recursos.getObject("navio").orElse(ObjetoApresentacao.empty());
 		navioTipo = navio.getString("tipoRotulo").or(() -> navio.getString("tipo")).orElse(navioTipo);
 		navioNome = navio.getString("nome").orElse(navioNome);
 		ouro = recursos.getNumber("ouro")
@@ -310,7 +330,7 @@ final class TelaResolucaoMissao extends JPanel implements Notificavel {
 	}
 
 	private void atualizarLocal() {
-		JsonObject posicao = publica.getObject("posicoes").flatMap(posicoes -> posicoes.getObject(meuId))
+		ObjetoApresentacao posicao = publica.getObject("posicoes").flatMap(posicoes -> posicoes.getObject(meuId))
 				.orElse(null);
 		String posZona = posicao == null ? "" : posicao.getString("zona").orElse("");
 		String posPorto = posicao == null ? "" : posicao.getString("porto").orElse("");
@@ -438,9 +458,9 @@ final class TelaResolucaoMissao extends JPanel implements Notificavel {
 				return nome.replaceAll("\\s+", " ").trim();
 			}
 		}
-		JsonObject mesa = publica.getObject("tabuleiro").orElse(publica);
-		for (JsonValue valor : mesa.getArray("portos").orElse(JsonArray.empty()).values()) {
-			if (valor instanceof JsonObject porto && id.equals(porto.getString("id").orElse(""))) {
+		ObjetoApresentacao mesa = publica.getObject("tabuleiro").orElse(publica);
+		for (ValorApresentacao valor : mesa.getArray("portos").orElse(ListaApresentacao.empty()).values()) {
+			if (valor instanceof ObjetoApresentacao porto && id.equals(porto.getString("id").orElse(""))) {
 				String nome = porto.getString("nome").orElse("");
 				if (!nome.isBlank()) {
 					return nome.replaceAll("\\s+", " ").trim();
@@ -460,9 +480,9 @@ final class TelaResolucaoMissao extends JPanel implements Notificavel {
 				return zona.nome().replaceAll("\\s+", " ").trim();
 			}
 		}
-		JsonObject mesa = publica.getObject("tabuleiro").orElse(publica);
-		for (JsonValue valor : mesa.getArray("zonas").orElse(JsonArray.empty()).values()) {
-			if (valor instanceof JsonObject zona && id.equals(zona.getString("id").orElse(""))) {
+		ObjetoApresentacao mesa = publica.getObject("tabuleiro").orElse(publica);
+		for (ValorApresentacao valor : mesa.getArray("zonas").orElse(ListaApresentacao.empty()).values()) {
+			if (valor instanceof ObjetoApresentacao zona && id.equals(zona.getString("id").orElse(""))) {
 				String nome = zona.getString("nome").orElse("");
 				if (!nome.isBlank()) {
 					return nome.replaceAll("\\s+", " ").trim();
@@ -472,48 +492,30 @@ final class TelaResolucaoMissao extends JPanel implements Notificavel {
 		return id;
 	}
 
-	void aoReceber(Envelope envelope) {
-		if (envelope == null) {
+	void aoReceberResultado(ModeloResultado resposta) {
+		if (resposta == null || resposta.duplicado()) {
 			return;
 		}
-		if (envelope.tipo() == TipoMensagem.ESTADO_PARTIDA) {
-			atualizarEstado(envelope.payload());
-			return;
-		}
-		if (envelope.tipo() == TipoMensagem.RESULTADO_COMANDO) {
-			JsonObject resposta = envelope.payload();
-			if (resposta.getBoolean("duplicado").orElse(false)) {
-				return;
-			}
-			boolean aplicado = resposta.getBoolean("aplicado").orElse(false);
-			JsonObject resultado = resposta.getObject("resultado").orElse(JsonObject.empty());
-			if (!aplicado) {
-				if (!resultadoProcessado) {
-					mostrarErro("Comando não aplicado.");
-				}
-				return;
-			}
-			if (resultadoProcessado) {
-				return;
-			}
-			if (!resultadoDaMissao(resultado)) {
-				return;
-			}
-			String idResultado = resultado.getString("missao").orElse("");
-			if (missaoId.isBlank() || idResultado.isBlank() || idResultado.equals(missaoId)) {
-				processarResultado(resultado);
+		ObjetoApresentacao resultado = resposta.dados();
+		if (!resposta.aplicado()) {
+			if (!resultadoProcessado) {
+				mostrarErro("Comando não aplicado.");
 			}
 			return;
 		}
-		if (envelope.tipo() == TipoMensagem.ERRO) {
-			JsonObject erro = envelope.payload();
-			String codigo = erro.getString("codigo").orElse("ERRO");
-			String mensagem = erro.getString("mensagem").orElse("Falha no comando");
-			mostrarErro(codigo + ": " + mensagem);
+		if (resultadoProcessado) {
+			return;
+		}
+		if (!resultadoDaMissao(resultado)) {
+			return;
+		}
+		String idResultado = resultado.getString("missao").orElse("");
+		if (missaoId.isBlank() || idResultado.isBlank() || idResultado.equals(missaoId)) {
+			processarResultado(resultado);
 		}
 	}
 
-	private boolean resultadoDaMissao(JsonObject resultado) {
+	private boolean resultadoDaMissao(ObjetoApresentacao resultado) {
 		boolean conclusaoPorto = AcaoPorto.ATIVIDADE_MISSAO
 				.equalsIgnoreCase(resultado.getString("atividade").orElse(""))
 				&& ("CONCLUIR".equalsIgnoreCase(resultado.getString("operacao").orElse(""))
@@ -527,23 +529,23 @@ final class TelaResolucaoMissao extends JPanel implements Notificavel {
 		return rastreio;
 	}
 
-	private void processarResultado(JsonObject resultado) {
+	private void processarResultado(ObjetoApresentacao resultado) {
 		resultadoProcessado = true;
 		progressoPostos = "PROGRESSO".equalsIgnoreCase(resultado.getString("operacao").orElse(""));
 		mensagemErro = "";
 		sucesso = resultado.getBoolean("sucesso").orElse(false);
-		JsonObject missaoCarta = resultado.getObject("missaoCarta").orElse(null);
+		ObjetoApresentacao missaoCarta = resultado.getObject("missaoCarta").orElse(null);
 		if (missaoCarta != null && !missaoCarta.isEmpty()) {
 			aplicarMissao(missaoCarta);
 		}
-		JsonObject testeRastrearJson = resultado.getObject("testeRastrear").orElse(null);
-		JsonObject testeInfluenciaJson = resultado.getObject("testeInfluencia").orElse(null);
+		ObjetoApresentacao testeRastrearJson = resultado.getObject("testeRastrear").orElse(null);
+		ObjetoApresentacao testeInfluenciaJson = resultado.getObject("testeInfluencia").orElse(null);
 		if (testeRastrearJson != null || testeInfluenciaJson != null) {
 			sequenciaTestes = true;
 			sequenciaTestes(testeRastrearJson, testeInfluenciaJson);
 		} else {
 			sequenciaTestes = false;
-			JsonObject teste = resultado.getObject("teste").orElse(null);
+			ObjetoApresentacao teste = resultado.getObject("teste").orElse(null);
 			lerTesteUnico(teste);
 		}
 		ouroRecebido = resultado.getNumber("ouroRecebido").map(BigDecimal::intValue).orElse(0);
@@ -560,7 +562,7 @@ final class TelaResolucaoMissao extends JPanel implements Notificavel {
 		}
 		rumorRecebido = resultado.getObject("rumor").isPresent();
 		List<String> cargas = new ArrayList<>();
-		for (JsonValue valor : resultado.getArray("cargasRecebidas").orElse(JsonArray.empty()).values()) {
+		for (ValorApresentacao valor : resultado.getArray("cargasRecebidas").orElse(ListaApresentacao.empty()).values()) {
 			if (valor != null) {
 				String texto = String.valueOf(valor.toJavaObject());
 				if (!texto.isBlank()) {
@@ -579,7 +581,7 @@ final class TelaResolucaoMissao extends JPanel implements Notificavel {
 				: efeitos.get(0), Boolean.TRUE.equals(sucesso));
 	}
 
-	private void lerTesteUnico(JsonObject teste) {
+	private void lerTesteUnico(ObjetoApresentacao teste) {
 		if (teste == null) {
 			dados = List.of();
 			dadosRastrear = List.of();
@@ -597,7 +599,7 @@ final class TelaResolucaoMissao extends JPanel implements Notificavel {
 		modificadores = lerModificadores(teste);
 	}
 
-	private void sequenciaTestes(JsonObject rastrear, JsonObject influencia) {
+	private void sequenciaTestes(ObjetoApresentacao rastrear, ObjetoApresentacao influencia) {
 		dadosRastrear = rastrear == null ? List.of() : lerDados(rastrear);
 		dadosInfluencia = influencia == null ? List.of() : lerDados(influencia);
 		sucessosRastrear = rastrear == null ? 0
@@ -618,10 +620,10 @@ final class TelaResolucaoMissao extends JPanel implements Notificavel {
 		periciaTeste = "Rastrear e Influência";
 	}
 
-	private static List<TelaRelatorioMissao.DadoUi> lerDados(JsonObject teste) {
+	private static List<TelaRelatorioMissao.DadoUi> lerDados(ObjetoApresentacao teste) {
 		List<TelaRelatorioMissao.DadoUi> lidos = new ArrayList<>();
-		for (JsonValue valor : teste.getArray("dados").orElse(JsonArray.empty()).values()) {
-			if (valor instanceof JsonObject dado) {
+		for (ValorApresentacao valor : teste.getArray("dados").orElse(ListaApresentacao.empty()).values()) {
+			if (valor instanceof ObjetoApresentacao dado) {
 				lidos.add(new TelaRelatorioMissao.DadoUi(dado.getString("face").orElse(""),
 						dado.getBoolean("sucesso").orElse(false),
 						dado.getNumber("valorNumerico").map(BigDecimal::intValue).orElse(0)));
@@ -630,10 +632,10 @@ final class TelaResolucaoMissao extends JPanel implements Notificavel {
 		return List.copyOf(lidos);
 	}
 
-	private static List<String> lerModificadores(JsonObject teste) {
+	private static List<String> lerModificadores(ObjetoApresentacao teste) {
 		List<String> mods = new ArrayList<>();
-		for (JsonValue valor : teste.getArray("modificadores").orElse(JsonArray.empty()).values()) {
-			if (valor instanceof JsonObject mod) {
+		for (ValorApresentacao valor : teste.getArray("modificadores").orElse(ListaApresentacao.empty()).values()) {
+			if (valor instanceof ObjetoApresentacao mod) {
 				String descricao = mod.getString("descricao").orElse("");
 				int valorMod = mod.getNumber("valor").map(BigDecimal::intValue).orElse(0);
 				if (!descricao.isBlank()) {
@@ -645,7 +647,7 @@ final class TelaResolucaoMissao extends JPanel implements Notificavel {
 		return List.copyOf(mods);
 	}
 
-	private static boolean descarteGloriaPendente(JsonObject privada) {
+	private static boolean descarteGloriaPendente(ObjetoApresentacao privada) {
 		return privada.getObject("decisaoPendente").flatMap(decisao -> decisao.getString("id"))
 				.map(id -> id.startsWith("DESCARTE_GLORIA_")).orElse(false);
 	}

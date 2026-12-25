@@ -5,6 +5,7 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.awt.Dimension;
+import java.math.BigDecimal;
 
 import javax.swing.JLabel;
 
@@ -132,7 +133,7 @@ class MermarCabecalhoPanelTest {
 				JsonObject.builder().put("id", "Z01").put("nome", zonaUm).build(),
 				JsonObject.builder().put("id", "Z02").put("nome", zonaDois).build());
 		JsonObject visaoPublica = JsonObject.builder()
-				.put("estado", "EM_ANDAMENTO")
+				.put("estado", "INICIADA")
 				.put("rodada", java.math.BigDecimal.valueOf(2))
 				.put("jogadorAtivo", "J1")
 				.put("acoesRestantes", java.math.BigDecimal.valueOf(3))
@@ -177,9 +178,17 @@ class MermarCabecalhoPanelTest {
 	private void publicarSala() {
 		JsonObject sala = JsonObject.builder()
 				.put("id", "SALA-1")
+				.put("nome", "Sala Teste")
+				.put("estado", "INICIADA")
+				.put("limiteMinimo", BigDecimal.valueOf(2))
+				.put("limiteMaximo", BigDecimal.valueOf(5))
+				.put("intervaloConfirmado", false)
+				.put("anfitriao", "J1")
 				.put("participantes", JsonArray.of(
-						JsonObject.builder().put("id", "J1").put("nome", "Ana").build(),
-						JsonObject.builder().put("id", "J2").put("nome", "Bruno").build()))
+						JsonObject.builder().put("id", "J1").put("nome", "Ana").put("anfitriao", true)
+								.put("pronto", true).put("conectado", true).build(),
+						JsonObject.builder().put("id", "J2").put("nome", "Bruno").put("anfitriao", false)
+								.put("pronto", true).put("conectado", true).build()))
 				.build();
 		barramento.publicar(new Envelope(TipoMensagem.ESTADO_SALA, "SALA-1", "J1", 1, sala));
 	}

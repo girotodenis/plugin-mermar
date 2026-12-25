@@ -43,10 +43,11 @@ import javax.swing.Timer;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
-import com.dsg.nexusmod.json.JsonArray;
-import com.dsg.nexusmod.json.JsonObject;
-import com.dsg.nexusmod.json.JsonString;
-import com.dsg.nexusmod.json.JsonValue;
+import com.dsg.nexusmod.mermar.apresentacao.ModeloItemZona;
+import com.dsg.nexusmod.mermar.apresentacao.ListaApresentacao;
+import com.dsg.nexusmod.mermar.apresentacao.ObjetoApresentacao;
+import com.dsg.nexusmod.mermar.apresentacao.TextoApresentacao;
+import com.dsg.nexusmod.mermar.apresentacao.ValorApresentacao;
 import com.dsg.nexusmod.mermar.aplicacao.previsao.Disponibilidade;
 import com.dsg.nexusmod.mermar.aplicacao.previsao.PrevisaoPorto;
 import com.dsg.nexusmod.mermar.dominio.AcaoPorto;
@@ -210,13 +211,13 @@ public class TabuleiroPanel extends JPanel {
 	private MenuAcoesFlutuante.Ouvinte ouvinteMenuAcoes;
 	private Consumer<AjudaContextual.FocoMenu> ouvinteFocoAjuda;
 	private final MenuZonaFlutuante menuZona = new MenuZonaFlutuante();
-	private JsonObject ultimaVisaoPublica = JsonObject.empty();
+	private ObjetoApresentacao ultimaVisaoPublica = ObjetoApresentacao.empty();
 	private Map<String, String> nomesJogadores = Map.of();
 	private Set<String> alvosRastreadosTurno = Set.of();
 	private Set<String> atividadesPortoUtilizadas = Set.of();
-	private JsonObject rumorAtivo = JsonObject.empty();
-	private JsonObject missaoAtiva = JsonObject.empty();
-	private JsonObject decisaoPendente = JsonObject.empty();
+	private ObjetoApresentacao rumorAtivo = ObjetoApresentacao.empty();
+	private ObjetoApresentacao missaoAtiva = ObjetoApresentacao.empty();
+	private ObjetoApresentacao decisaoPendente = ObjetoApresentacao.empty();
 	private String decisaoAnteriorId = "";
 	private boolean tripulacaoDisponivel;
 	private boolean temMercadoriaParaVender;
@@ -266,7 +267,7 @@ public class TabuleiroPanel extends JPanel {
 	}
 
 	record NpcRender(String id, String capitao, String categoria, String nacao, String embarcacao,
-			String embarcacaoRotulo, String zona, boolean placeholder, JsonObject danos) {
+			String embarcacaoRotulo, String zona, boolean placeholder, ObjetoApresentacao danos) {
 	}
 
 	public TabuleiroPanel() {
@@ -525,24 +526,24 @@ public class TabuleiroPanel extends JPanel {
 	 * Atualiza o tabuleiro com a visão pública autorizada pelo servidor.
 	 * Nenhum dado privado é aceito ou desenhado aqui.
 	 */
-	public void atualizarVisaoPublica(JsonObject visaoPublica, String jogadorId) {
+	public void atualizarVisaoPublica(ObjetoApresentacao visaoPublica, String jogadorId) {
 		atualizarVisaoPublica(visaoPublica, jogadorId, Map.of(), Set.of());
 	}
 
-	public void atualizarVisaoPublica(JsonObject visaoPublica, String jogadorId,
+	public void atualizarVisaoPublica(ObjetoApresentacao visaoPublica, String jogadorId,
 			Map<String, String> nomesJogadores) {
 		atualizarVisaoPublica(visaoPublica, jogadorId, nomesJogadores, Set.of());
 	}
 
-	public void atualizarVisaoPublica(JsonObject visaoPublica, String jogadorId,
+	public void atualizarVisaoPublica(ObjetoApresentacao visaoPublica, String jogadorId,
 			Map<String, String> nomesJogadores, Set<String> atividadesPortoUtilizadas) {
 		atualizarVisaoPublica(visaoPublica, jogadorId, nomesJogadores, atividadesPortoUtilizadas,
-				JsonObject.empty());
+				ObjetoApresentacao.empty());
 	}
 
-	public void atualizarVisaoPublica(JsonObject visaoPublica, String jogadorId,
+	public void atualizarVisaoPublica(ObjetoApresentacao visaoPublica, String jogadorId,
 			Map<String, String> nomesJogadores, Set<String> atividadesPortoUtilizadas,
-			JsonObject visaoPrivada) {
+			ObjetoApresentacao visaoPrivada) {
 		if (visaoPublica == null) {
 			limparVisao();
 			return;
@@ -562,7 +563,7 @@ public class TabuleiroPanel extends JPanel {
 		String meuJogadorAnterior = this.meuJogadorId;
 		this.ultimaVisaoPublica = visaoPublica;
 		this.nomesJogadores = nomesJogadores == null ? Map.of() : Map.copyOf(nomesJogadores);
-		final JsonObject mesa = visaoPublica.getObject("tabuleiro").orElse(visaoPublica);
+		final ObjetoApresentacao mesa = visaoPublica.getObject("tabuleiro").orElse(visaoPublica);
 		meuJogadorId = jogadorId == null ? "" : jogadorId;
 		partidaEncerrada = "ENCERRADA".equalsIgnoreCase(visaoPublica.getString("estado").orElse(""));
 		jogadorAtivo = visaoPublica.getString("jogadorAtivo").orElse("");
@@ -574,8 +575,8 @@ public class TabuleiroPanel extends JPanel {
 		avisoMapa = mesa.getString("avisoMapa").orElse(Tabuleiro.AVISO_MAPA_PLACEHOLDER);
 		List<String> ordemJogadores = new ArrayList<>();
 		visaoPublica.getArray("jogadores").ifPresent(array -> {
-			for (JsonValue valor : array.values()) {
-				if (valor instanceof JsonString texto && !texto.value().isBlank()) {
+			for (ValorApresentacao valor : array.values()) {
+				if (valor instanceof TextoApresentacao texto && !texto.value().isBlank()) {
 					ordemJogadores.add(texto.value());
 				} else if (valor != null) {
 					String id = String.valueOf(valor.toJavaObject());
@@ -589,11 +590,11 @@ public class TabuleiroPanel extends JPanel {
 
 		List<ZonaRender> novasZonas = new ArrayList<>();
 		mesa.getArray("zonas").ifPresent(array -> {
-			for (JsonValue valor : array.values()) {
-				if (valor instanceof JsonObject zona && !zona.getString("id").orElse("").isBlank()) {
+			for (ValorApresentacao valor : array.values()) {
+				if (valor instanceof ObjetoApresentacao zona && !zona.getString("id").orElse("").isBlank()) {
 					List<String> adjacentes = new ArrayList<>();
 					zona.getArray("adjacentes").ifPresent(lista -> lista.values().forEach(item -> {
-						if (item instanceof com.dsg.nexusmod.json.JsonString texto) {
+						if (item instanceof com.dsg.nexusmod.mermar.apresentacao.TextoApresentacao texto) {
 							adjacentes.add(texto.value());
 						}
 					}));
@@ -615,10 +616,10 @@ public class TabuleiroPanel extends JPanel {
 
 		List<PortoRender> novosPortos = new ArrayList<>();
 		mesa.getArray("portos").ifPresent(array -> {
-			for (JsonValue valor : array.values()) {
-				if (valor instanceof JsonObject porto && !porto.getString("id").orElse("").isBlank()) {
-					JsonObject demanda = porto.getObject("demanda").orElse(JsonObject.empty());
-					JsonObject modificacao = porto.getObject("modificacao").orElse(JsonObject.empty());
+			for (ValorApresentacao valor : array.values()) {
+				if (valor instanceof ObjetoApresentacao porto && !porto.getString("id").orElse("").isBlank()) {
+					ObjetoApresentacao demanda = porto.getObject("demanda").orElse(ObjetoApresentacao.empty());
+					ObjetoApresentacao modificacao = porto.getObject("modificacao").orElse(ObjetoApresentacao.empty());
 					boolean demandaRevelada = demanda.getBoolean("revelada").orElse(false);
 					boolean modificacaoRevelada = modificacao.getBoolean("revelada").orElse(false);
 					String demandaMercadoria = demanda.getString("mercadoria").orElse("");
@@ -644,16 +645,16 @@ public class TabuleiroPanel extends JPanel {
 		portosRender.addAll(novosPortos);
 
 		List<NavioRender> novosNavios = new ArrayList<>();
-		JsonObject origemNavios = visaoPublica.getArray("navios").isPresent() ? visaoPublica : mesa;
+		ObjetoApresentacao origemNavios = visaoPublica.getArray("navios").isPresent() ? visaoPublica : mesa;
 		origemNavios.getArray("navios").ifPresent(array -> {
-			for (JsonValue valor : array.values()) {
-				if (valor instanceof JsonObject navio) {
+			for (ValorApresentacao valor : array.values()) {
+				if (valor instanceof ObjetoApresentacao navio) {
 					String jogador = navio.getString("jogador").orElse("");
 					if (jogador.isBlank()) {
 						continue;
 					}
-					JsonObject posicao = navio.getObject("posicao").orElse(JsonObject.empty());
-					JsonObject dadosNavio = navio.getObject("navio").orElse(JsonObject.empty());
+					ObjetoApresentacao posicao = navio.getObject("posicao").orElse(ObjetoApresentacao.empty());
+					ObjetoApresentacao dadosNavio = navio.getObject("navio").orElse(ObjetoApresentacao.empty());
 					String tipo = dadosNavio.getString("tipoRotulo")
 							.or(() -> dadosNavio.getString("tipo"))
 							.orElse("?");
@@ -678,10 +679,10 @@ public class TabuleiroPanel extends JPanel {
 		}
 
 		List<NpcRender> novosNpcs = new ArrayList<>();
-		JsonObject origemNpcs = visaoPublica.getArray("npcs").isPresent() ? visaoPublica : mesa;
+		ObjetoApresentacao origemNpcs = visaoPublica.getArray("npcs").isPresent() ? visaoPublica : mesa;
 		origemNpcs.getArray("npcs").ifPresent(array -> {
-			for (JsonValue valor : array.values()) {
-				if (!(valor instanceof JsonObject npc)) {
+			for (ValorApresentacao valor : array.values()) {
+				if (!(valor instanceof ObjetoApresentacao npc)) {
 					continue;
 				}
 				String id = npc.getString("id").orElse("");
@@ -697,7 +698,7 @@ public class TabuleiroPanel extends JPanel {
 						npc.getString("embarcacaoRotulo").orElse(embarcacao),
 						npc.getString("zona").orElse(""),
 						npc.getBoolean("placeholder").orElse(false),
-						npc.getObject("danos").orElse(JsonObject.empty())));
+						npc.getObject("danos").orElse(ObjetoApresentacao.empty())));
 			}
 		});
 		npcsRender.clear();
@@ -746,13 +747,13 @@ public class TabuleiroPanel extends JPanel {
 		acoesRestantes = 0;
 		modoTeste = false;
 		sessaoPortoAtiva = false;
-		ultimaVisaoPublica = JsonObject.empty();
+		ultimaVisaoPublica = ObjetoApresentacao.empty();
 		nomesJogadores = Map.of();
 		alvosRastreadosTurno = Set.of();
 		atividadesPortoUtilizadas = Set.of();
-		rumorAtivo = JsonObject.empty();
-		missaoAtiva = JsonObject.empty();
-		decisaoPendente = JsonObject.empty();
+		rumorAtivo = ObjetoApresentacao.empty();
+		missaoAtiva = ObjetoApresentacao.empty();
+		decisaoPendente = ObjetoApresentacao.empty();
 		decisaoAnteriorId = "";
 		tripulacaoDisponivel = false;
 		temMercadoriaParaVender = false;
@@ -973,7 +974,7 @@ public class TabuleiroPanel extends JPanel {
 	private record PortoMapa(double px, double py, double raio) {
 	}
 
-	private String textoModificacao(JsonObject modificacao, boolean revelada) {
+	private String textoModificacao(ObjetoApresentacao modificacao, boolean revelada) {
 		if (!revelada) {
 			return "?";
 		}
@@ -1466,7 +1467,7 @@ public class TabuleiroPanel extends JPanel {
 	private void abrirMenuZona(ZonaRender zona) {
 		int indice = indiceDaZona(zona.id());
 		String nome = rotuloZona(zona, Math.max(0, indice));
-		List<ItensZona.Item> itens = ItensZona.coletar(ultimaVisaoPublica, zona.id(), nomesJogadores, catalogo);
+		List<ModeloItemZona> itens = ItensZona.coletar(ultimaVisaoPublica, zona.id(), nomesJogadores, catalogo);
 		menuAcoes.fechar();
 		menuZona.abrir(zona.id(), nome, itens);
 		menuZona.atualizarRotas(rotasParaZona(zona.id()));
@@ -1687,11 +1688,11 @@ public class TabuleiroPanel extends JPanel {
 				motivoVender, modoTeste);
 	}
 
-	private void lerRumor(JsonObject visaoPrivada) {
-		JsonObject rumor = visaoPrivada == null ? null
+	private void lerRumor(ObjetoApresentacao visaoPrivada) {
+		ObjetoApresentacao rumor = visaoPrivada == null ? null
 				: visaoPrivada.getObject("recursos")
 						.flatMap(recursos -> recursos.getObject("rumor")).orElse(null);
-		rumorAtivo = rumor == null ? JsonObject.empty() : rumor;
+		rumorAtivo = rumor == null ? ObjetoApresentacao.empty() : rumor;
 	}
 
 	private MenuAcoesFlutuante.RumorMenu montarRumorMenu(boolean emPorto, String portoAtualId, String zonaId) {
@@ -1730,17 +1731,17 @@ public class TabuleiroPanel extends JPanel {
 		return "";
 	}
 
-	private void lerMissao(JsonObject visaoPrivada) {
-		JsonObject missao = visaoPrivada == null ? null
+	private void lerMissao(ObjetoApresentacao visaoPrivada) {
+		ObjetoApresentacao missao = visaoPrivada == null ? null
 				: visaoPrivada.getObject("recursos")
 						.flatMap(recursos -> recursos.getObject("missao")).orElse(null);
-		missaoAtiva = missao == null ? JsonObject.empty() : missao;
+		missaoAtiva = missao == null ? ObjetoApresentacao.empty() : missao;
 	}
 
-	private void lerDecisao(JsonObject visaoPrivada) {
-		JsonObject decisao = visaoPrivada == null ? null
+	private void lerDecisao(ObjetoApresentacao visaoPrivada) {
+		ObjetoApresentacao decisao = visaoPrivada == null ? null
 				: visaoPrivada.getObject("decisaoPendente").orElse(null);
-		decisaoPendente = decisao == null ? JsonObject.empty() : decisao;
+		decisaoPendente = decisao == null ? ObjetoApresentacao.empty() : decisao;
 	}
 
 	private MenuAcoesFlutuante.DecisaoMenu montarDecisaoMenu() {
@@ -1752,17 +1753,17 @@ public class TabuleiroPanel extends JPanel {
 			return null;
 		}
 		List<String> opcoes = new ArrayList<>();
-		for (JsonValue valor : decisaoPendente.getArray("opcoes").orElse(JsonArray.empty()).values()) {
-			String opcao = valor instanceof JsonString texto ? texto.value()
+		for (ValorApresentacao valor : decisaoPendente.getArray("opcoes").orElse(ListaApresentacao.empty()).values()) {
+			String opcao = valor instanceof TextoApresentacao texto ? texto.value()
 					: valor == null ? "" : String.valueOf(valor.toJavaObject());
 			if (!opcao.isBlank()) {
 				opcoes.add(opcao.trim());
 			}
 		}
 		List<Integer> dados = new ArrayList<>();
-		for (JsonValue valor : decisaoPendente.getArray("dadosSelecionaveis")
-				.orElse(JsonArray.empty()).values()) {
-			if (valor instanceof com.dsg.nexusmod.json.JsonNumber numero) {
+		for (ValorApresentacao valor : decisaoPendente.getArray("dadosSelecionaveis")
+				.orElse(ListaApresentacao.empty()).values()) {
+			if (valor instanceof com.dsg.nexusmod.mermar.apresentacao.NumeroApresentacao numero) {
 				dados.add(numero.value().intValue());
 			} else if (valor != null) {
 				try {
@@ -1837,7 +1838,7 @@ public class TabuleiroPanel extends JPanel {
 						: catalogo.mapa().portosPorId().get(portoAtualId);
 				if (porto == null || porto.nacao() == Nacao.HOLANDA) {
 					motivo = "Estabeleça postos em portos não holandeses";
-				} else if (missaoAtiva.getArray("portosComPostos").orElse(JsonArray.empty()).values().stream()
+				} else if (missaoAtiva.getArray("portosComPostos").orElse(ListaApresentacao.empty()).values().stream()
 						.anyMatch(valor -> portoAtualId.equals(String.valueOf(valor.toJavaObject())))) {
 					motivo = "Já existe um posto neste porto";
 				}
@@ -1929,15 +1930,15 @@ public class TabuleiroPanel extends JPanel {
 		}
 	}
 
-	private void lerTripulacao(JsonObject visaoPrivada) {
+	private void lerTripulacao(ObjetoApresentacao visaoPrivada) {
 		tripulacaoDisponivel = false;
 		tripulacaoAtual = 0;
 		capacidadeTripulacao = 0;
 		if (visaoPrivada == null) {
 			return;
 		}
-		JsonObject recursos = visaoPrivada.getObject("recursos").orElse(JsonObject.empty());
-		JsonObject navio = recursos.getObject("navio").orElse(JsonObject.empty());
+		ObjetoApresentacao recursos = visaoPrivada.getObject("recursos").orElse(ObjetoApresentacao.empty());
+		ObjetoApresentacao navio = recursos.getObject("navio").orElse(ObjetoApresentacao.empty());
 		int capacidade = navio.getNumber("tripulacao").map(numero -> numero.intValue()).orElse(0);
 		Optional<Integer> atual = recursos.getNumber("tripulacaoAtual")
 				.map(numero -> numero.intValue());
@@ -1949,7 +1950,7 @@ public class TabuleiroPanel extends JPanel {
 		tripulacaoDisponivel = true;
 	}
 
-	private void lerCargaParaVenda(JsonObject visaoPrivada) {
+	private void lerCargaParaVenda(ObjetoApresentacao visaoPrivada) {
 		temMercadoriaParaVender = TelaVendaMercadoria.temMercadoriaParaVenderNaVisao(visaoPrivada);
 	}
 
@@ -1985,8 +1986,8 @@ public class TabuleiroPanel extends JPanel {
 			return List.of();
 		}
 		List<MenuAcoesFlutuante.OpcaoMissao> lista = new ArrayList<>();
-		for (JsonValue valor : ultimaVisaoPublica.getArray("missoes").orElse(JsonArray.empty()).values()) {
-			if (!(valor instanceof JsonObject missao)) {
+		for (ValorApresentacao valor : ultimaVisaoPublica.getArray("missoes").orElse(ListaApresentacao.empty()).values()) {
+			if (!(valor instanceof ObjetoApresentacao missao)) {
 				continue;
 			}
 			if (!"DISPONIVEL".equalsIgnoreCase(missao.getString("status").orElse(""))) {
@@ -2030,12 +2031,12 @@ public class TabuleiroPanel extends JPanel {
 		};
 	}
 
-	private static Set<String> lerAlvosRastreados(JsonObject visaoPublica) {
-		JsonObject turno = visaoPublica.getObject("turno").orElse(JsonObject.empty());
-		JsonArray array = turno.getArray("alvosRastreados").orElse(JsonArray.empty());
+	private static Set<String> lerAlvosRastreados(ObjetoApresentacao visaoPublica) {
+		ObjetoApresentacao turno = visaoPublica.getObject("turno").orElse(ObjetoApresentacao.empty());
+		ListaApresentacao array = turno.getArray("alvosRastreados").orElse(ListaApresentacao.empty());
 		Set<String> alvos = new java.util.LinkedHashSet<>();
-		for (JsonValue valor : array.values()) {
-			if (valor instanceof JsonString texto && !texto.value().isBlank()) {
+		for (ValorApresentacao valor : array.values()) {
+			if (valor instanceof TextoApresentacao texto && !texto.value().isBlank()) {
 				alvos.add(texto.value().trim());
 			} else if (valor != null) {
 				String alvo = String.valueOf(valor.toJavaObject()).trim();
@@ -2081,12 +2082,12 @@ public class TabuleiroPanel extends JPanel {
 			alvos.add(new MenuAcoesFlutuante.OpcaoRastrear(MenuAcoesFlutuante.TipoAlvoRastrear.NPC, npc.id(),
 					rotulo, detalhe, !bloqueado));
 		}
-		JsonObject mesa = ultimaVisaoPublica.getObject("tabuleiro").orElse(ultimaVisaoPublica);
-		JsonArray mercadores = ultimaVisaoPublica.getArray("mercadoresPorZona").isPresent()
+		ObjetoApresentacao mesa = ultimaVisaoPublica.getObject("tabuleiro").orElse(ultimaVisaoPublica);
+		ListaApresentacao mercadores = ultimaVisaoPublica.getArray("mercadoresPorZona").isPresent()
 				? ultimaVisaoPublica.getArray("mercadoresPorZona").get()
-				: mesa.getArray("mercadoresPorZona").orElse(JsonArray.empty());
-		for (JsonValue valor : mercadores.values()) {
-			if (!(valor instanceof JsonObject mercador)) {
+				: mesa.getArray("mercadoresPorZona").orElse(ListaApresentacao.empty());
+		for (ValorApresentacao valor : mercadores.values()) {
+			if (!(valor instanceof ObjetoApresentacao mercador)) {
 				continue;
 			}
 			if (!zonaId.equals(mercador.getString("zona").orElse(""))
@@ -2298,7 +2299,7 @@ public class TabuleiroPanel extends JPanel {
 				TRANSPARENCIA_PADRAO);
 	}
 
-	private static Double numeroOpcional(JsonObject objeto, String campo) {
+	private static Double numeroOpcional(ObjetoApresentacao objeto, String campo) {
 		return objeto.getNumber(campo).map(valor -> valor.doubleValue()).orElse(null);
 	}
 

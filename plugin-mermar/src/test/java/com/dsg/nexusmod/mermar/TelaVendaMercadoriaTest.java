@@ -1,5 +1,8 @@
 package com.dsg.nexusmod.mermar;
 
+import com.dsg.nexusmod.mermar.apresentacao.ListaApresentacao;
+import com.dsg.nexusmod.mermar.apresentacao.evento.EventoJogo;
+
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -78,10 +81,10 @@ class TelaVendaMercadoriaTest {
 				.build();
 	}
 
-	private static JsonObject aguardarComando(List<JsonObject> enviados, Predicate<JsonObject> condicao) {
+	private static EventoJogo aguardarComando(List<EventoJogo> enviados, Predicate<EventoJogo> condicao) {
 		long prazo = System.nanoTime() + 2_000_000_000L;
 		while (System.nanoTime() < prazo) {
-			for (JsonObject comando : enviados) {
+			for (EventoJogo comando : enviados) {
 				if (condicao.test(comando)) {
 					return comando;
 				}
@@ -96,9 +99,9 @@ class TelaVendaMercadoriaTest {
 		throw new AssertionError("Comando não enviado; enviados=" + enviados);
 	}
 
-	private static List<String> strings(JsonArray array) {
+	private static List<String> strings(ListaApresentacao array) {
 		return array.values().stream()
-				.map(valor -> valor instanceof JsonString texto ? texto.value() : String.valueOf(valor.toJavaObject()))
+				.map(valor -> String.valueOf(valor.toJavaObject()))
 				.toList();
 	}
 
@@ -108,7 +111,7 @@ class TelaVendaMercadoriaTest {
 
 	@Test
 	void agrupaCargasMarcaDemandaEEnviaVenda() {
-		List<JsonObject> enviados = new CopyOnWriteArrayList<>();
+		List<EventoJogo> enviados = new CopyOnWriteArrayList<>();
 		List<JsonObject> carga = List.of(
 				cargaItem("CARGA-1", "RUM"),
 				cargaItem("CARGA-2", "RUM"),
@@ -117,7 +120,7 @@ class TelaVendaMercadoriaTest {
 		TelaVendaMercadoria tela = new TelaVendaMercadoria(CatalogoXml.carregar(), enviados::add, null,
 				() -> {
 				});
-		tela.iniciar(payload("J1", 100, carga, false, List.of()));
+		tela.iniciar(ModelosTeste.visao(payload("J1", 100, carga, false, List.of())));
 
 		assertEquals(3, tela.grupos().size());
 		TelaVendaMercadoria.GrupoVenda rum = grupo(tela, "Rum");
@@ -139,7 +142,7 @@ class TelaVendaMercadoriaTest {
 
 		assertTrue(tela.botaoConfirmar().isEnabled());
 		tela.botaoConfirmar().doClick();
-		JsonObject comando = aguardarComando(enviados,
+		EventoJogo comando = aguardarComando(enviados,
 				enviado -> AcaoPorto.ATIVIDADE_VENDER.equals(enviado.getString("atividade").orElse("")));
 		assertEquals(Partida.ACAO_PORTO, comando.getString("acao").orElse(""));
 		assertEquals(List.of("CARGA-1", "CARGA-3"), strings(comando.getArray("cargas").orElseThrow()));
@@ -147,12 +150,12 @@ class TelaVendaMercadoriaTest {
 
 	@Test
 	void vendasBloqueadasDesabilitamConfirmacaoENaoEnviamComando() throws Exception {
-		List<JsonObject> enviados = new CopyOnWriteArrayList<>();
+		List<EventoJogo> enviados = new CopyOnWriteArrayList<>();
 		List<JsonObject> carga = List.of(cargaItem("CARGA-1", "RUM"));
 		TelaVendaMercadoria tela = new TelaVendaMercadoria(CatalogoXml.carregar(), enviados::add, null,
 				() -> {
 				});
-		tela.iniciar(payload("J1", 100, carga, true, List.of()));
+		tela.iniciar(ModelosTeste.visao(payload("J1", 100, carga, true, List.of())));
 
 		assertFalse(tela.botaoConfirmar().isEnabled());
 		tela.alterarQuantidade(grupo(tela, "Rum"), 1);
@@ -164,11 +167,11 @@ class TelaVendaMercadoriaTest {
 
 	@Test
 	void cancelarVoltaAoTabuleiroSemEnviarComando() {
-		List<JsonObject> enviados = new CopyOnWriteArrayList<>();
+		List<EventoJogo> enviados = new CopyOnWriteArrayList<>();
 		List<Integer> voltas = new ArrayList<>();
 		TelaVendaMercadoria tela = new TelaVendaMercadoria(CatalogoXml.carregar(), enviados::add, null,
 				() -> voltas.add(1));
-		tela.iniciar(payload("J1", 100, List.of(cargaItem("CARGA-1", "RUM")), false, List.of()));
+		tela.iniciar(ModelosTeste.visao(payload("J1", 100, List.of(cargaItem("CARGA-1", "RUM")), false, List.of())));
 
 		tela.botaoVoltar().doClick();
 
@@ -182,7 +185,7 @@ class TelaVendaMercadoriaTest {
 		List<Integer> voltas = new ArrayList<>();
 		TelaVendaMercadoria tela = new TelaVendaMercadoria(CatalogoXml.carregar(), comando -> {
 		}, null, () -> voltas.add(1));
-		tela.iniciar(payload("J1", 100, List.of(cargaItem("CARGA-1", "RUM")), false, List.of()));
+		tela.iniciar(ModelosTeste.visao(payload("J1", 100, List.of(cargaItem("CARGA-1", "RUM")), false, List.of())));
 		JsonObject venda = JsonObject.builder()
 				.put("aplicado", true)
 				.put("duplicado", false)
@@ -191,7 +194,7 @@ class TelaVendaMercadoriaTest {
 						.put("detalhe", "Vendeu 1 carga(s) no porto P02 (6 ouros)")
 						.build())
 				.build();
-		tela.aoReceber(new Envelope(TipoMensagem.RESULTADO_COMANDO, "P1", "J1", 1, venda));
+		tela.aoReceberResultado(ModelosTeste.resultado(new Envelope(TipoMensagem.RESULTADO_COMANDO, "P1", "J1", 1, venda)));
 
 		assertEquals(1, voltas.size());
 		assertTrue(tela.operacaoConfirmada());

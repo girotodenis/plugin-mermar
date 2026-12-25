@@ -1,5 +1,8 @@
 package com.dsg.nexusmod.mermar;
 
+import com.dsg.nexusmod.mermar.apresentacao.ListaApresentacao;
+import com.dsg.nexusmod.mermar.apresentacao.evento.EventoJogo;
+
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
@@ -167,7 +170,7 @@ class TelaCombateTest {
 		return null;
 	}
 
-	private static TelaCombate tela(List<JsonObject> enviados, List<Boolean> voltou) {
+	private static TelaCombate tela(List<EventoJogo> enviados, List<Boolean> voltou) {
 		TelaCombate.Enviador enviador = enviados == null ? null : enviados::add;
 		return new TelaCombate(CatalogoXml.carregar(), enviador, null, () -> {
 			if (voltou != null) {
@@ -198,11 +201,11 @@ class TelaCombateTest {
 
 	@Test
 	void agressorRecebeDecisaoDeDeclaracaoEPodeConfirmar() throws Exception {
-		List<JsonObject> enviados = Collections.synchronizedList(new ArrayList<>());
+		List<EventoJogo> enviados = Collections.synchronizedList(new ArrayList<>());
 		TelaCombate tela = tela(enviados, new ArrayList<>());
 
-		tela.iniciar(payload("AGRESSOR", true, false, "COMBATE_DECLARACAO_1",
-				List.of("ATIRAR", "ABORDAR", "FUGIR"), List.of(), "J1", "", null));
+		tela.iniciar(ModelosTeste.visao(payload("AGRESSOR", true, false, "COMBATE_DECLARACAO_1",
+				List.of("ATIRAR", "ABORDAR", "FUGIR"), List.of(), "J1", "", null)));
 
 		assertFalse(tela.emResultado());
 		assertEquals("COMBATE_DECLARACAO_1", tela.decisaoIdAtual());
@@ -219,7 +222,7 @@ class TelaCombateTest {
 
 		tela.confirmar();
 		esperar(() -> !enviados.isEmpty());
-		JsonObject comando = enviados.get(0);
+		EventoJogo comando = enviados.get(0);
 		assertEquals(Partida.ACAO_RESOLVER_DECISAO, comando.getString("acao").orElse(""));
 		assertEquals("COMBATE_DECLARACAO_1", comando.getString("decisaoId").orElse(""));
 		assertEquals("ABORDAR", comando.getString("opcao").orElse(""));
@@ -230,7 +233,7 @@ class TelaCombateTest {
 	void defensorAguardandoAdversarioNaoConsegueConfirmar() {
 		TelaCombate tela = tela(new ArrayList<>(), new ArrayList<>());
 
-		tela.iniciar(payload("DEFENSOR", true, false, null, List.of(), List.of(), "J2", "J1", null));
+		tela.iniciar(ModelosTeste.visao(payload("DEFENSOR", true, false, null, List.of(), List.of(), "J2", "J1", null)));
 
 		assertFalse(tela.emResultado());
 		assertEquals("DEFENSOR", tela.papel());
@@ -243,14 +246,14 @@ class TelaCombateTest {
 
 	@Test
 	void rerrolagemDeGloriaMostraDadosDoAdversarioEEnviaSelecao() throws Exception {
-		List<JsonObject> enviados = Collections.synchronizedList(new ArrayList<>());
+		List<EventoJogo> enviados = Collections.synchronizedList(new ArrayList<>());
 		TelaCombate tela = tela(enviados, new ArrayList<>());
 		JsonObject testeDefensor = JsonObject.builder().put("dados", JsonArray.of(
 				JsonObject.builder().put("sucesso", false).put("valorNumerico", BigDecimal.valueOf(4)).build()))
 				.build();
-		tela.iniciar(comTesteDefensor(payload("AGRESSOR", true, false, "COMBATE_GLORIA_DADOS_DEFENSOR_9",
+		tela.iniciar(ModelosTeste.visao(comTesteDefensor(payload("AGRESSOR", true, false, "COMBATE_GLORIA_DADOS_DEFENSOR_9",
 				List.of(Partida.OPCAO_NAO_USAR, Partida.ACAO_USAR_CARTA_GLORIA),
-				List.of(0), "J1", "J1", testeComDados()), testeDefensor));
+				List.of(0), "J1", "J1", testeComDados()), testeDefensor)));
 		JToggleButton dado = dado(tela, "dadoCombate:0");
 		assertNotNull(dado);
 		assertTrue(dado.getText().contains("(4)"));
@@ -264,10 +267,10 @@ class TelaCombateTest {
 
 	@Test
 	void decisaoComDadosSelecionaveisEnviaOsDadosMarcados() throws Exception {
-		List<JsonObject> enviados = Collections.synchronizedList(new ArrayList<>());
+		List<EventoJogo> enviados = Collections.synchronizedList(new ArrayList<>());
 		TelaCombate tela = tela(enviados, new ArrayList<>());
 
-		tela.iniciar(payloadCombateGanchos());
+		tela.iniciar(ModelosTeste.visao(payloadCombateGanchos()));
 
 		assertEquals("COMBATE_GANCHOS_7", tela.decisaoIdAtual());
 		assertEquals(List.of("USAR_GANCHOS", "NAO_USAR"), tela.opcoes());
@@ -279,9 +282,9 @@ class TelaCombateTest {
 		tela.confirmar();
 
 		esperar(() -> !enviados.isEmpty());
-		JsonObject comando = enviados.get(0);
+		EventoJogo comando = enviados.get(0);
 		assertEquals("USAR_GANCHOS", comando.getString("opcao").orElse(""));
-		assertEquals(1, comando.getArray("dados").orElse(JsonArray.empty()).size());
+		assertEquals(1, comando.getArray("dados").orElse(ListaApresentacao.empty()).size());
 		assertEquals(BigDecimal.ONE, comando.getArray("dados").orElseThrow().get(0).toJavaObject());
 	}
 
@@ -335,15 +338,15 @@ class TelaCombateTest {
 
 	@Test
 	void decisaoDeLocalUsaRotuloDoLocalEAtualizaAoProximoPasso() throws Exception {
-		List<JsonObject> enviados = Collections.synchronizedList(new ArrayList<>());
+		List<EventoJogo> enviados = Collections.synchronizedList(new ArrayList<>());
 		TelaCombate tela = tela(enviados, new ArrayList<>());
 
-		tela.iniciar(payload("AGRESSOR", true, false, "COMBATE_DECLARACAO_1",
-				List.of("ATIRAR", "ABORDAR", "FUGIR"), List.of(), "J1", "", null));
+		tela.iniciar(ModelosTeste.visao(payload("AGRESSOR", true, false, "COMBATE_DECLARACAO_1",
+				List.of("ATIRAR", "ABORDAR", "FUGIR"), List.of(), "J1", "", null)));
 		tela.selecionarOpcao("ATIRAR");
 
-		tela.atualizar(payload("AGRESSOR", true, false, "COMBATE_LOCAL_4",
-				List.of("CASCO", "CARGA", "MASTROS", "TRIPULACAO", "CANHOES"), List.of(), "J1", "", null));
+		tela.atualizar(ModelosTeste.visao(payload("AGRESSOR", true, false, "COMBATE_LOCAL_4",
+				List.of("CASCO", "CARGA", "MASTROS", "TRIPULACAO", "CANHOES"), List.of(), "J1", "", null)));
 
 		assertEquals("COMBATE_LOCAL_4", tela.decisaoIdAtual());
 		assertEquals(List.of("CASCO", "CARGA", "MASTROS", "TRIPULACAO", "CANHOES"), tela.opcoes());
@@ -353,7 +356,7 @@ class TelaCombateTest {
 
 		tela.confirmar();
 		esperar(() -> !enviados.isEmpty());
-		JsonObject comando = enviados.get(0);
+		EventoJogo comando = enviados.get(0);
 		assertEquals("COMBATE_LOCAL_4", comando.getString("decisaoId").orElse(""));
 		assertEquals("MASTROS", comando.getString("opcao").orElse(""));
 	}
@@ -363,7 +366,7 @@ class TelaCombateTest {
 		List<Boolean> voltou = new ArrayList<>();
 		TelaCombate tela = tela(new ArrayList<>(), voltou);
 
-		tela.iniciar(payload("AGRESSOR", false, true, null, List.of(), List.of(), "J1", "", null));
+		tela.iniciar(ModelosTeste.visao(payload("AGRESSOR", false, true, null, List.of(), List.of(), "J1", "", null)));
 
 		assertTrue(tela.emResultado());
 		assertEquals("VOLTAR AO TABULEIRO", tela.botaoPrincipal().getText());
@@ -380,8 +383,8 @@ class TelaCombateTest {
 		List<Boolean> voltou = new ArrayList<>();
 		TelaCombate tela = tela(new ArrayList<>(), voltou);
 
-		tela.iniciar(payload("AGRESSOR", true, false, "COMBATE_DECLARACAO_1",
-				List.of("ATIRAR"), List.of(), "J1", "", null));
+		tela.iniciar(ModelosTeste.visao(payload("AGRESSOR", true, false, "COMBATE_DECLARACAO_1",
+				List.of("ATIRAR"), List.of(), "J1", "", null)));
 		assertTrue(tela.botaoVoltar().isVisible());
 
 		tela.ocultar();
@@ -393,12 +396,12 @@ class TelaCombateTest {
 	@Test
 	void pintaTelaAtivaEEncerradaSemErro() {
 		TelaCombate ativa = tela(new ArrayList<>(), new ArrayList<>());
-		ativa.iniciar(payloadCombateGanchos());
+		ativa.iniciar(ModelosTeste.visao(payloadCombateGanchos()));
 		pintar(ativa, 1180, 760);
 		pintar(ativa, 640, 480);
 
 		TelaCombate encerrada = tela(new ArrayList<>(), new ArrayList<>());
-		encerrada.iniciar(payload("AGRESSOR", false, true, null, List.of(), List.of(), "J1", "", null));
+		encerrada.iniciar(ModelosTeste.visao(payload("AGRESSOR", false, true, null, List.of(), List.of(), "J1", "", null)));
 		pintar(encerrada, 1180, 760);
 		pintar(encerrada, 640, 480);
 

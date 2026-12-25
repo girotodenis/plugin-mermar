@@ -1,5 +1,8 @@
 package com.dsg.nexusmod.mermar;
 
+import com.dsg.nexusmod.mermar.apresentacao.ListaApresentacao;
+import com.dsg.nexusmod.mermar.apresentacao.evento.EventoJogo;
+
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
@@ -94,10 +97,10 @@ class TelaCompraMercadoriaTest {
 				.build();
 	}
 
-	private static JsonObject aguardarComando(List<JsonObject> enviados, Predicate<JsonObject> condicao) {
+	private static EventoJogo aguardarComando(List<EventoJogo> enviados, Predicate<EventoJogo> condicao) {
 		long prazo = System.nanoTime() + 2_000_000_000L;
 		while (System.nanoTime() < prazo) {
-			for (JsonObject comando : enviados) {
+			for (EventoJogo comando : enviados) {
 				if (condicao.test(comando)) {
 					return comando;
 				}
@@ -112,9 +115,9 @@ class TelaCompraMercadoriaTest {
 		throw new AssertionError("Comando não enviado; enviados=" + enviados);
 	}
 
-	private static List<String> strings(JsonArray array) {
+	private static List<String> strings(ListaApresentacao array) {
 		return array.values().stream()
-				.map(valor -> valor instanceof JsonString texto ? texto.value() : String.valueOf(valor.toJavaObject()))
+				.map(valor -> String.valueOf(valor.toJavaObject()))
 				.toList();
 	}
 
@@ -141,13 +144,13 @@ class TelaCompraMercadoriaTest {
 
 	@Test
 	void iniciarConsultaOfertaAutomaticamenteQuandoPodeOperar() {
-		List<JsonObject> enviados = new CopyOnWriteArrayList<>();
+		List<EventoJogo> enviados = new CopyOnWriteArrayList<>();
 		TelaCompraMercadoria tela = new TelaCompraMercadoria(CatalogoXml.carregar(), enviados::add, null,
 				() -> {
 				});
-		tela.iniciar(payload(false, "J1", 20, List.of(), List.of(), "OFERTA"));
+		tela.iniciar(ModelosTeste.visao(payload(false, "J1", 20, List.of(), List.of(), "OFERTA")));
 
-		JsonObject comando = aguardarComando(enviados,
+		EventoJogo comando = aguardarComando(enviados,
 				enviado -> AcaoPorto.ATIVIDADE_COMPRAR.equals(enviado.getString("atividade").orElse("")));
 		assertEquals(Partida.ACAO_PORTO, comando.getString("acao").orElse(""));
 		assertTrue(comando.getArray("cargas").isEmpty());
@@ -155,11 +158,11 @@ class TelaCompraMercadoriaTest {
 
 	@Test
 	void foraDaVezNaoConsultaOfertaNemHabilitaConfirmacao() throws Exception {
-		List<JsonObject> enviados = new CopyOnWriteArrayList<>();
+		List<EventoJogo> enviados = new CopyOnWriteArrayList<>();
 		TelaCompraMercadoria tela = new TelaCompraMercadoria(CatalogoXml.carregar(), enviados::add, null,
 				() -> {
 				});
-		tela.iniciar(payload(false, "J2", 20, List.of(), List.of(), "OFERTA"));
+		tela.iniciar(ModelosTeste.visao(payload(false, "J2", 20, List.of(), List.of(), "OFERTA")));
 		Thread.sleep(80);
 
 		assertTrue(enviados.isEmpty(), "fora da vez não pode enviar consulta automática");
@@ -169,7 +172,7 @@ class TelaCompraMercadoriaTest {
 
 	@Test
 	void agrupaOfertaPorMercadoriaLimitaPoraoEEnviaCompra() {
-		List<JsonObject> enviados = new CopyOnWriteArrayList<>();
+		List<EventoJogo> enviados = new CopyOnWriteArrayList<>();
 		List<JsonObject> oferta = List.of(
 				ofertaItem("OFERTA-1", "RUM", 3),
 				ofertaItem("OFERTA-2", "RUM", 3),
@@ -181,7 +184,7 @@ class TelaCompraMercadoriaTest {
 		TelaCompraMercadoria tela = new TelaCompraMercadoria(CatalogoXml.carregar(), enviados::add, null,
 				() -> {
 				});
-		tela.iniciar(payload(true, "J1", 100, oferta, carga, "OFERTA"));
+		tela.iniciar(ModelosTeste.visao(payload(true, "J1", 100, oferta, carga, "OFERTA")));
 
 		assertEquals(3, tela.grupos().size());
 		TelaCompraMercadoria.GrupoCompra rum = grupo(tela, "Rum");
@@ -208,7 +211,7 @@ class TelaCompraMercadoriaTest {
 
 		assertTrue(tela.botaoConfirmar().isEnabled());
 		tela.botaoConfirmar().doClick();
-		JsonObject comando = aguardarComando(enviados,
+		EventoJogo comando = aguardarComando(enviados,
 				enviado -> AcaoPorto.ATIVIDADE_COMPRAR.equals(enviado.getString("atividade").orElse(""))
 						&& enviado.getArray("cargas").map(array -> !array.values().isEmpty()).orElse(false));
 		assertEquals(List.of("OFERTA-1", "OFERTA-2"), strings(comando.getArray("cargas").orElseThrow()));
@@ -223,7 +226,7 @@ class TelaCompraMercadoriaTest {
 		TelaCompraMercadoria tela = new TelaCompraMercadoria(CatalogoXml.carregar(), comando -> {
 		}, null, () -> {
 		});
-		tela.iniciar(payload(true, "J1", 100, oferta, List.of(), "COMPRA"));
+		tela.iniciar(ModelosTeste.visao(payload(true, "J1", 100, oferta, List.of(), "COMPRA")));
 		TelaCompraMercadoria.GrupoCompra rum = grupo(tela, "Rum");
 		assertEquals(3, tela.precoUnitario(rum));
 		tela.alterarQuantidade(rum, 1);
@@ -235,12 +238,12 @@ class TelaCompraMercadoriaTest {
 
 	@Test
 	void cancelarVoltaAoTabuleiroSemEnviarComando() {
-		List<JsonObject> enviados = new CopyOnWriteArrayList<>();
+		List<EventoJogo> enviados = new CopyOnWriteArrayList<>();
 		List<Integer> voltas = new ArrayList<>();
 		List<JsonObject> oferta = List.of(ofertaItem("OFERTA-1", "RUM", 1));
 		TelaCompraMercadoria tela = new TelaCompraMercadoria(CatalogoXml.carregar(), enviados::add, null,
 				() -> voltas.add(1));
-		tela.iniciar(payload(true, "J1", 100, oferta, List.of(), "OFERTA"));
+		tela.iniciar(ModelosTeste.visao(payload(true, "J1", 100, oferta, List.of(), "OFERTA")));
 
 		tela.botaoVoltar().doClick();
 
@@ -255,7 +258,7 @@ class TelaCompraMercadoriaTest {
 		List<JsonObject> oferta = List.of(ofertaItem("OFERTA-1", "RUM", 1));
 		TelaCompraMercadoria tela = new TelaCompraMercadoria(CatalogoXml.carregar(), comando -> {
 		}, null, () -> voltas.add(1));
-		tela.iniciar(payload(true, "J1", 100, oferta, List.of(), "OFERTA"));
+		tela.iniciar(ModelosTeste.visao(payload(true, "J1", 100, oferta, List.of(), "OFERTA")));
 
 		JsonObject consulta = JsonObject.builder()
 				.put("aplicado", true)
@@ -266,7 +269,7 @@ class TelaCompraMercadoriaTest {
 						.put("detalhe", "Consulta de compra secreta no porto P02")
 						.build())
 				.build();
-		tela.aoReceber(new Envelope(TipoMensagem.RESULTADO_COMANDO, "P1", "J1", 1, consulta));
+		tela.aoReceberResultado(ModelosTeste.resultado(new Envelope(TipoMensagem.RESULTADO_COMANDO, "P1", "J1", 1, consulta)));
 		assertTrue(voltas.isEmpty(), "consulta não conclui a compra nem volta ao tabuleiro");
 		assertFalse(tela.operacaoConfirmada());
 
@@ -279,7 +282,7 @@ class TelaCompraMercadoriaTest {
 						.put("detalhe", "Comprou 1 carga(s) no porto P02 (3 ouros)")
 						.build())
 				.build();
-		tela.aoReceber(new Envelope(TipoMensagem.RESULTADO_COMANDO, "P1", "J1", 2, compra));
+		tela.aoReceberResultado(ModelosTeste.resultado(new Envelope(TipoMensagem.RESULTADO_COMANDO, "P1", "J1", 2, compra)));
 		assertEquals(1, voltas.size());
 		assertTrue(tela.operacaoConfirmada());
 	}
@@ -289,11 +292,11 @@ class TelaCompraMercadoriaTest {
 		List<Integer> voltas = new ArrayList<>();
 		TelaCompraMercadoria tela = new TelaCompraMercadoria(CatalogoXml.carregar(), comando -> {
 		}, null, () -> voltas.add(1));
-		tela.iniciar(payload(true, "J1", 100, List.of(ofertaItem("OFERTA-1", "RUM", 1)), List.of(),
-				"OFERTA"));
+		tela.iniciar(ModelosTeste.visao(payload(true, "J1", 100, List.of(ofertaItem("OFERTA-1", "RUM", 1)), List.of(),
+				"OFERTA")));
 		JsonObject erro = JsonObject.builder().put("codigo", "OURO_INSUFICIENTE")
 				.put("mensagem", "Ouro insuficiente").build();
-		tela.aoReceber(new Envelope(TipoMensagem.ERRO, "P1", "J1", 1, erro));
+		tela.aoReceberErro(ModelosTeste.erro(new Envelope(TipoMensagem.ERRO, "P1", "J1", 1, erro)));
 
 		assertTrue(tela.textoFeedback().contains("OURO_INSUFICIENTE"));
 		assertTrue(voltas.isEmpty());

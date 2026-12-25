@@ -14,23 +14,27 @@ import javax.swing.JPanel;
 import javax.swing.JScrollPane;
 import javax.swing.JTextArea;
 
-import com.dsg.nexusmod.json.JsonArray;
-import com.dsg.nexusmod.json.JsonObject;
-import com.dsg.nexusmod.json.JsonValue;
+import com.dsg.nexusmod.mermar.apresentacao.ListaApresentacao;
+import com.dsg.nexusmod.mermar.apresentacao.ModeloPartida;
+import com.dsg.nexusmod.mermar.apresentacao.ModeloResultado;
+import com.dsg.nexusmod.mermar.apresentacao.ObjetoApresentacao;
+import com.dsg.nexusmod.mermar.apresentacao.ValorApresentacao;
+import com.dsg.nexusmod.mermar.apresentacao.controlador.FonteAtualizacoesPartida;
+import com.dsg.nexusmod.mermar.apresentacao.controlador.OuvinteTelaPartida;
+import com.dsg.nexusmod.mermar.apresentacao.evento.EventoJogo;
+import com.dsg.nexusmod.mermar.aplicacao.porta.Assinatura;
+import com.dsg.nexusmod.mermar.aplicacao.porta.ErroJogo;
 import com.dsg.nexusmod.mermar.dominio.Carta;
 import com.dsg.nexusmod.mermar.dominio.Catalogo;
 import com.dsg.nexusmod.mermar.dominio.Partida;
 import com.dsg.nexusmod.mermar.dominio.TipoCarta;
-import com.dsg.nexusmod.mermar.rede.BarramentoRede;
-import com.dsg.nexusmod.mermar.rede.Envelope;
-import com.dsg.nexusmod.mermar.rede.TipoMensagem;
 
 /** Apresenta a carta, a resolução e as escolhas disponibilizadas pelo servidor. */
 final class TelaResolucaoGloria extends JPanel implements Notificavel {
 
 	private static final long serialVersionUID = 1L;
 	private final transient TelaResolucaoRumor.Enviador enviador;
-	private final transient BarramentoRede barramento;
+	private final transient FonteAtualizacoesPartida fonte;
 	private final transient Runnable aoVoltar;
 	private final String cartaId;
 	private transient Notificador notificador = new Notificador();
@@ -41,19 +45,19 @@ final class TelaResolucaoGloria extends JPanel implements Notificavel {
 	private final EstiloComercioPorto.BotaoPorto usar = new EstiloComercioPorto.BotaoPorto("USAR CARTA", true);
 	private final EstiloComercioPorto.BotaoPorto responder = new EstiloComercioPorto.BotaoPorto("CONFIRMAR ESCOLHA", true);
 	private final EstiloComercioPorto.BotaoPorto voltar = new EstiloComercioPorto.BotaoPorto("VOLTAR", false);
-	private transient BarramentoRede.Ouvinte ouvinte;
+	private transient Assinatura assinatura;
 	private String decisaoId = "";
 	private String acaoAguardada = "";
 	private String decisaoRespondida = "";
 	private boolean aguardando;
 	private boolean usada;
-	private transient JsonObject ultimoEstado = JsonObject.empty();
+	private transient ModeloPartida ultimoEstado = ModeloPartida.vazia();
 
 	TelaResolucaoGloria(Catalogo catalogo, String cartaId, TelaResolucaoRumor.Enviador enviador,
-			BarramentoRede barramento, Runnable aoVoltar) {
+			FonteAtualizacoesPartida fonte, Runnable aoVoltar) {
 		this.cartaId = cartaId;
 		this.enviador = enviador;
-		this.barramento = barramento;
+		this.fonte = fonte;
 		this.aoVoltar = aoVoltar;
 		Carta carta = catalogo.cartas(TipoCarta.GLORIA).stream()
 				.filter(item -> item.id().equals(cartaId)).findFirst()
@@ -91,13 +95,11 @@ final class TelaResolucaoGloria extends JPanel implements Notificavel {
 		botoes.add(voltar);
 		rodape.add(botoes, BorderLayout.CENTER);
 		add(rodape, BorderLayout.SOUTH);
-		usar.addActionListener(e -> enviar(JsonObject.builder()
-				.put("acao", Partida.ACAO_USAR_CARTA_GLORIA).put("carta", cartaId).build()));
+		usar.addActionListener(e -> enviar(new EventoJogo.UsarCartaGloria(cartaId)));
 		responder.addActionListener(e -> {
 			String opcao = (String) opcoes.getSelectedItem();
 			if (opcao != null && !decisaoId.isBlank()) {
-				enviar(JsonObject.builder().put("acao", Partida.ACAO_RESOLVER_DECISAO)
-						.put("decisaoId", decisaoId).put("opcao", opcao).build());
+				enviar(new EventoJogo.ResolverDecisao(decisaoId, opcao));
 			}
 		});
 		voltar.addActionListener(e -> aoVoltar.run());
@@ -115,36 +117,50 @@ final class TelaResolucaoGloria extends JPanel implements Notificavel {
 		campo.setBorder(BorderFactory.createEmptyBorder(16, 16, 16, 16));
 	}
 
-	void iniciar(JsonObject estado) {
-		if (barramento != null && ouvinte == null) {
-			ouvinte = this::aoReceber;
-			barramento.adicionarOuvinte(ouvinte);
+	void iniciar(ModeloPartida estado) {
+		if (fonte != null && assinatura == null) {
+			assinatura = fonte.assinar(new OuvinteTelaPartida() {
+				@Override
+				public void aoAtualizarPartida(ModeloPartida modelo) {
+					atualizar(modelo);
+				}
+
+				@Override
+				public void aoReceberResultado(ModeloResultado resultado) {
+					TelaResolucaoGloria.this.aoReceberResultado(resultado);
+				}
+
+				@Override
+				public void aoReceberErro(ErroJogo erro) {
+					TelaResolucaoGloria.this.aoReceberErro(erro);
+				}
+			});
 		}
 		atualizar(estado);
 	}
 
 	void desativar() {
-		if (barramento != null && ouvinte != null) {
-			barramento.removerOuvinte(ouvinte);
-			ouvinte = null;
+		if (assinatura != null) {
+			assinatura.cancelar();
+			assinatura = null;
 		}
 	}
 
-	void atualizar(JsonObject estado) {
+	void atualizar(ModeloPartida estado) {
 		if (estado == null) {
 			return;
 		}
 		ultimoEstado = estado;
-		JsonObject privada = estado.getObject("visaoPrivada").orElse(JsonObject.empty());
-		JsonObject decisao = estado.getObject("decisaoPendente")
-				.or(() -> privada.getObject("decisaoPendente")).orElse(JsonObject.empty());
+		ObjetoApresentacao privada = estado.getObject("visaoPrivada").orElse(ObjetoApresentacao.empty());
+		ObjetoApresentacao decisao = estado.getObject("decisaoPendente")
+				.or(() -> privada.getObject("decisaoPendente")).orElse(ObjetoApresentacao.empty());
 		String id = decisao.getString("id").orElse("");
 		if (id.startsWith("GLORIA_EFEITO_") && usada) {
 			Object selecionada = id.equals(decisaoId) ? opcoes.getSelectedItem() : null;
 			decisaoId = id;
 			resultado.setText(decisao.getString("descricao").orElse("Escolha uma opção."));
 			opcoes.removeAllItems();
-			for (JsonValue valor : decisao.getArray("opcoes").orElse(JsonArray.empty()).values()) {
+			for (ValorApresentacao valor : decisao.getArray("opcoes").orElse(ListaApresentacao.empty()).values()) {
 				opcoes.addItem(String.valueOf(valor.toJavaObject()));
 			}
 			if (selecionada != null) {
@@ -153,8 +169,8 @@ final class TelaResolucaoGloria extends JPanel implements Notificavel {
 		} else if (!decisaoId.isBlank() && !decisaoId.equals(id)) {
 			decisaoId = "";
 			opcoes.removeAllItems();
-			JsonObject resolucao = privada.getObject("recursos")
-					.flatMap(recursos -> recursos.getObject("resolucaoGloria")).orElse(JsonObject.empty());
+			ObjetoApresentacao resolucao = privada.getObject("recursos")
+					.flatMap(recursos -> recursos.getObject("resolucaoGloria")).orElse(ObjetoApresentacao.empty());
 			if (cartaId.equals(resolucao.getString("cartaId").orElse(""))) {
 				resultado.setText(resolucao.getString("detalhe").orElse(""));
 			}
@@ -162,54 +178,62 @@ final class TelaResolucaoGloria extends JPanel implements Notificavel {
 		atualizarControles();
 	}
 
-	void aoReceber(Envelope envelope) {
-		if (envelope.tipo() == TipoMensagem.ESTADO_PARTIDA) {
-			atualizar(envelope.payload());
-		} else if (aguardando && envelope.tipo() == TipoMensagem.ERRO) {
-			aguardando = false;
-			acaoAguardada = "";
-			decisaoRespondida = "";
-			feedback.setForeground(EstiloComercioPorto.VERMELHO_ERRO);
-			feedback.setText(envelope.payload().getString("mensagem").orElse("Falha ao resolver carta"));
-			notificador.erro(feedback.getText());
-			atualizarControles();
-		} else if (aguardando && envelope.tipo() == TipoMensagem.RESULTADO_COMANDO) {
-			JsonObject resposta = envelope.payload();
-			JsonObject dados = resposta.getObject("resultado").orElse(JsonObject.empty());
-			String acao = dados.getString("acao").orElse("");
-			if (!acaoAguardada.equals(acao)) {
-				return;
-			}
-			aguardando = false;
-			acaoAguardada = "";
-			if (resposta.getBoolean("aplicado").orElse(false)) {
-				if (Partida.ACAO_USAR_CARTA_GLORIA.equals(acao)) {
-					usada = true;
-					resultado.setText(dados.getString("detalhe").orElse("Carta utilizada."));
-					atualizar(ultimoEstado);
-				} else if (decisaoId.equals(decisaoRespondida)) {
-					decisaoId = "";
-					opcoes.removeAllItems();
-				}
-				feedback.setText("Comando aplicado.");
-			} else {
-				feedback.setForeground(EstiloComercioPorto.VERMELHO_ERRO);
-				feedback.setText("Comando não aplicado.");
-				notificador.erro("Comando não aplicado.");
-			}
-			decisaoRespondida = "";
-			atualizarControles();
+	void aoReceberErro(ErroJogo erro) {
+		if (!aguardando || erro == null) {
+			return;
 		}
+		aguardando = false;
+		acaoAguardada = "";
+		decisaoRespondida = "";
+		feedback.setForeground(EstiloComercioPorto.VERMELHO_ERRO);
+		feedback.setText(erro.mensagem().isBlank() ? "Falha ao resolver carta" : erro.mensagem());
+		notificador.erro(feedback.getText());
+		atualizarControles();
 	}
 
-	private void enviar(JsonObject comando) {
+	void aoReceberResultado(ModeloResultado resposta) {
+		if (!aguardando || resposta == null) {
+			return;
+		}
+		ObjetoApresentacao dados = resposta.dados();
+		String acao = dados.getString("acao").orElse("");
+		if (!acaoAguardada.equals(acao)) {
+			return;
+		}
+		aguardando = false;
+		acaoAguardada = "";
+		if (resposta.aplicado()) {
+			if (Partida.ACAO_USAR_CARTA_GLORIA.equals(acao)) {
+				usada = true;
+				resultado.setText(dados.getString("detalhe").orElse("Carta utilizada."));
+				atualizar(ultimoEstado);
+			} else if (decisaoId.equals(decisaoRespondida)) {
+				decisaoId = "";
+				opcoes.removeAllItems();
+			}
+			feedback.setText("Comando aplicado.");
+		} else {
+			feedback.setForeground(EstiloComercioPorto.VERMELHO_ERRO);
+			feedback.setText("Comando não aplicado.");
+			notificador.erro("Comando não aplicado.");
+		}
+		decisaoRespondida = "";
+		atualizarControles();
+	}
+
+	private void enviar(EventoJogo comando) {
 		if (enviador == null || aguardando) {
 			return;
 		}
 		try {
 			aguardando = true;
-			acaoAguardada = comando.getString("acao").orElse("");
-			decisaoRespondida = comando.getString("decisaoId").orElse("");
+			if (comando instanceof EventoJogo.UsarCartaGloria) {
+				acaoAguardada = Partida.ACAO_USAR_CARTA_GLORIA;
+				decisaoRespondida = "";
+			} else if (comando instanceof EventoJogo.ResolverDecisao decisao) {
+				acaoAguardada = Partida.ACAO_RESOLVER_DECISAO;
+				decisaoRespondida = decisao.decisaoId();
+			}
 			atualizarControles();
 			enviador.enviar(comando);
 		} catch (IOException e) {

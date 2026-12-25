@@ -16,7 +16,9 @@ import javax.swing.SwingUtilities;
 
 import org.junit.jupiter.api.Test;
 
-import com.dsg.nexusmod.json.JsonObject;
+import com.dsg.nexusmod.mermar.apresentacao.ListaApresentacao;
+import com.dsg.nexusmod.mermar.apresentacao.ObjetoApresentacao;
+import com.dsg.nexusmod.mermar.apresentacao.evento.EventoJogo;
 import com.dsg.nexusmod.mermar.dominio.Catalogo;
 import com.dsg.nexusmod.mermar.dominio.Partida;
 import com.dsg.nexusmod.mermar.dominio.TipoCarta;
@@ -43,10 +45,10 @@ class CartasJogadorPanelTest {
 		return controle != null && controle.getParent() != null && controle.getParent().isVisible();
 	}
 
-	private static JsonObject payload(boolean modoTeste) {
-		JsonObject publica = JsonObject.builder().put("modoTeste", modoTeste).build();
-		JsonObject privada = JsonObject.builder().put("jogador", "J1").build();
-		return JsonObject.builder()
+	private static ObjetoApresentacao payload(boolean modoTeste) {
+		ObjetoApresentacao publica = ObjetoApresentacao.builder().put("modoTeste", modoTeste).build();
+		ObjetoApresentacao privada = ObjetoApresentacao.builder().put("jogador", "J1").build();
+		return ObjetoApresentacao.builder()
 				.put("visaoPublica", publica)
 				.put("visaoPrivada", privada)
 				.build();
@@ -55,11 +57,11 @@ class CartasJogadorPanelTest {
 	@Test
 	void modoTestePermiteAdicionarMissaoGloriaERumorAoInventario() throws Exception {
 		Catalogo catalogo = CatalogoXml.carregar();
-		List<JsonObject> enviados = new ArrayList<>();
+		List<EventoJogo> enviados = new ArrayList<>();
 		CartasJogadorPanel painel = new CartasJogadorPanel(catalogo);
 		painel.definirAoEnviarTeste(enviados::add);
 		SwingUtilities.invokeAndWait(() -> {
-			JsonObject dados = payload(true);
+			ObjetoApresentacao dados = payload(true);
 			painel.atualizar(dados.getObject("visaoPublica").orElseThrow(),
 					dados.getObject("visaoPrivada").orElseThrow(), dados, "J1");
 
@@ -95,7 +97,7 @@ class CartasJogadorPanelTest {
 		painel.definirAoEnviarTeste(comando -> {
 		});
 		SwingUtilities.invokeAndWait(() -> {
-			JsonObject dados = payload(false);
+			ObjetoApresentacao dados = payload(false);
 			painel.atualizar(dados.getObject("visaoPublica").orElseThrow(),
 					dados.getObject("visaoPrivada").orElseThrow(), dados, "J1");
 			Component missao = encontrar(painel, "adicionarMissaoTeste");

@@ -32,10 +32,11 @@ import javax.swing.JScrollPane;
 import javax.swing.Scrollable;
 import javax.swing.SwingConstants;
 
-import com.dsg.nexusmod.json.JsonArray;
-import com.dsg.nexusmod.json.JsonObject;
-import com.dsg.nexusmod.json.JsonValue;
-import com.dsg.nexusmod.mermar.dominio.Partida;
+import com.dsg.nexusmod.mermar.apresentacao.ListaApresentacao;
+import com.dsg.nexusmod.mermar.apresentacao.ObjetoApresentacao;
+import com.dsg.nexusmod.mermar.apresentacao.ValorApresentacao;
+import com.dsg.nexusmod.mermar.apresentacao.ModeloPartida;
+import com.dsg.nexusmod.mermar.apresentacao.evento.EventoJogo;
 
 /**
  * Tela do modo teste para escolher manualmente a carta de evento da rodada.
@@ -47,7 +48,7 @@ final class TelaSelecaoEvento extends JPanel implements Notificavel {
 
 	@FunctionalInterface
 	interface Enviador {
-		void enviar(JsonObject comando) throws IOException;
+		void enviar(EventoJogo comando) throws IOException;
 	}
 
 	private static final int ALTURA_CARTAO_EVENTO = 142;
@@ -156,20 +157,20 @@ final class TelaSelecaoEvento extends JPanel implements Notificavel {
 		}
 	}
 
-	void iniciar(JsonObject payload) {
+	void iniciar(ModeloPartida payload) {
 		jaPendente = false;
 		concluindo = false;
 		selecionado = "";
 		atualizar(payload);
 	}
 
-	void atualizar(JsonObject payload) {
+	void atualizar(ModeloPartida payload) {
 		if (concluindo) {
 			return;
 		}
-		JsonObject publica = payload == null ? JsonObject.empty()
-				: payload.getObject("visaoPublica").orElse(JsonObject.empty());
-		JsonObject selecao = publica.getObject("selecaoEvento").orElse(null);
+		ObjetoApresentacao publica = payload == null ? ObjetoApresentacao.empty()
+				: payload.getObject("visaoPublica").orElse(ObjetoApresentacao.empty());
+		ObjetoApresentacao selecao = publica.getObject("selecaoEvento").orElse(null);
 		boolean pendente = selecao != null && selecao.getBoolean("pendente").orElse(false);
 		if (!pendente) {
 			if (jaPendente) {
@@ -185,8 +186,8 @@ final class TelaSelecaoEvento extends JPanel implements Notificavel {
 				.flatMap(privada -> privada.getString("jogador")).orElse("");
 		instante.setText("Rodada " + rodada + (responsavel.isBlank() ? "" : " · responsável: " + responsavel));
 		Map<String, EventoItem> novas = new LinkedHashMap<>();
-		for (JsonValue valor : selecao.getArray("opcoes").orElse(JsonArray.empty()).values()) {
-			if (valor instanceof JsonObject opcao) {
+		for (ValorApresentacao valor : selecao.getArray("opcoes").orElse(ListaApresentacao.empty()).values()) {
+			if (valor instanceof ObjetoApresentacao opcao) {
 				String id = opcao.getString("id").orElse("");
 				if (!id.isBlank()) {
 					novas.put(id, new EventoItem(id,
@@ -275,10 +276,7 @@ final class TelaSelecaoEvento extends JPanel implements Notificavel {
 		feedback.setText("Enviando escolha do evento " + escolhido + "...");
 		atualizarBotoes();
 		try {
-			enviador.enviar(JsonObject.builder()
-					.put("acao", Partida.ACAO_ESCOLHER_EVENTO)
-					.put("evento", escolhido)
-					.build());
+			enviador.enviar(new EventoJogo.EscolherEvento(escolhido));
 		} catch (IOException | RuntimeException e) {
 			enviando = false;
 			String mensagem = e.getMessage() == null || e.getMessage().isBlank()

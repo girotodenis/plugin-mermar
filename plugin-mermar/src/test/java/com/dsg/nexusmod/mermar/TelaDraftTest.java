@@ -1,5 +1,7 @@
 package com.dsg.nexusmod.mermar;
 
+import com.dsg.nexusmod.mermar.apresentacao.evento.EventoJogo;
+
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
@@ -98,8 +100,8 @@ class TelaDraftTest {
 	void exibeCartoesCompactosEmListaVertical() throws Exception {
 		SwingUtilities.invokeAndWait(() -> {
 			TelaDraft tela = new TelaDraft(CatalogoXml.carregar(), comando -> {}, null, null);
-			tela.iniciar(estado(false, JsonArray.of(capitao("A"), capitao("B"), capitao("C")),
-					JsonArray.empty()));
+			tela.iniciar(ModelosTeste.visao(estado(false, JsonArray.of(capitao("A"), capitao("B"), capitao("C")),
+					JsonArray.empty())));
 			tela.setSize(1180, 900);
 			organizar(tela);
 			JButton primeiro = botao(tela, "draftCarta-A");
@@ -122,7 +124,7 @@ class TelaDraftTest {
 
 	@Test
 	void permiteTrocarEscolhaEBloqueiaAteReceberNovaMao() throws Exception {
-		AtomicReference<JsonObject> enviado = new AtomicReference<>();
+		AtomicReference<EventoJogo> enviado = new AtomicReference<>();
 		CountDownLatch envio = new CountDownLatch(1);
 		AtomicReference<TelaDraft> referencia = new AtomicReference<>();
 		SwingUtilities.invokeAndWait(() -> {
@@ -131,8 +133,8 @@ class TelaDraftTest {
 				envio.countDown();
 			}, null, null);
 			referencia.set(tela);
-			tela.iniciar(estado(false, JsonArray.of(capitao("A"), capitao("B"), capitao("C")),
-					JsonArray.empty()));
+			tela.iniciar(ModelosTeste.visao(estado(false, JsonArray.of(capitao("A"), capitao("B"), capitao("C")),
+					JsonArray.empty())));
 			JButton confirmar = botao(tela, "confirmarDraftCapitao");
 			assertFalse(confirmar.isEnabled());
 			botao(tela, "draftCarta-A").doClick(0);
@@ -148,13 +150,13 @@ class TelaDraftTest {
 		assertEquals("B", enviado.get().getString("capitao").orElse(""));
 		SwingUtilities.invokeAndWait(() -> {
 			TelaDraft tela = referencia.get();
-			tela.atualizar(estado(false, JsonArray.of(capitao("D"), capitao("E")), JsonArray.of(capitao("B"))));
+			tela.atualizar(ModelosTeste.visao(estado(false, JsonArray.of(capitao("D"), capitao("E")), JsonArray.of(capitao("B")))));
 			JButton confirmar = botao(tela, "confirmarDraftCapitao");
 			assertFalse(confirmar.isEnabled());
 			assertEquals("CONFIRMAR ESCOLHA", confirmar.getText());
 			botao(tela, "draftCarta-D").doClick(0);
 			assertTrue(confirmar.isEnabled());
-			tela.atualizar(estado(true, JsonArray.empty(), JsonArray.of(capitao("B"), capitao("D"))));
+			tela.atualizar(ModelosTeste.visao(estado(true, JsonArray.empty(), JsonArray.of(capitao("B"), capitao("D")))));
 			assertFalse(confirmar.isEnabled());
 		});
 	}

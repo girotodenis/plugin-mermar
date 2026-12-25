@@ -28,15 +28,15 @@ import javax.swing.JPanel;
 import javax.swing.JScrollPane;
 import javax.swing.SwingConstants;
 
-import com.dsg.nexusmod.json.JsonArray;
-import com.dsg.nexusmod.json.JsonObject;
-import com.dsg.nexusmod.json.JsonString;
-import com.dsg.nexusmod.json.JsonValue;
+import com.dsg.nexusmod.mermar.apresentacao.ListaApresentacao;
+import com.dsg.nexusmod.mermar.apresentacao.ObjetoApresentacao;
+import com.dsg.nexusmod.mermar.apresentacao.TextoApresentacao;
+import com.dsg.nexusmod.mermar.apresentacao.ValorApresentacao;
 import com.dsg.nexusmod.mermar.aplicacao.previsao.PrevisaoPorto;
 import com.dsg.nexusmod.mermar.dominio.AcaoPorto;
 import com.dsg.nexusmod.mermar.dominio.Catalogo;
-import com.dsg.nexusmod.mermar.dominio.Partida;
-import com.dsg.nexusmod.mermar.rede.BarramentoRede;
+import com.dsg.nexusmod.mermar.apresentacao.controlador.FonteAtualizacoesPartida;
+import com.dsg.nexusmod.mermar.apresentacao.evento.EventoJogo;
 
 /**
  * Tela dedicada de venda de mercadorias no porto. Agrupa as cargas do porão
@@ -54,28 +54,28 @@ final class TelaVendaMercadoria extends TelaComercioPorto {
 	record GrupoVenda(String chave, String mercadoria, String nome, List<String> ids, boolean emDemanda) {
 	}
 
-	static boolean temMercadoriaParaVender(JsonObject payload) {
+	static boolean temMercadoriaParaVender(ObjetoApresentacao payload) {
 		if (payload == null) {
 			return false;
 		}
 		return temMercadoriaParaVenderNaVisao(
-				payload.getObject("visaoPrivada").orElse(JsonObject.empty()));
+				payload.getObject("visaoPrivada").orElse(ObjetoApresentacao.empty()));
 	}
 
-	static boolean temMercadoriaParaVenderNaVisao(JsonObject visaoPrivada) {
+	static boolean temMercadoriaParaVenderNaVisao(ObjetoApresentacao visaoPrivada) {
 		if (visaoPrivada == null) {
 			return false;
 		}
-		JsonArray carga = visaoPrivada.getObject("recursos")
-				.flatMap(recursos -> recursos.getArray("carga")).orElse(JsonArray.empty());
+		ListaApresentacao carga = visaoPrivada.getObject("recursos")
+				.flatMap(recursos -> recursos.getArray("carga")).orElse(ListaApresentacao.empty());
 		List<String> ids = new ArrayList<>();
-		for (JsonValue valor : carga.values()) {
-			if (valor instanceof JsonObject objeto) {
+		for (ValorApresentacao valor : carga.values()) {
+			if (valor instanceof ObjetoApresentacao objeto) {
 				String id = objeto.getString("id").orElse("");
 				if (!id.isBlank()) {
 					ids.add(id);
 				}
-			} else if (valor instanceof JsonString texto) {
+			} else if (valor instanceof TextoApresentacao texto) {
 				if (!texto.value().isBlank()) {
 					ids.add(texto.value());
 				}
@@ -97,8 +97,8 @@ final class TelaVendaMercadoria extends TelaComercioPorto {
 	private final PainelResumoVenda painelResumo = new PainelResumoVenda();
 	private String assinatura = "";
 
-	TelaVendaMercadoria(Catalogo catalogo, Enviador enviador, BarramentoRede barramento, Runnable aoVoltar) {
-		super(catalogo, enviador, barramento, aoVoltar, "CONFIRMAR VENDA");
+	TelaVendaMercadoria(Catalogo catalogo, Enviador enviador, FonteAtualizacoesPartida fonte, Runnable aoVoltar) {
+		super(catalogo, enviador, fonte, aoVoltar, "CONFIRMAR VENDA");
 		painelCartoes.setOpaque(false);
 		rolagemCartoes = new JScrollPane(painelCartoes);
 		rolagemCartoes.setBorder(null);
@@ -316,11 +316,7 @@ final class TelaVendaMercadoria extends TelaComercioPorto {
 			mostrarErro("Selecione ao menos uma mercadoria para vender.");
 			return;
 		}
-		enviar(JsonObject.builder()
-				.put("acao", Partida.ACAO_PORTO)
-				.put("atividade", AcaoPorto.ATIVIDADE_VENDER)
-				.put("cargas", JsonArray.ofStrings(ids))
-				.build(), "Vender cargas");
+		enviar(new EventoJogo.Vender(ids), "Vender cargas");
 	}
 
 	private int totalSelecionado() {

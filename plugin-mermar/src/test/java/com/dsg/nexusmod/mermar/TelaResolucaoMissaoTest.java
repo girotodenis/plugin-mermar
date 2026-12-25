@@ -1,5 +1,7 @@
 package com.dsg.nexusmod.mermar;
 
+import com.dsg.nexusmod.mermar.apresentacao.evento.EventoJogo;
+
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -157,7 +159,7 @@ class TelaResolucaoMissaoTest {
 
 	private static TelaResolucaoMissao tela(EnviadorFake enviador, BarramentoRede barramento,
 			List<Boolean> voltou) {
-		return new TelaResolucaoMissao(CatalogoXml.carregar(), enviador, barramento, () -> voltou.add(true));
+		return new TelaResolucaoMissao(CatalogoXml.carregar(), enviador, ModelosTeste.fonte(barramento), () -> voltou.add(true));
 	}
 
 	private static void pintar(TelaResolucaoMissao tela) {
@@ -177,7 +179,7 @@ class TelaResolucaoMissaoTest {
 		TelaResolucaoMissao tela = tela(comando -> {}, barramento, new ArrayList<>());
 		JsonObject missao = missao("CARTA-MISSAO-16", "Postos comerciais holandeses",
 				"Estabelecer postos", "P12", "P12", "PROGRESSO_EM_PORTOS", "INFLUENCIA", 20);
-		tela.iniciar(payload(true, "P01", missao));
+		tela.iniciar(ModelosTeste.visao(payload(true, "P01", missao)));
 		assertTrue(tela.textoRecompensa().contains("+5 Ouro por posto"));
 		assertTrue(tela.textoRecompensa().contains("+20 Ouros na conclusão"));
 		JsonObject resultado = JsonObject.builder()
@@ -203,7 +205,7 @@ class TelaResolucaoMissaoTest {
 		JsonObject missao = missao("CARTA-MISSAO-01", "Caçado",
 				"[placeholder] Transportar passageiro de Tortuga a Trinidad", "P04", "P16",
 				"TRANSPORTE_ENTRE_PORTOS", "INFLUENCIA", 15);
-		tela.iniciar(payload(true, "P16", missao));
+		tela.iniciar(ModelosTeste.visao(payload(true, "P16", missao)));
 
 		assertEquals("RESOLVER MISSÃO - PORTO DE TRINIDAD", tela.tituloTela());
 		assertEquals("Caçado", tela.tituloMissao());
@@ -233,7 +235,7 @@ class TelaResolucaoMissaoTest {
 		JsonObject missao = missao("CARTA-MISSAO-02", "Flora de fauna",
 				"[placeholder] Na zona de Bridgetown, gastar ação de Rastrear", "P06", "", "RASTREAR_NO_MAR",
 				"INFLUENCIA", 0);
-		tela.iniciar(payload(false, "Z14", missao));
+		tela.iniciar(ModelosTeste.visao(payload(false, "Z14", missao)));
 
 		assertEquals("RESOLVER MISSÃO - MAR DE BRIDGETOWN", tela.tituloTela());
 		assertTrue(tela.textoRequisito().contains("Rastrear no mar de Bridgetown"));
@@ -243,12 +245,12 @@ class TelaResolucaoMissaoTest {
 	void resultadoDeSucessoExibeDadosVereditoEDesfechoEConfirmaSemEnviarComando() {
 		BarramentoRede barramento = new BarramentoRede(Runnable::run);
 		List<Boolean> voltou = new ArrayList<>();
-		List<JsonObject> enviados = new ArrayList<>();
+		List<EventoJogo> enviados = new ArrayList<>();
 		TelaResolucaoMissao tela = tela(enviados::add, barramento, voltou);
 		JsonObject missao = missao("CARTA-MISSAO-24", "Intimidar estaleiro",
 				"[placeholder] Em Trinidad, testar Influência", "P16", "P16", "ACAO_PORTO", "INFLUENCIA",
 				0);
-		tela.iniciar(payload(true, "P16", missao));
+		tela.iniciar(ModelosTeste.visao(payload(true, "P16", missao)));
 
 		barramento.publicar(resultadoPorto(true, missao, testeSucesso(), true, false, 15, true, true,
 				"ESPANHA", "INTIMIDAR_ESTALEIRO"));
@@ -294,7 +296,7 @@ class TelaResolucaoMissaoTest {
 		}, barramento, new ArrayList<>());
 		JsonObject missao = missao("CARTA-MISSAO-01", "Caçado", "[placeholder] Transportar passageiro",
 				"P04", "P16", "TRANSPORTE_ENTRE_PORTOS", "INFLUENCIA", 15);
-		tela.iniciar(payload(true, "P16", missao));
+		tela.iniciar(ModelosTeste.visao(payload(true, "P16", missao)));
 
 		barramento.publicar(resultadoPorto(true, missao, null, true, false, 15, true, true, null, null));
 
@@ -315,7 +317,7 @@ class TelaResolucaoMissaoTest {
 		JsonObject missao = missao("CARTA-MISSAO-04", "O pai da desculpa",
 				"[placeholder] Testar Rastrear e depois Influência", "P12", "P12", "SEQUENCIA_DE_TESTES",
 				"INFLUENCIA", 10);
-		tela.iniciar(payload(true, "P12", missao));
+		tela.iniciar(ModelosTeste.visao(payload(true, "P12", missao)));
 
 		JsonObject testeRastrear = testeFalha();
 		JsonObject resultado = JsonObject.builder()
@@ -357,7 +359,7 @@ class TelaResolucaoMissaoTest {
 		JsonObject missao = missao("CARTA-MISSAO-04", "O pai da desculpa",
 				"[placeholder] Testar Rastrear e depois Influência", "P12", "P12", "SEQUENCIA_DE_TESTES",
 				"INFLUENCIA", 10);
-		tela.iniciar(payload(true, "P12", missao));
+		tela.iniciar(ModelosTeste.visao(payload(true, "P12", missao)));
 
 		barramento.publicar(resultadoPorto(false, missao, testeFalha(), true, false, 0, false, false,
 				null, null));
@@ -374,7 +376,7 @@ class TelaResolucaoMissaoTest {
 		BarramentoRede outro = new BarramentoRede(Runnable::run);
 		TelaResolucaoMissao mantida = tela(comando -> {
 		}, outro, new ArrayList<>());
-		mantida.iniciar(payload(true, "P12", missao));
+		mantida.iniciar(ModelosTeste.visao(payload(true, "P12", missao)));
 		outro.publicar(resultadoPorto(false, missao, null, false, true, 0, false, false, null, null));
 		assertEquals("FALHA", mantida.textoVeredito());
 		assertTrue(mantida.efeitosRelatados().stream()
@@ -387,9 +389,9 @@ class TelaResolucaoMissaoTest {
 		List<Boolean> voltou = new ArrayList<>();
 		TelaResolucaoMissao tela = tela(comando -> {
 		}, barramento, voltou);
-		tela.iniciar(payload(true, "P16", missao("CARTA-MISSAO-01", "Caçado",
+		tela.iniciar(ModelosTeste.visao(payload(true, "P16", missao("CARTA-MISSAO-01", "Caçado",
 				"[placeholder] Transportar passageiro", "P04", "P16", "TRANSPORTE_ENTRE_PORTOS",
-				"INFLUENCIA", 15)));
+				"INFLUENCIA", 15))));
 
 		barramento.publicar(new Envelope(TipoMensagem.ERRO, "P1", "J1", 1,
 				JsonObject.builder()

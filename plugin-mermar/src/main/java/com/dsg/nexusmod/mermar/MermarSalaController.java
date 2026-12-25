@@ -31,7 +31,7 @@ final class MermarSalaController implements ControllerContent<JPanel> {
 	}
 
 	MermarSalaController(MermarEstadoJogo estado) {
-		this(estado, new SalaPanel(estado.rede(), estado::limparCache, estado::modoCapitaes,
+		this(estado, new SalaPanel(estado.controladorSala(), estado::modoCapitaes,
 				estado::quantidadeJogadoresTeste, estado::draftCapitaesAtivo));
 	}
 
@@ -59,14 +59,12 @@ final class MermarSalaController implements ControllerContent<JPanel> {
 	public void onInit(UiHost host) {
 		this.host = host;
 		salaPanel.iniciar();
-		salaPanel.aplicarEstadoCache(estado);
 	}
 
 	@OnChange
 	public void onChange(UiHost host) {
 		this.host = host;
 		salaPanel.iniciar();
-		salaPanel.aplicarEstadoCache(estado);
 	}
 
 	@OnHide

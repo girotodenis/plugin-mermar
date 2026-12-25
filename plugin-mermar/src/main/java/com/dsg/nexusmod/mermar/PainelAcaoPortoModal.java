@@ -24,10 +24,14 @@ import javax.swing.JTextField;
 import javax.swing.Scrollable;
 import javax.swing.SwingUtilities;
 
-import com.dsg.nexusmod.json.JsonArray;
-import com.dsg.nexusmod.json.JsonObject;
-import com.dsg.nexusmod.json.JsonString;
-import com.dsg.nexusmod.json.JsonValue;
+import com.dsg.nexusmod.mermar.apresentacao.ListaApresentacao;
+import com.dsg.nexusmod.mermar.apresentacao.ModeloPartida;
+import com.dsg.nexusmod.mermar.apresentacao.ModeloResultado;
+import com.dsg.nexusmod.mermar.apresentacao.ObjetoApresentacao;
+import com.dsg.nexusmod.mermar.apresentacao.TextoApresentacao;
+import com.dsg.nexusmod.mermar.apresentacao.ValorApresentacao;
+import com.dsg.nexusmod.mermar.apresentacao.evento.EventoJogo;
+import com.dsg.nexusmod.mermar.aplicacao.porta.ErroJogo;
 import com.dsg.nexusmod.mermar.dominio.AcaoPorto;
 import com.dsg.nexusmod.mermar.dominio.Carta;
 import com.dsg.nexusmod.mermar.dominio.Catalogo;
@@ -36,8 +40,6 @@ import com.dsg.nexusmod.mermar.dominio.LocalImpacto;
 import com.dsg.nexusmod.mermar.dominio.Partida;
 import com.dsg.nexusmod.mermar.dominio.TipoCarta;
 import com.dsg.nexusmod.mermar.dominio.TipoNavio;
-import com.dsg.nexusmod.mermar.rede.Envelope;
-import com.dsg.nexusmod.mermar.rede.TipoMensagem;
 import com.dsg.nexusmod.mermar.recursos.CatalogoXml;
 
 /**
@@ -56,7 +58,7 @@ final class PainelAcaoPortoModal extends JPanel implements Notificavel {
 
 	@FunctionalInterface
 	interface Enviador {
-		void enviar(JsonObject comando) throws IOException;
+		void enviar(EventoJogo comando) throws IOException;
 	}
 
 	private record Opcao(String id, String rotulo, String mercadoria) implements TokensCarga.ItemCarga {
@@ -104,9 +106,9 @@ final class PainelAcaoPortoModal extends JPanel implements Notificavel {
 	private final JTextField enterrarQtdField = new JTextField("10", 4);
 	private final JButton enterrarPortoButton = new JButton("Enterrar no porto");
 
-	private transient JsonObject payload = JsonObject.empty();
-	private transient JsonObject publica = JsonObject.empty();
-	private transient JsonObject privada = JsonObject.empty();
+	private transient ModeloPartida payload = ModeloPartida.vazia();
+	private transient ObjetoApresentacao publica = ObjetoApresentacao.empty();
+	private transient ObjetoApresentacao privada = ObjetoApresentacao.empty();
 	private String meuId = "";
 	private boolean encerrada;
 	private boolean meuTurno;
@@ -331,10 +333,10 @@ final class PainelAcaoPortoModal extends JPanel implements Notificavel {
 		}
 	}
 
-	void atualizar(JsonObject payloadRecebido) {
-		payload = payloadRecebido == null ? JsonObject.empty() : payloadRecebido;
-		publica = payload.getObject("visaoPublica").orElse(JsonObject.empty());
-		privada = payload.getObject("visaoPrivada").orElse(JsonObject.empty());
+	void atualizar(ModeloPartida payloadRecebido) {
+		payload = payloadRecebido == null ? ModeloPartida.vazia() : payloadRecebido;
+		publica = payload.getObject("visaoPublica").orElse(ObjetoApresentacao.empty());
+		privada = payload.getObject("visaoPrivada").orElse(ObjetoApresentacao.empty());
 		meuId = privada.getString("jogador").orElse("");
 		encerrada = "ENCERRADA".equals(publica.getString("estado").orElse(""));
 		String jogadorAtivo = publica.getString("jogadorAtivo").orElse("");
@@ -361,37 +363,33 @@ final class PainelAcaoPortoModal extends JPanel implements Notificavel {
 		habilitarControles();
 	}
 
-	void aoReceber(Envelope envelope) {
-		if (envelope == null) {
+	void aoReceberResultado(ModeloResultado resposta) {
+		if (resposta == null) {
 			return;
 		}
-		if (envelope.tipo() == TipoMensagem.RESULTADO_COMANDO) {
-			JsonObject payloadEnvelope = envelope.payload();
-			boolean aplicado = payloadEnvelope.getBoolean("aplicado").orElse(false);
-			boolean duplicado = payloadEnvelope.getBoolean("duplicado").orElse(false);
-			String detalhe = payloadEnvelope.getObject("resultado")
-					.flatMap(resultado -> resultado.getString("detalhe")).orElse("");
-			if (duplicado) {
-				mostrarFeedback("Comando já aplicado anteriormente (duplicado ignorado).", corNormal);
-			} else if (aplicado) {
-				operacaoConfirmada = true;
-				mostrarFeedback(detalhe.isBlank() ? "Comando aplicado." : detalhe, corNormal);
-			} else {
-				mostrarFeedback("Comando não aplicado.", new Color(0xD9534F));
-			}
-		} else if (envelope.tipo() == TipoMensagem.ERRO) {
-			String codigo = envelope.payload().getString("codigo").orElse("ERRO");
-			String mensagem = envelope.payload().getString("mensagem").orElse("Falha no comando");
-			mostrarFeedback(codigo + ": " + mensagem, new Color(0xD9534F));
+		String detalhe = resposta.detalhe();
+		if (resposta.duplicado()) {
+			mostrarFeedback("Comando já aplicado anteriormente (duplicado ignorado).", corNormal);
+		} else if (resposta.aplicado()) {
+			operacaoConfirmada = true;
+			mostrarFeedback(detalhe.isBlank() ? "Comando aplicado." : detalhe, corNormal);
+		} else {
+			mostrarFeedback("Comando não aplicado.", new Color(0xD9534F));
 		}
+	}
+
+	void aoReceberErro(ErroJogo erro) {
+		String codigo = erro == null ? "ERRO" : erro.codigo();
+		String mensagem = erro == null || erro.mensagem().isBlank() ? "Falha no comando" : erro.mensagem();
+		mostrarFeedback(codigo + ": " + mensagem, new Color(0xD9534F));
 	}
 
 	private void atualizarRecursos() {
 		String missaoSelecionada = missaoCombo.getSelectedItem() instanceof Opcao opcao ? opcao.id() : "";
 		missaoCombo.removeAllItems();
-		JsonArray missoes = publica.getArray("missoes").orElse(JsonArray.empty());
-		for (JsonValue valor : missoes.values()) {
-			if (valor instanceof JsonObject missao) {
+		ListaApresentacao missoes = publica.getArray("missoes").orElse(ListaApresentacao.empty());
+		for (ValorApresentacao valor : missoes.values()) {
+			if (valor instanceof ObjetoApresentacao missao) {
 				String id = missao.getString("id").orElse("");
 				String status = missao.getString("status").orElse("");
 				String texto = missao.getString("texto").orElse("");
@@ -422,17 +420,17 @@ final class PainelAcaoPortoModal extends JPanel implements Notificavel {
 			statusLabel.setText("O navio precisa estar em um porto para negociar.");
 			return;
 		}
-		JsonObject porto = privada.getObject("porto").orElse(null);
+		ObjetoApresentacao porto = privada.getObject("porto").orElse(null);
 		if (porto == null) {
 			statusLabel.setText("Porto " + (portoId.isBlank() ? "?" : portoId)
 					+ " — escolha a operação; ao confirmar, a ação de porto será aberta e executada.");
 			return;
 		}
 		StringBuilder status = new StringBuilder("Porto ").append(portoId).append(" — ação de porto aberta");
-		JsonArray usadas = porto.getArray("atividadesUtilizadas").orElse(JsonArray.empty());
+		ListaApresentacao usadas = porto.getArray("atividadesUtilizadas").orElse(ListaApresentacao.empty());
 		if (!usadas.values().isEmpty()) {
 			List<String> nomes = new ArrayList<>();
-			for (JsonValue valor : usadas.values()) {
+			for (ValorApresentacao valor : usadas.values()) {
 				nomes.add(String.valueOf(valor.toJavaObject()));
 			}
 			status.append(" | usadas: ").append(String.join(", ", nomes));
@@ -451,12 +449,12 @@ final class PainelAcaoPortoModal extends JPanel implements Notificavel {
 		armaCombo.removeAllItems();
 		String operacao = String.valueOf(operacaoArmaCombo.getSelectedItem());
 		if ("VENDER".equals(operacao)) {
-			JsonArray armas = privada.getObject("recursos")
+			ListaApresentacao armas = privada.getObject("recursos")
 					.flatMap(recursos -> recursos.getArray("armasEspeciais"))
-					.orElse(JsonArray.empty());
-			for (JsonValue valor : armas.values()) {
-				String id = valor instanceof JsonObject objeto ? objeto.getString("id").orElse("")
-						: valor instanceof JsonString texto ? texto.value() : "";
+					.orElse(ListaApresentacao.empty());
+			for (ValorApresentacao valor : armas.values()) {
+				String id = valor instanceof ObjetoApresentacao objeto ? objeto.getString("id").orElse("")
+						: valor instanceof TextoApresentacao texto ? texto.value() : "";
 				if (!id.isBlank()) {
 					armaCombo.addItem(new Opcao(id, id + " (possuída)"));
 				}
@@ -516,7 +514,7 @@ final class PainelAcaoPortoModal extends JPanel implements Notificavel {
 	}
 
 	private boolean emPorto() {
-		JsonObject posicao = publica.getObject("posicoes")
+		ObjetoApresentacao posicao = publica.getObject("posicoes")
 				.flatMap(posicoes -> posicoes.getObject(meuId)).orElse(null);
 		return posicao != null && "PORTO".equals(posicao.getString("local").orElse(""));
 	}
@@ -531,7 +529,7 @@ final class PainelAcaoPortoModal extends JPanel implements Notificavel {
 	}
 
 	private String motivoResolverRumorPorto() {
-		JsonObject rumor = privada.getObject("recursos")
+		ObjetoApresentacao rumor = privada.getObject("recursos")
 				.flatMap(recursos -> recursos.getObject("rumor")).orElse(null);
 		if (rumor == null) {
 			return "Sem rumor ativo";
@@ -549,10 +547,10 @@ final class PainelAcaoPortoModal extends JPanel implements Notificavel {
 		if (!local.isBlank() && !local.equals(porto)) {
 			return "Rumor de outro porto";
 		}
-		JsonObject portoAberto = privada.getObject("porto").orElse(null);
+		ObjetoApresentacao portoAberto = privada.getObject("porto").orElse(null);
 		if (portoAberto != null) {
-			for (JsonValue valor : portoAberto.getArray("atividadesUtilizadas")
-					.orElse(JsonArray.empty()).values()) {
+			for (ValorApresentacao valor : portoAberto.getArray("atividadesUtilizadas")
+					.orElse(ListaApresentacao.empty()).values()) {
 				if (AcaoPorto.ATIVIDADE_INVESTIGAR_RUMOR
 						.equalsIgnoreCase(String.valueOf(valor.toJavaObject()))) {
 					return "Já investigou um rumor neste turno";
@@ -580,42 +578,27 @@ final class PainelAcaoPortoModal extends JPanel implements Notificavel {
 
 	private void enviarEstaleiro() {
 		String servico = String.valueOf(servicoCombo.getSelectedItem());
-		JsonObject.Builder comando = JsonObject.builder()
-				.put("acao", Partida.ACAO_PORTO)
-				.put("atividade", AcaoPorto.ATIVIDADE_ESTALEIRO)
-				.put("servico", servico);
-		if (AcaoPorto.SERVICO_COMPRAR_NAVIO.equals(servico)) {
-			if (navioCombo.getSelectedItem() instanceof Opcao navio) {
-				comando.put("navio", navio.id());
-			}
-		} else if (AcaoPorto.SERVICO_REPARAR.equals(servico)) {
-			if (localCombo.getSelectedItem() instanceof Opcao local) {
-				comando.put("local", local.id());
-			}
-			Integer pontos = lerInteiro(pontosField);
-			if (pontos != null) {
-				comando.put("pontos", BigDecimal.valueOf(pontos));
-			}
-		} else if (AcaoPorto.SERVICO_ARMA_ESPECIAL.equals(servico)) {
-			if (!(armaCombo.getSelectedItem() instanceof Opcao arma)) {
-				mostrarFeedback("Selecione a arma especial.", new Color(0xD9534F));
-				return;
-			}
-			comando.put("arma", arma.id())
-					.put("operacao", String.valueOf(operacaoArmaCombo.getSelectedItem()));
+		String navio = navioCombo.getSelectedItem() instanceof Opcao opcaoNavio ? opcaoNavio.id() : null;
+		String local = localCombo.getSelectedItem() instanceof Opcao opcaoLocal ? opcaoLocal.id() : null;
+		Integer pontos = lerInteiro(pontosField);
+		String arma = armaCombo.getSelectedItem() instanceof Opcao opcaoArma ? opcaoArma.id() : null;
+		String operacao = AcaoPorto.SERVICO_ARMA_ESPECIAL.equals(servico)
+				? String.valueOf(operacaoArmaCombo.getSelectedItem()) : null;
+		if (AcaoPorto.SERVICO_ARMA_ESPECIAL.equals(servico) && (arma == null || arma.isBlank())) {
+			mostrarFeedback("Selecione a arma especial.", new Color(0xD9534F));
+			return;
 		}
-		enviar(comando.build(), "Estaleiro: " + AcoesPanel.rotuloServicoEstaleiro(servico));
+		enviar(new EventoJogo.Estaleiro(servico,
+				AcaoPorto.SERVICO_COMPRAR_NAVIO.equals(servico) ? navio : null,
+				AcaoPorto.SERVICO_REPARAR.equals(servico) ? local : null,
+				AcaoPorto.SERVICO_REPARAR.equals(servico) ? pontos : null,
+				AcaoPorto.SERVICO_ARMA_ESPECIAL.equals(servico) ? arma : null, operacao),
+				"Estaleiro: " + AcoesPanel.rotuloServicoEstaleiro(servico));
 	}
 
 	private void enviarRecrutamento() {
-		JsonObject.Builder comando = JsonObject.builder()
-				.put("acao", Partida.ACAO_PORTO)
-				.put("atividade", AcaoPorto.ATIVIDADE_RECRUTAR);
 		Integer tripulantes = lerInteiro(tripulantesField);
-		if (tripulantes != null && tripulantes >= 0) {
-			comando.put("tripulantes", BigDecimal.valueOf(tripulantes));
-		}
-		enviar(comando.build(), "Recrutar tripulação");
+		enviar(new EventoJogo.Recrutar(null, tripulantes), "Recrutar tripulação");
 	}
 
 	private void enviarMissao() {
@@ -623,21 +606,13 @@ final class PainelAcaoPortoModal extends JPanel implements Notificavel {
 			mostrarFeedback("Selecione uma missão.", new Color(0xD9534F));
 			return;
 		}
-		enviar(JsonObject.builder()
-				.put("acao", Partida.ACAO_PORTO)
-				.put("atividade", AcaoPorto.ATIVIDADE_MISSAO)
-				.put("operacao", String.valueOf(operacaoMissaoCombo.getSelectedItem()))
-				.put("missao", missao.id())
-				.build(), "Missão: " + missao.rotulo());
+		enviar(new EventoJogo.Missao(String.valueOf(operacaoMissaoCombo.getSelectedItem()), missao.id()),
+				"Missão: " + missao.rotulo());
 	}
 
 	private void enviarAtividadeRumor(String operacao) {
 		String rotulo = "INVESTIGAR".equalsIgnoreCase(operacao) ? "Investigar rumor" : "Obter rumor";
-		enviar(JsonObject.builder()
-				.put("acao", Partida.ACAO_PORTO)
-				.put("atividade", AcaoPorto.ATIVIDADE_RUMOR)
-				.put("operacao", operacao)
-				.build(), "Rumor: " + rotulo);
+		enviar(new EventoJogo.Rumor(operacao), "Rumor: " + rotulo);
 	}
 
 	private void enviarEspecialista() {
@@ -645,11 +620,8 @@ final class PainelAcaoPortoModal extends JPanel implements Notificavel {
 			mostrarFeedback("Selecione um especialista disponível no porto.", new Color(0xD9534F));
 			return;
 		}
-		enviar(JsonObject.builder()
-				.put("acao", Partida.ACAO_PORTO)
-				.put("atividade", AcaoPorto.ATIVIDADE_ESPECIALISTA)
-				.put("carta", especialista.id())
-				.build(), "Contratar especialista " + especialista.rotulo());
+		enviar(new EventoJogo.ContratarEspecialista(especialista.id()),
+				"Contratar especialista " + especialista.rotulo());
 	}
 
 	private void enviarEnterro() {
@@ -662,14 +634,10 @@ final class PainelAcaoPortoModal extends JPanel implements Notificavel {
 			mostrarFeedback("Informe uma quantidade positiva de ouro.", new Color(0xD9534F));
 			return;
 		}
-		enviar(JsonObject.builder()
-				.put("acao", Partida.ACAO_PORTO)
-				.put("atividade", AcaoPorto.ATIVIDADE_ENTERRAR_OURO)
-				.put("quantidade", BigDecimal.valueOf(quantidade))
-				.build(), "Enterrar ouro no porto");
+		enviar(new EventoJogo.EnterrarOuro(quantidade), "Enterrar ouro no porto");
 	}
 
-	private void enviar(JsonObject comando, String descricao) {
+	private void enviar(EventoJogo comando, String descricao) {
 		if (enviador == null) {
 			mostrarFeedback("Sem conexão ativa para enviar comandos.", new Color(0xD9534F));
 			return;

@@ -54,7 +54,7 @@ class TabuleiroPanelVisaoTest {
 
 		TabuleiroPanel panel = new TabuleiroPanel();
 		panel.setSize(900, 600);
-		panel.atualizarVisaoPublica(publica, "J1");
+		panel.atualizarVisaoPublica(ModelosTeste.objeto(publica), "J1");
 
 		assertFalse(panel.isMapaPlaceholder());
 		assertEquals("", panel.avisoMapa());
@@ -81,7 +81,7 @@ class TabuleiroPanelVisaoTest {
 
 		TabuleiroPanel panel = new TabuleiroPanel();
 		panel.setSize(900, 600);
-		panel.atualizarVisaoPublica(publica, "J1");
+		panel.atualizarVisaoPublica(ModelosTeste.objeto(publica), "J1");
 
 		assertFalse(panel.isMapaPlaceholder());
 		assertEquals("", panel.avisoMapa());
@@ -157,7 +157,7 @@ class TabuleiroPanelVisaoTest {
 
 		TabuleiroPanel panel = new TabuleiroPanel();
 		panel.setSize(900, 600);
-		panel.atualizarVisaoPublica(visao, "J1");
+		panel.atualizarVisaoPublica(ModelosTeste.objeto(visao), "J1");
 
 		assertEquals("Porão estendido", panel.portosRenderizados().get(0).modificacaoTexto());
 		assertEquals("Casco reforçado", panel.portosRenderizados().get(1).modificacaoTexto());
@@ -190,7 +190,7 @@ class TabuleiroPanelVisaoTest {
 
 		TabuleiroPanel panel = new TabuleiroPanel();
 		panel.setSize(900, 600);
-		panel.atualizarVisaoPublica(visao, "J1");
+		panel.atualizarVisaoPublica(ModelosTeste.objeto(visao), "J1");
 
 		assertEquals("Nassau", panel.rotuloZona(panel.zonasRenderizadas().get(0), 0));
 		assertEquals("Nassau", panel.rotuloPorto(panel.portosRenderizados().get(0)));
@@ -229,7 +229,7 @@ class TabuleiroPanelVisaoTest {
 
 		TabuleiroPanel panel = new TabuleiroPanel();
 		panel.setSize(900, 600);
-		panel.atualizarVisaoPublica(visao, "J1");
+		panel.atualizarVisaoPublica(ModelosTeste.objeto(visao), "J1");
 
 		TabuleiroPanel.ZonaRender render = panel.zonasRenderizadas().get(0);
 		assertEquals(100.0, render.x(), 1e-9);
@@ -279,7 +279,7 @@ class TabuleiroPanelVisaoTest {
 				.build();
 		TabuleiroPanel panel = new TabuleiroPanel();
 		panel.setSize(900, 600);
-		panel.atualizarVisaoPublica(visao, "J1");
+		panel.atualizarVisaoPublica(ModelosTeste.objeto(visao), "J1");
 
 		assertEquals(3, panel.npcsRenderizados().size());
 		TabuleiroPanel.NpcRender primeiro = panel.npcsRenderizados().get(0);
@@ -330,7 +330,7 @@ class TabuleiroPanelVisaoTest {
 				.build();
 		TabuleiroPanel panel = new TabuleiroPanel();
 		panel.setSize(900, 600);
-		panel.atualizarVisaoPublica(visao, "J1");
+		panel.atualizarVisaoPublica(ModelosTeste.objeto(visao), "J1");
 		assertEquals(2, panel.npcsRenderizados().size());
 
 		BufferedImage imagem = new BufferedImage(900, 600, BufferedImage.TYPE_INT_ARGB);
@@ -359,7 +359,7 @@ class TabuleiroPanelVisaoTest {
 				.build();
 		TabuleiroPanel panel = new TabuleiroPanel();
 		panel.setSize(900, 600);
-		panel.atualizarVisaoPublica(visao, "J1");
+		panel.atualizarVisaoPublica(ModelosTeste.objeto(visao), "J1");
 		assertEquals(5, panel.portosRenderizados().size());
 
 		BufferedImage imagem = new BufferedImage(900, 600, BufferedImage.TYPE_INT_ARGB);
@@ -406,7 +406,7 @@ class TabuleiroPanelVisaoTest {
 				.build();
 		TabuleiroPanel panel = new TabuleiroPanel();
 		panel.setSize(900, 600);
-		panel.atualizarVisaoPublica(visao, "J1");
+		panel.atualizarVisaoPublica(ModelosTeste.objeto(visao), "J1");
 
 		int px = (int) Math.round(900 * 900.0 / 1024.0);
 		int py = (int) Math.round(-150 + 800 * 900.0 / 1024.0);
@@ -429,7 +429,7 @@ class TabuleiroPanelVisaoTest {
 				.build();
 		TabuleiroPanel panel = new TabuleiroPanel();
 		panel.setSize(900, 600);
-		panel.atualizarVisaoPublica(visao, "J1");
+		panel.atualizarVisaoPublica(ModelosTeste.objeto(visao), "J1");
 		TabuleiroPanel.NpcTela npc = panel.calcularNpcsTela(900, 600).get(0);
 		panel.dispatchEvent(new MouseEvent(panel, MouseEvent.MOUSE_PRESSED, System.currentTimeMillis(), 0,
 				(int) Math.round(npc.px()), (int) Math.round(npc.py()), 1, false, MouseEvent.BUTTON1));
@@ -480,7 +480,7 @@ class TabuleiroPanelVisaoTest {
 
 		TabuleiroPanel panel = new TabuleiroPanel();
 		panel.setSize(900, 600);
-		panel.atualizarVisaoPublica(visao, "J1");
+		panel.atualizarVisaoPublica(ModelosTeste.objeto(visao), "J1");
 
 		List<TabuleiroPanel.NavioTela> tela = panel.calcularNaviosTela(900, 600);
 		assertEquals(10, tela.size());
@@ -513,7 +513,7 @@ class TabuleiroPanelVisaoTest {
 
 		TabuleiroPanel panel = new TabuleiroPanel();
 		panel.setSize(900, 600);
-		panel.atualizarVisaoPublica(visao, "J1");
+		panel.atualizarVisaoPublica(ModelosTeste.objeto(visao), "J1");
 
 		assertTrue(panel.isMapaPlaceholder());
 		assertTrue(panel.avisoMapa().contains("MAPA PLACEHOLDER"));

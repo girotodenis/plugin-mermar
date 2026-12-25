@@ -32,14 +32,14 @@ import javax.swing.SwingConstants;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
-import com.dsg.nexusmod.json.JsonArray;
-import com.dsg.nexusmod.json.JsonObject;
-import com.dsg.nexusmod.json.JsonValue;
+import com.dsg.nexusmod.mermar.apresentacao.ListaApresentacao;
+import com.dsg.nexusmod.mermar.apresentacao.ObjetoApresentacao;
+import com.dsg.nexusmod.mermar.apresentacao.ValorApresentacao;
 import com.dsg.nexusmod.mermar.aplicacao.previsao.PrevisaoEstaleiro;
 import com.dsg.nexusmod.mermar.dominio.AcaoPorto;
 import com.dsg.nexusmod.mermar.dominio.Catalogo;
-import com.dsg.nexusmod.mermar.dominio.Partida;
-import com.dsg.nexusmod.mermar.rede.BarramentoRede;
+import com.dsg.nexusmod.mermar.apresentacao.controlador.FonteAtualizacoesPartida;
+import com.dsg.nexusmod.mermar.apresentacao.evento.EventoJogo;
 
 /**
  * Tela dedicada do recrutamento na taverna do porto. Ao abrir, executa o teste
@@ -100,9 +100,9 @@ final class TelaRecrutamentoTripulacao extends TelaComercioPorto {
 	private String mensagemErro = "";
 	private boolean iniciadoTeste;
 
-	TelaRecrutamentoTripulacao(Catalogo catalogo, Enviador enviador, BarramentoRede barramento,
+	TelaRecrutamentoTripulacao(Catalogo catalogo, Enviador enviador, FonteAtualizacoesPartida fonte,
 			Runnable aoVoltar) {
-		super(catalogo, enviador, barramento, aoVoltar, "ROLAR TESTE DE LIDERANÇA");
+		super(catalogo, enviador, fonte, aoVoltar, "ROLAR TESTE DE LIDERANÇA");
 		botaoConfirmar.setName("confirmarRecrutamento");
 		botaoConfirmar.setFont(EstiloComercioPorto.fonte(Font.BOLD, 13f));
 		botaoConfirmar.setToolTipText("Rola o teste de Liderança e depois aplica o recrutamento");
@@ -178,21 +178,18 @@ final class TelaRecrutamentoTripulacao extends TelaComercioPorto {
 			return;
 		}
 		iniciadoTeste = true;
-		enviar(JsonObject.builder()
-				.put("acao", Partida.ACAO_PORTO)
-				.put("atividade", AcaoPorto.ATIVIDADE_RECRUTAR)
-				.put("operacao", AcaoPorto.RECRUTAMENTO_TESTAR)
-				.build(), "Teste de Liderança para recrutar");
+		enviar(new EventoJogo.Recrutar(AcaoPorto.RECRUTAMENTO_TESTAR, null),
+				"Teste de Liderança para recrutar");
 		atualizarLegenda();
 		atualizarControles();
 	}
 
 	@Override
 	protected void aoAtualizar() {
-		JsonObject capitao = recursos.getObject("capitao").orElse(JsonObject.empty());
-		JsonObject pericias = capitao.getObject("pericias").orElse(JsonObject.empty());
+		ObjetoApresentacao capitao = recursos.getObject("capitao").orElse(ObjetoApresentacao.empty());
+		ObjetoApresentacao pericias = capitao.getObject("pericias").orElse(ObjetoApresentacao.empty());
 		liderancaDados = inteiro(pericias, "lideranca", liderancaDados);
-		JsonObject navio = recursos.getObject("navio").orElse(JsonObject.empty());
+		ObjetoApresentacao navio = recursos.getObject("navio").orElse(ObjetoApresentacao.empty());
 		int capacidade = inteiro(navio, "tripulacao", capacidadeTripulacao);
 		if (capacidade > 0) {
 			capacidadeTripulacao = capacidade;
@@ -269,12 +266,8 @@ final class TelaRecrutamentoTripulacao extends TelaComercioPorto {
 		}
 		confirmacaoEnviada = true;
 		confirmacaoAutomatica = Boolean.TRUE.equals(sucesso);
-		JsonObject comando = JsonObject.builder()
-				.put("acao", Partida.ACAO_PORTO)
-				.put("atividade", AcaoPorto.ATIVIDADE_RECRUTAR)
-				.put("operacao", AcaoPorto.RECRUTAMENTO_CONFIRMAR)
-				.put("tripulantes", BigDecimal.valueOf(Math.max(0, quantidade)))
-				.build();
+		EventoJogo comando = new EventoJogo.Recrutar(AcaoPorto.RECRUTAMENTO_CONFIRMAR,
+				Math.max(0, quantidade));
 		atualizarControles();
 		enviar(comando, "Confirmar recrutamento");
 	}
@@ -285,11 +278,7 @@ final class TelaRecrutamentoTripulacao extends TelaComercioPorto {
 		}
 		Thread.ofVirtual().name("mermar-recrutamento-cancelar").start(() -> {
 			try {
-				enviador.enviar(JsonObject.builder()
-						.put("acao", Partida.ACAO_PORTO)
-						.put("atividade", AcaoPorto.ATIVIDADE_RECRUTAR)
-						.put("operacao", AcaoPorto.RECRUTAMENTO_CANCELAR)
-						.build());
+				enviador.enviar(new EventoJogo.Recrutar(AcaoPorto.RECRUTAMENTO_CANCELAR, null));
 			} catch (Exception e) {
 				LOG.debug("Falha ao cancelar recrutamento pendente", e);
 			}
@@ -297,7 +286,7 @@ final class TelaRecrutamentoTripulacao extends TelaComercioPorto {
 	}
 
 	@Override
-	protected boolean aoResultadoAplicado(JsonObject resultado) {
+	protected boolean aoResultadoAplicado(ObjetoApresentacao resultado) {
 		String operacao = resultado.getString("operacao").orElse("").trim().toUpperCase(Locale.ROOT);
 		if (AcaoPorto.RECRUTAMENTO_TESTAR.equals(operacao)) {
 			processarTeste(resultado);
@@ -332,7 +321,7 @@ final class TelaRecrutamentoTripulacao extends TelaComercioPorto {
 		atualizarControles();
 	}
 
-	private void processarTeste(JsonObject resultado) {
+	private void processarTeste(ObjetoApresentacao resultado) {
 		testeRecebido = true;
 		mensagemErro = "";
 		sucesso = resultado.getBoolean("sucesso").orElse(false);
@@ -357,7 +346,7 @@ final class TelaRecrutamentoTripulacao extends TelaComercioPorto {
 		notificador.resultadoTeste(feedbackExtra.getText(), Boolean.TRUE.equals(sucesso));
 	}
 
-	private void processarConfirmacao(JsonObject resultado) {
+	private void processarConfirmacao(ObjetoApresentacao resultado) {
 		resultadoAplicado = true;
 		confirmacaoEnviada = false;
 		mensagemErro = "";
@@ -393,7 +382,7 @@ final class TelaRecrutamentoTripulacao extends TelaComercioPorto {
 		atualizarControles();
 	}
 
-	private void lerTeste(JsonObject teste) {
+	private void lerTeste(ObjetoApresentacao teste) {
 		if (teste == null) {
 			dados = List.of();
 			sucessosDados = 0;
@@ -402,8 +391,8 @@ final class TelaRecrutamentoTripulacao extends TelaComercioPorto {
 		}
 		periciaTeste = rotuloPericia(teste.getString("pericia").orElse("LIDERANCA"));
 		List<DadoUi> lidos = new ArrayList<>();
-		for (JsonValue valor : teste.getArray("dados").orElse(JsonArray.empty()).values()) {
-			if (valor instanceof JsonObject dado) {
+		for (ValorApresentacao valor : teste.getArray("dados").orElse(ListaApresentacao.empty()).values()) {
+			if (valor instanceof ObjetoApresentacao dado) {
 				lidos.add(new DadoUi(dado.getString("face").orElse(""),
 						dado.getBoolean("sucesso").orElse(false),
 						dado.getNumber("valorNumerico").map(BigDecimal::intValue).orElse(0)));

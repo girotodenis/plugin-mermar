@@ -13,12 +13,14 @@ import javax.swing.JPanel;
 import javax.swing.SwingUtilities;
 import javax.swing.WindowConstants;
 
-import com.dsg.nexusmod.json.JsonObject;
+import com.dsg.nexusmod.mermar.apresentacao.ModeloPartida;
+import com.dsg.nexusmod.mermar.apresentacao.ModeloResultado;
+import com.dsg.nexusmod.mermar.apresentacao.controlador.FonteAtualizacoesPartida;
+import com.dsg.nexusmod.mermar.apresentacao.controlador.OuvinteTelaPartida;
+import com.dsg.nexusmod.mermar.aplicacao.porta.Assinatura;
+import com.dsg.nexusmod.mermar.aplicacao.porta.ErroJogo;
 import com.dsg.nexusmod.mermar.dominio.AcaoPorto;
 import com.dsg.nexusmod.mermar.dominio.Catalogo;
-import com.dsg.nexusmod.mermar.rede.BarramentoRede;
-import com.dsg.nexusmod.mermar.rede.Envelope;
-import com.dsg.nexusmod.mermar.rede.TipoMensagem;
 
 /**
  * Popup modal preso à janela do NexusMod com a tela de operações de porto.
@@ -30,17 +32,17 @@ final class DialogoAcaoPorto extends JDialog {
 	private static final long serialVersionUID = 1L;
 
 	private final transient PainelAcaoPortoModal painel;
-	private final transient BarramentoRede barramento;
-	private final transient BarramentoRede.Ouvinte ouvinte;
+	private final transient Assinatura assinatura;
 
 	DialogoAcaoPorto(Window owner, Catalogo catalogo, MermarEstadoJogo estado, String atividadeInicial) {
 		super(owner, titulo(atividadeInicial), ModalityType.APPLICATION_MODAL);
 		setDefaultCloseOperation(WindowConstants.DISPOSE_ON_CLOSE);
-		this.barramento = estado == null || estado.rede() == null ? null : estado.rede().barramento();
-		this.painel = new PainelAcaoPortoModal(catalogo,
-				estado == null || estado.rede() == null ? null
-						: comando -> estado.rede().enviarComando(comando),
-				atividadeInicial);
+		if (estado == null) {
+			this.painel = new PainelAcaoPortoModal(catalogo, null, atividadeInicial);
+		} else {
+			this.painel = new PainelAcaoPortoModal(catalogo,
+					evento -> estado.controlador().despachar(evento), atividadeInicial);
+		}
 		if (estado != null) {
 			this.painel.definirAoInvestigarRumor(() -> {
 				dispose();
@@ -70,24 +72,36 @@ final class DialogoAcaoPorto extends JDialog {
 		conteudo.add(rodape, BorderLayout.SOUTH);
 		setContentPane(conteudo);
 
-		this.ouvinte = barramento == null ? null : new BarramentoRede.Ouvinte() {
+		FonteAtualizacoesPartida fonte = estado == null ? null : estado.controlador();
+		this.assinatura = fonte == null ? null : fonte.assinar(new OuvinteTelaPartida() {
 			@Override
-			public void aoReceber(Envelope envelope) {
+			public void aoAtualizarPartida(ModeloPartida modelo) {
 				SwingUtilities.invokeLater(() -> {
-					if (!isDisplayable()) {
-						return;
-					}
-					painel.aoReceber(envelope);
-					if (envelope.tipo() == TipoMensagem.ESTADO_PARTIDA) {
-						painel.atualizar(envelope.payload());
+					if (isDisplayable()) {
+						painel.atualizar(modelo);
 					}
 				});
 			}
-		};
-		if (barramento != null && ouvinte != null) {
-			barramento.adicionarOuvinte(ouvinte);
-		}
-		JsonObject estadoInicial = estado == null ? null : estado.ultimoEstadoPartida();
+
+			@Override
+			public void aoReceberResultado(ModeloResultado resultado) {
+				SwingUtilities.invokeLater(() -> {
+					if (isDisplayable()) {
+						painel.aoReceberResultado(resultado);
+					}
+				});
+			}
+
+			@Override
+			public void aoReceberErro(ErroJogo erro) {
+				SwingUtilities.invokeLater(() -> {
+					if (isDisplayable()) {
+						painel.aoReceberErro(erro);
+					}
+				});
+			}
+		});
+		ModeloPartida estadoInicial = estado == null ? null : estado.ultimoEstadoPartida();
 		if (estadoInicial != null) {
 			painel.atualizar(estadoInicial);
 		}
@@ -115,8 +129,8 @@ final class DialogoAcaoPorto extends JDialog {
 
 	@Override
 	public void dispose() {
-		if (barramento != null && ouvinte != null) {
-			barramento.removerOuvinte(ouvinte);
+		if (assinatura != null) {
+			assinatura.cancelar();
 		}
 		super.dispose();
 	}

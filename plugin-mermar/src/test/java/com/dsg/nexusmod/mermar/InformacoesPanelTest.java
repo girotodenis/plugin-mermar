@@ -70,8 +70,8 @@ class InformacoesPanelTest {
 		partida.definirDecisaoPendente("D1", "J1", "Escolher rota", List.of("Norte", "Sul"));
 
 		InformacoesPanel painelJ1 = new InformacoesPanel();
-		painelJ1.atualizar(AdaptadorProtocoloJson.paraHost(partida.visaoPublicaPara("J1")),
-				AdaptadorProtocoloJson.paraHost(partida.visaoPrivadaPara("J1")), AdaptadorProtocoloJson.paraHost(partida.visaoPara("J1")));
+		painelJ1.atualizar(ModelosTeste.objeto(AdaptadorProtocoloJson.paraHost(partida.visaoPublicaPara("J1"))),
+				ModelosTeste.objeto(AdaptadorProtocoloJson.paraHost(partida.visaoPrivadaPara("J1"))), ModelosTeste.objeto(AdaptadorProtocoloJson.paraHost(partida.visaoPara("J1"))));
 		String indicadores = painelJ1.textoIndicadores();
 		assertTrue(indicadores.contains("Rodada: 1"));
 		String primeiroId = partida.preparacao().primeiroJogador();
@@ -104,8 +104,8 @@ class InformacoesPanelTest {
 		assertFalse(historico.contains("SEGREDO_J1"));
 
 		InformacoesPanel painelJ2 = new InformacoesPanel();
-		painelJ2.atualizar(AdaptadorProtocoloJson.paraHost(partida.visaoPublicaPara("J2")),
-				AdaptadorProtocoloJson.paraHost(partida.visaoPrivadaPara("J2")), AdaptadorProtocoloJson.paraHost(partida.visaoPara("J2")));
+		painelJ2.atualizar(ModelosTeste.objeto(AdaptadorProtocoloJson.paraHost(partida.visaoPublicaPara("J2"))),
+				ModelosTeste.objeto(AdaptadorProtocoloJson.paraHost(partida.visaoPrivadaPara("J2"))), ModelosTeste.objeto(AdaptadorProtocoloJson.paraHost(partida.visaoPara("J2"))));
 		assertTrue(painelJ2.textoIndicadores().contains(
 				"Decisão pendente: aguardando " + partida.preparacao().capitao("J1").nome()));
 		assertFalse(painelJ2.textoIndicadores().contains("aguardando J1"));
@@ -129,7 +129,7 @@ class InformacoesPanelTest {
 						.build())
 				.build();
 		InformacoesPanel painel = new InformacoesPanel();
-		painel.atualizar(publicaPendente, JsonObject.empty(), null);
+		painel.atualizar(ModelosTeste.objeto(publicaPendente), ModelosTeste.objeto(JsonObject.empty()), null);
 		String mesa = painel.textoMesa();
 		assertTrue(mesa.contains("trilha pendente:"));
 		assertTrue(mesa.contains("FICHA-RECOMPENSA-01"));
@@ -153,7 +153,7 @@ class InformacoesPanelTest {
 						.build())
 				.build();
 		InformacoesPanel painelAplicavel = new InformacoesPanel();
-		painelAplicavel.atualizar(publica, aplicavel, null);
+		painelAplicavel.atualizar(ModelosTeste.objeto(publica), ModelosTeste.objeto(aplicavel), null);
 		assertTrue(painelAplicavel.textoIndicadores()
 				.contains("Habilidade do capitão: MODIFICACOES_POR_UM_OURO (provisória aplicada)"));
 
@@ -170,7 +170,7 @@ class InformacoesPanelTest {
 						.build())
 				.build();
 		InformacoesPanel painelPendente = new InformacoesPanel();
-		painelPendente.atualizar(publica, pendente, null);
+		painelPendente.atualizar(ModelosTeste.objeto(publica), ModelosTeste.objeto(pendente), null);
 		String indicadores = painelPendente.textoIndicadores();
 		assertTrue(indicadores.contains("Habilidade do capitão: CONTROLAR_MOVIMENTO_NAVIO_ESPANHOL (pendente)"));
 		assertTrue(indicadores.contains("confirmação pendente"));
@@ -194,8 +194,8 @@ class InformacoesPanelTest {
 		}
 
 		InformacoesPanel painel = new InformacoesPanel(catalogo);
-		painel.atualizar(AdaptadorProtocoloJson.paraHost(partida.visaoPublicaPara("J1")),
-				AdaptadorProtocoloJson.paraHost(partida.visaoPrivadaPara("J1")), AdaptadorProtocoloJson.paraHost(partida.visaoPara("J1")));
+		painel.atualizar(ModelosTeste.objeto(AdaptadorProtocoloJson.paraHost(partida.visaoPublicaPara("J1"))),
+				ModelosTeste.objeto(AdaptadorProtocoloJson.paraHost(partida.visaoPrivadaPara("J1"))), ModelosTeste.objeto(AdaptadorProtocoloJson.paraHost(partida.visaoPara("J1"))));
 
 		assertEquals(rotulos, painel.nomesMissoesExpostas());
 		String mesa = painel.textoMesa();
@@ -248,8 +248,8 @@ class InformacoesPanelTest {
 		Partida partida = new Partida("M-INFO-OFICIAL", List.of("J1", "J2"),
 				FixtureMapaOficial.preparacaoRevelada());
 		InformacoesPanel painel = new InformacoesPanel();
-		painel.atualizar(AdaptadorProtocoloJson.paraHost(partida.visaoPublicaPara("J1")),
-				AdaptadorProtocoloJson.paraHost(partida.visaoPrivadaPara("J1")), AdaptadorProtocoloJson.paraHost(partida.visaoPara("J1")));
+		painel.atualizar(ModelosTeste.objeto(AdaptadorProtocoloJson.paraHost(partida.visaoPublicaPara("J1"))),
+				ModelosTeste.objeto(AdaptadorProtocoloJson.paraHost(partida.visaoPrivadaPara("J1"))), ModelosTeste.objeto(AdaptadorProtocoloJson.paraHost(partida.visaoPara("J1"))));
 		assertFalse(painel.textoMesa().contains("MAPA PLACEHOLDER"));
 		assertTrue(painel.textoMesa().contains("Zonas: 17"));
 	}
@@ -264,8 +264,8 @@ class InformacoesPanelTest {
 		partida.declararVitoria("J1");
 
 		InformacoesPanel painel = new InformacoesPanel();
-		painel.atualizar(AdaptadorProtocoloJson.paraHost(partida.visaoPublicaPara("J2")),
-				AdaptadorProtocoloJson.paraHost(partida.visaoPrivadaPara("J2")), AdaptadorProtocoloJson.paraHost(partida.visaoPara("J2")));
+		painel.atualizar(ModelosTeste.objeto(AdaptadorProtocoloJson.paraHost(partida.visaoPublicaPara("J2"))),
+				ModelosTeste.objeto(AdaptadorProtocoloJson.paraHost(partida.visaoPrivadaPara("J2"))), ModelosTeste.objeto(AdaptadorProtocoloJson.paraHost(partida.visaoPara("J2"))));
 		assertTrue(painel.textoIndicadores().contains(
 				"Declaração de vitória: " + partida.preparacao().capitao("J1").nome()));
 		assertFalse(painel.textoIndicadores().contains("Declaração de vitória: J1"));
@@ -277,8 +277,8 @@ class InformacoesPanelTest {
 					AdaptadorProtocoloJson.paraComando(JsonObject.builder().put("acao", Partida.ACAO_PASSAR).build()));
 		}
 
-		painel.atualizar(AdaptadorProtocoloJson.paraHost(partida.visaoPublicaPara("J2")),
-				AdaptadorProtocoloJson.paraHost(partida.visaoPrivadaPara("J2")), AdaptadorProtocoloJson.paraHost(partida.visaoPara("J2")));
+		painel.atualizar(ModelosTeste.objeto(AdaptadorProtocoloJson.paraHost(partida.visaoPublicaPara("J2"))),
+				ModelosTeste.objeto(AdaptadorProtocoloJson.paraHost(partida.visaoPrivadaPara("J2"))), ModelosTeste.objeto(AdaptadorProtocoloJson.paraHost(partida.visaoPara("J2"))));
 		String indicadores = painel.textoIndicadores();
 		assertTrue(indicadores.contains("Condição de encerramento: DECLARACAO_VITORIA"));
 		assertTrue(indicadores.contains("Desempate utilizado: OURO_ENTERRADO"));
@@ -291,7 +291,7 @@ class InformacoesPanelTest {
 		Partida partida = partidaRevelada();
 		JsonObject publica = AdaptadorProtocoloJson.paraHost(partida.visaoPublicaPara("J1"));
 		InformacoesPanel painel = new InformacoesPanel();
-		painel.atualizar(publica, AdaptadorProtocoloJson.paraHost(partida.visaoPrivadaPara("J1")), AdaptadorProtocoloJson.paraHost(partida.visaoPara("J1")));
+		painel.atualizar(ModelosTeste.objeto(publica), ModelosTeste.objeto(AdaptadorProtocoloJson.paraHost(partida.visaoPrivadaPara("J1"))), ModelosTeste.objeto(AdaptadorProtocoloJson.paraHost(partida.visaoPara("J1"))));
 
 		String indicadores = painel.textoIndicadores();
 		Partida.ResolucaoEvento resolucao = partida.ultimaResolucaoEvento().orElseThrow();

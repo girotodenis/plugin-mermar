@@ -23,16 +23,17 @@ import javax.swing.JComponent;
 import javax.swing.JLabel;
 import javax.swing.JPanel;
 
-import com.dsg.nexusmod.json.JsonArray;
-import com.dsg.nexusmod.json.JsonObject;
-import com.dsg.nexusmod.json.JsonValue;
+import com.dsg.nexusmod.mermar.apresentacao.ListaApresentacao;
+import com.dsg.nexusmod.mermar.apresentacao.ModeloPartida;
+import com.dsg.nexusmod.mermar.apresentacao.ModeloSala;
+import com.dsg.nexusmod.mermar.apresentacao.ObjetoApresentacao;
+import com.dsg.nexusmod.mermar.apresentacao.ValorApresentacao;
+import com.dsg.nexusmod.mermar.apresentacao.controlador.OuvinteTelaPartida;
+import com.dsg.nexusmod.mermar.aplicacao.porta.Assinatura;
+import com.dsg.nexusmod.mermar.aplicacao.porta.EstadoConexao;
 import com.dsg.nexusmod.mermar.dominio.Carta;
 import com.dsg.nexusmod.mermar.dominio.TipoCarta;
 import com.dsg.nexusmod.mermar.dominio.Turno;
-import com.dsg.nexusmod.mermar.rede.BarramentoRede;
-import com.dsg.nexusmod.mermar.rede.ClientePartida;
-import com.dsg.nexusmod.mermar.rede.Envelope;
-import com.dsg.nexusmod.mermar.rede.TipoMensagem;
 
 /**
  * Cabeçalho do Mermar com indicador de vez, evento e rodada, missões e portos.
@@ -60,8 +61,8 @@ final class MermarCabecalhoPanel extends JPanel {
 	private final JLabel rodadaLabel = new JLabel();
 	private final JPanel missoesPainel = new JPanel();
 	private final JPanel portosPainel = new JPanel(new FlowLayout(FlowLayout.LEFT, 2, 0));
-	private final BarramentoRede.Ouvinte ouvinte;
-	private boolean ouvindo;
+	private transient Assinatura assinatura;
+	private boolean desconectado;
 
 	MermarCabecalhoPanel(MermarEstadoJogo estado) {
 		super();
@@ -88,46 +89,55 @@ final class MermarCabecalhoPanel extends JPanel {
 		add(criarSecao("EVENTO", true, eventoLabel, rodadaLabel));
 		add(criarSecao("MISSÕES", true, missoesPainel));
 		add(criarSecao("PORTOS", true, portosPainel));
-		ouvinte = new BarramentoRede.Ouvinte() {
-			@Override
-			public void aoReceber(Envelope envelope) {
-				if (envelope.tipo() == TipoMensagem.ESTADO_PARTIDA
-						|| envelope.tipo() == TipoMensagem.ESTADO_SALA) {
-					atualizar();
-				}
-			}
-
-			@Override
-			public void aoMudarEstado(BarramentoRede.EstadoConexao estadoConexao, String detalhe) {
-				if (estadoConexao == BarramentoRede.EstadoConexao.DESCONECTADO
-						|| estadoConexao == BarramentoRede.EstadoConexao.ERRO) {
-					setVisible(false);
-				}
-			}
-		};
 		iniciarOuvinte();
 		atualizar();
 	}
 
+	private OuvinteTelaPartida criarOuvinte() {
+		return new OuvinteTelaPartida() {
+			@Override
+			public void aoAtualizarPartida(ModeloPartida modelo) {
+				atualizar();
+			}
+
+			@Override
+			public void aoAtualizarSala(ModeloSala sala) {
+				atualizar();
+			}
+
+			@Override
+			public void aoMudarConexao(EstadoConexao conexao, String detalhe) {
+				desconectado = conexao == EstadoConexao.DESCONECTADO || conexao == EstadoConexao.ERRO;
+				if (desconectado) {
+					setVisible(false);
+				} else {
+					atualizar();
+				}
+			}
+		};
+	}
+
 	void iniciarOuvinte() {
-		if (ouvindo) {
+		if (assinatura != null) {
 			return;
 		}
-		estado.rede().barramento().adicionarOuvinte(ouvinte);
-		ouvindo = true;
+		assinatura = estado.controlador().assinar(criarOuvinte());
 	}
 
 	void dispor() {
-		if (!ouvindo) {
-			return;
+		if (assinatura != null) {
+			assinatura.cancelar();
+			assinatura = null;
 		}
-		estado.rede().barramento().removerOuvinte(ouvinte);
-		ouvindo = false;
 	}
 
 	void atualizar() {
-		JsonObject payload = estado.ultimoEstadoPartida();
-		JsonObject visaoPublica = payload == null ? null : payload.getObject("visaoPublica").orElse(null);
+		if (desconectado) {
+			setVisible(false);
+			return;
+		}
+		ModeloPartida payload = estado.ultimoEstadoPartida();
+		ObjetoApresentacao visaoPublica = payload == null ? null : payload.publica();
 		if (payload == null || visaoPublica == null || !estado.partidaAtiva()
 				|| "ENCERRADA".equalsIgnoreCase(visaoPublica.getString("estado").orElse(""))) {
 			setVisible(false);
@@ -177,9 +187,9 @@ final class MermarCabecalhoPanel extends JPanel {
 		return secao;
 	}
 
-	private void atualizarResumo(JsonObject visaoPublica) {
-		JsonObject mesa = visaoPublica.getObject("tabuleiro").orElse(visaoPublica);
-		JsonObject evento = visaoPublica.getObject("eventoAtual")
+	private void atualizarResumo(ObjetoApresentacao visaoPublica) {
+		ObjetoApresentacao mesa = visaoPublica.getObject("tabuleiro").orElse(visaoPublica);
+		ObjetoApresentacao evento = visaoPublica.getObject("eventoAtual")
 				.or(() -> mesa.getObject("eventoAtual"))
 				.or(() -> visaoPublica.getObject("evento"))
 				.orElse(null);
@@ -193,10 +203,10 @@ final class MermarCabecalhoPanel extends JPanel {
 		atualizarPortos(visaoPublica, mesa);
 	}
 
-	private void atualizarMissoes(JsonObject visaoPublica, JsonObject mesa) {
+	private void atualizarMissoes(ObjetoApresentacao visaoPublica, ObjetoApresentacao mesa) {
 		missoesPainel.removeAll();
-		for (JsonValue valor : array(visaoPublica, mesa, "missoesReveladas").values()) {
-			if (!(valor instanceof JsonObject missao)) {
+		for (ValorApresentacao valor : array(visaoPublica, mesa, "missoesReveladas").values()) {
+			if (!(valor instanceof ObjetoApresentacao missao)) {
 				continue;
 			}
 			String nome = nomeCarta(missao, TipoCarta.MISSAO);
@@ -224,11 +234,11 @@ final class MermarCabecalhoPanel extends JPanel {
 		missoesPainel.repaint();
 	}
 
-	private void atualizarPortos(JsonObject visaoPublica, JsonObject mesa) {
+	private void atualizarPortos(ObjetoApresentacao visaoPublica, ObjetoApresentacao mesa) {
 		portosPainel.removeAll();
 		int guerrasExibidas = 0;
-		for (JsonValue valor : array(visaoPublica, mesa, "guerras").values()) {
-			if (!(valor instanceof JsonObject guerra)) {
+		for (ValorApresentacao valor : array(visaoPublica, mesa, "guerras").values()) {
+			if (!(valor instanceof ObjetoApresentacao guerra)) {
 				continue;
 			}
 			String primeira = guerra.getString("primeira").orElse("");
@@ -293,7 +303,7 @@ final class MermarCabecalhoPanel extends JPanel {
 		};
 	}
 
-	private String nomeCarta(JsonObject dadosCarta, TipoCarta tipo) {
+	private String nomeCarta(ObjetoApresentacao dadosCarta, TipoCarta tipo) {
 		if (dadosCarta == null) {
 			return tipo == TipoCarta.EVENTO ? "Nenhum evento" : "Nenhuma missão";
 		}
@@ -304,7 +314,7 @@ final class MermarCabecalhoPanel extends JPanel {
 								? "Nenhum evento" : "Carta de missão")));
 	}
 
-	private Optional<Carta> carta(JsonObject dadosCarta, TipoCarta tipo) {
+	private Optional<Carta> carta(ObjetoApresentacao dadosCarta, TipoCarta tipo) {
 		String id = dadosCarta == null ? "" : dadosCarta.getString("id").orElse("");
 		if (id.isBlank()) {
 			return Optional.empty();
@@ -318,20 +328,20 @@ final class MermarCabecalhoPanel extends JPanel {
 		return carta == null ? null : CartasCatalogo.dadoDeCarta(estado.catalogo(), carta);
 	}
 
-	private String nomeZonaDoLocal(String local, JsonObject visaoPublica, JsonObject mesa) {
+	private String nomeZonaDoLocal(String local, ObjetoApresentacao visaoPublica, ObjetoApresentacao mesa) {
 		if (local == null || local.isBlank()) {
 			return "";
 		}
 		String zonaId = local;
 		String nomeZona = "";
-		for (JsonValue valor : array(visaoPublica, mesa, "portos").values()) {
-			if (valor instanceof JsonObject porto && local.equalsIgnoreCase(porto.getString("id").orElse(""))) {
+		for (ValorApresentacao valor : array(visaoPublica, mesa, "portos").values()) {
+			if (valor instanceof ObjetoApresentacao porto && local.equalsIgnoreCase(porto.getString("id").orElse(""))) {
 				zonaId = porto.getString("zona").orElse(local);
 				break;
 			}
 		}
-		for (JsonValue valor : array(visaoPublica, mesa, "zonas").values()) {
-			if (valor instanceof JsonObject zona && zonaId.equalsIgnoreCase(zona.getString("id").orElse(""))) {
+		for (ValorApresentacao valor : array(visaoPublica, mesa, "zonas").values()) {
+			if (valor instanceof ObjetoApresentacao zona && zonaId.equalsIgnoreCase(zona.getString("id").orElse(""))) {
 				nomeZona = zona.getString("nome").orElse("");
 				break;
 			}
@@ -349,8 +359,8 @@ final class MermarCabecalhoPanel extends JPanel {
 		return RotulosMapa.nomeZona(estado.catalogo(), zonaId, nomeZona);
 	}
 
-	private static JsonArray array(JsonObject principal, JsonObject mesa, String chave) {
-		return principal.getArray(chave).or(() -> mesa.getArray(chave)).orElse(JsonArray.empty());
+	private static ListaApresentacao array(ObjetoApresentacao principal, ObjetoApresentacao mesa, String chave) {
+		return principal.getArray(chave).or(() -> mesa.getArray(chave)).orElse(ListaApresentacao.empty());
 	}
 
 	private static String encurtar(String texto, int limite) {
@@ -360,8 +370,8 @@ final class MermarCabecalhoPanel extends JPanel {
 		return texto.substring(0, Math.max(0, limite - 1)) + "…";
 	}
 
-	private void atualizarResultado(JsonObject visaoPublica, String meuId) {
-		JsonObject teste = ultimoTeste(visaoPublica, meuId);
+	private void atualizarResultado(ObjetoApresentacao visaoPublica, String meuId) {
+		ObjetoApresentacao teste = ultimoTeste(visaoPublica, meuId);
 		if (teste == null) {
 			resultadoLabel.setText("");
 			resultadoLabel.setVisible(false);
@@ -377,12 +387,12 @@ final class MermarCabecalhoPanel extends JPanel {
 		resultadoLabel.setVisible(true);
 	}
 
-	private static JsonObject ultimoTeste(JsonObject visaoPublica, String meuId) {
-		JsonArray testes = visaoPublica.getArray("testesPericia").orElse(JsonArray.empty());
-		JsonObject ultimo = null;
-		JsonObject ultimoGeral = null;
-		for (JsonValue valor : testes.values()) {
-			if (!(valor instanceof JsonObject teste)) {
+	private static ObjetoApresentacao ultimoTeste(ObjetoApresentacao visaoPublica, String meuId) {
+		ListaApresentacao testes = visaoPublica.getArray("testesPericia").orElse(ListaApresentacao.empty());
+		ObjetoApresentacao ultimo = null;
+		ObjetoApresentacao ultimoGeral = null;
+		for (ValorApresentacao valor : testes.values()) {
+			if (!(valor instanceof ObjetoApresentacao teste)) {
 				continue;
 			}
 			ultimoGeral = teste;
@@ -420,37 +430,33 @@ final class MermarCabecalhoPanel extends JPanel {
 		g2.dispose();
 	}
 
-	private String meuId(JsonObject payload) {
-		ClientePartida cliente = estado.rede().cliente();
-		String meuId = cliente == null || cliente.idJogador() == null ? "" : cliente.idJogador();
-		if (meuId.isBlank() && payload != null) {
-			meuId = payload.getObject("visaoPrivada")
-					.flatMap(privada -> privada.getString("jogador"))
-					.orElse("");
+	private String meuId(ModeloPartida payload) {
+		String meuId = estado.controladorSala().meuId();
+		if ((meuId == null || meuId.isBlank()) && payload != null) {
+			meuId = payload.jogadorId();
 		}
-		return meuId;
+		return meuId == null ? "" : meuId;
 	}
 
-	private String nomeJogador(String jogadorId, JsonObject payload) {
+	private String nomeJogador(String jogadorId, ModeloPartida payload) {
+		if (payload != null && payload.nomesJogadores().containsKey(jogadorId)) {
+			return payload.nomesJogadores().getOrDefault(jogadorId, "");
+		}
 		Map<String, String> nomes = new LinkedHashMap<>();
-		lerParticipantes(estado.ultimoEstadoSala(), nomes);
 		if (payload != null) {
-			lerParticipantes(payload.getObject("sala").orElse(null), nomes);
+			nomes.putAll(payload.nomesJogadores());
 		}
-		ClientePartida cliente = estado.rede().cliente();
-		if (cliente != null && cliente.idJogador() != null && !cliente.idJogador().isBlank()
-				&& cliente.nome() != null && !cliente.nome().isBlank()) {
-			nomes.putIfAbsent(cliente.idJogador(), cliente.nome());
-		}
+		lerParticipantes(estado.ultimoEstadoSala() == null ? null
+				: ObjetoApresentacao.de(estado.ultimoEstadoSala().paraJson()), nomes);
 		return nomes.getOrDefault(jogadorId, "");
 	}
 
-	private static void lerParticipantes(JsonObject sala, Map<String, String> nomes) {
+	private static void lerParticipantes(ObjetoApresentacao sala, Map<String, String> nomes) {
 		if (sala == null) {
 			return;
 		}
-		for (JsonValue valor : sala.getArray("participantes").orElse(JsonArray.empty()).values()) {
-			if (!(valor instanceof JsonObject participante)) {
+		for (ValorApresentacao valor : sala.getArray("participantes").orElse(ListaApresentacao.empty()).values()) {
+			if (!(valor instanceof ObjetoApresentacao participante)) {
 				continue;
 			}
 			String id = participante.getString("id").orElse("");

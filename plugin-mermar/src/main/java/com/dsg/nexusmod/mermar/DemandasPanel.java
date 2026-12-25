@@ -32,9 +32,9 @@ import javax.swing.JPanel;
 import javax.swing.Scrollable;
 import javax.swing.UIManager;
 
-import com.dsg.nexusmod.json.JsonArray;
-import com.dsg.nexusmod.json.JsonObject;
-import com.dsg.nexusmod.json.JsonValue;
+import com.dsg.nexusmod.mermar.apresentacao.ListaApresentacao;
+import com.dsg.nexusmod.mermar.apresentacao.ObjetoApresentacao;
+import com.dsg.nexusmod.mermar.apresentacao.ValorApresentacao;
 import com.dsg.nexusmod.mermar.dominio.Catalogo;
 import com.dsg.nexusmod.mermar.dominio.MapaCatalogo;
 import com.dsg.nexusmod.mermar.dominio.ZonaMapa;
@@ -117,7 +117,7 @@ final class DemandasPanel extends JPanel implements Scrollable {
 	}
 
 	/** Atualiza a lista com o último payload de partida (pode ser {@code null}). */
-	void atualizar(JsonObject payloadPartida) {
+	void atualizar(ObjetoApresentacao payloadPartida) {
 		linhas = montarLinhas(payloadPartida);
 		lista.removeAll();
 		for (int i = 0; i < linhas.size(); i++) {
@@ -171,20 +171,20 @@ final class DemandasPanel extends JPanel implements Scrollable {
 		return linhas.stream().filter(l -> l.zonaId().equals(zonaId)).findFirst().orElse(null);
 	}
 
-	private List<DemandaZona> montarLinhas(JsonObject payloadPartida) {
-		JsonObject payload = payloadPartida == null ? JsonObject.empty() : payloadPartida;
-		JsonObject publica = payload.getObject("visaoPublica").orElse(payload);
-		JsonObject mesa = publica.getObject("tabuleiro").orElse(publica);
+	private List<DemandaZona> montarLinhas(ObjetoApresentacao payloadPartida) {
+		ObjetoApresentacao payload = payloadPartida == null ? ObjetoApresentacao.empty() : payloadPartida;
+		ObjetoApresentacao publica = payload.getObject("visaoPublica").orElse(payload);
+		ObjetoApresentacao mesa = publica.getObject("tabuleiro").orElse(publica);
 		String estado = payload.getString("estado").or(() -> publica.getString("estado")).orElse("");
 		boolean partidaAtiva = !payload.isEmpty() && !"ENCERRADA".equalsIgnoreCase(estado);
-		JsonArray zonasArray = mesa.getArray("zonas").orElse(publica.getArray("zonas").orElse(JsonArray.empty()));
-		JsonArray portosArray = mesa.getArray("portos").orElse(publica.getArray("portos").orElse(JsonArray.empty()));
+		ListaApresentacao zonasArray = mesa.getArray("zonas").orElse(publica.getArray("zonas").orElse(ListaApresentacao.empty()));
+		ListaApresentacao portosArray = mesa.getArray("portos").orElse(publica.getArray("portos").orElse(ListaApresentacao.empty()));
 		if (!partidaAtiva || zonasArray.isEmpty()) {
 			return linhasDoCatalogo();
 		}
-		Map<String, JsonObject> portoPorZona = new LinkedHashMap<>();
-		for (JsonValue valor : portosArray.values()) {
-			if (valor instanceof JsonObject porto) {
+		Map<String, ObjetoApresentacao> portoPorZona = new LinkedHashMap<>();
+		for (ValorApresentacao valor : portosArray.values()) {
+			if (valor instanceof ObjetoApresentacao porto) {
 				String zonaId = porto.getString("zona").orElse("");
 				if (!zonaId.isBlank()) {
 					portoPorZona.put(zonaId, porto);
@@ -192,8 +192,8 @@ final class DemandasPanel extends JPanel implements Scrollable {
 			}
 		}
 		List<DemandaZona> resultado = new ArrayList<>();
-		for (JsonValue valorZona : zonasArray.values()) {
-			if (!(valorZona instanceof JsonObject zona)) {
+		for (ValorApresentacao valorZona : zonasArray.values()) {
+			if (!(valorZona instanceof ObjetoApresentacao zona)) {
 				continue;
 			}
 			resultado.add(linhaDaZonaPublica(zona, portoPorZona.get(zona.getString("id").orElse(""))));
@@ -201,7 +201,7 @@ final class DemandasPanel extends JPanel implements Scrollable {
 		return List.copyOf(resultado);
 	}
 
-	private DemandaZona linhaDaZonaPublica(JsonObject zona, JsonObject porto) {
+	private DemandaZona linhaDaZonaPublica(ObjetoApresentacao zona, ObjetoApresentacao porto) {
 		String zonaId = zona.getString("id").orElse("");
 		ZonaMapa zonaCatalogo = zonaDoCatalogo(zonaId);
 		String zonaNome = limparNome(zona.getString("nome").orElse(zonaCatalogo == null ? zonaId : zonaCatalogo.nome()));
@@ -221,7 +221,7 @@ final class DemandasPanel extends JPanel implements Scrollable {
 			return new DemandaZona(zonaId, zonaNome, portoId, portoNome, nacionalidade, possuiPorto, true, false,
 					false, false, "", "", "");
 		}
-		JsonObject demanda = porto.getObject("demanda").orElse(JsonObject.empty());
+		ObjetoApresentacao demanda = porto.getObject("demanda").orElse(ObjetoApresentacao.empty());
 		String mercadoria = demanda.getString("mercadoria").orElse("");
 		String descricao = demanda.getString("descricao").orElse("");
 		String idDemanda = demanda.getString("id").orElse("");

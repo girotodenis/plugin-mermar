@@ -29,9 +29,9 @@ import javax.swing.JPanel;
 import javax.swing.KeyStroke;
 import javax.swing.SwingConstants;
 
-import com.dsg.nexusmod.json.JsonArray;
-import com.dsg.nexusmod.json.JsonObject;
-import com.dsg.nexusmod.json.JsonValue;
+import com.dsg.nexusmod.mermar.apresentacao.ListaApresentacao;
+import com.dsg.nexusmod.mermar.apresentacao.ObjetoApresentacao;
+import com.dsg.nexusmod.mermar.apresentacao.ValorApresentacao;
 import com.dsg.nexusmod.mermar.dominio.AcaoPorto;
 import com.dsg.nexusmod.mermar.dominio.Carta;
 import com.dsg.nexusmod.mermar.dominio.Catalogo;
@@ -39,7 +39,8 @@ import com.dsg.nexusmod.mermar.dominio.DetalhesCarta;
 import com.dsg.nexusmod.mermar.dominio.Partida;
 import com.dsg.nexusmod.mermar.dominio.TipoCarta;
 import com.dsg.nexusmod.mermar.dominio.ZonaMapa;
-import com.dsg.nexusmod.mermar.rede.BarramentoRede;
+import com.dsg.nexusmod.mermar.apresentacao.controlador.FonteAtualizacoesPartida;
+import com.dsg.nexusmod.mermar.apresentacao.evento.EventoJogo;
 
 /**
  * Tela dedicada da atividade "Obter um rumor" na taverna do porto. Ao abrir,
@@ -70,8 +71,8 @@ final class TelaObterRumor extends TelaComercioPorto {
 	private boolean rumorEspecial;
 	private boolean resultadoProcessado;
 	private boolean iniciadoObter;
-	private JsonObject rumorAtual = JsonObject.empty();
-	private JsonObject novoRumor = JsonObject.empty();
+	private ObjetoApresentacao rumorAtual = ObjetoApresentacao.empty();
+	private ObjetoApresentacao novoRumor = ObjetoApresentacao.empty();
 	private boolean aguardandoEscolha;
 	private boolean aguardandoHabilidade;
 	private boolean decisaoMultipla;
@@ -82,8 +83,8 @@ final class TelaObterRumor extends TelaComercioPorto {
 	private List<String> decisaoOpcoes = List.of();
 	private String mensagemErro = "";
 
-	TelaObterRumor(Catalogo catalogo, Enviador enviador, BarramentoRede barramento, Runnable aoVoltar) {
-		super(catalogo, enviador, barramento, aoVoltar, "CONFIRMAR DECISÃO & VOLTAR AO MAPA");
+	TelaObterRumor(Catalogo catalogo, Enviador enviador, FonteAtualizacoesPartida fonte, Runnable aoVoltar) {
+		super(catalogo, enviador, fonte, aoVoltar, "CONFIRMAR DECISÃO & VOLTAR AO MAPA");
 		botaoConfirmar.setName("confirmarObterRumor");
 		botaoConfirmar.setFont(EstiloComercioPorto.fonte(Font.BOLD, 13f));
 		botaoConfirmar.setToolTipText("Fecha a atividade e retorna ao mapa");
@@ -147,16 +148,12 @@ final class TelaObterRumor extends TelaComercioPorto {
 			return;
 		}
 		iniciadoObter = true;
-		enviar(JsonObject.builder()
-				.put("acao", Partida.ACAO_PORTO)
-				.put("atividade", AcaoPorto.ATIVIDADE_RUMOR)
-				.put("operacao", "OBTER")
-				.build(), "Obter rumor (teste de Influência)");
+		enviar(new EventoJogo.Rumor("OBTER"), "Obter rumor (teste de Influência)");
 	}
 
 	@Override
 	protected void aoAtualizar() {
-		JsonObject atual = recursos.getObject("rumor").orElse(JsonObject.empty());
+		ObjetoApresentacao atual = recursos.getObject("rumor").orElse(ObjetoApresentacao.empty());
 		if (!atual.isEmpty()) {
 			rumorAtual = atual;
 		}
@@ -166,7 +163,7 @@ final class TelaObterRumor extends TelaComercioPorto {
 	}
 
 	private void lerDecisaoPendente() {
-		JsonObject decisao = payload.getObject("decisaoPendente")
+		ObjetoApresentacao decisao = payload.getObject("decisaoPendente")
 				.orElseGet(() -> privada.getObject("decisaoPendente").orElse(null));
 		if (decisao == null) {
 			return;
@@ -177,7 +174,7 @@ final class TelaObterRumor extends TelaComercioPorto {
 		}
 		decisaoId = id;
 		List<String> opcoes = new ArrayList<>();
-		for (JsonValue valor : decisao.getArray("opcoes").orElse(JsonArray.empty()).values()) {
+		for (ValorApresentacao valor : decisao.getArray("opcoes").orElse(ListaApresentacao.empty()).values()) {
 			if (valor != null) {
 				String texto = String.valueOf(valor.toJavaObject());
 				if (!texto.isBlank()) {
@@ -193,7 +190,7 @@ final class TelaObterRumor extends TelaComercioPorto {
 	}
 
 	@Override
-	protected boolean aoResultadoAplicado(JsonObject resultado) {
+	protected boolean aoResultadoAplicado(ObjetoApresentacao resultado) {
 		if (Partida.ACAO_RESOLVER_DECISAO
 				.equalsIgnoreCase(resultado.getString("acao").orElse(""))) {
 			processarDecisao(resultado);
@@ -205,7 +202,7 @@ final class TelaObterRumor extends TelaComercioPorto {
 		return false;
 	}
 
-	private void processarObter(JsonObject resultado) {
+	private void processarObter(ObjetoApresentacao resultado) {
 		if (resultadoProcessado) {
 			return;
 		}
@@ -217,11 +214,11 @@ final class TelaObterRumor extends TelaComercioPorto {
 		efeitoRumor = resultado.getString("efeitoRumor").orElse("");
 		rumorEspecial = resultado.getBoolean("rumorEspecial").orElse(false);
 		lerTeste(resultado.getObject("teste").orElse(null));
-		JsonObject rumor = resultado.getObject("rumor").orElse(null);
+		ObjetoApresentacao rumor = resultado.getObject("rumor").orElse(null);
 		if (rumor != null && !rumor.isEmpty()) {
 			novoRumor = rumor;
 		}
-		JsonObject rumorNovo = resultado.getObject("rumorNovo").orElse(null);
+		ObjetoApresentacao rumorNovo = resultado.getObject("rumorNovo").orElse(null);
 		if (rumorNovo != null && !rumorNovo.isEmpty()) {
 			novoRumor = rumorNovo;
 		}
@@ -245,7 +242,7 @@ final class TelaObterRumor extends TelaComercioPorto {
 		}
 	}
 
-	private void processarDecisao(JsonObject resultado) {
+	private void processarDecisao(ObjetoApresentacao resultado) {
 		if (!escolhaEnviada) {
 			return;
 		}
@@ -261,7 +258,7 @@ final class TelaObterRumor extends TelaComercioPorto {
 		atualizarControles();
 	}
 
-	private void lerTeste(JsonObject teste) {
+	private void lerTeste(ObjetoApresentacao teste) {
 		testeRecebido = true;
 		if (teste == null) {
 			dados = List.of();
@@ -272,8 +269,8 @@ final class TelaObterRumor extends TelaComercioPorto {
 		periciaTeste = TelaRelatorioMissao.rotuloPericia(
 				teste.getString("pericia").orElse("INFLUENCIA"));
 		List<TelaRelatorioMissao.DadoUi> lidos = new ArrayList<>();
-		for (JsonValue valor : teste.getArray("dados").orElse(JsonArray.empty()).values()) {
-			if (valor instanceof JsonObject dado) {
+		for (ValorApresentacao valor : teste.getArray("dados").orElse(ListaApresentacao.empty()).values()) {
+			if (valor instanceof ObjetoApresentacao dado) {
 				lidos.add(new TelaRelatorioMissao.DadoUi(dado.getString("face").orElse(""),
 						dado.getBoolean("sucesso").orElse(false),
 						dado.getNumber("valorNumerico").map(BigDecimal::intValue).orElse(0)));
@@ -382,11 +379,7 @@ final class TelaObterRumor extends TelaComercioPorto {
 		}
 		escolhaEnviada = true;
 		atualizarControles();
-		enviar(JsonObject.builder()
-				.put("acao", Partida.ACAO_RESOLVER_DECISAO)
-				.put("decisaoId", decisaoId)
-				.put("opcao", opcao)
-				.build(), "Escolher rumor");
+		enviar(new EventoJogo.ResolverDecisao(decisaoId, opcao), "Escolher rumor");
 	}
 
 	@Override
@@ -497,7 +490,7 @@ final class TelaObterRumor extends TelaComercioPorto {
 		return botaoTrocar;
 	}
 
-	private String nomeRumor(JsonObject rumor) {
+	private String nomeRumor(ObjetoApresentacao rumor) {
 		if (rumor == null || rumor.isEmpty()) {
 			return "";
 		}
@@ -542,7 +535,7 @@ final class TelaObterRumor extends TelaComercioPorto {
 		return id == null ? "" : id;
 	}
 
-	private String requisitoRumor(JsonObject rumor) {
+	private String requisitoRumor(ObjetoApresentacao rumor) {
 		if (rumor == null || rumor.isEmpty()) {
 			return "";
 		}
@@ -557,7 +550,7 @@ final class TelaObterRumor extends TelaComercioPorto {
 				: "Aportar em " + porto + " & Testar " + pericia;
 	}
 
-	private String ganhoRumor(JsonObject rumor) {
+	private String ganhoRumor(ObjetoApresentacao rumor) {
 		if (rumor == null || rumor.isEmpty()) {
 			return "";
 		}
@@ -572,7 +565,7 @@ final class TelaObterRumor extends TelaComercioPorto {
 		if (cargas > 0) {
 			partes.add("+" + cargas + (cargas == 1 ? " Carga" : " Cargas"));
 		}
-		JsonObject opcoes = rumor.getObject("opcoes").orElse(JsonObject.empty());
+		ObjetoApresentacao opcoes = rumor.getObject("opcoes").orElse(ObjetoApresentacao.empty());
 		String opcao1 = opcoes.getString("opcao1").orElse("");
 		String opcao2 = opcoes.getString("opcao2").orElse("");
 		if (!opcao1.isBlank() || !opcao2.isBlank()) {
@@ -918,7 +911,7 @@ final class TelaObterRumor extends TelaComercioPorto {
 			EstiloComercioPorto.textoCentralizado(g2, texto, centroX, y);
 		}
 
-		private void desenharCard(Graphics2D g2, JsonObject rumor, int x, int y, int w, int h,
+		private void desenharCard(Graphics2D g2, ObjetoApresentacao rumor, int x, int y, int w, int h,
 				String selo, Color corSelo, boolean rejeitado) {
 			Graphics2D g = (Graphics2D) g2.create();
 			try {

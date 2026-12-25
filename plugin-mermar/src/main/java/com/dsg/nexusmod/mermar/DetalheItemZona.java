@@ -6,8 +6,9 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
 
-import com.dsg.nexusmod.json.JsonObject;
-import com.dsg.nexusmod.json.JsonValue;
+import com.dsg.nexusmod.mermar.apresentacao.ModeloItemZona;
+import com.dsg.nexusmod.mermar.apresentacao.ObjetoApresentacao;
+import com.dsg.nexusmod.mermar.apresentacao.ValorApresentacao;
 import com.dsg.nexusmod.mermar.dominio.Carta;
 import com.dsg.nexusmod.mermar.dominio.Catalogo;
 import com.dsg.nexusmod.mermar.dominio.TipoModificacao;
@@ -81,7 +82,7 @@ final class DetalheItemZona {
 	private DetalheItemZona() {
 	}
 
-	static Detalhe construir(ItensZona.Item item, Catalogo catalogo) {
+	static Detalhe construir(ModeloItemZona item, Catalogo catalogo) {
 		if (item == null) {
 			return new Detalhe("", "", "", Imagem.NENHUMA, null, List.of());
 		}
@@ -94,11 +95,11 @@ final class DetalheItemZona {
 		};
 	}
 
-	private static Detalhe navio(ItensZona.Item item, Catalogo catalogo) {
-		JsonObject dados = item.dados();
-		JsonObject capitao = dados.getObject("capitao").orElse(JsonObject.empty());
-		JsonObject navio = dados.getObject("navio").orElse(JsonObject.empty());
-		JsonObject posicao = dados.getObject("posicao").orElse(JsonObject.empty());
+	private static Detalhe navio(ModeloItemZona item, Catalogo catalogo) {
+		ObjetoApresentacao dados = item.dados();
+		ObjetoApresentacao capitao = dados.getObject("capitao").orElse(ObjetoApresentacao.empty());
+		ObjetoApresentacao navio = dados.getObject("navio").orElse(ObjetoApresentacao.empty());
+		ObjetoApresentacao posicao = dados.getObject("posicao").orElse(ObjetoApresentacao.empty());
 		String capitaoId = capitao.getString("id").orElse("");
 		String capitaoNome = capitao.getString("nome").orElse("—");
 		String nacionalidade = capitao.getString("nacionalidade").orElse("");
@@ -111,7 +112,7 @@ final class DetalheItemZona {
 		linhasCapitao.add("Jogador: " + jogadorNome + (jogadorId.isBlank() ? "" : " (" + jogadorId + ")"));
 		linhasCapitao.add("Nacionalidade: " + rotuloNacionalidade(nacionalidade));
 		linhasCapitao.add("Porto de origem: " + nomePorto(catalogo, capitao.getString("portoOrigem").orElse("")));
-		linhasCapitao.add("Perícias: " + formatarPericias(capitao.getObject("pericias").orElse(JsonObject.empty())));
+		linhasCapitao.add("Perícias: " + formatarPericias(capitao.getObject("pericias").orElse(ObjetoApresentacao.empty())));
 		linhasCapitao.add("Habilidade especial: "
 				+ capitao.getString("habilidadeEspecial").orElse("—"));
 		if (capitao.getBoolean("placeholder").orElse(false)) {
@@ -160,8 +161,8 @@ final class DetalheItemZona {
 				secoes);
 	}
 
-	private static Detalhe npc(ItensZona.Item item, Catalogo catalogo) {
-		JsonObject dados = item.dados();
+	private static Detalhe npc(ModeloItemZona item, Catalogo catalogo) {
+		ObjetoApresentacao dados = item.dados();
 		List<Secao> secoes = new ArrayList<>();
 		List<String> linhas = new ArrayList<>();
 		linhas.add("Capitão: " + dados.getString("capitao").orElse("—"));
@@ -173,7 +174,7 @@ final class DetalheItemZona {
 		linhas.add("Perícias: Navegação " + inteiro(dados, "navegacao")
 				+ " · Rastrear " + inteiro(dados, "rastrear")
 				+ " · Liderança " + inteiro(dados, "lideranca"));
-		JsonObject danos = dados.getObject("danos").orElse(JsonObject.empty());
+		ObjetoApresentacao danos = dados.getObject("danos").orElse(ObjetoApresentacao.empty());
 		if (!danos.isEmpty()) {
 			List<String> partes = new ArrayList<>();
 			for (String chave : danos.keys()) {
@@ -195,8 +196,8 @@ final class DetalheItemZona {
 				: Imagem.ARTE, sprite, secoes);
 	}
 
-	private static Detalhe carta(ItensZona.Item item, Catalogo catalogo) {
-		JsonObject dados = item.dados();
+	private static Detalhe carta(ModeloItemZona item, Catalogo catalogo) {
+		ObjetoApresentacao dados = item.dados();
 		Carta carta = buscarCarta(catalogo, dados.getString("id").orElse(""));
 		CartasCatalogo.Dados dadosCarta = carta == null ? null : CartasCatalogo.dadoDeCarta(catalogo, carta);
 		String tipoRotulo = switch (item.tipo()) {
@@ -243,8 +244,8 @@ final class DetalheItemZona {
 		adicionarAtributosCartaJson(dados, atributos);
 		secoes.add(new Secao("Atributos", atributos));
 
-		if (item.tipo() == ItensZona.Tipo.MODIFICACAO) {
-			TipoModificacao tipoModificacao = ItensZona.tipoModificacao(dados, catalogo);
+		if (item.tipo() == ModeloItemZona.Tipo.MODIFICACAO) {
+			TipoModificacao tipoModificacao = ModeloItemZona.tipoModificacao(dados, catalogo);
 			BufferedImage token = tipoModificacao == null ? null
 					: ArtesMermar.tokenModificacao(tipoModificacao);
 			if (token != null) {
@@ -257,7 +258,7 @@ final class DetalheItemZona {
 				ArtesMermar.arteCarta(chaveArte), secoes);
 	}
 
-	private static Detalhe mercador(ItensZona.Item item, Catalogo catalogo) {
+	private static Detalhe mercador(ModeloItemZona item, Catalogo catalogo) {
 		List<String> linhas = new ArrayList<>();
 		linhas.add("Tipo: Ficha de mercador");
 		linhas.add("Estado: " + (item.oculto() ? "Virada para baixo (oculta)" : "Revelada na zona"));
@@ -275,7 +276,7 @@ final class DetalheItemZona {
 				List.of(new Secao("Ficha de mercador", linhas)));
 	}
 
-	private static Detalhe demanda(ItensZona.Item item, Catalogo catalogo) {
+	private static Detalhe demanda(ModeloItemZona item, Catalogo catalogo) {
 		List<String> linhas = new ArrayList<>();
 		linhas.add("Tipo: Token de demanda");
 		String portoId = item.dados().getString("portoId").orElse("");
@@ -295,7 +296,7 @@ final class DetalheItemZona {
 				List.of(new Secao("Token de demanda", linhas)));
 	}
 
-	private static void adicionarAtributosCartaJson(JsonObject dados, List<String> linhas) {
+	private static void adicionarAtributosCartaJson(ObjetoApresentacao dados, List<String> linhas) {
 		for (String chave : List.of("efeitoCodigo", "efeito", "momento", "rotulo", "modificacao")) {
 			String valor = dados.getString(chave).orElse("").trim();
 			if (!valor.isBlank()) {
@@ -311,11 +312,11 @@ final class DetalheItemZona {
 		if (dados.getBoolean("placeholder").orElse(false)) {
 			linhas.add("Placeholder: Sim");
 		}
-		JsonObject detalhes = dados.getObject("detalhes").orElse(JsonObject.empty());
+		ObjetoApresentacao detalhes = dados.getObject("detalhes").orElse(ObjetoApresentacao.empty());
 		if (!detalhes.isEmpty()) {
 			for (String chave : detalhes.keys()) {
-				JsonValue valor = detalhes.get(chave);
-				if (valor instanceof JsonObject objeto) {
+				ValorApresentacao valor = detalhes.get(chave);
+				if (valor instanceof ObjetoApresentacao objeto) {
 					for (String subChave : objeto.keys()) {
 						linhas.add(rotuloAtributo(chave) + " · " + rotuloAtributo(subChave) + ": "
 								+ descreverValor(objeto.get(subChave)));
@@ -348,14 +349,14 @@ final class DetalheItemZona {
 		return limpo;
 	}
 
-	private static String formatarPericias(JsonObject pericias) {
+	private static String formatarPericias(ObjetoApresentacao pericias) {
 		return "Navegação " + inteiro(pericias, "navegacao")
 				+ " · Rastrear " + inteiro(pericias, "rastrear")
 				+ " · Liderança " + inteiro(pericias, "lideranca")
 				+ " · Influência " + inteiro(pericias, "influencia");
 	}
 
-	private static int inteiro(JsonObject objeto, String chave) {
+	private static int inteiro(ObjetoApresentacao objeto, String chave) {
 		return objeto == null || objeto.isEmpty() ? 0
 				: objeto.getNumber(chave).map(BigDecimal::intValue).orElse(0);
 	}
@@ -432,27 +433,27 @@ final class DetalheItemZona {
 		};
 	}
 
-	private static String descreverValor(JsonValue valor) {
+	private static String descreverValor(ValorApresentacao valor) {
 		if (valor == null) {
 			return "—";
 		}
-		if (valor instanceof com.dsg.nexusmod.json.JsonString texto) {
+		if (valor instanceof com.dsg.nexusmod.mermar.apresentacao.TextoApresentacao texto) {
 			return texto.value();
 		}
-		if (valor instanceof com.dsg.nexusmod.json.JsonBoolean booleano) {
+		if (valor instanceof com.dsg.nexusmod.mermar.apresentacao.IndicadorApresentacao booleano) {
 			return booleano.value() ? "Sim" : "Não";
 		}
-		if (valor instanceof com.dsg.nexusmod.json.JsonNumber numero) {
+		if (valor instanceof com.dsg.nexusmod.mermar.apresentacao.NumeroApresentacao numero) {
 			return numero.value().stripTrailingZeros().toPlainString();
 		}
-		if (valor instanceof com.dsg.nexusmod.json.JsonArray array) {
+		if (valor instanceof com.dsg.nexusmod.mermar.apresentacao.ListaApresentacao array) {
 			List<String> partes = new ArrayList<>();
-			for (JsonValue item : array.values()) {
+			for (ValorApresentacao item : array.values()) {
 				partes.add(descreverValor(item));
 			}
 			return String.join(", ", partes);
 		}
-		if (valor instanceof JsonObject objeto) {
+		if (valor instanceof ObjetoApresentacao objeto) {
 			List<String> partes = new ArrayList<>();
 			for (String chave : objeto.keys()) {
 				partes.add(chave + "=" + descreverValor(objeto.get(chave)));

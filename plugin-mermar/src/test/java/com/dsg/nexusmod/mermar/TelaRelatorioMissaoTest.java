@@ -1,5 +1,7 @@
 package com.dsg.nexusmod.mermar;
 
+import com.dsg.nexusmod.mermar.apresentacao.evento.EventoJogo;
+
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -134,10 +136,10 @@ class TelaRelatorioMissaoTest {
 		return new Envelope(TipoMensagem.RESULTADO_COMANDO, "P1", "J1", 1, resposta);
 	}
 
-	private static JsonObject aguardarComando(List<JsonObject> enviados, Predicate<JsonObject> condicao) {
+	private static EventoJogo aguardarComando(List<EventoJogo> enviados, Predicate<EventoJogo> condicao) {
 		long prazo = System.nanoTime() + 2_000_000_000L;
 		while (System.nanoTime() < prazo) {
-			for (JsonObject comando : enviados) {
+			for (EventoJogo comando : enviados) {
 				if (condicao.test(comando)) {
 					return comando;
 				}
@@ -154,7 +156,7 @@ class TelaRelatorioMissaoTest {
 
 	private static TelaRelatorioMissao tela(EnviadorFake enviador, BarramentoRede barramento,
 			List<Boolean> voltou, String missaoId) {
-		return new TelaRelatorioMissao(CatalogoXml.carregar(), enviador, barramento, () -> voltou.add(true),
+		return new TelaRelatorioMissao(CatalogoXml.carregar(), enviador, ModelosTeste.fonte(barramento), () -> voltou.add(true),
 				missaoId);
 	}
 
@@ -168,8 +170,8 @@ class TelaRelatorioMissaoTest {
 		List<Boolean> voltou = new ArrayList<>();
 		TelaRelatorioMissao tela = tela(comando -> {
 		}, barramento, voltou, "CARTA-MISSAO-01");
-		tela.iniciar(payload(List.of(missao("CARTA-MISSAO-01", "DISPONIVEL", "P04", "Caçado")), "P04",
-				null, List.of()));
+		tela.iniciar(ModelosTeste.visao(payload(List.of(missao("CARTA-MISSAO-01", "DISPONIVEL", "P04", "Caçado")), "P04",
+				null, List.of())));
 
 		barramento.publicar(resultado("CARTA-MISSAO-01", true, testeSucesso(), "CARTA-MISSAO-13",
 				false, null));
@@ -216,8 +218,8 @@ class TelaRelatorioMissaoTest {
 		List<Boolean> voltou = new ArrayList<>();
 		TelaRelatorioMissao tela = tela(comando -> {
 		}, barramento, voltou, "CARTA-MISSAO-01");
-		tela.iniciar(payload(List.of(missao("CARTA-MISSAO-01", "DISPONIVEL", "P04", "Caçado")), "P04",
-				null, List.of()));
+		tela.iniciar(ModelosTeste.visao(payload(List.of(missao("CARTA-MISSAO-01", "DISPONIVEL", "P04", "Caçado")), "P04",
+				null, List.of())));
 
 		barramento.publicar(resultado("CARTA-MISSAO-01", false, testeFalha(), null, false, null));
 
@@ -239,8 +241,8 @@ class TelaRelatorioMissaoTest {
 		List<Boolean> voltou = new ArrayList<>();
 		TelaRelatorioMissao tela = tela(comando -> {
 		}, barramento, voltou, "CARTA-MISSAO-10");
-		tela.iniciar(payload(List.of(missao("CARTA-MISSAO-10", "DISPONIVEL", "P04", "Reunir poder")),
-				"P04", null, List.of()));
+		tela.iniciar(ModelosTeste.visao(payload(List.of(missao("CARTA-MISSAO-10", "DISPONIVEL", "P04", "Reunir poder")),
+				"P04", null, List.of())));
 
 		barramento.publicar(resultado("CARTA-MISSAO-10", true, null, "CARTA-MISSAO-18", false, null));
 
@@ -253,11 +255,11 @@ class TelaRelatorioMissaoTest {
 	void relatorioResolveLimiteDeMissaoDescartandoAnteriorERevelandoNova() {
 		BarramentoRede barramento = new BarramentoRede(Runnable::run);
 		List<Boolean> voltou = new ArrayList<>();
-		List<JsonObject> enviados = new CopyOnWriteArrayList<>();
+		List<EventoJogo> enviados = new CopyOnWriteArrayList<>();
 		TelaRelatorioMissao tela = tela(enviados::add, barramento, voltou, "CARTA-MISSAO-01");
-		tela.iniciar(payload(List.of(
+		tela.iniciar(ModelosTeste.visao(payload(List.of(
 				missao("CARTA-MISSAO-06", "REIVINDICADA", "P02", "Magia negra"),
-				missao("CARTA-MISSAO-01", "DISPONIVEL", "P04", "Caçado")), "P04", null, List.of()));
+				missao("CARTA-MISSAO-01", "DISPONIVEL", "P04", "Caçado")), "P04", null, List.of())));
 
 		barramento.publicar(resultado("CARTA-MISSAO-01", true, testeSucesso(), null, true,
 				"CARTA-MISSAO-06"));
@@ -272,7 +274,7 @@ class TelaRelatorioMissaoTest {
 				payload(missoesComDecisao, "P04", "MISSAO_ESCOLHA_1",
 						List.of("CARTA-MISSAO-06", "CARTA-MISSAO-01"))));
 
-		JsonObject escolha = aguardarComando(enviados,
+		EventoJogo escolha = aguardarComando(enviados,
 				c -> Partida.ACAO_RESOLVER_DECISAO.equals(c.getString("acao").orElse("")));
 		assertEquals("MISSAO_ESCOLHA_1", escolha.getString("decisaoId").orElse(""));
 		assertEquals("CARTA-MISSAO-01", escolha.getString("opcao").orElse(""));
@@ -308,8 +310,8 @@ class TelaRelatorioMissaoTest {
 		List<Boolean> voltou = new ArrayList<>();
 		TelaRelatorioMissao tela = tela(comando -> {
 		}, barramento, voltou, "CARTA-MISSAO-01");
-		tela.iniciar(payload(List.of(missao("CARTA-MISSAO-01", "DISPONIVEL", "P04", "Caçado")), "P04",
-				null, List.of()));
+		tela.iniciar(ModelosTeste.visao(payload(List.of(missao("CARTA-MISSAO-01", "DISPONIVEL", "P04", "Caçado")), "P04",
+				null, List.of())));
 
 		barramento.publicar(new Envelope(TipoMensagem.ERRO, "P1", "J1", 1,
 				JsonObject.builder()

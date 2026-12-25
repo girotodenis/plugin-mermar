@@ -1,5 +1,7 @@
 package com.dsg.nexusmod.mermar;
 
+import com.dsg.nexusmod.mermar.apresentacao.evento.EventoJogo;
+
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -123,7 +125,7 @@ class TelaSelecaoCapitaesTest {
 				.build();
 	}
 
-	private static TelaSelecaoCapitaes tela(List<JsonObject> enviados, List<Boolean> concluidos) {
+	private static TelaSelecaoCapitaes tela(List<EventoJogo> enviados, List<Boolean> concluidos) {
 		TelaSelecaoCapitaes.Enviador enviador = enviados == null ? null : enviados::add;
 		return new TelaSelecaoCapitaes(CatalogoXml.carregar(), enviador, null, () -> {
 			if (concluidos != null) {
@@ -154,10 +156,10 @@ class TelaSelecaoCapitaesTest {
 
 	@Test
 	void selecaoInicialExibeLoteEEnviaEscolhaComCapitaoENavio() throws Exception {
-		List<JsonObject> enviados = Collections.synchronizedList(new ArrayList<>());
+		List<EventoJogo> enviados = Collections.synchronizedList(new ArrayList<>());
 		List<Boolean> concluidos = new ArrayList<>();
 		TelaSelecaoCapitaes tela = tela(enviados, concluidos);
-		tela.iniciar(payloadInicial());
+		tela.iniciar(ModelosTeste.visao(payloadInicial()));
 
 		assertEquals(TelaSelecaoCapitaes.ModoSelecao.INICIAL, tela.modo());
 		assertEquals(List.of("CAP-01", "CAP-02", "CAP-03"), tela.capitaesDisponiveis());
@@ -176,20 +178,20 @@ class TelaSelecaoCapitaesTest {
 
 		tela.confirmar();
 		esperar(() -> !enviados.isEmpty());
-		JsonObject comando = enviados.get(0);
+		EventoJogo comando = enviados.get(0);
 		assertEquals(Preparacao.ACAO_ESCOLHER_NAVIO, comando.getString("acao").orElse(""));
 		assertEquals("CAP-02", comando.getString("capitao").orElse(""));
 		assertEquals("CARAVELA", comando.getString("navio").orElse(""));
 
-		tela.atualizar(payloadRevelado());
+		tela.atualizar(ModelosTeste.visao(payloadRevelado()));
 		assertFalse(concluidos.isEmpty(), "ao revelar a preparação a tela conclui e devolve o tabuleiro");
 	}
 
 	@Test
 	void selecaoDeSucessaoUsaApenasRestantesDoLoteEEnviaEscolherSucessor() throws Exception {
-		List<JsonObject> enviados = Collections.synchronizedList(new ArrayList<>());
+		List<EventoJogo> enviados = Collections.synchronizedList(new ArrayList<>());
 		TelaSelecaoCapitaes tela = tela(enviados, new ArrayList<>());
-		tela.iniciar(payloadSucessao());
+		tela.iniciar(ModelosTeste.visao(payloadSucessao()));
 
 		assertEquals(TelaSelecaoCapitaes.ModoSelecao.SUCESSAO, tela.modo());
 		assertEquals(List.of("CAP-02"), tela.capitaesDisponiveis());
@@ -204,7 +206,7 @@ class TelaSelecaoCapitaesTest {
 		tela.confirmar();
 		esperar(() -> !enviados.isEmpty());
 
-		JsonObject comando = enviados.get(0);
+		EventoJogo comando = enviados.get(0);
 		assertEquals(Partida.ACAO_ESCOLHER_SUCESSOR, comando.getString("acao").orElse(""));
 		assertEquals("CAP-02", comando.getString("capitao").orElse(""));
 		assertEquals("ESCUNA", comando.getString("navio").orElse(""));

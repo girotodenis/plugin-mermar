@@ -39,19 +39,22 @@ import javax.swing.SwingUtilities;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
-import com.dsg.nexusmod.json.JsonArray;
-import com.dsg.nexusmod.json.JsonObject;
-import com.dsg.nexusmod.json.JsonValue;
+import com.dsg.nexusmod.mermar.apresentacao.ListaApresentacao;
+import com.dsg.nexusmod.mermar.apresentacao.ModeloPartida;
+import com.dsg.nexusmod.mermar.apresentacao.ModeloResultado;
+import com.dsg.nexusmod.mermar.apresentacao.ObjetoApresentacao;
+import com.dsg.nexusmod.mermar.apresentacao.ValorApresentacao;
+import com.dsg.nexusmod.mermar.apresentacao.controlador.FonteAtualizacoesPartida;
+import com.dsg.nexusmod.mermar.apresentacao.controlador.OuvinteTelaPartida;
+import com.dsg.nexusmod.mermar.apresentacao.evento.EventoJogo;
+import com.dsg.nexusmod.mermar.aplicacao.porta.Assinatura;
+import com.dsg.nexusmod.mermar.aplicacao.porta.ErroJogo;
 import com.dsg.nexusmod.mermar.dominio.Catalogo;
 import com.dsg.nexusmod.mermar.dominio.Navio;
 import com.dsg.nexusmod.mermar.dominio.NaviosIniciais;
-import com.dsg.nexusmod.mermar.dominio.Partida;
 import com.dsg.nexusmod.mermar.dominio.Preparacao;
 import com.dsg.nexusmod.mermar.dominio.TipoNavio;
 import com.dsg.nexusmod.mermar.dominio.ZonaMapa;
-import com.dsg.nexusmod.mermar.rede.BarramentoRede;
-import com.dsg.nexusmod.mermar.rede.Envelope;
-import com.dsg.nexusmod.mermar.rede.TipoMensagem;
 import com.dsg.nexusmod.mermar.recursos.CatalogoXml;
 
 /**
@@ -81,7 +84,7 @@ final class TelaSelecaoCapitaes extends JPanel implements Notificavel {
 
 	@FunctionalInterface
 	interface Enviador {
-		void enviar(JsonObject comando) throws IOException;
+		void enviar(EventoJogo comando) throws IOException;
 	}
 
 	private record CapitaoItem(String id, String nome, String nacionalidade, String portoOrigem,
@@ -94,7 +97,7 @@ final class TelaSelecaoCapitaes extends JPanel implements Notificavel {
 
 	private final transient Catalogo catalogo;
 	private final transient Enviador enviador;
-	private final transient BarramentoRede barramento;
+	private final transient FonteAtualizacoesPartida fonte;
 	private final transient Runnable aoConcluir;
 	private transient Notificador notificador = new Notificador();
 
@@ -113,12 +116,12 @@ final class TelaSelecaoCapitaes extends JPanel implements Notificavel {
 	private final CartaoNavio cartaoEscuna;
 	private final CartaoNavio cartaoCaravela;
 
-	private transient JsonObject payload = JsonObject.empty();
-	private transient JsonObject publica = JsonObject.empty();
-	private transient JsonObject privada = JsonObject.empty();
-	private transient JsonObject prepPublica = JsonObject.empty();
-	private transient JsonObject prepPrivada = JsonObject.empty();
-	private transient BarramentoRede.Ouvinte ouvinte;
+	private transient ModeloPartida payload;
+	private transient ObjetoApresentacao publica = ObjetoApresentacao.empty();
+	private transient ObjetoApresentacao privada = ObjetoApresentacao.empty();
+	private transient ObjetoApresentacao prepPublica = ObjetoApresentacao.empty();
+	private transient ObjetoApresentacao prepPrivada = ObjetoApresentacao.empty();
+	private transient Assinatura assinatura;
 	private List<CapitaoItem> capitaes = List.of();
 	private ModoSelecao modo = ModoSelecao.INICIAL;
 	private String meuId = "";
@@ -134,11 +137,11 @@ final class TelaSelecaoCapitaes extends JPanel implements Notificavel {
 	private boolean enviando;
 	private boolean concluindo;
 
-	TelaSelecaoCapitaes(Catalogo catalogo, Enviador enviador, BarramentoRede barramento,
+	TelaSelecaoCapitaes(Catalogo catalogo, Enviador enviador, FonteAtualizacoesPartida fonte,
 			Runnable aoConcluir) {
 		this.catalogo = catalogo == null ? CatalogoXml.carregar() : catalogo;
 		this.enviador = enviador;
-		this.barramento = barramento;
+		this.fonte = fonte;
 		this.aoConcluir = aoConcluir == null ? () -> {
 		} : aoConcluir;
 
@@ -242,19 +245,32 @@ final class TelaSelecaoCapitaes extends JPanel implements Notificavel {
 	}
 
 	private void registrarOuvinte() {
-		if (barramento == null || ouvinte != null) {
+		if (fonte == null || assinatura != null) {
 			return;
 		}
-		ouvinte = new BarramentoRede.Ouvinte() {
+		assinatura = fonte.assinar(new OuvinteTelaPartida() {
 			@Override
-			public void aoReceber(Envelope envelope) {
-				TelaSelecaoCapitaes.this.aoReceber(envelope);
+			public void aoAtualizarPartida(ModeloPartida modelo) {
+				atualizar(modelo);
 			}
-		};
-		barramento.adicionarOuvinte(ouvinte);
+
+			@Override
+			public void aoReceberResultado(ModeloResultado resultado) {
+				TelaSelecaoCapitaes.this.aoReceberResultado(resultado);
+			}
+
+			@Override
+			public void aoReceberErro(ErroJogo erro) {
+				String codigo = erro == null ? "ERRO" : erro.codigo();
+				String mensagem = erro == null || erro.mensagem().isBlank() ? "Falha no comando" : erro.mensagem();
+				enviando = false;
+				atualizarBotoes();
+				mostrarErro(codigo + ": " + mensagem);
+			}
+		});
 	}
 
-	void iniciar(JsonObject estadoInicial) {
+	void iniciar(ModeloPartida estadoInicial) {
 		iniciado = true;
 		concluindo = false;
 		enviando = false;
@@ -264,27 +280,27 @@ final class TelaSelecaoCapitaes extends JPanel implements Notificavel {
 	}
 
 	void desativar() {
-		if (barramento != null && ouvinte != null) {
-			barramento.removerOuvinte(ouvinte);
+		if (assinatura != null) {
+			assinatura.cancelar();
 		}
-		ouvinte = null;
+		assinatura = null;
 	}
 
-	void atualizar(JsonObject payloadRecebido) {
+	void atualizar(ModeloPartida payloadRecebido) {
 		if (concluindo) {
 			return;
 		}
-		payload = payloadRecebido == null ? JsonObject.empty() : payloadRecebido;
-		publica = payload.getObject("visaoPublica").orElse(JsonObject.empty());
-		privada = payload.getObject("visaoPrivada").orElse(JsonObject.empty());
+		payload = payloadRecebido;
+		publica = payload.getObject("visaoPublica").orElse(ObjetoApresentacao.empty());
+		privada = payload.getObject("visaoPrivada").orElse(ObjetoApresentacao.empty());
 		String jogador = privada.getString("jogador").orElse("");
 		if (!jogador.isBlank()) {
 			meuId = jogador;
 		}
-		JsonObject preparacaoPayload = payload.getObject("preparacao").orElse(JsonObject.empty());
-		prepPublica = preparacaoPayload.getObject("publica").orElse(JsonObject.empty());
-		prepPrivada = preparacaoPayload.getObject("privada").orElse(JsonObject.empty());
-		JsonObject sucessao = privada.getObject("sucessaoPendente").orElse(JsonObject.empty());
+		ObjetoApresentacao preparacaoPayload = payload.getObject("preparacao").orElse(ObjetoApresentacao.empty());
+		prepPublica = preparacaoPayload.getObject("publica").orElse(ObjetoApresentacao.empty());
+		prepPrivada = preparacaoPayload.getObject("privada").orElse(ObjetoApresentacao.empty());
+		ObjetoApresentacao sucessao = privada.getObject("sucessaoPendente").orElse(ObjetoApresentacao.empty());
 
 		boolean sucessaoPendente = sucessao.getBoolean("escolhaPendente").orElse(false);
 		boolean inicialLote = "LOTE_ESCOLHA".equals(prepPublica.getString("modoCapitaes").orElse(""))
@@ -316,7 +332,7 @@ final class TelaSelecaoCapitaes extends JPanel implements Notificavel {
 	}
 
 	private void lerLoteInicial() {
-		capitaes = lerCapitaes(prepPrivada.getArray("loteCapitaes").orElse(JsonArray.empty()));
+		capitaes = lerCapitaes(prepPrivada.getArray("loteCapitaes").orElse(ListaApresentacao.empty()));
 		capitaesPorJogador = inteiro(prepPublica, "capitaesPorJogador", capitaes.size());
 		capitaesNaReserva = inteiro(prepPublica, "capitaesNaReserva", 0);
 		jogadores = inteiro(prepPublica, "jogadores", 0);
@@ -325,8 +341,8 @@ final class TelaSelecaoCapitaes extends JPanel implements Notificavel {
 		ajustarSelecaoAoLote();
 	}
 
-	private void lerLoteSucessao(JsonObject sucessao) {
-		capitaes = lerCapitaes(sucessao.getArray("lote").orElse(JsonArray.empty()));
+	private void lerLoteSucessao(ObjetoApresentacao sucessao) {
+		capitaes = lerCapitaes(sucessao.getArray("lote").orElse(ListaApresentacao.empty()));
 		motivoSucessao = sucessao.getString("motivo").orElse("");
 		restantesSucessao = inteiro(sucessao, "capitaesRestantesNoLote", capitaes.size());
 		ajustarSelecaoAoLote();
@@ -446,13 +462,9 @@ final class TelaSelecaoCapitaes extends JPanel implements Notificavel {
 			mostrarErro("Selecione a embarcação (Escuna ou Caravela).");
 			return;
 		}
-		String acao = modo == ModoSelecao.INICIAL ? Preparacao.ACAO_ESCOLHER_NAVIO
-				: Partida.ACAO_ESCOLHER_SUCESSOR;
-		JsonObject comando = JsonObject.builder()
-				.put("acao", acao)
-				.put("capitao", capitaoSelecionado)
-				.put("navio", navioSelecionado.name())
-				.build();
+		EventoJogo comando = modo == ModoSelecao.INICIAL
+				? new EventoJogo.EscolherNavio(capitaoSelecionado, navioSelecionado.name())
+				: new EventoJogo.EscolherSucessor(capitaoSelecionado, navioSelecionado.name());
 		enviando = true;
 		atualizarBotoes();
 		mostrarFeedback("Enviando escolha...", EstiloComercioPorto.CREME);
@@ -475,35 +487,22 @@ final class TelaSelecaoCapitaes extends JPanel implements Notificavel {
 		});
 	}
 
-	void aoReceber(Envelope envelope) {
-		if (envelope == null) {
+	void aoReceberResultado(ModeloResultado resultado) {
+		if (resultado == null) {
 			return;
 		}
-		if (envelope.tipo() == TipoMensagem.ESTADO_PARTIDA) {
-			atualizar(envelope.payload());
-		} else if (envelope.tipo() == TipoMensagem.RESULTADO_COMANDO) {
-			JsonObject resposta = envelope.payload();
-			boolean aplicado = resposta.getBoolean("aplicado").orElse(false);
-			boolean duplicado = resposta.getBoolean("duplicado").orElse(false);
-			if (duplicado) {
-				enviando = false;
-				atualizarBotoes();
-				mostrarFeedback("Comando já aplicado anteriormente (duplicado ignorado).",
-						EstiloComercioPorto.CREME);
-			} else if (aplicado) {
-				mostrarFeedback("Escolha registrada; aguardando atualização da partida.",
-						EstiloComercioPorto.VERDE_OK);
-			} else {
-				enviando = false;
-				atualizarBotoes();
-				mostrarErro("Comando não aplicado.");
-			}
-		} else if (envelope.tipo() == TipoMensagem.ERRO) {
-			String codigo = envelope.payload().getString("codigo").orElse("ERRO");
-			String mensagem = envelope.payload().getString("mensagem").orElse("Falha no comando");
+		if (resultado.duplicado()) {
 			enviando = false;
 			atualizarBotoes();
-			mostrarErro(codigo + ": " + mensagem);
+			mostrarFeedback("Comando já aplicado anteriormente (duplicado ignorado).",
+					EstiloComercioPorto.CREME);
+		} else if (resultado.aplicado()) {
+			mostrarFeedback("Escolha registrada; aguardando atualização da partida.",
+					EstiloComercioPorto.VERDE_OK);
+		} else {
+			enviando = false;
+			atualizarBotoes();
+			mostrarErro("Comando não aplicado.");
 		}
 	}
 
@@ -588,20 +587,20 @@ final class TelaSelecaoCapitaes extends JPanel implements Notificavel {
 				Preparacao.OURO_INICIAL);
 	}
 
-	private List<CapitaoItem> lerCapitaes(JsonArray array) {
+	private List<CapitaoItem> lerCapitaes(ListaApresentacao array) {
 		List<CapitaoItem> lista = new ArrayList<>();
 		if (array == null) {
 			return List.of();
 		}
-		for (JsonValue valor : array.values()) {
-			if (!(valor instanceof JsonObject capitao)) {
+		for (ValorApresentacao valor : array.values()) {
+			if (!(valor instanceof ObjetoApresentacao capitao)) {
 				continue;
 			}
 			String id = capitao.getString("id").orElse("");
 			if (id.isBlank()) {
 				continue;
 			}
-			JsonObject pericias = capitao.getObject("pericias").orElse(JsonObject.empty());
+			ObjetoApresentacao pericias = capitao.getObject("pericias").orElse(ObjetoApresentacao.empty());
 			lista.add(new CapitaoItem(id,
 					capitao.getString("nome").orElse(id),
 					capitao.getString("nacionalidade").orElse(""),
@@ -615,7 +614,7 @@ final class TelaSelecaoCapitaes extends JPanel implements Notificavel {
 		return List.copyOf(lista);
 	}
 
-	private static int inteiro(JsonObject objeto, String chave, int padrao) {
+	private static int inteiro(ObjetoApresentacao objeto, String chave, int padrao) {
 		if (objeto == null) {
 			return padrao;
 		}

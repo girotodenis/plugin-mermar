@@ -1,5 +1,7 @@
 package com.dsg.nexusmod.mermar;
 
+import com.dsg.nexusmod.mermar.apresentacao.evento.EventoJogo;
+
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -170,10 +172,10 @@ class TelaObterRumorTest {
 				.build();
 	}
 
-	private static JsonObject aguardarComando(List<JsonObject> enviados, Predicate<JsonObject> condicao) {
+	private static EventoJogo aguardarComando(List<EventoJogo> enviados, Predicate<EventoJogo> condicao) {
 		long prazo = System.nanoTime() + 2_000_000_000L;
 		while (System.nanoTime() < prazo) {
-			for (JsonObject comando : enviados) {
+			for (EventoJogo comando : enviados) {
 				if (condicao.test(comando)) {
 					return comando;
 				}
@@ -188,9 +190,9 @@ class TelaObterRumorTest {
 		throw new AssertionError("Comando não enviado; enviados=" + enviados);
 	}
 
-	private static TelaObterRumor tela(List<JsonObject> enviados, BarramentoRede barramento,
+	private static TelaObterRumor tela(List<EventoJogo> enviados, BarramentoRede barramento,
 			List<Boolean> voltou) {
-		return new TelaObterRumor(CatalogoXml.carregar(), enviados::add, barramento, () -> voltou.add(true));
+		return new TelaObterRumor(CatalogoXml.carregar(), enviados::add, ModelosTeste.fonte(barramento), () -> voltou.add(true));
 	}
 
 	private static void pintar(TelaObterRumor tela) {
@@ -208,12 +210,12 @@ class TelaObterRumorTest {
 	@Test
 	void abrirTelaEnviaObterEExibeTesteECartaDoNovoRumor() {
 		BarramentoRede barramento = new BarramentoRede(Runnable::run);
-		List<JsonObject> enviados = new CopyOnWriteArrayList<>();
+		List<EventoJogo> enviados = new CopyOnWriteArrayList<>();
 		List<Boolean> voltou = new ArrayList<>();
 		TelaObterRumor tela = tela(enviados, barramento, voltou);
-		tela.iniciar(payload(null, null, List.of()));
+		tela.iniciar(ModelosTeste.visao(payload(null, null, List.of())));
 
-		JsonObject obter = aguardarComando(enviados,
+		EventoJogo obter = aguardarComando(enviados,
 				c -> AcaoPorto.ATIVIDADE_RUMOR.equals(c.getString("atividade").orElse(""))
 						&& "OBTER".equals(c.getString("operacao").orElse("")));
 		assertEquals(Partida.ACAO_PORTO, obter.getString("acao").orElse(""));
@@ -252,10 +254,10 @@ class TelaObterRumorTest {
 	@Test
 	void falhaNoTesteExibeMensagemEPodeConfirmar() {
 		BarramentoRede barramento = new BarramentoRede(Runnable::run);
-		List<JsonObject> enviados = new CopyOnWriteArrayList<>();
+		List<EventoJogo> enviados = new CopyOnWriteArrayList<>();
 		List<Boolean> voltou = new ArrayList<>();
 		TelaObterRumor tela = tela(enviados, barramento, voltou);
-		tela.iniciar(payload(null, null, List.of()));
+		tela.iniciar(ModelosTeste.visao(payload(null, null, List.of())));
 		aguardarComando(enviados,
 				c -> "OBTER".equals(c.getString("operacao").orElse("")));
 
@@ -278,13 +280,13 @@ class TelaObterRumorTest {
 	@Test
 	void decisaoDeLimiteMostraDoisRumoresERoteiaEscolha() {
 		BarramentoRede barramento = new BarramentoRede(Runnable::run);
-		List<JsonObject> enviados = new CopyOnWriteArrayList<>();
+		List<EventoJogo> enviados = new CopyOnWriteArrayList<>();
 		List<Boolean> voltou = new ArrayList<>();
 		JsonObject atual = rumorJson("RUMOR-01", "Rumor Atual", "P01", "PORTO", "INFLUENCIA", 5);
 		JsonObject novo = rumorJson("RUMOR-02", "Rumor Novo", "Z01", "RASTREAR", "RASTREAR", 0);
 		JsonObject decisao = decisaoLimite("RUMOR_ESCOLHA_1", "RUMOR-01", "RUMOR-02");
 		TelaObterRumor tela = tela(enviados, barramento, voltou);
-		tela.iniciar(payload(atual, null, List.of()));
+		tela.iniciar(ModelosTeste.visao(payload(atual, null, List.of())));
 		aguardarComando(enviados,
 				c -> "OBTER".equals(c.getString("operacao").orElse("")));
 
@@ -305,7 +307,7 @@ class TelaObterRumorTest {
 		pintar(tela);
 
 		tela.botaoTrocar().doClick();
-		JsonObject escolha = aguardarComando(enviados,
+		EventoJogo escolha = aguardarComando(enviados,
 				c -> Partida.ACAO_RESOLVER_DECISAO.equals(c.getString("acao").orElse("")));
 		assertEquals("RUMOR_ESCOLHA_1", escolha.getString("decisaoId").orElse(""));
 		assertEquals("RUMOR-02", escolha.getString("opcao").orElse(""));
@@ -327,12 +329,12 @@ class TelaObterRumorTest {
 	@Test
 	void decisaoDeLimiteMantemRumorAtualQuandoEscolhido() {
 		BarramentoRede barramento = new BarramentoRede(Runnable::run);
-		List<JsonObject> enviados = new CopyOnWriteArrayList<>();
+		List<EventoJogo> enviados = new CopyOnWriteArrayList<>();
 		JsonObject atual = rumorJson("RUMOR-01", "Rumor Atual", "P01", "PORTO", "INFLUENCIA", 5);
 		JsonObject novo = rumorJson("RUMOR-02", "Rumor Novo", "Z01", "RASTREAR", "RASTREAR", 0);
 		JsonObject decisao = decisaoLimite("RUMOR_ESCOLHA_2", "RUMOR-01", "RUMOR-02");
 		TelaObterRumor tela = tela(enviados, barramento, new ArrayList<>());
-		tela.iniciar(payload(atual, null, List.of()));
+		tela.iniciar(ModelosTeste.visao(payload(atual, null, List.of())));
 		aguardarComando(enviados,
 				c -> "OBTER".equals(c.getString("operacao").orElse("")));
 		barramento.publicar(resultadoObter(true, testeSucesso(), 2, 8, null, novo, true, false));
@@ -340,7 +342,7 @@ class TelaObterRumorTest {
 				payload(atual, decisao, List.of())));
 
 		tela.botaoManter().doClick();
-		JsonObject escolha = aguardarComando(enviados,
+		EventoJogo escolha = aguardarComando(enviados,
 				c -> Partida.ACAO_RESOLVER_DECISAO.equals(c.getString("acao").orElse("")));
 		assertEquals("RUMOR-01", escolha.getString("opcao").orElse(""));
 
@@ -353,10 +355,10 @@ class TelaObterRumorTest {
 	@Test
 	void erroDoServidorExibeErroEPermiteVoltar() {
 		BarramentoRede barramento = new BarramentoRede(Runnable::run);
-		List<JsonObject> enviados = new CopyOnWriteArrayList<>();
+		List<EventoJogo> enviados = new CopyOnWriteArrayList<>();
 		List<Boolean> voltou = new ArrayList<>();
 		TelaObterRumor tela = tela(enviados, barramento, voltou);
-		tela.iniciar(payload(null, null, List.of()));
+		tela.iniciar(ModelosTeste.visao(payload(null, null, List.of())));
 		aguardarComando(enviados,
 				c -> "OBTER".equals(c.getString("operacao").orElse("")));
 
@@ -378,10 +380,10 @@ class TelaObterRumorTest {
 	@Test
 	void atividadeJaUsadaNaoEnviaComandoEPermiteVoltar() {
 		BarramentoRede barramento = new BarramentoRede(Runnable::run);
-		List<JsonObject> enviados = new CopyOnWriteArrayList<>();
+		List<EventoJogo> enviados = new CopyOnWriteArrayList<>();
 		List<Boolean> voltou = new ArrayList<>();
 		TelaObterRumor tela = tela(enviados, barramento, voltou);
-		tela.iniciar(payload(null, null, List.of(AcaoPorto.ATIVIDADE_RUMOR)));
+		tela.iniciar(ModelosTeste.visao(payload(null, null, List.of(AcaoPorto.ATIVIDADE_RUMOR))));
 
 		assertTrue(enviados.isEmpty(), "atividade já usada não deve reenviar OBTER");
 		assertEquals("ERRO", tela.textoVeredito());

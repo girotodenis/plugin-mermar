@@ -114,7 +114,7 @@ class TelaResumoInicioTurnoTest {
 
 	private static TelaResumoInicioTurno tela(List<Boolean> confirmacoes) {
 		return new TelaResumoInicioTurno(CatalogoXml.carregar(), () -> confirmacoes.add(true),
-				new BarramentoRede(Runnable::run));
+				ModelosTeste.fonte(new BarramentoRede(Runnable::run)));
 	}
 
 	private static void pintar(TelaResumoInicioTurno tela) {
@@ -132,7 +132,7 @@ class TelaResumoInicioTurnoTest {
 	void telaExibeMesaAcoesDosOutrosJogadoresEStatusDoNavio() {
 		List<Boolean> confirmacoes = new ArrayList<>();
 		TelaResumoInicioTurno tela = tela(confirmacoes);
-		tela.iniciar(payload(mesaPadrao(), outrosPadrao()));
+		tela.iniciar(ModelosTeste.visao(payload(mesaPadrao(), outrosPadrao())));
 
 		assertEquals("R4-J1-T2", tela.resumoId());
 		assertEquals("RESUMO DO TURNO - INÍCIO DA SUA VEZ", tela.tituloTela());
@@ -167,7 +167,7 @@ class TelaResumoInicioTurnoTest {
 	void mesaVaziaEOutrosVaziosUsamTextosDeFallback() {
 		List<Boolean> confirmacoes = new ArrayList<>();
 		TelaResumoInicioTurno tela = tela(confirmacoes);
-		tela.iniciar(payload(JsonArray.empty(), JsonArray.empty()));
+		tela.iniciar(ModelosTeste.visao(payload(JsonArray.empty(), JsonArray.empty())));
 
 		assertEquals("Sem alterações na mesa desde o seu último turno", tela.textoEventosMesa());
 		assertEquals("Nenhuma ação registrada ainda", tela.textoOutrosJogadores());
@@ -179,10 +179,10 @@ class TelaResumoInicioTurnoTest {
 	void naoExibeIdTecnicoDoNavioNemMarcadorPlaceholder() {
 		List<Boolean> confirmacoes = new ArrayList<>();
 		TelaResumoInicioTurno tela = tela(confirmacoes);
-		tela.iniciar(payload(
+		tela.iniciar(ModelosTeste.visao(payload(
 				JsonArray.of(itemMesa("EVENTO_ATIVO",
 						"[placeholder] Pierre LeMoyne — capitão naval entra em Basse-Terre.")),
-				JsonArray.empty(), null));
+				JsonArray.empty(), null)));
 
 		assertFalse(tela.textoSubcabecalho().contains("NAVIO-J1"));
 		assertFalse(tela.textoStatus().contains("NAVIO-J1"));
@@ -196,7 +196,7 @@ class TelaResumoInicioTurnoTest {
 	void botaoEEscConfirmamUmaUnicaVez() {
 		List<Boolean> confirmacoes = new ArrayList<>();
 		TelaResumoInicioTurno tela = tela(confirmacoes);
-		tela.iniciar(payload(mesaPadrao(), outrosPadrao()));
+		tela.iniciar(ModelosTeste.visao(payload(mesaPadrao(), outrosPadrao())));
 		assertFalse(tela.confirmado());
 
 		tela.botaoConfirmar().doClick();
@@ -207,7 +207,7 @@ class TelaResumoInicioTurnoTest {
 
 		List<Boolean> confirmacoesEsc = new ArrayList<>();
 		TelaResumoInicioTurno outra = tela(confirmacoesEsc);
-		outra.iniciar(payload(mesaPadrao(), outrosPadrao()));
+		outra.iniciar(ModelosTeste.visao(payload(mesaPadrao(), outrosPadrao())));
 		outra.getActionMap().get("mermar-voltar-mapa")
 				.actionPerformed(new ActionEvent(outra, 0, "esc"));
 		assertEquals(1, confirmacoesEsc.size());

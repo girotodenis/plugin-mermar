@@ -4,15 +4,18 @@ import java.util.Locale;
 import java.util.Objects;
 import java.util.function.Consumer;
 
-import com.dsg.nexusmod.json.JsonObject;
+import com.dsg.nexusmod.mermar.apresentacao.ModeloPartida;
+import com.dsg.nexusmod.mermar.apresentacao.controlador.ControladorPartida;
+import com.dsg.nexusmod.mermar.apresentacao.controlador.OuvinteTelaPartida;
+import com.dsg.nexusmod.mermar.aplicacao.porta.Assinatura;
+import com.dsg.nexusmod.mermar.aplicacao.porta.EstadoConexao;
 import com.dsg.nexusmod.mermar.dominio.Aleatoriedade;
 import com.dsg.nexusmod.mermar.dominio.Catalogo;
 import com.dsg.nexusmod.mermar.dominio.ModoCapitaes;
+import com.dsg.nexusmod.mermar.dominio.SalaSnapshot;
 import com.dsg.nexusmod.mermar.rede.BarramentoRede;
 import com.dsg.nexusmod.mermar.rede.ConfiguracaoRede;
-import com.dsg.nexusmod.mermar.rede.Envelope;
 import com.dsg.nexusmod.mermar.rede.SessaoRede;
-import com.dsg.nexusmod.mermar.rede.TipoMensagem;
 import com.dsg.nexusmod.osgi.PluginServices;
 import com.dsg.nexusmod.osgi.PluginSession;
 import com.dsg.nexusmod.mermar.recursos.CatalogoXml;
@@ -29,14 +32,12 @@ final class MermarEstadoJogo {
 	private final Catalogo catalogo;
 	private final ConfiguracaoRede configuracaoRede;
 	private final SessaoRede sessaoRede;
-	private final BarramentoRede.Ouvinte ouvinteCache;
+	private final ControladorPartida controlador;
+	private final ControladorSala controladorSala;
+	private final Assinatura assinaturaEstado;
 	private final Notificador notificador = new Notificador();
 	private volatile PluginServices services;
 	private volatile boolean partidaAtiva;
-	private volatile JsonObject ultimoEstadoSala;
-	private volatile JsonObject ultimoEstadoPartida;
-	private volatile BarramentoRede.EstadoConexao ultimoEstadoConexao;
-	private volatile String ultimoDetalheConexao = "";
 	private volatile boolean telaJogoVisivel;
 	private volatile boolean painelAcoesVisivel;
 	private volatile AcoesPanel acoesPanelAtivo;
@@ -62,25 +63,14 @@ final class MermarEstadoJogo {
 		BarramentoRede barramentoEfetivo = Objects.requireNonNull(barramento, "barramento é obrigatório");
 		this.sessaoRede = new SessaoRede(configuracaoRede, barramentoEfetivo, catalogo,
 				Aleatoriedade.deProducao());
-		this.ultimoEstadoConexao = barramentoEfetivo.estadoConexao();
-		this.ouvinteCache = new BarramentoRede.Ouvinte() {
+		this.controlador = new ControladorPartida(new AdaptadorEventosRede.CanalRede(sessaoRede));
+		this.assinaturaEstado = controlador.assinar(new OuvinteTelaPartida() {
 			@Override
-			public void aoReceber(Envelope envelope) {
-				if (envelope.tipo() == TipoMensagem.ESTADO_SALA) {
-					ultimoEstadoSala = envelope.payload();
-				} else if (envelope.tipo() == TipoMensagem.ESTADO_PARTIDA) {
-					ultimoEstadoPartida = envelope.payload();
-					partidaAtiva = true;
-				}
+			public void aoAtualizarPartida(ModeloPartida modelo) {
+				partidaAtiva = true;
 			}
-
-			@Override
-			public void aoMudarEstado(BarramentoRede.EstadoConexao estado, String detalhe) {
-				ultimoEstadoConexao = estado == null ? BarramentoRede.EstadoConexao.DESCONECTADO : estado;
-				ultimoDetalheConexao = detalhe == null ? "" : detalhe;
-			}
-		};
-		barramentoEfetivo.adicionarOuvinte(ouvinteCache);
+		});
+		this.controladorSala = new ControladorSala(sessaoRede, controlador, this::limparCache);
 	}
 
 	static MermarEstadoJogo obter(PluginServices services) {
@@ -220,16 +210,24 @@ final class MermarEstadoJogo {
 		this.partidaAtiva = ativa;
 	}
 
-	JsonObject ultimoEstadoSala() {
-		return ultimoEstadoSala;
+	ControladorPartida controlador() {
+		return controlador;
 	}
 
-	JsonObject ultimoEstadoPartida() {
-		return ultimoEstadoPartida;
+	ControladorSala controladorSala() {
+		return controladorSala;
 	}
 
-	BarramentoRede.EstadoConexao ultimoEstadoConexao() {
-		return ultimoEstadoConexao;
+	SalaSnapshot ultimoEstadoSala() {
+		return controlador.salaAtual().snapshot();
+	}
+
+	ModeloPartida ultimoEstadoPartida() {
+		return controlador.modeloAtual();
+	}
+
+	EstadoConexao ultimoEstadoConexao() {
+		return controlador.salaAtual().conexao();
 	}
 
 	Notificador notificador() {
@@ -237,14 +235,11 @@ final class MermarEstadoJogo {
 	}
 
 	String ultimoDetalheConexao() {
-		return ultimoDetalheConexao;
+		return controlador.salaAtual().detalhe();
 	}
 
 	void limparCache() {
-		ultimoEstadoSala = null;
-		ultimoEstadoPartida = null;
-		ultimoEstadoConexao = BarramentoRede.EstadoConexao.DESCONECTADO;
-		ultimoDetalheConexao = "";
+		controlador.limparCache();
 		partidaAtiva = false;
 	}
 
@@ -368,11 +363,14 @@ final class MermarEstadoJogo {
 	void encerrar() {
 		acoesPanelAtivo = null;
 		abridorResolucaoRumor = null;
+		abridorResolucaoGloria = null;
+		abridorResolucaoMissao = null;
 		abridorObterRumor = null;
 		abridorEnterrarOuro = null;
 		abridorMenuAcoes = null;
 		abridorMenuZona = null;
-		sessaoRede.barramento().removerOuvinte(ouvinteCache);
+		assinaturaEstado.cancelar();
+		controladorSala.encerrar();
 		limparCache();
 		definirTelaJogoVisivel(false);
 		definirPainelAcoesVisivel(false);

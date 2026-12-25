@@ -36,10 +36,10 @@ import javax.swing.BoxLayout;
 import javax.swing.JPanel;
 import javax.swing.JScrollPane;
 
-import com.dsg.nexusmod.json.JsonArray;
-import com.dsg.nexusmod.json.JsonObject;
-import com.dsg.nexusmod.json.JsonString;
-import com.dsg.nexusmod.json.JsonValue;
+import com.dsg.nexusmod.mermar.apresentacao.ListaApresentacao;
+import com.dsg.nexusmod.mermar.apresentacao.ObjetoApresentacao;
+import com.dsg.nexusmod.mermar.apresentacao.TextoApresentacao;
+import com.dsg.nexusmod.mermar.apresentacao.ValorApresentacao;
 import com.dsg.nexusmod.mermar.aplicacao.previsao.Disponibilidade;
 import com.dsg.nexusmod.mermar.aplicacao.previsao.PrevisaoEstaleiro;
 import com.dsg.nexusmod.mermar.dominio.AcaoPorto;
@@ -50,14 +50,13 @@ import com.dsg.nexusmod.mermar.dominio.HabilidadeCapitao;
 import com.dsg.nexusmod.mermar.dominio.LocalImpacto;
 import com.dsg.nexusmod.mermar.dominio.Navio;
 import com.dsg.nexusmod.mermar.dominio.NaviosIniciais;
-import com.dsg.nexusmod.mermar.dominio.Partida;
-import com.dsg.nexusmod.mermar.dominio.RegrasEstaleiro;
 import com.dsg.nexusmod.mermar.dominio.TipoCarta;
 import com.dsg.nexusmod.mermar.dominio.TipoModificacao;
 import com.dsg.nexusmod.mermar.dominio.TipoNavio;
-import com.dsg.nexusmod.mermar.rede.BarramentoRede;
-import com.dsg.nexusmod.mermar.rede.Envelope;
-import com.dsg.nexusmod.mermar.rede.TipoMensagem;
+import com.dsg.nexusmod.mermar.apresentacao.ModeloResultado;
+import com.dsg.nexusmod.mermar.apresentacao.controlador.FonteAtualizacoesPartida;
+import com.dsg.nexusmod.mermar.apresentacao.evento.EventoJogo;
+import com.dsg.nexusmod.mermar.aplicacao.porta.ErroJogo;
 
 /**
  * Tela dedicada do estaleiro no porto. Segue o visual das telas de comércio
@@ -102,10 +101,10 @@ final class TelaEstaleiro extends TelaComercioPorto {
 		final int ordem;
 		final String referencia;
 		final int quantidade;
-		final JsonObject comando;
+		final EventoJogo comando;
 
 		ItemCarrinho(String chaveServico, String chaveSelecao, String rotulo, int custo, int ordem,
-				String referencia, int quantidade, JsonObject comando) {
+				String referencia, int quantidade, EventoJogo comando) {
 			this.chaveServico = chaveServico;
 			this.chaveSelecao = chaveSelecao;
 			this.rotulo = rotulo;
@@ -158,8 +157,8 @@ final class TelaEstaleiro extends TelaComercioPorto {
 	private int pontosReparoGratuitosUsadosServidor;
 	private int valorVendaNavioAtual;
 
-	TelaEstaleiro(Catalogo catalogo, Enviador enviador, BarramentoRede barramento, Runnable aoVoltar) {
-		super(catalogo, enviador, barramento, aoVoltar, "CONFIRMAR MODIFICAÇÕES");
+	TelaEstaleiro(Catalogo catalogo, Enviador enviador, FonteAtualizacoesPartida fonte, Runnable aoVoltar) {
+		super(catalogo, enviador, fonte, aoVoltar, "CONFIRMAR MODIFICAÇÕES");
 		botaoConfirmar.setName("confirmarEstaleiro");
 		botaoConfirmar.setFont(EstiloComercioPorto.fonte(Font.BOLD, 13f));
 		botaoConfirmar.setToolTipText("Aplica os serviços selecionados no carrinho");
@@ -320,7 +319,7 @@ final class TelaEstaleiro extends TelaComercioPorto {
 
 	@Override
 	protected void aoAtualizar() {
-		JsonObject navio = recursos.getObject("navio").orElse(JsonObject.empty());
+		ObjetoApresentacao navio = recursos.getObject("navio").orElse(ObjetoApresentacao.empty());
 		navioTipo = navio.getString("tipo").orElse("");
 		navioRigidez = inteiro(navio, "rigidez");
 		navioCarga = inteiro(navio, "carga");
@@ -329,9 +328,9 @@ final class TelaEstaleiro extends TelaComercioPorto {
 		navioManobrabilidade = inteiro(navio, "manobrabilidade");
 
 		danos.clear();
-		danos.putAll(lerDanos(recursos.getObject("danos").orElse(JsonObject.empty())));
+		danos.putAll(lerDanos(recursos.getObject("danos").orElse(ObjetoApresentacao.empty())));
 		maxDanos.clear();
-		maxDanos.putAll(lerDanos(recursos.getObject("locaisImpacto").orElse(JsonObject.empty())));
+		maxDanos.putAll(lerDanos(recursos.getObject("locaisImpacto").orElse(ObjetoApresentacao.empty())));
 		for (LocalImpacto local : LocalImpacto.values()) {
 			maxDanos.computeIfAbsent(local, chave -> 0);
 			danos.computeIfAbsent(local, chave -> 0);
@@ -360,7 +359,7 @@ final class TelaEstaleiro extends TelaComercioPorto {
 	}
 
 	@Override
-	protected boolean aoResultadoAplicado(JsonObject resultado) {
+	protected boolean aoResultadoAplicado(ObjetoApresentacao resultado) {
 		if (!aplicando || itemEmEnvio == null) {
 			return false;
 		}
@@ -384,40 +383,39 @@ final class TelaEstaleiro extends TelaComercioPorto {
 	}
 
 	@Override
-	void aoReceber(Envelope envelope) {
-		super.aoReceber(envelope);
-		if (envelope == null || !aplicando) {
+	void aoReceberResultado(ModeloResultado resposta) {
+		super.aoReceberResultado(resposta);
+		if (resposta == null || !aplicando) {
 			return;
 		}
-		if (envelope.tipo() == TipoMensagem.ERRO) {
-			interromperEnvio();
-			return;
-		}
-		if (envelope.tipo() == TipoMensagem.RESULTADO_COMANDO) {
-			JsonObject resposta = envelope.payload();
-			boolean aplicado = resposta.getBoolean("aplicado").orElse(false);
-			boolean duplicado = resposta.getBoolean("duplicado").orElse(false);
-			if (duplicado && itemEmEnvio != null) {
-				ItemCarrinho item = itemEmEnvio;
-				carrinho.remove(chaveCarrinho(item), item);
-				if (!CHAVE_REPARAR.equals(item.chaveServico)) {
-					servicosConcluidos.add(item.chaveServico);
-				}
-				if (!filaEnvio.isEmpty()) {
-					filaEnvio.remove(0);
-				}
-				itemEmEnvio = null;
-				if (filaEnvio.isEmpty()) {
-					aplicando = false;
-					filaEnvio.clear();
-					atualizarInterface();
-				} else {
-					enviarProxima();
-				}
-			} else if (!aplicado) {
-				interromperEnvio();
+		if (resposta.duplicado() && itemEmEnvio != null) {
+			ItemCarrinho item = itemEmEnvio;
+			carrinho.remove(chaveCarrinho(item), item);
+			if (!CHAVE_REPARAR.equals(item.chaveServico)) {
+				servicosConcluidos.add(item.chaveServico);
 			}
+			if (!filaEnvio.isEmpty()) {
+				filaEnvio.remove(0);
+			}
+			itemEmEnvio = null;
+			if (filaEnvio.isEmpty()) {
+				aplicando = false;
+				filaEnvio.clear();
+				atualizarInterface();
+			} else {
+				enviarProxima();
+			}
+		} else if (!resposta.aplicado() && !resposta.duplicado()) {
+			interromperEnvio();
 		}
+	}
+
+	@Override
+	protected void aoReceberErro(ErroJogo erro) {
+		if (aplicando) {
+			interromperEnvio();
+		}
+		super.aoReceberErro(erro);
 	}
 
 	@Override
@@ -610,7 +608,7 @@ final class TelaEstaleiro extends TelaComercioPorto {
 			if (CHAVE_REPARAR.equals(item.chaveServico)) {
 				int gratuitos = Math.min(Math.max(0, item.quantidade), gratuitosRestantes);
 				gratuitosRestantes -= gratuitos;
-				total += RegrasEstaleiro.custoReparo(item.quantidade, gratuitos);
+				total += PrevisaoEstaleiro.custoReparo(item.quantidade, gratuitos);
 			} else {
 				total += item.custo;
 			}
@@ -628,7 +626,7 @@ final class TelaEstaleiro extends TelaComercioPorto {
 			int gratuitos = Math.min(Math.max(0, item.quantidade), gratuitosRestantes);
 			gratuitosRestantes -= gratuitos;
 			if (item == alvo) {
-				return RegrasEstaleiro.custoReparo(item.quantidade, gratuitos);
+				return PrevisaoEstaleiro.custoReparo(item.quantidade, gratuitos);
 			}
 		}
 		return alvo.custo;
@@ -778,12 +776,12 @@ final class TelaEstaleiro extends TelaComercioPorto {
 	private void lerModificacaoDoPorto() {
 		modificacaoDoPorto = null;
 		modificacaoDoPortoRevelada = false;
-		JsonObject mesa = publica.getObject("tabuleiro").orElse(publica);
-		for (JsonValue valor : mesa.getArray("portos").orElse(JsonArray.empty()).values()) {
-			if (!(valor instanceof JsonObject porto) || !portoId.equals(porto.getString("id").orElse(""))) {
+		ObjetoApresentacao mesa = publica.getObject("tabuleiro").orElse(publica);
+		for (ValorApresentacao valor : mesa.getArray("portos").orElse(ListaApresentacao.empty()).values()) {
+			if (!(valor instanceof ObjetoApresentacao porto) || !portoId.equals(porto.getString("id").orElse(""))) {
 				continue;
 			}
-			JsonObject modificacao = porto.getObject("modificacao").orElse(JsonObject.empty());
+			ObjetoApresentacao modificacao = porto.getObject("modificacao").orElse(ObjetoApresentacao.empty());
 			modificacaoDoPortoRevelada = modificacao.getBoolean("revelada").orElse(false);
 			String tipoPorto = modificacao.getString("modificacao").orElse("");
 			if (modificacaoDoPortoRevelada && !tipoPorto.isBlank()) {
@@ -797,7 +795,7 @@ final class TelaEstaleiro extends TelaComercioPorto {
 		}
 	}
 
-	private Map<LocalImpacto, Integer> lerDanos(JsonObject objeto) {
+	private Map<LocalImpacto, Integer> lerDanos(ObjetoApresentacao objeto) {
 		Map<LocalImpacto, Integer> lidos = new EnumMap<>(LocalImpacto.class);
 		for (LocalImpacto local : LocalImpacto.values()) {
 			int valor = inteiro(objeto, local.name());
@@ -818,11 +816,11 @@ final class TelaEstaleiro extends TelaComercioPorto {
 		};
 	}
 
-	private Set<TipoModificacao> lerModificacoes(JsonObject fonte) {
+	private Set<TipoModificacao> lerModificacoes(ObjetoApresentacao fonte) {
 		Set<TipoModificacao> lidas = EnumSet.noneOf(TipoModificacao.class);
-		for (JsonValue valor : fonte.getArray("modificacoes").orElse(JsonArray.empty()).values()) {
-			String nome = valor instanceof JsonString texto ? texto.value()
-					: valor instanceof JsonObject objeto ? objeto.getString("modificacao").orElse("")
+		for (ValorApresentacao valor : fonte.getArray("modificacoes").orElse(ListaApresentacao.empty()).values()) {
+			String nome = valor instanceof TextoApresentacao texto ? texto.value()
+					: valor instanceof ObjetoApresentacao objeto ? objeto.getString("modificacao").orElse("")
 							: "";
 			if (nome.isBlank()) {
 				continue;
@@ -836,11 +834,11 @@ final class TelaEstaleiro extends TelaComercioPorto {
 		return lidas;
 	}
 
-	private List<String> lerArmas(JsonObject fonte) {
+	private List<String> lerArmas(ObjetoApresentacao fonte) {
 		List<String> lidas = new ArrayList<>();
-		for (JsonValue valor : fonte.getArray("armasEspeciais").orElse(JsonArray.empty()).values()) {
-			String id = valor instanceof JsonString texto ? texto.value()
-					: valor instanceof JsonObject objeto ? objeto.getString("id").orElse("") : "";
+		for (ValorApresentacao valor : fonte.getArray("armasEspeciais").orElse(ListaApresentacao.empty()).values()) {
+			String id = valor instanceof TextoApresentacao texto ? texto.value()
+					: valor instanceof ObjetoApresentacao objeto ? objeto.getString("id").orElse("") : "";
 			if (!id.isBlank()) {
 				lidas.add(id);
 			}
@@ -849,22 +847,22 @@ final class TelaEstaleiro extends TelaComercioPorto {
 	}
 
 	private int calcularCustoModificacao() {
-		JsonObject habilidade = habilidadeDoCapitao();
+		ObjetoApresentacao habilidade = habilidadeDoCapitao();
 		if (HabilidadeCapitao.MODIFICACOES_POR_UM_OURO.equalsIgnoreCase(
 				habilidade.getString("codigo").orElse(""))) {
-			JsonObject parametros = habilidade.getObject("parametros").orElse(JsonObject.empty());
-			return RegrasEstaleiro.custoModificacao(inteiroOuTexto(parametros, "custo", 1));
+			ObjetoApresentacao parametros = habilidade.getObject("parametros").orElse(ObjetoApresentacao.empty());
+			return PrevisaoEstaleiro.custoModificacao(inteiroOuTexto(parametros, "custo", 1));
 		}
 		return PrevisaoEstaleiro.custoModificacaoPadrao();
 	}
 
 	private int calcularPontosGratuitosReparo() {
-		JsonObject habilidade = habilidadeDoCapitao();
+		ObjetoApresentacao habilidade = habilidadeDoCapitao();
 		if (!HabilidadeCapitao.REPARO_GRATUITO_PORTO_INGLES.equalsIgnoreCase(
 				habilidade.getString("codigo").orElse(""))) {
 			return 0;
 		}
-		JsonObject parametros = habilidade.getObject("parametros").orElse(JsonObject.empty());
+		ObjetoApresentacao parametros = habilidade.getObject("parametros").orElse(ObjetoApresentacao.empty());
 		String nacao = parametros.getString("nacao").orElse("");
 		if (!nacao.isBlank() && !nacao.equalsIgnoreCase(portoNacionalidade)) {
 			return 0;
@@ -872,9 +870,9 @@ final class TelaEstaleiro extends TelaComercioPorto {
 		return Math.max(0, inteiroOuTexto(parametros, "pontos", 1));
 	}
 
-	private JsonObject habilidadeDoCapitao() {
-		return recursos.getObject("capitao").orElse(JsonObject.empty())
-				.getObject("habilidade").orElse(JsonObject.empty());
+	private ObjetoApresentacao habilidadeDoCapitao() {
+		return recursos.getObject("capitao").orElse(ObjetoApresentacao.empty())
+				.getObject("habilidade").orElse(ObjetoApresentacao.empty());
 	}
 
 	private int parametroModificacaoInteiro(TipoModificacao tipo, String chave, int padrao) {
@@ -920,7 +918,7 @@ final class TelaEstaleiro extends TelaComercioPorto {
 		return PrevisaoEstaleiro.custoReparo(pontos, pontosGratuitosReparo);
 	}
 
-	private static int inteiroOuTexto(JsonObject objeto, String chave, int padrao) {
+	private static int inteiroOuTexto(ObjetoApresentacao objeto, String chave, int padrao) {
 		if (objeto == null) {
 			return padrao;
 		}
@@ -991,54 +989,36 @@ final class TelaEstaleiro extends TelaComercioPorto {
 	}
 
 	private ItemCarrinho itemReparo(LocalImpacto local, int pontos) {
-		JsonObject comando = JsonObject.builder()
-				.put("acao", Partida.ACAO_PORTO)
-				.put("atividade", AcaoPorto.ATIVIDADE_ESTALEIRO)
-				.put("servico", AcaoPorto.SERVICO_REPARAR)
-				.put("local", local.name())
-				.put("pontos", BigDecimal.valueOf(pontos))
-				.build();
+		EventoJogo comando = new EventoJogo.Estaleiro(AcaoPorto.SERVICO_REPARAR, null,
+				local.name(), pontos, null, null);
 		return new ItemCarrinho(CHAVE_REPARAR, "REPARAR:" + local.name() + ":" + pontos,
 				"Reparar " + rotuloLocal(local) + " (+" + pontos + ")", custoReparo(pontos),
 				ORDEM_REPARO, local.name(), pontos, comando);
 	}
 
 	private ItemCarrinho itemTripulacao() {
-		JsonObject comando = JsonObject.builder()
-				.put("acao", Partida.ACAO_PORTO)
-				.put("atividade", AcaoPorto.ATIVIDADE_RECRUTAR)
-				.build();
+		EventoJogo comando = new EventoJogo.Recrutar(null, null);
 		return new ItemCarrinho(CHAVE_TRIPULACAO, "RECRUTAR", "Contratar tripulação", 0,
 				ORDEM_TRIPULACAO, "", faltantesTripulacao(), comando);
 	}
 
 	private ItemCarrinho itemModificacao(TipoModificacao tipo) {
-		JsonObject comando = JsonObject.builder()
-				.put("acao", Partida.ACAO_PORTO)
-				.put("atividade", AcaoPorto.ATIVIDADE_ESTALEIRO)
-				.put("servico", AcaoPorto.SERVICO_MODIFICACAO)
-				.build();
+		EventoJogo comando = new EventoJogo.Estaleiro(AcaoPorto.SERVICO_MODIFICACAO, null,
+				null, null, null, null);
 		return new ItemCarrinho(CHAVE_MODIFICACAO, "MOD:" + tipo.name(),
 				"Instalar " + tipo.rotulo(), custoModificacao, ORDEM_MODIFICACAO, tipo.name(), 1, comando);
 	}
 
 	private ItemCarrinho itemReativarCasco() {
-		JsonObject comando = JsonObject.builder()
-				.put("acao", Partida.ACAO_PORTO)
-				.put("atividade", AcaoPorto.ATIVIDADE_ESTALEIRO)
-				.put("servico", AcaoPorto.SERVICO_REATIVAR_CASCO)
-				.build();
+		EventoJogo comando = new EventoJogo.Estaleiro(AcaoPorto.SERVICO_REATIVAR_CASCO, null,
+				null, null, null, null);
 		return new ItemCarrinho(CHAVE_REATIVAR_CASCO, "REATIVAR", "Reativar Casco reforçado",
 				custoReativacaoCasco, ORDEM_REATIVACAO, TipoModificacao.CASCO_REFORCADO.name(), 1, comando);
 	}
 
 	private ItemCarrinho itemNavio(TipoNavio tipo) {
-		JsonObject comando = JsonObject.builder()
-				.put("acao", Partida.ACAO_PORTO)
-				.put("atividade", AcaoPorto.ATIVIDADE_ESTALEIRO)
-				.put("servico", AcaoPorto.SERVICO_COMPRAR_NAVIO)
-				.put("navio", tipo.name())
-				.build();
+		EventoJogo comando = new EventoJogo.Estaleiro(AcaoPorto.SERVICO_COMPRAR_NAVIO,
+				tipo.name(), null, null, null, null);
 		return new ItemCarrinho(CHAVE_COMPRAR_NAVIO, "NAVIO:" + tipo.name(),
 				"Comprar " + tipo.rotulo(), custoNavio(tipo), ORDEM_NAVIO, tipo.name(), 1, comando);
 	}
@@ -1046,13 +1026,8 @@ final class TelaEstaleiro extends TelaComercioPorto {
 	private ItemCarrinho itemArmaEspecial(ArmasEspeciais.Tipo tipo) {
 		String possuida = idArmaPossuida(tipo);
 		if (possuida != null) {
-			JsonObject comando = JsonObject.builder()
-					.put("acao", Partida.ACAO_PORTO)
-					.put("atividade", AcaoPorto.ATIVIDADE_ESTALEIRO)
-					.put("servico", AcaoPorto.SERVICO_ARMA_ESPECIAL)
-					.put("operacao", "VENDER")
-					.put("arma", possuida)
-					.build();
+			EventoJogo comando = new EventoJogo.Estaleiro(AcaoPorto.SERVICO_ARMA_ESPECIAL,
+					null, null, null, possuida, "VENDER");
 			return new ItemCarrinho(CHAVE_ARMA_ESPECIAL,
 					"ARMA:" + tipo.name() + ":VENDER:" + possuida,
 					"Vender arma " + tipo.rotulo(), -VALOR_VENDA_ARMA, ORDEM_ARMA, tipo.name(), 1, comando);
@@ -1061,13 +1036,8 @@ final class TelaEstaleiro extends TelaComercioPorto {
 		if (compra == null) {
 			return null;
 		}
-		JsonObject comando = JsonObject.builder()
-				.put("acao", Partida.ACAO_PORTO)
-				.put("atividade", AcaoPorto.ATIVIDADE_ESTALEIRO)
-				.put("servico", AcaoPorto.SERVICO_ARMA_ESPECIAL)
-				.put("operacao", "COMPRAR")
-				.put("arma", compra)
-				.build();
+		EventoJogo comando = new EventoJogo.Estaleiro(AcaoPorto.SERVICO_ARMA_ESPECIAL,
+				null, null, null, compra, "COMPRAR");
 		return new ItemCarrinho(CHAVE_ARMA_ESPECIAL,
 				"ARMA:" + tipo.name() + ":COMPRAR:" + compra,
 				"Comprar arma " + tipo.rotulo(), CUSTO_COMPRA_ARMA, ORDEM_ARMA, tipo.name(), 1, comando);

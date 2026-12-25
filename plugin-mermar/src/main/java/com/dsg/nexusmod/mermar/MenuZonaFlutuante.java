@@ -17,7 +17,8 @@ import java.util.List;
 import java.util.Locale;
 import java.util.function.Consumer;
 
-import com.dsg.nexusmod.json.JsonObject;
+import com.dsg.nexusmod.mermar.apresentacao.ModeloItemZona;
+import com.dsg.nexusmod.mermar.apresentacao.ObjetoApresentacao;
 import com.dsg.nexusmod.mermar.dominio.Catalogo;
 
 /**
@@ -44,7 +45,7 @@ final class MenuZonaFlutuante {
 		}
 	}
 
-	record ItemMenu(ItensZona.Item item, Retangulo area) {
+	record ItemMenu(ModeloItemZona item, Retangulo area) {
 	}
 
 	record Rota(MenuAcoesFlutuante.OpcaoMover destino, List<String> etapas) {
@@ -98,7 +99,7 @@ final class MenuZonaFlutuante {
 	private boolean aberto;
 	private String zonaId = "";
 	private String zonaNome = "";
-	private List<ItensZona.Item> itens = List.of();
+	private List<ModeloItemZona> itens = List.of();
 	private int itemSobMouse = -1;
 	private List<Rota> rotas = List.of();
 	private int primeiraRota;
@@ -121,7 +122,7 @@ final class MenuZonaFlutuante {
 		return zonaNome;
 	}
 
-	List<ItensZona.Item> itens() {
+	List<ModeloItemZona> itens() {
 		return itens;
 	}
 
@@ -129,7 +130,7 @@ final class MenuZonaFlutuante {
 		return itemSobMouse;
 	}
 
-	void abrir(String zonaId, String zonaNome, List<ItensZona.Item> itens) {
+	void abrir(String zonaId, String zonaNome, List<ModeloItemZona> itens) {
 		this.zonaId = zonaId == null ? "" : zonaId;
 		this.zonaNome = zonaNome == null ? "" : zonaNome;
 		this.itens = itens == null ? List.of() : List.copyOf(itens);
@@ -152,7 +153,7 @@ final class MenuZonaFlutuante {
 		}
 	}
 
-	void atualizarItens(List<ItensZona.Item> novosItens) {
+	void atualizarItens(List<ModeloItemZona> novosItens) {
 		this.itens = novosItens == null ? List.of() : List.copyOf(novosItens);
 		if (itemSobMouse >= itens.size()) {
 			itemSobMouse = -1;
@@ -640,7 +641,7 @@ final class MenuZonaFlutuante {
 	}
 
 	private void desenharItem(Graphics2D g, ItemMenu itemMenu, boolean sobMouse) {
-		ItensZona.Item item = itemMenu.item();
+		ModeloItemZona item = itemMenu.item();
 		Retangulo area = itemMenu.area();
 		if (sobMouse && item.clicavel()) {
 			RoundRectangle2D.Double forma = new RoundRectangle2D.Double(area.x(), area.y(), area.largura(),
@@ -689,7 +690,7 @@ final class MenuZonaFlutuante {
 		}
 	}
 
-	private void desenharToken(Graphics2D g2, ItensZona.Item item, double cx, double cy, double raio,
+	private void desenharToken(Graphics2D g2, ModeloItemZona item, double cx, double cy, double raio,
 			boolean destacado) {
 		Graphics2D g = (Graphics2D) g2.create();
 		try {
@@ -711,7 +712,7 @@ final class MenuZonaFlutuante {
 		}
 	}
 
-	private static void desenharEmbarcacao(Graphics2D g, ItensZona.Item item, double cx, double cy, double raio) {
+	private static void desenharEmbarcacao(Graphics2D g, ModeloItemZona item, double cx, double cy, double raio) {
 		BufferedImage sprite = spriteEmbarcacao(item);
 		if (sprite != null) {
 			double maxLado = raio * 1.65;
@@ -747,7 +748,7 @@ final class MenuZonaFlutuante {
 		g.draw(vela);
 	}
 
-	private static void desenharDemanda(Graphics2D g, ItensZona.Item item, double cx, double cy, double raio) {
+	private static void desenharDemanda(Graphics2D g, ModeloItemZona item, double cx, double cy, double raio) {
 		if (item.oculto()) {
 			desenharTokenVirado(g, cx, cy, raio);
 			return;
@@ -768,7 +769,7 @@ final class MenuZonaFlutuante {
 		g.draw(new Ellipse2D.Double(cx - s, cy - s, s * 2, s * 2));
 	}
 
-	private void desenharModificacao(Graphics2D g, ItensZona.Item item, double cx, double cy, double raio) {
+	private void desenharModificacao(Graphics2D g, ModeloItemZona item, double cx, double cy, double raio) {
 		if (item.oculto()) {
 			desenharCarta(g, item, cx, cy, raio);
 			return;
@@ -784,8 +785,8 @@ final class MenuZonaFlutuante {
 				null);
 	}
 
-	static BufferedImage tokenModificacao(ItensZona.Item item, Catalogo catalogo) {
-		var tipo = ItensZona.tipoModificacao(item.dados(), catalogo);
+	static BufferedImage tokenModificacao(ModeloItemZona item, Catalogo catalogo) {
+		var tipo = ModeloItemZona.tipoModificacao(item.dados(), catalogo);
 		return tipo == null ? null : ArtesMermar.tokenModificacao(tipo);
 	}
 
@@ -803,7 +804,7 @@ final class MenuZonaFlutuante {
 		g.drawString("?", (float) (cx - fm.stringWidth("?") / 2.0), (float) (cy + fm.getAscent() * 0.35));
 	}
 
-	private void desenharCarta(Graphics2D g2, ItensZona.Item item, double cx, double cy, double raio) {
+	private void desenharCarta(Graphics2D g2, ModeloItemZona item, double cx, double cy, double raio) {
 		double largura = raio * 1.15;
 		double altura = raio * 1.55;
 		RoundRectangle2D.Double carta = new RoundRectangle2D.Double(cx - largura / 2, cy - altura / 2, largura,
@@ -839,13 +840,13 @@ final class MenuZonaFlutuante {
 		g2.draw(carta);
 	}
 
-	private static String chaveArteCarta(ItensZona.Item item) {
-		return item.tipo() == ItensZona.Tipo.MISSAO ? "missao" : "evento";
+	private static String chaveArteCarta(ModeloItemZona item) {
+		return item.tipo() == ModeloItemZona.Tipo.MISSAO ? "missao" : "evento";
 	}
 
-	static BufferedImage spriteEmbarcacao(ItensZona.Item item) {
-		if (item.tipo() == ItensZona.Tipo.NPC) {
-			JsonObject dados = item.dados();
+	static BufferedImage spriteEmbarcacao(ModeloItemZona item) {
+		if (item.tipo() == ModeloItemZona.Tipo.NPC) {
+			ObjetoApresentacao dados = item.dados();
 			BufferedImage spriteNpc = ArtesMermar.spriteNpc(
 					dados.getString("categoria").orElse(""),
 					dados.getString("nacao").orElse(""),
@@ -857,12 +858,12 @@ final class MenuZonaFlutuante {
 		return ArtesMermar.navio(item.corIndice(), tipoEmbarcacao(item));
 	}
 
-	private static String tipoEmbarcacao(ItensZona.Item item) {
-		if (item.tipo() == ItensZona.Tipo.NAVIO) {
-			JsonObject navio = item.dados().getObject("navio").orElse(JsonObject.empty());
+	private static String tipoEmbarcacao(ModeloItemZona item) {
+		if (item.tipo() == ModeloItemZona.Tipo.NAVIO) {
+			ObjetoApresentacao navio = item.dados().getObject("navio").orElse(ObjetoApresentacao.empty());
 			return navio.getString("tipo").or(() -> navio.getString("tipoRotulo")).orElse("");
 		}
-		if (item.tipo() == ItensZona.Tipo.NPC) {
+		if (item.tipo() == ModeloItemZona.Tipo.NPC) {
 			return item.dados().getString("embarcacao")
 					.or(() -> item.dados().getString("embarcacaoRotulo")).orElse("");
 		}

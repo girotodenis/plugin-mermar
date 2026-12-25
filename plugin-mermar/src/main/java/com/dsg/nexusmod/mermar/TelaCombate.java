@@ -51,20 +51,24 @@ import javax.swing.SwingUtilities;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
-import com.dsg.nexusmod.json.JsonArray;
-import com.dsg.nexusmod.json.JsonNumber;
-import com.dsg.nexusmod.json.JsonObject;
-import com.dsg.nexusmod.json.JsonString;
-import com.dsg.nexusmod.json.JsonValue;
+import com.dsg.nexusmod.mermar.apresentacao.ListaApresentacao;
+import com.dsg.nexusmod.mermar.apresentacao.ModeloPartida;
+import com.dsg.nexusmod.mermar.apresentacao.ModeloResultado;
+import com.dsg.nexusmod.mermar.apresentacao.NumeroApresentacao;
+import com.dsg.nexusmod.mermar.apresentacao.ObjetoApresentacao;
+import com.dsg.nexusmod.mermar.apresentacao.TextoApresentacao;
+import com.dsg.nexusmod.mermar.apresentacao.ValorApresentacao;
+import com.dsg.nexusmod.mermar.apresentacao.controlador.FonteAtualizacoesPartida;
+import com.dsg.nexusmod.mermar.apresentacao.controlador.OuvinteTelaPartida;
+import com.dsg.nexusmod.mermar.apresentacao.evento.EventoJogo;
+import com.dsg.nexusmod.mermar.aplicacao.porta.Assinatura;
+import com.dsg.nexusmod.mermar.aplicacao.porta.ErroJogo;
 import com.dsg.nexusmod.mermar.aplicacao.previsao.PrevisaoCombate;
 import com.dsg.nexusmod.mermar.dominio.ArmasEspeciais;
 import com.dsg.nexusmod.mermar.dominio.Carta;
 import com.dsg.nexusmod.mermar.dominio.Catalogo;
 import com.dsg.nexusmod.mermar.dominio.Partida;
 import com.dsg.nexusmod.mermar.dominio.TipoCarta;
-import com.dsg.nexusmod.mermar.rede.BarramentoRede;
-import com.dsg.nexusmod.mermar.rede.Envelope;
-import com.dsg.nexusmod.mermar.rede.TipoMensagem;
 import com.dsg.nexusmod.mermar.recursos.CatalogoXml;
 
 /**
@@ -83,7 +87,7 @@ final class TelaCombate extends JPanel implements Notificavel {
 
 	@FunctionalInterface
 	interface Enviador {
-		void enviar(JsonObject comando) throws IOException;
+		void enviar(EventoJogo comando) throws IOException;
 	}
 
 	record Participante(String id, String papel, String tipo, String nome, String capitaoId,
@@ -103,21 +107,21 @@ final class TelaCombate extends JPanel implements Notificavel {
 
 	private final transient Catalogo catalogo;
 	private final transient Enviador enviador;
-	private final transient BarramentoRede barramento;
+	private final transient FonteAtualizacoesPartida fonte;
 	private final transient Runnable aoVoltar;
 	private transient Notificador notificador = new Notificador();
 
-	private transient JsonObject payload = JsonObject.empty();
-	private transient JsonObject publica = JsonObject.empty();
-	private transient JsonObject privada = JsonObject.empty();
-	private transient JsonObject combate = JsonObject.empty();
-	private transient JsonObject decision = null;
-	private transient JsonObject testeAgressor = null;
-	private transient JsonObject testeDefensor = null;
-	private transient JsonObject ultimaRodada = null;
+	private transient ModeloPartida payload = ModeloPartida.vazia();
+	private transient ObjetoApresentacao publica = ObjetoApresentacao.empty();
+	private transient ObjetoApresentacao privada = ObjetoApresentacao.empty();
+	private transient ObjetoApresentacao combate = ObjetoApresentacao.empty();
+	private transient ObjetoApresentacao decision = null;
+	private transient ObjetoApresentacao testeAgressor = null;
+	private transient ObjetoApresentacao testeDefensor = null;
+	private transient ObjetoApresentacao ultimaRodada = null;
 	private List<Participante> participantes = List.of();
 	private Map<String, String> declaracoes = Map.of();
-	private List<JsonObject> impactos = List.of();
+	private List<ObjetoApresentacao> impactos = List.of();
 	private List<String> eventos = List.of();
 	private String meuId = "";
 	private String decisaoId = "";
@@ -181,12 +185,12 @@ final class TelaCombate extends JPanel implements Notificavel {
 			"SELECIONE UMA OPÇÃO", true);
 	private final EstiloComercioPorto.BotaoPorto botaoVoltar = new EstiloComercioPorto.BotaoPorto(
 			"OCULTAR / VOLTAR AO MAPA", false);
-	private transient BarramentoRede.Ouvinte ouvinte;
+	private transient Assinatura assinatura;
 
-	TelaCombate(Catalogo catalogo, Enviador enviador, BarramentoRede barramento, Runnable aoVoltar) {
+	TelaCombate(Catalogo catalogo, Enviador enviador, FonteAtualizacoesPartida fonte, Runnable aoVoltar) {
 		this.catalogo = catalogo == null ? CatalogoXml.carregar() : catalogo;
 		this.enviador = enviador;
-		this.barramento = barramento;
+		this.fonte = fonte;
 		this.aoVoltar = aoVoltar == null ? () -> {
 		} : aoVoltar;
 		setLayout(new BorderLayout());
@@ -309,7 +313,7 @@ final class TelaCombate extends JPanel implements Notificavel {
 		return rolagem;
 	}
 
-	void iniciar(JsonObject estadoInicial) {
+	void iniciar(ModeloPartida estadoInicial) {
 		iniciado = true;
 		voltando = false;
 		opcaoSelecionada = "";
@@ -321,34 +325,43 @@ final class TelaCombate extends JPanel implements Notificavel {
 	}
 
 	void desativar() {
-		if (barramento != null && ouvinte != null) {
-			barramento.removerOuvinte(ouvinte);
+		if (assinatura != null) {
+			assinatura.cancelar();
 		}
-		ouvinte = null;
+		assinatura = null;
 	}
 
 	private void registrarOuvinte() {
-		if (barramento == null || ouvinte != null) {
+		if (fonte == null || assinatura != null) {
 			return;
 		}
-		ouvinte = new BarramentoRede.Ouvinte() {
+		assinatura = fonte.assinar(new OuvinteTelaPartida() {
 			@Override
-			public void aoReceber(Envelope envelope) {
-				TelaCombate.this.aoReceber(envelope);
+			public void aoAtualizarPartida(ModeloPartida modelo) {
+				atualizar(modelo);
 			}
-		};
-		barramento.adicionarOuvinte(ouvinte);
+
+			@Override
+			public void aoReceberResultado(ModeloResultado resultado) {
+				TelaCombate.this.aoReceberResultado(resultado);
+			}
+
+			@Override
+			public void aoReceberErro(ErroJogo erro) {
+				TelaCombate.this.aoReceberErro(erro);
+			}
+		});
 	}
 
-	void atualizar(JsonObject payloadRecebido) {
-		payload = payloadRecebido == null ? JsonObject.empty() : payloadRecebido;
-		publica = payload.getObject("visaoPublica").orElse(JsonObject.empty());
-		privada = payload.getObject("visaoPrivada").orElse(JsonObject.empty());
+	void atualizar(ModeloPartida payloadRecebido) {
+		payload = payloadRecebido == null ? ModeloPartida.vazia() : payloadRecebido;
+		publica = payload.getObject("visaoPublica").orElse(ObjetoApresentacao.empty());
+		privada = payload.getObject("visaoPrivada").orElse(ObjetoApresentacao.empty());
 		String jogador = privada.getString("jogador").orElse("");
 		if (!jogador.isBlank()) {
 			meuId = jogador;
 		}
-		combate = publica.getObject("combate").orElse(JsonObject.empty());
+		combate = publica.getObject("combate").orElse(ObjetoApresentacao.empty());
 		emCombate = publica.getBoolean("emCombate").orElse(!combate.isEmpty()
 				&& !combate.getBoolean("encerrado").orElse(true));
 		encerrado = !emCombate || combate.isEmpty()
@@ -361,10 +374,10 @@ final class TelaCombate extends JPanel implements Notificavel {
 		boolean combateDecisao = id.startsWith("COMBATE_");
 		decisaoId = combateDecisao ? id : "";
 		decisaoDescricao = combateDecisao ? decision.getString("descricao").orElse("") : "";
-		opcoes = combateDecisao ? lerTextos(decision.getArray("opcoes").orElse(JsonArray.empty()))
+		opcoes = combateDecisao ? lerTextos(decision.getArray("opcoes").orElse(ListaApresentacao.empty()))
 				: List.of();
 		dadosSelecionaveis = combateDecisao
-				? lerInteiros(decision.getArray("dadosSelecionaveis").orElse(JsonArray.empty()))
+				? lerInteiros(decision.getArray("dadosSelecionaveis").orElse(ListaApresentacao.empty()))
 				: List.of();
 		aguardandoJogador = publica.getString("aguardandoJogador").orElse("");
 		if (decisaoId.isBlank()) {
@@ -441,8 +454,8 @@ final class TelaCombate extends JPanel implements Notificavel {
 
 	private void lerParticipantes() {
 		List<Participante> lidos = new ArrayList<>();
-		for (JsonValue valor : combate.getArray("participantes").orElse(JsonArray.empty()).values()) {
-			if (valor instanceof JsonObject objeto) {
+		for (ValorApresentacao valor : combate.getArray("participantes").orElse(ListaApresentacao.empty()).values()) {
+			if (valor instanceof ObjetoApresentacao objeto) {
 				lidos.add(participante(objeto));
 			}
 		}
@@ -457,7 +470,7 @@ final class TelaCombate extends JPanel implements Notificavel {
 		participantes = List.copyOf(lidos);
 	}
 
-	private static Participante participante(JsonObject objeto) {
+	private static Participante participante(ObjetoApresentacao objeto) {
 		String id = objeto.getString("id").orElse("");
 		return new Participante(id,
 				objeto.getString("papel").orElse("AGRESSOR"),
@@ -477,22 +490,22 @@ final class TelaCombate extends JPanel implements Notificavel {
 				inteiro(objeto, "manobrabilidade", 0), inteiro(objeto, "navegacao", 0),
 				inteiro(objeto, "lideranca", 0),
 				objeto.getBoolean("afundado").orElse(false),
-				lerTextos(objeto.getArray("destruidos").orElse(JsonArray.empty())));
+				lerTextos(objeto.getArray("destruidos").orElse(ListaApresentacao.empty())));
 	}
 
 	private Participante participanteFallback(String id, String papelParticipante) {
 		String capitaoNome = "";
 		String navioRotulo = "";
-		for (JsonValue valor : publica.getArray("navios").orElse(JsonArray.empty()).values()) {
-			if (valor instanceof JsonObject navio && id.equals(navio.getString("jogador").orElse(""))) {
+		for (ValorApresentacao valor : publica.getArray("navios").orElse(ListaApresentacao.empty()).values()) {
+			if (valor instanceof ObjetoApresentacao navio && id.equals(navio.getString("jogador").orElse(""))) {
 				capitaoNome = navio.getObject("capitao")
 						.flatMap(capitao -> capitao.getString("nome")).orElse("");
 				navioRotulo = navio.getObject("navio")
 						.flatMap(embarcacao -> embarcacao.getString("tipoRotulo")).orElse("");
 			}
 		}
-		for (JsonValue valor : publica.getArray("npcs").orElse(JsonArray.empty()).values()) {
-			if (valor instanceof JsonObject npc && id.equals(npc.getString("id").orElse(""))) {
+		for (ValorApresentacao valor : publica.getArray("npcs").orElse(ListaApresentacao.empty()).values()) {
+			if (valor instanceof ObjetoApresentacao npc && id.equals(npc.getString("id").orElse(""))) {
 				capitaoNome = npc.getString("capitao").orElse("");
 				navioRotulo = npc.getString("embarcacaoRotulo").orElse("");
 			}
@@ -503,7 +516,7 @@ final class TelaCombate extends JPanel implements Notificavel {
 
 	private void lerDeclaracoes() {
 		Map<String, String> lidas = new LinkedHashMap<>();
-		JsonObject objeto = combate.getObject("declaracoes").orElse(JsonObject.empty());
+		ObjetoApresentacao objeto = combate.getObject("declaracoes").orElse(ObjetoApresentacao.empty());
 		for (String chave : objeto.keys()) {
 			String acao = objeto.getString(chave).orElse("");
 			if (!acao.isBlank()) {
@@ -514,9 +527,9 @@ final class TelaCombate extends JPanel implements Notificavel {
 	}
 
 	private void lerImpactos() {
-		List<JsonObject> lidos = new ArrayList<>();
-		for (JsonValue valor : combate.getArray("impactos").orElse(JsonArray.empty()).values()) {
-			if (valor instanceof JsonObject objeto) {
+		List<ObjetoApresentacao> lidos = new ArrayList<>();
+		for (ValorApresentacao valor : combate.getArray("impactos").orElse(ListaApresentacao.empty()).values()) {
+			if (valor instanceof ObjetoApresentacao objeto) {
 				lidos.add(objeto);
 			}
 		}
@@ -525,8 +538,8 @@ final class TelaCombate extends JPanel implements Notificavel {
 
 	private void lerEventos() {
 		List<String> lidos = new ArrayList<>();
-		for (JsonValue valor : publica.getArray("eventos").orElse(JsonArray.empty()).values()) {
-			if (!(valor instanceof JsonObject evento)) {
+		for (ValorApresentacao valor : publica.getArray("eventos").orElse(ListaApresentacao.empty()).values()) {
+			if (!(valor instanceof ObjetoApresentacao evento)) {
 				continue;
 			}
 			String acao = evento.getString("acao").orElse("");
@@ -572,8 +585,8 @@ final class TelaCombate extends JPanel implements Notificavel {
 		if (rebuild) {
 			painelDados.removeAll();
 			dadosMarcados.clear();
-			JsonObject teste = testeDoMeuParticipante();
-			List<JsonObject> faces = facesDoTeste(teste);
+			ObjetoApresentacao teste = testeDoMeuParticipante();
+			List<ObjetoApresentacao> faces = facesDoTeste(teste);
 			for (Integer indice : dadosSelecionaveis) {
 				BotaoDado botao = new BotaoDado(rotuloDado(indice, faces));
 				botao.setName("dadoCombate:" + indice);
@@ -599,7 +612,7 @@ final class TelaCombate extends JPanel implements Notificavel {
 		}
 	}
 
-	private JsonObject testeDoMeuParticipante() {
+	private ObjetoApresentacao testeDoMeuParticipante() {
 		if (decisaoId.startsWith("COMBATE_GLORIA_DADOS_AGRESSOR_")) {
 			return testeAgressor;
 		}
@@ -613,25 +626,25 @@ final class TelaCombate extends JPanel implements Notificavel {
 		return "AGRESSOR".equals(meu.papel()) ? testeAgressor : testeDefensor;
 	}
 
-	private static List<JsonObject> facesDoTeste(JsonObject teste) {
-		List<JsonObject> faces = new ArrayList<>();
+	private static List<ObjetoApresentacao> facesDoTeste(ObjetoApresentacao teste) {
+		List<ObjetoApresentacao> faces = new ArrayList<>();
 		if (teste == null) {
 			return faces;
 		}
-		for (JsonValue valor : teste.getArray("dados").orElse(JsonArray.empty()).values()) {
-			if (valor instanceof JsonObject objeto) {
+		for (ValorApresentacao valor : teste.getArray("dados").orElse(ListaApresentacao.empty()).values()) {
+			if (valor instanceof ObjetoApresentacao objeto) {
 				faces.add(objeto);
 			}
 		}
 		return faces;
 	}
 
-	private static String rotuloDado(int indice, List<JsonObject> faces) {
+	private static String rotuloDado(int indice, List<ObjetoApresentacao> faces) {
 		String base = "Dado " + (indice + 1);
 		if (indice < 0 || indice >= faces.size()) {
 			return base;
 		}
-		JsonObject face = faces.get(indice);
+		ObjetoApresentacao face = faces.get(indice);
 		boolean sucesso = face.getBoolean("sucesso").orElse(false);
 		int valor = inteiro(face, "valorNumerico", 0);
 		return base + (sucesso ? " (sucesso)" : " (" + valor + ")");
@@ -686,7 +699,7 @@ final class TelaCombate extends JPanel implements Notificavel {
 		return null;
 	}
 
-	static Participante paraTestes(JsonObject objeto) {
+	static Participante paraTestes(ObjetoApresentacao objeto) {
 		return participante(objeto);
 	}
 
@@ -811,18 +824,8 @@ final class TelaCombate extends JPanel implements Notificavel {
 	}
 
 	private void enviarDecisao(String opcao) {
-		JsonObject.Builder comando = JsonObject.builder()
-				.put("acao", Partida.ACAO_RESOLVER_DECISAO)
-				.put("decisaoId", decisaoId)
-				.put("opcao", opcao);
-		if (!dadosMarcados.isEmpty()) {
-			List<JsonValue> dados = new ArrayList<>();
-			for (Integer indice : dadosMarcados) {
-				dados.add(new JsonNumber(BigDecimal.valueOf(indice)));
-			}
-			comando.put("dados", JsonArray.of(dados.toArray(JsonValue[]::new)));
-		}
-		JsonObject payloadComando = comando.build();
+		EventoJogo payloadComando = new EventoJogo.ResolverDecisao(decisaoId, opcao,
+				new ArrayList<>(dadosMarcados));
 		mostrarFeedback("Enviando: " + rotuloOpcao(opcao) + "...", EstiloComercioPorto.CREME);
 		Thread.ofVirtual().name("mermar-combate-decisao").start(() -> {
 			try {
@@ -857,6 +860,12 @@ final class TelaCombate extends JPanel implements Notificavel {
 		aoVoltar.run();
 	}
 
+	void aoReceberErro(ErroJogo erro) {
+		String codigo = erro == null ? "ERRO" : erro.codigo();
+		String mensagem = erro == null || erro.mensagem().isBlank() ? "Falha no comando" : erro.mensagem();
+		mostrarErro(codigo + ": " + mensagem);
+	}
+
 	private void mostrarErro(String texto) {
 		mostrarFeedback(texto, EstiloComercioPorto.VERMELHO_ERRO);
 	}
@@ -876,30 +885,17 @@ final class TelaCombate extends JPanel implements Notificavel {
 		this.notificador = notificador == null ? new Notificador() : notificador;
 	}
 
-	void aoReceber(Envelope envelope) {
-		if (envelope == null) {
+	void aoReceberResultado(ModeloResultado resultado) {
+		if (resultado == null) {
 			return;
 		}
-		if (envelope.tipo() == TipoMensagem.ESTADO_PARTIDA) {
-			atualizar(envelope.payload());
-			return;
-		}
-		if (envelope.tipo() == TipoMensagem.RESULTADO_COMANDO) {
-			JsonObject resposta = envelope.payload();
-			boolean aplicado = resposta.getBoolean("aplicado").orElse(false);
-			boolean duplicado = resposta.getBoolean("duplicado").orElse(false);
-			if (duplicado) {
-				mostrarFeedback("Comando já aplicado anteriormente (duplicado ignorado).",
-						EstiloComercioPorto.CREME);
-			} else if (aplicado) {
-				mostrarFeedback("Decisão de combate enviada.", EstiloComercioPorto.VERDE_OK);
-			} else {
-				mostrarErro("Comando não aplicado.");
-			}
-		} else if (envelope.tipo() == TipoMensagem.ERRO) {
-			String codigo = envelope.payload().getString("codigo").orElse("ERRO");
-			String mensagem = envelope.payload().getString("mensagem").orElse("Falha no comando");
-			mostrarErro(codigo + ": " + mensagem);
+		if (resultado.duplicado()) {
+			mostrarFeedback("Comando já aplicado anteriormente (duplicado ignorado).",
+					EstiloComercioPorto.CREME);
+		} else if (resultado.aplicado()) {
+			mostrarFeedback("Decisão de combate enviada.", EstiloComercioPorto.VERDE_OK);
+		} else {
+			mostrarErro("Comando não aplicado.");
 		}
 	}
 
@@ -1439,12 +1435,12 @@ final class TelaCombate extends JPanel implements Notificavel {
 
 	// ---- Leitura de JSON ----
 
-	private static List<String> lerTextos(JsonArray array) {
+	private static List<String> lerTextos(ListaApresentacao array) {
 		if (array == null) {
 			return List.of();
 		}
 		List<String> textos = new ArrayList<>();
-		for (JsonValue valor : array.values()) {
+		for (ValorApresentacao valor : array.values()) {
 			String texto = valorTexto(valor);
 			if (!texto.isBlank()) {
 				textos.add(texto);
@@ -1453,12 +1449,12 @@ final class TelaCombate extends JPanel implements Notificavel {
 		return List.copyOf(textos);
 	}
 
-	private static List<Integer> lerInteiros(JsonArray array) {
+	private static List<Integer> lerInteiros(ListaApresentacao array) {
 		if (array == null) {
 			return List.of();
 		}
 		List<Integer> inteiros = new ArrayList<>();
-		for (JsonValue valor : array.values()) {
+		for (ValorApresentacao valor : array.values()) {
 			try {
 				inteiros.add(Integer.parseInt(valorTexto(valor).trim()));
 			} catch (NumberFormatException ignorada) {
@@ -1468,22 +1464,22 @@ final class TelaCombate extends JPanel implements Notificavel {
 		return List.copyOf(inteiros);
 	}
 
-	private static String valorTexto(JsonValue valor) {
+	private static String valorTexto(ValorApresentacao valor) {
 		if (valor == null) {
 			return "";
 		}
-		if (valor instanceof JsonString texto) {
+		if (valor instanceof TextoApresentacao texto) {
 			return texto.value() == null ? "" : texto.value();
 		}
 		Object objeto = valor.toJavaObject();
 		return objeto == null ? "" : String.valueOf(objeto);
 	}
 
-	private static int inteiro(JsonObject objeto, String chave) {
+	private static int inteiro(ObjetoApresentacao objeto, String chave) {
 		return inteiro(objeto, chave, 0);
 	}
 
-	private static int inteiro(JsonObject objeto, String chave, int padrao) {
+	private static int inteiro(ObjetoApresentacao objeto, String chave, int padrao) {
 		if (objeto == null) {
 			return padrao;
 		}
@@ -1764,7 +1760,7 @@ final class TelaCombate extends JPanel implements Notificavel {
 			if (participante == null) {
 				return;
 			}
-			JsonObject teste = "AGRESSOR".equals(rotulo) ? testeAgressor : testeDefensor;
+			ObjetoApresentacao teste = "AGRESSOR".equals(rotulo) ? testeAgressor : testeDefensor;
 			g2.setFont(EstiloComercioPorto.fonteSans(Font.BOLD, 10f));
 			g2.setColor(new Color(0xD8C9A8));
 			g2.drawString(EstiloComercioPorto.textoQueCabe(g2,
@@ -1784,10 +1780,10 @@ final class TelaCombate extends JPanel implements Notificavel {
 			int dx = x;
 			int dy = y + 28;
 			int tamanho = 24;
-			List<JsonObject> faces = facesDoTeste(teste);
+			List<ObjetoApresentacao> faces = facesDoTeste(teste);
 			int maximo = Math.min(faces.size(), 10);
 			for (int i = 0; i < maximo; i++) {
-				JsonObject face = faces.get(i);
+				ObjetoApresentacao face = faces.get(i);
 				pintarDado(g2, dx, dy, tamanho, face.getBoolean("sucesso").orElse(false),
 						inteiro(face, "valorNumerico", 0));
 				dx += tamanho + 4;
@@ -1799,7 +1795,7 @@ final class TelaCombate extends JPanel implements Notificavel {
 		}
 
 		private void pintarUltimaRodada(Graphics2D g2, int x, int y, int largura, int altura) {
-			JsonObject rodadaJson = ultimaRodada;
+			ObjetoApresentacao rodadaJson = ultimaRodada;
 			if (rodadaJson == null) {
 				return;
 			}
@@ -1818,7 +1814,7 @@ final class TelaCombate extends JPanel implements Notificavel {
 			String linha = "Agressor " + rotuloAcao(acaoA) + " • Defensor " + rotuloAcao(acaoD)
 					+ " • Impactos: " + impA + " / " + impD;
 			g2.drawString(EstiloComercioPorto.textoQueCabe(g2, linha, g2.getFont(), largura - 28), 14, 42);
-			JsonObject disputa = rodadaJson.getObject("disputa").orElse(JsonObject.empty());
+			ObjetoApresentacao disputa = rodadaJson.getObject("disputa").orElse(ObjetoApresentacao.empty());
 			StringBuilder detalhe = new StringBuilder();
 			if (!disputa.isEmpty()) {
 				if (disputa.getBoolean("semVencedor").orElse(false)) {
@@ -1946,7 +1942,7 @@ final class TelaCombate extends JPanel implements Notificavel {
 				g2.drawString("Nenhum impacto aplicado ainda.", x, y);
 				y += 18;
 			} else {
-				for (JsonObject impacto : impactos) {
+				for (ObjetoApresentacao impacto : impactos) {
 					String texto = textoImpacto(impacto);
 					pintarTextoQuebrado(g2, texto, x, y, larguraTexto, 13);
 					int linhas = linhasDeTexto(g2, texto, larguraTexto);
@@ -1979,7 +1975,7 @@ final class TelaCombate extends JPanel implements Notificavel {
 			g2.dispose();
 		}
 
-		private String textoImpacto(JsonObject impacto) {
+		private String textoImpacto(ObjetoApresentacao impacto) {
 			int ordem = inteiro(impacto, "ordem", 0);
 			String origem = impacto.getString("origem").orElse("?");
 			String alvo = impacto.getString("alvo").orElse("?");

@@ -1,5 +1,7 @@
 package com.dsg.nexusmod.mermar;
 
+import com.dsg.nexusmod.mermar.apresentacao.evento.EventoJogo;
+
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
@@ -66,12 +68,12 @@ class TelaSelecaoEventoTest {
 
 	@Test
 	void exibeSomenteEventosNaoUtilizadosEConfirmaEscolha() throws Exception {
-		AtomicReference<JsonObject> enviado = new AtomicReference<>();
+		AtomicReference<EventoJogo> enviado = new AtomicReference<>();
 		TelaSelecaoEvento tela = new TelaSelecaoEvento(comando -> enviado.set(comando), null);
 		SwingUtilities.invokeAndWait(() -> {
-			tela.iniciar(payload("J1", "J1", JsonArray.of(
+			tela.iniciar(ModelosTeste.visao(payload("J1", "J1", JsonArray.of(
 					opcao("EVENTO-02", "Segundo evento"),
-					opcao("EVENTO-05", "Quinto evento"))));
+					opcao("EVENTO-05", "Quinto evento")))));
 			assertEquals(java.util.List.of("EVENTO-02", "EVENTO-05"), tela.idsCartoes());
 			assertNotNull(encontrar(tela, "evento-EVENTO-02"));
 			assertNotNull(encontrar(tela, "evento-EVENTO-05"));
@@ -101,7 +103,7 @@ class TelaSelecaoEventoTest {
 		TelaSelecaoEvento tela = new TelaSelecaoEvento(comando -> {
 		}, null);
 		SwingUtilities.invokeAndWait(() -> {
-			tela.iniciar(payload("J1", "J2", JsonArray.of(opcao("EVENTO-02", "Segundo evento"))));
+			tela.iniciar(ModelosTeste.visao(payload("J1", "J2", JsonArray.of(opcao("EVENTO-02", "Segundo evento")))));
 			assertNotNull(encontrar(tela, "evento-EVENTO-02"));
 			tela.selecionarEvento("EVENTO-02");
 			assertEquals("", tela.selecionado());
@@ -115,12 +117,12 @@ class TelaSelecaoEventoTest {
 		TelaSelecaoEvento tela = new TelaSelecaoEvento(comando -> {
 		}, () -> concluiu.set(true));
 		SwingUtilities.invokeAndWait(() -> {
-			tela.iniciar(payload("J1", "J1", JsonArray.of(opcao("EVENTO-02", "Segundo evento"))));
+			tela.iniciar(ModelosTeste.visao(payload("J1", "J1", JsonArray.of(opcao("EVENTO-02", "Segundo evento")))));
 			assertFalse(concluiu.get());
-			tela.atualizar(JsonObject.builder()
+			tela.atualizar(ModelosTeste.visao(JsonObject.builder()
 					.put("visaoPublica", JsonObject.builder().build())
 					.put("visaoPrivada", JsonObject.builder().put("jogador", "J1").build())
-					.build());
+					.build()));
 			assertTrue(concluiu.get());
 		});
 	}

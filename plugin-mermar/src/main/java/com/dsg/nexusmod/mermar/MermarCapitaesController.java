@@ -6,12 +6,12 @@ import javax.swing.JPanel;
 import javax.swing.JScrollPane;
 
 import com.dsg.nexusmod.controller.ControllerContent;
-import com.dsg.nexusmod.json.JsonObject;
+import com.dsg.nexusmod.mermar.apresentacao.ModeloPartida;
+import com.dsg.nexusmod.mermar.apresentacao.ModeloSala;
+import com.dsg.nexusmod.mermar.apresentacao.ObjetoApresentacao;
+import com.dsg.nexusmod.mermar.apresentacao.controlador.OuvinteTelaPartida;
+import com.dsg.nexusmod.mermar.aplicacao.porta.Assinatura;
 import com.dsg.nexusmod.mermar.dominio.Catalogo;
-import com.dsg.nexusmod.mermar.rede.BarramentoRede;
-import com.dsg.nexusmod.mermar.rede.ClientePartida;
-import com.dsg.nexusmod.mermar.rede.Envelope;
-import com.dsg.nexusmod.mermar.rede.TipoMensagem;
 import com.dsg.nexusmod.ui.lifecycle.OnChange;
 import com.dsg.nexusmod.ui.lifecycle.OnDispose;
 import com.dsg.nexusmod.ui.lifecycle.OnHide;
@@ -27,8 +27,7 @@ final class MermarCapitaesController implements ControllerContent<JPanel> {
 	private final MermarEstadoJogo estado;
 	private final CapitaesPanel capitaesPanel;
 	private final JPanel panel = new JPanel(new BorderLayout());
-	private BarramentoRede.Ouvinte ouvinte;
-	private boolean ouvindo;
+	private transient Assinatura assinatura;
 
 	MermarCapitaesController() {
 		this(new MermarEstadoJogo(CatalogoXml.carregar()));
@@ -81,56 +80,60 @@ final class MermarCapitaesController implements ControllerContent<JPanel> {
 	}
 
 	private void iniciarOuvinte() {
-		if (ouvindo) {
+		if (assinatura != null) {
 			return;
 		}
-		if (ouvinte == null) {
-			ouvinte = new BarramentoRede.Ouvinte() {
-				@Override
-				public void aoReceber(Envelope envelope) {
-					if (envelope.tipo() == TipoMensagem.ESTADO_PARTIDA) {
-						aplicarPartida(envelope.payload());
-					} else if (envelope.tipo() == TipoMensagem.ESTADO_SALA) {
-						aplicarSala(envelope.payload());
-					}
-				}
-			};
-		}
-		estado.rede().barramento().adicionarOuvinte(ouvinte);
-		ouvindo = true;
+		assinatura = estado.controlador().assinar(new OuvinteTelaPartida() {
+			@Override
+			public void aoAtualizarPartida(ModeloPartida modelo) {
+				aplicarPartida(modelo);
+			}
+
+			@Override
+			public void aoAtualizarSala(ModeloSala sala) {
+				aplicarSala(sala);
+			}
+		});
 	}
 
 	private void pararOuvinte() {
-		if (!ouvindo || ouvinte == null) {
-			return;
+		if (assinatura != null) {
+			assinatura.cancelar();
+			assinatura = null;
 		}
-		estado.rede().barramento().removerOuvinte(ouvinte);
-		ouvindo = false;
 	}
 
 	private void aplicarCache() {
 		aplicarPartida(estado.ultimoEstadoPartida());
 	}
 
-	private void aplicarPartida(JsonObject payload) {
-		capitaesPanel.atualizar(payload, estado.ultimoEstadoSala(), meuId(), meuNome());
+	private void aplicarPartida(ModeloPartida payload) {
+		capitaesPanel.atualizar(payload == null ? null : payload.documento(), estadoSala(), meuId(), meuNome());
 	}
 
-	private void aplicarSala(JsonObject salaPayload) {
-		capitaesPanel.atualizar(estado.ultimoEstadoPartida(), salaPayload, meuId(), meuNome());
+	private void aplicarSala(ModeloSala sala) {
+		ObjetoApresentacao salaPayload = sala == null || sala.snapshot() == null ? null
+				: ObjetoApresentacao.de(sala.snapshot().paraJson());
+		ModeloPartida partida = estado.ultimoEstadoPartida();
+		capitaesPanel.atualizar(partida == null ? null : partida.documento(), salaPayload, meuId(), meuNome());
+	}
+
+	private ObjetoApresentacao estadoSala() {
+		return estado.ultimoEstadoSala() == null ? null
+				: ObjetoApresentacao.de(estado.ultimoEstadoSala().paraJson());
 	}
 
 	private String meuId() {
-		ClientePartida cliente = estado.rede().cliente();
-		if (cliente == null || cliente.idJogador() == null) {
-			return "";
-		}
-		return cliente.idJogador();
+		String id = estado.controladorSala().meuId();
+		return id == null ? "" : id;
 	}
 
 	private String meuNome() {
-		ClientePartida cliente = estado.rede().cliente();
-		String nome = cliente == null ? null : cliente.nome();
-		return nome == null ? "" : nome;
+		ModeloPartida partida = estado.ultimoEstadoPartida();
+		String id = meuId();
+		if (partida != null && partida.nomesJogadores().containsKey(id)) {
+			return partida.nomesJogadores().get(id);
+		}
+		return "";
 	}
 }

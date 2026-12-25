@@ -9,14 +9,10 @@ import java.awt.GridLayout;
 import java.awt.Toolkit;
 import java.awt.datatransfer.DataFlavor;
 import java.awt.datatransfer.StringSelection;
-import java.io.IOException;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
 import java.util.Objects;
-import java.util.Optional;
-import java.util.concurrent.CompletableFuture;
-import java.util.concurrent.ExecutionException;
 import java.util.function.Supplier;
 
 import javax.swing.BorderFactory;
@@ -34,33 +30,26 @@ import javax.swing.JTextField;
 import javax.swing.ListCellRenderer;
 import javax.swing.SwingUtilities;
 
-import com.dsg.nexusmod.json.JsonArray;
-import com.dsg.nexusmod.json.JsonObject;
+import com.dsg.nexusmod.mermar.apresentacao.ListaApresentacao;
+import com.dsg.nexusmod.mermar.apresentacao.ModeloPartida;
+import com.dsg.nexusmod.mermar.apresentacao.ModeloSala;
+import com.dsg.nexusmod.mermar.apresentacao.ObjetoApresentacao;
+import com.dsg.nexusmod.mermar.apresentacao.PreparacaoApresentacao;
+import com.dsg.nexusmod.mermar.apresentacao.controlador.OuvinteTelaPartida;
+import com.dsg.nexusmod.mermar.aplicacao.porta.Assinatura;
+import com.dsg.nexusmod.mermar.aplicacao.porta.ErroJogo;
+import com.dsg.nexusmod.mermar.aplicacao.porta.EstadoConexao;
 import com.dsg.nexusmod.mermar.dominio.ModoCapitaes;
 import com.dsg.nexusmod.mermar.dominio.Sala;
 import com.dsg.nexusmod.mermar.dominio.SalaSnapshot;
-import com.dsg.nexusmod.mermar.rede.BarramentoRede;
-import com.dsg.nexusmod.mermar.rede.ClientePartida;
-import com.dsg.nexusmod.mermar.rede.CodigosErro;
-import com.dsg.nexusmod.mermar.rede.ConfiguracaoRede;
-import com.dsg.nexusmod.mermar.rede.ConviteSala;
-import com.dsg.nexusmod.mermar.rede.EnderecoPublico;
-import com.dsg.nexusmod.mermar.rede.Envelope;
-import com.dsg.nexusmod.mermar.rede.FalhaConexaoException;
-import com.dsg.nexusmod.mermar.rede.SalaHospedada;
-import com.dsg.nexusmod.mermar.rede.ServidorPartida;
-import com.dsg.nexusmod.mermar.rede.SessaoRede;
-import com.dsg.nexusmod.mermar.rede.TipoMensagem;
-import com.dsg.nexusmod.mermar.rede.TunelPublico;
-import com.dsg.nexusmod.mermar.rede.AdaptadorProtocoloJson;
 
 /**
  * Painel de sala em rede: criar/entrar, lista de participantes, prontidão,
  * início validado pelo servidor, reconexão, senha opcional, publicação na
  * internet via túnel bore e exibição clara de falhas. Ações de rede rodam fora
- * da EDT; atualizações chegam pelo {@link BarramentoRede}.
+ * da EDT; atualizações chegam pelo controller de apresentação.
  */
-final class SalaPanel extends JPanel implements BarramentoRede.Ouvinte, Notificavel {
+final class SalaPanel extends JPanel implements Notificavel {
 
 	private static final long serialVersionUID = 1L;
 
@@ -69,9 +58,8 @@ final class SalaPanel extends JPanel implements BarramentoRede.Ouvinte, Notifica
 		String executar() throws Exception;
 	}
 
-	private final SessaoRede sessao;
-	private final ConfiguracaoRede configuracao;
-	private final Runnable aoLimparCache;
+	private final transient ControladorSala controlador;
+	private final ControladorSala.Configuracao configuracao;
 	private final Supplier<ModoCapitaes> modoCapitaes;
 	private final Supplier<Integer> quantidadeJogadoresTeste;
 	private final Supplier<Boolean> cardDrafting;
@@ -114,6 +102,7 @@ final class SalaPanel extends JPanel implements BarramentoRede.Ouvinte, Notifica
 	private final Color corOk = new Color(0x4DA36A);
 	private transient Notificador notificador = new Notificador();
 
+	private transient Assinatura assinatura;
 	private boolean registrado;
 	private boolean operacaoEmAndamento;
 	private SalaSnapshot ultimaSala;
@@ -123,30 +112,14 @@ final class SalaPanel extends JPanel implements BarramentoRede.Ouvinte, Notifica
 	private Runnable aoIrParaTelaJogo = () -> {
 	};
 
-	SalaPanel(SessaoRede sessao) {
-		this(sessao, () -> {
-		});
+	SalaPanel(ControladorSala controlador) {
+		this(controlador, () -> ModoCapitaes.SORTEIO_DIRETO, () -> 0, () -> false);
 	}
 
-	SalaPanel(SessaoRede sessao, Runnable aoLimparCache) {
-		this(sessao, aoLimparCache, () -> ModoCapitaes.SORTEIO_DIRETO);
-	}
-
-	SalaPanel(SessaoRede sessao, Runnable aoLimparCache, Supplier<ModoCapitaes> modoCapitaes) {
-		this(sessao, aoLimparCache, modoCapitaes, () -> 0);
-	}
-
-	SalaPanel(SessaoRede sessao, Runnable aoLimparCache, Supplier<ModoCapitaes> modoCapitaes,
-			Supplier<Integer> quantidadeJogadoresTeste) {
-		this(sessao, aoLimparCache, modoCapitaes, quantidadeJogadoresTeste, () -> false);
-	}
-
-	SalaPanel(SessaoRede sessao, Runnable aoLimparCache, Supplier<ModoCapitaes> modoCapitaes,
+	SalaPanel(ControladorSala controlador, Supplier<ModoCapitaes> modoCapitaes,
 			Supplier<Integer> quantidadeJogadoresTeste, Supplier<Boolean> cardDrafting) {
-		this.sessao = Objects.requireNonNull(sessao, "sessão de rede é obrigatória");
-		this.configuracao = sessao.configuracao();
-		this.aoLimparCache = aoLimparCache == null ? () -> {
-		} : aoLimparCache;
+		this.controlador = Objects.requireNonNull(controlador, "controller de sala é obrigatório");
+		this.configuracao = controlador.configuracao();
 		this.modoCapitaes = modoCapitaes == null ? () -> ModoCapitaes.SORTEIO_DIRETO : modoCapitaes;
 		this.quantidadeJogadoresTeste = quantidadeJogadoresTeste == null ? () -> 0 : quantidadeJogadoresTeste;
 		this.cardDrafting = cardDrafting == null ? () -> false : cardDrafting;
@@ -342,27 +315,19 @@ final class SalaPanel extends JPanel implements BarramentoRede.Ouvinte, Notifica
 		};
 	}
 
-	void aplicarEstadoCache(MermarEstadoJogo estado) {
-		if (estado == null) {
-			return;
-		}
-		BarramentoRede.EstadoConexao conexao = estado.ultimoEstadoConexao();
-		String detalhe = estado.ultimoDetalheConexao();
-		if (conexao != null) {
-			aoMudarEstado(conexao, detalhe);
-		}
-		JsonObject sala = estado.ultimoEstadoSala();
+	void aplicarEstadoAtual() {
+		ModeloSala sala = controlador.salaAtual();
 		if (sala != null) {
-			aoReceber(new Envelope(TipoMensagem.ESTADO_SALA, "", "", 0, sala));
+			aoMudarConexao(sala.conexao(), sala.detalhe());
+			if (sala.snapshot() != null) {
+				atualizarSala(sala.snapshot());
+			}
+			if (sala.partida() != null) {
+				atualizarPartida(sala.partida());
+			}
+		} else {
+			atualizarPublicacaoUi();
 		}
-		JsonObject partida = estado.ultimoEstadoPartida();
-		if (partida != null) {
-			aoReceber(new Envelope(TipoMensagem.ESTADO_PARTIDA, "", "", 0, partida));
-		}
-		if (conexao != null && conexao != BarramentoRede.EstadoConexao.CONECTADO) {
-			aoMudarEstado(conexao, detalhe);
-		}
-		atualizarPublicacaoUi();
 	}
 
 	boolean ouvindo() {
@@ -397,39 +362,65 @@ final class SalaPanel extends JPanel implements BarramentoRede.Ouvinte, Notifica
 		return tituloLobbyLabel.getText();
 	}
 
+	private OuvinteTelaPartida criarOuvinte() {
+		return new OuvinteTelaPartida() {
+			@Override
+			public void aoAtualizarPartida(ModeloPartida modelo) {
+				SwingUtilities.invokeLater(() -> atualizarPartida(modelo));
+			}
+
+			@Override
+			public void aoAtualizarSala(ModeloSala sala) {
+				SwingUtilities.invokeLater(() -> {
+					if (sala == null) {
+						return;
+					}
+					if (sala.snapshot() != null) {
+						atualizarSala(sala.snapshot());
+					}
+					if (sala.partida() != null) {
+						atualizarPartida(sala.partida());
+					}
+					atualizarPublicacaoUi();
+				});
+			}
+
+			@Override
+			public void aoReceberErro(ErroJogo erro) {
+				SwingUtilities.invokeLater(() -> mostrarErroServidor(erro));
+			}
+
+			@Override
+			public void aoMudarConexao(EstadoConexao estado, String detalhe) {
+				SwingUtilities.invokeLater(() -> SalaPanel.this.aoMudarConexao(estado, detalhe));
+			}
+		};
+	}
+
 	void iniciar() {
 		if (registrado) {
 			return;
 		}
-		sessao.barramento().adicionarOuvinte(this);
+		assinatura = controlador.assinar(criarOuvinte());
 		registrado = true;
 		atualizarBotoesAcesso();
+		aplicarEstadoAtual();
 	}
 
 	void parar() {
 		if (registrado) {
-			sessao.barramento().removerOuvinte(this);
+			if (assinatura != null) {
+				assinatura.cancelar();
+				assinatura = null;
+			}
 			registrado = false;
 		}
 	}
 
-	@Override
-	public void aoReceber(Envelope envelope) {
-		try {
-			switch (envelope.tipo()) {
-			case ESTADO_SALA -> atualizarSala(SalaSnapshot.deJson(AdaptadorProtocoloJson.paraNucleo(envelope.payload())));
-			case ESTADO_PARTIDA -> atualizarPartida(envelope.payload());
-			case ERRO -> mostrarErroServidor(envelope.payload());
-			default -> {
-			}
-			}
-		} catch (RuntimeException e) {
-			mostrarErro("Resposta do servidor inválida: " + e.getMessage());
+	void aoMudarConexao(EstadoConexao estado, String detalhe) {
+		if (estado == null) {
+			estado = EstadoConexao.DESCONECTADO;
 		}
-	}
-
-	@Override
-	public void aoMudarEstado(BarramentoRede.EstadoConexao estado, String detalhe) {
 		switch (estado) {
 		case CONECTANDO, RECONECTANDO -> {
 			atualizarStatus(detalhe, corNormal);
@@ -444,8 +435,8 @@ final class SalaPanel extends JPanel implements BarramentoRede.Ouvinte, Notifica
 		}
 		case DESCONECTADO -> {
 			atualizarStatus(detalhe, corErro);
-			ClientePartida cliente = sessao.cliente();
-			boolean podeReconectar = cliente != null && cliente.idJogador() != null && !cliente.estaFechado();
+			boolean podeReconectar = controlador.meuId() != null && !controlador.meuId().isBlank()
+					&& !controlador.clienteFechado();
 			reconectarButton.setVisible(podeReconectar);
 			reconectarButton.setEnabled(podeReconectar);
 			prontoButton.setEnabled(false);
@@ -474,11 +465,10 @@ final class SalaPanel extends JPanel implements BarramentoRede.Ouvinte, Notifica
 				+ (snapshot.intervaloConfirmado() ? "confirmado: " : "provisório (a confirmar): ")
 				+ snapshot.limiteMinimo() + "–" + snapshot.limiteMaximo());
 
-		ClientePartida cliente = sessao.cliente();
-		String meuId = cliente == null ? null : cliente.idJogador();
+		String meuId = controlador.meuId();
 		SalaSnapshot.Participante eu = meuId == null ? null : snapshot.participante(meuId);
 		boolean souAnfitriao = meuId != null && meuId.equals(snapshot.anfitriaoId());
-		enderecoLabel.setText(textoEndereco(meuId, souAnfitriao, cliente));
+		enderecoLabel.setText(textoEndereco(meuId, souAnfitriao));
 
 		prontoButton.setVisible(!iniciada);
 		prontoButton.setEnabled(!iniciada && eu != null && eu.conectado());
@@ -487,8 +477,10 @@ final class SalaPanel extends JPanel implements BarramentoRede.Ouvinte, Notifica
 		iniciarButton.setEnabled(souAnfitriao && !iniciada && podeIniciar(snapshot));
 		iniciarButton.setToolTipText(
 				"Requer todos os participantes conectados e prontos, dentro do intervalo configurado (provisório a confirmar)");
-		reconectarButton.setVisible(cliente != null && cliente.idJogador() != null && !cliente.conectado());
-		reconectarButton.setEnabled(cliente != null && !cliente.conectado());
+		boolean podeReconectar = controlador.meuId() != null && !controlador.meuId().isBlank()
+				&& !controlador.clienteConectado();
+		reconectarButton.setVisible(podeReconectar);
+		reconectarButton.setEnabled(podeReconectar);
 		if (!iniciada) {
 			partidaIniciada = false;
 			decisaoLabel.setText("");
@@ -498,28 +490,23 @@ final class SalaPanel extends JPanel implements BarramentoRede.Ouvinte, Notifica
 		atualizarBotoesAcesso();
 	}
 
-	private String textoEndereco(String meuId, boolean souAnfitriao, ClientePartida cliente) {
-		if (souAnfitriao && sessao.servidor() != null) {
-			ServidorPartida servidor = sessao.servidor();
-			List<String> enderecos = new ArrayList<>(servidor.enderecosLocais());
-			if (!enderecos.contains("127.0.0.1")) {
-				enderecos.add("127.0.0.1");
-			}
+	private String textoEndereco(String meuId, boolean souAnfitriao) {
+		ControladorSala.ConexaoApresentacao conexao = controlador.conexao();
+		if (souAnfitriao && conexao.servidorAtivo()) {
 			StringBuilder sb = new StringBuilder("Anfitrião ouvindo em ");
-			for (int i = 0; i < enderecos.size(); i++) {
+			for (int i = 0; i < conexao.enderecosLocais().size(); i++) {
 				if (i > 0) {
 					sb.append(", ");
 				}
-				sb.append(enderecos.get(i)).append(':').append(servidor.portaLocal());
+				sb.append(conexao.enderecosLocais().get(i)).append(':').append(conexao.portaLocal());
 			}
-			EnderecoPublico publico = sessao.enderecoPublico();
-			if (publico != null) {
-				sb.append(" | Endereço público: ").append(publico.texto());
+			if (conexao.enderecoPublico() != null) {
+				sb.append(" | Endereço público: ").append(conexao.enderecoPublico());
 			}
 			return sb.toString();
 		}
-		if (cliente != null) {
-			return "Conectado ao anfitrião em " + cliente.host() + ":" + cliente.porta()
+		if (conexao.hostCliente() != null) {
+			return "Conectado ao anfitrião em " + conexao.hostCliente() + ":" + conexao.portaCliente()
 					+ (meuId == null ? "" : " (" + meuId + ")");
 		}
 		return "";
@@ -536,49 +523,55 @@ final class SalaPanel extends JPanel implements BarramentoRede.Ouvinte, Notifica
 		return snapshot.participantes().stream().allMatch(p -> p.conectado() && p.pronto());
 	}
 
-	private void atualizarPartida(JsonObject payload) {
+	private void atualizarPartida(ModeloPartida payload) {
+		if (payload == null) {
+			return;
+		}
 		partidaIniciada = true;
-		payload.getObject("sala").ifPresent(json -> atualizarSala(SalaSnapshot.deJson(AdaptadorProtocoloJson.paraNucleo(json))));
+		SalaSnapshot sala = controlador.salaAtual() == null ? null : controlador.salaAtual().snapshot();
+		if (sala != null) {
+			atualizarSala(sala);
+		}
 		prontoButton.setEnabled(false);
 		iniciarButton.setEnabled(false);
-		reconectarButton.setVisible(sessao.cliente() != null && !sessao.cliente().conectado());
-		if (payload.getObject("decisaoPendente").isPresent()) {
-			JsonObject decisao = payload.getObject("decisaoPendente").get();
-			String descricao = decisao.getString("descricao").orElse("decisão pendente");
-			List<String> opcoes = new ArrayList<>();
-			decisao.getArray("opcoes").ifPresent(array -> array.values()
-					.forEach(valor -> opcoes.add(String.valueOf(valor.toJavaObject()))));
-			String complemento = opcoes.isEmpty() ? "" : " Opções: " + String.join(", ", opcoes);
-			decisaoLabel.setText("Sua decisão pendente: " + descricao + "." + complemento);
-		} else if (payload.getString("aguardandoJogador").isPresent()) {
-			String jogador = payload.getString("aguardandoJogador").orElse("?");
-			decisaoLabel.setText("Partida aguardando decisão de " + jogador + " (sem avançar automaticamente).");
+		reconectarButton.setVisible(controlador.meuId() != null && !controlador.clienteConectado());
+		if (payload.decisaoPendente() != null) {
+			var decisao = payload.decisaoPendente();
+			String complemento = decisao.opcoes().isEmpty() ? ""
+					: " Opções: " + String.join(", ", decisao.opcoes());
+			decisaoLabel.setText("Sua decisão pendente: "
+					+ (decisao.descricao().isBlank() ? "decisão pendente" : decisao.descricao())
+					+ "." + complemento);
+		} else if (payload.aguardandoJogador() != null && !payload.aguardandoJogador().isBlank()) {
+			decisaoLabel.setText("Partida aguardando decisão de " + payload.aguardandoJogador()
+					+ " (sem avançar automaticamente).");
 		} else {
 			decisaoLabel.setText("Partida iniciada — estado autorizado recebido.");
 		}
-		payload.getObject("preparacao").ifPresent(this::atualizarPreparacao);
+		atualizarPreparacao(payload.preparacao());
 		atualizarStatus("Partida em andamento.", corOk);
 	}
 
-	private void atualizarPreparacao(JsonObject preparacao) {
-		JsonObject publica = preparacao.getObject("publica").orElse(JsonObject.empty());
-		JsonObject privada = preparacao.getObject("privada").orElse(JsonObject.empty());
-		preparacaoRevelada = publica.getBoolean("revelada").orElse(false);
+	private void atualizarPreparacao(PreparacaoApresentacao preparacao) {
+		if (preparacao == null || !preparacao.presente()) {
+			return;
+		}
+		preparacaoRevelada = preparacao.revelada();
 		preparacaoPanel.setVisible(true);
-		preparacaoPrivadaArea.setText(textoPreparacaoPrivada(privada, preparacaoRevelada));
-		preparacaoPublicaArea.setText(textoPreparacaoPublica(publica));
-		if (!preparacaoRevelada && privada.getObject("decisaoPendente").isPresent()) {
+		preparacaoPrivadaArea.setText(textoPreparacaoPrivada(preparacao.privada(), preparacaoRevelada));
+		preparacaoPublicaArea.setText(textoPreparacaoPublica(preparacao.publica()));
+		if (!preparacaoRevelada && preparacao.privada().getObject("decisaoPendente").isPresent()) {
 			decisaoLabel.setText("Escolha secreta pendente: use a aba Barco na tela Jogo.");
 		}
 	}
 
-	private String textoPreparacaoPrivada(JsonObject privada, boolean revelada) {
+	private String textoPreparacaoPrivada(ObjetoApresentacao privada, boolean revelada) {
 		StringBuilder texto = new StringBuilder("Privado — ");
-		JsonObject capitao = privada.getObject("capitao").orElse(null);
+		ObjetoApresentacao capitao = privada.getObject("capitao").orElse(null);
 		if (capitao != null) {
 			texto.append("capitão ").append(capitao.getString("nome").orElse("?"))
 					.append(" (").append(capitao.getString("portoOrigem").orElse("?")).append(")");
-			JsonObject pericias = capitao.getObject("pericias").orElse(null);
+			ObjetoApresentacao pericias = capitao.getObject("pericias").orElse(null);
 			if (pericias != null) {
 				texto.append(" | N").append(numero(pericias, "navegacao"))
 						.append(" R").append(numero(pericias, "rastrear"))
@@ -586,7 +579,7 @@ final class SalaPanel extends JPanel implements BarramentoRede.Ouvinte, Notifica
 						.append(" I").append(numero(pericias, "influencia"));
 			}
 		}
-		JsonObject navio = privada.getObject("navio").orElse(null);
+		ObjetoApresentacao navio = privada.getObject("navio").orElse(null);
 		if (navio != null) {
 			texto.append("\nEmbarcação: ").append(navio.getString("tipoRotulo")
 					.orElse(navio.getString("tipo").orElse("?")));
@@ -604,17 +597,17 @@ final class SalaPanel extends JPanel implements BarramentoRede.Ouvinte, Notifica
 		if (revelada) {
 			texto.append("\nOuro: ").append(numero(privada, "ouro"))
 					.append(" | Cartas de glória: ")
-					.append(privada.getArray("cartasGloria").map(JsonArray::size).orElse(0));
+					.append(privada.getArray("cartasGloria").map(ListaApresentacao::size).orElse(0));
 		}
 		return texto.toString();
 	}
 
-	private String textoPreparacaoPublica(JsonObject publica) {
+	private String textoPreparacaoPublica(ObjetoApresentacao publica) {
 		StringBuilder texto = new StringBuilder();
-		texto.append("Mesa: ").append(publica.getArray("zonas").map(JsonArray::size).orElse(0))
-				.append(" zonas, ").append(publica.getArray("portos").map(JsonArray::size).orElse(0))
+		texto.append("Mesa: ").append(publica.getArray("zonas").map(ListaApresentacao::size).orElse(0))
+				.append(" zonas, ").append(publica.getArray("portos").map(ListaApresentacao::size).orElse(0))
 				.append(" portos | missões reveladas: ")
-				.append(publica.getArray("missoesReveladas").map(JsonArray::size).orElse(0));
+				.append(publica.getArray("missoesReveladas").map(ListaApresentacao::size).orElse(0));
 		boolean revelada = publica.getBoolean("revelada").orElse(false);
 		if (!revelada) {
 			List<String> aguardando = new ArrayList<>();
@@ -625,17 +618,17 @@ final class SalaPanel extends JPanel implements BarramentoRede.Ouvinte, Notifica
 		} else {
 			texto.append("\nRevelação simultânea concluída. Primeiro jogador: ")
 					.append(publica.getString("primeiroJogador").orElse("?"));
-			JsonObject capitaes = publica.getObject("capitaes").orElse(JsonObject.empty());
-			JsonObject navios = publica.getObject("navios").orElse(JsonObject.empty());
+			ObjetoApresentacao capitaes = publica.getObject("capitaes").orElse(ObjetoApresentacao.empty());
+			ObjetoApresentacao navios = publica.getObject("navios").orElse(ObjetoApresentacao.empty());
 			for (String jogador : capitaes.keys()) {
-				JsonObject capitao = capitaes.getObject(jogador).orElse(JsonObject.empty());
-				JsonObject navio = navios.getObject(jogador).orElse(JsonObject.empty());
+				ObjetoApresentacao capitao = capitaes.getObject(jogador).orElse(ObjetoApresentacao.empty());
+				ObjetoApresentacao navio = navios.getObject(jogador).orElse(ObjetoApresentacao.empty());
 				texto.append("\n").append(jogador).append(": ")
 						.append(capitao.getString("nome").orElse("?"))
 						.append(" — ").append(navio.getString("tipoRotulo").orElse("?"));
 			}
 		}
-		JsonObject gloria = publica.getObject("gloriaPublica").orElse(JsonObject.empty());
+		ObjetoApresentacao gloria = publica.getObject("gloriaPublica").orElse(ObjetoApresentacao.empty());
 		texto.append("\nGlória pública: ");
 		if (gloria.isEmpty()) {
 			texto.append("0");
@@ -649,28 +642,29 @@ final class SalaPanel extends JPanel implements BarramentoRede.Ouvinte, Notifica
 		return texto.toString();
 	}
 
-	private static String numero(JsonObject objeto, String chave) {
+	private static String numero(ObjetoApresentacao objeto, String chave) {
 		return objeto.getNumber(chave)
 				.map(valor -> valor.stripTrailingZeros().toPlainString())
 				.orElse("?");
 	}
 
-	private void mostrarErroServidor(JsonObject payload) {
-		String mensagem = payload.getString("mensagem").orElse("Erro do servidor");
-		String codigo = payload.getString("codigo").orElse("");
+	private void mostrarErroServidor(ErroJogo erro) {
+		String mensagem = erro == null || erro.mensagem().isBlank() ? "Erro do servidor" : erro.mensagem();
+		String codigo = erro == null ? "" : erro.codigo();
 		mostrarErro("Erro do servidor: " + mensagem + (codigo.isBlank() ? "" : " [" + codigo + "]"));
 	}
 
 	private void atualizarBotoesAcesso() {
-		boolean bloqueado = operacaoEmAndamento || lobbyPanel.isVisible() || sessao.ativa();
+		boolean bloqueado = operacaoEmAndamento || lobbyPanel.isVisible() || controlador.ativa();
 		criarButton.setEnabled(!bloqueado);
 		entrarButton.setEnabled(!bloqueado);
 		atualizarPublicacaoUi();
 	}
 
 	private void atualizarPublicacaoUi() {
-		boolean podePublicar = sessao.anfitriao() && sessao.servidor() != null
-				&& sessao.configuracaoPublicacao().habilitada();
+		ControladorSala.ConexaoApresentacao conexao = controlador.conexao();
+		boolean podePublicar = controlador.anfitriao() && conexao.servidorAtivo()
+				&& conexao.publicacaoHabilitada();
 		publicacaoPanel.setVisible(podePublicar);
 		if (!podePublicar) {
 			enderecoPublicoField.setText("");
@@ -678,19 +672,19 @@ final class SalaPanel extends JPanel implements BarramentoRede.Ouvinte, Notifica
 			copiarConviteButton.setEnabled(false);
 			return;
 		}
-		EnderecoPublico endereco = sessao.enderecoPublico();
-		enderecoPublicoField.setText(endereco == null ? "" : endereco.texto());
+		String endereco = conexao.enderecoPublico();
+		enderecoPublicoField.setText(endereco == null ? "" : endereco);
 		copiarConviteButton.setEnabled(endereco != null && !operacaoEmAndamento);
-		TunelPublico.Estado estado = sessao.estadoPublicacao();
-		if (estado == TunelPublico.Estado.PUBLICANDO) {
+		String estado = conexao.estadoPublicacao();
+		if ("PUBLICANDO".equals(estado)) {
 			publicarButton.setText("Publicando...");
 			publicarButton.setEnabled(false);
-		} else if (estado == TunelPublico.Estado.PUBLICADO) {
+		} else if ("PUBLICADO".equals(estado)) {
 			publicarButton.setText("Parar publicação");
 			publicarButton.setEnabled(!operacaoEmAndamento);
 		} else {
 			publicarButton.setText("Publicar para internet");
-			publicarButton.setEnabled(!operacaoEmAndamento && sessao.ativa());
+			publicarButton.setEnabled(!operacaoEmAndamento && controlador.ativa());
 		}
 	}
 
@@ -714,15 +708,14 @@ final class SalaPanel extends JPanel implements BarramentoRede.Ouvinte, Notifica
 			return;
 		}
 		if (jogadoresTeste < 0 || jogadoresTeste > 4
-				|| jogadoresTeste + 1 > configuracao.limiteMaximoJogadores()) {
+				|| jogadoresTeste + 1 > configuracao.limiteMaximo()) {
 			mostrarErro("Quantidade de jogadores de teste inválida para o limite da sala (0 a 4).");
 			return;
 		}
 		String senha = lerSenha(senhaCriarField);
-		aoLimparCache.run();
 		executarAssincrono("Criando sala e conectando cliente local...", () -> {
-			SalaHospedada hospedada = sessao.hospedar(nomeSala, nomeAnfitriao, porta, jogadoresTeste,
-					modoCapitaes.get(), Boolean.TRUE.equals(cardDrafting.get()), senha);
+			ControladorSala.Hospedagem hospedada = controlador.hospedar(nomeSala, nomeAnfitriao, porta,
+					jogadoresTeste, modoCapitaes.get(), Boolean.TRUE.equals(cardDrafting.get()), senha);
 			return "Sala '" + hospedada.nomeSala() + "' criada em " + hospedada.textoEnderecos()
 					+ " — aguardando jogadores (intervalo "
 					+ (hospedada.intervaloConfirmado() ? "confirmado" : "provisório a confirmar") + ": "
@@ -748,23 +741,22 @@ final class SalaPanel extends JPanel implements BarramentoRede.Ouvinte, Notifica
 			return;
 		}
 		String senha = lerSenha(senhaEntrarField);
-		aoLimparCache.run();
 		executarAssincrono("Conectando ao anfitrião " + host + ":" + porta + "...", () -> {
-			sessao.entrar(host, porta, nome, senha);
+			controlador.entrar(host, porta, nome, senha);
 			return null;
 		});
 	}
 
 	private void acaoPublicar() {
-		if (sessao.estadoPublicacao() == TunelPublico.Estado.PUBLICADO) {
+		if ("PUBLICADO".equals(controlador.estadoPublicacao())) {
 			executarAssincrono("Parando publicação...", () -> {
-				sessao.pararPublicacao();
+				controlador.pararPublicacao();
 				return "Publicação para internet parada.";
 			}, this::atualizarPublicacaoUi);
 			return;
 		}
 		executarAssincrono("Publicando sala para internet...", () -> {
-			EnderecoPublico endereco = aguardarPublicacao(sessao.publicarSala());
+			ControladorSala.EnderecoPublicoApresentacao endereco = controlador.publicarSala();
 			return "Sala publicada em " + endereco.texto()
 					+ " — use 'Copiar convite' e envie aos convidados.";
 		}, this::atualizarPublicacaoUi);
@@ -799,11 +791,10 @@ final class SalaPanel extends JPanel implements BarramentoRede.Ouvinte, Notifica
 	}
 
 	boolean aplicarConvite(String texto) {
-		Optional<ConviteSala.Convite> convite = ConviteSala.parse(texto);
-		if (convite.isEmpty()) {
+		ControladorSala.ConviteApresentacao valor = controlador.converterConvite(texto);
+		if (valor == null) {
 			return false;
 		}
-		ConviteSala.Convite valor = convite.get();
 		hostField.setText(valor.host());
 		portaEntrarField.setText(String.valueOf(valor.porta()));
 		senhaEntrarField.setText(valor.senha() == null ? "" : valor.senha());
@@ -812,26 +803,7 @@ final class SalaPanel extends JPanel implements BarramentoRede.Ouvinte, Notifica
 	}
 
 	String textoConviteAtual() {
-		EnderecoPublico endereco = sessao.enderecoPublico();
-		if (endereco == null) {
-			return null;
-		}
-		return ConviteSala.formatar(endereco, senhaSalaAtual);
-	}
-
-	private static EnderecoPublico aguardarPublicacao(CompletableFuture<EnderecoPublico> futuro) throws Exception {
-		try {
-			return futuro.get();
-		} catch (ExecutionException e) {
-			Throwable causa = e.getCause();
-			if (causa instanceof Exception excecao) {
-				throw excecao;
-			}
-			if (causa instanceof Error erro) {
-				throw erro;
-			}
-			throw new IOException(causa == null ? "Falha ao publicar a sala" : causa.getMessage(), causa);
-		}
+		return controlador.formatarConviteAtual(senhaSalaAtual);
 	}
 
 	private static String lerSenha(JPasswordField campo) {
@@ -845,20 +817,15 @@ final class SalaPanel extends JPanel implements BarramentoRede.Ouvinte, Notifica
 	}
 
 	private static String detalheErro(Exception e) {
-		String mensagem = e.getMessage() == null || e.getMessage().isBlank()
+		return e.getMessage() == null || e.getMessage().isBlank()
 				? e.getClass().getSimpleName()
 				: e.getMessage();
-		if (e instanceof FalhaConexaoException falha && falha.codigo() != null && !falha.codigo().isBlank()
-				&& !CodigosErro.CONEXAO_RECUSADA.equals(falha.codigo())) {
-			return mensagem + " [" + falha.codigo() + "]";
-		}
-		return mensagem;
 	}
 
 	private void acaoPronto() {
 		boolean alvo = true;
-		if (ultimaSala != null && sessao.cliente() != null) {
-			SalaSnapshot.Participante eu = ultimaSala.participante(sessao.cliente().idJogador());
+		if (ultimaSala != null && controlador.meuId() != null) {
+			SalaSnapshot.Participante eu = ultimaSala.participante(controlador.meuId());
 			if (eu != null) {
 				alvo = !eu.pronto();
 			}
@@ -866,7 +833,7 @@ final class SalaPanel extends JPanel implements BarramentoRede.Ouvinte, Notifica
 		final boolean novoPronto = alvo;
 		final boolean convidado = souConvidado();
 		executarAssincrono("Enviando prontidão...", () -> {
-			sessao.marcarPronto(novoPronto);
+			controlador.marcarPronto(novoPronto);
 			return null;
 		}, () -> {
 			if (convidado && novoPronto) {
@@ -877,28 +844,28 @@ final class SalaPanel extends JPanel implements BarramentoRede.Ouvinte, Notifica
 
 	private void acaoIniciar() {
 		executarAssincrono("Solicitando início da partida ao servidor...", () -> {
-			sessao.iniciarPartida();
+			controlador.iniciarPartida();
 			return null;
 		}, this::irParaTelaJogo);
 	}
 
 	private void acaoReconectar() {
 		executarAssincrono("Reconectando com a mesma identidade...", () -> {
-			sessao.reconectar();
+			controlador.reconectar();
 			return null;
 		});
 	}
 
 	private void acaoSair() {
 		executarAssincrono("Saindo da sala...", () -> {
-			sessao.sair();
+			controlador.sair();
 			SwingUtilities.invokeLater(this::limparSala);
 			return "Fora da sala.";
 		});
 	}
 
 	private void limparSala() {
-		sessao.pararPublicacao();
+		controlador.pararPublicacao();
 		senhaSalaAtual = null;
 		ultimaSala = null;
 		partidaIniciada = false;
@@ -915,7 +882,7 @@ final class SalaPanel extends JPanel implements BarramentoRede.Ouvinte, Notifica
 		enderecoPublicoField.setText("");
 		decisaoLabel.setText("");
 		atualizarBotoesAcesso();
-		aoLimparCache.run();
+		controlador.limparAtualizacaoSala();
 	}
 
 	private void executarAssincrono(String descricao, AcaoRede acao) {
@@ -951,11 +918,11 @@ final class SalaPanel extends JPanel implements BarramentoRede.Ouvinte, Notifica
 	}
 
 	private boolean souConvidado() {
-		ClientePartida cliente = sessao.cliente();
-		if (cliente == null || cliente.idJogador() == null || ultimaSala == null) {
+		String meuId = controlador.meuId();
+		if (meuId == null || meuId.isBlank() || ultimaSala == null) {
 			return false;
 		}
-		return !cliente.idJogador().equals(ultimaSala.anfitriaoId());
+		return !meuId.equals(ultimaSala.anfitriaoId());
 	}
 
 	void definirAoIrParaTelaJogo(Runnable aoIrParaTelaJogo) {

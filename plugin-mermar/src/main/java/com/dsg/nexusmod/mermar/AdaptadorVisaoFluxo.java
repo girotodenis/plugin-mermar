@@ -4,9 +4,9 @@ import java.math.BigDecimal;
 import java.util.ArrayList;
 import java.util.List;
 
-import com.dsg.nexusmod.json.JsonArray;
-import com.dsg.nexusmod.json.JsonObject;
-import com.dsg.nexusmod.json.JsonValue;
+import com.dsg.nexusmod.mermar.apresentacao.ListaApresentacao;
+import com.dsg.nexusmod.mermar.apresentacao.ObjetoApresentacao;
+import com.dsg.nexusmod.mermar.apresentacao.ValorApresentacao;
 import com.dsg.nexusmod.mermar.aplicacao.fluxo.VisaoFluxo;
 
 /** Adapta o payload autorizado do protocolo para a projeção neutra de fluxo. */
@@ -15,12 +15,12 @@ final class AdaptadorVisaoFluxo {
 	private AdaptadorVisaoFluxo() {
 	}
 
-	static VisaoFluxo converter(JsonObject payload, String meuIdInformado) {
+	static VisaoFluxo converter(ObjetoApresentacao payload, String meuIdInformado) {
 		if (payload == null) {
 			return VisaoFluxo.builder().jogadorId(meuIdInformado).build();
 		}
-		JsonObject publica = payload.getObject("visaoPublica").orElse(JsonObject.empty());
-		JsonObject privada = payload.getObject("visaoPrivada").orElse(JsonObject.empty());
+		ObjetoApresentacao publica = payload.getObject("visaoPublica").orElse(ObjetoApresentacao.empty());
+		ObjetoApresentacao privada = payload.getObject("visaoPrivada").orElse(ObjetoApresentacao.empty());
 		String meuId = meuIdInformado == null ? "" : meuIdInformado;
 		if (meuId.isBlank()) {
 			meuId = privada.getString("jogador").orElse("");
@@ -32,7 +32,7 @@ final class AdaptadorVisaoFluxo {
 		String aguardandoJogador = publica.getString("aguardandoJogador").orElse("");
 		String aguardandoDecisaoDe = publica.getString("aguardandoDecisaoDe").orElse("");
 
-		JsonObject decisaoJson = payload.getObject("decisaoPendente")
+		ObjetoApresentacao decisaoJson = payload.getObject("decisaoPendente")
 				.or(() -> privada.getObject("decisaoPendente")).orElse(null);
 		VisaoFluxo.DecisaoFluxo decisao = null;
 		if (decisaoJson != null && !decisaoJson.isEmpty()) {
@@ -40,15 +40,15 @@ final class AdaptadorVisaoFluxo {
 					decisaoJson.getString("id").orElse(""),
 					decisaoJson.getString("jogador").orElse(""),
 					decisaoJson.getString("descricao").orElse(""),
-					textos(decisaoJson.getArray("opcoes").orElse(JsonArray.empty())),
-					inteiros(decisaoJson.getArray("dadosSelecionaveis").orElse(JsonArray.empty())));
+					textos(decisaoJson.getArray("opcoes").orElse(ListaApresentacao.empty())),
+					inteiros(decisaoJson.getArray("dadosSelecionaveis").orElse(ListaApresentacao.empty())));
 		}
 
 		VisaoFluxo.PreparacaoFluxo preparacao = VisaoFluxo.PreparacaoFluxo.ausente();
-		JsonObject prep = payload.getObject("preparacao").orElse(null);
+		ObjetoApresentacao prep = payload.getObject("preparacao").orElse(null);
 		if (prep != null) {
-			JsonObject prepPublica = prep.getObject("publica").orElse(JsonObject.empty());
-			JsonObject prepPrivada = prep.getObject("privada").orElse(JsonObject.empty());
+			ObjetoApresentacao prepPublica = prep.getObject("publica").orElse(ObjetoApresentacao.empty());
+			ObjetoApresentacao prepPrivada = prep.getObject("privada").orElse(ObjetoApresentacao.empty());
 			boolean draftAtivo = prepPublica.getObject("draft")
 					.flatMap(draft -> draft.getBoolean("ativo")).orElse(false);
 			String decisaoPrepId = prepPrivada.getObject("decisaoPendente")
@@ -68,19 +68,19 @@ final class AdaptadorVisaoFluxo {
 		}
 
 		VisaoFluxo.SelecaoEventoFluxo selecao = VisaoFluxo.SelecaoEventoFluxo.ausente();
-		JsonObject selecaoJson = publica.getObject("selecaoEvento").orElse(null);
+		ObjetoApresentacao selecaoJson = publica.getObject("selecaoEvento").orElse(null);
 		if (selecaoJson != null) {
 			selecao = new VisaoFluxo.SelecaoEventoFluxo(true,
 					selecaoJson.getBoolean("pendente").orElse(false),
 					selecaoJson.getString("responsavel").orElse(""),
-					idsDeObjetos(selecaoJson.getArray("opcoes").orElse(JsonArray.empty())));
+					idsDeObjetos(selecaoJson.getArray("opcoes").orElse(ListaApresentacao.empty())));
 		}
 
 		boolean sucessao = privada.getObject("sucessaoPendente")
 				.flatMap(s -> s.getBoolean("escolhaPendente")).orElse(false);
 
 		VisaoFluxo.CombateFluxo combate = VisaoFluxo.CombateFluxo.ausente();
-		JsonObject combateJson = publica.getObject("combate").orElse(null);
+		ObjetoApresentacao combateJson = publica.getObject("combate").orElse(null);
 		if (combateJson != null && !combateJson.isEmpty()) {
 			String agressor = combateJson.getString("agressor").orElse("");
 			String defensor = combateJson.getString("defensor").orElse("");
@@ -99,7 +99,7 @@ final class AdaptadorVisaoFluxo {
 		}
 
 		VisaoFluxo.ResumoFluxo resumo = VisaoFluxo.ResumoFluxo.ausente();
-		JsonObject resumoJson = privada.getObject("resumoTurno").orElse(null);
+		ObjetoApresentacao resumoJson = privada.getObject("resumoTurno").orElse(null);
 		if (resumoJson != null && !resumoJson.isEmpty()) {
 			resumo = new VisaoFluxo.ResumoFluxo(true, resumoJson.getString("id").orElse(""),
 					resumoJson.getBoolean("lido").orElse(false));
@@ -122,15 +122,15 @@ final class AdaptadorVisaoFluxo {
 				.build();
 	}
 
-	private static int inteiro(JsonObject objeto, String chave) {
+	private static int inteiro(ObjetoApresentacao objeto, String chave) {
 		return objeto.getNumber(chave).map(BigDecimal::intValue).orElse(0);
 	}
 
-	private static List<String> textos(JsonArray array) {
+	private static List<String> textos(ListaApresentacao array) {
 		List<String> valores = new ArrayList<>();
-		for (JsonValue valor : array.values()) {
+		for (ValorApresentacao valor : array.values()) {
 			if (valor != null) {
-				String texto = valor instanceof com.dsg.nexusmod.json.JsonString s ? s.value()
+				String texto = valor instanceof com.dsg.nexusmod.mermar.apresentacao.TextoApresentacao s ? s.value()
 						: String.valueOf(valor.toJavaObject());
 				if (!texto.isBlank() && !"null".equals(texto)) {
 					valores.add(texto);
@@ -140,20 +140,20 @@ final class AdaptadorVisaoFluxo {
 		return List.copyOf(valores);
 	}
 
-	private static List<Integer> inteiros(JsonArray array) {
+	private static List<Integer> inteiros(ListaApresentacao array) {
 		List<Integer> valores = new ArrayList<>();
-		for (JsonValue valor : array.values()) {
-			if (valor instanceof com.dsg.nexusmod.json.JsonNumber numero) {
+		for (ValorApresentacao valor : array.values()) {
+			if (valor instanceof com.dsg.nexusmod.mermar.apresentacao.NumeroApresentacao numero) {
 				valores.add(numero.value().intValue());
 			}
 		}
 		return List.copyOf(valores);
 	}
 
-	private static List<String> idsDeObjetos(JsonArray array) {
+	private static List<String> idsDeObjetos(ListaApresentacao array) {
 		List<String> ids = new ArrayList<>();
-		for (JsonValue valor : array.values()) {
-			if (valor instanceof JsonObject objeto) {
+		for (ValorApresentacao valor : array.values()) {
+			if (valor instanceof ObjetoApresentacao objeto) {
 				String id = objeto.getString("id").orElse("");
 				if (!id.isBlank()) {
 					ids.add(id);

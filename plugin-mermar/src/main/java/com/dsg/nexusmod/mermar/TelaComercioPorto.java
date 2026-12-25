@@ -36,18 +36,22 @@ import javax.swing.SwingUtilities;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
-import com.dsg.nexusmod.json.JsonArray;
-import com.dsg.nexusmod.json.JsonObject;
-import com.dsg.nexusmod.json.JsonString;
-import com.dsg.nexusmod.json.JsonValue;
+import com.dsg.nexusmod.mermar.apresentacao.ListaApresentacao;
+import com.dsg.nexusmod.mermar.apresentacao.ModeloPartida;
+import com.dsg.nexusmod.mermar.apresentacao.ModeloResultado;
+import com.dsg.nexusmod.mermar.apresentacao.ObjetoApresentacao;
+import com.dsg.nexusmod.mermar.apresentacao.TextoApresentacao;
+import com.dsg.nexusmod.mermar.apresentacao.ValorApresentacao;
+import com.dsg.nexusmod.mermar.apresentacao.controlador.FonteAtualizacoesPartida;
+import com.dsg.nexusmod.mermar.apresentacao.controlador.OuvinteTelaPartida;
+import com.dsg.nexusmod.mermar.apresentacao.evento.EventoJogo;
+import com.dsg.nexusmod.mermar.aplicacao.porta.Assinatura;
+import com.dsg.nexusmod.mermar.aplicacao.porta.ErroJogo;
 import com.dsg.nexusmod.mermar.aplicacao.previsao.ContextoOperacaoPorto;
 import com.dsg.nexusmod.mermar.aplicacao.previsao.PrevisaoPorto;
 import com.dsg.nexusmod.mermar.dominio.Catalogo;
 import com.dsg.nexusmod.mermar.dominio.InterpretacaoPrecoCompra;
 import com.dsg.nexusmod.mermar.dominio.Turno;
-import com.dsg.nexusmod.mermar.rede.BarramentoRede;
-import com.dsg.nexusmod.mermar.rede.Envelope;
-import com.dsg.nexusmod.mermar.rede.TipoMensagem;
 import com.dsg.nexusmod.mermar.recursos.CatalogoXml;
 
 /**
@@ -68,7 +72,7 @@ abstract class TelaComercioPorto extends JPanel implements Notificavel {
 
 	@FunctionalInterface
 	interface Enviador {
-		void enviar(JsonObject comando) throws IOException;
+		void enviar(EventoJogo comando) throws IOException;
 	}
 
 	record CargaUi(String id, String mercadoria, String nome) {
@@ -79,18 +83,18 @@ abstract class TelaComercioPorto extends JPanel implements Notificavel {
 
 	protected final transient Catalogo catalogo;
 	protected final transient Enviador enviador;
-	protected final transient BarramentoRede barramento;
+	protected final transient FonteAtualizacoesPartida fonte;
 	protected final transient Runnable aoVoltar;
 	private final JPanel conteudoCentral = new JPanel(new BorderLayout(0, 4));
 	protected final JLabel feedbackLabel = new JLabel("Confirme a operação ou use VOLTAR AO PORTO para retornar ao tabuleiro.");
 	protected final EstiloComercioPorto.BotaoPorto botaoConfirmar;
 	protected final EstiloComercioPorto.BotaoPorto botaoVoltar;
 
-	protected transient JsonObject payload = JsonObject.empty();
-	protected transient JsonObject publica = JsonObject.empty();
-	protected transient JsonObject privada = JsonObject.empty();
-	protected transient JsonObject recursos = JsonObject.empty();
-	protected transient JsonObject portoPrivado = JsonObject.empty();
+	protected transient ModeloPartida payload = ModeloPartida.vazia();
+	protected transient ObjetoApresentacao publica = ObjetoApresentacao.empty();
+	protected transient ObjetoApresentacao privada = ObjetoApresentacao.empty();
+	protected transient ObjetoApresentacao recursos = ObjetoApresentacao.empty();
+	protected transient ObjetoApresentacao portoPrivado = ObjetoApresentacao.empty();
 	protected String meuId = "";
 	protected String jogadorAtivo = "";
 	protected boolean encerrada;
@@ -117,17 +121,17 @@ abstract class TelaComercioPorto extends JPanel implements Notificavel {
 	protected Set<String> atividadesUtilizadas = Set.of();
 	protected boolean operacaoConfirmada;
 
-	private transient BarramentoRede.Ouvinte ouvinte;
+	private transient Assinatura assinatura;
 	private boolean iniciado;
 	private boolean voltando;
 	private final Color corFeedbackNormal;
 	protected transient Notificador notificador = new Notificador();
 
-	TelaComercioPorto(Catalogo catalogo, Enviador enviador, BarramentoRede barramento,
+	TelaComercioPorto(Catalogo catalogo, Enviador enviador, FonteAtualizacoesPartida fonte,
 			Runnable aoVoltar, String rotuloConfirmar) {
 		this.catalogo = catalogo == null ? CatalogoXml.carregar() : catalogo;
 		this.enviador = enviador;
-		this.barramento = barramento;
+		this.fonte = fonte;
 		this.aoVoltar = aoVoltar == null ? () -> {
 		} : aoVoltar;
 		setLayout(new BorderLayout());
@@ -174,7 +178,7 @@ abstract class TelaComercioPorto extends JPanel implements Notificavel {
 		return "Comércio no porto — confirme a operação ou volte ao tabuleiro.";
 	}
 
-	void iniciar(JsonObject estadoInicial) {
+	void iniciar(ModeloPartida estadoInicial) {
 		iniciado = true;
 		registrarOuvinte();
 		atualizar(estadoInicial);
@@ -185,23 +189,32 @@ abstract class TelaComercioPorto extends JPanel implements Notificavel {
 	}
 
 	void desativar() {
-		if (barramento != null && ouvinte != null) {
-			barramento.removerOuvinte(ouvinte);
+		if (assinatura != null) {
+			assinatura.cancelar();
 		}
-		ouvinte = null;
+		assinatura = null;
 	}
 
 	private void registrarOuvinte() {
-		if (barramento == null || ouvinte != null) {
+		if (fonte == null || assinatura != null) {
 			return;
 		}
-		ouvinte = new BarramentoRede.Ouvinte() {
+		assinatura = fonte.assinar(new OuvinteTelaPartida() {
 			@Override
-			public void aoReceber(Envelope envelope) {
-				TelaComercioPorto.this.aoReceber(envelope);
+			public void aoAtualizarPartida(ModeloPartida modelo) {
+				atualizar(modelo);
 			}
-		};
-		barramento.adicionarOuvinte(ouvinte);
+
+			@Override
+			public void aoReceberResultado(ModeloResultado resultado) {
+				TelaComercioPorto.this.aoReceberResultado(resultado);
+			}
+
+			@Override
+			public void aoReceberErro(ErroJogo erro) {
+				TelaComercioPorto.this.aoReceberErro(erro);
+			}
+		});
 	}
 
 	protected void definirCentro(java.awt.Component componente) {
@@ -212,12 +225,12 @@ abstract class TelaComercioPorto extends JPanel implements Notificavel {
 		add(componente, BorderLayout.SOUTH);
 	}
 
-	void atualizar(JsonObject payloadRecebido) {
-		payload = payloadRecebido == null ? JsonObject.empty() : payloadRecebido;
-		publica = payload.getObject("visaoPublica").orElse(JsonObject.empty());
-		privada = payload.getObject("visaoPrivada").orElse(JsonObject.empty());
-		recursos = privada.getObject("recursos").orElse(JsonObject.empty());
-		portoPrivado = privada.getObject("porto").orElse(JsonObject.empty());
+	void atualizar(ModeloPartida payloadRecebido) {
+		payload = payloadRecebido == null ? ModeloPartida.vazia() : payloadRecebido;
+		publica = payload.getObject("visaoPublica").orElse(ObjetoApresentacao.empty());
+		privada = payload.getObject("visaoPrivada").orElse(ObjetoApresentacao.empty());
+		recursos = privada.getObject("recursos").orElse(ObjetoApresentacao.empty());
+		portoPrivado = privada.getObject("porto").orElse(ObjetoApresentacao.empty());
 		meuId = privada.getString("jogador").orElse("");
 		jogadorAtivo = publica.getString("jogadorAtivo").orElse("");
 		encerrada = "ENCERRADA".equalsIgnoreCase(publica.getString("estado").orElse(""));
@@ -232,20 +245,20 @@ abstract class TelaComercioPorto extends JPanel implements Notificavel {
 				&& aguardandoJogador.isBlank() && !decisaoPendente;
 
 		ouro = inteiro(recursos, "ouro");
-		JsonObject capitao = recursos.getObject("capitao").orElse(JsonObject.empty());
+		ObjetoApresentacao capitao = recursos.getObject("capitao").orElse(ObjetoApresentacao.empty());
 		capitaoId = capitao.getString("id").orElse("");
 		capitaoNome = capitao.getString("nome").orElse("");
 		capitaoNacionalidade = capitao.getString("nacionalidade").orElse("");
-		JsonObject navio = recursos.getObject("navio").orElse(JsonObject.empty());
+		ObjetoApresentacao navio = recursos.getObject("navio").orElse(ObjetoApresentacao.empty());
 		navioRotulo = navio.getString("tipoRotulo").or(() -> navio.getString("tipo")).orElse("");
-		JsonObject danos = recursos.getObject("danos").orElse(JsonObject.empty());
+		ObjetoApresentacao danos = recursos.getObject("danos").orElse(ObjetoApresentacao.empty());
 		int navioCarga = inteiro(navio, "carga");
 		int danoCarga = Math.max(inteiro(danos, "carga"), inteiro(danos, "CARGA"));
 		int bonusCarga = 0;
-		JsonObject habilidade = capitao.getObject("habilidade").orElse(JsonObject.empty());
+		ObjetoApresentacao habilidade = capitao.getObject("habilidade").orElse(ObjetoApresentacao.empty());
 		if ("CARGA_ADICIONAL_E_MUNICOES_INICIAIS"
 				.equalsIgnoreCase(habilidade.getString("codigo").orElse(""))) {
-			JsonObject parametros = habilidade.getObject("parametros").orElse(JsonObject.empty());
+			ObjetoApresentacao parametros = habilidade.getObject("parametros").orElse(ObjetoApresentacao.empty());
 			bonusCarga = Math.max(0, inteiro(parametros, "cargaAdicional", 1));
 		}
 
@@ -253,28 +266,28 @@ abstract class TelaComercioPorto extends JPanel implements Notificavel {
 		capacidade = navioCarga > 0 ? Math.max(0, navioCarga - danoCarga) + bonusCarga
 				: Math.max(carga.size(), 0);
 
-		JsonObject posicao = publica.getObject("posicoes").flatMap(posicoes -> posicoes.getObject(meuId))
-				.orElse(JsonObject.empty());
+		ObjetoApresentacao posicao = publica.getObject("posicoes").flatMap(posicoes -> posicoes.getObject(meuId))
+				.orElse(ObjetoApresentacao.empty());
 		emPorto = "PORTO".equalsIgnoreCase(posicao.getString("local").orElse(""));
 		String portoPosicao = posicao.getString("porto").orElse("");
 		String portoDaPrivada = portoPrivado.getString("porto").orElse("");
 		portoId = portoDaPrivada.isBlank() ? portoPosicao : portoDaPrivada;
 
-		JsonObject mesa = publica.getObject("tabuleiro").orElse(publica);
-		JsonObject porto = null;
-		for (JsonValue valor : mesa.getArray("portos").orElse(JsonArray.empty()).values()) {
-			if (valor instanceof JsonObject objeto && portoId.equals(objeto.getString("id").orElse(""))) {
+		ObjetoApresentacao mesa = publica.getObject("tabuleiro").orElse(publica);
+		ObjetoApresentacao porto = null;
+		for (ValorApresentacao valor : mesa.getArray("portos").orElse(ListaApresentacao.empty()).values()) {
+			if (valor instanceof ObjetoApresentacao objeto && portoId.equals(objeto.getString("id").orElse(""))) {
 				porto = objeto;
 				break;
 			}
 		}
-		JsonObject portoEncontrado = porto;
+		ObjetoApresentacao portoEncontrado = porto;
 		portoNome = portoEncontrado == null ? portoId : portoEncontrado.getString("nome").orElse(portoId);
 		portoNacionalidade = portoEncontrado == null ? ""
 				: portoEncontrado.getString("nacionalidade")
 						.orElse(portoEncontrado.getString("nacao").orElse(""));
-		JsonObject demanda = portoEncontrado == null ? JsonObject.empty()
-				: portoEncontrado.getObject("demanda").orElse(JsonObject.empty());
+		ObjetoApresentacao demanda = portoEncontrado == null ? ObjetoApresentacao.empty()
+				: portoEncontrado.getObject("demanda").orElse(ObjetoApresentacao.empty());
 		boolean demandaRevelada = demanda.getBoolean("revelada").orElse(true);
 		String mercadoriaDemanda = demanda.getString("mercadoria").orElse("");
 		demandaMercadoria = demandaRevelada ? mercadoriaDemanda : "";
@@ -293,15 +306,15 @@ abstract class TelaComercioPorto extends JPanel implements Notificavel {
 		repaint();
 	}
 
-	private List<CargaUi> lerCarga(JsonObject recursosJson) {
+	private List<CargaUi> lerCarga(ObjetoApresentacao recursosJson) {
 		List<CargaUi> lidas = new ArrayList<>();
-		for (JsonValue valor : recursosJson.getArray("carga").orElse(JsonArray.empty()).values()) {
+		for (ValorApresentacao valor : recursosJson.getArray("carga").orElse(ListaApresentacao.empty()).values()) {
 			String id = "";
 			String mercadoria = "";
-			if (valor instanceof JsonObject objeto) {
+			if (valor instanceof ObjetoApresentacao objeto) {
 				id = objeto.getString("id").orElse("");
 				mercadoria = objeto.getString("mercadoria").orElse("");
-			} else if (valor instanceof JsonString texto) {
+			} else if (valor instanceof TextoApresentacao texto) {
 				id = texto.value();
 			}
 			if (!id.isBlank()) {
@@ -311,10 +324,10 @@ abstract class TelaComercioPorto extends JPanel implements Notificavel {
 		return List.copyOf(lidas);
 	}
 
-	private List<OfertaUi> lerOferta(JsonObject portoJson) {
+	private List<OfertaUi> lerOferta(ObjetoApresentacao portoJson) {
 		List<OfertaUi> lidas = new ArrayList<>();
-		for (JsonValue valor : portoJson.getArray("oferta").orElse(JsonArray.empty()).values()) {
-			if (valor instanceof JsonObject objeto) {
+		for (ValorApresentacao valor : portoJson.getArray("oferta").orElse(ListaApresentacao.empty()).values()) {
+			if (valor instanceof ObjetoApresentacao objeto) {
 				String id = objeto.getString("id").orElse("");
 				String mercadoria = objeto.getString("mercadoria").orElse("");
 				if (!id.isBlank()) {
@@ -325,11 +338,11 @@ abstract class TelaComercioPorto extends JPanel implements Notificavel {
 		return List.copyOf(lidas);
 	}
 
-	private static Set<String> lerAtividades(JsonObject portoJson) {
+	private static Set<String> lerAtividades(ObjetoApresentacao portoJson) {
 		Set<String> lidas = new LinkedHashSet<>();
-		for (JsonValue valor : portoJson.getArray("atividadesUtilizadas").orElse(JsonArray.empty())
+		for (ValorApresentacao valor : portoJson.getArray("atividadesUtilizadas").orElse(ListaApresentacao.empty())
 				.values()) {
-			if (valor instanceof JsonString texto && !texto.value().isBlank()) {
+			if (valor instanceof TextoApresentacao texto && !texto.value().isBlank()) {
 				lidas.add(texto.value());
 			} else if (valor != null) {
 				String texto = String.valueOf(valor.toJavaObject());
@@ -367,53 +380,45 @@ abstract class TelaComercioPorto extends JPanel implements Notificavel {
 		return contextoOperacaoPorto().espacoLivreNoPorao();
 	}
 
-	void aoReceber(Envelope envelope) {
-		if (envelope == null) {
+	void aoReceberResultado(ModeloResultado resposta) {
+		if (resposta == null) {
 			return;
 		}
-		if (envelope.tipo() == TipoMensagem.ESTADO_PARTIDA) {
-			atualizar(envelope.payload());
-			return;
-		}
-		if (envelope.tipo() == TipoMensagem.RESULTADO_COMANDO) {
-			JsonObject resposta = envelope.payload();
-			boolean aplicado = resposta.getBoolean("aplicado").orElse(false);
-			boolean duplicado = resposta.getBoolean("duplicado").orElse(false);
-			JsonObject resultado = resposta.getObject("resultado").orElse(JsonObject.empty());
-			String detalhe = resultado.getString("detalhe")
-					.or(() -> resposta.getString("detalhe")).orElse("");
-			if (duplicado) {
-				mostrarFeedback("Comando já aplicado anteriormente (duplicado ignorado).", corFeedbackNormal);
-			} else if (aplicado) {
-				boolean voltar = aoResultadoAplicado(resultado);
-				mostrarFeedback(detalhe.isBlank() ? "Comando aplicado." : detalhe, corFeedbackNormal);
-				if (voltar) {
-					operacaoConfirmada = true;
-					concluirEVoltar();
-				}
-			} else {
-				mostrarErro("Comando não aplicado.");
+		ObjetoApresentacao resultado = resposta.dados();
+		String detalhe = resposta.detalhe();
+		if (resposta.duplicado()) {
+			mostrarFeedback("Comando já aplicado anteriormente (duplicado ignorado).", corFeedbackNormal);
+		} else if (resposta.aplicado()) {
+			boolean voltar = aoResultadoAplicado(resultado);
+			mostrarFeedback(detalhe.isBlank() ? "Comando aplicado." : detalhe, corFeedbackNormal);
+			if (voltar) {
+				operacaoConfirmada = true;
+				concluirEVoltar();
 			}
-		} else if (envelope.tipo() == TipoMensagem.ERRO) {
-			String codigo = envelope.payload().getString("codigo").orElse("ERRO");
-			String mensagem = envelope.payload().getString("mensagem").orElse("Falha no comando");
-			aoErroRecebido(codigo, mensagem);
-			mostrarErro(codigo + ": " + mensagem);
+		} else {
+			mostrarErro("Comando não aplicado.");
 		}
 	}
 
 	/** Retorna {@code true} quando o resultado aplicado deve fechar a tela e voltar ao tabuleiro. */
-	protected boolean aoResultadoAplicado(JsonObject resultado) {
+	protected boolean aoResultadoAplicado(ObjetoApresentacao resultado) {
 		return true;
 	}
 
 	protected void aoErroRecebido(String codigo, String mensagem) {
 	}
 
+	protected void aoReceberErro(ErroJogo erro) {
+		String codigo = erro == null ? "ERRO" : erro.codigo();
+		String mensagem = erro == null || erro.mensagem().isBlank() ? "Falha no comando" : erro.mensagem();
+		aoErroRecebido(codigo, mensagem);
+		mostrarErro(codigo + ": " + mensagem);
+	}
+
 	protected void aoFalhaEnvio(String mensagem) {
 	}
 
-	protected void enviar(JsonObject comando, String descricao) {
+	protected void enviar(EventoJogo comando, String descricao) {
 		if (enviador == null) {
 			mostrarErro("Sem conexão ativa para enviar comandos.");
 			return;
@@ -479,11 +484,11 @@ abstract class TelaComercioPorto extends JPanel implements Notificavel {
 		return iniciado;
 	}
 
-	static int inteiro(JsonObject objeto, String chave) {
+	static int inteiro(ObjetoApresentacao objeto, String chave) {
 		return inteiro(objeto, chave, 0);
 	}
 
-	static int inteiro(JsonObject objeto, String chave, int padrao) {
+	static int inteiro(ObjetoApresentacao objeto, String chave, int padrao) {
 		if (objeto == null) {
 			return padrao;
 		}
