@@ -90,6 +90,10 @@ public class TabuleiroPanel extends JPanel {
 	private static final double ALTURA_MAXIMA_SPRITE = 2.5;
 	// Reduz em 40% o token do navio do jogador (fundo, contorno e sprite).
 	private static final double ESCALA_TOKEN_NAVIO = 0.6;
+	// Ponto de atracação na imagem do porto como fração da altura (0 = topo,
+	// 0.5 = centro). A bandeira ocupa o topo do sprite, então o centro visual
+	// da ilha fica abaixo do meio da imagem.
+	private static final double FRACAO_ANCORA_PORTO = 0.8;
 	private static final double DISTANCIA_MINIMA_NAVIOS = 2.4;
 	private static final double DISTANCIA_MINIMA_NPCS = 2.8;
 	private static final Logger LOG = LoggerFactory.getLogger(TabuleiroPanel.class);
@@ -1138,7 +1142,13 @@ public class TabuleiroPanel extends JPanel {
 				if (layout != null) {
 					double[] alvo = layout.porto() != null ? layout.porto() : new double[] { layout.x(), layout.y() };
 					bx = imagem.px(alvo[0]);
-					by = imagem.py(alvo[1]) - s * 1.8;
+					by = imagem.py(alvo[1]);
+					BufferedImage imagemPorto = porto == null ? null : ArtesMermar.porto(porto.nacionalidade());
+					if (imagemPorto != null) {
+						by += imagemPorto.getHeight() * (FRACAO_ANCORA_PORTO - 0.5);
+					} else {
+						by -= s * 1.8;
+					}
 					chaveZona = !zonaId.isBlank() ? zonaId : layout.id();
 					posicionado = true;
 				}

@@ -502,6 +502,41 @@ class TabuleiroPanelVisaoTest {
 	}
 
 	@Test
+	void navioAtracadoFicaNoCorpoDaIlhaDoPorto() {
+		JsonObject zona = JsonObject.builder()
+				.put("id", "Z01")
+				.put("nome", "Nassau")
+				.put("x", java.math.BigDecimal.valueOf(180))
+				.put("y", java.math.BigDecimal.valueOf(180))
+				.put("portoX", java.math.BigDecimal.valueOf(900))
+				.put("portoY", java.math.BigDecimal.valueOf(800))
+				.put("transparencia", java.math.BigDecimal.valueOf(0.75))
+				.put("possuiPorto", true)
+				.put("placeholder", false)
+				.putStrings("adjacentes", List.of())
+				.build();
+		JsonObject visao = JsonObject.builder()
+				.put("mapaPlaceholder", false)
+				.put("avisoMapa", "")
+				.put("zonas", JsonArray.of(zona))
+				.put("portos", JsonArray.of(portoPublico("P01", "Z01", "FRANCA")))
+				.put("navios", JsonArray.of(navioPublico("J1", "Z01", "P01", "PORTO")))
+				.build();
+		TabuleiroPanel panel = new TabuleiroPanel();
+		panel.setSize(900, 600);
+		panel.atualizarVisaoPublica(ModelosTeste.objeto(visao), "J1");
+
+		TabuleiroPanel.NavioTela navio = panel.calcularNaviosTela(900, 600).get(0);
+		double centroPortoY = -150 + 800 * 900.0 / 1024.0;
+		double meiaAlturaPorto = ArtesMermar.porto("FRANCA").getHeight() / 2.0;
+		assertTrue(navio.py() > centroPortoY,
+				"navio atracado deve ficar abaixo do centro da imagem (bandeira ocupa o topo)");
+		assertTrue(navio.py() < centroPortoY + meiaAlturaPorto,
+				"navio atracado deve permanecer dentro da imagem do porto");
+		panel.liberarRecursos();
+	}
+
+	@Test
 	void leAvisoDeMapaPlaceholderDaVisaoPublica() {
 		JsonObject visao = JsonObject.builder()
 				.put("mapaPlaceholder", true)
