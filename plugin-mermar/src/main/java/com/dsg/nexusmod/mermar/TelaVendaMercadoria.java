@@ -32,6 +32,7 @@ import com.dsg.nexusmod.json.JsonArray;
 import com.dsg.nexusmod.json.JsonObject;
 import com.dsg.nexusmod.json.JsonString;
 import com.dsg.nexusmod.json.JsonValue;
+import com.dsg.nexusmod.mermar.aplicacao.previsao.PrevisaoPorto;
 import com.dsg.nexusmod.mermar.dominio.AcaoPorto;
 import com.dsg.nexusmod.mermar.dominio.Catalogo;
 import com.dsg.nexusmod.mermar.dominio.Partida;
@@ -49,8 +50,6 @@ final class TelaVendaMercadoria extends TelaComercioPorto {
 	private static final int LARGURA_CARTAO = 260;
 	private static final int ALTURA_CARTAO = 310;
 	private static final int COLUNAS = 4;
-	private static final int PRECO_NORMAL = 3;
-	private static final int PRECO_DEMANDA = 6;
 
 	record GrupoVenda(String chave, String mercadoria, String nome, List<String> ids, boolean emDemanda) {
 	}
@@ -69,20 +68,22 @@ final class TelaVendaMercadoria extends TelaComercioPorto {
 		}
 		JsonArray carga = visaoPrivada.getObject("recursos")
 				.flatMap(recursos -> recursos.getArray("carga")).orElse(JsonArray.empty());
+		List<String> ids = new ArrayList<>();
 		for (JsonValue valor : carga.values()) {
 			if (valor instanceof JsonObject objeto) {
-				if (!objeto.getString("id").orElse("").isBlank()) {
-					return true;
+				String id = objeto.getString("id").orElse("");
+				if (!id.isBlank()) {
+					ids.add(id);
 				}
 			} else if (valor instanceof JsonString texto) {
 				if (!texto.value().isBlank()) {
-					return true;
+					ids.add(texto.value());
 				}
 			} else if (valor != null && !"null".equals(String.valueOf(valor.toJavaObject()))) {
-				return true;
+				ids.add(String.valueOf(valor.toJavaObject()));
 			}
 		}
-		return false;
+		return PrevisaoPorto.temMercadoriaParaVender(ids);
 	}
 
 	private final List<GrupoVenda> grupos = new ArrayList<>();
@@ -265,20 +266,7 @@ final class TelaVendaMercadoria extends TelaComercioPorto {
 	}
 
 	private String motivoVendaIndisponivel() {
-		String base = motivoIndisponivel();
-		if (!base.isBlank()) {
-			return base;
-		}
-		if (vendasBloqueadas) {
-			return "Novas vendas estão bloqueadas neste porto após a troca de demanda.";
-		}
-		if (compraEmAndamento) {
-			return "Conclua a consulta de compra antes de iniciar outra atividade.";
-		}
-		if (atividadeUsada(AcaoPorto.ATIVIDADE_VENDER)) {
-			return "A venda já foi realizada nesta ação de porto.";
-		}
-		return "";
+		return PrevisaoPorto.venda(contextoOperacaoPorto()).motivoOuVazio();
 	}
 
 	private boolean podeVender() {
@@ -347,7 +335,7 @@ final class TelaVendaMercadoria extends TelaComercioPorto {
 		if (grupo == null) {
 			return 0;
 		}
-		return grupo.emDemanda() ? PRECO_DEMANDA : PRECO_NORMAL;
+		return PrevisaoPorto.precoVendaUnitario(grupo.emDemanda());
 	}
 
 	int totalVenda() {

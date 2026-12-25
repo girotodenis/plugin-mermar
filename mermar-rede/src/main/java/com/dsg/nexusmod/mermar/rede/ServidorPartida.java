@@ -32,22 +32,20 @@ import org.slf4j.LoggerFactory;
 
 import com.dsg.nexusmod.json.JsonObject;
 import com.dsg.nexusmod.json.JsonValue;
+import com.dsg.nexusmod.mermar.aplicacao.IntencaoJogo;
+import com.dsg.nexusmod.mermar.aplicacao.PoliticaJogadorAutomatico;
+import com.dsg.nexusmod.mermar.aplicacao.ResultadoJogo;
+import com.dsg.nexusmod.mermar.aplicacao.ServicoPartida;
 import com.dsg.nexusmod.mermar.dominio.Aleatoriedade;
-import com.dsg.nexusmod.mermar.dominio.Capitao;
 import com.dsg.nexusmod.mermar.dominio.Catalogo;
-import com.dsg.nexusmod.mermar.dominio.CategoriaNpc;
-import com.dsg.nexusmod.mermar.dominio.Combate;
 import com.dsg.nexusmod.mermar.dominio.ControleNpc;
 import com.dsg.nexusmod.mermar.dominio.MembroSala;
 import com.dsg.nexusmod.mermar.dominio.ModoCapitaes;
 import com.dsg.nexusmod.mermar.dominio.Partida;
-import com.dsg.nexusmod.mermar.dominio.PosicaoNavio;
-import com.dsg.nexusmod.mermar.dominio.Preparacao;
 import com.dsg.nexusmod.mermar.dominio.RegraJogoException;
 import com.dsg.nexusmod.mermar.dominio.Sala;
 import com.dsg.nexusmod.mermar.dominio.SalaSnapshot;
-import com.dsg.nexusmod.mermar.dominio.TipoNavio;
-import com.dsg.nexusmod.mermar.dominio.Turno;
+import com.dsg.nexusmod.mermar.dominio.VisaoJogador;
 import com.dsg.nexusmod.mermar.recursos.CatalogoXml;
 
 /**
@@ -70,6 +68,7 @@ public final class ServidorPartida implements AutoCloseable {
 	private final ConfiguracaoRede configuracao;
 	private final Catalogo catalogo;
 	private final Aleatoriedade aleatoriedade;
+	private final PoliticaJogadorAutomatico politicaJogadorPassivo;
 	private final List<String> jogadoresPassivos;
 	private final ModoCapitaes modoCapitaes;
 	private final boolean cardDrafting;
@@ -83,6 +82,7 @@ public final class ServidorPartida implements AutoCloseable {
 	private final AtomicBoolean fechado = new AtomicBoolean();
 	private long proximoIndiceJogador = 2;
 	private volatile Partida partida;
+	private volatile ServicoPartida servico;
 
 	public ServidorPartida(String partidaId, String nomeSala, String anfitriaoNome, int porta,
 			ConfiguracaoRede configuracao, BarramentoRede barramento) throws IOException {
@@ -141,6 +141,7 @@ public final class ServidorPartida implements AutoCloseable {
 		this.barramento = Objects.requireNonNull(barramento, "barramento é obrigatório");
 		this.catalogo = Objects.requireNonNull(catalogo, "catálogo é obrigatório");
 		this.aleatoriedade = Objects.requireNonNull(aleatoriedade, "aleatoriedade é obrigatória");
+		this.politicaJogadorPassivo = new PoliticaJogadorAutomatico(aleatoriedade);
 		this.modoCapitaes = modoCapitaes == null ? ModoCapitaes.SORTEIO_DIRETO : modoCapitaes;
 		this.cardDrafting = cardDrafting;
 		this.senhaSala = SenhaSala.de(senhaSala);
@@ -363,11 +364,11 @@ public final class ServidorPartida implements AutoCloseable {
 		String jogadorId = exigirAutenticado(conexao);
 		sala.validarInicio(jogadorId);
 		if (partida == null) {
-			Preparacao preparacao = new Preparacao(catalogo, sala.idsParticipantes(), aleatoriedade,
-					modoCapitaes, cardDrafting);
-			Partida nova = new Partida(partidaId, sala.idsParticipantes(), preparacao);
-			nova.definirModoTeste(!jogadoresPassivos.isEmpty());
-			partida = nova;
+			ServicoPartida novo = ServicoPartida.novo(partidaId, sala.idsParticipantes(), catalogo,
+					aleatoriedade, modoCapitaes, cardDrafting);
+			novo.partida().definirModoTeste(!jogadoresPassivos.isEmpty());
+			servico = novo;
+			partida = novo.partida();
 		}
 		sala.iniciar(jogadorId);
 		publicarSala();
@@ -385,10 +386,12 @@ public final class ServidorPartida implements AutoCloseable {
 			throw new RegraJogoException(CodigosErro.COMANDO_INVALIDO,
 					"Comando exige número de sequência maior que zero");
 		}
-		Partida.ResultadoComando resultado = atual.aplicarComando(jogadorId, envelope.sequencia(),
-				AdaptadorProtocoloJson.paraComando(envelope.payload()));
+		ServicoPartida servicoAtual = servico;
+		ResultadoJogo resultado = (servicoAtual == null ? ServicoPartida.de(atual) : servicoAtual)
+				.executar(jogadorId, envelope.sequencia(),
+						IntencaoJogo.de(AdaptadorProtocoloJson.paraComando(envelope.payload())));
 		enviar(conexao, new Envelope(TipoMensagem.RESULTADO_COMANDO, partidaId, jogadorId, 0,
-				AdaptadorProtocoloJson.paraHost(resultado)));
+				AdaptadorProtocoloJson.paraHost(resultado.paraDominio())));
 		if (resultado.aplicado()) {
 			processarJogadorPassivo();
 			publicarEstadoPartida();
@@ -405,114 +408,26 @@ public final class ServidorPartida implements AutoCloseable {
 			return;
 		}
 		Partida atual = partida;
-		if (atual == null) {
+		ServicoPartida servicoAtual = servico;
+		if (atual == null || servicoAtual == null) {
 			return;
 		}
-		for (int passo = 0; passo < 64 && !atual.encerrada(); passo++) {
-			String jogadorId = null;
-			JsonObject comando = null;
-			for (String candidato : jogadoresPassivos) {
-				comando = proximoComandoJogadorPassivo(atual, candidato);
-				if (comando != null) {
-					jogadorId = candidato;
-					break;
-				}
+		politicaJogadorPassivo.processar(jogadoresPassivos, servicoAtual, (jogadorId, mensagem) -> {
+			if (jogadorId == null || jogadorId.isBlank()) {
+				LOG.warn("{} na partida {}", mensagem, partidaId);
+			} else if (mensagem.startsWith("comando automático não aplicado")) {
+				LOG.warn("Comando automático não aplicado para {} na partida {}", jogadorId, partidaId);
+			} else {
+				LOG.warn("Jogador automático {} não conseguiu executar na partida {}: {}", jogadorId,
+						partidaId, mensagem);
 			}
-			if (comando == null) {
-				return;
-			}
-			long sequencia = atual.ultimaSequencia(jogadorId) + 1;
-			try {
-				Partida.ResultadoComando resultado = atual.aplicarComando(jogadorId, sequencia, AdaptadorProtocoloJson.paraComando(comando));
-				if (!resultado.aplicado()) {
-					LOG.warn("Comando automático não aplicado para {} na partida {}", jogadorId, partidaId);
-					return;
-				}
-			} catch (RegraJogoException e) {
-				LOG.warn("Jogador automático {} não conseguiu executar {} na partida {}: {}", jogadorId, comando,
-						partidaId, e.getMessage());
-				return;
-			}
-		}
-		if (!atual.encerrada()) {
-			LOG.warn("Limite de comandos automáticos atingido na partida {}", partidaId);
-		}
+		});
 	}
 
 	JsonObject proximoComandoJogadorPassivo(Partida atual, String jogadorId) {
-		Preparacao preparacao = atual.preparacao();
-		if (preparacao != null && preparacao.draftAtivo()) {
-			if (preparacao.draftPendentePara(jogadorId)) {
-				Capitao carta = preparacao.primeiraCartaDraft(jogadorId).orElseThrow(
-						() -> new IllegalStateException("Mão de draft vazia para jogador automático " + jogadorId));
-				return JsonObject.builder()
-						.put("acao", Preparacao.ACAO_ESCOLHER_CAPITAO_DRAFT)
-						.put("capitao", carta.id())
-						.build();
-			}
-			return null;
-		}
-		if (preparacao != null && !preparacao.revelada()
-				&& preparacao.aguardandoEscolha(jogadorId)) {
-			JsonObject.Builder comando = JsonObject.builder()
-					.put("acao", Preparacao.ACAO_ESCOLHER_NAVIO)
-					.put("navio", TipoNavio.ESCUNA.name());
-			if (preparacao.modo() == ModoCapitaes.LOTE_ESCOLHA) {
-				List<Capitao> lote = preparacao.loteDe(jogadorId);
-				if (lote.isEmpty()) {
-					return null;
-				}
-				comando.put("capitao", lote.get(0).id());
-			}
-			return comando.build();
-		}
-		if (preparacao != null && preparacao.modo() == ModoCapitaes.LOTE_ESCOLHA
-				&& atual.capitaoEmSucessao(jogadorId)
-				&& atual.capitaoSucessor(jogadorId).isEmpty()) {
-			List<Capitao> disponiveis = preparacao.capitaesDisponiveisSucessao(jogadorId);
-			if (disponiveis.isEmpty()) {
-				return null;
-			}
-			return JsonObject.builder()
-					.put("acao", Partida.ACAO_ESCOLHER_SUCESSOR)
-					.put("capitao", disponiveis.get(0).id())
-					.put("navio", TipoNavio.ESCUNA.name())
-					.build();
-		}
-		Partida.DecisaoPendente decisao = atual.decisaoPendente();
-		if (decisao != null) {
-			if (!jogadorId.equals(decisao.jogadorId())) {
-				return null;
-			}
-			JsonObject.Builder comando = JsonObject.builder()
-					.put("acao", Partida.ACAO_RESOLVER_DECISAO)
-					.put("decisaoId", decisao.id());
-			if (!decisao.opcoes().isEmpty()) {
-				boolean declaraCombate = decisao.id().startsWith("COMBATE_DECLARACAO_")
-						&& atual.combateAtual().filter(combate -> !combate.encerrado()
-								&& jogadorId.equals(combate.proximoDeclarante())).isPresent();
-				String opcao = declaraCombate && decisao.opcoes().contains(Combate.Acao.FUGIR.name())
-						? Combate.Acao.FUGIR.name() : decisao.opcoes().get(0);
-				comando.put("opcao", opcao);
-			}
-			return comando.build();
-		}
-		Turno turno = atual.turnoAtual();
-		if (turno != null && jogadorId.equals(turno.jogadorId()) && turno.possuiAcoes()) {
-			Set<String> zonasPiratas = new HashSet<>();
-			atual.npcs().stream().filter(npc -> npc.categoria() == CategoriaNpc.PIRATA)
-					.forEach(npc -> zonasPiratas.add(npc.zonaId()));
-			List<PosicaoNavio> destinos = atual.destinosMovimento(jogadorId).stream()
-					.filter(destino -> destino.emPorto() || !zonasPiratas.contains(destino.zonaId()))
-					.toList();
-			if (!destinos.isEmpty()) {
-				PosicaoNavio destino = destinos.get(aleatoriedade.proximoInt(destinos.size()));
-				return JsonObject.builder().put("acao", Partida.ACAO_MOVER)
-						.put("zona", destino.zonaId()).put("porto", destino.portoId()).build();
-			}
-			return JsonObject.builder().put("acao", Partida.ACAO_PASSAR).build();
-		}
-		return null;
+		return politicaJogadorPassivo.proximoComando(atual, jogadorId)
+				.map(intencao -> AdaptadorProtocoloJson.paraHost(intencao.documento()))
+				.orElse(null);
 	}
 
 	private void tratarSair(ConexaoServidor conexao) {
@@ -569,7 +484,10 @@ public final class ServidorPartida implements AutoCloseable {
 		if (atual == null) {
 			return;
 		}
-		JsonObject visao = AdaptadorProtocoloJson.paraHost(atual.visaoPara(jogadorId));
+		ServicoPartida servicoAtual = servico;
+		VisaoJogador visaoAutorizada = (servicoAtual == null ? ServicoPartida.de(atual) : servicoAtual)
+				.visaoPara(jogadorId);
+		JsonObject visao = AdaptadorProtocoloJson.paraHost(visaoAutorizada);
 		JsonObject.Builder payload = JsonObject.builder();
 		for (String chave : visao.keys()) {
 			payload.put(chave, visao.get(chave));
@@ -646,6 +564,10 @@ public final class ServidorPartida implements AutoCloseable {
 
 	public Partida partida() {
 		return partida;
+	}
+
+	public ServicoPartida servico() {
+		return servico;
 	}
 
 	public ConfiguracaoRede configuracao() {

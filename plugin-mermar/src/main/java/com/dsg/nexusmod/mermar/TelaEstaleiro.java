@@ -40,6 +40,8 @@ import com.dsg.nexusmod.json.JsonArray;
 import com.dsg.nexusmod.json.JsonObject;
 import com.dsg.nexusmod.json.JsonString;
 import com.dsg.nexusmod.json.JsonValue;
+import com.dsg.nexusmod.mermar.aplicacao.previsao.Disponibilidade;
+import com.dsg.nexusmod.mermar.aplicacao.previsao.PrevisaoEstaleiro;
 import com.dsg.nexusmod.mermar.dominio.AcaoPorto;
 import com.dsg.nexusmod.mermar.dominio.ArmasEspeciais;
 import com.dsg.nexusmod.mermar.dominio.Carta;
@@ -49,7 +51,7 @@ import com.dsg.nexusmod.mermar.dominio.LocalImpacto;
 import com.dsg.nexusmod.mermar.dominio.Navio;
 import com.dsg.nexusmod.mermar.dominio.NaviosIniciais;
 import com.dsg.nexusmod.mermar.dominio.Partida;
-import com.dsg.nexusmod.mermar.dominio.PoliticaTrocaNavio;
+import com.dsg.nexusmod.mermar.dominio.RegrasEstaleiro;
 import com.dsg.nexusmod.mermar.dominio.TipoCarta;
 import com.dsg.nexusmod.mermar.dominio.TipoModificacao;
 import com.dsg.nexusmod.mermar.dominio.TipoNavio;
@@ -69,11 +71,11 @@ import com.dsg.nexusmod.mermar.rede.TipoMensagem;
 final class TelaEstaleiro extends TelaComercioPorto {
 
 	private static final long serialVersionUID = 1L;
-	private static final int CUSTO_REPARO_POR_PONTO = 2;
-	private static final int CUSTO_MODIFICACAO_PADRAO = 3;
-	private static final int CUSTO_COMPRA_ARMA = 3;
-	private static final int VALOR_VENDA_ARMA = 1;
-	private static final int LIMITE_MODIFICACOES = TipoModificacao.LIMITE_POR_EMBARCACAO;
+	private static final int CUSTO_REPARO_POR_PONTO = PrevisaoEstaleiro.custoReparoPorPonto();
+	private static final int CUSTO_MODIFICACAO_PADRAO = PrevisaoEstaleiro.custoModificacaoPadrao();
+	private static final int CUSTO_COMPRA_ARMA = PrevisaoEstaleiro.custoCompraArma();
+	private static final int VALOR_VENDA_ARMA = PrevisaoEstaleiro.valorVendaArma();
+	private static final int LIMITE_MODIFICACOES = PrevisaoEstaleiro.limiteModificacoes();
 	private static final List<LocalImpacto> LOCAIS_REPARO = List.of(
 			LocalImpacto.CASCO, LocalImpacto.MASTROS, LocalImpacto.CARGA, LocalImpacto.CANHOES);
 	private static final List<TipoNavio> NAVIOS_COMPRAVEIS = List.of(
@@ -608,7 +610,7 @@ final class TelaEstaleiro extends TelaComercioPorto {
 			if (CHAVE_REPARAR.equals(item.chaveServico)) {
 				int gratuitos = Math.min(Math.max(0, item.quantidade), gratuitosRestantes);
 				gratuitosRestantes -= gratuitos;
-				total += (item.quantidade - gratuitos) * CUSTO_REPARO_POR_PONTO;
+				total += RegrasEstaleiro.custoReparo(item.quantidade, gratuitos);
 			} else {
 				total += item.custo;
 			}
@@ -626,7 +628,7 @@ final class TelaEstaleiro extends TelaComercioPorto {
 			int gratuitos = Math.min(Math.max(0, item.quantidade), gratuitosRestantes);
 			gratuitosRestantes -= gratuitos;
 			if (item == alvo) {
-				return (item.quantidade - gratuitos) * CUSTO_REPARO_POR_PONTO;
+				return RegrasEstaleiro.custoReparo(item.quantidade, gratuitos);
 			}
 		}
 		return alvo.custo;
@@ -851,9 +853,9 @@ final class TelaEstaleiro extends TelaComercioPorto {
 		if (HabilidadeCapitao.MODIFICACOES_POR_UM_OURO.equalsIgnoreCase(
 				habilidade.getString("codigo").orElse(""))) {
 			JsonObject parametros = habilidade.getObject("parametros").orElse(JsonObject.empty());
-			return Math.max(0, inteiroOuTexto(parametros, "custo", 1));
+			return RegrasEstaleiro.custoModificacao(inteiroOuTexto(parametros, "custo", 1));
 		}
-		return CUSTO_MODIFICACAO_PADRAO;
+		return PrevisaoEstaleiro.custoModificacaoPadrao();
 	}
 
 	private int calcularPontosGratuitosReparo() {
@@ -891,11 +893,7 @@ final class TelaEstaleiro extends TelaComercioPorto {
 	}
 
 	private int calcularValorVendaNavioAtual() {
-		TipoNavio atual = tipoNavioAtual();
-		if (atual == null || !atual.podeVender()) {
-			return 0;
-		}
-		return PoliticaTrocaNavio.PADRAO.valorVendaNavio(atual.precoVenda(), modificacoes.size(),
+		return PrevisaoEstaleiro.valorVendaNavioAtual(tipoNavioAtual(), modificacoes.size(),
 				danoTotalNaoTripulacao());
 	}
 
@@ -919,8 +917,7 @@ final class TelaEstaleiro extends TelaComercioPorto {
 	}
 
 	private int custoReparo(int pontos) {
-		int gratuitos = Math.min(Math.max(0, pontos), pontosGratuitosReparo);
-		return (pontos - gratuitos) * CUSTO_REPARO_POR_PONTO;
+		return PrevisaoEstaleiro.custoReparo(pontos, pontosGratuitosReparo);
 	}
 
 	private static int inteiroOuTexto(JsonObject objeto, String chave, int padrao) {
@@ -990,7 +987,7 @@ final class TelaEstaleiro extends TelaComercioPorto {
 	}
 
 	private int custoNavio(TipoNavio tipo) {
-		return Math.max(0, tipo.precoCompra() - valorVendaNavioAtual);
+		return PrevisaoEstaleiro.custoNavio(tipo, valorVendaNavioAtual);
 	}
 
 	private ItemCarrinho itemReparo(LocalImpacto local, int pontos) {
@@ -1098,33 +1095,20 @@ final class TelaEstaleiro extends TelaComercioPorto {
 			alternarItem(itemReativarCasco());
 			return;
 		}
-		if (possui) {
-			mostrarErro("O navio já possui a modificação " + tipo.rotulo() + ".");
-			return;
-		}
-		if (!modificacaoDoPortoDisponivel(tipo)) {
-			mostrarErro("A modificação " + tipo.rotulo() + " não está disponível neste porto.");
-			return;
-		}
-		if (modificacaoNoLimiteDeAtributo(tipo)) {
-			mostrarErro("Limite máximo atingido para o atributo afetado por " + tipo.rotulo() + ".");
-			return;
-		}
 		int modificacoesEfetivas = temNoCarrinho(CHAVE_COMPRAR_NAVIO) ? 0 : modificacoes.size();
-		if (modificacoesEfetivas >= LIMITE_MODIFICACOES) {
-			mostrarErro("Limite de " + LIMITE_MODIFICACOES + " modificações por embarcação.");
+		Disponibilidade disponibilidade = PrevisaoEstaleiro.modificar(modificacaoDoPortoRevelada,
+				modificacaoDoPorto, tipo, possui, modificacaoNoLimiteDeAtributo(tipo), modificacoesEfetivas);
+		if (!disponibilidade.disponivel()) {
+			mostrarErro(disponibilidade.motivo());
 			return;
 		}
 		alternarItem(itemModificacao(tipo));
 	}
 
 	private void alternarNavio(TipoNavio tipo) {
-		if (!tipo.podeComprar()) {
-			mostrarErro("A embarcação " + tipo.rotulo() + " não pode ser comprada no estaleiro.");
-			return;
-		}
-		if (tipo.name().equalsIgnoreCase(navioTipo)) {
-			mostrarErro("Esta já é a sua embarcação atual.");
+		Disponibilidade disponibilidade = PrevisaoEstaleiro.comprarNavio(tipo, tipoNavioAtual());
+		if (!disponibilidade.disponivel()) {
+			mostrarErro(disponibilidade.motivo());
 			return;
 		}
 		alternarItem(itemNavio(tipo));

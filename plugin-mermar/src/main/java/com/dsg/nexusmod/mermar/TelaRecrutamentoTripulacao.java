@@ -35,6 +35,7 @@ import org.slf4j.LoggerFactory;
 import com.dsg.nexusmod.json.JsonArray;
 import com.dsg.nexusmod.json.JsonObject;
 import com.dsg.nexusmod.json.JsonValue;
+import com.dsg.nexusmod.mermar.aplicacao.previsao.PrevisaoEstaleiro;
 import com.dsg.nexusmod.mermar.dominio.AcaoPorto;
 import com.dsg.nexusmod.mermar.dominio.Catalogo;
 import com.dsg.nexusmod.mermar.dominio.Partida;
@@ -50,7 +51,7 @@ final class TelaRecrutamentoTripulacao extends TelaComercioPorto {
 
 	private static final long serialVersionUID = 1L;
 	private static final Logger LOG = LoggerFactory.getLogger(TelaRecrutamentoTripulacao.class);
-	private static final int CUSTO_POR_TRIPULANTE = 2;
+	private static final int CUSTO_POR_TRIPULANTE = PrevisaoEstaleiro.custoRecrutamentoPorTripulante();
 
 	record DadoUi(String face, boolean sucesso, int valorNumerico) {
 

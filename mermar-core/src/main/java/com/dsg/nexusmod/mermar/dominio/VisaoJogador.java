@@ -1,6 +1,7 @@
 package com.dsg.nexusmod.mermar.dominio;
 
 import java.math.BigDecimal;
+import java.util.List;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
@@ -53,6 +54,93 @@ public final class VisaoJogador {
 		if (!documento.getObject("visaoPrivada").map(privada.paraJson()::equals).orElse(false)) {
 			throw new IllegalArgumentException("documento não contém a visão privada autorizada");
 		}
+	}
+
+	/**
+	 * Reconstrói um snapshot autorizado a partir de um documento neutro vindo
+	 * de adaptador de transporte. Ignora chaves de borda (como {@code sala}) e
+	 * valida que a visão privada pertence ao destinatário informado.
+	 */
+	public static VisaoJogador deDocumento(String jogadorId, ObjetoJson documento) {
+		if (jogadorId == null || jogadorId.isBlank()) {
+			throw new IllegalArgumentException("jogador da visão autorizada é obrigatório");
+		}
+		Objects.requireNonNull(documento, "documento da visão é obrigatório");
+		ObjetoJson publicaJson = documento.getObject("visaoPublica")
+				.orElseThrow(() -> new IllegalArgumentException("documento sem visaoPublica"));
+		ObjetoJson privadaJson = documento.getObject("visaoPrivada")
+				.orElseThrow(() -> new IllegalArgumentException("documento sem visaoPrivada"));
+		String donoPrivada = privadaJson.getString("jogador").orElse("");
+		if (!jogadorId.equals(donoPrivada)) {
+			throw new IllegalArgumentException("visão privada pertence a outro jogador");
+		}
+		VisaoPublica publica = new VisaoPublica(publicaJson);
+		VisaoPrivada privada = new VisaoPrivada(jogadorId, privadaJson);
+		VisaoPreparacao preparacaoVisao = documento.getObject("preparacao")
+				.map(prep -> new VisaoPreparacao(jogadorId,
+						prep.getObject("publica").orElse(ObjetoJson.empty()),
+						prep.getObject("privada").orElse(ObjetoJson.empty())))
+				.orElse(null);
+		ObjetoJson decisaoJson = documento.getObject("decisaoPendente")
+				.or(() -> privadaJson.getObject("decisaoPendente"))
+				.orElse(null);
+		Partida.DecisaoPendente decisao = null;
+		if (decisaoJson != null && !decisaoJson.isEmpty()) {
+			String id = decisaoJson.getString("id").orElse("");
+			String jogadorDecisao = decisaoJson.getString("jogador").orElse("");
+			if (id.isBlank() || jogadorDecisao.isBlank()) {
+				throw new IllegalArgumentException("decisão pendente sem identificação ou jogador");
+			}
+			if (!jogadorId.equals(jogadorDecisao)) {
+				throw new IllegalArgumentException("decisão pendente pertence a outro jogador");
+			}
+			List<String> opcoes = decisaoJson.getArray("opcoes")
+					.map(VisaoJogador::textosDaLista)
+					.orElse(List.of());
+			List<Integer> dados = decisaoJson.getArray("dadosSelecionaveis")
+					.map(VisaoJogador::inteirosDaLista)
+					.orElse(List.of());
+			decisao = new Partida.DecisaoPendente(id, jogadorDecisao,
+					decisaoJson.getString("descricao").orElse(""), opcoes, dados);
+		}
+		String aguardando = documento.getString("aguardandoJogador").orElse("");
+		ObjetoJson.Builder conteudo = ObjetoJson.builder();
+		for (String chave : documento.keys()) {
+			if (!"sala".equals(chave)) {
+				conteudo.put(chave, documento.get(chave));
+			}
+		}
+		if (decisao != null && !documento.contains("decisaoPendente")) {
+			conteudo.put("decisaoPendente", decisao.paraJson());
+		}
+		if (!documento.contains("visaoPrivada")) {
+			conteudo.put("visaoPrivada", privadaJson);
+		}
+		if (!documento.contains("visaoPublica")) {
+			conteudo.put("visaoPublica", publicaJson);
+		}
+		return new VisaoJogador(jogadorId, publica, privada, preparacaoVisao, decisao, aguardando,
+				conteudo.build());
+	}
+
+	private static List<String> textosDaLista(ListaJson lista) {
+		List<String> valores = new java.util.ArrayList<>();
+		for (ValorJson valor : lista.values()) {
+			if (valor instanceof com.dsg.nexusmod.mermar.dominio.json.TextoJson texto) {
+				valores.add(texto.value());
+			}
+		}
+		return List.copyOf(valores);
+	}
+
+	private static List<Integer> inteirosDaLista(ListaJson lista) {
+		List<Integer> valores = new java.util.ArrayList<>();
+		for (ValorJson valor : lista.values()) {
+			if (valor instanceof com.dsg.nexusmod.mermar.dominio.json.NumeroJson numero) {
+				valores.add(numero.value().intValue());
+			}
+		}
+		return List.copyOf(valores);
 	}
 
 	public String jogadorId() {

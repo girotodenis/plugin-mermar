@@ -56,6 +56,7 @@ import com.dsg.nexusmod.json.JsonNumber;
 import com.dsg.nexusmod.json.JsonObject;
 import com.dsg.nexusmod.json.JsonString;
 import com.dsg.nexusmod.json.JsonValue;
+import com.dsg.nexusmod.mermar.aplicacao.previsao.PrevisaoCombate;
 import com.dsg.nexusmod.mermar.dominio.ArmasEspeciais;
 import com.dsg.nexusmod.mermar.dominio.Carta;
 import com.dsg.nexusmod.mermar.dominio.Catalogo;
@@ -719,7 +720,11 @@ final class TelaCombate extends JPanel implements Notificavel {
 	}
 
 	private boolean podeResolver() {
-		return enviador != null && !decisaoId.isBlank() && decision != null && minhaDecisao();
+		if (enviador == null || decision == null) {
+			return false;
+		}
+		String jogadorDecisao = decision.getString("jogador").orElse("");
+		return PrevisaoCombate.resolverDecisao(decisaoId, jogadorDecisao, meuId, encerrado).disponivel();
 	}
 
 	private String opcaoEfetiva() {

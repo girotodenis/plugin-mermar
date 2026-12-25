@@ -40,6 +40,8 @@ import com.dsg.nexusmod.json.JsonArray;
 import com.dsg.nexusmod.json.JsonObject;
 import com.dsg.nexusmod.json.JsonString;
 import com.dsg.nexusmod.json.JsonValue;
+import com.dsg.nexusmod.mermar.aplicacao.previsao.ContextoOperacaoPorto;
+import com.dsg.nexusmod.mermar.aplicacao.previsao.PrevisaoPorto;
 import com.dsg.nexusmod.mermar.dominio.Catalogo;
 import com.dsg.nexusmod.mermar.dominio.InterpretacaoPrecoCompra;
 import com.dsg.nexusmod.mermar.dominio.Turno;
@@ -94,6 +96,7 @@ abstract class TelaComercioPorto extends JPanel implements Notificavel {
 	protected boolean encerrada;
 	protected boolean meuTurno;
 	protected boolean decisaoPendente;
+	protected String aguardandoJogador = "";
 	protected boolean emPorto;
 	protected boolean compraEmAndamento;
 	protected boolean vendasBloqueadas;
@@ -221,11 +224,12 @@ abstract class TelaComercioPorto extends JPanel implements Notificavel {
 		acoesRestantes = inteiro(publica, "acoesRestantes");
 		String aguardando = publica.getString("aguardandoJogador")
 				.or(() -> payload.getString("aguardandoJogador")).orElse("");
+		aguardandoJogador = aguardando == null ? "" : aguardando;
 		decisaoPendente = payload.getObject("decisaoPendente").isPresent()
 				|| privada.getObject("decisaoPendente").isPresent();
 		meuTurno = !encerrada && !meuId.isBlank() && meuId.equals(jogadorAtivo)
 				&& (acoesRestantes > 0 || acaoPortoAberta())
-				&& aguardando.isBlank() && !decisaoPendente;
+				&& aguardandoJogador.isBlank() && !decisaoPendente;
 
 		ouro = inteiro(recursos, "ouro");
 		JsonObject capitao = recursos.getObject("capitao").orElse(JsonObject.empty());
@@ -341,26 +345,14 @@ abstract class TelaComercioPorto extends JPanel implements Notificavel {
 		return atividadesUtilizadas.stream().anyMatch(chave -> chave.equalsIgnoreCase(atividade));
 	}
 
+	protected ContextoOperacaoPorto contextoOperacaoPorto() {
+		return new ContextoOperacaoPorto(enviador != null, encerrada, meuId, jogadorAtivo, acoesRestantes,
+				acaoPortoAberta(), aguardandoJogador, decisaoPendente, emPorto, portoId,
+				atividadesUtilizadas, compraEmAndamento, vendasBloqueadas, ouro, capacidade, carga.size());
+	}
+
 	protected String motivoIndisponivel() {
-		if (enviador == null) {
-			return "Sem conexão ativa para enviar comandos.";
-		}
-		if (encerrada) {
-			return "Partida encerrada.";
-		}
-		if (meuId.isBlank()) {
-			return "Aguardando o estado da partida.";
-		}
-		if (decisaoPendente) {
-			return "Resolva a decisão pendente antes de agir no porto.";
-		}
-		if (!meuTurno) {
-			return "Aguarde sua vez para realizar operações no porto.";
-		}
-		if (!emPorto) {
-			return "O navio precisa estar em um porto para negociar.";
-		}
-		return "";
+		return PrevisaoPorto.operacao(contextoOperacaoPorto()).motivoOuVazio();
 	}
 
 	protected boolean podeOperar() {
@@ -372,7 +364,7 @@ abstract class TelaComercioPorto extends JPanel implements Notificavel {
 	}
 
 	protected int espacoLivreNoPorao() {
-		return Math.max(0, capacidade - carga.size());
+		return contextoOperacaoPorto().espacoLivreNoPorao();
 	}
 
 	void aoReceber(Envelope envelope) {

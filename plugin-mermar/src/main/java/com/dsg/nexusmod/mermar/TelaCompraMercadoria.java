@@ -27,6 +27,8 @@ import javax.swing.SwingConstants;
 
 import com.dsg.nexusmod.json.JsonArray;
 import com.dsg.nexusmod.json.JsonObject;
+import com.dsg.nexusmod.mermar.aplicacao.previsao.Disponibilidade;
+import com.dsg.nexusmod.mermar.aplicacao.previsao.PrevisaoPorto;
 import com.dsg.nexusmod.mermar.dominio.AcaoPorto;
 import com.dsg.nexusmod.mermar.dominio.Catalogo;
 import com.dsg.nexusmod.mermar.dominio.InterpretacaoPrecoCompra;
@@ -218,7 +220,7 @@ final class TelaCompraMercadoria extends TelaComercioPorto {
 		if (!iniciado() || consultaSolicitada || consultando) {
 			return;
 		}
-		if (podeOperar() && !compraEmAndamento && !atividadeUsada(AcaoPorto.ATIVIDADE_COMPRAR)) {
+		if (PrevisaoPorto.consultaCompra(contextoOperacaoPorto()).disponivel()) {
 			consultarOferta();
 		}
 	}
@@ -350,24 +352,18 @@ final class TelaCompraMercadoria extends TelaComercioPorto {
 		if (grupo == null) {
 			return;
 		}
-		if (!podeOperar()) {
-			mostrarErro(motivoIndisponivel());
-			return;
-		}
-		if (!compraEmAndamento) {
-			mostrarErro("Consulte a oferta antes de escolher as cargas.");
-			return;
-		}
 		int atual = selecao.getOrDefault(grupo.chave(), 0);
+		Disponibilidade disponibilidade = PrevisaoPorto.adicionarCargaCompra(contextoOperacaoPorto(),
+				compraEmAndamento, grupo.ids().size(), atual, totalSelecionado(), delta);
+		if (!disponibilidade.disponivel()) {
+			if ("LIMITE_OFERTA".equals(disponibilidade.codigo())) {
+				mostrarErro("Só há " + grupo.ids().size() + " unidade(s) de " + grupo.nome() + " na oferta.");
+			} else {
+				mostrarErro(disponibilidade.motivo());
+			}
+			return;
+		}
 		int novo = Math.max(0, atual + delta);
-		if (novo > grupo.ids().size()) {
-			mostrarErro("Só há " + grupo.ids().size() + " unidade(s) de " + grupo.nome() + " na oferta.");
-			return;
-		}
-		if (novo > atual && totalSelecionado() >= espacoLivreNoPorao()) {
-			mostrarErro("Espaço insuficiente no porão (livre: " + espacoLivreNoPorao() + ").");
-			return;
-		}
 		selecao.put(grupo.chave(), novo);
 		atualizarSelecaoUI();
 	}
@@ -385,14 +381,12 @@ final class TelaCompraMercadoria extends TelaComercioPorto {
 			return 0;
 		}
 		int quantidade = selecao.getOrDefault(grupo.chave(), 0);
-		if (interpretacaoPreco == InterpretacaoPrecoCompra.OFERTA) {
-			return InterpretacaoPrecoCompra.precoUnitarioPorQuantidade(grupo.ids().size());
-		}
-		return InterpretacaoPrecoCompra.precoUnitarioPorQuantidade(Math.max(1, quantidade));
+		return PrevisaoPorto.precoCompraUnitario(interpretacaoPreco, grupo.ids().size(),
+				Math.max(1, quantidade));
 	}
 
 	private int custoGrupo(GrupoCompra grupo) {
-		return selecao.getOrDefault(grupo.chave(), 0) * precoUnitario(grupo);
+		return PrevisaoPorto.custoCompra(selecao.getOrDefault(grupo.chave(), 0), precoUnitario(grupo));
 	}
 
 	int totalCompra() {

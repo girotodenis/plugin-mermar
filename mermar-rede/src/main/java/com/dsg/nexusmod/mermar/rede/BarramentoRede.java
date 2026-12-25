@@ -31,6 +31,19 @@ public final class BarramentoRede {
 		}
 	}
 
+	/** Assinatura cancelável de ouvinte; cancelar é idempotente. */
+	public interface Assinatura extends AutoCloseable {
+
+		void cancelar();
+
+		boolean ativa();
+
+		@Override
+		default void close() {
+			cancelar();
+		}
+	}
+
 	private final Executor executor;
 	private final CopyOnWriteArrayList<Ouvinte> ouvintes = new CopyOnWriteArrayList<>();
 	private final AtomicReference<EstadoConexao> estado = new AtomicReference<>(EstadoConexao.DESCONECTADO);
@@ -50,6 +63,30 @@ public final class BarramentoRede {
 		if (ouvinte != null) {
 			ouvintes.remove(ouvinte);
 		}
+	}
+
+	public Assinatura assinar(Ouvinte ouvinte) {
+		adicionarOuvinte(ouvinte);
+		return new Assinatura() {
+			private final java.util.concurrent.atomic.AtomicBoolean ativa =
+					new java.util.concurrent.atomic.AtomicBoolean(ouvinte != null);
+
+			@Override
+			public void cancelar() {
+				if (ativa.compareAndSet(true, false)) {
+					removerOuvinte(ouvinte);
+				}
+			}
+
+			@Override
+			public boolean ativa() {
+				return ativa.get();
+			}
+		};
+	}
+
+	public int quantidadeOuvintes() {
+		return ouvintes.size();
 	}
 
 	public void publicar(Envelope envelope) {

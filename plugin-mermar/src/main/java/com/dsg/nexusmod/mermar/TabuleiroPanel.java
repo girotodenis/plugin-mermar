@@ -47,6 +47,8 @@ import com.dsg.nexusmod.json.JsonArray;
 import com.dsg.nexusmod.json.JsonObject;
 import com.dsg.nexusmod.json.JsonString;
 import com.dsg.nexusmod.json.JsonValue;
+import com.dsg.nexusmod.mermar.aplicacao.previsao.Disponibilidade;
+import com.dsg.nexusmod.mermar.aplicacao.previsao.PrevisaoPorto;
 import com.dsg.nexusmod.mermar.dominio.AcaoPorto;
 import com.dsg.nexusmod.mermar.dominio.Carta;
 import com.dsg.nexusmod.mermar.dominio.Catalogo;
@@ -1952,24 +1954,17 @@ public class TabuleiroPanel extends JPanel {
 	}
 
 	private String motivoVenderIndisponivel() {
-		if (atividadesPortoUtilizadas.stream().anyMatch(chave -> chave.equalsIgnoreCase("VENDER"))) {
-			return "Já vendeu mercadorias neste turno";
-		}
-		if (!temMercadoriaParaVender) {
-			return "Sem mercadorias no porão para vender";
-		}
-		return "";
+		Disponibilidade disponibilidade = PrevisaoPorto.venderNoMenu(
+				atividadesPortoUtilizadas.stream().anyMatch(chave -> chave.equalsIgnoreCase("VENDER")),
+				temMercadoriaParaVender);
+		return disponibilidade.motivoOuVazio();
 	}
 
 	private String motivoRecrutarIndisponivel() {
-		if (atividadesPortoUtilizadas.stream().anyMatch(chave -> chave.equalsIgnoreCase("RECRUTAR"))) {
-			return "Já recrutou tripulação neste turno";
-		}
-		if (tripulacaoDisponivel && capacidadeTripulacao > 0
-				&& tripulacaoAtual >= capacidadeTripulacao) {
-			return "Tripulação já está completa";
-		}
-		return "";
+		Disponibilidade disponibilidade = PrevisaoPorto.recrutarNoMenu(
+				atividadesPortoUtilizadas.stream().anyMatch(chave -> chave.equalsIgnoreCase("RECRUTAR")),
+				tripulacaoDisponivel, capacidadeTripulacao, tripulacaoAtual);
+		return disponibilidade.motivoOuVazio();
 	}
 
 	private String portoAtualId(NavioRender navio, boolean emPorto) {
@@ -2019,13 +2014,10 @@ public class TabuleiroPanel extends JPanel {
 	}
 
 	private String motivoMissaoIndisponivel(List<MenuAcoesFlutuante.OpcaoMissao> missoesPorto) {
-		if (atividadesPortoUtilizadas.stream().anyMatch(chave -> chave.equalsIgnoreCase("MISSAO"))) {
-			return "Já tentou reivindicar missão neste turno";
-		}
-		if (missoesPorto.isEmpty()) {
-			return "Nenhuma missão disponível neste porto";
-		}
-		return "";
+		Disponibilidade disponibilidade = PrevisaoPorto.reivindicarMissaoNoMenu(
+				atividadesPortoUtilizadas.stream().anyMatch(chave -> chave.equalsIgnoreCase("MISSAO")),
+				missoesPorto == null ? 0 : missoesPorto.size());
+		return disponibilidade.motivoOuVazio();
 	}
 
 	private static String rotuloPericia(String pericia) {

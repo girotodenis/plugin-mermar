@@ -18,7 +18,6 @@ import javax.swing.JOptionPane;
 import javax.swing.JPanel;
 import javax.swing.JSplitPane;
 import javax.swing.SwingUtilities;
-import javax.swing.Timer;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -29,10 +28,24 @@ import com.dsg.nexusmod.json.JsonArray;
 import com.dsg.nexusmod.json.JsonObject;
 import com.dsg.nexusmod.json.JsonString;
 import com.dsg.nexusmod.json.JsonValue;
+import com.dsg.nexusmod.mermar.aplicacao.fluxo.AcaoFluxo;
+import com.dsg.nexusmod.mermar.aplicacao.fluxo.CoordenadorFluxoJogo;
+import com.dsg.nexusmod.mermar.aplicacao.fluxo.ContextoTelasFluxo;
+import com.dsg.nexusmod.mermar.aplicacao.fluxo.EfeitoFluxo;
+import com.dsg.nexusmod.mermar.aplicacao.fluxo.EstadoFluxoJogo;
+import com.dsg.nexusmod.mermar.aplicacao.fluxo.EtapaFluxo;
+import com.dsg.nexusmod.mermar.aplicacao.fluxo.VisaoFluxo;
+import com.dsg.nexusmod.mermar.aplicacao.rota.CoordenadorRotaMovimento;
+import com.dsg.nexusmod.mermar.aplicacao.rota.EstadoRota;
+import com.dsg.nexusmod.mermar.aplicacao.rota.EventoRota;
 import com.dsg.nexusmod.mermar.dominio.AcaoPorto;
 import com.dsg.nexusmod.mermar.dominio.Catalogo;
 import com.dsg.nexusmod.mermar.dominio.Partida;
 import com.dsg.nexusmod.mermar.dominio.Preparacao;
+import com.dsg.nexusmod.mermar.aplicacao.previsao.PrevisaoMissao;
+import com.dsg.nexusmod.mermar.aplicacao.previsao.PrevisaoRumor;
+import com.dsg.nexusmod.mermar.rede.AdaptadorPartidaRemota;
+import com.dsg.nexusmod.mermar.rede.AdaptadorProtocoloJson;
 import com.dsg.nexusmod.mermar.rede.BarramentoRede;
 import com.dsg.nexusmod.mermar.rede.ClientePartida;
 import com.dsg.nexusmod.mermar.rede.Envelope;
@@ -69,31 +82,12 @@ public class MermarTelaController implements ControllerContent<JPanel> {
 	private TelaSelecaoCapitaes telaSelecaoCapitaes;
 	private TelaDraft telaDraft;
 	private TelaSelecaoEvento telaSelecaoEvento;
-	private String decisaoMercanteIgnorada = "";
-	private String decisaoCombateIgnorada = "";
-	private int combateOcultoNumero;
-	private int ultimoNumeroCombateVisto;
-	private String combateResultadoIgnorado = "";
-	private String ultimoResumoMostradoId = "";
 	private BarramentoRede.Ouvinte ouvintePartida;
 	private boolean ouvindo;
-	private RotaPendente rotaPendente;
-	private final Timer prazoMovimento = new Timer(20000, evento ->
-			interromperRota("Tempo esgotado aguardando o movimento. Confira a posição antes de tentar novamente."));
-
-	private static final class RotaPendente {
-		final List<String> zonas;
-		final String jogador;
-		int indice;
-		long sequencia;
-		JsonObject resposta;
-		JsonObject estado;
-
-		RotaPendente(List<String> zonas, String jogador) {
-			this.zonas = List.copyOf(zonas);
-			this.jogador = jogador;
-		}
-	}
+	private final CoordenadorFluxoJogo fluxoJogo = new CoordenadorFluxoJogo();
+	private final CoordenadorRotaMovimento rotaMovimento = new CoordenadorRotaMovimento(
+			new AgendadorEdtSwing(), CoordenadorRotaMovimento.TIMEOUT_PADRAO_MS,
+			this::tratarEventosRota);
 
 	public MermarTelaController() {
 		this(new MermarEstadoJogo(CatalogoXml.carregar()));
@@ -269,63 +263,107 @@ public class MermarTelaController implements ControllerContent<JPanel> {
 		tabuleiro.atualizarVisaoPublica(visaoPublica, meuId, extrairNomesJogadores(payload),
 				extrairAtividadesPorto(payload),
 				payload.getObject("visaoPrivada").orElse(JsonObject.empty()));
-		if (rotaPendente != null && rotaPendente.resposta != null) {
-			rotaPendente.estado = payload;
-		}
 		String jogador = meuId;
-		if (rotaPendente != null && tabuleiro.animandoMovimento()) {
-			tabuleiro.aoTerminarMovimento(() -> {
-				verificarProximoTrecho();
-				apresentarVisaoPartida(payload, jogador);
-			});
-			return;
+		if (rotaMovimento.ativa()) {
+			EstadoRota estadoRota = AdaptadorRotaRede.estado(payload, rotaMovimento.jogadorId());
+			if (tabuleiro.animandoMovimento()) {
+				rotaMovimento.aguardarAnimacao();
+				tratarEventosRota(rotaMovimento.aoReceberEstado(estadoRota));
+				tabuleiro.aoTerminarMovimento(() -> {
+					tratarEventosRota(rotaMovimento.aoTerminarAnimacao());
+					apresentarVisaoPartida(payload, jogador);
+				});
+				return;
+			}
+			tratarEventosRota(rotaMovimento.aoReceberEstado(estadoRota));
 		}
-		verificarProximoTrecho();
 		apresentarVisaoPartida(payload, meuId);
 	}
 
 	private void apresentarVisaoPartida(JsonObject payload, String meuId) {
-		if (atualizarTelaSelecaoEvento(payload, meuId)) {
-			return;
-		}
-		if (telaResolucaoGloria != null) {
-			telaResolucaoGloria.atualizar(payload);
-			return;
-		}
-		statusLabel.setText(STATUS_PADRAO);
-		talvezAbrirTelaDraft(payload);
-		if (telaDraft == null) {
-			talvezAbrirTelaSelecaoCapitaes(payload);
-		}
-		if (telaSelecaoCapitaes == null && telaDraft == null) {
-			atualizarTelaCombate(payload);
-			atualizarTelaAtaque(payload);
-			talvezAbrirResumoInicioTurno(payload);
-		}
+		ContextoTelasFluxo contexto = ContextoTelasFluxo.builder()
+				.selecaoEventoAberta(telaSelecaoEvento != null)
+				.draftAberto(telaDraft != null)
+				.selecaoCapitaesAberta(telaSelecaoCapitaes != null)
+				.combateAberto(telaCombate != null)
+				.ataqueAberto(telaAtaque != null)
+				.resumoAberto(telaResumoInicioTurno != null)
+				.comercioAberto(telaComercio != null)
+				.relatorioAberto(telaRelatorio != null)
+				.recrutamentoAberto(telaRecrutamento != null)
+				.resolucaoRumorAberta(telaResolucaoRumor != null)
+				.resolucaoMissaoAberta(telaResolucaoMissao != null)
+				.gloriaAberta(telaResolucaoGloria != null)
+				.build();
+		VisaoFluxo visaoFluxo = AdaptadorVisaoFluxo.converter(payload, meuId);
+		EstadoFluxoJogo estadoFluxo = fluxoJogo.avaliar(visaoFluxo, contexto);
+		aplicarEstadoFluxo(estadoFluxo, payload);
 		definirTelaAjuda(telaAjudaAtual());
 	}
 
-	private boolean atualizarTelaSelecaoEvento(JsonObject payload, String meuId) {
-		JsonObject selecao = payload == null ? null
-				: payload.getObject("visaoPublica")
-						.flatMap(publica -> publica.getObject("selecaoEvento"))
-						.orElse(null);
-		boolean pendente = selecao != null && selecao.getBoolean("pendente").orElse(false);
-		String responsavel = selecao == null ? "" : selecao.getString("responsavel").orElse("");
-		boolean paraMim = pendente && (responsavel.isBlank() || meuId == null || meuId.isBlank()
-				|| responsavel.equals(meuId));
-		if (paraMim) {
-			if (telaSelecaoEvento == null) {
-				abrirTelaSelecaoEvento(payload);
-			} else {
-				telaSelecaoEvento.atualizar(payload);
-			}
-			return true;
-		}
-		if (telaSelecaoEvento != null) {
+	private void aplicarEstadoFluxo(EstadoFluxoJogo estadoFluxo, JsonObject payload) {
+		if (estadoFluxo.contemEfeito(EfeitoFluxo.FECHAR_SELECAO_EVENTO)) {
 			fecharTelaSelecaoEvento();
 		}
-		return false;
+		EtapaFluxo etapa = estadoFluxo.etapa();
+		AcaoFluxo acao = estadoFluxo.acao();
+		if (etapa == EtapaFluxo.SELECAO_EVENTO) {
+			if (acao == AcaoFluxo.ABRIR) {
+				abrirTelaSelecaoEvento(payload);
+			} else if (telaSelecaoEvento != null) {
+				telaSelecaoEvento.atualizar(payload);
+			}
+			return;
+		}
+		if (etapa == EtapaFluxo.RESOLUCAO_GLORIA) {
+			if (telaResolucaoGloria != null) {
+				telaResolucaoGloria.atualizar(payload);
+			}
+			return;
+		}
+		statusLabel.setText(STATUS_PADRAO);
+		if (estadoFluxo.contemEfeito(EfeitoFluxo.FECHAR_DRAFT)) {
+			fecharTelaDraft();
+		}
+		if (etapa == EtapaFluxo.DRAFT) {
+			if (acao == AcaoFluxo.ABRIR) {
+				abrirTelaDraft(payload);
+			} else if (telaDraft != null) {
+				telaDraft.atualizar(payload);
+			}
+			return;
+		}
+		if (estadoFluxo.contemEfeito(EfeitoFluxo.FECHAR_SELECAO_CAPITAES)) {
+			fecharTelaSelecaoCapitaes();
+		}
+		if (etapa == EtapaFluxo.SELECAO_CAPITAES) {
+			if (acao == AcaoFluxo.ABRIR) {
+				abrirTelaSelecaoCapitaes(payload);
+			} else if (telaSelecaoCapitaes != null) {
+				telaSelecaoCapitaes.atualizar(payload);
+			}
+			return;
+		}
+		if (etapa == EtapaFluxo.COMBATE) {
+			if (acao == AcaoFluxo.ABRIR) {
+				abrirTelaCombate(payload);
+			} else if (telaCombate != null) {
+				telaCombate.atualizar(payload);
+				statusLabel.setText(telaCombate.statusRodape());
+			}
+			return;
+		}
+		if (etapa == EtapaFluxo.ATAQUE_MERCANTE) {
+			if (acao == AcaoFluxo.ABRIR) {
+				abrirTelaAtaqueMercante(payload);
+			}
+			return;
+		}
+		if (etapa == EtapaFluxo.RESUMO_INICIO_TURNO) {
+			if (acao == AcaoFluxo.ABRIR) {
+				abrirTelaResumoInicioTurno(payload);
+			}
+		}
 	}
 
 	void abrirTelaSelecaoEvento(JsonObject payload) {
@@ -359,70 +397,6 @@ public class MermarTelaController implements ControllerContent<JPanel> {
 		panel.revalidate();
 		panel.repaint();
 		definirTelaAjuda(telaAjudaAtual());
-	}
-
-	private void talvezAbrirTelaDraft(JsonObject payload) {
-		if (payload == null) {
-			return;
-		}
-		boolean ativo = payload.getObject("preparacao")
-				.flatMap(preparacao -> preparacao.getObject("publica"))
-				.flatMap(publica -> publica.getObject("draft"))
-				.flatMap(draft -> draft.getBoolean("ativo"))
-				.orElse(false);
-		if (telaDraft != null) {
-			if (ativo) {
-				telaDraft.atualizar(payload);
-			} else {
-				fecharTelaDraft();
-			}
-			return;
-		}
-		if (ativo) {
-			abrirTelaDraft(payload);
-		}
-	}
-
-	private void talvezAbrirTelaSelecaoCapitaes(JsonObject payload) {
-		if (payload == null) {
-			return;
-		}
-		boolean encerrada = "ENCERRADA".equalsIgnoreCase(payload.getObject("visaoPublica")
-				.flatMap(publica -> publica.getString("estado")).orElse(""));
-		boolean inicial = !encerrada && pendenciaSelecaoInicial(payload);
-		boolean sucessao = !encerrada && pendenciaSucessao(payload);
-		if (telaSelecaoCapitaes != null) {
-			if (inicial || sucessao) {
-				telaSelecaoCapitaes.atualizar(payload);
-			} else {
-				fecharTelaSelecaoCapitaes();
-			}
-			return;
-		}
-		if (!inicial && !sucessao) {
-			return;
-		}
-		abrirTelaSelecaoCapitaes(payload);
-	}
-
-	private static boolean pendenciaSelecaoInicial(JsonObject payload) {
-		JsonObject preparacao = payload.getObject("preparacao").orElse(JsonObject.empty());
-		JsonObject prepPublica = preparacao.getObject("publica").orElse(JsonObject.empty());
-		if (!"LOTE_ESCOLHA".equals(prepPublica.getString("modoCapitaes").orElse(""))
-				|| prepPublica.getBoolean("revelada").orElse(false)) {
-			return false;
-		}
-		JsonObject prepPrivada = preparacao.getObject("privada").orElse(JsonObject.empty());
-		JsonObject decisao = prepPrivada.getObject("decisaoPendente").orElse(null);
-		return decisao != null
-				&& Preparacao.ID_DECISAO_ESCOLHER_CAPITAO_NAVIO.equals(decisao.getString("id").orElse(""));
-	}
-
-	private static boolean pendenciaSucessao(JsonObject payload) {
-		return payload.getObject("visaoPrivada")
-				.flatMap(privada -> privada.getObject("sucessaoPendente"))
-				.flatMap(sucessao -> sucessao.getBoolean("escolhaPendente"))
-				.orElse(false);
 	}
 
 	void abrirTelaDraft(JsonObject payload) {
@@ -538,59 +512,6 @@ public class MermarTelaController implements ControllerContent<JPanel> {
 		definirTelaAjuda(AjudaContextual.Tela.TABULEIRO);
 	}
 
-	private void talvezAbrirResumoInicioTurno(JsonObject payload) {
-		if (payload == null || telaResumoInicioTurno != null) {
-			return;
-		}
-		if (telaComercio != null || telaAtaque != null || telaCombate != null
-				|| telaRelatorio != null || telaRecrutamento != null
-				|| telaResolucaoRumor != null || telaResolucaoMissao != null
-				|| telaSelecaoCapitaes != null) {
-			return;
-		}
-		JsonObject privada = payload.getObject("visaoPrivada").orElse(JsonObject.empty());
-		JsonObject resumo = privada.getObject("resumoTurno").orElse(null);
-		if (resumo == null || resumo.isEmpty() || resumo.getBoolean("lido").orElse(false)) {
-			return;
-		}
-		JsonObject publica = payload.getObject("visaoPublica").orElse(JsonObject.empty());
-		if ("ENCERRADA".equalsIgnoreCase(publica.getString("estado").orElse(""))) {
-			return;
-		}
-		String meuId = privada.getString("jogador").orElse("");
-		if (meuId.isBlank()) {
-			ClientePartida cliente = estado.rede().cliente();
-			meuId = cliente == null || cliente.idJogador() == null ? "" : cliente.idJogador();
-		}
-		String jogadorAtivo = publica.getString("jogadorAtivo").orElse("");
-		if (meuId.isBlank() || !meuId.equals(jogadorAtivo)) {
-			return;
-		}
-		if (decisaoPendenteDoJogador(payload, meuId)) {
-			return;
-		}
-		String resumoId = resumo.getString("id").orElse("");
-		if (resumoId.isBlank() || resumoId.equals(ultimoResumoMostradoId)) {
-			return;
-		}
-		abrirTelaResumoInicioTurno(payload);
-	}
-
-	private static boolean decisaoPendenteDoJogador(JsonObject payload, String meuId) {
-		JsonObject decisao = payload.getObject("decisaoPendente").orElse(null);
-		if (decisao == null || decisao.isEmpty()) {
-			decisao = payload.getObject("visaoPrivada")
-					.flatMap(privada -> privada.getObject("decisaoPendente")).orElse(null);
-		}
-		if (decisao != null && !decisao.isEmpty()) {
-			String jogador = decisao.getString("jogador").orElse("");
-			return jogador.isBlank() || jogador.equals(meuId);
-		}
-		String aguardando = payload.getObject("visaoPublica")
-				.flatMap(publica -> publica.getString("aguardandoDecisaoDe")).orElse("");
-		return !aguardando.isBlank() && aguardando.equals(meuId);
-	}
-
 	void abrirTelaResumoInicioTurno(JsonObject payload) {
 		if (telaResumoInicioTurno != null) {
 			telaResumoInicioTurno.desativar();
@@ -666,7 +587,7 @@ public class MermarTelaController implements ControllerContent<JPanel> {
 		}
 		String resumoId = tela.resumoId();
 		if (!resumoId.isBlank()) {
-			ultimoResumoMostradoId = resumoId;
+			fluxoJogo.marcarResumoMostrado(resumoId);
 		}
 		enviarConfirmacaoResumo(resumoId);
 		voltarAoTabuleiro();
@@ -720,100 +641,6 @@ public class MermarTelaController implements ControllerContent<JPanel> {
 			}
 		}
 		return Set.copyOf(atividades);
-	}
-
-	private static JsonObject decisaoMercantePendente(JsonObject payload) {
-		if (payload == null) {
-			return null;
-		}
-		JsonObject decisao = payload.getObject("decisaoPendente").orElse(null);
-		if (decisao == null) {
-			decisao = payload.getObject("visaoPrivada")
-					.flatMap(privada -> privada.getObject("decisaoPendente")).orElse(null);
-		}
-		if (decisao == null) {
-			return null;
-		}
-		String id = decisao.getString("id").orElse("");
-		return id.startsWith("MERCANTE_") ? decisao : null;
-	}
-
-	private void atualizarTelaCombate(JsonObject payload) {
-		if (payload == null) {
-			return;
-		}
-		JsonObject publica = payload.getObject("visaoPublica").orElse(JsonObject.empty());
-		JsonObject combate = publica.getObject("combate").orElse(JsonObject.empty());
-		boolean emCombate = publica.getBoolean("emCombate").orElse(false);
-		if (combate.isEmpty()) {
-			return;
-		}
-		String meuId = payload.getObject("visaoPrivada")
-				.flatMap(privada -> privada.getString("jogador")).orElse("");
-		if (meuId.isBlank()) {
-			ClientePartida cliente = estado.rede().cliente();
-			meuId = cliente == null || cliente.idJogador() == null ? "" : cliente.idJogador();
-		}
-		String papel = combate.getString("papel").orElse("");
-		if (papel.isBlank() && !meuId.isBlank()) {
-			if (meuId.equals(combate.getString("agressor").orElse(""))) {
-				papel = "AGRESSOR";
-			} else if (meuId.equals(combate.getString("defensor").orElse(""))) {
-				papel = "DEFENSOR";
-			}
-		}
-		boolean participante = "AGRESSOR".equals(papel) || "DEFENSOR".equals(papel)
-				|| "CONTROLADOR_NPC".equals(papel);
-		if (telaCombate != null) {
-			telaCombate.atualizar(payload);
-			statusLabel.setText(telaCombate.statusRodape());
-			return;
-		}
-		if (!participante) {
-			return;
-		}
-		int numero = combate.getNumber("numero").map(BigDecimal::intValue).orElse(0);
-		if (numero != ultimoNumeroCombateVisto) {
-			ultimoNumeroCombateVisto = numero;
-			combateOcultoNumero = 0;
-			decisaoCombateIgnorada = "";
-			combateResultadoIgnorado = "";
-		}
-		boolean encerrado = !emCombate || combate.getBoolean("encerrado").orElse(true);
-		if (encerrado) {
-			String assinatura = "encerrado:" + numero + ":" + combate.getString("agressor").orElse("")
-					+ ":" + combate.getString("defensor").orElse("") + ":"
-					+ combate.getString("desfecho").orElse("");
-			if (assinatura.equals(combateResultadoIgnorado)) {
-				return;
-			}
-			abrirTelaCombate(payload);
-			return;
-		}
-		String decisaoCombate = decisaoCombateId(payload);
-		if (!decisaoCombate.isBlank() && decisaoCombate.equals(decisaoCombateIgnorada)) {
-			return;
-		}
-		if (decisaoCombate.isBlank() && combateOcultoNumero == numero) {
-			return;
-		}
-		abrirTelaCombate(payload);
-	}
-
-	private static String decisaoCombateId(JsonObject payload) {
-		if (payload == null) {
-			return "";
-		}
-		JsonObject decisao = payload.getObject("decisaoPendente").orElse(null);
-		if (decisao == null || decisao.isEmpty()) {
-			decisao = payload.getObject("visaoPrivada")
-					.flatMap(privada -> privada.getObject("decisaoPendente")).orElse(null);
-		}
-		if (decisao == null) {
-			return "";
-		}
-		String id = decisao.getString("id").orElse("");
-		return id.startsWith("COMBATE_") ? id : "";
 	}
 
 	void abrirTelaCombate(JsonObject payload) {
@@ -871,19 +698,22 @@ public class MermarTelaController implements ControllerContent<JPanel> {
 						: estado.ultimoEstadoPartida().getObject("visaoPublica")
 								.orElse(JsonObject.empty());
 				JsonObject combate = publica.getObject("combate").orElse(JsonObject.empty());
-				combateResultadoIgnorado = "encerrado:" + tela.numeroCombate() + ":"
-						+ combate.getString("agressor").orElse("") + ":"
-						+ combate.getString("defensor").orElse("") + ":"
-						+ combate.getString("desfecho").orElse("");
+				String assinatura = CoordenadorFluxoJogo.assinaturaResultadoCombate(
+						tela.numeroCombate(), combate.getString("agressor").orElse(""),
+						combate.getString("defensor").orElse(""),
+						combate.getString("desfecho").orElse(""));
+				fluxoJogo.ocultarCombate(tela.numeroCombate(), tela.decisaoIdAtual(), true, assinatura);
 			} else {
-				combateOcultoNumero = tela.numeroCombate();
-				decisaoCombateIgnorada = tela.decisaoIdAtual();
+				fluxoJogo.ocultarCombate(tela.numeroCombate(), tela.decisaoIdAtual(), false, "");
 			}
 		}
 		voltarAoTabuleiro();
 		JsonObject ultimo = estado.ultimoEstadoPartida();
 		if (ultimo != null) {
-			talvezAbrirResumoInicioTurno(ultimo);
+			VisaoFluxo visao = AdaptadorVisaoFluxo.converter(ultimo, null);
+			if (fluxoJogo.deveApresentarResumo(visao)) {
+				abrirTelaResumoInicioTurno(ultimo);
+			}
 		}
 	}
 
@@ -893,27 +723,6 @@ public class MermarTelaController implements ControllerContent<JPanel> {
 			panel.remove(telaCombate);
 			telaCombate = null;
 		}
-	}
-
-	private void atualizarTelaAtaque(JsonObject payload) {
-		if (telaAtaque != null) {
-			return;
-		}
-		JsonObject decisao = decisaoMercantePendente(payload);
-		if (decisao == null) {
-			decisaoMercanteIgnorada = "";
-			return;
-		}
-		if (telaComercio != null || telaCombate != null || telaRelatorio != null
-				|| telaRecrutamento != null || telaResolucaoRumor != null
-				|| telaResolucaoMissao != null || telaResumoInicioTurno != null) {
-			return;
-		}
-		String id = decisao.getString("id").orElse("");
-		if (id.isBlank() || id.equals(decisaoMercanteIgnorada)) {
-			return;
-		}
-		abrirTelaAtaqueMercante(payload);
 	}
 
 	void abrirTelaAtaqueMercante(JsonObject payload) {
@@ -1062,24 +871,20 @@ public class MermarTelaController implements ControllerContent<JPanel> {
 				public void aoReceber(Envelope envelope) {
 					if (envelope.tipo() == TipoMensagem.ESTADO_PARTIDA) {
 						atualizarVisaoPartida(envelope.payload());
-					} else if (rotaPendente != null && envelope.tipo() == TipoMensagem.RESULTADO_COMANDO) {
-						JsonObject resultado = envelope.payload().getObject("resultado").orElse(JsonObject.empty());
-						String zona = resultado.getObject("destino")
-								.flatMap(destino -> destino.getString("zona")).orElse("");
-						if (Partida.ACAO_MOVER.equals(resultado.getString("acao").orElse(""))
-								&& rotaPendente.zonas.get(rotaPendente.indice).equals(zona)) {
-							rotaPendente.resposta = envelope.payload();
-							verificarProximoTrecho();
-						}
-					} else if (rotaPendente != null && envelope.tipo() == TipoMensagem.ERRO) {
-						interromperRota(envelope.payload().getString("mensagem").orElse("Movimento recusado."));
+					} else if (rotaMovimento.ativa() && envelope.tipo() == TipoMensagem.RESULTADO_COMANDO) {
+						tratarEventosRota(rotaMovimento.aoReceberResultado(
+								AdaptadorRotaRede.resultado(envelope.payload())));
+					} else if (rotaMovimento.ativa() && envelope.tipo() == TipoMensagem.ERRO) {
+						tratarEventosRota(rotaMovimento.aoReceberErro(
+								envelope.payload().getString("mensagem").orElse("Movimento recusado.")));
 					}
 				}
 
 				@Override
 				public void aoMudarEstado(BarramentoRede.EstadoConexao conexao, String detalhe) {
-					if (rotaPendente != null && conexao != BarramentoRede.EstadoConexao.CONECTADO) {
-						interromperRota("Movimento interrompido: conexão indisponível. " + detalhe);
+					if (rotaMovimento.ativa() && conexao != BarramentoRede.EstadoConexao.CONECTADO) {
+						tratarEventosRota(rotaMovimento.aoMudarConexao(
+								AdaptadorPartidaRemota.traduzirEstado(conexao), detalhe));
 					}
 				}
 			};
@@ -1097,7 +902,7 @@ public class MermarTelaController implements ControllerContent<JPanel> {
 	}
 
 	private void executarMoverMenu(MenuAcoesFlutuante.OpcaoMover destino) {
-		if (destino == null || rotaPendente != null) {
+		if (destino == null || rotaMovimento.ativa()) {
 			return;
 		}
 		String origem = tabuleiro.contextoMenuAtual().zona();
@@ -1125,9 +930,9 @@ public class MermarTelaController implements ControllerContent<JPanel> {
 			mostrarAvisoStatus("Sem conexão ativa para mover o navio.");
 			return;
 		}
-		rotaPendente = new RotaPendente(destino.rota(), cliente.idJogador());
+		List<EventoRota> eventos = rotaMovimento.iniciar(cliente.idJogador(), destino.rota());
 		tabuleiro.definirMovimentoEmAndamento(true);
-		enviarProximoTrecho();
+		tratarEventosRota(eventos);
 	}
 
 	private static boolean rotaDisponivel(List<MenuAcoesFlutuante.OpcaoMover> opcoes, List<String> rota,
@@ -1143,89 +948,53 @@ public class MermarTelaController implements ControllerContent<JPanel> {
 		return false;
 	}
 
-	private void enviarProximoTrecho() {
-		RotaPendente rota = rotaPendente;
-		if (rota == null) {
+	private void tratarEventosRota(List<EventoRota> eventos) {
+		if (eventos == null || eventos.isEmpty()) {
 			return;
 		}
-		rota.sequencia = 0;
-		rota.resposta = null;
-		rota.estado = null;
-		String zona = rota.zonas.get(rota.indice);
-		JsonObject comando = JsonObject.builder().put("acao", Partida.ACAO_MOVER).put("zona", zona).build();
-		prazoMovimento.setRepeats(false);
-		prazoMovimento.restart();
+		for (EventoRota evento : eventos) {
+			if (evento instanceof EventoRota.EnviarTrecho trecho) {
+				enviarComandoRota(trecho);
+			} else if (evento instanceof EventoRota.RotaConcluida) {
+				tabuleiro.definirMovimentoEmAndamento(false);
+			} else if (evento instanceof EventoRota.RotaInterrompida interrupcao) {
+				tabuleiro.definirMovimentoEmAndamento(false);
+				if (interrupcao.tipo() == EventoRota.TipoInterrupcao.AVISO) {
+					statusLabel.setText(interrupcao.motivo());
+					estado.notificador().aviso(interrupcao.motivo());
+				} else {
+					mostrarAvisoStatus(interrupcao.motivo());
+				}
+			}
+		}
+	}
+
+	private void enviarComandoRota(EventoRota.EnviarTrecho trecho) {
+		JsonObject comando = AdaptadorProtocoloJson.paraHost(trecho.intencao().documento());
+		long idRota = rotaMovimento.idRota();
 		Thread.ofVirtual().name("mermar-rota").start(() -> {
 			try {
 				Envelope enviado = estado.rede().enviarComando(comando);
 				SwingUtilities.invokeLater(() -> {
-					if (rotaPendente == rota) {
-						rota.sequencia = enviado.sequencia();
-						verificarProximoTrecho();
+					if (rotaMovimento.ativa() && rotaMovimento.idRota() == idRota
+							&& rotaMovimento.indiceAtual() == trecho.indice()) {
+						tratarEventosRota(rotaMovimento.registrarSequencia(enviado.sequencia()));
 					}
 				});
 			} catch (java.io.IOException e) {
 				SwingUtilities.invokeLater(() -> {
-					if (rotaPendente == rota) {
-						interromperRota("Falha ao enviar movimento: " + e.getMessage());
+					if (rotaMovimento.ativa() && rotaMovimento.idRota() == idRota
+							&& rotaMovimento.indiceAtual() == trecho.indice()) {
+						tratarEventosRota(rotaMovimento.aoFalhaEnvio(
+								"Falha ao enviar movimento: " + e.getMessage()));
 					}
 				});
 			}
 		});
 	}
 
-	private void verificarProximoTrecho() {
-		RotaPendente rota = rotaPendente;
-		if (rota == null || rota.sequencia == 0 || rota.resposta == null || rota.estado == null
-				|| tabuleiro.animandoMovimento()) {
-			return;
-		}
-		long sequencia = rota.resposta.getNumber("sequencia").map(Number::longValue).orElse(0L);
-		if (sequencia != rota.sequencia) {
-			rota.resposta = null;
-			rota.estado = null;
-			return;
-		}
-		JsonObject resultado = rota.resposta.getObject("resultado").orElse(JsonObject.empty());
-		JsonObject publica = rota.estado.getObject("visaoPublica").orElse(JsonObject.empty());
-		String zonaAtual = publica.getObject("posicoes").flatMap(posicoes -> posicoes.getObject(rota.jogador))
-				.flatMap(posicao -> posicao.getString("zona")).orElse("");
-		String zonaEsperada = rota.zonas.get(rota.indice);
-		if (!rota.resposta.getBoolean("aplicado").orElse(false)
-				|| !resultado.getBoolean("sucesso").orElse(true) || !zonaEsperada.equals(zonaAtual)) {
-			interromperRota("Movimento interrompido: o navio não alcançou " + zonaEsperada + ".");
-			return;
-		}
-		rota.indice++;
-		if (rota.indice == rota.zonas.size()) {
-			finalizarRota();
-			return;
-		}
-		boolean interrompido = resultado.getBoolean("movimentoInterrompido").orElse(false)
-				|| publica.getBoolean("emCombate").orElse(false)
-				|| !publica.getString("aguardandoJogador").orElse("").isBlank()
-				|| !publica.getString("aguardandoDecisaoDe").orElse("").isBlank()
-				|| !rota.jogador.equals(publica.getString("jogadorAtivo").orElse(""))
-				|| publica.getNumber("acoesRestantes").map(Number::intValue).orElse(0) <= 0
-				|| "ENCERRADA".equals(publica.getString("estado").orElse(""));
-		if (interrompido) {
-			finalizarRota();
-			String mensagem = "Rota interrompida em " + zonaAtual + " após " + rota.indice + " ação(ões).";
-			statusLabel.setText(mensagem);
-			estado.notificador().aviso(mensagem);
-			return;
-		}
-		enviarProximoTrecho();
-	}
-
-	private void interromperRota(String mensagem) {
-		finalizarRota();
-		mostrarAvisoStatus(mensagem);
-	}
-
-	private void finalizarRota() {
-		prazoMovimento.stop();
-		rotaPendente = null;
+	private void cancelarRota() {
+		rotaMovimento.cancelar();
 		tabuleiro.definirMovimentoEmAndamento(false);
 	}
 
@@ -1486,14 +1255,15 @@ public class MermarTelaController implements ControllerContent<JPanel> {
 			return;
 		}
 		JsonObject.Builder comando;
-		if ("RASTREAR".equals(acao)) {
+		if (PrevisaoRumor.investigaRastreando(acao)) {
 			comando = JsonObject.builder().put("acao", Partida.ACAO_RASTREAR).put("investigarRumor", true);
 			if (!rumorId.isBlank()) {
 				comando.put("rumor", rumorId);
 			}
 		} else {
 			comando = JsonObject.builder().put("acao", Partida.ACAO_PORTO)
-					.put("atividade", AcaoPorto.ATIVIDADE_RUMOR).put("operacao", "INVESTIGAR");
+					.put("atividade", AcaoPorto.ATIVIDADE_RUMOR)
+					.put("operacao", PrevisaoRumor.operacaoInvestigacaoRumor(acao));
 		}
 		enviarComandoMenu(comando.build());
 	}
@@ -1576,15 +1346,14 @@ public class MermarTelaController implements ControllerContent<JPanel> {
 		String missaoId = missao.getString("id").orElse("");
 		int postos = missao.getNumber("postosEstabelecidos").map(BigDecimal::intValue).orElse(0);
 		int necessarios = missao.getNumber("postosNecessarios").map(BigDecimal::intValue).orElse(0);
-		String operacao = "PROGRESSO_EM_PORTOS".equals(conclusao) && necessarios > 0 && postos < necessarios
-				? "PROGRESSO" : "CONCLUIR";
+		String operacao = PrevisaoMissao.operacaoPorto(conclusao, postos, necessarios);
 		AcoesPanel acoes = estado.acoesPanel();
 		if (acoes != null) {
 			acoes.acionarResolverMissaoMenu(conclusao, missaoId, operacao);
 			return;
 		}
 		JsonObject comando;
-		if ("RASTREAR_NO_MAR".equals(conclusao)) {
+		if (PrevisaoMissao.usaRastrearNoMar(conclusao)) {
 			comando = JsonObject.builder().put("acao", Partida.ACAO_RASTREAR).build();
 		} else {
 			comando = JsonObject.builder().put("acao", Partida.ACAO_PORTO)
@@ -1793,7 +1562,7 @@ public class MermarTelaController implements ControllerContent<JPanel> {
 		if (ataque != null) {
 			String id = ataque.decisaoIdAtual();
 			if (!id.isBlank()) {
-				decisaoMercanteIgnorada = id;
+				fluxoJogo.ocultarAtaqueMercante(id);
 			}
 			ataque.desativar();
 			panel.remove(ataque);
@@ -1949,7 +1718,7 @@ public class MermarTelaController implements ControllerContent<JPanel> {
 
 	@OnHide
 	public void onHide() {
-		finalizarRota();
+		cancelarRota();
 		estado.definirTelaJogoVisivel(false);
 		estado.definirAbridorResolucaoRumor(null);
 		estado.definirAbridorResolucaoGloria(null);
@@ -1966,7 +1735,7 @@ public class MermarTelaController implements ControllerContent<JPanel> {
 
 	@OnDispose
 	public void onDispose() {
-		finalizarRota();
+		cancelarRota();
 		estado.definirTelaJogoVisivel(false);
 		estado.definirAbridorResolucaoRumor(null);
 		estado.definirAbridorResolucaoGloria(null);

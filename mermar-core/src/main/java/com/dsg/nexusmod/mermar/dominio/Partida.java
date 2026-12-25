@@ -61,7 +61,7 @@ public final class Partida {
 	public static final String OPCAO_PAGAR_DOIS = "PAGAR_2";
 	public static final String OPCAO_DESISTIR = "DESISTIR";
 	public static final int LIMITE_MAO_GLORIA = 4;
-	public static final int CUSTO_RUMOR = 2;
+	public static final int CUSTO_RUMOR = RegrasRumor.CUSTO_RUMOR;
 	public static final int CUSTO_ESPECIALISTA_FALHA = 2;
 	public static final int CUSTO_PERDAO_POR_NIVEL = 3;
 	public static final int CUSTO_ATIVIDADE_NAVAL = 5;
@@ -3245,7 +3245,7 @@ public final class Partida {
 				if (casaDemanda && jogadorNaZona(jogadorId, ZONA_HAVANA) && !ehPirata(jogadorId)) {
 					preco = 7;
 				} else {
-					preco = casaDemanda ? 6 : 3;
+					preco = RegrasComercioPorto.precoVendaBase(casaDemanda);
 				}
 				if (!casaDemanda && jogadorNaZona(jogadorId, ZONA_NASSAU)) {
 					preco = Math.min(preco, 2);
@@ -3858,11 +3858,8 @@ public final class Partida {
 					"Embarcação atual indisponível para " + jogadorId);
 		}
 		List<TipoModificacao> mods = modificacoesDe(jogadorId);
-		int valorVenda = 0;
-		if (atual.tipo().podeVender()) {
-			valorVenda = PoliticaTrocaNavio.PADRAO.valorVendaNavio(atual.tipo().precoVenda(), mods.size(),
-					danoTotalNaoTripulacao(jogadorId));
-		}
+		int valorVenda = RegrasEstaleiro.valorVendaNavio(atual.tipo(), mods.size(),
+				danoTotalNaoTripulacao(jogadorId));
 		int valorCompra = tipo.precoCompra();
 		Rumor naviosBaratos = efeitoRumorTurnoNoPorto(jogadorId,
 				EfeitoCarta.NAVIOS_BARATOS_E_REPAROS, acaoPortoAtual.portoId());
@@ -3875,7 +3872,7 @@ public final class Partida {
 		}
 		boolean transferirModificacoes = portoAtualNaZona(ZONA_ST_JOHN) && !mods.isEmpty();
 		int custoTransferencia = transferirModificacoes ? mods.size() : 0;
-		int custoLiquido = valorCompra - valorVenda + custoTransferencia;
+		int custoLiquido = RegrasEstaleiro.custoCompraNavio(valorCompra, valorVenda, custoTransferencia);
 		int disponivel = saldoDisponivelNoPorto(jogadorId);
 		if (custoLiquido > disponivel) {
 			throw registrarRejeicao(jogadorId, sequencia, RegraJogoException.OURO_INSUFICIENTE,
@@ -3976,8 +3973,8 @@ public final class Partida {
 					"Quantidade de pontos a reparar inválida: " + pontos + " (dano atual " + danoAtual + ")");
 		}
 		int custo = naviosBaratos != null
-				? naviosBaratos.parametroInteiro("custo-reparo", 2)
-				: pontos * 2;
+				? naviosBaratos.parametroInteiro("custo-reparo", RegrasEstaleiro.CUSTO_REPARO_POR_PONTO)
+				: pontos * RegrasEstaleiro.CUSTO_REPARO_POR_PONTO;
 		int pontosGratuitos = 0;
 		String habilidadeAplicada = "";
 		String efeitoZona = "";
@@ -4004,7 +4001,7 @@ public final class Partida {
 			if (porto != null && nacaoAlvo != null && porto.nacao() == nacaoAlvo
 					&& gratuitosRestantes > 0) {
 				pontosGratuitos = Math.min(pontos, gratuitosRestantes);
-				custo = (pontos - pontosGratuitos) * 2;
+				custo = RegrasEstaleiro.custoReparo(pontos, pontosGratuitos);
 				habilidadeAplicada = habilidadeReparo.get().codigo();
 			}
 		}
@@ -4112,11 +4109,11 @@ public final class Partida {
 			throw registrarRejeicao(jogadorId, sequencia, RegraJogoException.MODIFICACAO_DUPLICADA,
 					"Não é permitido possuir duas modificações do mesmo tipo: " + tipo.name());
 		}
-		if (mods.size() >= TipoModificacao.LIMITE_POR_EMBARCACAO) {
+		if (mods.size() >= RegrasEstaleiro.limiteModificacoes()) {
 			throw registrarRejeicao(jogadorId, sequencia, RegraJogoException.LIMITE_MODIFICACOES,
-					"Limite de " + TipoModificacao.LIMITE_POR_EMBARCACAO + " modificações por embarcação");
+					"Limite de " + RegrasEstaleiro.limiteModificacoes() + " modificações por embarcação");
 		}
-		int custo = 3;
+		int custo = RegrasEstaleiro.CUSTO_MODIFICACAO_PADRAO;
 		String habilidadeAplicada = "";
 		String efeitoZona = "";
 		boolean naviosBaratosAplicado = false;
@@ -4130,13 +4127,15 @@ public final class Partida {
 			Optional<HabilidadeCapitao> habilidadeModificacao = habilidadeProvisoria(jogadorId,
 					HabilidadeCapitao.MODIFICACOES_POR_UM_OURO);
 			if (habilidadeModificacao.isPresent()) {
-				custo = Math.max(0, habilidadeModificacao.get().parametroInteiro("custo", 1));
+				custo = RegrasEstaleiro.custoModificacao(
+						habilidadeModificacao.get().parametroInteiro("custo", 1));
 				habilidadeAplicada = habilidadeModificacao.get().codigo();
 			} else if (possuiBeneficioMissao(jogadorId, EfeitoCarta.INTIMIDAR_ESTALEIRO)) {
-				custo = 1;
+				custo = RegrasEstaleiro.custoModificacao(1);
 				habilidadeAplicada = EfeitoCarta.INTIMIDAR_ESTALEIRO;
 			} else if (naviosBaratos != null) {
-				custo = naviosBaratos.parametroInteiro("custo-modificacao", 1);
+				custo = RegrasEstaleiro.custoModificacao(
+						naviosBaratos.parametroInteiro("custo-modificacao", 1));
 				naviosBaratosAplicado = true;
 			}
 		}
@@ -4249,8 +4248,8 @@ public final class Partida {
 						"É permitido possuir apenas uma arma especial de cada tipo: " + armaId);
 			}
 			boolean alanMacCall = possuiEfeitoRumorVisivel(jogadorId, EfeitoCarta.ALAN_MACCALL);
-			valor = alanMacCall || (portoAtualNaZona(ZONA_OLD_PROVIDENCE)
-					&& recompensaDe(jogadorId, Nacao.ESPANHA) > 0) ? 1 : 3;
+			valor = RegrasEstaleiro.custoCompraArma(alanMacCall || (portoAtualNaZona(ZONA_OLD_PROVIDENCE)
+					&& recompensaDe(jogadorId, Nacao.ESPANHA) > 0));
 			int disponivel = saldoDisponivelNoPorto(jogadorId);
 			if (disponivel < valor) {
 				throw registrarRejeicao(jogadorId, sequencia, RegraJogoException.OURO_INSUFICIENTE,
@@ -4282,7 +4281,7 @@ public final class Partida {
 				throw registrarRejeicao(jogadorId, sequencia, RegraJogoException.ARMA_NAO_POSSIDA,
 						"Jogador não possui a arma especial: " + armaId);
 			}
-			valor = 1;
+			valor = RegrasEstaleiro.VALOR_VENDA_ARMA;
 			armas.remove(armaId);
 			definirArmas(jogadorId, armas);
 			Carta carta = cartaPorId(TipoCarta.ARMA_ESPECIAL, armaId);
@@ -4378,8 +4377,9 @@ public final class Partida {
 				sincronizarDanoTripulacao(jogadorId);
 			}
 		} else if (solicitados > 0) {
-			contratados = Math.min(solicitados, disponivel / 2);
-			custo = contratados * 2;
+			int custoUnitario = RegrasEstaleiro.CUSTO_RECRUTAMENTO_POR_TRIPULANTE;
+			contratados = Math.min(solicitados, disponivel / custoUnitario);
+			custo = RegrasEstaleiro.custoRecrutamento(contratados);
 			if (contratados > 0) {
 				definirTripulacaoAtual(jogadorId, atual + contratados);
 				sincronizarDanoTripulacao(jogadorId);
@@ -4459,7 +4459,8 @@ public final class Partida {
 				.put("capacidade", BigDecimal.valueOf(capacidade))
 				.put("tripulacaoAtual", BigDecimal.valueOf(atual))
 				.put("faltantes", BigDecimal.valueOf(faltantes))
-				.put("custoPorTripulante", BigDecimal.valueOf(gratuitoZona || muitasBruxas ? 0 : 2))
+				.put("custoPorTripulante", BigDecimal.valueOf(gratuitoZona || muitasBruxas ? 0
+						: RegrasEstaleiro.CUSTO_RECRUTAMENTO_POR_TRIPULANTE))
 				.put("ouro", BigDecimal.valueOf(ouroDe(jogadorId)));
 		if (gratuitoZona) {
 			extraBuilder.put("efeitoZona", zonaDoPorto(posicao.portoId()));
@@ -4533,8 +4534,9 @@ public final class Partida {
 				sincronizarDanoTripulacao(jogadorId);
 			}
 		} else if (solicitados > 0) {
-			contratados = Math.min(solicitados, disponivel / 2);
-			custo = contratados * 2;
+			int custoUnitario = RegrasEstaleiro.CUSTO_RECRUTAMENTO_POR_TRIPULANTE;
+			contratados = Math.min(solicitados, disponivel / custoUnitario);
+			custo = RegrasEstaleiro.custoRecrutamento(contratados);
 			if (contratados > 0) {
 				definirTripulacaoAtual(jogadorId, atual + contratados);
 				sincronizarDanoTripulacao(jogadorId);
@@ -4961,7 +4963,7 @@ public final class Partida {
 	private int custoReativacaoCasco() {
 		int custo = parametroInteiroModificacao(TipoModificacao.CASCO_REFORCADO, "custo-reativacao",
 				TipoModificacao.CUSTO_REATIVACAO_CASCO);
-		return Math.max(0, custo);
+		return RegrasEstaleiro.custoReativarCasco(custo);
 	}
 
 	private List<String> armasDe(String jogadorId) {
@@ -5861,7 +5863,8 @@ public final class Partida {
 		boolean visitaMarques = portoEhFrances(posicao.portoId())
 				&& possuiEfeitoRumorVisivel(jogadorId, EfeitoCarta.VISITA_AO_MARQUES);
 		boolean muitasBruxas = possuiEfeitoRumorVisivel(jogadorId, EfeitoCarta.MUITAS_BRUXAS);
-		int custo = abandonado || muitasBruxas || jogadorNaZona(jogadorId, ZONA_CURACAO) ? 0 : CUSTO_RUMOR;
+		int custo = RegrasRumor.custoObterRumor(abandonado, muitasBruxas,
+				jogadorNaZona(jogadorId, ZONA_CURACAO));
 		int disponivel = saldoDisponivelNoPorto(jogadorId);
 		if (disponivel < custo) {
 			throw registrarRejeicao(jogadorId, sequencia, RegraJogoException.OURO_INSUFICIENTE,

@@ -8,8 +8,8 @@ nenhuma fase.
 |---|---|---|---|---|---|
 | 1 | [Diagnóstico e contratos](01-diagnostico-contratos.md) | concluída | Agente fase 1 (Copilot) | 71b0b6a | Linha de base verde: 1025 testes, 0 falhas, 1 ignorado esperado; contratos, inventário e estratégia registrados |
 | 2 | [Modularização](02-modularizacao.md) | concluída | Agente fase 2 (Copilot) | 176e0ee | Reator Maven com 3 módulos; plugin carregado via PF4J; 1031 testes, 0 falhas, 1 ignorado esperado; scripts/CI/README ajustados |
-| 3 | [Fronteira do domínio](03-fronteira-dominio.md) | concluída | Agente fase 3 (Copilot) | — (hash registrado pela fase 4) | Núcleo independente de nexusmod-api/Swing/PF4J/rede (JSON neutro próprio, adaptador de protocolo na rede, catálogo sem XML/logging, snapshots autorizados); 1042 testes, 0 falhas, 1 ignorado esperado; JAR/PF4J OK |
-| 4 | [Casos de uso e fluxo](04-casos-de-uso-fluxo.md) | pendente | — | — | — |
+| 3 | [Fronteira do domínio](03-fronteira-dominio.md) | concluída | Agente fase 3 (Copilot) | bdd54f1 | Núcleo independente de nexusmod-api/Swing/PF4J/rede (JSON neutro próprio, adaptador de protocolo na rede, catálogo sem XML/logging, snapshots autorizados); 1042 testes, 0 falhas, 1 ignorado esperado; JAR/PF4J OK |
+| 4 | [Casos de uso e fluxo](04-casos-de-uso-fluxo.md) | concluída | Agente fase 4 (Copilot) | — (hash registrado pela fase 5) | Casos de uso/serviço tipados, porta local/remota, política automática, fluxo neutro, rota por etapas com agenda injetada, previsões compartilhadas e contratos de listeners; 1073 testes, 0 falhas, 1 ignorado esperado; núcleo independente e JAR/PF4J OK |
 | 5 | [MVC da apresentação](05-mvc-apresentacao.md) | pendente | — | — | — |
 | 6 | [Validação da biblioteca](06-validacao-biblioteca.md) | pendente | — | — | — |
 
@@ -779,4 +779,224 @@ Próximo passo:
   `FronteiraRedeDoisJogadoresTest`/`CatalogoIndependenteTest`/`ObjetoJsonTest`/
   `ExecutorEdtSwingTest`, e `estado.md`. Registrar o hash deste commit da Fase 3 na linha
   da Fase 3 ao iniciar a Fase 4.
+## Fase 4 — concluída
+
+```text
+Fase e agente: Fase 4 — Casos de uso e fluxo reutilizável; Agente fase 4 (Copilot)
+Commit anterior: bdd54f1 ("Fase 3: fronteira tipada e núcleo independente do host"),
+  sucessor de 176e0ee, d80a3e6 e 71b0b6a, branch mvc; worktree limpo no início
+  (git status --short vazio; git log -3 = bdd54f1, 176e0ee, d80a3e6). O hash bdd54f1 foi
+  registrado na linha da Fase 3 desta tabela.
+  Commit desta fase: criado localmente ao final; o hash não pode constar do próprio commit
+  e deve ser lido do Git e registrado pela Fase 5.
+
+Entregas e contratos:
+  1) Aplicação/casos de uso tipados no núcleo (`com.dsg.nexusmod.mermar.aplicacao`):
+     - `IntencaoJogo`: fábricas tipadas para preparação/navio/draft/sucessão, escolha de
+       evento, confirmação de resumo, resolução de decisão (com dados opcionais), movimento,
+       rastreio/investigação de rumor, passar, glória, aposentar, declarar vitória, saque
+       (modos e seleção), pagar perdão, enterro de ouro, atividades de porto (abrir, vender,
+       consultar/confirmar compra, navio, reparo, modificação, reativação de casco, arma,
+       recrutamento testar/confirmar/cancelar, rumor, missão, especialista etc.) e
+       `adicionarCartaTeste`. As intenções apenas montam `ComandoJogo`; nenhuma regra é
+       decidida nelas.
+     - `ResultadoJogo`: resultado tipado imutável (`aplicado`, `duplicado`, `sequencia`,
+       `resultado`) com acessores (`rejeitado`, `codigoRejeicao`, `jogador`, `acao`,
+       `detalhe`, `opcao`, `texto`, `booleano`, `numero`, `objeto`, `paraJson`,
+       `paraDominio`).
+     - `ServicoPartida`: fachada autoritativa única usada pelo servidor, adaptador local e
+       política automática. Expõe casos de uso por área (preparação/draft/sucessão,
+       decisões/turno/movimento/encerramento, porto/comércio/estaleiro/rumor/missão,
+       combate/saque) e consultas autorizadas (`visaoPara`, `visaoPublicaPara`,
+       `visaoPrivadaPara`, `preparacaoPara`, `decisaoPendente`, `resumoInicioTurno`,
+       `destinosMovimento`, `acoesRestantes`, `jogadorAtivo`, `ultimaSequencia`). Executa
+       somente `Partida.aplicarComando`; o agregado continua sendo a autoridade sobre
+       invariantes, sequência, rejeição, duplicata e autorização.
+     - `VisaoJogador.deDocumento(String, ObjetoJson)`: reconstrução validada de snapshot
+       autorizado na borda remota, ignorando chave de borda `sala`, verificando dono da
+       visão privada e da decisão pendente e normalizando a visão de preparação.
+  2) Porta de partida e adaptadores:
+     - `aplicacao.porta`: `PortaPartida` (identidade do jogador, visão/sala opcionais,
+       executar intenção, assinar ouvinte, `fechada`, `close`/`fechar`), `OuvintePartida`
+       (`aoReceberVisao`, `aoReceberResultado`, `aoReceberErro`, `aoMudarConexao`),
+       `Assinatura` cancelável/idempotente, `EstadoConexao`, `ErroJogo`,
+       `FalhaPortaException` (FECHADA/SEM_CONEXAO/TEMPO_ESGOTADO/PROTOCOLO/IDENTIDADE).
+     - `DistribuidorOuvintesPartida`: entrega por assinante em ordem FIFO via `Executor`
+       injetado, captura falhas de ouvinte, descarta fila pendente ao cancelar e encerra
+       todas as assinaturas ao fechar; `AdaptadorPartidaLocal` aplica as mesmas intenções
+       pelo `ServicoPartida` autoritativo, controla sequência como cliente de rede, publica
+       resultado/visão apenas do jogador autenticado e propaga erro tipado; destinado a
+       testes/uso independente, não ao cliente remoto como autoridade.
+     - `mermar-rede.AdaptadorPartidaRemota`: implementa `PortaPartida` sobre
+       `ClientePartida` + `BarramentoRede`, sem cópia autoritativa local. Envia intenções
+       pelo protocolo existente, correlaciona resposta por sequência e timeout configurável,
+       descarta envelopes `ESTADO_PARTIDA`/`RESULTADO_COMANDO` não endereçados à identidade
+       autenticada (e qualquer envelope dirigido a outra identidade), valida a visão com
+       `VisaoJogador.deDocumento`, converte `ERRO` em `RegraJogoException`/falha tipada,
+       remove seu ouvinte ao fechar e entrega eventos pelo executor injetado.
+     - `BarramentoRede` ganhou assinatura cancelável (`Assinatura`/`assinar`) e
+       `quantidadeOuvintes`, mantendo `adicionarOuvinte`/`removerOuvinte` para compatibilidade.
+  3) Servidor e política de jogador passivo:
+     - `ServidorPartida` cria `ServicoPartida` ao iniciar a partida e executa comandos e
+       publicação de estado pelos mesmos casos de uso autoritativos; mantém os wrappers
+       package-private `proximoComandoJogadorPassivo(Partida,String)` e
+       `processarJogadorPassivo()` para os testes existentes.
+     - `PoliticaJogadorAutomatico` (núcleo) substitui a política embutida no servidor:
+       escolhe navio/draft, sucessão em lote, resolve decisão pendente (com fallback para
+       fuga em declaração de combate quando aplicável), evita zonas com piratas e passa
+       quando não há destino legal; `processar` aplica intenções pelo `ServicoPartida` até
+       64 passos com callback de falha/diagnóstico.
+  4) Fluxo neutro de apresentação (`aplicacao.fluxo`):
+     - `EtapaFluxo` (TABULEIRO, SELECAO_EVENTO, RESOLUCAO_GLORIA, DRAFT,
+       SELECAO_CAPITAES, COMBATE, ATAQUE_MERCANTE, RESUMO_INICIO_TURNO, ENCERRADA),
+       `AcaoFluxo`, `EfeitoFluxo`, `MotivoBloqueio`, `OpcaoFluxo`, `VisaoFluxo`
+       (projeção neutra de decisão/preparação/seleção de evento/combate/resumo/sucessão),
+       `ContextoTelasFluxo`, `EstadoFluxoJogo` e `CoordenadorFluxoJogo`.
+     - `CoordenadorFluxoJogo` decide etapa/ação/opções disponíveis/razões de bloqueio e
+       efeitos de fechamento sem Swing/JSON/rede, preservando prioridade do fluxo antigo
+       (seleção de evento → glória → draft → seleção/sucessão → combate participante →
+       ataque mercante bloqueado por telas dedicadas → resumo → tabuleiro/encerrada) e
+       supressões observáveis (`ocultarCombate`, `ocultarAtaqueMercante`,
+       `marcarResumoMostrado`, assinatura de resultado de combate e reset por número).
+  5) Rota de movimento por etapas (`aplicacao.rota`):
+     - `Agendador`/`Agendamento` injetados (adaptador `AgendadorEdtSwing` fica no plugin;
+       nenhum `javax.swing` no núcleo), `EstadoRota`, `ResultadoRota`, `EventoRota`
+       (`EnviarTrecho`, `TrechoConfirmado`, `RotaConcluida`, `RotaInterrompida` com
+       FALHA/AVISO) e `CoordenadorRotaMovimento`.
+     - Correlaciona número de sequência e zona esperada; aceita estado/resultado em qualquer
+       ordem; mantém um trecho por vez; espera confirmação explícita de animação
+       (`aguardarAnimacao`/`aoTerminarAnimacao`); interrompe por erro, falha de envio,
+       desconexão, timeout com geração (evento assíncrono entregue ao consumidor injetado),
+       combate/decisão/fim de turno/encerramento e cancela em reconexão; cada comando de
+       movimento continua validado pelo servidor.
+  6) Previsões e regras compartilhadas (`aplicacao.previsao` e domínio):
+     - `RegrasComercioPorto`, `RegrasEstaleiro` e `RegrasRumor` centralizam constantes e
+       fórmulas antes duplicadas; `Partida` passou a usá-las na validação autoritativa sem
+       alterar regras especiais de portos (ex.: Havana/Nassau e transferência em St. John).
+     - `Disponibilidade`, `ContextoOperacaoPorto`, `PrevisaoPorto` (operação, venda,
+       consulta/confirmação de compra, adição de carga, preços, menus de vender/recrutar/
+       missão), `PrevisaoEstaleiro` (reparo, venda/compra de navio, modificações, armas,
+       recrutamento), `PrevisaoCombate` (ações legais e decisão), `PrevisaoRumor`
+       (custo/requisitos/investigação) e `PrevisaoMissao` (operação de porto/rastreio).
+       Previsão só informa disponibilidade; não muta estado e separa-se da validação final.
+     - Telas adaptadas para as previsões: `TelaComercioPorto`, `TelaCompraMercadoria`,
+       `TelaVendaMercadoria`, `TelaEstaleiro`, `TelaRecrutamentoTripulacao`,
+       `TabuleiroPanel` (motivos de vender/recrutar/missão) e `TelaCombate` (decisão);
+       `MermarTelaController` usa previsões de rumor/missão e fluxo/rota neutros.
+  7) Integração de apresentação preservada:
+     - `MermarTelaController` passou a usar `CoordenadorFluxoJogo`, `AdaptadorVisaoFluxo`,
+       `CoordenadorRotaMovimento`, `AdaptadorRotaRede` e `AgendadorEdtSwing`; removeu
+       `RotaPendente`/timer Swing direto do controller e os antigos métodos de fluxo
+       duplicados, mantendo criação/atualização de telas Swing e comportamento observável.
+     - Testes novos (31): núcleo 27 em `CasosUsoPartidaTest` (6),
+       `CoordenadorFluxoJogoTest` (6), `CoordenadorRotaMovimentoTest` (6),
+       `PoliticaJogadorAutomaticoTest` (2), `PortaPartidaLocalTest` (3) e `PrevisoesTest`
+       (4); rede 4 em `AdaptadorPartidaRemotaTest` (3) e
+       `BarramentoRedeAssinaturaTest` (1). Cobrem preparação/draft/sucessão, decisões,
+       resumo, movimento (fora de ordem, timeout, interrupção, reconexão e animação),
+       combate, porto/comércio/estaleiro/rumor/missão/saque, encerramento por declaração,
+       política automática, fluxo neutral, ciclo de vida/cancelamento de listeners, entrega
+       por executor, contrato local/remoto equivalente, autoridade do servidor e sigilo
+       entre dois jogadores.
+
+Adaptações temporárias / fase responsável pela remoção:
+  - A UI ainda consome JSON do host e o controller usa adaptadores de borda
+    (`AdaptadorVisaoFluxo`, `AdaptadorRotaRede`) sobre o payload do protocolo; a migração
+    completa das telas/controllers para models/eventos tipados é da Fase 5 (MVC da
+    apresentação). `TabuleiroPanel`, `TelaCombate`, telas de comércio/estaleiro/recrutamento
+    e as demais telas continuam responsáveis por layout/desenho/interação Swing.
+  - `MermarTelaController` ainda registra `BarramentoRede.Ouvinte` para receber envelopes
+    e traduzir para o fluxo/rota; o contrato novo `PortaPartida`/`OuvintePartida` está no
+    núcleo/rede e a adoção pela apresentação (incluindo entrega EDT via executor) deve ser
+    concluída na Fase 5. `AgendadorEdtSwing` permanece no plugin como adaptador de agenda.
+  - Wrappers package-private do servidor (`proximoComandoJogadorPassivo`,
+    `processarJogadorPassivo`) e o overload package-private
+    `Partida.aplicarComando(String,long,ObjetoJson)` continuam para compatibilidade com
+    testes existentes; remover/estreitar quando os testes forem migrados (Fase 5/6).
+  - `mermar-rede` mantém `nexusmod-api` (JSON do host) apenas no adaptador de protocolo; o
+    plugin mantém dependências provided do host; revisão final da biblioteca na Fase 6.
+  - Previsões cobrem as regras hoje duplicadas nas telas de compra/venda/estaleiro/
+    recrutamento/rumor/missão/combate/menu; outras regras de disponibilidade ou regras
+    específicas de telas remanescentes devem ser migradas na Fase 5 quando os models de
+    apresentação forem extraídos.
+
+Verificações, quantidade de testes e resultados:
+  Ambiente: OpenJDK 25.0.4 (Amazon Corretto 25.0.4.7.1), Apache Maven 3.9.16,
+  nexusmod-api 1.0.0 em ~/.m2/repository.
+  - Validação completa: `mvn -B clean verify` (sem `-DskipTests` e sem perfis que omitam
+    testes) => BUILD SUCCESS (exit 0).
+    Soma dos relatórios Surefire:
+      mermar-core: 60 suítes, 603 testes, 0 falhas, 0 erros, 0 ignorados;
+      mermar-rede: 23 suítes, 89 testes, 0 falhas, 0 erros, 1 ignorado esperado
+        (TunelPublicoRealTest, Assumptions.assumeTrue em mermar.teste.bore.real=false);
+      plugin-mermar: 44 suítes, 381 testes, 0 falhas, 0 erros, 0 ignorados;
+      total: 127 suítes, 1073 testes, 0 falhas, 0 erros, 1 ignorado esperado.
+    Linha de base anterior (1042) preservada: 576 core + 85 rede + 381 plugin; novos 31
+    testes (27 core + 4 rede). Nenhum teste removido ou alterado para mascarar falha.
+  - Isolamento do núcleo:
+    `mvn -B -f mermar-core/pom.xml dependency:tree` => somente a árvore de JUnit Jupiter
+    em escopo test; nenhuma dependência de nexusmod-api, slf4j, PF4J, Swing ou rede.
+    `jdeps --ignore-missing-deps --multi-release 25 -summary mermar-core/target/mermar-core-0.0.7.jar`
+    => apenas `java.base` e `java.xml`.
+    Busca de imports/referências em `mermar-core/src/main/java` por `javax.swing`, `java.awt`,
+    `com.dsg.nexusmod.json`, `org.pf4j`, `java.net`, `org.slf4j` e `mermar.rede` => nenhuma
+    ocorrência. As classes novas de `aplicacao` importam somente JDK e domínio/aplicação
+    neutros do próprio núcleo.
+  - Artefato e PF4J:
+    `plugin-mermar/target/plugin-mermar-0.0.7.jar`: 10.468.456 bytes, SHA-256
+    9c7a2726c3b10ed9d8fbb69aab5561f7f6eab63f8d4c58ea98ce8d4026febc49; 643 entradas;
+    shade inclui somente mermar-core/mermar-rede; 47 classes de aplicação, 41 de rede e
+    187 de domínio; `plugin.properties` com plugin.id=mermar/plugin.version=0.0.7;
+    `META-INF/extensions.idx` com 4 providers (MermarTemaProvider,
+    MermarSettingsContributor, MermarTelaProvider, MermarCabecalhoProvider); recursos
+    mermar/catalogos/mapa.xml, capitaes.xml, mermar/rede.properties e arte_tabuleiro.jpeg
+    presentes; contagem de entradas proibidas (org/pf4j, com/dsg/nexusmod/json,
+    com/dsg/nexusmod/domain, osgi, slf4j, formdev, javax/swing, java/net) = 0.
+    Smoke headless PF4J com libs de ../NexusMod/dist/target/NexusMod-app/lib em jshell:
+    loadPlugins => loaded=1; startPlugins => started=1, plugin=mermar state=STARTED com
+    PluginClassLoader; recursos (mapa/capitaes/rede.properties/arte/plugin.properties/
+    extensions.idx) resolveram por `jar:`; extensions=4; stopPlugins/unloadPlugins OK
+    ("Plugin Mermar iniciado" / "Plugin Mermar parado"). Sem display, não foi aberta a GUI
+    completa do NexusMod; arquivos temporários do smoke em plugin-mermar/target foram
+    removidos.
+
+Compatibilidade e limitações:
+  - Protocolo, regras e comportamento observável preservados: o fluxo de apresentação
+    antigo continua com a mesma prioridade/supressões e os testes de rede/UI existentes
+    (incluindo rota animada, combate, compra/venda/estaleiro e jogador passivo) passaram.
+    Nenhuma regra de jogo foi transferida para o cliente; o servidor continua validando
+    cada intenção pelo agregado e publicando visões autorizadas por destinatário.
+  - Limitação de apresentação: a IU ainda lê JSON do host e usa adaptadores de borda no
+    controller; models/eventos tipados, remoção de assinaturas diretas de rede nas views e
+    migração dos testes/wrappers legados são pendências explícitas da Fase 5.
+  - Limitação de ambiente: sem display para abrir a UI completa do NexusMod; validação
+    headless por testes Swing, rede loopback e smoke PF4J. `mvn install`/publicação remota/
+    GitHub Pages/hot deploy não foram executados.
+  - `AdaptadorPartidaRemota.executar` bloqueia aguardando resposta/estado com timeout
+    configurável (padrão 10 s) e não deve ser chamado na thread de UI; `PortaPartida` e
+    `MermarTelaController` documentam essa separação. `AdaptadorPartidaLocal` é auxiliar
+    de testes/uso independente, não uma autoridade de cliente.
+
+Bloqueios / decisões:
+  - Sem bloqueios. Decisões: (a) manter `Partida` como único agregado autoritativo e
+    `ServicoPartida` como fachada fina de intenções/visões; (b) `AdaptadorPartidaRemota`
+    nunca aplica estado localmente; valida identidade/destinatário e delega validação final
+    ao servidor; (c) fluxo/rota/previsões foram para `aplicacao` do núcleo com tipos neutros
+    e portas de agenda/executor injetadas; (d) regras compartilhadas extraídas para
+    `RegrasComercioPorto`/`RegrasEstaleiro`/`RegrasRumor` apenas nas fórmulas usadas por
+    agregado e telas, preservando exceções de portos; (e) timeout da rota usa geração e
+    callback assíncrono explícito para não perder o evento na borda Swing; (f)
+    `ocultarCombate` atualiza o último número visto para manter a supressão de resultado
+    mesmo quando a tela é fechada antes de nova avaliação do fluxo.
+
+Próximo passo:
+  Iniciar a Fase 5 ([05-mvc-apresentacao.md](05-mvc-apresentacao.md)) com agente novo e
+  contexto próprio. Pontos de entrada atuais: tipos/casos de uso em
+  `mermar-core/.../aplicacao` (`ServicoPartida`, `IntencaoJogo`, `ResultadoJogo`,
+  `porta/*`, `fluxo/*`, `rota/*`, `previsao/*`), borda remota
+  `mermar-rede/.../AdaptadorPartidaRemota`, servidor `ServidorPartida` + política
+  `PoliticaJogadorAutomatico`, integração atual em
+  `plugin-mermar/.../MermarTelaController`/`AdaptadorVisaoFluxo`/`AdaptadorRotaRede`/
+  `AgendadorEdtSwing`, telas Swing ainda sobre JSON do host, testes novos e este estado.
+  A Fase 5 deve registrar o hash do commit desta Fase 4 na linha da Fase 4 da tabela acima.
 ```
