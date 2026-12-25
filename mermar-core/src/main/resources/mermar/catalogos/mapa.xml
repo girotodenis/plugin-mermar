@@ -32,13 +32,13 @@
 		<vizinho borda="SE" direcao="SUDESTE" zona="Z04" />
 		<efeito confirmado="true">O preço inicial para comprar e vender mercadorias é 2 ouros. Embarcações navais precisam obter dois sucessos em Rastrear para encontrar um jogador.</efeito>
 	</zona>
-	<zona id="Z02" nome="Havana" porto="Havana" nacionalidade="ESPANHA" x="162" y="378" porto-x="57" porto-y="363" transparencia="0.01">
+	<zona id="Z02" nome="Havana" porto="Havana" nacionalidade="ESPANHA" x="137" y="408" porto-x="59" porto-y="403" transparencia="0.01">
 		<vizinho borda="NE" direcao="NORDESTE" zona="Z01" />
 		<vizinho borda="L" direcao="LESTE" zona="Z04" />
 		<vizinho borda="S" direcao="SUL" zona="Z09" />
 		<efeito confirmado="true">Não-piratas podem vender mercadorias em demanda por 7 ouros. Em ataque mercante, ao atacar um mercador espanhol, o atacante saca uma quarta carta de carga e fica com ela se houver um ícone de impacto.</efeito>
 	</zona>
-	<zona id="Z03" nome="Old Providence" porto="Old Providence" nacionalidade="INGLATERRA" x="115" y="727" porto-x="100" porto-y="817" transparencia="0.01">
+	<zona id="Z03" nome="Old Providence" porto="Old Providence" nacionalidade="INGLATERRA" x="116" y="765" porto-x="111" porto-y="835" transparencia="0.01">
 		<vizinho borda="N" direcao="NORTE" zona="Z09" />
 		<vizinho borda="L" direcao="LESTE" zona="Z10" />
 		<efeito confirmado="true">Capitães com recompensa Espanhola podem: comprar armas especiais por 1 em ouro; obter reparo grátis.</efeito>
@@ -51,7 +51,7 @@
 		<vizinho borda="SE" direcao="SUDESTE" zona="Z07" />
 		<efeito confirmado="true">O capitão pode ignorar os efeitos de tempestades. Piratas são invisíveis para embarcações navais francesas, a menos que tenham recompensa francesa; piratas NPC nunca rastreiam capitães franceses.</efeito>
 	</zona>
-	<zona id="Z05" nome="Petite Goave" porto="Petite Goave" nacionalidade="FRANCA" x="397" y="442" porto-x="312" porto-y="392" transparencia="0.01">
+	<zona id="Z05" nome="Petite Goave" porto="Petite Goave" nacionalidade="FRANCA" x="397" y="442" porto-x="287" porto-y="422" transparencia="0.01">
 		<vizinho borda="N" direcao="NORTE" zona="Z04" />
 		<vizinho borda="L" direcao="LESTE" zona="Z07" />
 		<vizinho borda="O" direcao="OESTE" zona="Z09" />
@@ -59,7 +59,7 @@
 		<vizinho borda="SE" direcao="SUDESTE" zona="Z17" />
 		<efeito confirmado="true">Piratas não podem recrutar/reparar aqui. Mercadores (não-piratas) podem recrutar/reparar sem custo algum.</efeito>
 	</zona>
-	<zona id="Z06" nome="Basse-Terre" porto="Basse-Terre" nacionalidade="FRANCA" x="749" y="508" porto-x="746" porto-y="403" transparencia="0.01">
+	<zona id="Z06" nome="Basse-Terre" porto="Basse-Terre" nacionalidade="FRANCA" x="802" y="489" porto-x="690" porto-y="428" transparencia="0.01">
 		<vizinho borda="NO" direcao="NOROESTE" zona="Z08" />
 		<vizinho borda="N" direcao="NORTE" zona="Z13" />
 		<vizinho borda="L" direcao="LESTE" zona="Z14" />
@@ -83,7 +83,7 @@
 		<vizinho borda="SO" direcao="SUDOESTE" zona="Z17" />
 		<efeito confirmado="true">Caça aos mercantes: ganhe +3 (ouro) na pilhagem do valor total quando atacar um mercante espanhol.</efeito>
 	</zona>
-	<zona id="Z09" nome="Port Royal" porto="Port Royal" nacionalidade="INGLATERRA" x="241" y="553" porto-x="148" porto-y="548" transparencia="0.01">
+	<zona id="Z09" nome="Port Royal" porto="Port Royal" nacionalidade="INGLATERRA" x="134" y="598" porto-x="63" porto-y="592" transparencia="0.01">
 		<vizinho borda="NE" direcao="NORDESTE" zona="Z04" />
 		<vizinho borda="L" direcao="LESTE" zona="Z05" />
 		<vizinho borda="SE" direcao="SUDESTE" zona="Z10" />
@@ -130,13 +130,13 @@
 		<vizinho borda="S" direcao="SUL" zona="Z14" />
 		<efeito confirmado="true">Modificações de navio custam 1 ouro. Você pode transferir modificações de navio para um novo navio comprado aqui (1 ouro para cada modificação de navio que transferir).</efeito>
 	</zona>
-	<zona id="Z16" nome="Trinidad" porto="Trinidad" nacionalidade="ESPANHA" x="917" y="713" porto-x="930" porto-y="782" transparencia="0.01">
+	<zona id="Z16" nome="Trinidad" porto="Trinidad" nacionalidade="ESPANHA" x="899" y="719" porto-x="930" porto-y="782" transparencia="0.01">
 		<vizinho borda="O" direcao="OESTE" zona="Z11" />
 		<vizinho borda="N" direcao="NORTE" zona="Z06" />
 		<vizinho borda="NE" direcao="NORDESTE" zona="Z14" />
 		<efeito confirmado="true">Todos os capitães nesta Zona de Mar são "invisíveis" para todos os Navios das Marinhas.</efeito>
 	</zona>
-	<zona id="Z17" nome="Mar do Caribe" nacionalidade="DESCONHECIDA" x="546" y="547" transparencia="0.01">
+	<zona id="Z17" nome="Mar do Caribe" nacionalidade="DESCONHECIDA" x="510" y="514" transparencia="0.01">
 		<vizinho borda="NO" direcao="NOROESTE" zona="Z05" />
 		<vizinho borda="N" direcao="NORTE" zona="Z07" />
 		<vizinho borda="NE" direcao="NORDESTE" zona="Z08" />
