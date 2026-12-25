@@ -20,7 +20,7 @@
 		<dependency>
 			<groupId>com.dsg.nexusmod</groupId>
 			<artifactId>mermar-core</artifactId>
-			<version>0.0.7</version>
+			<version>0.0.8</version>
 		</dependency>
 		<dependency>
 			<groupId>org.junit.jupiter</groupId>

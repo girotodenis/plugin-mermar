@@ -59,11 +59,11 @@ mvn -B clean verify
 
 # Empacotar o plugin
 mvn clean package -DskipTests
-# gera plugin-mermar/target/plugin-mermar-0.0.7.jar
+# gera plugin-mermar/target/plugin-mermar-0.0.8.jar
 ```
 
-`mvn -B clean verify` executa hoje **1089 testes** na raiz com 0 falhas: 615 em
-`mermar-core`, 89 em `mermar-rede` e 385 em `plugin-mermar`, além de 1 teste
+`mvn -B clean verify` executa hoje **1091 testes** na raiz com 0 falhas: 615 em
+`mermar-core`, 89 em `mermar-rede` e 387 em `plugin-mermar`, além de 1 teste
 ignorado esperado (`TunelPublicoRealTest`, integração com `bore.pub` real).
 O teste isolado do consumidor é executado separadamente (veja
 [Arquitetura MVC e consumo da biblioteca](#arquitetura-mvc-e-consumo-da-biblioteca)).
@@ -98,9 +98,9 @@ identidade.
 
 | Módulo | Conteúdo | Dependências de compilação | Artefato |
 |---|---|---|---|
-| `mermar-core` | domínio, aplicação/casos de uso, fluxo, rota, previsões, apresentação neutra, catálogo e `CatalogoXml` | somente JDK (`java.base` e `java.xml`); JUnit em `test` | `mermar-core-0.0.7.jar` e `mermar-core-0.0.7-tests.jar` |
-| `mermar-rede` | protocolo, `ServidorPartida`/`ClientePartida`, `SessaoRede`, túnel `bore`, `BarramentoRede`, adaptadores de protocolo e porta remota | `mermar-core`; `nexusmod-api` (adaptador JSON do host); `slf4j-api` (`provided`) | `mermar-rede-0.0.7.jar` |
-| `plugin-mermar` | views Swing/Java2D, controllers e adaptadores de borda, providers PF4J, recursos de arte | `mermar-core`, `mermar-rede`; `nexusmod-api`; `slf4j-api` e `flatlaf` (`provided`) | `plugin-mermar-0.0.7.jar` (shade incorpora core e rede, sem APIs do host) |
+| `mermar-core` | domínio, aplicação/casos de uso, fluxo, rota, previsões, apresentação neutra, catálogo e `CatalogoXml` | somente JDK (`java.base` e `java.xml`); JUnit em `test` | `mermar-core-0.0.8.jar` e `mermar-core-0.0.8-tests.jar` |
+| `mermar-rede` | protocolo, `ServidorPartida`/`ClientePartida`, `SessaoRede`, túnel `bore`, `BarramentoRede`, adaptadores de protocolo e porta remota | `mermar-core`; `nexusmod-api` (adaptador JSON do host); `slf4j-api` (`provided`) | `mermar-rede-0.0.8.jar` |
+| `plugin-mermar` | views Swing/Java2D, controllers e adaptadores de borda, providers PF4J, recursos de arte | `mermar-core`, `mermar-rede`; `nexusmod-api`; `slf4j-api` e `flatlaf` (`provided`) | `plugin-mermar-0.0.8.jar` (shade incorpora core e rede, sem APIs do host) |
 | `consumidor-teste` | prova de reutilização do núcleo sem plugin/host/rede | `mermar-core` + JUnit (`test`) | projeto Maven independente, fora do reator |
 
 ```text
@@ -426,7 +426,7 @@ PortaPartida ──(local)  AdaptadorPartidaLocal ──▶ ServicoPartida ─�
 # O núcleo compila e testa isoladamente, sem host/Swing/rede
 mvn -B -f mermar-core/pom.xml clean test
 mvn -B -f mermar-core/pom.xml dependency:tree
-jdeps --ignore-missing-deps --multi-release 25 -summary mermar-core/target/mermar-core-0.0.7.jar
+jdeps --ignore-missing-deps --multi-release 25 -summary mermar-core/target/mermar-core-0.0.8.jar
 # ⇒ somente java.base e java.xml; sem nexusmod-api/slf4j/Swing/PF4J/rede
 grep -R "com.dsg.nexusmod.json\|javax.swing\|java.awt\|org.pf4j\|java.net\|org.slf4j" \
   mermar-core/src/main/java || echo "sem imports proibidos no núcleo"
@@ -443,7 +443,7 @@ O JAR do núcleo pode ser consumido como dependência Maven normal (o exemplo
 <dependency>
   <groupId>com.dsg.nexusmod</groupId>
   <artifactId>mermar-core</artifactId>
-  <version>0.0.7</version>
+  <version>0.0.8</version>
 </dependency>
 ```
 
@@ -513,7 +513,7 @@ mvn -B -q -pl mermar-core -am install -DskipTests
 mvn -B -f consumidor-teste/pom.xml clean test
 ```
 
-O script também imprime o classpath resolvido (somente `mermar-core-0.0.7.jar`
+O script também imprime o classpath resolvido (somente `mermar-core-0.0.8.jar`
 e JUnit, em escopo de teste) e o SHA-256 do JAR do núcleo. Este consumidor é
 uma prova de reutilização da biblioteca; não é o plugin nem declara cobertura
 completa das regras do jogo base.
@@ -554,7 +554,7 @@ desinstalado.
 
 ```bash
 mvn clean package -DskipTests
-cp plugin-mermar/target/plugin-mermar-0.0.7.jar \
+cp plugin-mermar/target/plugin-mermar-0.0.8.jar \
    ../NexusMod/dist/target/NexusMod-app/plugins/
 ```
 
@@ -581,10 +581,10 @@ valida `plugin.version` contra a tag, compila o plugin, gera o site com
 
 ```bash
 mvn clean package -DskipTests
-python3 scripts/gerar-site.py --jar plugin-mermar/target/plugin-mermar-0.0.7.jar \
+python3 scripts/gerar-site.py --jar plugin-mermar/target/plugin-mermar-0.0.8.jar \
   --properties plugin-mermar/target/classes/plugin.properties --output site
-git tag v0.0.7
-git push origin main v0.0.7
+git tag v0.0.8
+git push origin main v0.0.8
 ```
 
 O plugin está cadastrado no catálogo central (`plugins.xml` em
@@ -761,7 +761,9 @@ O plugin Mermar possui nove telas no grupo `Mermar`:
     (Espanha, Inglaterra, França ou Holanda; nacionalidade desconhecida mantém
     o anel de reserva), NPCs com sprites recortados de
     `mermar/arte/arte_npc.jpeg` (nação naval ou pirata × embarcação) e um
-    rótulo curto por NPC; quando a célula de arte não é mapeável ou a folha
+    rótulo curto por NPC; os navios de jogadores e os NPCs são distribuídos por
+    zona e uma passagem de separação impede que qualquer sprite de barco
+    sobreponha outro (inclusive entre jogadores e NPCs); quando a célula de arte não é mapeável ou a folha
     está ausente, o NPC usa o sprite/reserva de embarcação como fallback;
     posição
     (`x`, `y`, `porto-x`, `porto-y`) e transparência da bola com o nome da zona
@@ -1218,7 +1220,7 @@ A refatoração MVC acrescentou ainda cobertura neutra no núcleo
 (`ApresentacaoPrivacidadeECicloVidaTest`, `AdaptadorPartidaRemotaTest`,
 `BarramentoRedeAssinaturaTest`, além dos testes de rede e caracterização de
 `ConsistenciaRedeFase14Test`/`PartidaCompletaRedeTest`). O consumidor isolado
-`consumidor-teste` roda fora do reator com o JAR `mermar-core-0.0.7.jar` e
+`consumidor-teste` roda fora do reator com o JAR `mermar-core-0.0.8.jar` e
 JUnit, sem plugin, host ou rede; o comando e o resultado estão na seção
 [Arquitetura MVC e consumo da biblioteca](#arquitetura-mvc-e-consumo-da-biblioteca).
 

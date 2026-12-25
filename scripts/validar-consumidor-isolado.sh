@@ -15,7 +15,7 @@ fi
 echo "==> Instalando o artefato do núcleo no repositório Maven local..."
 mvn -B -q -pl mermar-core -am install -DskipTests
 
-JAR="$HOME/.m2/repository/com/dsg/nexusmod/mermar-core/0.0.7/mermar-core-0.0.7.jar"
+JAR="$HOME/.m2/repository/com/dsg/nexusmod/mermar-core/0.0.8/mermar-core-0.0.8.jar"
 if [ ! -f "$JAR" ]; then
   echo "ERRO: JAR do núcleo não encontrado em $JAR." >&2
   exit 1

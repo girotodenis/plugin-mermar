@@ -41,10 +41,10 @@ class MapaXmlEditorTest {
 		assertEquals("INGLATERRA", z01.nacionalidade());
 		assertEquals("P01", z01.portoId());
 		assertTrue(z01.possuiPorto());
-		assertEquals(196, z01.x(), 1e-9);
-		assertEquals(235, z01.y(), 1e-9);
-		assertEquals(73, z01.portoX(), 1e-9);
-		assertEquals(195, z01.portoY(), 1e-9);
+		assertEquals(116, z01.x(), 1e-9);
+		assertEquals(192, z01.y(), 1e-9);
+		assertEquals(54, z01.portoX(), 1e-9);
+		assertEquals(123, z01.portoY(), 1e-9);
 		assertFalse(z01.alterada());
 
 		MapaXmlEditor.ZonaEditor z02 = editor.zona("Z02");
@@ -55,14 +55,14 @@ class MapaXmlEditorTest {
 		assertFalse(z17.possuiPorto());
 		assertEquals("", z17.portoId());
 		assertNull(z17.portoX());
-		assertEquals(570, z17.x(), 1e-9);
+		assertEquals(546, z17.x(), 1e-9);
 	}
 
 	@Test
 	void moverESalvarAlteraSomenteOsAtributosDaZonaEscolhida() throws Exception {
 		Path arquivo = copiarMapaXml();
 		String original = Files.readString(arquivo, StandardCharsets.UTF_8);
-		assertTrue(original.contains("x=\"196\" y=\"235\" porto-x=\"73\" porto-y=\"195\""));
+		assertTrue(original.contains("x=\"116\" y=\"192\" porto-x=\"54\" porto-y=\"123\""));
 		MapaXmlEditor editor = new MapaXmlEditor(arquivo);
 
 		assertTrue(editor.moverZona("Z01", 123, 234));
@@ -73,11 +73,11 @@ class MapaXmlEditorTest {
 		editor.salvar();
 		assertFalse(editor.alterado());
 		String salvo = Files.readString(arquivo, StandardCharsets.UTF_8);
-		String esperado = original.replace("x=\"196\" y=\"235\" porto-x=\"73\" porto-y=\"195\"",
+		String esperado = original.replace("x=\"116\" y=\"192\" porto-x=\"54\" porto-y=\"123\"",
 				"x=\"123\" y=\"234\" porto-x=\"345\" porto-y=\"456\"");
 		assertEquals(esperado, salvo, "o restante do XML deve permanecer intacto");
 		assertTrue(salvo.contains("Catálogo estruturado do mapa"));
-		assertTrue(salvo.contains("x=\"200\" y=\"400\""), "outras zonas não devem ser alteradas");
+		assertTrue(salvo.contains("x=\"162\" y=\"378\""), "outras zonas não devem ser alteradas");
 
 		MapaXmlEditor recarregado = new MapaXmlEditor(arquivo);
 		MapaXmlEditor.ZonaEditor z01 = recarregado.zona("Z01");

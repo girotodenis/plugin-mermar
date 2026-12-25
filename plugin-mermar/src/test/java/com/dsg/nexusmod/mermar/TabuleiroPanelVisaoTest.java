@@ -501,6 +501,48 @@ class TabuleiroPanelVisaoTest {
 		panel.liberarRecursos();
 	}
 
+	private static boolean caixasSobrepoem(double[] a, double[] b) {
+		return Math.abs(a[0] - b[0]) < (a[2] + b[2]) / 2.0
+				&& Math.abs(a[1] - b[1]) < (a[3] + b[3]) / 2.0;
+	}
+
+	@Test
+	void nenhumBarcoSobrepoeOutroIncluindoNpcs() {
+		JsonArray navios = JsonArray.of(
+				navioPublico("J1", "Z07", "", "MAR"),
+				navioPublico("J2", "Z07", "", "MAR"),
+				navioPublico("J3", "Z12", "P12", "PORTO"),
+				navioPublico("J4", "Z12", "P12", "PORTO"));
+		JsonObject visao = JsonObject.builder()
+				.put("mapaPlaceholder", false)
+				.put("avisoMapa", "")
+				.put("navios", navios)
+				.put("npcs", JsonArray.of(
+						npcPublico("N01", "Felipe", "NAVAL", "ESPANHA", "FRAGATA", "Fragata", "Z07"),
+						npcPublico("N02", "Philip", "NAVAL", "HOLANDA", "FRAGATA", "Fragata", "Z07"),
+						npcPublico("N03", "Pirata", "PIRATA", "DESCONHECIDA", "ESCUNA", "Chalupa", "Z12")))
+				.build();
+		TabuleiroPanel panel = new TabuleiroPanel();
+		panel.setSize(900, 600);
+		panel.atualizarVisaoPublica(ModelosTeste.objeto(visao), "J1");
+
+		List<double[]> caixas = new java.util.ArrayList<>();
+		for (TabuleiroPanel.NpcTela npc : panel.calcularNpcsTela(900, 600)) {
+			caixas.add(new double[] { npc.px(), npc.py(), 3.0 * npc.s(), 2.5 * npc.s() });
+		}
+		for (TabuleiroPanel.NavioTela navio : panel.calcularNaviosTela(900, 600)) {
+			caixas.add(new double[] { navio.px(), navio.py(), 3.4 * navio.s(), 3.4 * navio.s() });
+		}
+		assertEquals(7, caixas.size());
+		for (int i = 0; i < caixas.size(); i++) {
+			for (int j = i + 1; j < caixas.size(); j++) {
+				assertFalse(caixasSobrepoem(caixas.get(i), caixas.get(j)),
+						"barcos (jogadores e NPCs) não podem se sobrepor: " + i + " x " + j);
+			}
+		}
+		panel.liberarRecursos();
+	}
+
 	@Test
 	void navioAtracadoFicaNoCorpoDaIlhaDoPorto() {
 		JsonObject zona = JsonObject.builder()
