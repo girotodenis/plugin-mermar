@@ -37,6 +37,8 @@ public final class Partida {
 
 	public static final String ACAO_RESOLVER_DECISAO = "RESOLVER_DECISAO";
 	public static final String ACAO_CONFIRMAR_RESUMO = "CONFIRMAR_RESUMO";
+	public static final String ACAO_ESCOLHER_EVENTO = "ESCOLHER_EVENTO";
+	public static final String ACAO_ADICIONAR_CARTA_TESTE = "ADICIONAR_CARTA_TESTE";
 	public static final String EVENTO_DEMANDA_TROCADA = "DEMANDA_TROCADA";
 	public static final String EVENTO_MISSAO_REVELADA = "MISSAO_REVELADA";
 	public static final String ACAO_MOVER = "MOVER";
@@ -642,6 +644,8 @@ public final class Partida {
 	private final Map<String, JsonObject> relatoriosAtaqueMercante = new LinkedHashMap<>();
 	private Rodada rodadaAtual;
 	private Turno turnoAtual;
+	private boolean modoTeste;
+	private List<Carta> selecaoEventoPendente = List.of();
 	private AcaoPorto acaoPortoAtual;
 	private RecrutamentoPendente recrutamentoPendente;
 	private InterpretacaoPrecoCompra interpretacaoPreco = InterpretacaoPrecoCompra.OFERTA;
@@ -776,6 +780,12 @@ public final class Partida {
 		}
 		if (jogoEmTurnos) {
 			sincronizarAndamentoComPreparacao();
+		}
+		if (ACAO_ESCOLHER_EVENTO.equals(acao)) {
+			return aplicarEscolhaEvento(jogadorId, sequencia, comando);
+		}
+		if (ACAO_ADICIONAR_CARTA_TESTE.equals(acao)) {
+			return aplicarAdicionarCartaTeste(jogadorId, sequencia, comando);
 		}
 		if (ACAO_CONFIRMAR_RESUMO.equals(acao) && decisaoPendente == null) {
 			return aplicarConfirmarResumo(jogadorId, sequencia, comando);
@@ -8291,6 +8301,191 @@ public final class Partida {
 		return new ResultadoComando(true, false, sequencia, resultado);
 	}
 
+	private ResultadoComando aplicarEscolhaEvento(String jogadorId, long sequencia, JsonObject comando) {
+		if (!modoTeste) {
+			throw registrarRejeicao(jogadorId, sequencia, RegraJogoException.COMANDO_INVALIDO,
+					"A escolha manual de evento só está disponível no modo teste");
+		}
+		if (!jogadorId.equals(jogadores.get(0))) {
+			throw registrarRejeicao(jogadorId, sequencia, RegraJogoException.NAO_ANFITRIAO,
+					"Somente o anfitrião escolhe o evento no modo teste");
+		}
+		if (selecaoEventoPendente.isEmpty() || rodadaAtual == null || rodadaAtual.evento() != null) {
+			throw registrarRejeicao(jogadorId, sequencia, RegraJogoException.DECISAO_INVALIDA,
+					"Não há seleção de evento pendente");
+		}
+		String eventoId = textoObrigatorio(comando, "evento");
+		if (eventoId == null) {
+			eventoId = textoObrigatorio(comando, "carta");
+		}
+		if (eventoId == null) {
+			throw registrarRejeicao(jogadorId, sequencia, RegraJogoException.EVENTO_INVALIDO,
+					"Informe o evento escolhido no campo 'evento'");
+		}
+		String escolhido = eventoId;
+		boolean disponivel = selecaoEventoPendente.stream().anyMatch(carta -> carta.id().equals(escolhido));
+		if (!disponivel) {
+			throw registrarRejeicao(jogadorId, sequencia, RegraJogoException.EVENTO_INVALIDO,
+					"Evento indisponível ou já utilizado: " + escolhido);
+		}
+		Optional<Carta> retirada = preparacao == null ? Optional.empty()
+				: preparacao.retirarCarta(TipoCarta.EVENTO, escolhido);
+		if (retirada.isEmpty()) {
+			throw registrarRejeicao(jogadorId, sequencia, RegraJogoException.EVENTO_INVALIDO,
+					"Evento não está mais disponível: " + escolhido);
+		}
+		selecaoEventoPendente = List.of();
+		Carta cartaEvento = retirada.get();
+		Rodada rodada = rodadaAtual;
+		iniciarEventoDaRodada(rodada, cartaEvento);
+		String detalhe = "Evento escolhido no modo teste: " + cartaEvento.id();
+		eventos.add(new Evento(sequencia, jogadorId, ACAO_ESCOLHER_EVENTO, detalhe));
+		JsonObject resultado = JsonObject.builder()
+				.put("sequencia", BigDecimal.valueOf(sequencia))
+				.put("jogador", jogadorId)
+				.put("acao", ACAO_ESCOLHER_EVENTO)
+				.put("aplicado", true)
+				.put("evento", cartaEvento.id())
+				.put("detalhe", detalhe)
+				.put("rodada", BigDecimal.valueOf(rodadaAtual == null ? 0 : rodadaAtual.numero()))
+				.put("jogadorAtivo", turnoAtual == null ? "" : turnoAtual.jogadorId())
+				.put("acoesRestantes", BigDecimal.valueOf(turnoAtual == null ? 0 : turnoAtual.acoesRestantes()))
+				.build();
+		resultadosPorJogador.computeIfAbsent(jogadorId, chave -> new LinkedHashMap<>())
+				.put(sequencia, resultado);
+		ultimaSequenciaPorJogador.put(jogadorId, sequencia);
+		versao++;
+		return new ResultadoComando(true, false, sequencia, resultado);
+	}
+
+	private ResultadoComando aplicarAdicionarCartaTeste(String jogadorId, long sequencia, JsonObject comando) {
+		if (!modoTeste) {
+			throw registrarRejeicao(jogadorId, sequencia, RegraJogoException.COMANDO_INVALIDO,
+					"Adicionar cartas ao inventário só está disponível no modo teste");
+		}
+		if (preparacao == null || !preparacao.revelada()) {
+			throw registrarRejeicao(jogadorId, sequencia, RegraJogoException.FORA_DO_TURNO,
+					"Adicionar cartas no modo teste exige uma partida em andamento");
+		}
+		String tipoTexto = textoObrigatorio(comando, "tipo");
+		TipoCarta tipo;
+		try {
+			tipo = TipoCarta.valueOf(tipoTexto == null ? "" : tipoTexto.toUpperCase(Locale.ROOT));
+		} catch (IllegalArgumentException e) {
+			throw registrarRejeicao(jogadorId, sequencia, RegraJogoException.COMANDO_INVALIDO,
+					"Tipo de carta inválido para o modo teste: " + tipoTexto);
+		}
+		if (tipo != TipoCarta.MISSAO && tipo != TipoCarta.GLORIA && tipo != TipoCarta.RUMOR) {
+			throw registrarRejeicao(jogadorId, sequencia, RegraJogoException.COMANDO_INVALIDO,
+					"Tipo de carta não permitido no modo teste: " + tipo.name());
+		}
+		String cartaId = textoObrigatorio(comando, "carta");
+		if (cartaId == null) {
+			cartaId = textoObrigatorio(comando, "cartaId");
+		}
+		if (cartaId == null) {
+			throw registrarRejeicao(jogadorId, sequencia, RegraJogoException.COMANDO_INVALIDO,
+					"Informe a carta no campo 'carta'");
+		}
+		String alvo = textoObrigatorio(comando, "jogador");
+		if (alvo == null) {
+			alvo = jogadorId;
+		}
+		validarJogador(alvo);
+		if (!alvo.equals(jogadorId) && !jogadorId.equals(jogadores.get(0))) {
+			throw registrarRejeicao(jogadorId, sequencia, RegraJogoException.NAO_ANFITRIAO,
+					"Somente o anfitrião pode adicionar cartas ao inventário de outro jogador");
+		}
+		Carta carta = cartaDoCatalogo(tipo, cartaId).orElse(null);
+		if (carta == null) {
+			throw registrarRejeicao(jogadorId, sequencia, RegraJogoException.COMANDO_INVALIDO,
+					"Carta não encontrada no catálogo: " + cartaId);
+		}
+		String idCarta = cartaId;
+		String alvoFinal = alvo;
+		if (tipo == TipoCarta.GLORIA
+				&& preparacao.cartasGloria(alvoFinal).stream().anyMatch(item -> item.id().equals(idCarta))) {
+			throw registrarRejeicao(jogadorId, sequencia, RegraJogoException.COMANDO_INVALIDO,
+					"Carta de glória já está no inventário de " + alvoFinal + ": " + idCarta);
+		}
+		if (tipo == TipoCarta.RUMOR && rumoresSecretos(alvoFinal).stream()
+				.anyMatch(rumor -> rumor.id().equals(idCarta))) {
+			throw registrarRejeicao(jogadorId, sequencia, RegraJogoException.RUMOR_INVALIDO,
+					"Rumor já está no inventário de " + alvoFinal + ": " + idCarta);
+		}
+		String detalhe = switch (tipo) {
+			case MISSAO -> adicionarCartaMissaoTeste(alvo, carta);
+			case GLORIA -> adicionarCartaGloriaTeste(alvo, carta);
+			case RUMOR -> adicionarCartaRumorTeste(alvo, carta);
+			default -> throw new IllegalStateException("Tipo inesperado: " + tipo);
+		};
+		eventos.add(new Evento(sequencia, jogadorId, ACAO_ADICIONAR_CARTA_TESTE, detalhe));
+		registrarMensagemPrivada(alvo, detalhe);
+		JsonObject resultado = JsonObject.builder()
+				.put("sequencia", BigDecimal.valueOf(sequencia))
+				.put("jogador", jogadorId)
+				.put("acao", ACAO_ADICIONAR_CARTA_TESTE)
+				.put("aplicado", true)
+				.put("tipo", tipo.name())
+				.put("carta", carta.id())
+				.put("jogadorAlvo", alvo)
+				.put("detalhe", detalhe)
+				.put("rodada", BigDecimal.valueOf(rodadaAtual == null ? 0 : rodadaAtual.numero()))
+				.put("jogadorAtivo", turnoAtual == null ? "" : turnoAtual.jogadorId())
+				.put("acoesRestantes", BigDecimal.valueOf(turnoAtual == null ? 0 : turnoAtual.acoesRestantes()))
+				.build();
+		resultadosPorJogador.computeIfAbsent(jogadorId, chave -> new LinkedHashMap<>())
+				.put(sequencia, resultado);
+		ultimaSequenciaPorJogador.put(jogadorId, sequencia);
+		versao++;
+		return new ResultadoComando(true, false, sequencia, resultado);
+	}
+
+	private String adicionarCartaMissaoTeste(String jogadorId, Carta carta) {
+		preparacao.retirarCarta(TipoCarta.MISSAO, carta.id());
+		sincronizarMissoes();
+		Missao ativa = missaoAtivaDoJogador(jogadorId);
+		if (ativa != null && !ativa.id().equals(carta.id())) {
+			ativa.descartar();
+			limparEstadoMissao(jogadorId, ativa.id());
+		}
+		Missao missao = localizarMissao(carta.id());
+		if (missao == null) {
+			missao = new Missao(carta);
+			missao.reivindicar(jogadorId);
+			missoes.add(missao);
+		} else if (missao.reivindicadaPor(jogadorId)) {
+			// já está na mão do jogador
+		} else if (missao.disponivel()) {
+			missao.reivindicar(jogadorId);
+		} else {
+			missoes.remove(missao);
+			missao = new Missao(carta);
+			missao.reivindicar(jogadorId);
+			missoes.add(missao);
+		}
+		int prazo = missao.parametroInteiro("prazo-acoes", 0);
+		if (prazo > 0) {
+			definirPrazoMissao(jogadorId, missao.id(), prazo);
+		}
+		sincronizarMissoes();
+		return "Missão adicionada ao inventário de " + jogadorId + " (modo teste): " + missao.id();
+	}
+
+	private String adicionarCartaGloriaTeste(String jogadorId, Carta carta) {
+		Carta origem = preparacao.retirarCarta(TipoCarta.GLORIA, carta.id())
+				.or(() -> preparacao.removerCartaGloriaDoDescarte(carta.id()))
+				.orElse(carta);
+		preparacao.adicionarCartaGloria(jogadorId, origem);
+		return "Carta de glória adicionada ao inventário de " + jogadorId + " (modo teste): " + origem.id();
+	}
+
+	private String adicionarCartaRumorTeste(String jogadorId, Carta carta) {
+		Carta origem = preparacao.retirarCarta(TipoCarta.RUMOR, carta.id()).orElse(carta);
+		adicionarRumorSecreto(jogadorId, new Rumor(origem));
+		return "Rumor adicionado ao inventário de " + jogadorId + " (modo teste): " + origem.id();
+	}
+
 	private void encerrarTurnoSeJogadorMorto() {
 		if (encerrandoPorMorte || encerrada || turnoAtual == null) {
 			return;
@@ -8591,7 +8786,11 @@ public final class Partida {
 				.put("eventoAtual", rodadaAtual == null ? null : rodadaAtual.eventoJson())
 				.put("turno", turnoAtual == null ? JsonNull.INSTANCE : turnoAtual.paraJson())
 				.put("testesPericia", testesPericiaJson())
-				.put("eventos", eventosJsonArray());
+				.put("eventos", eventosJsonArray())
+				.put("modoTeste", modoTeste);
+		if (!selecaoEventoPendente.isEmpty()) {
+			builder.put("selecaoEvento", selecaoEventoJson());
+		}
 		if (tabuleiro != null) {
 			JsonObject mesa = tabuleiro.visaoPublicaJson();
 			builder.put("tabuleiro", mesa);
@@ -9221,6 +9420,15 @@ public final class Partida {
 		this.aleatoriedadeExplicita = aleatoriedade;
 	}
 
+	/** Ativa o modo teste: eventos escolhidos manualmente e cartas adicionadas ao inventário. */
+	public synchronized void definirModoTeste(boolean ativo) {
+		this.modoTeste = ativo;
+	}
+
+	public synchronized boolean modoTeste() {
+		return modoTeste;
+	}
+
 	private Aleatoriedade aleatoriedade() {
 		if (aleatoriedadeExplicita != null) {
 			return aleatoriedadeExplicita;
@@ -9246,6 +9454,35 @@ public final class Partida {
 	public synchronized Optional<ResolucaoEvento> ultimaResolucaoEvento() {
 		return resolucoesEvento.isEmpty() ? Optional.empty()
 				: Optional.of(resolucoesEvento.get(resolucoesEvento.size() - 1));
+	}
+
+	private JsonObject selecaoEventoJson() {
+		List<JsonValue> opcoes = new ArrayList<>(selecaoEventoPendente.size());
+		for (Carta carta : selecaoEventoPendente) {
+			JsonObject.Builder opcao = JsonObject.builder()
+					.put("id", carta.id())
+					.put("texto", carta.texto())
+					.put("efeitoResolvido", carta.efeitoResolvido())
+					.put("placeholder", carta.placeholder())
+					.put("efeitoCodigo", carta.detalhes().efeito().codigo())
+					.put("efeitoConfirmado", carta.detalhes().possuiEfeitoConfirmado())
+					.put("manterEvento", carta.detalhes().evento().manter());
+			if (!carta.detalhes().nome().isEmpty()) {
+				opcao.put("nome", carta.detalhes().nome());
+			}
+			if (carta.detalhes().evento().momento() != null) {
+				opcao.put("momento", carta.detalhes().evento().momento().name());
+			}
+			opcoes.add(opcao.build());
+		}
+		return JsonObject.builder()
+				.put("pendente", true)
+				.put("rodada", BigDecimal.valueOf(rodadaAtual == null ? 0 : rodadaAtual.numero()))
+				.put("responsavel", jogadores.get(0))
+				.putStrings("utilizados", preparacao == null ? List.of()
+						: preparacao.eventosUtilizados().stream().sorted().toList())
+				.put("opcoes", JsonArray.of(opcoes.toArray(JsonValue[]::new)))
+				.build();
 	}
 
 	private List<com.dsg.nexusmod.mermar.dominio.Evento> eventosVigentes() {
@@ -12758,14 +12995,29 @@ public final class Partida {
 		boolean reposicao = reposicaoHook || (tabuleiro != null && tabuleiro.reporMercadores());
 		nova.registrarEtapa(Rodada.Etapa.VERIFICAR_TRILHA_MERCADORES,
 				reposicao ? (reposicaoHook ? "reposicao_solicitada" : "reposicao_realizada") : "");
+		selecaoEventoPendente = List.of();
+		eventosDaRodada.clear();
+		if (modoTeste) {
+			List<Carta> disponiveis = preparacao.cartasEventoDisponiveis();
+			if (disponiveis.isEmpty()) {
+				nova.registrarEtapa(Rodada.Etapa.COMPRAR_EVENTO, "sem_carta");
+				finalizarPorEncerramentoImediato(MOTIVO_SEM_EVENTO);
+				return;
+			}
+			selecaoEventoPendente = disponiveis;
+			return;
+		}
 		Optional<Carta> evento = preparacao.comprarCarta(TipoCarta.EVENTO);
 		if (evento.isEmpty()) {
 			nova.registrarEtapa(Rodada.Etapa.COMPRAR_EVENTO, "sem_carta");
-			eventosDaRodada.clear();
 			finalizarPorEncerramentoImediato(MOTIVO_SEM_EVENTO);
 			return;
 		}
 		Carta cartaEvento = evento.get();
+		iniciarEventoDaRodada(nova, cartaEvento);
+	}
+
+	private void iniciarEventoDaRodada(Rodada nova, Carta cartaEvento) {
 		nova.definirEvento(cartaEvento);
 		nova.registrarEtapa(Rodada.Etapa.COMPRAR_EVENTO, cartaEvento.id());
 		eventosDaRodada.clear();
@@ -12773,10 +13025,10 @@ public final class Partida {
 				cartaEvento);
 		List<String> ativacoes = new ArrayList<>();
 		processarAtivacoesDoEvento(eventoRodada, 0, ativacoes, () -> {
-			ganchos.ativarNpcs(this, numero, cartaEvento);
+			ganchos.ativarNpcs(this, nova.numero(), cartaEvento);
 			nova.registrarEtapa(Rodada.Etapa.ATIVAR_NPCS, String.join(",", ativacoes));
 			resolverEventoDaRodada(eventoRodada, ativacoes);
-			Optional<JanelaSuspensao> suspensao = ganchos.resolverEvento(this, numero, cartaEvento);
+			Optional<JanelaSuspensao> suspensao = ganchos.resolverEvento(this, nova.numero(), cartaEvento);
 			if (suspensao.isPresent()) {
 				abrirJanelaSuspensao(suspensao.get(), () -> concluirRodadaEIniciarTurnos(nova, cartaEvento));
 				return;

@@ -98,6 +98,7 @@ public final class Preparacao {
 	private final List<Carta> descarteRumor = new ArrayList<>();
 	private final List<Carta> descarteGloria = new ArrayList<>();
 	private final List<Carta> descarteEvento = new ArrayList<>();
+	private final Set<String> eventosUtilizados = new LinkedHashSet<>();
 	private final Map<String, Ficha> demandaPorPorto = new LinkedHashMap<>();
 	private final Map<String, Carta> modificacaoPorPorto = new LinkedHashMap<>();
 	private final Map<String, Ficha> mercadorPorZona = new LinkedHashMap<>();
@@ -1169,7 +1170,31 @@ public final class Preparacao {
 		if (deck == null || deck.isEmpty()) {
 			return Optional.empty();
 		}
-		return Optional.of(deck.remove(0));
+		Carta carta = deck.remove(0);
+		if (tipo == TipoCarta.EVENTO) {
+			eventosUtilizados.add(carta.id());
+		}
+		return Optional.of(carta);
+	}
+
+	/**
+	 * Cartas de evento ainda não utilizadas (fora do descarte), usadas pela
+	 * seleção manual do modo teste.
+	 */
+	public synchronized List<Carta> cartasEventoDisponiveis() {
+		List<Carta> deck = baralhosCartas.getOrDefault(TipoCarta.EVENTO, List.of());
+		List<Carta> disponiveis = new ArrayList<>(deck.size());
+		for (Carta carta : deck) {
+			if (!eventosUtilizados.contains(carta.id())) {
+				disponiveis.add(carta);
+			}
+		}
+		return List.copyOf(disponiveis);
+	}
+
+	/** Identificadores das cartas de evento já compradas/retiradas na partida. */
+	public synchronized Set<String> eventosUtilizados() {
+		return Set.copyOf(eventosUtilizados);
 	}
 
 	/**
@@ -1187,7 +1212,11 @@ public final class Preparacao {
 		}
 		for (int i = 0; i < deck.size(); i++) {
 			if (deck.get(i).id().equals(id)) {
-				return Optional.of(deck.remove(i));
+				Carta carta = deck.remove(i);
+				if (tipo == TipoCarta.EVENTO) {
+					eventosUtilizados.add(carta.id());
+				}
+				return Optional.of(carta);
 			}
 		}
 		return Optional.empty();

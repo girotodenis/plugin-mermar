@@ -62,7 +62,7 @@ import com.dsg.nexusmod.mermar.rede.TipoMensagem;
  * exibe o retorno. Fluxos de turno, porto, decisões pendentes e saque ficam em
  * abas separadas para caber na janela principal sem ocultar o tabuleiro.
  */
-final class AcoesPanel extends JPanel {
+final class AcoesPanel extends JPanel implements Notificavel {
 
 	private static final long serialVersionUID = 1L;
 
@@ -87,6 +87,7 @@ final class AcoesPanel extends JPanel {
 	private final Catalogo catalogo;
 	private final Color corNormal;
 	private final CartasJogadorPanel cartasJogador;
+	private transient Notificador notificador = new Notificador();
 
 	private final JLabel feedbackLabel = new JLabel("Ações de jogo aparecem aqui quando a partida começar.");
 	private final JLabel turnoLabel = new JLabel("Aguardando início da partida.");
@@ -96,6 +97,7 @@ final class AcoesPanel extends JPanel {
 	private final DemandasPanel demandasPanel;
 	private final AjudaPanel ajudaPanel = new AjudaPanel();
 	private AjudaContextual.Tela telaAtiva = AjudaContextual.Tela.TABULEIRO;
+	private AjudaContextual.FocoMenu focoAjudaMenu = AjudaContextual.FocoMenu.nenhum();
 	private final JPanel areaInferior = new JPanel();
 
 	private final JComboBox<Opcao> zonaCombo = new JComboBox<>();
@@ -173,6 +175,7 @@ final class AcoesPanel extends JPanel {
 	private String meuId = "";
 	private boolean meuTurno;
 	private int acoesRestantes;
+	private boolean modoTeste;
 	private boolean sessaoPortoAtiva;
 	private boolean encerrada;
 	private boolean portoAberto;
@@ -185,6 +188,7 @@ final class AcoesPanel extends JPanel {
 	private Consumer<String> aoResolverRumor;
 	private Consumer<String> aoResolverGloria;
 	private Runnable aoObterRumor;
+	private Runnable aoEnterrarOuro;
 	private boolean perdaoEmEnvio;
 	private String eventoPerdaoEmEnvio = "";
 	private BiPredicate<String, Integer> confirmarPerdao = (nacao, custo) -> JOptionPane.showConfirmDialog(this,
@@ -194,6 +198,11 @@ final class AcoesPanel extends JPanel {
 
 	void definirConfirmacaoPerdao(BiPredicate<String, Integer> confirmacao) {
 		this.confirmarPerdao = java.util.Objects.requireNonNull(confirmacao);
+	}
+
+	@Override
+	public void definirNotificador(Notificador notificador) {
+		this.notificador = notificador == null ? new Notificador() : notificador;
 	}
 
 	void definirAoResolverRumor(Consumer<String> callback) {
@@ -210,6 +219,10 @@ final class AcoesPanel extends JPanel {
 
 	void definirAoObterRumor(Runnable callback) {
 		this.aoObterRumor = callback;
+	}
+
+	void definirAoEnterrarOuro(Runnable callback) {
+		this.aoEnterrarOuro = callback;
 	}
 
 	AcoesPanel(SessaoRede sessao) {
@@ -231,6 +244,7 @@ final class AcoesPanel extends JPanel {
 		this.demandasPanel = new DemandasPanel(this.catalogo);
 		this.cartasJogador = new CartasJogadorPanel(this.catalogo, this::enviarEscolhaNavio);
 		this.cartasJogador.definirAoPagarPerdao(this::confirmarPerdao);
+		this.cartasJogador.definirAoEnviarTeste(comando -> enviar(comando, "Adicionar carta (modo teste)"));
 		setLayout(new BorderLayout(4, 4));
 		setOpaque(false);
 		setBorder(BorderFactory.createEmptyBorder(2, 8, 6, 8));
@@ -360,8 +374,20 @@ final class AcoesPanel extends JPanel {
 		return ajudaPanel;
 	}
 
+	void definirFocoAjudaMenu(AjudaContextual.FocoMenu foco) {
+		AjudaContextual.FocoMenu normalizado = foco == null ? AjudaContextual.FocoMenu.nenhum() : foco;
+		if (normalizado.equals(focoAjudaMenu)) {
+			return;
+		}
+		focoAjudaMenu = normalizado;
+		atualizarAjuda();
+	}
+
 	private void atualizarAjuda() {
-		ajudaPanel.atualizar(AjudaContextual.para(contextoAjuda()));
+		AjudaContextual.Contexto contexto = contextoAjuda();
+		ajudaPanel.atualizar(focoAjudaMenu.vazio()
+				? AjudaContextual.para(contexto)
+				: AjudaContextual.paraFocoMenu(focoAjudaMenu, contexto));
 	}
 
 	private AjudaContextual.Contexto contextoAjuda() {
@@ -608,6 +634,7 @@ final class AcoesPanel extends JPanel {
 		adicionarCampo(painel, "Rastrear alvo:", alvoCombo);
 		adicionarVertical(painel, rastrearButton, investigarRumorMarButton);
 
+		passarButton.setToolTipText("Disponível após usar todas as ações (exceto no modo teste)");
 		adicionarVertical(painel, passarButton, declararButton, aposentarButton);
 
 		gloriaCombo.setPreferredSize(new Dimension(180, 26));
@@ -841,6 +868,7 @@ final class AcoesPanel extends JPanel {
 		encerrada = "ENCERRADA".equals(publica.getString("estado").orElse(""));
 		String jogadorAtivo = publica.getString("jogadorAtivo").orElse("");
 		acoesRestantes = publica.getNumber("acoesRestantes").map(BigDecimal::intValue).orElse(0);
+		modoTeste = publica.getBoolean("modoTeste").orElse(false);
 		boolean ehMeuTurno = !encerrada && !meuId.isBlank() && meuId.equals(jogadorAtivo);
 		sessaoPortoAtiva = ehMeuTurno && emPorto() && privada.getObject("porto")
 				.flatMap(porto -> porto.getString("porto"))
@@ -1365,6 +1393,10 @@ final class AcoesPanel extends JPanel {
 				&& payload.getString("aguardandoJogador").orElse("").isBlank();
 	}
 
+	private boolean modoTesteOuSemAcoes() {
+		return modoTeste || acoesRestantes == 0;
+	}
+
 	private void habilitarControles() {
 		boolean clientePronto = enviador != null;
 		boolean emPartida = clientePronto && !meuId.isBlank() && !encerrada;
@@ -1374,7 +1406,7 @@ final class AcoesPanel extends JPanel {
 		rastrearButton.setEnabled(podeConsumirAcao && !emPorto());
 		investigarRumorMarButton.setEnabled(podeConsumirAcao && !emPorto()
 				&& motivoResolverRumor("RASTREAR").isBlank());
-		passarButton.setEnabled(podeAgir);
+		passarButton.setEnabled(podeAgir && modoTesteOuSemAcoes());
 		aposentarButton.setEnabled(podeConsumirAcao);
 		usarGloriaButton.setEnabled(podeConsumirAcao && gloriaCombo.getSelectedItem() != null);
 		enterrarButton.setEnabled(podeAgir);
@@ -1688,6 +1720,10 @@ final class AcoesPanel extends JPanel {
 	}
 
 	private void enviarEnterro(JTextField campo, String descricao) {
+		if (aoEnterrarOuro != null) {
+			aoEnterrarOuro.run();
+			return;
+		}
 		Integer quantidade = lerInteiro(campo);
 		if (quantidade == null || quantidade <= 0) {
 			mostrarFeedback("Informe uma quantidade positiva de ouro.", EstiloComercioPorto.VERMELHO_ERRO);
@@ -1995,6 +2031,7 @@ final class AcoesPanel extends JPanel {
 		feedbackLabel.setText(texto == null ? "" : texto);
 		feedbackLabel.setForeground(cor);
 		feedbackLabel.setToolTipText(texto);
+		notificador.notificar(texto, cor);
 	}
 
 	String textoFeedback() {

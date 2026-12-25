@@ -14,6 +14,7 @@ import java.util.function.Predicate;
 
 import javax.swing.JButton;
 import javax.swing.JComboBox;
+import javax.swing.SwingUtilities;
 
 import org.junit.jupiter.api.Test;
 
@@ -24,6 +25,7 @@ import com.dsg.nexusmod.mermar.dominio.Catalogo;
 import com.dsg.nexusmod.mermar.dominio.Partida;
 import com.dsg.nexusmod.mermar.rede.Envelope;
 import com.dsg.nexusmod.mermar.rede.TipoMensagem;
+import com.dsg.nexusmod.ui.TaskNotificationType;
 
 class PainelAcaoPortoModalTest {
 
@@ -173,6 +175,36 @@ class PainelAcaoPortoModalTest {
 		assertTrue(painel.operacaoConfirmada());
 		assertEquals("Rumor obtido", painel.textoFeedback());
 		assertFalse(painel.textoStatus().isBlank());
+	}
+
+	@Test
+	void feedbackAplicadoEErroSaoEncaminhadosAoNexusMod() throws Exception {
+		NotificacoesFake notificacoes = new NotificacoesFake();
+		PainelAcaoPortoModal painel = new PainelAcaoPortoModal(Catalogo.carregar(), comando -> {
+		}, AcaoPorto.ATIVIDADE_RUMOR);
+		painel.definirNotificador(notificacoes.notificador());
+		painel.atualizar(payloadPorto("J1"));
+
+		SwingUtilities.invokeAndWait(() -> {
+			painel.aoReceber(new Envelope(TipoMensagem.RESULTADO_COMANDO, "P1", "J1", 1,
+					JsonObject.builder()
+							.put("aplicado", true)
+							.put("duplicado", false)
+							.put("resultado", JsonObject.builder().put("detalhe", "Rumor obtido").build())
+							.build()));
+			painel.aoReceber(new Envelope(TipoMensagem.ERRO, "P1", "J1", 2,
+					JsonObject.builder()
+							.put("codigo", "PORTO_INVALIDO")
+							.put("mensagem", "sem porto")
+							.build()));
+		});
+
+		assertEquals("PORTO_INVALIDO: sem porto", painel.textoFeedback());
+		assertTrue(notificacoes.enviadas.stream()
+				.anyMatch(n -> n.tipo() == TaskNotificationType.INFO && n.mensagem().equals("Rumor obtido")));
+		assertTrue(notificacoes.enviadas.stream()
+				.anyMatch(n -> n.tipo() == TaskNotificationType.ERROR
+						&& n.mensagem().equals("PORTO_INVALIDO: sem porto")));
 	}
 
 	private static JsonObject comRumorDePorto(JsonObject payload) {

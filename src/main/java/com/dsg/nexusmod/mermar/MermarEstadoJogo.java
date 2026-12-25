@@ -29,6 +29,7 @@ final class MermarEstadoJogo {
 	private final ConfiguracaoRede configuracaoRede;
 	private final SessaoRede sessaoRede;
 	private final BarramentoRede.Ouvinte ouvinteCache;
+	private final Notificador notificador = new Notificador();
 	private volatile PluginServices services;
 	private volatile boolean partidaAtiva;
 	private volatile JsonObject ultimoEstadoSala;
@@ -42,6 +43,7 @@ final class MermarEstadoJogo {
 	private volatile Consumer<String> abridorResolucaoGloria;
 	private volatile Runnable abridorResolucaoMissao;
 	private volatile Runnable abridorObterRumor;
+	private volatile Runnable abridorEnterrarOuro;
 	private volatile Runnable abridorMenuAcoes;
 	private volatile Consumer<String> abridorMenuZona;
 
@@ -229,6 +231,10 @@ final class MermarEstadoJogo {
 		return ultimoEstadoConexao;
 	}
 
+	Notificador notificador() {
+		return notificador;
+	}
+
 	String ultimoDetalheConexao() {
 		return ultimoDetalheConexao;
 	}
@@ -345,10 +351,24 @@ final class MermarEstadoJogo {
 		}
 	}
 
+	/** Registra quem abre a tela de enterrar ouro (a tela de jogo). */
+	void definirAbridorEnterrarOuro(Runnable abridor) {
+		this.abridorEnterrarOuro = abridor;
+	}
+
+	/** Solicita a abertura da tela de enterrar ouro. */
+	void solicitarEnterrarOuro() {
+		Runnable abridor = abridorEnterrarOuro;
+		if (abridor != null) {
+			abridor.run();
+		}
+	}
+
 	void encerrar() {
 		acoesPanelAtivo = null;
 		abridorResolucaoRumor = null;
 		abridorObterRumor = null;
+		abridorEnterrarOuro = null;
 		abridorMenuAcoes = null;
 		abridorMenuZona = null;
 		sessaoRede.barramento().removerOuvinte(ouvinteCache);

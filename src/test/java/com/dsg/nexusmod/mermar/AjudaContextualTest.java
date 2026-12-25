@@ -31,7 +31,7 @@ class AjudaContextualTest {
 				AjudaContextual.Tela.TABULEIRO, null, false, "", "", false, "", false, false, 0, null, "");
 		AjudaContextual.Conteudo conteudo = AjudaContextual.para(c);
 		assertEquals("Antes da partida", conteudo.topico());
-		assertTrue(conteudo.oQueFazer().contains("Sala de rede local"));
+		assertTrue(conteudo.oQueFazer().contains("Sala em rede"));
 		assertTrue(conteudo.regra().contains("10 ouros"));
 	}
 
@@ -133,6 +133,17 @@ class AjudaContextualTest {
 	}
 
 	@Test
+	void telaEnterrarOuroTemAjudaPropria() {
+		AjudaContextual.Conteudo conteudo = AjudaContextual.para(contexto(
+				AjudaContextual.Tela.ENTERRAR_OURO, AjudaContextual.EstadoPreparacao.nenhuma(),
+				AjudaContextual.EstadoPorto.atracado("Z01", "P01")));
+		assertEquals("Enterrar tesouro", conteudo.topico());
+		assertTrue(conteudo.oQueFazer().contains("ENTERRAR TESOURO"));
+		assertTrue(conteudo.regra().contains("10 em Ouro"));
+		assertTrue(conteudo.regra().contains("St. Maarten"));
+	}
+
+	@Test
 	void telasDedicadasDeCompraEVendaTemAjudaPropria() {
 		AjudaContextual.Conteudo compra = AjudaContextual.para(contexto(
 				AjudaContextual.Tela.COMPRA, AjudaContextual.EstadoPreparacao.nenhuma(),
@@ -185,5 +196,55 @@ class AjudaContextualTest {
 		AjudaContextual.Conteudo conteudo = AjudaContextual.para(contexto(
 				AjudaContextual.Tela.TABULEIRO, AjudaContextual.EstadoPreparacao.nenhuma(), porto));
 		assertTrue(conteudo.oQueFazer().contains("já foi usada nesta ação de porto"));
+	}
+
+	@Test
+	void focoDoMenuDoJogadorTrazRegrasDoManual() {
+		AjudaContextual.Contexto mar = contexto(AjudaContextual.Tela.TABULEIRO,
+				AjudaContextual.EstadoPreparacao.nenhuma(), AjudaContextual.EstadoPorto.mar("Z10"));
+		AjudaContextual.Conteudo mover = AjudaContextual.paraFocoMenu(
+				new AjudaContextual.FocoMenu(AjudaContextual.TopicoMenu.MOVER, "MOVER", "", true), mar);
+		assertEquals("Mover", mover.topico());
+		assertTrue(mover.regra().contains("Zonas Marítimas adjacentes"));
+		assertTrue(mover.regra().contains("Cada um destes movimentos equivale a uma ação"));
+
+		AjudaContextual.Conteudo rastrear = AjudaContextual.paraFocoMenu(
+				new AjudaContextual.FocoMenu(AjudaContextual.TopicoMenu.RASTREAR_MERCADOR, "Mercador",
+						"", true), mar);
+		assertEquals("Rastrear mercador", rastrear.topico());
+		assertTrue(rastrear.regra().contains("Ficha de Mercador"));
+		assertTrue(rastrear.regra().contains("trilha de Mercador"));
+		assertTrue(rastrear.regra().contains("12+ em Ouro"));
+
+		AjudaContextual.Conteudo porto = AjudaContextual.paraFocoMenu(
+				new AjudaContextual.FocoMenu(AjudaContextual.TopicoMenu.PORTO, "PORTO", "", true), mar);
+		assertTrue(porto.regra().contains("uma vez por turno"));
+		assertTrue(porto.regra().contains("Vender Mercadorias"));
+
+		AjudaContextual.Conteudo enterrar = AjudaContextual.paraFocoMenu(
+				new AjudaContextual.FocoMenu(AjudaContextual.TopicoMenu.PORTO_ENTERRAR_OURO,
+						"ENTERRAR OURO", "", true), mar);
+		assertTrue(enterrar.regra().contains("Porto de Origem"));
+		assertTrue(enterrar.regra().contains("10 em Ouro"));
+		assertTrue(enterrar.regra().contains("segredo"));
+
+		AjudaContextual.Conteudo desabilitado = AjudaContextual.paraFocoMenu(
+				new AjudaContextual.FocoMenu(AjudaContextual.TopicoMenu.PORTO_VENDER, "VENDER MERCADORIA",
+						"Indisponível fora do porto", false), mar);
+		assertEquals("Vender mercadoria", desabilitado.topico());
+		assertTrue(desabilitado.oQueFazer().contains("Indisponível fora do porto"));
+	}
+
+	@Test
+	void focoDeDecisaoUsaRegraDoTipoDeDecisao() {
+		AjudaContextual.Contexto decisao = new AjudaContextual.Contexto(false, false, false,
+				AjudaContextual.Tela.TABULEIRO, null, true, "COMBATE_DECLARACAO", "Declare uma ação",
+				false, "", true, true, 3, AjudaContextual.EstadoPorto.mar("Z01"), "J1");
+		AjudaContextual.Conteudo opcao = AjudaContextual.paraFocoMenu(
+				new AjudaContextual.FocoMenu(AjudaContextual.TopicoMenu.DECISAO_OPCAO, "ATIRAR", "", true),
+				decisao);
+		assertEquals("Decisão — ATIRAR", opcao.topico());
+		assertTrue(opcao.oQueFazer().contains("ATIRAR"));
+		assertTrue(opcao.regra().contains("Combate naval"));
 	}
 }

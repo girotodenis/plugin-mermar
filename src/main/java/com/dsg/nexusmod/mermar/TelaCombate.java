@@ -73,7 +73,7 @@ import com.dsg.nexusmod.mermar.rede.TipoMensagem;
  * {@code COMBATE_*}. Enquanto a decisão é do adversário a tela apenas aguarda;
  * ao encerrar o combate mostra o resultado até o jogador voltar ao tabuleiro.
  */
-final class TelaCombate extends JPanel {
+final class TelaCombate extends JPanel implements Notificavel {
 
 	private static final long serialVersionUID = 1L;
 	private static final Logger LOG = LoggerFactory.getLogger(TelaCombate.class);
@@ -103,6 +103,7 @@ final class TelaCombate extends JPanel {
 	private final transient Enviador enviador;
 	private final transient BarramentoRede barramento;
 	private final transient Runnable aoVoltar;
+	private transient Notificador notificador = new Notificador();
 
 	private transient JsonObject payload = JsonObject.empty();
 	private transient JsonObject publica = JsonObject.empty();
@@ -858,7 +859,13 @@ final class TelaCombate extends JPanel {
 		feedbackLabel.setText(texto == null ? "" : texto);
 		feedbackLabel.setForeground(cor);
 		feedbackLabel.setToolTipText(texto);
+		notificador.notificar(texto, cor);
 		painelRodape.repaint();
+	}
+
+	@Override
+	public void definirNotificador(Notificador notificador) {
+		this.notificador = notificador == null ? new Notificador() : notificador;
 	}
 
 	void aoReceber(Envelope envelope) {

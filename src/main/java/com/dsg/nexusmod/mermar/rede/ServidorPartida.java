@@ -9,6 +9,10 @@ import java.net.NetworkInterface;
 import java.net.ServerSocket;
 import java.net.Socket;
 import java.net.SocketException;
+import java.nio.charset.StandardCharsets;
+import java.security.MessageDigest;
+import java.security.NoSuchAlgorithmException;
+import java.security.SecureRandom;
 import java.util.ArrayList;
 import java.util.Enumeration;
 import java.util.HashMap;
@@ -68,6 +72,7 @@ public final class ServidorPartida implements AutoCloseable {
 	private final List<String> jogadoresPassivos;
 	private final ModoCapitaes modoCapitaes;
 	private final boolean cardDrafting;
+	private final SenhaSala senhaSala;
 	private final ServerSocket serverSocket;
 	private final ScheduledExecutorService agendador;
 	private final Object lock = new Object();
@@ -116,6 +121,14 @@ public final class ServidorPartida implements AutoCloseable {
 			ConfiguracaoRede configuracao, BarramentoRede barramento, Catalogo catalogo,
 			Aleatoriedade aleatoriedade, int quantidadeJogadoresTeste, ModoCapitaes modoCapitaes,
 			boolean cardDrafting) throws IOException {
+		this(partidaId, nomeSala, anfitriaoNome, porta, configuracao, barramento, catalogo, aleatoriedade,
+				quantidadeJogadoresTeste, modoCapitaes, cardDrafting, null);
+	}
+
+	public ServidorPartida(String partidaId, String nomeSala, String anfitriaoNome, int porta,
+			ConfiguracaoRede configuracao, BarramentoRede barramento, Catalogo catalogo,
+			Aleatoriedade aleatoriedade, int quantidadeJogadoresTeste, ModoCapitaes modoCapitaes,
+			boolean cardDrafting, String senhaSala) throws IOException {
 		if (partidaId == null || partidaId.isBlank()) {
 			throw new IllegalArgumentException("id da partida é obrigatório");
 		}
@@ -129,6 +142,7 @@ public final class ServidorPartida implements AutoCloseable {
 		this.aleatoriedade = Objects.requireNonNull(aleatoriedade, "aleatoriedade é obrigatória");
 		this.modoCapitaes = modoCapitaes == null ? ModoCapitaes.SORTEIO_DIRETO : modoCapitaes;
 		this.cardDrafting = cardDrafting;
+		this.senhaSala = SenhaSala.de(senhaSala);
 		this.anfitriaoId = "J1";
 		this.anfitriaoToken = UUID.randomUUID().toString();
 		this.sala = new Sala(partidaId, nomeSala, anfitriaoId, anfitriaoNome, anfitriaoToken,
@@ -279,6 +293,9 @@ public final class ServidorPartida implements AutoCloseable {
 			}
 			return;
 		}
+		if (senhaSala != null && !senhaSala.confere(envelope.payload().getString("senha").orElse(""))) {
+			throw new RegraJogoException(RegraJogoException.SENHA_INVALIDA, "Senha da sala inválida");
+		}
 		if (sala.estaIniciada()) {
 			throw new RegraJogoException(RegraJogoException.PARTIDA_JA_INICIADA,
 					"A partida já foi iniciada; entrada de novo jogador não é permitida");
@@ -347,7 +364,9 @@ public final class ServidorPartida implements AutoCloseable {
 		if (partida == null) {
 			Preparacao preparacao = new Preparacao(catalogo, sala.idsParticipantes(), aleatoriedade,
 					modoCapitaes, cardDrafting);
-			partida = new Partida(partidaId, sala.idsParticipantes(), preparacao);
+			Partida nova = new Partida(partidaId, sala.idsParticipantes(), preparacao);
+			nova.definirModoTeste(!jogadoresPassivos.isEmpty());
+			partida = nova;
 		}
 		sala.iniciar(jogadorId);
 		publicarSala();
@@ -681,6 +700,52 @@ public final class ServidorPartida implements AutoCloseable {
 			enderecos.add("127.0.0.1");
 		}
 		return List.copyOf(enderecos);
+	}
+
+	private static final class SenhaSala {
+
+		private static final int SALT_BYTES = 16;
+
+		private final byte[] salt;
+		private final byte[] hash;
+
+		private SenhaSala(byte[] salt, byte[] hash) {
+			this.salt = salt;
+			this.hash = hash;
+		}
+
+		private static SenhaSala de(String senha) {
+			String limpa = senha == null ? "" : senha.trim();
+			if (limpa.isEmpty()) {
+				return null;
+			}
+			byte[] salt = new byte[SALT_BYTES];
+			new SecureRandom().nextBytes(salt);
+			return new SenhaSala(salt, calcular(salt, limpa));
+		}
+
+		private boolean confere(String informada) {
+			String limpa = informada == null ? "" : informada.trim();
+			if (limpa.isEmpty()) {
+				return false;
+			}
+			return MessageDigest.isEqual(hash, calcular(salt, limpa));
+		}
+
+		private static byte[] calcular(byte[] salt, String senha) {
+			MessageDigest digest = novoDigest();
+			digest.update(salt);
+			digest.update(senha.getBytes(StandardCharsets.UTF_8));
+			return digest.digest();
+		}
+
+		private static MessageDigest novoDigest() {
+			try {
+				return MessageDigest.getInstance("SHA-256");
+			} catch (NoSuchAlgorithmException e) {
+				throw new IllegalStateException("SHA-256 indisponível", e);
+			}
+		}
 	}
 
 	private final class ConexaoServidor {

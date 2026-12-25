@@ -17,6 +17,7 @@ public final class RegraJogoException extends RuntimeException {
 	public static final String JOGADOR_DESCONHECIDO = "JOGADOR_DESCONHECIDO";
 	public static final String IDENTIDADE_INVALIDA = "IDENTIDADE_INVALIDA";
 	public static final String NOME_INVALIDO = "NOME_INVALIDO";
+	public static final String SENHA_INVALIDA = "SENHA_INVALIDA";
 	public static final String JOGADOR_DUPLICADO = "JOGADOR_DUPLICADO";
 	public static final String FORA_DE_ORDEM = "FORA_DE_ORDEM";
 	public static final String COMANDO_INVALIDO = "COMANDO_INVALIDO";

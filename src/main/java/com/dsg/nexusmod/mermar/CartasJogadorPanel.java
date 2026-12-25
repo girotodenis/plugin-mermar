@@ -39,6 +39,7 @@ import javax.swing.Box;
 import javax.swing.BoxLayout;
 import javax.swing.Icon;
 import javax.swing.JButton;
+import javax.swing.JComboBox;
 import javax.swing.JComponent;
 import javax.swing.JLabel;
 import javax.swing.JPanel;
@@ -56,6 +57,7 @@ import com.dsg.nexusmod.mermar.dominio.Carta;
 import com.dsg.nexusmod.mermar.dominio.Catalogo;
 import com.dsg.nexusmod.mermar.dominio.LocalImpacto;
 import com.dsg.nexusmod.mermar.dominio.MapaCatalogo;
+import com.dsg.nexusmod.mermar.dominio.Partida;
 import com.dsg.nexusmod.mermar.dominio.TipoCarta;
 import com.dsg.nexusmod.mermar.dominio.TipoModificacao;
 import com.dsg.nexusmod.mermar.dominio.TipoNavio;
@@ -78,6 +80,7 @@ final class CartasJogadorPanel extends JPanel {
 			LocalImpacto.CARGA, LocalImpacto.TRIPULACAO, LocalImpacto.CANHOES };
 	private static final String[] LOCAIS_ROTULOS = { "Casco", "Mastros", "Carga", "Tripulação", "Canhões" };
 
+	private final Catalogo catalogo;
 	private final CartaoCapitao cartaoCapitao;
 	private final CartaoEmbarcacao cartaoEmbarcacao;
 	private final CartaoZona cartaoZona;
@@ -89,9 +92,10 @@ final class CartasJogadorPanel extends JPanel {
 	}
 
 	CartasJogadorPanel(Catalogo catalogo, Consumer<TipoNavio> ouvinteEscolhaNavio) {
-		this.cartaoCapitao = new CartaoCapitao(catalogo, this::solicitarMenuAcoes);
-		this.cartaoEmbarcacao = new CartaoEmbarcacao(catalogo, ouvinteEscolhaNavio);
-		this.cartaoZona = new CartaoZona(catalogo, this::solicitarMenuZona);
+		this.catalogo = catalogo == null ? Catalogo.carregar() : catalogo;
+		this.cartaoCapitao = new CartaoCapitao(this.catalogo, this::solicitarMenuAcoes);
+		this.cartaoEmbarcacao = new CartaoEmbarcacao(this.catalogo, ouvinteEscolhaNavio);
+		this.cartaoZona = new CartaoZona(this.catalogo, this::solicitarMenuZona);
 		setLayout(new BoxLayout(this, BoxLayout.Y_AXIS));
 		setOpaque(false);
 		setBorder(BorderFactory.createEmptyBorder(2, 0, 2, 0));
@@ -100,6 +104,10 @@ final class CartasJogadorPanel extends JPanel {
 		add(cartaoCapitao);
 		add(Box.createVerticalStrut(7));
 		add(cartaoEmbarcacao);
+	}
+
+	void definirAoEnviarTeste(Consumer<JsonObject> callback) {
+		cartaoEmbarcacao.aBordo.aoEnviarTeste = callback;
 	}
 
 	void definirAoAbrirMenuAcoes(Runnable callback) {
@@ -498,7 +506,7 @@ final class CartasJogadorPanel extends JPanel {
 		private final BarrasNavio barras = new BarrasNavio();
 		private final TextoQuebrado melhoriasTexto = new TextoQuebrado();
 		private final TextoQuebrado armasTexto = new TextoQuebrado();
-		private final CartaoABordo aBordo = new CartaoABordo();
+		private final CartaoABordo aBordo;
 		private final JLabel manobrabilidadeValor = new JLabel("—");
 		private final JLabel ouroValor = new JLabel("0");
 		private final BotaoTokenNavio botaoEscuna = new BotaoTokenNavio(TipoNavio.ESCUNA);
@@ -514,6 +522,7 @@ final class CartasJogadorPanel extends JPanel {
 		CartaoEmbarcacao(Catalogo catalogo, Consumer<TipoNavio> ouvinteEscolhaNavio) {
 			this.catalogo = catalogo;
 			this.ouvinteEscolhaNavio = ouvinteEscolhaNavio;
+			this.aBordo = new CartaoABordo(catalogo);
 			setLayout(new BorderLayout());
 			add(cabecalho, BorderLayout.NORTH);
 
@@ -1240,17 +1249,73 @@ final class CartasJogadorPanel extends JPanel {
 		private final PainelLista painelCartas = new PainelLista();
 		private final PainelLista painelMissao = new PainelLista();
 		private final PainelLista painelRumor = new PainelLista();
+		private final JPanel linhaTesteGloria;
+		private final JPanel linhaTesteMissao;
+		private final JPanel linhaTesteRumor;
 		private Runnable aoResolverMissao;
+		private Consumer<JsonObject> aoEnviarTeste;
 
-		CartaoABordo() {
+		private record CartaTeste(String id, String rotulo) {
+			@Override
+			public String toString() {
+				return rotulo;
+			}
+		}
+
+		CartaoABordo(Catalogo catalogo) {
 			setLayout(new BorderLayout());
 			add(cabecalho, BorderLayout.NORTH);
 			abas.setBorder(BorderFactory.createEmptyBorder(0, 4, 4, 4));
+			linhaTesteGloria = criarLinhaTeste(catalogo, TipoCarta.GLORIA, "adicionarGloriaTeste",
+					"Adicionar glória (modo teste)");
+			linhaTesteMissao = criarLinhaTeste(catalogo, TipoCarta.MISSAO, "adicionarMissaoTeste",
+					"Adicionar missão (modo teste)");
+			linhaTesteRumor = criarLinhaTeste(catalogo, TipoCarta.RUMOR, "adicionarRumorTeste",
+					"Adicionar rumor (modo teste)");
 			abas.addTab("Carga 0", painelCarga);
-			abas.addTab("Cartas de glória 0", painelCartas);
-			abas.addTab("Missão 0", painelMissao);
-			abas.addTab("Rumor 0", painelRumor);
+			abas.addTab("Cartas de glória 0", comLinhaTeste(painelCartas, linhaTesteGloria));
+			abas.addTab("Missão 0", comLinhaTeste(painelMissao, linhaTesteMissao));
+			abas.addTab("Rumor 0", comLinhaTeste(painelRumor, linhaTesteRumor));
 			add(abas, BorderLayout.CENTER);
+		}
+
+		private static JPanel comLinhaTeste(JPanel painel, JPanel linhaTeste) {
+			JPanel wrapper = new JPanel(new BorderLayout());
+			wrapper.setOpaque(false);
+			wrapper.add(painel, BorderLayout.CENTER);
+			wrapper.add(linhaTeste, BorderLayout.SOUTH);
+			return wrapper;
+		}
+
+		private JPanel criarLinhaTeste(Catalogo catalogo, TipoCarta tipo, String nomeBotao, String dica) {
+			JComboBox<CartaTeste> combo = new JComboBox<>();
+			combo.setName("cartaTeste" + tipo.name());
+			for (Carta carta : catalogo.cartas(tipo)) {
+				String nome = carta.detalhes().nome();
+				String rotulo = nome == null || nome.isBlank() ? carta.id() : carta.id() + " — " + nome;
+				combo.addItem(new CartaTeste(carta.id(), rotulo));
+			}
+			JButton botao = new JButton("Adicionar");
+			botao.setName(nomeBotao);
+			botao.setToolTipText(dica);
+			botao.addActionListener(evento -> {
+				CartaTeste escolhida = (CartaTeste) combo.getSelectedItem();
+				if (escolhida == null || aoEnviarTeste == null) {
+					return;
+				}
+				aoEnviarTeste.accept(JsonObject.builder()
+						.put("acao", Partida.ACAO_ADICIONAR_CARTA_TESTE)
+						.put("tipo", tipo.name())
+						.put("carta", escolhida.id())
+						.build());
+			});
+			JPanel linha = new JPanel(new BorderLayout(6, 0));
+			linha.setOpaque(false);
+			linha.setBorder(BorderFactory.createEmptyBorder(6, 4, 0, 4));
+			linha.add(combo, BorderLayout.CENTER);
+			linha.add(botao, BorderLayout.EAST);
+			linha.setVisible(false);
+			return linha;
 		}
 
 		void atualizar(JsonObject recursos, JsonObject publica, JsonObject prepPrivada) {
@@ -1265,6 +1330,10 @@ final class CartasJogadorPanel extends JPanel {
 			JsonObject resolucaoRumor = objeto(fonte, "resolucaoRumor");
 			JsonObject resolucaoGloria = objeto(fonte, "resolucaoGloria");
 			int limite = publica.getNumber("limiteMaoGloria").map(BigDecimal::intValue).orElse(4);
+			boolean modoTeste = publica.getBoolean("modoTeste").orElse(false);
+			linhaTesteGloria.setVisible(modoTeste);
+			linhaTesteMissao.setVisible(modoTeste);
+			linhaTesteRumor.setVisible(modoTeste);
 
 			abas.setTitleAt(0, "Carga " + cargas.size());
 			abas.setTitleAt(1, "Cartas de glória " + cartas.size());

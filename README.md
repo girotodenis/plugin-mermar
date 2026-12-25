@@ -1,7 +1,7 @@
 # plugin-mermar
 
 Plugin PF4J do NexusMod para o jogo de tabuleiro **Merchants & Marauders**
-(jogo base) em rede local. A interface usa **Swing + Java2D** (tela central do
+(jogo base) em rede (local ou pela internet). A interface usa **Swing + Java2D** (tela central do
 NexusMod, sem engine externa) e a comunicação usa exclusivamente
 **`java.net.Socket`/`ServerSocket`** (servidor autoritativo no anfitrião).
 
@@ -25,9 +25,13 @@ NexusMod, sem engine externa) e a comunicação usa exclusivamente
 - **Nenhuma engine externa**: o tabuleiro é pintado com `Graphics2D`; a rede
   usa a biblioteca padrão. Dependências em tempo de execução: apenas o
   `nexusmod-api` do host; `slf4j-api` e `flatlaf` são `provided` pelo host.
-- Para partidas em rede: todos os jogadores na mesma rede local (o jogo pela
-  internet está fora do escopo) e a porta TCP do anfitrião liberada no
-  firewall (padrão `45213`).
+- Para partidas em rede local: todos os jogadores na mesma rede e a porta TCP
+  do anfitrião liberada no firewall (padrão `45213`).
+- Para partidas pela internet: o anfitrião usa **Publicar para internet** na
+  tela **Sala em rede** (binário `bore` Linux x86_64 embutido; em outras
+  plataformas, um `bore` no `PATH` ou configurado em
+  `mermar.rede.bore.binario`). Os convidados não precisam do `bore` e podem
+  usar qualquer SO suportado pelo NexusMod. A senha de sala é opcional.
 
 ## Compilar e testar
 
@@ -41,7 +45,7 @@ mvn test
 
 # Empacotar o plugin
 mvn clean package -DskipTests
-# gera target/plugin-mermar-0.0.2.jar
+# gera target/plugin-mermar-0.0.6.jar
 ```
 
 `mvn test` executa hoje **857 testes** com 0 falhas
@@ -88,7 +92,7 @@ desinstalado.
 
 ```bash
 mvn clean package -DskipTests
-cp target/plugin-mermar-0.0.2.jar \
+cp target/plugin-mermar-0.0.6.jar \
    ../NexusMod/dist/target/NexusMod-app/plugins/
 ```
 
@@ -115,10 +119,10 @@ valida `plugin.version` contra a tag, compila o plugin, gera o site com
 
 ```bash
 mvn clean package -DskipTests
-python3 scripts/gerar-site.py --jar target/plugin-mermar-0.0.2.jar \
+python3 scripts/gerar-site.py --jar target/plugin-mermar-0.0.6.jar \
   --properties target/classes/plugin.properties --output site
-git tag v0.0.2
-git push origin main v0.0.2
+git tag v0.0.6
+git push origin main v0.0.6
 ```
 
 O plugin está cadastrado no catálogo central (`plugins.xml` em
@@ -126,20 +130,25 @@ O plugin está cadastrado no catálogo central (`plugins.xml` em
 apenas a tag com a mesma versão de `pom.xml` (`plugin.version`); o catálogo
 central não precisa ser alterado.
 
-## Iniciar e conectar na rede local
+## Iniciar e conectar em rede
 
-1. Abra o NexusMod e use o grupo **Mermar** no menu lateral: **Sala de rede
-   local** para criar/entrar em uma sala, **Jogo** para o tabuleiro e as ações
+1. Abra o NexusMod e use o grupo **Mermar** no menu lateral: **Sala em rede**
+   para criar/entrar em uma sala, **Jogo** para o tabuleiro e as ações
    da partida, **Demanda** (logo abaixo de **Jogo**) para ver as zonas e a
    demanda vigente de cada porto e **Capitães** para consultar os cartões de
    todos os capitães do catálogo; **Eventos**, **Glória**, **Carga**,
    **Missões**, **Rumores** e **Barcos** abrem os catálogos visuais de cartas e
    embarcações.
-2. **Anfitrião** (na tela **Sala de rede local**): informe o nome da sala, o
-   nome do anfitrião e a porta (padrão `45213`) e clique em **Criar sala e
-   aguardar**. A tela exibe os endereços IPv4 locais e a porta a compartilhar.
-3. **Convidados** (na tela **Sala de rede local**): informe o IP do anfitrião,
-   a porta e o nome e clique em **Entrar na sala**.
+2. **Anfitrião** (na tela **Sala em rede**): informe o nome da sala, o nome do
+   anfitrião, a porta (padrão `45213`) e, opcionalmente, uma **senha da sala**,
+   e clique em **Criar sala e aguardar**. A tela exibe os endereços IPv4 locais
+   e a porta a compartilhar. Para jogar pela internet, use **Publicar para
+   internet** (veja a seção abaixo).
+3. **Convidados** (na tela **Sala em rede**): informe o IP/endereço do
+   anfitrião, a porta, o nome e, se a sala exigir, a senha; clique em **Entrar
+   na sala**. Também é possível usar **Colar convite** com o texto enviado pelo
+   anfitrião (endereço `host:porta` e senha opcional preenchidos
+   automaticamente).
 4. Cada participante clica em **Estou pronto**; o anfitrião inicia com
    **Iniciar partida** (somente com todos prontos, conectados e dentro do
    intervalo configurado). Ao ficar pronto como convidado ou ao iniciar a
@@ -172,7 +181,7 @@ central não precisa ser alterado.
    ações continua visível durante toda a partida;
    **Demanda** (zonas do mapa com o porto e a demanda vigente de cada uma) e
    **Ajuda** (o que fazer agora e a regra do contexto atual).
-6. Use **Reconectar** (na tela **Sala de rede local**) para retomar a conexão
+6. Use **Reconectar** (na tela **Sala em rede**) para retomar a conexão
    com a mesma identidade/token enquanto a aplicação e o anfitrião estiverem
    ativos.
 7. **Modo teste local:** nas configurações globais do Mermar, informe de **0 a
@@ -184,7 +193,12 @@ central não precisa ser alterado.
    nas demais decisões, escolhe a primeira opção legal. Se não puder se mover,
    passa a vez. A soma de
    jogadores automáticos e anfitrião deve respeitar o limite da sala. A antiga
-   opção booleana não é migrada: configure a quantidade desejada.
+   opção booleana não é migrada: configure a quantidade desejada. Com o modo
+   teste ativo, os eventos deixam de ser sorteados: ao iniciar cada rodada o
+   anfitrião escolhe a carta de evento em uma tela de seleção que lista apenas
+   os eventos ainda não utilizados. Também ficam disponíveis, nas abas **Cartas
+   de glória**, **Missão** e **Rumor** do card **A bordo**, controles para
+   adicionar uma carta desses tipos ao inventário do jogador.
 
 Observações de operação:
 
@@ -202,14 +216,58 @@ Observações de operação:
 - Se a porta estiver bloqueada, libere TCP `45213` no firewall do anfitrião ou
   configure outra porta nas duas pontas.
 
+### Jogar pela internet
+
+O anfitrião pode expor a sala sem abrir porta no roteador usando o binário
+`bore` v0.6.0 embutido no plugin (Linux x86_64, extraído para
+`$XDG_CACHE_HOME/mermar/bore/v0.6.0/bore` ou `~/.cache/mermar/bore/v0.6.0/bore`,
+com fallback para `~/.local/share/...` e depois para o diretório temporário):
+
+1. Crie a sala (com ou sem senha) na tela **Sala em rede**.
+2. Clique em **Publicar para internet**. O plugin executa
+   `bore local <porta> --to bore.pub --local-host 127.0.0.1`, captura a linha
+   `listening at bore.pub:<porta>` e exibe o endereço público no campo somente
+   leitura.
+3. Clique em **Copiar convite** e envie o texto aos convidados; eles clicam em
+   **Colar convite** e depois em **Entrar na sala** (ou preenchem manualmente
+   endereço, porta e senha).
+4. Mantenha o app e a publicação ativos durante toda a partida. Use **Parar
+   publicação** ou **Sair da sala** para encerrar o túnel; ao sair da sala ou
+   fechar o plugin o processo do `bore` é encerrado.
+
+Avisos e limitações da publicação:
+
+- O `bore.pub` é um serviço público de terceiros, sem SLA; o endereço público
+  muda a cada publicação e o túnel só funciona enquanto o processo estiver
+  ativo. O binário e a licença MIT estão em
+  `src/main/resources-bin/mermar/bore/v0.6.0/` (veja também
+  `THIRD-PARTY-NOTICES.md` e `scripts/atualizar-bore.sh`).
+- O tráfego TCP continua **sem criptografia**; a senha da sala trafega no
+  protocolo (JSON) apenas como proteção básica contra acesso casual. Use uma
+  VPN/rede confiável quando a confidencialidade importar.
+- Todos os jogadores devem usar a mesma versão do plugin; os timeouts de rede
+  passaram a ser `timeoutConexaoMs=10000`, `intervaloHeartbeatMs=3000` e
+  `timeoutInatividadeMs=15000` (o menor timeout entre os lados vence).
+- Se o túnel cair e for republicado com outra porta, um convidado ainda
+  conectado pode não conseguir reconectar com a mesma identidade; pare e
+  republique antes de iniciar a partida.
+- A senha de sala é verificada apenas na entrada de novos jogadores; a
+  reconexão usa a identidade/token já salvos.
+- Configuração em `src/main/resources/mermar/rede.properties`
+  (`mermar.rede.publicacao.habilitada`, `mermar.rede.bore.servidor`,
+  `mermar.rede.bore.segredo`, `mermar.rede.publicacao.timeoutMs`,
+  `mermar.rede.bore.binario`). `habilitada=false` esconde o botão.
+
 ## O que a tela atual faz (e o que não faz)
 
 O plugin Mermar possui nove telas no grupo `Mermar`:
 
-- **Sala de rede local** (`mermar.sala`): criação/entrada de sala, lista de
-  participantes, prontidão, validação de início, reconexão, saída e resumo
-  público/privado da preparação. A escolha secreta de embarcação não fica mais
-  nesta tela, e a sessão de rede continua ativa ao alternar para **Jogo**;
+- **Sala em rede** (`mermar.sala`): criação/entrada de sala (senha
+  opcional), publicação na internet via `bore` com convite copiável/colável,
+  lista de participantes, prontidão, validação de início, reconexão, saída e
+  resumo público/privado da preparação. A escolha secreta de embarcação não
+  fica mais nesta tela, e a sessão de rede continua ativa ao alternar para
+  **Jogo**;
 - **Capitães** (`mermar.capitaes`): cartões de todos os capitães do catálogo
   (retrato, nome, nacionalidade, porto de origem, perícias e habilidade
   especial). Quando há partida ativa, os cartões dos capitães em jogo aparecem
@@ -256,7 +314,8 @@ O plugin Mermar possui nove telas no grupo `Mermar`:
     **Porto** lista **Vender
     mercadoria**, **Comprar mercadoria**, **Visitar o estaleiro**,
     **Recrutar**, **Obter um rumor**, **Reivindicar missão** e **Enterrar
-    ouro**. Pairar em **Rastrear** expande os alvos válidos da mesma zona
+    ouro** (que abre a tela dedicada de Enterrar Tesouro). Pairar em
+    **Rastrear** expande os alvos válidos da mesma zona
     agrupados em **Outro Jogador** (somente quem está no mar, nunca atracado),
     **NPC** e **Mercador** (ficha de mercador presente na zona); clicar em um
     alvo envia `RASTREAR` com o campo `alvo`, consome uma ação e, em caso de
@@ -283,11 +342,12 @@ O plugin Mermar possui nove telas no grupo `Mermar`:
     mar da própria zona) e, no mar, mostra **Atracar** (entra no porto da zona
     atual, quando houver). Os submenus ficam encostados ao menu (sem vão que
     feche o submenu ao mover o mouse). Mover, Atracar/Desatracar e Passar a vez
-    enviam o comando direto. Com a sessão de Aportar aberta (ação de porto
-    iniciada), mesmo com 0 ações restantes o menu e o painel mantêm **Porto** e
-    **Passar a vez** habilitados para concluir as atividades gratuitas de porto
-    e encerrar o turno; Mover, Atracar/Desatracar e Rastrear continuam exigindo
-    ações.
+    enviam o comando direto. **Passar a vez** só fica habilitado depois de usar
+    todas as 3 ações do turno (0 restantes), exceto no modo teste, em que fica
+    sempre disponível. Com a sessão de Aportar aberta (ação de porto iniciada),
+    com 0 ações restantes o menu e o painel mantêm **Porto** e **Passar a vez**
+    habilitados para concluir as atividades gratuitas de porto e encerrar o
+    turno; Mover, Atracar/Desatracar e Rastrear continuam exigindo ações.
     O item **OBTER UM RUMOR** do submenu **Porto** abre a **tela dedicada de
     Obter Rumor** (taverna do porto), que envia o comando `OBTER` e mostra o
     custo pago e o teste de Influência com os dados (`[face] (N Sucessos)`).
@@ -341,8 +401,17 @@ O plugin Mermar possui nove telas no grupo `Mermar`:
     os botões **CONFIRMAR COMPRA**/**CONFIRMAR VENDA** e **VOLTAR AO PORTO**;
     a compra consulta a oferta secreta ao abrir e agrupa as cartas por
     mercadoria, e a venda destaca as mercadorias em demanda local. Confirmar a
-    operação aplicada ou cancelar (botão ou Esc) volta ao tabuleiro. As demais
-    ações de porto abrem uma **modal presa à janela do NexusMod** com as abas
+    operação aplicada ou cancelar (botão ou Esc) volta ao tabuleiro.
+    **Enterrar ouro** abre a **tela dedicada de Enterrar Tesouro** no lugar do
+    tabuleiro, com o baú e o seletor de quantia (botões −/+, campo editável,
+    atalhos **COMPLETAR +1 GLÓRIA** e **DEPOSITAR TODO O OURO**), o mapa do
+    esconderijo com o progresso das 5 marcas de 10 Ouro enterrado, o aviso de
+    que o ouro enterrado é secreto, o resumo de **PONTOS DE GLÓRIA
+    GARANTIDOS** (com pendentes da quantia selecionada) e os botões **ENTERRAR
+    TESOURO (1 AÇÃO)** e **SAIR DA ENSEADA**; o comando `ACAO_PORTO` com
+    `atividade=ENTERRAR_OURO` só é enviado ao confirmar, e a tela mostra a taxa
+    de 5 Ouro quando em St. Maarten. As demais ações de porto abrem uma
+    **modal presa à janela do NexusMod** com as abas
     **Estaleiro**, **Tripulação/Missão/Rumor** e **Especialista/Ouro**, já na
     aba da atividade escolhida. Abrir a modal não envia comando: a operação só
     é enviada ao confirmar um botão dentro dela, e fechar a modal (X, Esc ou
@@ -464,14 +533,16 @@ O plugin Mermar possui nove telas no grupo `Mermar`:
         no mar da zona atual, NPCs da zona e ficha de mercador local),
         investigar rumor no mar (o botão legado fica habilitado só no mar da
         zona do rumor e abre a tela de Resolução de Rumor), passar, declarar
-        vitória, aposentar, usar carta de glória e enterrar ouro;
+        vitória, aposentar, usar carta de glória e enterrar ouro (o botão
+        legado abre a tela dedicada de Enterrar Tesouro);
       - **Porto:** abrir ação de porto, vender cargas, consultar/comprar oferta,
         estaleiro (comprar navio, reparar, modificação e arma especial escolhida
         do catálogo/armas possuídas), recrutar, missão (reivindicar/concluir),
         obter/investigar rumor (o botão legado de investigar fica habilitado só
         no porto do rumor e abre a tela de Resolução de Rumor), especialista em
         lista guiada pelo porto atual e
-        enterrar ouro; as listas de venda e da oferta de compra mostram o token
+        enterrar ouro (abre a tela dedicada de Enterrar Tesouro); as listas de
+        venda e da oferta de compra mostram o token
         e o nome da mercadoria;
       - **Decisão:** opções legais de qualquer janela pendente (combate, reação,
         escolha de evento, rumor, especialista etc.), inclusive quando a decisão
@@ -505,6 +576,14 @@ O plugin Mermar possui nove telas no grupo `Mermar`:
     ataque mercante e resumo do turno) mostra a ajuda específica daquela tela.
     Decisão pendente, saque, sucessão, partida encerrada e espera pela vez de
     outro jogador também atualizam o contexto.
+
+Os avisos exibidos nas telas do plugin (erro, alerta, informação e sucesso)
+continuam aparecendo no próprio Mermar e também são encaminhados ao sistema de
+notificações do NexusMod (`NotificationService.addNotification`) com o tipo
+correspondente (`ERROR`, `WARN`, `INFO` ou `SUCCESS`). Mensagens transitórias
+de andamento (`Enviando: ...` e `Rolando ...`) não geram notificação, e cada
+linha `Notificação:` do resumo do turno é enviada uma única vez ao abrir aquele
+resumo.
 
 O cabeçalho do Mermar organiza em quatro divisões o indicador de vez/ações,
 carta de evento e rodada, cartas de missão com suas zonas e estado de guerra.
@@ -650,8 +729,8 @@ Além dos testes de domínio das fases 01–13, a fase 14 acrescentou:
 - `AjudaContextualTest` e `AcoesPanelTest` — aba **Ajuda** do painel de ações
   (preparação de capitão/embarcação, mar com movimento/atracar/desatracar,
   porto e subabas Vender/Comprar/Estaleiro/Tripulação-Rumor/Especialista,
-  telas dedicadas de compra, venda e obter rumor, decisão, saque, encerramento
-  e espera pela decisão de outro jogador);
+  telas dedicadas de compra, venda, obter rumor e enterrar tesouro, decisão,
+  saque, encerramento e espera pela decisão de outro jogador);
 - `MermarSalaControllerTest`, `MermarAcoesControllerTest`,
   `MermarInformacoesControllerTest` e `MermarTelaControllerTest` — tela dedicada
   da sala, integração do painel de ações, dimensionamento do tabuleiro,
@@ -682,8 +761,10 @@ as limitações do ambiente estão em
    descoberta de sala nem conferência oficial das cartas/efeitos.
 5. **Rede:** perda definitiva do anfitrião não tem migração; abandono
    permanente não foi implementado; reconexão exige o processo do cliente
-   ainda com a identidade/token em memória; não há jogo pela internet nem
-   descoberta automática de sala.
+   ainda com a identidade/token em memória; o jogo pela internet depende do
+   túnel `bore` público (binário embutido para anfitrião Linux x86_64, porta
+   pública aleatória por publicação, tráfego sem criptografia, senha opcional
+   como proteção básica) e não há descoberta automática de sala.
 6. **Protocolo:** o saque/captura está exposto por `APLICAR_SAQUE` com os
    modos `TUDO`/`CAPTURAR`/`NENHUM` e `SELECAO` (seleção item a item no
    domínio, na rede e na UI); os comportamentos de perda do anfitrião e

@@ -134,6 +134,19 @@ class MenuAcoesFlutuanteTest {
 		return panel;
 	}
 
+	private static TabuleiroPanel painelComModoTeste(Partida partida) {
+		JsonObject publica = partida.visaoPublicaPara("J1").paraJson();
+		JsonObject.Builder builder = JsonObject.builder();
+		for (String chave : publica.keys()) {
+			builder.put(chave, publica.get(chave));
+		}
+		builder.put("modoTeste", true);
+		TabuleiroPanel panel = new TabuleiroPanel();
+		panel.setSize(LARGURA, ALTURA);
+		panel.atualizarVisaoPublica(builder.build(), "J1", Map.of(), Set.of(), cargaDeTeste());
+		return panel;
+	}
+
 	private static TabuleiroPanel painelSemCarga(Partida partida) {
 		TabuleiroPanel panel = new TabuleiroPanel();
 		panel.setSize(LARGURA, ALTURA);
@@ -408,7 +421,7 @@ class MenuAcoesFlutuanteTest {
 	}
 
 	@Test
-	void clicarEmPassarAVezDisparaOuvinte() {
+	void passarFicaDesabilitadoEnquantoHouverAcoesRestantes() {
 		Partida partida = partida();
 		TabuleiroPanel panel = painelCom(partida);
 		List<String> eventos = new ArrayList<>();
@@ -434,7 +447,41 @@ class MenuAcoesFlutuanteTest {
 		MenuAcoesFlutuante.ItemPrincipal passar = itemPrincipal(panel,
 				MenuAcoesFlutuante.AcaoPrincipal.PASSAR);
 		assertEquals("PASSAR A VEZ", passar.titulo());
-		assertTrue(passar.habilitado());
+		assertFalse(passar.habilitado(), "passar só fica disponível após usar todas as ações");
+		assertEquals("Disponível após usar todas as ações", passar.dica());
+		clicarEm(panel, passar.area().centroX(), passar.area().centroY());
+		assertTrue(eventos.isEmpty(), "clicar em passar desabilitado não dispara o ouvinte");
+		panel.liberarRecursos();
+	}
+
+	@Test
+	void modoTesteHabilitaPassarComAcoesRestantes() {
+		Partida partida = partida();
+		TabuleiroPanel panel = painelComModoTeste(partida);
+		List<String> eventos = new ArrayList<>();
+		panel.definirOuvinteMenuAcoes(new MenuAcoesFlutuante.Ouvinte() {
+			@Override
+			public void aoMover(MenuAcoesFlutuante.OpcaoMover destino) {
+			}
+
+			@Override
+			public void aoRastrear() {
+			}
+
+			@Override
+			public void aoPorto(String atividade) {
+			}
+
+			@Override
+			public void aoPassar() {
+				eventos.add("passar");
+			}
+		});
+		abrirMenuPeloNavio(panel);
+		MenuAcoesFlutuante.ItemPrincipal passar = itemPrincipal(panel,
+				MenuAcoesFlutuante.AcaoPrincipal.PASSAR);
+		assertEquals("PASSAR A VEZ", passar.titulo());
+		assertTrue(passar.habilitado(), "no modo teste passar fica disponível com ações restantes");
 		clicarEm(panel, passar.area().centroX(), passar.area().centroY());
 		assertEquals(List.of("passar"), eventos);
 		assertFalse(panel.menuAcoes().isAberto());
@@ -516,6 +563,37 @@ class MenuAcoesFlutuanteTest {
 		assertEquals(List.of(AcaoPorto.ATIVIDADE_RUMOR), atividades);
 		assertFalse(panel.menuAcoes().isAberto());
 		panel.liberarRecursos();
+	}
+
+	@Test
+	void passarMouseNosItensDoMenuAtualizaOFocoDaAjuda() {
+		Partida partida = partida();
+		TabuleiroPanel panel = painelCom(partida);
+		List<AjudaContextual.FocoMenu> focos = new ArrayList<>();
+		panel.definirOuvinteFocoAjuda(focos::add);
+		abrirMenuPeloNavio(panel);
+
+		pairarSobrePrincipal(panel, MenuAcoesFlutuante.AcaoPrincipal.MOVER);
+		assertEquals(AjudaContextual.TopicoMenu.MOVER, ultimoFoco(focos).topico());
+
+		pairarSobrePrincipal(panel, MenuAcoesFlutuante.AcaoPrincipal.ATRACAR);
+		assertEquals(AjudaContextual.TopicoMenu.DESATRACAR, ultimoFoco(focos).topico());
+
+		pairarSobrePrincipal(panel, MenuAcoesFlutuante.AcaoPrincipal.PORTO);
+		assertEquals(AjudaContextual.TopicoMenu.PORTO, ultimoFoco(focos).topico());
+
+		MenuAcoesFlutuante.ItemSubmenu vender = itemSubmenu(panel, AcaoPorto.ATIVIDADE_VENDER);
+		moverMouse(panel, vender.area().centroX(), vender.area().centroY());
+		assertEquals(AjudaContextual.TopicoMenu.PORTO_VENDER, ultimoFoco(focos).topico());
+
+		moverMouse(panel, 2, 2);
+		assertTrue(ultimoFoco(focos).vazio(), "sair do menu volta a ajuda ao contexto normal");
+		panel.liberarRecursos();
+	}
+
+	private static AjudaContextual.FocoMenu ultimoFoco(List<AjudaContextual.FocoMenu> focos) {
+		assertFalse(focos.isEmpty(), "mudança de foco deve notificar a ajuda");
+		return focos.get(focos.size() - 1);
 	}
 
 	@Test
@@ -963,11 +1041,10 @@ class MenuAcoesFlutuanteTest {
 	}
 
 	@Test
-	void cliqueEmAcaoDePortoAbreModalSemEnviarComando() {
+	void cliqueEmEnterrarOuroAbreTelaDedicadaSemEnviarComando() {
 		MermarEstadoJogo estado = new MermarEstadoJogo(Catalogo.carregar(), ConfiguracaoRede.carregar(),
 				new BarramentoRede(Runnable::run));
 		List<JsonObject> enviados = new CopyOnWriteArrayList<>();
-		List<String> atividadesModal = new ArrayList<>();
 		AcoesPanel acoes = new AcoesPanel(enviados::add);
 		estado.registrarAcoesPanel(acoes);
 		Partida partida = partida();
@@ -975,12 +1052,7 @@ class MenuAcoesFlutuanteTest {
 		acoes.atualizar(payload);
 		estado.rede().barramento().publicar(new Envelope(TipoMensagem.ESTADO_PARTIDA, "P1", "J1", 1, payload));
 
-		MermarTelaController controller = new MermarTelaController(estado) {
-			@Override
-			void abrirModalAcaoPorto(String atividade) {
-				atividadesModal.add(atividade);
-			}
-		};
+		MermarTelaController controller = new MermarTelaController(estado);
 		controller.onInit(new UiHostFake());
 		TabuleiroPanel tabuleiro = controller.tabuleiro();
 		tabuleiro.setSize(LARGURA, ALTURA);
@@ -990,8 +1062,8 @@ class MenuAcoesFlutuanteTest {
 		MenuAcoesFlutuante.ItemSubmenu enterro = itemSubmenu(tabuleiro, AcaoPorto.ATIVIDADE_ENTERRAR_OURO);
 		clicarEm(tabuleiro, enterro.area().centroX(), enterro.area().centroY());
 
-		assertEquals(List.of(AcaoPorto.ATIVIDADE_ENTERRAR_OURO), atividadesModal);
-		assertTrue(enviados.isEmpty(), "abrir a modal não pode enviar comando de ação de porto");
+		assertTrue(controller.telaComercio() instanceof TelaEnterrarOuro);
+		assertTrue(enviados.isEmpty(), "abrir a tela de enterrar não pode enviar comando de ação de porto");
 		controller.onDispose();
 		estado.encerrar();
 	}

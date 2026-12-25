@@ -6,9 +6,17 @@ import java.awt.Component;
 import java.awt.Dimension;
 import java.awt.Font;
 import java.awt.GridLayout;
+import java.awt.Toolkit;
+import java.awt.datatransfer.DataFlavor;
+import java.awt.datatransfer.StringSelection;
+import java.io.IOException;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.List;
 import java.util.Objects;
+import java.util.Optional;
+import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.ExecutionException;
 import java.util.function.Supplier;
 
 import javax.swing.BorderFactory;
@@ -19,6 +27,7 @@ import javax.swing.JButton;
 import javax.swing.JLabel;
 import javax.swing.JList;
 import javax.swing.JPanel;
+import javax.swing.JPasswordField;
 import javax.swing.JScrollPane;
 import javax.swing.JTextArea;
 import javax.swing.JTextField;
@@ -32,20 +41,25 @@ import com.dsg.nexusmod.mermar.dominio.Sala;
 import com.dsg.nexusmod.mermar.dominio.SalaSnapshot;
 import com.dsg.nexusmod.mermar.rede.BarramentoRede;
 import com.dsg.nexusmod.mermar.rede.ClientePartida;
+import com.dsg.nexusmod.mermar.rede.CodigosErro;
 import com.dsg.nexusmod.mermar.rede.ConfiguracaoRede;
+import com.dsg.nexusmod.mermar.rede.ConviteSala;
+import com.dsg.nexusmod.mermar.rede.EnderecoPublico;
 import com.dsg.nexusmod.mermar.rede.Envelope;
+import com.dsg.nexusmod.mermar.rede.FalhaConexaoException;
 import com.dsg.nexusmod.mermar.rede.SalaHospedada;
 import com.dsg.nexusmod.mermar.rede.ServidorPartida;
 import com.dsg.nexusmod.mermar.rede.SessaoRede;
 import com.dsg.nexusmod.mermar.rede.TipoMensagem;
+import com.dsg.nexusmod.mermar.rede.TunelPublico;
 
 /**
- * Painel de sala em rede local: criar/entrar, lista de participantes,
- * prontidão, início validado pelo servidor, reconexão e exibição clara de
- * falhas. Ações de rede rodam fora da EDT; atualizações chegam pelo
- * {@link BarramentoRede}.
+ * Painel de sala em rede: criar/entrar, lista de participantes, prontidão,
+ * início validado pelo servidor, reconexão, senha opcional, publicação na
+ * internet via túnel bore e exibição clara de falhas. Ações de rede rodam fora
+ * da EDT; atualizações chegam pelo {@link BarramentoRede}.
  */
-final class SalaPanel extends JPanel implements BarramentoRede.Ouvinte {
+final class SalaPanel extends JPanel implements BarramentoRede.Ouvinte, Notificavel {
 
 	private static final long serialVersionUID = 1L;
 
@@ -67,9 +81,16 @@ final class SalaPanel extends JPanel implements BarramentoRede.Ouvinte {
 	private final JTextField hostField = new JTextField();
 	private final JTextField portaEntrarField = new JTextField();
 	private final JTextField nomeConvidadoField = new JTextField();
+	private final JPasswordField senhaCriarField = new JPasswordField();
+	private final JPasswordField senhaEntrarField = new JPasswordField();
 
 	private final JButton criarButton = new JButton("Criar sala e aguardar");
 	private final JButton entrarButton = new JButton("Entrar na sala");
+	private final JButton publicarButton = new JButton("Publicar para internet");
+	private final JButton copiarConviteButton = new JButton("Copiar convite");
+	private final JButton colarConviteButton = new JButton("Colar convite");
+	private final JTextField enderecoPublicoField = new JTextField();
+	private final JPanel publicacaoPanel = new JPanel();
 	private final JButton prontoButton = new JButton("Estou pronto");
 	private final JButton iniciarButton = new JButton("Iniciar partida");
 	private final JButton reconectarButton = new JButton("Reconectar");
@@ -90,12 +111,14 @@ final class SalaPanel extends JPanel implements BarramentoRede.Ouvinte {
 	private final Color corNormal;
 	private final Color corErro = new Color(0xD9534F);
 	private final Color corOk = new Color(0x4DA36A);
+	private transient Notificador notificador = new Notificador();
 
 	private boolean registrado;
 	private boolean operacaoEmAndamento;
 	private SalaSnapshot ultimaSala;
 	private boolean partidaIniciada;
 	private boolean preparacaoRevelada;
+	private String senhaSalaAtual;
 	private Runnable aoIrParaTelaJogo = () -> {
 	};
 
@@ -132,7 +155,7 @@ final class SalaPanel extends JPanel implements BarramentoRede.Ouvinte {
 		setLayout(new BoxLayout(this, BoxLayout.Y_AXIS));
 		setBorder(BorderFactory.createEmptyBorder(8, 8, 8, 8));
 
-		JLabel titulo = new JLabel("Sala em rede local");
+		JLabel titulo = new JLabel("Sala em rede");
 		titulo.setFont(titulo.getFont().deriveFont(Font.BOLD, titulo.getFont().getSize2D() + 2f));
 		titulo.setAlignmentX(Component.LEFT_ALIGNMENT);
 		add(titulo);
@@ -165,6 +188,9 @@ final class SalaPanel extends JPanel implements BarramentoRede.Ouvinte {
 
 		criarButton.addActionListener(evento -> acaoCriarSala());
 		entrarButton.addActionListener(evento -> acaoEntrar());
+		publicarButton.addActionListener(evento -> acaoPublicar());
+		copiarConviteButton.addActionListener(evento -> acaoCopiarConvite());
+		colarConviteButton.addActionListener(evento -> acaoColarConvite());
 		prontoButton.addActionListener(evento -> acaoPronto());
 		iniciarButton.addActionListener(evento -> acaoIniciar());
 		reconectarButton.addActionListener(evento -> acaoReconectar());
@@ -184,8 +210,28 @@ final class SalaPanel extends JPanel implements BarramentoRede.Ouvinte {
 		adicionarCampo(secao, "Nome da sala", nomeSalaField);
 		adicionarCampo(secao, "Seu nome de capitão", nomeAnfitriaoField);
 		adicionarCampo(secao, "Porta", portaField);
+		adicionarCampo(secao, "Senha da sala (opcional)", senhaCriarField);
 		criarButton.setAlignmentX(Component.LEFT_ALIGNMENT);
 		secao.add(criarButton);
+		secao.add(Box.createVerticalStrut(4));
+
+		publicacaoPanel.setLayout(new BoxLayout(publicacaoPanel, BoxLayout.Y_AXIS));
+		publicacaoPanel.setAlignmentX(Component.LEFT_ALIGNMENT);
+		publicarButton.setAlignmentX(Component.LEFT_ALIGNMENT);
+		publicacaoPanel.add(publicarButton);
+		publicacaoPanel.add(Box.createVerticalStrut(4));
+		enderecoPublicoField.setEditable(false);
+		adicionarCampo(publicacaoPanel, "Endereço público (bore)", enderecoPublicoField);
+		copiarConviteButton.setAlignmentX(Component.LEFT_ALIGNMENT);
+		publicacaoPanel.add(copiarConviteButton);
+		publicacaoPanel.add(Box.createVerticalStrut(4));
+		JLabel avisoPublicacao = new JLabel(
+				"<html><small>Aviso: túnel público sem criptografia. Mantenha o app e a publicação ativos; "
+						+ "qualquer pessoa com o endereço (e a senha) pode tentar entrar.</small></html>");
+		avisoPublicacao.setAlignmentX(Component.LEFT_ALIGNMENT);
+		publicacaoPanel.add(avisoPublicacao);
+		publicacaoPanel.setVisible(false);
+		secao.add(publicacaoPanel);
 		return secao;
 	}
 
@@ -197,6 +243,10 @@ final class SalaPanel extends JPanel implements BarramentoRede.Ouvinte {
 		adicionarCampo(secao, "IP/endereço do anfitrião", hostField);
 		adicionarCampo(secao, "Porta", portaEntrarField);
 		adicionarCampo(secao, "Seu nome de capitão", nomeConvidadoField);
+		adicionarCampo(secao, "Senha da sala (opcional)", senhaEntrarField);
+		colarConviteButton.setAlignmentX(Component.LEFT_ALIGNMENT);
+		secao.add(colarConviteButton);
+		secao.add(Box.createVerticalStrut(4));
 		entrarButton.setAlignmentX(Component.LEFT_ALIGNMENT);
 		secao.add(entrarButton);
 		return secao;
@@ -311,10 +361,31 @@ final class SalaPanel extends JPanel implements BarramentoRede.Ouvinte {
 		if (conexao != null && conexao != BarramentoRede.EstadoConexao.CONECTADO) {
 			aoMudarEstado(conexao, detalhe);
 		}
+		atualizarPublicacaoUi();
 	}
 
 	boolean ouvindo() {
 		return registrado;
+	}
+
+	boolean publicacaoVisivel() {
+		return publicacaoPanel.isVisible();
+	}
+
+	String enderecoPublicoExibido() {
+		return enderecoPublicoField.getText();
+	}
+
+	String campoHostEntrar() {
+		return hostField.getText();
+	}
+
+	String campoPortaEntrar() {
+		return portaEntrarField.getText();
+	}
+
+	String campoSenhaEntrar() {
+		return new String(senhaEntrarField.getPassword());
 	}
 
 	boolean lobbyVisivel() {
@@ -439,6 +510,10 @@ final class SalaPanel extends JPanel implements BarramentoRede.Ouvinte {
 					sb.append(", ");
 				}
 				sb.append(enderecos.get(i)).append(':').append(servidor.portaLocal());
+			}
+			EnderecoPublico publico = sessao.enderecoPublico();
+			if (publico != null) {
+				sb.append(" | Endereço público: ").append(publico.texto());
 			}
 			return sb.toString();
 		}
@@ -589,6 +664,33 @@ final class SalaPanel extends JPanel implements BarramentoRede.Ouvinte {
 		boolean bloqueado = operacaoEmAndamento || lobbyPanel.isVisible() || sessao.ativa();
 		criarButton.setEnabled(!bloqueado);
 		entrarButton.setEnabled(!bloqueado);
+		atualizarPublicacaoUi();
+	}
+
+	private void atualizarPublicacaoUi() {
+		boolean podePublicar = sessao.anfitriao() && sessao.servidor() != null
+				&& sessao.configuracaoPublicacao().habilitada();
+		publicacaoPanel.setVisible(podePublicar);
+		if (!podePublicar) {
+			enderecoPublicoField.setText("");
+			publicarButton.setText("Publicar para internet");
+			copiarConviteButton.setEnabled(false);
+			return;
+		}
+		EnderecoPublico endereco = sessao.enderecoPublico();
+		enderecoPublicoField.setText(endereco == null ? "" : endereco.texto());
+		copiarConviteButton.setEnabled(endereco != null && !operacaoEmAndamento);
+		TunelPublico.Estado estado = sessao.estadoPublicacao();
+		if (estado == TunelPublico.Estado.PUBLICANDO) {
+			publicarButton.setText("Publicando...");
+			publicarButton.setEnabled(false);
+		} else if (estado == TunelPublico.Estado.PUBLICADO) {
+			publicarButton.setText("Parar publicação");
+			publicarButton.setEnabled(!operacaoEmAndamento);
+		} else {
+			publicarButton.setText("Publicar para internet");
+			publicarButton.setEnabled(!operacaoEmAndamento && sessao.ativa());
+		}
 	}
 
 	private void acaoCriarSala() {
@@ -615,16 +717,20 @@ final class SalaPanel extends JPanel implements BarramentoRede.Ouvinte {
 			mostrarErro("Quantidade de jogadores de teste inválida para o limite da sala (0 a 4).");
 			return;
 		}
+		String senha = lerSenha(senhaCriarField);
 		aoLimparCache.run();
 		executarAssincrono("Criando sala e conectando cliente local...", () -> {
 			SalaHospedada hospedada = sessao.hospedar(nomeSala, nomeAnfitriao, porta, jogadoresTeste,
-					modoCapitaes.get(), Boolean.TRUE.equals(cardDrafting.get()));
+					modoCapitaes.get(), Boolean.TRUE.equals(cardDrafting.get()), senha);
 			return "Sala '" + hospedada.nomeSala() + "' criada em " + hospedada.textoEnderecos()
 					+ " — aguardando jogadores (intervalo "
 					+ (hospedada.intervaloConfirmado() ? "confirmado" : "provisório a confirmar") + ": "
 					+ hospedada.limiteMinimo() + "–" + hospedada.limiteMaximo() + ")."
 					+ (jogadoresTeste > 0 ? " Modo teste ativo: " + jogadoresTeste
 							+ " jogador(es) automático(s)." : "");
+		}, () -> {
+			senhaSalaAtual = senha;
+			atualizarPublicacaoUi();
 		});
 	}
 
@@ -640,11 +746,112 @@ final class SalaPanel extends JPanel implements BarramentoRede.Ouvinte {
 			mostrarErro("Porta inválida: informe um número entre 1 e 65535.");
 			return;
 		}
+		String senha = lerSenha(senhaEntrarField);
 		aoLimparCache.run();
 		executarAssincrono("Conectando ao anfitrião " + host + ":" + porta + "...", () -> {
-			sessao.entrar(host, porta, nome);
+			sessao.entrar(host, porta, nome, senha);
 			return null;
 		});
+	}
+
+	private void acaoPublicar() {
+		if (sessao.estadoPublicacao() == TunelPublico.Estado.PUBLICADO) {
+			executarAssincrono("Parando publicação...", () -> {
+				sessao.pararPublicacao();
+				return "Publicação para internet parada.";
+			}, this::atualizarPublicacaoUi);
+			return;
+		}
+		executarAssincrono("Publicando sala para internet...", () -> {
+			EnderecoPublico endereco = aguardarPublicacao(sessao.publicarSala());
+			return "Sala publicada em " + endereco.texto()
+					+ " — use 'Copiar convite' e envie aos convidados.";
+		}, this::atualizarPublicacaoUi);
+	}
+
+	private void acaoCopiarConvite() {
+		String texto = textoConviteAtual();
+		if (texto == null) {
+			mostrarErro("Publique a sala antes de copiar o convite.");
+			return;
+		}
+		try {
+			Toolkit.getDefaultToolkit().getSystemClipboard().setContents(new StringSelection(texto), null);
+			atualizarStatus("Convite copiado para a área de transferência.", corOk);
+		} catch (RuntimeException e) {
+			mostrarErro("Não foi possível copiar o convite: " + e.getMessage());
+		}
+	}
+
+	private void acaoColarConvite() {
+		String texto;
+		try {
+			Object dados = Toolkit.getDefaultToolkit().getSystemClipboard().getData(DataFlavor.stringFlavor);
+			texto = dados instanceof String s ? s : null;
+		} catch (Exception e) {
+			mostrarErro("Não foi possível ler a área de transferência: " + e.getMessage());
+			return;
+		}
+		if (!aplicarConvite(texto)) {
+			mostrarErro("A área de transferência não contém um convite de sala válido (host:porta).");
+		}
+	}
+
+	boolean aplicarConvite(String texto) {
+		Optional<ConviteSala.Convite> convite = ConviteSala.parse(texto);
+		if (convite.isEmpty()) {
+			return false;
+		}
+		ConviteSala.Convite valor = convite.get();
+		hostField.setText(valor.host());
+		portaEntrarField.setText(String.valueOf(valor.porta()));
+		senhaEntrarField.setText(valor.senha() == null ? "" : valor.senha());
+		atualizarStatus("Convite preenchido: " + valor.host() + ":" + valor.porta(), corNormal);
+		return true;
+	}
+
+	String textoConviteAtual() {
+		EnderecoPublico endereco = sessao.enderecoPublico();
+		if (endereco == null) {
+			return null;
+		}
+		return ConviteSala.formatar(endereco, senhaSalaAtual);
+	}
+
+	private static EnderecoPublico aguardarPublicacao(CompletableFuture<EnderecoPublico> futuro) throws Exception {
+		try {
+			return futuro.get();
+		} catch (ExecutionException e) {
+			Throwable causa = e.getCause();
+			if (causa instanceof Exception excecao) {
+				throw excecao;
+			}
+			if (causa instanceof Error erro) {
+				throw erro;
+			}
+			throw new IOException(causa == null ? "Falha ao publicar a sala" : causa.getMessage(), causa);
+		}
+	}
+
+	private static String lerSenha(JPasswordField campo) {
+		char[] valor = campo.getPassword();
+		try {
+			String texto = new String(valor).trim();
+			return texto.isEmpty() ? null : texto;
+		} finally {
+			Arrays.fill(valor, '\0');
+		}
+	}
+
+	private static String detalheErro(Exception e) {
+		String mensagem = e.getMessage() == null || e.getMessage().isBlank()
+				? e.getClass().getSimpleName()
+				: e.getMessage();
+		if (e instanceof FalhaConexaoException falha && falha.codigo() != null && !falha.codigo().isBlank()
+				&& !CodigosErro.CONEXAO_RECUSADA.equals(falha.codigo())) {
+			return mensagem + " [" + falha.codigo() + "]";
+		}
+		return mensagem;
 	}
 
 	private void acaoPronto() {
@@ -690,6 +897,8 @@ final class SalaPanel extends JPanel implements BarramentoRede.Ouvinte {
 	}
 
 	private void limparSala() {
+		sessao.pararPublicacao();
+		senhaSalaAtual = null;
 		ultimaSala = null;
 		partidaIniciada = false;
 		preparacaoRevelada = false;
@@ -702,6 +911,7 @@ final class SalaPanel extends JPanel implements BarramentoRede.Ouvinte {
 		prontoButton.setEnabled(false);
 		iniciarButton.setEnabled(false);
 		enderecoLabel.setText("");
+		enderecoPublicoField.setText("");
 		decisaoLabel.setText("");
 		atualizarBotoesAcesso();
 		aoLimparCache.run();
@@ -729,9 +939,7 @@ final class SalaPanel extends JPanel implements BarramentoRede.Ouvinte {
 					}
 				});
 			} catch (Exception e) {
-				String mensagem = e.getMessage() == null || e.getMessage().isBlank()
-						? e.getClass().getSimpleName()
-						: e.getMessage();
+				String mensagem = detalheErro(e);
 				SwingUtilities.invokeLater(() -> {
 					operacaoEmAndamento = false;
 					mostrarErro(mensagem);
@@ -775,6 +983,18 @@ final class SalaPanel extends JPanel implements BarramentoRede.Ouvinte {
 		statusArea.setText(mensagem);
 		statusArea.setForeground(cor);
 		statusArea.setToolTipText(mensagem);
+		if (cor != null && cor.equals(corErro)) {
+			notificador.erro(mensagem);
+		} else if (cor != null && cor.equals(corOk)) {
+			notificador.sucesso(mensagem);
+		} else {
+			notificador.info(mensagem);
+		}
+	}
+
+	@Override
+	public void definirNotificador(Notificador notificador) {
+		this.notificador = notificador == null ? new Notificador() : notificador;
 	}
 
 	private void mostrarErro(String texto) {

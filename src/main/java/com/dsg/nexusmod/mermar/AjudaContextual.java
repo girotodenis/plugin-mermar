@@ -11,8 +11,8 @@ import com.dsg.nexusmod.mermar.dominio.AcaoPorto;
 final class AjudaContextual {
 
 	enum Tela {
-		TABULEIRO, SELECAO_CAPITAES, DRAFT, RESUMO_TURNO, COMPRA, VENDA, ESTALEIRO,
-		RECRUTAMENTO, OBTER_RUMOR, RESOLUCAO_RUMOR, RESOLUCAO_MISSAO, RELATORIO_MISSAO,
+		TABULEIRO, SELECAO_CAPITAES, SELECAO_EVENTO, DRAFT, RESUMO_TURNO, COMPRA, VENDA, ESTALEIRO,
+		RECRUTAMENTO, OBTER_RUMOR, ENTERRAR_OURO, RESOLUCAO_RUMOR, RESOLUCAO_MISSAO, RELATORIO_MISSAO,
 		COMBATE, ATAQUE_MERCANTE
 	}
 
@@ -94,6 +94,29 @@ final class AjudaContextual {
 		}
 	}
 
+	enum TopicoMenu {
+		MOVER, ATRACAR, DESATRACAR, RASTREAR, PORTO, PASSAR, DECISAO, MOVER_DESTINO,
+		PORTO_VENDER, PORTO_COMPRAR, PORTO_ESTALEIRO, PORTO_RECRUTAR, PORTO_OBTER_RUMOR,
+		PORTO_REIVINDICAR_MISSAO, PORTO_ENTERRAR_OURO, INVESTIGAR_RUMOR, RESOLVER_MISSAO,
+		RASTREAR_JOGADOR, RASTREAR_NPC, RASTREAR_MERCADOR, DECISAO_OPCAO
+	}
+
+	record FocoMenu(TopicoMenu topico, String rotulo, String detalhe, boolean habilitado) {
+
+		FocoMenu {
+			rotulo = rotulo == null ? "" : rotulo;
+			detalhe = detalhe == null ? "" : detalhe;
+		}
+
+		static FocoMenu nenhum() {
+			return new FocoMenu(null, "", "", true);
+		}
+
+		boolean vazio() {
+			return topico == null;
+		}
+	}
+
 	private static final String REGRA_VENDA = """
 			• A venda, quando realizada, deve ser a primeira atividade da ação de porto.
 			• Carga da mercadoria em demanda no porto vale 6 ouros por carta; carga fora de demanda vale 3 ouros. Em Havana, a demanda vale 7 para não piratas; em Nassau, carga fora de demanda vale no máximo 2.
@@ -112,7 +135,7 @@ final class AjudaContextual {
 			• Atividades: Vender (se houver venda, deve ser a primeira), Comprar (consulte a oferta secreta), Estaleiro, Recrutar (teste de Liderança), Missão, Obter rumor (2 ouros + Influência), Investigar rumor (no local do rumor), Especialista (Liderança) e Enterrar ouro (porto de origem ou habilidade).
 			• Sair do porto com Desatracar encerra a ação de porto; Rastrear não funciona enquanto estiver atracado.
 			• Com Clemência ativa, use o ícone junto à recompensa de nível 1 para confirmar o pagamento de 5 ouros e obter perdão de uma nação.
-			• Passar encerra o turno e continua disponível com 0 ações enquanto uma ação de porto estiver aberta.""";
+			• Passar encerra o turno e só fica disponível após usar todas as 3 ações (0 restantes), exceto no modo teste. Com uma ação de porto aberta, use Passar depois de zerar as ações para encerrar o turno.""";
 
 	private static final String REGRA_MAR = """
 			• Mover: no mar, só é permitido ir para uma zona adjacente (não a mesma zona), custando 1 ação.
@@ -121,16 +144,13 @@ final class AjudaContextual {
 			• Rastrear: só no mar e custa 1 ação; escolha outro jogador no mar da zona, um NPC da zona ou a ficha de mercador presente. O resultado depende do teste de Rastrear; cada alvo só pode ser rastreado uma vez por turno. Sucesso contra mercador abre o ataque mercante.
 			• Investigar rumor (mar): só na zona do rumor ativo quando o rumor pede RASTREAR.
 			• Com Clemência ativa, use o ícone junto à recompensa de nível 1 para confirmar o pagamento de 5 ouros e obter perdão de uma nação.
-			• Passar encerra seu turno. Cada turno tem 3 ações, e as demais ações (usar carta de glória, enterrar ouro, declarar vitória, aposentar) ficam na aba Turno.""";
+			• Passar encerra seu turno e só fica disponível após usar todas as 3 ações (0 restantes), exceto no modo teste. As demais ações (usar carta de glória, enterrar ouro, declarar vitória, aposentar) ficam na aba Turno.""";
 
 	private AjudaContextual() {
 	}
 
 	static Conteudo para(Contexto contexto) {
-		Contexto c = contexto == null
-				? new Contexto(false, true, false, Tela.TABULEIRO, null, false, "", "", false, "", false,
-						false, 0, null, "")
-				: contexto;
+		Contexto c = normalizar(contexto);
 		if (c.semConexao() || c.semPartida()) {
 			return semConexaoOuPartida(c);
 		}
@@ -174,6 +194,7 @@ final class AjudaContextual {
 	private static Conteudo porTela(Contexto c) {
 		return switch (c.tela()) {
 			case SELECAO_CAPITAES -> selecaoCapitaes(c);
+			case SELECAO_EVENTO -> selecaoEvento();
 			case DRAFT -> draft();
 			case RESUMO_TURNO -> resumoTurno();
 			case COMPRA -> compra(c, true);
@@ -181,6 +202,7 @@ final class AjudaContextual {
 			case ESTALEIRO -> estaleiro();
 			case RECRUTAMENTO -> recrutamento();
 			case OBTER_RUMOR -> obterRumor();
+			case ENTERRAR_OURO -> enterrarOuro();
 			case RESOLUCAO_RUMOR -> resolucaoRumor();
 			case RESOLUCAO_MISSAO -> missao(false);
 			case RELATORIO_MISSAO -> missao(true);
@@ -193,8 +215,8 @@ final class AjudaContextual {
 	private static Conteudo semConexaoOuPartida(Contexto c) {
 		String topico = c.semConexao() ? "Sem conexão ativa" : "Antes da partida";
 		String oQueFazer = c.semConexao()
-				? "Entre em \"Sala de rede local\" no menu Mermar, conecte-se a uma sala e aguarde a partida iniciar."
-				: "Entre em \"Sala de rede local\" no menu Mermar para criar ou entrar em uma sala, monte a partida e aguarde todos os jogadores ficarem prontos. O painel de ações será atualizado quando a partida começar.";
+				? "Entre em \"Sala em rede\" no menu Mermar, conecte-se a uma sala e aguarde a partida iniciar."
+				: "Entre em \"Sala em rede\" no menu Mermar para criar ou entrar em uma sala, monte a partida e aguarde todos os jogadores ficarem prontos. O painel de ações será atualizado quando a partida começar.";
 		String regra = """
 				• A partida é disputada em turnos, com 3 ações por turno para cada jogador.
 				• Ao iniciar, cada jogador recebe 1 capitão e 1 embarcação (Escuna ou Caravela), começa com 10 ouros e é posicionado no porto de origem do seu capitão.
@@ -208,6 +230,15 @@ final class AjudaContextual {
 				"""
 				• A partida encerra quando um jogador cumpre a condição de vitória ou quando uma regra de encerramento é acionada.
 				• Depois de encerrada, nenhuma ação de jogo é aceita; o resultado final fica registrado na aba Partida.""");
+	}
+
+	private static Conteudo selecaoEvento() {
+		return new Conteudo("Seleção de evento (modo teste)",
+				"Escolha a carta de evento da rodada e confirme. Apenas eventos ainda não utilizados aparecem na lista.",
+				"""
+				• No modo teste os eventos não são sorteados aleatoriamente: o anfitrião escolhe manualmente a carta da rodada.
+				• A tela lista somente as cartas de evento que ainda não foram utilizadas na partida.
+				• A escolha vale para a rodada atual; os eventos usados ficam fora das próximas seleções.""");
 	}
 
 	private static Conteudo draft() {
@@ -342,11 +373,11 @@ final class AjudaContextual {
 			oQueFazer.append(vez).append('\n');
 		}
 		if (c.porto().acaoUtilizada()) {
-			oQueFazer.append("A ação de porto deste turno já foi usada. Você pode Desatracar (1 ação, se ainda tiver ações) ou Passar para encerrar o turno.");
+			oQueFazer.append("A ação de porto deste turno já foi usada. Você pode Desatracar (1 ação, se ainda tiver ações) ou, após usar todas as ações, Passar para encerrar o turno.");
 		} else if (!c.turnoAtivo()) {
 			oQueFazer.append("Quando for sua vez, clique em \"Abrir ação de porto\" (aba Porto) ou no menu do navio → Porto para iniciar a ação de porto.");
 		} else {
-			oQueFazer.append("Clique em \"Abrir ação de porto\" (aba Porto) ou no menu do navio → Porto para iniciar. Atividades: Vender, Comprar, Estaleiro, Recrutar, Missão, Obter/Investigar rumor, Especialista e Enterrar ouro. Para sair do porto, use Desatracar (1 ação) ou Passar.");
+			oQueFazer.append("Clique em \"Abrir ação de porto\" (aba Porto) ou no menu do navio → Porto para iniciar. Atividades: Vender, Comprar, Estaleiro, Recrutar, Missão, Obter/Investigar rumor, Especialista e Enterrar ouro. Para sair do porto, use Desatracar (1 ação) ou Passar após usar todas as ações.");
 		}
 		return new Conteudo("No porto", oQueFazer.toString(), REGRA_PORTO);
 	}
@@ -465,6 +496,16 @@ final class AjudaContextual {
 				• O rumor obtido fica no seu Tabuleiro do Jogador e indica o local/ação para investigá-lo depois.""");
 	}
 
+	private static Conteudo enterrarOuro() {
+		return new Conteudo("Enterrar tesouro",
+				"Na tela de Enterrar Tesouro, ajuste a quantia de Ouro com os botões −/+ (ou digite), use \"DEPOSITAR TODO O OURO\" / \"COMPLETAR +1 GLÓRIA\" para atalhos e clique em \"ENTERRAR TESOURO (1 AÇÃO)\". \"SAIR DA ENSEADA\" (ou Esc) volta ao tabuleiro sem enterrar.",
+				"""
+				• Cada 10 em Ouro enterrado vale 1 Ponto de Glória secreto, até 5 pontos (50 de Ouro enterrado).
+				• Os pontos por ouro enterrado não aparecem na trilha pública: os outros jogadores sabem quantas vezes você enterrou, mas não a quantia exata.
+				• O enterro só é permitido no porto de origem do capitão (ou em portos liberados pela habilidade); em St. Maarten há uma taxa de 5 Ouros descontada do Ouro a bordo.
+				• Enterrar Ouro usa a atividade ENTERRAR_OURO da ação de porto e pode ser feito 1 vez por ação de porto.""");
+	}
+
 	private static Conteudo resolucaoRumor() {
 		return new Conteudo("Resolução de rumor",
 				"A tela mostra o rumor revelado, o teste de perícia e o veredito (RUMOR VERDADEIRO/FALSO). Confira a glória, as recompensas e o destino da carta e clique em \"CONFIRMAR E RETORNAR AO MAPA\" (ou Esc).",
@@ -513,6 +554,205 @@ final class AjudaContextual {
 				"""
 				• O resumo mostra eventos da mesa, ações públicas dos outros jogadores e o status do seu navio.
 				• Confirmar o resumo não custa ação e não substitui a resolução de uma decisão pendente.""");
+	}
+
+	static Conteudo paraFocoMenu(FocoMenu foco, Contexto contexto) {
+		FocoMenu f = foco == null || foco.vazio() ? null : foco;
+		Contexto c = normalizar(contexto);
+		if (f == null) {
+			return para(c);
+		}
+		Conteudo conteudo = switch (f.topico()) {
+			case MOVER -> moverMenu();
+			case ATRACAR -> atracarMenu();
+			case DESATRACAR -> desatracarMenu();
+			case RASTREAR -> rastrearMenu();
+			case PORTO -> portoMenu();
+			case PASSAR -> passarMenu();
+			case DECISAO -> decisaoMenu(c);
+			case DECISAO_OPCAO -> decisaoOpcaoMenu(f, c);
+			case MOVER_DESTINO -> moverDestinoMenu(f);
+			case PORTO_VENDER -> venda(c, false);
+			case PORTO_COMPRAR -> compra(c, false);
+			case PORTO_ESTALEIRO -> estaleiro();
+			case PORTO_RECRUTAR -> recrutamento();
+			case PORTO_OBTER_RUMOR -> focoObterRumor();
+			case PORTO_REIVINDICAR_MISSAO -> focoMissao(f);
+			case PORTO_ENTERRAR_OURO -> focoEnterrarOuro();
+			case INVESTIGAR_RUMOR -> focoInvestigarRumor(f);
+			case RESOLVER_MISSAO -> focoResolverMissao(f);
+			case RASTREAR_JOGADOR -> rastrearJogadorMenu();
+			case RASTREAR_NPC -> rastrearNpcMenu();
+			case RASTREAR_MERCADOR -> rastrearMercadorMenu();
+		};
+		if (f.habilitado() || f.detalhe().isBlank()) {
+			return conteudo;
+		}
+		return new Conteudo(conteudo.topico(),
+				conteudo.oQueFazer() + "\nSituação agora: " + f.detalhe(), conteudo.regra());
+	}
+
+	private static Contexto normalizar(Contexto contexto) {
+		return contexto == null
+				? new Contexto(false, true, false, Tela.TABULEIRO, null, false, "", "", false, "", false,
+						false, 0, null, "")
+				: contexto;
+	}
+
+	private static final String REGRA_MOVER = """
+			• Use a ação "Mover" para movimentar sua embarcação entre Zonas Marítimas adjacentes, de Zonas Marítimas para portos ou de portos para Zonas Marítimas. Cada um destes movimentos equivale a uma ação.
+			• A quantidade de movimento é a mesma, independentemente do tipo de embarcação.
+			• No mar, só é permitido ir para uma zona adjacente (não a mesma zona), custando 1 ação. Para ir a outra zona estando no porto, primeiro use Desatracar e depois Mover.""";
+
+	private static Conteudo moverMenu() {
+		return new Conteudo("Mover",
+				"Passe o mouse em Mover para listar as Zonas Marítimas adjacentes e clique em um destino. O deslocamento gasta 1 ação.",
+				REGRA_MOVER);
+	}
+
+	private static Conteudo moverDestinoMenu(FocoMenu foco) {
+		String destino = foco.rotulo().isBlank() ? "o destino escolhido" : foco.rotulo();
+		return new Conteudo("Mover para " + destino,
+				"Clique no destino para mover sua embarcação. O deslocamento gasta 1 ação.",
+				REGRA_MOVER);
+	}
+
+	private static Conteudo atracarMenu() {
+		return new Conteudo("Atracar",
+				"Clique em Atracar para entrar no porto da sua Zona Marítima atual; o movimento gasta 1 ação.",
+				"""
+				• Mover de uma Zona Marítima para um porto equivale a uma ação; ao chegar ao porto você pode realizar a ação de porto uma vez por turno.
+				• A quantidade de movimento é a mesma, independentemente do tipo de embarcação.
+				• Você sempre pode entrar em seu Porto de Origem, e em Port Royal é permitido entrar por uma pequena taxa ou um teste de Influência; recompensas ativas ou guerra contra a nação do porto bloqueiam a entrada nos demais portos, salvo habilidade.""");
+	}
+
+	private static Conteudo desatracarMenu() {
+		return new Conteudo("Desatracar",
+				"Clique em Desatracar para sair do porto para o mar da mesma Zona Marítima; o movimento gasta 1 ação.",
+				"""
+				• Mover de um porto para a Zona Marítima equivale a uma ação.
+				• Sair do porto com Desatracar encerra a ação de porto aberta; para ir a outra Zona Marítima, primeiro Desatraque e depois use Mover.
+				• A quantidade de movimento é a mesma, independentemente do tipo de embarcação.""");
+	}
+
+	private static final String REGRA_RASTREAR = """
+			• Escolha a ação "Rastrear" para tentar encontrar e atacar uma embarcação em sua Zona Marítima: um Capitão de jogador na mesma zona (que não esteja no porto), um NPC na mesma zona ou um Mercador na mesma zona (Ficha de Mercador).
+			• Faça um teste da perícia Rastrear do seu Capitão. Se bem-sucedido, você encontra a embarcação que tentava rastrear e inicia uma batalha; contra um mercador, abre o Ataque Mercante.
+			• Você não pode rastrear o mesmo alvo duas vezes no mesmo turno; pode rastrear outros alvos na mesma zona ou se mover e rastrear se ainda tiver ações.""";
+
+	private static Conteudo rastrearMenu() {
+		return new Conteudo("Rastrear",
+				"No mar, passe o mouse em Rastrear e escolha outro jogador no mar da zona, um NPC da zona ou a ficha de mercador presente. O rastreamento gasta 1 ação e cada alvo só pode ser rastreado uma vez por turno.",
+				REGRA_RASTREAR);
+	}
+
+	private static Conteudo rastrearJogadorMenu() {
+		return new Conteudo("Rastrear jogador",
+				"Clique no Capitão de jogador para tentar rastreá-lo na sua Zona Marítima; o rastreamento gasta 1 ação e, se bem-sucedido, inicia um combate.",
+				REGRA_RASTREAR + "\n" + """
+						• O alvo precisa estar na mesma Zona Marítima e não pode estar no porto.
+						• Se bem-sucedido, você encontra a embarcação e inicia uma batalha; batalhas contra jogadores são resolvidas pelo Combate Naval e, se houver abordagem, pelo Combate de Tripulação.""");
+	}
+
+	private static Conteudo rastrearNpcMenu() {
+		return new Conteudo("Rastrear NPC",
+				"Clique no NPC para tentar rastreá-lo na sua Zona Marítima; o rastreamento gasta 1 ação e, se bem-sucedido, inicia uma batalha.",
+				REGRA_RASTREAR + "\n" + """
+						• NPCs hostis irão imediatamente "rastrear" um jogador alvo se o jogador se mover para uma Zona Marítima de um NPC hostil (inclusive do porto para o mar) ou iniciar o turno na mesma Zona Marítima que um NPC hostil.
+						• Se o NPC tiver sucesso em seu teste de Rastrear, uma batalha se inicia; se o NPC sobreviver, todo dano sofrido será reparado para sua próxima batalha.""");
+	}
+
+	private static Conteudo rastrearMercadorMenu() {
+		return new Conteudo("Rastrear mercador",
+				"Clique no mercador para rastreá-lo; em sucesso, a Ficha de Mercador é removida e você decide a nacionalidade e se quer atacá-lo.",
+				"""
+				• Depois de declarar que você deseja "rastrear" um mercador, teste a perícia Rastrear. Se bem-sucedido, você remove a Ficha de Mercador da Zona Marítima e revela a nacionalidade da face antes escondida.
+				• A nacionalidade do mercador pode ser a da ficha ou a da Zona Marítima onde você está; você decide qual das duas e, por fim, se quer atacar o mercador.
+				• Você pode deixá-lo fugir se as nacionalidades presentes pertencerem a nações que você não deseja incomodar; ainda assim a ficha é removida e colocada na trilha de Mercador.
+				• Você só poderá efetuar um Ataque Mercante se nenhum dos locais de impacto de sua embarcação estiver destruído.
+				• No Ataque Mercante, saque 3 Cartas de Carga, teste Navegação e use cada sucesso para sacar uma carta adicional, descartar uma carta ou trocar uma carta; se o saque bem-sucedido for de 12+ em Ouro, você ganha 1 Ponto de Glória e uma Carta de Glória.""");
+	}
+
+	private static Conteudo portoMenu() {
+		return new Conteudo("Porto — ação de porto",
+				"Estando atracado, passe o mouse em Porto e escolha uma atividade do submenu: Vender, Comprar, Estaleiro, Recrutar, Obter rumor, Reivindicar missão ou Enterrar ouro.",
+				"""
+				• Quando você estiver em um porto, você pode (uma vez por turno) realizar a ação "aportar" para fazer, se desejar, as atividades portuárias.
+				• Atividades: Vender Mercadorias (deve ser a 1ª atividade portuária), Comprar Mercadorias, Visitar o Estaleiro, Recrutar, Obter um Rumor, Reivindicar uma Missão e Enterrar Ouro (apenas no Porto de Origem).
+				• Se você deseja "Vender Mercadorias", esta deve ser sua primeira atividade. As outras atividades podem ser feitas na ordem que desejar; uma atividade só pode ser feita uma única vez e precisa ser completada antes que outra possa ser feita.
+				• Desatracar encerra a ação de porto; Rastrear não funciona enquanto estiver atracado.""");
+	}
+
+	private static Conteudo passarMenu() {
+		return new Conteudo("Passar a vez",
+				"Clique em Passar a vez para encerrar o seu turno. Passar só fica disponível depois de usar todas as 3 ações (0 restantes); no modo teste fica sempre disponível.",
+				"""
+				• Toda vez que for a sua vez de jogar, você pode fazer três Ações, escolhendo entre Mover, Rastrear e Ação de Porto (Aportar).
+				• Você pode combinar diferentes ações, permitindo, por exemplo, gastar duas ações para "mover" duas vezes e, com a terceira ação, "rastrear" uma embarcação.
+				• Passar encerra seu turno e só fica disponível com 0 ações restantes (exceto no modo teste); com uma ação de porto aberta, use Passar para encerrar o turno depois de concluir as atividades.""");
+	}
+
+	private static Conteudo decisaoMenu(Contexto c) {
+		String descricao = c.decisaoDescricao().isBlank() ? "" : " " + c.decisaoDescricao();
+		return new Conteudo("Decisão pendente",
+				"Passe o mouse em Decisão pendente e escolha uma opção no submenu (ou use a aba Decisão) para responder." + descricao,
+				regraDecisao(c.decisaoId()));
+	}
+
+	private static Conteudo decisaoOpcaoMenu(FocoMenu foco, Contexto c) {
+		String rotulo = foco.rotulo().isBlank() ? "opção escolhida" : foco.rotulo();
+		return new Conteudo("Decisão — " + rotulo,
+				"Clique em \"" + rotulo + "\" para responder a decisão pendente.",
+				regraDecisao(c.decisaoId()));
+	}
+
+	private static Conteudo focoObterRumor() {
+		return new Conteudo("Obter rumor",
+				"Clique em Obter um rumor no menu do porto (ou na aba Porto → Tripulação/Missão/Rumor, botão \"Obter rumor\") para abrir a taverna.",
+				obterRumor().regra());
+	}
+
+	private static Conteudo focoMissao(FocoMenu foco) {
+		String rotulo = foco.rotulo();
+		String oQueFazer = rotulo.isBlank() || "REIVINDICAR MISSÃO".equalsIgnoreCase(rotulo)
+				? "Clique em Reivindicar missão no menu do porto (ou na aba Porto → Tripulação/Missão/Rumor) para tentar reivindicar a missão."
+				: "Clique na missão \"" + rotulo + "\" para tentar reivindicá-la.";
+		return new Conteudo("Reivindicar missão", oQueFazer,
+				"""
+				• No topo de cada Carta de Missão você verá: Ganhe (a quantidade em Ouro ou outros benefícios que você poderá ganhar), Req (requerimentos para reivindicar a missão) e Lugar (o porto onde você pode reivindicar a missão).
+				• Se você tentar reivindicar uma missão, mas falhar (por exemplo, falha num teste de Influência), então, a não ser que determine o contrário, a missão continua em jogo. Uma nova tentativa de reivindicar a missão (ou outra missão no mesmo porto) só pode ser efetuada no turno seguinte durante uma nova ação de "aportar".
+				• Quando você tiver reivindicado uma missão, coloque-a com a face para cima no seu Tabuleiro do Jogador. Você só poderá ter uma missão por vez, mas pode descartar sua missão desde que reivindique uma nova.
+				• Ponto de Glória! Completar uma missão lhe confere um Ponto de Glória, assim como uma Carta de Glória.""");
+	}
+
+	private static Conteudo focoEnterrarOuro() {
+		return new Conteudo("Enterrar ouro",
+				"Clique em Enterrar ouro no menu do porto (ou na aba Porto → Especialista/Ouro, botão \"Enterrar no porto\") para abrir a tela de Enterrar Tesouro.",
+				"""
+				• Quando estiver em seu Porto de Origem, você pode enterrar todo ou parte do Ouro que você tem em sua embarcação, colocando-o em seu Baú de Tesouro.
+				• Você deve declarar aos outros jogadores quando está enterrando o Ouro, mas não precisa declarar quanto em Ouro enterrou; a quantidade total em Ouro que você tem em seu baú é segredo.
+				• Cada 10 em Ouro que você secretamente enterra vale 1 Ponto de Glória (até 5 Pontos de Glória em uma partida de 10 pontos).
+				• A única vez em que será exigido de você informar aos outros jogadores quanto em Ouro você tem no baú será quando você declarar que tem 10 Pontos de Glória.
+				• No seu Porto de Origem, você pode gastar livremente o Ouro de seu baú ou movê-lo para dentro de sua embarcação.
+				• No aplicativo, o enterro também é permitido em portos liberados por habilidade; em St. Maarten há uma taxa de 5 ouros descontada do Ouro a bordo.""");
+	}
+
+	private static Conteudo focoInvestigarRumor(FocoMenu foco) {
+		String rotulo = foco.rotulo().isBlank() ? "Investigar rumor" : foco.rotulo();
+		return new Conteudo("Investigar rumor",
+				"Clique em \"" + rotulo + "\" para investigar o rumor ativo no local indicado e fazer o teste da perícia.",
+				"""
+				• Rumores tipicamente requerem que você vá a portos específicos ou Zonas Marítimas e teste Influência ou Rastrear durante uma ação de "aportar" ou "rastrear" (indicado com um ícone de perícia).
+				• Ao realizar a ação requerida, revele o rumor e teste esta perícia. Se você falhar no teste, o rumor era falso e a carta é descartada.
+				• Se bem-sucedido, você obtém o que o rumor prometia. Assim, descarte a carta, a não ser que a mesma determine o contrário.
+				• Ponto de Glória! Quando um rumor é verdadeiro, e seus efeitos tiverem sido resolvidos, você ganha um Ponto de Glória, assim como uma Carta de Glória.""");
+	}
+
+	private static Conteudo focoResolverMissao(FocoMenu foco) {
+		String rotulo = foco.rotulo().isBlank() ? "Resolver missão" : foco.rotulo();
+		return new Conteudo("Resolver missão",
+				"Clique em \"" + rotulo + "\" para abrir a resolução da missão no local indicado e fazer o teste de perícia.",
+				missao(false).regra());
 	}
 
 	private static String localizacao(Contexto c) {
