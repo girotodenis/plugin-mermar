@@ -7,8 +7,6 @@ import java.util.List;
 import java.util.Objects;
 
 import com.dsg.nexusmod.mermar.dominio.json.ListaJson;
-import com.dsg.nexusmod.mermar.dominio.json.NumeroJson;
-import com.dsg.nexusmod.mermar.dominio.json.TextoJson;
 import com.dsg.nexusmod.mermar.dominio.json.ValorJson;
 
 /**
@@ -114,17 +112,6 @@ public final class ListaApresentacao implements ValorApresentacao {
 			}
 		}
 		return ListaJson.of(lista.toArray(ValorJson[]::new));
-	}
-
-	/** Compatibilidade de leitura para modelos que ainda recebem texto do núcleo. */
-	static ValorApresentacao deValorJson(ValorJson valor) {
-		if (valor instanceof TextoJson texto) {
-			return new TextoApresentacao(texto.value());
-		}
-		if (valor instanceof NumeroJson numero) {
-			return new NumeroApresentacao(numero.value());
-		}
-		return ObjetoApresentacao.converter(valor);
 	}
 
 	@Override

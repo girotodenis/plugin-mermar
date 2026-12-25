@@ -180,11 +180,6 @@ public final class VisaoJogador {
 		return documento;
 	}
 
-	/** Compatibilidade interna com testes existentes. */
-	public ObjetoJson paraJson() {
-		return documento;
-	}
-
 	public Optional<String> getString(String chave) {
 		return documento.getString(chave);
 	}

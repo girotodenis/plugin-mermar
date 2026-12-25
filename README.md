@@ -22,10 +22,13 @@ NexusMod, sem engine externa) e a comunicação usa exclusivamente
 ## Requisitos
 
 - **JDK 25+** (`maven.compiler.release=25`) e **Apache Maven 3.9+**.
-- Host **NexusMod** para carregar o plugin (PF4J) e exibir a tela.
+- Host **NexusMod** para carregar o plugin (PF4J) e exibir a tela; a biblioteca
+  `mermar-core` pode ser consumida sem o host (veja
+  [Arquitetura MVC e consumo da biblioteca](#arquitetura-mvc-e-consumo-da-biblioteca)).
 - **Nenhuma engine externa**: o tabuleiro é pintado com `Graphics2D`; a rede
-  usa a biblioteca padrão. Dependências em tempo de execução: apenas o
-  `nexusmod-api` do host; `slf4j-api` e `flatlaf` são `provided` pelo host.
+  usa a biblioteca padrão. Dependências em tempo de execução do plugin:
+  `nexusmod-api` do host, com `slf4j-api` e `flatlaf` `provided` pelo host.
+  O JAR `mermar-core` não declara dependências de runtime além do JDK.
 - Para partidas em rede local: todos os jogadores na mesma rede e a porta TCP
   do anfitrião liberada no firewall (padrão `45213`).
 - Para partidas pela internet: o anfitrião usa **Publicar para internet** na
@@ -40,9 +43,10 @@ Na raiz do repositório do plugin (requer `nexusmod-api` instalado no
 repositório Maven local, por exemplo via
 `mvn -f ../NexusMod/pom.xml -pl nexusmod-api -am install -DskipTests`):
 
-O reator Maven tem três módulos: `mermar-core` (domínio e catálogos),
-`mermar-rede` (protocolo, cliente/servidor e túnel) e `plugin-mermar`
-(interface Swing, controllers, recursos de arte e descritor PF4J). O
+O reator Maven tem três módulos: `mermar-core` (domínio, aplicação/fluxo,
+apresentação neutra, catálogos e recursos XML), `mermar-rede` (protocolo,
+cliente/servidor e túnel, com o adaptador JSON do host) e `plugin-mermar`
+(interface Swing, controllers de borda, recursos de arte e descritor PF4J). O
 empacotamento incorpora `mermar-core` e `mermar-rede` no JAR do plugin, sem
 embutir as APIs `provided` do host (`nexusmod-api`, `pf4j`, `slf4j-api` e
 `flatlaf`).
@@ -58,9 +62,11 @@ mvn clean package -DskipTests
 # gera plugin-mermar/target/plugin-mermar-0.0.7.jar
 ```
 
-`mvn test` executa hoje **1042 testes** com 0 falhas (1 ignorado esperado de integração com `bore.pub` real)
-(inclusive em um cache Maven local vazio:
-`mvn -Dmaven.repo.local=/tmp/m2-fase14-clean test`).
+`mvn -B clean verify` executa hoje **1089 testes** na raiz com 0 falhas: 615 em
+`mermar-core`, 89 em `mermar-rede` e 385 em `plugin-mermar`, além de 1 teste
+ignorado esperado (`TunelPublicoRealTest`, integração com `bore.pub` real).
+O teste isolado do consumidor é executado separadamente (veja
+[Arquitetura MVC e consumo da biblioteca](#arquitetura-mvc-e-consumo-da-biblioteca)).
 O fluxo padrão do plugin (`MermarPlugin`, `MermarEstadoJogo` e telas) carrega o
 catálogo pelo adaptador de recursos `CatalogoXml.carregar()`; o modelo
 `Catalogo` não lê XML nem recursos e pode ser construído por um consumidor
@@ -69,14 +75,137 @@ independente com `Catalogo.de(new Catalogo.Dados(...))`. O perfil provisório
 apenas para testes explícitos (ele só preenche perícias 2/2/2/2 em capitães
 sem valores; não são valores oficiais).
 
-O módulo `mermar-core` não depende de `nexusmod-api`, Swing, PF4J nem de
-transporte de rede: comandos, resultados, eventos e snapshots usam o modelo
-neutro `com.dsg.nexusmod.mermar.dominio.json`, com adaptação para o JSON do
-host nas bordas (`AdaptadorProtocoloJson` em `mermar-rede`). Os catálogos XML
-reais continuam em `mermar-core/src/main/resources/mermar/catalogos/` e são
-entregues no JAR do plugin; um consumidor independente pode fornecer os dados
+O módulo `mermar-core` não depende de `nexusmod-api`, Swing/AWT, PF4J, `slf4j`
+nem de transporte de rede: comandos, resultados, eventos e snapshots usam o
+modelo neutro `com.dsg.nexusmod.mermar.dominio.json`, com adaptação para o JSON
+do host nas bordas (`AdaptadorProtocoloJson` em `mermar-rede`). Os catálogos
+XML reais continuam em `mermar-core/src/main/resources/mermar/catalogos/` e
+estão no JAR do núcleo; um consumidor independente pode fornecer os dados
 programaticamente pelo modelo ou fornecer os recursos XML pelo seu próprio
 `ClassLoader` ao adaptador `CatalogoXml`.
+
+## Arquitetura MVC e consumo da biblioteca
+
+### Camadas e limites de dependência
+
+```text
+view tecnológica (Swing no plugin, ou outra apresentação)
+        |
+        v
+ControladorPartida / EventoJogo / IntencaoJogo / ModeloPartida   (apresentacao, neutro)
+        |
+        v
+ServicoPartida / CoordenadorFluxoJogo / previsões / portas      (aplicacao)
+        |
+        v
+Partida / Preparacao / Tabuleiro / regras e visões autorizadas   (dominio)
+        |
+        v
+Catalogo / CatalogoXml + recursos XML                            (dominio/recursos)
+
+mermar-rede: AdaptadorProtocoloJson + ServidorPartida/ClientePartida + AdaptadorPartidaRemota
+              (opcional; troca o JSON do host nas bordas e fornece rede por adaptador externo)
+plugin-mermar: views Swing, AdaptadorEventosRede/ControladorSala, PF4J e arte
+```
+
+- `mermar-core` contém somente domínio, aplicação/casos de uso, fluxo, rota,
+  previsões, modelos/eventos/controllers neutros de apresentação, catálogo e
+  carregador XML (`java.base` e `java.xml`; nenhuma dependência Maven de
+  runtime). `mermar-rede` e o plugin ficam fora do caminho necessário para
+  jogar em uma apresentação local; a rede entra por `PortaPartida`/
+  `AdaptadorPartidaRemota` quando o consumidor quiser usá-la.
+- `ModeloPartida` deriva de uma `VisaoJogador` já autorizada e contém apenas
+  visão pública, visão privada do próprio jogador, preparação e decisão
+  autorizadas. `ObjetoApresentacao`/`ListaApresentacao` são valores neutros,
+  sem `BufferedImage`, Swing, JSON do host ou rede.
+- O servidor/agregado `Partida` continua sendo a única autoridade: controllers
+  traduzem eventos de tela em intenções tipadas, não recriam agregados nem
+  validam regras; o resultado de uma rejeição chega tipado (`ErroJogo`/
+  `RegraJogoException`) e a visão permanece autorizada por identidade.
+
+### Consumir a biblioteca sem o plugin
+
+O JAR do núcleo pode ser consumido como dependência Maven normal (o exemplo
+`consumidor-teste/pom.xml` faz isso, sem parent do plugin):
+
+```xml
+<dependency>
+  <groupId>com.dsg.nexusmod</groupId>
+  <artifactId>mermar-core</artifactId>
+  <version>0.0.7</version>
+</dependency>
+```
+
+Fluxo mínimo de uso autorizado (os mesmos contratos usados pelo plugin):
+
+```java
+Catalogo catalogo = CatalogoXml.carregar(MinhaAplicacao.class.getClassLoader());
+// ou forneça Catalogo.de(new Catalogo.Dados(...)) programaticamente
+Preparacao preparacao = new Preparacao(catalogo, List.of("J1", "J2"),
+        aleatoriedadeControlada); // Aleatoriedade é injetada; produção usa deProducao()
+Partida partida = new Partida("P-1", List.of("J1", "J2"), preparacao,
+        Dado.comSorteio(...)); // Dado também é injetado; produção usa aleatorio()
+ServicoPartida servico = ServicoPartida.de(partida);
+
+// Intenções tipadas e resultados autorizados, sem JSON do host:
+ResultadoJogo escolha = servico.escolherNavio("J1", 1, TipoNavio.ESCUNA);
+VisaoJogador visaoJ1 = servico.visaoPara("J1"); // visão autorizada de J1
+ModeloPartida modeloJ1 = ModeloPartida.de(visaoJ1);
+
+// Para uma porta de partida (local/remota) e um controller neutro:
+PortaPartida porta = new AdaptadorPartidaLocal(servico, "J1", Runnable::run);
+ControladorPartida controller = new ControladorPartida(
+        intencao -> porta.executar(intencao).sequencia());
+controller.atualizarVisao(visaoJ1, null);
+controller.despachar(new EventoJogo.ConfirmarResumo(resumoId));
+```
+
+Para rede, use `mermar-rede` (`AdaptadorPartidaRemota` sobre `ClientePartida`
+e `BarramentoRede`) implementando `PortaPartida`; o núcleo não abre sockets,
+não conhece o host e não depende do adaptador de protocolo. O adaptador de
+apresentação deve executar/entregar respostas fora da thread de UI quando a
+porta for remota, pois `executar` pode aguardar o servidor.
+
+### Implementar outra apresentação sem duplicar o fluxo
+
+1. Implemente as telas na tecnologia escolhida emitindo `EventoJogo` (ou
+   `IntencaoJogo` tipada) e recebendo `ModeloPartida`/`ModeloSala`/
+   `ModeloResultado`/`ErroJogo` por `OuvinteTelaPartida`.
+2. Use `ControladorPartida` + um `CanalIntencoes` apontando para a
+   `PortaPartida` (remota ou local). Não leia agregados nem reimplemente
+   validações: o servidor/agregado valida e devolve resultado autorizado.
+3. Para decidir qual tela/etapa mostrar, preencha a projeção neutra
+   `VisaoFluxo` a partir do `ModeloPartida`/`VisaoJogador` e deixe
+   `CoordenadorFluxoJogo` decidir etapa, ação, opções e bloqueios (resumo,
+   decisão, combate, seleção, encerramento, supressões). Para
+   disponibilidade/preços de porto, estaleiro, rumor, missão e combate use
+   `PrevisaoPorto`, `PrevisaoEstaleiro`, `PrevisaoRumor`, `PrevisaoMissao` e
+   `PrevisaoCombate`; o desenho, animação e foco de tela são da apresentação.
+4. Para rota de movimento animada, injete um `Agendador` da sua tecnologia no
+   `CoordenadorRotaMovimento`; para persistência/descoberta/rede, implemente
+   adaptadores externos à `PortaPartida`/`BarramentoRede`.
+
+O consumidor de referência está em `consumidor-teste/` (projeto Maven
+independente, sem parent, sem `plugin-mermar`, sem `mermar-rede`, sem
+`nexusmod-api` e sem PF4J). Ele carrega o catálogo do JAR do núcleo pelo
+`ClassLoader`, usa `Aleatoriedade`/`Dado` determinísticos e exercita preparação,
+resumo, decisão pendente, movimento, erro de regra, avanço de turno,
+declaração de vitória/encerramento, vistas autorizadas de dois jogadores e o
+`CoordenadorFluxoJogo`. O script reproduzível é:
+
+```bash
+# Confira antes o build da raiz (mvn -B clean verify)
+./scripts/validar-consumidor-isolado.sh
+# Equivalente manual: instala o JAR do núcleo no repositório local e roda o
+# consumidor somente com mermar-core + JUnit (sem plugin/host)
+mvn -B -q -pl mermar-core -am install -DskipTests
+mvn -B -f consumidor-teste/pom.xml clean test
+```
+
+O script também imprime o classpath resolvido (somente `mermar-core-0.0.7.jar`
+e JUnit, em escopo de teste) e o SHA-256 do JAR do núcleo. Este consumidor é
+uma prova de reutilização da biblioteca; não é o plugin nem declara cobertura
+completa das regras do jogo base.
 
 ## Editor visual do mapa (desenvolvimento)
 
@@ -771,6 +900,17 @@ Além dos testes de domínio das fases 01–13, a fase 14 acrescentou:
 - `rede/RedeFase14Fixture` — apoio de teste com catálogo de capitães marcado
   como fixture.
 
+A refatoração MVC acrescentou ainda cobertura neutra no núcleo
+(`CasosUsoPartidaTest`, `CoordenadorFluxoJogoTest`,
+`CoordenadorRotaMovimentoTest`, `ControladorApresentacaoTest`,
+`ModelosApresentacaoTest`, `PrevisoesTest`) e de fronteira no plugin/rede
+(`ApresentacaoPrivacidadeECicloVidaTest`, `AdaptadorPartidaRemotaTest`,
+`BarramentoRedeAssinaturaTest`, além dos testes de rede e caracterização de
+`ConsistenciaRedeFase14Test`/`PartidaCompletaRedeTest`). O consumidor isolado
+`consumidor-teste` roda fora do reator com o JAR `mermar-core-0.0.7.jar` e
+JUnit, sem plugin, host ou rede; o comando e o resultado estão na seção
+[Arquitetura MVC e consumo da biblioteca](#arquitetura-mvc-e-consumo-da-biblioteca).
+
 A cobertura cenário → teste e catálogo → evidência, os comandos executados e
 as limitações do ambiente estão em
 [relatório de validação da fase 14](https://github.com/girotodenis/NexusMod/blob/main/docs/plano-plugin-mermar/relatorio-validacao-fase-14.md).
@@ -791,20 +931,35 @@ as limitações do ambiente estão em
 4. **Interface:** há painel de ações guiado para turno, porto, decisões e
    saque, incluindo alvos da zona, armas do catálogo, especialistas do porto
    atual e seleção item a item do saque; ainda não há persistência de partida,
-   descoberta de sala nem conferência oficial das cartas/efeitos.
-5. **Rede:** perda definitiva do anfitrião não tem migração; abandono
+   descoberta de sala nem conferência oficial das cartas/efeitos. A
+   apresentação neutra (`apresentacao`/fluxo no núcleo) é consumível por outra
+   tecnologia, mas o editor de mapa, catálogos visuais, notificações e todas as
+   telas continuam sendo Swing/PF4J no plugin.
+5. **Biblioteca e limites verificados:** `mermar-core` pode jogar localmente sem
+   plugin/host/rede para o que está demonstrado no consumidor; a rede continua
+   opcional em `mermar-rede` (que depende de `nexusmod-api` apenas no adaptador
+   de protocolo JSON do host), o plugin continua sendo o artefato PF4J e não há
+   publicação remota/Maven Central. Alguns overloads/wrappers package-private
+   mantidos para a suíte de caracterização legada (`Partida.aplicarComando` com
+   `ObjetoJson`, wrappers de jogador passivo em `ServidorPartida`) continuam
+   documentados como dívida interna, não como API recomendada a novos
+   consumidores.
+6. **Completude de regras:** a existência do núcleo reutilizável não altera as
+   pendências de regra/conteúdo do jogo base; as limitações dos itens 1–4 e o
+   relatório de pendências de conteúdo continuam válidos.
+7. **Rede:** perda definitiva do anfitrião não tem migração; abandono
    permanente não foi implementado; reconexão exige o processo do cliente
    ainda com a identidade/token em memória; o jogo pela internet depende do
    túnel `bore` público (binário embutido para anfitrião Linux x86_64, porta
    pública aleatória por publicação, tráfego sem criptografia, senha opcional
    como proteção básica) e não há descoberta automática de sala.
-6. **Protocolo:** o saque/captura está exposto por `APLICAR_SAQUE` com os
+8. **Protocolo:** o saque/captura está exposto por `APLICAR_SAQUE` com os
    modos `TUDO`/`CAPTURAR`/`NENHUM` e `SELECAO` (seleção item a item no
    domínio, na rede e na UI); os comportamentos de perda do anfitrião e
    abandono permanente seguem documentados como limitação real.
-7. **Validação física:** a fase 14 não teve segundo dispositivo físico
+9. **Validação física:** a fase 14 não teve segundo dispositivo físico
    disponível; os testes de rede abrem `ServerSocket`/`Socket` reais em
    loopback e o host foi iniciado com o plugin instalado/hot deployado. O
    roteiro para dois dispositivos está acima, na seção de conexão.
-8. **Fora do escopo:** expansões, módulos caseiros, variante solo, combate
-   simplificado e bots para substituir jogadores.
+10. **Fora do escopo:** expansões, módulos caseiros, variante solo, combate
+    simplificado e bots para substituir jogadores.

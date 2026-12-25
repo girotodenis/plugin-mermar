@@ -10,8 +10,8 @@ nenhuma fase.
 | 2 | [Modularização](02-modularizacao.md) | concluída | Agente fase 2 (Copilot) | 176e0ee | Reator Maven com 3 módulos; plugin carregado via PF4J; 1031 testes, 0 falhas, 1 ignorado esperado; scripts/CI/README ajustados |
 | 3 | [Fronteira do domínio](03-fronteira-dominio.md) | concluída | Agente fase 3 (Copilot) | bdd54f1 | Núcleo independente de nexusmod-api/Swing/PF4J/rede (JSON neutro próprio, adaptador de protocolo na rede, catálogo sem XML/logging, snapshots autorizados); 1042 testes, 0 falhas, 1 ignorado esperado; JAR/PF4J OK |
 | 4 | [Casos de uso e fluxo](04-casos-de-uso-fluxo.md) | concluída | Agente fase 4 (Copilot) | 962b577 | Casos de uso/serviço tipados, porta local/remota, política automática, fluxo neutro, rota por etapas com agenda injetada, previsões compartilhadas e contratos de listeners; 1073 testes, 0 falhas, 1 ignorado esperado; núcleo independente e JAR/PF4J OK |
-| 5 | [MVC da apresentação](05-mvc-apresentacao.md) | concluída | Agente fase 5 (Copilot) | — (hash registrado pela fase 6) | Models/eventos/controllers neutros no núcleo; telas Swing sem JSON/rede diretos; adaptador de borda único; 1089 testes, 0 falhas, 1 ignorado esperado; núcleo independente e JAR/PF4J OK |
-| 6 | [Validação da biblioteca](06-validacao-biblioteca.md) | pendente | — | — | — |
+| 5 | [MVC da apresentação](05-mvc-apresentacao.md) | concluída | Agente fase 5 (Copilot) | b2e4858 | Models/eventos/controllers neutros no núcleo; telas Swing sem JSON/rede diretos; adaptador de borda único; 1089 testes, 0 falhas, 1 ignorado esperado; núcleo independente e JAR/PF4J OK |
+| 6 | [Validação da biblioteca](06-validacao-biblioteca.md) | concluída | Agente fase 6 (Copilot) | — (commit final local; hash obtido no Git, não pode constar do próprio commit) | Consumidor isolado (3 testes) usando somente o JAR do núcleo + JUnit; API/artefato do núcleo sem host/Swing/PF4J/rede; caminho remoto validado (32 testes); JAR/PF4J/scripts/CI conferidos; 1089 testes na raiz, 0 falhas, 1 ignorado esperado; adaptações mortas removidas; documentação atualizada |
 
 Preencher o hash de uma fase ao iniciar a seguinte, consultando o Git; o último
 hash pode ser obtido no histórico. Não antecipar um hash nem alterar um commit
@@ -1184,4 +1184,193 @@ Próximo passo:
   `ControladorSala` no plugin, integração `MermarEstadoJogo`/`MermarTelaController`,
   views Swing sobre models/eventos, testes novos (`ControladorApresentacaoTest`,
   `ModelosApresentacaoTest`, `ApresentacaoPrivacidadeECicloVidaTest`) e este estado.
+```
+
+## Fase 6 — concluída
+
+```text
+Fase e agente: Fase 6 — Validação e extração da biblioteca; Agente fase 6 (Copilot)
+Commit anterior: b2e4858 ("Fase 5: MVC da apresentação"), sucessor de 962b577, bdd54f1,
+  176e0ee, d80a3e6 e 71b0b6a, branch mvc; worktree limpo no início (git status --short
+  vazio; git log -3 = b2e4858, 962b577, bdd54f1). O hash b2e4858 foi registrado na linha
+  da Fase 5 desta tabela. Esta é a fase final; o hash do commit desta fase é lido do Git
+  após o commit (`git log -1 --oneline`), pois um commit não pode conter o próprio hash.
+
+Entregas e contratos:
+  1) Verificação da API pública, dependências transitivas e artefato do núcleo:
+     - `mvn -B -f mermar-core/pom.xml dependency:tree` => somente JUnit Jupiter 5.13.4
+       em escopo test; nenhuma dependência compile/runtime.
+     - `jdeps --ignore-missing-deps --multi-release 25 -summary
+       mermar-core/target/mermar-core-0.0.7.jar` => apenas `java.base` e `java.xml`;
+       não há nexusmod-api, Swing/AWT, PF4J, slf4j ou sockets no caminho do núcleo.
+     - Busca em `mermar-core/src/main/java` por imports de `javax.swing`, `java.awt`,
+       `com.dsg.nexusmod.json`, `org.pf4j`, `java.net`, `org.slf4j` e `mermar.rede` => 0;
+       `jar tf mermar-core/target/mermar-core-0.0.7.jar` não contém entradas de host,
+       plugin, rede, Swing/AWT ou PF4J (0); JAR final: 793.503 bytes, 316 entradas,
+       SHA-256 2af2d26fec2be7f98749d8518234f6e25eff716af3a187c7a59bcb11856c3ff4.
+     - `mermar-core` permanece consumível localmente sem `mermar-rede`; a rede é adaptador
+       externo opcional (`AdaptadorPartidaRemota` em `mermar-rede`), que mantém o JSON do
+       host somente na borda de protocolo. O plugin mantém as dependências provided do host.
+  2) Consumidor de teste isolado (`consumidor-teste/`), projeto Maven próprio sem parent,
+     sem plugin no classpath:
+     - `consumidor-teste/pom.xml` declara somente `com.dsg.nexusmod:mermar-core:0.0.7` e
+       JUnit Jupiter 5.13.4 (test); `consumidor-teste/src/test/java/.../ConsumidorIsoladoTest`
+       tem 3 testes.
+     - Carrega o catálogo real pelo contrato `CatalogoXml.carregar(ClassLoader)` a partir
+       do JAR do núcleo (`mermar/catalogos/mapa.xml` resolve para `jar:.../mermar-core-0.0.7.jar!/...`);
+       usa `Aleatoriedade` determinística e `Dado.comSorteio(...)`, sem caminho de recurso do
+       plugin nem `target/classes` do plugin.
+     - O teste de artefato verifica o classpath (`mermar-core-0.0.7.jar` presente; ausentes
+       JAR/target de plugin, `mermar-rede`, `nexusmod-api`, PF4J), a ausência das classes
+       `MermarPlugin`, `rede.Protocolo`, `com.dsg.nexusmod.json.JsonObject` e `org.pf4j.Plugin`,
+       e a presença de catálogo/mapa no JAR.
+     - O cenário representativo exercita preparação secreta de dois jogadores, confirmação
+       de resumo de início de turno, decisão pendente (`Partida.definirDecisaoPendente`, hook
+       público usado pelo servidor, sem atalho novo de teste), movimento inválido com erro de
+       regra (`MOVIMENTO_INVALIDO` entregue como `ErroJogo`), movimento válido, avanço de
+       turno, declaração de vitória com enterro/glória de fixture pública e encerramento por
+       fim de rodada; valida privacidade de preparação/decisão e modelos de dois jogadores,
+       erros/resultados/visões pelo `ControladorPartida` + `AdaptadorPartidaLocal` e etapas
+       RESUMO_INICIO_TURNO → TABULEIRO → bloqueio de decisão → ENCERRADA pelo
+       `CoordenadorFluxoJogo` com projeção `VisaoFluxo` feita pelo consumidor.
+     - Comandos exatos: `./scripts/validar-consumidor-isolado.sh` (instala o JAR do núcleo no
+       repositório Maven local e executa `mvn -B -f consumidor-teste/pom.xml clean test`;
+       equivalente manual: `mvn -B -q -pl mermar-core -am install -DskipTests` e
+       `mvn -B -f consumidor-teste/pom.xml clean test`). Resultado: 3 testes, 0 falhas,
+       0 erros, 0 ignorados; classpath impresso contém somente
+       `.../mermar-core/0.0.7/mermar-core-0.0.7.jar` + JUnit (8 JARs de teste), sem host,
+       plugin, PF4J ou rede; SHA-256 instalado igual ao JAR final
+       2af2d26fec2be7f98749d8518234f6e25eff716af3a187c7a59bcb11856c3ff4.
+  3) Validação separada do caminho remoto: comando
+     `mvn -B -pl mermar-rede -am test -Dtest=AdaptadorProtocoloJsonTest,ProtocoloTest,PartidaCompletaRedeTest,FronteiraRedeDoisJogadoresTest,ConsistenciaRedeFase14Test,AdaptadorPartidaRemotaTest,BarramentoRedeAssinaturaTest,ServidorClienteTest -Dsurefire.failIfNoSpecifiedTests=false`
+     => 32 testes, 0 falhas, 0 erros, 0 ignorados (9 ConsistenciaRedeFase14Test,
+     6 ServidorClienteTest, 7 ProtocoloTest, 3 AdaptadorProtocoloJsonTest,
+     3 AdaptadorPartidaRemotaTest, 2 PartidaCompletaRedeTest,
+     1 FronteiraRedeDoisJogadoresTest e 1 BarramentoRedeAssinaturaTest). Cobrem servidor
+     autoritativo e partida completa, compatibilidade host<->núcleo de protocolo/mensagens,
+     isolamento de visões de dois jogadores, rejeição/duplicata, reconexão em turno/reação/
+     combate/NPC, perda do anfitrião/abandono e ciclo de vida/cancelamento de ouvintes.
+  4) Plugins, empacotamento, extensões e recursos conferidos:
+     `plugin-mermar/target/plugin-mermar-0.0.7.jar`: 10.568.072 bytes, 711 entradas,
+     SHA-256 ebd49a636bca42d26694dfdbdf64cd2b577427e3b67c34bebe8af77907855726;
+     `plugin.properties` com plugin.id=mermar, plugin.version=0.0.7,
+     plugin.class=com.dsg.nexusmod.mermar.MermarPlugin; `META-INF/extensions.idx` com 4
+     providers (MermarTemaProvider, MermarSettingsContributor, MermarTelaProvider,
+     MermarCabecalhoProvider); recursos mermar/catalogos/{mapa,mapa_v1,capitaes,cartas,
+     fichas,navios}.xml, mermar/rede.properties, 15 imagens mermar/arte/*.jpeg,
+     mermar/bore/v0.6.0/*, plugin.properties e extensions.idx presentes; entradas
+     proibidas de host/Swing/rede/PF4J = 0; classes de apresentação=51, aplicação=47,
+     domínio=187, rede=41. Smoke headless PF4J com libs de
+     ../NexusMod/dist/target/NexusMod-app/lib e `DefaultPluginManager` sobre cópia do JAR:
+     loadPlugins => loaded=1 ids=[mermar]; startPlugins => started=1, plugin=mermar
+     version=0.0.7 state=STARTED class=com.dsg.nexusmod.mermar.MermarPlugin
+     loader=org.pf4j.PluginClassLoader; extensions=4; recursos (mapa.xml, capitaes.xml,
+     rede.properties, arte_tabuleiro.jpeg, plugin.properties, extensions.idx) resolveram
+     por URL `jar:file:`; stopPlugins => state=STOPPED; unloadPlugins => 0 plugins.
+     Cópia temporária smoke-plugins/app.home_IS_UNDEFINED removida. Sem display, a GUI
+     completa do NexusMod não foi aberta.
+  5) Scripts/CI e documentação:
+     `bash -n` em mermar.sh, editor-mapa.sh, scripts/atualizar-bore.sh e
+     scripts/validar-consumidor-isolado.sh OK; `python3 -m py_compile scripts/gerar-site.py`
+     OK; `gerar-site.py` gerou index.html/plugin.xml/SHA256SUMS/releases com o JAR final e
+     o SHA-256 correspondente (saída em plugin-mermar/target removida); comando do
+     editor-mapa.sh resolveu 16 entradas de classpath incluindo JARs de mermar-core e
+     mermar-rede, nexusmod-api/pf4j/slf4j/flatlaf e JUnit (saída temporária removida);
+     workflow `.github/workflows/publicar-pages.yml` confere paths de empacotamento
+     (`plugin-mermar/target/plugin-mermar-${VERSION}.jar`,
+     `plugin-mermar/target/classes/plugin.properties`, `mvn -B -DskipTests package` e
+     `scripts/gerar-site.py`) sem alterações necessárias; workflow não executado no
+     GitHub neste ambiente. `README.md` recebeu a seção "Arquitetura MVC e consumo da
+     biblioteca" (camadas, limites de dependência, consumo via JAR, exemplo autorizado,
+     como implementar outra apresentação sem duplicar fluxo, consumidor isolado e
+     comandos), contagem de testes atualizada para 1089 e limitações reais registradas
+     sem declarar completude de regras do jogo base.
+  6) Remoção de adaptações temporárias sem consumidores:
+     removidos `ListaApresentacao.deValorJson` (comentário de compatibilidade, 0
+     consumidores), `ModeloPartida.textos(ValorJson)` (0 consumidores) e
+     `VisaoJogador.paraJson()` (comentário de compatibilidade, 0 consumidores); imports
+     não usados ajustados. `mvn -B test-compile -DskipTests` e a suíte completa passaram
+     depois da remoção. Wrappers package-private que ainda têm consumidores na suíte
+     legada (`Partida.aplicarComando(String,long,ObjetoJson)` e
+     `ServidorPartida.proximoComandoJogadorPassivo/processarJogadorPassivo`) foram
+     preservados deliberadamente (não estão sem consumidor) e ficam documentados como
+     dívida interna, não como API recomendada a novos consumidores. Nenhum conteúdo do
+     usuário ou mudança não relacionada foi alterado.
+
+Adaptações temporárias / fase responsável pela remoção:
+  - As adaptações temporárias explicitamente listadas nas fases anteriores já foram
+    removidas nas fases 3/4/5 e, nesta fase, as três helpers de compatibilidade sem
+    consumidores acima; não há fase seguinte para remover dívidas desta migração.
+  - Mantidos para compatibilidade da suíte legada (não são adaptações temporárias sem
+    consumidor): overload package-private `Partida.aplicarComando(...,ObjetoJson)` usado
+    por testes de domínio e wrappers de jogador passivo usados por `JogadorPassivoRedeTest`.
+    `mermar-rede` mantém `nexusmod-api` no adaptador de protocolo; o plugin mantém
+    dependências provided do host.
+  - O consumidor de teste fica fora do reator Maven para provar isolamento de classpath;
+    `scripts/validar-consumidor-isolado.sh` é o ponto de entrada reproduzível.
+
+Verificações, quantidade de testes e resultados:
+  Ambiente: OpenJDK 25.0.4 (Amazon Corretto 25.0.4.7.1), Apache Maven 3.9.16,
+  nexusmod-api 1.0.0 em ~/.m2/repository; sem display (headless).
+  - `mvn -B clean verify` (raiz; sem -DskipTests e sem perfis que omitam testes)
+    => BUILD SUCCESS (exit 0); soma dos relatórios Surefire:
+      mermar-core: 62 suítes, 615 testes, 0 falhas, 0 erros, 0 ignorados;
+      mermar-rede: 23 suítes, 89 testes, 0 falhas, 0 erros, 1 ignorado esperado
+        (TunelPublicoRealTest, Assumptions.assumeTrue em mermar.teste.bore.real=false);
+      plugin-mermar: 45 suítes, 385 testes, 0 falhas, 0 erros, 0 ignorados;
+      total: 130 suítes, 1089 testes, 0 falhas, 0 erros, 1 ignorado esperado.
+    Contagens idênticas à linha de base da Fase 5 (615 + 89 + 385); o teste isolado do
+    consumidor adiciona 3 testes fora do reator. Nenhum teste foi removido/alterado para
+    mascarar falha. Observação de transparência: a primeira execução completa desta fase
+    apresentou um timeout transitório pré-existente em
+    `MenuAcoesFlutuanteTest.rotaEmRedeExecutaCadaTrechoComUmaAcao` (espera de 6000 ms
+    na rota rede/Swing); a execução isolada e a classe completa passaram em seguida e as
+    duas execuções completas posteriores de `mvn -B clean verify` passaram com 1089
+    testes; o teste não foi alterado nesta fase.
+  - Consumidor isolado: `./scripts/validar-consumidor-isolado.sh` => BUILD SUCCESS,
+    3 testes, 0 falhas, 0 erros, 0 ignorados; classpath de dependências somente
+    `mermar-core-0.0.7.jar` + JUnit 5.13.4; SHA-256 do JAR instalado
+    2af2d26fec2be7f98749d8518234f6e25eff716af3a187c7a59bcb11856c3ff4.
+  - Caminho remoto targeted: 32 testes, 0 falhas, 0 erros, 0 ignorados (comando acima).
+  - Isolamento do núcleo: POM core somente JUnit test; `jdeps` apenas `java.base` e
+    `java.xml`; imports proibidos 0; entradas proibidas no JAR 0; JAR 793.503 bytes,
+    316 entradas, SHA-256 2af2d26f...ff4.
+  - Plugin/PF4J: JAR final 10.568.072 bytes, 711 entradas, SHA-256 ebd49a...55726;
+    4 extensões; recursos presentes; entradas proibidas 0; smoke headless PF4J STARTED/
+    STOPPED/unload OK (detalhes acima).
+
+Compatibilidade e limitações:
+  - Comportamento, regras, protocolo, telas e recursos preservados; o servidor continua
+    autoritativo e o cliente recebe somente visão autorizada. O consumidor isolado prova
+    reutilização local do núcleo (domínio, aplicação, fluxo, apresentação neutra, catálogo)
+    sem host, plugin, Swing, PF4J ou rede no classpath.
+  - Limitações reais remanescentes: `mermar-core` não inclui servidor/cliente de rede;
+    para jogar em rede é necessário `mermar-rede` (que adapta o JSON do host via
+    `nexusmod-api`) e uma porta `AdaptadorPartidaRemota`/`PortaPartida`; a apresentação
+    Swing/editor/catálogos visuais/notificações permanecem no plugin; não houve publicação
+    remota/Maven Central, `mvn install` de todos os módulos, GitHub Pages, hot deploy nem
+    abertura da GUI completa do NexusMod por ausência de display; a completude de regras
+    do jogo base continua limitada pelas pendências de conteúdo/regra já registradas
+    (seção 19 e relatório de pendências), não alteradas por esta fase.
+  - Decisões: consumidor fora do reator para manter classpath isolado; fixture usa os
+    pontos públicos existentes (`Partida.definirDecisaoPendente`, `adicionarGloria`,
+    `anunciarEnterroOuro`, `Dado.comSorteio`, `Aleatoriedade`), sem adicionar atalhos de
+    teste à API de produção; remoção restrita a helpers sem consumidores e preservação de
+    wrappers ainda usados pela suíte legada.
+
+Bloqueios / decisões:
+  - Sem bloqueios. A única flutuação de execução (timeout transitório de rota em teste
+    pré-existente) foi investigada e não indicou regressão funcional: teste isolado,
+    classe completa e duas execuções completas posteriores passaram; registrada como
+    risco de timing do ambiente headless, sem mascaramento.
+
+Próximo passo:
+  Fase 6 é a fase final do plano MVC; não há fase seguinte nem hash pendente a registrar.
+  O commit local final desta fase contém apenas as alterações desta fase e este estado;
+  seu hash deve ser lido com `git log -1 --oneline` após o commit (não pode constar do
+  próprio commit). Para retomada futura, os pontos de entrada são `README.md` (seção
+  "Arquitetura MVC e consumo da biblioteca"), `consumidor-teste/`,
+  `scripts/validar-consumidor-isolado.sh`, `mermar-core/.../aplicacao`,
+  `mermar-core/.../apresentacao`, `mermar-rede/.../AdaptadorPartidaRemota` e
+  `plugin-mermar/.../AdaptadorEventosRede`/`MermarTelaController`.
 ```

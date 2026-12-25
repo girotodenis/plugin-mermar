@@ -3,7 +3,6 @@ package com.dsg.nexusmod.mermar.apresentacao;
 import java.math.BigDecimal;
 import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
-import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
@@ -11,9 +10,7 @@ import java.util.Set;
 
 import com.dsg.nexusmod.mermar.dominio.Partida;
 import com.dsg.nexusmod.mermar.dominio.VisaoJogador;
-import com.dsg.nexusmod.mermar.dominio.json.ListaJson;
 import com.dsg.nexusmod.mermar.dominio.json.ObjetoJson;
-import com.dsg.nexusmod.mermar.dominio.json.ValorJson;
 
 /**
  * Snapshot autorizado de partida em modelo neutro de apresentação, derivado de
@@ -260,20 +257,5 @@ public final class ModeloPartida {
 	@Override
 	public String toString() {
 		return "ModeloPartida[" + jogadorId + "]";
-	}
-
-	/** Utilitário interno para conversões de valores neutros já autorizados. */
-	public static List<String> textos(ValorJson valor) {
-		if (!(valor instanceof ListaJson lista)) {
-			return List.of();
-		}
-		List<String> textos = new java.util.ArrayList<>();
-		for (ValorJson item : lista.values()) {
-			if (item instanceof com.dsg.nexusmod.mermar.dominio.json.TextoJson texto
-					&& !texto.value().isBlank()) {
-				textos.add(texto.value());
-			}
-		}
-		return List.copyOf(textos);
 	}
 }
