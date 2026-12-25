@@ -236,12 +236,12 @@ final class TelaObterRumor extends TelaComercioPorto {
 		}
 		atualizarLegenda();
 		atualizarControles();
-		if (aguardandoEscolha || aguardandoHabilidade) {
-			notificador.aviso(feedbackExtra.getText());
+		if (aguardandoEscolha) {
+			notificador.resultadoTeste("Teste de Influência: sucesso — limite de rumores atingido.", true);
 		} else if (Boolean.TRUE.equals(sucesso)) {
-			notificador.sucesso(feedbackExtra.getText());
-		} else {
-			notificador.aviso(feedbackExtra.getText());
+			notificador.resultadoTeste(feedbackExtra.getText(), true);
+		} else if (Boolean.FALSE.equals(sucesso)) {
+			notificador.resultadoTeste(feedbackExtra.getText(), false);
 		}
 	}
 
@@ -259,7 +259,6 @@ final class TelaObterRumor extends TelaComercioPorto {
 		escolhaMantemAtual = novoId.isBlank() || !novoId.equals(opcao);
 		atualizarLegenda();
 		atualizarControles();
-		notificador.info(feedbackExtra.getText());
 	}
 
 	private void lerTeste(JsonObject teste) {

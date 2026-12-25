@@ -353,11 +353,7 @@ final class TelaRecrutamentoTripulacao extends TelaComercioPorto {
 		}
 		atualizarLegenda();
 		atualizarControles();
-		if (Boolean.TRUE.equals(sucesso)) {
-			notificador.sucesso(feedbackExtra.getText());
-		} else {
-			notificador.aviso(feedbackExtra.getText());
-		}
+		notificador.resultadoTeste(feedbackExtra.getText(), Boolean.TRUE.equals(sucesso));
 	}
 
 	private void processarConfirmacao(JsonObject resultado) {
@@ -394,11 +390,6 @@ final class TelaRecrutamentoTripulacao extends TelaComercioPorto {
 		}
 		atualizarLegenda();
 		atualizarControles();
-		if (Boolean.TRUE.equals(sucesso)) {
-			notificador.sucesso(feedbackExtra.getText());
-		} else {
-			notificador.info(feedbackExtra.getText());
-		}
 	}
 
 	private void lerTeste(JsonObject teste) {

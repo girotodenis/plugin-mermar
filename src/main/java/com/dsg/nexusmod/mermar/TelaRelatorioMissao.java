@@ -504,11 +504,11 @@ final class TelaRelatorioMissao extends JPanel implements Notificavel {
 		atualizarEfeitos();
 		revalidarRelatorio();
 		if (Boolean.TRUE.equals(sucesso)) {
-			notificador.sucesso(aguardandoEscolha && !escolhaResolvida
+			notificador.resultadoTeste(aguardandoEscolha && !escolhaResolvida
 					? "Missão reivindicada — verificando o limite de uma missão por jogador."
-					: "Missão reivindicada com sucesso!");
+					: "Missão reivindicada com sucesso!", true);
 		} else {
-			notificador.aviso("A missão continua disponível em jogo.");
+			notificador.resultadoTeste("A missão continua disponível em jogo.", false);
 		}
 	}
 

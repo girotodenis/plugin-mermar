@@ -1,7 +1,5 @@
 package com.dsg.nexusmod.mermar;
 
-import java.awt.Color;
-
 import javax.swing.SwingUtilities;
 
 import org.slf4j.Logger;
@@ -11,10 +9,10 @@ import com.dsg.nexusmod.controller.NotificationService;
 import com.dsg.nexusmod.ui.TaskNotificationType;
 
 /**
- * Encaminha os avisos exibidos nas telas do Mermar para o sistema de
- * notificações do NexusMod, sem substituir o feedback local de cada tela.
- * Quando nenhum host está conectado (por exemplo, em testes ou telas criadas
- * fora do NexusMod), as chamadas são ignoradas.
+ * Encaminha avisos de erro e resultados de testes de perícia (sucesso ou
+ * falha) ao sistema de notificações do NexusMod, sem substituir o feedback
+ * local de cada tela. Quando nenhum host está conectado (por exemplo, em
+ * testes ou telas criadas fora do NexusMod), as chamadas são ignoradas.
  */
 final class Notificador {
 
@@ -30,26 +28,8 @@ final class Notificador {
 		enviar(mensagem, TaskNotificationType.ERROR);
 	}
 
-	void aviso(String mensagem) {
-		enviar(mensagem, TaskNotificationType.WARN);
-	}
-
-	void info(String mensagem) {
-		enviar(mensagem, TaskNotificationType.INFO);
-	}
-
-	void sucesso(String mensagem) {
-		enviar(mensagem, TaskNotificationType.SUCCESS);
-	}
-
-	void notificar(String mensagem, Color cor) {
-		if (cor != null && cor.equals(EstiloComercioPorto.VERMELHO_ERRO)) {
-			erro(mensagem);
-		} else if (cor != null && cor.equals(EstiloComercioPorto.VERDE_OK)) {
-			sucesso(mensagem);
-		} else {
-			info(mensagem);
-		}
+	void resultadoTeste(String mensagem, boolean sucesso) {
+		enviar(mensagem, sucesso ? TaskNotificationType.SUCCESS : TaskNotificationType.WARN);
 	}
 
 	private void enviar(String mensagem, TaskNotificationType tipo) {

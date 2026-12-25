@@ -185,7 +185,7 @@ public class MermarTelaController implements ControllerContent<JPanel> {
 
 	private void mostrarAvisoStatus(String texto) {
 		statusLabel.setText(texto);
-		estado.notificador().aviso(texto);
+		estado.notificador().erro(texto);
 	}
 
 	@OnInit
@@ -561,8 +561,8 @@ public class MermarTelaController implements ControllerContent<JPanel> {
 			panel.remove(telaResumoInicioTurno);
 		}
 		fecharTelasDedicadasExcetoResumo();
-		telaResumoInicioTurno = comNotificador(new TelaResumoInicioTurno(estado.catalogo(),
-				this::confirmarResumoInicioTurno, estado.rede().barramento()));
+		telaResumoInicioTurno = new TelaResumoInicioTurno(estado.catalogo(),
+				this::confirmarResumoInicioTurno, estado.rede().barramento());
 		tabuleiro.pararAnimacao();
 		if (tabuleiro.getParent() == panel) {
 			panel.remove(tabuleiro);

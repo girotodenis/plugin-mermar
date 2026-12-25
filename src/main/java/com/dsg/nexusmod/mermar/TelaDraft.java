@@ -71,7 +71,6 @@ final class TelaDraft extends JPanel implements Notificavel {
 	private boolean jaAtiva;
 	private boolean concluindo;
 	private String sentido = "ESQUERDA";
-	private String ultimoFeedbackNotificado = "";
 
 	TelaDraft(Catalogo catalogo, Enviador enviador, BarramentoRede barramento, Runnable aoConcluir) {
 		this.catalogo = catalogo;
@@ -341,10 +340,8 @@ final class TelaDraft extends JPanel implements Notificavel {
 	private void feedback(String texto, Color cor) {
 		feedback.setText(texto);
 		feedback.setForeground(cor);
-		String mensagem = texto == null ? "" : texto;
-		if (!mensagem.equals(ultimoFeedbackNotificado)) {
-			ultimoFeedbackNotificado = mensagem;
-			notificador.notificar(mensagem, cor);
+		if (cor != null && cor.equals(EstiloComercioPorto.VERMELHO_ERRO)) {
+			notificador.erro(texto);
 		}
 	}
 

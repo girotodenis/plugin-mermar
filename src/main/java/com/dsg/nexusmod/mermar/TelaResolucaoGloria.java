@@ -192,7 +192,6 @@ final class TelaResolucaoGloria extends JPanel implements Notificavel {
 					opcoes.removeAllItems();
 				}
 				feedback.setText("Comando aplicado.");
-				notificador.sucesso("Comando aplicado.");
 			} else {
 				feedback.setForeground(EstiloComercioPorto.VERMELHO_ERRO);
 				feedback.setText("Comando não aplicado.");

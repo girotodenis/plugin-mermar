@@ -178,7 +178,7 @@ class PainelAcaoPortoModalTest {
 	}
 
 	@Test
-	void feedbackAplicadoEErroSaoEncaminhadosAoNexusMod() throws Exception {
+	void somenteErrosSaoEncaminhadosAoNexusMod() throws Exception {
 		NotificacoesFake notificacoes = new NotificacoesFake();
 		PainelAcaoPortoModal painel = new PainelAcaoPortoModal(Catalogo.carregar(), comando -> {
 		}, AcaoPorto.ATIVIDADE_RUMOR);
@@ -200,11 +200,9 @@ class PainelAcaoPortoModalTest {
 		});
 
 		assertEquals("PORTO_INVALIDO: sem porto", painel.textoFeedback());
-		assertTrue(notificacoes.enviadas.stream()
-				.anyMatch(n -> n.tipo() == TaskNotificationType.INFO && n.mensagem().equals("Rumor obtido")));
-		assertTrue(notificacoes.enviadas.stream()
-				.anyMatch(n -> n.tipo() == TaskNotificationType.ERROR
-						&& n.mensagem().equals("PORTO_INVALIDO: sem porto")));
+		assertEquals(1, notificacoes.enviadas.size(), "sucesso aplicado não deve poluir as notificações");
+		assertEquals(TaskNotificationType.ERROR, notificacoes.enviadas.get(0).tipo());
+		assertEquals("PORTO_INVALIDO: sem porto", notificacoes.enviadas.get(0).mensagem());
 	}
 
 	private static JsonObject comRumorDePorto(JsonObject payload) {

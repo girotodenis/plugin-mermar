@@ -13,28 +13,25 @@ import com.dsg.nexusmod.ui.TaskNotificationType;
 class NotificadorTest {
 
 	@Test
-	void encaminhaMensagensComTipoPorSeveridadeECor() throws Exception {
+	void encaminhaErroEResultadoDeTesteComTiposCorrespondentes() throws Exception {
 		NotificacoesFake notificacoes = new NotificacoesFake();
 		Notificador notificador = notificacoes.notificador();
 
 		SwingUtilities.invokeAndWait(() -> {
 			notificador.erro("falha");
-			notificador.aviso("cuidado");
-			notificador.info("informação");
-			notificador.sucesso("sucesso");
-			notificador.notificar("erro por cor", EstiloComercioPorto.VERMELHO_ERRO);
-			notificador.notificar("sucesso por cor", EstiloComercioPorto.VERDE_OK);
-			notificador.notificar("info por cor", EstiloComercioPorto.CREME);
+			notificador.resultadoTeste("Teste de Influência: sucesso", true);
+			notificador.resultadoTeste("Teste de Influência: falhou", false);
 		});
 
 		List<NotificacoesFake.Enviada> enviadas = notificacoes.enviadas;
-		assertTrue(enviadas.stream().anyMatch(e -> e.tipo() == TaskNotificationType.ERROR && e.mensagem().equals("falha")));
-		assertTrue(enviadas.stream().anyMatch(e -> e.tipo() == TaskNotificationType.WARN && e.mensagem().equals("cuidado")));
-		assertTrue(enviadas.stream().anyMatch(e -> e.tipo() == TaskNotificationType.INFO && e.mensagem().equals("informação")));
-		assertTrue(enviadas.stream().anyMatch(e -> e.tipo() == TaskNotificationType.SUCCESS && e.mensagem().equals("sucesso")));
-		assertTrue(enviadas.stream().anyMatch(e -> e.tipo() == TaskNotificationType.ERROR && e.mensagem().equals("erro por cor")));
-		assertTrue(enviadas.stream().anyMatch(e -> e.tipo() == TaskNotificationType.SUCCESS && e.mensagem().equals("sucesso por cor")));
-		assertTrue(enviadas.stream().anyMatch(e -> e.tipo() == TaskNotificationType.INFO && e.mensagem().equals("info por cor")));
+		assertTrue(enviadas.stream()
+				.anyMatch(e -> e.tipo() == TaskNotificationType.ERROR && e.mensagem().equals("falha")));
+		assertTrue(enviadas.stream()
+				.anyMatch(e -> e.tipo() == TaskNotificationType.SUCCESS
+						&& e.mensagem().equals("Teste de Influência: sucesso")));
+		assertTrue(enviadas.stream()
+				.anyMatch(e -> e.tipo() == TaskNotificationType.WARN
+						&& e.mensagem().equals("Teste de Influência: falhou")));
 	}
 
 	@Test
@@ -43,10 +40,10 @@ class NotificadorTest {
 		Notificador notificador = notificacoes.notificador();
 
 		SwingUtilities.invokeAndWait(() -> {
-			notificador.info("   ");
+			notificador.erro("   ");
 			notificador.erro(null);
-			notificador.info("Enviando: Mover...");
-			notificador.info("Rolando os dados...");
+			notificador.erro("Enviando: Mover...");
+			notificador.erro("Rolando os dados...");
 		});
 
 		assertTrue(notificacoes.enviadas.isEmpty());
@@ -56,6 +53,6 @@ class NotificadorTest {
 	void semHostConectadoNaoFalha() {
 		Notificador notificador = new Notificador();
 		notificador.erro("sem host");
-		notificador.notificar("sem host", EstiloComercioPorto.VERMELHO_ERRO);
+		notificador.resultadoTeste("sem host", true);
 	}
 }

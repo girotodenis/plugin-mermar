@@ -859,7 +859,9 @@ final class TelaCombate extends JPanel implements Notificavel {
 		feedbackLabel.setText(texto == null ? "" : texto);
 		feedbackLabel.setForeground(cor);
 		feedbackLabel.setToolTipText(texto);
-		notificador.notificar(texto, cor);
+		if (cor != null && cor.equals(EstiloComercioPorto.VERMELHO_ERRO)) {
+			notificador.erro(texto);
+		}
 		painelRodape.repaint();
 	}
 

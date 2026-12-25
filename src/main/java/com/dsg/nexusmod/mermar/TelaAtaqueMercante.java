@@ -932,7 +932,12 @@ final class TelaAtaqueMercante extends JPanel implements Notificavel {
 		feedbackLabel.setText(texto == null ? "" : texto);
 		feedbackLabel.setForeground(cor);
 		feedbackLabel.setToolTipText(texto);
-		notificador.notificar(texto, cor);
+		String mensagem = texto == null ? "" : texto;
+		if (cor != null && cor.equals(EstiloComercioPorto.VERMELHO_ERRO)) {
+			notificador.erro(mensagem);
+		} else if (mensagem.startsWith("Rolagem de Rastreamento:")) {
+			notificador.resultadoTeste(mensagem, mensagem.contains(": SUCESSO"));
+		}
 		painelRodape.repaint();
 	}
 

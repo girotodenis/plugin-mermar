@@ -577,13 +577,13 @@ O plugin Mermar possui nove telas no grupo `Mermar`:
     Decisão pendente, saque, sucessão, partida encerrada e espera pela vez de
     outro jogador também atualizam o contexto.
 
-Os avisos exibidos nas telas do plugin (erro, alerta, informação e sucesso)
-continuam aparecendo no próprio Mermar e também são encaminhados ao sistema de
-notificações do NexusMod (`NotificationService.addNotification`) com o tipo
-correspondente (`ERROR`, `WARN`, `INFO` ou `SUCCESS`). Mensagens transitórias
-de andamento (`Enviando: ...` e `Rolando ...`) não geram notificação, e cada
-linha `Notificação:` do resumo do turno é enviada uma única vez ao abrir aquele
-resumo.
+Apenas os avisos de erro e os resultados de testes de perícia (sucesso ou
+falha) das telas do plugin continuam aparecendo no próprio Mermar e também são
+encaminhados ao sistema de notificações do NexusMod
+(`NotificationService.addNotification`): erros usam `ERROR` e os resultados de
+teste usam `SUCCESS` (sucesso) ou `WARN` (falha). Avisos informativos e
+mensagens transitórias de andamento (`Enviando: ...` e `Rolando ...`) não
+geram notificação.
 
 O cabeçalho do Mermar organiza em quatro divisões o indicador de vez/ações,
 carta de evento e rodada, cartas de missão com suas zonas e estado de guerra.

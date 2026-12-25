@@ -13,6 +13,8 @@ import java.util.List;
 import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.function.Predicate;
 
+import javax.swing.SwingUtilities;
+
 import org.junit.jupiter.api.Test;
 
 import com.dsg.nexusmod.json.JsonArray;
@@ -23,6 +25,7 @@ import com.dsg.nexusmod.mermar.dominio.Partida;
 import com.dsg.nexusmod.mermar.rede.BarramentoRede;
 import com.dsg.nexusmod.mermar.rede.Envelope;
 import com.dsg.nexusmod.mermar.rede.TipoMensagem;
+import com.dsg.nexusmod.ui.TaskNotificationType;
 
 class TelaRecrutamentoTripulacaoTest {
 
@@ -386,5 +389,26 @@ class TelaRecrutamentoTripulacaoTest {
 		assertEquals(4, tela.selecionados(), "zona gratuita completa todas as vagas");
 		assertEquals(0, tela.custoSelecionado());
 		assertEquals("CONFIRMAR RECRUTAMENTO (0 OURO)", tela.botaoConfirmarTela().getText());
+	}
+
+	@Test
+	void resultadoDoTesteDeLiderancaViraNotificacaoDeSucessoOuFalha() throws Exception {
+		BarramentoRede barramento = new BarramentoRede(Runnable::run);
+		List<JsonObject> enviados = new CopyOnWriteArrayList<>();
+		NotificacoesFake notificacoes = new NotificacoesFake();
+		TelaRecrutamentoTripulacao tela = tela(enviados, barramento, new ArrayList<>());
+		tela.definirNotificador(notificacoes.notificador());
+		tela.iniciar(payload(0, 2, 10));
+		tela.botaoConfirmarTela().doClick();
+		aguardarComando(enviados,
+				c -> AcaoPorto.RECRUTAMENTO_TESTAR.equals(c.getString("operacao").orElse("")));
+
+		barramento.publicar(resultado(AcaoPorto.RECRUTAMENTO_TESTAR, false, testeFalha(), 4, 0, 4, 10, 0, 0));
+		SwingUtilities.invokeAndWait(() -> { });
+
+		assertEquals(1, notificacoes.enviadas.size());
+		NotificacoesFake.Enviada falha = notificacoes.enviadas.get(0);
+		assertEquals(TaskNotificationType.WARN, falha.tipo());
+		assertTrue(falha.mensagem().contains("Falhou"));
 	}
 }

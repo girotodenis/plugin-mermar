@@ -740,9 +740,7 @@ final class PainelAcaoPortoModal extends JPanel implements Notificavel {
 		feedbackLabel.setText(texto == null ? "" : texto);
 		feedbackLabel.setForeground(cor);
 		feedbackLabel.setToolTipText(texto);
-		if (cor != null && cor.equals(corNormal)) {
-			notificador.info(texto);
-		} else {
+		if (cor != null && !cor.equals(corNormal)) {
 			notificador.erro(texto);
 		}
 	}

@@ -519,11 +519,9 @@ final class TelaResolucaoRumor extends JPanel implements Notificavel {
 		}
 		atualizarEfeitos();
 		revalidar();
-		if (Boolean.TRUE.equals(verdadeiro)) {
-			notificador.sucesso(efeitos.isEmpty() ? "Rumor resolvido com sucesso!" : efeitos.get(0));
-		} else {
-			notificador.aviso(efeitos.isEmpty() ? "O rumor era falso." : efeitos.get(0));
-		}
+		notificador.resultadoTeste(efeitos.isEmpty()
+				? (Boolean.TRUE.equals(verdadeiro) ? "Rumor resolvido com sucesso!" : "O rumor era falso.")
+				: efeitos.get(0), Boolean.TRUE.equals(verdadeiro));
 	}
 
 	private void atualizarEfeitos() {

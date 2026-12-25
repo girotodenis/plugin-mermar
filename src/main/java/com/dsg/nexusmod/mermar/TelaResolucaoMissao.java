@@ -573,11 +573,9 @@ final class TelaResolucaoMissao extends JPanel implements Notificavel {
 		}
 		atualizarEfeitos();
 		revalidar();
-		if (Boolean.TRUE.equals(sucesso)) {
-			notificador.sucesso(efeitos.isEmpty() ? "Missão resolvida com sucesso!" : efeitos.get(0));
-		} else {
-			notificador.aviso(efeitos.isEmpty() ? "A missão não foi concluída." : efeitos.get(0));
-		}
+		notificador.resultadoTeste(efeitos.isEmpty()
+				? (Boolean.TRUE.equals(sucesso) ? "Missão resolvida com sucesso!" : "A missão não foi concluída.")
+				: efeitos.get(0), Boolean.TRUE.equals(sucesso));
 	}
 
 	private void lerTesteUnico(JsonObject teste) {

@@ -255,7 +255,6 @@ final class TelaSelecaoEvento extends JPanel implements Notificavel {
 		}
 		selecionado = id;
 		feedback.setText("Evento selecionado: " + id);
-		notificador.info("Evento selecionado: " + id);
 		atualizarBotoes();
 	}
 

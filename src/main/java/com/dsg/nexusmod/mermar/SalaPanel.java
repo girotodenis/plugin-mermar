@@ -985,10 +985,6 @@ final class SalaPanel extends JPanel implements BarramentoRede.Ouvinte, Notifica
 		statusArea.setToolTipText(mensagem);
 		if (cor != null && cor.equals(corErro)) {
 			notificador.erro(mensagem);
-		} else if (cor != null && cor.equals(corOk)) {
-			notificador.sucesso(mensagem);
-		} else {
-			notificador.info(mensagem);
 		}
 	}
 
