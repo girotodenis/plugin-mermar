@@ -39,6 +39,7 @@ public final class Partida {
 	public static final String ACAO_CONFIRMAR_RESUMO = "CONFIRMAR_RESUMO";
 	public static final String ACAO_ESCOLHER_EVENTO = "ESCOLHER_EVENTO";
 	public static final String ACAO_ADICIONAR_CARTA_TESTE = "ADICIONAR_CARTA_TESTE";
+	public static final String ACAO_ADICIONAR_RECURSO_TESTE = "ADICIONAR_RECURSO_TESTE";
 	public static final String EVENTO_DEMANDA_TROCADA = "DEMANDA_TROCADA";
 	public static final String EVENTO_MISSAO_REVELADA = "MISSAO_REVELADA";
 	public static final String ACAO_MOVER = "MOVER";
@@ -816,6 +817,9 @@ public final class Partida {
 		}
 		if (ACAO_ADICIONAR_CARTA_TESTE.equals(acao)) {
 			return aplicarAdicionarCartaTeste(jogadorId, sequencia, comando);
+		}
+		if (ACAO_ADICIONAR_RECURSO_TESTE.equals(acao)) {
+			return aplicarAdicionarRecursoTeste(jogadorId, sequencia, comando);
 		}
 		if (ACAO_CONFIRMAR_RESUMO.equals(acao) && decisaoPendente == null) {
 			return aplicarConfirmarResumo(jogadorId, sequencia, comando);
@@ -8386,6 +8390,64 @@ public final class Partida {
 				.put("rodada", BigDecimal.valueOf(rodadaAtual == null ? 0 : rodadaAtual.numero()))
 				.put("jogadorAtivo", turnoAtual == null ? "" : turnoAtual.jogadorId())
 				.put("acoesRestantes", BigDecimal.valueOf(turnoAtual == null ? 0 : turnoAtual.acoesRestantes()))
+				.build();
+		diarioComandos.registrarResultado(jogadorId, sequencia, resultado);
+		versao++;
+		return new ResultadoComando(true, false, sequencia, resultado);
+	}
+
+	private ResultadoComando aplicarAdicionarRecursoTeste(String jogadorId, long sequencia, ObjetoJson comando) {
+		if (!modoTeste) {
+			throw registrarRejeicao(jogadorId, sequencia, RegraJogoException.COMANDO_INVALIDO,
+					"Adicionar recursos só está disponível no modo teste");
+		}
+		if (preparacao == null || !preparacao.revelada()) {
+			throw registrarRejeicao(jogadorId, sequencia, RegraJogoException.FORA_DO_TURNO,
+					"Adicionar recursos exige uma partida em andamento");
+		}
+		String tipo = textoObrigatorio(comando, "tipo");
+		String detalhe;
+		if ("OURO".equals(tipo)) {
+			int quantidade;
+			try {
+				quantidade = comando.getNumber("quantidade").orElse(BigDecimal.ZERO).intValueExact();
+				if (quantidade <= 0) {
+					throw new ArithmeticException();
+				}
+				int total = Math.addExact(ouroDe(jogadorId), quantidade);
+				definirOuro(jogadorId, total);
+			} catch (ArithmeticException e) {
+				throw registrarRejeicao(jogadorId, sequencia, RegraJogoException.COMANDO_INVALIDO,
+						"Informe uma quantidade válida de ouro");
+			}
+			detalhe = quantidade + " ouro(s) adicionado(s) ao inventário (modo teste)";
+		} else if ("CARGA".equals(tipo)) {
+			String cartaId = textoObrigatorio(comando, "carta");
+			List<Carga> carga = cargaDe(jogadorId);
+			if (carga.size() >= capacidadeDeCarga(jogadorId)) {
+				throw registrarRejeicao(jogadorId, sequencia, RegraJogoException.COMPRA_INVALIDA,
+						"Sem espaço livre no porão");
+			}
+			Carta carta = preparacao.retirarCartaCargaDisponivel(cartaId).orElseThrow(
+					() -> registrarRejeicao(jogadorId, sequencia, RegraJogoException.COMANDO_INVALIDO,
+							"Carta de carga indisponível: " + cartaId));
+			carga.add(new Carga(carta.id(), mercadoriaDaCargaId(carta.id())));
+			definirCarga(jogadorId, carga);
+			detalhe = "Carga adicionada ao inventário (modo teste): " + carta.id();
+		} else {
+			throw registrarRejeicao(jogadorId, sequencia, RegraJogoException.COMANDO_INVALIDO,
+					"Tipo de recurso inválido: " + tipo);
+		}
+		eventos.add(new Evento(sequencia, jogadorId, ACAO_ADICIONAR_RECURSO_TESTE,
+				"Recurso adicionado ao inventário (modo teste)"));
+		registrarMensagemPrivada(jogadorId, detalhe);
+		ObjetoJson resultado = ObjetoJson.builder()
+				.put("sequencia", BigDecimal.valueOf(sequencia))
+				.put("jogador", jogadorId)
+				.put("acao", ACAO_ADICIONAR_RECURSO_TESTE)
+				.put("aplicado", true)
+				.put("tipo", tipo)
+				.put("detalhe", detalhe)
 				.build();
 		diarioComandos.registrarResultado(jogadorId, sequencia, resultado);
 		versao++;

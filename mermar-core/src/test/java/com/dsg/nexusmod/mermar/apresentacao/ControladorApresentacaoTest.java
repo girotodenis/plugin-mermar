@@ -76,6 +76,11 @@ class ControladorApresentacaoTest {
 		assertCampo(carta, "tipo", "MISSAO");
 		assertCampo(carta, "carta", "CARTA-01");
 
+		IntencaoJogo recurso = controlador.traduzir(new EventoJogo.AdicionarRecursoTeste("OURO", "", 15));
+		assertCampo(recurso, "acao", Partida.ACAO_ADICIONAR_RECURSO_TESTE);
+		assertCampo(recurso, "tipo", "OURO");
+		assertEquals(BigDecimal.valueOf(15), recurso.documento().getNumber("quantidade").orElseThrow());
+
 		assertCampo(controlador.traduzir(new EventoJogo.Passar()), "acao", Partida.ACAO_PASSAR);
 		assertCampo(controlador.traduzir(new EventoJogo.DeclararVitoria()), "acao", Partida.ACAO_DECLARAR_VITORIA);
 		assertCampo(controlador.traduzir(new EventoJogo.Aposentar()), "acao", Partida.ACAO_APOSENTAR);

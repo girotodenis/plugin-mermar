@@ -111,6 +111,14 @@ public final class IntencaoJogo {
 				.put("tipo", tipo.name()).put("carta", cartaId.trim()).build()));
 	}
 
+	public static IntencaoJogo adicionarRecursoTeste(String tipo, String cartaId, int quantidade) {
+		Objects.requireNonNull(tipo, "tipo é obrigatório");
+		Objects.requireNonNull(cartaId, "carta é obrigatória");
+		return new IntencaoJogo(ComandoJogo.de(base(Partida.ACAO_ADICIONAR_RECURSO_TESTE)
+				.put("tipo", tipo).put("carta", cartaId)
+				.put("quantidade", BigDecimal.valueOf(quantidade)).build()));
+	}
+
 	/** Adiciona carta ao inventário de outro jogador (somente anfitrião no modo teste). */
 	public static IntencaoJogo adicionarCartaTeste(String jogadorAlvo, TipoCarta tipo, String cartaId) {
 		IntencaoJogo base = adicionarCartaTeste(tipo, cartaId);

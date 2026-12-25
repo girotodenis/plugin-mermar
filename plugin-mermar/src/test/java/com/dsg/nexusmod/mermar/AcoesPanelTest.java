@@ -242,6 +242,27 @@ class AcoesPanelTest {
 	}
 
 	@Test
+	void decisaoDeMovimentoExibeNomeDaZonaNaComboEEnviaCodigo() {
+		Partida partida = partidaRevelada();
+		List<EventoJogo> enviados = new CopyOnWriteArrayList<>();
+		AcoesPanel painel = new AcoesPanel(enviados::add);
+		partida.definirDecisaoPendente("NPC_ESPANHOL_1", "J1", "Escolher direção",
+				List.of("Z09", Partida.OPCAO_CANCELAR_MOVIMENTO));
+		painel.atualizar(ModelosTeste.visao(AdaptadorProtocoloJson.paraHost(partida.visaoPara("J1"))));
+
+		JComboBox<?> opcoes = achar(painel, JComboBox.class, "decisaoOpcoesCombo");
+		assertNotNull(opcoes);
+		assertEquals("Port Royal", String.valueOf(opcoes.getItemAt(0)));
+		assertEquals("CANCELAR MOVIMENTO", String.valueOf(opcoes.getItemAt(1)));
+		JButton responder = achar(painel, JButton.class, "Responder decisão");
+		assertNotNull(responder);
+		responder.doClick();
+		EventoJogo decisao = aguardarComando(enviados,
+				comando -> Partida.ACAO_RESOLVER_DECISAO.equals(comando.getString("acao").orElse("")));
+		assertEquals("Z09", decisao.getString("opcao").orElse(""));
+	}
+
+	@Test
 	void decisaoComDadosSelecionaveisEnviaSubconjuntoEscolhido() {
 		JsonObject payload = JsonObject.builder()
 				.put("visaoPublica", JsonObject.builder()

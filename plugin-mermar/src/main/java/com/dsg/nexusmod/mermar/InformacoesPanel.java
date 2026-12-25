@@ -561,7 +561,11 @@ final class InformacoesPanel extends JPanel implements Scrollable {
 		if (decisao != null) {
 			texto.append("\nDecisão pendente: SUA — ")
 					.append(decisao.getString("descricao").orElse("escolha pendente"));
-			List<String> opcoes = textos(decisao.getArray("opcoes").orElse(ListaApresentacao.empty()));
+			List<String> opcoes = textos(decisao.getArray("opcoes").orElse(ListaApresentacao.empty()))
+					.stream().map(opcao -> {
+						String nomeZona = RotulosMapa.nomeZonaDaOpcao(catalogo, opcao);
+						return nomeZona.isBlank() ? opcao : nomeZona;
+					}).toList();
 			if (!opcoes.isEmpty()) {
 				texto.append(" (opções legais: ").append(String.join(", ", opcoes)).append(")");
 			}

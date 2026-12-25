@@ -46,6 +46,41 @@ final class RotulosMapa {
 		return nome;
 	}
 
+	/**
+	 * Traduz o valor cru de uma opção de decisão pendente para exibição. Códigos
+	 * de zona/porto (ex.: {@code Z09}, {@code P09} ou {@code NPC-1->Z09}) viram o
+	 * nome da zona; os demais códigos mantêm a formatação genérica.
+	 */
+	static String rotuloOpcaoDecisao(Catalogo catalogo, String opcao) {
+		String limpo = opcao == null ? "" : opcao.trim();
+		if (limpo.isEmpty()) {
+			return "";
+		}
+		if (limpo.contains("->")) {
+			String[] partes = limpo.split("->", 2);
+			String destino = nomeZonaDaOpcao(catalogo, partes[1]);
+			if (!destino.isBlank()) {
+				return partes[0].trim() + " → " + destino;
+			}
+			return limpo.replace("->", " → ");
+		}
+		String nome = nomeZonaDaOpcao(catalogo, limpo);
+		if (!nome.isBlank()) {
+			return nome;
+		}
+		String chave = limpo.startsWith("OPCAO_") ? limpo.substring("OPCAO_".length()) : limpo;
+		return chave.replace('_', ' ').trim().replace("NAO", "NÃO").toUpperCase(Locale.ROOT);
+	}
+
+	static String nomeZonaDaOpcao(Catalogo catalogo, String valor) {
+		String id = valor == null ? "" : valor.trim();
+		if (id.isEmpty()) {
+			return "";
+		}
+		String nome = nomeZona(catalogo, id, "");
+		return textoInvalido(nome, id) ? "" : nome;
+	}
+
 	static boolean textoInvalido(String valor, String id) {
 		String texto = limparNome(valor);
 		if (texto.isBlank()) {

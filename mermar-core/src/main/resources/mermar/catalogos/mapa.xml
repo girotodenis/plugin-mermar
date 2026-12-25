@@ -83,7 +83,7 @@
 		<vizinho borda="SO" direcao="SUDOESTE" zona="Z17" />
 		<efeito confirmado="true">Caça aos mercantes: ganhe +3 (ouro) na pilhagem do valor total quando atacar um mercante espanhol.</efeito>
 	</zona>
-	<zona id="Z09" nome="Port Royal" porto="Port Royal" nacionalidade="INGLATERRA" x="134" y="598" porto-x="63" porto-y="592" transparencia="0.01">
+	<zona id="Z09" nome="Port Royal" porto="Port Royal" nacionalidade="INGLATERRA" x="171" y="606" porto-x="63" porto-y="592" transparencia="0.01">
 		<vizinho borda="NE" direcao="NORDESTE" zona="Z04" />
 		<vizinho borda="L" direcao="LESTE" zona="Z05" />
 		<vizinho borda="SE" direcao="SUDESTE" zona="Z10" />

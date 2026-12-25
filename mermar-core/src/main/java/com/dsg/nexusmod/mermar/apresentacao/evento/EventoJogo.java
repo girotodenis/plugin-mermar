@@ -400,6 +400,15 @@ public interface EventoJogo {
 		}
 	}
 
+	record AdicionarRecursoTeste(String tipo, String cartaId, int quantidade) implements EventoJogo {
+		@Override
+		public ObjetoApresentacao dados() {
+			return ObjetoApresentacao.builder().put("acao", Partida.ACAO_ADICIONAR_RECURSO_TESTE)
+					.put("tipo", tipo).put("carta", cartaId)
+					.put("quantidade", BigDecimal.valueOf(quantidade)).build();
+		}
+	}
+
 	static ObjetoApresentacao texto(String chave, String valor) {
 		return ObjetoApresentacao.builder().put(chave, new TextoApresentacao(valor)).build();
 	}

@@ -1158,10 +1158,10 @@ final class AcoesPanel extends JPanel implements Notificavel {
 
 	private String rotuloOpcaoDecisao(String decisaoId, String opcao) {
 		if (decisaoId != null && decisaoId.startsWith("GLORIA_EFEITO_")) {
-			return opcao == null ? "" : opcao.replace("->", " → ");
+			return RotulosMapa.rotuloOpcaoDecisao(catalogo, opcao);
 		}
 		if (decisaoId == null || !decisaoId.startsWith("MERCANTE_CARGA_")) {
-			return opcao;
+			return RotulosMapa.rotuloOpcaoDecisao(catalogo, opcao);
 		}
 		if (Partida.OPCAO_ADICIONAR_CARGA.equals(opcao)) {
 			return "Adicionar carta de carga";
@@ -1819,7 +1819,7 @@ final class AcoesPanel extends JPanel implements Notificavel {
 	}
 
 	private void enviarTeste(EventoJogo comando) {
-		enviar(comando, "Adicionar carta (modo teste)");
+		enviar(comando, "Adicionar ao inventário (modo teste)");
 	}
 
 	private void enviar(EventoJogo comando, String descricao) {

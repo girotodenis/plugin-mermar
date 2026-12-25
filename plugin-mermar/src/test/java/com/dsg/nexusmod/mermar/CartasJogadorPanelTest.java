@@ -12,6 +12,7 @@ import java.util.List;
 
 import javax.swing.JButton;
 import javax.swing.JComboBox;
+import javax.swing.JSpinner;
 import javax.swing.SwingUtilities;
 
 import org.junit.jupiter.api.Test;
@@ -103,10 +104,40 @@ class CartasJogadorPanelTest {
 			Component missao = encontrar(painel, "adicionarMissaoTeste");
 			Component gloria = encontrar(painel, "adicionarGloriaTeste");
 			Component rumor = encontrar(painel, "adicionarRumorTeste");
+			Component carga = encontrar(painel, "adicionarCargaTeste");
+			Component ouro = encontrar(painel, "adicionarOuroTeste");
 			assertNotNull(missao);
 			assertFalse(linhaTesteVisivel(missao));
 			assertFalse(linhaTesteVisivel(gloria));
 			assertFalse(linhaTesteVisivel(rumor));
+			assertFalse(linhaTesteVisivel(carga));
+			assertFalse(linhaTesteVisivel(ouro));
 		});
+	}
+
+	@Test
+	void modoTestePermiteAdicionarCargaEOuro() throws Exception {
+		Catalogo catalogo = CatalogoXml.carregar();
+		List<EventoJogo> enviados = new ArrayList<>();
+		CartasJogadorPanel painel = new CartasJogadorPanel(catalogo);
+		painel.definirAoEnviarTeste(enviados::add);
+		SwingUtilities.invokeAndWait(() -> {
+			ObjetoApresentacao dados = payload(true);
+			painel.atualizar(dados.getObject("visaoPublica").orElseThrow(),
+					dados.getObject("visaoPrivada").orElseThrow(), dados, "J1");
+			JButton carga = (JButton) encontrar(painel, "adicionarCargaTeste");
+			JButton ouro = (JButton) encontrar(painel, "adicionarOuroTeste");
+			assertTrue(linhaTesteVisivel(carga));
+			assertTrue(linhaTesteVisivel(ouro));
+			((JSpinner) encontrar(painel, "quantidadeOuroTeste")).setValue(12);
+			carga.doClick(0);
+			ouro.doClick(0);
+		});
+		assertEquals(2, enviados.size());
+		assertEquals("CARGA", enviados.get(0).getString("tipo").orElseThrow());
+		assertEquals(catalogo.cartas(TipoCarta.CARGA).get(0).id(),
+				enviados.get(0).getString("carta").orElseThrow());
+		assertEquals("OURO", enviados.get(1).getString("tipo").orElseThrow());
+		assertEquals(12, enviados.get(1).getNumber("quantidade").orElseThrow().intValueExact());
 	}
 }

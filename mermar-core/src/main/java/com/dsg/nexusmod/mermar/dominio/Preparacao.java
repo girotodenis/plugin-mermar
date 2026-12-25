@@ -1222,6 +1222,20 @@ public final class Preparacao {
 		return Optional.empty();
 	}
 
+	/** Retira uma carta de carga disponível no baralho ou no descarte. */
+	public synchronized Optional<Carta> retirarCartaCargaDisponivel(String id) {
+		Optional<Carta> carta = retirarCarta(TipoCarta.CARGA, id);
+		if (carta.isPresent()) {
+			return carta;
+		}
+		for (int i = 0; i < descarteCarga.size(); i++) {
+			if (descarteCarga.get(i).id().equals(id)) {
+				return Optional.of(descarteCarga.remove(i));
+			}
+		}
+		return Optional.empty();
+	}
+
 	/** Devolve uma carta ao baralho do tipo informado (venda de arma especial). */
 	public synchronized void devolverCarta(TipoCarta tipo, Carta carta) {
 		Objects.requireNonNull(tipo, "tipo de carta é obrigatório");

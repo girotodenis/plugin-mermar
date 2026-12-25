@@ -43,7 +43,9 @@ import javax.swing.JComboBox;
 import javax.swing.JComponent;
 import javax.swing.JLabel;
 import javax.swing.JPanel;
+import javax.swing.JSpinner;
 import javax.swing.JTabbedPane;
+import javax.swing.SpinnerNumberModel;
 import javax.swing.SwingConstants;
 import javax.swing.SwingUtilities;
 import javax.swing.UIManager;
@@ -1251,6 +1253,8 @@ final class CartasJogadorPanel extends JPanel {
 		private final PainelLista painelCartas = new PainelLista();
 		private final PainelLista painelMissao = new PainelLista();
 		private final PainelLista painelRumor = new PainelLista();
+		private final JPanel linhaTesteCarga;
+		private final JPanel linhaTesteOuro;
 		private final JPanel linhaTesteGloria;
 		private final JPanel linhaTesteMissao;
 		private final JPanel linhaTesteRumor;
@@ -1268,13 +1272,20 @@ final class CartasJogadorPanel extends JPanel {
 			setLayout(new BorderLayout());
 			add(cabecalho, BorderLayout.NORTH);
 			abas.setBorder(BorderFactory.createEmptyBorder(0, 4, 4, 4));
+			linhaTesteCarga = criarLinhaTeste(catalogo, TipoCarta.CARGA, "adicionarCargaTeste",
+					"Adicionar carga (modo teste)");
+			linhaTesteOuro = criarLinhaOuroTeste();
 			linhaTesteGloria = criarLinhaTeste(catalogo, TipoCarta.GLORIA, "adicionarGloriaTeste",
 					"Adicionar glória (modo teste)");
 			linhaTesteMissao = criarLinhaTeste(catalogo, TipoCarta.MISSAO, "adicionarMissaoTeste",
 					"Adicionar missão (modo teste)");
 			linhaTesteRumor = criarLinhaTeste(catalogo, TipoCarta.RUMOR, "adicionarRumorTeste",
 					"Adicionar rumor (modo teste)");
-			abas.addTab("Carga 0", painelCarga);
+			JPanel linhasRecursos = new JPanel(new GridLayout(0, 1));
+			linhasRecursos.setOpaque(false);
+			linhasRecursos.add(linhaTesteCarga);
+			linhasRecursos.add(linhaTesteOuro);
+			abas.addTab("Carga 0", comLinhaTeste(painelCarga, linhasRecursos));
 			abas.addTab("Cartas de glória 0", comLinhaTeste(painelCartas, linhaTesteGloria));
 			abas.addTab("Missão 0", comLinhaTeste(painelMissao, linhaTesteMissao));
 			abas.addTab("Rumor 0", comLinhaTeste(painelRumor, linhaTesteRumor));
@@ -1293,7 +1304,9 @@ final class CartasJogadorPanel extends JPanel {
 			JComboBox<CartaTeste> combo = new JComboBox<>();
 			combo.setName("cartaTeste" + tipo.name());
 			for (Carta carta : catalogo.cartas(tipo)) {
-				String nome = carta.detalhes().nome();
+				String nome = tipo == TipoCarta.CARGA
+						? catalogo.mercadoriaDaCarta(carta.id()).map(TokensCarga::nome).orElse("")
+						: carta.detalhes().nome();
 				String rotulo = nome == null || nome.isBlank() ? carta.id() : carta.id() + " — " + nome;
 				combo.addItem(new CartaTeste(carta.id(), rotulo));
 			}
@@ -1305,12 +1318,41 @@ final class CartasJogadorPanel extends JPanel {
 				if (escolhida == null || aoEnviarTeste == null) {
 					return;
 				}
-				aoEnviarTeste.accept(new EventoJogo.AdicionarCartaTeste(tipo.name(), escolhida.id()));
+				aoEnviarTeste.accept(tipo == TipoCarta.CARGA
+						? new EventoJogo.AdicionarRecursoTeste("CARGA", escolhida.id(), 1)
+						: new EventoJogo.AdicionarCartaTeste(tipo.name(), escolhida.id()));
 			});
 			JPanel linha = new JPanel(new BorderLayout(6, 0));
 			linha.setOpaque(false);
 			linha.setBorder(BorderFactory.createEmptyBorder(6, 4, 0, 4));
 			linha.add(combo, BorderLayout.CENTER);
+			linha.add(botao, BorderLayout.EAST);
+			linha.setVisible(false);
+			return linha;
+		}
+
+		private JPanel criarLinhaOuroTeste() {
+			JSpinner quantidade = new JSpinner(new SpinnerNumberModel(1, 1, Integer.MAX_VALUE, 1));
+			quantidade.setName("quantidadeOuroTeste");
+			JButton botao = new JButton("Adicionar ouro");
+			botao.setName("adicionarOuroTeste");
+			botao.addActionListener(evento -> {
+				try {
+					quantidade.commitEdit();
+				} catch (java.text.ParseException e) {
+					javax.swing.JOptionPane.showMessageDialog(this, "Informe uma quantidade válida de ouro.",
+							"Quantidade inválida", javax.swing.JOptionPane.ERROR_MESSAGE);
+					return;
+				}
+				if (aoEnviarTeste != null) {
+					aoEnviarTeste.accept(new EventoJogo.AdicionarRecursoTeste("OURO", "",
+							(Integer) quantidade.getValue()));
+				}
+			});
+			JPanel linha = new JPanel(new BorderLayout(6, 0));
+			linha.setOpaque(false);
+			linha.setBorder(BorderFactory.createEmptyBorder(6, 4, 0, 4));
+			linha.add(quantidade, BorderLayout.CENTER);
 			linha.add(botao, BorderLayout.EAST);
 			linha.setVisible(false);
 			return linha;
@@ -1329,6 +1371,8 @@ final class CartasJogadorPanel extends JPanel {
 			ObjetoApresentacao resolucaoGloria = objeto(fonte, "resolucaoGloria");
 			int limite = publica.getNumber("limiteMaoGloria").map(BigDecimal::intValue).orElse(4);
 			boolean modoTeste = publica.getBoolean("modoTeste").orElse(false);
+			linhaTesteCarga.setVisible(modoTeste);
+			linhaTesteOuro.setVisible(modoTeste);
 			linhaTesteGloria.setVisible(modoTeste);
 			linhaTesteMissao.setVisible(modoTeste);
 			linhaTesteRumor.setVisible(modoTeste);

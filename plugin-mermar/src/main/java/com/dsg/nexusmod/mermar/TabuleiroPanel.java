@@ -474,6 +474,7 @@ public class TabuleiroPanel extends JPanel {
 		try {
 			Catalogo carregado = CatalogoXml.carregar();
 			this.catalogo = carregado;
+			menuAcoes.definirCatalogo(carregado);
 			menuZona.definirCatalogo(carregado);
 			MapaCatalogo mapa = carregado.mapa();
 			if (mapa != null && mapa.conferido()) {

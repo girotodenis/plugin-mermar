@@ -5,6 +5,7 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import java.math.BigDecimal;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -152,5 +153,69 @@ class ModoTestePartidaTest {
 						.put("carta", missao)
 						.build()));
 		assertEquals(RegraJogoException.COMANDO_INVALIDO, erro.codigo());
+	}
+
+	private static ObjetoJson recurso(String tipo, String carta, BigDecimal quantidade) {
+		return ObjetoJson.builder().put("acao", Partida.ACAO_ADICIONAR_RECURSO_TESTE)
+				.put("tipo", tipo).put("carta", carta).put("quantidade", quantidade).build();
+	}
+
+	@Test
+	void adicionaOuroECargaDisponivelSemGastarAcoes() {
+		Partida partida = partida(true);
+		partida.aplicarComando("J1", 1, comando(Partida.ACAO_ESCOLHER_EVENTO, "evento", idsEventos(partida).get(0)));
+		int ouro = partida.ouro("J1");
+		int acoes = partida.acoesRestantes();
+		Carta carta = partida.preparacao().catalogo().cartas(TipoCarta.CARGA).get(0);
+		int baralho = partida.preparacao().cartasCargaRestantes();
+		partida.aplicarComando("J1", 2, recurso("OURO", "", BigDecimal.TEN));
+		partida.aplicarComando("J1", 3, recurso("CARGA", carta.id(), BigDecimal.ONE));
+		assertEquals(ouro + 10, partida.ouro("J1"));
+		assertEquals(acoes, partida.acoesRestantes());
+		assertEquals(carta.id(), partida.carga("J1").get(0).id());
+		assertEquals(baralho - 1, partida.preparacao().cartasCargaRestantes());
+		assertTrue(partida.aplicarComando("J1", 3, recurso("CARGA", carta.id(), BigDecimal.ONE)).duplicado());
+		assertEquals(1, partida.carga("J1").size());
+		assertThrows(RegraJogoException.class,
+				() -> partida.aplicarComando("J1", 4, recurso("CARGA", carta.id(), BigDecimal.ONE)));
+		assertThrows(RegraJogoException.class,
+				() -> partida.aplicarComando("J1", 5, recurso("CARGA", "INEXISTENTE", BigDecimal.ONE)));
+	}
+
+	@Test
+	void recursosRecusamModoNormalQuantidadesInvalidasECapacidadeExcedida() {
+		Partida normal = partida(false);
+		assertThrows(RegraJogoException.class,
+				() -> normal.aplicarComando("J1", 1, recurso("OURO", "", BigDecimal.ONE)));
+		Partida partida = partida(true);
+		partida.aplicarComando("J1", 1, comando(Partida.ACAO_ESCOLHER_EVENTO, "evento", idsEventos(partida).get(0)));
+		int ouro = partida.ouro("J1");
+		assertThrows(RegraJogoException.class,
+				() -> partida.aplicarComando("J1", 2, recurso("OURO", "", BigDecimal.ZERO)));
+		assertThrows(RegraJogoException.class,
+				() -> partida.aplicarComando("J1", 3, recurso("OURO", "", new BigDecimal("1.5"))));
+		assertThrows(RegraJogoException.class,
+				() -> partida.aplicarComando("J1", 4, recurso("OURO", "", BigDecimal.valueOf(Integer.MAX_VALUE))));
+		assertEquals(ouro, partida.ouro("J1"));
+		int capacidade = partida.capacidadeCarga("J1");
+		List<Carta> cartas = partida.preparacao().espiarCartasCarga(capacidade + 1);
+		assertTrue(cartas.size() > capacidade);
+		for (int i = 0; i < capacidade; i++) {
+			partida.aplicarComando("J1", 5 + i, recurso("CARGA", cartas.get(i).id(), BigDecimal.ONE));
+		}
+		assertThrows(RegraJogoException.class,
+				() -> partida.aplicarComando("J1", 5 + capacidade,
+						recurso("CARGA", cartas.get(capacidade).id(), BigDecimal.ONE)));
+		assertEquals(capacidade, partida.carga("J1").size());
+	}
+
+	@Test
+	void adicionaCargaQueEstaNoDescarte() {
+		Partida partida = partida(true);
+		Carta carta = partida.preparacao().comprarCartaCarga().orElseThrow();
+		partida.preparacao().descartarCartaCarga(carta);
+		partida.aplicarComando("J1", 1, recurso("CARGA", carta.id(), BigDecimal.ONE));
+		assertEquals(carta.id(), partida.carga("J1").get(0).id());
+		assertEquals(0, partida.preparacao().cargaNoDescarte());
 	}
 }

@@ -14,6 +14,7 @@ import java.util.List;
 import java.util.function.Consumer;
 
 import com.dsg.nexusmod.mermar.dominio.AcaoPorto;
+import com.dsg.nexusmod.mermar.dominio.Catalogo;
 
 /**
  * Menu flutuante de ações do jogador desenhado sobre o tabuleiro: aberto ao
@@ -627,6 +628,7 @@ final class MenuAcoesFlutuante {
 	private static final int ATRASO_RECOLHER_SUBMENU_MS = 180;
 
 	private boolean aberto;
+	private Catalogo catalogo;
 	private volatile AcaoPrincipal submenuAtivo;
 	private AcaoPrincipal principalSobMouse;
 	private int submenuSobMouse = -1;
@@ -638,6 +640,10 @@ final class MenuAcoesFlutuante {
 	};
 	private Consumer<AjudaContextual.FocoMenu> aoMudarFocoAjuda = foco -> {
 	};
+
+	void definirCatalogo(Catalogo catalogo) {
+		this.catalogo = catalogo;
+	}
 
 	void definirAoMudar(Runnable aoMudar) {
 		aoMudarMenu = aoMudar == null ? () -> {
@@ -1231,15 +1237,8 @@ final class MenuAcoesFlutuante {
 		}
 	}
 
-	static String rotuloOpcao(String opcao) {
-		String limpo = opcao == null ? "" : opcao.trim();
-		if (limpo.isEmpty()) {
-			return "";
-		}
-		String chave = limpo.startsWith("OPCAO_") ? limpo.substring("OPCAO_".length()) : limpo;
-		String rotulo = chave.replace('_', ' ').trim();
-		rotulo = rotulo.replace("NAO", "NÃO");
-		return rotulo.toUpperCase(java.util.Locale.ROOT);
+	String rotuloOpcao(String opcao) {
+		return RotulosMapa.rotuloOpcaoDecisao(catalogo, opcao);
 	}
 
 	private static Retangulo areaItem(double x, double y, int indice, double largura, double alturaItem) {

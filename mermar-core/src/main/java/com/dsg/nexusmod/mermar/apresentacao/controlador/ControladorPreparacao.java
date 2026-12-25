@@ -34,6 +34,10 @@ public final class ControladorPreparacao {
 					TipoCarta.valueOf(exigirTexto(e.tipo(), "tipo").toUpperCase()),
 					exigirTexto(e.cartaId(), "carta"));
 		}
+		if (evento instanceof EventoJogo.AdicionarRecursoTeste e) {
+			return IntencaoJogo.adicionarRecursoTeste(exigirTexto(e.tipo(), "tipo"),
+					e.cartaId(), e.quantidade());
+		}
 		return null;
 	}
 

@@ -2383,6 +2383,51 @@ class MenuAcoesFlutuanteTest {
 	}
 
 	@Test
+	void decisaoPendenteExibeNomeDaZonaNoLugarDoCodigo() {
+		Partida partida = partida();
+		partida.registrarMovimento("J1", "Z02", "");
+		partida.definirDecisaoPendente("NPC_ESPANHOL_1", "J1", "Escolher direção",
+				List.of("Z09", "Z03", Partida.OPCAO_CANCELAR_MOVIMENTO));
+		JsonObject payload = AdaptadorProtocoloJson.paraHost(partida.visaoPara("J1"));
+		TabuleiroPanel panel = new TabuleiroPanel();
+		panel.setSize(LARGURA, ALTURA);
+		panel.atualizarVisaoPublica(ModelosTeste.objeto(payload.getObject("visaoPublica").orElseThrow()),
+				"J1", Map.of(), Set.of(),
+				ModelosTeste.objeto(payload.getObject("visaoPrivada").orElse(JsonObject.empty())));
+		abrirMenuPeloNavio(panel);
+
+		pairarSobrePrincipal(panel, MenuAcoesFlutuante.AcaoPrincipal.DECISAO);
+		List<MenuAcoesFlutuante.ItemSubmenu> itens = layoutAtual(panel).submenus();
+		assertEquals(List.of("Port Royal", "Old Providence", "CANCELAR MOVIMENTO"),
+				itens.stream().map(MenuAcoesFlutuante.ItemSubmenu::rotulo).toList());
+		assertEquals(List.of("Z09", "Z03", Partida.OPCAO_CANCELAR_MOVIMENTO),
+				itens.stream().map(MenuAcoesFlutuante.ItemSubmenu::opcaoDecisao).toList());
+
+		List<String> eventos = new ArrayList<>();
+		panel.definirOuvinteMenuAcoes(new MenuAcoesFlutuante.Ouvinte() {
+			@Override
+			public void aoMover(MenuAcoesFlutuante.OpcaoMover destino) {
+			}
+
+			@Override
+			public void aoRastrear() {
+			}
+
+			@Override
+			public void aoPorto(String atividade) {
+			}
+
+			@Override
+			public void aoResolverDecisao(String decisaoId, String opcao) {
+				eventos.add(decisaoId + ":" + opcao);
+			}
+		});
+		clicarEm(panel, itens.get(0).area().centroX(), itens.get(0).area().centroY());
+		assertEquals(List.of("NPC_ESPANHOL_1:Z09"), eventos);
+		panel.liberarRecursos();
+	}
+
+	@Test
 	void rastreioBemSucedidoContraJogadorAbreDecisaoResolvivelNoMenu() {
 		Partida partida = partidaComDado(Dado.comResultadosFixos(FaceDado.SUCESSO_1, FaceDado.SUCESSO_2));
 		partida.registrarMovimento("J1", "Z01", "");
