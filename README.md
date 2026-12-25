@@ -45,7 +45,7 @@ mvn test
 
 # Empacotar o plugin
 mvn clean package -DskipTests
-# gera target/plugin-mermar-0.0.6.jar
+# gera target/plugin-mermar-0.0.7.jar
 ```
 
 `mvn test` executa hoje **857 testes** com 0 falhas
@@ -92,7 +92,7 @@ desinstalado.
 
 ```bash
 mvn clean package -DskipTests
-cp target/plugin-mermar-0.0.6.jar \
+cp target/plugin-mermar-0.0.7.jar \
    ../NexusMod/dist/target/NexusMod-app/plugins/
 ```
 
@@ -119,10 +119,10 @@ valida `plugin.version` contra a tag, compila o plugin, gera o site com
 
 ```bash
 mvn clean package -DskipTests
-python3 scripts/gerar-site.py --jar target/plugin-mermar-0.0.6.jar \
+python3 scripts/gerar-site.py --jar target/plugin-mermar-0.0.7.jar \
   --properties target/classes/plugin.properties --output site
-git tag v0.0.6
-git push origin main v0.0.6
+git tag v0.0.7
+git push origin main v0.0.7
 ```
 
 O plugin está cadastrado no catálogo central (`plugins.xml` em
@@ -310,7 +310,12 @@ O plugin Mermar possui nove telas no grupo `Mermar`:
     o turno passa para o jogador, o próprio navio é selecionado
     automaticamente e o menu abre como se tivesse sido clicado (atualizações do
     mesmo turno não reabrem o menu que o jogador fechou); pairar
-    em **Mover** lista apenas as zonas adjacentes quando no mar, e pairar em
+    em **Mover** lista as zonas marítimas adjacentes e, sobre cada destino,
+    as próximas zonas em submenus, até o limite de ações restantes e três
+    trechos. Clicar em um destino confirma a zona e o custo total antes de
+    mover (sem confirmação no modo teste). O navio é animado trecho a trecho;
+    se houver uma interrupção, como combate, para na zona alcançada e apenas
+    as ações dos trechos executados são consumidas. Pairar em
     **Porto** lista **Vender
     mercadoria**, **Comprar mercadoria**, **Visitar o estaleiro**,
     **Recrutar**, **Obter um rumor**, **Reivindicar missão** e **Enterrar
@@ -341,7 +346,7 @@ O plugin Mermar possui nove telas no grupo `Mermar`:
     conforme o contexto: com o barco no porto mostra **Desatracar** (volta ao
     mar da própria zona) e, no mar, mostra **Atracar** (entra no porto da zona
     atual, quando houver). Os submenus ficam encostados ao menu (sem vão que
-    feche o submenu ao mover o mouse). Mover, Atracar/Desatracar e Passar a vez
+    feche o submenu ao mover o mouse). Atracar/Desatracar e Passar a vez
     enviam o comando direto. **Passar a vez** só fica habilitado depois de usar
     todas as 3 ações do turno (0 restantes), exceto no modo teste, em que fica
     sempre disponível. Com a sessão de Aportar aberta (ação de porto iniciada),

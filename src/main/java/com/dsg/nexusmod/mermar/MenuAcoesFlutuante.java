@@ -41,7 +41,17 @@ final class MenuAcoesFlutuante {
 		}
 	}
 
-	record OpcaoMover(String zona, String porto, String rotulo, String detalhe) {
+	record OpcaoMover(String zona, String porto, String rotulo, String detalhe,
+			List<String> rota, List<OpcaoMover> proximas) {
+
+		OpcaoMover {
+			rota = List.copyOf(rota);
+			proximas = List.copyOf(proximas);
+		}
+
+		OpcaoMover(String zona, String porto, String rotulo, String detalhe) {
+			this(zona, porto, rotulo, detalhe, List.of(zona), List.of());
+		}
 
 		String rotuloCompleto() {
 			return detalhe == null || detalhe.isBlank() ? rotulo : rotulo + " (" + detalhe + ")";
@@ -543,11 +553,20 @@ final class MenuAcoesFlutuante {
 		}
 	}
 
+	record PainelMover(Retangulo caixa, List<ItemSubmenu> itens) {
+	}
+
 	record Layout(Retangulo caixaPrincipal, List<ItemPrincipal> itens, Retangulo caixaSubmenu,
-			List<ItemSubmenu> submenus, AcaoPrincipal submenu) {
+			List<ItemSubmenu> submenus, AcaoPrincipal submenu, List<PainelMover> niveisMover) {
+
+		Layout(Retangulo caixaPrincipal, List<ItemPrincipal> itens, Retangulo caixaSubmenu,
+				List<ItemSubmenu> submenus, AcaoPrincipal submenu) {
+			this(caixaPrincipal, itens, caixaSubmenu, submenus, submenu, List.of());
+		}
 
 		boolean dentroDePainel(double x, double y) {
-			return caixaPrincipal.contem(x, y) || (caixaSubmenu != null && caixaSubmenu.contem(x, y));
+			return caixaPrincipal.contem(x, y) || (caixaSubmenu != null && caixaSubmenu.contem(x, y))
+					|| niveisMover.stream().anyMatch(painel -> painel.caixa().contem(x, y));
 		}
 
 		int indicePrincipal(double x, double y) {
@@ -611,6 +630,8 @@ final class MenuAcoesFlutuante {
 	private volatile AcaoPrincipal submenuAtivo;
 	private AcaoPrincipal principalSobMouse;
 	private int submenuSobMouse = -1;
+	private final List<Integer> caminhoHoverMover = new ArrayList<>();
+	private int nivelHoverMover;
 	private AjudaContextual.FocoMenu focoAjuda = AjudaContextual.FocoMenu.nenhum();
 	private javax.swing.Timer timerRecolher;
 	private Runnable aoMudarMenu = () -> {
@@ -644,6 +665,7 @@ final class MenuAcoesFlutuante {
 				submenuAtivo = null;
 				principalSobMouse = null;
 				submenuSobMouse = -1;
+				caminhoHoverMover.clear();
 				definirFocoAjuda(AjudaContextual.FocoMenu.nenhum());
 				aoMudarMenu.run();
 			});
@@ -682,6 +704,8 @@ final class MenuAcoesFlutuante {
 		submenuAtivo = null;
 		principalSobMouse = null;
 		submenuSobMouse = -1;
+		caminhoHoverMover.clear();
+		nivelHoverMover = 0;
 		definirFocoAjuda(AjudaContextual.FocoMenu.nenhum());
 	}
 
@@ -691,6 +715,8 @@ final class MenuAcoesFlutuante {
 		submenuAtivo = null;
 		principalSobMouse = null;
 		submenuSobMouse = -1;
+		caminhoHoverMover.clear();
+		nivelHoverMover = 0;
 		definirFocoAjuda(AjudaContextual.FocoMenu.nenhum());
 	}
 
@@ -707,6 +733,17 @@ final class MenuAcoesFlutuante {
 		}
 		Contexto ctx = contexto == null ? Contexto.vazio() : contexto;
 		Layout layout = calcularLayout(largura, altura, anchorX, anchorY, ctx);
+		for (int nivel = layout.niveisMover().size() - 1; nivel >= 0; nivel--) {
+			for (ItemSubmenu item : layout.niveisMover().get(nivel).itens()) {
+				if (item.area().contem(x, y)) {
+					if (item.habilitado() && ouvinte != null) {
+						ouvinte.aoMover(item.destino());
+					}
+					fechar();
+					return true;
+				}
+			}
+		}
 		int indiceSub = layout.indiceSubmenu(x, y);
 		if (indiceSub >= 0) {
 			ItemSubmenu item = layout.submenus().get(indiceSub);
@@ -779,15 +816,47 @@ final class MenuAcoesFlutuante {
 		AcaoPrincipal principalAnterior = principalSobMouse;
 		AcaoPrincipal submenuAnterior = submenuAtivo;
 		int submenuIndiceAnterior = submenuSobMouse;
+		List<Integer> caminhoAnterior = List.copyOf(caminhoHoverMover);
+		int nivelAnterior = nivelHoverMover;
 
 		int indiceSub = layout.indiceSubmenu(x, y);
 		boolean dentroDoPainel = layout.dentroDePainel(x, y);
 		if (dentroDoPainel) {
 			cancelarRecolherSubmenu();
 		}
-		if (indiceSub >= 0 && submenuAtivo != null) {
+		int nivelExtra = -1;
+		int indiceExtra = -1;
+		for (int nivel = layout.niveisMover().size() - 1; nivel >= 0; nivel--) {
+			List<ItemSubmenu> itens = layout.niveisMover().get(nivel).itens();
+			for (int i = 0; i < itens.size(); i++) {
+				if (itens.get(i).area().contem(x, y)) {
+					nivelExtra = nivel + 1;
+					indiceExtra = i;
+					break;
+				}
+			}
+			if (nivelExtra >= 0) {
+				break;
+			}
+		}
+		if (nivelExtra >= 0) {
+			while (caminhoHoverMover.size() > nivelExtra) {
+				caminhoHoverMover.remove(caminhoHoverMover.size() - 1);
+			}
+			caminhoHoverMover.add(indiceExtra);
+			nivelHoverMover = nivelExtra;
+			submenuSobMouse = -1;
+			principalSobMouse = submenuAtivo;
+		} else if (indiceSub >= 0 && submenuAtivo != null) {
 			submenuSobMouse = indiceSub;
 			principalSobMouse = submenuAtivo;
+			if (submenuAtivo == AcaoPrincipal.MOVER) {
+				if (caminhoHoverMover.isEmpty() || caminhoHoverMover.get(0) != indiceSub) {
+					caminhoHoverMover.clear();
+					caminhoHoverMover.add(indiceSub);
+				}
+				nivelHoverMover = 0;
+			}
 		} else {
 			int indicePrincipal = layout.indicePrincipal(x, y);
 			submenuSobMouse = -1;
@@ -799,6 +868,9 @@ final class MenuAcoesFlutuante {
 						|| (acao == AcaoPrincipal.RASTREAR && item.habilitado())
 						|| (acao == AcaoPrincipal.DECISAO && item.habilitado());
 				submenuAtivo = abreSubmenu ? acao : null;
+				if (acao != AcaoPrincipal.MOVER) {
+					caminhoHoverMover.clear();
+				}
 			} else {
 				principalSobMouse = null;
 				if (!dentroDoPainel) {
@@ -812,7 +884,8 @@ final class MenuAcoesFlutuante {
 		}
 		definirFocoAjuda(calcularFocoAjuda(layout, ctx));
 		return principalAnterior != principalSobMouse || submenuAnterior != submenuAtivo
-				|| submenuIndiceAnterior != submenuSobMouse;
+				|| submenuIndiceAnterior != submenuSobMouse || nivelAnterior != nivelHoverMover
+				|| !caminhoAnterior.equals(caminhoHoverMover);
 	}
 
 	private AjudaContextual.FocoMenu calcularFocoAjuda(Layout layout, Contexto ctx) {
@@ -919,11 +992,18 @@ final class MenuAcoesFlutuante {
 				+ (quantidadeItens - 1) * ESPACO_PRINCIPAL;
 		double larguraPainel = Math.max(1, largura);
 		double alturaPainel = Math.max(1, altura);
+		int profundidadeMover = profundidadeMover(ctx.destinos());
+		double larguraColunaMover = Math.min(LARGURA_SUBMENU,
+				Math.max(1, (larguraPainel - 2 * MARGEM_TELA - LARGURA_PRINCIPAL) / profundidadeMover));
 		double x = anchorX + DISTANCIA_ANCORA;
 		if (x + LARGURA_PRINCIPAL > larguraPainel - MARGEM_TELA) {
 			x = anchorX - DISTANCIA_ANCORA - LARGURA_PRINCIPAL;
 		}
 		x = Math.max(MARGEM_TELA, Math.min(x, Math.max(MARGEM_TELA, larguraPainel - LARGURA_PRINCIPAL - MARGEM_TELA)));
+		if (profundidadeMover > 1) {
+			x = Math.max(MARGEM_TELA, Math.min(x,
+					larguraPainel - MARGEM_TELA - LARGURA_PRINCIPAL - larguraColunaMover * profundidadeMover));
+		}
 		double y = anchorY - alturaPrincipal / 2.0;
 		y = Math.max(MARGEM_TELA, Math.min(y, Math.max(MARGEM_TELA, alturaPainel - alturaPrincipal - MARGEM_TELA)));
 		Retangulo caixaPrincipal = new Retangulo(x, y, LARGURA_PRINCIPAL, alturaPrincipal);
@@ -1043,7 +1123,8 @@ final class MenuAcoesFlutuante {
 
 		double alturaSubmenu = PADDING_SUBMENU * 2 + submenus.size() * ALTURA_ITEM_SUBMENU
 				+ Math.max(0, submenus.size() - 1) * ESPACO_SUBMENU;
-		double larguraSub = LARGURA_SUBMENU;
+		double larguraSub = submenuAtivo == AcaoPrincipal.MOVER && profundidadeMover > 1
+				? larguraColunaMover : LARGURA_SUBMENU;
 		double xSub = x + LARGURA_PRINCIPAL;
 		if (xSub + larguraSub > larguraPainel - MARGEM_TELA) {
 			xSub = x - larguraSub;
@@ -1069,8 +1150,52 @@ final class MenuAcoesFlutuante {
 					item.detalhe(), area, item.habilitado(), item.cabecalho(), item.missaoId(),
 					item.opcaoDecisao()));
 		}
+		List<PainelMover> niveisMover = new ArrayList<>();
+		if (submenuAtivo == AcaoPrincipal.MOVER) {
+			List<ItemSubmenu> nivelAtual = submenusComArea;
+			Retangulo caixaAtual = caixaSubmenu;
+			for (int indice : caminhoHoverMover) {
+				if (indice < 0 || indice >= nivelAtual.size()) {
+					break;
+				}
+				ItemSubmenu pai = nivelAtual.get(indice);
+				if (pai.destino() == null || pai.destino().proximas().isEmpty()) {
+					break;
+				}
+				List<OpcaoMover> proximas = pai.destino().proximas();
+				double alturaNivel = PADDING_SUBMENU * 2 + proximas.size() * ALTURA_ITEM_SUBMENU
+						+ Math.max(0, proximas.size() - 1) * ESPACO_SUBMENU;
+				double xNivel = caixaAtual.x() + caixaAtual.largura();
+				double yNivel = Math.max(MARGEM_TELA,
+						Math.min(pai.area().y() - PADDING_SUBMENU,
+								Math.max(MARGEM_TELA, alturaPainel - alturaNivel - MARGEM_TELA)));
+				Retangulo caixaNivel = new Retangulo(xNivel, yNivel, larguraSub, alturaNivel);
+				List<ItemSubmenu> itensNivel = new ArrayList<>();
+				for (int i = 0; i < proximas.size(); i++) {
+					OpcaoMover destino = proximas.get(i);
+					Retangulo area = new Retangulo(xNivel + PADDING_SUBMENU,
+							yNivel + PADDING_SUBMENU + i * (ALTURA_ITEM_SUBMENU + ESPACO_SUBMENU),
+							larguraSub - PADDING_SUBMENU * 2, ALTURA_ITEM_SUBMENU);
+					itensNivel.add(new ItemSubmenu(null, destino, destino.rotuloCompleto(), area,
+							ctx.podeConsumirAcao()));
+				}
+				nivelAtual = List.copyOf(itensNivel);
+				caixaAtual = caixaNivel;
+				niveisMover.add(new PainelMover(caixaNivel, nivelAtual));
+			}
+		}
 		return new Layout(caixaPrincipal, List.copyOf(itens), caixaSubmenu, List.copyOf(submenusComArea),
-				submenuAtivo);
+				submenuAtivo, List.copyOf(niveisMover));
+	}
+
+	private static int profundidadeMover(List<OpcaoMover> opcoes) {
+		int profundidade = 1;
+		for (OpcaoMover opcao : opcoes) {
+			if (!opcao.proximas().isEmpty()) {
+				profundidade = Math.max(profundidade, 1 + profundidadeMover(opcao.proximas()));
+			}
+		}
+		return profundidade;
 	}
 
 	private static ItemSubmenu itemResolverRumor(Contexto ctx, boolean habilitado) {
@@ -1136,6 +1261,15 @@ final class MenuAcoesFlutuante {
 			desenharPainelPrincipal(g, layout, ctx);
 			if (layout.caixaSubmenu() != null) {
 				desenharSubmenu(g, layout);
+			}
+			for (int i = 0; i < layout.niveisMover().size(); i++) {
+				PainelMover nivel = layout.niveisMover().get(i);
+				int hoverAnterior = submenuSobMouse;
+				submenuSobMouse = nivelHoverMover == i + 1 && caminhoHoverMover.size() > i + 1
+						? caminhoHoverMover.get(i + 1) : -1;
+				desenharSubmenu(g, new Layout(layout.caixaPrincipal(), layout.itens(), nivel.caixa(),
+						nivel.itens(), AcaoPrincipal.MOVER));
+				submenuSobMouse = hoverAnterior;
 			}
 			desenharAviso(g, layout.caixaPrincipal(), ctx.aviso(), largura, altura);
 			desenharTooltip(g, layout, largura, altura);
@@ -1308,6 +1442,10 @@ final class MenuAcoesFlutuante {
 				g.setColor(corTexto);
 				g.drawString(limitar(g, item.rotulo(), (int) (area.largura() - 38)),
 						(float) (area.x() + 32), (float) (area.centroY() + 5));
+				if (item.destino() != null && !item.destino().proximas().isEmpty()) {
+					g.drawString("›", (float) (area.x() + area.largura() - 14),
+							(float) (area.centroY() + 5));
+				}
 			}
 		}
 	}

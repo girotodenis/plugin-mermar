@@ -416,6 +416,21 @@ class EventoNpcTest {
 	}
 
 	@Test
+	void entradaEmZonaComPirataQueRastreiaSinalizaInterrupcaoDoMovimento() {
+		Partida partida = FixtureFase10.partida(Dado.comSorteio(() -> FaceDado.SUCESSO_1),
+				FixtureFase10.EVENTO_NEUTRO);
+		partida.rodada();
+		partida.inserirNpc(pirata("NPC-PI", TipoNavio.ESCUNA, "Z01"));
+
+		Partida.ResultadoComando movimento = partida.aplicarComando("J1", 1, mover("Z01", ""));
+
+		assertTrue(movimento.resultado().getBoolean("movimentoInterrompido").orElse(false));
+		assertTrue(partida.emCombate());
+		assertEquals("Z01", partida.posicaoNavio("J1").zonaId());
+		assertEquals(2, partida.acoesRestantes());
+	}
+
+	@Test
 	void ordemDasBatalhasDeVariosNpcsHostisUEscolhidaAleatoriamente() {
 		String[] cenarios = { "NEUTRA", "INVERSA" };
 		for (String cenario : cenarios) {

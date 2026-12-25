@@ -9,7 +9,7 @@ import com.dsg.nexusmod.controller.NotificationService;
 import com.dsg.nexusmod.ui.TaskNotificationType;
 
 /**
- * Encaminha avisos de erro e resultados de testes de perícia (sucesso ou
+ * Encaminha avisos, erros e resultados de testes de perícia (sucesso ou
  * falha) ao sistema de notificações do NexusMod, sem substituir o feedback
  * local de cada tela. Quando nenhum host está conectado (por exemplo, em
  * testes ou telas criadas fora do NexusMod), as chamadas são ignoradas.
@@ -26,6 +26,10 @@ final class Notificador {
 
 	void erro(String mensagem) {
 		enviar(mensagem, TaskNotificationType.ERROR);
+	}
+
+	void aviso(String mensagem) {
+		enviar(mensagem, TaskNotificationType.WARN);
 	}
 
 	void resultadoTeste(String mensagem, boolean sucesso) {

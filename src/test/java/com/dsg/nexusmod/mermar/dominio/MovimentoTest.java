@@ -348,6 +348,7 @@ class MovimentoTest {
 
 		Partida.ResultadoComando movimento = partida.aplicarComando("J1", 1, mover("Z01", ""));
 		assertTrue(movimento.aplicado());
+		assertTrue(movimento.resultado().getBoolean("movimentoInterrompido").orElse(false));
 		assertEquals(PosicaoNavio.noMar("Z01"), partida.posicaoNavio("J1"));
 		assertEquals(2, partida.acoesRestantes());
 		assertNotNull(partida.decisaoPendente());

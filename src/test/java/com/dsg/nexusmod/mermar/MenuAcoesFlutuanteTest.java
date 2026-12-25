@@ -10,13 +10,17 @@ import java.awt.Graphics2D;
 import java.awt.event.MouseEvent;
 import java.awt.image.BufferedImage;
 import java.math.BigDecimal;
+import java.net.ServerSocket;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.Set;
 import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.function.Predicate;
+
+import javax.swing.SwingUtilities;
 
 import org.junit.jupiter.api.Test;
 
@@ -28,6 +32,8 @@ import com.dsg.nexusmod.mermar.dominio.Carta;
 import com.dsg.nexusmod.mermar.dominio.Catalogo;
 import com.dsg.nexusmod.mermar.dominio.Dado;
 import com.dsg.nexusmod.mermar.dominio.FaceDado;
+import com.dsg.nexusmod.mermar.dominio.GanchosPartida;
+import com.dsg.nexusmod.mermar.dominio.JanelaSuspensao;
 import com.dsg.nexusmod.mermar.dominio.Partida;
 import com.dsg.nexusmod.mermar.dominio.PosicaoNavio;
 import com.dsg.nexusmod.mermar.dominio.Preparacao;
@@ -519,6 +525,207 @@ class MenuAcoesFlutuanteTest {
 		assertTrue(movidos.get(0).porto().isBlank());
 		assertFalse(panel.menuAcoes().isAberto(), "menu fecha após o destino ser selecionado");
 		panel.liberarRecursos();
+	}
+
+	@Test
+	void submenuMoverExpandeRotaECliqueNoTerceiroNivelPreservaOsTresTrechos() {
+		Partida partida = partida();
+		partida.registrarMovimento("J1", "Z02", "");
+		TabuleiroPanel panel = painelCom(partida);
+		List<MenuAcoesFlutuante.OpcaoMover> movidos = new ArrayList<>();
+		panel.definirOuvinteMenuAcoes(new MenuAcoesFlutuante.Ouvinte() {
+			@Override
+			public void aoMover(MenuAcoesFlutuante.OpcaoMover destino) {
+				movidos.add(destino);
+			}
+
+			@Override
+			public void aoRastrear() {
+			}
+
+			@Override
+			public void aoPorto(String atividade) {
+			}
+		});
+		abrirMenuPeloNavio(panel);
+		pairarSobrePrincipal(panel, MenuAcoesFlutuante.AcaoPrincipal.MOVER);
+		MenuAcoesFlutuante.ItemSubmenu primeiro = layoutAtual(panel).submenus().stream()
+				.filter(item -> item.destino() != null && item.destino().proximas().stream()
+						.anyMatch(proxima -> !proxima.proximas().isEmpty()))
+				.findFirst().orElseThrow();
+		moverMouse(panel, primeiro.area().centroX(), primeiro.area().centroY());
+		MenuAcoesFlutuante.ItemSubmenu segundo = layoutAtual(panel).niveisMover().get(0).itens().stream()
+				.filter(item -> !item.destino().proximas().isEmpty()).findFirst().orElseThrow();
+		moverMouse(panel, segundo.area().centroX(), segundo.area().centroY());
+		MenuAcoesFlutuante.ItemSubmenu terceiro = layoutAtual(panel).niveisMover().get(1).itens().get(0);
+		assertEquals(List.of(primeiro.destino().zona(), segundo.destino().zona(), terceiro.destino().zona()),
+				terceiro.destino().rota());
+		assertFalse(terceiro.destino().rota().contains("Z02"));
+		clicarEm(panel, terceiro.area().centroX(), terceiro.area().centroY());
+		assertEquals(List.of(terceiro.destino()), movidos);
+		panel.liberarRecursos();
+	}
+
+	@Test
+	void profundidadeDoMenuRespeitaAcoesRestantes() {
+		Partida partida = partida();
+		partida.registrarMovimento("J1", "Z02", "");
+		JsonObject publica = partida.visaoPublicaPara("J1").paraJson();
+		for (int restantes = 1; restantes <= 3; restantes++) {
+			JsonObject.Builder visao = JsonObject.builder();
+			for (String chave : publica.keys()) {
+				visao.put(chave, publica.get(chave));
+			}
+			visao.put("acoesRestantes", BigDecimal.valueOf(restantes));
+			TabuleiroPanel panel = new TabuleiroPanel();
+			panel.setSize(LARGURA, ALTURA);
+			panel.atualizarVisaoPublica(visao.build(), "J1", Map.of(), Set.of(), cargaDeTeste());
+			List<MenuAcoesFlutuante.OpcaoMover> nivel = panel.contextoMenuAtual().destinos();
+			for (int profundidade = 1; profundidade <= restantes; profundidade++) {
+				assertFalse(nivel.isEmpty());
+				assertEquals(profundidade, nivel.get(0).rota().size());
+				nivel = nivel.get(0).proximas();
+			}
+			assertTrue(nivel.isEmpty());
+			panel.liberarRecursos();
+		}
+	}
+
+	@Test
+	void rotaEmRedeExecutaCadaTrechoComUmaAcao() throws Exception {
+		verificarRotaEmRede(false, 2);
+	}
+
+	@Test
+	void rotaEmRedeDeTresTrechosConsomeTresAcoes() throws Exception {
+		verificarRotaEmRede(false, 3);
+	}
+
+	@Test
+	void rotaEmRedeParaNaZonaDeInterrupcaoSemConsumirTrechosRestantes() throws Exception {
+		verificarRotaEmRede(true, 2);
+	}
+
+	private void verificarRotaEmRede(boolean interromper, int trechos) throws Exception {
+		int porta;
+		try (ServerSocket socket = new ServerSocket(0)) {
+			porta = socket.getLocalPort();
+		}
+		ConfiguracaoRede config = new ConfiguracaoRede(porta, 2, 2, false, 2000, 10000, 30000);
+		MermarEstadoJogo host = new MermarEstadoJogo(Catalogo.carregar(), config);
+		MermarEstadoJogo convidado = new MermarEstadoJogo(Catalogo.carregar(), config);
+		MermarTelaController[] controller = new MermarTelaController[1];
+		try {
+			host.rede().hospedar("Sala", "Host", porta);
+			convidado.rede().entrar("127.0.0.1", porta, "Convidado");
+			convidado.rede().cliente().marcarPronto(true);
+			var servidor = host.rede().servidor();
+			assertTrue(aguardarCondicao(() -> servidor.salaSnapshot().participantes().size() == 2
+					&& servidor.salaSnapshot().participante(convidado.rede().cliente().idJogador()).pronto(), 5000));
+			host.rede().cliente().iniciarPartida();
+			assertTrue(aguardarCondicao(() -> servidor.partida() != null, 5000));
+			host.rede().cliente().escolherNavio(TipoNavio.ESCUNA);
+			convidado.rede().cliente().escolherNavio(TipoNavio.CARAVELA);
+			assertTrue(aguardarCondicao(() -> servidor.partida().preparacao().revelada()
+					&& !servidor.partida().jogadorAtivo().isBlank(), 5000));
+			Partida partida = servidor.partida();
+			String jogador = partida.jogadorAtivo();
+			MermarEstadoJogo ativo = jogador.equals(host.rede().cliente().idJogador()) ? host : convidado;
+			long sequenciaResumo = ativo.rede().cliente().enviarComando(
+					JsonObject.builder().put("acao", Partida.ACAO_CONFIRMAR_RESUMO).build()).sequencia();
+			assertTrue(aguardarCondicao(() -> partida.ultimaSequencia(jogador) >= sequenciaResumo, 5000));
+			partida.definirModoTeste(true);
+			while (!partida.npcs().isEmpty()) {
+				partida.removerNpcDerrotado(partida.npcs().get(0).id());
+			}
+			partida.registrarMovimento(jogador, "Z02", "");
+			if (interromper) {
+				partida.definirGanchos(new GanchosPartida() {
+					@Override
+					public Optional<JanelaSuspensao> aoEntrarNoMar(Partida p, String id, PosicaoNavio origem,
+							PosicaoNavio destino) {
+						return Optional.of(JanelaSuspensao.de("NPC-TESTE", id, "Encontro no mar",
+								List.of("CONTINUAR")));
+					}
+				});
+			}
+			servidor.publicarEstadoPartida();
+			assertTrue(aguardarCondicao(() -> ativo.ultimoEstadoPartida() != null
+					&& ativo.ultimoEstadoPartida().getObject("visaoPublica")
+							.flatMap(publica -> publica.getBoolean("modoTeste")).orElse(false), 5000));
+			String[] destinos = new String[trechos];
+			double[] posicoes = new double[6];
+			SwingUtilities.invokeAndWait(() -> {
+				controller[0] = new MermarTelaController(ativo);
+				TabuleiroPanel panel = controller[0].tabuleiro();
+				panel.setSize(LARGURA, ALTURA);
+				controller[0].onInit(new UiHostFake());
+				TabuleiroPanel.PosicaoNavioProprio origem = panel.posicaoNavioProprio();
+				posicoes[0] = origem.x();
+				posicoes[1] = origem.y();
+				abrirMenuPeloNavio(panel);
+				pairarSobrePrincipal(panel, MenuAcoesFlutuante.AcaoPrincipal.MOVER);
+				MenuAcoesFlutuante.ItemSubmenu primeiro = layoutAtual(panel).submenus().stream()
+						.filter(item -> item.destino() != null && item.destino().proximas().stream()
+								.anyMatch(proxima -> trechos == 2 || !proxima.proximas().isEmpty()))
+						.findFirst().orElseThrow();
+				moverMouse(panel, primeiro.area().centroX(), primeiro.area().centroY());
+				MenuAcoesFlutuante.ItemSubmenu segundo = layoutAtual(panel).niveisMover().get(0).itens().stream()
+						.filter(item -> trechos == 2 || !item.destino().proximas().isEmpty())
+						.findFirst().orElseThrow();
+				destinos[0] = primeiro.destino().zona();
+				destinos[1] = segundo.destino().zona();
+				MenuAcoesFlutuante.ItemSubmenu escolhido = segundo;
+				if (trechos == 3) {
+					moverMouse(panel, segundo.area().centroX(), segundo.area().centroY());
+					escolhido = layoutAtual(panel).niveisMover().get(1).itens().get(0);
+					destinos[2] = escolhido.destino().zona();
+				}
+				clicarEm(panel, escolhido.area().centroX(), escolhido.area().centroY());
+			});
+			assertTrue(aguardarCondicao(() -> partida.posicaoNavio(jogador).zonaId()
+					.equals(interromper ? destinos[0] : destinos[trechos - 1]), 6000));
+			if (interromper) {
+				assertTrue(aguardarCondicao(() -> partida.decisaoPendente() != null, 3000));
+				boolean[] animando = new boolean[1];
+				for (int tentativa = 0; tentativa < 50 && !animando[0]; tentativa++) {
+					SwingUtilities.invokeAndWait(() -> animando[0] = controller[0].tabuleiro().animandoMovimento());
+					if (!animando[0]) {
+						Thread.sleep(10);
+					}
+				}
+				assertTrue(animando[0], "o trecho confirmado deve ser animado");
+				Thread.sleep(150);
+				SwingUtilities.invokeAndWait(() -> {
+					TabuleiroPanel.PosicaoNavioProprio durante = controller[0].tabuleiro().posicaoNavioProprio();
+					posicoes[2] = durante.x();
+					posicoes[3] = durante.y();
+				});
+				Thread.sleep(1000);
+				SwingUtilities.invokeAndWait(() -> {
+					TabuleiroPanel.PosicaoNavioProprio fim = controller[0].tabuleiro().posicaoNavioProprio();
+					posicoes[4] = fim.x();
+					posicoes[5] = fim.y();
+				});
+				double percurso = Math.hypot(posicoes[4] - posicoes[0], posicoes[5] - posicoes[1]);
+				double percorrido = Math.hypot(posicoes[2] - posicoes[0], posicoes[3] - posicoes[1]);
+				assertTrue(percorrido > 0 && percorrido < percurso, "barco deve estar entre origem e destino");
+				assertEquals(destinos[0], partida.posicaoNavio(jogador).zonaId());
+				assertEquals(2, partida.acoesRestantes());
+				assertEquals(sequenciaResumo + 1, partida.ultimaSequencia(jogador));
+			} else {
+				if (trechos == 2) {
+					assertEquals(1, partida.acoesRestantes());
+				}
+				assertEquals(sequenciaResumo + trechos, partida.ultimaSequencia(jogador));
+			}
+		} finally {
+			if (controller[0] != null) {
+				SwingUtilities.invokeAndWait(controller[0]::onDispose);
+			}
+			convidado.encerrar();
+			host.encerrar();
+		}
 	}
 
 	@Test

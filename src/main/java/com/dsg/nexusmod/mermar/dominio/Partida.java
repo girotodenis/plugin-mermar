@@ -1125,17 +1125,22 @@ public final class Partida {
 					.put("teste", testeAporte.paraJson())
 					.put("habilidade", habilidadeAporte);
 		}
-		JsonObject extra = extraMovimento.build();
+		boolean movimentoInterrompido = false;
 		if (!destino.emPorto()) {
 			boolean abriuSuspensao = verificarRastreioNpcs(jogadorId, "ENTRADA_MAR");
 			if (!abriuSuspensao) {
 				Optional<JanelaSuspensao> suspensao = ganchos.aoEntrarNoMar(this, jogadorId, origem, destino);
 				if (suspensao.isPresent()) {
 					abrirJanelaSuspensao(suspensao.get(), this::avancarTurnoSeSemAcoes);
+					abriuSuspensao = true;
 				}
 			}
+			movimentoInterrompido = abriuSuspensao;
 		}
-		return new ResultadoAcao(detalhe, extra, false);
+		if (movimentoInterrompido) {
+			extraMovimento.put("movimentoInterrompido", true);
+		}
+		return new ResultadoAcao(detalhe, extraMovimento.build(), false);
 	}
 
 	/** Destinos de movimento permitidos pelas regras atuais, sem executar ações. */

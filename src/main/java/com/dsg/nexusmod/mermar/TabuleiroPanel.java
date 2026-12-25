@@ -225,6 +225,14 @@ public class TabuleiroPanel extends JPanel {
 	private boolean modoTeste;
 	private boolean sessaoPortoAtiva;
 	private String aguardandoJogador = "";
+	private AnimacaoNavio animacaoNavio;
+	private Runnable aoTerminarMovimento;
+	private boolean movimentoEmAndamento;
+
+	private record AnimacaoNavio(double origemX, double origemY, long inicio) {
+	}
+
+	private static final long DURACAO_MOVIMENTO_NS = 600_000_000L;
 
 	private double distanciaPercorrida;
 	private BufferedImage cacheMapa;
@@ -373,7 +381,42 @@ public class TabuleiroPanel extends JPanel {
 
 	void avancarQuadro() {
 		distanciaPercorrida = (distanciaPercorrida + PASSO_POR_QUADRO) % perimetroRota;
+		if (animacaoNavio != null && System.nanoTime() - animacaoNavio.inicio() >= DURACAO_MOVIMENTO_NS) {
+			animacaoNavio = null;
+			Runnable concluido = aoTerminarMovimento;
+			aoTerminarMovimento = null;
+			if (concluido != null) {
+				concluido.run();
+			}
+		}
 		repaint();
+	}
+
+	void definirMovimentoEmAndamento(boolean ativo) {
+		movimentoEmAndamento = ativo;
+		if (ativo) {
+			menuAcoes.fechar();
+		} else {
+			animacaoNavio = null;
+			aoTerminarMovimento = null;
+		}
+	}
+
+	boolean modoTeste() {
+		return modoTeste;
+	}
+
+	boolean animandoMovimento() {
+		return animacaoNavio != null && timer.isRunning();
+	}
+
+	void aoTerminarMovimento(Runnable acao) {
+		if (animacaoNavio == null || !timer.isRunning()) {
+			animacaoNavio = null;
+			acao.run();
+		} else {
+			aoTerminarMovimento = acao;
+		}
 	}
 
 	PosicaoRota posicaoToken() {
@@ -486,6 +529,7 @@ public class TabuleiroPanel extends JPanel {
 			limparVisao();
 			return;
 		}
+		NavioTela navioAnterior = localizarMeuNavio(calcularNaviosTela(getWidth(), getHeight()));
 		this.atividadesPortoUtilizadas = atividadesPortoUtilizadas == null ? Set.of()
 				: Set.copyOf(atividadesPortoUtilizadas);
 		lerTripulacao(visaoPrivada);
@@ -606,6 +650,14 @@ public class TabuleiroPanel extends JPanel {
 		});
 		naviosRender.clear();
 		naviosRender.addAll(novosNavios);
+		NavioTela navioAtual = localizarMeuNavio(calcularNaviosTela(getWidth(), getHeight()));
+		if (movimentoEmAndamento && navioAnterior != null && navioAtual != null
+				&& navioAnterior.navio().jogador().equals(navioAtual.navio().jogador())
+				&& !navioAnterior.navio().zona().equals(navioAtual.navio().zona())
+				&& navioAnterior.posicionado() && navioAtual.posicionado() && getWidth() > 0 && getHeight() > 0) {
+			animacaoNavio = new AnimacaoNavio(navioAnterior.px() / getWidth(),
+					navioAnterior.py() / getHeight(), System.nanoTime());
+		}
 
 		List<NpcRender> novosNpcs = new ArrayList<>();
 		JsonObject origemNpcs = visaoPublica.getArray("npcs").isPresent() ? visaoPublica : mesa;
@@ -664,6 +716,9 @@ public class TabuleiroPanel extends JPanel {
 	}
 
 	public void limparVisao() {
+		animacaoNavio = null;
+		aoTerminarMovimento = null;
+		movimentoEmAndamento = false;
 		jogadoresOrdem = List.of();
 		meuJogadorId = "";
 		partidaEncerrada = false;
@@ -1122,6 +1177,12 @@ public class TabuleiroPanel extends JPanel {
 			if (posicionado) {
 				px = pxPorIndice[i];
 				py = pyPorIndice[i];
+				if (baseNavio.navio().proprio() && animacaoNavio != null) {
+					double progresso = Math.max(0, Math.min(1,
+							(System.nanoTime() - animacaoNavio.inicio()) / (double) DURACAO_MOVIMENTO_NS));
+					px = animacaoNavio.origemX() * largura * (1 - progresso) + px * progresso;
+					py = animacaoNavio.origemY() * altura * (1 - progresso) + py * progresso;
+				}
 			} else {
 				px = 44 + pendentes * s * 4.5;
 				py = altura - 38;
@@ -1397,6 +1458,9 @@ public class TabuleiroPanel extends JPanel {
 	 * próprio navio no tabuleiro.
 	 */
 	boolean abrirMenuAcoes() {
+		if (movimentoEmAndamento) {
+			return false;
+		}
 		NavioTela meu = localizarMeuNavio(calcularNaviosTela(getWidth(), getHeight()));
 		if (meu == null) {
 			return false;
@@ -1425,6 +1489,9 @@ public class TabuleiroPanel extends JPanel {
 	}
 
 	private void tratarCliqueMenu(MouseEvent e) {
+		if (movimentoEmAndamento) {
+			return;
+		}
 		int largura = getWidth();
 		int altura = getHeight();
 		if (largura <= 0 || altura <= 0) {
@@ -2022,10 +2089,17 @@ public class TabuleiroPanel extends JPanel {
 	}
 
 	private List<MenuAcoesFlutuante.OpcaoMover> destinosMenu(NavioRender navio) {
-		List<MenuAcoesFlutuante.OpcaoMover> destinos = new ArrayList<>();
 		String zonaId = navio.zona() == null ? "" : navio.zona();
 		boolean emPorto = "PORTO".equalsIgnoreCase(navio.local());
 		if (emPorto) {
+			return List.of();
+		}
+		return destinosMenu(zonaId, List.of(zonaId), Math.min(3, acoesRestantes));
+	}
+
+	private List<MenuAcoesFlutuante.OpcaoMover> destinosMenu(String zonaId, List<String> visitadas, int restantes) {
+		List<MenuAcoesFlutuante.OpcaoMover> destinos = new ArrayList<>();
+		if (restantes <= 0) {
 			return List.of();
 		}
 		int indiceZona = indiceDaZona(zonaId);
@@ -2033,12 +2107,16 @@ public class TabuleiroPanel extends JPanel {
 		if (zonaAtual != null) {
 			for (String adjacente : zonaAtual.adjacentes()) {
 				int indiceAdjacente = indiceDaZona(adjacente);
-				if (indiceAdjacente < 0) {
+				if (indiceAdjacente < 0 || visitadas.contains(adjacente)) {
 					continue;
 				}
 				ZonaRender zonaAdjacente = zonasRender.get(indiceAdjacente);
+				List<String> caminho = new ArrayList<>(visitadas);
+				caminho.add(adjacente);
 				destinos.add(new MenuAcoesFlutuante.OpcaoMover(zonaAdjacente.id(), "",
-						rotuloZona(zonaAdjacente, indiceAdjacente), "Mar"));
+						rotuloZona(zonaAdjacente, indiceAdjacente), "Mar",
+						List.copyOf(caminho.subList(1, caminho.size())),
+						destinosMenu(adjacente, caminho, restantes - 1)));
 			}
 		}
 		return List.copyOf(destinos);
