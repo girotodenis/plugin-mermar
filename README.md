@@ -84,7 +84,45 @@ estão no JAR do núcleo; um consumidor independente pode fornecer os dados
 programaticamente pelo modelo ou fornecer os recursos XML pelo seu próprio
 `ClassLoader` ao adaptador `CatalogoXml`.
 
-## Arquitetura MVC e consumo da biblioteca
+## Arquitetura
+
+O projeto separa três responsabilidades que antes ficavam misturadas: **domínio
+e regras autoritativas** (`Partida`, preparação, combate, visões),
+**aplicação/fluxo reutilizável** (casos de uso, portas, fluxo de telas, rota de
+movimento, previsões) e **apresentação** (models, eventos, controllers neutros e
+as views Swing do plugin). O servidor continua sendo a única autoridade: o
+cliente envia intenções tipadas e recebe apenas a visão autorizada para a sua
+identidade.
+
+### Visão geral dos módulos
+
+| Módulo | Conteúdo | Dependências de compilação | Artefato |
+|---|---|---|---|
+| `mermar-core` | domínio, aplicação/casos de uso, fluxo, rota, previsões, apresentação neutra, catálogo e `CatalogoXml` | somente JDK (`java.base` e `java.xml`); JUnit em `test` | `mermar-core-0.0.7.jar` e `mermar-core-0.0.7-tests.jar` |
+| `mermar-rede` | protocolo, `ServidorPartida`/`ClientePartida`, `SessaoRede`, túnel `bore`, `BarramentoRede`, adaptadores de protocolo e porta remota | `mermar-core`; `nexusmod-api` (adaptador JSON do host); `slf4j-api` (`provided`) | `mermar-rede-0.0.7.jar` |
+| `plugin-mermar` | views Swing/Java2D, controllers e adaptadores de borda, providers PF4J, recursos de arte | `mermar-core`, `mermar-rede`; `nexusmod-api`; `slf4j-api` e `flatlaf` (`provided`) | `plugin-mermar-0.0.7.jar` (shade incorpora core e rede, sem APIs do host) |
+| `consumidor-teste` | prova de reutilização do núcleo sem plugin/host/rede | `mermar-core` + JUnit (`test`) | projeto Maven independente, fora do reator |
+
+```text
+mermar-core (biblioteca independente do host)
+├── dominio/        Partida, Preparacao, regras, catálogo, visões autorizadas, JSON neutro
+├── aplicacao/      ServicoPartida, portas (local/remota), fluxo, rota, previsões
+├── apresentacao/   ModeloPartida, EventoJogo, ControladorPartida (sem Swing/JSON do host)
+└── recursos/       CatalogoXml (carregador XML → modelo Catalogo)
+
+mermar-rede (adaptador de protocolo e transporte; opcional)
+├── Protocolo/Envelope/TipoMensagem   framing 4 bytes big-endian + JSON UTF-8
+├── ServidorPartida/ClientePartida/SessaoRede/BarramentoRede(Executor)
+├── AdaptadorProtocoloJson            JSON neutro do núcleo ↔ JSON do host
+└── AdaptadorPartidaRemota            PortaPartida sobre o cliente de rede
+
+plugin-mermar (apresentação Swing + integração PF4J)
+├── MermarPlugin / providers PF4J / plugin.properties / arte
+├── MermarEstadoJogo, MermarTelaController, MermarAcoesController, MermarSalaController
+├── AdaptadorEventosRede, ControladorSala   (única borda com protocolo/JSON)
+├── ExecutorEdtSwing, AgendadorEdtSwing, AdaptadorVisaoFluxo, AdaptadorRotaRede
+└── telas Swing, tabuleiro/menus, catálogos visuais, editor de mapa
+```
 
 ### Camadas e limites de dependência
 
@@ -114,6 +152,13 @@ plugin-mermar: views Swing, AdaptadorEventosRede/ControladorSala, PF4J e arte
   runtime). `mermar-rede` e o plugin ficam fora do caminho necessário para
   jogar em uma apresentação local; a rede entra por `PortaPartida`/
   `AdaptadorPartidaRemota` quando o consumidor quiser usá-la.
+- `mermar-core` não pode importar `com.dsg.nexusmod.json.*` (JSON do host),
+  `javax.swing`/`java.awt`, `org.pf4j`, `java.net`/sockets, `org.slf4j` nem
+  classes do plugin. A conversão de/para o JSON do host vive somente em
+  `mermar-rede` (`AdaptadorProtocoloJson`) e na borda do plugin.
+- `mermar-rede` pode depender de `mermar-core` e das APIs do host para
+  protocolo/log; o plugin pode depender de ambos e das APIs do host para
+  Swing/FlatLaf. `mermar-rede` e `plugin-mermar` não são dependências do núcleo.
 - `ModeloPartida` deriva de uma `VisaoJogador` já autorizada e contém apenas
   visão pública, visão privada do próprio jogador, preparação e decisão
   autorizadas. `ObjetoApresentacao`/`ListaApresentacao` são valores neutros,
@@ -123,7 +168,273 @@ plugin-mermar: views Swing, AdaptadorEventosRede/ControladorSala, PF4J e arte
   validam regras; o resultado de uma rejeição chega tipado (`ErroJogo`/
   `RegraJogoException`) e a visão permanece autorizada por identidade.
 
-### Consumir a biblioteca sem o plugin
+### Núcleo — domínio (`mermar-core/.../dominio`)
+
+- **`Partida`** é o agregado canônico sincronizado: aplica comandos por
+  identidade/sequência (`aplicarComando(jogadorId, sequencia, ComandoJogo)`),
+  valida invariantes, mantém turnos, fases, decisões pendentes, combate,
+  porto/comércio, rumores, missões, saque, sucessão e encerramento. Devolve
+  `Partida.ResultadoComando` (`aplicado`, `duplicado`, `sequencia`,
+  `resultado`) e gera `VisaoJogador` por destinatário (`visaoPara`). Não tem
+  estado global nem depende de UI/rede.
+- **`Preparacao`** conduz sorteio/baralho, escolha secreta de capitão/
+  embarcação e draft, mantendo visão pública e privada por jogador.
+- **`DiarioComandos`** registra a última sequência e os resultados idempotentes
+  por jogador; reenviar a mesma sequência devolve o resultado anterior com
+  `duplicado=true` sem reaplicar o comando.
+- **`VisaoPublica` / `VisaoPrivada` / `VisaoPreparacao` / `VisaoJogador`**
+  encapsulam cópias defensivas da visão autorizada. `VisaoJogador` reúne a
+  visão pública (idêntica para todos), a privada do destinatário, a preparação
+  e a decisão pendente somente quando pertencem a ele.
+- **Regras e políticas:** `Combate`, `Tabuleiro`, `RegrasComercioPorto`,
+  `RegrasEstaleiro`, `RegrasRumor` (compartilhadas entre agregado e
+  previsões), políticas de troca/revelação/descarte/ouro enterrado e
+  `RegraJogoException` para rejeições de regra.
+- **Aleatoriedade:** `Aleatoriedade` e `Dado` são injetados (`deProducao()`/
+  `aleatorio()` em produção; `comSorteio`/`comResultadosFixos` em testes).
+- **Catálogo:** `Catalogo` é um modelo imutável de dados; o carregador XML
+  `recursos.CatalogoXml` valida e converte os recursos `mermar/catalogos/*.xml`
+  (parser DOM com proteção XXE/DTD externa). Um consumidor independente pode
+  usar `Catalogo.de(new Catalogo.Dados(...))` sem XML.
+- **JSON neutro:** `dominio.json` (`ObjetoJson`, `ListaJson`, `TextoJson`,
+  `NumeroJson`, `BooleanoJson`, `NuloJson`, `ValorJson`) é o documento neutro
+  de comandos/resultados/visões dentro do núcleo, independente do JSON do host.
+
+### Núcleo — aplicação (`mermar-core/.../aplicacao`)
+
+- **`ServicoPartida`** é a fachada dos casos de uso autoritativos: recebe
+  `IntencaoJogo`/ações tipadas, valida identidade e sequência, devolve
+  `ResultadoJogo` e visões. É a mesma fachada usada pelo servidor, pelo
+  adaptador local e por `PoliticaJogadorAutomatico`.
+- **`IntencaoJogo` / `ResultadoJogo`** são os contratos tipados de
+  entrada/saída. `IntencaoJogo` apenas monta o documento neutro do comando;
+  nenhuma regra é decidida nele. `ResultadoJogo` preserva `aplicado`,
+  `duplicado`, `sequencia`, `resultado` e expõe acesso tipado a
+  `rejeitado`, `codigo`, `detalhe` etc.
+- **`PoliticaJogadorAutomatico`** é a política testável dos jogadores
+  automáticos do modo teste (escolha de embarcação, draft/decisões, sucessor,
+  navegação); produz apenas intenções, limitada a `LIMITE_PASSOS` comandos por
+  chamada, e não valida regras.
+- **Portas (`aplicacao.porta`):** `PortaPartida` (`jogadorId`, `visao`,
+  `sala`, `executar(IntencaoJogo)`, `assinar(OuvintePartida)`, `close`) é o
+  acesso de partida para um jogador autenticado; `OuvintePartida` recebe
+  visão/sala, resultado, erro e estado de conexão; `Assinatura` é cancelável;
+  `DistribuidorOuvintesPartida` entrega no `Executor` injetado;
+  `AdaptadorPartidaLocal` usa o mesmo `ServicoPartida` para testes/uso
+  independente (não simula autoridade de cliente); `AdaptadorPartidaRemota`
+  (em `mermar-rede`) implementa `PortaPartida` sobre o protocolo. O método
+  `executar` pode bloquear: não deve ser chamado na thread de UI.
+- **Fluxo (`aplicacao.fluxo`):** `VisaoFluxo` é a projeção neutra da visão
+  autorizada; `ContextoTelasFluxo` informa quais telas estão abertas;
+  `CoordenadorFluxoJogo.avaliar` devolve `EstadoFluxoJogo` (origem, etapa,
+  ação, opções, bloqueios, efeitos e `encerrada`) sem criar componentes nem
+  ler JSON. `EtapaFluxo` cobre `TABULEIRO`, `SELECAO_EVENTO`,
+  `RESOLUCAO_GLORIA`, `DRAFT`, `SELECAO_CAPITAES`, `COMBATE`,
+  `ATAQUE_MERCANTE`, `RESUMO_INICIO_TURNO` e `ENCERRADA`; `AcaoFluxo` indica
+  abrir/atualizar/manter/fechar; `EfeitoFluxo` descreve efeitos de transição;
+  `MotivoBloqueio`/`OpcaoFluxo` explicam bloqueios e indisponibilidades. O
+  coordenador mantém apenas as supressões observáveis do fluxo (decisão
+  mercante/combate dispensada, resultado de combate mostrado, resumo
+  confirmado).
+- **Rota (`aplicacao.rota`):** `CoordenadorRotaMovimento` envia um trecho por
+  vez, correlaciona resultados/estado por sequência (em qualquer ordem),
+  interrompe em erro/timeout/desconexão ou evento de jogo e emite `EventoRota`
+  (`EnviarTrecho`, `TrechoConfirmado`, `RotaConcluida`, `RotaInterrompida` com
+  `FALHA`/`AVISO`). Usa `Agendador`/`Agendamento` injetados para timeout
+  (`TIMEOUT_PADRAO_MS = 20_000`) e não contém temporizador Swing; a view
+  sinaliza quando a animação terminou. O servidor valida cada trecho.
+- **Previsões (`aplicacao.previsao`):** `Disponibilidade` (disponível ou
+  bloqueado com `codigo`/`motivo`), `PrevisaoPorto` (com
+  `ContextoOperacaoPorto`), `PrevisaoEstaleiro`, `PrevisaoRumor`,
+  `PrevisaoMissao` e `PrevisaoCombate`. Elas reutilizam `RegrasComercioPorto`,
+  `RegrasEstaleiro`, `RegrasRumor` e `Combate`, e servem para habilitar a UI e
+  explicar bloqueios; a validação final é sempre do agregado.
+- **`ContextoOperacaoPorto`** é um record neutro de entrada das previsões de
+  porto (conexão, encerramento, jogador ativo, ações restantes, ação de porto
+  aberta, aguardando, decisão pendente, em porto, porto, atividades usadas,
+  compra em andamento, vendas bloqueadas, ouro, capacidade e carga) com
+  derivações como `meuTurnoNoPorto()`, `espacoLivreNoPorao()` e
+  `atividadeUsada(...)`. Não contém payload JSON nem tipos Swing.
+
+### Núcleo — apresentação neutra (`mermar-core/.../apresentacao`)
+
+- **Models:** `ModeloPartida` (visão pública, privada do próprio jogador,
+  preparação, decisão pendente, aguardando e nomes), `ModeloSala`,
+  `ModeloResultado`, `ModeloItemZona` (itens públicos de zona como navio, NPC,
+  mercador, demanda, modificação, missão e evento), `DecisaoApresentacao`,
+  `PreparacaoApresentacao`. Valores neutros: `ObjetoApresentacao`,
+  `ListaApresentacao`, `TextoApresentacao`, `NumeroApresentacao`,
+  `IndicadorApresentacao`, `AusenteApresentacao` e `ValorApresentacao`.
+- **Eventos:** `EventoJogo` é a interface de eventos tipados emitidos por
+  telas (ex.: `Mover`, `Rastrear`, `ConfirmarResumo`, `ResolverDecisao`,
+  `Vender`, `Comprar`, `Estaleiro`, `Recrutar`, `Missao`, `Rumor`,
+  `EscolherNavio`, `EscolherCapitaoDraft`, `EscolherEvento`, `PagarPerdao`,
+  `AplicarSaque`, `Passar`, `DeclararVitoria`, `Aposentar`). Contém apenas
+  dados da interação/seleção, sem protocolo, JSON do host ou agregados.
+- **Controllers:** `ControladorPartida` (`CanalIntencoes`, `traduzir(EventoJogo)`/
+  `despachar(EventoJogo)`, `enviarIntencao`, `assinar`, cache de
+  `modeloAtual`/`salaAtual`, `atualizarVisao`, `atualizarSala`,
+  `atualizarConexao`, `receberResultado`, `receberErro`, `limparCache`). Ele
+  delega a tradução a `ControladorPreparacao`, `ControladorTurnoAcoes` e
+  `ControladorPorto`, e notifica telas por `OuvinteTelaPartida`. `CanalIntencoes`
+  é a porta pela qual o controller entrega `IntencaoJogo` ao adaptador de
+  transporte; `FonteAtualizacoesPartida` expõe o modelo atual e assinaturas.
+- Nenhuma classe deste pacote importa Swing, AWT, PF4J, rede ou JSON do host.
+
+### Rede (`mermar-rede`)
+
+- **Protocolo:** `Protocolo` enquadra cada `Envelope` (tipo, partida, jogador,
+  sequência e payload) em 4 bytes big-endian de tamanho + JSON UTF-8 (máximo
+  1 MiB); `TipoMensagem` cobre `ENTRAR`, `BEM_VINDO`, `ESTADO_SALA`, `PRONTO`,
+  `INICIAR`, `SAIR`, `COMANDO`, `RESULTADO_COMANDO`, `ESTADO_PARTIDA`, `ERRO`,
+  `PING` e `PONG`. `JsonTexto` serializa/desserializa o JSON do host.
+- **`ServidorPartida`** é o servidor autoritativo (`ServerSocket`): aceita
+  conexões, valida identidade/token, aplica `COMANDO` via `ServicoPartida` e
+  `Partida`, publica `RESULTADO_COMANDO`/`ERRO`/`ESTADO_PARTIDA` autorizado
+  por jogador, mantém heartbeat/reconexão e trata o jogador passivo com
+  `PoliticaJogadorAutomatico`. Toda I/O ocorre fora da EDT.
+- **`ClientePartida`** conecta ao anfitrião, troca identidade/token de
+  reconexão, envia envelopes com sequência crescente (`AtomicLong`), lê em
+  thread virtual e entrega mensagens ao `BarramentoRede`.
+- **`SessaoRede`** coordena o ciclo de vida da sala (anfitrião/convidado,
+  reconexão, túnel `bore` via `TunelPublico`/`BinarioBore`, fechamento de
+  recursos) sem estado estático; recebe `Executor`/`BarramentoRede` da borda.
+- **`BarramentoRede`** liga mensagens a `BarramentoRede.Ouvinte` com
+  `Executor` obrigatório injetado; o plugin fornece `ExecutorEdtSwing` e os
+  testes usam executores determinísticos. `Assinatura` cancela ouvintes de
+  forma idempotente.
+- **Adaptadores:** `AdaptadorProtocoloJson` converte documentos neutros do
+  núcleo ↔ JSON do host preservando nomes, tipos, nulos e ausência de campos
+  opcionais; `AdaptadorPartidaRemota` implementa `PortaPartida` sobre
+  `ClientePartida`/`BarramentoRede` (timeout padrão de 10 s), não mantém
+  cópia autoritativa e descarta envelopes destinados a outra identidade.
+
+### Plugin (`plugin-mermar`)
+
+- **Integração PF4J:** `MermarPlugin` carrega `CatalogoXml.carregar()`, cria
+  `MermarEstadoJogo` e é registrado por `plugin.properties`/`META-INF`
+  com os providers `MermarTemaProvider`, `MermarSettingsContributor`,
+  `MermarTelaProvider` e `MermarCabecalhoProvider`.
+- **`MermarEstadoJogo`** mantém o estado no escopo do plugin (catálogo,
+  `ConfiguracaoRede`, `SessaoRede`, `ControladorPartida`, `ControladorSala`,
+  assinatura de estado e `Notificador`), sem estado de rede estático;
+  `MermarTelaController`, `MermarAcoesController`, `MermarSalaController`,
+  `MermarCabecalhoPanel`, `MermarCapitaesController` e
+  `MermarCartasCatalogoController` são os pontos de integração do host.
+- **Borda de protocolo/JSON:** `AdaptadorEventosRede` (ouvinte do
+  `BarramentoRede`) valida identidade/destinatário e converte `Envelope` em
+  `VisaoJogador`/`ModeloPartida`/`ModeloResultado`/`ErroJogo` para o
+  `ControladorPartida`; `ControladorSala` concentra hospedar/entrar/pronto/
+  iniciar/reconectar/publicar/sair e adapta `SessaoRede`/`AdaptadorPartidaRemota`
+  aos models de sala. É a única região do plugin que conhece protocolo e JSON.
+- **Adaptadores tecnológicos:** `ExecutorEdtSwing` (entrega do barramento na
+  EDT), `AgendadorEdtSwing` (timeout da rota com `javax.swing.Timer`),
+  `AdaptadorVisaoFluxo` (payload autorizado → `VisaoFluxo`),
+  `AdaptadorRotaRede` (models → `EstadoRota`/`ResultadoRota`).
+- **Views:** `SalaPanel`, `AcoesPanel`, `TabuleiroPanel`, menus flutuantes
+  (`MenuAcoesFlutuante`, `MenuZonaFlutuante`), `ItensZona`/`DetalheItemZona`,
+  `ArtesMermar`, telas de preparação/draft/comércio/estaleiro/recrutamento/
+  porto/combate/ataque mercante/glória/decisões/saque/sucessão/fim, catálogos
+  visuais (`CapitaesPanel`, `CartasCatalogoPanel`, `CartasJogadorPanel`,
+  `InformacoesPanel`, etc.), `Notificador`, `RotulosMapa`, `TokensCarga`.
+  `ItensZona` devolve `ModeloItemZona` neutro; `DetalheItemZona` mantém
+  `BufferedImage`, dimensionamento e desenho na apresentação.
+- **Editor de mapa:** `EditorMapaMermar`, `EditorMapaPanel`, `EditorMapaPrevia`
+  e `MapaXmlEditor` continuam no plugin e leem/escrevem o mapa do catálogo do
+  núcleo; não perdem funcionalidades na migração.
+
+### Fluxo de uma interação
+
+```text
+View Swing (ou outra apresentação)
+   │  emite EventoJogo / IntencaoJogo
+   ▼
+ControladorPartida (apresentacao neutra)
+   │  traduz evento → IntencaoJogo via CanalIntencoes
+   ▼
+PortaPartida ──(local)  AdaptadorPartidaLocal ──▶ ServicoPartida ─┐
+       │                                                           ├─▶ Partida (valida invariantes)
+       └──(remota) AdaptadorPartidaRemota ─▶ ClientePartida       │
+                   │ protocolo TCP (Envelope + JSON)              │
+                   ▼                                              │
+                 ServidorPartida ─▶ ServicoPartida ───────────────┘
+                   │
+                   ▼  visão/resultado autorizados por identidade
+   VisaoJogador/ResultadoJogo → ModeloPartida/ModeloResultado → OuvinteTelaPartida → View
+```
+
+1. A tela emite um `EventoJogo` tipado (ou o controller decide a etapa via
+   `CoordenadorFluxoJogo`); o `ControladorPartida` traduz para `IntencaoJogo`
+   e envia pelo `CanalIntencoes`/`PortaPartida`.
+2. O `ServicoPartida`/`Partida` (no servidor ou no adaptador local) valida
+   identidade, sequência e regras; comandos repetidos retornam `duplicado=true`
+   e rejeições retornam `aplicado=false`/`rejeitado`/código/mensagem.
+3. A visão autorizada é convertida em `ModeloPartida` (pelo controller ou pelo
+   `AdaptadorEventosRede` na borda remota) e entregue aos ouvintes da tela
+   sempre no executor da apresentação (`ExecutorEdtSwing` no plugin).
+4. `AdaptadorVisaoFluxo` alimenta `VisaoFluxo` para o `CoordenadorFluxoJogo`
+   decidir qual etapa abrir; `AgendadorEdtSwing` agenda o timeout da rota sem
+   colocar temporizador no núcleo.
+
+### Fluxo de jogo, decisões pendentes e rota
+
+- `CoordenadorFluxoJogo.avaliar(visao, contexto)` é chamado a cada atualização
+  autorizada e devolve a etapa/ação/opções/bloqueios/efeitos. A prioridade e as
+  supressões observáveis (seleção de evento, glória, draft, seleção de
+  capitães, combate, ataque mercante, resumo, comércio, relatório, recrutamento,
+  rumor, missão, encerramento) são responsabilidade do coordenador neutro, não
+  da view.
+- `CoordenadorRotaMovimento` cadencia o envio de um trecho por vez, correlaciona
+  as respostas pelo número de sequência (independente da ordem de chegada do
+  estado), interrompe em falha/timeout/desconexão/evento de jogo e emite
+  `EventoRota` para a view concluir a animação; a animação e o desenho
+  permanecem na apresentação.
+- `PrevisaoPorto`/`PrevisaoEstaleiro`/`PrevisaoRumor`/`PrevisaoMissao`/
+  `PrevisaoCombate` só habilitam a UI e explicam bloqueios; qualquer operação
+  continua sendo revalidada pelo agregado autoritativo.
+
+### Portas, ouvintes e privacidade
+
+- `PortaPartida` é a única entrada de casos de uso para o cliente; ela entrega
+  apenas a visão do jogador autenticado (`jogadorId`), nunca o estado completo
+  do servidor. `AdaptadorPartidaRemota` descarta envelopes de outra identidade
+  e o `AdaptadorPartidaLocal` expõe somente a visão do jogador informado.
+- `OuvintePartida` (porta) e `OuvinteTelaPartida` (apresentação) recebem
+  atualizações modeladas; `Assinatura`/`DistribuidorOuvintesPartida` garantem
+  cancelamento idempotente e entrega no executor da UI. Nenhuma assinatura
+  carrega dados privados de outro jogador.
+- `ErroJogo`/`FalhaPortaException`/`EstadoConexao` tipam erros e ciclo de
+  conexão sem vazar payload de terceiros.
+
+### Threads e ciclo de vida
+
+- I/O de rede, heartbeat e leitura rodam fora da EDT (threads virtuais e
+  agendador do servidor/cliente); o `BarramentoRede` exige `Executor` e o plugin
+  injeta `ExecutorEdtSwing`.
+- O timeout da rota usa `Agendador` injetado; o plugin fornece
+  `AgendadorEdtSwing`, os testes uma agenda determinística.
+- `PortaPartida.executar` pode bloquear (especialmente na porta remota); ele não
+  deve rodar na thread de UI. O controller e os adaptadores de borda fazem a
+  ponte entre a thread de trabalho e a EDT.
+- Listeners/assinaturas e timers são cancelados ao esconder/descartar telas
+  (`onHide`/`onDispose`, `limparCache`, `encerrar`); `MermarEstadoJogo` não usa
+  campos estáticos para estado de rede.
+
+### Verificar as fronteiras da arquitetura
+
+```bash
+# O núcleo compila e testa isoladamente, sem host/Swing/rede
+mvn -B -f mermar-core/pom.xml clean test
+mvn -B -f mermar-core/pom.xml dependency:tree
+jdeps --ignore-missing-deps --multi-release 25 -summary mermar-core/target/mermar-core-0.0.7.jar
+# ⇒ somente java.base e java.xml; sem nexusmod-api/slf4j/Swing/PF4J/rede
+grep -R "com.dsg.nexusmod.json\|javax.swing\|java.awt\|org.pf4j\|java.net\|org.slf4j" \
+  mermar-core/src/main/java || echo "sem imports proibidos no núcleo"
+```
+
+### Arquitetura MVC e consumo da biblioteca
+
+#### Consumir a biblioteca sem o plugin
 
 O JAR do núcleo pode ser consumido como dependência Maven normal (o exemplo
 `consumidor-teste/pom.xml` faz isso, sem parent do plugin):
@@ -166,7 +477,7 @@ não conhece o host e não depende do adaptador de protocolo. O adaptador de
 apresentação deve executar/entregar respostas fora da thread de UI quando a
 porta for remota, pois `executar` pode aguardar o servidor.
 
-### Implementar outra apresentação sem duplicar o fluxo
+#### Implementar outra apresentação sem duplicar o fluxo
 
 1. Implemente as telas na tecnologia escolhida emitindo `EventoJogo` (ou
    `IntencaoJogo` tipada) e recebendo `ModeloPartida`/`ModeloSala`/
