@@ -60,7 +60,7 @@ import com.dsg.nexusmod.mermar.rede.TipoMensagem;
  * dos outros jogadores e o status do próprio navio. Apenas leitura; confirmar
  * não consome ações.
  */
-final class TelaResumoInicioTurno extends JPanel {
+final class TelaResumoInicioTurno extends JPanel implements Notificavel {
 
 	private static final long serialVersionUID = 1L;
 	private static final Logger LOG = LoggerFactory.getLogger(TelaResumoInicioTurno.class);
@@ -77,6 +77,8 @@ final class TelaResumoInicioTurno extends JPanel {
 	private final transient Catalogo catalogo;
 	private final transient Runnable aoConfirmar;
 	private final transient BarramentoRede barramento;
+	private transient Notificador notificador = new Notificador();
+	private String ultimoResumoNotificado = "";
 	private final JLabel feedbackLabel = new JLabel("Leia o resumo do turno.", SwingConstants.CENTER);
 	private final EstiloComercioPorto.BotaoPorto botaoConfirmar = new EstiloComercioPorto.BotaoPorto(
 			TEXTO_BOTAO, true);
@@ -502,6 +504,19 @@ final class TelaResumoInicioTurno extends JPanel {
 			linhas.add("Recompensas ativas: " + recompensas);
 		}
 		linhasStatus = List.copyOf(linhas);
+		notificarAlertasResumo();
+	}
+
+	private void notificarAlertasResumo() {
+		if (resumoId.isBlank() || resumoId.equals(ultimoResumoNotificado)) {
+			return;
+		}
+		ultimoResumoNotificado = resumoId;
+		for (String linha : linhasStatus) {
+			if (linha.startsWith("Notificação:")) {
+				notificador.info(linha);
+			}
+		}
 	}
 
 	private boolean decisaoPendentePresente() {
@@ -640,7 +655,13 @@ final class TelaResumoInicioTurno extends JPanel {
 		confirmado = true;
 		desativar();
 		feedbackLabel.setText("Resumo lido — bom turno!");
+		notificador.info("Resumo lido — bom turno!");
 		aoConfirmar.run();
+	}
+
+	@Override
+	public void definirNotificador(Notificador notificador) {
+		this.notificador = notificador == null ? new Notificador() : notificador;
 	}
 
 	String statusRodape() {

@@ -58,7 +58,7 @@ import com.dsg.nexusmod.mermar.rede.TipoMensagem;
  * lote: usada na escolha inicial (lote inteiro do jogador) e na sucessão por
  * morte ou aposentadoria (apenas os capitães restantes do lote).
  */
-final class TelaSelecaoCapitaes extends JPanel {
+final class TelaSelecaoCapitaes extends JPanel implements Notificavel {
 
 	private static final long serialVersionUID = 1L;
 	private static final Logger LOG = LoggerFactory.getLogger(TelaSelecaoCapitaes.class);
@@ -95,6 +95,7 @@ final class TelaSelecaoCapitaes extends JPanel {
 	private final transient Enviador enviador;
 	private final transient BarramentoRede barramento;
 	private final transient Runnable aoConcluir;
+	private transient Notificador notificador = new Notificador();
 
 	private final JLabel tituloLabel = new JLabel(TITULO_INICIAL, SwingConstants.LEFT);
 	private final JLabel subtituloLabel = new JLabel(SUBTITULO_INICIAL, SwingConstants.LEFT);
@@ -513,6 +514,12 @@ final class TelaSelecaoCapitaes extends JPanel {
 		feedbackLabel.setText(texto == null ? "" : texto);
 		feedbackLabel.setForeground(cor);
 		feedbackLabel.setToolTipText(texto);
+		notificador.notificar(texto, cor);
+	}
+
+	@Override
+	public void definirNotificador(Notificador notificador) {
+		this.notificador = notificador == null ? new Notificador() : notificador;
 	}
 
 	String statusRodape() {

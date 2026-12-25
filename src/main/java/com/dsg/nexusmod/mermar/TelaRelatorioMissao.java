@@ -62,7 +62,7 @@ import com.dsg.nexusmod.mermar.rede.TipoMensagem;
  * rolados no teste exigido, o veredito e o efeito aplicado no jogo. O botão
  * confirmar fecha o relatório e devolve o jogador ao mapa.
  */
-final class TelaRelatorioMissao extends JPanel {
+final class TelaRelatorioMissao extends JPanel implements Notificavel {
 
 	private static final long serialVersionUID = 1L;
 	private static final Logger LOG = LoggerFactory.getLogger(TelaRelatorioMissao.class);
@@ -100,6 +100,7 @@ final class TelaRelatorioMissao extends JPanel {
 	private final transient BarramentoRede barramento;
 	private final transient Runnable aoVoltar;
 	private final String missaoId;
+	private transient Notificador notificador = new Notificador();
 	private final JLabel feedbackLabel = new JLabel("Aguardando o resultado do teste...", SwingConstants.CENTER);
 	private final EstiloComercioPorto.BotaoPorto botaoConfirmar = new EstiloComercioPorto.BotaoPorto(
 			"CONFIRMAR / VOLTAR AO MAPA", true);
@@ -502,6 +503,13 @@ final class TelaRelatorioMissao extends JPanel {
 		}
 		atualizarEfeitos();
 		revalidarRelatorio();
+		if (Boolean.TRUE.equals(sucesso)) {
+			notificador.sucesso(aguardandoEscolha && !escolhaResolvida
+					? "Missão reivindicada — verificando o limite de uma missão por jogador."
+					: "Missão reivindicada com sucesso!");
+		} else {
+			notificador.aviso("A missão continua disponível em jogo.");
+		}
 	}
 
 	private void talvezEnviarResolucaoEscolha() {
@@ -646,7 +654,13 @@ final class TelaRelatorioMissao extends JPanel {
 		atualizarEfeitos();
 		feedbackLabel.setForeground(EstiloComercioPorto.VERMELHO_ERRO);
 		feedbackLabel.setText(mensagemErro);
+		notificador.erro(mensagemErro);
 		revalidarRelatorio();
+	}
+
+	@Override
+	public void definirNotificador(Notificador notificador) {
+		this.notificador = notificador == null ? new Notificador() : notificador;
 	}
 
 	private void revalidarRelatorio() {

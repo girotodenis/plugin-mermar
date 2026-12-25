@@ -26,13 +26,14 @@ import com.dsg.nexusmod.mermar.rede.Envelope;
 import com.dsg.nexusmod.mermar.rede.TipoMensagem;
 
 /** Apresenta a carta, a resolução e as escolhas disponibilizadas pelo servidor. */
-final class TelaResolucaoGloria extends JPanel {
+final class TelaResolucaoGloria extends JPanel implements Notificavel {
 
 	private static final long serialVersionUID = 1L;
 	private final transient TelaResolucaoRumor.Enviador enviador;
 	private final transient BarramentoRede barramento;
 	private final transient Runnable aoVoltar;
 	private final String cartaId;
+	private transient Notificador notificador = new Notificador();
 	private final JTextArea descricao = new JTextArea();
 	private final JTextArea resultado = new JTextArea();
 	private final JComboBox<String> opcoes = new JComboBox<>();
@@ -170,6 +171,7 @@ final class TelaResolucaoGloria extends JPanel {
 			decisaoRespondida = "";
 			feedback.setForeground(EstiloComercioPorto.VERMELHO_ERRO);
 			feedback.setText(envelope.payload().getString("mensagem").orElse("Falha ao resolver carta"));
+			notificador.erro(feedback.getText());
 			atualizarControles();
 		} else if (aguardando && envelope.tipo() == TipoMensagem.RESULTADO_COMANDO) {
 			JsonObject resposta = envelope.payload();
@@ -190,9 +192,11 @@ final class TelaResolucaoGloria extends JPanel {
 					opcoes.removeAllItems();
 				}
 				feedback.setText("Comando aplicado.");
+				notificador.sucesso("Comando aplicado.");
 			} else {
 				feedback.setForeground(EstiloComercioPorto.VERMELHO_ERRO);
 				feedback.setText("Comando não aplicado.");
+				notificador.erro("Comando não aplicado.");
 			}
 			decisaoRespondida = "";
 			atualizarControles();
@@ -215,8 +219,14 @@ final class TelaResolucaoGloria extends JPanel {
 			decisaoRespondida = "";
 			feedback.setForeground(EstiloComercioPorto.VERMELHO_ERRO);
 			feedback.setText("Falha ao enviar comando: " + e.getMessage());
+			notificador.erro(feedback.getText());
 			atualizarControles();
 		}
+	}
+
+	@Override
+	public void definirNotificador(Notificador notificador) {
+		this.notificador = notificador == null ? new Notificador() : notificador;
 	}
 
 	private void atualizarControles() {

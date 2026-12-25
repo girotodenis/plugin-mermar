@@ -41,7 +41,7 @@ import com.dsg.nexusmod.mermar.dominio.Partida;
  * Tela do modo teste para escolher manualmente a carta de evento da rodada.
  * Lista apenas os eventos ainda não utilizados, enviados pelo servidor.
  */
-final class TelaSelecaoEvento extends JPanel {
+final class TelaSelecaoEvento extends JPanel implements Notificavel {
 
 	private static final long serialVersionUID = 1L;
 
@@ -62,6 +62,7 @@ final class TelaSelecaoEvento extends JPanel {
 
 	private final transient Enviador enviador;
 	private final transient Runnable aoConcluir;
+	private transient Notificador notificador = new Notificador();
 	private final JLabel titulo = new JLabel("SELEÇÃO DE EVENTO — MODO TESTE", SwingConstants.LEFT);
 	private final JLabel subtitulo = new JLabel("Escolha a carta de evento da rodada", SwingConstants.LEFT);
 	private final JLabel instante = new JLabel("", SwingConstants.RIGHT);
@@ -254,6 +255,7 @@ final class TelaSelecaoEvento extends JPanel {
 		}
 		selecionado = id;
 		feedback.setText("Evento selecionado: " + id);
+		notificador.info("Evento selecionado: " + id);
 		atualizarBotoes();
 	}
 
@@ -283,8 +285,14 @@ final class TelaSelecaoEvento extends JPanel {
 			String mensagem = e.getMessage() == null || e.getMessage().isBlank()
 					? e.getClass().getSimpleName() : e.getMessage();
 			feedback.setText("Falha ao enviar: " + mensagem);
+			notificador.erro("Falha ao enviar: " + mensagem);
 			atualizarBotoes();
 		}
+	}
+
+	@Override
+	public void definirNotificador(Notificador notificador) {
+		this.notificador = notificador == null ? new Notificador() : notificador;
 	}
 
 	String statusRodape() {

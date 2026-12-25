@@ -59,7 +59,7 @@ import com.dsg.nexusmod.mermar.rede.TunelPublico;
  * internet via túnel bore e exibição clara de falhas. Ações de rede rodam fora
  * da EDT; atualizações chegam pelo {@link BarramentoRede}.
  */
-final class SalaPanel extends JPanel implements BarramentoRede.Ouvinte {
+final class SalaPanel extends JPanel implements BarramentoRede.Ouvinte, Notificavel {
 
 	private static final long serialVersionUID = 1L;
 
@@ -111,6 +111,7 @@ final class SalaPanel extends JPanel implements BarramentoRede.Ouvinte {
 	private final Color corNormal;
 	private final Color corErro = new Color(0xD9534F);
 	private final Color corOk = new Color(0x4DA36A);
+	private transient Notificador notificador = new Notificador();
 
 	private boolean registrado;
 	private boolean operacaoEmAndamento;
@@ -982,6 +983,18 @@ final class SalaPanel extends JPanel implements BarramentoRede.Ouvinte {
 		statusArea.setText(mensagem);
 		statusArea.setForeground(cor);
 		statusArea.setToolTipText(mensagem);
+		if (cor != null && cor.equals(corErro)) {
+			notificador.erro(mensagem);
+		} else if (cor != null && cor.equals(corOk)) {
+			notificador.sucesso(mensagem);
+		} else {
+			notificador.info(mensagem);
+		}
+	}
+
+	@Override
+	public void definirNotificador(Notificador notificador) {
+		this.notificador = notificador == null ? new Notificador() : notificador;
 	}
 
 	private void mostrarErro(String texto) {

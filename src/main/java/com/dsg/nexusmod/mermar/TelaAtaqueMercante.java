@@ -70,7 +70,7 @@ import com.dsg.nexusmod.mermar.rede.TipoMensagem;
  * Quando o ataque termina em derrota, mantém o relatório inline até o jogador
  * confirmar; em vitória ou desistência, volta ao tabuleiro.
  */
-final class TelaAtaqueMercante extends JPanel {
+final class TelaAtaqueMercante extends JPanel implements Notificavel {
 
 	private static final long serialVersionUID = 1L;
 	private static final Logger LOG = LoggerFactory.getLogger(TelaAtaqueMercante.class);
@@ -98,6 +98,7 @@ final class TelaAtaqueMercante extends JPanel {
 	private final transient Enviador enviador;
 	private final transient BarramentoRede barramento;
 	private final transient Runnable aoVoltar;
+	private transient Notificador notificador = new Notificador();
 
 	private transient JsonObject payload = JsonObject.empty();
 	private transient JsonObject publica = JsonObject.empty();
@@ -931,7 +932,13 @@ final class TelaAtaqueMercante extends JPanel {
 		feedbackLabel.setText(texto == null ? "" : texto);
 		feedbackLabel.setForeground(cor);
 		feedbackLabel.setToolTipText(texto);
+		notificador.notificar(texto, cor);
 		painelRodape.repaint();
+	}
+
+	@Override
+	public void definirNotificador(Notificador notificador) {
+		this.notificador = notificador == null ? new Notificador() : notificador;
 	}
 
 	private String faseCombate() {

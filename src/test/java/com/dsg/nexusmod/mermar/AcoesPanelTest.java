@@ -164,11 +164,7 @@ class AcoesPanelTest {
 
 		JButton passar = achar(painel, JButton.class, "Passar");
 		assertNotNull(passar);
-		assertTrue(passar.isEnabled(), "J1 é o jogador ativo e deve poder passar");
-		passar.doClick();
-		assertEquals(Partida.ACAO_PASSAR, aguardarComando(enviados,
-				comando -> Partida.ACAO_PASSAR.equals(comando.getString("acao").orElse("")))
-				.getString("acao").orElse(""));
+		assertFalse(passar.isEnabled(), "J1 ainda tem ações restantes e não pode passar");
 
 		JButton abrirPorto = achar(painel, JButton.class, "Abrir ação de porto");
 		assertNotNull(abrirPorto);
@@ -687,6 +683,37 @@ class AcoesPanelTest {
 
 		painel.definirTelaAtiva(AjudaContextual.Tela.TABULEIRO);
 		assertEquals("Tripulação, missão e rumor", painel.ajudaPanel().topico());
+	}
+
+	@Test
+	void focoDoMenuFlutuanteTrocaAjudaERestauraAoLimpar() {
+		AcoesPanel painel = new AcoesPanel(comando -> { });
+		painel.atualizar(JsonObject.builder()
+				.put("visaoPublica", JsonObject.builder()
+						.put("estado", "EM_ANDAMENTO")
+						.put("jogadorAtivo", "J1")
+						.put("acoesRestantes", BigDecimal.valueOf(3))
+						.put("posicoes", JsonObject.builder()
+								.put("J1", JsonObject.builder().put("zona", "Z01").put("local", "MAR").build())
+								.build())
+						.build())
+				.put("visaoPrivada", JsonObject.builder().put("jogador", "J1").build())
+				.build());
+		assertEquals("No mapa (mar)", painel.ajudaPanel().topico());
+
+		painel.definirFocoAjudaMenu(new AjudaContextual.FocoMenu(
+				AjudaContextual.TopicoMenu.RASTREAR_MERCADOR, "Mercador", "", true));
+		assertEquals("Rastrear mercador", painel.ajudaPanel().topico());
+		assertTrue(painel.ajudaPanel().textoRegra().contains("Ficha de Mercador"));
+
+		painel.definirFocoAjudaMenu(new AjudaContextual.FocoMenu(
+				AjudaContextual.TopicoMenu.PORTO_VENDER, "VENDER MERCADORIA", "Indisponível fora do porto",
+				false));
+		assertEquals("Vender mercadoria", painel.ajudaPanel().topico());
+		assertTrue(painel.ajudaPanel().textoOQueFazer().contains("Indisponível fora do porto"));
+
+		painel.definirFocoAjudaMenu(AjudaContextual.FocoMenu.nenhum());
+		assertEquals("No mapa (mar)", painel.ajudaPanel().topico());
 	}
 
 	@Test
@@ -1389,6 +1416,40 @@ class AcoesPanelTest {
 		JsonObject comando = aguardarComando(enviados,
 				c -> AcaoPorto.ATIVIDADE_RUMOR.equals(c.getString("atividade").orElse("")));
 		assertEquals("OBTER", comando.getString("operacao").orElse(""));
+	}
+
+	@Test
+	void modoTesteHabilitaPassarMesmoComAcoesRestantes() {
+		Partida partida = partidaRevelada();
+		assertEquals(3, partida.acoesRestantes(), "turno inicia com três ações");
+		List<JsonObject> enviados = new CopyOnWriteArrayList<>();
+		AcoesPanel painel = new AcoesPanel(enviados::add);
+		painel.atualizar(comModoTeste(partida.visaoPara("J1")));
+
+		JButton passar = achar(painel, JButton.class, "Passar");
+		assertNotNull(passar);
+		assertTrue(passar.isEnabled(), "no modo teste passar fica disponível com ações restantes");
+		passar.doClick();
+		assertEquals(Partida.ACAO_PASSAR, aguardarComando(enviados,
+				comando -> Partida.ACAO_PASSAR.equals(comando.getString("acao").orElse("")))
+				.getString("acao").orElse(""));
+	}
+
+	private static JsonObject comModoTeste(JsonObject payload) {
+		JsonObject base = payload.getObject("visaoPublica").orElse(JsonObject.empty());
+		JsonObject.Builder publica = JsonObject.builder();
+		for (String chave : base.keys()) {
+			publica.put(chave, base.get(chave));
+		}
+		publica.put("modoTeste", true);
+		JsonObject.Builder raiz = JsonObject.builder();
+		for (String chave : payload.keys()) {
+			if (!"visaoPublica".equals(chave)) {
+				raiz.put(chave, payload.get(chave));
+			}
+		}
+		raiz.put("visaoPublica", publica.build());
+		return raiz.build();
 	}
 
 	@Test

@@ -45,7 +45,7 @@ import com.dsg.nexusmod.mermar.rede.TipoMensagem;
  * quando o jogador confirma uma operação; fechar a modal antes disso cancela a
  * ação.
  */
-final class PainelAcaoPortoModal extends JPanel {
+final class PainelAcaoPortoModal extends JPanel implements Notificavel {
 
 	private static final long serialVersionUID = 1L;
 
@@ -73,6 +73,7 @@ final class PainelAcaoPortoModal extends JPanel {
 	private final transient Enviador enviador;
 	private final Catalogo catalogo;
 	private final Color corNormal;
+	private transient Notificador notificador = new Notificador();
 
 	private final JLabel statusLabel = new JLabel("Escolha a operação no porto.");
 	private final JLabel feedbackLabel = new JLabel("Nenhuma operação enviada; fechar a janela cancela a ação.");
@@ -113,6 +114,7 @@ final class PainelAcaoPortoModal extends JPanel {
 	private boolean operacaoConfirmada;
 	private Runnable aoInvestigarRumor;
 	private Runnable aoObterRumor;
+	private Runnable aoEnterrarOuro;
 
 	void definirAoInvestigarRumor(Runnable callback) {
 		this.aoInvestigarRumor = callback;
@@ -120,6 +122,10 @@ final class PainelAcaoPortoModal extends JPanel {
 
 	void definirAoObterRumor(Runnable callback) {
 		this.aoObterRumor = callback;
+	}
+
+	void definirAoEnterrarOuro(Runnable callback) {
+		this.aoEnterrarOuro = callback;
 	}
 
 	PainelAcaoPortoModal(Catalogo catalogo, Enviador enviador, String atividadeInicial) {
@@ -646,6 +652,10 @@ final class PainelAcaoPortoModal extends JPanel {
 	}
 
 	private void enviarEnterro() {
+		if (aoEnterrarOuro != null) {
+			aoEnterrarOuro.run();
+			return;
+		}
 		Integer quantidade = lerInteiro(enterrarQtdField);
 		if (quantidade == null || quantidade <= 0) {
 			mostrarFeedback("Informe uma quantidade positiva de ouro.", new Color(0xD9534F));
@@ -721,9 +731,19 @@ final class PainelAcaoPortoModal extends JPanel {
 		return operacaoConfirmada;
 	}
 
+	@Override
+	public void definirNotificador(Notificador notificador) {
+		this.notificador = notificador == null ? new Notificador() : notificador;
+	}
+
 	private void mostrarFeedback(String texto, Color cor) {
 		feedbackLabel.setText(texto == null ? "" : texto);
 		feedbackLabel.setForeground(cor);
 		feedbackLabel.setToolTipText(texto);
+		if (cor != null && cor.equals(corNormal)) {
+			notificador.info(texto);
+		} else {
+			notificador.erro(texto);
+		}
 	}
 }

@@ -11,12 +11,15 @@ import java.math.BigDecimal;
 import java.util.ArrayList;
 import java.util.List;
 
+import javax.swing.SwingUtilities;
+
 import org.junit.jupiter.api.Test;
 
 import com.dsg.nexusmod.json.JsonArray;
 import com.dsg.nexusmod.json.JsonObject;
 import com.dsg.nexusmod.mermar.dominio.Catalogo;
 import com.dsg.nexusmod.mermar.rede.BarramentoRede;
+import com.dsg.nexusmod.ui.TaskNotificationType;
 
 class TelaResumoInicioTurnoTest {
 
@@ -211,5 +214,26 @@ class TelaResumoInicioTurnoTest {
 				.actionPerformed(new ActionEvent(outra, 0, "esc"));
 		assertEquals(1, confirmacoesEsc.size());
 		assertTrue(outra.confirmado());
+	}
+
+	@Test
+	void alertasDoResumoViramNotificacoesUmaUnicaVezPorResumo() throws Exception {
+		NotificacoesFake notificacoes = new NotificacoesFake();
+		TelaResumoInicioTurno tela = tela(new ArrayList<>());
+		tela.definirNotificador(notificacoes.notificador());
+
+		SwingUtilities.invokeAndWait(() -> {
+			tela.iniciar(payload(mesaPadrao(), outrosPadrao()));
+			tela.iniciar(payload(mesaPadrao(), outrosPadrao()));
+		});
+
+		assertEquals(1, notificacoes.enviadas.size(), "cada alerta do resumo deve ser notificado uma vez");
+		NotificacoesFake.Enviada enviada = notificacoes.enviadas.get(0);
+		assertTrue(enviada.mensagem().startsWith("Notificação:"));
+		assertEquals(TaskNotificationType.INFO, enviada.tipo());
+
+		SwingUtilities.invokeAndWait(tela::confirmar);
+		assertTrue(notificacoes.enviadas.stream()
+				.anyMatch(n -> n.mensagem().contains("Resumo lido")));
 	}
 }

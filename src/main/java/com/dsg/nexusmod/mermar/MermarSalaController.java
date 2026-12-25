@@ -37,6 +37,7 @@ final class MermarSalaController implements ControllerContent<JPanel> {
 	MermarSalaController(MermarEstadoJogo estado, SalaPanel salaPanel) {
 		this.estado = estado;
 		this.salaPanel = salaPanel;
+		salaPanel.definirNotificador(estado.notificador());
 		salaPanel.definirAoIrParaTelaJogo(this::abrirTelaJogo);
 		JScrollPane rolagem = new JScrollPane(salaPanel);
 		rolagem.setBorder(null);

@@ -314,7 +314,8 @@ O plugin Mermar possui nove telas no grupo `Mermar`:
     **Porto** lista **Vender
     mercadoria**, **Comprar mercadoria**, **Visitar o estaleiro**,
     **Recrutar**, **Obter um rumor**, **Reivindicar missão** e **Enterrar
-    ouro**. Pairar em **Rastrear** expande os alvos válidos da mesma zona
+    ouro** (que abre a tela dedicada de Enterrar Tesouro). Pairar em
+    **Rastrear** expande os alvos válidos da mesma zona
     agrupados em **Outro Jogador** (somente quem está no mar, nunca atracado),
     **NPC** e **Mercador** (ficha de mercador presente na zona); clicar em um
     alvo envia `RASTREAR` com o campo `alvo`, consome uma ação e, em caso de
@@ -341,11 +342,12 @@ O plugin Mermar possui nove telas no grupo `Mermar`:
     mar da própria zona) e, no mar, mostra **Atracar** (entra no porto da zona
     atual, quando houver). Os submenus ficam encostados ao menu (sem vão que
     feche o submenu ao mover o mouse). Mover, Atracar/Desatracar e Passar a vez
-    enviam o comando direto. Com a sessão de Aportar aberta (ação de porto
-    iniciada), mesmo com 0 ações restantes o menu e o painel mantêm **Porto** e
-    **Passar a vez** habilitados para concluir as atividades gratuitas de porto
-    e encerrar o turno; Mover, Atracar/Desatracar e Rastrear continuam exigindo
-    ações.
+    enviam o comando direto. **Passar a vez** só fica habilitado depois de usar
+    todas as 3 ações do turno (0 restantes), exceto no modo teste, em que fica
+    sempre disponível. Com a sessão de Aportar aberta (ação de porto iniciada),
+    com 0 ações restantes o menu e o painel mantêm **Porto** e **Passar a vez**
+    habilitados para concluir as atividades gratuitas de porto e encerrar o
+    turno; Mover, Atracar/Desatracar e Rastrear continuam exigindo ações.
     O item **OBTER UM RUMOR** do submenu **Porto** abre a **tela dedicada de
     Obter Rumor** (taverna do porto), que envia o comando `OBTER` e mostra o
     custo pago e o teste de Influência com os dados (`[face] (N Sucessos)`).
@@ -399,8 +401,17 @@ O plugin Mermar possui nove telas no grupo `Mermar`:
     os botões **CONFIRMAR COMPRA**/**CONFIRMAR VENDA** e **VOLTAR AO PORTO**;
     a compra consulta a oferta secreta ao abrir e agrupa as cartas por
     mercadoria, e a venda destaca as mercadorias em demanda local. Confirmar a
-    operação aplicada ou cancelar (botão ou Esc) volta ao tabuleiro. As demais
-    ações de porto abrem uma **modal presa à janela do NexusMod** com as abas
+    operação aplicada ou cancelar (botão ou Esc) volta ao tabuleiro.
+    **Enterrar ouro** abre a **tela dedicada de Enterrar Tesouro** no lugar do
+    tabuleiro, com o baú e o seletor de quantia (botões −/+, campo editável,
+    atalhos **COMPLETAR +1 GLÓRIA** e **DEPOSITAR TODO O OURO**), o mapa do
+    esconderijo com o progresso das 5 marcas de 10 Ouro enterrado, o aviso de
+    que o ouro enterrado é secreto, o resumo de **PONTOS DE GLÓRIA
+    GARANTIDOS** (com pendentes da quantia selecionada) e os botões **ENTERRAR
+    TESOURO (1 AÇÃO)** e **SAIR DA ENSEADA**; o comando `ACAO_PORTO` com
+    `atividade=ENTERRAR_OURO` só é enviado ao confirmar, e a tela mostra a taxa
+    de 5 Ouro quando em St. Maarten. As demais ações de porto abrem uma
+    **modal presa à janela do NexusMod** com as abas
     **Estaleiro**, **Tripulação/Missão/Rumor** e **Especialista/Ouro**, já na
     aba da atividade escolhida. Abrir a modal não envia comando: a operação só
     é enviada ao confirmar um botão dentro dela, e fechar a modal (X, Esc ou
@@ -522,14 +533,16 @@ O plugin Mermar possui nove telas no grupo `Mermar`:
         no mar da zona atual, NPCs da zona e ficha de mercador local),
         investigar rumor no mar (o botão legado fica habilitado só no mar da
         zona do rumor e abre a tela de Resolução de Rumor), passar, declarar
-        vitória, aposentar, usar carta de glória e enterrar ouro;
+        vitória, aposentar, usar carta de glória e enterrar ouro (o botão
+        legado abre a tela dedicada de Enterrar Tesouro);
       - **Porto:** abrir ação de porto, vender cargas, consultar/comprar oferta,
         estaleiro (comprar navio, reparar, modificação e arma especial escolhida
         do catálogo/armas possuídas), recrutar, missão (reivindicar/concluir),
         obter/investigar rumor (o botão legado de investigar fica habilitado só
         no porto do rumor e abre a tela de Resolução de Rumor), especialista em
         lista guiada pelo porto atual e
-        enterrar ouro; as listas de venda e da oferta de compra mostram o token
+        enterrar ouro (abre a tela dedicada de Enterrar Tesouro); as listas de
+        venda e da oferta de compra mostram o token
         e o nome da mercadoria;
       - **Decisão:** opções legais de qualquer janela pendente (combate, reação,
         escolha de evento, rumor, especialista etc.), inclusive quando a decisão
@@ -563,6 +576,14 @@ O plugin Mermar possui nove telas no grupo `Mermar`:
     ataque mercante e resumo do turno) mostra a ajuda específica daquela tela.
     Decisão pendente, saque, sucessão, partida encerrada e espera pela vez de
     outro jogador também atualizam o contexto.
+
+Os avisos exibidos nas telas do plugin (erro, alerta, informação e sucesso)
+continuam aparecendo no próprio Mermar e também são encaminhados ao sistema de
+notificações do NexusMod (`NotificationService.addNotification`) com o tipo
+correspondente (`ERROR`, `WARN`, `INFO` ou `SUCCESS`). Mensagens transitórias
+de andamento (`Enviando: ...` e `Rolando ...`) não geram notificação, e cada
+linha `Notificação:` do resumo do turno é enviada uma única vez ao abrir aquele
+resumo.
 
 O cabeçalho do Mermar organiza em quatro divisões o indicador de vez/ações,
 carta de evento e rodada, cartas de missão com suas zonas e estado de guerra.
@@ -708,8 +729,8 @@ Além dos testes de domínio das fases 01–13, a fase 14 acrescentou:
 - `AjudaContextualTest` e `AcoesPanelTest` — aba **Ajuda** do painel de ações
   (preparação de capitão/embarcação, mar com movimento/atracar/desatracar,
   porto e subabas Vender/Comprar/Estaleiro/Tripulação-Rumor/Especialista,
-  telas dedicadas de compra, venda e obter rumor, decisão, saque, encerramento
-  e espera pela decisão de outro jogador);
+  telas dedicadas de compra, venda, obter rumor e enterrar tesouro, decisão,
+  saque, encerramento e espera pela decisão de outro jogador);
 - `MermarSalaControllerTest`, `MermarAcoesControllerTest`,
   `MermarInformacoesControllerTest` e `MermarTelaControllerTest` — tela dedicada
   da sala, integração do painel de ações, dimensionamento do tabuleiro,

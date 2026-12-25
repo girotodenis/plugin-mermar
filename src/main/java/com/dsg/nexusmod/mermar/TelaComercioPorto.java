@@ -53,7 +53,7 @@ import com.dsg.nexusmod.mermar.rede.TipoMensagem;
  * resultados de comando no barramento e devolve o controle ao tabuleiro ao
  * confirmar a operação ou ao cancelar.
  */
-abstract class TelaComercioPorto extends JPanel {
+abstract class TelaComercioPorto extends JPanel implements Notificavel {
 
 	private static final long serialVersionUID = 1L;
 	private static final Logger LOG = LoggerFactory.getLogger(TelaComercioPorto.class);
@@ -117,6 +117,7 @@ abstract class TelaComercioPorto extends JPanel {
 	private boolean iniciado;
 	private boolean voltando;
 	private final Color corFeedbackNormal;
+	protected transient Notificador notificador = new Notificador();
 
 	TelaComercioPorto(Catalogo catalogo, Enviador enviador, BarramentoRede barramento,
 			Runnable aoVoltar, String rotuloConfirmar) {
@@ -462,7 +463,13 @@ abstract class TelaComercioPorto extends JPanel {
 		feedbackLabel.setText(texto == null ? "" : texto);
 		feedbackLabel.setForeground(cor);
 		feedbackLabel.setToolTipText(texto);
+		notificador.notificar(texto, cor);
 		repaint();
+	}
+
+	@Override
+	public void definirNotificador(Notificador notificador) {
+		this.notificador = notificador == null ? new Notificador() : notificador;
 	}
 
 	protected void mostrarErro(String texto) {

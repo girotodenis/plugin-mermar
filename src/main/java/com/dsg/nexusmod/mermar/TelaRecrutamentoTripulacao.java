@@ -165,6 +165,9 @@ final class TelaRecrutamentoTripulacao extends TelaComercioPorto {
 		} else if (tripulacaoAtual >= capacidadeTripulacao && capacidadeTripulacao > 0) {
 			mensagemErro = "A tripulação já está completa.";
 		}
+		if (!mensagemErro.isBlank()) {
+			notificador.erro(mensagemErro);
+		}
 		atualizarLegenda();
 		atualizarControles();
 	}
@@ -314,6 +317,7 @@ final class TelaRecrutamentoTripulacao extends TelaComercioPorto {
 	protected void aoErroRecebido(String codigo, String mensagem) {
 		mensagemErro = codigo + ": " + mensagem;
 		confirmacaoEnviada = false;
+		notificador.erro(mensagemErro);
 		atualizarLegenda();
 		atualizarControles();
 	}
@@ -322,6 +326,7 @@ final class TelaRecrutamentoTripulacao extends TelaComercioPorto {
 	protected void aoFalhaEnvio(String mensagem) {
 		mensagemErro = "Falha ao enviar: " + mensagem;
 		confirmacaoEnviada = false;
+		notificador.erro(mensagemErro);
 		atualizarLegenda();
 		atualizarControles();
 	}
@@ -348,6 +353,11 @@ final class TelaRecrutamentoTripulacao extends TelaComercioPorto {
 		}
 		atualizarLegenda();
 		atualizarControles();
+		if (Boolean.TRUE.equals(sucesso)) {
+			notificador.sucesso(feedbackExtra.getText());
+		} else {
+			notificador.aviso(feedbackExtra.getText());
+		}
 	}
 
 	private void processarConfirmacao(JsonObject resultado) {
@@ -384,6 +394,11 @@ final class TelaRecrutamentoTripulacao extends TelaComercioPorto {
 		}
 		atualizarLegenda();
 		atualizarControles();
+		if (Boolean.TRUE.equals(sucesso)) {
+			notificador.sucesso(feedbackExtra.getText());
+		} else {
+			notificador.info(feedbackExtra.getText());
+		}
 	}
 
 	private void lerTeste(JsonObject teste) {

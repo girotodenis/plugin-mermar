@@ -31,6 +31,7 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
+import java.util.function.Consumer;
 
 import javax.imageio.ImageIO;
 import javax.swing.JPanel;
@@ -202,6 +203,7 @@ public class TabuleiroPanel extends JPanel {
 	private List<String> jogadoresOrdem = List.of();
 	private final MenuAcoesFlutuante menuAcoes = new MenuAcoesFlutuante();
 	private MenuAcoesFlutuante.Ouvinte ouvinteMenuAcoes;
+	private Consumer<AjudaContextual.FocoMenu> ouvinteFocoAjuda;
 	private final MenuZonaFlutuante menuZona = new MenuZonaFlutuante();
 	private JsonObject ultimaVisaoPublica = JsonObject.empty();
 	private Map<String, String> nomesJogadores = Map.of();
@@ -220,6 +222,7 @@ public class TabuleiroPanel extends JPanel {
 	private boolean partidaEncerrada;
 	private String jogadorAtivo = "";
 	private int acoesRestantes;
+	private boolean modoTeste;
 	private boolean sessaoPortoAtiva;
 	private String aguardandoJogador = "";
 
@@ -262,6 +265,12 @@ public class TabuleiroPanel extends JPanel {
 		setBackground(COR_MAR_BASE);
 		setPreferredSize(new Dimension(900, 757));
 		menuAcoes.definirAoMudar(this::repaint);
+		menuAcoes.definirAoMudarFocoAjuda(foco -> {
+			repaint();
+			if (ouvinteFocoAjuda != null) {
+				ouvinteFocoAjuda.accept(foco);
+			}
+		});
 
 		segmentosRota = new ArrayList<>(ROTA_TOKEN.size());
 		double perimetro = 0;
@@ -311,6 +320,10 @@ public class TabuleiroPanel extends JPanel {
 
 	void definirOuvinteMenuAcoes(MenuAcoesFlutuante.Ouvinte ouvinte) {
 		this.ouvinteMenuAcoes = ouvinte;
+	}
+
+	void definirOuvinteFocoAjuda(Consumer<AjudaContextual.FocoMenu> ouvinte) {
+		this.ouvinteFocoAjuda = ouvinte;
 	}
 
 	void fecharMenuAcoes() {
@@ -493,6 +506,7 @@ public class TabuleiroPanel extends JPanel {
 		jogadorAtivo = visaoPublica.getString("jogadorAtivo").orElse("");
 		aguardandoJogador = visaoPublica.getString("aguardandoJogador").orElse("");
 		acoesRestantes = visaoPublica.getNumber("acoesRestantes").map(numero -> numero.intValue()).orElse(0);
+		modoTeste = visaoPublica.getBoolean("modoTeste").orElse(false);
 		alvosRastreadosTurno = lerAlvosRastreados(visaoPublica);
 		mapaPlaceholder = mesa.getBoolean("mapaPlaceholder").orElse(true);
 		avisoMapa = mesa.getString("avisoMapa").orElse(Tabuleiro.AVISO_MAPA_PLACEHOLDER);
@@ -656,6 +670,7 @@ public class TabuleiroPanel extends JPanel {
 		jogadorAtivo = "";
 		aguardandoJogador = "";
 		acoesRestantes = 0;
+		modoTeste = false;
 		sessaoPortoAtiva = false;
 		ultimaVisaoPublica = JsonObject.empty();
 		nomesJogadores = Map.of();
@@ -1567,7 +1582,7 @@ public class TabuleiroPanel extends JPanel {
 		return new MenuAcoesFlutuante.Contexto(podeAgir, emPorto, aviso, destinosMenu(navio), zonaId,
 				portoZonaId, nomePortoZona, alvosRastrearMenu(navio, zonaId), missoesPorto, motivoMissao,
 				motivoRecrutar, rumorMenu, missaoMenu, acoesRestantes > 0, montarDecisaoMenu(),
-				motivoVender);
+				motivoVender, modoTeste);
 	}
 
 	private void lerRumor(JsonObject visaoPrivada) {

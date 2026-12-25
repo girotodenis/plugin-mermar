@@ -37,7 +37,7 @@ import com.dsg.nexusmod.mermar.rede.Envelope;
 import com.dsg.nexusmod.mermar.rede.TipoMensagem;
 
 /** Tela dedicada ao draft Pick and Pass de capitães. */
-final class TelaDraft extends JPanel {
+final class TelaDraft extends JPanel implements Notificavel {
 
 	private static final long serialVersionUID = 1L;
 
@@ -54,6 +54,7 @@ final class TelaDraft extends JPanel {
 	private final transient Enviador enviador;
 	private final transient BarramentoRede barramento;
 	private final transient Runnable aoConcluir;
+	private transient Notificador notificador = new Notificador();
 	private final JLabel titulo = new JLabel("CARD DRAFTING / PICK AND PASS", SwingConstants.LEFT);
 	private final JLabel rodadas = new JLabel("", SwingConstants.LEFT);
 	private final JLabel statusJogadores = new JLabel("", SwingConstants.RIGHT);
@@ -70,6 +71,7 @@ final class TelaDraft extends JPanel {
 	private boolean jaAtiva;
 	private boolean concluindo;
 	private String sentido = "ESQUERDA";
+	private String ultimoFeedbackNotificado = "";
 
 	TelaDraft(Catalogo catalogo, Enviador enviador, BarramentoRede barramento, Runnable aoConcluir) {
 		this.catalogo = catalogo;
@@ -339,6 +341,16 @@ final class TelaDraft extends JPanel {
 	private void feedback(String texto, Color cor) {
 		feedback.setText(texto);
 		feedback.setForeground(cor);
+		String mensagem = texto == null ? "" : texto;
+		if (!mensagem.equals(ultimoFeedbackNotificado)) {
+			ultimoFeedbackNotificado = mensagem;
+			notificador.notificar(mensagem, cor);
+		}
+	}
+
+	@Override
+	public void definirNotificador(Notificador notificador) {
+		this.notificador = notificador == null ? new Notificador() : notificador;
 	}
 
 	private static int inteiro(JsonObject objeto, String chave, int padrao) {

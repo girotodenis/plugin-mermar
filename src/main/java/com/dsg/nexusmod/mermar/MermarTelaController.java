@@ -102,6 +102,7 @@ public class MermarTelaController implements ControllerContent<JPanel> {
 		JPanel rodape = new JPanel(new BorderLayout());
 		rodape.add(statusLabel, BorderLayout.CENTER);
 		telaCompleta.add(rodape, BorderLayout.SOUTH);
+		tabuleiro.definirOuvinteFocoAjuda(foco -> acoesController.acoesPanel().definirFocoAjudaMenu(foco));
 		tabuleiro.definirOuvinteMenuAcoes(new MenuAcoesFlutuante.Ouvinte() {
 			@Override
 			public void aoMover(MenuAcoesFlutuante.OpcaoMover destino) {
@@ -177,8 +178,19 @@ public class MermarTelaController implements ControllerContent<JPanel> {
 		return statusLabel;
 	}
 
+	private <T extends Notificavel> T comNotificador(T tela) {
+		tela.definirNotificador(estado.notificador());
+		return tela;
+	}
+
+	private void mostrarAvisoStatus(String texto) {
+		statusLabel.setText(texto);
+		estado.notificador().aviso(texto);
+	}
+
 	@OnInit
 	public void onInit(UiHost host) {
+		estado.notificador().conectar(host);
 		if (telaComercio != null || telaAtaque != null || telaCombate != null
 				|| telaRelatorio != null || telaRecrutamento != null || telaResolucaoRumor != null
 				|| telaResolucaoMissao != null || telaResolucaoGloria != null || telaResumoInicioTurno != null
@@ -189,6 +201,7 @@ public class MermarTelaController implements ControllerContent<JPanel> {
 		estado.definirAbridorResolucaoGloria(this::abrirTelaResolucaoGloria);
 		estado.definirAbridorResolucaoMissao(this::resolverMissaoPelaCarta);
 		estado.definirAbridorObterRumor(this::abrirTelaObterRumor);
+		estado.definirAbridorEnterrarOuro(this::abrirTelaEnterrarOuro);
 		estado.definirAbridorMenuAcoes(tabuleiro::abrirMenuAcoes);
 		estado.definirAbridorMenuZona(tabuleiro::abrirMenuZona);
 		estado.definirTelaJogoVisivel(true);
@@ -202,6 +215,7 @@ public class MermarTelaController implements ControllerContent<JPanel> {
 
 	@OnChange
 	public void onChange(UiHost host) {
+		estado.notificador().conectar(host);
 		if (telaComercio != null || telaAtaque != null || telaCombate != null
 				|| telaRelatorio != null || telaRecrutamento != null || telaResolucaoRumor != null
 				|| telaResolucaoMissao != null || telaResolucaoGloria != null || telaResumoInicioTurno != null
@@ -212,6 +226,7 @@ public class MermarTelaController implements ControllerContent<JPanel> {
 		estado.definirAbridorResolucaoGloria(this::abrirTelaResolucaoGloria);
 		estado.definirAbridorResolucaoMissao(this::resolverMissaoPelaCarta);
 		estado.definirAbridorObterRumor(this::abrirTelaObterRumor);
+		estado.definirAbridorEnterrarOuro(this::abrirTelaEnterrarOuro);
 		estado.definirAbridorMenuAcoes(tabuleiro::abrirMenuAcoes);
 		estado.definirAbridorMenuZona(tabuleiro::abrirMenuZona);
 		estado.definirTelaJogoVisivel(true);
@@ -279,8 +294,8 @@ public class MermarTelaController implements ControllerContent<JPanel> {
 
 	void abrirTelaSelecaoEvento(JsonObject payload) {
 		fecharTelasDedicadas();
-		telaSelecaoEvento = new TelaSelecaoEvento(estado.rede()::enviarComando,
-				this::fecharTelaSelecaoEvento);
+		telaSelecaoEvento = comNotificador(new TelaSelecaoEvento(estado.rede()::enviarComando,
+				this::fecharTelaSelecaoEvento));
 		tabuleiro.pararAnimacao();
 		if (tabuleiro.getParent() == panel) {
 			panel.remove(tabuleiro);
@@ -386,8 +401,8 @@ public class MermarTelaController implements ControllerContent<JPanel> {
 			telaDraft.desativar();
 			panel.remove(telaDraft);
 		}
-		telaDraft = new TelaDraft(estado.catalogo(), estado.rede()::enviarComando,
-				estado.rede().barramento(), this::fecharTelaDraft);
+		telaDraft = comNotificador(new TelaDraft(estado.catalogo(), estado.rede()::enviarComando,
+				estado.rede().barramento(), this::fecharTelaDraft));
 		tabuleiro.pararAnimacao();
 		if (tabuleiro.getParent() == panel) {
 			panel.remove(tabuleiro);
@@ -455,8 +470,8 @@ public class MermarTelaController implements ControllerContent<JPanel> {
 			telaSelecaoCapitaes.desativar();
 			panel.remove(telaSelecaoCapitaes);
 		}
-		telaSelecaoCapitaes = new TelaSelecaoCapitaes(estado.catalogo(), estado.rede()::enviarComando,
-				estado.rede().barramento(), this::fecharTelaSelecaoCapitaes);
+		telaSelecaoCapitaes = comNotificador(new TelaSelecaoCapitaes(estado.catalogo(),
+				estado.rede()::enviarComando, estado.rede().barramento(), this::fecharTelaSelecaoCapitaes));
 		tabuleiro.pararAnimacao();
 		if (tabuleiro.getParent() == panel) {
 			panel.remove(tabuleiro);
@@ -546,8 +561,8 @@ public class MermarTelaController implements ControllerContent<JPanel> {
 			panel.remove(telaResumoInicioTurno);
 		}
 		fecharTelasDedicadasExcetoResumo();
-		telaResumoInicioTurno = new TelaResumoInicioTurno(estado.catalogo(),
-				this::confirmarResumoInicioTurno, estado.rede().barramento());
+		telaResumoInicioTurno = comNotificador(new TelaResumoInicioTurno(estado.catalogo(),
+				this::confirmarResumoInicioTurno, estado.rede().barramento()));
 		tabuleiro.pararAnimacao();
 		if (tabuleiro.getParent() == panel) {
 			panel.remove(tabuleiro);
@@ -798,8 +813,8 @@ public class MermarTelaController implements ControllerContent<JPanel> {
 			panel.remove(telaResolucaoMissao);
 			telaResolucaoMissao = null;
 		}
-		telaCombate = new TelaCombate(estado.catalogo(), estado.rede()::enviarComando,
-				estado.rede().barramento(), this::fecharTelaCombate);
+		telaCombate = comNotificador(new TelaCombate(estado.catalogo(), estado.rede()::enviarComando,
+				estado.rede().barramento(), this::fecharTelaCombate));
 		tabuleiro.pararAnimacao();
 		if (tabuleiro.getParent() == panel) {
 			panel.remove(tabuleiro);
@@ -892,8 +907,8 @@ public class MermarTelaController implements ControllerContent<JPanel> {
 			panel.remove(telaResolucaoMissao);
 			telaResolucaoMissao = null;
 		}
-		telaAtaque = new TelaAtaqueMercante(estado.catalogo(), estado.rede()::enviarComando,
-				estado.rede().barramento(), this::voltarAoTabuleiro);
+		telaAtaque = comNotificador(new TelaAtaqueMercante(estado.catalogo(),
+				estado.rede()::enviarComando, estado.rede().barramento(), this::voltarAoTabuleiro));
 		tabuleiro.pararAnimacao();
 		if (tabuleiro.getParent() == panel) {
 			panel.remove(tabuleiro);
@@ -994,6 +1009,9 @@ public class MermarTelaController implements ControllerContent<JPanel> {
 		}
 		if (telaComercio instanceof TelaObterRumor) {
 			return AjudaContextual.Tela.OBTER_RUMOR;
+		}
+		if (telaComercio instanceof TelaEnterrarOuro) {
+			return AjudaContextual.Tela.ENTERRAR_OURO;
 		}
 		return AjudaContextual.Tela.TABULEIRO;
 	}
@@ -1137,6 +1155,10 @@ public class MermarTelaController implements ControllerContent<JPanel> {
 			executarReivindicarMissaoMenu(null);
 			return;
 		}
+		if (AcaoPorto.ATIVIDADE_ENTERRAR_OURO.equals(normalizada)) {
+			abrirTelaEnterrarOuro();
+			return;
+		}
 		abrirModalAcaoPorto(atividade);
 	}
 
@@ -1197,8 +1219,9 @@ public class MermarTelaController implements ControllerContent<JPanel> {
 			panel.remove(telaResolucaoMissao);
 			telaResolucaoMissao = null;
 		}
-		telaRelatorio = new TelaRelatorioMissao(estado.catalogo(), estado.rede()::enviarComando,
-				estado.rede().barramento(), this::voltarAoTabuleiro, missaoId);
+		telaRelatorio = comNotificador(new TelaRelatorioMissao(estado.catalogo(),
+				estado.rede()::enviarComando, estado.rede().barramento(), this::voltarAoTabuleiro,
+				missaoId));
 		tabuleiro.pararAnimacao();
 		if (tabuleiro.getParent() == panel) {
 			panel.remove(tabuleiro);
@@ -1225,8 +1248,8 @@ public class MermarTelaController implements ControllerContent<JPanel> {
 			return;
 		}
 		voltarAoTabuleiro();
-		telaResolucaoGloria = new TelaResolucaoGloria(estado.catalogo(), cartaId,
-				estado.rede()::enviarComando, estado.rede().barramento(), this::voltarAoTabuleiro);
+		telaResolucaoGloria = comNotificador(new TelaResolucaoGloria(estado.catalogo(), cartaId,
+				estado.rede()::enviarComando, estado.rede().barramento(), this::voltarAoTabuleiro));
 		tabuleiro.pararAnimacao();
 		panel.remove(tabuleiro);
 		panel.add(telaResolucaoGloria, BorderLayout.CENTER);
@@ -1270,8 +1293,8 @@ public class MermarTelaController implements ControllerContent<JPanel> {
 			panel.remove(telaRecrutamento);
 			telaRecrutamento = null;
 		}
-		telaResolucaoRumor = new TelaResolucaoRumor(estado.catalogo(), estado.rede()::enviarComando,
-				estado.rede().barramento(), this::voltarAoTabuleiro);
+		telaResolucaoRumor = comNotificador(new TelaResolucaoRumor(estado.catalogo(),
+				estado.rede()::enviarComando, estado.rede().barramento(), this::voltarAoTabuleiro));
 		tabuleiro.pararAnimacao();
 		if (tabuleiro.getParent() == panel) {
 			panel.remove(tabuleiro);
@@ -1308,13 +1331,13 @@ public class MermarTelaController implements ControllerContent<JPanel> {
 
 	private void resolverMissaoPelaCarta() {
 		if (tabuleiro.getParent() != panel) {
-			statusLabel.setText("Volte ao mapa antes de executar a ação da missão.");
+			mostrarAvisoStatus("Volte ao mapa antes de executar a ação da missão.");
 			return;
 		}
 		MenuAcoesFlutuante.Contexto contexto = tabuleiro.contextoMenuAtual();
 		if (!contexto.podeResolverMissaoNoPorto()) {
 			String motivo = contexto.motivoResolverMissao();
-			statusLabel.setText(motivo.isBlank() ? "A ação da missão exige estar em um porto válido." : motivo);
+			mostrarAvisoStatus(motivo.isBlank() ? "A ação da missão exige estar em um porto válido." : motivo);
 			return;
 		}
 		abrirTelaResolucaoMissao();
@@ -1364,8 +1387,8 @@ public class MermarTelaController implements ControllerContent<JPanel> {
 			panel.remove(telaResolucaoRumor);
 			telaResolucaoRumor = null;
 		}
-		telaResolucaoMissao = new TelaResolucaoMissao(estado.catalogo(), estado.rede()::enviarComando,
-				estado.rede().barramento(), this::voltarAoTabuleiro);
+		telaResolucaoMissao = comNotificador(new TelaResolucaoMissao(estado.catalogo(),
+				estado.rede()::enviarComando, estado.rede().barramento(), this::voltarAoTabuleiro));
 		tabuleiro.pararAnimacao();
 		if (tabuleiro.getParent() == panel) {
 			panel.remove(tabuleiro);
@@ -1436,8 +1459,8 @@ public class MermarTelaController implements ControllerContent<JPanel> {
 			panel.remove(telaResolucaoMissao);
 			telaResolucaoMissao = null;
 		}
-		telaRecrutamento = new TelaRecrutamentoTripulacao(estado.catalogo(), enviadorTela(),
-				estado.rede().barramento(), this::voltarAoTabuleiro);
+		telaRecrutamento = comNotificador(new TelaRecrutamentoTripulacao(estado.catalogo(),
+				enviadorTela(), estado.rede().barramento(), this::voltarAoTabuleiro));
 		tabuleiro.pararAnimacao();
 		if (tabuleiro.getParent() == panel) {
 			panel.remove(tabuleiro);
@@ -1459,31 +1482,37 @@ public class MermarTelaController implements ControllerContent<JPanel> {
 	}
 
 	void abrirTelaCompra() {
-		mostrarTelaComercio(new TelaCompraMercadoria(estado.catalogo(), estado.rede()::enviarComando,
-				estado.rede().barramento(), this::voltarAoTabuleiro));
+		mostrarTelaComercio(comNotificador(new TelaCompraMercadoria(estado.catalogo(),
+				estado.rede()::enviarComando, estado.rede().barramento(), this::voltarAoTabuleiro)));
 		definirTelaAjuda(AjudaContextual.Tela.COMPRA);
 	}
 
 	void abrirTelaVenda() {
 		if (!TelaVendaMercadoria.temMercadoriaParaVender(estado.ultimoEstadoPartida())) {
-			statusLabel.setText("Porão vazio — não há mercadorias para vender neste porto.");
+			mostrarAvisoStatus("Porão vazio — não há mercadorias para vender neste porto.");
 			return;
 		}
-		mostrarTelaComercio(new TelaVendaMercadoria(estado.catalogo(), estado.rede()::enviarComando,
-				estado.rede().barramento(), this::voltarAoTabuleiro));
+		mostrarTelaComercio(comNotificador(new TelaVendaMercadoria(estado.catalogo(),
+				estado.rede()::enviarComando, estado.rede().barramento(), this::voltarAoTabuleiro)));
 		definirTelaAjuda(AjudaContextual.Tela.VENDA);
 	}
 
 	void abrirTelaEstaleiro() {
-		mostrarTelaComercio(new TelaEstaleiro(estado.catalogo(), estado.rede()::enviarComando,
-				estado.rede().barramento(), this::voltarAoTabuleiro));
+		mostrarTelaComercio(comNotificador(new TelaEstaleiro(estado.catalogo(),
+				estado.rede()::enviarComando, estado.rede().barramento(), this::voltarAoTabuleiro)));
 		definirTelaAjuda(AjudaContextual.Tela.ESTALEIRO);
 	}
 
 	void abrirTelaObterRumor() {
-		mostrarTelaComercio(new TelaObterRumor(estado.catalogo(), enviadorTela(),
-				estado.rede().barramento(), this::voltarAoTabuleiro));
+		mostrarTelaComercio(comNotificador(new TelaObterRumor(estado.catalogo(), enviadorTela(),
+				estado.rede().barramento(), this::voltarAoTabuleiro)));
 		definirTelaAjuda(AjudaContextual.Tela.OBTER_RUMOR);
+	}
+
+	void abrirTelaEnterrarOuro() {
+		mostrarTelaComercio(comNotificador(new TelaEnterrarOuro(estado.catalogo(), enviadorTela(),
+				estado.rede().barramento(), this::voltarAoTabuleiro)));
+		definirTelaAjuda(AjudaContextual.Tela.ENTERRAR_OURO);
 	}
 
 	private void mostrarTelaComercio(TelaComercioPorto tela) {
@@ -1732,6 +1761,7 @@ public class MermarTelaController implements ControllerContent<JPanel> {
 		}
 		Window owner = SwingUtilities.getWindowAncestor(panel);
 		DialogoAcaoPorto dialogo = new DialogoAcaoPorto(owner, estado.catalogo(), estado, atividade);
+		dialogo.painel().definirNotificador(estado.notificador());
 		dialogo.setVisible(true);
 	}
 

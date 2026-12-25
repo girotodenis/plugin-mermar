@@ -55,7 +55,7 @@ import com.dsg.nexusmod.mermar.rede.TipoMensagem;
  * perícia, o veredito e o desfecho aplicado no jogo. O botão confirmar fecha a
  * tela e devolve o jogador ao mapa.
  */
-final class TelaResolucaoRumor extends JPanel {
+final class TelaResolucaoRumor extends JPanel implements Notificavel {
 
 	private static final long serialVersionUID = 1L;
 	private static final Logger LOG = LoggerFactory.getLogger(TelaResolucaoRumor.class);
@@ -72,6 +72,7 @@ final class TelaResolucaoRumor extends JPanel {
 	private final transient Enviador enviador;
 	private final transient BarramentoRede barramento;
 	private final transient Runnable aoVoltar;
+	private transient Notificador notificador = new Notificador();
 	private final JLabel feedbackLabel = new JLabel("Rolando os dados...", SwingConstants.CENTER);
 	private final EstiloComercioPorto.BotaoPorto botaoConfirmar = new EstiloComercioPorto.BotaoPorto(
 			"CONFIRMAR E RETORNAR AO MAPA", true);
@@ -518,6 +519,11 @@ final class TelaResolucaoRumor extends JPanel {
 		}
 		atualizarEfeitos();
 		revalidar();
+		if (Boolean.TRUE.equals(verdadeiro)) {
+			notificador.sucesso(efeitos.isEmpty() ? "Rumor resolvido com sucesso!" : efeitos.get(0));
+		} else {
+			notificador.aviso(efeitos.isEmpty() ? "O rumor era falso." : efeitos.get(0));
+		}
 	}
 
 	private void atualizarEfeitos() {
@@ -573,7 +579,13 @@ final class TelaResolucaoRumor extends JPanel {
 		atualizarEfeitos();
 		feedbackLabel.setForeground(EstiloComercioPorto.VERMELHO_ERRO);
 		feedbackLabel.setText(mensagemErro);
+		notificador.erro(mensagemErro);
 		revalidar();
+	}
+
+	@Override
+	public void definirNotificador(Notificador notificador) {
+		this.notificador = notificador == null ? new Notificador() : notificador;
 	}
 
 	private void revalidar() {

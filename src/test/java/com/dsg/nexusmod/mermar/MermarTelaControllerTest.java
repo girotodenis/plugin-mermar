@@ -13,6 +13,7 @@ import java.util.List;
 
 import javax.swing.JPanel;
 import javax.swing.JSplitPane;
+import javax.swing.SwingUtilities;
 
 import org.junit.jupiter.api.Test;
 
@@ -25,6 +26,7 @@ import com.dsg.nexusmod.mermar.rede.BarramentoRede;
 import com.dsg.nexusmod.mermar.rede.ConfiguracaoRede;
 import com.dsg.nexusmod.mermar.rede.Envelope;
 import com.dsg.nexusmod.mermar.rede.TipoMensagem;
+import com.dsg.nexusmod.ui.TaskNotificationType;
 
 class MermarTelaControllerTest {
 
@@ -263,6 +265,28 @@ class MermarTelaControllerTest {
 		assertTrue(controller.telaComercio() instanceof TelaEstaleiro);
 		assertTrue(contem(controller.getPanel(), TelaEstaleiro.class));
 		assertFalse(contem(controller.getPanel(), TabuleiroPanel.class));
+		controller.telaComercio().botaoVoltar().doClick();
+		assertNull(controller.telaComercio());
+		assertTrue(contem(controller.getPanel(), TabuleiroPanel.class));
+
+		controller.onDispose();
+		estado.encerrar();
+	}
+
+	@Test
+	void enterrarOuroAbreTelaDedicadaEVoltaAoTabuleiro() {
+		MermarEstadoJogo estado = estadoSincrono();
+		MermarTelaController controller = new MermarTelaController(estado);
+		controller.onInit(new UiHostFake());
+		estado.rede().barramento().publicar(new Envelope(TipoMensagem.ESTADO_PARTIDA, "P1", "J1", 1,
+				payloadPortoComOferta()));
+
+		controller.abrirTelaEnterrarOuro();
+		assertTrue(controller.telaComercio() instanceof TelaEnterrarOuro);
+		assertTrue(contem(controller.getPanel(), TelaEnterrarOuro.class));
+		assertFalse(contem(controller.getPanel(), TabuleiroPanel.class));
+		assertTrue(contem(controller.getPanel(), AcoesPanel.class),
+				"o painel de ações permanece visível durante a tela de enterrar");
 		controller.telaComercio().botaoVoltar().doClick();
 		assertNull(controller.telaComercio());
 		assertTrue(contem(controller.getPanel(), TabuleiroPanel.class));
@@ -1098,6 +1122,28 @@ class MermarTelaControllerTest {
 		assertNull(controller.telaSelecaoEvento());
 		assertTrue(contem(controller.getPanel(), TabuleiroPanel.class),
 				"após a escolha o tabuleiro volta a ser exibido");
+		controller.onDispose();
+		estado.encerrar();
+	}
+
+	@Test
+	void avisosDaTelaDeJogoSaoEncaminhadosAoNexusMod() throws Exception {
+		MermarEstadoJogo estado = estadoSincrono();
+		MermarTelaController controller = new MermarTelaController(estado);
+		UiHostFake host = new UiHostFake();
+		controller.onInit(host);
+
+		SwingUtilities.invokeAndWait(() -> estado.acoesPanel().aoReceber(new Envelope(TipoMensagem.ERRO,
+				"", "", 1, JsonObject.builder()
+						.put("codigo", "ERRO_TESTE")
+						.put("mensagem", "falha de teste")
+						.build())));
+
+		assertTrue(estado.acoesPanel().textoFeedback().contains("ERRO_TESTE: falha de teste"));
+		assertTrue(host.notificacoes.enviadas.stream()
+				.anyMatch(n -> n.tipo() == TaskNotificationType.ERROR
+						&& n.mensagem().contains("ERRO_TESTE: falha de teste")),
+				"aviso de erro deve ser encaminhado ao sistema de notificações do NexusMod");
 		controller.onDispose();
 		estado.encerrar();
 	}
