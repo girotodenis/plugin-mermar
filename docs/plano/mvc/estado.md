@@ -6,8 +6,8 @@ nenhuma fase.
 
 | Fase | Plano | Estado | Agente | Commit | Resultado |
 |---|---|---|---|---|---|
-| 1 | [Diagnóstico e contratos](01-diagnostico-contratos.md) | concluída | Agente fase 1 (Copilot) | — (hash registrado pela fase 2) | Linha de base verde: 1025 testes, 0 falhas, 1 ignorado esperado; contratos, inventário e estratégia registrados |
-| 2 | [Modularização](02-modularizacao.md) | pendente | — | — | — |
+| 1 | [Diagnóstico e contratos](01-diagnostico-contratos.md) | concluída | Agente fase 1 (Copilot) | 71b0b6a | Linha de base verde: 1025 testes, 0 falhas, 1 ignorado esperado; contratos, inventário e estratégia registrados |
+| 2 | [Modularização](02-modularizacao.md) | concluída | Agente fase 2 (Copilot) | — (hash registrado pela fase 3) | Reator Maven com 3 módulos; plugin carregado via PF4J; 1031 testes, 0 falhas, 1 ignorado esperado; scripts/CI/README ajustados |
 | 3 | [Fronteira do domínio](03-fronteira-dominio.md) | pendente | — | — | — |
 | 4 | [Casos de uso e fluxo](04-casos-de-uso-fluxo.md) | pendente | — | — | — |
 | 5 | [MVC da apresentação](05-mvc-apresentacao.md) | pendente | — | — | — |
@@ -434,4 +434,176 @@ Próximo passo:
   relatórios comparáveis (esperado 1025 executados, 1 ignorado permitido) antes de
   inspecionar o JAR e criar o commit local da Fase 2. Registrar o hash desta Fase 1
   na transferência da Fase 2.
+```
+
+## Fase 2 — concluída
+
+```text
+Fase e agente: Fase 2 — Modularização incremental; Agente fase 2 (Copilot)
+Commit anterior: d80a3e6 ("ajustes"), sucessor de 71b0b6a (commit da Fase 1), branch mvc;
+  worktree limpo no início (git status --short vazio; git log -3 = d80a3e6, 71b0b6a, 36ea9ce).
+  Hash 71b0b6a registrado na linha da Fase 1 do estado.md. Commit desta fase: criado
+  localmente ao final; hash não pode constar do próprio commit e fica para a Fase 3.
+
+Entregas e contratos:
+  1) Reator Maven mínimo na raiz (`mvn -B clean verify` percorre todos os módulos):
+     - `pom.xml` raiz: `com.dsg.nexusmod:plugin-mermar-parent:0.0.7` (packaging pom),
+       parent/agregador, dependencyManagement e pluginManagement; Java release/source/target 25
+       preservados; surefire headless/UseG1GC preservado.
+     - `mermar-core` (`com.dsg.nexusmod:mermar-core:0.0.7`): `com.dsg.nexusmod.mermar.dominio`
+       (87 arquivos main), `src/main/resources/mermar/catalogos/*.xml` (6 arquivos, filtragem
+       true como antes), 60 arquivos de teste (59 de domínio + `FixtureMapaOficial`) e 5
+       `fixture-teste-*.xml` em test resources. Dependências: nexusmod-api compile
+       (temporariamente para `com.dsg.nexusmod.json.*`), slf4j-api provided, junit-jupiter
+       test. Publica `mermar-core-0.0.7.jar` e `mermar-core-0.0.7-tests.jar` (maven-jar-plugin
+       test-jar ligado em process-test-classes para o fixture `FixtureMapaOficial` usado pelos
+       testes do plugin; `mvn -B clean test` validado).
+     - `mermar-rede` (`com.dsg.nexusmod:mermar-rede:0.0.7`): `com.dsg.nexusmod.mermar.rede`
+       (20 arquivos main), `src/main/resources/mermar/rede.properties` (filtragem true),
+       `src/main/resources-bin/mermar/bore/v0.6.0/{bore-linux-x86_64,SHA256SUMS,LICENSE-bore.txt}`
+       (filtragem false), 20 arquivos de teste (inclui `RedeFase14Fixture`) e
+       `fixture-bore/{bore-fake,SHA256SUMS}` em test resources. Dependências: mermar-core,
+       nexusmod-api compile, slf4j-api provided, junit-jupiter test. Continua módulo adaptador
+       externo (não é o núcleo independente).
+     - `plugin-mermar` (`com.dsg.nexusmod:plugin-mermar:0.0.7`): 60 arquivos main restantes do
+       pacote raiz (UI Swing/Java2D, controllers, estado, editor de mapa, providers PF4J),
+       45 arquivos de teste restantes (inclui `UiHostFake`/`NotificacoesFake` e fixtures de UI)
+       e 17 recursos (plugin.properties filtrado, 15 imagens em mermar/arte e
+       MermarLookAndFeel.properties). Dependências: mermar-core, mermar-rede, nexusmod-api
+       compile, slf4j-api provided, flatlaf provided, junit-jupiter test e mermar-core test-jar
+       test. ExtensionAnnotationProcessor PF4J fica somente neste módulo.
+     - Empacotamento: maven-shade-plugin 3.6.0 no `package` de plugin-mermar inclui SOMENTE
+       `mermar-core` e `mermar-rede` no JAR final; `createDependencyReducedPom=false`; filtros
+       removem MANIFEST e META-INF/maven das dependências. Host APIs (`nexusmod-api`/json,
+       nexusmod-domain, pf4j, java-semver, slf4j, flatlaf) não são embutidas.
+     - Pacotes, caminhos lógicos dos recursos (`mermar/...`) e fixtures foram preservados; não
+       houve ampliação de API pública.
+  2) Contrato de artefato/caminhos e consumidores atualizados conjuntamente:
+     - O JAR público passou de `target/plugin-mermar-0.0.7.jar` para
+       `plugin-mermar/target/plugin-mermar-0.0.7.jar`; o descritor filtrado passou para
+       `plugin-mermar/target/classes/plugin.properties` (plugin.version=0.0.7).
+     - Atualizados: `mermar.sh` (find em plugin-mermar/target), `editor-mapa.sh`
+       (mvn -pl plugin-mermar -am package dependency:build-classpath, classpath em
+       plugin-mermar/target/editor-classpath.txt + plugin-mermar/target/classes, que resolve
+       mermar-core/mermar-rede e dependências), `scripts/gerar-site.py` (default de properties),
+       `.github/workflows/publicar-pages.yml` (PROPS/JAR/gerar-site nos novos caminhos),
+       `scripts/atualizar-bore.sh` (diretório e BinarioBore em mermar-rede),
+       `THIRD-PARTY-NOTICES.md`, `.gitignore` (`target/` em todos os módulos) e `README.md`
+       (módulos, comandos, caminhos de JAR/properties/recursos/editor e contagem atual de
+       testes). `MapaXmlEditor`/`EditorMapaMermar` resolvem o mapa padrão em
+       `mermar-core/src/main/resources/mermar/catalogos/mapa.xml`; adicionado teste em
+       `MapaXmlEditorTest` cobrindo a resolução padrão do arquivo do módulo core.
+  3) Dívidas temporárias explícitas transferidas à Fase 3:
+     - `mermar-core` depende de `nexusmod-api` compile para JSON do host
+       (`com.dsg.nexusmod.json.*`; 29 arquivos de domínio usam JSON) — remover na Fase 3,
+       criando tipos/adaptadores próprios; o núcleo NÃO é declarado independente.
+     - `mermar-core` ainda contém carregamento/validação de catálogos XML e logging slf4j —
+       separar carregador/adaptadores na Fase 3.
+     - `BarramentoRede` em `mermar-rede` mantém executor padrão `SwingUtilities::invokeLater`
+       (EDT) — neutralizar na Fase 3 com executor injetado; adaptador Swing/EDT fica no
+       plugin.
+     - `Dado.aleatorio()`/defaults de Partida e automação de jogador passivo permanecem como
+       nas fases 3/4; previsões/regras duplicadas em telas/ItensZona/DetalheItemZona na Fase 5.
+     - `nexusmod-api` compile também traz transitivamente nexusmod-domain/pf4j/java-semver ao
+       classpath de compilação do core; não são embutidos no JAR e devem sair quando o core
+       deixar de depender do host (Fase 3).
+     - `plugin-mermar` usa `mermar-core-0.0.7-tests.jar` para o fixture `FixtureMapaOficial`
+       nos testes de UI; se a Fase 3/6 reorganizar fixtures, manter o test-jar ou substituir
+       conjuntamente. O editor de desenvolvimento depende do caminho de fonte do core
+       (`mermar-core/src/main/resources/...`) para o mapa padrão.
+  4) Compatibilidade preservada: comportamento, regras, protocolo, recursos e mesmos 113
+     suites de teste; nenhuma regra/UI/algoritmo foi alterado, só estrutura de módulos,
+     caminho do artefato/consumidores e resolução do caminho do editor.
+
+Adaptações temporárias / fase responsável pela remoção:
+  - Dependência compile de nexusmod-api/json no mermar-core: remover na Fase 3.
+  - Carregador XML/logging no mermar-core: separar na Fase 3.
+  - Swing/EDT padrão no BarramentoRede: neutralizar na Fase 3 (adaptador Swing no plugin).
+  - Defaults de aleatoriedade/sessão/automação de jogador passivo (Dado/Partida): Fases 3/4.
+  - Regras/previsões duplicadas em telas e ItensZona/DetalheItemZona: Fase 5.
+  - Test-jar de fixtures do core consumido por testes do plugin e caminho de fonte do editor:
+    revisar nas Fases 3/6 se a estrutura de módulos/fixtures mudar.
+
+Verificações, quantidade de testes e resultados:
+  Ambiente: OpenJDK 25.0.4 (Amazon Corretto 25.0.4.7.1), Apache Maven 3.9.16,
+  nexusmod-api 1.0.0 em ~/.m2/repository.
+  Linha de base antes da modularização (handoff d80a3e6): `mvn -B clean verify` = BUILD SUCCESS;
+  Tests run: 1030, Failures: 0, Errors: 0, Skipped: 1 (113 suítes). Diferença em relação ao
+  relato da Fase 1 (1025): o commit d80a3e6 ("ajustes", posterior à Fase 1) adicionou 5 testes
+  em MenuAcoesFlutuanteTest e alterou MenuZonaFlutuante/TabuleiroPanel/README; nenhum teste
+  foi removido ou ocultado. Após a movimentação estrutural pura, `mvn -B clean verify` =
+  BUILD SUCCESS com 1030 testes, mesmas 113 suítes (diff da lista de suítes vazio).
+  Execução final (com 1 teste novo de resolução do mapa do editor):
+    Comando: mvn -B clean verify
+    Resultado: BUILD SUCCESS (exit 0) — Tests run: 1031, Failures: 0, Errors: 0, Skipped: 1
+    Evidência Surefire (soma de TEST-*.xml):
+      mermar-core: 51 suítes, 570 testes, 0 falhas/erros, 0 ignorados;
+      mermar-rede: 19 suítes, 81 testes, 0 falhas/erros, 1 ignorado
+        (TunelPublicoRealTest, Assumptions.assumeTrue em mermar.teste.bore.real=false);
+      plugin-mermar: 43 suítes, 380 testes, 0 falhas/erros, 0 ignorados;
+      total: 113 suítes, 1031 testes, 0 falhas, 0 erros, 1 ignorado esperado.
+    `mvn -B clean test` = BUILD SUCCESS (1031 testes, 1 ignorado), comprovando o test-jar do
+    core a partir de build limpo. Nenhum uso de -DskipTests na
+    verificação; nenhum teste existente removido ou alterado (somente 1 teste novo no editor).
+  Artefato empacotado e metadados:
+    - plugin-mermar/target/plugin-mermar-0.0.7.jar: 10.335.684 bytes, SHA-256
+      04b5719381e08a925cf2417d34e7ecd1c76d8b4ba52058271500772b142ed6a3.
+    - plugin.properties produzido com plugin.version=0.0.7; META-INF/extensions.idx com 4
+      providers (MermarTemaProvider, MermarSettingsContributor, MermarTelaProvider,
+      MermarCabecalhoProvider); MANIFEST Java-Version 25; 172 entradas de domínio, 35 de rede
+      e 311 classes raiz do plugin.
+    - Recursos no JAR: mermar/catalogos/{mapa,mapa_v1,capitaes,cartas,fichas,navios}.xml,
+      mermar/rede.properties, mermar/bore/v0.6.0/{bore-linux-x86_64,SHA256SUMS,LICENSE-bore.txt},
+      15 imagens mermar/arte/*.jpeg, MermarLookAndFeel.properties. Binário bore confere com
+      SHA-256 60548b7a145ba334981b19fda7cd0210d24a108a3d0dc113919b33fd2eaa90ab (fonte e JAR).
+    - Jar sem classes/recursos de host: nenhuma entrada org/pf4j, com/dsg/nexusmod/json,
+      com/dsg/nexusmod/domain, com/dsg/nexusmod/osgi|di|ui, org/slf4j ou com/formdev;
+      META-INF/maven contém apenas plugin-mermar (poms das dependências filtrados).
+  Smoke test real de carregamento PF4J (sem GUI, host libs de ../NexusMod):
+    - Com DefaultPluginManager (pf4j 3.13.0) apontado para o JAR do plugin, com
+      classpath das libs do NexusMod-app: loadPlugins/startPlugins => loaded=1,
+      plugin=mermar version=0.0.7 state=STARTED class=com.dsg.nexusmod.mermar.MermarPlugin;
+      MermarPlugin.start carregou o Catalogo (log "343 itens conferidos") com classloader
+      org.pf4j.PluginClassLoader; resources (mapa/capitaes.xml, rede.properties, bore,
+      arte_tabuleiro.jpeg, plugin.properties, extensions.idx) resolveram via URL jar:file;
+      extensions=4; stopPlugins/unloadPlugins OK.
+  Scripts/CI: `bash -n` em mermar.sh, editor-mapa.sh e scripts/atualizar-bore.sh OK; compilação
+    sintática de scripts/gerar-site.py OK; gerar-site.py gerou index/plugin.xml/SHA256SUMS e
+    copiou o JAR para releases/mermar-0.0.7.jar usando os novos caminhos (saída temporária
+    removida); editor-mapa.sh resolveu 18 entradas de classpath incluindo mermar-core/rede,
+    plugin classes, nexusmod-api e flatlaf (execução headless atingiu Swing/HeadlessException
+    como esperado; GUI requer display). Workflow CI e README revisados; não executados no
+    GitHub nem no GUI completo do NexusMod neste ambiente.
+
+Compatibilidade e limitações:
+  - Comportamento, regras, protocolos, formatos de mensagem, UI e fixtures preservados: os
+    1030 testes preexistentes continuaram verdes e as 113 suítes são as mesmas; o único
+    acréscimo é 1 teste de resolução de caminho do editor.
+  - Pacotes Java e caminhos lógicos de recursos foram mantidos, evitando alteração de
+    ClassLoader/descoberta; o JAR do plugin incorpora core/rede sem APIs do host.
+  - Limitação de contrato externo: consumidores fora deste repositório que usavam
+    `target/plugin-mermar-*.jar` ou `target/classes/plugin.properties` precisam usar o novo
+    caminho em `plugin-mermar/target/`; todos os consumidores internos foram atualizados.
+  - Limitação de ambiente: não há display para abrir a UI completa do NexusMod nem validar
+    hot deploy/AppImage; o carregamento PF4J foi comprovado com as bibliotecas do host em
+    modo headless (MermarPlugin STARTED, catálogo e recursos carregados).
+  - `mvn install`/publicação remota não foram executados; o workflow de GitHub Pages foi
+    validado apenas por inspeção e pelo gerador de site local.
+
+Bloqueios / decisões:
+  - Sem bloqueios. Decisão de layout: raiz como parent/agregador `plugin-mermar-parent`
+    com três módulos (`mermar-core`, `mermar-rede`, `plugin-mermar`); o JAR do plugin
+    permanece único e carregável via shade restrito, e todos os consumidores de caminho
+    foram atualizados conjuntamente.
+  - O núcleo NÃO é declarado independente nesta fase; JSON do host, XML/logging e
+    BarramentoRede/Swing permanecem dívidas explícitas para a Fase 3.
+
+Próximo passo:
+  Iniciar a Fase 3 ([03-fronteira-dominio.md](03-fronteira-dominio.md)) com agente novo e
+  contexto próprio, lendo este estado, o commit da Fase 2 e os pontos de entrada atuais:
+  `mermar-core/src/main/java/com/dsg/nexusmod/mermar/dominio` (29 arquivos usando JSON do
+  host), `mermar-core/src/main/java/com/dsg/nexusmod/mermar/dominio/Catalogo.java`,
+  `mermar-rede/src/main/java/com/dsg/nexusmod/mermar/rede/BarramentoRede.java`, os POMs dos
+  três módulos e os testes/fixtures movidos. A Fase 3 deve registrar o hash do commit desta
+  Fase 2 na linha da Fase 2 da tabela acima.
 ```

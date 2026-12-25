@@ -39,16 +39,25 @@ Na raiz do repositório do plugin (requer `nexusmod-api` instalado no
 repositório Maven local, por exemplo via
 `mvn -f ../NexusMod/pom.xml -pl nexusmod-api -am install -DskipTests`):
 
+O reator Maven tem três módulos: `mermar-core` (domínio e catálogos),
+`mermar-rede` (protocolo, cliente/servidor e túnel) e `plugin-mermar`
+(interface Swing, controllers, recursos de arte e descritor PF4J). O
+empacotamento incorpora `mermar-core` e `mermar-rede` no JAR do plugin, sem
+embutir as APIs `provided` do host (`nexusmod-api`, `pf4j`, `slf4j-api` e
+`flatlaf`).
+
 ```bash
-# Testes do plugin
-mvn test
+# Testes de todos os módulos
+mvn -B test
+# Verificação completa (testes e empacotamento)
+mvn -B clean verify
 
 # Empacotar o plugin
 mvn clean package -DskipTests
-# gera target/plugin-mermar-0.0.7.jar
+# gera plugin-mermar/target/plugin-mermar-0.0.7.jar
 ```
 
-`mvn test` executa hoje **857 testes** com 0 falhas
+`mvn test` executa hoje **1031 testes** com 0 falhas
 (inclusive em um cache Maven local vazio:
 `mvn -Dmaven.repo.local=/tmp/m2-fase14-clean test`).
 O fluxo padrão do plugin (`MermarPlugin`, `MermarEstadoJogo` e telas) carrega
@@ -59,8 +68,8 @@ preenche perícias 2/2/2/2 em capitães sem valores; não são valores oficiais)
 ## Editor visual do mapa (desenvolvimento)
 
 O ajuste fino das posições de zonas e portos em
-`src/main/resources/mermar/catalogos/mapa.xml` pode ser feito pelo editor de
-desenvolvimento [`EditorMapaMermar`](src/main/java/com/dsg/nexusmod/mermar/EditorMapaMermar.java).
+`mermar-core/src/main/resources/mermar/catalogos/mapa.xml` pode ser feito pelo editor de
+desenvolvimento [`EditorMapaMermar`](plugin-mermar/src/main/java/com/dsg/nexusmod/mermar/EditorMapaMermar.java).
 Ele abre em uma **janela separada** ao executar o `main` pela IDE (ou via
 `java` com o classpath do módulo) e não é exposto no menu do host. Na raiz do
 repositório, o script `./editor-mapa.sh` compila o módulo e abre o editor
@@ -78,7 +87,7 @@ As coordenadas gravadas são pixels da arte `arte_tabuleiro.jpeg` (1024×1024),
 nos atributos `x`, `y`, `porto-x` e `porto-y` da `<zona>` correspondente; o
 restante do XML (comentários, adjacências, efeitos e demais zonas) é
 preservado. Por padrão o editor procura
-`src/main/resources/mermar/catalogos/mapa.xml` a partir do diretório atual e
+`mermar-core/src/main/resources/mermar/catalogos/mapa.xml` a partir do diretório atual e
 do local das classes; também aceita o caminho como primeiro argumento do
 `main` ou a propriedade `-Dmermar.mapa.xml=/caminho/mapa.xml`.
 É uma ferramenta apenas de desenvolvimento: para o jogo usar as novas
@@ -92,7 +101,7 @@ desinstalado.
 
 ```bash
 mvn clean package -DskipTests
-cp target/plugin-mermar-0.0.7.jar \
+cp plugin-mermar/target/plugin-mermar-0.0.7.jar \
    ../NexusMod/dist/target/NexusMod-app/plugins/
 ```
 
@@ -119,8 +128,8 @@ valida `plugin.version` contra a tag, compila o plugin, gera o site com
 
 ```bash
 mvn clean package -DskipTests
-python3 scripts/gerar-site.py --jar target/plugin-mermar-0.0.7.jar \
-  --properties target/classes/plugin.properties --output site
+python3 scripts/gerar-site.py --jar plugin-mermar/target/plugin-mermar-0.0.7.jar \
+  --properties plugin-mermar/target/classes/plugin.properties --output site
 git tag v0.0.7
 git push origin main v0.0.7
 ```
@@ -210,7 +219,7 @@ Observações de operação:
   jogador fora do turno etc.) são exibidas sem afirmar sucesso.
 - O intervalo de participantes padrão é **2–5** e permanece **provisório**
   (`mermar.sala.intervaloConfirmado=false`); ajuste em
-  `src/main/resources/mermar/rede.properties` antes de empacotar.
+  `mermar-rede/src/main/resources/mermar/rede.properties` antes de empacotar.
   A tela sinaliza que o intervalo não foi confirmado.
 - Não há descoberta automática de sala: o IP/porta são informados manualmente.
 - Se a porta estiver bloqueada, libere TCP `45213` no firewall do anfitrião ou
@@ -240,7 +249,7 @@ Avisos e limitações da publicação:
 - O `bore.pub` é um serviço público de terceiros, sem SLA; o endereço público
   muda a cada publicação e o túnel só funciona enquanto o processo estiver
   ativo. O binário e a licença MIT estão em
-  `src/main/resources-bin/mermar/bore/v0.6.0/` (veja também
+  `mermar-rede/src/main/resources-bin/mermar/bore/v0.6.0/` (veja também
   `THIRD-PARTY-NOTICES.md` e `scripts/atualizar-bore.sh`).
 - O tráfego TCP continua **sem criptografia**; a senha da sala trafega no
   protocolo (JSON) apenas como proteção básica contra acesso casual. Use uma
@@ -253,7 +262,7 @@ Avisos e limitações da publicação:
   republique antes de iniciar a partida.
 - A senha de sala é verificada apenas na entrada de novos jogadores; a
   reconexão usa a identidade/token já salvos.
-- Configuração em `src/main/resources/mermar/rede.properties`
+- Configuração em `mermar-rede/src/main/resources/mermar/rede.properties`
   (`mermar.rede.publicacao.habilitada`, `mermar.rede.bore.servidor`,
   `mermar.rede.bore.segredo`, `mermar.rede.publicacao.timeoutMs`,
   `mermar.rede.bore.binario`). `habilitada=false` esconde o botão.
@@ -657,12 +666,12 @@ base.
 ## Conteúdo autorizado e direitos
 
 - **Nenhum PDF, texto ou dado oficial protegido é distribuído no JAR.** Os
-  recursos em `src/main/resources/mermar/catalogos/` estão consolidados sem
+  recursos em `mermar-core/src/main/resources/mermar/catalogos/` estão consolidados sem
   marcação de placeholder e mantêm as quantidades oficiais citadas no manual
   (p. 2); o `Catalogo` gera itens faltantes como placeholders identificados e
   registra avisos no log.
 - O tabuleiro usa como pano de fundo a arte fornecida em
-  `src/main/resources/mermar/arte/arte_tabuleiro.jpeg`, alinhada às 17 zonas e
+  `plugin-mermar/src/main/resources/mermar/arte/arte_tabuleiro.jpeg`, alinhada às 17 zonas e
   16 portos do `mapa.xml` conferido (nomes e vizinhos de `zonas-e-vizinhos.md`);
   os retratos dos capitães são recortados de `mermar/arte/capitaes.jpeg`, as
   embarcações do tabuleiro e do cartão **Sua embarcação** de
@@ -677,7 +686,7 @@ base.
   `cartas_missao.jpeg`, `cartas_rumor.jpeg` e `cartas_barcos.jpeg`) foram
   criadas para a interface do plugin no mesmo estilo do layout de referência,
   sem copiar arte oficial do jogo base.
-- Fixtures determinísticas existem somente em `src/test` e são marcadas como
+- Fixtures determinísticas existem somente nos módulos em `*/src/test` e são marcadas como
   conteúdo de teste (`fixture-teste-*`), sem valor de regra oficial.
 - Não há licença que autorize distribuir conteúdo do jogo base; qualquer
   catálogo oficial futuro depende de conferência e autorização prévias. Ver

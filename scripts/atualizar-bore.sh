@@ -12,7 +12,7 @@ ARQUIVO="bore-${VERSAO_TAG}-${ALVO}.tar.gz"
 URL="https://github.com/ekzhang/bore/releases/download/${VERSAO_TAG}/${ARQUIVO}"
 LICENCA_URL="https://raw.githubusercontent.com/ekzhang/bore/${VERSAO_TAG}/LICENSE"
 RAIZ="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
-DIR="${RAIZ}/src/main/resources-bin/mermar/bore/${VERSAO_TAG}"
+DIR="${RAIZ}/mermar-rede/src/main/resources-bin/mermar/bore/${VERSAO_TAG}"
 
 TMP="$(mktemp -d)"
 trap 'rm -rf "${TMP}"' EXIT
@@ -35,7 +35,7 @@ HASH_BINARIO="$(sha256sum "${DIR}/bore-linux-x86_64" | cut -d' ' -f1)"
 printf '%s  %s\n' "${HASH_BINARIO}" "bore-linux-x86_64" > "${DIR}/SHA256SUMS"
 curl -fsSL --retry 3 --max-time 60 -o "${DIR}/LICENSE-bore.txt" "${LICENCA_URL}"
 
-BINARIO_JAVA="${RAIZ}/src/main/java/com/dsg/nexusmod/mermar/rede/BinarioBore.java"
+BINARIO_JAVA="${RAIZ}/mermar-rede/src/main/java/com/dsg/nexusmod/mermar/rede/BinarioBore.java"
 if [[ -f "${BINARIO_JAVA}" ]]; then
 	sed -i -E "s/(VERSAO = \")[^\"]+(\";)/\1${VERSAO_TAG}\2/" "${BINARIO_JAVA}"
 fi

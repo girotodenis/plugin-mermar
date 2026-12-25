@@ -91,14 +91,14 @@ jobs:
         run: |
           set -euo pipefail
           VERSION="${GITHUB_REF_NAME#v}"
-          PROPS="target/classes/plugin.properties"
+          PROPS="plugin-mermar/target/classes/plugin.properties"
           test -f "$PROPS" || { echo "Descritor gerado não encontrado: $PROPS"; exit 1; }
           PROP_VERSION=$(grep -E '^plugin\.version=' "$PROPS" | cut -d= -f2- | tr -d '\r')
           test "$PROP_VERSION" = "$VERSION" || {
             echo "project.version/plugin.version ($PROP_VERSION) difere da tag ($VERSION)"
             exit 1
           }
-          JAR="target/plugin-mermar-${VERSION}.jar"
+          JAR="plugin-mermar/target/plugin-mermar-${VERSION}.jar"
           test -f "$JAR" || { echo "JAR esperado não encontrado: $JAR"; exit 1; }
           echo "JAR_PATH=$JAR" >> "$GITHUB_ENV"
           echo "PLUGIN_VERSION=$VERSION" >> "$GITHUB_ENV"
@@ -108,7 +108,7 @@ jobs:
         run: |
           set -euo pipefail
           NOTES=$(git tag -l --format='%(contents)' "$GITHUB_REF_NAME" || true)
-          python3 scripts/gerar-site.py --jar "$JAR_PATH" --properties target/classes/plugin.properties \
+          python3 scripts/gerar-site.py --jar "$JAR_PATH" --properties plugin-mermar/target/classes/plugin.properties \
             --version "$PLUGIN_VERSION" --output site --notes "$NOTES"
 
       - name: Configurar Pages

@@ -11,16 +11,16 @@ if ! command -v mvn >/dev/null 2>&1; then
 fi
 
 echo "==> Compilando o plugin-mermar..."
-mvn -q -DskipTests compile dependency:build-classpath \
+mvn -q -DskipTests -pl plugin-mermar -am package dependency:build-classpath \
   -Dmdep.outputFile=target/editor-classpath.txt \
   -Dmdep.includeScope=compile
 
-if [ ! -f "$ROOT_DIR/target/editor-classpath.txt" ]; then
+if [ ! -f "$ROOT_DIR/plugin-mermar/target/editor-classpath.txt" ]; then
   echo "ERRO: não foi possível resolver o classpath do editor." >&2
   exit 1
 fi
 
-CP="$ROOT_DIR/target/classes:$(cat "$ROOT_DIR/target/editor-classpath.txt")"
+CP="$ROOT_DIR/plugin-mermar/target/classes:$(cat "$ROOT_DIR/plugin-mermar/target/editor-classpath.txt")"
 JAVA_BIN="${JAVA_HOME:+$JAVA_HOME/bin/}java"
 
 echo "==> Abrindo editor de mapa..."

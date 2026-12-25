@@ -25,10 +25,10 @@ fi
 echo "==> Buildando o plugin-mermar..."
 mvn -B -DskipTests clean package
 
-PLUGIN_JAR="$(find "$ROOT_DIR/target" -maxdepth 1 -type f \
+PLUGIN_JAR="$(find "$ROOT_DIR/plugin-mermar/target" -maxdepth 1 -type f \
   -name 'plugin-mermar-*.jar' ! -name '*-sources.jar' ! -name '*-javadoc.jar' -print -quit)"
 if [ -z "$PLUGIN_JAR" ] || [ ! -f "$PLUGIN_JAR" ]; then
-  echo "ERRO: JAR do plugin-mermar não encontrado em target/." >&2
+  echo "ERRO: JAR do plugin-mermar não encontrado em plugin-mermar/target/." >&2
   exit 1
 fi
 

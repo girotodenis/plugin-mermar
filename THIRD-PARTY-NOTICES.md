@@ -9,7 +9,7 @@ na internet.
 - Projeto: <https://github.com/ekzhang/bore>
 - Versão: `v0.6.0`
 - Licença: MIT (texto completo em
-  `src/main/resources-bin/mermar/bore/v0.6.0/LICENSE-bore.txt`)
+  `mermar-rede/src/main/resources-bin/mermar/bore/v0.6.0/LICENSE-bore.txt`)
 - Arquivo distribuído: `bore-linux-x86_64`
 - SHA-256:
   `60548b7a145ba334981b19fda7cd0210d24a108a3d0dc113919b33fd2eaa90ab`
