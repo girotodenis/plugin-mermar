@@ -1,7 +1,9 @@
 # Plano — API genérica de rede e adaptador do Mermar
 
-> **Status:** proposta; nenhuma alteração de código foi feita como parte deste
-> plano.
+> **Status:** implementado nas etapas 0–6 (commits locais por etapa); veja
+> [arquitetura-api-rede.md](arquitetura-api-rede.md) para o resultado final e
+> [decisao-integracao-nexusmod.md](decisao-integracao-nexusmod.md) para a
+> decisão de integração do host.
 >
 > **Objetivo:** separar a API de salas e sessões de rede da implementação de
 > transporte atual e retirar do módulo genérico as regras e a orquestração

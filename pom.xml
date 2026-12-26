@@ -14,7 +14,6 @@
 		<module>nexusmod-network-rpc</module>
 		<module>plugin-nexusmod-network</module>
 		<module>mermar-core</module>
-		<module>mermar-rede</module>
 		<module>mermar-rede-adapter</module>
 		<module>plugin-mermar</module>
 	</modules>
@@ -59,11 +58,6 @@
 				<type>test-jar</type>
 				<classifier>tests</classifier>
 				<scope>test</scope>
-			</dependency>
-			<dependency>
-				<groupId>com.dsg.nexusmod</groupId>
-				<artifactId>mermar-rede</artifactId>
-				<version>${project.version}</version>
 			</dependency>
 			<dependency>
 				<groupId>com.dsg.nexusmod</groupId>

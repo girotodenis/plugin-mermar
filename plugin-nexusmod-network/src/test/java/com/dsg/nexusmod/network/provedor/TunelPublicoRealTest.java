@@ -1,4 +1,4 @@
-package com.dsg.nexusmod.mermar.rede;
+package com.dsg.nexusmod.network.provedor;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -12,6 +12,8 @@ import java.util.concurrent.TimeUnit;
 
 import org.junit.jupiter.api.Assumptions;
 import org.junit.jupiter.api.Test;
+
+import com.dsg.nexusmod.network.EnderecoPublico;
 
 /**
  * Integração real com o zrok público. Fica desativado por padrão para não
@@ -31,7 +33,7 @@ class TunelPublicoRealTest {
 		ConfiguracaoPublicacao configuracao = new ConfiguracaoPublicacao(true, "", 30_000, "");
 		try (ServerSocket local = new ServerSocket(0);
 				TunelPublico tunel = new TunelPublico()) {
-			Thread.ofVirtual().name("mermar-teste-eco").start(() -> {
+			Thread.ofVirtual().name("nexusmod-network-teste-eco").start(() -> {
 				try (Socket conexao = local.accept()) {
 					conexao.setSoTimeout(15_000);
 					int dado = conexao.getInputStream().read();

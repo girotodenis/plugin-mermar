@@ -1,6 +1,10 @@
 # Inventário e separação de responsabilidades — rede do Mermar
 
 > **Etapa 1** do [plano de separação da API de rede](plano-separacao-api-rede.md).
+>
+> **Nota histórica:** este inventário registra o estado anterior à migração. A
+> implementação final está descrita em [arquitetura-api-rede.md](arquitetura-api-rede.md);
+> o antigo módulo `mermar-rede` foi removido na etapa 6.
 
 ## Classificação das classes atuais de `mermar-rede`
 

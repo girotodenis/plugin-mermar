@@ -14,7 +14,7 @@ ARQUIVO="${PASTA}.tar.gz"
 URL="https://github.com/openziti/zrok/releases/download/${VERSAO_TAG}/${ARQUIVO}"
 LICENCA_URL="https://raw.githubusercontent.com/openziti/zrok/${VERSAO_TAG}/LICENSE"
 RAIZ="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
-DIR="${RAIZ}/mermar-rede/src/main/resources-bin/mermar/zrok/${VERSAO_TAG}"
+DIR="${RAIZ}/plugin-nexusmod-network/src/main/resources-bin/nexusmod-network/zrok/${VERSAO_TAG}"
 
 TMP="$(mktemp -d)"
 trap 'rm -rf "${TMP}"' EXIT
@@ -37,7 +37,7 @@ HASH_BINARIO="$(sha256sum "${DIR}/zrok-linux-x86_64" | cut -d' ' -f1)"
 printf '%s  %s\n' "${HASH_BINARIO}" "zrok-linux-x86_64" > "${DIR}/SHA256SUMS"
 curl -fsSL --retry 3 --max-time 60 -o "${DIR}/LICENSE-zrok.txt" "${LICENCA_URL}"
 
-BINARIO_JAVA="${RAIZ}/mermar-rede/src/main/java/com/dsg/nexusmod/mermar/rede/BinarioZrok.java"
+BINARIO_JAVA="${RAIZ}/plugin-nexusmod-network/src/main/java/com/dsg/nexusmod/network/provedor/BinarioZrok.java"
 if [[ -f "${BINARIO_JAVA}" ]]; then
 	sed -i -E "s/(VERSAO = \")[^\"]+(\";)/\1${VERSAO_TAG}\2/" "${BINARIO_JAVA}"
 fi

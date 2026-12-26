@@ -40,7 +40,7 @@ class ConsumidorRedeIsoladoTest {
 	void doisFormatosDePayloadSemClassesDeDominioCompartilhadas() throws Exception {
 		ProvedorDeTeste provedor = new ProvedorDeTeste();
 		SessaoRede anfitriao = provedor.criarSala(
-				OpcoesSala.de("jogo-a", PROTOCOLO_JOGO_A, "Sala A", 0, 2, 4));
+				OpcoesSala.de("jogo-a", PROTOCOLO_JOGO_A, "Sala A", "Anfitrião", 0, 2, 4));
 		List<MensagemRecebida> recebidas = new ArrayList<>();
 		anfitriao.assinar(new OuvinteRede() {
 			@Override
@@ -63,7 +63,7 @@ class ConsumidorRedeIsoladoTest {
 	void outroJogoUsaOutraVersaoSemConhecerODominioAnterior() throws Exception {
 		ProvedorDeTeste provedor = new ProvedorDeTeste();
 		SessaoRede anfitriao = provedor.criarSala(
-				OpcoesSala.de("jogo-b", PROTOCOLO_JOGO_B, "Sala B", 0, 2, 4));
+				OpcoesSala.de("jogo-b", PROTOCOLO_JOGO_B, "Sala B", "Anfitrião", 0, 2, 4));
 		assertEquals(PROTOCOLO_JOGO_B, anfitriao.sala().orElseThrow().versaoProtocolo());
 		assertNotNull(EnderecoPublico.deUrl("https://exemplo.test/sala"));
 		assertEquals("1.0", PROTOCOLO_JOGO_A.formato());
@@ -81,7 +81,7 @@ class ConsumidorRedeIsoladoTest {
 		}
 
 		@Override
-		public Set<CapacidadeRede> capacidades() {
+		public Set<CapacidadeRede> capacidades() throws FalhaRedeException {
 			return Set.of(CapacidadeRede.SALA_LOCAL);
 		}
 
@@ -218,6 +218,10 @@ class ConsumidorRedeIsoladoTest {
 			for (OuvinteRede ouvinte : List.copyOf(ouvintes)) {
 				ouvinte.aoReceberMensagem(recebida);
 			}
+		}
+
+		@Override
+		public void desconectar() {
 		}
 
 		@Override
