@@ -27,7 +27,15 @@
 		</dependency>
 		<dependency>
 			<groupId>com.dsg.nexusmod</groupId>
-			<artifactId>mermar-rede</artifactId>
+			<artifactId>mermar-rede-adapter</artifactId>
+		</dependency>
+		<dependency>
+			<groupId>com.dsg.nexusmod</groupId>
+			<artifactId>nexusmod-network-api</artifactId>
+		</dependency>
+		<dependency>
+			<groupId>com.dsg.nexusmod</groupId>
+			<artifactId>nexusmod-network-rpc</artifactId>
 		</dependency>
 		<dependency>
 			<groupId>com.dsg.nexusmod</groupId>
@@ -44,6 +52,12 @@
 		<dependency>
 			<groupId>org.junit.jupiter</groupId>
 			<artifactId>junit-jupiter</artifactId>
+		</dependency>
+		<dependency>
+			<groupId>com.dsg.nexusmod</groupId>
+			<artifactId>plugin-nexusmod-network</artifactId>
+			<version>${project.version}</version>
+			<scope>test</scope>
 		</dependency>
 	</dependencies>
 
@@ -78,7 +92,7 @@
 							<artifactSet>
 								<includes>
 									<include>com.dsg.nexusmod:mermar-core</include>
-									<include>com.dsg.nexusmod:mermar-rede</include>
+									<include>com.dsg.nexusmod:mermar-rede-adapter</include>
 								</includes>
 							</artifactSet>
 							<filters>
@@ -90,7 +104,7 @@
 									</excludes>
 								</filter>
 								<filter>
-									<artifact>com.dsg.nexusmod:mermar-rede</artifact>
+									<artifact>com.dsg.nexusmod:mermar-rede-adapter</artifact>
 									<excludes>
 										<exclude>META-INF/MANIFEST.MF</exclude>
 										<exclude>META-INF/maven/**</exclude>

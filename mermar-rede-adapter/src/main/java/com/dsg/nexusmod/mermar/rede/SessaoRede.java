@@ -24,7 +24,9 @@ import com.dsg.nexusmod.network.ProvedorRede;
  */
 public final class SessaoRede implements AutoCloseable {
 
-	private final ProvedorRede provedorInjetado;
+	public static final String MENSAGEM_NAO_HABILITADO = "zrok não está habilitado";
+
+	private volatile ProvedorRede provedorInjetado;
 	private final ConfiguracaoRede configuracao;
 	private final BarramentoRede barramento;
 	private final Catalogo catalogo;
@@ -56,6 +58,27 @@ public final class SessaoRede implements AutoCloseable {
 		this.barramento = Objects.requireNonNull(barramento, "barramento é obrigatório");
 		this.catalogo = Objects.requireNonNull(catalogo, "catálogo é obrigatório");
 		this.aleatoriedade = Objects.requireNonNull(aleatoriedade, "aleatoriedade é obrigatória");
+	}
+
+	/**
+	 * Define o provedor de rede a usar nas próximas salas. Deve ser chamado antes
+	 * de hospedar/entrar; a ausência de provedor resulta em diagnóstico explícito
+	 * nas operações de sala.
+	 */
+	public void usarProvedor(ProvedorRede provedor) {
+		synchronized (lock) {
+			if (this.provedorInjetado == provedor) {
+				return;
+			}
+			if (servidor != null || cliente != null) {
+				throw new IllegalStateException("Não é possível trocar o provedor com uma sessão ativa");
+			}
+			this.provedorInjetado = provedor;
+			if (provedorCriado != null) {
+				provedorCriado.fechar();
+				provedorCriado = null;
+			}
+		}
 	}
 
 	public ConfiguracaoRede configuracao() {

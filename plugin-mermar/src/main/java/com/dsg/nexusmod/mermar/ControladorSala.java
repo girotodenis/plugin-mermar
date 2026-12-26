@@ -17,10 +17,9 @@ import com.dsg.nexusmod.mermar.dominio.ModoCapitaes;
 import com.dsg.nexusmod.mermar.rede.AdaptadorPartidaRemota;
 import com.dsg.nexusmod.mermar.rede.ClientePartida;
 import com.dsg.nexusmod.mermar.rede.ConviteSala;
-import com.dsg.nexusmod.mermar.rede.EnderecoPublico;
+import com.dsg.nexusmod.network.EnderecoPublico;
 import com.dsg.nexusmod.mermar.rede.SalaHospedada;
 import com.dsg.nexusmod.mermar.rede.SessaoRede;
-import com.dsg.nexusmod.mermar.rede.TunelPublico;
 
 /**
  * Controller da fatia sala/conexão/preparação. Concentra as operações de rede
@@ -137,7 +136,7 @@ final class ControladorSala implements FonteAtualizacoesPartida {
 		Throwable atual = erro;
 		while (atual != null) {
 			String mensagem = atual.getMessage();
-			if (mensagem != null && mensagem.contains(TunelPublico.MENSAGEM_NAO_HABILITADO)) {
+			if (mensagem != null && mensagem.contains(SessaoRede.MENSAGEM_NAO_HABILITADO)) {
 				return true;
 			}
 			atual = atual.getCause();
@@ -207,7 +206,7 @@ final class ControladorSala implements FonteAtualizacoesPartida {
 				cliente == null ? null : cliente.host(),
 				cliente == null ? 0 : cliente.porta(),
 				publico == null ? null : publico.texto(),
-				sessao.configuracaoPublicacao().habilitada(),
+				sessao.publicacaoHabilitada(),
 				estadoPublicacao);
 	}
 
@@ -235,7 +234,7 @@ final class ControladorSala implements FonteAtualizacoesPartida {
 	}
 
 	boolean temPublicacaoHabilitada() {
-		return sessao.configuracaoPublicacao().habilitada();
+		return sessao.publicacaoHabilitada();
 	}
 
 	String estadoPublicacao() {

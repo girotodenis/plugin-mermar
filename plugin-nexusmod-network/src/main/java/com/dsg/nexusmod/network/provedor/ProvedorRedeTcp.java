@@ -42,7 +42,7 @@ public final class ProvedorRedeTcp implements ProvedorRede {
 		this(config, eventos, null);
 	}
 
-	ProvedorRedeTcp(ConfiguracaoProvedorRede config, Executor eventos, TunelPublico tunelPublico) {
+	public ProvedorRedeTcp(ConfiguracaoProvedorRede config, Executor eventos, TunelPublico tunelPublico) {
 		this.config = config == null ? ConfiguracaoProvedorRede.padrao() : config;
 		this.executorProprio = null;
 		this.eventos = eventos == null ? Runnable::run : eventos;

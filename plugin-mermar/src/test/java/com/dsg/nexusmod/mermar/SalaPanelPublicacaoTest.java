@@ -30,16 +30,24 @@ import org.junit.jupiter.api.io.TempDir;
 import com.dsg.nexusmod.mermar.apresentacao.controlador.ControladorPartida;
 import com.dsg.nexusmod.mermar.dominio.Catalogo;
 import com.dsg.nexusmod.mermar.rede.BarramentoRede;
-import com.dsg.nexusmod.mermar.rede.ConfiguracaoPublicacao;
 import com.dsg.nexusmod.mermar.rede.ConfiguracaoRede;
 import com.dsg.nexusmod.mermar.rede.SessaoRede;
-import com.dsg.nexusmod.mermar.rede.TunelPublico;
 import com.dsg.nexusmod.mermar.recursos.CatalogoXml;
+import com.dsg.nexusmod.network.provedor.ConfiguracaoProvedorRede;
+import com.dsg.nexusmod.network.provedor.ConfiguracaoPublicacao;
+import com.dsg.nexusmod.network.provedor.GatewayLocal;
+import com.dsg.nexusmod.network.provedor.ProvedorRedeTcp;
+import com.dsg.nexusmod.network.provedor.TunelPublico;
 
 class SalaPanelPublicacaoTest {
 
 	@TempDir
 	Path tempDir;
+
+	private static ProvedorRedeTcp provedor(ConfiguracaoPublicacao publicacao, TunelPublico tunel) {
+		return new ProvedorRedeTcp(new ConfiguracaoProvedorRede(2000, 2000, 10_000, publicacao),
+				Runnable::run, tunel);
+	}
 
 	private Path zrokHabilitado() throws IOException {
 		Path dir = tempDir.resolve("zrok-home");
@@ -48,7 +56,7 @@ class SalaPanelPublicacaoTest {
 		return dir;
 	}
 
-	private static final class GatewayFalso implements com.dsg.nexusmod.mermar.rede.GatewayLocal {
+	private static final class GatewayFalso implements GatewayLocal {
 
 		private final int porta;
 
@@ -76,8 +84,9 @@ class SalaPanelPublicacaoTest {
 						+ "\\n https://sala-ui.shares.zrok.io\"}\n"));
 		TunelPublico tunel = new TunelPublico(argumentos -> processo, cfg -> Path.of("/fake/zrok2"),
 				portaJogo -> new GatewayFalso(18094), zrokHabilitado());
-		SessaoRede sessao = new SessaoRede(configuracao, new BarramentoRede(Runnable::run), CatalogoXml.carregar(),
-				limite -> 0, publicacao, tunel);
+		ProvedorRedeTcp provedor = provedor(publicacao, tunel);
+		SessaoRede sessao = new SessaoRede(provedor, configuracao, new BarramentoRede(Runnable::run),
+				CatalogoXml.carregar(), limite -> 0);
 		SalaPanel panel = new SalaPanel(controladorSala(sessao));
 		try {
 			panel.iniciar();
@@ -119,6 +128,7 @@ class SalaPanelPublicacaoTest {
 		} finally {
 			panel.parar();
 			sessao.close();
+			provedor.fechar();
 		}
 	}
 
@@ -146,8 +156,9 @@ class SalaPanelPublicacaoTest {
 		int porta = portaDisponivel();
 		ConfiguracaoRede configuracao = new ConfiguracaoRede(porta, 2, 2, false, 2000, 10_000, 30_000);
 		ConfiguracaoPublicacao desabilitada = new ConfiguracaoPublicacao(false, "", 1000, "");
-		SessaoRede sessao = new SessaoRede(configuracao, new BarramentoRede(Runnable::run), CatalogoXml.carregar(),
-				limite -> 0, desabilitada, new TunelPublico());
+		ProvedorRedeTcp provedor = provedor(desabilitada, new TunelPublico());
+		SessaoRede sessao = new SessaoRede(provedor, configuracao, new BarramentoRede(Runnable::run),
+				CatalogoXml.carregar(), limite -> 0);
 		try {
 			sessao.hospedar("Sala Teste", "Ana", porta);
 			SalaPanel panel = new SalaPanel(controladorSala(sessao));
@@ -156,6 +167,7 @@ class SalaPanelPublicacaoTest {
 			panel.parar();
 		} finally {
 			sessao.close();
+			provedor.fechar();
 		}
 	}
 
