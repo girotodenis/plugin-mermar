@@ -1,8 +1,9 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-# Builda o plugin-mermar, deixa o NexusMod com somente o plugin-mermar
-# instalado/atualizado e inicia a aplicação montada no repositório do host.
+# Builda o plugin-mermar e o provedor nexusmod-network, deixa o NexusMod com
+# os dois plugins instalados/atualizados e inicia a aplicação montada no
+# repositório do host.
 ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 NEXUSMOD_HOME="${NEXUSMOD_HOME:-$ROOT_DIR/../NexusMod}"
 APP_HOME="$NEXUSMOD_HOME/dist/target/NexusMod-app"
@@ -47,21 +48,8 @@ fi
 echo "==> Removendo plugins instalados e copiando plugin-mermar + provedor de rede..."
 mkdir -p "$PLUGINS_DIR"
 find "$PLUGINS_DIR" -maxdepth 1 -type f -name '*.jar' -delete
-cp -f "$PLUGIN_JAR" "$PLUGINS_DIR/"
 cp -f "$PROVIDER_JAR" "$PLUGINS_DIR/"
-
-LIB_DIR="$APP_HOME/lib"
-mkdir -p "$LIB_DIR"
-NET_API_JAR="$(find "$ROOT_DIR/nexusmod-network-api/target" -maxdepth 1 -type f \
-  -name 'nexusmod-network-api-*.jar' ! -name '*-sources.jar' ! -name '*-javadoc.jar' -print -quit)"
-NET_RPC_JAR="$(find "$ROOT_DIR/nexusmod-network-rpc/target" -maxdepth 1 -type f \
-  -name 'nexusmod-network-rpc-*.jar' ! -name '*-sources.jar' ! -name '*-javadoc.jar' -print -quit)"
-if [ -n "$NET_API_JAR" ] && [ -f "$NET_API_JAR" ]; then
-  cp -f "$NET_API_JAR" "$LIB_DIR/"
-fi
-if [ -n "$NET_RPC_JAR" ] && [ -f "$NET_RPC_JAR" ]; then
-  cp -f "$NET_RPC_JAR" "$LIB_DIR/"
-fi
+cp -f "$PLUGIN_JAR" "$PLUGINS_DIR/"
 
 echo "==> Plugin instalado: $PLUGINS_DIR/$(basename "$PLUGIN_JAR")"
 echo "==> Provedor instalado: $PLUGINS_DIR/$(basename "$PROVIDER_JAR")"

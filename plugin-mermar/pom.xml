@@ -93,6 +93,8 @@
 								<includes>
 									<include>com.dsg.nexusmod:mermar-core</include>
 									<include>com.dsg.nexusmod:mermar-rede-adapter</include>
+									<include>com.dsg.nexusmod:nexusmod-network-api</include>
+									<include>com.dsg.nexusmod:nexusmod-network-rpc</include>
 								</includes>
 							</artifactSet>
 							<filters>
@@ -105,6 +107,20 @@
 								</filter>
 								<filter>
 									<artifact>com.dsg.nexusmod:mermar-rede-adapter</artifact>
+									<excludes>
+										<exclude>META-INF/MANIFEST.MF</exclude>
+										<exclude>META-INF/maven/**</exclude>
+									</excludes>
+								</filter>
+								<filter>
+									<artifact>com.dsg.nexusmod:nexusmod-network-api</artifact>
+									<excludes>
+										<exclude>META-INF/MANIFEST.MF</exclude>
+										<exclude>META-INF/maven/**</exclude>
+									</excludes>
+								</filter>
+								<filter>
+									<artifact>com.dsg.nexusmod:nexusmod-network-rpc</artifact>
 									<excludes>
 										<exclude>META-INF/MANIFEST.MF</exclude>
 										<exclude>META-INF/maven/**</exclude>
