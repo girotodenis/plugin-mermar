@@ -14,18 +14,18 @@ Regras:
 
 ## Estado atual
 
-- **Fase atual:** Fase 4 — concluída; próxima é a Fase 5 (pendente).
+- **Fase atual:** Fase 5 — concluída; próxima é a Fase 6 (pendente).
 - **Política de commits (instrução do usuário, 2026-12-26):** a partir da
   conclusão da Fase 4, o orquestrador faz **commit local** ao concluir cada
   fase (mensagem descritiva + trailer `Co-authored-by`). Fases 1–3 estavam
   sem commit e serão incluídas no primeiro commit (Fase 4).
-- **Última atualização:** 2026-12-26 (Fase 4 concluída, subtarefas 4.1–4.6; commit local da fase).
+- **Última atualização:** 2026-12-26 (Fase 5 concluída; commit local da fase).
 - **Resumo executivo:** plano fragmentado em `docs/plano/efeitos` (Parte I:
   efeitos de cartas, fases 1–7; Parte II: melhorias arquiteturais, fases 8–17).
-  Fases 1–4 concluídas: inventário consolidado; camada `dominio.efeito` com
-  contextos/adapter/registro; famílias RUMOR (26) e GLORIA (37) migradas para
-  estratégias com dispatch via registro; capacidades de ataque mercante/combate
-  extraídas; 8 especialistas GLORIA fora do registro.
+  Fases 1–5 concluídas: inventário consolidado; camada `dominio.efeito` com
+  contextos/adapter/registro; famílias RUMOR (26), GLORIA (37) e EVENTO (8)
+  migradas para estratégias com dispatch via registro; capacidades de ataque
+  mercante/combate extraídas; 8 especialistas GLORIA fora do registro.
 - **Linha de base de testes (2026-12-26, commit de código `09134b8`):**
   `mvn -B -pl mermar-core test` → BUILD SUCCESS, 618 testes, 0 falhas;
   `mvn -B -pl plugin-mermar -am test` → reator SUCCESS (plugin 390 testes,
@@ -40,7 +40,7 @@ Regras:
 | 2 — Contratos e contexto | `02-fase-2-contratos-e-contexto.md` | concluída | 2026-12-26 | 2026-12-26 | core 629 testes + plugin 390 verdes; `FronteiraEfeitoTest` válido | sem mudança de comportamento; A-001 fechada (D-009); registros/contextos/adapter/registro criados |
 | 3 — Piloto RUMOR | `03-fase-3-piloto-rumor.md` | concluída | 2026-12-26 | 2026-12-26 | core 629 + plugin 390 verdes; 26 estratégias ativas | D-011 (jogadorId); dispatch sem switch; 21 órfãos removidos |
 | 4 — GLORIA e capacidades passivas | `04-fase-4-gloria-e-capacidades-passivas.md` | concluída | 2026-12-26 | 2026-12-26 | core 629 + plugin 390 verdes; capacidades de ataque/combate ativas | 37 estratégias; 8 especialistas fora; D-012 (sem capacidades de turno/teste sem consumidor); 44 órfãos removidos; commit local da fase |
-| 5 — EVENTO | `05-fase-5-evento.md` | pendente | — | — | — | 7 códigos + `NPC_ENTRADA` |
+| 5 — EVENTO | `05-fase-5-evento.md` | concluída | 2026-12-26 | 2026-12-26 | core 629 + plugin 390 verdes | 8 estratégias (7 + `NPC_ENTRADA`); dispatch via registro; 7 órfãos removidos; regras inline de turno/CLEMENCIA para Fase 7 |
 | 6 — MISSÃO | `06-fase-6-missao.md` | pendente | — | — | — | 25 códigos |
 | 7 — Consolidação e limpeza | `07-fase-7-consolidacao-e-limpeza.md` | pendente | — | — | — | fechamento da Parte I |
 | 8 — Decisões pendentes tipadas | `08-fase-8-decisoes-pendentes-tipadas.md` | pendente | — | — | — | sem callbacks no agregado |
@@ -154,24 +154,25 @@ Formato ao registrar:
 
 ## Handoff para a próxima subtarefa
 
-- Próxima subtarefa: **Fase 5 — EVENTO** (arquivo `05-fase-5-evento.md`).
-  Fase 4 concluída e validada; sem bloqueio aberto.
+- Próxima subtarefa: **Fase 6 — MISSÃO** (arquivo `06-fase-6-missao.md`).
+  Fase 5 concluída e validada; sem bloqueio aberto.
 - Ler: `00-contexto-arquitetura.md`, `memoria.md` (Estado atual, Decisões,
-  Descobertas, Handoff), `05-fase-5-evento.md` e `inventario-efeitos.md`
-  (somente a seção `## Família EVENTO`).
-- Estado criado pela Fase 4: 37 estratégias `EfeitoGloria` em
-  `dominio.efeito.gloria` (8 especialistas fora do registro);
-  `RegistroEfeitos.PADRAO.gloria()` é `Registro<EfeitoGloria>`;
-  `aplicarEfeitoGloria` é porta fina sobre o registro (ausente →
-  `EFEITO_NAO_IMPLEMENTADO` com a mesma mensagem); capacidades
-  `EfeitoAtaqueMercante`/`EfeitoCombate` substituíram os 4 pontos inline;
-  `ContextoEfeitoGloria.rejeitar` e `incrementarVersao` disponíveis; 44
-  métodos privados órfãos removidos de `Partida`.
-- Atenção na Fase 5: o bloqueio atual de EVENTO usa
-  `Evento.efeitoProvisorioAplicavel()` (não `placeholder`/`confirmado`);
-  `CLEMENCIA`, `PRAGA`, `ATAQUE_SAN_JUAN` e `TEMPESTADE` têm regras inline
-  fora do dispatcher; `MUITO_QUIETO` é recursivo. Decidir/registrar antes de
-  alterar comportamento.
+  Descobertas, Handoff), `06-fase-6-missao.md` e `inventario-efeitos.md`
+  (somente a seção `## Família MISSAO`).
+- Estado criado pela Fase 5: 8 estratégias `EfeitoEvento` em
+  `dominio.efeito.evento`; `RegistroEfeitos.PADRAO.evento()` é
+  `Registro<EfeitoEvento>`; `aplicarEfeitoEvento` é porta fina sobre o registro
+  (entradaNpc/`NPC_ENTRADA` → `NpcEntrada`; código vazio → placeholder
+  bloqueado; ausente → "não implementado nesta fase"); 7 métodos órfãos
+  removidos; `ContextoEfeitoEvento`/adapter sem mudanças (já bastavam).
+- Atenção na Fase 6: MISSÃO não tem dispatcher único — regras inline em
+  conclusão, expiração, rastreio, ataques e recompensas; `nacaoCorsaria`;
+  `CartasCatalogo`/`Preparacao` não devem quebrar; `MISSAO_PADRAO`/`MISSAO_TESTE`
+  fora do catálogo oficial; divergências documentadas no inventário.
+- Nota da Fase 5 para a Fase 7: `if`s inline de `CLEMENCIA`/`PRAGA`/
+  `ATAQUE_SAN_JUAN`/`TEMPESTADE` em `aplicarInicioDeTurno`/`aplicarFimDeTurno`/
+  `intensidadeTempestadeAtual`/`portaBloqueadaPorPraga`/`executarPerdaoClemencia`
+  permanecem em `Partida` de propósito nesta fase.
 
 ## Registro de execução
 
@@ -687,4 +688,54 @@ Entradas append-only, uma por subtarefa, no formato abaixo.
   registrar se voltar a falhar).
 - Próximo passo: Fase 5 — EVENTO.
 - Bloco `Atualização de memória` do executor (resumido): Fase 4 concluída,
+  validada e commitada localmente.
+
+### [2026-12-26] Fase 5.1 — Migrar EVENTO (8 códigos), trocar dispatch e limpar órfãos
+
+- Objetivo: extrair os 8 efeitos de EVENTO para `dominio.efeito.evento`,
+  registrar no `RegistroEfeitos.evento()`, trocar o dispatch de
+  `aplicarEfeitoEvento` e remover órfãos.
+- Alterações (arquivos): criados `EfeitoEvento` e estratégias `GuerraEPaz`,
+  `Clemencia`, `AtaqueSanJuan`, `MuitoQuieto`, `ForteNoCrime`, `Praga`,
+  `Tempestade`, `NpcEntrada` em `mermar-core/.../dominio/efeito/evento/`;
+  `RegistroEfeitos` ganhou `evento()` (`Registro<EfeitoEvento>`) com 8
+  entradas; em `Partida.java`, `aplicarEfeitoEvento` virou porta fina sem
+  `switch` (preservando ordem: entradaNpc → `NPC_ENTRADA`, código vazio →
+  placeholder bloqueado, presente → estratégia via `ContextoEfeitoPartida`,
+  ausente → "não implementado nesta fase"); removidos 7 métodos privados
+  órfãos (`aplicarGuerraEPaz`, `aplicarAtaqueSanJuan`, `aplicarMuitoQuieto`,
+  `aplicarForteNoCrime`, `aplicarPraga`, `aplicarTempestade`,
+  `aplicarEntradaNpcEvento`). Mantidos `portoDoEvento`,
+  `intensidadeTempestadeAtual`, `portaBloqueadaPorPraga`, `eventosVigentes`,
+  `ativarNpcsDoEvento`, `resolverEventoDaRodada` e os `if` inline. Nenhuma
+  alteração em `ContextoEfeitoEvento`/`ContextoEfeitoPartida` (operações já
+  existentes verificadas, inclusive `registrarResolucaoIgnorada`).
+- Comandos/testes e resultado: targeted
+  `EventoCartaResolucaoTest,EventoNpcTest,CatalogoSessao05Test,EfeitosZonasMapaTest,HabilidadeCapitaoTest,CombateNavalTempestadeDeAcoStressTest,FronteiraEfeitoTest,RegistroEfeitosTest`
+  → 94 testes, 0 falhas; `mvn -B -pl mermar-core test` → 629 testes, 0 falhas;
+  `mvn -B -pl plugin-mermar -am test` → plugin 390 testes, 0 falhas.
+- Decisões tomadas: `RegistroEfeitos.evento()` como registro da família;
+  estratégias como enums `INSTANCIA`; `AtaqueSanJuan` mantém cópia local da
+  extração de porto do evento (helper de `Partida` mantido para fluxos inline).
+- Pendências/riscos: nenhum bloqueio; regras inline de CLEMENCIA/PRAGA/
+  ATAQUE_SAN_JUAN/TEMPESTADE permanecem para a Fase 7.
+- Próximo passo: Fase 6 — MISSÃO.
+- Bloco `Atualização de memória` do executor (resumido): 8 estratégias EVENTO
+  criadas e registradas; dispatch via registro sem switch; 7 órfãos removidos;
+  core 629 e plugin 390 verdes.
+
+### [2026-12-26] Fase 5.2 — Validação e consolidação
+
+- Objetivo: validar a Fase 5 nos dois escopos e cumprir D-013.
+- Alterações (arquivos): nenhuma de código; atualizada `memoria.md`; commit
+  local da fase.
+- Comandos/testes e resultado: orquestrador executou
+  `mvn -B -pl mermar-core test` → 629 testes, 0 falhas; e
+  `mvn -B -pl plugin-mermar -am test` → plugin 390 testes, 0 falhas. Revisado
+  `aplicarEfeitoEvento` (porta fina sem switch) e escopo do diff (`Partida`,
+  `RegistroEfeitos`, `dominio/efeito/evento/`).
+- Decisões tomadas: nenhuma nova; itens de regra inline anotados para a Fase 7.
+- Pendências/riscos: nenhum bloqueio.
+- Próximo passo: Fase 6 — MISSÃO.
+- Bloco `Atualização de memória` do executor (resumido): Fase 5 concluída,
   validada e commitada localmente.

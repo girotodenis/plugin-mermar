@@ -5,6 +5,15 @@ import java.util.Optional;
 import java.util.Set;
 
 import com.dsg.nexusmod.mermar.dominio.EfeitoCarta;
+import com.dsg.nexusmod.mermar.dominio.efeito.evento.AtaqueSanJuan;
+import com.dsg.nexusmod.mermar.dominio.efeito.evento.Clemencia;
+import com.dsg.nexusmod.mermar.dominio.efeito.evento.EfeitoEvento;
+import com.dsg.nexusmod.mermar.dominio.efeito.evento.ForteNoCrime;
+import com.dsg.nexusmod.mermar.dominio.efeito.evento.GuerraEPaz;
+import com.dsg.nexusmod.mermar.dominio.efeito.evento.MuitoQuieto;
+import com.dsg.nexusmod.mermar.dominio.efeito.evento.NpcEntrada;
+import com.dsg.nexusmod.mermar.dominio.efeito.evento.Praga;
+import com.dsg.nexusmod.mermar.dominio.efeito.evento.Tempestade;
 import com.dsg.nexusmod.mermar.dominio.efeito.gloria.AcabarComORum;
 import com.dsg.nexusmod.mermar.dominio.efeito.gloria.AcumularEmQualquerPorto;
 import com.dsg.nexusmod.mermar.dominio.efeito.gloria.AmizadeConveniente;
@@ -72,7 +81,8 @@ import com.dsg.nexusmod.mermar.dominio.efeito.rumor.VisitaAoMarques;
 /**
  * Fonte única dos códigos de efeito implementados por família. O registro RUMOR
  * aponta para estratégias {@link EfeitoRumor}; o registro GLORIA aponta para
- * estratégias {@link EfeitoGloria}.
+ * estratégias {@link EfeitoGloria}; o registro EVENTO aponta para estratégias
+ * {@link EfeitoEvento}.
  */
 public final class RegistroEfeitos {
 
@@ -83,6 +93,7 @@ public final class RegistroEfeitos {
 
 	private final Registro<EfeitoRumor> rumor;
 	private final Registro<EfeitoGloria> gloria;
+	private final Registro<EfeitoEvento> evento;
 
 	private RegistroEfeitos() {
 		this.rumor = new Registro<>(Map.ofEntries(
@@ -151,6 +162,19 @@ public final class RegistroEfeitos {
 				entradaGloria(EfeitoCarta.INTERROGAR, Interrogar.INSTANCIA),
 				entradaGloria(EfeitoCarta.ATIVIDADE_NAVAL, AtividadeNaval.INSTANCIA),
 				entradaGloria(EfeitoCarta.ELE_FOI_POR_ALI, EleFoiPorAli.INSTANCIA)));
+		this.evento = new Registro<>(Map.ofEntries(
+				entradaEvento(EfeitoCarta.GUERRA_E_PAZ, GuerraEPaz.INSTANCIA),
+				entradaEvento(EfeitoCarta.CLEMENCIA, Clemencia.INSTANCIA),
+				entradaEvento(EfeitoCarta.ATAQUE_SAN_JUAN, AtaqueSanJuan.INSTANCIA),
+				entradaEvento(EfeitoCarta.MUITO_QUIETO, MuitoQuieto.INSTANCIA),
+				entradaEvento(EfeitoCarta.FORTE_NO_CRIME, ForteNoCrime.INSTANCIA),
+				entradaEvento(EfeitoCarta.PRAGA, Praga.INSTANCIA),
+				entradaEvento(EfeitoCarta.TEMPESTADE, Tempestade.INSTANCIA),
+				entradaEvento(EfeitoCarta.NPC_ENTRADA, NpcEntrada.INSTANCIA)));
+	}
+
+	private static Map.Entry<String, EfeitoEvento> entradaEvento(String codigo, EfeitoEvento estrategia) {
+		return Map.entry(codigo, estrategia);
 	}
 
 	private static Map.Entry<String, EfeitoGloria> entradaGloria(String codigo, EfeitoGloria estrategia) {
@@ -167,6 +191,10 @@ public final class RegistroEfeitos {
 
 	public Registro<EfeitoGloria> gloria() {
 		return gloria;
+	}
+
+	public Registro<EfeitoEvento> evento() {
+		return evento;
 	}
 
 	public static final class Registro<E> {
