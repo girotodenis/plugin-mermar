@@ -14,12 +14,12 @@ Regras:
 
 ## Estado atual
 
-- **Fase atual:** Fase 7 — concluída; **Parte I concluída**. Próxima é a Fase 8 (Parte II — melhorias arquiteturais).
+- **Fase atual:** Fase 8 — concluída; próxima é a Fase 9 (Parte II).
 - **Política de commits (instrução do usuário, 2026-12-26):** a partir da
   conclusão da Fase 4, o orquestrador faz **commit local** ao concluir cada
   fase (mensagem descritiva + trailer `Co-authored-by`). Fases 1–3 estavam
   sem commit e serão incluídas no primeiro commit (Fase 4).
-- **Última atualização:** 2026-12-26 (Fase 7 concluída; Parte I encerrada; suíte completa verde).
+- **Última atualização:** 2026-12-26 (Fase 8 concluída e commitada).
 - **Resumo executivo:** plano fragmentado em `docs/plano/efeitos` (Parte I:
   efeitos de cartas, fases 1–7; Parte II: melhorias arquiteturais, fases 8–17).
   **Parte I concluída (Fases 1–7):** inventário consolidado; camada
@@ -48,7 +48,7 @@ Regras:
 | 5 — EVENTO | `05-fase-5-evento.md` | concluída | 2026-12-26 | 2026-12-26 | core 629 + plugin 390 verdes | 8 estratégias (7 + `NPC_ENTRADA`); dispatch via registro; 7 órfãos removidos; regras inline de turno/CLEMENCIA para Fase 7 |
 | 6 — MISSÃO | `06-fase-6-missao.md` | concluída | 2026-12-26 | 2026-12-26 | core 631 + plugin 390 verdes | 25 códigos registrados; `CartaCorsaria` atende os 4 de corso; hooks/capacidades `EfeitoMissao`; nenhum literal de missão em `Partida`; commit local |
 | 7 — Consolidação e limpeza | `07-fase-7-consolidacao-e-limpeza.md` | concluída | 2026-12-26 | 2026-12-26 | `mvn -B test` raiz SUCCESS (core 635, plugin 390, rede 55) | Parte I fechada; D-014/D-015/D-016; README atualizado; commit local |
-| 8 — Decisões pendentes tipadas | `08-fase-8-decisoes-pendentes-tipadas.md` | pendente | — | — | — | sem callbacks no agregado |
+| 8 — Decisões pendentes tipadas | `08-fase-8-decisoes-pendentes-tipadas.md` | concluída | 2026-12-26 | 2026-12-26 | core 638 + plugin 390 verdes | `dominio.decisao` tipado; 42 fluxos migrados; ganchos `GanchosPartida` exceção documentada (D-018); commit local |
 | 9 — Combate encapsulado | `09-fase-9-combate-encapsulado.md` | pendente | — | — | — | máquina de estados; alto risco |
 | 10 — Comandos tipados e handlers | `10-fase-10-comandos-tipados-e-handlers.md` | pendente | — | — | — | intenções sealed + codec |
 | 11 — Projeções de visão/snapshot | `11-fase-11-projecoes-de-visao-e-snapshot.md` | pendente | — | — | — | JSON idêntico |
@@ -74,6 +74,8 @@ Decisões já fechadas no plano (referência: `00-contexto-arquitetura.md`).
 | D-007 | — | Sem mudança de comportamento observável | Testes atuais são caracterização | Todas as fases |
 | D-008 | — | `Partida` permanece raiz do agregado/fronteira transacional; melhorias extraem comportamento/objetos internos e colaboradores | Evita quebrar invariantes/snapshots e reduz risco | Fases 8–17 |
 | D-009 | 2026-12-26 | Fechada A-001: camada em `com.dsg.nexusmod.mermar.dominio.efeito`, com subpacotes por família (`rumor`, `gloria`, `evento`, `missao`) e adapter em `dominio.efeito.contexto` | Segue a arquitetura-alvo do contexto; mantém classes de dados onde estão | Fases 2–7 |
+| D-018 | 2026-12-26 | `GanchosPartida` permanece com contrato externo `Optional<JanelaSuspensao>` (adaptador isolado `abrirSuspensaoDeGancho`); `ContinuacaoDecisao.Legada`/`ValidadorDecisao.Legado` restritos aos ganchos; tipar ganchos fica para fase futura/Fase 11 | Testes/API dos ganchos usam `JanelaSuspensao` com closures; migrar exigiria redesenhar extensões das Fases 9–11 | Fase 8.4; Fase 11 |
+| D-017 | 2026-12-26 | Fechada A-005: modelo híbrido `SolicitacaoDecisao` + `ContinuacaoDecisao` selado (por handler/família) + `ValidadorDecisao` selado + `AposResolver`; `JanelaSuspensao` permanece DTO de apresentação com adaptador legado durante a migração; estratégias RUMOR/GLORIA passam a `PedidoEscolha`/`aplicarEscolha` via registro | Inventário de decisões (42 fluxos) recomenda Opção 1; preserva comportamento e reduz closures no agregado | Fases 8.1–8.4 |
 | D-014 | 2026-12-26 | Fechada A-002: manter os records de resultado específicos por família (`ResultadoEfeito`, `ResultadoEfeitoRumor`, `ResultadoEfeitoGloria`) sem unificação | Preserva contratos/JSON atuais e evita churn; cada família já usa o seu | Fase 7 |
 | D-015 | 2026-12-26 | Fechada A-003: expor consulta genérica `RegistroEfeitos.PADRAO.contem(TipoCarta, String codigo)` e `Partida.efeitoImplementado(TipoCarta, String codigo)`; consultas por família continuam delegando ao registro e sem depreciação agora (A-011 fica para a Fase 17); famílias data-driven (CARGA/MODIFICACAO/ARMA_ESPECIAL) retornam false | Ponto único de “implementado x não implementado” sem quebrar consumidores | Fase 7 |
 | D-016 | 2026-12-26 | Fechada A-004: “efeito implementado” continua sendo calculado no domínio via registro; `Preparacao`/`CartasCatalogo` seguem consumindo o campo JSON `efeitoImplementado` | Mantém a decisão no domínio e a apresentação sem regra duplicada | Fase 7 |
@@ -93,7 +95,7 @@ sequenciais.
 | A-002 | Manter records de resultado por família ou unificar depois | após Fase 3/4 | fechada (D-014) |
 | A-003 | Expor consulta genérica `implementado(TipoCarta, codigo)` | Fase 7 | fechada (D-015) |
 | A-004 | Onde calcular "efeito implementado" nas visões após consolidação | Fase 7 | fechada (D-016) |
-| A-005 | Modelo de decisão pendente/continuação tipada e impacto em `JanelaSuspensao` | Fase 8 | aberta |
+| A-005 | Modelo de decisão pendente/continuação tipada e impacto em `JanelaSuspensao` | Fase 8 | fechada (D-017) |
 | A-006 | Forma do estado/máquina de combate (objeto interno vs. serviço) e fronteira com `Partida` | Fase 9 | aberta |
 | A-007 | Formato das intenções tipadas e compatibilidade do JSON de comando | Fase 10 | aberta |
 | A-008 | Local das projeções/assemblers (aplicação vs. apresentação) | Fase 11 | aberta |
@@ -162,24 +164,24 @@ Formato ao registrar:
 
 ## Handoff para a próxima subtarefa
 
-- **Parte I (fases 1–7) encerrada e validada** com `mvn -B test` na raiz
-  (core 635, plugin 390, rede 55; 0 falhas). Próxima é a **Fase 8 — Decisões
-  pendentes tipadas** (Parte II, `08-fase-8-decisoes-pendentes-tipadas.md`),
-  que depende de leitura de `00-contexto-melhorias.md`; aguardar liberação
-  explícita do usuário para iniciar a Parte II.
-- Ler para a Fase 8: `00-contexto-arquitetura.md`, `00-contexto-melhorias.md`,
-  `memoria.md` (Estado atual, Decisões, Descobertas, Handoff) e
-  `08-fase-8-decisoes-pendentes-tipadas.md`.
-- Estado da Parte I: `dominio.efeito` com records/contextos/`RegistroEfeitos`
-  (RUMOR 26, GLORIA 37, EVENTO 8, MISSÃO 25), adapter único
-  `ContextoEfeitoPartida` (+`AcessoEfeitos`), `FronteiraEfeitoTest`
-  (import de `Partida` só no adapter), `Partida.efeitoImplementado(TipoCarta,
-  codigo)`; `Partida` sem dispatch por código de carta (restam apenas
-  verificações inline de estado/passivo de RUMOR/EVENTO, orquestração).
-- Pendências residuais da Parte I: fachadas antigas
-  `efeitoGloriaImplementado`/`efeitoRumorImplementado` não depreciadas (A-011 /
-  Fase 17); `Rumor.dadosMinimosDoEfeitoPresentes` com switch de validação de
-  metadados (fora do dispatch).
+- Próxima subtarefa: **Fase 9 — Combate encapsulado** (arquivo
+  `09-fase-9-combate-encapsulado.md`). Fase 8 concluída e validada; sem
+  bloqueio aberto.
+- Ler: `00-contexto-melhorias.md` (seção 2), `memoria.md` (Estado atual,
+  Decisões — D-017/D-018 —, Descobertas, Handoff) e
+  `09-fase-9-combate-encapsulado.md`.
+- Estado criado pela Fase 8: pacote `dominio.decisao` (`SolicitacaoDecisao`,
+  `AposResolver`, `ContinuacaoDecisao` selado com records tipados por fluxo,
+  `ValidadorDecisao` selado, `DadosEscolhaRumor`/`DadosEscolhaGloria`);
+  `Partida` guarda `SolicitacaoDecisao decisaoEmAberto` (sem campos
+  `BiConsumer`/`Consumer`); `abrirDecisaoTipada`/`executarContinuacao`/
+  `executarValidador`/`executarAposResolver`; 42 fluxos migrados (RUMOR,
+  GLÓRIA, porto/rumor/missão/habilidades, sucessão, evento/NPC, ataque
+  mercante, combate); exceção documentada: `GanchosPartida` ainda usa
+  `JanelaSuspensao` via `abrirSuspensaoDeGancho` (D-018).
+- Pendências residuais: tipar `GanchosPartida` (fase futura/Fase 11);
+  `Runnable aoTerminarCombate` permanece em `Partida` para a Fase 9;
+  decisões A-006+ para a Fase 9 e seguintes.
 - Política de commits (D-013): commit local ao fim de cada fase.
 
 ## Registro de execução
@@ -941,3 +943,174 @@ Entradas append-only, uma por subtarefa, no formato abaixo.
 - Próximo passo: Parte II — Fase 8 (decisões pendentes tipadas).
 - Bloco `Atualização de memória` do executor (resumido): Parte I (fases 1–7)
   concluída, validada e commitada localmente.
+
+### [2026-12-26] Fase 8.1 — Inventário de decisões e janelas
+
+- Objetivo: mapear todos os fluxos de decisão/janela, classificá-los e
+  recomendar a modelagem A-005.
+- Alterações (arquivos): nenhuma no repo; criado
+  `files/inventario-decisoes.md`.
+- Comandos/testes e resultado: varredura somente leitura de
+  `Partida.java`/`JanelaSuspensao`/`GanchosPartida`/contextos/testes; 42 fluxos
+  lógicos mapeados (33 call sites de `abrirJanelaSuspensao` + 9 estratégias via
+  2 despachantes + sucessão + `definirDecisaoPendente`).
+- Decisões tomadas: recomendação Opção 1 híbrida (D-017/A-005):
+  `SolicitacaoDecisao` + `ContinuacaoDecisao` selado + `ValidadorDecisao`
+  selado + `AposResolver`, `JanelaSuspensao` como DTO de apresentação.
+- Pendências/riscos: prefixos de id são contrato externo; estado mutável
+  capturado; ordem de `aposResolver`; sucessão especial; ganchos.
+- Próximo passo: 8.2 — modelo base e remoção dos campos callback.
+- Bloco `Atualização de memória` do executor (resumido): inventário de 42
+  fluxos concluído; recomendação Opção 1.
+
+### [2026-12-26] Fase 8.2 — Modelo base de decisão tipada
+
+- Objetivo: criar o modelo tipado de decisão e remover os campos `BiConsumer`/
+  `Consumer` do estado de `Partida`, preservando comportamento.
+- Alterações (arquivos): criados `dominio/decisao/{AposResolver,
+  ContinuacaoDecisao,ValidadorDecisao,SolicitacaoDecisao}.java`; alterado
+  `Partida.java` (campo único `decisaoEmAberto`, adaptador legado, 33 call
+  sites com `AposResolver` tipado: 20 `AVANCAR_TURNO_SE_SEM_ACOES`, 2
+  `PROCESSAR_PROXIMOS_ENCONTROS_NPC`, 1 `ConcluirRodadaEIniciarTurnos`, 11
+  `NENHUM`).
+- Comandos/testes e resultado: targeted 123 testes verdes; `mermar-core` 635
+  testes, 0 falhas; `plugin-mermar -am` reator SUCCESS (plugin 390).
+- Decisões tomadas: pacote `dominio.decisao`; `ConcluirRodadaEIniciarTurnos`
+  guarda `Rodada`/`Carta`; `ValidadorDecisao.ExigirOpcao` criado; variantes
+  legadas temporárias mantidas para 8.3.
+- Pendências/riscos: `Runnable aoTerminarCombate` (Fase 9); `JanelaSuspensao`
+  e callbacks legados ainda usados pelos fluxos não migrados.
+- Próximo passo: 8.3a — RUMOR/GLÓRIA tipados.
+- Bloco `Atualização de memória` do executor (resumido): modelo criado;
+  `Partida` sem campos de callback de decisão; core 635 e plugin 390 verdes.
+
+### [2026-12-26] Fase 8.3a — RUMOR e GLÓRIA tipados
+
+- Objetivo: migrar os fluxos de escolha de RUMOR (5 estratégias) e GLÓRIA (4)
+  para continuações tipadas, removendo `Function<String,String>`.
+- Alterações (arquivos): criados `DadosEscolhaRumor`, `DadosEscolhaGloria`,
+  `EscolhasEfeitoTipadasTest`; `ContinuacaoDecisao.ContinuacaoEfeitoRumor`/
+  `ContinuacaoEfeitoGloria`; `aplicarEscolha` em `EfeitoRumor`/`EfeitoGloria`;
+  `solicitarEscolhaRumor/Gloria` nos contextos; estratégias migradas; `Partida`
+  e `AcessoEfeitos` despacham pelo `RegistroEfeitos`.
+- Comandos/testes e resultado: targeted 169 testes verdes; `mermar-core` 638
+  testes, 0 falhas; `plugin-mermar -am` SUCCESS (plugin 390) após reexecutar
+  flaky conhecido.
+- Decisões tomadas: `DadosEscolhaRumor(cartasDesenhadas)` para
+  `FilhaTagarela`; `DadosEscolhaGloria(rumorAtual,rumorNovo)` para
+  `Interrogar`; `ValidadorDecisao.NENHUM`; `aplicarEscolha` retorna `String`.
+- Pendências/riscos: legado restante em porto/evento/mercante/combate (8.3b–e).
+- Próximo passo: 8.3b — porto/rumor/missão/habilidades e sucessão.
+- Bloco `Atualização de memória` do executor (resumido): RUMOR/GLÓRIA sem
+  callbacks; core 638 e plugin 390 verdes.
+
+### [2026-12-26] Fase 8.3b — Porto/rumor/missão/habilidades simples tipados
+
+- Objetivo: migrar os fluxos `RUMOR_ESCOLHA_`, `RUMOR_HABILIDADE_`,
+  `DONALDO_CARGA_`, `GLORIA_RECOLHA_`, `DESCARTE_GLORIA_`,
+  `ESPECIALISTA_PAGAMENTO_`, `MISSAO_ESCOLHA_`, `RASTREAR_HABILIDADE_` e
+  validar sucessão/API genérica.
+- Alterações (arquivos): `ContinuacaoDecisao` (+9 records: `ContinuacaoRastrearHabilidade`,
+  `ContinuacaoDonaldoCarga`, `ContinuacaoGloriaRecolha`,
+  `ContinuacaoDescarteGloria`, `ContinuacaoMissaoEscolha`,
+  `ContinuacaoRumorHabilidade`, `ContinuacaoRumorEscolhaUnico`,
+  `ContinuacaoRumorEscolhaMultiplo`, `ContinuacaoEspecialistaPagamento`);
+  `Partida.java` (overload de `abrirDecisaoTipada` com dados/validador, call
+  sites e handlers).
+- Comandos/testes e resultado: targeted 240 testes verdes; `mermar-core` 638
+  testes, 0 falhas; `plugin-mermar -am` SUCCESS (plugin 390) após reexecutar
+  flaky conhecido.
+- Decisões tomadas: todos os fluxos migrados tinham validador nulo;
+  `MISSAO_ESCOLHA_` guarda ids e resolve `Missao` via `localizarMissao`;
+  `TestePericia` imutável carregado nos records de habilidade; sucessão já
+  usava `SolicitacaoDecisao.semContinuacao`.
+- Pendências/riscos: evento/NPC/ganchos, ataque mercante e combate continuam
+  legados.
+- Próximo passo: 8.3c — evento/NPC/ganchos.
+- Bloco `Atualização de memória` do executor (resumido): fluxos de porto/
+  rumor/missão/habilidades tipados; core 638 e plugin 390 verdes.
+
+### [2026-12-26] Fase 8.3c — Evento/NPC e ganchos
+
+- Objetivo: migrar `NPC_ESPANHOL_` e o pipeline de evento/NPC; avaliar ganchos.
+- Alterações (arquivos): `ContinuacaoDecisao.ContinuacaoNpcEspanhol`;
+  `Partida.java` (`executarNpcEspanhol`, `processarAtivacoesDoEvento`/
+  `concluirAtivacoesDoEvento` sem `Runnable`, abertura tipada do
+  `NPC_ESPANHOL_`).
+- Comandos/testes e resultado: targeted 85 testes verdes; `mermar-core` 638
+  testes, 0 falhas; `plugin-mermar -am` SUCCESS (plugin 390) após reexecutar
+  flakiness conhecida.
+- Decisões tomadas: ganchos `GanchosPartida` mantidos no adaptador legado com
+  `AposResolver` tipado (testes/API usam `JanelaSuspensao` com lambdas);
+  contrato tipado dos ganchos adiado para 8.4.
+- Pendências/riscos: ataque mercante e combate ainda legados.
+- Próximo passo: 8.3d — ataque mercante.
+- Bloco `Atualização de memória` do executor (resumido): evento/NPC tipados;
+  ganchos como exceção documentada; core 638 e plugin 390 verdes.
+
+### [2026-12-26] Fase 8.3d — Ataque mercante tipado
+
+- Objetivo: migrar os 7 fluxos `MERCANTE_*` para continuações/validadores
+  tipados.
+- Alterações (arquivos): `ContinuacaoDecisao` (+7 records
+  `ContinuacaoMercante*`), `ValidadorDecisao` (+4 validadores mercantes),
+  `Partida.java` (identidade privada do `AtaqueMercante` +
+  `proximoIdAtaqueMercante`, call sites via `abrirDecisaoTipada`, despacho,
+  `validarOperacaoCarga` por snapshot de ids).
+- Comandos/testes e resultado: targeted 151 testes verdes; `mermar-core` 638
+  testes, 0 falhas; `plugin-mermar -am` SUCCESS (rede 55, plugin 390) após
+  reexecutar flaky conhecido de `AdaptadorPartidaRemotaTest`.
+- Decisões tomadas: identidade interna do ataque evita capturar objeto mutável;
+  validadores efetivos preservam mensagens/rejeições.
+- Pendências/riscos: combate (8.3e) e ganchos (8.4).
+- Próximo passo: 8.3e — combate.
+- Bloco `Atualização de memória` do executor (resumido): fluxos `MERCANTE_*`
+  tipados; core 638 e plugin 390 verdes.
+
+### [2026-12-26] Fase 8.3e — Combate tipado
+
+- Objetivo: migrar as 10 janelas `COMBATE_*` para continuações/validadores
+  tipados, preservando comportamento.
+- Alterações (arquivos): `ContinuacaoDecisao` (+10 records
+  `ContinuacaoCombate*`), `ValidadorDecisao` (+3 validadores de combate),
+  `Partida.java` (despacho em `executarContinuacao`/`executarValidador`,
+  handlers `executarCombate*`, call sites via `abrirDecisaoTipada`; estado
+  mutável recuperado por índice em `impactosPendentesCombate`).
+- Comandos/testes e resultado: targeted 54 testes verdes; `mermar-core` 638
+  testes, 0 falhas; `plugin-mermar -am` SUCCESS (core 638, rede 55, plugin
+  390) após reexecutar flakiness conhecida.
+- Decisões tomadas: um record por fluxo de combate; índice para impactos;
+  `validarComRejeicao` preserva `exigirOpcaoEscolhida` + `registrarRejeicao`;
+  `AposResolver.NENHUM` mantido no combate.
+- Pendências/riscos: ganchos `GanchosPartida` seguem legados (8.4).
+- Próximo passo: 8.4 — limpeza final e validação.
+- Bloco `Atualização de memória` do executor (resumido): fluxos `COMBATE_*`
+  tipados; core 638 e plugin 390 verdes.
+
+### [2026-12-26] Fase 8.4 — Fechamento, limpeza e validação
+
+- Objetivo: inventariar usos remanescentes do legado, decidir tratamento dos
+  ganchos, limpar código morto e validar a Fase 8.
+- Alterações (arquivos): `Partida` isolou o adaptador de ganchos em
+  `abrirSuspensaoDeGancho` (única exceção baseada em `JanelaSuspensao`),
+  removeu `abrirJanelaSuspensaoLegado` e `AcessoEfeitos.abrirJanelaSuspensao`;
+  removidos `abrirJanelaSuspensao` mortos de `ContextoEfeitoRumor`,
+  `ContextoEfeitoGloria` e `ContextoEfeitoPartida`; javadocs de
+  `GanchosPartida`, `JanelaSuspensao`, `ContinuacaoDecisao` e `ValidadorDecisao`
+  documentam a exceção (D-018). Usos de `ContinuacaoDecisao.Legada`/
+  `ValidadorDecisao.Legado` só no adaptador de ganchos; `Partida` sem campos
+  `BiConsumer`/`Consumer` de decisão (resta `Runnable aoTerminarCombate`,
+  Fase 9).
+- Comandos/testes e resultado: targeted Fase 8 → 177 testes, 0 falhas;
+  `mermar-core` 638 testes, 0 falhas; `plugin-mermar -am` SUCCESS (plugin
+  390). Orquestrador reexecutou `mvn -B -pl mermar-core test` → 638 testes,
+  0 falhas.
+- Decisões tomadas: **D-018** — `GanchosPartida` mantém contrato externo
+  `JanelaSuspensao` como exceção isolada; tipar ganchos fica para fase
+  futura/Fase 11.
+- Pendências/riscos: nenhum bloqueio; pendência residual D-018; 42 fluxos
+  migrados; nenhuma mudança de comportamento.
+- Próximo passo: Fase 9 — Combate encapsulado.
+- Bloco `Atualização de memória` do executor (resumido): Fase 8 concluída,
+  validada; ganchos isolados como exceção (D-018); core 638 e plugin 390
+  verdes.

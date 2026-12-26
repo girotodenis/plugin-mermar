@@ -8,6 +8,12 @@ import java.util.Optional;
  * mercadores, eventos/NPCs, rastreio, recompensas). Na fase 06 são apenas
  * esqueletos: a ordem de chamada e os pontos de suspensão são respeitados e
  * testáveis com implementações injetadas.
+ * <p>
+ * Os métodos que devolvem {@link JanelaSuspensao} são o único contrato
+ * remanescente baseado em callbacks de decisão; os fluxos internos usam
+ * decisões tipadas ({@code SolicitacaoDecisao}/{@code ContinuacaoDecisao}/
+ * {@code ValidadorDecisao}). Pendência residual: tipar estes pontos em fase
+ * futura que defina as continuações dos ganchos de combate/evento.
  */
 public interface GanchosPartida {
 

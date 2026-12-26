@@ -10,8 +10,9 @@ import java.util.function.Consumer;
  * Janela de suspensão de uma resolução: efeitos que exigem escolha param a
  * resolução neste ponto e só continuam quando o participante responsável
  * responde. A continuação recebe a opção escolhida e deve apenas concluir o
- * efeito já calculado (sem repetir rolagens). Infraestrutura para as fases
- * 09–11.
+ * efeito já calculado (sem repetir rolagens). Infraestrutura externa das fases
+ * 09–11, retornada por {@link GanchosPartida}; os fluxos internos usam
+ * decisões tipadas em {@code dominio.decisao}.
  */
 public final class JanelaSuspensao {
 

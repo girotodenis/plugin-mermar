@@ -16,10 +16,13 @@ import java.util.Objects;
 import java.util.Optional;
 import java.util.OptionalInt;
 import java.util.Set;
-import java.util.function.BiConsumer;
-import java.util.function.Consumer;
-import java.util.function.Function;
 
+import com.dsg.nexusmod.mermar.dominio.decisao.AposResolver;
+import com.dsg.nexusmod.mermar.dominio.decisao.ContinuacaoDecisao;
+import com.dsg.nexusmod.mermar.dominio.decisao.DadosEscolhaGloria;
+import com.dsg.nexusmod.mermar.dominio.decisao.DadosEscolhaRumor;
+import com.dsg.nexusmod.mermar.dominio.decisao.SolicitacaoDecisao;
+import com.dsg.nexusmod.mermar.dominio.decisao.ValidadorDecisao;
 import com.dsg.nexusmod.mermar.dominio.efeito.ContextoEfeitoGloria;
 import com.dsg.nexusmod.mermar.dominio.efeito.EfeitoAtaqueMercante;
 import com.dsg.nexusmod.mermar.dominio.efeito.EfeitoCombate;
@@ -662,9 +665,7 @@ public final class Partida {
 	private final Dado dado;
 	private final List<TestePericia> testesPericia = new ArrayList<>();
 	private GanchosPartida ganchos = GanchosPartida.NENHUM;
-	private DecisaoPendente decisaoPendente;
-	private BiConsumer<String, List<Integer>> continuacaoDecisao;
-	private Consumer<String> validadorDecisao;
+	private SolicitacaoDecisao decisaoEmAberto;
 	private AtaqueMercante ataqueMercante;
 	private final Map<String, ObjetoJson> relatoriosAtaqueMercante = new LinkedHashMap<>();
 	private Rodada rodadaAtual;
@@ -680,6 +681,7 @@ public final class Partida {
 	private String motivoEncerramento = "";
 	private long proximoTesteId = 1;
 	private long proximoIdDecisao = 1;
+	private long proximoIdAtaqueMercante = 1;
 	private ContextoUso contextoUso = ContextoUso.FORA_COMBATE;
 	private boolean missoesInicializadas;
 	private long versao;
@@ -818,33 +820,34 @@ public final class Partida {
 		if (ACAO_ADICIONAR_RECURSO_TESTE.equals(acao)) {
 			return aplicarAdicionarRecursoTeste(jogadorId, sequencia, comando);
 		}
-		if (ACAO_CONFIRMAR_RESUMO.equals(acao) && decisaoPendente == null) {
+		if (ACAO_CONFIRMAR_RESUMO.equals(acao) && decisaoEmAberto == null) {
 			return aplicarConfirmarResumo(jogadorId, sequencia, comando);
 		}
 		String opcaoEscolhida = null;
 		List<Integer> dadosEscolhidos = List.of();
-		BiConsumer<String, List<Integer>> continuacaoARetomar = null;
+		SolicitacaoDecisao decisaoARetomar = null;
 		boolean decisaoResolvida = false;
-		if (decisaoPendente != null) {
+		if (decisaoEmAberto != null) {
+			DecisaoPendente decisao = decisaoEmAberto.decisao();
 			boolean resolve = ACAO_RESOLVER_DECISAO.equals(acao)
-					&& decisaoPendente.jogadorId().equals(jogadorId)
-					&& decisaoPendente.id().equals(comando.getString("decisaoId").orElse(""))
-					&& !ID_DECISAO_SUCESSAO_LOTE.equals(decisaoPendente.id());
+					&& decisao.jogadorId().equals(jogadorId)
+					&& decisao.id().equals(comando.getString("decisaoId").orElse(""))
+					&& !ID_DECISAO_SUCESSAO_LOTE.equals(decisao.id());
 			if (!resolve) {
 				throw registrarRejeicao(jogadorId, sequencia, RegraJogoException.AGUARDANDO_DECISAO,
-						"Partida aguarda decisão pendente de " + decisaoPendente.jogadorId());
+						"Partida aguarda decisão pendente de " + decisao.jogadorId());
 			}
 			opcaoEscolhida = comando.getString("opcao").map(String::trim)
 					.filter(texto -> !texto.isEmpty()).orElse(null);
-			if (opcaoEscolhida != null && !decisaoPendente.opcoes().isEmpty()
-					&& !decisaoPendente.opcoes().contains(opcaoEscolhida)) {
+			if (opcaoEscolhida != null && !decisao.opcoes().isEmpty()
+					&& !decisao.opcoes().contains(opcaoEscolhida)) {
 				throw registrarRejeicao(jogadorId, sequencia, RegraJogoException.DECISAO_INVALIDA,
-						"Opção ilegal para a decisão " + decisaoPendente.id() + ": " + opcaoEscolhida);
+						"Opção ilegal para a decisão " + decisao.id() + ": " + opcaoEscolhida);
 			}
 			if (comando.contains("dados")) {
-				if (decisaoPendente.dadosSelecionaveis().isEmpty()) {
+				if (decisao.dadosSelecionaveis().isEmpty()) {
 					throw registrarRejeicao(jogadorId, sequencia, RegraJogoException.DECISAO_INVALIDA,
-							"Decisão " + decisaoPendente.id() + " não aceita seleção de dados");
+							"Decisão " + decisao.id() + " não aceita seleção de dados");
 				}
 				List<Integer> lidos = dadosArrayOpcional(comando, "dados");
 				if (lidos == null) {
@@ -853,29 +856,17 @@ public final class Partida {
 				}
 				List<Integer> unicos = new ArrayList<>(new LinkedHashSet<>(lidos));
 				for (Integer indice : unicos) {
-					if (!decisaoPendente.dadosSelecionaveis().contains(indice)) {
+					if (!decisao.dadosSelecionaveis().contains(indice)) {
 						throw registrarRejeicao(jogadorId, sequencia, RegraJogoException.DECISAO_INVALIDA,
-								"Índice de dado não disponível na decisão " + decisaoPendente.id() + ": "
+								"Índice de dado não disponível na decisão " + decisao.id() + ": "
 										+ indice);
 					}
 				}
 				dadosEscolhidos = List.copyOf(unicos);
 			}
-			if (validadorDecisao != null) {
-				if (opcaoEscolhida == null) {
-					throw registrarRejeicao(jogadorId, sequencia, RegraJogoException.DECISAO_INVALIDA,
-							"Decisão " + decisaoPendente.id() + " exige a opção escolhida");
-				}
-				try {
-					validadorDecisao.accept(opcaoEscolhida);
-				} catch (RegraJogoException e) {
-					throw registrarRejeicao(jogadorId, sequencia, e.codigo(), e.getMessage());
-				}
-			}
-			continuacaoARetomar = continuacaoDecisao;
-			decisaoPendente = null;
-			continuacaoDecisao = null;
-			validadorDecisao = null;
+			executarValidador(decisaoEmAberto.validador(), decisao.id(), opcaoEscolhida, jogadorId, sequencia);
+			decisaoARetomar = decisaoEmAberto;
+			decisaoEmAberto = null;
 			decisaoResolvida = true;
 		}
 		String detalhePublico = "";
@@ -939,13 +930,15 @@ public final class Partida {
 				resultadoBuilder.put(chave, extra.get(chave));
 			}
 		}
-		if (acaoDeTurnoExecutada && decisaoPendente == null
+		if (acaoDeTurnoExecutada && decisaoEmAberto == null
 				&& (encerrarTurno || (turnoAtual != null && turnoAtual.acoesRestantes() == 0
 						&& !sessaoAportarAtiva(turnoAtual.jogadorId())))) {
 			encerrarTurnoAtual();
 		}
-		if (decisaoResolvida && continuacaoARetomar != null) {
-			continuacaoARetomar.accept(opcaoEscolhida == null ? "" : opcaoEscolhida, dadosEscolhidos);
+		if (decisaoResolvida && decisaoARetomar != null) {
+			executarContinuacao(decisaoARetomar.continuacao(), opcaoEscolhida == null ? "" : opcaoEscolhida,
+					dadosEscolhidos);
+			executarAposResolver(decisaoARetomar.aposResolver());
 		}
 		encerrarTurnoSeJogadorMorto();
 		resultadoBuilder.put("rodada", BigDecimal.valueOf(rodadaAtual == null ? 0 : rodadaAtual.numero()))
@@ -1161,7 +1154,7 @@ public final class Partida {
 			if (!abriuSuspensao) {
 				Optional<JanelaSuspensao> suspensao = ganchos.aoEntrarNoMar(this, jogadorId, origem, destino);
 				if (suspensao.isPresent()) {
-					abrirJanelaSuspensao(suspensao.get(), this::avancarTurnoSeSemAcoes);
+					abrirSuspensaoDeGancho(suspensao.get(), AposResolver.AVANCAR_TURNO_SE_SEM_ACOES);
 					abriuSuspensao = true;
 				}
 			}
@@ -1684,6 +1677,7 @@ public final class Partida {
 	}
 
 	private static final class AtaqueMercante {
+		final long identidade;
 		final String jogadorId;
 		final String zonaId;
 		final Ficha ficha;
@@ -1700,8 +1694,9 @@ public final class Partida {
 		ResolucaoAtaqueMercante resolucao;
 		List<String> escolhaCargasMantidas;
 
-		AtaqueMercante(String jogadorId, String zonaId, Ficha ficha, Nacao nacionalidade, List<Carta> cartas,
-				TestePericia teste, int sucessosRestantes, int falhasRestantes) {
+		AtaqueMercante(long identidade, String jogadorId, String zonaId, Ficha ficha, Nacao nacionalidade,
+				List<Carta> cartas, TestePericia teste, int sucessosRestantes, int falhasRestantes) {
+			this.identidade = identidade;
 			this.jogadorId = jogadorId;
 			this.zonaId = zonaId;
 			this.ficha = ficha;
@@ -1883,26 +1878,15 @@ public final class Partida {
 					indiceSucessos.add(i);
 				}
 			}
-			abrirJanelaSuspensao(new JanelaSuspensao(idDecisao, jogadorId,
+			abrirDecisaoTipada(idDecisao, jogadorId,
 					"Habilidade do capitão " + habilidade.get().codigo() + ": obrigar o alvo pirata " + alvo
 							+ " a repetir os " + indiceSucessos.size() + " dado(s) bem-sucedido(s) uma vez?",
-					List.of(OPCAO_USAR_HABILIDADE, OPCAO_NAO_USAR), opcao -> {
-						TestePericia testeFinal = testeOriginal;
-						if (OPCAO_USAR_HABILIDADE.equals(opcao)) {
-							TestePericia repetido = repetirTesteComNovoId(ArmasEspeciais.repetirDados(
-									testeOriginal, indiceSucessos, dado));
-							testesPericia.add(repetido);
-							testeFinal = repetido;
-							String detalheHab = "Habilidade do capitão "
-									+ HabilidadeCapitao.REPETIR_SUCESSOS_RASTREAR_PIRATAS
-									+ ": dados bem-sucedidos repetidos (" + indiceSucessos.size() + "/"
-									+ testeOriginal.quantidadeDados() + "; " + repetido.sucessos()
-									+ " sucesso(s))";
-							registrarEventoPublico(jogadorId, "HABILIDADE_CAPITAO", detalheHab);
-							registrarMensagemPrivada(jogadorId, detalheHab);
-						}
-						concluirRastreio(jogadorId, alvo, alvoValidado, testeFinal);
-					}, null), this::avancarTurnoSeSemAcoes);
+					List.of(OPCAO_USAR_HABILIDADE, OPCAO_NAO_USAR),
+					new ContinuacaoDecisao.ContinuacaoRastrearHabilidade(jogadorId, alvo,
+							alvoValidado == null ? null : alvoValidado.tipo().name(),
+							alvoValidado == null ? null : alvoValidado.identificador(),
+							testeOriginal, indiceSucessos),
+					AposResolver.AVANCAR_TURNO_SE_SEM_ACOES);
 			return new ResultadoAcao(detalhe, extraBuilder.build(), false);
 		}
 		return concluirRastreio(jogadorId, alvo, alvoValidado, teste);
@@ -1967,7 +1951,7 @@ public final class Partida {
 									alvoValidado.tipo() == TipoAlvoRastreio.NPC)
 							: ganchos.aoRastrear(this, jogadorId, teste);
 			if (suspensao.isPresent()) {
-				abrirJanelaSuspensao(suspensao.get(), this::avancarTurnoSeSemAcoes);
+				abrirSuspensaoDeGancho(suspensao.get(), AposResolver.AVANCAR_TURNO_SE_SEM_ACOES);
 			} else if ((combateAtual == null || combateAtual.encerrado()) && alvoValidado != null
 					&& (alvoValidado.tipo() == TipoAlvoRastreio.JOGADOR
 							|| alvoValidado.tipo() == TipoAlvoRastreio.NPC)) {
@@ -2025,12 +2009,11 @@ public final class Partida {
 			List<String> opcoes = opcoesNacionalidade.stream().map(Enum::name).toList();
 			extraBuilder.put("escolhaPendente", true).put("escolhaNacionalidade", true)
 					.putStrings("opcoes", opcoes);
-			abrirJanelaSuspensao(new JanelaSuspensao(idDecisao, jogadorId,
+			abrirDecisaoTipada(idDecisao, jogadorId,
 					"Escolher entre a nacionalidade da ficha e a da zona para o mercador em " + zonaId,
-					opcoes, opcao -> abrirDecisaoAtaqueMercante(jogadorId, zonaId, ficha,
-							Nacao.valueOf(opcao), teste), opcao -> {
-					}),
-					this::avancarTurnoSeSemAcoes);
+					opcoes, List.of(),
+					new ContinuacaoDecisao.ContinuacaoMercanteNacionalidade(jogadorId, zonaId, ficha, teste),
+					ValidadorDecisao.EXIGIR_OPCAO, AposResolver.AVANCAR_TURNO_SE_SEM_ACOES);
 			return new ResultadoAcao(detalhe, extraBuilder.build(), false);
 		}
 		Nacao nacionalidade = opcoesNacionalidade.get(0);
@@ -2044,25 +2027,13 @@ public final class Partida {
 			TestePericia teste) {
 		String idDecisao = "MERCANTE_ATAQUE_" + (proximoIdDecisao++);
 		List<String> opcoes = List.of(OPCAO_ATACAR_MERCANTE, OPCAO_DEIXAR_PARTIR_MERCANTE);
-		abrirJanelaSuspensao(new JanelaSuspensao(idDecisao, jogadorId,
+		abrirDecisaoTipada(idDecisao, jogadorId,
 				"Mercador " + ficha.id() + " (" + nacionalidade.name() + ") em " + zonaId
 						+ ": atacar ou deixar partir?",
-				opcoes, opcao -> {
-					if (OPCAO_ATACAR_MERCANTE.equals(opcao)) {
-						iniciarAtaqueMercante(jogadorId, zonaId, ficha, nacionalidade);
-					} else {
-						relatoriosAtaqueMercante.remove(jogadorId);
-						tabuleiro.devolverMercadorRevelado(zonaId, ficha, nacionalidade);
-						String detalhe = "Mercador " + ficha.id() + " deixado partir em " + zonaId
-								+ "; ficha revelada permanece na zona";
-						registrarEventoPublico(jogadorId, "MERCANTE", detalhe);
-						registrarMensagemPrivada(jogadorId, detalhe);
-					}
-				}, opcao -> {
-					if (OPCAO_ATACAR_MERCANTE.equals(opcao)) {
-						validarAtaqueMercantePossivel(jogadorId);
-					}
-				}), this::avancarTurnoSeSemAcoes);
+				opcoes, List.of(),
+				new ContinuacaoDecisao.ContinuacaoMercanteAtaque(jogadorId, zonaId, ficha, nacionalidade),
+				new ValidadorDecisao.ValidadorMercanteAtaquePossivel(jogadorId),
+				AposResolver.AVANCAR_TURNO_SE_SEM_ACOES);
 	}
 
 	private void validarAtaqueMercantePossivel(String jogadorId) {
@@ -2168,8 +2139,8 @@ public final class Partida {
 				CONTEXTO_ATAQUE_MERCANTE, TestePericia.Criterio.QUANTIDADE_SUCESSOS);
 		int sucessos = teste.sucessos();
 		int falhas = Math.max(0, teste.quantidadeDados() - teste.sucessos());
-		AtaqueMercante ataque = new AtaqueMercante(jogadorId, zonaId, ficha, nacionalidade, cartas, teste, sucessos,
-				falhas);
+		AtaqueMercante ataque = new AtaqueMercante(proximoIdAtaqueMercante++, jogadorId, zonaId, ficha,
+				nacionalidade, cartas, teste, sucessos, falhas);
 		ataqueMercante = ataque;
 		relatoriosAtaqueMercante.remove(jogadorId);
 		registrarEventoPublico(jogadorId, "ATAQUE_MERCANTE",
@@ -2194,37 +2165,13 @@ public final class Partida {
 		List<Integer> indices = java.util.stream.IntStream.range(0, ataque.teste.quantidadeDados())
 				.boxed().toList();
 		String id = "MERCANTE_GLORIA_NAVEGACAO_" + (proximoIdDecisao++);
-		abrirJanelaSuspensao(new JanelaSuspensao(id, ataque.jogadorId,
+		abrirDecisaoTipada(id, ataque.jogadorId,
 				"Usar Rerrolar navegação? Selecione os dados a repetir (nenhum selecionado = todos).",
-				opcoes, indices, (opcao, dados) -> {
-					if (!OPCAO_NAO_USAR.equals(opcao)) {
-						Carta carta = preparacao.removerCartaGloria(ataque.jogadorId, opcao).orElseThrow(
-								() -> new RegraJogoException(RegraJogoException.CARTA_NAO_POSSIDA,
-										"Carta de glória não pertence ao jogador: " + opcao));
-						List<Integer> escolhidos = dados.isEmpty() ? indices : dados;
-						TestePericia repetido = repetirTesteComNovoId(
-								ArmasEspeciais.repetirDados(ataque.teste, escolhidos, dado));
-						ataque.teste = repetido;
-						testesPericia.add(repetido);
-						ataque.sucessosRestantes = repetido.sucessos();
-						ataque.falhasRestantes = Math.max(0, repetido.quantidadeDados() - repetido.sucessos());
-						registrarRerrolagemGloria(ataque.jogadorId, carta, repetido, escolhidos);
-						abrirJanelaGloriaNavegacaoMercante(ataque);
-					} else {
-						continuarConversaoArmasAtaqueMercante(ataque);
-					}
-				}, opcao -> {
-					if (!opcoes.contains(opcao)) {
-						throw new RegraJogoException(RegraJogoException.DECISAO_INVALIDA,
-								"Opção inválida para rerrolagem de navegação: " + opcao);
-					}
-					if (!OPCAO_NAO_USAR.equals(opcao)
-							&& preparacao.cartasGloria(ataque.jogadorId).stream()
-									.noneMatch(carta -> carta.id().equals(opcao))) {
-						throw new RegraJogoException(RegraJogoException.CARTA_NAO_POSSIDA,
-								"Carta de glória não pertence ao jogador: " + opcao);
-					}
-				}), this::avancarTurnoSeSemAcoes);
+				opcoes, indices,
+				new ContinuacaoDecisao.ContinuacaoMercanteGloriaNavegacao(ataque.jogadorId, ataque.identidade,
+						indices),
+				new ValidadorDecisao.ValidadorMercanteGloriaNavegacao(ataque.jogadorId, opcoes),
+				AposResolver.AVANCAR_TURNO_SE_SEM_ACOES);
 	}
 
 	private List<String> cartasGloriaRerrolarNavegacao(String jogadorId, ContextoUso contexto) {
@@ -2268,25 +2215,12 @@ public final class Partida {
 		String idDecisao = "MERCANTE_ARMA_" + (proximoIdDecisao++);
 		List<String> opcoes = new ArrayList<>(armas);
 		opcoes.add(OPCAO_PARAR);
-		abrirJanelaSuspensao(new JanelaSuspensao(idDecisao, ataque.jogadorId,
+		abrirDecisaoTipada(idDecisao, ataque.jogadorId,
 				"Conversão de falha em sucesso com arma especial (falhas restantes: " + ataque.falhasRestantes
 						+ ")",
-				opcoes, opcao -> {
-					if (OPCAO_PARAR.equals(opcao)) {
-						iniciarGastoSucessosAtaqueMercante(ataque);
-						return;
-					}
-					List<String> atuais = new ArrayList<>(armasDe(ataque.jogadorId));
-					if (atuais.remove(opcao)) {
-						definirArmas(ataque.jogadorId, atuais);
-						ataque.armasUtilizadas.add(opcao);
-						ataque.falhasRestantes--;
-						ataque.sucessosRestantes++;
-						registrarMensagemPrivada(ataque.jogadorId,
-								"Arma especial " + opcao + " gastada: uma falha convertida em sucesso");
-					}
-					continuarConversaoArmasAtaqueMercante(ataque);
-				}), this::avancarTurnoSeSemAcoes);
+				opcoes,
+				new ContinuacaoDecisao.ContinuacaoMercanteArma(ataque.identidade),
+				AposResolver.AVANCAR_TURNO_SE_SEM_ACOES);
 	}
 
 	private boolean podeAlterarCargaComNovaCarta() {
@@ -2330,22 +2264,17 @@ public final class Partida {
 		}
 		opcoes.add(OPCAO_PARAR);
 		String idDecisao = "MERCANTE_CARGA_" + (proximoIdDecisao++);
-		abrirJanelaSuspensao(new JanelaSuspensao(idDecisao, ataque.jogadorId,
+		List<String> idsCartas = ataque.cartas.stream().map(Carta::id).toList();
+		abrirDecisaoTipada(idDecisao, ataque.jogadorId,
 				"Navegação: usar um sucesso para alterar a carga (sucessos restantes: " + ataque.sucessosRestantes
 						+ "); reveladas: " + resumoCartasAtaque(ataque),
-				opcoes, opcao -> {
-					if (OPCAO_PARAR.equals(opcao)) {
-						ataque.sucessosRestantes = 0;
-						resolverAtaqueMercante(ataque);
-						return;
-					}
-					aplicarOperacaoCarga(ataque, opcao);
-					ataque.sucessosRestantes--;
-					iniciarGastoSucessosAtaqueMercante(ataque);
-				}, opcao -> validarOperacaoCarga(ataque, opcao)), this::avancarTurnoSeSemAcoes);
+				opcoes, List.of(),
+				new ContinuacaoDecisao.ContinuacaoMercanteCarga(ataque.identidade),
+				new ValidadorDecisao.ValidadorMercanteCarga(idsCartas),
+				AposResolver.AVANCAR_TURNO_SE_SEM_ACOES);
 	}
 
-	private void validarOperacaoCarga(AtaqueMercante ataque, String opcao) {
+	private void validarOperacaoCarga(List<String> idsCartas, String opcao) {
 		if (OPCAO_ADICIONAR_CARGA.equals(opcao) || opcao.startsWith(OPCAO_TROCAR_CARGA)) {
 			if (!podeAlterarCargaComNovaCarta()) {
 				throw new RegraJogoException(RegraJogoException.OPERACAO_CARGA_INVALIDA,
@@ -2354,7 +2283,7 @@ public final class Partida {
 		}
 		if (opcao.startsWith(OPCAO_DESCARTAR_CARGA) || opcao.startsWith(OPCAO_TROCAR_CARGA)) {
 			String idCarta = extrairIdCartaOperacao(opcao);
-			if (idCarta == null || ataque.cartas.stream().noneMatch(carta -> carta.id().equals(idCarta))) {
+			if (idCarta == null || !idsCartas.contains(idCarta)) {
 				throw new RegraJogoException(RegraJogoException.OPERACAO_CARGA_INVALIDA,
 						"Carta de carga não está entre as cartas reveladas: " + opcao);
 			}
@@ -2511,43 +2440,10 @@ public final class Partida {
 		String descricao = "Escolha uma carta e o ícone a cancelar, ou continue sem usar carta. "
 				+ "Impactos cancelados: " + ataque.impactosCancelados + "; fugas canceladas: "
 				+ ataque.fugasCanceladas;
-		abrirJanelaSuspensao(new JanelaSuspensao(id, ataque.jogadorId, descricao, opcoes, opcao -> {
-			if (OPCAO_NAO_USAR.equals(opcao)) {
-				ataque.janelaGloriaIconesConcluida = true;
-			} else {
-				int separador = opcao.indexOf('@');
-				String cartaId = opcao.substring(0, separador);
-				String alvo = opcao.substring(separador + 1);
-				Carta carta = preparacao.removerCartaGloria(ataque.jogadorId, cartaId).orElseThrow(
-						() -> new RegraJogoException(RegraJogoException.CARTA_NAO_POSSIDA,
-								"Carta de glória não pertence ao jogador: " + cartaId));
-				if ("FUGA".equals(alvo)) {
-					ataque.fugasCanceladas++;
-				} else {
-					ataque.impactosCancelados.merge(LocalImpacto.valueOf(alvo), 1, Integer::sum);
-				}
-				Gloria gloria = new Gloria(carta);
-				String detalhe = "Ícone de " + alvo + " cancelado no ataque mercante";
-				ObjetoJson extra = ObjetoJson.builder().put("iconeCancelado", alvo).build();
-				registrarResolucaoGloria(ataque.jogadorId, gloria, new ResultadoEfeitoGloria(false, detalhe, extra));
-				usosGloria.add(new UsoGloria(ataque.jogadorId, carta, gloria.efeitoCodigo(), detalhe, extra));
-				descartarCartaGloria(ataque.jogadorId, carta);
-			}
-			resolverAtaqueMercante(ataque);
-		}, opcao -> {
-			if (!opcoes.contains(opcao)) {
-				throw new RegraJogoException(RegraJogoException.DECISAO_INVALIDA,
-						"Opção inválida para cancelar ícone: " + opcao);
-			}
-			if (!OPCAO_NAO_USAR.equals(opcao)) {
-				String cartaId = opcao.substring(0, opcao.indexOf('@'));
-				if (preparacao.cartasGloria(ataque.jogadorId).stream()
-						.noneMatch(carta -> carta.id().equals(cartaId))) {
-					throw new RegraJogoException(RegraJogoException.CARTA_NAO_POSSIDA,
-							"Carta de glória não pertence ao jogador: " + cartaId);
-				}
-			}
-		}), this::avancarTurnoSeSemAcoes);
+		abrirDecisaoTipada(id, ataque.jogadorId, descricao, opcoes, List.of(),
+				new ContinuacaoDecisao.ContinuacaoMercanteGloriaIcones(ataque.identidade),
+				new ValidadorDecisao.ValidadorMercanteGloriaIcones(ataque.jogadorId, opcoes),
+				AposResolver.AVANCAR_TURNO_SE_SEM_ACOES);
 		return true;
 	}
 
@@ -2612,13 +2508,11 @@ public final class Partida {
 					&& ataque.cartas.size() > espacoLivre) {
 				List<String> opcoes = opcoesSelecaoCargasAtaque(ataque, espacoLivre);
 				String idDecisao = "MERCANTE_MANTER_CARGA_" + (proximoIdDecisao++);
-				abrirJanelaSuspensao(new JanelaSuspensao(idDecisao, jogadorId,
+				abrirDecisaoTipada(idDecisao, jogadorId,
 						"Capacidade restante: " + espacoLivre + " carta(s). Escolha quais cargas do saque manter",
-						opcoes, opcao -> {
-							ataque.escolhaCargasMantidas = List.of(opcao
-									.substring(OPCAO_MANTER_CARGAS.length()).split(","));
-							resolverAtaqueMercante(ataque);
-						}), this::avancarTurnoSeSemAcoes);
+						opcoes,
+						new ContinuacaoDecisao.ContinuacaoMercanteManterCarga(ataque.identidade),
+						AposResolver.AVANCAR_TURNO_SE_SEM_ACOES);
 				return;
 			}
 		}
@@ -3327,10 +3221,11 @@ public final class Partida {
 				donaldoOpcoes = cargasRestantes.stream().map(Carga::id).toList();
 				donaldoEscolhaPendente = true;
 				String idDecisao = "DONALDO_CARGA_" + (proximoIdDecisao++);
-				abrirJanelaSuspensao(new JanelaSuspensao(idDecisao, jogadorId,
+				abrirDecisaoTipada(idDecisao, jogadorId,
 						"Donaldo Doze Bolsos: falha no teste de Influência; escolha uma carga para perder",
-						donaldoOpcoes, opcao -> perderCargaDonaldo(jogadorId, donaldo.id(), opcao)),
-						this::avancarTurnoSeSemAcoes);
+						donaldoOpcoes,
+						new ContinuacaoDecisao.ContinuacaoDonaldoCarga(jogadorId, donaldo.id()),
+						AposResolver.AVANCAR_TURNO_SE_SEM_ACOES);
 			}
 		}
 		boolean missaoVendaConcluida = false;
@@ -4665,7 +4560,7 @@ public final class Partida {
 			return;
 		}
 		List<Carta> disponiveis = cartasGloriaParaRecolherPorJogador.get(jogadorId);
-		if (disponiveis == null || disponiveis.isEmpty() || decisaoPendente != null) {
+		if (disponiveis == null || disponiveis.isEmpty() || decisaoEmAberto != null) {
 			return;
 		}
 		List<Carta> copia = List.copyOf(disponiveis);
@@ -4679,16 +4574,12 @@ public final class Partida {
 				+ HabilidadeCapitao.PEGAR_CARTAS_GLORIA_DESCARTADAS
 				+ ": cartas de glória descartadas disponíveis para recolha: "
 				+ String.join(", ", opcoes));
-		abrirJanelaSuspensao(new JanelaSuspensao(idDecisao, jogadorId,
+		abrirDecisaoTipada(idDecisao, jogadorId,
 				"Habilidade do capitão " + HabilidadeCapitao.PEGAR_CARTAS_GLORIA_DESCARTADAS
 						+ ": escolher qual carta de glória descartada recolher",
-				opcoes, opcao -> {
-					Carta escolhida = copia.stream().filter(carta -> carta.id().equals(opcao))
-							.findFirst().orElse(null);
-					if (escolhida != null) {
-						coletarCartaGloriaDescartada(jogadorId, escolhida);
-					}
-				}, null), this::avancarTurnoSeSemAcoes);
+				opcoes,
+				new ContinuacaoDecisao.ContinuacaoGloriaRecolha(jogadorId, copia),
+				AposResolver.AVANCAR_TURNO_SE_SEM_ACOES);
 	}
 
 	private void coletarCartaGloriaDescartada(String jogadorId, Carta carta) {
@@ -4716,18 +4607,16 @@ public final class Partida {
 
 	private void abrirDescarteObrigatorioGloria(String jogadorId) {
 		List<Carta> mao = preparacao.cartasGloria(jogadorId);
-		if (mao.size() <= limiteMaoGloria(jogadorId) || decisaoPendente != null) {
+		if (mao.size() <= limiteMaoGloria(jogadorId) || decisaoEmAberto != null) {
 			return;
 		}
 		List<String> opcoes = mao.stream().map(Carta::id).toList();
 		String idDecisao = "DESCARTE_GLORIA_" + (proximoIdDecisao++);
-		abrirJanelaSuspensao(new JanelaSuspensao(idDecisao, jogadorId,
+		abrirDecisaoTipada(idDecisao, jogadorId,
 				"Mão de glória com " + mao.size() + " cartas: escolher uma para descartar antes de usar qualquer carta",
-				opcoes, opcao -> preparacao.removerCartaGloria(jogadorId, opcao).ifPresent(carta -> {
-					descartarCartaGloria(jogadorId, carta);
-					registrarMensagemPrivada(jogadorId,
-							"Carta de glória descartada pelo limite de mão: " + carta.id());
-				})), this::avancarTurnoSeSemAcoes);
+				opcoes,
+				new ContinuacaoDecisao.ContinuacaoDescarteGloria(jogadorId),
+				AposResolver.AVANCAR_TURNO_SE_SEM_ACOES);
 	}
 
 	private boolean concederGloriaCompraNavio(String jogadorId, TipoNavio tipo) {
@@ -5465,21 +5354,11 @@ public final class Partida {
 					extraBuilder.build()), false);
 		}
 		String idDecisao = "MISSAO_ESCOLHA_" + (proximoIdDecisao++);
-		final Missao novaMissao = missao;
-		final Missao missaoAtual = atual;
-		abrirJanelaSuspensao(new JanelaSuspensao(idDecisao, jogadorId,
+		abrirDecisaoTipada(idDecisao, jogadorId,
 				"Limite de uma missão por jogador: escolher qual conservar",
-				List.of(missaoAtual.id(), novaMissao.id()), opcao -> {
-					if (opcao.equals(novaMissao.id())) {
-						missaoAtual.descartar();
-						atribuirMissaoEExporNova(jogadorId, novaMissao);
-						registrarEventoPublico(jogadorId, "MISSAO",
-								"Missão " + novaMissao.id() + " reivindicada (anterior descartada)");
-					} else {
-						registrarEventoPublico(jogadorId, "MISSAO",
-								"Missão " + novaMissao.id() + " permanece disponível");
-					}
-				}), this::avancarTurnoSeSemAcoes);
+				List.of(atual.id(), missao.id()),
+				new ContinuacaoDecisao.ContinuacaoMissaoEscolha(jogadorId, atual.id(), missao.id()),
+				AposResolver.AVANCAR_TURNO_SE_SEM_ACOES);
 		extraBuilder.put("escolhaPendente", true).put("missaoAtual", atual.id());
 		return new ResultadoAcao("Missão " + missao.id()
 				+ " disponível para reivindicação; escolher qual missão conservar", extraPorto(extraBuilder.build()),
@@ -5893,27 +5772,13 @@ public final class Partida {
 					.put("ouro", BigDecimal.valueOf(ouroDe(jogadorId)));
 			String idDecisao = "RUMOR_HABILIDADE_" + (proximoIdDecisao++);
 			final TestePericia testeOriginal = teste;
-			abrirJanelaSuspensao(new JanelaSuspensao(idDecisao, jogadorId,
+			abrirDecisaoTipada(idDecisao, jogadorId,
 					"Habilidade do capitão " + HabilidadeCapitao.DOIS_RUMORES_E_REPETIR_INFLUENCIA
 							+ ": escolher dados de Influência para repetir uma vez (vazio = nenhum)",
-					List.of(OPCAO_USAR_HABILIDADE, OPCAO_NAO_USAR), selecionaveis, (opcao, dados) -> {
-						TestePericia testeFinal = testeOriginal;
-						if (OPCAO_USAR_HABILIDADE.equals(opcao) && dados != null && !dados.isEmpty()) {
-							TestePericia repetido = repetirTesteComNovoId(
-									ArmasEspeciais.repetirDados(testeOriginal, dados, dado));
-							testesPericia.add(repetido);
-							testeFinal = repetido;
-							String detalhe = "Habilidade do capitão "
-									+ HabilidadeCapitao.DOIS_RUMORES_E_REPETIR_INFLUENCIA + ": dados de "
-									+ Pericia.INFLUENCIA + " repetidos (" + dados.size() + "/"
-									+ testeOriginal.quantidadeDados() + "; " + repetido.sucessos()
-									+ " sucesso(s))";
-							registrarEventoPublico(jogadorId, "HABILIDADE_CAPITAO", detalhe);
-							registrarMensagemPrivada(jogadorId, detalhe);
-						}
-						finalizarObterRumorPorto(jogadorId, abandonado, visitaMarques, muitasBruxas,
-								testeFinal, custo, true);
-					}, null), this::avancarTurnoSeSemAcoes);
+					List.of(OPCAO_USAR_HABILIDADE, OPCAO_NAO_USAR), selecionaveis,
+					new ContinuacaoDecisao.ContinuacaoRumorHabilidade(jogadorId, abandonado, visitaMarques,
+							muitasBruxas, testeOriginal, custo),
+					ValidadorDecisao.NENHUM, AposResolver.AVANCAR_TURNO_SE_SEM_ACOES);
 			return new ResultadoAcao("Atividade de porto: rumor",
 					extraPorto(extraBuilder.build()), false);
 		}
@@ -5973,20 +5838,11 @@ public final class Partida {
 		String idDecisao = "RUMOR_ESCOLHA_" + (proximoIdDecisao++);
 		if (limite <= 1) {
 			final Rumor atualFinal = atuais.get(0);
-			abrirJanelaSuspensao(new JanelaSuspensao(idDecisao, jogadorId,
+			abrirDecisaoTipada(idDecisao, jogadorId,
 					"Limite de um rumor: escolher qual manter; o rejeitado volta ao baralho",
-					List.of(atualFinal.id(), novo.id()), opcao -> {
-						if (opcao.equals(novo.id())) {
-							preparacao.devolverCartaEmbaralhada(TipoCarta.RUMOR, atualFinal.carta());
-							removerRumorSecreto(jogadorId, atualFinal.id());
-							adicionarRumorSecreto(jogadorId, novo);
-						} else {
-							preparacao.devolverCartaEmbaralhada(TipoCarta.RUMOR, novo.carta());
-						}
-						List<Rumor> mantidos = rumoresSecretos(jogadorId);
-						registrarMensagemPrivada(jogadorId,
-								"Rumor mantido em segredo: " + (mantidos.isEmpty() ? "" : mantidos.get(0).id()));
-					}), this::avancarTurnoSeSemAcoes);
+					List.of(atualFinal.id(), novo.id()),
+					new ContinuacaoDecisao.ContinuacaoRumorEscolhaUnico(jogadorId, atualFinal, novo),
+					AposResolver.AVANCAR_TURNO_SE_SEM_ACOES);
 			extraBuilder.put("escolhaPendente", true).put("rumorAtual", atualFinal.id())
 					.put("rumorNovo", novo.paraJson());
 			return new ResultadoAcao("Atividade de porto: rumor", extraPorto(extraBuilder.build()), false);
@@ -5996,24 +5852,11 @@ public final class Partida {
 			opcoes.add(rumor.id());
 		}
 		opcoes.add(novo.id());
-		abrirJanelaSuspensao(new JanelaSuspensao(idDecisao, jogadorId,
+		abrirDecisaoTipada(idDecisao, jogadorId,
 				"Limite de " + limite + " rumores: escolher qual descartar; o descartado volta ao baralho",
-				opcoes, opcao -> {
-					Rumor removido = atuais.stream().filter(rumor -> rumor.id().equals(opcao))
-							.findFirst().orElse(null);
-					if (removido != null) {
-						preparacao.devolverCartaEmbaralhada(TipoCarta.RUMOR, removido.carta());
-						removerRumorSecreto(jogadorId, removido.id());
-					}
-					if (novo.id().equals(opcao)) {
-						preparacao.devolverCartaEmbaralhada(TipoCarta.RUMOR, novo.carta());
-					} else {
-						adicionarRumorSecreto(jogadorId, novo);
-					}
-					List<String> mantidos = rumoresSecretos(jogadorId).stream().map(Rumor::id).toList();
-					registrarMensagemPrivada(jogadorId,
-							"Rumores mantidos em segredo: " + String.join(", ", mantidos));
-				}), this::avancarTurnoSeSemAcoes);
+				opcoes,
+				new ContinuacaoDecisao.ContinuacaoRumorEscolhaMultiplo(jogadorId, atuais, novo),
+				AposResolver.AVANCAR_TURNO_SE_SEM_ACOES);
 		extraBuilder.put("escolhaPendente", true)
 				.put("rumorAtual", atuais.get(0).id())
 				.put("limiteRumores", BigDecimal.valueOf(limite))
@@ -6218,14 +6061,12 @@ public final class Partida {
 				.orElseGet(() -> new ResultadoEfeitoRumor(false, ""));
 	}
 
-	private ResultadoEfeitoRumor abrirEscolhaRumor(String jogadorId, Rumor rumor, String descricao,
-			List<String> opcoes, Function<String, String> continuacao) {
+	private void solicitarEscolhaRumor(String jogadorId, Rumor rumor, String descricao, List<String> opcoes,
+			DadosEscolhaRumor dados) {
 		String idDecisao = "RUMOR_EFEITO_" + (proximoIdDecisao++);
-		abrirJanelaSuspensao(new JanelaSuspensao(idDecisao, jogadorId, descricao, opcoes, opcao -> {
-			String detalhe = continuacao.apply(opcao);
-			atualizarResolucaoRumor(jogadorId, rumor, detalhe);
-		}), this::avancarTurnoSeSemAcoes);
-		return new ResultadoEfeitoRumor(true, "Escolha pendente: " + descricao);
+		abrirDecisaoTipada(idDecisao, jogadorId, descricao, opcoes,
+				new ContinuacaoDecisao.ContinuacaoEfeitoRumor(rumor.efeitoCodigo(), jogadorId, rumor, dados),
+				AposResolver.AVANCAR_TURNO_SE_SEM_ACOES);
 	}
 
 	private String reivindicarNavio(String jogadorId, TipoNavio tipo, Map<LocalImpacto, Integer> danos) {
@@ -6592,22 +6433,11 @@ public final class Partida {
 					false);
 		}
 		String idDecisao = "ESPECIALISTA_PAGAMENTO_" + (proximoIdDecisao++);
-		abrirJanelaSuspensao(new JanelaSuspensao(idDecisao, jogadorId,
+		abrirDecisaoTipada(idDecisao, jogadorId,
 				"Falha no teste de Liderança: pagar 2 ouros para contratar " + cartaIdFinal + " ou desistir",
-				List.of(OPCAO_PAGAR_DOIS, OPCAO_DESISTIR), opcao -> {
-					if (OPCAO_PAGAR_DOIS.equals(opcao)
-							&& saldoDisponivelNoPorto(jogadorId) >= CUSTO_ESPECIALISTA_FALHA) {
-						debitarOuroNoPorto(jogadorId, CUSTO_ESPECIALISTA_FALHA);
-						contratarEspecialista(jogadorId, carta);
-						registrarEventoPublico(jogadorId, "ESPECIALISTA",
-								"Especialista " + cartaIdFinal + " contratado por 2 ouros");
-						registrarMensagemPrivada(jogadorId,
-								"Especialista contratado por 2 ouros: " + cartaIdFinal);
-					} else {
-						registrarMensagemPrivada(jogadorId,
-								"Contratação do especialista abandonada: " + cartaIdFinal);
-					}
-				}), this::avancarTurnoSeSemAcoes);
+				List.of(OPCAO_PAGAR_DOIS, OPCAO_DESISTIR),
+				new ContinuacaoDecisao.ContinuacaoEspecialistaPagamento(jogadorId, carta),
+				AposResolver.AVANCAR_TURNO_SE_SEM_ACOES);
 		return new ResultadoAcao("Falha no teste de Liderança para contratar " + cartaIdFinal,
 				extraPorto(ObjetoJson.builder()
 						.put("atividade", AcaoPorto.ATIVIDADE_ESPECIALISTA)
@@ -6767,14 +6597,12 @@ public final class Partida {
 		return novo;
 	}
 
-	private ResultadoEfeitoGloria abrirEscolhaGloria(String jogadorId, Gloria gloria, String descricao,
-			List<String> opcoes, Function<String, String> continuacao) {
+	private void solicitarEscolhaGloria(String jogadorId, Gloria gloria, String descricao,
+			List<String> opcoes, DadosEscolhaGloria dados) {
 		String idDecisao = "GLORIA_EFEITO_" + (proximoIdDecisao++);
-		abrirJanelaSuspensao(new JanelaSuspensao(idDecisao, jogadorId, descricao, opcoes, opcao -> {
-			String detalhe = continuacao.apply(opcao);
-			atualizarResolucaoGloria(jogadorId, gloria, detalhe);
-		}), this::avancarTurnoSeSemAcoes);
-		return new ResultadoEfeitoGloria(true, "Escolha pendente: " + descricao, ObjetoJson.empty());
+		abrirDecisaoTipada(idDecisao, jogadorId, descricao, opcoes,
+				new ContinuacaoDecisao.ContinuacaoEfeitoGloria(gloria.efeitoCodigo(), jogadorId, gloria, dados),
+				AposResolver.AVANCAR_TURNO_SE_SEM_ACOES);
 	}
 
 	private void registrarResolucaoGloria(String jogadorId, Gloria gloria, ResultadoEfeitoGloria resultado) {
@@ -6857,7 +6685,7 @@ public final class Partida {
 		montarResumoInicioTurno(jogadorId);
 		versao++;
 		if (!encerrada && turnoAtual != null && turnoAtual.jogadorId().equals(jogadorId)
-				&& decisaoPendente == null) {
+				&& decisaoEmAberto == null) {
 			PosicaoNavio posicao = posicoesNavios.get(jogadorId);
 			if (posicao != null && !posicao.emPorto()) {
 				verificarRastreioNpcs(jogadorId, "INICIO_TURNO");
@@ -7444,13 +7272,12 @@ public final class Partida {
 		}
 		pendente.capitao = escolhido;
 		pendente.navioEscolhido = tipo;
-		boolean turnoAguardando = decisaoPendente != null
-				&& ID_DECISAO_SUCESSAO_LOTE.equals(decisaoPendente.id())
-				&& jogadorId.equals(decisaoPendente.jogadorId());
+		DecisaoPendente decisaoAtual = decisaoPendenteAtual();
+		boolean turnoAguardando = decisaoAtual != null
+				&& ID_DECISAO_SUCESSAO_LOTE.equals(decisaoAtual.id())
+				&& jogadorId.equals(decisaoAtual.jogadorId());
 		if (turnoAguardando) {
-			decisaoPendente = null;
-			continuacaoDecisao = null;
-			validadorDecisao = null;
+			decisaoEmAberto = null;
 		}
 		String detalhe = "Sucessão: " + escolhido.id() + " escolhido por " + jogadorId
 				+ " (" + tipo.name() + ")";
@@ -7476,6 +7303,10 @@ public final class Partida {
 		return new ResultadoComando(true, false, sequencia, resultado);
 	}
 
+	private DecisaoPendente decisaoPendenteAtual() {
+		return decisaoEmAberto == null ? null : decisaoEmAberto.decisao();
+	}
+
 	public synchronized void definirDecisaoPendente(String idDecisao, String jogadorId, String descricao,
 			List<String> opcoes) {
 		validarJogador(jogadorId);
@@ -7483,57 +7314,799 @@ public final class Partida {
 			throw new RegraJogoException(RegraJogoException.DECISAO_INVALIDA,
 					"Decisão pendente exige identificação e descrição");
 		}
-		if (decisaoPendente != null && !decisaoPendente.id().equals(idDecisao)) {
+		DecisaoPendente decisaoAtual = decisaoPendenteAtual();
+		if (decisaoAtual != null && !decisaoAtual.id().equals(idDecisao)) {
 			throw new RegraJogoException(RegraJogoException.DECISAO_INVALIDA,
-					"Já existe decisão pendente " + decisaoPendente.id());
+					"Já existe decisão pendente " + decisaoAtual.id());
 		}
-		decisaoPendente = new DecisaoPendente(idDecisao, jogadorId, descricao, opcoes == null ? List.of() : opcoes);
-		continuacaoDecisao = null;
-		validadorDecisao = null;
+		decisaoEmAberto = SolicitacaoDecisao.semContinuacao(
+				new DecisaoPendente(idDecisao, jogadorId, descricao, opcoes == null ? List.of() : opcoes));
 		versao++;
 	}
 
 	/**
-	 * Abre uma janela de suspensão: a resolução para neste ponto e só retoma
-	 * quando o responsável resolver a decisão. A continuação do gancho e o
-	 * avanço pendente não repetem efeitos já calculados.
+	 * Adapta uma {@link JanelaSuspensao} devolvida por {@link GanchosPartida}
+	 * para uma decisão tipada. É o único ponto do agregado que aceita
+	 * continuação/validação legada por callback: {@code GanchosPartida} é o
+	 * contrato externo de extensão ainda baseado em janelas, e nenhum fluxo
+	 * interno usa este adaptador (fluxos internos usam
+	 * {@link #abrirDecisaoTipada}).
 	 */
-	private void abrirJanelaSuspensao(JanelaSuspensao janela, Runnable aposResolver) {
+	private void abrirSuspensaoDeGancho(JanelaSuspensao janela, AposResolver aposResolver) {
 		Objects.requireNonNull(janela, "janela de suspensão é obrigatória");
 		validarJogador(janela.jogadorId());
-		if (decisaoPendente != null) {
+		if (decisaoEmAberto != null) {
 			throw new RegraJogoException(RegraJogoException.DECISAO_INVALIDA,
-					"Já existe decisão pendente " + decisaoPendente.id());
+					"Já existe decisão pendente " + decisaoEmAberto.decisao().id());
 		}
-		decisaoPendente = janela.decisaoPendente();
-		BiConsumer<String, List<Integer>> continuacao = janela.continuacao();
-		validadorDecisao = janela.validador();
-		continuacaoDecisao = (opcao, dadosSelecionados) -> {
-			continuacao.accept(opcao, dadosSelecionados);
-			if (aposResolver != null && !encerrada && decisaoPendente == null) {
-				aposResolver.run();
-			}
-		};
+		decisaoEmAberto = new SolicitacaoDecisao(janela.decisaoPendente(),
+				new ContinuacaoDecisao.Legada(janela.continuacao()),
+				ValidadorDecisao.legado(janela.validador()), aposResolver);
 		versao++;
+	}
+
+	private void abrirDecisaoTipada(String idDecisao, String jogadorId, String descricao, List<String> opcoes,
+			ContinuacaoDecisao continuacao, AposResolver aposResolver) {
+		abrirDecisaoTipada(idDecisao, jogadorId, descricao, opcoes, List.of(), continuacao,
+				ValidadorDecisao.NENHUM, aposResolver);
+	}
+
+	private void abrirDecisaoTipada(String idDecisao, String jogadorId, String descricao, List<String> opcoes,
+			List<Integer> dadosSelecionaveis, ContinuacaoDecisao continuacao, ValidadorDecisao validador,
+			AposResolver aposResolver) {
+		if (idDecisao == null || idDecisao.isBlank()) {
+			throw new IllegalArgumentException("id da janela de suspensão é obrigatório");
+		}
+		if (jogadorId == null || jogadorId.isBlank()) {
+			throw new IllegalArgumentException("jogador da janela de suspensão é obrigatório");
+		}
+		if (descricao == null || descricao.isBlank()) {
+			throw new IllegalArgumentException("descrição da janela de suspensão é obrigatória");
+		}
+		LinkedHashSet<Integer> dados = new LinkedHashSet<>();
+		if (dadosSelecionaveis != null) {
+			for (Integer indice : dadosSelecionaveis) {
+				if (indice == null || indice < 0) {
+					throw new IllegalArgumentException("Índice de dado inválido na janela: " + indice);
+				}
+				dados.add(indice);
+			}
+		}
+		String id = idDecisao.trim();
+		String dono = jogadorId.trim();
+		String descricaoFinal = descricao.trim();
+		List<String> opcoesFinal = opcoes == null ? List.of() : List.copyOf(opcoes);
+		validarJogador(dono);
+		if (decisaoEmAberto != null) {
+			throw new RegraJogoException(RegraJogoException.DECISAO_INVALIDA,
+					"Já existe decisão pendente " + decisaoEmAberto.decisao().id());
+		}
+		decisaoEmAberto = new SolicitacaoDecisao(
+				new DecisaoPendente(id, dono, descricaoFinal, opcoesFinal, List.copyOf(dados)),
+				continuacao, validador, aposResolver);
+		versao++;
+	}
+
+	private void executarContinuacao(ContinuacaoDecisao continuacao, String opcao, List<Integer> dados) {
+		if (continuacao == null) {
+			return;
+		}
+		switch (continuacao) {
+			case ContinuacaoDecisao.Nenhuma ignored -> {
+			}
+			case ContinuacaoDecisao.Legada legada -> legada.callback().accept(opcao, dados);
+			case ContinuacaoDecisao.ContinuacaoEfeitoRumor escolha -> executarEscolhaEfeitoRumor(escolha, opcao);
+			case ContinuacaoDecisao.ContinuacaoEfeitoGloria escolha -> executarEscolhaEfeitoGloria(escolha,
+					opcao);
+			case ContinuacaoDecisao.ContinuacaoRastrearHabilidade escolha ->
+				executarRastrearHabilidade(escolha, opcao);
+			case ContinuacaoDecisao.ContinuacaoDonaldoCarga escolha -> executarDonaldoCarga(escolha, opcao);
+			case ContinuacaoDecisao.ContinuacaoGloriaRecolha escolha -> executarGloriaRecolha(escolha, opcao);
+			case ContinuacaoDecisao.ContinuacaoDescarteGloria escolha ->
+				executarDescarteGloria(escolha, opcao);
+			case ContinuacaoDecisao.ContinuacaoMissaoEscolha escolha -> executarMissaoEscolha(escolha, opcao);
+			case ContinuacaoDecisao.ContinuacaoRumorHabilidade escolha ->
+				executarRumorHabilidade(escolha, opcao, dados);
+			case ContinuacaoDecisao.ContinuacaoRumorEscolhaUnico escolha ->
+				executarRumorEscolhaUnico(escolha, opcao);
+			case ContinuacaoDecisao.ContinuacaoRumorEscolhaMultiplo escolha ->
+				executarRumorEscolhaMultiplo(escolha, opcao);
+			case ContinuacaoDecisao.ContinuacaoEspecialistaPagamento escolha ->
+				executarEspecialistaPagamento(escolha, opcao);
+			case ContinuacaoDecisao.ContinuacaoNpcEspanhol escolha -> executarNpcEspanhol(escolha, opcao);
+			case ContinuacaoDecisao.ContinuacaoMercanteNacionalidade escolha ->
+				executarMercanteNacionalidade(escolha, opcao);
+			case ContinuacaoDecisao.ContinuacaoMercanteAtaque escolha ->
+				executarMercanteAtaque(escolha, opcao);
+			case ContinuacaoDecisao.ContinuacaoMercanteGloriaNavegacao escolha ->
+				executarMercanteGloriaNavegacao(escolha, opcao, dados);
+			case ContinuacaoDecisao.ContinuacaoMercanteArma escolha ->
+				executarMercanteArma(escolha, opcao);
+			case ContinuacaoDecisao.ContinuacaoMercanteCarga escolha ->
+				executarMercanteCarga(escolha, opcao);
+			case ContinuacaoDecisao.ContinuacaoMercanteGloriaIcones escolha ->
+				executarMercanteGloriaIcones(escolha, opcao);
+			case ContinuacaoDecisao.ContinuacaoMercanteManterCarga escolha ->
+				executarMercanteManterCarga(escolha, opcao);
+			case ContinuacaoDecisao.ContinuacaoCombateDeclaracao escolha ->
+				executarCombateDeclaracao(escolha, opcao);
+			case ContinuacaoDecisao.ContinuacaoCombatePuas escolha -> executarCombatePuas(escolha, opcao);
+			case ContinuacaoDecisao.ContinuacaoCombateGloriaNavegacao escolha ->
+				executarCombateGloriaNavegacao(escolha, opcao);
+			case ContinuacaoDecisao.ContinuacaoCombateGloriaDados escolha ->
+				executarCombateGloriaDados(escolha, opcao, dados);
+			case ContinuacaoDecisao.ContinuacaoCombateGanchos escolha ->
+				executarCombateGanchos(escolha, opcao, dados);
+			case ContinuacaoDecisao.ContinuacaoCombateEvitarImpacto escolha ->
+				executarCombateEvitarImpacto(escolha, opcao);
+			case ContinuacaoDecisao.ContinuacaoCombateArmaEspecial escolha ->
+				executarCombateArmaEspecial(escolha, opcao);
+			case ContinuacaoDecisao.ContinuacaoCombateLocalImpacto escolha ->
+				executarCombateLocalImpacto(escolha, opcao);
+			case ContinuacaoDecisao.ContinuacaoCombateCascoReforcado escolha ->
+				executarCombateCascoReforcado(escolha, opcao);
+			case ContinuacaoDecisao.ContinuacaoCombateHabilidadeMudarLocal escolha ->
+				executarCombateHabilidadeMudarLocal(escolha, opcao);
+		}
+	}
+
+	private void executarEscolhaEfeitoRumor(ContinuacaoDecisao.ContinuacaoEfeitoRumor escolha, String opcao) {
+		RegistroEfeitos.PADRAO.rumor().obter(escolha.codigoEfeito())
+				.ifPresent(efeito -> {
+					String detalhe = efeito.aplicarEscolha(new ContextoEfeitoPartida(this),
+							escolha.jogadorId(), escolha.rumor(), opcao, escolha.dados());
+					atualizarResolucaoRumor(escolha.jogadorId(), escolha.rumor(), detalhe);
+				});
+	}
+
+	private void executarEscolhaEfeitoGloria(ContinuacaoDecisao.ContinuacaoEfeitoGloria escolha, String opcao) {
+		RegistroEfeitos.PADRAO.gloria().obter(escolha.codigoEfeito())
+				.ifPresent(efeito -> {
+					String detalhe = efeito.aplicarEscolha(new ContextoEfeitoPartida(this),
+							escolha.jogadorId(), escolha.gloria(), opcao, escolha.dados());
+					atualizarResolucaoGloria(escolha.jogadorId(), escolha.gloria(), detalhe);
+				});
+	}
+
+	private void executarRastrearHabilidade(ContinuacaoDecisao.ContinuacaoRastrearHabilidade escolha,
+			String opcao) {
+		TestePericia testeOriginal = escolha.testeOriginal();
+		TestePericia testeFinal = testeOriginal;
+		List<Integer> indices = escolha.indicesSucessos();
+		if (OPCAO_USAR_HABILIDADE.equals(opcao)) {
+			TestePericia repetido = repetirTesteComNovoId(ArmasEspeciais.repetirDados(
+					testeOriginal, indices, dado));
+			testesPericia.add(repetido);
+			testeFinal = repetido;
+			String detalheHab = "Habilidade do capitão "
+					+ HabilidadeCapitao.REPETIR_SUCESSOS_RASTREAR_PIRATAS
+					+ ": dados bem-sucedidos repetidos (" + indices.size() + "/"
+					+ testeOriginal.quantidadeDados() + "; " + repetido.sucessos()
+					+ " sucesso(s))";
+			registrarEventoPublico(escolha.jogadorId(), "HABILIDADE_CAPITAO", detalheHab);
+			registrarMensagemPrivada(escolha.jogadorId(), detalheHab);
+		}
+		concluirRastreio(escolha.jogadorId(), escolha.alvo(),
+				alvoRastreioDe(escolha.alvoValidadoTipo(), escolha.alvoValidadoIdentificador()), testeFinal);
+	}
+
+	private static AlvoRastreio alvoRastreioDe(String tipo, String identificador) {
+		if (tipo == null || tipo.isBlank()) {
+			return null;
+		}
+		return new AlvoRastreio(TipoAlvoRastreio.valueOf(tipo), identificador);
+	}
+
+	private void executarDonaldoCarga(ContinuacaoDecisao.ContinuacaoDonaldoCarga escolha, String opcao) {
+		perderCargaDonaldo(escolha.jogadorId(), escolha.rumorId(), opcao);
+	}
+
+	private void executarGloriaRecolha(ContinuacaoDecisao.ContinuacaoGloriaRecolha escolha, String opcao) {
+		Carta escolhida = escolha.cartas().stream().filter(carta -> carta.id().equals(opcao))
+				.findFirst().orElse(null);
+		if (escolhida != null) {
+			coletarCartaGloriaDescartada(escolha.jogadorId(), escolhida);
+		}
+	}
+
+	private void executarDescarteGloria(ContinuacaoDecisao.ContinuacaoDescarteGloria escolha, String opcao) {
+		preparacao.removerCartaGloria(escolha.jogadorId(), opcao).ifPresent(carta -> {
+			descartarCartaGloria(escolha.jogadorId(), carta);
+			registrarMensagemPrivada(escolha.jogadorId(),
+					"Carta de glória descartada pelo limite de mão: " + carta.id());
+		});
+	}
+
+	private void executarMissaoEscolha(ContinuacaoDecisao.ContinuacaoMissaoEscolha escolha, String opcao) {
+		Missao missaoAtual = localizarMissao(escolha.missaoAtualId());
+		Missao novaMissao = localizarMissao(escolha.novaMissaoId());
+		if (opcao.equals(escolha.novaMissaoId())) {
+			missaoAtual.descartar();
+			atribuirMissaoEExporNova(escolha.jogadorId(), novaMissao);
+			registrarEventoPublico(escolha.jogadorId(), "MISSAO",
+					"Missão " + novaMissao.id() + " reivindicada (anterior descartada)");
+		} else {
+			registrarEventoPublico(escolha.jogadorId(), "MISSAO",
+					"Missão " + novaMissao.id() + " permanece disponível");
+		}
+	}
+
+	private void executarRumorHabilidade(ContinuacaoDecisao.ContinuacaoRumorHabilidade escolha, String opcao,
+			List<Integer> dados) {
+		TestePericia testeOriginal = escolha.testeOriginal();
+		TestePericia testeFinal = testeOriginal;
+		if (OPCAO_USAR_HABILIDADE.equals(opcao) && dados != null && !dados.isEmpty()) {
+			TestePericia repetido = repetirTesteComNovoId(
+					ArmasEspeciais.repetirDados(testeOriginal, dados, dado));
+			testesPericia.add(repetido);
+			testeFinal = repetido;
+			String detalhe = "Habilidade do capitão "
+					+ HabilidadeCapitao.DOIS_RUMORES_E_REPETIR_INFLUENCIA + ": dados de "
+					+ Pericia.INFLUENCIA + " repetidos (" + dados.size() + "/"
+					+ testeOriginal.quantidadeDados() + "; " + repetido.sucessos()
+					+ " sucesso(s))";
+			registrarEventoPublico(escolha.jogadorId(), "HABILIDADE_CAPITAO", detalhe);
+			registrarMensagemPrivada(escolha.jogadorId(), detalhe);
+		}
+		finalizarObterRumorPorto(escolha.jogadorId(), escolha.abandonado(), escolha.visitaMarques(),
+				escolha.muitasBruxas(), testeFinal, escolha.custo(), true);
+	}
+
+	private void executarRumorEscolhaUnico(ContinuacaoDecisao.ContinuacaoRumorEscolhaUnico escolha,
+			String opcao) {
+		String jogadorId = escolha.jogadorId();
+		Rumor atual = escolha.atual();
+		Rumor novo = escolha.novo();
+		if (opcao.equals(novo.id())) {
+			preparacao.devolverCartaEmbaralhada(TipoCarta.RUMOR, atual.carta());
+			removerRumorSecreto(jogadorId, atual.id());
+			adicionarRumorSecreto(jogadorId, novo);
+		} else {
+			preparacao.devolverCartaEmbaralhada(TipoCarta.RUMOR, novo.carta());
+		}
+		List<Rumor> mantidos = rumoresSecretos(jogadorId);
+		registrarMensagemPrivada(jogadorId,
+				"Rumor mantido em segredo: " + (mantidos.isEmpty() ? "" : mantidos.get(0).id()));
+	}
+
+	private void executarRumorEscolhaMultiplo(ContinuacaoDecisao.ContinuacaoRumorEscolhaMultiplo escolha,
+			String opcao) {
+		String jogadorId = escolha.jogadorId();
+		Rumor novo = escolha.novo();
+		Rumor removido = escolha.atuais().stream().filter(rumor -> rumor.id().equals(opcao))
+				.findFirst().orElse(null);
+		if (removido != null) {
+			preparacao.devolverCartaEmbaralhada(TipoCarta.RUMOR, removido.carta());
+			removerRumorSecreto(jogadorId, removido.id());
+		}
+		if (novo.id().equals(opcao)) {
+			preparacao.devolverCartaEmbaralhada(TipoCarta.RUMOR, novo.carta());
+		} else {
+			adicionarRumorSecreto(jogadorId, novo);
+		}
+		List<String> mantidos = rumoresSecretos(jogadorId).stream().map(Rumor::id).toList();
+		registrarMensagemPrivada(jogadorId,
+				"Rumores mantidos em segredo: " + String.join(", ", mantidos));
+	}
+
+	private void executarEspecialistaPagamento(ContinuacaoDecisao.ContinuacaoEspecialistaPagamento escolha,
+			String opcao) {
+		String jogadorId = escolha.jogadorId();
+		Carta carta = escolha.carta();
+		if (OPCAO_PAGAR_DOIS.equals(opcao)
+				&& saldoDisponivelNoPorto(jogadorId) >= CUSTO_ESPECIALISTA_FALHA) {
+			debitarOuroNoPorto(jogadorId, CUSTO_ESPECIALISTA_FALHA);
+			contratarEspecialista(jogadorId, carta);
+			registrarEventoPublico(jogadorId, "ESPECIALISTA",
+					"Especialista " + carta.id() + " contratado por 2 ouros");
+			registrarMensagemPrivada(jogadorId,
+					"Especialista contratado por 2 ouros: " + carta.id());
+		} else {
+			registrarMensagemPrivada(jogadorId,
+					"Contratação do especialista abandonada: " + carta.id());
+		}
+	}
+
+	private void executarMercanteNacionalidade(ContinuacaoDecisao.ContinuacaoMercanteNacionalidade escolha,
+			String opcao) {
+		abrirDecisaoAtaqueMercante(escolha.jogadorId(), escolha.zonaId(), escolha.ficha(), Nacao.valueOf(opcao),
+				escolha.teste());
+	}
+
+	private void executarMercanteAtaque(ContinuacaoDecisao.ContinuacaoMercanteAtaque escolha, String opcao) {
+		if (OPCAO_ATACAR_MERCANTE.equals(opcao)) {
+			iniciarAtaqueMercante(escolha.jogadorId(), escolha.zonaId(), escolha.ficha(),
+					escolha.nacionalidade());
+		} else {
+			relatoriosAtaqueMercante.remove(escolha.jogadorId());
+			tabuleiro.devolverMercadorRevelado(escolha.zonaId(), escolha.ficha(), escolha.nacionalidade());
+			String detalhe = "Mercador " + escolha.ficha().id() + " deixado partir em " + escolha.zonaId()
+					+ "; ficha revelada permanece na zona";
+			registrarEventoPublico(escolha.jogadorId(), "MERCANTE", detalhe);
+			registrarMensagemPrivada(escolha.jogadorId(), detalhe);
+		}
+	}
+
+	private void executarMercanteGloriaNavegacao(ContinuacaoDecisao.ContinuacaoMercanteGloriaNavegacao escolha,
+			String opcao, List<Integer> dados) {
+		AtaqueMercante ataque = ataqueMercantePorIdentidade(escolha.identidadeAtaque());
+		if (ataque == null) {
+			return;
+		}
+		if (!OPCAO_NAO_USAR.equals(opcao)) {
+			Carta carta = preparacao.removerCartaGloria(ataque.jogadorId, opcao).orElseThrow(
+					() -> new RegraJogoException(RegraJogoException.CARTA_NAO_POSSIDA,
+							"Carta de glória não pertence ao jogador: " + opcao));
+			List<Integer> escolhidos = dados.isEmpty() ? escolha.indices() : dados;
+			TestePericia repetido = repetirTesteComNovoId(
+					ArmasEspeciais.repetirDados(ataque.teste, escolhidos, dado));
+			ataque.teste = repetido;
+			testesPericia.add(repetido);
+			ataque.sucessosRestantes = repetido.sucessos();
+			ataque.falhasRestantes = Math.max(0, repetido.quantidadeDados() - repetido.sucessos());
+			registrarRerrolagemGloria(ataque.jogadorId, carta, repetido, escolhidos);
+			abrirJanelaGloriaNavegacaoMercante(ataque);
+		} else {
+			continuarConversaoArmasAtaqueMercante(ataque);
+		}
+	}
+
+	private void executarMercanteArma(ContinuacaoDecisao.ContinuacaoMercanteArma escolha, String opcao) {
+		AtaqueMercante ataque = ataqueMercantePorIdentidade(escolha.identidadeAtaque());
+		if (ataque == null) {
+			return;
+		}
+		if (OPCAO_PARAR.equals(opcao)) {
+			iniciarGastoSucessosAtaqueMercante(ataque);
+			return;
+		}
+		List<String> atuais = new ArrayList<>(armasDe(ataque.jogadorId));
+		if (atuais.remove(opcao)) {
+			definirArmas(ataque.jogadorId, atuais);
+			ataque.armasUtilizadas.add(opcao);
+			ataque.falhasRestantes--;
+			ataque.sucessosRestantes++;
+			registrarMensagemPrivada(ataque.jogadorId,
+					"Arma especial " + opcao + " gastada: uma falha convertida em sucesso");
+		}
+		continuarConversaoArmasAtaqueMercante(ataque);
+	}
+
+	private void executarMercanteCarga(ContinuacaoDecisao.ContinuacaoMercanteCarga escolha, String opcao) {
+		AtaqueMercante ataque = ataqueMercantePorIdentidade(escolha.identidadeAtaque());
+		if (ataque == null) {
+			return;
+		}
+		if (OPCAO_PARAR.equals(opcao)) {
+			ataque.sucessosRestantes = 0;
+			resolverAtaqueMercante(ataque);
+			return;
+		}
+		aplicarOperacaoCarga(ataque, opcao);
+		ataque.sucessosRestantes--;
+		iniciarGastoSucessosAtaqueMercante(ataque);
+	}
+
+	private void executarMercanteGloriaIcones(ContinuacaoDecisao.ContinuacaoMercanteGloriaIcones escolha,
+			String opcao) {
+		AtaqueMercante ataque = ataqueMercantePorIdentidade(escolha.identidadeAtaque());
+		if (ataque == null) {
+			return;
+		}
+		if (OPCAO_NAO_USAR.equals(opcao)) {
+			ataque.janelaGloriaIconesConcluida = true;
+		} else {
+			int separador = opcao.indexOf('@');
+			String cartaId = opcao.substring(0, separador);
+			String alvo = opcao.substring(separador + 1);
+			Carta carta = preparacao.removerCartaGloria(ataque.jogadorId, cartaId).orElseThrow(
+					() -> new RegraJogoException(RegraJogoException.CARTA_NAO_POSSIDA,
+							"Carta de glória não pertence ao jogador: " + cartaId));
+			if ("FUGA".equals(alvo)) {
+				ataque.fugasCanceladas++;
+			} else {
+				ataque.impactosCancelados.merge(LocalImpacto.valueOf(alvo), 1, Integer::sum);
+			}
+			Gloria gloria = new Gloria(carta);
+			String detalhe = "Ícone de " + alvo + " cancelado no ataque mercante";
+			ObjetoJson extra = ObjetoJson.builder().put("iconeCancelado", alvo).build();
+			registrarResolucaoGloria(ataque.jogadorId, gloria, new ResultadoEfeitoGloria(false, detalhe, extra));
+			usosGloria.add(new UsoGloria(ataque.jogadorId, carta, gloria.efeitoCodigo(), detalhe, extra));
+			descartarCartaGloria(ataque.jogadorId, carta);
+		}
+		resolverAtaqueMercante(ataque);
+	}
+
+	private void executarMercanteManterCarga(ContinuacaoDecisao.ContinuacaoMercanteManterCarga escolha,
+			String opcao) {
+		AtaqueMercante ataque = ataqueMercantePorIdentidade(escolha.identidadeAtaque());
+		if (ataque == null) {
+			return;
+		}
+		ataque.escolhaCargasMantidas = List.of(opcao.substring(OPCAO_MANTER_CARGAS.length()).split(","));
+		resolverAtaqueMercante(ataque);
+	}
+
+	private AtaqueMercante ataqueMercantePorIdentidade(long identidade) {
+		return ataqueMercante != null && ataqueMercante.identidade == identidade ? ataqueMercante : null;
+	}
+
+	private void executarNpcEspanhol(ContinuacaoDecisao.ContinuacaoNpcEspanhol escolha, String opcao) {
+		List<String> ativacoes = new ArrayList<>(escolha.ativacoes());
+		Npc npc = npcPorId(escolha.npcId()).orElse(null);
+		if (npc != null) {
+			if (OPCAO_CANCELAR_MOVIMENTO.equals(opcao)) {
+				ativacoes.add(npc.id() + ":" + escolha.origem());
+				String detalhe = "Habilidade do capitão "
+						+ HabilidadeCapitao.CONTROLAR_MOVIMENTO_NAVIO_ESPANHOL
+						+ ": movimento do navio espanhol " + npc.id() + " cancelado neste turno";
+				registrarEventoPublico(escolha.jogadorId(), "HABILIDADE_CAPITAO", detalhe);
+				registrarMensagemPrivada(escolha.jogadorId(), detalhe);
+			} else {
+				npc.moverPara(opcao);
+				ativacoes.add(npc.id() + ":" + opcao);
+				String detalhe = "Habilidade do capitão "
+						+ HabilidadeCapitao.CONTROLAR_MOVIMENTO_NAVIO_ESPANHOL
+						+ ": navio espanhol " + npc.id() + " movido para " + opcao;
+				registrarEventoPublico(escolha.jogadorId(), "HABILIDADE_CAPITAO", detalhe);
+				registrarMensagemPrivada(escolha.jogadorId(), detalhe);
+				registrarEventoPublico(jogadores.get(0), "NPC_MOVIMENTO",
+						"NPC " + npc.id() + " moveu para " + npc.zonaId());
+			}
+			versao++;
+		}
+		com.dsg.nexusmod.mermar.dominio.Evento evento = escolha.evento();
+		processarAtivacoesDoEvento(evento, evento.carta(), escolha.indice() + 1, ativacoes,
+				escolha.rodada());
+	}
+
+	private void executarCombateDeclaracao(ContinuacaoDecisao.ContinuacaoCombateDeclaracao escolha,
+			String opcao) {
+		String declarante = escolha.declarante();
+		Combate.Acao acao = Combate.Acao.interpretar(opcao).orElseThrow(
+				() -> new RegraJogoException(RegraJogoException.DECISAO_INVALIDA,
+						"Ação de combate inválida: " + opcao));
+		combateAtual.declarar(declarante, acao, mastrosDestruidosParticipante(declarante),
+				tripulacaoAtualParticipante(declarante) <= 0, podeFugirParticipante(declarante),
+				canhoesAtuaisParticipante(declarante));
+		registrarEventoCombate(declarante, "COMBATE_DECLARACAO",
+				declarante + " declarou " + acao.name() + " na rodada " + combateAtual.rodada());
+		continuarCombate();
+	}
+
+	private void executarCombatePuas(ContinuacaoDecisao.ContinuacaoCombatePuas escolha, String opcao) {
+		if (OPCAO_USAR_PUAS.equals(opcao)) {
+			puasUsadasNoCombate.add(escolha.donoId());
+			registrarEventoCombate(escolha.donoId(), "COMBATE_PUAS",
+					"Puas de " + escolha.donoId() + " acionadas contra " + escolha.alvoId());
+			impactosPendentesCombate.clear();
+			impactosPendentesCombate.add(new ImpactoPendente(1, escolha.donoId(), escolha.alvoId(),
+					LocalizacaoDano.rolar(dado, 1)));
+			indiceImpactoAtual = 0;
+			aposFilaImpactos = EtapaCombate.PUAS;
+			etapaCombate = EtapaCombate.IMPACTOS;
+		}
+		continuarCombate();
+	}
+
+	private void executarCombateGloriaNavegacao(ContinuacaoDecisao.ContinuacaoCombateGloriaNavegacao escolha,
+			String opcao) {
+		String jogadorId = escolha.jogadorId();
+		if (OPCAO_NAO_USAR.equals(opcao)) {
+			continuarCombate();
+		} else {
+			int separador = opcao.indexOf('@');
+			abrirEscolhaDadosGloriaNaval(jogadorId, opcao.substring(0, separador),
+					opcao.substring(separador + 1));
+		}
+	}
+
+	private void executarCombateGloriaDados(ContinuacaoDecisao.ContinuacaoCombateGloriaDados escolha,
+			String opcao, List<Integer> dados) {
+		String jogadorId = escolha.jogadorId();
+		String cartaId = escolha.cartaId();
+		String alvo = escolha.alvo();
+		TestePericia original = escolha.original();
+		List<Integer> indices = escolha.indices();
+		if (ACAO_USAR_CARTA_GLORIA.equals(opcao)) {
+			Carta carta = preparacao.removerCartaGloria(jogadorId, cartaId).orElseThrow(
+					() -> new RegraJogoException(RegraJogoException.CARTA_NAO_POSSIDA,
+							"Carta de glória não pertence ao jogador: " + cartaId));
+			List<Integer> escolhidos = dados.isEmpty() ? indices : dados;
+			TestePericia repetido = repetirTesteComNovoId(
+					ArmasEspeciais.repetirDados(original, escolhidos, dado));
+			testesPericia.add(repetido);
+			if ("AGRESSOR".equals(alvo)) {
+				combateAtual.registrarTestes(repetido, combateAtual.testeDefensor());
+			} else {
+				combateAtual.registrarTestes(combateAtual.testeAgressor(), repetido);
+			}
+			registrarRerrolagemGloria(jogadorId, carta, repetido, escolhidos);
+			gloriaNavegacaoOportunidades.add(0, jogadorId);
+		}
+		continuarCombate();
+	}
+
+	private void executarCombateGanchos(ContinuacaoDecisao.ContinuacaoCombateGanchos escolha, String opcao,
+			List<Integer> dados) {
+		String participante = escolha.participante();
+		String armaEscolhida = escolha.armaId();
+		TestePericia original = escolha.original();
+		if (OPCAO_USAR_GANCHOS.equals(opcao)) {
+			gastarArma(participante, armaEscolhida);
+			ganchosUsadosNoCombate.add(participante + ":" + armaEscolhida);
+			List<Integer> indices = dados == null || dados.isEmpty()
+					? java.util.stream.IntStream.range(0, original.quantidadeDados()).boxed().toList()
+					: dados;
+			TestePericia repetido = repetirTesteComNovoId(
+					ArmasEspeciais.repetirDados(original, indices, dado));
+			testesPericia.add(repetido);
+			if (participante.equals(combateAtual.agressorId())) {
+				combateAtual.registrarTestes(repetido, combateAtual.testeDefensor());
+			} else {
+				combateAtual.registrarTestes(combateAtual.testeAgressor(), repetido);
+			}
+			registrarEventoCombate(participante, "COMBATE_GANCHOS",
+					"Ganchos usados por " + participante + " (" + armaEscolhida
+							+ "): dados de Navegação repetidos ("
+							+ indices.size() + "/" + original.quantidadeDados() + "; "
+							+ repetido.sucessos() + " sucesso(s))");
+		}
+		continuarCombate();
+	}
+
+	private void executarCombateEvitarImpacto(ContinuacaoDecisao.ContinuacaoCombateEvitarImpacto escolha,
+			String opcao) {
+		if (OPCAO_USAR_HABILIDADE.equals(opcao)) {
+			if (escolha.participanteAgressor()) {
+				impactosRodadaDefensor = Math.max(0, impactosRodadaDefensor - 1);
+			} else {
+				impactosRodadaAgressor = Math.max(0, impactosRodadaAgressor - 1);
+			}
+			registrarUsoHabilidadeCombate(escolha.participante(), escolha.habilidade());
+			String detalhe = "Habilidade do capitão " + escolha.habilidade().codigo()
+					+ ": impacto de canhão de " + escolha.oponente() + " evitado";
+			registrarEventoCombate(escolha.participante(), "HABILIDADE_CAPITAO", detalhe);
+			registrarMensagemPrivada(escolha.participante(), detalhe);
+		}
+		continuarCombate();
+	}
+
+	private void executarCombateArmaEspecial(ContinuacaoDecisao.ContinuacaoCombateArmaEspecial escolha,
+			String opcao) {
+		if (escolha.armaId().equals(opcao)) {
+			gastarArma(escolha.donoId(), escolha.armaId());
+			for (ImpactoPendente imp : impactosPendentesCombate) {
+				if (imp.origemId.equals(escolha.donoId())
+						&& imp.rolagem.escolhaDoAlvo() && !imp.redirecionadoPorArma) {
+					imp.redirecionadoPorArma = true;
+					imp.localArma = escolha.tipo().localRedirecionado();
+					imp.armaEspecial = escolha.armaId();
+				}
+			}
+			registrarEventoCombate(escolha.donoId(), "COMBATE_ARMA_ESPECIAL",
+					"Arma especial " + escolha.armaId() + " usada por " + escolha.donoId()
+							+ ": sucessos direcionados a "
+							+ escolha.tipo().localRedirecionado().name());
+		}
+		continuarCombate();
+	}
+
+	private void executarCombateLocalImpacto(ContinuacaoDecisao.ContinuacaoCombateLocalImpacto escolha,
+			String opcao) {
+		ImpactoPendente imp = impactosPendentesCombate.get(escolha.indiceImpacto());
+		imp.localEscolhido = LocalImpacto.valueOf(opcao);
+		continuarCombate();
+	}
+
+	private void executarCombateCascoReforcado(ContinuacaoDecisao.ContinuacaoCombateCascoReforcado escolha,
+			String opcao) {
+		if (OPCAO_USAR_CASCO_REFORCADO.equals(opcao)) {
+			ImpactoPendente imp = impactosPendentesCombate.get(escolha.indiceImpacto());
+			imp.absorvidoPorCasco = true;
+			definirCascoReforcadoUsado(imp.alvoId, true);
+			String detalhe = "Casco reforçado de " + imp.alvoId + " absorveu impacto de "
+					+ imp.origemId + " em " + escolha.local().name();
+			registrarEventoCombate(imp.alvoId, "COMBATE_CASCO_REFORCADO", detalhe);
+			registrarMensagemPrivada(imp.alvoId, detalhe);
+		}
+		continuarCombate();
+	}
+
+	private void executarCombateHabilidadeMudarLocal(
+			ContinuacaoDecisao.ContinuacaoCombateHabilidadeMudarLocal escolha, String opcao) {
+		if (!OPCAO_NAO_USAR.equals(opcao)) {
+			LocalImpacto novo = LocalImpacto.valueOf(opcao);
+			if (novo != escolha.atual()) {
+				ImpactoPendente imp = impactosPendentesCombate.get(escolha.indiceImpacto());
+				imp.localAlteradoPorHabilidade = true;
+				imp.localHabilidade = novo;
+				registrarUsoHabilidadeCombate(imp.alvoId, escolha.habilidade());
+				String detalhe = "Habilidade do capitão " + escolha.habilidade().codigo()
+						+ ": impacto recebido de " + imp.origemId + " mudou de "
+						+ escolha.atual().name() + " para " + novo.name();
+				registrarEventoCombate(imp.alvoId, "HABILIDADE_CAPITAO", detalhe);
+				registrarMensagemPrivada(imp.alvoId, detalhe);
+			}
+		}
+		continuarCombate();
+	}
+
+	private void executarValidador(ValidadorDecisao validador, String idDecisao, String opcaoEscolhida,
+			String jogadorId, long sequencia) {
+		if (validador == null) {
+			return;
+		}
+		switch (validador) {
+			case ValidadorDecisao.Nenhum ignored -> {
+			}
+			case ValidadorDecisao.ExigirOpcao ignored -> exigirOpcaoEscolhida(idDecisao, opcaoEscolhida,
+					jogadorId, sequencia);
+			case ValidadorDecisao.Legado legado -> {
+				exigirOpcaoEscolhida(idDecisao, opcaoEscolhida, jogadorId, sequencia);
+				try {
+					legado.validador().accept(opcaoEscolhida);
+				} catch (RegraJogoException e) {
+					throw registrarRejeicao(jogadorId, sequencia, e.codigo(), e.getMessage());
+				}
+			}
+			case ValidadorDecisao.ValidadorMercanteAtaquePossivel validadorMercante ->
+				executarValidadorMercanteAtaquePossivel(validadorMercante, idDecisao, opcaoEscolhida, jogadorId,
+						sequencia);
+			case ValidadorDecisao.ValidadorMercanteGloriaNavegacao validadorNavegacao ->
+				executarValidadorMercanteGloriaNavegacao(validadorNavegacao, idDecisao, opcaoEscolhida, jogadorId,
+						sequencia);
+			case ValidadorDecisao.ValidadorMercanteGloriaIcones validadorIcones ->
+				executarValidadorMercanteGloriaIcones(validadorIcones, idDecisao, opcaoEscolhida, jogadorId,
+						sequencia);
+			case ValidadorDecisao.ValidadorMercanteCarga validadorCarga ->
+				executarValidadorMercanteCarga(validadorCarga, idDecisao, opcaoEscolhida, jogadorId, sequencia);
+			case ValidadorDecisao.ValidadorCombateParticipante validadorCombate ->
+				executarValidadorCombateParticipante(validadorCombate, idDecisao, opcaoEscolhida, jogadorId,
+						sequencia);
+			case ValidadorDecisao.ValidadorCombateGloriaNavegacao validadorNaval ->
+				executarValidadorCombateGloriaNavegacao(validadorNaval, idDecisao, opcaoEscolhida, jogadorId,
+						sequencia);
+			case ValidadorDecisao.ValidadorCombateGloriaDados validadorDados ->
+				executarValidadorCombateGloriaDados(validadorDados, idDecisao, opcaoEscolhida, jogadorId,
+						sequencia);
+		}
+	}
+
+	private void executarValidadorCombateParticipante(
+			ValidadorDecisao.ValidadorCombateParticipante validador, String idDecisao, String opcaoEscolhida,
+			String jogadorId, long sequencia) {
+		validarComRejeicao(idDecisao, opcaoEscolhida, jogadorId, sequencia,
+				() -> validarDecisaoParticipante(validador.participanteId(), opcaoEscolhida,
+						validador.acaoDeCombate()));
+	}
+
+	private void executarValidadorCombateGloriaNavegacao(
+			ValidadorDecisao.ValidadorCombateGloriaNavegacao validador, String idDecisao, String opcaoEscolhida,
+			String jogadorId, long sequencia) {
+		validarComRejeicao(idDecisao, opcaoEscolhida, jogadorId, sequencia, () -> {
+			if (!validador.opcoes().contains(opcaoEscolhida)) {
+				throw new RegraJogoException(RegraJogoException.DECISAO_INVALIDA,
+						"Opção inválida para rerrolagem naval: " + opcaoEscolhida);
+			}
+		});
+	}
+
+	private void executarValidadorCombateGloriaDados(ValidadorDecisao.ValidadorCombateGloriaDados validador,
+			String idDecisao, String opcaoEscolhida, String jogadorId, long sequencia) {
+		validarComRejeicao(idDecisao, opcaoEscolhida, jogadorId, sequencia, () -> {
+			if (!OPCAO_NAO_USAR.equals(opcaoEscolhida) && !ACAO_USAR_CARTA_GLORIA.equals(opcaoEscolhida)) {
+				throw new RegraJogoException(RegraJogoException.DECISAO_INVALIDA,
+						"Opção inválida para rerrolagem naval: " + opcaoEscolhida);
+			}
+			if (ACAO_USAR_CARTA_GLORIA.equals(opcaoEscolhida)
+					&& preparacao.cartasGloria(validador.jogadorId()).stream()
+							.noneMatch(carta -> carta.id().equals(validador.cartaId()))) {
+				throw new RegraJogoException(RegraJogoException.CARTA_NAO_POSSIDA,
+						"Carta de glória não pertence ao jogador: " + validador.cartaId());
+			}
+		});
+	}
+
+	private void executarValidadorMercanteAtaquePossivel(ValidadorDecisao.ValidadorMercanteAtaquePossivel validador,
+			String idDecisao, String opcaoEscolhida, String jogadorId, long sequencia) {
+		validarComRejeicao(idDecisao, opcaoEscolhida, jogadorId, sequencia, () -> {
+			if (OPCAO_ATACAR_MERCANTE.equals(opcaoEscolhida)) {
+				validarAtaqueMercantePossivel(validador.jogadorId());
+			}
+		});
+	}
+
+	private void executarValidadorMercanteGloriaNavegacao(
+			ValidadorDecisao.ValidadorMercanteGloriaNavegacao validador, String idDecisao, String opcaoEscolhida,
+			String jogadorId, long sequencia) {
+		validarComRejeicao(idDecisao, opcaoEscolhida, jogadorId, sequencia, () -> {
+			if (!validador.opcoes().contains(opcaoEscolhida)) {
+				throw new RegraJogoException(RegraJogoException.DECISAO_INVALIDA,
+						"Opção inválida para rerrolagem de navegação: " + opcaoEscolhida);
+			}
+			if (!OPCAO_NAO_USAR.equals(opcaoEscolhida)
+					&& preparacao.cartasGloria(validador.jogadorId()).stream()
+							.noneMatch(carta -> carta.id().equals(opcaoEscolhida))) {
+				throw new RegraJogoException(RegraJogoException.CARTA_NAO_POSSIDA,
+						"Carta de glória não pertence ao jogador: " + opcaoEscolhida);
+			}
+		});
+	}
+
+	private void executarValidadorMercanteGloriaIcones(ValidadorDecisao.ValidadorMercanteGloriaIcones validador,
+			String idDecisao, String opcaoEscolhida, String jogadorId, long sequencia) {
+		validarComRejeicao(idDecisao, opcaoEscolhida, jogadorId, sequencia, () -> {
+			if (!validador.opcoes().contains(opcaoEscolhida)) {
+				throw new RegraJogoException(RegraJogoException.DECISAO_INVALIDA,
+						"Opção inválida para cancelar ícone: " + opcaoEscolhida);
+			}
+			if (!OPCAO_NAO_USAR.equals(opcaoEscolhida)) {
+				String cartaId = opcaoEscolhida.substring(0, opcaoEscolhida.indexOf('@'));
+				if (preparacao.cartasGloria(validador.jogadorId()).stream()
+						.noneMatch(carta -> carta.id().equals(cartaId))) {
+					throw new RegraJogoException(RegraJogoException.CARTA_NAO_POSSIDA,
+							"Carta de glória não pertence ao jogador: " + cartaId);
+				}
+			}
+		});
+	}
+
+	private void executarValidadorMercanteCarga(ValidadorDecisao.ValidadorMercanteCarga validador, String idDecisao,
+			String opcaoEscolhida, String jogadorId, long sequencia) {
+		validarComRejeicao(idDecisao, opcaoEscolhida, jogadorId, sequencia,
+				() -> validarOperacaoCarga(validador.idsCartas(), opcaoEscolhida));
+	}
+
+	private void validarComRejeicao(String idDecisao, String opcaoEscolhida, String jogadorId, long sequencia,
+			Runnable validacao) {
+		exigirOpcaoEscolhida(idDecisao, opcaoEscolhida, jogadorId, sequencia);
+		try {
+			validacao.run();
+		} catch (RegraJogoException e) {
+			throw registrarRejeicao(jogadorId, sequencia, e.codigo(), e.getMessage());
+		}
+	}
+
+	private void exigirOpcaoEscolhida(String idDecisao, String opcaoEscolhida, String jogadorId,
+			long sequencia) {
+		if (opcaoEscolhida == null) {
+			throw registrarRejeicao(jogadorId, sequencia, RegraJogoException.DECISAO_INVALIDA,
+					"Decisão " + idDecisao + " exige a opção escolhida");
+		}
+	}
+
+	private void executarAposResolver(AposResolver aposResolver) {
+		if (aposResolver == null || encerrada || decisaoEmAberto != null) {
+			return;
+		}
+		switch (aposResolver) {
+			case AposResolver.Nenhum ignored -> {
+			}
+			case AposResolver.AvancarTurnoSeSemAcoes ignored -> avancarTurnoSeSemAcoes();
+			case AposResolver.ProcessarProximosEncontrosNpc ignored -> processarProximosEncontrosNpc();
+			case AposResolver.ConcluirRodadaEIniciarTurnos concluir -> concluirRodadaEIniciarTurnos(
+					concluir.rodada(), concluir.evento());
+		}
 	}
 
 	public synchronized void resolverDecisao(String idDecisao, String jogadorId) {
 		validarJogador(jogadorId);
-		if (decisaoPendente == null || !decisaoPendente.id().equals(idDecisao)) {
+		DecisaoPendente decisaoAtual = decisaoPendenteAtual();
+		if (decisaoAtual == null || !decisaoAtual.id().equals(idDecisao)) {
 			throw new RegraJogoException(RegraJogoException.DECISAO_INVALIDA,
 					"Não existe decisão pendente com identificação " + idDecisao);
 		}
-		if (!decisaoPendente.jogadorId().equals(jogadorId)) {
+		if (!decisaoAtual.jogadorId().equals(jogadorId)) {
 			throw new RegraJogoException(RegraJogoException.DECISAO_INVALIDA,
-					"Somente " + decisaoPendente.jogadorId() + " pode resolver esta decisão");
+					"Somente " + decisaoAtual.jogadorId() + " pode resolver esta decisão");
 		}
-		BiConsumer<String, List<Integer>> continuacao = continuacaoDecisao;
-		decisaoPendente = null;
-		continuacaoDecisao = null;
-		validadorDecisao = null;
+		SolicitacaoDecisao solicitacao = decisaoEmAberto;
+		decisaoEmAberto = null;
 		versao++;
-		if (continuacao != null) {
-			continuacao.accept("", List.of());
+		if (solicitacao != null) {
+			executarContinuacao(solicitacao.continuacao(), "", List.of());
+			executarAposResolver(solicitacao.aposResolver());
 		}
 	}
 
@@ -7563,12 +8136,13 @@ public final class Partida {
 		}
 		DecisaoPendente decisaoPropria = null;
 		String aguardando = "";
-		if (decisaoPendente != null) {
-			if (decisaoPendente.jogadorId().equals(jogadorId)) {
-				decisaoPropria = decisaoPendente;
-				builder.put("decisaoPendente", decisaoPendente.paraJson());
+		DecisaoPendente decisaoAtual = decisaoPendenteAtual();
+		if (decisaoAtual != null) {
+			if (decisaoAtual.jogadorId().equals(jogadorId)) {
+				decisaoPropria = decisaoAtual;
+				builder.put("decisaoPendente", decisaoAtual.paraJson());
 			} else {
-				aguardando = decisaoPendente.jogadorId();
+				aguardando = decisaoAtual.jogadorId();
 				builder.put("aguardandoJogador", aguardando);
 			}
 		}
@@ -7583,6 +8157,7 @@ public final class Partida {
 	public synchronized VisaoPublica visaoPublicaPara(String jogadorId) {
 		validarJogador(jogadorId);
 		sincronizarAndamentoComPreparacao();
+		DecisaoPendente decisaoAtual = decisaoPendenteAtual();
 		ObjetoJson.Builder builder = ObjetoJson.builder()
 				.put("partida", id)
 				.put("versao", BigDecimal.valueOf(versao))
@@ -7593,8 +8168,8 @@ public final class Partida {
 				.put("jogadorAtivo", turnoAtual == null ? "" : turnoAtual.jogadorId())
 				.put("acoesRestantes", BigDecimal.valueOf(turnoAtual == null ? 0 : turnoAtual.acoesRestantes()))
 				.put("acaoPortoUtilizada", turnoAtual != null && turnoAtual.acaoPortoUtilizada())
-				.put("aguardandoDecisaoDe", decisaoPendente == null ? "" : decisaoPendente.jogadorId())
-				.put("aguardandoJogador", decisaoPendente == null ? "" : decisaoPendente.jogadorId())
+				.put("aguardandoDecisaoDe", decisaoAtual == null ? "" : decisaoAtual.jogadorId())
+				.put("aguardandoJogador", decisaoAtual == null ? "" : decisaoAtual.jogadorId())
 				.put("motivoEncerramento", motivoEncerramento)
 				.put("condicaoEncerramento", resultado == null ? "" : resultado.condicaoEncerramento())
 				.put("desempateUtilizado", resultado == null ? "" : resultado.desempate())
@@ -7887,7 +8462,7 @@ public final class Partida {
 		if (clemencia != null) {
 			boolean usado = perdoesUsados.contains(clemencia.id() + ":" + jogadorId);
 			boolean disponivel = !encerrada && !usado && turnoAtual != null
-					&& turnoAtual.jogadorId().equals(jogadorId) && decisaoPendente == null
+					&& turnoAtual.jogadorId().equals(jogadorId) && decisaoEmAberto == null
 					&& !emCombate() && ataqueMercante == null;
 			builder.put("clemencia", ObjetoJson.builder()
 					.put("evento", clemencia.id())
@@ -7897,8 +8472,9 @@ public final class Partida {
 					.put("saldoSuficiente", saldoDisponivelNoPorto(jogadorId) >= 5)
 					.build());
 		}
-		if (decisaoPendente != null && decisaoPendente.jogadorId().equals(jogadorId)) {
-			builder.put("decisaoPendente", decisaoPendente.paraJson());
+		DecisaoPendente decisaoAtual = decisaoPendenteAtual();
+		if (decisaoAtual != null && decisaoAtual.jogadorId().equals(jogadorId)) {
+			builder.put("decisaoPendente", decisaoAtual.paraJson());
 		}
 		if (ataqueMercante != null && ataqueMercante.jogadorId.equals(jogadorId)) {
 			builder.put("ataqueMercante", ataqueMercanteJson());
@@ -8331,16 +8907,16 @@ public final class Partida {
 		return null;
 	}
 
-	private void processarAtivacoesDoEvento(com.dsg.nexusmod.mermar.dominio.Evento evento, int indice,
-			List<String> resultado, Runnable aoConcluir) {
+	private void processarAtivacoesDoEvento(com.dsg.nexusmod.mermar.dominio.Evento evento, Carta cartaEvento,
+			int indice, List<String> resultado, Rodada rodada) {
 		if (evento == null || indice >= evento.ativacoes().size()) {
-			aoConcluir.run();
+			concluirAtivacoesDoEvento(evento, cartaEvento, resultado, rodada);
 			return;
 		}
 		AtivacaoNpc ativacao = evento.ativacoes().get(indice);
 		Npc npc = npcsAtivos.get(ativacao.chaveNpc());
 		if (npc == null) {
-			processarAtivacoesDoEvento(evento, indice + 1, resultado, aoConcluir);
+			processarAtivacoesDoEvento(evento, cartaEvento, indice + 1, resultado, rodada);
 			return;
 		}
 		String controlador = jogadorControladorNavioEspanhol(npc);
@@ -8357,39 +8933,34 @@ public final class Partida {
 			}
 			opcoes.add(OPCAO_CANCELAR_MOVIMENTO);
 			String idDecisao = "NPC_ESPANHOL_" + (proximoIdDecisao++);
-			abrirJanelaSuspensao(new JanelaSuspensao(idDecisao, controlador,
+			abrirDecisaoTipada(idDecisao, controlador,
 					"Habilidade do capitão " + HabilidadeCapitao.CONTROLAR_MOVIMENTO_NAVIO_ESPANHOL
 							+ ": escolher direção alternativa ou cancelar o movimento do navio espanhol "
 							+ npc.id() + " em " + origem,
-					opcoes, opcao -> {
-						if (OPCAO_CANCELAR_MOVIMENTO.equals(opcao)) {
-							resultado.add(npc.id() + ":" + origem);
-							String detalhe = "Habilidade do capitão "
-									+ HabilidadeCapitao.CONTROLAR_MOVIMENTO_NAVIO_ESPANHOL
-									+ ": movimento do navio espanhol " + npc.id() + " cancelado neste turno";
-							registrarEventoPublico(controlador, "HABILIDADE_CAPITAO", detalhe);
-							registrarMensagemPrivada(controlador, detalhe);
-						} else {
-							npc.moverPara(opcao);
-							resultado.add(npc.id() + ":" + opcao);
-							String detalhe = "Habilidade do capitão "
-									+ HabilidadeCapitao.CONTROLAR_MOVIMENTO_NAVIO_ESPANHOL
-									+ ": navio espanhol " + npc.id() + " movido para " + opcao;
-							registrarEventoPublico(controlador, "HABILIDADE_CAPITAO", detalhe);
-							registrarMensagemPrivada(controlador, detalhe);
-							registrarEventoPublico(jogadores.get(0), "NPC_MOVIMENTO",
-									"NPC " + npc.id() + " moveu para " + npc.zonaId());
-						}
-						versao++;
-						processarAtivacoesDoEvento(evento, indice + 1, resultado, aoConcluir);
-					}), null);
+					opcoes,
+					new ContinuacaoDecisao.ContinuacaoNpcEspanhol(controlador, npc.id(), origem, evento,
+							indice, resultado, rodada),
+					AposResolver.NENHUM);
 			return;
 		}
 		ResultadoAtivacaoNpc movimentacao = ativarNpcPorChaveInterno(ativacao.chaveNpc(), ativacao.direcao());
 		if (movimentacao != null) {
 			resultado.add(movimentacao.npcId() + ":" + movimentacao.zonaDestino());
 		}
-		processarAtivacoesDoEvento(evento, indice + 1, resultado, aoConcluir);
+		processarAtivacoesDoEvento(evento, cartaEvento, indice + 1, resultado, rodada);
+	}
+
+	private void concluirAtivacoesDoEvento(com.dsg.nexusmod.mermar.dominio.Evento evento, Carta cartaEvento,
+			List<String> ativacoes, Rodada rodada) {
+		ganchos.ativarNpcs(this, rodada.numero(), cartaEvento);
+		rodada.registrarEtapa(Rodada.Etapa.ATIVAR_NPCS, String.join(",", ativacoes));
+		resolverEventoDaRodada(evento, ativacoes);
+		Optional<JanelaSuspensao> suspensao = ganchos.resolverEvento(this, rodada.numero(), cartaEvento);
+		if (suspensao.isPresent()) {
+			abrirSuspensaoDeGancho(suspensao.get(), AposResolver.concluirRodadaEIniciarTurnos(rodada, cartaEvento));
+			return;
+		}
+		concluirRodadaEIniciarTurnos(rodada, cartaEvento);
 	}
 
 	private List<String> ativarNpcsDoEvento(com.dsg.nexusmod.mermar.dominio.Evento evento) {
@@ -8899,7 +9470,7 @@ public final class Partida {
 	}
 
 	private boolean verificarRastreioNpcs(String jogadorId, String contexto) {
-		if (tabuleiro == null || preparacao == null || decisaoPendente != null) {
+		if (tabuleiro == null || preparacao == null || decisaoEmAberto != null) {
 			return false;
 		}
 		PosicaoNavio posicao = posicoesNavios.get(jogadorId);
@@ -8987,7 +9558,7 @@ public final class Partida {
 			Optional<JanelaSuspensao> janela = ganchos.aoEncontrarNpc(this, encontro.jogadorId(),
 					encontro.npcId(), encontro.ordem());
 			if (janela.isPresent()) {
-				abrirJanelaSuspensao(janela.get(), () -> processarProximosEncontrosNpc());
+				abrirSuspensaoDeGancho(janela.get(), AposResolver.PROCESSAR_PROXIMOS_ENCONTROS_NPC);
 				return true;
 			}
 			if (combateAtual == null || combateAtual.encerrado()) {
@@ -9048,7 +9619,7 @@ public final class Partida {
 		if (encerrada) {
 			throw new RegraJogoException(RegraJogoException.PARTIDA_ENCERRADA, "A partida já foi encerrada");
 		}
-		if (decisaoPendente != null) {
+		if (decisaoEmAberto != null) {
 			throw new RegraJogoException(RegraJogoException.DECISAO_INVALIDA,
 					"Existe decisão pendente: conclua a janela atual antes de iniciar combate");
 		}
@@ -9122,7 +9693,7 @@ public final class Partida {
 			throw new RegraJogoException(RegraJogoException.COMBATE_INVALIDO,
 					"Jogadores do combate de tripulação devem ser distintos");
 		}
-		if (decisaoPendente != null) {
+		if (decisaoEmAberto != null) {
 			throw new RegraJogoException(RegraJogoException.DECISAO_INVALIDA,
 					"Existe decisão pendente: conclua a janela atual antes de iniciar combate");
 		}
@@ -9195,7 +9766,7 @@ public final class Partida {
 		if (combateAtual != null && !combateAtual.encerrado()) {
 			return;
 		}
-		if (decisaoPendente != null) {
+		if (decisaoEmAberto != null) {
 			return;
 		}
 		prepararCombateNaval(agressorId, defensorId);
@@ -9371,21 +9942,10 @@ public final class Partida {
 				continue;
 			}
 			String id = "COMBATE_GLORIA_NAVEGACAO_" + (proximoIdDecisao++);
-			abrirJanelaSuspensao(new JanelaSuspensao(id, jogadorId,
-					"Escolha uma carta e o teste de Navegação que deseja repetir.", opcoes, opcao -> {
-						if (OPCAO_NAO_USAR.equals(opcao)) {
-							continuarCombate();
-						} else {
-							int separador = opcao.indexOf('@');
-							abrirEscolhaDadosGloriaNaval(jogadorId, opcao.substring(0, separador),
-									opcao.substring(separador + 1));
-						}
-					}, opcao -> {
-						if (!opcoes.contains(opcao)) {
-							throw new RegraJogoException(RegraJogoException.DECISAO_INVALIDA,
-									"Opção inválida para rerrolagem naval: " + opcao);
-						}
-					}), null);
+			abrirDecisaoTipada(id, jogadorId,
+					"Escolha uma carta e o teste de Navegação que deseja repetir.", opcoes, List.of(),
+					new ContinuacaoDecisao.ContinuacaoCombateGloriaNavegacao(jogadorId),
+					new ValidadorDecisao.ValidadorCombateGloriaNavegacao(opcoes), AposResolver.NENHUM);
 			return true;
 		}
 		return false;
@@ -9404,39 +9964,12 @@ public final class Partida {
 				.map(EfeitoCombate::repeteTodoOTeste)
 				.orElse(false);
 		String id = "COMBATE_GLORIA_DADOS_" + alvo + "_" + (proximoIdDecisao++);
-		abrirJanelaSuspensao(new JanelaSuspensao(id, jogadorId,
+		abrirDecisaoTipada(id, jogadorId,
 				repeteTodoOTeste ? "Repetir todo o teste de Navegação de " + original.jogadorId() + "?"
 						: "Selecione dados do teste de " + original.jogadorId() + " (nenhum selecionado = todos).",
-				List.of(OPCAO_NAO_USAR, ACAO_USAR_CARTA_GLORIA), repeteTodoOTeste ? List.of() : indices, (opcao, dados) -> {
-					if (ACAO_USAR_CARTA_GLORIA.equals(opcao)) {
-						Carta carta = preparacao.removerCartaGloria(jogadorId, cartaId).orElseThrow(
-								() -> new RegraJogoException(RegraJogoException.CARTA_NAO_POSSIDA,
-										"Carta de glória não pertence ao jogador: " + cartaId));
-						List<Integer> escolhidos = dados.isEmpty() ? indices : dados;
-						TestePericia repetido = repetirTesteComNovoId(
-								ArmasEspeciais.repetirDados(original, escolhidos, dado));
-						testesPericia.add(repetido);
-						if ("AGRESSOR".equals(alvo)) {
-							combateAtual.registrarTestes(repetido, combateAtual.testeDefensor());
-						} else {
-							combateAtual.registrarTestes(combateAtual.testeAgressor(), repetido);
-						}
-						registrarRerrolagemGloria(jogadorId, carta, repetido, escolhidos);
-						gloriaNavegacaoOportunidades.add(0, jogadorId);
-					}
-					continuarCombate();
-				}, opcao -> {
-					if (!OPCAO_NAO_USAR.equals(opcao) && !ACAO_USAR_CARTA_GLORIA.equals(opcao)) {
-						throw new RegraJogoException(RegraJogoException.DECISAO_INVALIDA,
-								"Opção inválida para rerrolagem naval: " + opcao);
-					}
-					if (ACAO_USAR_CARTA_GLORIA.equals(opcao)
-							&& preparacao.cartasGloria(jogadorId).stream()
-									.noneMatch(carta -> carta.id().equals(cartaId))) {
-						throw new RegraJogoException(RegraJogoException.CARTA_NAO_POSSIDA,
-								"Carta de glória não pertence ao jogador: " + cartaId);
-					}
-				}), null);
+				List.of(OPCAO_NAO_USAR, ACAO_USAR_CARTA_GLORIA), repeteTodoOTeste ? List.of() : indices,
+				new ContinuacaoDecisao.ContinuacaoCombateGloriaDados(jogadorId, cartaId, alvo, original, indices),
+				new ValidadorDecisao.ValidadorCombateGloriaDados(jogadorId, cartaId), AposResolver.NENHUM);
 	}
 
 	private boolean abrirJanelaDeclaracaoCombate() {
@@ -9449,19 +9982,9 @@ public final class Partida {
 		String idDecisao = "COMBATE_DECLARACAO_" + (proximoIdDecisao++);
 		String descricao = "Combate naval (rodada " + combateAtual.rodada() + "): " + declarante
 				+ " declara sua ação";
-		abrirJanelaSuspensao(new JanelaSuspensao(idDecisao, dono, descricao, opcoes,
-				opcao -> {
-					Combate.Acao acao = Combate.Acao.interpretar(opcao).orElseThrow(
-							() -> new RegraJogoException(RegraJogoException.DECISAO_INVALIDA,
-									"Ação de combate inválida: " + opcao));
-					combateAtual.declarar(declarante, acao, mastrosDestruidosParticipante(declarante),
-							tripulacaoAtualParticipante(declarante) <= 0,
-							podeFugirParticipante(declarante),
-							canhoesAtuaisParticipante(declarante));
-					registrarEventoCombate(declarante, "COMBATE_DECLARACAO",
-							declarante + " declarou " + acao.name() + " na rodada " + combateAtual.rodada());
-					continuarCombate();
-				}, opcao -> validarDecisaoParticipante(declarante, opcao, true)), null);
+		abrirDecisaoTipada(idDecisao, dono, descricao, opcoes, List.of(),
+				new ContinuacaoDecisao.ContinuacaoCombateDeclaracao(declarante),
+				new ValidadorDecisao.ValidadorCombateParticipante(declarante, true), AposResolver.NENHUM);
 		return true;
 	}
 
@@ -9552,24 +10075,13 @@ public final class Partida {
 		PuaOportunidade oportunidade = puasOportunidades.remove(0);
 		String idDecisao = "COMBATE_PUAS_" + (proximoIdDecisao++);
 		List<String> opcoes = List.of(OPCAO_USAR_PUAS, OPCAO_NAO_USAR);
-		abrirJanelaSuspensao(new JanelaSuspensao(idDecisao, donoDecisaoParticipante(oportunidade.donoId()),
+		abrirDecisaoTipada(idDecisao, donoDecisaoParticipante(oportunidade.donoId()),
 				"Puas de " + oportunidade.donoId() + ": causar um impacto em " + oportunidade.alvoId()
 						+ " após a declaração de fuga?",
-				opcoes, opcao -> {
-					if (OPCAO_USAR_PUAS.equals(opcao)) {
-						puasUsadasNoCombate.add(oportunidade.donoId());
-						registrarEventoCombate(oportunidade.donoId(), "COMBATE_PUAS",
-								"Puas de " + oportunidade.donoId() + " acionadas contra "
-										+ oportunidade.alvoId());
-						impactosPendentesCombate.clear();
-						impactosPendentesCombate.add(new ImpactoPendente(1, oportunidade.donoId(),
-								oportunidade.alvoId(), LocalizacaoDano.rolar(dado, 1)));
-						indiceImpactoAtual = 0;
-						aposFilaImpactos = EtapaCombate.PUAS;
-						etapaCombate = EtapaCombate.IMPACTOS;
-					}
-					continuarCombate();
-				}, opcao -> validarDecisaoParticipante(oportunidade.donoId(), opcao, false)), null);
+				opcoes, List.of(),
+				new ContinuacaoDecisao.ContinuacaoCombatePuas(oportunidade.donoId(), oportunidade.alvoId()),
+				new ValidadorDecisao.ValidadorCombateParticipante(oportunidade.donoId(), false),
+				AposResolver.NENHUM);
 		return true;
 	}
 
@@ -9697,32 +10209,12 @@ public final class Partida {
 			for (int i = 0; i < original.quantidadeDados(); i++) {
 				dadosSelecionaveis.add(i);
 			}
-			abrirJanelaSuspensao(new JanelaSuspensao(idDecisao, donoDecisaoParticipante(participante),
+			abrirDecisaoTipada(idDecisao, donoDecisaoParticipante(participante),
 					"Ganchos de " + participante + " após escolher abordar: repetir dados de Navegação? "
 							+ "Selecione os dados (vazio = todos).",
-					List.of(OPCAO_USAR_GANCHOS, OPCAO_NAO_USAR), dadosSelecionaveis, (opcao, dados) -> {
-						if (OPCAO_USAR_GANCHOS.equals(opcao)) {
-							gastarArma(participante, armaEscolhida);
-							ganchosUsadosNoCombate.add(participante + ":" + armaEscolhida);
-							List<Integer> indices = dados == null || dados.isEmpty()
-									? java.util.stream.IntStream.range(0, original.quantidadeDados()).boxed().toList()
-									: dados;
-							TestePericia repetido = repetirTesteComNovoId(
-									ArmasEspeciais.repetirDados(original, indices, dado));
-							testesPericia.add(repetido);
-							if (participante.equals(combateAtual.agressorId())) {
-								combateAtual.registrarTestes(repetido, combateAtual.testeDefensor());
-							} else {
-								combateAtual.registrarTestes(combateAtual.testeAgressor(), repetido);
-							}
-							registrarEventoCombate(participante, "COMBATE_GANCHOS",
-									"Ganchos usados por " + participante + " (" + armaEscolhida
-											+ "): dados de Navegação repetidos ("
-											+ indices.size() + "/" + original.quantidadeDados() + "; "
-											+ repetido.sucessos() + " sucesso(s))");
-						}
-						continuarCombate();
-					}, opcao -> validarDecisaoParticipante(participante, opcao, false)), null);
+					List.of(OPCAO_USAR_GANCHOS, OPCAO_NAO_USAR), dadosSelecionaveis,
+					new ContinuacaoDecisao.ContinuacaoCombateGanchos(participante, armaEscolhida, original),
+					new ValidadorDecisao.ValidadorCombateParticipante(participante, false), AposResolver.NENHUM);
 			return true;
 		}
 		return false;
@@ -9805,24 +10297,13 @@ public final class Partida {
 				continue;
 			}
 			String idDecisao = "COMBATE_HABILIDADE_" + (proximoIdDecisao++);
-			abrirJanelaSuspensao(new JanelaSuspensao(idDecisao, donoDecisaoParticipante(participante),
+			abrirDecisaoTipada(idDecisao, donoDecisaoParticipante(participante),
 					"Habilidade do capitão " + habilidade.codigo() + ": evitar um impacto de canhão causado por "
 							+ oponente + " antes de definir os locais?",
-					List.of(OPCAO_USAR_HABILIDADE, OPCAO_NAO_USAR), opcao -> {
-						if (OPCAO_USAR_HABILIDADE.equals(opcao)) {
-							if (participanteAgressor) {
-								impactosRodadaDefensor = Math.max(0, impactosRodadaDefensor - 1);
-							} else {
-								impactosRodadaAgressor = Math.max(0, impactosRodadaAgressor - 1);
-							}
-							registrarUsoHabilidadeCombate(participante, habilidade);
-							String detalhe = "Habilidade do capitão " + habilidade.codigo()
-									+ ": impacto de canhão de " + oponente + " evitado";
-							registrarEventoCombate(participante, "HABILIDADE_CAPITAO", detalhe);
-							registrarMensagemPrivada(participante, detalhe);
-						}
-						continuarCombate();
-					}, opcao -> validarDecisaoParticipante(participante, opcao, false)), null);
+					List.of(OPCAO_USAR_HABILIDADE, OPCAO_NAO_USAR), List.of(),
+					new ContinuacaoDecisao.ContinuacaoCombateEvitarImpacto(participante, participanteAgressor,
+							oponente, habilidade),
+					new ValidadorDecisao.ValidadorCombateParticipante(participante, false), AposResolver.NENHUM);
 			return true;
 		}
 		return false;
@@ -9885,28 +10366,15 @@ public final class Partida {
 				continue;
 			}
 			String idDecisao = "COMBATE_ARMA_" + (proximoIdDecisao++);
-			abrirJanelaSuspensao(new JanelaSuspensao(idDecisao, donoDecisaoParticipante(oportunidade.donoId()),
+			abrirDecisaoTipada(idDecisao, donoDecisaoParticipante(oportunidade.donoId()),
 					"Arma especial após rolar localizações: usar " + oportunidade.armaId() + " ("
 							+ oportunidade.tipo().rotulo() + ") para direcionar sucessos a "
 							+ oportunidade.tipo().localRedirecionado().name() + "?",
-					List.of(oportunidade.armaId(), OPCAO_NAO_USAR), opcao -> {
-						if (oportunidade.armaId().equals(opcao)) {
-							gastarArma(oportunidade.donoId(), oportunidade.armaId());
-							for (ImpactoPendente imp : impactosPendentesCombate) {
-								if (imp.origemId.equals(oportunidade.donoId())
-										&& imp.rolagem.escolhaDoAlvo() && !imp.redirecionadoPorArma) {
-									imp.redirecionadoPorArma = true;
-									imp.localArma = oportunidade.tipo().localRedirecionado();
-									imp.armaEspecial = oportunidade.armaId();
-								}
-							}
-							registrarEventoCombate(oportunidade.donoId(), "COMBATE_ARMA_ESPECIAL",
-									"Arma especial " + oportunidade.armaId() + " usada por "
-											+ oportunidade.donoId() + ": sucessos direcionados a "
-											+ oportunidade.tipo().localRedirecionado().name());
-						}
-						continuarCombate();
-					}, opcao -> validarDecisaoParticipante(oportunidade.donoId(), opcao, false)), null);
+					List.of(oportunidade.armaId(), OPCAO_NAO_USAR), List.of(),
+					new ContinuacaoDecisao.ContinuacaoCombateArmaEspecial(oportunidade.donoId(),
+							oportunidade.armaId(), oportunidade.tipo()),
+					new ValidadorDecisao.ValidadorCombateParticipante(oportunidade.donoId(), false),
+					AposResolver.NENHUM);
 			return true;
 		}
 		return false;
@@ -9919,12 +10387,12 @@ public final class Partida {
 				String dono = donoDecisaoParticipante(imp.alvoId);
 				List<String> opcoes = LocalizacaoDano.locaisDeEscolha().stream().map(Enum::name).toList();
 				String idDecisao = "COMBATE_LOCAL_" + (proximoIdDecisao++);
-				abrirJanelaSuspensao(new JanelaSuspensao(idDecisao, dono,
+				abrirDecisaoTipada(idDecisao, dono,
 						"Impacto de sucesso em " + imp.alvoId + ": escolha o local atingido",
-						opcoes, opcao -> {
-							imp.localEscolhido = LocalImpacto.valueOf(opcao);
-							continuarCombate();
-						}, opcao -> validarDecisaoParticipante(imp.alvoId, opcao, false)), null);
+						opcoes, List.of(),
+						new ContinuacaoDecisao.ContinuacaoCombateLocalImpacto(indiceImpactoAtual),
+						new ValidadorDecisao.ValidadorCombateParticipante(imp.alvoId, false),
+						AposResolver.NENHUM);
 				return true;
 			}
 			if (abrirJanelaMudarLocalImpacto(imp)) {
@@ -9954,20 +10422,12 @@ public final class Partida {
 		}
 		imp.cascoDecidido = true;
 		String idDecisao = "COMBATE_CASCO_" + (proximoIdDecisao++);
-		abrirJanelaSuspensao(new JanelaSuspensao(idDecisao, donoDecisaoParticipante(imp.alvoId),
+		abrirDecisaoTipada(idDecisao, donoDecisaoParticipante(imp.alvoId),
 				"Casco reforçado de " + imp.alvoId + ": absorver o impacto de " + imp.origemId + " em "
 						+ local.name() + "?",
-				List.of(OPCAO_USAR_CASCO_REFORCADO, OPCAO_NAO_USAR), opcao -> {
-					if (OPCAO_USAR_CASCO_REFORCADO.equals(opcao)) {
-						imp.absorvidoPorCasco = true;
-						definirCascoReforcadoUsado(imp.alvoId, true);
-						String detalhe = "Casco reforçado de " + imp.alvoId + " absorveu impacto de "
-								+ imp.origemId + " em " + local.name();
-						registrarEventoCombate(imp.alvoId, "COMBATE_CASCO_REFORCADO", detalhe);
-						registrarMensagemPrivada(imp.alvoId, detalhe);
-					}
-					continuarCombate();
-				}, opcao -> validarDecisaoParticipante(imp.alvoId, opcao, false)), null);
+				List.of(OPCAO_USAR_CASCO_REFORCADO, OPCAO_NAO_USAR), List.of(),
+				new ContinuacaoDecisao.ContinuacaoCombateCascoReforcado(indiceImpactoAtual, local),
+				new ValidadorDecisao.ValidadorCombateParticipante(imp.alvoId, false), AposResolver.NENHUM);
 		return true;
 	}
 
@@ -10001,25 +10461,13 @@ public final class Partida {
 			}
 		}
 		String idDecisao = "COMBATE_HABILIDADE_" + (proximoIdDecisao++);
-		abrirJanelaSuspensao(new JanelaSuspensao(idDecisao, donoDecisaoParticipante(imp.alvoId),
+		abrirDecisaoTipada(idDecisao, donoDecisaoParticipante(imp.alvoId),
 				"Habilidade do capitão " + habilidade.codigo() + ": mudar o local do impacto recebido de "
 						+ imp.origemId + " (atual " + atual.name() + ")?",
-				opcoes, opcao -> {
-					if (!OPCAO_NAO_USAR.equals(opcao)) {
-						LocalImpacto novo = LocalImpacto.valueOf(opcao);
-						if (novo != atual) {
-							imp.localAlteradoPorHabilidade = true;
-							imp.localHabilidade = novo;
-							registrarUsoHabilidadeCombate(imp.alvoId, habilidade);
-							String detalhe = "Habilidade do capitão " + habilidade.codigo()
-									+ ": impacto recebido de " + imp.origemId + " mudou de "
-									+ atual.name() + " para " + novo.name();
-							registrarEventoCombate(imp.alvoId, "HABILIDADE_CAPITAO", detalhe);
-							registrarMensagemPrivada(imp.alvoId, detalhe);
-						}
-					}
-					continuarCombate();
-				}, opcao -> validarDecisaoParticipante(imp.alvoId, opcao, false)), null);
+				opcoes, List.of(),
+				new ContinuacaoDecisao.ContinuacaoCombateHabilidadeMudarLocal(indiceImpactoAtual, habilidade,
+						atual),
+				new ValidadorDecisao.ValidadorCombateParticipante(imp.alvoId, false), AposResolver.NENHUM);
 		return true;
 	}
 
@@ -10771,11 +11219,10 @@ public final class Partida {
 		}
 		List<String> opcoes = preparacao.capitaesDisponiveisSucessao(jogadorId).stream()
 				.map(Capitao::id).toList();
-		decisaoPendente = new DecisaoPendente(ID_DECISAO_SUCESSAO_LOTE, jogadorId,
-				"Escolha o capitão sucessor do seu lote e a embarcação (ESCUNA ou CARAVELA)",
-				opcoes);
-		continuacaoDecisao = null;
-		validadorDecisao = null;
+		decisaoEmAberto = SolicitacaoDecisao.semContinuacao(
+				new DecisaoPendente(ID_DECISAO_SUCESSAO_LOTE, jogadorId,
+						"Escolha o capitão sucessor do seu lote e a embarcação (ESCUNA ou CARAVELA)",
+						opcoes));
 	}
 
 	private boolean aplicarSucessaoPendente(String jogadorId) {
@@ -10909,7 +11356,7 @@ public final class Partida {
 				&& tabuleiro.porto(posicao.portoId()) != null;
 		boolean turnoAtivo = turnoAtual != null && turnoAtual.jogadorId().equals(jogadorId);
 		boolean jaAgiu = turnoAtual != null && turnoAtual.acaoExecutada();
-		if (!Aposentadoria.permitida(turnoAtivo, emPortoConfirmado, jaAgiu, decisaoPendente != null)) {
+		if (!Aposentadoria.permitida(turnoAtivo, emPortoConfirmado, jaAgiu, decisaoEmAberto != null)) {
 			String mensagem;
 			if (!emPortoConfirmado) {
 				mensagem = "Aposentadoria só é permitida no início do turno em um porto confirmado";
@@ -11674,18 +12121,7 @@ public final class Partida {
 		eventosDaRodada.clear();
 		com.dsg.nexusmod.mermar.dominio.Evento eventoRodada = new com.dsg.nexusmod.mermar.dominio.Evento(
 				cartaEvento);
-		List<String> ativacoes = new ArrayList<>();
-		processarAtivacoesDoEvento(eventoRodada, 0, ativacoes, () -> {
-			ganchos.ativarNpcs(this, nova.numero(), cartaEvento);
-			nova.registrarEtapa(Rodada.Etapa.ATIVAR_NPCS, String.join(",", ativacoes));
-			resolverEventoDaRodada(eventoRodada, ativacoes);
-			Optional<JanelaSuspensao> suspensao = ganchos.resolverEvento(this, nova.numero(), cartaEvento);
-			if (suspensao.isPresent()) {
-				abrirJanelaSuspensao(suspensao.get(), () -> concluirRodadaEIniciarTurnos(nova, cartaEvento));
-				return;
-			}
-			concluirRodadaEIniciarTurnos(nova, cartaEvento);
-		});
+		processarAtivacoesDoEvento(eventoRodada, cartaEvento, 0, new ArrayList<>(), nova);
 	}
 
 	private void concluirRodadaEIniciarTurnos(Rodada rodada, Carta evento) {
@@ -11973,7 +12409,7 @@ public final class Partida {
 	}
 
 	public synchronized DecisaoPendente decisaoPendente() {
-		return decisaoPendente;
+		return decisaoPendenteAtual();
 	}
 
 	public Preparacao preparacao() {
@@ -12588,9 +13024,9 @@ public final class Partida {
 			return partida.efeitoRumorTurnoNoPorto(jogadorId, codigo, portoId);
 		}
 
-		public void abrirEscolhaRumor(String jogadorId, Rumor rumor, String descricao, List<String> opcoes,
-				Function<String, String> continuacao) {
-			partida.abrirEscolhaRumor(jogadorId, rumor, descricao, opcoes, continuacao);
+		public void solicitarEscolhaRumor(String jogadorId, Rumor rumor, String descricao, List<String> opcoes,
+				DadosEscolhaRumor dados) {
+			partida.solicitarEscolhaRumor(jogadorId, rumor, descricao, opcoes, dados);
 		}
 
 		public void atualizarDestinoCartaRumor(String jogadorId, boolean cartaMantida, boolean cartaDescartada) {
@@ -12599,10 +13035,6 @@ public final class Partida {
 
 		public String proximoIdDecisao(String prefixo) {
 			return prefixo + (partida.proximoIdDecisao++);
-		}
-
-		public void abrirJanelaSuspensao(JanelaSuspensao janela, Runnable aposResolver) {
-			partida.abrirJanelaSuspensao(janela, aposResolver);
 		}
 
 		public int danoDe(String jogadorId, LocalImpacto local) {
@@ -12823,9 +13255,9 @@ public final class Partida {
 			return partida.preparacao == null ? null : partida.preparacao.navio(jogadorId);
 		}
 
-		public void abrirEscolhaGloria(String jogadorId, Gloria gloria, String descricao, List<String> opcoes,
-				Function<String, String> continuacao) {
-			partida.abrirEscolhaGloria(jogadorId, gloria, descricao, opcoes, continuacao);
+		public void solicitarEscolhaGloria(String jogadorId, Gloria gloria, String descricao,
+				List<String> opcoes, DadosEscolhaGloria dados) {
+			partida.solicitarEscolhaGloria(jogadorId, gloria, descricao, opcoes, dados);
 		}
 
 		public void registrarResolucaoGloria(String jogadorId, Gloria gloria, ResultadoEfeitoGloria resultado) {

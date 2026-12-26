@@ -4,6 +4,7 @@ import java.util.List;
 
 import com.dsg.nexusmod.mermar.dominio.Nacao;
 import com.dsg.nexusmod.mermar.dominio.Rumor;
+import com.dsg.nexusmod.mermar.dominio.decisao.DadosEscolhaRumor;
 import com.dsg.nexusmod.mermar.dominio.efeito.ContextoEfeitoRumor;
 import com.dsg.nexusmod.mermar.dominio.efeito.ResultadoEfeitoRumor;
 
@@ -15,9 +16,15 @@ public enum OoCovarde implements EfeitoRumor {
 		String opcao1 = rumor.metadado("opcao-1");
 		String opcao2 = rumor.metadado("opcao-2");
 		String descricao = "Rumor " + rumor.id() + " (O covarde): escolher efeito";
-		contexto.abrirEscolhaRumor(jogadorId, rumor, descricao, List.of(opcao1, opcao2),
-				opcao -> aplicarOpcao(contexto, jogadorId, rumor, opcao));
+		contexto.solicitarEscolhaRumor(jogadorId, rumor, descricao, List.of(opcao1, opcao2),
+				DadosEscolhaRumor.vazios());
 		return new ResultadoEfeitoRumor(true, "Escolha pendente: " + descricao);
+	}
+
+	@Override
+	public String aplicarEscolha(ContextoEfeitoRumor contexto, String jogadorId, Rumor rumor, String opcao,
+			DadosEscolhaRumor dados) {
+		return aplicarOpcao(contexto, jogadorId, rumor, opcao);
 	}
 
 	private static String aplicarOpcao(ContextoEfeitoRumor contexto, String jogadorId, Rumor rumor, String opcao) {

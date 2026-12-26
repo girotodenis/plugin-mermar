@@ -8,6 +8,7 @@ import com.dsg.nexusmod.mermar.dominio.Gloria;
 import com.dsg.nexusmod.mermar.dominio.Npc;
 import com.dsg.nexusmod.mermar.dominio.RegraJogoException;
 import com.dsg.nexusmod.mermar.dominio.ZonaMaritima;
+import com.dsg.nexusmod.mermar.dominio.decisao.DadosEscolhaGloria;
 import com.dsg.nexusmod.mermar.dominio.efeito.ContextoEfeitoGloria;
 import com.dsg.nexusmod.mermar.dominio.efeito.ResultadoEfeitoGloria;
 import com.dsg.nexusmod.mermar.dominio.json.ObjetoJson;
@@ -42,9 +43,15 @@ public enum AtividadeNaval implements EfeitoGloria {
 		}
 		String descricao = "Atividade naval: escolher navio NPC e zona adjacente ("
 				+ CUSTO_ATIVIDADE_NAVAL + " ouros e 1 ação)";
-		contexto.abrirEscolhaGloria(jogadorId, gloria, descricao, opcoes,
-				opcao -> aplicarMovimento(contexto, jogadorId, opcao).detalhe());
+		contexto.solicitarEscolhaGloria(jogadorId, gloria, descricao, opcoes,
+				DadosEscolhaGloria.vazios());
 		return new ResultadoEfeitoGloria(true, "Escolha pendente: " + descricao, ObjetoJson.empty());
+	}
+
+	@Override
+	public String aplicarEscolha(ContextoEfeitoGloria contexto, String jogadorId, Gloria gloria, String opcao,
+			DadosEscolhaGloria dados) {
+		return aplicarMovimento(contexto, jogadorId, opcao).detalhe();
 	}
 
 	private static List<String> movimentosNavalDisponiveis(ContextoEfeitoGloria contexto) {

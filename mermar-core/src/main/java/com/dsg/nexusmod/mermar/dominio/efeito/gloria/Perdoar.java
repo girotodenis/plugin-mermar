@@ -7,6 +7,7 @@ import java.util.List;
 import com.dsg.nexusmod.mermar.dominio.Gloria;
 import com.dsg.nexusmod.mermar.dominio.Nacao;
 import com.dsg.nexusmod.mermar.dominio.RegraJogoException;
+import com.dsg.nexusmod.mermar.dominio.decisao.DadosEscolhaGloria;
 import com.dsg.nexusmod.mermar.dominio.efeito.ContextoEfeitoGloria;
 import com.dsg.nexusmod.mermar.dominio.efeito.ResultadoEfeitoGloria;
 import com.dsg.nexusmod.mermar.dominio.json.ObjetoJson;
@@ -42,14 +43,19 @@ public enum Perdoar implements EfeitoGloria {
 		}
 		List<String> opcoes = nacoes.stream().map(Enum::name).toList();
 		String descricao = "Perdão: escolher nação para remover recompensas";
-		contexto.abrirEscolhaGloria(jogadorId, gloria, descricao, opcoes, opcao -> {
-			try {
-				return aplicarNacao(contexto, jogadorId, Nacao.valueOf(opcao)).detalhe();
-			} catch (IllegalArgumentException e) {
-				return "Perdão: nação inválida " + opcao;
-			}
-		});
+		contexto.solicitarEscolhaGloria(jogadorId, gloria, descricao, opcoes,
+				DadosEscolhaGloria.vazios());
 		return new ResultadoEfeitoGloria(true, "Escolha pendente: " + descricao, ObjetoJson.empty());
+	}
+
+	@Override
+	public String aplicarEscolha(ContextoEfeitoGloria contexto, String jogadorId, Gloria gloria, String opcao,
+			DadosEscolhaGloria dados) {
+		try {
+			return aplicarNacao(contexto, jogadorId, Nacao.valueOf(opcao)).detalhe();
+		} catch (IllegalArgumentException e) {
+			return "Perdão: nação inválida " + opcao;
+		}
 	}
 
 	private static ResultadoEfeitoGloria aplicarNacao(ContextoEfeitoGloria contexto, String jogadorId, Nacao nacao) {

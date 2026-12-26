@@ -3,14 +3,12 @@ package com.dsg.nexusmod.mermar.dominio.efeito;
 import java.util.List;
 import java.util.Optional;
 import java.util.OptionalInt;
-import java.util.function.Function;
 
 import com.dsg.nexusmod.mermar.dominio.Carta;
 import com.dsg.nexusmod.mermar.dominio.Carga;
 import com.dsg.nexusmod.mermar.dominio.ContextoUso;
 import com.dsg.nexusmod.mermar.dominio.Especialista;
 import com.dsg.nexusmod.mermar.dominio.Gloria;
-import com.dsg.nexusmod.mermar.dominio.JanelaSuspensao;
 import com.dsg.nexusmod.mermar.dominio.LocalImpacto;
 import com.dsg.nexusmod.mermar.dominio.Nacao;
 import com.dsg.nexusmod.mermar.dominio.Navio;
@@ -25,6 +23,7 @@ import com.dsg.nexusmod.mermar.dominio.TestePericia;
 import com.dsg.nexusmod.mermar.dominio.TipoCarta;
 import com.dsg.nexusmod.mermar.dominio.TipoEspecialista;
 import com.dsg.nexusmod.mermar.dominio.ZonaMaritima;
+import com.dsg.nexusmod.mermar.dominio.decisao.DadosEscolhaGloria;
 import com.dsg.nexusmod.mermar.dominio.json.ObjetoJson;
 
 public interface ContextoEfeitoGloria {
@@ -146,12 +145,10 @@ public interface ContextoEfeitoGloria {
 
 	Navio navioDoJogador(String jogadorId);
 
-	void abrirEscolhaGloria(String jogadorId, Gloria gloria, String descricao, List<String> opcoes,
-			Function<String, String> continuacao);
+	void solicitarEscolhaGloria(String jogadorId, Gloria gloria, String descricao, List<String> opcoes,
+			DadosEscolhaGloria dados);
 
 	String proximoIdDecisao(String prefixo);
-
-	void abrirJanelaSuspensao(JanelaSuspensao janela, Runnable aposResolver);
 
 	void registrarResolucaoGloria(String jogadorId, Gloria gloria, ResultadoEfeitoGloria resultado);
 

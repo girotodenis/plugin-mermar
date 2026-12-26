@@ -8,6 +8,7 @@ import com.dsg.nexusmod.mermar.dominio.Gloria;
 import com.dsg.nexusmod.mermar.dominio.PosicaoNavio;
 import com.dsg.nexusmod.mermar.dominio.RegraJogoException;
 import com.dsg.nexusmod.mermar.dominio.TipoEspecialista;
+import com.dsg.nexusmod.mermar.dominio.decisao.DadosEscolhaGloria;
 import com.dsg.nexusmod.mermar.dominio.efeito.ContextoEfeitoGloria;
 import com.dsg.nexusmod.mermar.dominio.efeito.ResultadoEfeitoGloria;
 import com.dsg.nexusmod.mermar.dominio.json.ObjetoJson;
@@ -43,9 +44,15 @@ public enum Malandragem implements EfeitoGloria {
 			return aplicarAlvo(contexto, jogadorId, alvos.get(0));
 		}
 		String descricao = "Malandragem: escolher jogador para roubar 5 ouros";
-		contexto.abrirEscolhaGloria(jogadorId, gloria, descricao, alvos,
-				alvo -> aplicarAlvo(contexto, jogadorId, alvo).detalhe());
+		contexto.solicitarEscolhaGloria(jogadorId, gloria, descricao, alvos,
+				DadosEscolhaGloria.vazios());
 		return new ResultadoEfeitoGloria(true, "Escolha pendente: " + descricao, ObjetoJson.empty());
+	}
+
+	@Override
+	public String aplicarEscolha(ContextoEfeitoGloria contexto, String jogadorId, Gloria gloria, String opcao,
+			DadosEscolhaGloria dados) {
+		return aplicarAlvo(contexto, jogadorId, opcao).detalhe();
 	}
 
 	private static ResultadoEfeitoGloria aplicarAlvo(ContextoEfeitoGloria contexto, String jogadorId,

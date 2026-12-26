@@ -8,6 +8,7 @@ import com.dsg.nexusmod.mermar.dominio.Gloria;
 import com.dsg.nexusmod.mermar.dominio.RegraJogoException;
 import com.dsg.nexusmod.mermar.dominio.Rumor;
 import com.dsg.nexusmod.mermar.dominio.TipoCarta;
+import com.dsg.nexusmod.mermar.dominio.decisao.DadosEscolhaGloria;
 import com.dsg.nexusmod.mermar.dominio.efeito.ContextoEfeitoGloria;
 import com.dsg.nexusmod.mermar.dominio.efeito.ResultadoEfeitoGloria;
 import com.dsg.nexusmod.mermar.dominio.json.ObjetoJson;
@@ -36,16 +37,23 @@ public enum Interrogar implements EfeitoGloria {
 		}
 		List<String> opcoes = List.of(atual.id(), novo.id());
 		String descricao = "Interrogar: escolher rumor para conservar";
-		contexto.abrirEscolhaGloria(jogadorId, gloria, descricao, opcoes, opcao -> {
-			contexto.removerRumorSecreto(jogadorId, atual.id());
-			if (novo.id().equals(opcao)) {
-				contexto.adicionarRumorSecreto(jogadorId, novo);
-				return "Interrogar: rumor " + novo.id() + " conservado";
-			}
-			contexto.adicionarRumorSecreto(jogadorId, atual);
-			contexto.descartarCartaRumor(novo.carta());
-			return "Interrogar: rumor " + atual.id() + " conservado";
-		});
+		contexto.solicitarEscolhaGloria(jogadorId, gloria, descricao, opcoes,
+				new DadosEscolhaGloria(atual, novo));
 		return new ResultadoEfeitoGloria(true, "Escolha pendente: " + descricao, ObjetoJson.empty());
+	}
+
+	@Override
+	public String aplicarEscolha(ContextoEfeitoGloria contexto, String jogadorId, Gloria gloria, String opcao,
+			DadosEscolhaGloria dados) {
+		Rumor atual = dados.rumorAtual();
+		Rumor novo = dados.rumorNovo();
+		contexto.removerRumorSecreto(jogadorId, atual.id());
+		if (novo.id().equals(opcao)) {
+			contexto.adicionarRumorSecreto(jogadorId, novo);
+			return "Interrogar: rumor " + novo.id() + " conservado";
+		}
+		contexto.adicionarRumorSecreto(jogadorId, atual);
+		contexto.descartarCartaRumor(novo.carta());
+		return "Interrogar: rumor " + atual.id() + " conservado";
 	}
 }

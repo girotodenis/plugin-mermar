@@ -7,6 +7,7 @@ import com.dsg.nexusmod.mermar.dominio.Carta;
 import com.dsg.nexusmod.mermar.dominio.Nacao;
 import com.dsg.nexusmod.mermar.dominio.Rumor;
 import com.dsg.nexusmod.mermar.dominio.TipoCarta;
+import com.dsg.nexusmod.mermar.dominio.decisao.DadosEscolhaRumor;
 import com.dsg.nexusmod.mermar.dominio.efeito.ContextoEfeitoRumor;
 import com.dsg.nexusmod.mermar.dominio.efeito.ResultadoEfeitoRumor;
 
@@ -22,10 +23,17 @@ public enum LasTresTorres implements EfeitoRumor {
 			return new ResultadoEfeitoRumor(false, detalhe);
 		}
 		String descricao = "Rumor " + rumor.id() + " (Las Tres Torres): escolher efeito";
-		contexto.abrirEscolhaRumor(jogadorId, rumor, descricao, List.of(opcao1, opcao2),
-				opcao -> opcao.equals(opcao1) ? aplicarOpcao1(contexto, jogadorId)
-						: aplicarOpcao2(contexto, jogadorId));
+		contexto.solicitarEscolhaRumor(jogadorId, rumor, descricao, List.of(opcao1, opcao2),
+				DadosEscolhaRumor.vazios());
 		return new ResultadoEfeitoRumor(true, "Escolha pendente: " + descricao);
+	}
+
+	@Override
+	public String aplicarEscolha(ContextoEfeitoRumor contexto, String jogadorId, Rumor rumor, String opcao,
+			DadosEscolhaRumor dados) {
+		String opcao1 = rumor.metadado("opcao-1");
+		return opcao.equals(opcao1) ? aplicarOpcao1(contexto, jogadorId)
+				: aplicarOpcao2(contexto, jogadorId);
 	}
 
 	private static String aplicarOpcao1(ContextoEfeitoRumor contexto, String jogadorId) {

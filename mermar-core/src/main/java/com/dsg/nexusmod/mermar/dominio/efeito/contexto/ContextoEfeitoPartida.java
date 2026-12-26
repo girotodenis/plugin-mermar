@@ -6,7 +6,6 @@ import java.util.Objects;
 import java.util.Optional;
 import java.util.OptionalInt;
 import java.util.Set;
-import java.util.function.Function;
 
 import com.dsg.nexusmod.mermar.dominio.Carga;
 import com.dsg.nexusmod.mermar.dominio.Carta;
@@ -16,7 +15,6 @@ import com.dsg.nexusmod.mermar.dominio.Especialista;
 import com.dsg.nexusmod.mermar.dominio.Evento;
 import com.dsg.nexusmod.mermar.dominio.Ficha;
 import com.dsg.nexusmod.mermar.dominio.Gloria;
-import com.dsg.nexusmod.mermar.dominio.JanelaSuspensao;
 import com.dsg.nexusmod.mermar.dominio.LocalImpacto;
 import com.dsg.nexusmod.mermar.dominio.Missao;
 import com.dsg.nexusmod.mermar.dominio.MotivoGloria;
@@ -37,6 +35,8 @@ import com.dsg.nexusmod.mermar.dominio.TipoEspecialista;
 import com.dsg.nexusmod.mermar.dominio.TipoNavio;
 import com.dsg.nexusmod.mermar.dominio.Tripulacao;
 import com.dsg.nexusmod.mermar.dominio.ZonaMaritima;
+import com.dsg.nexusmod.mermar.dominio.decisao.DadosEscolhaGloria;
+import com.dsg.nexusmod.mermar.dominio.decisao.DadosEscolhaRumor;
 import com.dsg.nexusmod.mermar.dominio.efeito.ContextoEfeitoEvento;
 import com.dsg.nexusmod.mermar.dominio.efeito.ContextoEfeitoGloria;
 import com.dsg.nexusmod.mermar.dominio.efeito.ContextoEfeitoMissao;
@@ -56,20 +56,15 @@ public final class ContextoEfeitoPartida
 	}
 
 	@Override
-	public void abrirEscolhaGloria(String jogadorId, Gloria gloria, String descricao, List<String> opcoes,
-			Function<String, String> continuacao) {
-		acesso.abrirEscolhaGloria(jogadorId, gloria, descricao, opcoes, continuacao);
+	public void solicitarEscolhaGloria(String jogadorId, Gloria gloria, String descricao, List<String> opcoes,
+			DadosEscolhaGloria dados) {
+		acesso.solicitarEscolhaGloria(jogadorId, gloria, descricao, opcoes, dados);
 	}
 
 	@Override
-	public void abrirEscolhaRumor(String jogadorId, Rumor rumor, String descricao, List<String> opcoes,
-			Function<String, String> continuacao) {
-		acesso.abrirEscolhaRumor(jogadorId, rumor, descricao, opcoes, continuacao);
-	}
-
-	@Override
-	public void abrirJanelaSuspensao(JanelaSuspensao janela, Runnable aposResolver) {
-		acesso.abrirJanelaSuspensao(janela, aposResolver);
+	public void solicitarEscolhaRumor(String jogadorId, Rumor rumor, String descricao, List<String> opcoes,
+			DadosEscolhaRumor dados) {
+		acesso.solicitarEscolhaRumor(jogadorId, rumor, descricao, opcoes, dados);
 	}
 
 	@Override

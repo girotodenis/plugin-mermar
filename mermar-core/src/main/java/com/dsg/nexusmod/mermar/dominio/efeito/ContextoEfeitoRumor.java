@@ -3,11 +3,9 @@ package com.dsg.nexusmod.mermar.dominio.efeito;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
-import java.util.function.Function;
 
 import com.dsg.nexusmod.mermar.dominio.Carta;
 import com.dsg.nexusmod.mermar.dominio.Carga;
-import com.dsg.nexusmod.mermar.dominio.JanelaSuspensao;
 import com.dsg.nexusmod.mermar.dominio.LocalImpacto;
 import com.dsg.nexusmod.mermar.dominio.Nacao;
 import com.dsg.nexusmod.mermar.dominio.Npc;
@@ -17,6 +15,7 @@ import com.dsg.nexusmod.mermar.dominio.TestePericia;
 import com.dsg.nexusmod.mermar.dominio.TipoCarta;
 import com.dsg.nexusmod.mermar.dominio.TipoNavio;
 import com.dsg.nexusmod.mermar.dominio.Tripulacao;
+import com.dsg.nexusmod.mermar.dominio.decisao.DadosEscolhaRumor;
 
 public interface ContextoEfeitoRumor {
 
@@ -66,14 +65,12 @@ public interface ContextoEfeitoRumor {
 
 	Rumor efeitoRumorTurnoNoPorto(String jogadorId, String codigo, String portoId);
 
-	void abrirEscolhaRumor(String jogadorId, Rumor rumor, String descricao, List<String> opcoes,
-			Function<String, String> continuacao);
+	void solicitarEscolhaRumor(String jogadorId, Rumor rumor, String descricao, List<String> opcoes,
+			DadosEscolhaRumor dados);
 
 	void atualizarDestinoCartaRumor(String jogadorId, boolean cartaMantida, boolean cartaDescartada);
 
 	String proximoIdDecisao(String prefixo);
-
-	void abrirJanelaSuspensao(JanelaSuspensao janela, Runnable aposResolver);
 
 	int danoDe(String jogadorId, LocalImpacto local);
 
