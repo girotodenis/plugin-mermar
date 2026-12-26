@@ -61,7 +61,7 @@ mvn -B clean verify
 
 # Empacotar o plugin
 mvn clean package -DskipTests
-# gera plugin-mermar/target/plugin-mermar-0.0.9.jar
+# gera plugin-mermar/target/plugin-mermar-0.0.10.jar
 ```
 
 `mvn -B clean verify` executa hoje **1091 testes** na raiz com 0 falhas: 615 em
@@ -100,9 +100,9 @@ identidade.
 
 | Módulo | Conteúdo | Dependências de compilação | Artefato |
 |---|---|---|---|
-| `mermar-core` | domínio, aplicação/casos de uso, fluxo, rota, previsões, apresentação neutra, catálogo e `CatalogoXml` | somente JDK (`java.base` e `java.xml`); JUnit em `test` | `mermar-core-0.0.9.jar` e `mermar-core-0.0.9-tests.jar` |
-| `mermar-rede` | protocolo, `ServidorPartida`/`ClientePartida`, `SessaoRede`, túnel público zrok (WebSocket), `BarramentoRede`, adaptadores de protocolo e porta remota | `mermar-core`; `nexusmod-api` (adaptador JSON do host); `slf4j-api` (`provided`) | `mermar-rede-0.0.9.jar` |
-| `plugin-mermar` | views Swing/Java2D, controllers e adaptadores de borda, providers PF4J, recursos de arte | `mermar-core`, `mermar-rede`; `nexusmod-api`; `slf4j-api` e `flatlaf` (`provided`) | `plugin-mermar-0.0.9.jar` (shade incorpora core e rede, sem APIs do host) |
+| `mermar-core` | domínio, aplicação/casos de uso, fluxo, rota, previsões, apresentação neutra, catálogo e `CatalogoXml` | somente JDK (`java.base` e `java.xml`); JUnit em `test` | `mermar-core-0.0.10.jar` e `mermar-core-0.0.10-tests.jar` |
+| `mermar-rede` | protocolo, `ServidorPartida`/`ClientePartida`, `SessaoRede`, túnel público zrok (WebSocket), `BarramentoRede`, adaptadores de protocolo e porta remota | `mermar-core`; `nexusmod-api` (adaptador JSON do host); `slf4j-api` (`provided`) | `mermar-rede-0.0.10.jar` |
+| `plugin-mermar` | views Swing/Java2D, controllers e adaptadores de borda, providers PF4J, recursos de arte | `mermar-core`, `mermar-rede`; `nexusmod-api`; `slf4j-api` e `flatlaf` (`provided`) | `plugin-mermar-0.0.10.jar` (shade incorpora core e rede, sem APIs do host) |
 | `consumidor-teste` | prova de reutilização do núcleo sem plugin/host/rede | `mermar-core` + JUnit (`test`) | projeto Maven independente, fora do reator |
 
 ```text
@@ -429,7 +429,7 @@ PortaPartida ──(local)  AdaptadorPartidaLocal ──▶ ServicoPartida ─�
 # O núcleo compila e testa isoladamente, sem host/Swing/rede
 mvn -B -f mermar-core/pom.xml clean test
 mvn -B -f mermar-core/pom.xml dependency:tree
-jdeps --ignore-missing-deps --multi-release 25 -summary mermar-core/target/mermar-core-0.0.9.jar
+jdeps --ignore-missing-deps --multi-release 25 -summary mermar-core/target/mermar-core-0.0.10.jar
 # ⇒ somente java.base e java.xml; sem nexusmod-api/slf4j/Swing/PF4J/rede
 grep -R "com.dsg.nexusmod.json\|javax.swing\|java.awt\|org.pf4j\|java.net\|org.slf4j" \
   mermar-core/src/main/java || echo "sem imports proibidos no núcleo"
@@ -446,7 +446,7 @@ O JAR do núcleo pode ser consumido como dependência Maven normal (o exemplo
 <dependency>
   <groupId>com.dsg.nexusmod</groupId>
   <artifactId>mermar-core</artifactId>
-  <version>0.0.9</version>
+  <version>0.0.10</version>
 </dependency>
 ```
 
@@ -516,7 +516,7 @@ mvn -B -q -pl mermar-core -am install -DskipTests
 mvn -B -f consumidor-teste/pom.xml clean test
 ```
 
-O script também imprime o classpath resolvido (somente `mermar-core-0.0.9.jar`
+O script também imprime o classpath resolvido (somente `mermar-core-0.0.10.jar`
 e JUnit, em escopo de teste) e o SHA-256 do JAR do núcleo. Este consumidor é
 uma prova de reutilização da biblioteca; não é o plugin nem declara cobertura
 completa das regras do jogo base.
@@ -557,7 +557,7 @@ desinstalado.
 
 ```bash
 mvn clean package -DskipTests
-cp plugin-mermar/target/plugin-mermar-0.0.9.jar \
+cp plugin-mermar/target/plugin-mermar-0.0.10.jar \
    ../NexusMod/dist/target/NexusMod-app/plugins/
 ```
 
@@ -584,10 +584,10 @@ valida `plugin.version` contra a tag, compila o plugin, gera o site com
 
 ```bash
 mvn clean package -DskipTests
-python3 scripts/gerar-site.py --jar plugin-mermar/target/plugin-mermar-0.0.9.jar \
+python3 scripts/gerar-site.py --jar plugin-mermar/target/plugin-mermar-0.0.10.jar \
   --properties plugin-mermar/target/classes/plugin.properties --output site
-git tag v0.0.9
-git push origin main v0.0.9
+git tag v0.0.10
+git push origin main v0.0.10
 ```
 
 O plugin está cadastrado no catálogo central (`plugins.xml` em
@@ -1235,7 +1235,7 @@ A refatoração MVC acrescentou ainda cobertura neutra no núcleo
 (`ApresentacaoPrivacidadeECicloVidaTest`, `AdaptadorPartidaRemotaTest`,
 `BarramentoRedeAssinaturaTest`, além dos testes de rede e caracterização de
 `ConsistenciaRedeFase14Test`/`PartidaCompletaRedeTest`). O consumidor isolado
-`consumidor-teste` roda fora do reator com o JAR `mermar-core-0.0.9.jar` e
+`consumidor-teste` roda fora do reator com o JAR `mermar-core-0.0.10.jar` e
 JUnit, sem plugin, host ou rede; o comando e o resultado estão na seção
 [Arquitetura MVC e consumo da biblioteca](#arquitetura-mvc-e-consumo-da-biblioteca).
 
