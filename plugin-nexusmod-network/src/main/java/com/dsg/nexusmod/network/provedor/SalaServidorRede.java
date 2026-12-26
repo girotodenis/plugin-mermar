@@ -215,6 +215,7 @@ final class SalaServidorRede implements AutoCloseable {
 			EstadoSalaRede estado = estado();
 			enviarBemVindo(conexao, membro, estado);
 			difundirEstadoSala(estado);
+			anfitriao.receberJogadorEntrou(membro.jogador());
 			anfitriao.receberAtualizacao(estado);
 			return;
 		}

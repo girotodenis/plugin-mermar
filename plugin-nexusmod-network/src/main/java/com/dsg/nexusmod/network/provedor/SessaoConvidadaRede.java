@@ -40,8 +40,11 @@ final class SessaoConvidadaRede implements SessaoRede {
 	private final ConfiguracaoProvedorRede config;
 	private final Executor executor;
 	private final Object lock = new Object();
+	private final Object ouvintesLock = new Object();
 	private final List<Inscricao> ouvintes = new CopyOnWriteArrayList<>();
+	private final List<java.util.function.Consumer<OuvinteRede>> pendentes = new ArrayList<>();
 	private final AtomicBoolean fechada = new AtomicBoolean();
+	private final AtomicBoolean saiu = new AtomicBoolean();
 
 	private volatile String idJogador;
 	private volatile String tokenReconexao;
@@ -110,12 +113,23 @@ final class SessaoConvidadaRede implements SessaoRede {
 	public AssinaturaRede assinar(OuvinteRede ouvinte) {
 		Objects.requireNonNull(ouvinte, "ouvinte é obrigatório");
 		Inscricao inscricao = new Inscricao(ouvinte);
-		ouvintes.add(inscricao);
+		List<java.util.function.Consumer<OuvinteRede>> aEntregar;
+		synchronized (ouvintesLock) {
+			ouvintes.add(inscricao);
+			aEntregar = new ArrayList<>(pendentes);
+			pendentes.clear();
+		}
 		EstadoSalaRede estadoSala = sala;
 		EstadoConexaoRede conexao = estado;
 		executor.execute(() -> {
 			if (!inscricao.ativa()) {
 				return;
+			}
+			for (java.util.function.Consumer<OuvinteRede> acao : aEntregar) {
+				try {
+					acao.accept(ouvinte);
+				} catch (RuntimeException ignored) {
+				}
 			}
 			try {
 				if (estadoSala != null) {
@@ -170,6 +184,19 @@ final class SessaoConvidadaRede implements SessaoRede {
 	}
 
 	@Override
+	public void desconectar() throws FalhaRedeException {
+		if (fechada.get()) {
+			throw new FalhaRedeException(FalhaRedeException.NAO_CONECTADO, "Sessão encerrada");
+		}
+		synchronized (lock) {
+			fecharCanalAtual();
+			estado = EstadoConexaoRede.DESCONECTADO;
+		}
+		dispararConexao(EstadoConexaoRede.DESCONECTADO,
+				"Desconectado; identidade " + idJogador + " preservada para reconexão");
+	}
+
+	@Override
 	public void reconectar() throws FalhaRedeException {
 		if (fechada.get()) {
 			throw new FalhaRedeException(FalhaRedeException.NAO_CONECTADO, "Sessão encerrada");
@@ -182,6 +209,7 @@ final class SessaoConvidadaRede implements SessaoRede {
 			fecharCanalAtual();
 		}
 		conectar(true);
+		saiu.set(false);
 	}
 
 	private void conectar(boolean reconexao) throws FalhaRedeException {
@@ -398,7 +426,7 @@ final class SessaoConvidadaRede implements SessaoRede {
 
 	@Override
 	public void sair() throws FalhaRedeException {
-		if (!fechada.compareAndSet(false, true)) {
+		if (fechada.get() || !saiu.compareAndSet(false, true)) {
 			return;
 		}
 		CanalAtivo ativo;
@@ -421,12 +449,26 @@ final class SessaoConvidadaRede implements SessaoRede {
 
 	@Override
 	public void fechar() {
-		try {
-			sair();
-		} catch (FalhaRedeException ignored) {
-			fechada.set(true);
-			estado = EstadoConexaoRede.DESCONECTADO;
+		if (fechada.get()) {
+			return;
 		}
+		if (!saiu.get()) {
+			try {
+				sair();
+			} catch (FalhaRedeException ignored) {
+			}
+		}
+		if (!fechada.compareAndSet(false, true)) {
+			return;
+		}
+		synchronized (lock) {
+			CanalAtivo ativo = canal;
+			canal = null;
+			if (ativo != null) {
+				ativo.fechar();
+			}
+		}
+		estado = EstadoConexaoRede.DESCONECTADO;
 		for (Inscricao inscricao : ouvintes) {
 			inscricao.cancelar();
 		}
@@ -469,7 +511,14 @@ final class SessaoConvidadaRede implements SessaoRede {
 	}
 
 	private void disparar(java.util.function.Consumer<OuvinteRede> acao) {
-		List<Inscricao> ativos = new ArrayList<>(ouvintes);
+		List<Inscricao> ativos;
+		synchronized (ouvintesLock) {
+			if (ouvintes.isEmpty()) {
+				pendentes.add(acao);
+				return;
+			}
+			ativos = new ArrayList<>(ouvintes);
+		}
 		executor.execute(() -> {
 			for (Inscricao inscricao : ativos) {
 				if (!inscricao.ativa()) {

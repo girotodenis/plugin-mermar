@@ -31,7 +31,9 @@ final class SessaoAnfitriaRede implements SessaoRede {
 	private final Executor executor;
 	private final ProvedorRedeTcp provedor;
 	private final TunelPublico tunelPublico;
+	private final Object ouvintesLock = new Object();
 	private final List<Inscricao> ouvintes = new CopyOnWriteArrayList<>();
+	private final List<java.util.function.Consumer<OuvinteRede>> pendentes = new ArrayList<>();
 	private final AtomicBoolean fechada = new AtomicBoolean();
 	private volatile SalaServidorRede servidor;
 	private volatile EstadoConexaoRede estadoConexao = EstadoConexaoRede.CONECTADO;
@@ -110,13 +112,24 @@ final class SessaoAnfitriaRede implements SessaoRede {
 	public AssinaturaRede assinar(OuvinteRede ouvinte) {
 		Objects.requireNonNull(ouvinte, "ouvinte é obrigatório");
 		Inscricao inscricao = new Inscricao(ouvinte);
-		ouvintes.add(inscricao);
+		List<java.util.function.Consumer<OuvinteRede>> aEntregar;
+		synchronized (ouvintesLock) {
+			ouvintes.add(inscricao);
+			aEntregar = new ArrayList<>(pendentes);
+			pendentes.clear();
+		}
 		SalaServidorRede atual = servidor;
 		EstadoSalaRede estado = atual == null ? null : atual.estado();
 		EstadoConexaoRede conexao = estadoConexao;
 		executor.execute(() -> {
 			if (!inscricao.ativa()) {
 				return;
+			}
+			for (java.util.function.Consumer<OuvinteRede> acao : aEntregar) {
+				try {
+					acao.accept(ouvinte);
+				} catch (RuntimeException ignored) {
+				}
 			}
 			try {
 				if (estado != null) {
@@ -161,6 +174,12 @@ final class SessaoAnfitriaRede implements SessaoRede {
 	}
 
 	@Override
+	public void desconectar() throws FalhaRedeException {
+		throw new FalhaRedeException(FalhaRedeException.OPERACAO_NAO_SUPORTADA,
+				"A sessão anfitriã não pode desconectar sem encerrar a sala");
+	}
+
+	@Override
 	public void reconectar() throws FalhaRedeException {
 		exigirAberta();
 		estadoConexao = EstadoConexaoRede.CONECTADO;
@@ -173,6 +192,7 @@ final class SessaoAnfitriaRede implements SessaoRede {
 			return;
 		}
 		estadoConexao = EstadoConexaoRede.DESCONECTADO;
+		tunelPublico.parar();
 		servidor().close();
 		disparar(ouvinte -> ouvinte.aoMudarConexao(EstadoConexaoRede.DESCONECTADO, "Sala encerrada"));
 	}
@@ -258,7 +278,14 @@ final class SessaoAnfitriaRede implements SessaoRede {
 	}
 
 	private void disparar(java.util.function.Consumer<OuvinteRede> acao) {
-		List<Inscricao> ativos = new ArrayList<>(ouvintes);
+		List<Inscricao> ativos;
+		synchronized (ouvintesLock) {
+			if (ouvintes.isEmpty()) {
+				pendentes.add(acao);
+				return;
+			}
+			ativos = new ArrayList<>(ouvintes);
+		}
 		executor.execute(() -> {
 			for (Inscricao inscricao : ativos) {
 				if (!inscricao.ativa()) {

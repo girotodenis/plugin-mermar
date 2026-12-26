@@ -243,6 +243,14 @@ final class SessaoRedeRpc implements SessaoRede {
 	}
 
 	@Override
+	public void desconectar() throws FalhaRedeException {
+		exigirAberta();
+		provedor.chamar(ProtocoloRpcRede.ACTION_DESCONECTAR,
+				JsonObject.builder().put(ProtocoloRpcRede.FIELD_SESSAO_ID, id).build());
+		estadoConexao = EstadoConexaoRede.DESCONECTADO;
+	}
+
+	@Override
 	public void reconectar() throws FalhaRedeException {
 		exigirAberta();
 		provedor.chamar(ProtocoloRpcRede.ACTION_RECONECTAR,
@@ -254,14 +262,9 @@ final class SessaoRedeRpc implements SessaoRede {
 		if (fechada) {
 			return;
 		}
-		try {
-			provedor.chamar(ProtocoloRpcRede.ACTION_SAIR,
-					JsonObject.builder().put(ProtocoloRpcRede.FIELD_SESSAO_ID, id).build());
-		} finally {
-			fechada = true;
-			estadoConexao = EstadoConexaoRede.DESCONECTADO;
-			provedor.removerSessao(id);
-		}
+		provedor.chamar(ProtocoloRpcRede.ACTION_SAIR,
+				JsonObject.builder().put(ProtocoloRpcRede.FIELD_SESSAO_ID, id).build());
+		estadoConexao = EstadoConexaoRede.DESCONECTADO;
 	}
 
 	@Override

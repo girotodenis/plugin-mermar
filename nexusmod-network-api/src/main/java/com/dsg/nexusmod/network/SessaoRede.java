@@ -52,6 +52,12 @@ public interface SessaoRede extends AutoCloseable {
 				"Envio direcionado não é suportado por esta sessão");
 	}
 
+	/**
+	 * Encerra o transporte atual preservando identidade e token para uma
+	 * reconexão posterior, sem sair da sala.
+	 */
+	void desconectar() throws FalhaRedeException;
+
 	void reconectar() throws FalhaRedeException;
 
 	void sair() throws FalhaRedeException;

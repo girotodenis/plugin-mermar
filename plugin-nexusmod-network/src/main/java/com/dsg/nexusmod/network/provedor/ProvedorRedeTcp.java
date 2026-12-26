@@ -39,20 +39,14 @@ public final class ProvedorRedeTcp implements ProvedorRede {
 	}
 
 	public ProvedorRedeTcp(ConfiguracaoProvedorRede config, Executor eventos) {
+		this(config, eventos, null);
+	}
+
+	ProvedorRedeTcp(ConfiguracaoProvedorRede config, Executor eventos, TunelPublico tunelPublico) {
 		this.config = config == null ? ConfiguracaoProvedorRede.padrao() : config;
-		if (eventos == null) {
-			ExecutorService executor = Executors.newSingleThreadExecutor(roda -> {
-				Thread thread = new Thread(roda, "nexusmod-network-eventos");
-				thread.setDaemon(true);
-				return thread;
-			});
-			this.executorProprio = executor;
-			this.eventos = executor;
-		} else {
-			this.executorProprio = null;
-			this.eventos = eventos;
-		}
-		this.tunelPublico = new TunelPublico();
+		this.executorProprio = null;
+		this.eventos = eventos == null ? Runnable::run : eventos;
+		this.tunelPublico = tunelPublico == null ? new TunelPublico() : tunelPublico;
 	}
 
 	@Override

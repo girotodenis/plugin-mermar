@@ -16,6 +16,7 @@ public final class ProtocoloRpcRede {
 	public static final String ACTION_INICIAR = "iniciar";
 	public static final String ACTION_ENVIAR = "enviar";
 	public static final String ACTION_ENVIAR_PARA = "enviarPara";
+	public static final String ACTION_DESCONECTAR = "desconectar";
 	public static final String ACTION_RECONECTAR = "reconectar";
 	public static final String ACTION_SAIR = "sair";
 	public static final String ACTION_FECHAR = "fechar";

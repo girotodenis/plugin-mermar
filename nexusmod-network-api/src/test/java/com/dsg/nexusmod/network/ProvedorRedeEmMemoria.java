@@ -364,12 +364,29 @@ public final class ProvedorRedeEmMemoria implements ProvedorRede {
 		}
 
 		@Override
+		public void desconectar() throws FalhaRedeException {
+			if (fechada) {
+				throw new FalhaRedeException(FalhaRedeException.CONEXAO_RECUSADA, "Sessão encerrada");
+			}
+			synchronized (sala) {
+				conectado = false;
+				estadoConexao = EstadoConexaoRede.DESCONECTADO;
+				sala.publicarAtualizacao();
+			}
+			dispararConexao(EstadoConexaoRede.DESCONECTADO, "Desconectado; identidade preservada");
+		}
+
+		@Override
 		public void reconectar() throws FalhaRedeException {
 			if (fechada) {
 				throw new FalhaRedeException(FalhaRedeException.CONEXAO_RECUSADA, "Sessão encerrada");
 			}
 			if (anfitriao) {
-				estadoConexao = EstadoConexaoRede.CONECTADO;
+				synchronized (sala) {
+					conectado = true;
+					estadoConexao = EstadoConexaoRede.CONECTADO;
+					sala.publicarAtualizacao();
+				}
 				dispararConexao(EstadoConexaoRede.CONECTADO, "Sessão do anfitrião ativa");
 				return;
 			}

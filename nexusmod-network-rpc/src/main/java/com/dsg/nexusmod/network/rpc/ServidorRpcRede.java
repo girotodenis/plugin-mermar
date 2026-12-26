@@ -112,17 +112,16 @@ public final class ServidorRpcRede implements AutoCloseable {
 			sessao.enviarPara(destino, mensagem(payload));
 			responderSucesso(request, JsonObject.empty());
 		}
+		case ProtocoloRpcRede.ACTION_DESCONECTAR -> {
+			sessao(payload).desconectar();
+			responderSucesso(request, JsonObject.empty());
+		}
 		case ProtocoloRpcRede.ACTION_RECONECTAR -> {
 			sessao(payload).reconectar();
 			responderSucesso(request, JsonObject.empty());
 		}
 		case ProtocoloRpcRede.ACTION_SAIR -> {
-			SessaoRede sessao = sessao(payload);
-			try {
-				sessao.sair();
-			} finally {
-				remover(sessao.id());
-			}
+			sessao(payload).sair();
 			responderSucesso(request, JsonObject.empty());
 		}
 		case ProtocoloRpcRede.ACTION_FECHAR -> {
