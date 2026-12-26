@@ -227,6 +227,92 @@ class RegistroEfeitosTest {
 	}
 
 	@Test
+	void consultaGenericaRefleteORegistroDeCadaFamilia() {
+		RegistroEfeitos registro = RegistroEfeitos.PADRAO;
+		for (String codigo : RUMOR_ESPERADOS) {
+			assertTrue(registro.contem(TipoCarta.RUMOR, codigo), "RUMOR: " + codigo);
+			assertTrue(Partida.efeitoImplementado(TipoCarta.RUMOR, codigo), "RUMOR: " + codigo);
+		}
+		for (String codigo : GLORIA_ESPERADOS) {
+			assertTrue(registro.contem(TipoCarta.GLORIA, codigo), "GLORIA: " + codigo);
+			assertTrue(Partida.efeitoImplementado(TipoCarta.GLORIA, codigo), "GLORIA: " + codigo);
+		}
+		for (String codigo : GLORIA_ESPECIALISTAS) {
+			assertFalse(registro.contem(TipoCarta.GLORIA, codigo), "especialista: " + codigo);
+			assertFalse(Partida.efeitoImplementado(TipoCarta.GLORIA, codigo), "especialista: " + codigo);
+		}
+		for (String codigo : EVENTO_ESPERADOS) {
+			assertTrue(registro.contem(TipoCarta.EVENTO, codigo), "EVENTO: " + codigo);
+			assertTrue(Partida.efeitoImplementado(TipoCarta.EVENTO, codigo), "EVENTO: " + codigo);
+		}
+		for (String codigo : MISSAO_ESPERADOS) {
+			assertTrue(registro.contem(TipoCarta.MISSAO, codigo), "MISSAO: " + codigo);
+			assertTrue(Partida.efeitoImplementado(TipoCarta.MISSAO, codigo), "MISSAO: " + codigo);
+		}
+	}
+
+	@Test
+	void consultaGenericaIsolaFamiliasRejeitaTiposDataDrivenENulos() {
+		RegistroEfeitos registro = RegistroEfeitos.PADRAO;
+		String rumor = RUMOR_ESPERADOS.iterator().next();
+		String gloria = GLORIA_ESPERADOS.iterator().next();
+		String evento = EVENTO_ESPERADOS.iterator().next();
+		String missao = MISSAO_ESPERADOS.iterator().next();
+
+		for (TipoCarta tipo : List.of(TipoCarta.GLORIA, TipoCarta.EVENTO, TipoCarta.MISSAO)) {
+			assertFalse(registro.contem(tipo, rumor), tipo + " não contém RUMOR " + rumor);
+			assertFalse(Partida.efeitoImplementado(tipo, rumor), tipo.name());
+		}
+		assertFalse(registro.contem(TipoCarta.RUMOR, gloria));
+		assertFalse(Partida.efeitoImplementado(TipoCarta.RUMOR, gloria));
+		assertFalse(registro.contem(TipoCarta.GLORIA, evento));
+		assertFalse(Partida.efeitoImplementado(TipoCarta.GLORIA, evento));
+		assertFalse(registro.contem(TipoCarta.EVENTO, missao));
+		assertFalse(Partida.efeitoImplementado(TipoCarta.EVENTO, missao));
+
+		for (TipoCarta tipo : List.of(TipoCarta.CARGA, TipoCarta.MODIFICACAO, TipoCarta.ARMA_ESPECIAL)) {
+			for (String codigo : List.of(rumor, gloria, evento, missao)) {
+				assertFalse(registro.contem(tipo, codigo), tipo + ": " + codigo);
+				assertFalse(Partida.efeitoImplementado(tipo, codigo), tipo + ": " + codigo);
+			}
+		}
+
+		assertFalse(registro.contem(null, rumor));
+		assertFalse(registro.contem(null, null));
+		assertFalse(Partida.efeitoImplementado(null, rumor));
+		for (TipoCarta tipo : List.of(TipoCarta.RUMOR, TipoCarta.GLORIA, TipoCarta.EVENTO, TipoCarta.MISSAO)) {
+			assertFalse(registro.contem(tipo, null), tipo.name());
+			assertFalse(registro.contem(tipo, ""), tipo.name());
+			assertFalse(registro.contem(tipo, "EFEITO_INEXISTENTE"), tipo.name());
+			assertFalse(Partida.efeitoImplementado(tipo, null), tipo.name());
+			assertFalse(Partida.efeitoImplementado(tipo, ""), tipo.name());
+			assertFalse(Partida.efeitoImplementado(tipo, "EFEITO_INEXISTENTE"), tipo.name());
+		}
+	}
+
+	@Test
+	void consultasPorFamiliaDelegamAoMesmoRegistroGenerico() {
+		for (String codigo : RUMOR_ESPERADOS) {
+			assertEquals(RegistroEfeitos.PADRAO.contem(TipoCarta.RUMOR, codigo),
+					Partida.efeitoRumorImplementado(codigo), codigo);
+		}
+		for (String codigo : GLORIA_ESPERADOS) {
+			assertEquals(RegistroEfeitos.PADRAO.contem(TipoCarta.GLORIA, codigo),
+					Partida.efeitoGloriaImplementado(codigo), codigo);
+		}
+		for (String codigo : GLORIA_ESPECIALISTAS) {
+			assertFalse(RegistroEfeitos.PADRAO.contem(TipoCarta.GLORIA, codigo), codigo);
+			assertFalse(Partida.efeitoGloriaImplementado(codigo), codigo);
+		}
+		for (String codigo : List.of("", "EFEITO_INEXISTENTE")) {
+			assertFalse(RegistroEfeitos.PADRAO.contem(TipoCarta.RUMOR, codigo), codigo);
+			assertFalse(RegistroEfeitos.PADRAO.contem(TipoCarta.GLORIA, codigo), codigo);
+			assertFalse(Partida.efeitoRumorImplementado(codigo), codigo);
+			assertFalse(Partida.efeitoGloriaImplementado(codigo), codigo);
+		}
+	}
+
+	@Test
 	void catalogoConcordaComRegistroEAllowLists() {
 		Catalogo catalogo = CatalogoXml.carregar();
 		var rumor = RegistroEfeitos.PADRAO.rumor();

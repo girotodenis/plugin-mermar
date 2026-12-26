@@ -5,6 +5,7 @@ import java.util.Optional;
 import java.util.Set;
 
 import com.dsg.nexusmod.mermar.dominio.EfeitoCarta;
+import com.dsg.nexusmod.mermar.dominio.TipoCarta;
 import com.dsg.nexusmod.mermar.dominio.efeito.evento.AtaqueSanJuan;
 import com.dsg.nexusmod.mermar.dominio.efeito.evento.Clemencia;
 import com.dsg.nexusmod.mermar.dominio.efeito.evento.EfeitoEvento;
@@ -254,6 +255,19 @@ public final class RegistroEfeitos {
 
 	public Registro<EfeitoMissao> missao() {
 		return missao;
+	}
+
+	public boolean contem(TipoCarta tipo, String codigo) {
+		if (tipo == null) {
+			return false;
+		}
+		return switch (tipo) {
+			case RUMOR -> rumor.contem(codigo);
+			case GLORIA -> gloria.contem(codigo);
+			case EVENTO -> evento.contem(codigo);
+			case MISSAO -> missao.contem(codigo);
+			case CARGA, MODIFICACAO, ARMA_ESPECIAL -> false;
+		};
 	}
 
 	public static final class Registro<E> {

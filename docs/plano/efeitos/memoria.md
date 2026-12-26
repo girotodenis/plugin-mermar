@@ -14,18 +14,23 @@ Regras:
 
 ## Estado atual
 
-- **Fase atual:** Fase 6 — concluída; próxima é a Fase 7 (pendente).
+- **Fase atual:** Fase 7 — concluída; **Parte I concluída**. Próxima é a Fase 8 (Parte II — melhorias arquiteturais).
 - **Política de commits (instrução do usuário, 2026-12-26):** a partir da
   conclusão da Fase 4, o orquestrador faz **commit local** ao concluir cada
   fase (mensagem descritiva + trailer `Co-authored-by`). Fases 1–3 estavam
   sem commit e serão incluídas no primeiro commit (Fase 4).
-- **Última atualização:** 2026-12-26 (Fase 6 concluída; commit local da fase).
+- **Última atualização:** 2026-12-26 (Fase 7 concluída; Parte I encerrada; suíte completa verde).
 - **Resumo executivo:** plano fragmentado em `docs/plano/efeitos` (Parte I:
   efeitos de cartas, fases 1–7; Parte II: melhorias arquiteturais, fases 8–17).
-  Fases 1–6 concluídas: inventário consolidado; camada `dominio.efeito` com
-  contextos/adapter/registro; famílias RUMOR (26), GLORIA (37), EVENTO (8) e
-  MISSÃO (25) migradas para estratégias/capacidades via registro; 8
-  especialistas GLORIA fora do registro. Falta a Fase 7 (consolidação).
+  **Parte I concluída (Fases 1–7):** inventário consolidado; camada
+  `dominio.efeito` com records/contextos/adapter único/`RegistroEfeitos`
+  (RUMOR 26, GLORIA 37, EVENTO 8, MISSÃO 25); `Partida` sem dispatch por
+  código de carta, delegando a estratégias sem estado e capacidades
+  (`EfeitoAtaqueMercante`, `EfeitoCombate`, `EfeitoMissao`); consulta genérica
+  `Partida.efeitoImplementado(TipoCarta, codigo)`; `FronteiraEfeitoTest`;
+  README atualizado. Suíte completa da raiz verde (core 635, plugin 390,
+  rede 55; 0 falhas). 8 especialistas GLORIA fora do registro. Parte II
+  (fases 8–17) não iniciada.
 - **Linha de base de testes (2026-12-26, commit de código `09134b8`):**
   `mvn -B -pl mermar-core test` → BUILD SUCCESS, 618 testes, 0 falhas;
   `mvn -B -pl plugin-mermar -am test` → reator SUCCESS (plugin 390 testes,
@@ -42,7 +47,7 @@ Regras:
 | 4 — GLORIA e capacidades passivas | `04-fase-4-gloria-e-capacidades-passivas.md` | concluída | 2026-12-26 | 2026-12-26 | core 629 + plugin 390 verdes; capacidades de ataque/combate ativas | 37 estratégias; 8 especialistas fora; D-012 (sem capacidades de turno/teste sem consumidor); 44 órfãos removidos; commit local da fase |
 | 5 — EVENTO | `05-fase-5-evento.md` | concluída | 2026-12-26 | 2026-12-26 | core 629 + plugin 390 verdes | 8 estratégias (7 + `NPC_ENTRADA`); dispatch via registro; 7 órfãos removidos; regras inline de turno/CLEMENCIA para Fase 7 |
 | 6 — MISSÃO | `06-fase-6-missao.md` | concluída | 2026-12-26 | 2026-12-26 | core 631 + plugin 390 verdes | 25 códigos registrados; `CartaCorsaria` atende os 4 de corso; hooks/capacidades `EfeitoMissao`; nenhum literal de missão em `Partida`; commit local |
-| 7 — Consolidação e limpeza | `07-fase-7-consolidacao-e-limpeza.md` | pendente | — | — | — | fechamento da Parte I |
+| 7 — Consolidação e limpeza | `07-fase-7-consolidacao-e-limpeza.md` | concluída | 2026-12-26 | 2026-12-26 | `mvn -B test` raiz SUCCESS (core 635, plugin 390, rede 55) | Parte I fechada; D-014/D-015/D-016; README atualizado; commit local |
 | 8 — Decisões pendentes tipadas | `08-fase-8-decisoes-pendentes-tipadas.md` | pendente | — | — | — | sem callbacks no agregado |
 | 9 — Combate encapsulado | `09-fase-9-combate-encapsulado.md` | pendente | — | — | — | máquina de estados; alto risco |
 | 10 — Comandos tipados e handlers | `10-fase-10-comandos-tipados-e-handlers.md` | pendente | — | — | — | intenções sealed + codec |
@@ -69,6 +74,9 @@ Decisões já fechadas no plano (referência: `00-contexto-arquitetura.md`).
 | D-007 | — | Sem mudança de comportamento observável | Testes atuais são caracterização | Todas as fases |
 | D-008 | — | `Partida` permanece raiz do agregado/fronteira transacional; melhorias extraem comportamento/objetos internos e colaboradores | Evita quebrar invariantes/snapshots e reduz risco | Fases 8–17 |
 | D-009 | 2026-12-26 | Fechada A-001: camada em `com.dsg.nexusmod.mermar.dominio.efeito`, com subpacotes por família (`rumor`, `gloria`, `evento`, `missao`) e adapter em `dominio.efeito.contexto` | Segue a arquitetura-alvo do contexto; mantém classes de dados onde estão | Fases 2–7 |
+| D-014 | 2026-12-26 | Fechada A-002: manter os records de resultado específicos por família (`ResultadoEfeito`, `ResultadoEfeitoRumor`, `ResultadoEfeitoGloria`) sem unificação | Preserva contratos/JSON atuais e evita churn; cada família já usa o seu | Fase 7 |
+| D-015 | 2026-12-26 | Fechada A-003: expor consulta genérica `RegistroEfeitos.PADRAO.contem(TipoCarta, String codigo)` e `Partida.efeitoImplementado(TipoCarta, String codigo)`; consultas por família continuam delegando ao registro e sem depreciação agora (A-011 fica para a Fase 17); famílias data-driven (CARGA/MODIFICACAO/ARMA_ESPECIAL) retornam false | Ponto único de “implementado x não implementado” sem quebrar consumidores | Fase 7 |
+| D-016 | 2026-12-26 | Fechada A-004: “efeito implementado” continua sendo calculado no domínio via registro; `Preparacao`/`CartasCatalogo` seguem consumindo o campo JSON `efeitoImplementado` | Mantém a decisão no domínio e a apresentação sem regra duplicada | Fase 7 |
 | D-012 | 2026-12-26 | Fase 4.4: não serão criadas interfaces `EfeitoTurno`/`EfeitoPorto`/`EfeitoTestePericia` sem consumidor real; após varredura de `Partida`, os efeitos persistentes GLORIA operam por estado (`sobreviventesProtegidos`, `acumularOuroQualquerPorto`, `bonusContrabandoPorJogador`, flags sem leitura) e não há switch/consulta por código fora dos pontos já migrados na 4.3; reavaliar na Fase 16 | Evita abstração especulativa; preserva estado/fluxos atuais | Fase 4.4; Fase 16 |
 | D-013 | 2026-12-26 | A partir da Fase 4, toda fase concluída gera commit local (`git commit`) após validação | Instrução explícita do usuário | Fases 4–17 |
 | D-010 | 2026-12-26 | Acesso do adapter `dominio.efeito.contexto` ao estado privado de `Partida` se dá por método/ponte público mínimo em `Partida` (preferência: classe aninhada `AcessoEfeitos` + accessor único), sem alterar lógica nem assinaturas existentes | Java não permite acesso privado entre pacotes; mantém `Partida` dona do estado e a fronteira auditável | Fase 2.2 e seguintes |
@@ -82,9 +90,9 @@ sequenciais.
 | ID | Pergunta | Quando decidir | Estado |
 |---|---|---|---|
 | A-001 | Nome/localização finais da camada (`dominio.efeito` vs. subpacote por família) | Fase 2 | fechada (D-009) |
-| A-002 | Manter records de resultado por família ou unificar depois | após Fase 3/4 | aberta |
-| A-003 | Expor consulta genérica `implementado(TipoCarta, codigo)` | Fase 7 | aberta |
-| A-004 | Onde calcular "efeito implementado" nas visões após consolidação | Fase 7 | aberta |
+| A-002 | Manter records de resultado por família ou unificar depois | após Fase 3/4 | fechada (D-014) |
+| A-003 | Expor consulta genérica `implementado(TipoCarta, codigo)` | Fase 7 | fechada (D-015) |
+| A-004 | Onde calcular "efeito implementado" nas visões após consolidação | Fase 7 | fechada (D-016) |
 | A-005 | Modelo de decisão pendente/continuação tipada e impacto em `JanelaSuspensao` | Fase 8 | aberta |
 | A-006 | Forma do estado/máquina de combate (objeto interno vs. serviço) e fronteira com `Partida` | Fase 9 | aberta |
 | A-007 | Formato das intenções tipadas e compatibilidade do JSON de comando | Fase 10 | aberta |
@@ -154,22 +162,24 @@ Formato ao registrar:
 
 ## Handoff para a próxima subtarefa
 
-- Próxima subtarefa: **Fase 7 — Consolidação e limpeza** (arquivo
-  `07-fase-7-consolidacao-e-limpeza.md`). Fase 6 concluída e validada; sem
-  bloqueio aberto.
-- Ler: `00-contexto-arquitetura.md`, `memoria.md` (Estado atual, Decisões,
-  Descobertas, Handoff), `07-fase-7-consolidacao-e-limpeza.md` e
-  `inventario-efeitos.md` (seções necessárias).
-- Estado criado pelas Fases 1–6: `dominio.efeito` com records/contextos/
-  `RegistroEfeitos` (RUMOR 26, GLORIA 37, EVENTO 8, MISSÃO 25), adapter único
-  `ContextoEfeitoPartida` (+`AcessoEfeitos`), `FronteiraEfeitoTest`; RUMOR/
-  GLORIA/EVENTO com dispatch fino via registro; MISSÃO via capacidades/hooks
-  `EfeitoMissao`; capacidades `EfeitoAtaqueMercante`/`EfeitoCombate`.
-- Pendências para a Fase 7: `if`s inline de `CLEMENCIA`/`PRAGA`/
-  `ATAQUE_SAN_JUAN`/`TEMPESTADE` em `aplicarInicioDeTurno`/`aplicarFimDeTurno`/
-  `intensidadeTempestadeAtual`/`portaBloqueadaPorPraga`/`executarPerdaoClemencia`
-  (Fase 5); decisões em aberto A-003/A-004; rodar `mvn test` na raiz e
-  revisar critérios globais no `README.md`.
+- **Parte I (fases 1–7) encerrada e validada** com `mvn -B test` na raiz
+  (core 635, plugin 390, rede 55; 0 falhas). Próxima é a **Fase 8 — Decisões
+  pendentes tipadas** (Parte II, `08-fase-8-decisoes-pendentes-tipadas.md`),
+  que depende de leitura de `00-contexto-melhorias.md`; aguardar liberação
+  explícita do usuário para iniciar a Parte II.
+- Ler para a Fase 8: `00-contexto-arquitetura.md`, `00-contexto-melhorias.md`,
+  `memoria.md` (Estado atual, Decisões, Descobertas, Handoff) e
+  `08-fase-8-decisoes-pendentes-tipadas.md`.
+- Estado da Parte I: `dominio.efeito` com records/contextos/`RegistroEfeitos`
+  (RUMOR 26, GLORIA 37, EVENTO 8, MISSÃO 25), adapter único
+  `ContextoEfeitoPartida` (+`AcessoEfeitos`), `FronteiraEfeitoTest`
+  (import de `Partida` só no adapter), `Partida.efeitoImplementado(TipoCarta,
+  codigo)`; `Partida` sem dispatch por código de carta (restam apenas
+  verificações inline de estado/passivo de RUMOR/EVENTO, orquestração).
+- Pendências residuais da Parte I: fachadas antigas
+  `efeitoGloriaImplementado`/`efeitoRumorImplementado` não depreciadas (A-011 /
+  Fase 17); `Rumor.dadosMinimosDoEfeitoPresentes` com switch de validação de
+  metadados (fora do dispatch).
 - Política de commits (D-013): commit local ao fim de cada fase.
 
 ## Registro de execução
@@ -869,3 +879,65 @@ Entradas append-only, uma por subtarefa, no formato abaixo.
 - Próximo passo: Fase 7 — Consolidação e limpeza.
 - Bloco `Atualização de memória` do executor (resumido): Fase 6 concluída,
   validada e commitada localmente.
+
+### [2026-12-26] Fase 7.1 — Consolidação, API genérica, documentação e validação final
+
+- Objetivo: fechar a Parte I — confirmar ausência de dispatch por código em
+  `Partida`, expor a consulta genérica `efeitoImplementado` (D-015), revisar
+  testes de registro/fronteira, atualizar o `README.md` e validar a suíte
+  completa.
+- Alterações (arquivos): `RegistroEfeitos.contem(TipoCarta, String)` (RUMOR/
+  GLORIA/EVENTO/MISSAO consultam o respectivo registro; CARGA/MODIFICACAO/
+  ARMA_ESPECIAL e nulos retornam `false`); `Partida.efeitoImplementado(TipoCarta,
+  String)` público; `efeitoRumorImplementado`/`efeitoGloriaImplementado`
+  delegam a ele sem depreciação; `RegistroEfeitosTest` (+3 testes: consulta
+  genérica por família, isolamento/nulos/data-driven, delegação das consultas
+  por família); `FronteiraEfeitoTest` endurecido para aceitar import de
+  `Partida` somente em `contexto/ContextoEfeitoPartida.java` (+1 teste);
+  `README.md` (subcamada `dominio.efeito` em "Núcleo — domínio", verificação
+  de fronteira e testes). Confirmados: sem imports não usados em
+  `Partida.java`, sem métodos privados órfãos (440 privados, 0 órfãos), sem
+  `switch`/`case` de código de efeito em `Partida` (os 12 `switch` são de
+  ações/enums/fluxos); `Preparacao`/`CartasCatalogo` inalterados (D-016).
+- Comandos/testes e resultado: targeted
+  `mvn -B -pl mermar-core test -Dtest=RegistroEfeitosTest,FronteiraEfeitoTest,FronteiraDominioTest`
+  → 19 testes, 0 falhas; `mvn -B test` na raiz → BUILD SUCCESS (contrato de
+  rede 13, provedor genérico 65 com 1 skipped, `mermar-core` 635,
+  `mermar-rede-adapter` 55, `plugin-mermar` 390; 0 falhas;
+  `MenuAcoesFlutuanteTest`/`AdaptadorPartidaRemotaTest` verdes; fluxos com
+  `JanelaSuspensao` verdes). Orquestrador reexecutou
+  `mvn -B -pl mermar-core test` → 635 testes, 0 falhas.
+- Decisões tomadas: D-014 (A-002) records por família mantidos; D-015 (A-003)
+  consulta genérica `RegistroEfeitos.PADRAO.contem(TipoCarta, codigo)` +
+  `Partida.efeitoImplementado(TipoCarta, codigo)` (fachadas por família
+  mantidas, sem depreciação; A-011 na Fase 17); D-016 (A-004) "efeito
+  implementado" continua no domínio via registro, `Preparacao`/`CartasCatalogo`
+  seguem com o campo JSON.
+- Pendências/riscos: nenhum bloqueio; `if`s inline de estado/passivo RUMOR/
+  EVENTO permanecem como orquestração (sem dispatch); switch de validação de
+  metadados em `Rumor.dadosMinimosDoEfeitoPresentes` fora do escopo; fachadas
+  antigas sem depreciação (A-011/Fase 17); Parte II (fases 8–17) não iniciada.
+- Próximo passo: reportar a conclusão da Parte I ao usuário e aguardar
+  liberação para iniciar a Parte II (Fase 8).
+- Bloco `Atualização de memória` do executor (resumido): Fase 7.1 concluída,
+  validada; D-014/D-015/D-016 registradas; suíte completa verde (core 635,
+  rede 55, plugin 390).
+
+### [2026-12-26] Fase 7.2 — Encerramento da Parte I
+
+- Objetivo: consolidar a Fase 7, encerrar a Parte I e preparar o handoff da
+  Parte II.
+- Alterações (arquivos): nenhuma de código; atualizada `memoria.md`; commit
+  local da Fase 7.
+- Comandos/testes e resultado: orquestrador reexecutou
+  `mvn -B -pl mermar-core test` → 635 testes, 0 falhas; conferido escopo do
+  diff (`README.md`, `Partida.java`, `RegistroEfeitos.java`, `FronteiraEfeitoTest`,
+  `RegistroEfeitosTest`, `memoria.md`).
+- Decisões tomadas: nenhuma nova; critérios globais da Parte I do
+  `docs/plano/efeitos/README.md` atendidos (ver relatório da 7.1).
+- Pendências/riscos: fachadas antigas sem depreciação (A-011/Fase 17);
+  `if`s inline de estado/passivo RUMOR/EVENTO permanecem como orquestração;
+  Parte II pendente de liberação do usuário.
+- Próximo passo: Parte II — Fase 8 (decisões pendentes tipadas).
+- Bloco `Atualização de memória` do executor (resumido): Parte I (fases 1–7)
+  concluída, validada e commitada localmente.

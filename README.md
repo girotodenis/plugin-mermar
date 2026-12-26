@@ -205,6 +205,37 @@ plugin-mermar: views Swing, AdaptadorEventosRede/ControladorSala, PF4J e arte
   estado global nem depende de UI/rede.
 - **`Preparacao`** conduz sorteio/baralho, escolha secreta de capitão/
   embarcação e draft, mantendo visão pública e privada por jogador.
+- **Subcamada de efeitos (`dominio.efeito`):** o comportamento das cartas é
+  separado do estado e indexado pelo código de `EfeitoCarta`.
+  - **Resultados e contratos:** os records `ResultadoEfeito`,
+    `ResultadoEfeitoRumor` e `ResultadoEfeitoGloria` preservam os contratos e
+    as chaves JSON por família; `EfeitoRumor`, `EfeitoGloria`, `EfeitoEvento`
+    e `EfeitoMissao` são as interfaces de estratégia/capacidade de cada
+    família (MISSÃO expõe hooks de validação, conclusão, progresso, prazo e
+    pós-conclusão).
+  - **Contextos e adapter:** `ContextoEfeitoRumor`, `ContextoEfeitoGloria`,
+    `ContextoEfeitoEvento` e `ContextoEfeitoMissao` expõem somente as
+    operações de cada família; `contexto.ContextoEfeitoPartida` é a única
+    classe da camada que importa `Partida` e implementa os quatro contextos.
+  - **Registro único:** `RegistroEfeitos` (`PADRAO`) mantém mapas imutáveis
+    `código → estratégia` por família — RUMOR (26), GLORIA (37; os 8 códigos
+    de especialista ficam fora), EVENTO (8, incluindo `NPC_ENTRADA`) e MISSÃO
+    (25). “Estar no registro” é a única definição de efeito implementado;
+    `RegistroEfeitos.PADRAO.contem(TipoCarta, codigo)` e
+    `Partida.efeitoImplementado(TipoCarta, codigo)` consultam o registro, e
+    `Partida.efeitoGloriaImplementado`/`efeitoRumorImplementado` delegam a ele
+    (mantidas por compatibilidade com `Preparacao`/`CartasCatalogo`). `CARGA`,
+    `MODIFICACAO` e `ARMA_ESPECIAL` continuam orientadas a dados.
+  - **Estratégias e capacidades:** estratégias sem estado em
+    `dominio.efeito.rumor`, `gloria`, `evento` e `missao` (uma por código, com
+    parametrização para códigos equivalentes como `CartaCorsaria`); as
+    capacidades `EfeitoAtaqueMercante`, `EfeitoCombate` e `EfeitoMissao`
+    cobrem participação passiva em ataque mercante/combate e fluxos de missão
+    sem obrigar toda estratégia a aplicar carta.
+  - **Fronteira:** `FronteiraEfeitoTest` garante por importações que nenhuma
+    classe de `dominio.efeito.*` importa `Partida` fora de
+    `contexto.ContextoEfeitoPartida` nem `apresentacao`/UI; `Partida` continua
+    sendo a raiz do agregado, dona do estado, das visões e do JSON.
 - **`DiarioComandos`** registra a última sequência e os resultados idempotentes
   por jogador; reenviar a mesma sequência devolve o resultado anterior com
   `duplicado=true` sem reaplicar o comando.
@@ -462,6 +493,11 @@ jdeps --ignore-missing-deps --multi-release 25 -summary mermar-core/target/merma
 # ⇒ somente java.base e java.xml; sem nexusmod-api/slf4j/Swing/PF4J/rede
 grep -R "com.dsg.nexusmod.json\|javax.swing\|java.awt\|org.pf4j\|java.net\|org.slf4j" \
   mermar-core/src/main/java || echo "sem imports proibidos no núcleo"
+# Camada de efeitos: somente o adapter de contexto importa Partida
+grep -R "import com.dsg.nexusmod.mermar.dominio.Partida" \
+  mermar-core/src/main/java/com/dsg/nexusmod/mermar/dominio/efeito \
+  --exclude-dir=contexto || echo "somente o adapter de contexto importa Partida"
+mvn -B -pl mermar-core test -Dtest=FronteiraEfeitoTest,RegistroEfeitosTest,FronteiraDominioTest
 ```
 
 ### Arquitetura MVC e consumo da biblioteca
@@ -1276,7 +1312,12 @@ A refatoração MVC acrescentou ainda cobertura neutra no núcleo
 `ModelosApresentacaoTest`, `PrevisoesTest`) e de fronteira no plugin/rede
 (`ApresentacaoPrivacidadeECicloVidaTest`, `AdaptadorPartidaRemotaTest`,
 `BarramentoRedeAssinaturaTest`, além dos testes de rede e caracterização de
-`ConsistenciaRedeFase14Test`/`PartidaCompletaRedeTest`). O consumidor isolado
+`ConsistenciaRedeFase14Test`/`PartidaCompletaRedeTest`). A camada
+`dominio.efeito` acrescentou `FronteiraEfeitoTest` (importações entre
+`dominio.efeito`, `Partida` e `apresentacao`/UI, com o adapter de contexto
+como única exceção) e `RegistroEfeitosTest` (conteúdo dos registros RUMOR,
+GLORIA, EVENTO e MISSÃO, consulta genérica `contem`/`efeitoImplementado` e
+concordância com as allow-lists e o catálogo). O consumidor isolado
 `consumidor-teste` roda fora do reator com o JAR `mermar-core-0.0.11.jar` e
 JUnit, sem plugin, host ou rede; o comando e o resultado estão na seção
 [Arquitetura MVC e consumo da biblioteca](#arquitetura-mvc-e-consumo-da-biblioteca).

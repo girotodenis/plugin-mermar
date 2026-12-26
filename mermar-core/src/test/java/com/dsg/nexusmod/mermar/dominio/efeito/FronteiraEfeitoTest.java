@@ -21,7 +21,6 @@ class FronteiraEfeitoTest {
 	private static final Path RAIZ_MODULO = Path.of("src", "main", "java", "com", "dsg", "nexusmod", "mermar",
 			"dominio", "efeito");
 	private static final Path RAIZ_REATOR = Path.of("mermar-core").resolve(RAIZ_MODULO);
-	private static final String DIRETORIO_ADAPTER = "contexto";
 	private static final String ADAPTER_CONHECIDO = "contexto/ContextoEfeitoPartida.java";
 
 	private static final String PACOTE_DOMINIO = "com.dsg.nexusmod.mermar.dominio";
@@ -100,7 +99,7 @@ class FronteiraEfeitoTest {
 					Partida partida;
 				}
 				""";
-		assertEquals(List.of(), violacoesDeFonte("contexto/Adapter.java", somentePartida));
+		assertEquals(List.of(), violacoesDeFonte(ADAPTER_CONHECIDO, somentePartida));
 
 		String comUi = """
 				package com.dsg.nexusmod.mermar.dominio.efeito.contexto;
@@ -113,8 +112,25 @@ class FronteiraEfeitoTest {
 				}
 				""";
 		assertEquals(
-				List.of("contexto/Adapter.java: import proibido de apresentação/UI (com.dsg.nexusmod.mermar.apresentacao.Visao)"),
-				violacoesDeFonte("contexto/Adapter.java", comUi));
+				List.of(ADAPTER_CONHECIDO
+						+ ": import proibido de apresentação/UI (com.dsg.nexusmod.mermar.apresentacao.Visao)"),
+				violacoesDeFonte(ADAPTER_CONHECIDO, comUi));
+	}
+
+	@Test
+	void outroArquivoEmContextoTambemNaoPodeImportarPartida() {
+		String fonte = """
+				package com.dsg.nexusmod.mermar.dominio.efeito.contexto;
+
+				import com.dsg.nexusmod.mermar.dominio.Partida;
+
+				class OutroAdapter {
+					Partida partida;
+				}
+				""";
+		assertEquals(
+				List.of("contexto/OutroAdapter.java: import proibido de Partida (com.dsg.nexusmod.mermar.dominio.Partida)"),
+				violacoesDeFonte("contexto/OutroAdapter.java", fonte));
 	}
 
 	@Test
@@ -174,7 +190,7 @@ class FronteiraEfeitoTest {
 	}
 
 	static List<String> violacoesDeFonte(String caminhoRelativo, String conteudo) {
-		boolean adapter = caminhoRelativo.startsWith(DIRETORIO_ADAPTER + "/");
+		boolean adapter = caminhoRelativo.equals(ADAPTER_CONHECIDO);
 		List<String> violacoes = new ArrayList<>();
 		Matcher importacao = IMPORT.matcher(conteudo);
 		while (importacao.find()) {

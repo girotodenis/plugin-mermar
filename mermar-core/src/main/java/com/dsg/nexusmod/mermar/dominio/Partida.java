@@ -6145,8 +6145,12 @@ public final class Partida {
 		}
 	}
 
+	public static boolean efeitoImplementado(TipoCarta tipo, String codigo) {
+		return RegistroEfeitos.PADRAO.contem(tipo, codigo);
+	}
+
 	public static boolean efeitoRumorImplementado(String codigo) {
-		return RegistroEfeitos.PADRAO.rumor().contem(codigo);
+		return efeitoImplementado(TipoCarta.RUMOR, codigo);
 	}
 
 	private static boolean recompensaAutomaticaRumor(String codigo) {
@@ -6701,7 +6705,7 @@ public final class Partida {
 	}
 
 	public static boolean efeitoGloriaImplementado(String codigo) {
-		return RegistroEfeitos.PADRAO.gloria().contem(codigo);
+		return efeitoImplementado(TipoCarta.GLORIA, codigo);
 	}
 
 	private ResultadoEfeitoGloria aplicarEfeitoGloria(String jogadorId, long sequencia, Gloria gloria) {
