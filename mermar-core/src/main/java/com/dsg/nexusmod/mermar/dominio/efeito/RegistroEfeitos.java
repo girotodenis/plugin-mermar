@@ -52,6 +52,28 @@ import com.dsg.nexusmod.mermar.dominio.efeito.gloria.TiroFrouxo;
 import com.dsg.nexusmod.mermar.dominio.efeito.gloria.Traido;
 import com.dsg.nexusmod.mermar.dominio.efeito.gloria.Tramar;
 import com.dsg.nexusmod.mermar.dominio.efeito.gloria.VitimaDeInfluencia;
+import com.dsg.nexusmod.mermar.dominio.efeito.missao.Cacado;
+import com.dsg.nexusmod.mermar.dominio.efeito.missao.CargaPreciosa;
+import com.dsg.nexusmod.mermar.dominio.efeito.missao.CartaCorsaria;
+import com.dsg.nexusmod.mermar.dominio.efeito.missao.ColonosEmPerigo;
+import com.dsg.nexusmod.mermar.dominio.efeito.missao.ContrabandoDeArmas;
+import com.dsg.nexusmod.mermar.dominio.efeito.missao.ContratadorDeNavio;
+import com.dsg.nexusmod.mermar.dominio.efeito.missao.DataProibida;
+import com.dsg.nexusmod.mermar.dominio.efeito.missao.EscoltaReal;
+import com.dsg.nexusmod.mermar.dominio.efeito.missao.FloraDeFauna;
+import com.dsg.nexusmod.mermar.dominio.efeito.missao.FraudeSuja;
+import com.dsg.nexusmod.mermar.dominio.efeito.missao.IntimidarEstaleiro;
+import com.dsg.nexusmod.mermar.dominio.efeito.missao.LillyLivre;
+import com.dsg.nexusmod.mermar.dominio.efeito.missao.MagiaNegra;
+import com.dsg.nexusmod.mermar.dominio.efeito.missao.MateAEscoriaPirata;
+import com.dsg.nexusmod.mermar.dominio.efeito.missao.MercadoresFrancesesDevemMorrer;
+import com.dsg.nexusmod.mermar.dominio.efeito.missao.OPaiDaDesculpa;
+import com.dsg.nexusmod.mermar.dominio.efeito.missao.OPerito;
+import com.dsg.nexusmod.mermar.dominio.efeito.missao.PostosComerciaisHolandeses;
+import com.dsg.nexusmod.mermar.dominio.efeito.missao.ReunirInformacao;
+import com.dsg.nexusmod.mermar.dominio.efeito.missao.ReunirPoder;
+import com.dsg.nexusmod.mermar.dominio.efeito.missao.SigaOCaminho;
+import com.dsg.nexusmod.mermar.dominio.efeito.missao.TransporteDePrisioneiro;
 import com.dsg.nexusmod.mermar.dominio.efeito.rumor.ADamaDeBranco;
 import com.dsg.nexusmod.mermar.dominio.efeito.rumor.Abandonado;
 import com.dsg.nexusmod.mermar.dominio.efeito.rumor.AlanMacCall;
@@ -82,7 +104,8 @@ import com.dsg.nexusmod.mermar.dominio.efeito.rumor.VisitaAoMarques;
  * Fonte única dos códigos de efeito implementados por família. O registro RUMOR
  * aponta para estratégias {@link EfeitoRumor}; o registro GLORIA aponta para
  * estratégias {@link EfeitoGloria}; o registro EVENTO aponta para estratégias
- * {@link EfeitoEvento}.
+ * {@link EfeitoEvento}; o registro MISSAO aponta para estratégias
+ * {@link EfeitoMissao}.
  */
 public final class RegistroEfeitos {
 
@@ -94,6 +117,7 @@ public final class RegistroEfeitos {
 	private final Registro<EfeitoRumor> rumor;
 	private final Registro<EfeitoGloria> gloria;
 	private final Registro<EfeitoEvento> evento;
+	private final Registro<EfeitoMissao> missao;
 
 	private RegistroEfeitos() {
 		this.rumor = new Registro<>(Map.ofEntries(
@@ -171,6 +195,33 @@ public final class RegistroEfeitos {
 				entradaEvento(EfeitoCarta.PRAGA, Praga.INSTANCIA),
 				entradaEvento(EfeitoCarta.TEMPESTADE, Tempestade.INSTANCIA),
 				entradaEvento(EfeitoCarta.NPC_ENTRADA, NpcEntrada.INSTANCIA)));
+		this.missao = new Registro<>(Map.ofEntries(
+				entradaMissao(EfeitoCarta.CACADO, Cacado.INSTANCIA),
+				entradaMissao(EfeitoCarta.FLORA_DE_FAUNA, FloraDeFauna.INSTANCIA),
+				entradaMissao(EfeitoCarta.CARTA_HOLANDESA_DE_CORSO, CartaCorsaria.HOLANDA),
+				entradaMissao(EfeitoCarta.O_PAI_DA_DESCULPA, OPaiDaDesculpa.INSTANCIA),
+				entradaMissao(EfeitoCarta.CONTRABANDO_DE_ARMAS, ContrabandoDeArmas.INSTANCIA),
+				entradaMissao(EfeitoCarta.MAGIA_NEGRA, MagiaNegra.INSTANCIA),
+				entradaMissao(EfeitoCarta.CARTA_FRANCESA_DE_CORSO, CartaCorsaria.FRANCA),
+				entradaMissao(EfeitoCarta.DATA_PROIBIDA, DataProibida.INSTANCIA),
+				entradaMissao(EfeitoCarta.MERCADORES_FRANCESES_DEVEM_MORRER,
+						MercadoresFrancesesDevemMorrer.INSTANCIA),
+				entradaMissao(EfeitoCarta.REUNIR_PODER, ReunirPoder.INSTANCIA),
+				entradaMissao(EfeitoCarta.CARTA_ESPANHOLA_DE_CORSO, CartaCorsaria.ESPANHA),
+				entradaMissao(EfeitoCarta.MATE_A_ESCORIA_PIRATA, MateAEscoriaPirata.INSTANCIA),
+				entradaMissao(EfeitoCarta.REUNIR_INFORMACAO, ReunirInformacao.INSTANCIA),
+				entradaMissao(EfeitoCarta.SIGA_O_CAMINHO, SigaOCaminho.INSTANCIA),
+				entradaMissao(EfeitoCarta.CARTA_INGLESA_DE_CORSO, CartaCorsaria.INGLATERRA),
+				entradaMissao(EfeitoCarta.POSTOS_COMERCIAIS_HOLANDESES, PostosComerciaisHolandeses.INSTANCIA),
+				entradaMissao(EfeitoCarta.FRAUDE_SUJA, FraudeSuja.INSTANCIA),
+				entradaMissao(EfeitoCarta.COLONOS_EM_PERIGO, ColonosEmPerigo.INSTANCIA),
+				entradaMissao(EfeitoCarta.CARGA_PRECIOSA, CargaPreciosa.INSTANCIA),
+				entradaMissao(EfeitoCarta.LILLY_LIVRE, LillyLivre.INSTANCIA),
+				entradaMissao(EfeitoCarta.CONTRATADOR_DE_NAVIO, ContratadorDeNavio.INSTANCIA),
+				entradaMissao(EfeitoCarta.TRANSPORTE_DE_PRISIONEIRO, TransporteDePrisioneiro.INSTANCIA),
+				entradaMissao(EfeitoCarta.ESCOLTA_REAL, EscoltaReal.INSTANCIA),
+				entradaMissao(EfeitoCarta.INTIMIDAR_ESTALEIRO, IntimidarEstaleiro.INSTANCIA),
+				entradaMissao(EfeitoCarta.O_PERITO, OPerito.INSTANCIA)));
 	}
 
 	private static Map.Entry<String, EfeitoEvento> entradaEvento(String codigo, EfeitoEvento estrategia) {
@@ -185,6 +236,10 @@ public final class RegistroEfeitos {
 		return Map.entry(codigo, estrategia);
 	}
 
+	private static Map.Entry<String, EfeitoMissao> entradaMissao(String codigo, EfeitoMissao estrategia) {
+		return Map.entry(codigo, estrategia);
+	}
+
 	public Registro<EfeitoRumor> rumor() {
 		return rumor;
 	}
@@ -195,6 +250,10 @@ public final class RegistroEfeitos {
 
 	public Registro<EfeitoEvento> evento() {
 		return evento;
+	}
+
+	public Registro<EfeitoMissao> missao() {
+		return missao;
 	}
 
 	public static final class Registro<E> {

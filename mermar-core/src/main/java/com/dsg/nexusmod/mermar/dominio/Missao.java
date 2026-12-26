@@ -8,6 +8,8 @@ import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
 
+import com.dsg.nexusmod.mermar.dominio.efeito.EfeitoMissao;
+import com.dsg.nexusmod.mermar.dominio.efeito.RegistroEfeitos;
 import com.dsg.nexusmod.mermar.dominio.json.ObjetoJson;
 
 /**
@@ -86,7 +88,8 @@ public final class Missao {
 		}
 		if (detalhes.conclusaoMissao() == TipoConclusaoMissao.RASTREAR_NO_MAR
 				&& metadado("conclusao-zona").isBlank()
-				&& !EfeitoCarta.SIGA_O_CAMINHO.equals(detalhes.efeito().codigo())) {
+				&& !RegistroEfeitos.PADRAO.missao().obter(detalhes.efeito().codigo())
+						.map(EfeitoMissao::permiteRastreioSemZonaConclusao).orElse(false)) {
 			return "zona de conclusão (conclusao-zona) ausente";
 		}
 		if (detalhes.conclusaoMissao() == TipoConclusaoMissao.TRANSPORTE_ENTRE_PORTOS

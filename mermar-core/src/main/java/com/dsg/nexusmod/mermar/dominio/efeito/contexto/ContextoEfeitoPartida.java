@@ -83,6 +83,11 @@ public final class ContextoEfeitoPartida
 	}
 
 	@Override
+	public void adicionarPostoMissao(String jogadorId, String missaoId, String portoId) {
+		acesso.adicionarPostoMissao(jogadorId, missaoId, portoId);
+	}
+
+	@Override
 	public int adicionarRecompensa(String jogadorId, Nacao nacao, int pontos, String motivo) {
 		return partida.adicionarRecompensa(jogadorId, nacao, pontos, motivo);
 	}
@@ -378,6 +383,11 @@ public final class ContextoEfeitoPartida
 	}
 
 	@Override
+	public void exigirAtividadeMissaoNaoUsada(String jogadorId, long sequencia) {
+		acesso.exigirAtividadeMissaoNaoUsada(jogadorId, sequencia);
+	}
+
+	@Override
 	public boolean falharMissao(Missao missao, String jogadorId, String motivo) {
 		return acesso.falharMissao(missao, jogadorId, motivo);
 	}
@@ -464,6 +474,11 @@ public final class ContextoEfeitoPartida
 	}
 
 	@Override
+	public Nacao nacaoDe(String valor) {
+		return acesso.nacaoDe(valor);
+	}
+
+	@Override
 	public Navio navioDoJogador(String jogadorId) {
 		return acesso.navioDoJogador(jogadorId);
 	}
@@ -526,6 +541,11 @@ public final class ContextoEfeitoPartida
 	@Override
 	public boolean portoEhFrances(String portoId) {
 		return acesso.portoEhFrances(portoId);
+	}
+
+	@Override
+	public boolean alvoEhPirata(String alvoId) {
+		return acesso.alvoEhPirata(alvoId);
 	}
 
 	@Override
@@ -601,6 +621,11 @@ public final class ContextoEfeitoPartida
 	@Override
 	public void reduzirAcoesNoTurno(String jogadorId, int quantidade) {
 		acesso.reduzirAcoesNoTurno(jogadorId, quantidade);
+	}
+
+	@Override
+	public void registrarAtividadeMissao(String jogadorId) {
+		acesso.registrarAtividadeMissao(jogadorId);
 	}
 
 	@Override

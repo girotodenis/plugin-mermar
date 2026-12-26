@@ -96,6 +96,43 @@ class RegistroEfeitosTest {
 			EfeitoCarta.OBSERVADOR,
 			EfeitoCarta.CAPITAO_ATIRADOR);
 
+	private static final Set<String> EVENTO_ESPERADOS = Set.of(
+			EfeitoCarta.GUERRA_E_PAZ,
+			EfeitoCarta.CLEMENCIA,
+			EfeitoCarta.ATAQUE_SAN_JUAN,
+			EfeitoCarta.MUITO_QUIETO,
+			EfeitoCarta.FORTE_NO_CRIME,
+			EfeitoCarta.PRAGA,
+			EfeitoCarta.TEMPESTADE,
+			EfeitoCarta.NPC_ENTRADA);
+
+	private static final Set<String> MISSAO_ESPERADOS = Set.of(
+			EfeitoCarta.CACADO,
+			EfeitoCarta.FLORA_DE_FAUNA,
+			EfeitoCarta.CARTA_HOLANDESA_DE_CORSO,
+			EfeitoCarta.O_PAI_DA_DESCULPA,
+			EfeitoCarta.CONTRABANDO_DE_ARMAS,
+			EfeitoCarta.MAGIA_NEGRA,
+			EfeitoCarta.CARTA_FRANCESA_DE_CORSO,
+			EfeitoCarta.DATA_PROIBIDA,
+			EfeitoCarta.MERCADORES_FRANCESES_DEVEM_MORRER,
+			EfeitoCarta.REUNIR_PODER,
+			EfeitoCarta.CARTA_ESPANHOLA_DE_CORSO,
+			EfeitoCarta.MATE_A_ESCORIA_PIRATA,
+			EfeitoCarta.REUNIR_INFORMACAO,
+			EfeitoCarta.SIGA_O_CAMINHO,
+			EfeitoCarta.CARTA_INGLESA_DE_CORSO,
+			EfeitoCarta.POSTOS_COMERCIAIS_HOLANDESES,
+			EfeitoCarta.FRAUDE_SUJA,
+			EfeitoCarta.COLONOS_EM_PERIGO,
+			EfeitoCarta.CARGA_PRECIOSA,
+			EfeitoCarta.LILLY_LIVRE,
+			EfeitoCarta.CONTRATADOR_DE_NAVIO,
+			EfeitoCarta.TRANSPORTE_DE_PRISIONEIRO,
+			EfeitoCarta.ESCOLTA_REAL,
+			EfeitoCarta.INTIMIDAR_ESTALEIRO,
+			EfeitoCarta.O_PERITO);
+
 	@Test
 	void registroRumorContemExatamenteOsCodigosDaAllowListAtual() {
 		var rumor = RegistroEfeitos.PADRAO.rumor();
@@ -124,7 +161,8 @@ class RegistroEfeitosTest {
 
 	@Test
 	void codigoNuloVazioOuDesconhecidoNaoEstaContidoEmNenhumaFamilia() {
-		for (var registro : List.of(RegistroEfeitos.PADRAO.rumor(), RegistroEfeitos.PADRAO.gloria())) {
+		for (var registro : List.of(RegistroEfeitos.PADRAO.rumor(), RegistroEfeitos.PADRAO.gloria(),
+				RegistroEfeitos.PADRAO.evento(), RegistroEfeitos.PADRAO.missao())) {
 			assertFalse(registro.contem(null));
 			assertFalse(registro.contem(""));
 			assertFalse(registro.contem("EFEITO_INEXISTENTE"));
@@ -132,6 +170,36 @@ class RegistroEfeitosTest {
 			assertTrue(registro.obter("").isEmpty());
 			assertTrue(registro.obter("EFEITO_INEXISTENTE").isEmpty());
 		}
+	}
+
+	@Test
+	void registroMissaoContemExatamenteOs25CodigosDoCatalogo() {
+		var missao = RegistroEfeitos.PADRAO.missao();
+		assertEquals(25, missao.codigos().size());
+		assertEquals(MISSAO_ESPERADOS, missao.codigos());
+		for (String codigo : MISSAO_ESPERADOS) {
+			assertTrue(missao.contem(codigo), codigo);
+			assertTrue(missao.obter(codigo).isPresent(), codigo);
+		}
+		for (String codigo : List.of(EfeitoCarta.MISSAO_PADRAO, "MISSAO_TESTE")) {
+			assertFalse(missao.contem(codigo), codigo);
+			assertTrue(missao.obter(codigo).isEmpty(), codigo);
+		}
+
+		List<Carta> cartasMissao = CatalogoXml.carregar().cartas(TipoCarta.MISSAO);
+		Set<String> codigosCatalogo = new HashSet<>();
+		for (Carta carta : cartasMissao) {
+			codigosCatalogo.add(carta.detalhes().efeito().codigo());
+		}
+		assertEquals(25, cartasMissao.size());
+		assertEquals(MISSAO_ESPERADOS, codigosCatalogo);
+	}
+
+	@Test
+	void registrosRumorGloriaEventoPermanecemIntactos() {
+		assertEquals(RUMOR_ESPERADOS, RegistroEfeitos.PADRAO.rumor().codigos());
+		assertEquals(GLORIA_ESPERADOS, RegistroEfeitos.PADRAO.gloria().codigos());
+		assertEquals(EVENTO_ESPERADOS, RegistroEfeitos.PADRAO.evento().codigos());
 	}
 
 	@Test

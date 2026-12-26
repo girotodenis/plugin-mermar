@@ -14,18 +14,18 @@ Regras:
 
 ## Estado atual
 
-- **Fase atual:** Fase 5 — concluída; próxima é a Fase 6 (pendente).
+- **Fase atual:** Fase 6 — concluída; próxima é a Fase 7 (pendente).
 - **Política de commits (instrução do usuário, 2026-12-26):** a partir da
   conclusão da Fase 4, o orquestrador faz **commit local** ao concluir cada
   fase (mensagem descritiva + trailer `Co-authored-by`). Fases 1–3 estavam
   sem commit e serão incluídas no primeiro commit (Fase 4).
-- **Última atualização:** 2026-12-26 (Fase 5 concluída; commit local da fase).
+- **Última atualização:** 2026-12-26 (Fase 6 concluída; commit local da fase).
 - **Resumo executivo:** plano fragmentado em `docs/plano/efeitos` (Parte I:
   efeitos de cartas, fases 1–7; Parte II: melhorias arquiteturais, fases 8–17).
-  Fases 1–5 concluídas: inventário consolidado; camada `dominio.efeito` com
-  contextos/adapter/registro; famílias RUMOR (26), GLORIA (37) e EVENTO (8)
-  migradas para estratégias com dispatch via registro; capacidades de ataque
-  mercante/combate extraídas; 8 especialistas GLORIA fora do registro.
+  Fases 1–6 concluídas: inventário consolidado; camada `dominio.efeito` com
+  contextos/adapter/registro; famílias RUMOR (26), GLORIA (37), EVENTO (8) e
+  MISSÃO (25) migradas para estratégias/capacidades via registro; 8
+  especialistas GLORIA fora do registro. Falta a Fase 7 (consolidação).
 - **Linha de base de testes (2026-12-26, commit de código `09134b8`):**
   `mvn -B -pl mermar-core test` → BUILD SUCCESS, 618 testes, 0 falhas;
   `mvn -B -pl plugin-mermar -am test` → reator SUCCESS (plugin 390 testes,
@@ -41,7 +41,7 @@ Regras:
 | 3 — Piloto RUMOR | `03-fase-3-piloto-rumor.md` | concluída | 2026-12-26 | 2026-12-26 | core 629 + plugin 390 verdes; 26 estratégias ativas | D-011 (jogadorId); dispatch sem switch; 21 órfãos removidos |
 | 4 — GLORIA e capacidades passivas | `04-fase-4-gloria-e-capacidades-passivas.md` | concluída | 2026-12-26 | 2026-12-26 | core 629 + plugin 390 verdes; capacidades de ataque/combate ativas | 37 estratégias; 8 especialistas fora; D-012 (sem capacidades de turno/teste sem consumidor); 44 órfãos removidos; commit local da fase |
 | 5 — EVENTO | `05-fase-5-evento.md` | concluída | 2026-12-26 | 2026-12-26 | core 629 + plugin 390 verdes | 8 estratégias (7 + `NPC_ENTRADA`); dispatch via registro; 7 órfãos removidos; regras inline de turno/CLEMENCIA para Fase 7 |
-| 6 — MISSÃO | `06-fase-6-missao.md` | pendente | — | — | — | 25 códigos |
+| 6 — MISSÃO | `06-fase-6-missao.md` | concluída | 2026-12-26 | 2026-12-26 | core 631 + plugin 390 verdes | 25 códigos registrados; `CartaCorsaria` atende os 4 de corso; hooks/capacidades `EfeitoMissao`; nenhum literal de missão em `Partida`; commit local |
 | 7 — Consolidação e limpeza | `07-fase-7-consolidacao-e-limpeza.md` | pendente | — | — | — | fechamento da Parte I |
 | 8 — Decisões pendentes tipadas | `08-fase-8-decisoes-pendentes-tipadas.md` | pendente | — | — | — | sem callbacks no agregado |
 | 9 — Combate encapsulado | `09-fase-9-combate-encapsulado.md` | pendente | — | — | — | máquina de estados; alto risco |
@@ -154,25 +154,23 @@ Formato ao registrar:
 
 ## Handoff para a próxima subtarefa
 
-- Próxima subtarefa: **Fase 6 — MISSÃO** (arquivo `06-fase-6-missao.md`).
-  Fase 5 concluída e validada; sem bloqueio aberto.
+- Próxima subtarefa: **Fase 7 — Consolidação e limpeza** (arquivo
+  `07-fase-7-consolidacao-e-limpeza.md`). Fase 6 concluída e validada; sem
+  bloqueio aberto.
 - Ler: `00-contexto-arquitetura.md`, `memoria.md` (Estado atual, Decisões,
-  Descobertas, Handoff), `06-fase-6-missao.md` e `inventario-efeitos.md`
-  (somente a seção `## Família MISSAO`).
-- Estado criado pela Fase 5: 8 estratégias `EfeitoEvento` em
-  `dominio.efeito.evento`; `RegistroEfeitos.PADRAO.evento()` é
-  `Registro<EfeitoEvento>`; `aplicarEfeitoEvento` é porta fina sobre o registro
-  (entradaNpc/`NPC_ENTRADA` → `NpcEntrada`; código vazio → placeholder
-  bloqueado; ausente → "não implementado nesta fase"); 7 métodos órfãos
-  removidos; `ContextoEfeitoEvento`/adapter sem mudanças (já bastavam).
-- Atenção na Fase 6: MISSÃO não tem dispatcher único — regras inline em
-  conclusão, expiração, rastreio, ataques e recompensas; `nacaoCorsaria`;
-  `CartasCatalogo`/`Preparacao` não devem quebrar; `MISSAO_PADRAO`/`MISSAO_TESTE`
-  fora do catálogo oficial; divergências documentadas no inventário.
-- Nota da Fase 5 para a Fase 7: `if`s inline de `CLEMENCIA`/`PRAGA`/
+  Descobertas, Handoff), `07-fase-7-consolidacao-e-limpeza.md` e
+  `inventario-efeitos.md` (seções necessárias).
+- Estado criado pelas Fases 1–6: `dominio.efeito` com records/contextos/
+  `RegistroEfeitos` (RUMOR 26, GLORIA 37, EVENTO 8, MISSÃO 25), adapter único
+  `ContextoEfeitoPartida` (+`AcessoEfeitos`), `FronteiraEfeitoTest`; RUMOR/
+  GLORIA/EVENTO com dispatch fino via registro; MISSÃO via capacidades/hooks
+  `EfeitoMissao`; capacidades `EfeitoAtaqueMercante`/`EfeitoCombate`.
+- Pendências para a Fase 7: `if`s inline de `CLEMENCIA`/`PRAGA`/
   `ATAQUE_SAN_JUAN`/`TEMPESTADE` em `aplicarInicioDeTurno`/`aplicarFimDeTurno`/
   `intensidadeTempestadeAtual`/`portaBloqueadaPorPraga`/`executarPerdaoClemencia`
-  permanecem em `Partida` de propósito nesta fase.
+  (Fase 5); decisões em aberto A-003/A-004; rodar `mvn test` na raiz e
+  revisar critérios globais no `README.md`.
+- Política de commits (D-013): commit local ao fim de cada fase.
 
 ## Registro de execução
 
@@ -738,4 +736,136 @@ Entradas append-only, uma por subtarefa, no formato abaixo.
 - Pendências/riscos: nenhum bloqueio.
 - Próximo passo: Fase 6 — MISSÃO.
 - Bloco `Atualização de memória` do executor (resumido): Fase 5 concluída,
+  validada e commitada localmente.
+
+### [2026-12-26] Fase 6.1 — Interface `EfeitoMissao`, registro de missão e `CartaCorsaria`
+
+- Objetivo: ajustar `EfeitoMissao` para participar do registro, criar
+  `CartaCorsaria` parametrizada pelos 4 códigos de corso e delegar
+  `Partida.nacaoCorsaria` ao registro.
+- Alterações (arquivos): `EfeitoMissao` passou a estender
+  `RegistroEfeitos.EstrategiaEfeito` (defaults mantidos); criado
+  `dominio/efeito/missao/CartaCorsaria.java` (enum `HOLANDA`, `FRANCA`,
+  `ESPANHA`, `INGLATERRA`); `RegistroEfeitos` ganhou `missao()`
+  (`Registro<EfeitoMissao>`) com os 4 códigos de corso; `Partida.nacaoCorsaria`
+  consulta `missao()` (`missao == null → null`, presente → `nacaoCorsaria()`,
+  ausente → `null`).
+- Comandos/testes e resultado: targeted
+  `MissaoTest,MissaoEfeitosTest,ResolucaoMissaoTest,FronteiraEfeitoTest,RegistroEfeitosTest`
+  → 60 testes, 0 falhas; `mvn -B -pl mermar-core test` → 629 testes, 0 falhas.
+- Decisões tomadas: registro de missão parcial e explícito (sem placeholders);
+  `CartaCorsaria` enum sem estado; nenhum hook adicional além dos defaults.
+- Pendências/riscos: demais 21 códigos para 6.2/6.3.
+- Próximo passo: 6.2 — validações e conclusões específicas de porto.
+- Bloco `Atualização de memória` do executor (resumido): `CartaCorsaria` criada
+  e registrada; `nacaoCorsaria` via registro; core 629 verdes.
+
+### [2026-12-26] Fase 6.2 — Regras de MISSÃO no fluxo de porto, prazo, pós-conclusão e JSON
+
+- Objetivo: migrar regras por código de `FRAUDE_SUJA`, `CARGA_PRECIOSA`,
+  `POSTOS_COMERCIAIS_HOLANDESES`, `INTIMIDAR_ESTALEIRO`, `O_PAI_DA_DESCULPA`,
+  `ESCOLTA_REAL`, `MATE_A_ESCORIA_PIRATA` e `MERCADORES_FRANCESES_DEVEM_MORRER`
+  (porto, progresso, prazo, pós-conclusão e JSON privado).
+- Alterações (arquivos): `EfeitoMissao` (hooks default +
+  records `ResultadoProgresso`, `RecompensaConclusao`,
+  `TesteSequenciaConclusao`), `ContextoEfeitoMissao`/`ContextoEfeitoPartida`/
+  `AcessoEfeitos` (`rejeitar`, `exigirAtividadeMissaoNaoUsada`,
+  `registrarAtividadeMissao`, `adicionarPostoMissao`, `nacaoDe`),
+  `RegistroEfeitos` (+8 estratégias em `missao()`), `Partida` (pontos de
+  missão da 6.2 via registro+capacidades); criadas 8 estratégias em
+  `dominio.efeito.missao` (`FraudeSuja`, `CargaPreciosa`,
+  `PostosComerciaisHolandeses`, `IntimidarEstaleiro`, `OPaiDaDesculpa`,
+  `EscoltaReal`, `MateAEscoriaPirata`, `MercadoresFrancesesDevemMorrer`).
+- Comandos/testes e resultado: targeted 81 testes verdes; `mermar-core` 629
+  verdes; `plugin-mermar -am` 390 verdes (reator SUCCESS).
+- Decisões tomadas: progresso de POSTOS executado pela estratégia via contexto;
+  conclusão de INTIMIDAR_ESTALEIRO por `concluirForaDoPorto` + hooks; CARGA_PRECIOSA
+  valida porto próprio e devolve `RecompensaConclusao`; O_PAI_DA_DESCULPA
+  fornece dois testes via `testesSequenciaConclusao` com fallback genérico.
+- Pendências/riscos: fluxos externos e demais códigos para 6.3/6.4.
+- Próximo passo: 6.3 — fluxos externos e registro completo.
+- Bloco `Atualização de memória` do executor (resumido): 8 estratégias criadas
+  e registradas; hooks/contexto mínimos; core 629 e plugin 390 verdes.
+
+### [2026-12-26] Fase 6.3 — Regras de MISSÃO em fluxos externos e registro completo (25 códigos)
+
+- Objetivo: migrar verificações inline de missão em rastreio, ataque mercante,
+  venda, combate de tripulação e bônus pós-combate para o registro +
+  capacidades, completar o registro com os 25 códigos e adicionar teste do
+  inventário do registro.
+- Alterações (arquivos): criados `Cacado`, `FloraDeFauna`,
+  `ContrabandoDeArmas`, `MagiaNegra`, `ReunirPoder`, `ReunirInformacao`,
+  `ColonosEmPerigo`, `LillyLivre`, `TransporteDePrisioneiro`, `DataProibida`,
+  `SigaOCaminho`, `OPerito` e `ContratadorDeNavio` em
+  `dominio/efeito/missao/`; ajustados `CartaCorsaria`, `FraudeSuja`,
+  `MercadoresFrancesesDevemMorrer`; `RegistroEfeitos.missao()` passou de 12
+  para exatamente 25 códigos; `EfeitoMissao` ganhou hooks (`concluiRastreioPirata`,
+  `permiteRastreioSemZonaConclusao`, `suspendeRecompensaAcaoAtaqueMercante`,
+  `suspendeGloriaSaqueAtaqueMercante`, `bonusAtaqueMercante`,
+  `contaEventoAtaqueMercante`, `ajusteVenda`, `aoVencerCombateTripulacao`,
+  `bonusPorDerrotaMercadorFrances`) e records `AjusteVenda`/`ResultadoBonusEvento`;
+  `ContextoEfeitoMissao`/adapter ganharam `alvoEhPirata`; `Partida` migrou
+  `concluirRastreio`, `iniciarAtaqueMercante`, `resolverAtaqueMercante`,
+  `executarVendaPorto`, `concluirMissaoPorCombateTripulacao` e
+  `concederBonusMercadoresFranceses`; `Missao.motivoPlaceholder` consulta o
+  registro; `RegistroEfeitosTest` ganhou testes dos 25 códigos e das famílias.
+- Comandos/testes e resultado: foco 115 testes verdes; `mermar-core` 631
+  verdes; `plugin-mermar -am` 390 verdes.
+- Decisões tomadas: conclusão de `ATAQUE_MERCANTE`, `DERROTAR_PIRATA` e
+  `DERROTAR_EMBARCACAO` permanece genérica por
+  `TipoConclusaoMissao`/`recompensaOuro`; `INTIMIDAR_ESTALEIRO` em
+  `executarCompraModificacao` ainda por `possuiBeneficioMissao` (tratado na 6.4).
+- Pendências/riscos: flakiness pré-existente de `MenuAcoesFlutuanteTest`;
+  checagens de apresentação em `plugin-mermar` fora do escopo de domínio.
+- Próximo passo: 6.4 — limpeza final e validação.
+- Bloco `Atualização de memória` do executor (resumido): 25 códigos registrados;
+  verificações externas migradas; core 631 e plugin 390 verdes.
+
+### [2026-12-26] Fase 6.4 — Limpeza final de MISSÃO e validação
+
+- Objetivo: migrar a última regra inline por código de missão
+  (`INTIMIDAR_ESTALEIRO` em `executarCompraModificacao`), confirmar ausência
+  de regras por código de missão fora de `dominio.efeito` e de métodos
+  órfãos, e validar a Fase 6.
+- Alterações (arquivos): `EfeitoMissao` ganhou
+  `record BeneficioCompraModificacao(int custo, String rotulo)` e hook default
+  `beneficioCompraModificacao(...)`; `IntimidarEstaleiro` consulta
+  `possuiBeneficioMissao` e retorna `(1, INTIMIDAR_ESTALEIRO)`; em
+  `Partida.executarCompraModificacao`, o `else if` por código foi trocado por
+  consulta às estratégias de `RegistroEfeitos.PADRAO.missao()` com
+  `codigos().stream().sorted()` (determinismo), preservando precedência
+  (`ZONA_ST_JOHN` → habilidade → missão → `naviosBaratos`), cálculo via
+  `RegrasEstaleiro.custoModificacao` e JSON.
+- Verificação: grep dos 25 códigos de MISSÃO em `mermar-core/src/main/java`
+  fora de `dominio/efeito` e `EfeitoCarta.java` sem ocorrências; `Partida`
+  sem regras por código de missão; referências restantes são
+  RUMOR/GLORIA/EVENTO. Nenhum método privado órfão encontrado (439 privados
+  varridos).
+- Comandos/testes e resultado: targeted 136 testes, 0 falhas; `mermar-core`
+  631 testes, 0 falhas; `plugin-mermar -am` BUILD SUCCESS (core 631, plugin
+  390, adaptador de rede 55).
+- Decisões tomadas: hook sem `Missao` (benefício é estado ativado); varredura
+  ordenada por código.
+- Pendências/riscos: nenhum bloqueio.
+- Próximo passo: consolidação da Fase 6 e Fase 7.
+- Bloco `Atualização de memória` do executor (resumido): Fase 6.4 concluída;
+  última regra inline de missão migrada; sem literais de missão em `Partida`;
+  core 631 e plugin 390 verdes.
+
+### [2026-12-26] Fase 6.5 — Validação e consolidação da Fase 6
+
+- Objetivo: validar a Fase 6 nos dois escopos e cumprir D-013.
+- Alterações (arquivos): nenhuma de código; atualizada `memoria.md`; commit
+  local da Fase 6.
+- Comandos/testes e resultado: orquestrador executou
+  `mvn -B -pl mermar-core test` → BUILD SUCCESS, 631 testes, 0 falhas; e
+  `mvn -B -pl plugin-mermar -am test` → BUILD SUCCESS, plugin 390 testes, 0
+  falhas. Revisado escopo (`Missao.java`, `Partida.java`, `EfeitoMissao`,
+  `ContextoEfeitoMissao`, `RegistroEfeitos`, adapter, `RegistroEfeitosTest`,
+  `dominio/efeito/missao/`).
+- Decisões tomadas: nenhuma nova.
+- Pendências/riscos: nenhum bloqueio; `RegistroEfeitosTest` agora cobre as 25
+  missões e a integridade das demais famílias.
+- Próximo passo: Fase 7 — Consolidação e limpeza.
+- Bloco `Atualização de memória` do executor (resumido): Fase 6 concluída,
   validada e commitada localmente.

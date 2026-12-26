@@ -12,6 +12,7 @@ import com.dsg.nexusmod.mermar.dominio.Nacao;
 import com.dsg.nexusmod.mermar.dominio.Pericia;
 import com.dsg.nexusmod.mermar.dominio.Porto;
 import com.dsg.nexusmod.mermar.dominio.PosicaoNavio;
+import com.dsg.nexusmod.mermar.dominio.RegraJogoException;
 import com.dsg.nexusmod.mermar.dominio.Rumor;
 import com.dsg.nexusmod.mermar.dominio.TestePericia;
 import com.dsg.nexusmod.mermar.dominio.TipoCarta;
@@ -63,6 +64,12 @@ public interface ContextoEfeitoMissao {
 
 	Set<String> portosMissao(String jogadorId, String missaoId);
 
+	void adicionarPostoMissao(String jogadorId, String missaoId, String portoId);
+
+	void exigirAtividadeMissaoNaoUsada(String jogadorId, long sequencia);
+
+	void registrarAtividadeMissao(String jogadorId);
+
 	int contadorMissao(String jogadorId, String missaoId);
 
 	int incrementarContadorMissao(String jogadorId, String missaoId);
@@ -91,6 +98,10 @@ public interface ContextoEfeitoMissao {
 
 	boolean portoEhFrances(String portoId);
 
+	boolean alvoEhPirata(String alvoId);
+
+	Nacao nacaoDe(String valor);
+
 	boolean possuiTabuleiro();
 
 	Optional<Porto> porto(String portoId);
@@ -100,4 +111,6 @@ public interface ContextoEfeitoMissao {
 	void registrarEventoPublico(String jogadorId, String acao, String detalhePublico);
 
 	void registrarMensagemPrivada(String jogadorId, String texto);
+
+	RegraJogoException rejeitar(String jogadorId, long sequencia, String codigo, String mensagem);
 }
