@@ -12,22 +12,56 @@ import java.io.InputStream;
 import java.io.OutputStream;
 import java.net.ServerSocket;
 import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicBoolean;
+import java.util.concurrent.atomic.AtomicInteger;
 import java.util.concurrent.atomic.AtomicReference;
 import java.util.function.BooleanSupplier;
 
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
 
 import com.dsg.nexusmod.mermar.dominio.Catalogo;
 import com.dsg.nexusmod.mermar.recursos.CatalogoXml;
 
 class SessaoRedePublicacaoTest {
 
-	private static final Path BINARIO_FALSO = Path.of("/fake/bore");
+	private static final Path BINARIO_FALSO = Path.of("/fake/zrok2");
+	private static final String LINHA_URL = "{\"level\":\"INFO\",\"msg\":\"access your zrok share at the following "
+			+ "endpoints:\\n https://sala-test.shares.zrok.io\"}\n";
+
+	@TempDir
+	Path tempDir;
+
+	private Path zrokHabilitado() throws IOException {
+		Path dir = tempDir.resolve("zrok-" + System.nanoTime());
+		Files.createDirectories(dir);
+		Files.writeString(dir.resolve("environment.json"), "{\"zrok_token\":\"x\"}");
+		return dir;
+	}
+
+	private static final class GatewayFalso implements GatewayLocal {
+
+		private final int porta;
+		private final AtomicReference<Integer> portaJogo = new AtomicReference<>();
+
+		private GatewayFalso(int porta) {
+			this.porta = porta;
+		}
+
+		@Override
+		public int porta() {
+			return porta;
+		}
+
+		@Override
+		public void parar() {
+		}
+	}
 
 	private static SessaoRede sessao(ConfiguracaoRede configuracao, ConfiguracaoPublicacao publicacao,
 			TunelPublico tunel) {
@@ -43,27 +77,31 @@ class SessaoRedePublicacaoTest {
 	void publicaSalaComPortaRealDoServidorECicloDeVida() throws Exception {
 		int porta = portaDisponivel();
 		ConfiguracaoRede configuracao = configuracao(porta);
-		ConfiguracaoPublicacao publicacao = new ConfiguracaoPublicacao(true, "bore.teste", "", 2000, "");
+		ConfiguracaoPublicacao publicacao = new ConfiguracaoPublicacao(true, "", 2000, "");
 		AtomicReference<List<String>> comando = new AtomicReference<>();
-		ProcessoFalso processo = new ProcessoFalso(
-				new EntradaBloqueante("INFO listening at bore.teste:45678\n"));
+		ProcessoFalso processo = new ProcessoFalso(new EntradaBloqueante(LINHA_URL));
+		GatewayFalso gateway = new GatewayFalso(18090);
 		TunelPublico tunel = new TunelPublico(argumentos -> {
 			comando.set(argumentos);
 			return processo;
-		}, cfg -> BINARIO_FALSO);
+		}, cfg -> BINARIO_FALSO, portaJogo -> {
+			gateway.portaJogo.set(portaJogo);
+			return gateway;
+		}, zrokHabilitado());
 		try (SessaoRede sessao = sessao(configuracao, publicacao, tunel)) {
 			FalhaConexaoException semSala = assertThrows(FalhaConexaoException.class, sessao::publicarSala);
 			assertTrue(semSala.getMessage().contains("anfitrião"));
 
 			sessao.hospedar("Sala Publicada", "Host", porta);
 			EnderecoPublico endereco = sessao.publicarSala().get(2, TimeUnit.SECONDS);
-			assertEquals("bore.teste", endereco.host());
-			assertEquals(45678, endereco.porta());
+			assertEquals("sala-test.shares.zrok.io", endereco.host());
+			assertEquals(443, endereco.porta());
+			assertEquals("https://sala-test.shares.zrok.io", endereco.texto());
 			assertEquals(endereco, sessao.enderecoPublico());
 			assertEquals(TunelPublico.Estado.PUBLICADO, sessao.estadoPublicacao());
-			assertTrue(comando.get().contains(String.valueOf(porta)),
-					"o túnel deve usar a porta real do servidor");
-			assertTrue(comando.get().contains("bore.teste"));
+			assertEquals(porta, gateway.portaJogo.get(),
+					"o gateway deve apontar para a porta real do servidor");
+			assertTrue(comando.get().contains("http://127.0.0.1:18090"));
 
 			sessao.pararPublicacao();
 			assertNull(sessao.enderecoPublico());
@@ -76,10 +114,10 @@ class SessaoRedePublicacaoTest {
 	void sairDaSalaEncerraTunelPublico() throws Exception {
 		int porta = portaDisponivel();
 		ConfiguracaoRede configuracao = configuracao(porta);
-		ConfiguracaoPublicacao publicacao = new ConfiguracaoPublicacao(true, "bore.teste", "", 2000, "");
-		ProcessoFalso processo = new ProcessoFalso(
-				new EntradaBloqueante("INFO listening at bore.teste:55555\n"));
-		TunelPublico tunel = new TunelPublico(argumentos -> processo, cfg -> BINARIO_FALSO);
+		ConfiguracaoPublicacao publicacao = new ConfiguracaoPublicacao(true, "", 2000, "");
+		ProcessoFalso processo = new ProcessoFalso(new EntradaBloqueante(LINHA_URL));
+		TunelPublico tunel = new TunelPublico(argumentos -> processo, cfg -> BINARIO_FALSO,
+				portaJogo -> new GatewayFalso(18091), zrokHabilitado());
 		try (SessaoRede sessao = sessao(configuracao, publicacao, tunel)) {
 			sessao.hospedar("Sala Publicada", "Host", porta);
 			assertNotNull(sessao.publicarSala().get(2, TimeUnit.SECONDS));
@@ -97,10 +135,10 @@ class SessaoRedePublicacaoTest {
 	void closeEncerraTunelPublico() throws Exception {
 		int porta = portaDisponivel();
 		ConfiguracaoRede configuracao = configuracao(porta);
-		ConfiguracaoPublicacao publicacao = new ConfiguracaoPublicacao(true, "bore.teste", "", 2000, "");
-		ProcessoFalso processo = new ProcessoFalso(
-				new EntradaBloqueante("INFO listening at bore.teste:55556\n"));
-		TunelPublico tunel = new TunelPublico(argumentos -> processo, cfg -> BINARIO_FALSO);
+		ConfiguracaoPublicacao publicacao = new ConfiguracaoPublicacao(true, "", 2000, "");
+		ProcessoFalso processo = new ProcessoFalso(new EntradaBloqueante(LINHA_URL));
+		TunelPublico tunel = new TunelPublico(argumentos -> processo, cfg -> BINARIO_FALSO,
+				portaJogo -> new GatewayFalso(18092), zrokHabilitado());
 		SessaoRede sessao = sessao(configuracao, publicacao, tunel);
 		try {
 			sessao.hospedar("Sala Publicada", "Host", porta);
@@ -118,11 +156,33 @@ class SessaoRedePublicacaoTest {
 	void publicacaoDesabilitadaFalhaAoPublicar() throws Exception {
 		int porta = portaDisponivel();
 		ConfiguracaoRede configuracao = configuracao(porta);
-		ConfiguracaoPublicacao desabilitada = new ConfiguracaoPublicacao(false, "bore.pub", "", 1000, "");
+		ConfiguracaoPublicacao desabilitada = new ConfiguracaoPublicacao(false, "", 1000, "");
 		try (SessaoRede sessao = sessao(configuracao, desabilitada, new TunelPublico())) {
 			sessao.hospedar("Sala", "Host", porta);
 			FalhaConexaoException erro = assertThrows(FalhaConexaoException.class, sessao::publicarSala);
 			assertTrue(erro.getMessage().contains("desabilitada"));
+		}
+	}
+
+	@Test
+	void publicarComTokenHabilitaZrokQuandoSolicitado() throws Exception {
+		int porta = portaDisponivel();
+		ConfiguracaoRede configuracao = configuracao(porta);
+		ConfiguracaoPublicacao publicacao = new ConfiguracaoPublicacao(true, "", 2000, "");
+		Path semAmbiente = tempDir.resolve("zrok-sem-token");
+		AtomicInteger comandos = new AtomicInteger();
+		ProcessoFalso habilitar = new ProcessoFalso(
+				new ByteArrayInputStream("{\"msg\":\"enabled\"}\n".getBytes(StandardCharsets.UTF_8)), 0);
+		ProcessoFalso compartilhar = new ProcessoFalso(new EntradaBloqueante(LINHA_URL));
+		TunelPublico tunel = new TunelPublico(argumentos -> comandos.incrementAndGet() == 1 ? habilitar : compartilhar,
+				cfg -> BINARIO_FALSO, portaJogo -> new GatewayFalso(18093), semAmbiente);
+		try (SessaoRede sessao = sessao(configuracao, publicacao, tunel)) {
+			sessao.hospedar("Sala Token", "Host", porta);
+			assertThrows(java.util.concurrent.ExecutionException.class,
+					() -> sessao.publicarSala().get(2, TimeUnit.SECONDS));
+			EnderecoPublico endereco = sessao.publicarSala("tok-abc").get(2, TimeUnit.SECONDS);
+			assertEquals("https://sala-test.shares.zrok.io", endereco.texto());
+			assertEquals(2, comandos.get(), "1 enable + 1 share");
 		}
 	}
 
@@ -213,9 +273,17 @@ class SessaoRedePublicacaoTest {
 		private final InputStream entrada;
 		private final CountDownLatch destruido = new CountDownLatch(1);
 		private final AtomicBoolean foiDestruido = new AtomicBoolean();
+		private final int codigoSaida;
+		private final boolean encerraSozinho;
 
 		private ProcessoFalso(InputStream entrada) {
+			this(entrada, -1);
+		}
+
+		private ProcessoFalso(InputStream entrada, int codigoSaida) {
 			this.entrada = entrada;
+			this.codigoSaida = codigoSaida;
+			this.encerraSozinho = codigoSaida >= 0;
 		}
 
 		private boolean foiDestruido() {
@@ -239,17 +307,26 @@ class SessaoRedePublicacaoTest {
 
 		@Override
 		public int waitFor() throws InterruptedException {
+			if (encerraSozinho) {
+				return codigoSaida;
+			}
 			destruido.await();
 			return 143;
 		}
 
 		@Override
 		public boolean waitFor(long timeout, TimeUnit unit) throws InterruptedException {
+			if (encerraSozinho) {
+				return true;
+			}
 			return destruido.await(timeout, unit);
 		}
 
 		@Override
 		public int exitValue() {
+			if (encerraSozinho) {
+				return codigoSaida;
+			}
 			if (!foiDestruido.get()) {
 				throw new IllegalThreadStateException();
 			}
@@ -275,7 +352,7 @@ class SessaoRedePublicacaoTest {
 
 		@Override
 		public boolean isAlive() {
-			return !foiDestruido.get();
+			return !encerraSozinho && !foiDestruido.get();
 		}
 	}
 }

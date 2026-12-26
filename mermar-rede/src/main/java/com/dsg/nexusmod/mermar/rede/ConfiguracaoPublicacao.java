@@ -8,29 +8,36 @@ import java.nio.charset.StandardCharsets;
 import java.util.Properties;
 
 /**
- * Configuração da publicação da sala na internet via túnel {@code bore}, lida
- * de {@code mermar/rede.properties}. Separada de {@link ConfiguracaoRede} para
+ * Configuração da publicação da sala na internet via zrok público, lida de
+ * {@code mermar/rede.properties}. Separada de {@link ConfiguracaoRede} para
  * não alterar seu record/construtores usados por toda a camada de rede.
  */
-public record ConfiguracaoPublicacao(boolean habilitada, String servidorBore, String segredo,
-		long timeoutPublicacaoMs, String caminhoBinario) {
+public record ConfiguracaoPublicacao(boolean habilitada, String token, long timeoutPublicacaoMs,
+		String caminhoBinario) {
 
 	private static final String RECURSO = "mermar/rede.properties";
 
 	public ConfiguracaoPublicacao {
-		if (servidorBore == null || servidorBore.isBlank()) {
-			throw new IllegalArgumentException("Servidor bore é obrigatório");
-		}
 		if (timeoutPublicacaoMs <= 0) {
 			throw new IllegalArgumentException("Timeout de publicação deve ser positivo");
 		}
-		servidorBore = servidorBore.trim();
-		segredo = segredo == null ? "" : segredo.trim();
+		token = token == null ? "" : token.trim();
 		caminhoBinario = caminhoBinario == null ? "" : caminhoBinario.trim();
 	}
 
+	public ConfiguracaoPublicacao comToken(String novoToken) {
+		return new ConfiguracaoPublicacao(habilitada, novoToken, timeoutPublicacaoMs, caminhoBinario);
+	}
+
 	public static ConfiguracaoPublicacao carregar() {
-		return carregar(ConfiguracaoPublicacao.class.getClassLoader());
+		ConfiguracaoPublicacao configuracao = carregar(ConfiguracaoPublicacao.class.getClassLoader());
+		if (configuracao.token().isEmpty()) {
+			String ambiente = System.getenv("MERMAR_ZROK_TOKEN");
+			if (ambiente != null && !ambiente.isBlank()) {
+				configuracao = configuracao.comToken(ambiente);
+			}
+		}
+		return configuracao;
 	}
 
 	public static ConfiguracaoPublicacao carregar(ClassLoader classLoader) {
@@ -48,14 +55,13 @@ public record ConfiguracaoPublicacao(boolean habilitada, String servidorBore, St
 		}
 		return new ConfiguracaoPublicacao(
 				booleano(propriedades, "mermar.rede.publicacao.habilitada", true),
-				propriedades.getProperty("mermar.rede.bore.servidor", "bore.pub"),
-				propriedades.getProperty("mermar.rede.bore.segredo", ""),
+				propriedades.getProperty("mermar.rede.zrok.token", ""),
 				inteiroLongo(propriedades, "mermar.rede.publicacao.timeoutMs", 15000L),
-				propriedades.getProperty("mermar.rede.bore.binario", ""));
+				propriedades.getProperty("mermar.rede.zrok.binario", ""));
 	}
 
 	public static ConfiguracaoPublicacao padrao() {
-		return new ConfiguracaoPublicacao(true, "bore.pub", "", 15000L, "");
+		return new ConfiguracaoPublicacao(true, "", 15000L, "");
 	}
 
 	private static boolean booleano(Properties props, String chave, boolean padrao) {

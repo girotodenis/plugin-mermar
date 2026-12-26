@@ -22,6 +22,7 @@ import javax.swing.DefaultListModel;
 import javax.swing.JButton;
 import javax.swing.JLabel;
 import javax.swing.JList;
+import javax.swing.JOptionPane;
 import javax.swing.JPanel;
 import javax.swing.JPasswordField;
 import javax.swing.JScrollPane;
@@ -46,8 +47,9 @@ import com.dsg.nexusmod.mermar.dominio.SalaSnapshot;
 /**
  * Painel de sala em rede: criar/entrar, lista de participantes, prontidão,
  * início validado pelo servidor, reconexão, senha opcional, publicação na
- * internet via túnel bore e exibição clara de falhas. Ações de rede rodam fora
- * da EDT; atualizações chegam pelo controller de apresentação.
+ * internet via zrok público (URL WebSocket) e exibição clara de falhas. Ações
+ * de rede rodam fora da EDT; atualizações chegam pelo controller de
+ * apresentação.
  */
 final class SalaPanel extends JPanel implements Notificavel {
 
@@ -195,13 +197,14 @@ final class SalaPanel extends JPanel implements Notificavel {
 		publicacaoPanel.add(publicarButton);
 		publicacaoPanel.add(Box.createVerticalStrut(4));
 		enderecoPublicoField.setEditable(false);
-		adicionarCampo(publicacaoPanel, "Endereço público (bore)", enderecoPublicoField);
+		adicionarCampo(publicacaoPanel, "Endereço público (zrok)", enderecoPublicoField);
 		copiarConviteButton.setAlignmentX(Component.LEFT_ALIGNMENT);
 		publicacaoPanel.add(copiarConviteButton);
 		publicacaoPanel.add(Box.createVerticalStrut(4));
 		JLabel avisoPublicacao = new JLabel(
-				"<html><small>Aviso: túnel público sem criptografia. Mantenha o app e a publicação ativos; "
-						+ "qualquer pessoa com o endereço (e a senha) pode tentar entrar.</small></html>");
+				"<html><small>Aviso: o endereço público fica acessível na internet (tráfego cifrado HTTPS/WSS "
+						+ "pelo zrok). Mantenha o app e a publicação ativos; qualquer pessoa com o endereço "
+						+ "(e a senha) pode tentar entrar.</small></html>");
 		avisoPublicacao.setAlignmentX(Component.LEFT_ALIGNMENT);
 		publicacaoPanel.add(avisoPublicacao);
 		publicacaoPanel.setVisible(false);
@@ -506,8 +509,10 @@ final class SalaPanel extends JPanel implements Notificavel {
 			return sb.toString();
 		}
 		if (conexao.hostCliente() != null) {
-			return "Conectado ao anfitrião em " + conexao.hostCliente() + ":" + conexao.portaCliente()
-					+ (meuId == null ? "" : " (" + meuId + ")");
+			String endereco = conexao.hostCliente().startsWith("http") || conexao.hostCliente().startsWith("ws")
+					? conexao.hostCliente()
+					: conexao.hostCliente() + ":" + conexao.portaCliente();
+			return "Conectado ao anfitrião em " + endereco + (meuId == null ? "" : " (" + meuId + ")");
 		}
 		return "";
 	}
@@ -736,13 +741,25 @@ final class SalaPanel extends JPanel implements Notificavel {
 			return;
 		}
 		Integer porta = lerPorta(portaEntrarField.getText());
+		if (host.contains("://")) {
+			ControladorSala.ConviteApresentacao convite = controlador.converterConvite(host);
+			if (convite != null) {
+				porta = convite.porta();
+				if (convite.url() != null) {
+					host = convite.url();
+				}
+			}
+		}
 		if (porta == null) {
 			mostrarErro("Porta inválida: informe um número entre 1 e 65535.");
 			return;
 		}
 		String senha = lerSenha(senhaEntrarField);
-		executarAssincrono("Conectando ao anfitrião " + host + ":" + porta + "...", () -> {
-			controlador.entrar(host, porta, nome, senha);
+		String endereco = host.contains("://") ? host : host + ":" + porta;
+		final String hostFinal = host;
+		final int portaFinal = porta;
+		executarAssincrono("Conectando ao anfitrião " + endereco + "...", () -> {
+			controlador.entrar(hostFinal, portaFinal, nome, senha);
 			return null;
 		});
 	}
@@ -755,11 +772,45 @@ final class SalaPanel extends JPanel implements Notificavel {
 			}, this::atualizarPublicacaoUi);
 			return;
 		}
+		publicarComToken(null);
+	}
+
+	private void publicarComToken(String tokenZrok) {
+		if (tokenZrok != null) {
+			executarAssincrono("Habilitando zrok e publicando sala para internet...", () -> {
+				ControladorSala.EnderecoPublicoApresentacao endereco = controlador.publicarSala(tokenZrok);
+				return "Sala publicada em " + endereco.texto()
+						+ " — use 'Copiar convite' e envie aos convidados.";
+			}, this::atualizarPublicacaoUi);
+			return;
+		}
 		executarAssincrono("Publicando sala para internet...", () -> {
-			ControladorSala.EnderecoPublicoApresentacao endereco = controlador.publicarSala();
-			return "Sala publicada em " + endereco.texto()
-					+ " — use 'Copiar convite' e envie aos convidados.";
+			try {
+				ControladorSala.EnderecoPublicoApresentacao endereco = controlador.publicarSala();
+				return "Sala publicada em " + endereco.texto()
+						+ " — use 'Copiar convite' e envie aos convidados.";
+			} catch (Exception e) {
+				if (controlador.requerTokenZrok(e)) {
+					String mensagem = detalheErro(e);
+					SwingUtilities.invokeLater(() -> solicitarTokenZrok(mensagem));
+					return null;
+				}
+				throw e;
+			}
 		}, this::atualizarPublicacaoUi);
+	}
+
+	private void solicitarTokenZrok(String motivo) {
+		String informado = (String) JOptionPane.showInputDialog(this,
+				"O zrok precisa ser habilitado uma única vez nesta máquina.\n"
+						+ "Crie uma conta gratuita em https://zrok.io, gere o token e cole-o abaixo.\n\n"
+						+ motivo,
+				"Habilitar zrok", JOptionPane.QUESTION_MESSAGE, null, null, "");
+		if (informado != null && !informado.isBlank()) {
+			publicarComToken(informado.trim());
+		} else {
+			mostrarErro(motivo);
+		}
 	}
 
 	private void acaoCopiarConvite() {
@@ -795,10 +846,12 @@ final class SalaPanel extends JPanel implements Notificavel {
 		if (valor == null) {
 			return false;
 		}
-		hostField.setText(valor.host());
+		String endereco = valor.url() != null ? valor.url() : valor.host();
+		hostField.setText(endereco);
 		portaEntrarField.setText(String.valueOf(valor.porta()));
 		senhaEntrarField.setText(valor.senha() == null ? "" : valor.senha());
-		atualizarStatus("Convite preenchido: " + valor.host() + ":" + valor.porta(), corNormal);
+		atualizarStatus("Convite preenchido: " + (valor.url() != null ? valor.url()
+				: valor.host() + ":" + valor.porta()), corNormal);
 		return true;
 	}
 

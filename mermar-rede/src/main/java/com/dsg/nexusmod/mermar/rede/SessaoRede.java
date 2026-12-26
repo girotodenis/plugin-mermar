@@ -241,6 +241,10 @@ public final class SessaoRede implements AutoCloseable {
 	}
 
 	public CompletableFuture<EnderecoPublico> publicarSala() throws FalhaConexaoException {
+		return publicarSala(null);
+	}
+
+	public CompletableFuture<EnderecoPublico> publicarSala(String tokenZrok) throws FalhaConexaoException {
 		synchronized (lock) {
 			ServidorPartida servidorAtual = servidor;
 			if (!anfitriao || servidorAtual == null || cliente == null) {
@@ -249,7 +253,10 @@ public final class SessaoRede implements AutoCloseable {
 			if (!configuracaoPublicacao.habilitada()) {
 				throw new FalhaConexaoException("Publicação para internet está desabilitada na configuração");
 			}
-			return tunelPublico.publicar(servidorAtual.portaLocal(), configuracaoPublicacao);
+			ConfiguracaoPublicacao configuracaoEfetiva = tokenZrok == null || tokenZrok.isBlank()
+					? configuracaoPublicacao
+					: configuracaoPublicacao.comToken(tokenZrok);
+			return tunelPublico.publicar(servidorAtual.portaLocal(), configuracaoEfetiva);
 		}
 	}
 

@@ -17,8 +17,7 @@ class ConfiguracaoPublicacaoTest {
 	void carregaValoresPadraoDoRedeProperties() {
 		ConfiguracaoPublicacao configuracao = ConfiguracaoPublicacao.carregar();
 		assertTrue(configuracao.habilitada());
-		assertEquals("bore.pub", configuracao.servidorBore());
-		assertEquals("", configuracao.segredo());
+		assertEquals("", configuracao.token());
 		assertEquals(15000L, configuracao.timeoutPublicacaoMs());
 		assertEquals("", configuracao.caminhoBinario());
 	}
@@ -31,10 +30,9 @@ class ConfiguracaoPublicacaoTest {
 				if ("mermar/rede.properties".equals(name)) {
 					return new ByteArrayInputStream(("""
 							mermar.rede.publicacao.habilitada=false
-							mermar.rede.bore.servidor=meu.servidor
-							mermar.rede.bore.segredo=segredo123
+							mermar.rede.zrok.token=token123
 							mermar.rede.publicacao.timeoutMs=2500
-							mermar.rede.bore.binario=/opt/bore
+							mermar.rede.zrok.binario=/opt/zrok2
 							""").getBytes(StandardCharsets.UTF_8));
 				}
 				return null;
@@ -42,17 +40,15 @@ class ConfiguracaoPublicacaoTest {
 		};
 		ConfiguracaoPublicacao configuracao = ConfiguracaoPublicacao.carregar(classLoader);
 		assertFalse(configuracao.habilitada());
-		assertEquals("meu.servidor", configuracao.servidorBore());
-		assertEquals("segredo123", configuracao.segredo());
+		assertEquals("token123", configuracao.token());
 		assertEquals(2500L, configuracao.timeoutPublicacaoMs());
-		assertEquals("/opt/bore", configuracao.caminhoBinario());
+		assertEquals("/opt/zrok2", configuracao.caminhoBinario());
 	}
 
 	@Test
 	void rejeitaValoresInvalidos() {
 		assertThrows(IllegalArgumentException.class,
-				() -> new ConfiguracaoPublicacao(true, "  ", "", 1000, ""));
-		assertThrows(IllegalArgumentException.class,
-				() -> new ConfiguracaoPublicacao(true, "bore.pub", "", 0, ""));
+				() -> new ConfiguracaoPublicacao(true, "", 0, ""));
+		assertEquals("novo", ConfiguracaoPublicacao.padrao().comToken("  novo  ").token());
 	}
 }

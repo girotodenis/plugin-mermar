@@ -13,6 +13,7 @@ import java.io.InputStream;
 import java.io.OutputStream;
 import java.net.ServerSocket;
 import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.TimeUnit;
@@ -24,6 +25,7 @@ import javax.swing.JTextField;
 import javax.swing.border.TitledBorder;
 
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
 
 import com.dsg.nexusmod.mermar.apresentacao.controlador.ControladorPartida;
 import com.dsg.nexusmod.mermar.dominio.Catalogo;
@@ -36,14 +38,44 @@ import com.dsg.nexusmod.mermar.recursos.CatalogoXml;
 
 class SalaPanelPublicacaoTest {
 
+	@TempDir
+	Path tempDir;
+
+	private Path zrokHabilitado() throws IOException {
+		Path dir = tempDir.resolve("zrok-home");
+		Files.createDirectories(dir);
+		Files.writeString(dir.resolve("environment.json"), "{\"zrok_token\":\"x\"}");
+		return dir;
+	}
+
+	private static final class GatewayFalso implements com.dsg.nexusmod.mermar.rede.GatewayLocal {
+
+		private final int porta;
+
+		private GatewayFalso(int porta) {
+			this.porta = porta;
+		}
+
+		@Override
+		public int porta() {
+			return porta;
+		}
+
+		@Override
+		public void parar() {
+		}
+	}
+
 	@Test
 	void criarSalaComSenhaPublicarCopiarColarEPararPelaInterface() throws Exception {
 		int porta = portaDisponivel();
 		ConfiguracaoRede configuracao = new ConfiguracaoRede(porta, 2, 2, false, 2000, 10_000, 30_000);
-		ConfiguracaoPublicacao publicacao = new ConfiguracaoPublicacao(true, "bore.teste", "", 2000, "");
-		ProcessoFalso processo = new ProcessoFalso(
-				new EntradaBloqueante("INFO listening at bore.teste:45678\n"));
-		TunelPublico tunel = new TunelPublico(argumentos -> processo, cfg -> Path.of("/fake/bore"));
+		ConfiguracaoPublicacao publicacao = new ConfiguracaoPublicacao(true, "", 2000, "");
+		ProcessoFalso processo = new ProcessoFalso(new EntradaBloqueante(
+				"{\"level\":\"INFO\",\"msg\":\"access your zrok share at the following endpoints: "
+						+ "\\n https://sala-ui.shares.zrok.io\"}\n"));
+		TunelPublico tunel = new TunelPublico(argumentos -> processo, cfg -> Path.of("/fake/zrok2"),
+				portaJogo -> new GatewayFalso(18094), zrokHabilitado());
 		SessaoRede sessao = new SessaoRede(configuracao, new BarramentoRede(Runnable::run), CatalogoXml.carregar(),
 				limite -> 0, publicacao, tunel);
 		SalaPanel panel = new SalaPanel(controladorSala(sessao));
@@ -63,18 +95,18 @@ class SalaPanelPublicacaoTest {
 
 			assertTrue(panel.enderecoPublicoExibido().isEmpty());
 			botao(panel, "Publicar para internet").doClick();
-			aguardar(() -> "bore.teste:45678".equals(panel.enderecoPublicoExibido())
+			aguardar(() -> "https://sala-ui.shares.zrok.io".equals(panel.enderecoPublicoExibido())
 					&& botaoOuNulo(panel, "Parar publicação") != null, 3000);
 			assertEquals("Parar publicação", botao(panel, "Parar publicação").getText());
 
 			String convite = panel.textoConviteAtual();
 			assertNotNull(convite);
-			assertTrue(convite.contains("bore.teste:45678"));
+			assertTrue(convite.contains("https://sala-ui.shares.zrok.io"));
 			assertTrue(convite.contains("Senha: segredo"));
 
 			assertTrue(panel.aplicarConvite(convite));
-			assertEquals("bore.teste", panel.campoHostEntrar());
-			assertEquals("45678", panel.campoPortaEntrar());
+			assertEquals("https://sala-ui.shares.zrok.io", panel.campoHostEntrar());
+			assertEquals("443", panel.campoPortaEntrar());
 			assertEquals("segredo", panel.campoSenhaEntrar());
 
 			botao(panel, "Parar publicação").doClick();
@@ -95,9 +127,13 @@ class SalaPanelPublicacaoTest {
 		SessaoRede sessao = new SessaoRede(new ConfiguracaoRede(0, 2, 5, false, 2000, 10_000, 30_000), Runnable::run);
 		try {
 			SalaPanel panel = new SalaPanel(controladorSala(sessao));
-			assertTrue(panel.aplicarConvite("Sala Mermar\nEndereço: bore.pub:45678\nSenha: abc"));
-			assertEquals("bore.pub", panel.campoHostEntrar());
+			assertTrue(panel.aplicarConvite("Sala Mermar\nEndereço: 192.168.0.10:45678\nSenha: abc"));
+			assertEquals("192.168.0.10", panel.campoHostEntrar());
 			assertEquals("45678", panel.campoPortaEntrar());
+			assertEquals("abc", panel.campoSenhaEntrar());
+			assertTrue(panel.aplicarConvite("Sala Mermar\nEndereço: https://x.shares.zrok.io\nSenha: abc"));
+			assertEquals("https://x.shares.zrok.io", panel.campoHostEntrar());
+			assertEquals("443", panel.campoPortaEntrar());
 			assertEquals("abc", panel.campoSenhaEntrar());
 			assertFalse(panel.aplicarConvite("texto sem endereço"));
 		} finally {
@@ -109,7 +145,7 @@ class SalaPanelPublicacaoTest {
 	void publicacaoOcultaQuandoConfiguracaoDesabilitada() throws Exception {
 		int porta = portaDisponivel();
 		ConfiguracaoRede configuracao = new ConfiguracaoRede(porta, 2, 2, false, 2000, 10_000, 30_000);
-		ConfiguracaoPublicacao desabilitada = new ConfiguracaoPublicacao(false, "bore.pub", "", 1000, "");
+		ConfiguracaoPublicacao desabilitada = new ConfiguracaoPublicacao(false, "", 1000, "");
 		SessaoRede sessao = new SessaoRede(configuracao, new BarramentoRede(Runnable::run), CatalogoXml.carregar(),
 				limite -> 0, desabilitada, new TunelPublico());
 		try {

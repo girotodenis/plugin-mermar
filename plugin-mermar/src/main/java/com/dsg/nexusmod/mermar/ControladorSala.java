@@ -51,13 +51,13 @@ final class ControladorSala implements FonteAtualizacoesPartida {
 		}
 	}
 
-	record EnderecoPublicoApresentacao(String host, int porta) {
+	record EnderecoPublicoApresentacao(String host, int porta, String url) {
 		String texto() {
-			return host + ":" + porta;
+			return url != null && !url.isBlank() ? url : host + ":" + porta;
 		}
 	}
 
-	record ConviteApresentacao(String host, int porta, String senha) {
+	record ConviteApresentacao(String host, int porta, String senha, String url) {
 	}
 
 	record ConexaoApresentacao(String meuId, boolean ativa, boolean anfitriao, boolean clienteConectado,
@@ -125,8 +125,24 @@ final class ControladorSala implements FonteAtualizacoesPartida {
 	}
 
 	EnderecoPublicoApresentacao publicarSala() throws Exception {
-		EnderecoPublico endereco = aguardar(sessao.publicarSala());
-		return new EnderecoPublicoApresentacao(endereco.host(), endereco.porta());
+		return publicarSala(null);
+	}
+
+	EnderecoPublicoApresentacao publicarSala(String tokenZrok) throws Exception {
+		EnderecoPublico endereco = aguardar(sessao.publicarSala(tokenZrok));
+		return new EnderecoPublicoApresentacao(endereco.host(), endereco.porta(), endereco.url());
+	}
+
+	boolean requerTokenZrok(Throwable erro) {
+		Throwable atual = erro;
+		while (atual != null) {
+			String mensagem = atual.getMessage();
+			if (mensagem != null && mensagem.contains(TunelPublico.MENSAGEM_NAO_HABILITADO)) {
+				return true;
+			}
+			atual = atual.getCause();
+		}
+		return false;
 	}
 
 	private static EnderecoPublico aguardar(java.util.concurrent.CompletableFuture<EnderecoPublico> futuro)
@@ -159,7 +175,8 @@ final class ControladorSala implements FonteAtualizacoesPartida {
 
 	ConviteApresentacao converterConvite(String texto) {
 		return ConviteSala.parse(texto)
-				.map(convite -> new ConviteApresentacao(convite.host(), convite.porta(), convite.senha()))
+				.map(convite -> new ConviteApresentacao(convite.host(), convite.porta(), convite.senha(),
+						convite.url()))
 				.orElse(null);
 	}
 

@@ -23,24 +23,24 @@ import java.util.Objects;
 import java.util.regex.Pattern;
 
 /**
- * Localiza o executável do {@code bore} para publicar a sala: usa o binário
+ * Localiza o executável do {@code zrok2} para publicar a sala: usa o binário
  * embutido no JAR (Linux x86_64), extraindo-o para um cache persistente do
- * usuário, ou um {@code bore} no PATH/caminho configurado em outras
+ * usuário, ou um {@code zrok2} no PATH/caminho configurado em outras
  * plataformas. O cache é validado por SHA-256 antes de ser reutilizado.
  */
-public final class BinarioBore {
+public final class BinarioZrok {
 
-	static final String VERSAO = "v0.6.0";
-	static final String NOME_ARQUIVO = "bore-linux-x86_64";
-	static final String RECURSO_BINARIO = "mermar/bore/" + VERSAO + "/" + NOME_ARQUIVO;
-	static final String RECURSO_SHA256SUMS = "mermar/bore/" + VERSAO + "/SHA256SUMS";
-	static final String NOME_BINARIO_CACHE = "bore";
+	static final String VERSAO = "v2.0.12";
+	static final String NOME_ARQUIVO = "zrok-linux-x86_64";
+	static final String RECURSO_BINARIO = "mermar/zrok/" + VERSAO + "/" + NOME_ARQUIVO;
+	static final String RECURSO_SHA256SUMS = "mermar/zrok/" + VERSAO + "/SHA256SUMS";
+	static final String NOME_BINARIO_CACHE = "zrok2";
 
-	private BinarioBore() {
+	private BinarioZrok() {
 	}
 
 	public static Path resolverExecutavel(ConfiguracaoPublicacao configuracao) throws IOException {
-		return resolverExecutavel(configuracao, BinarioBore.class.getClassLoader(), System.getProperty("os.name"),
+		return resolverExecutavel(configuracao, BinarioZrok.class.getClassLoader(), System.getProperty("os.name"),
 				System.getProperty("os.arch"), System.getenv("PATH"), System.getenv("XDG_CACHE_HOME"),
 				System.getProperty("user.home"), System.getProperty("java.io.tmpdir"));
 	}
@@ -62,8 +62,8 @@ public final class BinarioBore {
 				if (alternativo != null) {
 					return alternativo;
 				}
-				throw new IOException("Não foi possível preparar o binário bore embutido: " + e.getMessage()
-						+ " Instale o bore no PATH ou configure mermar.rede.bore.binario.", e);
+				throw new IOException("Não foi possível preparar o binário zrok embutido: " + e.getMessage()
+						+ " Instale o zrok2 no PATH ou configure mermar.rede.zrok.binario.", e);
 			}
 		}
 		Path alternativo = procurarNoPath(pathEnv, osName);
@@ -72,7 +72,7 @@ public final class BinarioBore {
 		}
 		throw new IOException(
 				"Publicação automática para internet está disponível nesta versão apenas para anfitrião Linux x86_64; "
-						+ "neste sistema, instale o bore no PATH ou configure mermar.rede.bore.binario.");
+						+ "neste sistema, instale o zrok2 no PATH ou configure mermar.rede.zrok.binario.");
 	}
 
 	static boolean plataformaEmbutidaSuportada(String osName, String osArch) {
@@ -93,7 +93,7 @@ public final class BinarioBore {
 		}
 		Path caminho = Path.of(texto.trim());
 		if (!Files.isRegularFile(caminho)) {
-			throw new IOException("Binário bore configurado em mermar.rede.bore.binario não encontrado: " + caminho);
+			throw new IOException("Binário zrok configurado em mermar.rede.zrok.binario não encontrado: " + caminho);
 		}
 		garantirExecutavel(caminho);
 		return caminho;
@@ -102,15 +102,15 @@ public final class BinarioBore {
 	static Path escolherDiretorioCache(String xdgCacheHome, String userHome, String tmpDir) throws IOException {
 		List<Path> candidatos = new ArrayList<>();
 		if (xdgCacheHome != null && !xdgCacheHome.isBlank()) {
-			candidatos.add(Path.of(xdgCacheHome.trim()).resolve("mermar").resolve("bore").resolve(VERSAO));
+			candidatos.add(Path.of(xdgCacheHome.trim()).resolve("mermar").resolve("zrok").resolve(VERSAO));
 		}
 		if (userHome != null && !userHome.isBlank()) {
 			Path base = Path.of(userHome.trim());
-			candidatos.add(base.resolve(".cache").resolve("mermar").resolve("bore").resolve(VERSAO));
-			candidatos.add(base.resolve(".local").resolve("share").resolve("mermar").resolve("bore").resolve(VERSAO));
+			candidatos.add(base.resolve(".cache").resolve("mermar").resolve("zrok").resolve(VERSAO));
+			candidatos.add(base.resolve(".local").resolve("share").resolve("mermar").resolve("zrok").resolve(VERSAO));
 		}
 		if (tmpDir != null && !tmpDir.isBlank()) {
-			candidatos.add(Path.of(tmpDir.trim()).resolve("mermar-bore").resolve(VERSAO));
+			candidatos.add(Path.of(tmpDir.trim()).resolve("mermar-zrok").resolve(VERSAO));
 		}
 		IOException ultima = null;
 		for (Path candidato : candidatos) {
@@ -124,7 +124,7 @@ public final class BinarioBore {
 				ultima = e instanceof IOException io ? io : new IOException(e.getMessage(), e);
 			}
 		}
-		throw new IOException("Nenhum diretório de cache gravável disponível para o binário bore", ultima);
+		throw new IOException("Nenhum diretório de cache gravável disponível para o binário zrok", ultima);
 	}
 
 	static Path extrairOuCachear(ClassLoader classLoader, Path diretorioCache) throws IOException {
@@ -141,12 +141,12 @@ public final class BinarioBore {
 		String hashEsperado;
 		try (InputStream entradaSums = classLoader.getResourceAsStream(recursoSum)) {
 			if (entradaSums == null) {
-				throw new IOException("Recurso de checksum do bore não encontrado no classpath: " + recursoSum);
+				throw new IOException("Recurso de checksum do zrok não encontrado no classpath: " + recursoSum);
 			}
 			hashEsperado = lerHashEsperado(entradaSums, nomeNoSum);
 		}
 		if (hashEsperado == null) {
-			throw new IOException("Checksum do bore não encontrado em " + recursoSum + " para " + nomeNoSum);
+			throw new IOException("Checksum do zrok não encontrado em " + recursoSum + " para " + nomeNoSum);
 		}
 		Files.createDirectories(diretorioCache);
 		restringirDiretorio(diretorioCache);
@@ -165,11 +165,11 @@ public final class BinarioBore {
 
 	static void extrairRecurso(ClassLoader classLoader, String recurso, Path destino, String hashEsperado)
 			throws IOException {
-		Path temporario = Files.createTempFile(destino.getParent(), "bore-", ".tmp");
+		Path temporario = Files.createTempFile(destino.getParent(), "zrok-", ".tmp");
 		try {
 			try (InputStream entrada = classLoader.getResourceAsStream(recurso)) {
 				if (entrada == null) {
-					throw new IOException("Binário embutido do bore não encontrado no classpath: " + recurso);
+					throw new IOException("Binário embutido do zrok não encontrado no classpath: " + recurso);
 				}
 				try (OutputStream saida = Files.newOutputStream(temporario, StandardOpenOption.TRUNCATE_EXISTING)) {
 					entrada.transferTo(saida);
@@ -177,7 +177,7 @@ public final class BinarioBore {
 			}
 			String hashObtido = sha256(temporario);
 			if (!hashEsperado.equalsIgnoreCase(hashObtido)) {
-				throw new IOException("Checksum do binário bore embutido não corresponde ao esperado (obtido "
+				throw new IOException("Checksum do binário zrok embutido não corresponde ao esperado (obtido "
 						+ hashObtido + ", esperado " + hashEsperado + ")");
 			}
 			garantirExecutavel(temporario);
@@ -232,7 +232,7 @@ public final class BinarioBore {
 			return null;
 		}
 		boolean windows = osName != null && osName.toLowerCase(Locale.ROOT).contains("win");
-		List<String> nomes = windows ? List.of("bore.exe", "bore") : List.of("bore");
+		List<String> nomes = windows ? List.of("zrok2.exe", "zrok2") : List.of("zrok2");
 		for (String diretorio : pathEnv.split(Pattern.quote(File.pathSeparator))) {
 			if (diretorio == null || diretorio.isBlank()) {
 				continue;
@@ -259,11 +259,11 @@ public final class BinarioBore {
 			Files.setPosixFilePermissions(arquivo, PosixFilePermissions.fromString("rwx------"));
 		} catch (UnsupportedOperationException | IOException | SecurityException e) {
 			if (!arquivo.toFile().setExecutable(true, true) && !Files.isExecutable(arquivo)) {
-				throw new IOException("Não foi possível marcar o binário bore como executável: " + arquivo, e);
+				throw new IOException("Não foi possível marcar o binário zrok como executável: " + arquivo, e);
 			}
 		}
 		if (!Files.isExecutable(arquivo) && !arquivo.toFile().setExecutable(true, true)) {
-			throw new IOException("Não foi possível marcar o binário bore como executável: " + arquivo);
+			throw new IOException("Não foi possível marcar o binário zrok como executável: " + arquivo);
 		}
 	}
 

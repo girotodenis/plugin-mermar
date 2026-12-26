@@ -3,8 +3,6 @@ package com.dsg.nexusmod.mermar.rede;
 import java.io.EOFException;
 import java.io.IOException;
 import java.math.BigDecimal;
-import java.net.InetSocketAddress;
-import java.net.Socket;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
@@ -22,7 +20,7 @@ import com.dsg.nexusmod.mermar.dominio.TipoNavio;
 import com.dsg.nexusmod.mermar.rede.BarramentoRede.EstadoConexao;
 
 /**
- * Cliente da partida em rede local. Conecta-se ao anfitrião, troca jogador e
+ * Cliente da partida em rede local ou por WebSocket (URL pública zrok). Conecta-se ao anfitrião, troca jogador e
  * token de reconexão, lê/escreve envelopes com framing e permite reconectar
  * com a mesma identidade. I/O e heartbeat rodam fora da EDT.
  */
@@ -96,14 +94,14 @@ public final class ClientePartida implements AutoCloseable {
 			fechado = false;
 			nome = nomeLimpo;
 		}
-		barramento.publicarEstado(EstadoConexao.CONECTANDO, "Conectando a " + host + ":" + porta + "...");
+		barramento.publicarEstado(EstadoConexao.CONECTANDO, "Conectando a " + enderecoExibicao() + "...");
 		try {
 			Handshake handshake = executarHandshake(nomeLimpo, idInformado, tokenInformado, senha);
 			synchronized (lock) {
 				instalar(handshake);
 			}
 			barramento.publicarEstado(EstadoConexao.CONECTADO,
-					"Conectado a " + host + ":" + porta + " como " + nome + " (" + idJogador + ")");
+					"Conectado a " + enderecoExibicao() + " como " + nome + " (" + idJogador + ")");
 		} catch (IOException e) {
 			barramento.publicarEstado(EstadoConexao.ERRO, detalheErro(e));
 			throw e;
@@ -125,14 +123,14 @@ public final class ClientePartida implements AutoCloseable {
 			tokenAtual = tokenReconexao;
 		}
 		barramento.publicarEstado(EstadoConexao.RECONECTANDO,
-				"Reconectando como " + nomeAtual + " (" + idAtual + ") em " + host + ":" + porta + "...");
+				"Reconectando como " + nomeAtual + " (" + idAtual + ") em " + enderecoExibicao() + "...");
 		try {
 			Handshake handshake = executarHandshake(nomeAtual, idAtual, tokenAtual, null);
 			synchronized (lock) {
 				instalar(handshake);
 			}
 			barramento.publicarEstado(EstadoConexao.CONECTADO,
-					"Reconectado a " + host + ":" + porta + " como " + nomeAtual + " (" + idAtual + ")");
+					"Reconectado a " + enderecoExibicao() + " como " + nomeAtual + " (" + idAtual + ")");
 		} catch (IOException e) {
 			barramento.publicarEstado(EstadoConexao.ERRO, "Falha ao reconectar: " + e.getMessage());
 			throw e;
@@ -199,12 +197,11 @@ public final class ClientePartida implements AutoCloseable {
 
 	private Handshake executarHandshake(String nomeInformado, String idInformado, String tokenInformado,
 			String senha) throws IOException {
-		Socket socket = new Socket();
+		TransporteConexao transporte = null;
 		try {
-			socket.connect(new InetSocketAddress(host, porta), configuracao.timeoutConexaoMs());
-			socket.setTcpNoDelay(true);
-			socket.setSoTimeout(configuracao.timeoutConexaoMs());
-			CanalMensagens canalNovo = new CanalMensagens(socket);
+			transporte = TransporteConexao.abrir(host, porta, configuracao.timeoutConexaoMs());
+			transporte.definirTimeoutLeitura(configuracao.timeoutConexaoMs());
+			CanalMensagens canalNovo = new CanalMensagens(transporte.entrada(), transporte.saida(), transporte::close);
 			JsonObject.Builder payload = JsonObject.builder().put("nome", nomeInformado == null ? "" : nomeInformado);
 			if (tokenInformado != null && !tokenInformado.isEmpty()) {
 				payload.put("tokenReconexao", tokenInformado);
@@ -241,22 +238,22 @@ public final class ClientePartida implements AutoCloseable {
 				canalNovo.close();
 				throw new FalhaConexaoException("Servidor devolveu identidade diferente na reconexão");
 			}
-			socket.setSoTimeout(0);
+			transporte.definirTimeoutLeitura(0);
 			Heartbeat heartbeat = new Heartbeat(configuracao.intervaloHeartbeatMs(),
 					configuracao.timeoutInatividadeMs(), System::currentTimeMillis);
-			CanalAtivo ativo = new CanalAtivo(canalNovo, heartbeat, socket);
+			CanalAtivo ativo = new CanalAtivo(canalNovo, heartbeat, transporte);
 			return new Handshake(ativo, resposta, idRecebido, tokenRecebido);
 		} catch (FalhaConexaoException e) {
-			fecharSilencioso(socket);
+			fecharSilencioso(transporte);
 			throw e;
 		} catch (IOException e) {
-			fecharSilencioso(socket);
+			fecharSilencioso(transporte);
 			throw new FalhaConexaoException(
-					"Falha ao conectar a " + host + ":" + porta + ": " + mensagemErro(e), e);
+					"Falha ao conectar a " + enderecoExibicao() + ": " + mensagemErro(e), e);
 		} catch (RuntimeException e) {
-			fecharSilencioso(socket);
+			fecharSilencioso(transporte);
 			throw new FalhaConexaoException(
-					"Falha ao conectar a " + host + ":" + porta + ": " + mensagemErro(e), e);
+					"Falha ao conectar a " + enderecoExibicao() + ": " + mensagemErro(e), e);
 		}
 	}
 
@@ -574,11 +571,18 @@ public final class ClientePartida implements AutoCloseable {
 		return fechado;
 	}
 
-	private static void fecharSilencioso(Socket socket) {
-		try {
-			socket.close();
-		} catch (IOException ignored) {
+	private static void fecharSilencioso(TransporteConexao transporte) {
+		if (transporte == null) {
+			return;
 		}
+		try {
+			transporte.close();
+		} catch (RuntimeException ignored) {
+		}
+	}
+
+	private String enderecoExibicao() {
+		return TransporteConexao.ehUrlWebSocket(host) ? host : host + ":" + porta;
 	}
 
 	private static String mensagemErro(Exception e) {
@@ -599,16 +603,16 @@ public final class ClientePartida implements AutoCloseable {
 
 		private final CanalMensagens canal;
 		private final Heartbeat heartbeat;
-		private final Socket socket;
+		private final TransporteConexao transporte;
 
-		private CanalAtivo(CanalMensagens canal, Heartbeat heartbeat, Socket socket) {
+		private CanalAtivo(CanalMensagens canal, Heartbeat heartbeat, TransporteConexao transporte) {
 			this.canal = canal;
 			this.heartbeat = heartbeat;
-			this.socket = socket;
+			this.transporte = transporte;
 		}
 
 		private boolean ativa() {
-			return !socket.isClosed() && heartbeat != null && !heartbeat.expirou();
+			return transporte.aberto() && heartbeat != null && !heartbeat.expirou();
 		}
 
 		private void fechar() {

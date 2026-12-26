@@ -32,10 +32,12 @@ NexusMod, sem engine externa) e a comunicação usa exclusivamente
 - Para partidas em rede local: todos os jogadores na mesma rede e a porta TCP
   do anfitrião liberada no firewall (padrão `45213`).
 - Para partidas pela internet: o anfitrião usa **Publicar para internet** na
-  tela **Sala em rede** (binário `bore` Linux x86_64 embutido; em outras
-  plataformas, um `bore` no `PATH` ou configurado em
-  `mermar.rede.bore.binario`). Os convidados não precisam do `bore` e podem
-  usar qualquer SO suportado pelo NexusMod. A senha de sala é opcional.
+  tela **Sala em rede** (binário `zrok2` Linux x86_64 embutido; em outras
+  plataformas, um `zrok2` no `PATH` ou configurado em
+  `mermar.rede.zrok.binario`). O anfitrião habilita o zrok uma única vez com o
+  token gratuito da conta zrok.io (`~/.zrok2/environment.json`); os convidados
+  não precisam do `zrok2` nem de conta — recebem uma URL pública HTTPS/WSS e
+  podem usar qualquer SO suportado pelo NexusMod. A senha de sala é opcional.
 
 ## Compilar e testar
 
@@ -64,7 +66,7 @@ mvn clean package -DskipTests
 
 `mvn -B clean verify` executa hoje **1091 testes** na raiz com 0 falhas: 615 em
 `mermar-core`, 89 em `mermar-rede` e 387 em `plugin-mermar`, além de 1 teste
-ignorado esperado (`TunelPublicoRealTest`, integração com `bore.pub` real).
+ignorado esperado (`TunelPublicoRealTest`, integração com o zrok público real).
 O teste isolado do consumidor é executado separadamente (veja
 [Arquitetura MVC e consumo da biblioteca](#arquitetura-mvc-e-consumo-da-biblioteca)).
 O fluxo padrão do plugin (`MermarPlugin`, `MermarEstadoJogo` e telas) carrega o
@@ -99,7 +101,7 @@ identidade.
 | Módulo | Conteúdo | Dependências de compilação | Artefato |
 |---|---|---|---|
 | `mermar-core` | domínio, aplicação/casos de uso, fluxo, rota, previsões, apresentação neutra, catálogo e `CatalogoXml` | somente JDK (`java.base` e `java.xml`); JUnit em `test` | `mermar-core-0.0.9.jar` e `mermar-core-0.0.9-tests.jar` |
-| `mermar-rede` | protocolo, `ServidorPartida`/`ClientePartida`, `SessaoRede`, túnel `bore`, `BarramentoRede`, adaptadores de protocolo e porta remota | `mermar-core`; `nexusmod-api` (adaptador JSON do host); `slf4j-api` (`provided`) | `mermar-rede-0.0.9.jar` |
+| `mermar-rede` | protocolo, `ServidorPartida`/`ClientePartida`, `SessaoRede`, túnel público zrok (WebSocket), `BarramentoRede`, adaptadores de protocolo e porta remota | `mermar-core`; `nexusmod-api` (adaptador JSON do host); `slf4j-api` (`provided`) | `mermar-rede-0.0.9.jar` |
 | `plugin-mermar` | views Swing/Java2D, controllers e adaptadores de borda, providers PF4J, recursos de arte | `mermar-core`, `mermar-rede`; `nexusmod-api`; `slf4j-api` e `flatlaf` (`provided`) | `plugin-mermar-0.0.9.jar` (shade incorpora core e rede, sem APIs do host) |
 | `consumidor-teste` | prova de reutilização do núcleo sem plugin/host/rede | `mermar-core` + JUnit (`test`) | projeto Maven independente, fora do reator |
 
@@ -297,8 +299,9 @@ plugin-mermar: views Swing, AdaptadorEventosRede/ControladorSala, PF4J e arte
   reconexão, envia envelopes com sequência crescente (`AtomicLong`), lê em
   thread virtual e entrega mensagens ao `BarramentoRede`.
 - **`SessaoRede`** coordena o ciclo de vida da sala (anfitrião/convidado,
-  reconexão, túnel `bore` via `TunelPublico`/`BinarioBore`, fechamento de
-  recursos) sem estado estático; recebe `Executor`/`BarramentoRede` da borda.
+  reconexão, túnel público zrok via `TunelPublico`/`BinarioZrok`/`GatewayWebSocket`,
+  fechamento de recursos) sem estado estático; recebe `Executor`/`BarramentoRede`
+  da borda.
 - **`BarramentoRede`** liga mensagens a `BarramentoRede.Ouvinte` com
   `Executor` obrigatório injetado; o plugin fornece `ExecutorEdtSwing` e os
   testes usam executores determinísticos. `Assinatura` cancela ouvintes de
@@ -683,51 +686,61 @@ Observações de operação:
 ### Jogar pela internet
 
 O anfitrião pode expor a sala sem abrir porta no roteador usando o binário
-`bore` v0.6.0 embutido no plugin (Linux x86_64, extraído para
-`$XDG_CACHE_HOME/mermar/bore/v0.6.0/bore` ou `~/.cache/mermar/bore/v0.6.0/bore`,
-com fallback para `~/.local/share/...` e depois para o diretório temporário):
+`zrok2` v2.0.12 embutido no plugin (Linux x86_64, extraído para
+`$XDG_CACHE_HOME/mermar/zrok/v2.0.12/zrok2` ou
+`~/.cache/mermar/zrok/v2.0.12/zrok2`, com fallback para `~/.local/share/...` e
+depois para o diretório temporário). O zrok exige uma conta gratuita
+habilitada uma única vez por usuário; o ambiente fica em
+`~/.zrok2/environment.json`.
 
 1. Crie a sala (com ou sem senha) na tela **Sala em rede**.
-2. Clique em **Publicar para internet**. O plugin executa
-   `bore local <porta> --to bore.pub --local-host 127.0.0.1`, captura a linha
-   `listening at bore.pub:<porta>` e exibe o endereço público no campo somente
-   leitura.
+2. Clique em **Publicar para internet**. Na primeira vez o plugin pede o token
+   da conta gratuita em <https://zrok.io> e executa
+   `zrok2 enable --headless <token>`; depois disso o ambiente já permanece
+   habilitado (o token também pode ser fixado em `MERMAR_ZROK_TOKEN` ou em
+   `mermar.rede.zrok.token`). O plugin sobe um gateway WebSocket local
+   apontando para o servidor TCP da partida e executa
+   `zrok2 share public http://127.0.0.1:<gateway> --headless`, exibindo a URL
+   pública (`https://<nome>.shares.zrok.io`) no campo somente leitura.
 3. Clique em **Copiar convite** e envie o texto aos convidados; eles clicam em
-   **Colar convite** e depois em **Entrar na sala** (ou preenchem manualmente
-   endereço, porta e senha).
+   **Colar convite** e depois em **Entrar na sala** (ou colam a URL diretamente
+   no campo de endereço). O convidado conecta por WebSocket/WSS à URL pública,
+   sem instalar zrok, sem conta e sem abrir porta.
 4. Mantenha o app e a publicação ativos durante toda a partida. Use **Parar
    publicação** ou **Sair da sala** para encerrar o túnel; ao sair da sala ou
-   fechar o plugin o processo do `bore` é encerrado.
+   fechar o plugin o processo do `zrok2` e o gateway WebSocket são encerrados.
 
 Avisos e limitações da publicação:
 
-- O `bore.pub` é um serviço público de terceiros, sem SLA; o endereço público
-  muda a cada publicação e o túnel só funciona enquanto o processo estiver
-  ativo. O binário e a licença MIT estão em
-  `mermar-rede/src/main/resources-bin/mermar/bore/v0.6.0/` (veja também
-  `THIRD-PARTY-NOTICES.md` e `scripts/atualizar-bore.sh`).
-- O tráfego TCP continua **sem criptografia**; a senha da sala trafega no
-  protocolo (JSON) apenas como proteção básica contra acesso casual. Use uma
-  VPN/rede confiável quando a confidencialidade importar.
+- O serviço público `zrok.io` é de terceiros, sem SLA; a URL pública muda a
+  cada publicação e o túnel só funciona enquanto o processo estiver ativo. O
+  binário e a licença Apache 2.0 estão em
+  `mermar-rede/src/main/resources-bin/mermar/zrok/v2.0.12/` (veja também
+  `THIRD-PARTY-NOTICES.md` e `scripts/atualizar-zrok.sh`).
+- O tráfego do convidado até o zrok e do anfitrião até o zrok é cifrado pelo
+  zrok (HTTPS/WSS); entre o gateway local e o servidor da partida o tráfego é
+  loopback `127.0.0.1`. A senha da sala continua sendo proteção básica contra
+  acesso casual de quem tiver a URL.
 - Todos os jogadores devem usar a mesma versão do plugin; os timeouts de rede
   passaram a ser `timeoutConexaoMs=10000`, `intervaloHeartbeatMs=3000` e
   `timeoutInatividadeMs=15000` (o menor timeout entre os lados vence).
-- Se o túnel cair e for republicado com outra porta, um convidado ainda
+- Se o túnel cair e for republicado com outra URL, um convidado ainda
   conectado pode não conseguir reconectar com a mesma identidade; pare e
   republique antes de iniciar a partida.
 - A senha de sala é verificada apenas na entrada de novos jogadores; a
   reconexão usa a identidade/token já salvos.
 - Configuração em `mermar-rede/src/main/resources/mermar/rede.properties`
-  (`mermar.rede.publicacao.habilitada`, `mermar.rede.bore.servidor`,
-  `mermar.rede.bore.segredo`, `mermar.rede.publicacao.timeoutMs`,
-  `mermar.rede.bore.binario`). `habilitada=false` esconde o botão.
+  (`mermar.rede.publicacao.habilitada`, `mermar.rede.publicacao.timeoutMs`,
+  `mermar.rede.zrok.token`, `mermar.rede.zrok.binario`). `habilitada=false`
+  esconde o botão; o token também pode vir da variável `MERMAR_ZROK_TOKEN`.
 
 ## O que a tela atual faz (e o que não faz)
 
 O plugin Mermar possui nove telas no grupo `Mermar`:
 
 - **Sala em rede** (`mermar.sala`): criação/entrada de sala (senha
-  opcional), publicação na internet via `bore` com convite copiável/colável,
+  opcional), publicação na internet via zrok público (URL WebSocket) com convite
+  copiável/colável,
   lista de participantes, prontidão, validação de início, reconexão, saída e
   resumo público/privado da preparação. A escolha secreta de embarcação não
   fica mais nesta tela, e a sessão de rede continua ativa ao alternar para
@@ -1265,9 +1278,10 @@ as limitações do ambiente estão em
 7. **Rede:** perda definitiva do anfitrião não tem migração; abandono
    permanente não foi implementado; reconexão exige o processo do cliente
    ainda com a identidade/token em memória; o jogo pela internet depende do
-   túnel `bore` público (binário embutido para anfitrião Linux x86_64, porta
-   pública aleatória por publicação, tráfego sem criptografia, senha opcional
-   como proteção básica) e não há descoberta automática de sala.
+   túnel público zrok (binário `zrok2` embutido para anfitrião Linux x86_64,
+   conta gratuita habilitada uma vez no anfitrião, URL pública HTTPS/WSS por
+   publicação, senha opcional como proteção básica) e não há descoberta
+   automática de sala.
 8. **Protocolo:** o saque/captura está exposto por `APLICAR_SAQUE` com os
    modos `TUDO`/`CAPTURAR`/`NENHUM` e `SELECAO` (seleção item a item no
    domínio, na rede e na UI); os comportamentos de perda do anfitrião e
