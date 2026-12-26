@@ -1,0 +1,919 @@
+package com.dsg.nexusmod.mermar.dominio;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+import java.math.BigDecimal;
+import java.util.ArrayList;
+import java.util.List;
+
+import org.junit.jupiter.api.Test;
+
+import com.dsg.nexusmod.mermar.dominio.json.ListaJson;
+import com.dsg.nexusmod.mermar.dominio.json.ObjetoJson;
+import com.dsg.nexusmod.mermar.recursos.CatalogoXml;
+
+/** Cobertura de uso de cada uma das 70 cartas de glória do catálogo oficial. */
+class GloriaCartasTest {
+
+	private static final String J1 = "J1";
+	private static final String J2 = "J2";
+	private static final Catalogo CATALOGO = CatalogoXml.carregar();
+
+	private static Partida partidaOficial(Dado dado) {
+		Preparacao preparacao = new Preparacao(CATALOGO, List.of(J1, J2),
+				new FixtureFase10.AleatoriedadeNeutra());
+		preparacao.escolherNavio(J1, TipoNavio.CARAVELA);
+		preparacao.escolherNavio(J2, TipoNavio.ESCUNA);
+		return new Partida("M-GLORIA-CARTAS", List.of(J1, J2), preparacao, dado);
+	}
+
+	private static Partida partidaOficial() {
+		return partidaOficial(Dado.comSorteio(() -> FaceDado.SUCESSO_1));
+	}
+
+	private static Partida.ResultadoComando enviar(Partida partida, String jogador, ObjetoJson comando) {
+		return partida.aplicarComando(jogador, partida.ultimaSequencia(jogador) + 1, comando);
+	}
+
+	private static ObjetoJson passar() {
+		return ObjetoJson.builder().put("acao", Partida.ACAO_PASSAR).build();
+	}
+
+	private static ObjetoJson usarCarta(String id) {
+		return ObjetoJson.builder()
+				.put("acao", Partida.ACAO_USAR_CARTA_GLORIA)
+				.put("carta", id)
+				.build();
+	}
+
+	private static ObjetoJson especialista(String id) {
+		return ObjetoJson.builder()
+				.put("acao", Partida.ACAO_PORTO)
+				.put("atividade", AcaoPorto.ATIVIDADE_ESPECIALISTA)
+				.put("carta", id)
+				.build();
+	}
+
+	private static Carta cartaOficial(String id) {
+		return CATALOGO.cartas(TipoCarta.GLORIA).stream()
+				.filter(carta -> carta.id().equals(id)).findFirst().orElseThrow();
+	}
+
+	private static void adicionarCarta(Partida partida, String id) {
+		partida.preparacao().adicionarCartaGloria(J1, cartaOficial(id));
+	}
+
+	private static Partida.ResultadoComando usar(Partida partida, String id) {
+		adicionarCarta(partida, id);
+		Partida.ResultadoComando resultado = enviar(partida, J1, usarCarta(id));
+		assertTrue(resultado.aplicado(), "carta deveria ser usada: " + id);
+		return resultado;
+	}
+
+	private static void posicionar(Partida partida, String jogador, String porto) {
+		partida.registrarMovimento(jogador, partida.preparacao().zonaDoPorto(porto), porto);
+	}
+
+	private static void posicionarNoMar(Partida partida, String jogador, String zona) {
+		partida.registrarMovimento(jogador, zona, "");
+	}
+
+	private static void adicionarEstado(Partida partida, String jogador, ObjetoJson extras) {
+		ObjetoJson atual = partida.estadoPrivado(jogador);
+		ObjetoJson.Builder builder = ObjetoJson.builder();
+		if (atual != null) {
+			for (String chave : atual.keys()) {
+				builder.put(chave, atual.get(chave));
+			}
+		}
+		for (String chave : extras.keys()) {
+			builder.put(chave, extras.get(chave));
+		}
+		partida.definirEstadoPrivado(jogador, builder.build());
+	}
+
+	private static void definirOuro(Partida partida, String jogador, int ouro) {
+		adicionarEstado(partida, jogador,
+				ObjetoJson.builder().put("ouro", BigDecimal.valueOf(ouro)).build());
+	}
+
+	private static void definirCarga(Partida partida, String jogador, List<String> ids) {
+		adicionarEstado(partida, jogador,
+				ObjetoJson.builder().put("carga", ListaJson.ofStrings(ids)).build());
+	}
+
+	private static void definirDanos(Partida partida, String jogador, LocalImpacto local, int pontos) {
+		ObjetoJson danosAtuais = partida.estadoPrivado(jogador) == null ? null
+				: partida.estadoPrivado(jogador).getObject("danos").orElse(null);
+		ObjetoJson.Builder danos = ObjetoJson.builder();
+		if (danosAtuais != null) {
+			for (String chave : danosAtuais.keys()) {
+				danos.put(chave, danosAtuais.get(chave));
+			}
+		}
+		danos.put(local.name().toLowerCase(java.util.Locale.ROOT), BigDecimal.valueOf(pontos));
+		adicionarEstado(partida, jogador,
+				ObjetoJson.builder().put("danos", danos.build()).build());
+	}
+
+	private static void definirTripulacao(Partida partida, String jogador, int valor) {
+		adicionarEstado(partida, jogador,
+				ObjetoJson.builder().put("tripulacaoAtual", BigDecimal.valueOf(valor)).build());
+	}
+
+	private static List<String> cargasDaMercadoria(String mercadoria, int quantidade) {
+		List<String> ids = new ArrayList<>();
+		for (Carta carta : CATALOGO.cartas(TipoCarta.CARGA)) {
+			if (ids.size() >= quantidade) {
+				break;
+			}
+			if (mercadoria.equalsIgnoreCase(CATALOGO.mercadoriaDaCarta(carta.id()).orElse(""))) {
+				ids.add(carta.id());
+			}
+		}
+		assertTrue(ids.size() >= quantidade, "cargas suficientes para " + mercadoria);
+		return ids;
+	}
+
+	private static void inserirNpcNaval(Partida partida, String zona) {
+		partida.inserirNpc(new Npc("NPC-NAV", "Capitão Naval", CategoriaNpc.NAVAL, Nacao.ESPANHA,
+				TipoNavio.FRAGATA, new Pericias(2, 2, 2, 0), zona, false));
+	}
+
+	private static void assertEspecialistaOficial(int numero, TipoEspecialista tipo) {
+		String id = String.format("CARTA-GLORIA-%02d", numero);
+		Carta carta = cartaOficial(id);
+		Partida partida = partidaOficial();
+		partida.rodada();
+		String porto = carta.detalhes().local();
+		posicionar(partida, J1, porto);
+
+		Partida.ResultadoComando resultado = enviar(partida, J1, especialista(id));
+
+		assertTrue(resultado.aplicado());
+		assertTrue(resultado.resultado().getBoolean("contratado").orElse(false));
+		Especialista contratado = partida.especialistasDe(J1).stream()
+				.filter(especialista -> especialista.id().equals(id)).findFirst().orElseThrow();
+		assertEquals(tipo, contratado.tipo());
+		assertEquals(porto, contratado.portoContratacao());
+	}
+
+	@Test
+	void carta01AprendizAdeptoRepeteEfeitoDeOutroJogador() {
+		Partida partida = partidaOficial();
+		partida.rodada();
+		partida.preparacao().adicionarCartaGloria(J2, cartaOficial("CARTA-GLORIA-24"));
+		assertTrue(enviar(partida, J1, passar()).aplicado());
+		assertTrue(enviar(partida, J2, usarCarta("CARTA-GLORIA-24")).aplicado());
+		assertTrue(enviar(partida, J2, passar()).aplicado());
+
+		Partida.ResultadoComando usou = usar(partida, "CARTA-GLORIA-01");
+
+		assertEquals("CARTA-GLORIA-24", usou.resultado().getString("cartaRepetida").orElse(""));
+		assertEquals(EfeitoCarta.NAVEGAR_PERFEITAMENTE,
+				usou.resultado().getString("efeitoRepetido").orElse(""));
+	}
+
+	@Test
+	void cartasDeRerrolagemEAprendizSaoResolvidasUmaVezENaoPermitemCopiarAprendiz() {
+		Partida partida = partidaOficial();
+		partida.rodada();
+		partida.definirContextoUso(ContextoUso.COMBATE_TRIPULACAO);
+		partida.preparacao().adicionarCartaGloria(J2, cartaOficial("CARTA-GLORIA-17"));
+		partida.preparacao().adicionarCartaGloria(J2, cartaOficial("CARTA-GLORIA-01"));
+		partida.preparacao().adicionarCartaGloria(J1, cartaOficial("CARTA-GLORIA-01"));
+		int descarteAntes = partida.preparacao().cartasGloriaNoDescarte();
+
+		assertTrue(enviar(partida, J1, passar()).aplicado());
+		assertTrue(enviar(partida, J2, usarCarta("CARTA-GLORIA-17")).aplicado());
+		assertTrue(enviar(partida, J2, passar()).aplicado());
+		Partida.ResultadoComando copia = enviar(partida, J1, usarCarta("CARTA-GLORIA-01"));
+
+		assertEquals("CARTA-GLORIA-17", copia.resultado().getString("cartaRepetida").orElse(""));
+		assertEquals(EfeitoCarta.RERROLAR_COMBATE_DE_TRIPULACAO,
+				copia.resultado().getString("efeitoRepetido").orElse(""));
+		List<TestePericia> testesCarta = partida.testesPericia().stream()
+				.filter(teste -> "CARTA_GLORIA".equals(teste.contexto())).toList();
+		assertEquals(List.of(J2, J1), testesCarta.stream().map(TestePericia::jogadorId).toList(),
+				"a rerrolagem copiada resolve depois da carta original");
+		assertEquals(descarteAntes + 2, partida.preparacao().cartasGloriaNoDescarte());
+		assertTrue(partida.preparacao().cartasGloria(J2).stream()
+				.noneMatch(carta -> "CARTA-GLORIA-17".equals(carta.id())));
+		assertTrue(partida.preparacao().cartasGloria(J1).stream()
+				.noneMatch(carta -> "CARTA-GLORIA-01".equals(carta.id())));
+
+		assertEquals("CARTA-GLORIA-17",
+				partida.preparacao().removerCartaGloriaDoDescarte("CARTA-GLORIA-17").orElseThrow().id());
+		assertEquals("CARTA-GLORIA-01",
+				partida.preparacao().removerCartaGloriaDoDescarte("CARTA-GLORIA-01").orElseThrow().id());
+		assertEquals(descarteAntes, partida.preparacao().cartasGloriaNoDescarte());
+
+		assertTrue(enviar(partida, J1, passar()).aplicado());
+		long sequencia = partida.ultimaSequencia(J2) + 1;
+		int testesAntesDaCopiaProibida = partida.testesPericia().size();
+		RegraJogoException copiarAprendiz = assertThrows(RegraJogoException.class,
+				() -> partida.aplicarComando(J2, sequencia, usarCarta("CARTA-GLORIA-01")));
+		assertEquals(RegraJogoException.EVENTO_INVALIDO, copiarAprendiz.codigo());
+		assertEquals(testesAntesDaCopiaProibida, partida.testesPericia().size(),
+				"a tentativa proibida não executa o efeito pela segunda vez");
+		assertTrue(partida.preparacao().cartasGloria(J2).stream()
+				.anyMatch(carta -> "CARTA-GLORIA-01".equals(carta.id())),
+				"a cópia proibida não consome a carta nem dispara novo efeito");
+		assertEquals(descarteAntes, partida.preparacao().cartasGloriaNoDescarte());
+	}
+
+	@Test
+	void carta02SobreviventeConservaCapitaoAposDerrota() {
+		Partida partida = partidaOficial();
+		partida.rodada();
+		definirTripulacao(partida, J1, 0);
+		Partida.ResultadoComando usou = usar(partida, "CARTA-GLORIA-02");
+		assertTrue(usou.resultado().getBoolean("protegido").orElse(false));
+
+		Tripulacao tripulacao = partida.iniciarCombateTripulacaoEntreJogadores(J2, J1);
+
+		assertEquals(J2, tripulacao.vencedorId());
+		assertFalse(partida.capitaoMorto(J1));
+	}
+
+	@Test
+	void carta03AcumularEmQualquerPortoPermiteEnterrarOuro() {
+		Partida partida = partidaOficial();
+		partida.rodada();
+		posicionar(partida, J1, "P02");
+		definirOuro(partida, J1, 10);
+		Partida.ResultadoComando usou = usar(partida, "CARTA-GLORIA-03");
+		assertEquals("P02", usou.resultado().getString("porto").orElse(""));
+
+		Partida.ResultadoComando enterro = enviar(partida, J1, ObjetoJson.builder()
+				.put("acao", Partida.ACAO_PORTO)
+				.put("atividade", AcaoPorto.ATIVIDADE_ENTERRAR_OURO)
+				.put("quantidade", BigDecimal.valueOf(5))
+				.build());
+
+		assertTrue(enterro.aplicado());
+		assertEquals(5, partida.ouroEnterrado(J1));
+	}
+
+	@Test
+	void carta04ContrabandoAplicaBonusNaVenda() {
+		Partida partida = partidaOficial();
+		partida.rodada();
+		posicionar(partida, J1, "P01");
+		String mercadoria = CATALOGO.mercadoriaDaFicha(partida.tabuleiro().demandaDe("P01").id()).orElse("");
+		List<String> cargas = cargasDaMercadoria(mercadoria, 2);
+		definirCarga(partida, J1, cargas);
+		Partida.ResultadoComando usou = usar(partida, "CARTA-GLORIA-04");
+		assertTrue(usou.resultado().getNumber("sucessos").orElse(BigDecimal.ZERO).intValue() >= 1);
+
+		Partida.ResultadoComando venda = enviar(partida, J1, ObjetoJson.builder()
+				.put("acao", Partida.ACAO_PORTO)
+				.put("atividade", AcaoPorto.ATIVIDADE_VENDER)
+				.put("cargas", ListaJson.ofStrings(cargas))
+				.build());
+
+		assertTrue(venda.aplicado());
+		assertTrue(venda.resultado().getNumber("bonusContrabando").orElse(BigDecimal.ZERO).intValue() > 0);
+	}
+
+	@Test
+	void carta05MotimVencidoNaoPaga() {
+		Partida partida = partidaOficial();
+		partida.rodada();
+		Partida.ResultadoComando usou = usar(partida, "CARTA-GLORIA-05");
+		assertEquals(0, usou.resultado().getNumber("ouroPago").orElseThrow().intValue());
+	}
+
+	@Test
+	void carta06ExploracaoHabilConverteFalhaEmSucesso() {
+		Partida partida = partidaOficial(Dado.comSorteio(() -> FaceDado.UM));
+		partida.rodada();
+		Partida.ResultadoComando usou = usar(partida, "CARTA-GLORIA-06");
+		assertTrue(usou.resultado().getBoolean("convertido").orElse(false));
+		assertTrue(usou.resultado().getObject("teste").orElseThrow().getBoolean("sucesso").orElse(false));
+	}
+
+	@Test
+	void carta07FalsasAcusacoesAtribuiRecompensaAPirataNoMar() {
+		Partida partida = partidaOficial();
+		partida.rodada();
+		posicionar(partida, J1, "P01");
+		posicionarNoMar(partida, J2, "Z01");
+		partida.adicionarRecompensa(J2, Nacao.FRANCA, 1, "teste");
+
+		Partida.ResultadoComando usou = usar(partida, "CARTA-GLORIA-07");
+
+		assertEquals(J2, usou.resultado().getString("alvo").orElse(""));
+		assertEquals(1, partida.tabuleiro().recompensa(J2, Nacao.INGLATERRA));
+	}
+
+	@Test
+	void carta08TramarTransfereRecompensaParaJogadorNoMar() {
+		Partida partida = partidaOficial();
+		partida.rodada();
+		posicionarNoMar(partida, J2, "Z01");
+		partida.adicionarRecompensa(J1, Nacao.FRANCA, 1, "teste");
+		partida.adicionarRecompensa(J2, Nacao.INGLATERRA, 1, "teste");
+
+		Partida.ResultadoComando usou = usar(partida, "CARTA-GLORIA-08");
+
+		assertTrue(usou.resultado().getBoolean("transferida").orElse(false));
+		assertEquals(0, partida.tabuleiro().recompensa(J1, Nacao.FRANCA));
+		assertEquals(1, partida.tabuleiro().recompensa(J2, Nacao.FRANCA));
+	}
+
+	@Test
+	void carta09MotimComFalhaPagaDezOuros() {
+		Partida partida = partidaOficial(Dado.comSorteio(() -> FaceDado.UM));
+		partida.rodada();
+		definirOuro(partida, J1, 10);
+		Partida.ResultadoComando usou = usar(partida, "CARTA-GLORIA-09");
+		assertEquals(10, usou.resultado().getNumber("ouroPago").orElseThrow().intValue());
+		assertEquals(0, partida.ouro(J1));
+	}
+
+	@Test
+	void carta10OAZaradoDescartaEspecialistaDoAlvoQueFalha() {
+		Partida partida = partidaOficial(Dado.comResultadosFixos(
+				FaceDado.SUCESSO_1, FaceDado.SUCESSO_1,
+				FaceDado.UM, FaceDado.UM));
+		partida.rodada();
+		posicionar(partida, J2, "P11");
+		assertTrue(enviar(partida, J1, passar()).aplicado());
+		assertTrue(enviar(partida, J2, especialista("CARTA-GLORIA-55")).aplicado());
+		assertTrue(enviar(partida, J2, passar()).aplicado());
+
+		Partida.ResultadoComando usou = usar(partida, "CARTA-GLORIA-10");
+
+		assertEquals(J2, usou.resultado().getString("alvo").orElse(""));
+		assertTrue(usou.resultado().getBoolean("descartado").orElse(false));
+		assertTrue(partida.especialistasDe(J2).isEmpty());
+	}
+
+	@Test
+	void carta11TraidoComFalhaPagaCincoOuEncerraTurno() {
+		Partida partida = partidaOficial(Dado.comSorteio(() -> FaceDado.UM));
+		partida.rodada();
+		partida.adicionarRecompensa(J1, Nacao.FRANCA, 1, "teste");
+		definirOuro(partida, J1, 10);
+
+		Partida.ResultadoComando usou = usar(partida, "CARTA-GLORIA-11");
+
+		assertEquals(5, usou.resultado().getNumber("ouroPago").orElseThrow().intValue());
+		assertEquals(5, partida.ouro(J1));
+	}
+
+	@Test
+	void carta12NeblinaPreparaEfeitoDeCombate() {
+		Partida partida = partidaOficial();
+		partida.rodada();
+		partida.definirContextoUso(ContextoUso.COMBATE_NAVAL);
+		Partida.ResultadoComando usou = usar(partida, "CARTA-GLORIA-12");
+		assertTrue(usou.resultado().getBoolean("neblinaAtiva").orElse(false));
+	}
+
+	@Test
+	void carta13EscoltaMoveNavioNavalEPagaCincoOuros() {
+		Partida partida = partidaOficial();
+		partida.rodada();
+		posicionar(partida, J1, "P01");
+		inserirNpcNaval(partida, "Z02");
+		definirOuro(partida, J1, 10);
+
+		Partida.ResultadoComando usou = usar(partida, "CARTA-GLORIA-13");
+
+		assertEquals("NPC-NAV", usou.resultado().getString("npc").orElse(""));
+		assertEquals("Z01", partida.npcPorId("NPC-NAV").orElseThrow().zonaId());
+		assertEquals(5, partida.ouro(J1));
+	}
+
+	@Test
+	void carta14ReparosEmergenciaisCancelaUmImpacto() {
+		Partida partida = partidaOficial();
+		partida.rodada();
+		definirDanos(partida, J1, LocalImpacto.CASCO, 2);
+		partida.definirContextoUso(ContextoUso.COMBATE_NAVAL);
+
+		Partida.ResultadoComando usou = usar(partida, "CARTA-GLORIA-14");
+
+		assertEquals(1, usou.resultado().getNumber("impactosCancelados").orElseThrow().intValue());
+		assertEquals(1, partida.dano(J1, LocalImpacto.CASCO));
+	}
+
+	@Test
+	void carta15BrindenRapazesZeraTripulacaoEDescartaCartaDoAlvo() {
+		Partida partida = partidaOficial(Dado.comSorteio(() -> FaceDado.UM));
+		partida.rodada();
+		Carta cartaJ2 = partida.preparacao().comprarCarta(TipoCarta.GLORIA).orElseThrow();
+		partida.preparacao().adicionarCartaGloria(J2, cartaJ2);
+		int cartasJ2 = partida.preparacao().cartasGloria(J2).size();
+
+		Partida.ResultadoComando usou = usar(partida, "CARTA-GLORIA-15");
+
+		assertTrue(usou.resultado().getBoolean("tripulacaoZerada").orElse(false));
+		assertEquals(0, partida.tripulacaoAtual(J2));
+		assertEquals(cartasJ2 - 1, partida.preparacao().cartasGloria(J2).size());
+	}
+
+	@Test
+	void carta16PresaFacilRolaDadoPorRecompensa() {
+		Partida partida = partidaOficial();
+		partida.rodada();
+		partida.definirContextoUso(ContextoUso.ATAQUE_MERCANTE);
+		partida.adicionarRecompensa(J1, Nacao.INGLATERRA, 1, "teste");
+
+		Partida.ResultadoComando usou = usar(partida, "CARTA-GLORIA-16");
+
+		assertEquals(1, usou.resultado().getNumber("dadosRolados").orElseThrow().intValue());
+		assertEquals(1, usou.resultado().getNumber("sucessos").orElseThrow().intValue());
+	}
+
+	@Test
+	void carta17RerrolarCombateDeTripulacaoExecutaNovoTeste() {
+		Partida partida = partidaOficial();
+		partida.rodada();
+		partida.definirContextoUso(ContextoUso.COMBATE_TRIPULACAO);
+		Partida.ResultadoComando usou = usar(partida, "CARTA-GLORIA-17");
+		assertTrue(usou.resultado().getBoolean("rerrolado").orElse(false));
+	}
+
+	@Test
+	void carta18RerrolarCombateDeTripulacaoExecutaNovoTeste() {
+		Partida partida = partidaOficial();
+		partida.rodada();
+		partida.definirContextoUso(ContextoUso.COMBATE_TRIPULACAO);
+		Partida.ResultadoComando usou = usar(partida, "CARTA-GLORIA-18");
+		assertTrue(usou.resultado().getBoolean("rerrolado").orElse(false));
+	}
+
+	@Test
+	void carta19EscoltaMoveNavioNavalEPagaCincoOuros() {
+		Partida partida = partidaOficial();
+		partida.rodada();
+		posicionar(partida, J1, "P01");
+		inserirNpcNaval(partida, "Z02");
+		definirOuro(partida, J1, 10);
+
+		Partida.ResultadoComando usou = usar(partida, "CARTA-GLORIA-19");
+
+		assertEquals("NPC-NAV", usou.resultado().getString("npc").orElse(""));
+		assertEquals("Z01", partida.npcPorId("NPC-NAV").orElseThrow().zonaId());
+		assertEquals(5, partida.ouro(J1));
+	}
+
+	@Test
+	void carta20PresaFacilRolaDadoPorRecompensa() {
+		Partida partida = partidaOficial();
+		partida.rodada();
+		partida.definirContextoUso(ContextoUso.ATAQUE_MERCANTE);
+		partida.adicionarRecompensa(J1, Nacao.INGLATERRA, 1, "teste");
+		partida.adicionarRecompensa(J1, Nacao.FRANCA, 1, "teste");
+
+		Partida.ResultadoComando usou = usar(partida, "CARTA-GLORIA-20");
+
+		assertEquals(2, usou.resultado().getNumber("dadosRolados").orElseThrow().intValue());
+		assertEquals(2, usou.resultado().getNumber("sucessos").orElseThrow().intValue());
+	}
+
+	@Test
+	void carta21RerrolarCombateDeTripulacaoExecutaNovoTeste() {
+		Partida partida = partidaOficial();
+		partida.rodada();
+		partida.definirContextoUso(ContextoUso.COMBATE_TRIPULACAO);
+		Partida.ResultadoComando usou = usar(partida, "CARTA-GLORIA-21");
+		assertTrue(usou.resultado().getBoolean("rerrolado").orElse(false));
+	}
+
+	@Test
+	void carta22PerdoarRemoveRecompensa() {
+		assertPerdao("CARTA-GLORIA-22");
+	}
+
+	@Test
+	void carta23MalandragemRoubaCincoOuros() {
+		Partida partida = partidaOficial();
+		partida.rodada();
+		posicionar(partida, J1, "P01");
+		int ouroJ1 = partida.ouro(J1);
+		int ouroJ2 = partida.ouro(J2);
+
+		Partida.ResultadoComando usou = usar(partida, "CARTA-GLORIA-23");
+
+		assertEquals(EfeitoCarta.MALANDRAGEM, usou.resultado().getString("efeito").orElse(""));
+		assertEquals(ouroJ1 + 5, partida.ouro(J1));
+		assertEquals(ouroJ2 - 5, partida.ouro(J2));
+	}
+
+	@Test
+	void carta24NavegarPerfeitamenteConcedeAcaoAdicional() {
+		assertNavegarPerfeitamente("CARTA-GLORIA-24");
+	}
+
+	@Test
+	void carta25NavegarPerfeitamenteConcedeAcaoAdicional() {
+		assertNavegarPerfeitamente("CARTA-GLORIA-25");
+	}
+
+	@Test
+	void carta26PerdoarRemoveRecompensa() {
+		assertPerdao("CARTA-GLORIA-26");
+	}
+
+	@Test
+	void carta27RerrolarCanhaoExecutaNovoTesteDeNavegacao() {
+		Partida partida = partidaOficial();
+		partida.rodada();
+		partida.definirContextoUso(ContextoUso.COMBATE_NAVAL);
+		Partida.ResultadoComando usou = usar(partida, "CARTA-GLORIA-27");
+		assertTrue(usou.resultado().getBoolean("rerrolado").orElse(false));
+	}
+
+	@Test
+	void carta28RecargaRapidaRolaDadoDeImpacto() {
+		Partida partida = partidaOficial();
+		partida.rodada();
+		partida.definirContextoUso(ContextoUso.COMBATE_NAVAL);
+		Partida.ResultadoComando usou = usar(partida, "CARTA-GLORIA-28");
+		assertEquals(1, usou.resultado().getNumber("sucessos").orElseThrow().intValue());
+	}
+
+	@Test
+	void carta29RerrolarNavegacaoExecutaNovoTeste() {
+		Partida partida = partidaOficial();
+		partida.rodada();
+		partida.definirContextoUso(ContextoUso.COMBATE_NAVAL);
+		Partida.ResultadoComando usou = usar(partida, "CARTA-GLORIA-29");
+		assertTrue(usou.resultado().getBoolean("rerrolado").orElse(false));
+	}
+
+	@Test
+	void carta30RecargaRapidaRolaDadoDeImpacto() {
+		Partida partida = partidaOficial();
+		partida.rodada();
+		partida.definirContextoUso(ContextoUso.COMBATE_NAVAL);
+		Partida.ResultadoComando usou = usar(partida, "CARTA-GLORIA-30");
+		assertEquals(1, usou.resultado().getNumber("sucessos").orElseThrow().intValue());
+	}
+
+	@Test
+	void carta31TiroFrouxoCancelaImpacto() {
+		Partida partida = partidaOficial();
+		partida.rodada();
+		partida.definirContextoUso(ContextoUso.COMBATE_NAVAL);
+		Partida.ResultadoComando usou = usar(partida, "CARTA-GLORIA-31");
+		assertTrue(usou.resultado().getNumber("impactosCancelados").isPresent());
+	}
+
+	@Test
+	void carta32EvitarAbordagemCancelaAbordagem() {
+		Partida partida = partidaOficial();
+		partida.rodada();
+		partida.definirContextoUso(ContextoUso.COMBATE_TRIPULACAO);
+		Partida.ResultadoComando usou = usar(partida, "CARTA-GLORIA-32");
+		assertTrue(usou.resultado().getBoolean("abordagemEvitada").orElse(false));
+	}
+
+	@Test
+	void carta33RerrolarCanhaoExecutaNovoTesteDeNavegacao() {
+		Partida partida = partidaOficial();
+		partida.rodada();
+		partida.definirContextoUso(ContextoUso.COMBATE_NAVAL);
+		Partida.ResultadoComando usou = usar(partida, "CARTA-GLORIA-33");
+		assertTrue(usou.resultado().getBoolean("rerrolado").orElse(false));
+	}
+
+	@Test
+	void carta34RajadaDeVentoAdicionaSucesso() {
+		Partida partida = partidaOficial();
+		partida.rodada();
+		partida.definirContextoUso(ContextoUso.COMBATE_NAVAL);
+		Partida.ResultadoComando usou = usar(partida, "CARTA-GLORIA-34");
+		assertEquals(1, usou.resultado().getNumber("sucessoAdicionado").orElseThrow().intValue());
+	}
+
+	@Test
+	void carta35RerrolarCanhaoExecutaNovoTesteDeNavegacao() {
+		Partida partida = partidaOficial();
+		partida.rodada();
+		partida.definirContextoUso(ContextoUso.COMBATE_NAVAL);
+		Partida.ResultadoComando usou = usar(partida, "CARTA-GLORIA-35");
+		assertTrue(usou.resultado().getBoolean("rerrolado").orElse(false));
+	}
+
+	@Test
+	void carta36NeblinaPreparaEfeitoDeAtaqueMercante() {
+		Partida partida = partidaOficial();
+		partida.rodada();
+		partida.definirContextoUso(ContextoUso.ATAQUE_MERCANTE);
+		Partida.ResultadoComando usou = usar(partida, "CARTA-GLORIA-36");
+		assertTrue(usou.resultado().getBoolean("neblinaAtiva").orElse(false));
+	}
+
+	@Test
+	void carta37NavioComUmaHistoriaPreservaNavio() {
+		Partida partida = partidaOficial();
+		partida.rodada();
+		Partida.ResultadoComando usou = usar(partida, "CARTA-GLORIA-37");
+		assertFalse(usou.resultado().getString("navioPreservado").orElse("").isBlank());
+	}
+
+	@Test
+	void carta38AmizadeConvenienteConverteFalhaDeInfluencia() {
+		Partida partida = partidaOficial(Dado.comSorteio(() -> FaceDado.UM));
+		partida.rodada();
+		Partida.ResultadoComando usou = usar(partida, "CARTA-GLORIA-38");
+		assertTrue(usou.resultado().getBoolean("convertido").orElse(false));
+		assertTrue(usou.resultado().getObject("teste").orElseThrow().getBoolean("sucesso").orElse(false));
+	}
+
+	@Test
+	void carta39VitimaDeInfluenciaAtribuiRecompensaAoAlvo() {
+		Partida partida = partidaOficial();
+		partida.rodada();
+		posicionarNoMar(partida, J2, "Z01");
+		Partida.ResultadoComando usou = usar(partida, "CARTA-GLORIA-39");
+		assertEquals(J2, usou.resultado().getString("alvo").orElse(""));
+		assertTrue(usou.resultado().getNumber("recompensaNivel").orElseThrow().intValue() >= 1);
+	}
+
+	@Test
+	void carta40NavioComUmaHistoriaPreservaNavio() {
+		Partida partida = partidaOficial();
+		partida.rodada();
+		Partida.ResultadoComando usou = usar(partida, "CARTA-GLORIA-40");
+		assertFalse(usou.resultado().getString("navioPreservado").orElse("").isBlank());
+	}
+
+	@Test
+	void carta41DiarioDoCapitaoMoveNavioNaval() {
+		Partida partida = partidaOficial();
+		partida.rodada();
+		inserirNpcNaval(partida, "Z02");
+		partida.definirContextoUso(ContextoUso.COMBATE_TRIPULACAO);
+
+		Partida.ResultadoComando usou = usar(partida, "CARTA-GLORIA-41");
+
+		assertEquals("NPC-NAV", usou.resultado().getString("npc").orElse(""));
+		assertEquals(usou.resultado().getString("destino").orElse(""),
+				partida.npcPorId("NPC-NAV").orElseThrow().zonaId());
+	}
+
+	@Test
+	void carta42SubornoNoMarPagaCincoOuros() {
+		Partida partida = partidaOficial();
+		partida.rodada();
+		definirOuro(partida, J1, 10);
+		Partida.ResultadoComando usou = usar(partida, "CARTA-GLORIA-42");
+		assertTrue(usou.resultado().getBoolean("batalhaEvitada").orElse(false));
+		assertEquals(5, partida.ouro(J1));
+	}
+
+	@Test
+	void carta43GrandeEscapadaPreparaFuga() {
+		Partida partida = partidaOficial();
+		partida.rodada();
+		partida.definirContextoUso(ContextoUso.ATAQUE_MERCANTE);
+		Partida.ResultadoComando usou = usar(partida, "CARTA-GLORIA-43");
+		assertTrue(usou.resultado().getBoolean("fuga").orElse(false));
+	}
+
+	@Test
+	void carta44AcabarComORumDescartaRumEMantemCarta() {
+		Partida partida = partidaOficial(Dado.comSorteio(() -> FaceDado.UM));
+		partida.rodada();
+		definirCarga(partida, J1, List.of("CARTA-CARGA-25"));
+		int maoAntes = partida.preparacao().cartasGloria(J1).size() + 1;
+		Partida.ResultadoComando usou = usar(partida, "CARTA-GLORIA-44");
+		assertTrue(usou.resultado().getBoolean("convertido").orElse(false));
+		assertEquals("CARTA-CARGA-25", usou.resultado().getString("cargaDescartada").orElse(""));
+		assertTrue(partida.carga(J1).isEmpty());
+		assertEquals(maoAntes, partida.preparacao().cartasGloria(J1).size());
+		assertTrue(partida.preparacao().cartasGloria(J1).stream()
+				.anyMatch(carta -> carta.id().equals("CARTA-GLORIA-44")));
+	}
+
+	@Test
+	void carta45DiarioDoCapitaoMoveNavioNaval() {
+		Partida partida = partidaOficial();
+		partida.rodada();
+		inserirNpcNaval(partida, "Z02");
+		partida.definirContextoUso(ContextoUso.ATAQUE_MERCANTE);
+
+		Partida.ResultadoComando usou = usar(partida, "CARTA-GLORIA-45");
+
+		assertEquals("NPC-NAV", usou.resultado().getString("npc").orElse(""));
+		assertEquals(usou.resultado().getString("destino").orElse(""),
+				partida.npcPorId("NPC-NAV").orElseThrow().zonaId());
+	}
+
+	@Test
+	void carta46SalveOQuePuderReparaAteTresDanos() {
+		Partida partida = partidaOficial();
+		partida.rodada();
+		definirDanos(partida, J1, LocalImpacto.CASCO, 2);
+		definirDanos(partida, J1, LocalImpacto.CARGA, 2);
+		partida.definirContextoUso(ContextoUso.COMBATE_NAVAL);
+		int totalAntes = partida.dano(J1, LocalImpacto.CASCO) + partida.dano(J1, LocalImpacto.CARGA);
+
+		Partida.ResultadoComando usou = usar(partida, "CARTA-GLORIA-46");
+
+		int totalDepois = partida.dano(J1, LocalImpacto.CASCO) + partida.dano(J1, LocalImpacto.CARGA);
+		assertEquals(3, usou.resultado().getNumber("danosReparados").orElseThrow().intValue());
+		assertEquals(totalAntes - 3, totalDepois);
+	}
+
+	@Test
+	void carta47ExploracaoHabilMantemSucesso() {
+		Partida partida = partidaOficial();
+		partida.rodada();
+		Partida.ResultadoComando usou = usar(partida, "CARTA-GLORIA-47");
+		assertFalse(usou.resultado().getBoolean("convertido").orElse(true));
+		assertTrue(usou.resultado().getObject("teste").orElseThrow().getBoolean("sucesso").orElse(false));
+	}
+
+	@Test
+	void carta48NovosTruquesCompraDuasCartasEDevolveEstaAoBaralho() {
+		Partida partida = partidaOficial();
+		partida.rodada();
+		adicionarCarta(partida, "CARTA-GLORIA-48");
+		int maoAntes = partida.preparacao().cartasGloria(J1).size();
+
+		Partida.ResultadoComando usou = enviar(partida, J1, usarCarta("CARTA-GLORIA-48"));
+
+		assertTrue(usou.aplicado());
+		assertEquals(2, usou.resultado().getNumber("cartasCompradas").orElseThrow().intValue());
+		assertEquals(maoAntes + 1, partida.preparacao().cartasGloria(J1).size());
+		assertFalse(partida.preparacao().cartasGloria(J1).stream()
+				.anyMatch(carta -> carta.id().equals("CARTA-GLORIA-48")));
+	}
+
+	@Test
+	void carta49InterrogarCompraRumor() {
+		Partida partida = partidaOficial();
+		partida.rodada();
+		partida.definirContextoUso(ContextoUso.COMBATE_TRIPULACAO);
+		Partida.ResultadoComando usou = usar(partida, "CARTA-GLORIA-49");
+		assertFalse(usou.resultado().getString("rumor").orElse("").isBlank());
+		assertTrue(partida.rumorDe(J1).isPresent());
+	}
+
+	@Test
+	void carta50AtividadeNavalMoveNpc() {
+		assertAtividadeNaval("CARTA-GLORIA-50");
+	}
+
+	@Test
+	void carta51AtividadeNavalMoveNpc() {
+		assertAtividadeNaval("CARTA-GLORIA-51");
+	}
+
+	@Test
+	void carta52EleFoiPorAliMoveNpc() {
+		Partida partida = partidaOficial();
+		partida.rodada();
+		inserirNpcNaval(partida, "Z02");
+		Partida.ResultadoComando usou = usar(partida, "CARTA-GLORIA-52");
+		assertEquals("NPC-NAV", usou.resultado().getString("npc").orElse(""));
+		assertEquals(usou.resultado().getString("destino").orElse(""),
+				partida.npcPorId("NPC-NAV").orElseThrow().zonaId());
+	}
+
+	@Test
+	void carta53PerdoarRemoveRecompensa() {
+		assertPerdao("CARTA-GLORIA-53");
+	}
+
+	@Test
+	void carta54RerrolarNavegacaoExecutaNovoTeste() {
+		Partida partida = partidaOficial();
+		partida.rodada();
+		partida.definirContextoUso(ContextoUso.COMBATE_NAVAL);
+		Partida.ResultadoComando usou = usar(partida, "CARTA-GLORIA-54");
+		assertTrue(usou.resultado().getBoolean("rerrolado").orElse(false));
+	}
+
+	private static void assertPerdao(String id) {
+		Partida partida = partidaOficial();
+		partida.rodada();
+		partida.adicionarRecompensa(J1, Nacao.ESPANHA, 1, "teste");
+		Partida.ResultadoComando usou = usar(partida, id);
+		assertEquals(EfeitoCarta.PERDOAR, usou.resultado().getString("efeito").orElse(""));
+		assertEquals(0, partida.tabuleiro().recompensa(J1, Nacao.ESPANHA));
+	}
+
+	private static void assertNavegarPerfeitamente(String id) {
+		Partida partida = partidaOficial();
+		partida.rodada();
+		int acoesAntes = partida.acoesRestantes();
+		Partida.ResultadoComando usou = usar(partida, id);
+		int adicionais = usou.resultado().getNumber("acoesAdicionais").orElseThrow().intValue();
+		assertEquals(EfeitoCarta.NAVEGAR_PERFEITAMENTE, usou.resultado().getString("efeito").orElse(""));
+		assertEquals(acoesAntes + adicionais, partida.acoesRestantes());
+	}
+
+	private static void assertAtividadeNaval(String id) {
+		Partida partida = partidaOficial();
+		partida.rodada();
+		inserirNpcNaval(partida, "Z01");
+		int ouroAntes = partida.ouro(J1);
+		int acoesAntes = partida.acoesRestantes();
+		Partida.ResultadoComando usou = usar(partida, id);
+		if (partida.decisaoPendente() != null) {
+			String opcao = partida.decisaoPendente().opcoes().stream()
+					.filter(candidata -> candidata.startsWith("NPC-NAV->")).findFirst().orElseThrow();
+			enviar(partida, partida.decisaoPendente().jogadorId(), ObjetoJson.builder()
+					.put("acao", Partida.ACAO_RESOLVER_DECISAO)
+					.put("decisaoId", partida.decisaoPendente().id())
+					.put("opcao", opcao)
+					.build());
+		}
+		assertEquals(EfeitoCarta.ATIVIDADE_NAVAL, usou.resultado().getString("efeito").orElse(""));
+		assertEquals(ouroAntes - 5, partida.ouro(J1));
+		assertEquals(acoesAntes - 1, partida.acoesRestantes());
+		assertFalse("Z01".equals(partida.npcPorId("NPC-NAV").orElseThrow().zonaId()));
+	}
+
+	@Test
+	void carta55EspecialistaComissarioLuisMoreno() {
+		assertEspecialistaOficial(55, TipoEspecialista.COMISSARIO_DE_BORDO);
+	}
+
+	@Test
+	void carta56EspecialistaComissarioAdrienVanObdam() {
+		assertEspecialistaOficial(56, TipoEspecialista.COMISSARIO_DE_BORDO);
+	}
+
+	@Test
+	void carta57EspecialistaMedicoAdrienVanObdam() {
+		assertEspecialistaOficial(57, TipoEspecialista.MEDICO_DO_NAVIO);
+	}
+
+	@Test
+	void carta58EspecialistaMestreEmVelejarFlorisMaet() {
+		assertEspecialistaOficial(58, TipoEspecialista.MESTRE_EM_VELEJAR);
+	}
+
+	@Test
+	void carta59EspecialistaMestreEmVelejarFrancoisDeLaCharette() {
+		assertEspecialistaOficial(59, TipoEspecialista.MESTRE_EM_VELEJAR);
+	}
+
+	@Test
+	void carta60EspecialistaMedicoDavidByfield() {
+		assertEspecialistaOficial(60, TipoEspecialista.MEDICO_DO_NAVIO);
+	}
+
+	@Test
+	void carta61EspecialistaMestreDasArmasJosephHays() {
+		assertEspecialistaOficial(61, TipoEspecialista.MESTRE_DAS_ARMAS);
+	}
+
+	@Test
+	void carta62EspecialistaCarpinteiroDiegoPerez() {
+		assertEspecialistaOficial(62, TipoEspecialista.MESTRE_CARPINTEIRO);
+	}
+
+	@Test
+	void carta63EspecialistaCarpinteiroAndrewCobb() {
+		assertEspecialistaOficial(63, TipoEspecialista.MESTRE_CARPINTEIRO);
+	}
+
+	@Test
+	void carta64EspecialistaMestreDasArmasJacquesBonnaire() {
+		assertEspecialistaOficial(64, TipoEspecialista.MESTRE_DAS_ARMAS);
+	}
+
+	@Test
+	void carta65EspecialistaMestreAtiradorRamonDeRojas() {
+		assertEspecialistaOficial(65, TipoEspecialista.MESTRE_ATIRADOR);
+	}
+
+	@Test
+	void carta66EspecialistaMestreAtiradorJacobRapenburgh() {
+		assertEspecialistaOficial(66, TipoEspecialista.MESTRE_ATIRADOR);
+	}
+
+	@Test
+	void carta67EspecialistaObservadorKofiBrunsveldt() {
+		assertEspecialistaOficial(67, TipoEspecialista.OBSERVADOR);
+	}
+
+	@Test
+	void carta68EspecialistaObservadorJulienDubois() {
+		assertEspecialistaOficial(68, TipoEspecialista.OBSERVADOR);
+	}
+
+	@Test
+	void carta69EspecialistaCapitaoAtiradorRaulDeTorres() {
+		assertEspecialistaOficial(69, TipoEspecialista.CAPITAO_ATIRADOR);
+	}
+
+	@Test
+	void carta70EspecialistaCapitaoAtiradorJohnMitchell() {
+		assertEspecialistaOficial(70, TipoEspecialista.CAPITAO_ATIRADOR);
+	}
+}

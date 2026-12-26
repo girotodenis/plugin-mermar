@@ -1,0 +1,143 @@
+package com.dsg.nexusmod.mermar;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+import java.awt.Component;
+import java.awt.Container;
+import java.util.ArrayList;
+import java.util.List;
+
+import javax.swing.JButton;
+import javax.swing.JComboBox;
+import javax.swing.JSpinner;
+import javax.swing.SwingUtilities;
+
+import org.junit.jupiter.api.Test;
+
+import com.dsg.nexusmod.mermar.apresentacao.ListaApresentacao;
+import com.dsg.nexusmod.mermar.apresentacao.ObjetoApresentacao;
+import com.dsg.nexusmod.mermar.apresentacao.evento.EventoJogo;
+import com.dsg.nexusmod.mermar.dominio.Catalogo;
+import com.dsg.nexusmod.mermar.dominio.Partida;
+import com.dsg.nexusmod.mermar.dominio.TipoCarta;
+import com.dsg.nexusmod.mermar.recursos.CatalogoXml;
+
+class CartasJogadorPanelTest {
+
+	private static Component encontrar(Container raiz, String nome) {
+		for (Component componente : raiz.getComponents()) {
+			if (nome.equals(componente.getName())) {
+				return componente;
+			}
+			if (componente instanceof Container filho) {
+				Component encontrado = encontrar(filho, nome);
+				if (encontrado != null) {
+					return encontrado;
+				}
+			}
+		}
+		return null;
+	}
+
+	private static boolean linhaTesteVisivel(Component controle) {
+		return controle != null && controle.getParent() != null && controle.getParent().isVisible();
+	}
+
+	private static ObjetoApresentacao payload(boolean modoTeste) {
+		ObjetoApresentacao publica = ObjetoApresentacao.builder().put("modoTeste", modoTeste).build();
+		ObjetoApresentacao privada = ObjetoApresentacao.builder().put("jogador", "J1").build();
+		return ObjetoApresentacao.builder()
+				.put("visaoPublica", publica)
+				.put("visaoPrivada", privada)
+				.build();
+	}
+
+	@Test
+	void modoTestePermiteAdicionarMissaoGloriaERumorAoInventario() throws Exception {
+		Catalogo catalogo = CatalogoXml.carregar();
+		List<EventoJogo> enviados = new ArrayList<>();
+		CartasJogadorPanel painel = new CartasJogadorPanel(catalogo);
+		painel.definirAoEnviarTeste(enviados::add);
+		SwingUtilities.invokeAndWait(() -> {
+			ObjetoApresentacao dados = payload(true);
+			painel.atualizar(dados.getObject("visaoPublica").orElseThrow(),
+					dados.getObject("visaoPrivada").orElseThrow(), dados, "J1");
+
+			JButton missao = (JButton) encontrar(painel, "adicionarMissaoTeste");
+			JButton gloria = (JButton) encontrar(painel, "adicionarGloriaTeste");
+			JButton rumor = (JButton) encontrar(painel, "adicionarRumorTeste");
+			assertNotNull(missao);
+			assertNotNull(gloria);
+			assertNotNull(rumor);
+			assertTrue(linhaTesteVisivel(missao));
+			assertTrue(linhaTesteVisivel(gloria));
+			assertTrue(linhaTesteVisivel(rumor));
+
+			JComboBox<?> comboMissao = (JComboBox<?>) encontrar(painel, "cartaTeste" + TipoCarta.MISSAO.name());
+			assertNotNull(comboMissao);
+			assertEquals(catalogo.cartas(TipoCarta.MISSAO).size(), comboMissao.getItemCount());
+			missao.doClick(0);
+			gloria.doClick(0);
+			rumor.doClick(0);
+		});
+		assertEquals(3, enviados.size());
+		assertEquals(Partida.ACAO_ADICIONAR_CARTA_TESTE, enviados.get(0).getString("acao").orElse(""));
+		assertEquals(TipoCarta.MISSAO.name(), enviados.get(0).getString("tipo").orElse(""));
+		assertEquals(catalogo.cartas(TipoCarta.MISSAO).get(0).id(),
+				enviados.get(0).getString("carta").orElse(""));
+		assertEquals(TipoCarta.GLORIA.name(), enviados.get(1).getString("tipo").orElse(""));
+		assertEquals(TipoCarta.RUMOR.name(), enviados.get(2).getString("tipo").orElse(""));
+	}
+
+	@Test
+	void foraDoModoTesteNaoExibeControlesDeAdicao() throws Exception {
+		CartasJogadorPanel painel = new CartasJogadorPanel(CatalogoXml.carregar());
+		painel.definirAoEnviarTeste(comando -> {
+		});
+		SwingUtilities.invokeAndWait(() -> {
+			ObjetoApresentacao dados = payload(false);
+			painel.atualizar(dados.getObject("visaoPublica").orElseThrow(),
+					dados.getObject("visaoPrivada").orElseThrow(), dados, "J1");
+			Component missao = encontrar(painel, "adicionarMissaoTeste");
+			Component gloria = encontrar(painel, "adicionarGloriaTeste");
+			Component rumor = encontrar(painel, "adicionarRumorTeste");
+			Component carga = encontrar(painel, "adicionarCargaTeste");
+			Component ouro = encontrar(painel, "adicionarOuroTeste");
+			assertNotNull(missao);
+			assertFalse(linhaTesteVisivel(missao));
+			assertFalse(linhaTesteVisivel(gloria));
+			assertFalse(linhaTesteVisivel(rumor));
+			assertFalse(linhaTesteVisivel(carga));
+			assertFalse(linhaTesteVisivel(ouro));
+		});
+	}
+
+	@Test
+	void modoTestePermiteAdicionarCargaEOuro() throws Exception {
+		Catalogo catalogo = CatalogoXml.carregar();
+		List<EventoJogo> enviados = new ArrayList<>();
+		CartasJogadorPanel painel = new CartasJogadorPanel(catalogo);
+		painel.definirAoEnviarTeste(enviados::add);
+		SwingUtilities.invokeAndWait(() -> {
+			ObjetoApresentacao dados = payload(true);
+			painel.atualizar(dados.getObject("visaoPublica").orElseThrow(),
+					dados.getObject("visaoPrivada").orElseThrow(), dados, "J1");
+			JButton carga = (JButton) encontrar(painel, "adicionarCargaTeste");
+			JButton ouro = (JButton) encontrar(painel, "adicionarOuroTeste");
+			assertTrue(linhaTesteVisivel(carga));
+			assertTrue(linhaTesteVisivel(ouro));
+			((JSpinner) encontrar(painel, "quantidadeOuroTeste")).setValue(12);
+			carga.doClick(0);
+			ouro.doClick(0);
+		});
+		assertEquals(2, enviados.size());
+		assertEquals("CARGA", enviados.get(0).getString("tipo").orElseThrow());
+		assertEquals(catalogo.cartas(TipoCarta.CARGA).get(0).id(),
+				enviados.get(0).getString("carta").orElseThrow());
+		assertEquals("OURO", enviados.get(1).getString("tipo").orElseThrow());
+		assertEquals(12, enviados.get(1).getNumber("quantidade").orElseThrow().intValueExact());
+	}
+}

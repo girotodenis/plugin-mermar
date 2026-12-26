@@ -42,7 +42,7 @@ def sha256_of(path: Path) -> str:
 def main() -> None:
     parser = argparse.ArgumentParser(description="Gera o site GitHub Pages de um plugin.")
     parser.add_argument("--jar", required=True, help="Caminho do JAR compilado")
-    parser.add_argument("--properties", default="src/main/resources/plugin.properties")
+    parser.add_argument("--properties", default="plugin-mermar/src/main/resources/plugin.properties")
     parser.add_argument("--output", default="site", help="Diretório de saída do site")
     parser.add_argument("--version", default=None, help="Versão esperada (opcional)")
     parser.add_argument("--min-app-version", default=None,

@@ -1,0 +1,202 @@
+package com.dsg.nexusmod.mermar;
+
+import com.dsg.nexusmod.mermar.apresentacao.ListaApresentacao;
+import com.dsg.nexusmod.mermar.apresentacao.evento.EventoJogo;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+import java.math.BigDecimal;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.concurrent.CopyOnWriteArrayList;
+import java.util.function.Predicate;
+
+import org.junit.jupiter.api.Test;
+
+import com.dsg.nexusmod.json.JsonArray;
+import com.dsg.nexusmod.json.JsonObject;
+import com.dsg.nexusmod.json.JsonString;
+import com.dsg.nexusmod.json.JsonValue;
+import com.dsg.nexusmod.mermar.dominio.AcaoPorto;
+import com.dsg.nexusmod.mermar.dominio.Catalogo;
+import com.dsg.nexusmod.mermar.dominio.Partida;
+import com.dsg.nexusmod.mermar.rede.Envelope;
+import com.dsg.nexusmod.mermar.rede.TipoMensagem;
+import com.dsg.nexusmod.mermar.recursos.CatalogoXml;
+
+class TelaVendaMercadoriaTest {
+
+	private static JsonObject cargaItem(String id, String mercadoria) {
+		return JsonObject.builder().put("id", id).put("mercadoria", mercadoria).build();
+	}
+
+	private static JsonObject payload(String jogadorAtivo, int ouro, List<JsonObject> carga,
+			boolean vendasBloqueadas, List<String> demandasAtivas) {
+		JsonObject.Builder porto = JsonObject.builder()
+				.put("porto", "P02")
+				.put("compraEmAndamento", false)
+				.put("vendasBloqueadas", vendasBloqueadas)
+				.putStrings("atividadesUtilizadas", demandasAtivas)
+				.put("interpretacaoPreco", "OFERTA");
+		JsonObject publica = JsonObject.builder()
+				.put("estado", "EM_ANDAMENTO")
+				.put("jogadorAtivo", jogadorAtivo)
+				.put("acoesRestantes", BigDecimal.valueOf(1))
+				.put("posicoes", JsonObject.builder()
+						.put("J1", JsonObject.builder()
+								.put("zona", "Z02").put("porto", "P02").put("local", "PORTO").build())
+						.build())
+				.put("tabuleiro", JsonObject.builder()
+						.put("portos", JsonArray.of(JsonObject.builder()
+								.put("id", "P02")
+								.put("nome", "Havana")
+								.put("nacionalidade", "ESPANHA")
+								.put("demanda", JsonObject.builder()
+										.put("revelada", true)
+										.put("mercadoria", "RUM")
+										.build())
+								.build()))
+						.build())
+				.build();
+		JsonObject privada = JsonObject.builder()
+				.put("jogador", "J1")
+				.put("recursos", JsonObject.builder()
+						.put("ouro", BigDecimal.valueOf(ouro))
+						.put("capitao", JsonObject.builder()
+								.put("id", "CAP-01").put("nome", "Edward Taylor")
+								.put("nacionalidade", "ESPANHA").build())
+						.put("navio", JsonObject.builder()
+								.put("id", "NAV-1").put("tipo", "GALEAO").put("tipoRotulo", "Galeão")
+								.put("carga", BigDecimal.valueOf(4)).build())
+						.put("danos", JsonObject.builder().put("carga", BigDecimal.ZERO).build())
+						.put("carga", JsonArray.of(carga.toArray(JsonValue[]::new)))
+						.build())
+				.put("porto", porto.build())
+				.build();
+		return JsonObject.builder()
+				.put("visaoPublica", publica)
+				.put("visaoPrivada", privada)
+				.build();
+	}
+
+	private static EventoJogo aguardarComando(List<EventoJogo> enviados, Predicate<EventoJogo> condicao) {
+		long prazo = System.nanoTime() + 2_000_000_000L;
+		while (System.nanoTime() < prazo) {
+			for (EventoJogo comando : enviados) {
+				if (condicao.test(comando)) {
+					return comando;
+				}
+			}
+			try {
+				Thread.sleep(5);
+			} catch (InterruptedException e) {
+				Thread.currentThread().interrupt();
+				throw new AssertionError(e);
+			}
+		}
+		throw new AssertionError("Comando não enviado; enviados=" + enviados);
+	}
+
+	private static List<String> strings(ListaApresentacao array) {
+		return array.values().stream()
+				.map(valor -> String.valueOf(valor.toJavaObject()))
+				.toList();
+	}
+
+	private static TelaVendaMercadoria.GrupoVenda grupo(TelaVendaMercadoria tela, String nome) {
+		return tela.grupos().stream().filter(g -> nome.equalsIgnoreCase(g.nome())).findFirst().orElseThrow();
+	}
+
+	@Test
+	void agrupaCargasMarcaDemandaEEnviaVenda() {
+		List<EventoJogo> enviados = new CopyOnWriteArrayList<>();
+		List<JsonObject> carga = List.of(
+				cargaItem("CARGA-1", "RUM"),
+				cargaItem("CARGA-2", "RUM"),
+				cargaItem("CARGA-3", "TABACO"),
+				cargaItem("CARGA-4", "TECIDO"));
+		TelaVendaMercadoria tela = new TelaVendaMercadoria(CatalogoXml.carregar(), enviados::add, null,
+				() -> {
+				});
+		tela.iniciar(ModelosTeste.visao(payload("J1", 100, carga, false, List.of())));
+
+		assertEquals(3, tela.grupos().size());
+		TelaVendaMercadoria.GrupoVenda rum = grupo(tela, "Rum");
+		TelaVendaMercadoria.GrupoVenda tabaco = grupo(tela, "Tabaco");
+		assertTrue(rum.emDemanda());
+		assertFalse(tabaco.emDemanda());
+		assertEquals(6, tela.precoUnitario(rum));
+		assertEquals(3, tela.precoUnitario(tabaco));
+
+		tela.alterarQuantidade(rum, 1);
+		tela.alterarQuantidade(tabaco, 1);
+		assertEquals(1, tela.quantidadeSelecionada(rum));
+		assertEquals(1, tela.quantidadeSelecionada(tabaco));
+		assertTrue(tela.resumoItens().contains("1x Rum (+6 Ouro)"));
+		assertTrue(tela.resumoItens().contains("1x Tabaco (+3 Ouro)"));
+		assertEquals("Bônus de Demanda Incluído", tela.resumoBonus());
+		assertTrue(tela.resumoValores().contains("Total a Receber: +9 Ouro"));
+		assertTrue(tela.resumoValores().contains("Novo Saldo: 109 Ouro"));
+
+		assertTrue(tela.botaoConfirmar().isEnabled());
+		tela.botaoConfirmar().doClick();
+		EventoJogo comando = aguardarComando(enviados,
+				enviado -> AcaoPorto.ATIVIDADE_VENDER.equals(enviado.getString("atividade").orElse("")));
+		assertEquals(Partida.ACAO_PORTO, comando.getString("acao").orElse(""));
+		assertEquals(List.of("CARGA-1", "CARGA-3"), strings(comando.getArray("cargas").orElseThrow()));
+	}
+
+	@Test
+	void vendasBloqueadasDesabilitamConfirmacaoENaoEnviamComando() throws Exception {
+		List<EventoJogo> enviados = new CopyOnWriteArrayList<>();
+		List<JsonObject> carga = List.of(cargaItem("CARGA-1", "RUM"));
+		TelaVendaMercadoria tela = new TelaVendaMercadoria(CatalogoXml.carregar(), enviados::add, null,
+				() -> {
+				});
+		tela.iniciar(ModelosTeste.visao(payload("J1", 100, carga, true, List.of())));
+
+		assertFalse(tela.botaoConfirmar().isEnabled());
+		tela.alterarQuantidade(grupo(tela, "Rum"), 1);
+		assertTrue(tela.textoFeedback().contains("bloqueadas"));
+		tela.botaoConfirmar().doClick();
+		Thread.sleep(60);
+		assertTrue(enviados.isEmpty());
+	}
+
+	@Test
+	void cancelarVoltaAoTabuleiroSemEnviarComando() {
+		List<EventoJogo> enviados = new CopyOnWriteArrayList<>();
+		List<Integer> voltas = new ArrayList<>();
+		TelaVendaMercadoria tela = new TelaVendaMercadoria(CatalogoXml.carregar(), enviados::add, null,
+				() -> voltas.add(1));
+		tela.iniciar(ModelosTeste.visao(payload("J1", 100, List.of(cargaItem("CARGA-1", "RUM")), false, List.of())));
+
+		tela.botaoVoltar().doClick();
+
+		assertEquals(1, voltas.size());
+		assertTrue(enviados.isEmpty());
+		assertFalse(tela.operacaoConfirmada());
+	}
+
+	@Test
+	void resultadoAplicadoConfirmadoVoltaAoTabuleiro() {
+		List<Integer> voltas = new ArrayList<>();
+		TelaVendaMercadoria tela = new TelaVendaMercadoria(CatalogoXml.carregar(), comando -> {
+		}, null, () -> voltas.add(1));
+		tela.iniciar(ModelosTeste.visao(payload("J1", 100, List.of(cargaItem("CARGA-1", "RUM")), false, List.of())));
+		JsonObject venda = JsonObject.builder()
+				.put("aplicado", true)
+				.put("duplicado", false)
+				.put("resultado", JsonObject.builder()
+						.put("atividade", AcaoPorto.ATIVIDADE_VENDER)
+						.put("detalhe", "Vendeu 1 carga(s) no porto P02 (6 ouros)")
+						.build())
+				.build();
+		tela.aoReceberResultado(ModelosTeste.resultado(new Envelope(TipoMensagem.RESULTADO_COMANDO, "P1", "J1", 1, venda)));
+
+		assertEquals(1, voltas.size());
+		assertTrue(tela.operacaoConfirmada());
+	}
+}
