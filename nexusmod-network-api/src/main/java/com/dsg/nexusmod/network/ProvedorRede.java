@@ -11,7 +11,7 @@ public interface ProvedorRede extends AutoCloseable {
 
 	String idProvedor();
 
-	Set<CapacidadeRede> capacidades();
+	Set<CapacidadeRede> capacidades() throws FalhaRedeException;
 
 	SessaoRede criarSala(OpcoesSala opcoes) throws FalhaRedeException;
 

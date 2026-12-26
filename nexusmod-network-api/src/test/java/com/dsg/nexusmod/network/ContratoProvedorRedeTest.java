@@ -76,7 +76,7 @@ class ContratoProvedorRedeTest {
 	}
 
 	private SessaoRede hospedar(ProvedorRedeEmMemoria provedor, String senha, int maximo) throws Exception {
-		OpcoesSala opcoes = new OpcoesSala("jogo-teste", V1, "Sala de teste", 0, senha, 2, maximo, null);
+		OpcoesSala opcoes = new OpcoesSala("jogo-teste", V1, "Sala de teste", "Anfitrião", 0, senha, 2, maximo, null);
 		return provedor.criarSala(opcoes);
 	}
 

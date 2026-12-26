@@ -44,7 +44,7 @@ public final class ProvedorRedeEmMemoria implements ProvedorRede {
 	}
 
 	@Override
-	public Set<CapacidadeRede> capacidades() {
+	public Set<CapacidadeRede> capacidades() throws FalhaRedeException {
 		return Set.of(CapacidadeRede.SALA_LOCAL, CapacidadeRede.PUBLICACAO_INTERNET);
 	}
 

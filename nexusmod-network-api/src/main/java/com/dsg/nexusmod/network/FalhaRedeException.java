@@ -16,6 +16,7 @@ public class FalhaRedeException extends Exception {
 	public static final String NAO_CONECTADO = "nao_conectado";
 	public static final String IDENTIDADE_INVALIDA = "identidade_invalida";
 	public static final String SALA_NAO_ENCONTRADA = "sala_nao_encontrada";
+	public static final String SESSAO_DESCONHECIDA = "sessao_desconhecida";
 	public static final String PAYLOAD_INVALIDO = "payload_invalido";
 	public static final String TEMPO_ESGOTADO = "tempo_esgotado";
 	public static final String PROVEDOR_INDISPONIVEL = "provedor_indisponivel";
