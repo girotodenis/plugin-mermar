@@ -1,0 +1,770 @@
+package com.dsg.nexusmod.mermar.dominio.efeito.contexto;
+
+import java.util.List;
+import java.util.Map;
+import java.util.Objects;
+import java.util.Optional;
+import java.util.OptionalInt;
+import java.util.Set;
+import java.util.function.Function;
+
+import com.dsg.nexusmod.mermar.dominio.Carga;
+import com.dsg.nexusmod.mermar.dominio.Carta;
+import com.dsg.nexusmod.mermar.dominio.ContextoUso;
+import com.dsg.nexusmod.mermar.dominio.EntradaNpc;
+import com.dsg.nexusmod.mermar.dominio.Especialista;
+import com.dsg.nexusmod.mermar.dominio.Evento;
+import com.dsg.nexusmod.mermar.dominio.Ficha;
+import com.dsg.nexusmod.mermar.dominio.Gloria;
+import com.dsg.nexusmod.mermar.dominio.JanelaSuspensao;
+import com.dsg.nexusmod.mermar.dominio.LocalImpacto;
+import com.dsg.nexusmod.mermar.dominio.Missao;
+import com.dsg.nexusmod.mermar.dominio.MotivoGloria;
+import com.dsg.nexusmod.mermar.dominio.Nacao;
+import com.dsg.nexusmod.mermar.dominio.Navio;
+import com.dsg.nexusmod.mermar.dominio.Npc;
+import com.dsg.nexusmod.mermar.dominio.Partida;
+import com.dsg.nexusmod.mermar.dominio.Pericia;
+import com.dsg.nexusmod.mermar.dominio.Porto;
+import com.dsg.nexusmod.mermar.dominio.PosicaoNavio;
+import com.dsg.nexusmod.mermar.dominio.RegraJogoException;
+import com.dsg.nexusmod.mermar.dominio.Rolagem;
+import com.dsg.nexusmod.mermar.dominio.Rumor;
+import com.dsg.nexusmod.mermar.dominio.TestePericia;
+import com.dsg.nexusmod.mermar.dominio.TipoCarta;
+import com.dsg.nexusmod.mermar.dominio.TipoConclusaoMissao;
+import com.dsg.nexusmod.mermar.dominio.TipoEspecialista;
+import com.dsg.nexusmod.mermar.dominio.TipoNavio;
+import com.dsg.nexusmod.mermar.dominio.Tripulacao;
+import com.dsg.nexusmod.mermar.dominio.ZonaMaritima;
+import com.dsg.nexusmod.mermar.dominio.efeito.ContextoEfeitoEvento;
+import com.dsg.nexusmod.mermar.dominio.efeito.ContextoEfeitoGloria;
+import com.dsg.nexusmod.mermar.dominio.efeito.ContextoEfeitoMissao;
+import com.dsg.nexusmod.mermar.dominio.efeito.ContextoEfeitoRumor;
+import com.dsg.nexusmod.mermar.dominio.efeito.ResultadoEfeitoGloria;
+import com.dsg.nexusmod.mermar.dominio.json.ObjetoJson;
+
+public final class ContextoEfeitoPartida
+		implements ContextoEfeitoRumor, ContextoEfeitoGloria, ContextoEfeitoEvento, ContextoEfeitoMissao {
+
+	private final Partida partida;
+	private final Partida.AcessoEfeitos acesso;
+
+	public ContextoEfeitoPartida(Partida partida) {
+		this.partida = Objects.requireNonNull(partida, "partida é obrigatória");
+		this.acesso = partida.acessoEfeitos();
+	}
+
+	@Override
+	public void abrirEscolhaGloria(String jogadorId, Gloria gloria, String descricao, List<String> opcoes,
+			Function<String, String> continuacao) {
+		acesso.abrirEscolhaGloria(jogadorId, gloria, descricao, opcoes, continuacao);
+	}
+
+	@Override
+	public void abrirEscolhaRumor(String jogadorId, Rumor rumor, String descricao, List<String> opcoes,
+			Function<String, String> continuacao) {
+		acesso.abrirEscolhaRumor(jogadorId, rumor, descricao, opcoes, continuacao);
+	}
+
+	@Override
+	public void abrirJanelaSuspensao(JanelaSuspensao janela, Runnable aposResolver) {
+		acesso.abrirJanelaSuspensao(janela, aposResolver);
+	}
+
+	@Override
+	public void adicionarAcoesNoTurno(String jogadorId, int quantidade) {
+		acesso.adicionarAcoesNoTurno(jogadorId, quantidade);
+	}
+
+	@Override
+	public void adicionarCartaGloria(String jogadorId, Carta carta) {
+		acesso.adicionarCartaGloria(jogadorId, carta);
+	}
+
+	@Override
+	public int adicionarRecompensa(String jogadorId, Nacao nacao, int pontos, String motivo) {
+		return partida.adicionarRecompensa(jogadorId, nacao, pontos, motivo);
+	}
+
+	@Override
+	public void adicionarRumorSecreto(String jogadorId, Rumor rumor) {
+		acesso.adicionarRumorSecreto(jogadorId, rumor);
+	}
+
+	@Override
+	public void adicionarRumorVisivel(String jogadorId, Rumor rumor) {
+		acesso.adicionarRumorVisivel(jogadorId, rumor);
+	}
+
+	@Override
+	public void agendarEntradaNpc(int rodada, EntradaNpc entrada) {
+		acesso.agendarEntradaNpc(rodada, entrada);
+	}
+
+	@Override
+	public ResultadoEfeitoGloria aplicarEfeitoGloria(String jogadorId, long sequencia, Gloria gloria) {
+		return acesso.aplicarEfeitoGloria(jogadorId, sequencia, gloria);
+	}
+
+	@Override
+	public void aplicarUmPontoDanoParticipante(String participanteId, LocalImpacto local) {
+		acesso.aplicarUmPontoDanoParticipante(participanteId, local);
+	}
+
+	@Override
+	public void aplicarUmPontoDanoTripulacao(String jogadorId) {
+		acesso.aplicarUmPontoDanoTripulacao(jogadorId);
+	}
+
+	@Override
+	public void ativarBeneficioMissao(String jogadorId, String codigo) {
+		acesso.ativarBeneficioMissao(jogadorId, codigo);
+	}
+
+	@Override
+	public void ativarExploracaoHabil(String jogadorId) {
+		acesso.ativarExploracaoHabil(jogadorId);
+	}
+
+	@Override
+	public void ativarNavioComHistoria(String jogadorId) {
+		acesso.ativarNavioComHistoria(jogadorId);
+	}
+
+	@Override
+	public void ativarNeblina(String jogadorId) {
+		acesso.ativarNeblina(jogadorId);
+	}
+
+	@Override
+	public List<String> ativarNpcsDoEvento(Evento evento) {
+		return acesso.ativarNpcsDoEvento(evento);
+	}
+
+	@Override
+	public void atualizarDestinoCartaRumor(String jogadorId, boolean cartaMantida, boolean cartaDescartada) {
+		acesso.atualizarDestinoCartaRumor(jogadorId, cartaMantida, cartaDescartada);
+	}
+
+	@Override
+	public int cancelarImpactoPendente(String jogadorId) {
+		return acesso.cancelarImpactoPendente(jogadorId);
+	}
+
+	@Override
+	public int cancelarImpactoPendenteForaTripulacao(String jogadorId) {
+		return acesso.cancelarImpactoPendenteForaTripulacao(jogadorId);
+	}
+
+	@Override
+	public int capacidadeDeCarga(String jogadorId) {
+		return acesso.capacidadeDeCarga(jogadorId);
+	}
+
+	@Override
+	public boolean capitaoMorto(String jogadorId) {
+		return partida.capitaoMorto(jogadorId);
+	}
+
+	@Override
+	public List<Carga> cargaDe(String jogadorId) {
+		return acesso.cargaDe(jogadorId);
+	}
+
+	@Override
+	public Carta cartaCargaPorId(String cargaId) {
+		return acesso.cartaCargaPorId(cargaId);
+	}
+
+	@Override
+	public List<Carta> cartasGloria(String jogadorId) {
+		return acesso.cartasGloria(jogadorId);
+	}
+
+	@Override
+	public int cartasRestantes(TipoCarta tipo) {
+		return acesso.cartasRestantes(tipo);
+	}
+
+	@Override
+	public Optional<Carta> comprarCarta(TipoCarta tipo) {
+		return acesso.comprarCarta(tipo);
+	}
+
+	@Override
+	public List<String> concederCargaMissao(String jogadorId, int quantidade) {
+		return acesso.concederCargaMissao(jogadorId, quantidade);
+	}
+
+	@Override
+	public int concederCargasDoBaralho(String jogadorId, int quantidade) {
+		return acesso.concederCargasDoBaralho(jogadorId, quantidade);
+	}
+
+	@Override
+	public boolean concederGloriaPublica(String jogadorId, MotivoGloria motivo) {
+		return partida.concederGloriaPublica(jogadorId, motivo);
+	}
+
+	@Override
+	public void consumirAcaoNoTurno(String jogadorId) {
+		acesso.consumirAcaoNoTurno(jogadorId);
+	}
+
+	@Override
+	public boolean consumirRumorVisivel(String jogadorId, String codigo) {
+		return acesso.consumirRumorVisivel(jogadorId, codigo);
+	}
+
+	@Override
+	public int contadorMissao(String jogadorId, String missaoId) {
+		return acesso.contadorMissao(jogadorId, missaoId);
+	}
+
+	@Override
+	public ContextoUso contextoUso() {
+		return partida.contextoUso();
+	}
+
+	@Override
+	public int danoDe(String jogadorId, LocalImpacto local) {
+		return acesso.danoDe(jogadorId, local);
+	}
+
+	@Override
+	public int debitarOuroNoPorto(String jogadorId, int custo) {
+		return acesso.debitarOuroNoPorto(jogadorId, custo);
+	}
+
+	@Override
+	public void definirBonusContrabando(String jogadorId, int sucessos) {
+		acesso.definirBonusContrabando(jogadorId, sucessos);
+	}
+
+	@Override
+	public void definirCarga(String jogadorId, List<Carga> cargas) {
+		acesso.definirCarga(jogadorId, cargas);
+	}
+
+	@Override
+	public void definirDano(String jogadorId, LocalImpacto local, int pontos) {
+		acesso.definirDano(jogadorId, local, pontos);
+	}
+
+	@Override
+	public void definirEspecialistas(String jogadorId, List<Especialista> especialistas) {
+		acesso.definirEspecialistas(jogadorId, especialistas);
+	}
+
+	@Override
+	public void definirGuerra(Nacao primeira, Nacao segunda) {
+		partida.definirGuerra(primeira, segunda);
+	}
+
+	@Override
+	public void definirNacaoPorto(String portoId, Nacao nacao) {
+		acesso.definirNacaoPorto(portoId, nacao);
+	}
+
+	@Override
+	public void definirOuro(String jogadorId, int ouro) {
+		acesso.definirOuro(jogadorId, ouro);
+	}
+
+	@Override
+	public void definirPrazoMissao(String jogadorId, String missaoId, int prazo) {
+		acesso.definirPrazoMissao(jogadorId, missaoId, prazo);
+	}
+
+	@Override
+	public int definirRecompensa(String jogadorId, Nacao nacao, int nivel) {
+		return acesso.definirRecompensa(jogadorId, nacao, nivel);
+	}
+
+	@Override
+	public void definirTripulacaoAtual(String jogadorId, int tripulacao) {
+		acesso.definirTripulacaoAtual(jogadorId, tripulacao);
+	}
+
+	@Override
+	public void derrotarCapitao(String jogadorId) {
+		acesso.derrotarCapitao(jogadorId);
+	}
+
+	@Override
+	public Carga descartarCargaAleatoria(String jogadorId) {
+		return acesso.descartarCargaAleatoria(jogadorId);
+	}
+
+	@Override
+	public void descartarCartaCarga(Carta carta) {
+		acesso.descartarCartaCarga(carta);
+	}
+
+	@Override
+	public void descartarCartaCarga(String cargaId) {
+		acesso.descartarCartaCarga(cargaId);
+	}
+
+	@Override
+	public void descartarCartaGloria(String donoId, Carta carta) {
+		acesso.descartarCartaGloria(donoId, carta);
+	}
+
+	@Override
+	public void descartarCartaRumor(Carta carta) {
+		acesso.descartarCartaRumor(carta);
+	}
+
+	@Override
+	public Rumor efeitoRumorAtivo(String jogadorId, String codigo) {
+		return acesso.efeitoRumorAtivo(jogadorId, codigo);
+	}
+
+	@Override
+	public Rumor efeitoRumorTurnoNoPorto(String jogadorId, String codigo, String portoId) {
+		return acesso.efeitoRumorTurnoNoPorto(jogadorId, codigo, portoId);
+	}
+
+	@Override
+	public boolean ehPirata(String jogadorId) {
+		return partida.ehPirata(jogadorId);
+	}
+
+	@Override
+	public boolean emCombateOuAtaqueMercante() {
+		return acesso.emCombateOuAtaqueMercante();
+	}
+
+	@Override
+	public int embaralharDescarteGloria() {
+		return acesso.embaralharDescarteGloria();
+	}
+
+	@Override
+	public OptionalInt encerrarAtaqueMercante() {
+		return acesso.encerrarAtaqueMercante();
+	}
+
+	@Override
+	public void encerrarGuerras() {
+		acesso.encerrarGuerras();
+	}
+
+	@Override
+	public void encerrarTurnoDoJogador(String jogadorId) {
+		acesso.encerrarTurnoDoJogador(jogadorId);
+	}
+
+	@Override
+	public List<Especialista> especialistasDe(String jogadorId) {
+		return partida.especialistasDe(jogadorId);
+	}
+
+	@Override
+	public Optional<Evento> eventoClemenciaAtivo() {
+		return acesso.eventoClemenciaAtivo();
+	}
+
+	@Override
+	public List<Evento> eventosVigentes() {
+		return acesso.eventosVigentes();
+	}
+
+	@Override
+	public TestePericia executarTestePericia(String jogadorId, Pericia pericia, String contexto) {
+		return acesso.executarTestePericia(jogadorId, pericia, contexto);
+	}
+
+	@Override
+	public boolean falharMissao(Missao missao, String jogadorId, String motivo) {
+		return acesso.falharMissao(missao, jogadorId, motivo);
+	}
+
+	@Override
+	public TestePericia forcarSucessoUltimoTeste(TestePericia original) {
+		return acesso.forcarSucessoUltimoTeste(original);
+	}
+
+	@Override
+	public void guardarNacaoPortoAnterior(String eventoId, Nacao nacao) {
+		acesso.guardarNacaoPortoAnterior(eventoId, nacao);
+	}
+
+	@Override
+	public boolean ignoraTempestades(String jogadorId) {
+		return acesso.ignoraTempestades(jogadorId);
+	}
+
+	@Override
+	public int impactosCombateAtual() {
+		return acesso.impactosCombateAtualQuantidade();
+	}
+
+	@Override
+	public int incrementarContadorMissao(String jogadorId, String missaoId) {
+		return acesso.incrementarContadorMissao(jogadorId, missaoId);
+	}
+
+	@Override
+	public Tripulacao iniciarCombateTripulacao(String jogadorId, String adversarioId, int tripulacaoAdversario,
+			int liderancaAdversario) {
+		return partida.iniciarCombateTripulacao(jogadorId, adversarioId, tripulacaoAdversario, liderancaAdversario);
+	}
+
+	@Override
+	public void incrementarVersao() {
+		acesso.incrementarVersao();
+	}
+
+	@Override
+	public void inserirNpc(Npc npc) {
+		partida.inserirNpc(npc);
+	}
+
+	@Override
+	public int intensidadeTempestadeAtual() {
+		return acesso.intensidadeTempestadeAtual();
+	}
+
+	@Override
+	public List<String> jogadores() {
+		return partida.jogadores();
+	}
+
+	@Override
+	public int limiteMaoGloria(String jogadorId) {
+		return acesso.limiteMaoGloria(jogadorId);
+	}
+
+	@Override
+	public int limiteRumores(String jogadorId) {
+		return acesso.limiteRumores(jogadorId);
+	}
+
+	@Override
+	public boolean localDestruido(String jogadorId, LocalImpacto local) {
+		return acesso.localDestruido(jogadorId, local);
+	}
+
+	@Override
+	public Optional<Missao> missaoAtivaDoJogador(String jogadorId) {
+		return acesso.missaoAtivaDoJogador(jogadorId);
+	}
+
+	@Override
+	public Optional<Missao> missaoAtivaDoTipo(String jogadorId, TipoConclusaoMissao tipo) {
+		return acesso.missaoAtivaDoTipo(jogadorId, tipo);
+	}
+
+	@Override
+	public void moverNpc(Npc npc, String zonaId) {
+		acesso.moverNpc(npc, zonaId);
+	}
+
+	@Override
+	public Navio navioDoJogador(String jogadorId) {
+		return acesso.navioDoJogador(jogadorId);
+	}
+
+	@Override
+	public Optional<Npc> npcPorId(String npcId) {
+		return partida.npcPorId(npcId);
+	}
+
+	@Override
+	public List<Npc> npcs() {
+		return partida.npcs();
+	}
+
+	@Override
+	public String oponenteCombate(String jogadorId) {
+		return acesso.oponenteCombate(jogadorId);
+	}
+
+	@Override
+	public String origemCarga(String jogadorId, String cargaId) {
+		return acesso.origemCarga(jogadorId, cargaId);
+	}
+
+	@Override
+	public int ouroDe(String jogadorId) {
+		return acesso.ouroDe(jogadorId);
+	}
+
+	@Override
+	public boolean perdaoUsado(String eventoId, String jogadorId) {
+		return acesso.perdaoUsado(eventoId, jogadorId);
+	}
+
+	@Override
+	public void permitirAcumularQualquerPorto(String jogadorId) {
+		acesso.permitirAcumularQualquerPorto(jogadorId);
+	}
+
+	@Override
+	public boolean portaBloqueadaPorPraga(String portoId) {
+		return acesso.portaBloqueadaPorPraga(portoId);
+	}
+
+	@Override
+	public Optional<Porto> porto(String portoId) {
+		return acesso.porto(portoId);
+	}
+
+	@Override
+	public String portoDoLocal(String local) {
+		return acesso.portoDoLocal(local);
+	}
+
+	@Override
+	public boolean portoEhDoEfeitoVisivel(String jogadorId, String codigo, String portoId) {
+		return acesso.portoEhDoEfeitoVisivel(jogadorId, codigo, portoId);
+	}
+
+	@Override
+	public boolean portoEhFrances(String portoId) {
+		return acesso.portoEhFrances(portoId);
+	}
+
+	@Override
+	public Set<String> portosMissao(String jogadorId, String missaoId) {
+		return acesso.portosMissao(jogadorId, missaoId);
+	}
+
+	@Override
+	public Optional<PosicaoNavio> posicaoDe(String jogadorId) {
+		return acesso.posicaoDe(jogadorId);
+	}
+
+	@Override
+	public boolean possuiAcoesNoTurno(String jogadorId) {
+		return acesso.possuiAcoesNoTurno(jogadorId);
+	}
+
+	@Override
+	public boolean possuiBeneficioMissao(String jogadorId, String codigo) {
+		return acesso.possuiBeneficioMissao(jogadorId, codigo);
+	}
+
+	@Override
+	public boolean possuiEfeitoRumorVisivel(String jogadorId, String codigo) {
+		return acesso.possuiEfeitoRumorVisivel(jogadorId, codigo);
+	}
+
+	@Override
+	public boolean possuiEspecialista(String jogadorId, TipoEspecialista tipo) {
+		return acesso.possuiEspecialista(jogadorId, tipo);
+	}
+
+	@Override
+	public boolean possuiGuerraAtiva() {
+		return acesso.possuiGuerraAtiva();
+	}
+
+	@Override
+	public boolean possuiPreparacao() {
+		return acesso.possuiPreparacao();
+	}
+
+	@Override
+	public boolean possuiTabuleiro() {
+		return acesso.possuiTabuleiro();
+	}
+
+	@Override
+	public int prazoMissao(String jogadorId, String missaoId) {
+		return acesso.prazoMissao(jogadorId, missaoId);
+	}
+
+	@Override
+	public void protegerSobrevivente(String jogadorId) {
+		acesso.protegerSobrevivente(jogadorId);
+	}
+
+	@Override
+	public String proximoIdDecisao(String prefixo) {
+		return acesso.proximoIdDecisao(prefixo);
+	}
+
+	@Override
+	public int proximoInt(int limite) {
+		return acesso.proximoInt(limite);
+	}
+
+	@Override
+	public int recompensaDe(String jogadorId, Nacao nacao) {
+		return acesso.recompensaDe(jogadorId, nacao);
+	}
+
+	@Override
+	public void reduzirAcoesNoTurno(String jogadorId, int quantidade) {
+		acesso.reduzirAcoesNoTurno(jogadorId, quantidade);
+	}
+
+	@Override
+	public void registrarDemandasPraga(String eventoId, List<Ficha> fichas) {
+		acesso.registrarDemandasPraga(eventoId, fichas);
+	}
+
+	@Override
+	public void registrarEfeitoRumorTurno(String jogadorId, Rumor rumor) {
+		acesso.registrarEfeitoRumorTurno(jogadorId, rumor);
+	}
+
+	@Override
+	public void registrarEventoPublico(String jogadorId, String acao, String detalhePublico) {
+		partida.registrarEventoPublico(jogadorId, acao, detalhePublico);
+	}
+
+	@Override
+	public void registrarMensagemPrivada(String jogadorId, String texto) {
+		partida.registrarMensagemPrivada(jogadorId, texto);
+	}
+
+	@Override
+	public void registrarOrigemCarga(String jogadorId, String cargaId, String portoId) {
+		acesso.registrarOrigemCarga(jogadorId, cargaId, portoId);
+	}
+
+	@Override
+	public void registrarPerdaoUsado(String eventoId, String jogadorId) {
+		acesso.registrarPerdaoUsado(eventoId, jogadorId);
+	}
+
+	@Override
+	public void registrarResolucaoGloria(String jogadorId, Gloria gloria, ResultadoEfeitoGloria resultado) {
+		acesso.registrarResolucaoGloria(jogadorId, gloria, resultado);
+	}
+
+	@Override
+	public void registrarResolucaoIgnorada(Evento evento, String detalhe) {
+		acesso.registrarResolucaoIgnorada(evento, detalhe);
+	}
+
+	@Override
+	public void registrarUsoGloria(String jogadorId, Carta carta, String efeito, String detalhe, ObjetoJson extra) {
+		acesso.registrarUsoGloria(jogadorId, carta, efeito, detalhe, extra);
+	}
+
+	@Override
+	public RegraJogoException rejeitar(String jogadorId, long sequencia, String codigo, String mensagem) {
+		return acesso.rejeitar(jogadorId, sequencia, codigo, mensagem);
+	}
+
+	@Override
+	public String reivindicarNavio(String jogadorId, TipoNavio tipo, Map<LocalImpacto, Integer> danos) {
+		return acesso.reivindicarNavio(jogadorId, tipo, danos);
+	}
+
+	@Override
+	public Optional<Carta> removerCartaGloria(String jogadorId, String cartaId) {
+		return acesso.removerCartaGloria(jogadorId, cartaId);
+	}
+
+	@Override
+	public void removerOrigemCarga(String jogadorId, String cargaId) {
+		acesso.removerOrigemCarga(jogadorId, cargaId);
+	}
+
+	@Override
+	public int removerRecompensa(String jogadorId, Nacao nacao, int pontos) {
+		return partida.removerRecompensa(jogadorId, nacao, pontos);
+	}
+
+	@Override
+	public boolean removerRumorSecreto(String jogadorId, String rumorId) {
+		return acesso.removerRumorSecreto(jogadorId, rumorId);
+	}
+
+	@Override
+	public int repararDanosJogador(String jogadorId, int limite) {
+		return acesso.repararDanosJogador(jogadorId, limite);
+	}
+
+	@Override
+	public void resolverEventoDaRodada(Evento evento, List<String> ativacoes) {
+		acesso.resolverEventoDaRodada(evento, ativacoes);
+	}
+
+	@Override
+	public List<Ficha> retirarFichasDemandaReserva(int quantidade) {
+		return acesso.retirarFichasDemandaReserva(quantidade);
+	}
+
+	@Override
+	public int rodadaAtual() {
+		return acesso.rodadaAtualNumero();
+	}
+
+	@Override
+	public Rolagem rolarDados(int quantidade) {
+		return acesso.rolarDados(quantidade);
+	}
+
+	@Override
+	public Rumor rumorSecretoPrincipal(String jogadorId) {
+		return acesso.rumorSecretoPrincipal(jogadorId);
+	}
+
+	@Override
+	public Rumor rumorVisivelPorEfeito(String jogadorId, String codigo) {
+		return acesso.rumorVisivelPorEfeito(jogadorId, codigo);
+	}
+
+	@Override
+	public List<Rumor> rumoresSecretos(String jogadorId) {
+		return acesso.rumoresSecretos(jogadorId);
+	}
+
+	@Override
+	public int saldoDisponivelNoPorto(String jogadorId) {
+		return acesso.saldoDisponivelNoPorto(jogadorId);
+	}
+
+	@Override
+	public void sincronizarDanoTripulacao(String jogadorId) {
+		acesso.sincronizarDanoTripulacao(jogadorId);
+	}
+
+	@Override
+	public int tripulacaoAtualDe(String jogadorId) {
+		return acesso.tripulacaoAtualDe(jogadorId);
+	}
+
+	@Override
+	public boolean turnoDe(String jogadorId) {
+		return acesso.turnoDe(jogadorId);
+	}
+
+	@Override
+	public Optional<Carta> ultimaCartaGloriaDeOutroJogador(String jogadorId) {
+		return acesso.ultimaCartaGloriaDeOutroJogador(jogadorId);
+	}
+
+	@Override
+	public Optional<ContextoEfeitoGloria.UsoGloriaAnterior> ultimoUsoGloriaDeOutroJogador(String jogadorId) {
+		return acesso.ultimoUsoGloriaDeOutroJogador(jogadorId);
+	}
+
+	@Override
+	public int valorInicialNavio(TipoNavio tipo, LocalImpacto local) {
+		return acesso.valorInicialNavio(tipo, local);
+	}
+
+	@Override
+	public Optional<ZonaMaritima> zona(String zonaId) {
+		return acesso.zona(zonaId);
+	}
+
+	@Override
+	public String zonaDoPorto(String portoId) {
+		return acesso.zonaDoPorto(portoId);
+	}
+
+	@Override
+	public boolean zonaNaoConfirmadaNoTabuleiro(String zonaId) {
+		return acesso.zonaNaoConfirmadaNoTabuleiro(zonaId);
+	}
+}

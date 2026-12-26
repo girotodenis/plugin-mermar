@@ -1,0 +1,197 @@
+package com.dsg.nexusmod.mermar.dominio.efeito;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+import java.util.HashSet;
+import java.util.List;
+import java.util.Set;
+
+import org.junit.jupiter.api.Test;
+
+import com.dsg.nexusmod.mermar.dominio.Carta;
+import com.dsg.nexusmod.mermar.dominio.Catalogo;
+import com.dsg.nexusmod.mermar.dominio.EfeitoCarta;
+import com.dsg.nexusmod.mermar.dominio.Partida;
+import com.dsg.nexusmod.mermar.dominio.TipoCarta;
+import com.dsg.nexusmod.mermar.recursos.CatalogoXml;
+
+class RegistroEfeitosTest {
+
+	private static final Set<String> RUMOR_ESPERADOS = Set.of(
+			EfeitoCarta.RUMOR_PADRAO,
+			EfeitoCarta.RUMOR_TESTE,
+			EfeitoCarta.O_COVARDE,
+			EfeitoCarta.ILHA_DO_TESOURO,
+			EfeitoCarta.MUITAS_BRUXAS,
+			EfeitoCarta.O_NAVIO_DE_ESCRAVOS,
+			EfeitoCarta.POSTO_COMERCIAL_HOLANDES,
+			EfeitoCarta.LAS_TRES_TORRES,
+			EfeitoCarta.CAVERNAS_COSTEIRAS,
+			EfeitoCarta.PERDIDO_NO_MAR,
+			EfeitoCarta.NOBRES_ESPANHOIS,
+			EfeitoCarta.CORES_FALSAS,
+			EfeitoCarta.CASAMENTO,
+			EfeitoCarta.NAVIOS_BARATOS_E_REPAROS,
+			EfeitoCarta.ALAN_MACCALL,
+			EfeitoCarta.ABANDONADO,
+			EfeitoCarta.VISITA_AO_MARQUES,
+			EfeitoCarta.GRANDE_SUPRIMENTO,
+			EfeitoCarta.MILHARES_DE_PRODUTOS,
+			EfeitoCarta.UM_EMPREGADOR_DESESPERADO,
+			EfeitoCarta.TESOURO_INDIANO,
+			EfeitoCarta.A_DAMA_DE_BRANCO,
+			EfeitoCarta.O_ESTOQUE_PIRATA,
+			EfeitoCarta.FILHA_TAGARELA,
+			EfeitoCarta.DONALDO_DOZE_BOLSOS,
+			EfeitoCarta.NAVIO_FANTASMA);
+
+	private static final Set<String> GLORIA_ESPERADOS = Set.of(
+			EfeitoCarta.APRENDIZ_ADEPTO,
+			EfeitoCarta.SOBREVIVENTE,
+			EfeitoCarta.ACUMULAR_EM_QUALQUER_PORTO,
+			EfeitoCarta.CONTRABANDO,
+			EfeitoCarta.MOTIM,
+			EfeitoCarta.EXPLORACAO_HABIL,
+			EfeitoCarta.FALSAS_ACUSACOES,
+			EfeitoCarta.TRAMAR,
+			EfeitoCarta.O_AZARADO,
+			EfeitoCarta.TRAIDO,
+			EfeitoCarta.NEBLINA,
+			EfeitoCarta.ESCOLTA,
+			EfeitoCarta.REPAROS_EMERGENCIAIS,
+			EfeitoCarta.BRINDEM_RAPAZES,
+			EfeitoCarta.PRESA_FACIL,
+			EfeitoCarta.RERROLAR_COMBATE_DE_TRIPULACAO,
+			EfeitoCarta.PERDOAR,
+			EfeitoCarta.MALANDRAGEM,
+			EfeitoCarta.NAVEGAR_PERFEITAMENTE,
+			EfeitoCarta.RERROLAR_CANHAO,
+			EfeitoCarta.RECARGA_RAPIDA,
+			EfeitoCarta.RERROLAR_NAVEGACAO,
+			EfeitoCarta.TIRO_FROUXO,
+			EfeitoCarta.EVITAR_ABORDAGEM,
+			EfeitoCarta.RAJADA_DE_VENTO,
+			EfeitoCarta.NAVIO_COM_UMA_HISTORIA,
+			EfeitoCarta.AMIZADE_CONVENIENTE,
+			EfeitoCarta.VITIMA_DE_INFLUENCIA,
+			EfeitoCarta.DIARIO_DO_CAPITAO,
+			EfeitoCarta.SUBORNO_NO_MAR,
+			EfeitoCarta.GRANDE_ESCAPADA,
+			EfeitoCarta.ACABAR_COM_O_RUM,
+			EfeitoCarta.SALVE_O_QUE_PUDER,
+			EfeitoCarta.NOVOS_TRUQUES,
+			EfeitoCarta.INTERROGAR,
+			EfeitoCarta.ATIVIDADE_NAVAL,
+			EfeitoCarta.ELE_FOI_POR_ALI);
+
+	private static final Set<String> GLORIA_ESPECIALISTAS = Set.of(
+			EfeitoCarta.COMISSARIO_DE_BORDO,
+			EfeitoCarta.MEDICO_DO_NAVIO,
+			EfeitoCarta.MESTRE_EM_VELEJAR,
+			EfeitoCarta.MESTRE_DAS_ARMAS,
+			EfeitoCarta.MESTRE_CARPINTEIRO,
+			EfeitoCarta.MESTRE_ATIRADOR,
+			EfeitoCarta.OBSERVADOR,
+			EfeitoCarta.CAPITAO_ATIRADOR);
+
+	@Test
+	void registroRumorContemExatamenteOsCodigosDaAllowListAtual() {
+		var rumor = RegistroEfeitos.PADRAO.rumor();
+		assertEquals(26, rumor.codigos().size());
+		assertEquals(RUMOR_ESPERADOS, rumor.codigos());
+		for (String codigo : RUMOR_ESPERADOS) {
+			assertTrue(rumor.contem(codigo), codigo);
+			assertTrue(rumor.obter(codigo).isPresent(), codigo);
+		}
+	}
+
+	@Test
+	void registroGloriaContemExatamenteOsImplementadosENaoOsEspecialistas() {
+		var gloria = RegistroEfeitos.PADRAO.gloria();
+		assertEquals(37, gloria.codigos().size());
+		assertEquals(GLORIA_ESPERADOS, gloria.codigos());
+		for (String codigo : GLORIA_ESPERADOS) {
+			assertTrue(gloria.contem(codigo), codigo);
+			assertTrue(gloria.obter(codigo).isPresent(), codigo);
+		}
+		for (String codigo : GLORIA_ESPECIALISTAS) {
+			assertFalse(gloria.contem(codigo), codigo);
+			assertTrue(gloria.obter(codigo).isEmpty(), codigo);
+		}
+	}
+
+	@Test
+	void codigoNuloVazioOuDesconhecidoNaoEstaContidoEmNenhumaFamilia() {
+		for (var registro : List.of(RegistroEfeitos.PADRAO.rumor(), RegistroEfeitos.PADRAO.gloria())) {
+			assertFalse(registro.contem(null));
+			assertFalse(registro.contem(""));
+			assertFalse(registro.contem("EFEITO_INEXISTENTE"));
+			assertTrue(registro.obter(null).isEmpty());
+			assertTrue(registro.obter("").isEmpty());
+			assertTrue(registro.obter("EFEITO_INEXISTENTE").isEmpty());
+		}
+	}
+
+	@Test
+	void allowListsDePartidaConcordamComORegistro() {
+		var rumor = RegistroEfeitos.PADRAO.rumor();
+		var gloria = RegistroEfeitos.PADRAO.gloria();
+		for (String codigo : RUMOR_ESPERADOS) {
+			assertEquals(rumor.contem(codigo), Partida.efeitoRumorImplementado(codigo), codigo);
+			assertFalse(Partida.efeitoGloriaImplementado(codigo), "rumor não é glória: " + codigo);
+		}
+		for (String codigo : GLORIA_ESPERADOS) {
+			assertEquals(gloria.contem(codigo), Partida.efeitoGloriaImplementado(codigo), codigo);
+			assertFalse(Partida.efeitoRumorImplementado(codigo), "glória não é rumor: " + codigo);
+		}
+		for (String codigo : GLORIA_ESPECIALISTAS) {
+			assertFalse(Partida.efeitoGloriaImplementado(codigo), codigo);
+			assertFalse(Partida.efeitoRumorImplementado(codigo), codigo);
+		}
+		for (String codigo : List.of("", "EFEITO_INEXISTENTE")) {
+			assertFalse(Partida.efeitoRumorImplementado(codigo), codigo);
+			assertFalse(Partida.efeitoGloriaImplementado(codigo), codigo);
+		}
+		assertFalse(Partida.efeitoRumorImplementado(null));
+		assertFalse(Partida.efeitoGloriaImplementado(null));
+	}
+
+	@Test
+	void catalogoConcordaComRegistroEAllowLists() {
+		Catalogo catalogo = CatalogoXml.carregar();
+		var rumor = RegistroEfeitos.PADRAO.rumor();
+		var gloria = RegistroEfeitos.PADRAO.gloria();
+
+		List<Carta> cartasRumor = catalogo.cartas(TipoCarta.RUMOR);
+		Set<String> codigosRumorCatalogo = new HashSet<>();
+		for (Carta carta : cartasRumor) {
+			String codigo = carta.detalhes().efeito().codigo();
+			assertTrue(carta.detalhes().possuiEfeitoConfirmado(), carta.id());
+			codigosRumorCatalogo.add(codigo);
+			assertTrue(rumor.contem(codigo), carta.id() + " → " + codigo);
+			assertTrue(Partida.efeitoRumorImplementado(codigo), carta.id() + " → " + codigo);
+		}
+		assertEquals(25, cartasRumor.size());
+		assertEquals(24, codigosRumorCatalogo.size());
+		Set<String> esperadosDoCatalogo = new HashSet<>(RUMOR_ESPERADOS);
+		esperadosDoCatalogo.remove(EfeitoCarta.RUMOR_PADRAO);
+		esperadosDoCatalogo.remove(EfeitoCarta.RUMOR_TESTE);
+		assertEquals(esperadosDoCatalogo, codigosRumorCatalogo);
+
+		List<Carta> cartasGloria = catalogo.cartas(TipoCarta.GLORIA);
+		Set<String> codigosGloriaCatalogo = new HashSet<>();
+		for (Carta carta : cartasGloria) {
+			String codigo = carta.detalhes().efeito().codigo();
+			codigosGloriaCatalogo.add(codigo);
+			boolean especialista = carta.detalhes().especialista() != null;
+			assertEquals(!especialista, gloria.contem(codigo), carta.id() + " → " + codigo);
+			assertEquals(!especialista, Partida.efeitoGloriaImplementado(codigo), carta.id() + " → " + codigo);
+		}
+		assertEquals(70, cartasGloria.size());
+		Set<String> todosCodigosGloria = new HashSet<>(GLORIA_ESPERADOS);
+		todosCodigosGloria.addAll(GLORIA_ESPECIALISTAS);
+		assertEquals(todosCodigosGloria, codigosGloriaCatalogo);
+	}
+}

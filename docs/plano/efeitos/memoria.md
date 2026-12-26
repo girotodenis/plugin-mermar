@@ -14,21 +14,32 @@ Regras:
 
 ## Estado atual
 
-- **Fase atual:** Fase 1 — pendente.
-- **Última atualização:** inicial (plano criado; nenhuma alteração de código).
+- **Fase atual:** Fase 4 — concluída; próxima é a Fase 5 (pendente).
+- **Política de commits (instrução do usuário, 2026-12-26):** a partir da
+  conclusão da Fase 4, o orquestrador faz **commit local** ao concluir cada
+  fase (mensagem descritiva + trailer `Co-authored-by`). Fases 1–3 estavam
+  sem commit e serão incluídas no primeiro commit (Fase 4).
+- **Última atualização:** 2026-12-26 (Fase 4 concluída, subtarefas 4.1–4.6; commit local da fase).
 - **Resumo executivo:** plano fragmentado em `docs/plano/efeitos` (Parte I:
-  efeitos de cartas, fases 1–7; Parte II: melhorias arquiteturais, fases 8–17);
-  aguardando início da Fase 1 pelo orquestrador.
-- **Linha de base de testes:** a registrar na Fase 1.
+  efeitos de cartas, fases 1–7; Parte II: melhorias arquiteturais, fases 8–17).
+  Fases 1–4 concluídas: inventário consolidado; camada `dominio.efeito` com
+  contextos/adapter/registro; famílias RUMOR (26) e GLORIA (37) migradas para
+  estratégias com dispatch via registro; capacidades de ataque mercante/combate
+  extraídas; 8 especialistas GLORIA fora do registro.
+- **Linha de base de testes (2026-12-26, commit de código `09134b8`):**
+  `mvn -B -pl mermar-core test` → BUILD SUCCESS, 618 testes, 0 falhas;
+  `mvn -B -pl plugin-mermar -am test` → reator SUCCESS (plugin 390 testes,
+  0 falhas). Working tree limpo antes do plano (apenas `docs/plano/`); nenhuma
+  falha pré-existente.
 
 ## Status das fases
 
 | Fase | Arquivo | Estado | Início | Fim | Validação | Observações |
 |---|---|---|---|---|---|---|
-| 1 — Inventário e linha de base | `01-fase-1-inventario-e-linha-de-base.md` | pendente | — | — | — | cria `inventario-efeitos.md` |
-| 2 — Contratos e contexto | `02-fase-2-contratos-e-contexto.md` | pendente | — | — | — | sem mudança de comportamento |
-| 3 — Piloto RUMOR | `03-fase-3-piloto-rumor.md` | pendente | — | — | — | 26 códigos |
-| 4 — GLORIA e capacidades passivas | `04-fase-4-gloria-e-capacidades-passivas.md` | pendente | — | — | — | 37 códigos; 8 especialistas fora |
+| 1 — Inventário e linha de base | `01-fase-1-inventario-e-linha-de-base.md` | concluída | 2026-12-26 | 2026-12-26 | core 618 testes + plugin 390 testes verdes; inventário confere com XML e allow-lists | criou `inventario-efeitos.md` (26 RUMOR, 45 GLORIA, 8 EVENTO, 25 MISSAO) |
+| 2 — Contratos e contexto | `02-fase-2-contratos-e-contexto.md` | concluída | 2026-12-26 | 2026-12-26 | core 629 testes + plugin 390 verdes; `FronteiraEfeitoTest` válido | sem mudança de comportamento; A-001 fechada (D-009); registros/contextos/adapter/registro criados |
+| 3 — Piloto RUMOR | `03-fase-3-piloto-rumor.md` | concluída | 2026-12-26 | 2026-12-26 | core 629 + plugin 390 verdes; 26 estratégias ativas | D-011 (jogadorId); dispatch sem switch; 21 órfãos removidos |
+| 4 — GLORIA e capacidades passivas | `04-fase-4-gloria-e-capacidades-passivas.md` | concluída | 2026-12-26 | 2026-12-26 | core 629 + plugin 390 verdes; capacidades de ataque/combate ativas | 37 estratégias; 8 especialistas fora; D-012 (sem capacidades de turno/teste sem consumidor); 44 órfãos removidos; commit local da fase |
 | 5 — EVENTO | `05-fase-5-evento.md` | pendente | — | — | — | 7 códigos + `NPC_ENTRADA` |
 | 6 — MISSÃO | `06-fase-6-missao.md` | pendente | — | — | — | 25 códigos |
 | 7 — Consolidação e limpeza | `07-fase-7-consolidacao-e-limpeza.md` | pendente | — | — | — | fechamento da Parte I |
@@ -57,6 +68,11 @@ Decisões já fechadas no plano (referência: `00-contexto-arquitetura.md`).
 | D-006 | — | Ordem: RUMOR → GLORIA → EVENTO → MISSÃO | Menor acoplamento primeiro; missão por último | Fases 3–6 |
 | D-007 | — | Sem mudança de comportamento observável | Testes atuais são caracterização | Todas as fases |
 | D-008 | — | `Partida` permanece raiz do agregado/fronteira transacional; melhorias extraem comportamento/objetos internos e colaboradores | Evita quebrar invariantes/snapshots e reduz risco | Fases 8–17 |
+| D-009 | 2026-12-26 | Fechada A-001: camada em `com.dsg.nexusmod.mermar.dominio.efeito`, com subpacotes por família (`rumor`, `gloria`, `evento`, `missao`) e adapter em `dominio.efeito.contexto` | Segue a arquitetura-alvo do contexto; mantém classes de dados onde estão | Fases 2–7 |
+| D-012 | 2026-12-26 | Fase 4.4: não serão criadas interfaces `EfeitoTurno`/`EfeitoPorto`/`EfeitoTestePericia` sem consumidor real; após varredura de `Partida`, os efeitos persistentes GLORIA operam por estado (`sobreviventesProtegidos`, `acumularOuroQualquerPorto`, `bonusContrabandoPorJogador`, flags sem leitura) e não há switch/consulta por código fora dos pontos já migrados na 4.3; reavaliar na Fase 16 | Evita abstração especulativa; preserva estado/fluxos atuais | Fase 4.4; Fase 16 |
+| D-013 | 2026-12-26 | A partir da Fase 4, toda fase concluída gera commit local (`git commit`) após validação | Instrução explícita do usuário | Fases 4–17 |
+| D-010 | 2026-12-26 | Acesso do adapter `dominio.efeito.contexto` ao estado privado de `Partida` se dá por método/ponte público mínimo em `Partida` (preferência: classe aninhada `AcessoEfeitos` + accessor único), sem alterar lógica nem assinaturas existentes | Java não permite acesso privado entre pacotes; mantém `Partida` dona do estado e a fronteira auditável | Fase 2.2 e seguintes |
+| D-011 | 2026-12-26 | Contrato de `EfeitoRumor` (e família análoga) inclui `String jogadorId` na assinatura da aplicação: `aplicar(ContextoEfeitoRumor contexto, String jogadorId, Rumor rumor)` | `Rumor`/`Gloria` não carregam o jogador e o adapter é compartilhado entre jogadores; evitar estado mutável ou adapter amarrado a um jogador | Fases 3–6 |
 
 Registrar novas decisões (ex.: decisões em aberto do contexto) com IDs
 sequenciais.
@@ -65,7 +81,7 @@ sequenciais.
 
 | ID | Pergunta | Quando decidir | Estado |
 |---|---|---|---|
-| A-001 | Nome/localização finais da camada (`dominio.efeito` vs. subpacote por família) | Fase 2 | aberta |
+| A-001 | Nome/localização finais da camada (`dominio.efeito` vs. subpacote por família) | Fase 2 | fechada (D-009) |
 | A-002 | Manter records de resultado por família ou unificar depois | após Fase 3/4 | aberta |
 | A-003 | Expor consulta genérica `implementado(TipoCarta, codigo)` | Fase 7 | aberta |
 | A-004 | Onde calcular "efeito implementado" nas visões após consolidação | Fase 7 | aberta |
@@ -85,8 +101,47 @@ Fatos de código relevantes confirmados durante a execução (com arquivo/linha)
   efeito confirmado, 113 códigos distintos.
 - `Partida.java` tem 13.946 linhas, ~750 declarações de método e 89 `aplicar*`.
 - Allow-lists públicas usadas por `Preparacao` e `CartasCatalogo`: linhas
-  1095 e 250, respectivamente.
-- (adicionar novas descobertas nas fases seguintes)
+  1095 e 250, respectivamente — **ambas chamam `efeitoGloriaImplementado`**;
+  `efeitoRumorImplementado` só é usado em `Partida` e nos testes `RumorTest`/
+  `RumorEfeitosTest` (corrigido em relação ao contexto, que atribuía as duas
+  linhas a rumor).
+- Contagens do catálogo (Fase 1): RUMOR 25 cartas / 24 códigos (`CORES_FALSAS`
+  em 2 cartas; allow-list com 26 = + `RUMOR_PADRAO` + `RUMOR_TESTE`); GLORIA
+  70 / 45 (37 implementados + 8 especialistas); EVENTO 34 / 8 (16 eventos +
+  18 NPCs: `NPC_ENTRADA`=18, `TEMPESTADE`=5, `GUERRA_E_PAZ`=4, `CLEMENCIA`=2,
+  `FORTE_NO_CRIME`=2, demais 1); MISSAO 25 / 25 (1 carta cada); CARGA 64 sem
+  código, MODIFICACAO 16/8, ARMA_ESPECIAL 12/3.
+- `CASCO_REFORCADO` não é GLORIA: é `TipoModificacao.CASCO_REFORCADO`
+  (`TipoModificacao.java:14`, `Partida.java:4192-4218`, `4920-4950`), família
+  MODIFICACAO, fora da generalização (D-005).
+- EVENTO: o bloqueio em `resolverEventoDaRodada` (`Partida.java:9709`) usa
+  `Evento.efeitoProvisorioAplicavel()`, não `placeholder`/`confirmado`; carta
+  não confirmada com código estruturado é aplicada provisoriamente
+  (`EventoNpcTest.eventoNaoConfirmadoAplicaEfeitoProvisorioEstruturado`).
+  Decisão necessária na Fase 5.
+- EVENTO: `CLEMENCIA`, `PRAGA`, `ATAQUE_SAN_JUAN` e `TEMPESTADE` têm regras
+  inline fora do dispatcher; `MUITO_QUIETO` reentra em
+  `resolverEventoDaRodada` e não usa a janela CAP-08.
+- GLORIA: janelas inline fora do dispatcher em ataque mercante
+  (`Partida.java:2484-2498`) e combate (`2239-2241`, `10811`, `10853`);
+  flags escritas sem leitura (`exploracaoHabilAtiva`, `neblinaCombateAtiva`,
+  `navioComHistoriaAtivo`); 6 dos 8 tipos de especialista sem passivo além do
+  recrutamento.
+- RUMOR: `UM_EMPREGADOR_DESESPERADO` e `NAVIO_FANTASMA` não são investigáveis
+  pelo fluxo comum (sem `acao`/`local` no XML); atuam por gatilho pós-missão e
+  movimento.
+- MISSAO: não há dispatcher único (mais próximo:
+  `executarMissaoPorto` + `TipoConclusaoMissao` + `if`s inline); cartas têm
+  `efeito-resolvido=false` no XML e comentários/javadoc desatualizados;
+  divergências funcionais por carta documentadas para a Fase 6.
+- Inventário completo em `inventario-efeitos.md` (base commit `09134b8`).
+- Fase 3: a assinatura das estratégias precisou incluir `jogadorId` (D-011);
+  `RegistroEfeitos` passou a `Registro<EfeitoRumor>` para RUMOR.
+- Fase 4: não há consumidores por código de GLORIA em turno/porto/teste de
+  perícia; os efeitos persistentes operam por estado (D-012). Únicos pontos
+  inline por código eram ataque mercante/combate, migrados para capacidades.
+- Flakiness conhecida (intermitente, pré-existente): `MenuAcoesFlutuanteTest`
+  e `AdaptadorPartidaRemotaTest` em execuções completas; passam ao reexecutar.
 
 ## Bloqueios e perguntas abertas
 
@@ -99,23 +154,537 @@ Formato ao registrar:
 
 ## Handoff para a próxima subtarefa
 
-- Próxima subtarefa: **Fase 1.1 — Linha de base dos testes**, depois
-  inventário por família (`Fase 1.2`…). Após a Fase 7, seguir para a Fase 8
-  (Parte II — melhorias arquiteturais).
-- Ler: `README.md`, `00-contexto-arquitetura.md`, o arquivo da Fase 1 e a seção
-  acima desta memória. Na Parte II, ler também `00-contexto-melhorias.md`.
-- Entregável esperado: estado da linha de base e `inventario-efeitos.md`.
+- Próxima subtarefa: **Fase 5 — EVENTO** (arquivo `05-fase-5-evento.md`).
+  Fase 4 concluída e validada; sem bloqueio aberto.
+- Ler: `00-contexto-arquitetura.md`, `memoria.md` (Estado atual, Decisões,
+  Descobertas, Handoff), `05-fase-5-evento.md` e `inventario-efeitos.md`
+  (somente a seção `## Família EVENTO`).
+- Estado criado pela Fase 4: 37 estratégias `EfeitoGloria` em
+  `dominio.efeito.gloria` (8 especialistas fora do registro);
+  `RegistroEfeitos.PADRAO.gloria()` é `Registro<EfeitoGloria>`;
+  `aplicarEfeitoGloria` é porta fina sobre o registro (ausente →
+  `EFEITO_NAO_IMPLEMENTADO` com a mesma mensagem); capacidades
+  `EfeitoAtaqueMercante`/`EfeitoCombate` substituíram os 4 pontos inline;
+  `ContextoEfeitoGloria.rejeitar` e `incrementarVersao` disponíveis; 44
+  métodos privados órfãos removidos de `Partida`.
+- Atenção na Fase 5: o bloqueio atual de EVENTO usa
+  `Evento.efeitoProvisorioAplicavel()` (não `placeholder`/`confirmado`);
+  `CLEMENCIA`, `PRAGA`, `ATAQUE_SAN_JUAN` e `TEMPESTADE` têm regras inline
+  fora do dispatcher; `MUITO_QUIETO` é recursivo. Decidir/registrar antes de
+  alterar comportamento.
 
 ## Registro de execução
 
 Entradas append-only, uma por subtarefa, no formato abaixo.
 
-### [AAAA-MM-DD] Fase X.Y — título
+### [2026-12-26] Fase 1.1 — Linha de base dos testes
 
-- Objetivo:
-- Alterações (arquivos):
+- Objetivo: registrar estado inicial dos testes e do working tree antes de
+  qualquer mudança do plano.
+- Alterações (arquivos): nenhuma no repositório (notas em
+  `session-state/files/validacao-fase1.md`, fora do repo).
+- Comandos/testes e resultado: `git status --short` → só `?? docs/plano/`;
+  Java 25.0.4 / Maven 3.9.16; `mvn -B -pl mermar-core test` → BUILD SUCCESS,
+  618 testes, 0 falhas; `mvn -B -pl plugin-mermar -am test` → reator SUCCESS,
+  plugin com 390 testes, 0 falhas.
+- Decisões tomadas: nenhuma.
+- Pendências/riscos: nenhuma falha pré-existente.
+- Próximo passo: Fase 1.2–1.5 (inventários por família).
+- Bloco `Atualização de memória` do executor (resumido): linha de base verde
+  (core 618 + plugin 390); working tree sem alterações prévias.
+
+### [2026-12-26] Fase 1.2 — Inventário RUMOR
+
+- Objetivo: mapear os 26 códigos RUMOR, 25 cartas do XML, dispatchers, pontos
+  inline, janelas e consumidores, sem alterar código.
+- Alterações (arquivos): criado somente
+  `session-state/files/inventario-rumor.md` (fora do repo); nenhum arquivo do
+  repositório modificado.
+- Comandos/testes e resultado: `grep`, parse Python de `cartas.xml`/`EfeitoCarta`;
+  contagens confirmadas: 25 cartas, 24 códigos de catálogo, 26 na allow-list.
+- Decisões tomadas: nenhuma decisão de arquitetura; divergência documental
+  sobre consumidores de `efeitoRumorImplementado` registrada em Descobertas.
+- Pendências/riscos: preservar semântica de `resolverInvestigacaoRumor`,
+  continuações assíncronas, `MUITAS_BRUXAS`,
+  `UM_EMPREGADOR_DESESPERADO`/`NAVIO_FANTASMA` não investigáveis e efeitos
+  colaterais de `iniciarCombateTripulacao`.
+- Próximo passo: consolidação 1.6.
+- Bloco `Atualização de memória` do executor (resumido): Família RUMOR
+  inventariada; saída em `inventario-rumor.md`.
+
+### [2026-12-26] Fase 1.3 — Inventário GLORIA
+
+- Objetivo: mapear 70 cartas / 45 códigos GLORIA, distinguindo 37
+  implementados (54 cartas) e 8 especialistas (16 cartas).
+- Alterações (arquivos): nenhuma alteração de produção/teste; criado
+  `session-state/files/inventario-gloria.md` (fora do repo).
+- Comandos/testes e resultado: pesquisa somente leitura (`grep`, `sed`,
+  Python sobre `cartas.xml`/`Partida.java`); XML × `EfeitoCarta` × allow-list ×
+  dispatcher confirmou 45 códigos / 70 cartas / 37+8.
+- Decisões tomadas: nenhuma nova decisão de produto; registrado que
+  `CASCO_REFORCADO` é `TipoModificacao` (fora de GLORIA).
+- Pendências/riscos: flags de GLORIA sem leitura; janelas inline fora do
+  dispatcher; `APRENDIZ_ADEPTO` perde `manterCarta`/`devolverCartaAoBaralho`;
+  6 tipos de especialista sem passivo; `contextoUso=ATAQUE_MERCANTE` só via
+  setter público/testes.
+- Próximo passo: consolidação 1.6.
+- Bloco `Atualização de memória` do executor (resumido): 37 implementados + 8
+  especialistas conferidos; inventário GLORIA criado; sem alteração de código.
+
+### [2026-12-26] Fase 1.4 — Inventário EVENTO
+
+- Objetivo: mapear os 8 códigos / 34 cartas de EVENTO, dispatcher
+  `aplicarEfeitoEvento`, janelas, `ResolucaoEvento`, placeholder e inline.
+- Alterações (arquivos): criada a seção EVENTO em
+  `session-state/files/inventario-evento.md` (fora do repo); nenhum arquivo do
+  repositório alterado.
+- Comandos/testes e resultado: leitura/grep/parse XML; contagem confirmada
+  4+2+1+1+2+1+5+18=34 = `quantidade-oficial`.
+- Decisões tomadas: nenhuma decisão nova fechada (dúvidas levantadas para a
+  Fase 5).
+- Pendências/riscos: (1) fluxo atual não bloqueia carta não confirmada com
+  código estruturado; (2) `CLEMENCIA`/`PRAGA`/`ATAQUE_SAN_JUAN`/`TEMPESTADE`
+  têm regras fora do dispatcher; (3) `MUITO_QUIETO` recursivo e sem janela
+  CAP-08; (4) `manter` nunca `true` no catálogo oficial; (5) colisão de nomes
+  `Evento`/`Partida.Evento`/`ResolucaoEvento`.
+- Próximo passo: consolidação 1.6.
+- Bloco `Atualização de memória` do executor (resumido): EVENTO inventariado
+  (8 códigos/34 cartas); contagem conferida; achados críticos registrados.
+
+### [2026-12-26] Fase 1.5 — Inventário MISSÃO
+
+- Objetivo: mapear as 25 cartas/códigos da família MISSÃO, regras inline,
+  máquina genérica, `nacaoCorsaria`, prazos, recompensas e consumidores.
+- Alterações (arquivos): criado `session-state/files/inventario-missao.md`
+  (fora do repo); nenhuma alteração no repositório.
+- Comandos/testes e resultado: leitura/grep somente leitura em `EfeitoCarta`,
+  `DetalhesCarta`, `Missao`, `TipoConclusaoMissao`, `Partida`, `Preparacao`,
+  `Tabuleiro`, `cartas.xml`, plugin e testes de missão.
+- Decisões tomadas: nenhuma decisão de desenho; fontes e linha de base
+  registradas.
+- Pendências/riscos: registrar na Fase 6 as divergências documentadas
+  (`efeito-resolvido=false`, comentário stale, gaps de corsárias/`FRAUDE_SUJA`/
+  `INTIMIDAR_ESTALEIRO`/`MERCADORES...`); `MISSAO_PADRAO`/`MISSAO_TESTE` fora
+  da contagem oficial.
+- Próximo passo: consolidação 1.6.
+- Bloco `Atualização de memória` do executor (resumido): Família MISSÃO
+  inventariada com 25 códigos/25 cartas; divergências registradas.
+
+### [2026-12-26] Fase 1.6 — Consolidar, revisar e validar
+
+- Objetivo: consolidar os quatro inventários em `inventario-efeitos.md`,
+  conferir cobertura e encerrar a Fase 1.
+- Alterações (arquivos): criado
+  `docs/plano/efeitos/inventario-efeitos.md` (cabeçalho de uso, índice,
+  conferência, excluídos explícitos, achados e seções RUMOR/GLORIA/EVENTO/
+  MISSAO). Nenhum código de produção/teste alterado.
+- Comandos/testes e resultado: parse independente de `cartas.xml` e confronto
+  com allow-lists/switches: RUMOR 26 (24+2), GLORIA 45 (37+8), EVENTO 8,
+  MISSAO 25 — todos presentes nos fragmentos e no arquivo final; contagens de
+  cartas por código conferem (25/70/34/25). Verificação por `grep` confirmou
+  achados-chave (`efeitoGloriaImplementado` em `Preparacao:1095` e
+  `CartasCatalogo:250`; `CASCO_REFORCADO` em `TipoModificacao`;
+  `efeitoProvisorioAplicavel` em `Partida:9709`). Linha de base já validada
+  em 1.1.
+- Decisões tomadas: nenhuma nova; A-001 permanece aberta para a Fase 2.
+- Pendências/riscos: achados por família registrados em Descobertas e no
+  cabeçalho do inventário (EVENTO bloqueio por `efeitoProvisorioAplicavel`,
+  regras inline fora dos dispatchers, `efeito-resolvido=false` em MISSAO).
+- Próximo passo: Fase 2 — Contratos e contexto (decidir A-001).
+- Bloco `Atualização de memória` do executor (resumido): Fase 1 concluída;
+  inventário consolidado e validado; handoff para Fase 2.
+
+### [2026-12-26] Fase 2.1 — Tipos de resultado e contextos
+
+- Objetivo: promover os records de resultado para
+  `com.dsg.nexusmod.mermar.dominio.efeito` e criar as interfaces de contexto
+  mínimas por família, sem migrar lógica nem alterar comportamento.
+- Alterações (arquivos): criados `ResultadoEfeito`, `ResultadoEfeitoRumor`,
+  `ResultadoEfeitoGloria`, `ContextoEfeitoRumor`, `ContextoEfeitoGloria`,
+  `ContextoEfeitoEvento`, `ContextoEfeitoMissao` e `EfeitoMissao` em
+  `mermar-core/.../dominio/efeito/`; em `Partida.java`, removidos os três
+  records privados e adicionados os imports dos promovidos.
+- Comandos/testes e resultado: `mvn -B -pl mermar-core test` → BUILD SUCCESS,
+  618 testes, 0 falhas; verificação de imports confirmou ausência de
+  `Partida`/`apresentacao` em `dominio/efeito`.
+- Decisões tomadas: `ResultadoInvestigacao` mantido aninhado em `Partida`
+  (uso interno da resolução de rumor; não integra o contrato de
+  `EfeitoRumor`/contextos); construtor secundário de `ResultadoEfeitoRumor`
+  tornado público para acesso a partir de `dominio`; capacidades de missão
+  concentradas em `EfeitoMissao` com métodos `default`.
+- Pendências/riscos: operações de janelas inline de GLORIA (ataque
+  mercante/combate) e passivos de evento/missão podem ser estendidas nas
+  fases 4–6; acesso ao estado privado de `Partida` para o adapter tratado em
+  D-010.
+- Próximo passo: Fase 2.2 — adapter `ContextoEfeitoPartida`.
+- Bloco `Atualização de memória` do executor (resumido): records promovidos e
+  contextos mínimos criados; core 618 verdes; sem mudança de comportamento.
+
+### [2026-12-26] Fase 2.2 — Adapter `ContextoEfeitoPartida`
+
+- Objetivo: criar o adapter `dominio.efeito.contexto.ContextoEfeitoPartida` sobre
+  `Partida`, implementando os quatro contextos sem migrar lógica nem mudar
+  comportamento.
+- Alterações (arquivos): criado `ContextoEfeitoPartida.java`; em `Partida.java`,
+  adicionado import `OptionalInt`, accessor `acessoEfeitos()` e classe aninhada
+  `AcessoEfeitos` (124 métodos de delegação fina); 139 operações da união dos
+  contextos implementadas (124 ponte + 15 métodos públicos existentes).
+- Comandos/testes e resultado: `mvn -B -pl mermar-core test` → BUILD SUCCESS,
+  618 testes, 0 falhas; conferência de assinaturas 139/139 sem faltas/extras;
+  único import de `Partida` em `dominio/efeito` é `ContextoEfeitoPartida`.
+- Decisões tomadas: D-010 aplicado via `AcessoEfeitos` (só delega; reproduções
+  inline mínimas para mapas/turno/impactos/guerras); mapeamentos específicos:
+  `definirRecompensa`→`definirRecompensaRumor`,
+  `derrotarCapitao`→`processarMorteJogador`,
+  `valorInicialNavio` via `NaviosIniciais`, `registrarResolucaoIgnorada`
+  registra evento na rodada + `ResolucaoEvento`, `moverNpc`→`Npc.moverPara`.
+- Pendências/riscos: operações que dependem de `Preparacao`/`Tabuleiro` têm
+  guardas nulas; eventuais capacidades extras (ex.: `versao++` em movimentos)
+  podem ser necessárias nas fases 3–6; nenhuma interface ajustada.
+- Próximo passo: Fase 2.3 — `RegistroEfeitos` e delegação das allow-lists.
+- Bloco `Atualização de memória` do executor (resumido): adapter criado (139
+  operações), único import de `Partida`, core 618 verdes, sem mudança de
+  comportamento.
+
+### [2026-12-26] Fase 2.3 — `RegistroEfeitos` e delegação das allow-lists
+
+- Objetivo: criar o registro imutável por família e delegar
+  `efeitoRumorImplementado`/`efeitoGloriaImplementado` para ele, sem alterar
+  comportamento.
+- Alterações (arquivos): criado `mermar-core/.../dominio/efeito/RegistroEfeitos.java`;
+  em `Partida.java`, import de `RegistroEfeitos` e substituição dos switches das
+  duas allow-lists por `RegistroEfeitos.PADRAO.rumor().contem(codigo)` e
+  `.gloria().contem(codigo)`; criado teste
+  `mermar-core/src/test/java/.../dominio/efeito/RegistroEfeitosTest.java`.
+- Comandos/testes e resultado: `mvn -B -pl mermar-core test` → BUILD SUCCESS,
+  623 testes (618 + 5), 0 falhas; `mvn -B -pl plugin-mermar -am test` → BUILD
+  SUCCESS, plugin 390 testes, 0 falhas.
+- Decisões tomadas: `RegistroEfeitos.PADRAO` único ponto de construção; mapas
+  imutáveis via `Map.copyOf`; consultas `contem`/`obter`/`codigos` por registro
+  de família; valores placeholder `EstrategiaPendente.INSTANCIA` até a extração
+  de estratégias; `Registro<T>` genérico para a Fase 3 trocar apenas as
+  entradas RUMOR.
+- Pendências/riscos: marcador `EstrategiaPendente` é temporário; nenhuma
+  duplicação de allow-list permanece em `Partida`.
+- Próximo passo: Fase 2.4 — teste de arquitetura da fronteira `dominio.efeito`.
+- Bloco `Atualização de memória` do executor (resumido): `RegistroEfeitos`
+  criado com 26 RUMOR + 37 GLORIA; allow-lists delegadas; teste de paridade
+  registro × allow-lists × catálogo (5 testes); core 623 e plugin 390 verdes.
+
+### [2026-12-26] Fase 2.4 — Teste de arquitetura da fronteira `dominio.efeito`
+
+- Objetivo: garantir por teste que a camada `dominio.efeito` não importa
+  `Partida` fora do adapter nem `apresentacao`/UI.
+- Alterações (arquivos): criado apenas
+  `mermar-core/src/test/java/com/dsg/nexusmod/mermar/dominio/efeito/FronteiraEfeitoTest.java`
+  (helper `violacoesDeFonte`/`violacoes` + 6 testes JUnit 5; sem dependência
+  nova).
+- Comandos/testes e resultado: `mvn -B -pl mermar-core test` → BUILD SUCCESS,
+  629 testes, 0 falhas (623 + 6 novos); teste também verde rodando dentro de
+  `mermar-core`. Falha comprovada com arquivo temporário importando `Partida`
+  e, depois, `apresentacao.DecisaoApresentacao` fora do adapter; arquivo
+  temporário removido e suíte verde novamente.
+- Decisões tomadas: prefixos UI proibidos = `apresentacao`, `ui`, `tela`,
+  `javax.swing`, `java.awt`, `com.formdev`; scanner cobre import direto,
+  static, `Partida.<membro>` e curinga (`dominio.*`); exige presença do adapter
+  conhecido e falha se nenhuma fonte for encontrada; resolução de raiz com
+  fallback `src/main/java/...` ↔ `mermar-core/src/main/java/...`.
+- Pendências/riscos: uso de `Partida` por nome qualificado sem import não é
+  detectado; nenhuma mudança de produção/comportamento.
+- Próximo passo: Fase 2.5 — validação e consolidação.
+- Bloco `Atualização de memória` do executor (resumido): teste de fronteira
+  `FronteiraEfeitoTest` criado e validado (falha em violação temporária);
+  `mermar-core` com 629 testes verdes.
+
+### [2026-12-26] Fase 2.5 — Validação e consolidação
+
+- Objetivo: validar a Fase 2 nos dois escopos e liberar a Fase 3.
+- Alterações (arquivos): nenhuma de código; atualizada `memoria.md`.
+- Comandos/testes e resultado: `mvn -B -pl mermar-core test` → 629 testes,
+  0 falhas (relatado na 2.4); orquestrador rodou
+  `mvn -B -pl plugin-mermar -am test` → reator SUCCESS, plugin 390 testes,
+  0 falhas; `git diff --stat` confirma escopo (Partida + novos arquivos em
+  `dominio/efeito` e testes).
+- Decisões tomadas: nenhuma nova; D-009/D-010 consolidadas.
+- Pendências/riscos: nenhum bloqueio; adapter ainda não consumido pelo
+  dispatch (uso a partir da Fase 3).
+- Próximo passo: Fase 3 — Piloto RUMOR.
+- Bloco `Atualização de memória` do executor (resumido): Fase 2 concluída e
+  validada.
+
+### [2026-12-26] Fase 3.1 — Estratégias RUMOR (26 códigos, sem trocar o dispatch)
+
+- Objetivo: criar `EfeitoRumor` e estratégias sem estado dos 26 códigos RUMOR,
+  registrá-las em `RegistroEfeitos`, preservando comportamento e sem alterar o
+  dispatch atual.
+- Alterações (arquivos): criados `dominio/efeito/rumor/EfeitoRumor.java`,
+  `RumorApoio.java` e 24 estratégias (enums singletons: `RumorSemEfeito`,
+  `CombateTesouro`, `OoCovarde`, `MuitasBruxas`, `ONavioDeEscravos`,
+  `PostoComercialHolandes`, `LasTresTorres`, `CavernasCosteiras`,
+  `PerdidoNoMar`, `NobresEspanhois`, `CoresFalsas`, `Casamento`,
+  `NaviosBaratosEReparos`, `AlanMacCall`, `Abandonado`, `VisitaAoMarques`,
+  `GrandeSuprimento`, `MilharesDeProdutos`, `UmEmpregadorDesesperado`,
+  `ADamaDeBranco`, `OEstoquePirata`, `FilhaTagarela`, `DonaldoDozeBolsos`,
+  `NavioFantasma`); alterados `RegistroEfeitos` (26 entradas RUMOR como
+  `EfeitoRumor`; GLORIA inalterada), `ContextoEfeitoRumor`
+  (+`possuiPreparacao`, +`incrementarVersao`), `ContextoEfeitoPartida`
+  (+`incrementarVersao`), `Partida` (+`AcessoEfeitos.incrementarVersao`).
+  Dispatch `aplicarEfeitoRumor`, allow-list e métodos privados de RUMOR não
+  foram tocados.
+- Comandos/testes e resultado: `mvn -B -pl mermar-core test` → BUILD SUCCESS,
+  629 testes, 0 falhas; greps confirmam 26 entradas RUMOR, 24 classes
+  `EfeitoRumor`, nenhum import de `Partida`/`apresentacao` em
+  `dominio/efeito/rumor`, 37 entradas GLORIA ainda `EstrategiaPendente`.
+- Decisões tomadas: D-011 aplicada (`aplicar(contexto, jogadorId, rumor)`);
+  consolidação permitida para códigos idênticos (`RumorSemEfeito` para
+  `RUMOR_PADRAO`/`RUMOR_TESTE`; `CombateTesouro` parametrizado para
+  `ILHA_DO_TESOURO`/`TESOURO_INDIANO`); demais códigos com classe própria;
+  constantes `ALERTA-PIRATA` e `reivindicar-navio` replicadas nas estratégias
+  para não importar `Partida`; `possuiPreparacao` reaproveitada do adapter;
+  `incrementarVersao` adicionada para fidelidade do ramo de movimentação de
+  NPC.
+- Pendências/riscos: dispatch ainda chamava métodos privados antigos
+  (resolvido na 3.2); `RegistroEfeitos.rumor()` passou a expor
+  `Registro<EfeitoRumor>`; estratégias de escolha retornam
+  `ResultadoEfeitoRumor(true, "Escolha pendente: ...")` pois o contexto abre
+  a janela sem retorno; código em branco/desconhecido permanece no chamador.
+- Próximo passo: 3.2 — trocar `aplicarEfeitoRumor` por consulta ao registro e
+  limpar órfãos.
+- Bloco `Atualização de memória` do executor (resumido): 26 estratégias RUMOR
+  criadas e registradas; contexto RUMOR ganhou `possuiPreparacao` e
+  `incrementarVersao`; core 629 verdes; dispatch e allow-list ainda
+  inalterados.
+
+### [2026-12-26] Fase 3.2 — Trocar dispatch RUMOR pelo registro e limpar órfãos
+
+- Objetivo: substituir o `switch` de `aplicarEfeitoRumor` por consulta ao
+  `RegistroEfeitos` e remover métodos privados de RUMOR sem chamadores.
+- Alterações (arquivos): em `Partida.java`, `aplicarEfeitoRumor` passou a
+  consultar `RegistroEfeitos.PADRAO.rumor().obter(codigo)` e aplicar a
+  estratégia com `new ContextoEfeitoPartida(this)` (nulo/branco e desconhecido
+  → `ResultadoEfeitoRumor(false, "")`); removidos 21 métodos privados órfãos de
+  RUMOR (`aplicarOoCovarde`, `aplicarLasTresTorres`,
+  `aplicarLasTresTorresOpcao1/2`, `aplicarPostoComercialHolandes`,
+  `aplicarPerdidoNoMar`, `aplicarCasamento`, `aplicarGrandeSuprimento`,
+  `aplicarCombateTesouro`, `aplicarMuitasBruxas`, `aplicarONavioDeEscravos`,
+  `receberQuinzeOurosRumor`, `aplicarNobresEspanhois`, `aplicarCoresFalsas`,
+  `aplicarNaviosBaratosEReparos`, `aplicarMilharesDeProdutos`,
+  `aplicarADamaDeBranco`, `aplicarOEstoquePirata`, `aplicarFilhaTagarela`,
+  `entregarRumorDeEfeito`, `obterRumorDoBaralho`); mantidos helpers ainda
+  referenciados por `AcessoEfeitos`/outros fluxos (`abrirEscolhaRumor`,
+  `reivindicarNavio`, `concederOuroRumor`, `concederCargasDoBaralho`,
+  `repararCanhaoAlanMacCall`, etc.). `efeitoRumorImplementado` já delegava ao
+  registro e foi confirmado sem alteração.
+- Comandos/testes e resultado: `mvn -B -pl mermar-core test
+  -Dtest=RumorEfeitosTest,RumorTest,InvestigacaoRumorTest,PrevisoesTest` →
+  49 testes, 0 falhas; `mvn -B -pl mermar-core test` → 629 testes, 0 falhas;
+  `mvn -B -pl plugin-mermar -am test` → plugin 390 testes, 0 falhas, reator
+  SUCCESS. Orquestrador conferiu `aplicarEfeitoRumor` (porta fina, sem switch)
+  e o escopo do diff.
+- Decisões tomadas: nenhuma nova decisão de arquitetura; nenhuma
+  estratégia/contexto precisou de correção; dispatch não usa `switch` e 26
+  estratégias permanecem ativas no registro.
+- Pendências/riscos: nenhum bloqueio; helpers de RUMOR restantes em `Partida`
+  continuam necessários para `AcessoEfeitos` e fluxos externos; operações de
+  contexto podem precisar de ajuste fino nas fases 4–6.
+- Próximo passo: Fase 4 — GLORIA e capacidades passivas.
+- Bloco `Atualização de memória` do executor (resumido): dispatch RUMOR via
+  registro sem `switch`, 21 órfãos removidos, core 629 e plugin 390 verdes.
+
+### [2026-12-26] Fase 4.1 — Estratégias GLORIA sem decisão assíncrona (32 códigos)
+
+- Objetivo: criar `EfeitoGloria` e estratégias sem estado para os 32 códigos
+  GLORIA sem decisão assíncrona, registrar em `RegistroEfeitos` e preservar
+  comportamento sem alterar o dispatch.
+- Alterações (arquivos): criados `dominio/efeito/gloria/EfeitoGloria.java`,
+  `GloriaApoio.java` e 32 estratégias (enums singletons: `Sobrevivente`,
+  `AcumularEmQualquerPorto`, `Contrabando`, `Motim`, `ExploracaoHabil`,
+  `FalsasAcusacoes`, `Tramar`, `OAzarado`, `Traido`, `Neblina`, `Escolta`,
+  `ReparosEmergenciais`, `BrindemRapazes`, `PresaFacil`,
+  `RerrolarCombateDeTripulacao`, `NavegarPerfeitamente`, `RerrolarCanhao`,
+  `RecargaRapida`, `RerrolarNavegacao`, `TiroFrouxo`, `EvitarAbordagem`,
+  `RajadaDeVento`, `NavioComUmaHistoria`, `AmizadeConveniente`,
+  `VitimaDeInfluencia`, `DiarioDoCapitao`, `SubornoNoMar`, `GrandeEscapada`,
+  `AcabarComORum`, `SalveOQuePuder`, `NovosTruques`, `EleFoiPorAli`);
+  alterados `RegistroEfeitos` (32 entradas `EfeitoGloria`; 5 pendentes),
+  `ContextoEfeitoGloria` (+`rejeitar`), `ContextoEfeitoPartida`
+  (+`rejeitar`), `Partida` (+`AcessoEfeitos.rejeitar`). Dispatch
+  `aplicarEfeitoGloria`, allow-list, fluxos inline e métodos privados antigos
+  intactos.
+- Comandos/testes e resultado: `mvn -B -pl mermar-core test` → 629 testes, 0
+  falhas; `FronteiraEfeitoTest` 6/6 e `RegistroEfeitosTest` 5/5 verdes;
+  `mvn -B -pl plugin-mermar -am test` → plugin 390 testes, 0 falhas.
+  Validação extra temporária roteando os 32 pelo registro (revertida): 629
+  verdes.
+- Decisões tomadas: D-011 aplicada (`aplicar(contexto, jogadorId, sequencia,
+  gloria)`); `EfeitoGloria extends RegistroEfeitos.EstrategiaEfeito`;
+  rejeições via `contexto.rejeitar`→`registrarRejeicao`, exceto
+  `ACUMULAR_EM_QUALQUER_PORTO` que mantém `new RegraJogoException` direto;
+  auxiliares compartilhados em `GloriaApoio`.
+- Pendências/riscos: 5 códigos ainda em `EstrategiaPendente` (`APRENDIZ_ADEPTO`,
+  `PERDOAR`, `MALANDRAGEM`, `ATIVIDADE_NAVAL`, `INTERROGAR`) para a 4.2;
+  `gloria()` ainda `Registro<EstrategiaEfeito>`; em
+  `FALSAS_ACUSACOES`/`VITIMA_DE_INFLUENCIA` porto ausente cai em fallback.
+- Próximo passo: 4.2 — estratégias com decisão/janela e os 5 códigos restantes.
+- Bloco `Atualização de memória` do executor (resumido): 32 estratégias GLORIA
+  criadas e registradas; `rejeitar` adicionado ao contexto/adapter; 5 códigos
+  ainda pendentes; core 629 e plugin 390 verdes; dispatch e fluxos inline
+  inalterados.
+
+### [2026-12-26] Fase 4.2 — Estratégias GLORIA com decisão/janela (5 códigos)
+
+- Objetivo: criar estratégias `EfeitoGloria` para os 5 códigos restantes
+  (`APRENDIZ_ADEPTO`, `PERDOAR`, `MALANDRAGEM`, `INTERROGAR`,
+  `ATIVIDADE_NAVAL`), registrar os 37 códigos e preservar comportamento, sem
+  trocar o dispatch.
+- Alterações (arquivos): criados
+  `dominio/efeito/gloria/{AprendizAdepto,Perdoar,Malandragem,Interrogar,AtividadeNaval}.java`;
+  alterados `RegistroEfeitos` (`gloria()` como `Registro<EfeitoGloria>`, 37
+  entradas, removidos `EstrategiaPendente`/`entrada(String)`),
+  `ContextoEfeitoGloria` (+`incrementarVersao`,
+  +`UsoGloriaAnterior`/`ultimoUsoGloriaDeOutroJogador`), `ContextoEfeitoPartida`
+  e `Partida` (+import e método em `AcessoEfeitos`). `switch` de
+  `aplicarEfeitoGloria` mantido.
+- Comandos/testes e resultado: roteamento temporário pelo registro validou
+  `GloriaCartasTest,GloriaEspecialistaTest,GloriaGanhoTest` (95 testes) e
+  suíte core completa (629 testes), depois restaurado o dispatch antigo;
+  pós-restauração `mvn -B -pl mermar-core test` → 629 testes, 0 falhas;
+  `mvn -B -pl plugin-mermar -am test` → plugin 390 testes, 0 falhas.
+- Decisões tomadas: `UsoGloriaAnterior(carta, efeito)` no contexto GLORIA para
+  manter `APRENDIZ_ADEPTO`; `incrementarVersao()` no contrato GLORIA;
+  constantes `3`/`5` replicadas nas estratégias.
+- Pendências/riscos: `AdaptadorPartidaRemotaTest` apresentou flakiness isolada
+  (passou em reexecução); dispatch GLORIA ainda antigo até a 4.5.
+- Próximo passo: 4.3 — capacidades de ataque mercante/combate.
+- Bloco `Atualização de memória` do executor (resumido): 5 estratégias
+  restantes criadas e registradas; `gloria()` tipado como
+  `Registro<EfeitoGloria>`; contexto GLORIA ganhou último uso anterior e
+  versão; roteamento temporário e suíte restaurada verdes.
+
+### [2026-12-26] Fase 4.3 — Capacidades `EfeitoAtaqueMercante` e `EfeitoCombate`
+
+- Objetivo: expor capacidades de ataque mercante e rerrolagem em combate e
+  substituir os 4 pontos inline de `Partida` que comparavam códigos de glória,
+  sem mudar comportamento.
+- Alterações (arquivos): criados
+  `dominio/efeito/EfeitoAtaqueMercante.java` (enum
+  `TipoCancelamento { IMPACTO, FUGA }`; `tipoCancelamento()`) e
+  `dominio/efeito/EfeitoCombate.java` (`podeRerrolarEm(ContextoUso)`,
+  `exigeAcaoAtirar()`, `repeteTodoOTeste()`, defaults `false`);
+  `RegistroEfeitos.Registro<E>` ganhou `Optional<T> obter(String, Class<T>)`;
+  estratégias `ReparosEmergenciais`/`RerrolarCanhao`/`TiroFrouxo` implementam
+  `EfeitoAtaqueMercante` (`IMPACTO`), `EvitarAbordagem`/`RajadaDeVento`
+  (`FUGA`); `RerrolarNavegacao` implementa `EfeitoCombate` (`COMBATE_NAVAL` e
+  `ATAQUE_MERCANTE`) e `RerrolarCanhao` (`COMBATE_NAVAL`,
+  `exigeAcaoAtirar=true`, `repeteTodoOTeste=true`); em `Partida.java`,
+  `abrirJanelaGloriaIconesMercante`, `cartasGloriaRerrolarNavegacao`,
+  `processarGloriaNavegacaoNaval` e `abrirEscolhaDadosGloriaNaval` passaram a
+  consultar registro + capacidade.
+- Comandos/testes e resultado: `mvn -B -pl mermar-core test` → 629 testes, 0
+  falhas; `mvn -B -pl plugin-mermar -am test` → plugin 390 testes, 0 falhas;
+  `FronteiraEfeitoTest` verde. Flakiness intermitente pré-existente observada
+  em `MenuAcoesFlutuanteTest` e `AdaptadorPartidaRemotaTest` em execuções
+  intermediárias (passam isolados; reproduziu-se mesmo revertendo os 4 pontos
+  4.3; execução final verde).
+- Decisões tomadas: ataque mercante modelado como enum de tipo de
+  cancelamento (`IMPACTO`/`FUGA`), sem lógica de decisão; `EfeitoCombate`
+  cobre apenas `RERROLAR_NAVEGACAO` e `RERROLAR_CANHAO`;
+  `RERROLAR_COMBATE_DE_TRIPULACAO` e `RECARGA_RAPIDA` não implementam
+  `EfeitoCombate` (sem switch inline hoje).
+- Pendências/riscos: dispatch GLORIA/allow-list/métodos antigos ainda intactos
+  (4.5); nenhum bloqueio.
+- Próximo passo: 4.4 — capacidades de turno/porto e teste de perícia.
+- Bloco `Atualização de memória` do executor (resumido): capacidades
+  `EfeitoAtaqueMercante`/`EfeitoCombate` criadas e implementadas pelos 7
+  códigos; 4 pontos inline migrados; core 629, plugin 390 e
+  `FronteiraEfeitoTest` verdes.
+
+### [2026-12-26] Fase 4.4 — Capacidades de turno/porto/teste de perícia (decisão)
+
+- Objetivo: avaliar a extração de `EfeitoTurno`/`EfeitoPorto`/`EfeitoTestePericia`
+  para os efeitos persistentes de GLORIA.
+- Alterações (arquivos): nenhuma em código (varredura somente leitura de
+  `Partida.java`).
+- Comandos/testes e resultado: varredura de todos os literais `EfeitoCarta.*`
+  de GLORIA em `Partida.java` (fora do dispatcher) e dos campos de estado
+  (`sobreviventesProtegidos`, `acumularOuroQualquerPorto`,
+  `bonusContrabandoPorJogador`, `exploracaoHabilAtiva`, `neblinaCombateAtiva`,
+  `navioComHistoriaAtivo`, `usosGloria`, `resolucaoGloriaPorJogador`,
+  `gloriaNavegacaoOportunidades`): os únicos switches/checagens por código
+  restantes eram os 4 pontos já migrados na 4.3.
+- Decisões tomadas: **D-012** — não criar interfaces de capacidade sem
+  consumidor real; os efeitos persistentes GLORIA já operam por estado e os
+  consumidores leem flags/mapas. Reavaliar na Fase 16 (extensibilidade).
+- Pendências/riscos: flags sem leitura (`exploracaoHabilAtiva`,
+  `neblinaCombateAtiva`, `navioComHistoriaAtivo`) permanecem como estão para
+  preservar comportamento atual.
+- Próximo passo: 4.5 — trocar dispatch GLORIA pelo registro e limpar órfãos.
+- Bloco `Atualização de memória` do executor (resumido): 4.4 encerrada por
+  decisão registrada em D-012; nenhum código alterado.
+
+### [2026-12-26] Fase 4.5 — Trocar dispatch GLORIA pelo registro e limpar órfãos
+
+- Objetivo: substituir o `switch` de `aplicarEfeitoGloria` por consulta ao
+  registro GLORIA e remover métodos privados órfãos de GLORIA em `Partida`.
+- Alterações (arquivos): em `Partida.java`, `aplicarEfeitoGloria` passou a
+  consultar `RegistroEfeitos.PADRAO.gloria().obter(gloria.efeitoCodigo())` e
+  aplicar a estratégia via `new ContextoEfeitoPartida(this)`; ausência mantém
+  `registrarRejeicao(... EFEITO_NAO_IMPLEMENTADO, "Efeito de glória não
+  implementado nesta fase: " + gloria.efeitoCodigo())`. Sem `switch`.
+  `efeitoGloriaImplementado` já delegava ao registro e permaneceu inalterado.
+  Removidos 44 métodos privados sem chamadores (`aplicarNavegarPerfeitamente`,
+  `aplicarPerdoar`, `aplicarPerdoarNacao`, `aplicarMalandragem`,
+  `aplicarMalandragemAlvo`, `aplicarAtividadeNaval`,
+  `movimentosNavalDisponiveis`, `aplicarMovimentoNpcGloria`,
+  `aplicarAprendizAdepto`, `aplicarSobrevivente`,
+  `aplicarAcumularQualquerPorto`, `aplicarContrabando`, `aplicarMotim`,
+  `aplicarExploracaoHabil`, `aplicarFalsasAcusacoes`, `aplicarTramar`,
+  `aplicarOAZarado`, `aplicarTraido`, `aplicarNeblina`, `aplicarEscolta`,
+  `aplicarReparosEmergenciais`, `aplicarBrindemRapazes`, `aplicarPresaFacil`,
+  `aplicarRerrolarCombateTripulacao`, `aplicarRerrolarCanhao`,
+  `aplicarRecargaRapida`, `aplicarRerrolarNavegacao`, `aplicarTiroFrouxo`,
+  `aplicarEvitarAbordagem`, `aplicarRajadaDeVento`,
+  `aplicarNavioComHistoria`, `aplicarAmizadeConveniente`,
+  `aplicarVitimaDeInfluencia`, `aplicarDiarioDoCapitao`,
+  `aplicarSubornoNoMar`, `aplicarGrandeEscapada`, `aplicarAcabarComORum`,
+  `aplicarSalveOQuePuder`, `aplicarNovosTruques`, `aplicarInterrogar`,
+  `aplicarEleFoiPorAli`, `outroJogadorNoMar`, `outroJogador`,
+  `totalRecompensas`). Mantidos `aplicarEfeitoGloria`,
+  `efeitoGloriaImplementado`, `descartarCargaAleatoria`,
+  `repararDanosJogador`, `forcarSucessoUltimoTeste`, `abrirEscolhaGloria`,
+  `registrarResolucaoGloria`, `atualizarResolucaoGloria` e
+  `possuiEspecialista` (usados por `AcessoEfeitos`, `executarUsoCartaGloria` e
+  continuações de escolha). Nenhuma estratégia/contexto precisou de correção.
 - Comandos/testes e resultado:
-- Decisões tomadas:
-- Pendências/riscos:
-- Próximo passo:
-- Bloco `Atualização de memória` do executor (resumido):
+  `mvn -B -pl mermar-core test -Dtest=GloriaCartasTest,GloriaEspecialistaTest,GloriaGanhoTest,AtaqueMercanteTrocaCargaCompletoTest,AtaqueMercanteLimiarGloriaDraftTest,CombateNavalTest,CombateRegrasTest,FronteiraEfeitoTest,RegistroEfeitosTest`
+  → 151 testes, 0 falhas; `mvn -B -pl mermar-core test` → 629 testes, 0
+  falhas; `mvn -B -pl plugin-mermar -am test` → plugin 390 testes, 0 falhas.
+- Decisões tomadas: nenhuma nova; dispatch GLORIA via registro sem `switch`,
+  37 estratégias ativas e 8 especialistas fora do registro.
+- Pendências/riscos: nenhum bloqueio; sem alteração em `Preparacao`,
+  `CartasCatalogo`, XML ou expectativas de teste.
+- Próximo passo: 4.6 — validação ampliada e consolidação da Fase 4.
+- Bloco `Atualização de memória` do executor (resumido): dispatch GLORIA via
+  registro sem `switch`, 44 órfãos removidos, allow-list inalterada, core 629
+  e plugin 390 verdes.
+
+### [2026-12-26] Fase 4.6 — Validação ampliada e consolidação
+
+- Objetivo: validar a Fase 4 nos dois escopos, consolidar a memória e cumprir
+  a política de commit local por fase (D-013).
+- Alterações (arquivos): nenhuma de código; atualizada `memoria.md`; commit
+  local da Fase 4 (inclui o trabalho das Fases 1–3 ainda não commitado).
+- Comandos/testes e resultado: orquestrador executou
+  `mvn -B -pl mermar-core test` → BUILD SUCCESS, 629 testes, 0 falhas;
+  `mvn -B -pl plugin-mermar -am test` → BUILD SUCCESS, plugin 390 testes, 0
+  falhas. Conferido `aplicarEfeitoGloria` como porta fina sem switch, 37
+  entradas GLORIA no registro, `FronteiraEfeitoTest` verde e escopo do diff
+  (somente `Partida.java`, `dominio/efeito/**`, teste de fronteira e docs).
+- Decisões tomadas: D-012 consolidada (4.4 sem interfaces sem consumidor);
+  D-013 aplicada (commit local ao fim de cada fase).
+- Pendências/riscos: flakiness pré-existente conhecida em
+  `MenuAcoesFlutuanteTest`/`AdaptadorPartidaRemotaTest` (passa em reexecução;
+  registrar se voltar a falhar).
+- Próximo passo: Fase 5 — EVENTO.
+- Bloco `Atualização de memória` do executor (resumido): Fase 4 concluída,
+  validada e commitada localmente.
