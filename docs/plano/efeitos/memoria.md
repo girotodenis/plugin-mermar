@@ -14,12 +14,12 @@ Regras:
 
 ## Estado atual
 
-- **Fase atual:** Fase 9 — concluída; próxima é a Fase 10 (Parte II).
+- **Fase atual:** Fase 10 concluída; próxima é a Fase 11 (A-008 pendente de decisão).
 - **Política de commits (instrução do usuário, 2026-12-26):** a partir da
   conclusão da Fase 4, o orquestrador faz **commit local** ao concluir cada
   fase (mensagem descritiva + trailer `Co-authored-by`). Fases 1–3 estavam
   sem commit e serão incluídas no primeiro commit (Fase 4).
-- **Última atualização:** 2026-12-26 (Fase 9 concluída e commitada).
+- **Última atualização:** 2026-12-26 (Fase 10 concluída e validada; suíte raiz verde).
 - **Resumo executivo:** plano fragmentado em `docs/plano/efeitos` (Parte I:
   efeitos de cartas, fases 1–7; Parte II: melhorias arquiteturais, fases 8–17).
   **Parte I concluída (Fases 1–7):** inventário consolidado; camada
@@ -29,8 +29,8 @@ Regras:
   (`EfeitoAtaqueMercante`, `EfeitoCombate`, `EfeitoMissao`); consulta genérica
   `Partida.efeitoImplementado(TipoCarta, codigo)`; `FronteiraEfeitoTest`;
   README atualizado. Suíte completa da raiz verde (core 635, plugin 390,
-  rede 55; 0 falhas). 8 especialistas GLORIA fora do registro. Parte II
-  (fases 8–17) não iniciada.
+  rede 55; 0 falhas). 8 especialistas GLORIA fora do registro. Parte II:
+  Fases 8–10 concluídas; próxima é a Fase 11 (projeções de visão/snapshot).
 - **Linha de base de testes (2026-12-26, commit de código `09134b8`):**
   `mvn -B -pl mermar-core test` → BUILD SUCCESS, 618 testes, 0 falhas;
   `mvn -B -pl plugin-mermar -am test` → reator SUCCESS (plugin 390 testes,
@@ -50,7 +50,7 @@ Regras:
 | 7 — Consolidação e limpeza | `07-fase-7-consolidacao-e-limpeza.md` | concluída | 2026-12-26 | 2026-12-26 | `mvn -B test` raiz SUCCESS (core 635, plugin 390, rede 55) | Parte I fechada; D-014/D-015/D-016; README atualizado; commit local |
 | 8 — Decisões pendentes tipadas | `08-fase-8-decisoes-pendentes-tipadas.md` | concluída | 2026-12-26 | 2026-12-26 | core 638 + plugin 390 verdes | `dominio.decisao` tipado; 42 fluxos migrados; ganchos `GanchosPartida` exceção documentada (D-018); commit local |
 | 9 — Combate encapsulado | `09-fase-9-combate-encapsulado.md` | concluída | 2026-12-26 | 2026-12-26 | suíte raiz `mvn -B test` verde (core 641, rede 55, plugin 390) | `dominio.combate` (Estado/Maquina naval e tripulação, passos e portas); A-006/D-019; commit local |
-| 10 — Comandos tipados e handlers | `10-fase-10-comandos-tipados-e-handlers.md` | pendente | — | — | — | intenções sealed + codec |
+| 10 — Comandos tipados e handlers | `10-fase-10-comandos-tipados-e-handlers.md` | concluída | 2026-12-26 | 2026-12-26 | suíte raiz `mvn -B test` verde; core 649, plugin 390 | D-020; codec e handlers tipados; fachadas JSON preservadas; commit local D-013 |
 | 11 — Projeções de visão/snapshot | `11-fase-11-projecoes-de-visao-e-snapshot.md` | pendente | — | — | — | JSON idêntico |
 | 12 — Value Objects e IDs tipados | `12-fase-12-value-objects-e-ids-tipados.md` | pendente | — | — | — | incremental/bordas |
 | 13 — Estado agrupado e entidades | `13-fase-13-estado-agrupado-e-entidades.md` | pendente | — | — | — | manter raiz/agregado |
@@ -65,6 +65,7 @@ Decisões já fechadas no plano (referência: `00-contexto-arquitetura.md`).
 
 | ID | Data | Decisão | Motivo | Impacto |
 |---|---|---|---|---|
+| D-020 | 2026-12-26 | Fechada A-007: intenções seladas granulares por comando/subação, codec JSON na borda de aplicação; manter fábricas atuais de `IntencaoJogo` e `ServicoPartida.executar(..., String acao)` como fachadas/adaptadores compatíveis | Direção recomendada confirmada pelo usuário após o inventário 10.1; permite exaustividade interna sem alterar JSON nem APIs existentes | Fase 10.2–10.4 |
 | D-001 | — | Uma classe/estratégia por código de efeito, não por carta | Evita duplicação entre cópias e mantém dados no XML | Estrutura das fases 3–6 |
 | D-002 | — | "Estar no registro" define efeito implementado | Elimina allow-lists duplicadas | Fases 2–7; compatibilidade com `Preparacao`/`CartasCatalogo` |
 | D-003 | — | Estratégias sem estado; estado fica em `Partida` | Preserva snapshots/visões e `FronteiraDominioTest` | Todas as fases |
@@ -98,7 +99,7 @@ sequenciais.
 | A-004 | Onde calcular "efeito implementado" nas visões após consolidação | Fase 7 | fechada (D-016) |
 | A-005 | Modelo de decisão pendente/continuação tipada e impacto em `JanelaSuspensao` | Fase 8 | fechada (D-017) |
 | A-006 | Forma do estado/máquina de combate (objeto interno vs. serviço) e fronteira com `Partida` | Fase 9 | fechada (D-019) |
-| A-007 | Formato das intenções tipadas e compatibilidade do JSON de comando | Fase 10 | aberta |
+| A-007 | Formato das intenções tipadas e compatibilidade do JSON de comando | Fase 10 | fechada (D-020) |
 | A-008 | Local das projeções/assemblers (aplicação vs. apresentação) | Fase 11 | aberta |
 | A-009 | Escopo inicial e expansão de Value Objects/IDs tipados | Fase 12 | aberta |
 | A-010 | Se eventos de domínio internos entram no escopo (avaliar em 16/17) | Fase 16/17 | aberta |
@@ -165,27 +166,21 @@ Formato ao registrar:
 
 ## Handoff para a próxima subtarefa
 
-- Próxima subtarefa: **Fase 10 — Comandos tipados e handlers** (arquivo
-  `10-fase-10-comandos-tipados-e-handlers.md`). Fase 9 concluída e validada;
-  sem bloqueio aberto.
-- Ler: `00-contexto-melhorias.md` (seção 3), `memoria.md` (Estado atual,
-  Decisões — D-019/A-006, D-017/D-018 —, Descobertas, Handoff) e
-  `10-fase-10-comandos-tipados-e-handlers.md`.
-- Estado criado pela Fase 9: `dominio.combate` com `EstadoCombateNaval`,
-  `MaquinaCombateNaval`, `PassoCombate`, portas
-  (`AmbienteCombateNaval`/`ParticipantesCombate`/`AcoesCombateGlobal`),
-  `EstadoCombateTripulacao`/`AmbienteCombateTripulacao`/
-  `MaquinaCombateTripulacao` e tipos movidos; `Partida` orquestra via portas,
-  decisões tipadas (`dominio.decisao`), consequências globais e
-  `aoTerminarCombate`, sem campos de etapa/fila/índice/oportunidades.
-  `maquinaCombateNaval` controla `posCombateProcessado`, usos de habilidade e
-  `processarFilaImpactos` (privado).
-- Pendências residuais para fases futuras: `Partida.ImpactoCombate` ainda
-  aninhado; `Runnable aoTerminarCombate` (D-019); `GanchosPartida` D-018
-  (tipar na Fase 11); `combates` histórico e ponte `AcessoEfeitos`; falta de
-  teste dedicado de `MaquinaCombateNaval`/fronteira `dominio.combate`.
-  A-007 (formato das intenções tipadas) em aberto para a Fase 10.
-- Política de commits (D-013): commit local ao fim de cada fase.
+- Próxima: **Fase 11 — Projeções de visão/snapshot** (`11-fase-11-projecoes-de-visao-e-snapshot.md`).
+- A Fase 10 foi concluída e validada. A-007 fechada como D-020: variantes
+  seladas granulares por comando/subação em `dominio.comando`, codec na borda
+  de aplicação, fábricas de `IntencaoJogo` e `ServicoPartida.executar(String)`
+  preservadas. `ServicoPartida` usa `Partida.aplicarComandoTipado`; a assinatura
+  legada continua disponível. O codec mantém o documento JSON original.
+- Validação: `mvn -B -pl mermar-core test` (649 testes), segunda execução de
+  `mvn -B -pl plugin-mermar -am test` verde (rede 55, plugin 390; core 649),
+  `mvn -B test` raiz verde e `git diff --check` sem problemas. A primeira
+  execução do plugin falhou somente no teste Swing intermitente já conhecido
+  `MenuAcoesFlutuanteTest`; a repetição passou.
+- Antes da Fase 11, fechar A-008 (local das projeções/assemblers: aplicação ou
+  apresentação). Ler `00-contexto-melhorias.md` seção 4, Fase 11 e memória
+  (D-017/D-018, A-008 e pendências relevantes); não iniciar código até resolver
+  essa decisão. Commit local da Fase 10 conforme D-013.
 
 ## Registro de execução
 
@@ -1260,3 +1255,98 @@ Entradas append-only, uma por subtarefa, no formato abaixo.
 - Próximo passo: Fase 10 — Comandos tipados e handlers (A-007).
 - Bloco `Atualização de memória` do executor (resumido): Fase 9 concluída,
   validada e commitada localmente.
+
+### [2026-12-26] Fase 10.1 — Inventário de comandos e guardas
+
+- Objetivo: listar ações/aliases, campos por comando, resultados, guardas
+  comuns e responsabilidades de `Partida.aplicarComando`.
+- Alterações (arquivos): somente `memoria.md`; código não alterado.
+- Inventário: preparação/draft/sucessão/evento (`ESCOLHER_NAVIO`,
+  `ESCOLHER_CAPITAO_DRAFT`, `ESCOLHER_SUCESSOR`, `ESCOLHER_EVENTO`); modo teste
+  (`ADICIONAR_CARTA_TESTE`, `ADICIONAR_RECURSO_TESTE`); turno/decisão
+  (`CONFIRMAR_RESUMO`, `RESOLVER_DECISAO`, `MOVER`, `RASTREAR`, `PASSAR`,
+  `USAR_CARTA_GLORIA`, `APOSENTAR`, `DECLARAR_VITORIA`, `APLICAR_SAQUE`,
+  `PAGAR_PERDAO`); porto (`ACAO_PORTO`, atividades e payloads variados);
+  enterro (`ENTERRAR_OURO`). Aliases `DECLARAR`/`DECLARAR_META` →
+  `DECLARAR_VITORIA` e `ENTERRAR` → `ENTERRAR_OURO`, com normalização sem
+  distinção de caixa; `ENTERRAR` também é atividade de porto.
+- Resultados/compatibilidade: `ResultadoComando` preserva
+  `aplicado`/`duplicado`/`sequencia`/`resultado`; `ResultadoJogo` é adaptador.
+  `ServicoPartida.executar` mantém overloads por `IntencaoJogo` e ação-string;
+  adaptador local e política automática consomem intenções.
+- Guardas e ordem (evidência: `Partida.java:701–895`): jogador, encerramento,
+  sequência positiva, duplicidade, próxima sequência exata, comando/ação
+  presentes, aliases, fluxos antecipados de preparação/perdão/evento/teste/
+  resumo, decisão pendente, ações livres/turno/prazo de missão e despacho.
+  Rejeições devem manter `registrarRejeicao` e a ordem.
+- Decisões: A-007 fechada como D-020 após confirmação do usuário: variantes
+  granulares por comando/subação, codec na borda de aplicação e preservação
+  das fábricas/API de compatibilidade existentes.
+- Comandos/testes e resultado: nenhuma execução necessária para inventário
+  somente-leitura; nenhum teste executado.
+- Pendências/bloqueios: A-007 foi fechada como D-020; código da 10.2 ainda não
+  estava executado no momento desta entrada.
+- Próximo passo: Fase 10.2 — modelar intenções tipadas e codec.
+
+### [2026-12-26] Fase 10.2 — Modelar intenções tipadas e codec
+
+- Objetivo: criar intenções seladas granulares por comando/subação e codec
+  JSON↔intenção na borda, preservando as fábricas e APIs existentes.
+- Alterações (arquivos): `mermar-core/src/main/java/com/dsg/nexusmod/mermar/dominio/comando/ComandoJogo.java`
+  (novo), `mermar-core/src/main/java/com/dsg/nexusmod/mermar/aplicacao/CodecComandoJogo.java`
+  (novo), `IntencaoJogo.java`,
+  `ServicoPartida.java` e `mermar-core/src/test/java/com/dsg/nexusmod/mermar/aplicacao/CodecComandoJogoTest.java`
+  (novo).
+- Decisões: executada D-020; cada variante preserva o documento original,
+  mantendo aliases, campos opcionais/desconhecidos e conteúdo dos payloads.
+  `IntencaoJogo` mantém `comando()` como `dominio.ComandoJogo` e expõe `tipada()`;
+  `ServicoPartida.executar(..., String)` continua adaptando pela fachada.
+- Comandos/testes e resultado: `mvn -B -pl mermar-core test` — BUILD SUCCESS,
+  645 testes, 0 falhas; `git diff --check` — sem problemas.
+- Pendências/riscos: variantes fornecem acesso tipado aos campos centrais,
+  mantendo o documento para fidelidade total e extensões futuras; nenhuma
+  alteração ao despacho em `Partida` nesta subtarefa.
+- Próximo passo: Fase 10.3 — extrair guardas comuns e migrar o despacho para
+  handlers, sem alterar ordem de validação ou comportamento.
+
+### [2026-12-26] Fase 10.3 — Handlers de ação e guardas comuns
+
+- Objetivo: extrair validações base e conduzir o fluxo de comandos tipados a
+  handlers, preservando a raiz do agregado e o caminho de compatibilidade.
+- Alterações (arquivos): `Partida.java`, `ServicoPartida.java`,
+  `dominio/comando/ComandoJogo.java`, `aplicacao/IntencaoJogo.java`,
+  `CasosUsoPartidaTest.java`; o codec permanece na borda de aplicação.
+- Decisões: a hierarquia selada fica em `dominio.comando`, sem dependência do
+  domínio para `aplicacao`. `ServicoPartida` chama
+  `Partida.aplicarComandoTipado`; a assinatura pública legada continua
+  disponível e não fica ambígua para `null`. `Partida` roteia os fluxos
+  antecipados por variantes; `HandlerComandos` usa switches selados para
+  ações de turno e subações conhecidas de porto. Caminhos legados permanecem
+  para chamadas com documento, variantes desconhecidas e atividades não
+  reconhecidas, preservando rejeições existentes.
+- Comandos/testes e resultado: testes focados com comparação tipada/legada,
+  guardas de sequência/idempotência e venda/seleção de navio; `mvn -B -pl
+  mermar-core test` — 649 testes, 0 falhas; `git diff --check` verde.
+- Pendências/riscos: `HandlerComandos` é colaborador interno de `Partida` para
+  manter acesso aos métodos privados do agregado; não foram movidas regras de
+  ação nem alterado o JSON.
+- Próximo passo: 10.4 — validar compatibilidade de consumidores, limpar a
+  documentação e rodar as suítes ampliadas.
+
+### [2026-12-26] Fase 10.4 — Validação e limpeza
+
+- Objetivo: validar o aceite da Fase 10 e registrar o estado final da
+  compatibilidade/hand-off.
+- Alterações (arquivos): documentação da Fase 10, `memoria.md`; código/tests
+  da Fase 10.2–10.3 revisados, sem novas alterações nesta etapa.
+- Comandos/testes e resultado: `mvn -B -pl mermar-core test` — 649 testes,
+  0 falhas; primeira `mvn -B -pl plugin-mermar -am test` falhou somente em
+  `MenuAcoesFlutuanteTest.rotaEmRedeParaNaZonaDeInterrupcaoSemConsumirTrechosRestantes`
+  (flaky já conhecido); segunda execução passou (core 649, rede 55, plugin
+  390); `mvn -B test` raiz — BUILD SUCCESS; `git diff --check` passou.
+- Decisões: nenhum contrato JSON, mensagem, ordem de validação ou assinatura
+  preexistente foi alterado; D-020 aplicada.
+- Pendências/riscos: A-008 permanece aberta para a Fase 11; nenhum bloqueio
+  residual da Fase 10.
+- Próximo passo: commit local da Fase 10 conforme D-013; depois iniciar a
+  Fase 11 somente após fechar A-008.

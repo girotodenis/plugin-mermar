@@ -49,6 +49,12 @@
 - Extrair guardas comuns para um fluxo único antes do handler.
 - Ações de preparação/draft/decisão podem ser migradas primeiro por já terem
   fronteiras claras.
+- `ServicoPartida` entrega variantes de `dominio.comando` ao agregado pela
+  entrada tipada. `Partida` roteia variantes para preparação/draft/sucessão/
+  evento/teste/resumo mantendo a ordem dos fluxos antecipados; `HandlerComandos`
+  usa switches selados para ações de turno e subações conhecidas de porto. A
+  entrada legada de `Partida` permanece disponível como compatibilidade;
+  ações/atividades desconhecidas preservam a rejeição legada.
 
 ### 10.4 — Validação e limpeza
 

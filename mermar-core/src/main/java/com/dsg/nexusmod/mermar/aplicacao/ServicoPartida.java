@@ -7,7 +7,6 @@ import java.util.Optional;
 import com.dsg.nexusmod.mermar.dominio.Aleatoriedade;
 import com.dsg.nexusmod.mermar.dominio.Catalogo;
 import com.dsg.nexusmod.mermar.dominio.Combate;
-import com.dsg.nexusmod.mermar.dominio.ComandoJogo;
 import com.dsg.nexusmod.mermar.dominio.LocalImpacto;
 import com.dsg.nexusmod.mermar.dominio.ModoCapitaes;
 import com.dsg.nexusmod.mermar.dominio.Nacao;
@@ -66,11 +65,12 @@ public final class ServicoPartida {
 
 	public ResultadoJogo executar(String jogadorId, long sequencia, IntencaoJogo intencao) {
 		Objects.requireNonNull(intencao, "intenção é obrigatória");
-		return ResultadoJogo.de(partida.aplicarComando(jogadorId, sequencia, intencao.comando()));
+		return ResultadoJogo.de(partida.aplicarComandoTipado(jogadorId, sequencia, intencao.tipada()));
 	}
 
 	public ResultadoJogo executar(String jogadorId, long sequencia, String acao) {
-		return executar(jogadorId, sequencia, IntencaoJogo.de(ComandoJogo.deAcao(acao)));
+		return executar(jogadorId, sequencia, IntencaoJogo.de(
+				com.dsg.nexusmod.mermar.dominio.ComandoJogo.deAcao(acao)));
 	}
 
 	// Preparação, draft e sucessão

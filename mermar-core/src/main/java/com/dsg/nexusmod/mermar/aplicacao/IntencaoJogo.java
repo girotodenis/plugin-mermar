@@ -6,46 +6,58 @@ import java.util.Locale;
 import java.util.Objects;
 
 import com.dsg.nexusmod.mermar.dominio.AcaoPorto;
-import com.dsg.nexusmod.mermar.dominio.ComandoJogo;
 import com.dsg.nexusmod.mermar.dominio.LocalImpacto;
 import com.dsg.nexusmod.mermar.dominio.Nacao;
 import com.dsg.nexusmod.mermar.dominio.Partida;
 import com.dsg.nexusmod.mermar.dominio.Preparacao;
 import com.dsg.nexusmod.mermar.dominio.TipoCarta;
 import com.dsg.nexusmod.mermar.dominio.TipoNavio;
+import com.dsg.nexusmod.mermar.dominio.comando.ComandoJogo;
 import com.dsg.nexusmod.mermar.dominio.json.ListaJson;
 import com.dsg.nexusmod.mermar.dominio.json.NumeroJson;
 import com.dsg.nexusmod.mermar.dominio.json.ObjetoJson;
 import com.dsg.nexusmod.mermar.dominio.json.ValorJson;
 
 /**
- * Intenção de um caso de uso do jogo. Constrói somente o documento neutro do
- * comando; nenhuma regra é decidida aqui — o agregado autoritativo valida as
- * invariantes e produz o resultado/visão.
+ * Fachada compatível para intenções de casos de uso do jogo. Mantém o comando
+ * tipado e sua projeção neutra de JSON; nenhuma regra é decidida aqui — o
+ * agregado autoritativo valida as invariantes e produz o resultado/visão.
  */
 public final class IntencaoJogo {
 
-	private final ComandoJogo comando;
+	private final com.dsg.nexusmod.mermar.dominio.ComandoJogo comando;
+	private final ComandoJogo tipada;
 
-	private IntencaoJogo(ComandoJogo comando) {
+	private IntencaoJogo(com.dsg.nexusmod.mermar.dominio.ComandoJogo comando) {
 		this.comando = Objects.requireNonNull(comando, "comando é obrigatório");
+		this.tipada = CodecComandoJogo.decodificar(comando.documento());
 	}
 
-	public static IntencaoJogo de(ComandoJogo comando) {
+	private IntencaoJogo(ComandoJogo tipada) {
+		this.tipada = Objects.requireNonNull(tipada, "intenção é obrigatória");
+		this.comando = com.dsg.nexusmod.mermar.dominio.ComandoJogo.de(
+				CodecComandoJogo.codificar(tipada));
+	}
+
+	public static IntencaoJogo de(com.dsg.nexusmod.mermar.dominio.ComandoJogo comando) {
 		return new IntencaoJogo(Objects.requireNonNull(comando, "comando é obrigatório"));
 	}
 
 	public static IntencaoJogo deDocumento(ObjetoJson documento) {
-		return new IntencaoJogo(Objects.requireNonNull(ComandoJogo.de(documento),
-				"documento do comando é obrigatório"));
+		return new IntencaoJogo(CodecComandoJogo.decodificar(
+				Objects.requireNonNull(documento, "documento do comando é obrigatório")));
 	}
 
-	public ComandoJogo comando() {
+	public com.dsg.nexusmod.mermar.dominio.ComandoJogo comando() {
 		return comando;
 	}
 
+	public ComandoJogo tipada() {
+		return tipada;
+	}
+
 	public ObjetoJson documento() {
-		return comando.documento();
+		return CodecComandoJogo.codificar(tipada);
 	}
 
 	public String acao() {
@@ -82,39 +94,39 @@ public final class IntencaoJogo {
 		if (capitaoId != null && !capitaoId.isBlank()) {
 			builder.put("capitao", capitaoId.trim());
 		}
-		return new IntencaoJogo(ComandoJogo.de(builder.build()));
+		return new IntencaoJogo(CodecComandoJogo.decodificar(builder.build()));
 	}
 
 	public static IntencaoJogo escolherCapitaoDraft(String capitaoId) {
 		Objects.requireNonNull(capitaoId, "capitão é obrigatório");
-		return new IntencaoJogo(ComandoJogo.de(base(Preparacao.ACAO_ESCOLHER_CAPITAO_DRAFT)
+		return new IntencaoJogo(CodecComandoJogo.decodificar(base(Preparacao.ACAO_ESCOLHER_CAPITAO_DRAFT)
 				.put("capitao", capitaoId.trim()).build()));
 	}
 
 	public static IntencaoJogo escolherSucessor(String capitaoId, TipoNavio navio) {
 		Objects.requireNonNull(capitaoId, "capitão é obrigatório");
 		Objects.requireNonNull(navio, "embarcação é obrigatória");
-		return new IntencaoJogo(ComandoJogo.de(base(Partida.ACAO_ESCOLHER_SUCESSOR)
+		return new IntencaoJogo(CodecComandoJogo.decodificar(base(Partida.ACAO_ESCOLHER_SUCESSOR)
 				.put("capitao", capitaoId.trim()).put("navio", navio.name()).build()));
 	}
 
 	public static IntencaoJogo escolherEvento(String eventoId) {
 		Objects.requireNonNull(eventoId, "evento é obrigatório");
-		return new IntencaoJogo(ComandoJogo.de(base(Partida.ACAO_ESCOLHER_EVENTO)
+		return new IntencaoJogo(CodecComandoJogo.decodificar(base(Partida.ACAO_ESCOLHER_EVENTO)
 				.put("evento", eventoId.trim()).build()));
 	}
 
 	public static IntencaoJogo adicionarCartaTeste(TipoCarta tipo, String cartaId) {
 		Objects.requireNonNull(tipo, "tipo é obrigatório");
 		Objects.requireNonNull(cartaId, "carta é obrigatória");
-		return new IntencaoJogo(ComandoJogo.de(base(Partida.ACAO_ADICIONAR_CARTA_TESTE)
+		return new IntencaoJogo(CodecComandoJogo.decodificar(base(Partida.ACAO_ADICIONAR_CARTA_TESTE)
 				.put("tipo", tipo.name()).put("carta", cartaId.trim()).build()));
 	}
 
 	public static IntencaoJogo adicionarRecursoTeste(String tipo, String cartaId, int quantidade) {
 		Objects.requireNonNull(tipo, "tipo é obrigatório");
 		Objects.requireNonNull(cartaId, "carta é obrigatória");
-		return new IntencaoJogo(ComandoJogo.de(base(Partida.ACAO_ADICIONAR_RECURSO_TESTE)
+		return new IntencaoJogo(CodecComandoJogo.decodificar(base(Partida.ACAO_ADICIONAR_RECURSO_TESTE)
 				.put("tipo", tipo).put("carta", cartaId)
 				.put("quantidade", BigDecimal.valueOf(quantidade)).build()));
 	}
@@ -134,7 +146,7 @@ public final class IntencaoJogo {
 		if (resumoId != null && !resumoId.isBlank()) {
 			builder.put("resumoId", resumoId.trim());
 		}
-		return new IntencaoJogo(ComandoJogo.de(builder.build()));
+		return new IntencaoJogo(CodecComandoJogo.decodificar(builder.build()));
 	}
 
 	public static IntencaoJogo resolverDecisao(String decisaoId, String opcao) {
@@ -149,7 +161,7 @@ public final class IntencaoJogo {
 			builder.put("opcao", opcao.trim());
 		}
 		colocarDados(builder, dados);
-		return new IntencaoJogo(ComandoJogo.de(builder.build()));
+		return new IntencaoJogo(CodecComandoJogo.decodificar(builder.build()));
 	}
 
 	public static IntencaoJogo mover(String zonaId) {
@@ -162,7 +174,7 @@ public final class IntencaoJogo {
 		}
 		ObjetoJson.Builder builder = base(Partida.ACAO_MOVER).put("zona", zonaId.trim())
 				.put("porto", portoId == null ? "" : portoId.trim());
-		return new IntencaoJogo(ComandoJogo.de(builder.build()));
+		return new IntencaoJogo(CodecComandoJogo.decodificar(builder.build()));
 	}
 
 	public static IntencaoJogo rastrear(String alvo) {
@@ -170,7 +182,7 @@ public final class IntencaoJogo {
 		if (alvo != null && !alvo.isBlank()) {
 			builder.put("alvo", alvo.trim());
 		}
-		return new IntencaoJogo(ComandoJogo.de(builder.build()));
+		return new IntencaoJogo(CodecComandoJogo.decodificar(builder.build()));
 	}
 
 	public static IntencaoJogo investigarRumor(String rumorId) {
@@ -178,31 +190,31 @@ public final class IntencaoJogo {
 		if (rumorId != null && !rumorId.isBlank()) {
 			builder.put("rumor", rumorId.trim());
 		}
-		return new IntencaoJogo(ComandoJogo.de(builder.build()));
+		return new IntencaoJogo(CodecComandoJogo.decodificar(builder.build()));
 	}
 
 	public static IntencaoJogo passar() {
-		return new IntencaoJogo(ComandoJogo.de(base(Partida.ACAO_PASSAR).build()));
+		return new IntencaoJogo(CodecComandoJogo.decodificar(base(Partida.ACAO_PASSAR).build()));
 	}
 
 	public static IntencaoJogo usarCartaGloria(String cartaId) {
 		Objects.requireNonNull(cartaId, "carta é obrigatória");
-		return new IntencaoJogo(ComandoJogo.de(base(Partida.ACAO_USAR_CARTA_GLORIA)
+		return new IntencaoJogo(CodecComandoJogo.decodificar(base(Partida.ACAO_USAR_CARTA_GLORIA)
 				.put("carta", cartaId.trim()).build()));
 	}
 
 	public static IntencaoJogo aposentar() {
-		return new IntencaoJogo(ComandoJogo.de(base(Partida.ACAO_APOSENTAR).build()));
+		return new IntencaoJogo(CodecComandoJogo.decodificar(base(Partida.ACAO_APOSENTAR).build()));
 	}
 
 	public static IntencaoJogo declararVitoria() {
-		return new IntencaoJogo(ComandoJogo.de(base(Partida.ACAO_DECLARAR_VITORIA).build()));
+		return new IntencaoJogo(CodecComandoJogo.decodificar(base(Partida.ACAO_DECLARAR_VITORIA).build()));
 	}
 
 	public static IntencaoJogo aplicarSaque(String modo) {
 		String modoLimpo = modo == null || modo.isBlank() ? "TUDO"
 				: modo.trim().toUpperCase(Locale.ROOT);
-		return new IntencaoJogo(ComandoJogo.de(base(Partida.ACAO_APLICAR_SAQUE)
+		return new IntencaoJogo(CodecComandoJogo.decodificar(base(Partida.ACAO_APLICAR_SAQUE)
 				.put("modo", modoLimpo).build()));
 	}
 
@@ -218,13 +230,13 @@ public final class IntencaoJogo {
 		colocarLista(builder, "armas", armas);
 		colocarLista(builder, "especialistas", especialistas);
 		builder.put("capturarNavio", capturarNavio);
-		return new IntencaoJogo(ComandoJogo.de(builder.build()));
+		return new IntencaoJogo(CodecComandoJogo.decodificar(builder.build()));
 	}
 
 	public static IntencaoJogo pagarPerdao(String eventoId, Nacao nacao) {
 		Objects.requireNonNull(eventoId, "evento é obrigatório");
 		Objects.requireNonNull(nacao, "nação é obrigatória");
-		return new IntencaoJogo(ComandoJogo.de(base(Partida.ACAO_PAGAR_PERDAO)
+		return new IntencaoJogo(CodecComandoJogo.decodificar(base(Partida.ACAO_PAGAR_PERDAO)
 				.put("evento", eventoId.trim()).put("nacao", nacao.name()).build()));
 	}
 
@@ -238,37 +250,37 @@ public final class IntencaoJogo {
 
 	// Porto, comércio, estaleiro, rumores e missões
 	public static IntencaoJogo abrirAcaoPorto() {
-		return new IntencaoJogo(ComandoJogo.de(base(Partida.ACAO_PORTO).build()));
+		return new IntencaoJogo(CodecComandoJogo.decodificar(base(Partida.ACAO_PORTO).build()));
 	}
 
 	public static IntencaoJogo acaoPorto(String atividade) {
 		Objects.requireNonNull(atividade, "atividade é obrigatória");
-		return new IntencaoJogo(ComandoJogo.de(base(Partida.ACAO_PORTO)
+		return new IntencaoJogo(CodecComandoJogo.decodificar(base(Partida.ACAO_PORTO)
 				.put("atividade", atividade.trim().toUpperCase(Locale.ROOT)).build()));
 	}
 
 	public static IntencaoJogo vender(List<String> cargas) {
 		Objects.requireNonNull(cargas, "cargas são obrigatórias");
-		return new IntencaoJogo(ComandoJogo.de(base(Partida.ACAO_PORTO)
+		return new IntencaoJogo(CodecComandoJogo.decodificar(base(Partida.ACAO_PORTO)
 				.put("atividade", AcaoPorto.ATIVIDADE_VENDER)
 				.put("cargas", ListaJson.ofStrings(cargas)).build()));
 	}
 
 	public static IntencaoJogo consultarOfertaCompra() {
-		return new IntencaoJogo(ComandoJogo.de(base(Partida.ACAO_PORTO)
+		return new IntencaoJogo(CodecComandoJogo.decodificar(base(Partida.ACAO_PORTO)
 				.put("atividade", AcaoPorto.ATIVIDADE_COMPRAR).build()));
 	}
 
 	public static IntencaoJogo comprar(List<String> cargas) {
 		Objects.requireNonNull(cargas, "cargas são obrigatórias");
-		return new IntencaoJogo(ComandoJogo.de(base(Partida.ACAO_PORTO)
+		return new IntencaoJogo(CodecComandoJogo.decodificar(base(Partida.ACAO_PORTO)
 				.put("atividade", AcaoPorto.ATIVIDADE_COMPRAR)
 				.put("cargas", ListaJson.ofStrings(cargas)).build()));
 	}
 
 	public static IntencaoJogo comprarNavio(TipoNavio tipo) {
 		Objects.requireNonNull(tipo, "navio é obrigatório");
-		return new IntencaoJogo(ComandoJogo.de(base(Partida.ACAO_PORTO)
+		return new IntencaoJogo(CodecComandoJogo.decodificar(base(Partida.ACAO_PORTO)
 				.put("atividade", AcaoPorto.ATIVIDADE_ESTALEIRO)
 				.put("servico", AcaoPorto.SERVICO_COMPRAR_NAVIO)
 				.put("navio", tipo.name()).build()));
@@ -279,7 +291,7 @@ public final class IntencaoJogo {
 		if (pontos <= 0) {
 			throw new IllegalArgumentException("Pontos a reparar devem ser positivos");
 		}
-		return new IntencaoJogo(ComandoJogo.de(base(Partida.ACAO_PORTO)
+		return new IntencaoJogo(CodecComandoJogo.decodificar(base(Partida.ACAO_PORTO)
 				.put("atividade", AcaoPorto.ATIVIDADE_ESTALEIRO)
 				.put("servico", AcaoPorto.SERVICO_REPARAR)
 				.put("local", local.name())
@@ -287,19 +299,19 @@ public final class IntencaoJogo {
 	}
 
 	public static IntencaoJogo reparoCompleto() {
-		return new IntencaoJogo(ComandoJogo.de(base(Partida.ACAO_PORTO)
+		return new IntencaoJogo(CodecComandoJogo.decodificar(base(Partida.ACAO_PORTO)
 				.put("atividade", AcaoPorto.ATIVIDADE_ESTALEIRO)
 				.put("servico", AcaoPorto.SERVICO_REPARAR).build()));
 	}
 
 	public static IntencaoJogo comprarModificacao() {
-		return new IntencaoJogo(ComandoJogo.de(base(Partida.ACAO_PORTO)
+		return new IntencaoJogo(CodecComandoJogo.decodificar(base(Partida.ACAO_PORTO)
 				.put("atividade", AcaoPorto.ATIVIDADE_ESTALEIRO)
 				.put("servico", AcaoPorto.SERVICO_MODIFICACAO).build()));
 	}
 
 	public static IntencaoJogo reativarCasco() {
-		return new IntencaoJogo(ComandoJogo.de(base(Partida.ACAO_PORTO)
+		return new IntencaoJogo(CodecComandoJogo.decodificar(base(Partida.ACAO_PORTO)
 				.put("atividade", AcaoPorto.ATIVIDADE_ESTALEIRO)
 				.put("servico", AcaoPorto.SERVICO_REATIVAR_CASCO).build()));
 	}
@@ -313,7 +325,7 @@ public final class IntencaoJogo {
 		if (operacao != null && !operacao.isBlank()) {
 			builder.put("operacao", operacao.trim().toUpperCase(Locale.ROOT));
 		}
-		return new IntencaoJogo(ComandoJogo.de(builder.build()));
+		return new IntencaoJogo(CodecComandoJogo.decodificar(builder.build()));
 	}
 
 	public static IntencaoJogo recrutarTestar() {

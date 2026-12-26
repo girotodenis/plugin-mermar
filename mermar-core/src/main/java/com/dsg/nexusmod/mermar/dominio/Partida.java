@@ -18,6 +18,7 @@ import java.util.OptionalInt;
 import java.util.Set;
 
 import com.dsg.nexusmod.mermar.dominio.combate.AmbienteCombateNaval;
+import com.dsg.nexusmod.mermar.dominio.comando.ComandoJogo.*;
 import com.dsg.nexusmod.mermar.dominio.combate.AmbienteCombateTripulacao;
 import com.dsg.nexusmod.mermar.dominio.combate.EstadoCombateNaval;
 import com.dsg.nexusmod.mermar.dominio.combate.EstadoCombateTripulacao;
@@ -702,70 +703,74 @@ public final class Partida {
 		return aplicarComando(jogadorId, sequencia, comando == null ? null : comando.documento());
 	}
 
+	public synchronized ResultadoComando aplicarComandoTipado(String jogadorId, long sequencia,
+			com.dsg.nexusmod.mermar.dominio.comando.ComandoJogo comando) {
+		return aplicarComando(jogadorId, sequencia, comando == null ? null : comando.documento(), comando);
+	}
+
 	synchronized ResultadoComando aplicarComando(String jogadorId, long sequencia, ObjetoJson comando) {
-		validarJogador(jogadorId);
-		if (encerrada) {
-			throw new RegraJogoException(RegraJogoException.PARTIDA_ENCERRADA, "A partida já foi encerrada");
+		return aplicarComando(jogadorId, sequencia, comando, null);
+	}
+
+	private ResultadoComando aplicarComando(String jogadorId, long sequencia, ObjetoJson comando,
+			com.dsg.nexusmod.mermar.dominio.comando.ComandoJogo tipada) {
+		ValidacaoBaseComando validacao = validarComandoBase(jogadorId, sequencia, comando);
+		if (validacao.duplicado() != null) {
+			return validacao.duplicado();
 		}
-		if (sequencia < 1) {
-			throw new RegraJogoException(RegraJogoException.COMANDO_INVALIDO,
-					"Sequência de comando deve ser maior que zero");
-		}
-		long ultima = diarioComandos.ultimaSequencia(jogadorId);
-		if (sequencia <= ultima) {
-			ObjetoJson anterior = diarioComandos.resultadoAnterior(jogadorId, sequencia);
-			return new ResultadoComando(false, true, sequencia,
-					anterior == null ? ObjetoJson.empty() : anterior);
-		}
-		if (sequencia != ultima + 1) {
-			throw new RegraJogoException(RegraJogoException.FORA_DE_ORDEM,
-					"Sequência fora de ordem para " + jogadorId + ": esperada " + (ultima + 1)
-							+ ", recebida " + sequencia);
-		}
-		if (comando == null) {
-			throw registrarRejeicao(jogadorId, sequencia, RegraJogoException.COMANDO_INVALIDO, "Comando ausente");
-		}
-		String acao = comando.getString("acao").map(String::trim).filter(texto -> !texto.isEmpty()).orElse(null);
-		if (acao == null) {
-			throw registrarRejeicao(jogadorId, sequencia, RegraJogoException.COMANDO_INVALIDO,
-					"Comando deve informar 'acao'");
-		}
+		String acao = validacao.acao();
 		if ("DECLARAR".equalsIgnoreCase(acao) || "DECLARAR_META".equalsIgnoreCase(acao)) {
 			acao = ACAO_DECLARAR_VITORIA;
 		} else if ("ENTERRAR".equalsIgnoreCase(acao)) {
 			acao = ACAO_ENTERRAR_OURO;
 		}
-		if (Preparacao.ACAO_ESCOLHER_CAPITAO_DRAFT.equals(acao)) {
+		if (tipada != null) {
+			String esperada = new HandlerComandos().acaoTipada(tipada, acao);
+			if (!acao.equals(esperada)) {
+				// O codec reconhece caixa diferente; o protocolo legado não reconhece todas.
+				tipada = null;
+			}
+		}
+		boolean despachoLegado = tipada == null || tipada instanceof Desconhecida;
+		if (tipada instanceof EscolherCapitaoDraft
+				|| (despachoLegado && Preparacao.ACAO_ESCOLHER_CAPITAO_DRAFT.equals(acao))) {
 			return aplicarComandoDraft(jogadorId, sequencia, comando);
 		}
-		if (preparacao != null && Preparacao.ACAO_ESCOLHER_NAVIO.equals(acao)) {
+		if (preparacao != null && (tipada instanceof EscolherNavio
+				|| (despachoLegado && Preparacao.ACAO_ESCOLHER_NAVIO.equals(acao)))) {
 			if (!preparacao.revelada()) {
 				return aplicarComandoPreparacao(jogadorId, sequencia, acao, comando);
 			}
 			throw registrarRejeicao(jogadorId, sequencia, RegraJogoException.DECISAO_INVALIDA,
 					"A escolha secreta de embarcação já foi revelada");
 		}
-		if (ACAO_ESCOLHER_SUCESSOR.equals(acao)) {
+		if (tipada instanceof EscolherSucessor
+				|| (despachoLegado && ACAO_ESCOLHER_SUCESSOR.equals(acao))) {
 			return aplicarEscolhaSucessor(jogadorId, sequencia, comando);
 		}
 		boolean jogoEmTurnos = preparacao != null && preparacao.revelada();
-		if (ACAO_PAGAR_PERDAO.equals(acao) && !jogoEmTurnos) {
+		if ((tipada instanceof PagarPerdao || (despachoLegado && ACAO_PAGAR_PERDAO.equals(acao)))
+				&& !jogoEmTurnos) {
 			throw registrarRejeicao(jogadorId, sequencia, RegraJogoException.FORA_DO_TURNO,
 					"Perdão exige uma partida em andamento");
 		}
 		if (jogoEmTurnos) {
 			sincronizarAndamentoComPreparacao();
 		}
-		if (ACAO_ESCOLHER_EVENTO.equals(acao)) {
+		if (tipada instanceof EscolherEvento
+				|| (despachoLegado && ACAO_ESCOLHER_EVENTO.equals(acao))) {
 			return aplicarEscolhaEvento(jogadorId, sequencia, comando);
 		}
-		if (ACAO_ADICIONAR_CARTA_TESTE.equals(acao)) {
+		if (tipada instanceof AdicionarCartaTeste
+				|| (despachoLegado && ACAO_ADICIONAR_CARTA_TESTE.equals(acao))) {
 			return aplicarAdicionarCartaTeste(jogadorId, sequencia, comando);
 		}
-		if (ACAO_ADICIONAR_RECURSO_TESTE.equals(acao)) {
+		if (tipada instanceof AdicionarRecursoTeste
+				|| (despachoLegado && ACAO_ADICIONAR_RECURSO_TESTE.equals(acao))) {
 			return aplicarAdicionarRecursoTeste(jogadorId, sequencia, comando);
 		}
-		if (ACAO_CONFIRMAR_RESUMO.equals(acao) && decisaoEmAberto == null) {
+		if ((tipada instanceof ConfirmarResumo
+				|| (despachoLegado && ACAO_CONFIRMAR_RESUMO.equals(acao))) && decisaoEmAberto == null) {
 			return aplicarConfirmarResumo(jogadorId, sequencia, comando);
 		}
 		String opcaoEscolhida = null;
@@ -834,20 +839,9 @@ public final class Partida {
 			if (!acaoLivre) {
 				verificarPrazoMissoes(jogadorId);
 			}
-			ResultadoAcao resultadoAcao = switch (acao) {
-				case ACAO_MOVER -> executarMovimento(jogadorId, sequencia, comando);
-				case ACAO_RASTREAR -> executarRastreio(jogadorId, sequencia, comando);
-				case ACAO_PORTO -> executarAcaoPorto(jogadorId, sequencia, comando);
-				case ACAO_ENTERRAR_OURO -> executarEnterroOuroOuCavernas(jogadorId, sequencia, comando);
-				case ACAO_PASSAR -> executarPassar(jogadorId);
-				case ACAO_USAR_CARTA_GLORIA -> executarUsoCartaGloria(jogadorId, sequencia, comando);
-				case ACAO_APOSENTAR -> executarAposentadoria(jogadorId, sequencia);
-				case ACAO_DECLARAR_VITORIA -> executarDeclaracaoVitoria(jogadorId, sequencia);
-				case ACAO_APLICAR_SAQUE -> executarSaque(jogadorId, sequencia, comando);
-				case ACAO_PAGAR_PERDAO -> executarPerdaoClemencia(jogadorId, sequencia, comando);
-				default -> throw registrarRejeicao(jogadorId, sequencia, RegraJogoException.COMANDO_INVALIDO,
-						"Ação desconhecida no turno: " + acao);
-			};
+			ResultadoAcao resultadoAcao = tipada == null
+					? new HandlerComandos().despacharAcaoTurno(acao, jogadorId, sequencia, comando)
+					: new HandlerComandos().despacharAcaoTurno(tipada, acao, jogadorId, sequencia, comando);
 			detalhePublico = resultadoAcao.detalhePublico();
 			extra = resultadoAcao.extra();
 			encerrarTurno = resultadoAcao.encerrarTurno();
@@ -895,7 +889,211 @@ public final class Partida {
 		return new ResultadoComando(true, false, sequencia, resultado);
 	}
 
+	private ValidacaoBaseComando validarComandoBase(String jogadorId, long sequencia, ObjetoJson comando) {
+		validarJogador(jogadorId);
+		if (encerrada) {
+			throw new RegraJogoException(RegraJogoException.PARTIDA_ENCERRADA, "A partida já foi encerrada");
+		}
+		if (sequencia < 1) {
+			throw new RegraJogoException(RegraJogoException.COMANDO_INVALIDO,
+					"Sequência de comando deve ser maior que zero");
+		}
+		long ultima = diarioComandos.ultimaSequencia(jogadorId);
+		if (sequencia <= ultima) {
+			ObjetoJson anterior = diarioComandos.resultadoAnterior(jogadorId, sequencia);
+			return new ValidacaoBaseComando(null, new ResultadoComando(false, true, sequencia,
+					anterior == null ? ObjetoJson.empty() : anterior));
+		}
+		if (sequencia != ultima + 1) {
+			throw new RegraJogoException(RegraJogoException.FORA_DE_ORDEM,
+					"Sequência fora de ordem para " + jogadorId + ": esperada " + (ultima + 1)
+							+ ", recebida " + sequencia);
+		}
+		if (comando == null) {
+			throw registrarRejeicao(jogadorId, sequencia, RegraJogoException.COMANDO_INVALIDO, "Comando ausente");
+		}
+		String acao = comando.getString("acao").map(String::trim).filter(texto -> !texto.isEmpty()).orElse(null);
+		if (acao == null) {
+			throw registrarRejeicao(jogadorId, sequencia, RegraJogoException.COMANDO_INVALIDO,
+					"Comando deve informar 'acao'");
+		}
+		return new ValidacaoBaseComando(acao, null);
+	}
+
+	private record ValidacaoBaseComando(String acao, ResultadoComando duplicado) {
+	}
+
 	private record ResultadoAcao(String detalhePublico, ObjetoJson extra, boolean encerrarTurno) {
+	}
+
+	private final class HandlerComandos {
+
+		private String acaoTipada(com.dsg.nexusmod.mermar.dominio.comando.ComandoJogo tipada, String acao) {
+			return switch (tipada) {
+				case EscolherNavio _ -> Preparacao.ACAO_ESCOLHER_NAVIO;
+				case EscolherCapitaoDraft _ -> Preparacao.ACAO_ESCOLHER_CAPITAO_DRAFT;
+				case EscolherSucessor _ -> ACAO_ESCOLHER_SUCESSOR;
+				case EscolherEvento _ -> ACAO_ESCOLHER_EVENTO;
+				case AdicionarCartaTeste _ -> ACAO_ADICIONAR_CARTA_TESTE;
+				case AdicionarRecursoTeste _ -> ACAO_ADICIONAR_RECURSO_TESTE;
+				case ConfirmarResumo _ -> ACAO_CONFIRMAR_RESUMO;
+				case ResolverDecisao _ -> ACAO_RESOLVER_DECISAO;
+				case Mover _ -> ACAO_MOVER;
+				case Rastrear _ -> ACAO_RASTREAR;
+				case Passar _ -> ACAO_PASSAR;
+				case UsarCartaGloria _ -> ACAO_USAR_CARTA_GLORIA;
+				case Aposentar _ -> ACAO_APOSENTAR;
+				case DeclararVitoria _ -> ACAO_DECLARAR_VITORIA;
+				case AplicarSaque _ -> ACAO_APLICAR_SAQUE;
+				case PagarPerdao _ -> ACAO_PAGAR_PERDAO;
+				case EnterrarOuroDireto _ -> ACAO_ENTERRAR_OURO;
+				case AbrirAcaoPorto _, Vender _, ConsultarOfertaCompra _, Comprar _, ComprarNavio _,
+						Reparar _, ReparoCompleto _, ComprarModificacao _, ReativarCasco _, ArmaEspecial _,
+						RecrutarTestar _, RecrutarConfirmar _, RecrutarCancelar _, ObterRumor _,
+						InvestigarRumorNoPorto _, InvestigarRumorDireto _, ReivindicarMissao _,
+						ProgressoMissao _, ConcluirMissao _, ContratarEspecialista _, EnterrarOuro _,
+						AcaoPortoDesconhecida _ -> ACAO_PORTO;
+				case Desconhecida _ -> acao;
+			};
+		}
+
+		private ResultadoAcao despacharAcaoTurno(com.dsg.nexusmod.mermar.dominio.comando.ComandoJogo tipada,
+				String acao, String jogadorId, long sequencia, ObjetoJson comando) {
+			return switch (tipada) {
+				case Mover _ -> executarMovimento(jogadorId, sequencia, comando);
+				case Rastrear _ -> executarRastreio(jogadorId, sequencia, comando);
+				case EnterrarOuroDireto _ -> executarEnterroOuroOuCavernas(jogadorId, sequencia, comando);
+				case Passar _ -> executarPassar(jogadorId);
+				case UsarCartaGloria _ -> executarUsoCartaGloria(jogadorId, sequencia, comando);
+				case Aposentar _ -> executarAposentadoria(jogadorId, sequencia);
+				case DeclararVitoria _ -> executarDeclaracaoVitoria(jogadorId, sequencia);
+				case AplicarSaque _ -> executarSaque(jogadorId, sequencia, comando);
+				case PagarPerdao _ -> executarPerdaoClemencia(jogadorId, sequencia, comando);
+				case AbrirAcaoPorto _, Vender _, ConsultarOfertaCompra _, Comprar _, ComprarNavio _,
+						Reparar _, ReparoCompleto _, ComprarModificacao _, ReativarCasco _, ArmaEspecial _,
+						RecrutarTestar _, RecrutarConfirmar _, RecrutarCancelar _, ObterRumor _,
+						InvestigarRumorNoPorto _, InvestigarRumorDireto _, ReivindicarMissao _,
+						ProgressoMissao _, ConcluirMissao _, ContratarEspecialista _, EnterrarOuro _,
+						AcaoPortoDesconhecida _ -> executarAcaoPorto(jogadorId, sequencia, comando, tipada);
+				case EscolherNavio _, EscolherCapitaoDraft _, EscolherSucessor _, EscolherEvento _,
+						AdicionarCartaTeste _, AdicionarRecursoTeste _, ConfirmarResumo _, ResolverDecisao _,
+						Desconhecida _ -> throw registrarRejeicao(jogadorId, sequencia,
+								RegraJogoException.COMANDO_INVALIDO, "Ação desconhecida no turno: " + acao);
+			};
+		}
+
+		private ResultadoAcao despacharAcaoTurno(String acao, String jogadorId, long sequencia,
+				ObjetoJson comando) {
+			return switch (acao) {
+				case ACAO_MOVER -> executarMovimento(jogadorId, sequencia, comando);
+				case ACAO_RASTREAR -> executarRastreio(jogadorId, sequencia, comando);
+				case ACAO_PORTO -> executarAcaoPorto(jogadorId, sequencia, comando);
+				case ACAO_ENTERRAR_OURO -> executarEnterroOuroOuCavernas(jogadorId, sequencia, comando);
+				case ACAO_PASSAR -> executarPassar(jogadorId);
+				case ACAO_USAR_CARTA_GLORIA -> executarUsoCartaGloria(jogadorId, sequencia, comando);
+				case ACAO_APOSENTAR -> executarAposentadoria(jogadorId, sequencia);
+				case ACAO_DECLARAR_VITORIA -> executarDeclaracaoVitoria(jogadorId, sequencia);
+				case ACAO_APLICAR_SAQUE -> executarSaque(jogadorId, sequencia, comando);
+				case ACAO_PAGAR_PERDAO -> executarPerdaoClemencia(jogadorId, sequencia, comando);
+				default -> throw registrarRejeicao(jogadorId, sequencia, RegraJogoException.COMANDO_INVALIDO,
+						"Ação desconhecida no turno: " + acao);
+			};
+		}
+
+		private ResultadoAcao despacharAtividadePorto(String atividade, String jogadorId, long sequencia,
+				ObjetoJson comando, PosicaoNavio posicao) {
+			return switch (atividade) {
+				case AcaoPorto.ATIVIDADE_VENDER -> executarVendaPorto(jogadorId, sequencia, comando, posicao);
+				case AcaoPorto.ATIVIDADE_COMPRAR -> executarCompraPorto(jogadorId, sequencia, comando, posicao);
+				case AcaoPorto.ATIVIDADE_ESTALEIRO -> executarEstaleiro(jogadorId, sequencia, comando, posicao);
+				case AcaoPorto.ATIVIDADE_RECRUTAR -> executarRecrutamento(jogadorId, sequencia, comando, posicao);
+				case AcaoPorto.ATIVIDADE_MISSAO -> executarMissaoPorto(jogadorId, sequencia, comando, posicao);
+				case AcaoPorto.ATIVIDADE_RUMOR -> executarRumorPorto(jogadorId, sequencia, comando, posicao);
+				case AcaoPorto.ATIVIDADE_INVESTIGAR_RUMOR -> executarInvestigarRumorPorto(jogadorId, sequencia,
+						comando, posicao);
+				case AcaoPorto.ATIVIDADE_ESPECIALISTA -> executarEspecialistaPorto(jogadorId, sequencia, comando,
+						posicao);
+				case AcaoPorto.ATIVIDADE_ENTERRAR_OURO -> executarEnterroOuro(jogadorId, sequencia, comando, posicao);
+				default -> throw registrarRejeicao(jogadorId, sequencia, RegraJogoException.COMANDO_INVALIDO,
+						"Atividade de porto desconhecida: " + atividade);
+			};
+		}
+
+		private ResultadoAcao despacharAtividadePorto(
+				com.dsg.nexusmod.mermar.dominio.comando.ComandoJogo tipada, String atividade,
+				String jogadorId, long sequencia, ObjetoJson comando, PosicaoNavio posicao) {
+			return switch (tipada) {
+				case Vender _ -> executarVendaPorto(jogadorId, sequencia, comando, posicao);
+				case ConsultarOfertaCompra _, Comprar _ ->
+					executarCompraPorto(jogadorId, sequencia, comando, posicao);
+				case ComprarNavio _ -> executarCompraNavio(jogadorId, sequencia, comando);
+				case Reparar _, ReparoCompleto _ -> executarReparo(jogadorId, sequencia, comando);
+				case ComprarModificacao _ -> executarCompraModificacao(jogadorId, sequencia);
+				case ReativarCasco _ -> executarReativarCasco(jogadorId, sequencia);
+				case ArmaEspecial _ -> executarArmaEspecial(jogadorId, sequencia, comando);
+				case RecrutarTestar _ -> testarRecrutamento(jogadorId, sequencia, posicao);
+				case RecrutarConfirmar _ -> confirmarRecrutamento(jogadorId, sequencia, comando, posicao);
+				case RecrutarCancelar _ -> cancelarRecrutamento(jogadorId, posicao);
+				case ObterRumor _ -> executarRumorPorto(jogadorId, sequencia, comando, posicao);
+				case InvestigarRumorNoPorto _, InvestigarRumorDireto _ ->
+					executarInvestigarRumorPorto(jogadorId, sequencia, comando, posicao);
+				case ReivindicarMissao _, ProgressoMissao _, ConcluirMissao _ ->
+					executarMissaoPorto(jogadorId, sequencia, comando, posicao, tipada);
+				case ContratarEspecialista _ -> executarEspecialistaPorto(jogadorId, sequencia, comando, posicao);
+				case EnterrarOuro _ -> executarEnterroOuro(jogadorId, sequencia, comando, posicao);
+				default -> despacharAtividadePorto(atividade, jogadorId, sequencia, comando, posicao);
+			};
+		}
+
+		private boolean subacaoPortoCompativel(
+				com.dsg.nexusmod.mermar.dominio.comando.ComandoJogo tipada, ObjetoJson comando) {
+			String atividade = comando.getString("atividade").map(String::trim)
+					.map(texto -> texto.toUpperCase(Locale.ROOT)).orElse("");
+			String servico = comando.getString("servico").map(String::trim)
+					.map(texto -> texto.toUpperCase(Locale.ROOT)).orElse("");
+			String operacao = comando.getString("operacao").map(String::trim)
+					.map(texto -> texto.toUpperCase(Locale.ROOT)).orElse("");
+			return switch (tipada) {
+				case AbrirAcaoPorto _ -> atividade.isEmpty();
+				case Vender _ -> AcaoPorto.ATIVIDADE_VENDER.equals(atividade);
+				case ConsultarOfertaCompra _ -> AcaoPorto.ATIVIDADE_COMPRAR.equals(atividade)
+						&& !comando.contains("cargas");
+				case Comprar _ -> AcaoPorto.ATIVIDADE_COMPRAR.equals(atividade)
+						&& comando.contains("cargas");
+				case ComprarNavio _ -> AcaoPorto.ATIVIDADE_ESTALEIRO.equals(atividade)
+						&& AcaoPorto.SERVICO_COMPRAR_NAVIO.equals(servico);
+				case Reparar _ -> AcaoPorto.ATIVIDADE_ESTALEIRO.equals(atividade)
+						&& AcaoPorto.SERVICO_REPARAR.equals(servico) && comando.contains("local");
+				case ReparoCompleto _ -> AcaoPorto.ATIVIDADE_ESTALEIRO.equals(atividade)
+						&& AcaoPorto.SERVICO_REPARAR.equals(servico) && !comando.contains("local");
+				case ComprarModificacao _ -> AcaoPorto.ATIVIDADE_ESTALEIRO.equals(atividade)
+						&& AcaoPorto.SERVICO_MODIFICACAO.equals(servico);
+				case ReativarCasco _ -> AcaoPorto.ATIVIDADE_ESTALEIRO.equals(atividade)
+						&& AcaoPorto.SERVICO_REATIVAR_CASCO.equals(servico);
+				case ArmaEspecial _ -> AcaoPorto.ATIVIDADE_ESTALEIRO.equals(atividade)
+						&& AcaoPorto.SERVICO_ARMA_ESPECIAL.equals(servico);
+				case RecrutarTestar _ -> AcaoPorto.ATIVIDADE_RECRUTAR.equals(atividade)
+						&& AcaoPorto.RECRUTAMENTO_TESTAR.equals(operacao);
+				case RecrutarConfirmar _ -> AcaoPorto.ATIVIDADE_RECRUTAR.equals(atividade)
+						&& AcaoPorto.RECRUTAMENTO_CONFIRMAR.equals(operacao);
+				case RecrutarCancelar _ -> AcaoPorto.ATIVIDADE_RECRUTAR.equals(atividade)
+						&& AcaoPorto.RECRUTAMENTO_CANCELAR.equals(operacao);
+				case ObterRumor _ -> AcaoPorto.ATIVIDADE_RUMOR.equals(atividade) && "OBTER".equals(operacao);
+				case InvestigarRumorNoPorto _ -> AcaoPorto.ATIVIDADE_RUMOR.equals(atividade)
+						&& "INVESTIGAR".equals(operacao);
+				case InvestigarRumorDireto _ -> AcaoPorto.ATIVIDADE_INVESTIGAR_RUMOR.equals(atividade);
+				case ReivindicarMissao _ -> AcaoPorto.ATIVIDADE_MISSAO.equals(atividade)
+						&& "REIVINDICAR".equals(operacao);
+				case ProgressoMissao _ -> AcaoPorto.ATIVIDADE_MISSAO.equals(atividade)
+						&& "PROGRESSO".equals(operacao);
+				case ConcluirMissao _ -> AcaoPorto.ATIVIDADE_MISSAO.equals(atividade)
+						&& "CONCLUIR".equals(operacao);
+				case ContratarEspecialista _ -> AcaoPorto.ATIVIDADE_ESPECIALISTA.equals(atividade);
+				case EnterrarOuro _ -> AcaoPorto.ATIVIDADE_ENTERRAR_OURO.equals(atividade)
+						|| "ENTERRAR".equals(atividade) || "ENTERRAR_OURO_NO_PORTO".equals(atividade);
+				default -> false;
+			};
+		}
 	}
 
 	private static ObjetoJson comandoComAtividade(ObjetoJson comando, String atividade) {
@@ -2702,6 +2900,11 @@ public final class Partida {
 	}
 
 	private ResultadoAcao executarAcaoPorto(String jogadorId, long sequencia, ObjetoJson comando) {
+		return executarAcaoPorto(jogadorId, sequencia, comando, null);
+	}
+
+	private ResultadoAcao executarAcaoPorto(String jogadorId, long sequencia, ObjetoJson comando,
+			com.dsg.nexusmod.mermar.dominio.comando.ComandoJogo tipada) {
 		PosicaoNavio posicao = posicoesNavios.get(jogadorId);
 		if (posicao == null || !posicao.emPorto() || tabuleiro == null
 				|| tabuleiro.porto(posicao.portoId()) == null) {
@@ -2716,7 +2919,15 @@ public final class Partida {
 		if (atividade != null) {
 			atividade = atividade.toUpperCase(Locale.ROOT);
 		}
-		if (atividade == null) {
+		HandlerComandos handlers = new HandlerComandos();
+		boolean subacaoTipadaCompativel = tipada != null && handlers.subacaoPortoCompativel(tipada, comando);
+		if (tipada != null && !(tipada instanceof AcaoPortoDesconhecida)
+				&& !(tipada instanceof Desconhecida) && !subacaoTipadaCompativel) {
+			throw registrarRejeicao(jogadorId, sequencia, RegraJogoException.COMANDO_INVALIDO,
+					"Variante de comando de porto incompatível com o documento");
+		}
+		if ((tipada instanceof AbrirAcaoPorto && subacaoTipadaCompativel)
+				|| (tipada == null && atividade == null)) {
 			if (turnoAtual.acaoPortoUtilizada()) {
 				throw registrarRejeicao(jogadorId, sequencia, RegraJogoException.ACAO_PORTO_LIMITE,
 						"Já foi realizada uma ação de porto neste turno");
@@ -2756,20 +2967,8 @@ public final class Partida {
 			recrutamentoPendente = null;
 		}
 		atualizarPreferenciaOuro(comando);
-		return switch (atividade) {
-			case AcaoPorto.ATIVIDADE_VENDER -> executarVendaPorto(jogadorId, sequencia, comando, posicao);
-			case AcaoPorto.ATIVIDADE_COMPRAR -> executarCompraPorto(jogadorId, sequencia, comando, posicao);
-			case AcaoPorto.ATIVIDADE_ESTALEIRO -> executarEstaleiro(jogadorId, sequencia, comando, posicao);
-			case AcaoPorto.ATIVIDADE_RECRUTAR -> executarRecrutamento(jogadorId, sequencia, comando, posicao);
-			case AcaoPorto.ATIVIDADE_MISSAO -> executarMissaoPorto(jogadorId, sequencia, comando, posicao);
-			case AcaoPorto.ATIVIDADE_RUMOR -> executarRumorPorto(jogadorId, sequencia, comando, posicao);
-			case AcaoPorto.ATIVIDADE_INVESTIGAR_RUMOR -> executarInvestigarRumorPorto(jogadorId, sequencia, comando,
-					posicao);
-			case AcaoPorto.ATIVIDADE_ESPECIALISTA -> executarEspecialistaPorto(jogadorId, sequencia, comando, posicao);
-			case AcaoPorto.ATIVIDADE_ENTERRAR_OURO -> executarEnterroOuro(jogadorId, sequencia, comando, posicao);
-			default -> throw registrarRejeicao(jogadorId, sequencia, RegraJogoException.COMANDO_INVALIDO,
-					"Atividade de porto desconhecida: " + atividade);
-		};
+		return tipada == null ? handlers.despacharAtividadePorto(atividade, jogadorId, sequencia, comando, posicao)
+				: handlers.despacharAtividadePorto(tipada, atividade, jogadorId, sequencia, comando, posicao);
 	}
 
 	private void atualizarPreferenciaOuro(ObjetoJson comando) {
@@ -5153,6 +5352,11 @@ public final class Partida {
 
 	private ResultadoAcao executarMissaoPorto(String jogadorId, long sequencia, ObjetoJson comando,
 			PosicaoNavio posicao) {
+		return executarMissaoPorto(jogadorId, sequencia, comando, posicao, null);
+	}
+
+	private ResultadoAcao executarMissaoPorto(String jogadorId, long sequencia, ObjetoJson comando,
+			PosicaoNavio posicao, com.dsg.nexusmod.mermar.dominio.comando.ComandoJogo tipada) {
 		String operacao = textoObrigatorio(comando, "operacao");
 		operacao = operacao == null ? "REIVINDICAR" : operacao.toUpperCase(Locale.ROOT);
 		String missaoId = textoObrigatorio(comando, "missao");
@@ -5162,6 +5366,15 @@ public final class Partida {
 		if (missaoId == null) {
 			throw registrarRejeicao(jogadorId, sequencia, RegraJogoException.COMANDO_INVALIDO,
 					"Informe a missão no campo 'missao'");
+		}
+		if (tipada instanceof com.dsg.nexusmod.mermar.dominio.comando.ComandoJogo.ReivindicarMissao) {
+			return reivindicarMissaoPorto(jogadorId, sequencia, missaoId, posicao);
+		}
+		if (tipada instanceof com.dsg.nexusmod.mermar.dominio.comando.ComandoJogo.ConcluirMissao) {
+			return concluirMissaoPorto(jogadorId, sequencia, missaoId, posicao);
+		}
+		if (tipada instanceof com.dsg.nexusmod.mermar.dominio.comando.ComandoJogo.ProgressoMissao) {
+			return executarProgressoMissao(jogadorId, sequencia, missaoId, posicao);
 		}
 		return switch (operacao) {
 			case "REIVINDICAR" -> reivindicarMissaoPorto(jogadorId, sequencia, missaoId, posicao);
