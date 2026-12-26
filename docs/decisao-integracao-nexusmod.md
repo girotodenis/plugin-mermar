@@ -64,18 +64,16 @@ Adotar o modelo **híbrido** previsto no plano:
    atual (TCP, WebSocket/gateway, heartbeat) e publica
    `PluginCapabilityChanged` ao iniciar/encerrar. Publicação para internet é
    uma capability opcional declarada pelo provedor.
-5. O consumidor `plugin-mermar` **não** declara `plugin.dependencies` no
-   provedor: tal como o `plugin-teste` do `plugin-oauth`, consome a capability
-   `nexusmod.network` por RPC, mantém o jogo funcional offline e trata
-   explicitamente a ausência/versão incompatível do provedor com erro de sala
-   (`provedor_indisponivel`/`versao_incompativel`), sem falha silenciosa. O
-   `PluginLoader` de hot deploy do host instala JARs locais em ordem arbitrária;
-   dependência obrigatória em `plugin.dependencies` geraria `LOAD_FAILED` até
-   um novo ciclo de varredura.
+5. O consumidor `plugin-mermar` **não** declara `plugin.dependencies`.
+   Transitoriamente, enquanto o provedor não é publicado como plugin
+   independente no catálogo, o JAR do Mermar incorpora o provedor e o localiza
+   por `ServiceLoader` no próprio classloader; o jogo permanece funcional
+   offline. A ausência do provedor não gera falha de carregamento e as
+   operações de sala reportam `provedor_indisponivel`.
 6. `nexusmod-network-api` e `nexusmod-network-rpc` são incorporados por shade
-   em cada plugin (o classpath do host expõe apenas `nexusmod-api`); a
-   conversa entre plugins usa `JsonObject`/eventos do `nexusmod-api`. A
-   implementação do provedor nunca é sombreada no JAR do Mermar.
+   no JAR do Mermar (o classpath do host expõe apenas `nexusmod-api`); quando
+   o provedor passar a ser distribuído separadamente, o Mermar pode consumir a
+   capability `nexusmod.network` por RPC sem mudar a API neutra.
 
 ## Consequências
 

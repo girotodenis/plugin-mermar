@@ -57,7 +57,6 @@
 			<groupId>com.dsg.nexusmod</groupId>
 			<artifactId>plugin-nexusmod-network</artifactId>
 			<version>${project.version}</version>
-			<scope>test</scope>
 		</dependency>
 	</dependencies>
 
@@ -95,6 +94,7 @@
 									<include>com.dsg.nexusmod:mermar-rede-adapter</include>
 									<include>com.dsg.nexusmod:nexusmod-network-api</include>
 									<include>com.dsg.nexusmod:nexusmod-network-rpc</include>
+									<include>com.dsg.nexusmod:plugin-nexusmod-network</include>
 								</includes>
 							</artifactSet>
 							<filters>
@@ -124,6 +124,17 @@
 									<excludes>
 										<exclude>META-INF/MANIFEST.MF</exclude>
 										<exclude>META-INF/maven/**</exclude>
+									</excludes>
+								</filter>
+								<filter>
+									<artifact>com.dsg.nexusmod:plugin-nexusmod-network</artifact>
+									<excludes>
+										<exclude>plugin.properties</exclude>
+										<exclude>META-INF/MANIFEST.MF</exclude>
+										<exclude>META-INF/maven/**</exclude>
+										<exclude>META-INF/extensions.idx</exclude>
+										<exclude>com/dsg/nexusmod/network/provedor/PluginRede*.class</exclude>
+										<exclude>com/dsg/nexusmod/network/provedor/RedeExtension*.class</exclude>
 									</excludes>
 								</filter>
 							</filters>

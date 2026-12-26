@@ -8,11 +8,11 @@ Documento de referência da arquitetura implementada a partir do
 
 | Módulo | Responsabilidade | Dependências | Artefato |
 |---|---|---|---|
-| `nexusmod-network-api` | contratos neutros de sala, sessão, mensagem opaca, eventos e publicação; testes de contrato com provedor em memória | somente JDK; JUnit em `test` | `nexusmod-network-api-0.0.11.jar` (incorporado por shade nos dois plug-ins) |
-| `nexusmod-network-rpc` | ponte RPC sobre o `EventBus` do NexusMod: capability `nexusmod.network`, notificações e mapeamento `JsonObject` | `nexusmod-network-api`, `nexusmod-api` | `nexusmod-network-rpc-0.0.11.jar` (incorporado por shade nos dois plug-ins) |
-| `plugin-nexusmod-network` | plugin PF4J provedor: TCP, WebSocket/gateway, heartbeat, salas, reconexão e publicação zrok opcional | `nexusmod-network-api`, `nexusmod-network-rpc`, `nexusmod-api`, `slf4j-api` | `plugin-nexusmod-network-0.0.11.jar` (instalado em `plugins/` do host; shade incorpora API/RPC neutros) |
+| `nexusmod-network-api` | contratos neutros de sala, sessão, mensagem opaca, eventos e publicação; testes de contrato com provedor em memória | somente JDK; JUnit em `test` | `nexusmod-network-api-0.0.11.jar` (incorporado por shade no plugin Mermar) |
+| `nexusmod-network-rpc` | ponte RPC sobre o `EventBus` do NexusMod: capability `nexusmod.network`, notificações e mapeamento `JsonObject` | `nexusmod-network-api`, `nexusmod-api` | `nexusmod-network-rpc-0.0.11.jar` (incorporado por shade no plugin Mermar) |
+| `plugin-nexusmod-network` | provedor genérico: TCP, WebSocket/gateway, heartbeat, salas, reconexão e publicação zrok opcional | `nexusmod-network-api`, `nexusmod-network-rpc`, `nexusmod-api`, `slf4j-api` | `plugin-nexusmod-network-0.0.11.jar` (módulo mantido para futura publicação independente; classes e recursos incorporados por shade no plugin Mermar) |
 | `mermar-rede-adapter` | adaptação do protocolo Mermar, servidor autoritativo, bots, regras de sala, `BarramentoRede` e `AdaptadorPartidaRemota`; consome apenas a API genérica | `nexusmod-network-api`, `mermar-core`, `nexusmod-api`, `slf4j-api` | `mermar-rede-adapter-0.0.11.jar` (sombreado no JAR do plugin Mermar) |
-| `plugin-mermar` | UI Swing, controllers de borda, providers PF4J e integração com o host; injeta o provedor RPC obtido de `PluginServices.events()` | `mermar-core`, `mermar-rede-adapter`, `nexusmod-network-api`, `nexusmod-network-rpc`, `nexusmod-api` | `plugin-mermar-0.0.11.jar` (shade incorpora core, adaptador e API/RPC neutros) |
+| `plugin-mermar` | UI Swing, controllers de borda, providers PF4J e integração com o host; usa o provedor de rede embutido via `ServiceLoader` | `mermar-core`, `mermar-rede-adapter`, `nexusmod-network-api`, `nexusmod-network-rpc`, `plugin-nexusmod-network`, `nexusmod-api` | `plugin-mermar-0.0.11.jar` (shade incorpora core, adaptador, provedor e API/RPC neutros) |
 | `consumidor-rede-teste` | consumidor independente que compila usando apenas `nexusmod-network-api` e exercita dois formatos de payload opaco | `nexusmod-network-api`, JUnit (`test`) | projeto Maven independente, fora do reator |
 
 ```text
@@ -22,7 +22,7 @@ nexusmod-network-rpc                   mermar-rede-adapter
   (capability nexusmod.network)          (protocolo e partida do Mermar; depende de mermar-core)
         ↑                                     ↑
 plugin-nexusmod-network (TCP/WebSocket)       |
-        ↑                                     |
+        ↑  (embutido no plugin-mermar nesta fase)
         └────────────── plugin-mermar ────────┘
 ```
 
@@ -31,18 +31,16 @@ Regras de fronteira:
 - `plugin-nexusmod-network` e `nexusmod-network-api` não importam
   `com.dsg.nexusmod.mermar.*` nem dependem de `mermar-core`.
 - `mermar-rede-adapter` depende da API genérica e do núcleo, nunca o inverso.
-- `plugin-mermar` não sombreia a implementação do provedor e não declara
-  `plugin.dependencies` em `nexusmod-network`: o provedor é uma capability
-  opcional consumida por RPC (`nexusmod.network`), com `PluginCapabilityChanged`
-  e diagnóstico `provedor_indisponivel` quando ausente; o jogo permanece
-  funcional offline. Dependência obrigatória em `plugin.dependencies` também
-  sofre com a ordem de instalação dos JARs locais no `PluginLoader` do host.
-- `nexusmod-network-api` e `nexusmod-network-rpc` são bibliotecas neutras de
-  compilação incorporadas por shade nos dois plugins (o classpath do host só
-  expõe `nexusmod-api`); cada plugin as carrega no próprio classloader PF4J e
-  a conversa entre plugins acontece por `JsonObject`/eventos do `nexusmod-api`,
-  sem compartilhar tipos Java da API. A implementação do provedor continua
-  somente em `plugin-nexusmod-network` e nunca é sombreada no Mermar.
+- `plugin-mermar` é autocontido nesta fase: incorpora por shade
+  `nexusmod-network-api`, `nexusmod-network-rpc` e as classes/recursos do
+  provedor `plugin-nexusmod-network` (excluindo descritor PF4J e extensão RPC),
+  pois a publicação atual do catálogo entrega apenas esse JAR. O provedor é
+  localizado via `ServiceLoader` no classloader do plugin; o jogo permanece
+  funcional offline e não declara `plugin.dependencies`.
+- Quando o provedor for publicado como plugin independente, o `plugin-mermar`
+  poderá deixar de sombreá-lo e voltar a consumir a capability
+  `nexusmod.network` por RPC, mantendo `plugin-nexusmod-network` como provedor
+  separado e o mesmo contrato neutro da API.
 
 ## Contrato da API genérica
 
@@ -120,18 +118,13 @@ mvn -B clean package -DskipTests
 Instalação no host NexusMod:
 
 ```bash
-# Plugins: Mermar consome o provedor como capability RPC opcional (sem plugin.dependencies)
+# JAR autocontido: core, adaptador, provedor de rede e API/RPC neutros
 cp plugin-mermar/target/plugin-mermar-0.0.11.jar ../NexusMod/dist/target/NexusMod-app/plugins/
-cp plugin-nexusmod-network/target/plugin-nexusmod-network-0.0.11.jar ../NexusMod/dist/target/NexusMod-app/plugins/
 ```
 
-As bibliotecas `nexusmod-network-api`/`nexusmod-network-rpc` não são copiadas
-para o `lib/` do host: cada plugin já as incorpora no próprio JAR.
-
-O script `./mermar.sh` faz esse build e cópia. O plugin Mermar carrega mesmo
-sem o provedor (o jogo continua offline); as operações de sala retornam
-`provedor_indisponivel`/`versao_incompativel` com mensagem explícita quando o
-provedor não está instalado, parado ou incompatível.
+As bibliotecas `nexusmod-network-api`/`nexusmod-network-rpc` e o provedor não
+são copiados separadamente para o host: tudo já está incorporado no JAR do
+plugin Mermar. O script `./mermar.sh` faz esse build e cópia.
 
 ## Configuração
 

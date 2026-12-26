@@ -1,6 +1,5 @@
 package com.dsg.nexusmod.mermar;
 
-import java.time.Duration;
 import java.util.Locale;
 import java.util.Objects;
 import java.util.function.Consumer;
@@ -17,7 +16,6 @@ import com.dsg.nexusmod.mermar.dominio.SalaSnapshot;
 import com.dsg.nexusmod.mermar.rede.BarramentoRede;
 import com.dsg.nexusmod.mermar.rede.ConfiguracaoRede;
 import com.dsg.nexusmod.mermar.rede.SessaoRede;
-import com.dsg.nexusmod.network.rpc.ProvedorRedeRpc;
 import com.dsg.nexusmod.osgi.PluginServices;
 import com.dsg.nexusmod.osgi.PluginSession;
 import com.dsg.nexusmod.mermar.recursos.CatalogoXml;
@@ -39,7 +37,6 @@ final class MermarEstadoJogo {
 	private final Assinatura assinaturaEstado;
 	private final Notificador notificador = new Notificador();
 	private volatile PluginServices services;
-	private volatile ProvedorRedeRpc provedorRedeRpc;
 	private volatile boolean partidaAtiva;
 	private volatile boolean telaJogoVisivel;
 	private volatile boolean painelAcoesVisivel;
@@ -125,24 +122,6 @@ final class MermarEstadoJogo {
 
 	private void definirServicos(PluginServices services) {
 		this.services = services;
-		if (services == null) {
-			return;
-		}
-		ProvedorRedeRpc atual = provedorRedeRpc;
-		if (atual == null) {
-			try {
-				atual = new ProvedorRedeRpc(services.events(), Duration.ofSeconds(5), Runnable::run);
-				provedorRedeRpc = atual;
-			} catch (RuntimeException e) {
-				// sem barramento do host: as operações de sala reportarão provedor indisponível
-				return;
-			}
-		}
-		try {
-			sessaoRede.usarProvedor(atual);
-		} catch (IllegalStateException ignored) {
-			// sessão já ativa; mantém o provedor anterior
-		}
 	}
 
 	long iniciadoEmEpochMs() {
@@ -400,10 +379,5 @@ final class MermarEstadoJogo {
 		definirTelaJogoVisivel(false);
 		definirPainelAcoesVisivel(false);
 		sessaoRede.close();
-		ProvedorRedeRpc rpc = provedorRedeRpc;
-		provedorRedeRpc = null;
-		if (rpc != null) {
-			rpc.fechar();
-		}
 	}
 }

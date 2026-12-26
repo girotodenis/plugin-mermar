@@ -1,9 +1,10 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-# Builda o plugin-mermar e o provedor nexusmod-network, deixa o NexusMod com
-# os dois plugins instalados/atualizados e inicia a aplicação montada no
-# repositório do host.
+# Builda o plugin-mermar (com o provedor de rede embutido), deixa o NexusMod
+# com o plugin instalado/atualizado e inicia a aplicação montada no repositório
+# do host. O módulo plugin-nexusmod-network continua no reator para a futura
+# publicação como plugin independente.
 ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 NEXUSMOD_HOME="${NEXUSMOD_HOME:-$ROOT_DIR/../NexusMod}"
 APP_HOME="$NEXUSMOD_HOME/dist/target/NexusMod-app"
@@ -38,20 +39,11 @@ if [ ! -d "$APP_HOME" ] || [ ! -f "$APP_JAR" ]; then
   mvn -B -f "$NEXUSMOD_HOME/pom.xml" clean install -DskipTests
 fi
 
-PROVIDER_JAR="$(find "$ROOT_DIR/plugin-nexusmod-network/target" -maxdepth 1 -type f \
-  -name 'plugin-nexusmod-network-*.jar' ! -name '*-sources.jar' ! -name '*-javadoc.jar' -print -quit)"
-if [ -z "$PROVIDER_JAR" ] || [ ! -f "$PROVIDER_JAR" ]; then
-  echo "ERRO: JAR do provedor nexusmod-network não encontrado em plugin-nexusmod-network/target/." >&2
-  exit 1
-fi
-
-echo "==> Removendo plugins instalados e copiando plugin-mermar + provedor de rede..."
+echo "==> Removendo plugins instalados e copiando plugin-mermar..."
 mkdir -p "$PLUGINS_DIR"
 find "$PLUGINS_DIR" -maxdepth 1 -type f -name '*.jar' -delete
-cp -f "$PROVIDER_JAR" "$PLUGINS_DIR/"
 cp -f "$PLUGIN_JAR" "$PLUGINS_DIR/"
 
 echo "==> Plugin instalado: $PLUGINS_DIR/$(basename "$PLUGIN_JAR")"
-echo "==> Provedor instalado: $PLUGINS_DIR/$(basename "$PROVIDER_JAR")"
 echo "==> Iniciando NexusMod..."
 exec "$NEXUSMOD_HOME/dist/executar.sh" "$@"

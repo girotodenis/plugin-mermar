@@ -3,10 +3,11 @@
 > **Status:** implementado nas etapas 0–6 (commits locais por etapa); veja
 > [arquitetura-api-rede.md](arquitetura-api-rede.md) para o resultado final e
 > [decisao-integracao-nexusmod.md](decisao-integracao-nexusmod.md) para a
-> decisão de integração do host. Ajuste de empacotamento na etapa 5: o
-> provedor é consumido como capability RPC opcional (sem
-> `plugin.dependencies`), e as bibliotecas neutras da API/RPC são incorporadas
-> por shade em cada plugin, pois o classpath do host só expõe `nexusmod-api`.
+> decisão de integração do host. Ajuste de empacotamento na etapa 5: o JAR
+> publicado do Mermar é autocontido e incorpora por shade a API/RPC neutras e
+> o provedor `plugin-nexusmod-network` (até o provedor ser publicado como
+> plugin independente no catálogo), sem `plugin.dependencies`, pois o
+> classpath do host só expõe `nexusmod-api`.
 >
 > **Objetivo:** separar a API de salas e sessões de rede da implementação de
 > transporte atual e retirar do módulo genérico as regras e a orquestração

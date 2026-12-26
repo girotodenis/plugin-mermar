@@ -5,9 +5,9 @@ import java.util.ServiceLoader;
 import com.dsg.nexusmod.network.ProvedorRede;
 
 /**
- * Localiza um provedor da API genérica de rede via {@link ServiceLoader} para
- * uso local e em testes. No plugin integrado, o provedor é obtido pelo
- * mecanismo RPC do NexusMod e injetado explicitamente.
+ * Localiza um provedor da API genérica de rede via {@link ServiceLoader} no
+ * classloader do próprio consumidor (o provedor pode estar sombreado no JAR do
+ * plugin ou disponível no classpath de testes).
  */
 final class ProvedorRedePadrao {
 
@@ -15,7 +15,8 @@ final class ProvedorRedePadrao {
 	}
 
 	static ProvedorRede novo() throws com.dsg.nexusmod.network.FalhaRedeException {
-		for (ProvedorRede provedor : ServiceLoader.load(ProvedorRede.class)) {
+		ClassLoader classLoader = ProvedorRedePadrao.class.getClassLoader();
+		for (ProvedorRede provedor : ServiceLoader.load(ProvedorRede.class, classLoader)) {
 			return provedor;
 		}
 		throw new com.dsg.nexusmod.network.FalhaRedeException(

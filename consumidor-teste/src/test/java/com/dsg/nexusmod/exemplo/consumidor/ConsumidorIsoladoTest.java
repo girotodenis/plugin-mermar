@@ -176,27 +176,31 @@ class ConsumidorIsoladoTest {
 	@Test
 	void artefatoDoNucleoCarregaCatalogoSemPluginHostOuTransporte() {
 		String classpath = System.getProperty("java.class.path");
-		assertTrue(classpath.contains("mermar-core-0.0.7.jar"),
-				"o consumidor deve depender do JAR do núcleo: " + classpath);
+		String nomeJarNucleo = null;
 		for (String entrada : classpath.split(File.pathSeparator)) {
 			String normalizado = entrada.replace('\\', '/');
-			assertFalse(normalizado.contains("/plugin-mermar-0.0.7.jar"),
+			String nome = new File(entrada).getName();
+			if (nome.startsWith("mermar-core-") && nome.endsWith(".jar")) {
+				nomeJarNucleo = nome;
+			}
+			assertFalse(normalizado.contains("/plugin-mermar-"),
 					"JAR do plugin não pode estar no classpath: " + entrada);
 			assertFalse(normalizado.contains("/plugin-mermar/target/"),
 					"classes de produção do plugin não podem estar no classpath: " + entrada);
-			assertFalse(normalizado.contains("/mermar-rede-0.0.7.jar"),
+			assertFalse(normalizado.contains("/mermar-rede-"),
 					"o núcleo não deve arrastar o adaptador de rede: " + entrada);
 			assertFalse(normalizado.contains("/nexusmod-api-"),
 					"o núcleo não deve arrastar o host: " + entrada);
 			assertFalse(normalizado.contains("/pf4j-"), "PF4J não deve estar no classpath: " + entrada);
 		}
+		assertNotNull(nomeJarNucleo, "o consumidor deve depender do JAR do núcleo: " + classpath);
 
 		URL mapa = ConsumidorIsoladoTest.class.getClassLoader().getResource("mermar/catalogos/mapa.xml");
 		assertNotNull(mapa, "o catálogo deve vir dos recursos declarados do JAR do núcleo");
-		assertTrue(mapa.toString().startsWith("jar:") && mapa.toString().contains("mermar-core-0.0.7.jar"),
+		assertTrue(mapa.toString().startsWith("jar:") && mapa.toString().contains(nomeJarNucleo),
 				"recurso deve ser lido do JAR do núcleo, sem caminho acidental: " + mapa);
 		assertTrue(Catalogo.class.getProtectionDomain().getCodeSource().getLocation().toString()
-				.endsWith("mermar-core-0.0.7.jar"));
+				.endsWith(nomeJarNucleo));
 
 		assertThrows(ClassNotFoundException.class,
 				() -> Class.forName("com.dsg.nexusmod.mermar.MermarPlugin"));
