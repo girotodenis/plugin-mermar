@@ -1,0 +1,51 @@
+package com.dsg.nexusmod.mermar.dominio.combate;
+
+import java.util.List;
+
+import com.dsg.nexusmod.mermar.dominio.ArmasEspeciais;
+import com.dsg.nexusmod.mermar.dominio.HabilidadeCapitao;
+import com.dsg.nexusmod.mermar.dominio.LocalImpacto;
+import com.dsg.nexusmod.mermar.dominio.TestePericia;
+
+/**
+ * Passo tipado retornado pela máquina do combate naval quando precisa que o
+ * anfitrião abra uma decisão tipada, finalize o combate ou aplique uma
+ * transição externa antes de continuar.
+ */
+public sealed interface PassoCombate {
+
+	record FinalizarCombate() implements PassoCombate {
+	}
+
+	record PedidoDecisaoDeclaracao(String declarante) implements PassoCombate {
+	}
+
+	record PedidoDecisaoPuas(String donoId, String alvoId) implements PassoCombate {
+	}
+
+	record PedidoDecisaoGloriaNavegacao(String jogadorId, List<String> opcoes) implements PassoCombate {
+	}
+
+	record PedidoDecisaoGanchos(String participante, String armaId, TestePericia original,
+			List<Integer> dadosSelecionaveis) implements PassoCombate {
+	}
+
+	record PedidoDecisaoEvitarImpacto(String participante, boolean participanteAgressor, String oponente,
+			HabilidadeCapitao habilidade) implements PassoCombate {
+	}
+
+	record PedidoDecisaoArmaEspecial(String donoId, String armaId, ArmasEspeciais.Tipo tipo)
+			implements PassoCombate {
+	}
+
+	record PedidoDecisaoLocalImpacto(int indiceImpacto, ImpactoPendente impacto) implements PassoCombate {
+	}
+
+	record PedidoDecisaoCascoReforcado(int indiceImpacto, ImpactoPendente impacto, LocalImpacto local)
+			implements PassoCombate {
+	}
+
+	record PedidoDecisaoHabilidadeMudarLocal(int indiceImpacto, ImpactoPendente impacto,
+			HabilidadeCapitao habilidade, LocalImpacto atual, List<String> opcoes) implements PassoCombate {
+	}
+}

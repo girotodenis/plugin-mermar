@@ -14,12 +14,12 @@ Regras:
 
 ## Estado atual
 
-- **Fase atual:** Fase 8 — concluída; próxima é a Fase 9 (Parte II).
+- **Fase atual:** Fase 9 — concluída; próxima é a Fase 10 (Parte II).
 - **Política de commits (instrução do usuário, 2026-12-26):** a partir da
   conclusão da Fase 4, o orquestrador faz **commit local** ao concluir cada
   fase (mensagem descritiva + trailer `Co-authored-by`). Fases 1–3 estavam
   sem commit e serão incluídas no primeiro commit (Fase 4).
-- **Última atualização:** 2026-12-26 (Fase 8 concluída e commitada).
+- **Última atualização:** 2026-12-26 (Fase 9 concluída e commitada).
 - **Resumo executivo:** plano fragmentado em `docs/plano/efeitos` (Parte I:
   efeitos de cartas, fases 1–7; Parte II: melhorias arquiteturais, fases 8–17).
   **Parte I concluída (Fases 1–7):** inventário consolidado; camada
@@ -49,7 +49,7 @@ Regras:
 | 6 — MISSÃO | `06-fase-6-missao.md` | concluída | 2026-12-26 | 2026-12-26 | core 631 + plugin 390 verdes | 25 códigos registrados; `CartaCorsaria` atende os 4 de corso; hooks/capacidades `EfeitoMissao`; nenhum literal de missão em `Partida`; commit local |
 | 7 — Consolidação e limpeza | `07-fase-7-consolidacao-e-limpeza.md` | concluída | 2026-12-26 | 2026-12-26 | `mvn -B test` raiz SUCCESS (core 635, plugin 390, rede 55) | Parte I fechada; D-014/D-015/D-016; README atualizado; commit local |
 | 8 — Decisões pendentes tipadas | `08-fase-8-decisoes-pendentes-tipadas.md` | concluída | 2026-12-26 | 2026-12-26 | core 638 + plugin 390 verdes | `dominio.decisao` tipado; 42 fluxos migrados; ganchos `GanchosPartida` exceção documentada (D-018); commit local |
-| 9 — Combate encapsulado | `09-fase-9-combate-encapsulado.md` | pendente | — | — | — | máquina de estados; alto risco |
+| 9 — Combate encapsulado | `09-fase-9-combate-encapsulado.md` | concluída | 2026-12-26 | 2026-12-26 | suíte raiz `mvn -B test` verde (core 641, rede 55, plugin 390) | `dominio.combate` (Estado/Maquina naval e tripulação, passos e portas); A-006/D-019; commit local |
 | 10 — Comandos tipados e handlers | `10-fase-10-comandos-tipados-e-handlers.md` | pendente | — | — | — | intenções sealed + codec |
 | 11 — Projeções de visão/snapshot | `11-fase-11-projecoes-de-visao-e-snapshot.md` | pendente | — | — | — | JSON idêntico |
 | 12 — Value Objects e IDs tipados | `12-fase-12-value-objects-e-ids-tipados.md` | pendente | — | — | — | incremental/bordas |
@@ -74,6 +74,7 @@ Decisões já fechadas no plano (referência: `00-contexto-arquitetura.md`).
 | D-007 | — | Sem mudança de comportamento observável | Testes atuais são caracterização | Todas as fases |
 | D-008 | — | `Partida` permanece raiz do agregado/fronteira transacional; melhorias extraem comportamento/objetos internos e colaboradores | Evita quebrar invariantes/snapshots e reduz risco | Fases 8–17 |
 | D-009 | 2026-12-26 | Fechada A-001: camada em `com.dsg.nexusmod.mermar.dominio.efeito`, com subpacotes por família (`rumor`, `gloria`, `evento`, `missao`) e adapter em `dominio.efeito.contexto` | Segue a arquitetura-alvo do contexto; mantém classes de dados onde estão | Fases 2–7 |
+| D-019 | 2026-12-26 | Fechada A-006: Opção A — `EstadoCombateNaval` + `MaquinaCombateNaval` em `dominio.combate`, `Partida` orquestra via portas de ambiente e mantém efeitos globais/`aoTerminarCombate`/decisões tipadas; migração incremental 9.2a (holder) → 9.2b (impactos) → 9.2c (etapas) → 9.3 (tripulação) → 9.4 (limpeza) | Inventário de combate (9.1) recomenda Opção A; preserva `Combate`/`Tripulacao` puros e minimiza risco de ordem/JSON | Fases 9.2–9.4 |
 | D-018 | 2026-12-26 | `GanchosPartida` permanece com contrato externo `Optional<JanelaSuspensao>` (adaptador isolado `abrirSuspensaoDeGancho`); `ContinuacaoDecisao.Legada`/`ValidadorDecisao.Legado` restritos aos ganchos; tipar ganchos fica para fase futura/Fase 11 | Testes/API dos ganchos usam `JanelaSuspensao` com closures; migrar exigiria redesenhar extensões das Fases 9–11 | Fase 8.4; Fase 11 |
 | D-017 | 2026-12-26 | Fechada A-005: modelo híbrido `SolicitacaoDecisao` + `ContinuacaoDecisao` selado (por handler/família) + `ValidadorDecisao` selado + `AposResolver`; `JanelaSuspensao` permanece DTO de apresentação com adaptador legado durante a migração; estratégias RUMOR/GLORIA passam a `PedidoEscolha`/`aplicarEscolha` via registro | Inventário de decisões (42 fluxos) recomenda Opção 1; preserva comportamento e reduz closures no agregado | Fases 8.1–8.4 |
 | D-014 | 2026-12-26 | Fechada A-002: manter os records de resultado específicos por família (`ResultadoEfeito`, `ResultadoEfeitoRumor`, `ResultadoEfeitoGloria`) sem unificação | Preserva contratos/JSON atuais e evita churn; cada família já usa o seu | Fase 7 |
@@ -96,7 +97,7 @@ sequenciais.
 | A-003 | Expor consulta genérica `implementado(TipoCarta, codigo)` | Fase 7 | fechada (D-015) |
 | A-004 | Onde calcular "efeito implementado" nas visões após consolidação | Fase 7 | fechada (D-016) |
 | A-005 | Modelo de decisão pendente/continuação tipada e impacto em `JanelaSuspensao` | Fase 8 | fechada (D-017) |
-| A-006 | Forma do estado/máquina de combate (objeto interno vs. serviço) e fronteira com `Partida` | Fase 9 | aberta |
+| A-006 | Forma do estado/máquina de combate (objeto interno vs. serviço) e fronteira com `Partida` | Fase 9 | fechada (D-019) |
 | A-007 | Formato das intenções tipadas e compatibilidade do JSON de comando | Fase 10 | aberta |
 | A-008 | Local das projeções/assemblers (aplicação vs. apresentação) | Fase 11 | aberta |
 | A-009 | Escopo inicial e expansão de Value Objects/IDs tipados | Fase 12 | aberta |
@@ -164,24 +165,26 @@ Formato ao registrar:
 
 ## Handoff para a próxima subtarefa
 
-- Próxima subtarefa: **Fase 9 — Combate encapsulado** (arquivo
-  `09-fase-9-combate-encapsulado.md`). Fase 8 concluída e validada; sem
-  bloqueio aberto.
-- Ler: `00-contexto-melhorias.md` (seção 2), `memoria.md` (Estado atual,
-  Decisões — D-017/D-018 —, Descobertas, Handoff) e
-  `09-fase-9-combate-encapsulado.md`.
-- Estado criado pela Fase 8: pacote `dominio.decisao` (`SolicitacaoDecisao`,
-  `AposResolver`, `ContinuacaoDecisao` selado com records tipados por fluxo,
-  `ValidadorDecisao` selado, `DadosEscolhaRumor`/`DadosEscolhaGloria`);
-  `Partida` guarda `SolicitacaoDecisao decisaoEmAberto` (sem campos
-  `BiConsumer`/`Consumer`); `abrirDecisaoTipada`/`executarContinuacao`/
-  `executarValidador`/`executarAposResolver`; 42 fluxos migrados (RUMOR,
-  GLÓRIA, porto/rumor/missão/habilidades, sucessão, evento/NPC, ataque
-  mercante, combate); exceção documentada: `GanchosPartida` ainda usa
-  `JanelaSuspensao` via `abrirSuspensaoDeGancho` (D-018).
-- Pendências residuais: tipar `GanchosPartida` (fase futura/Fase 11);
-  `Runnable aoTerminarCombate` permanece em `Partida` para a Fase 9;
-  decisões A-006+ para a Fase 9 e seguintes.
+- Próxima subtarefa: **Fase 10 — Comandos tipados e handlers** (arquivo
+  `10-fase-10-comandos-tipados-e-handlers.md`). Fase 9 concluída e validada;
+  sem bloqueio aberto.
+- Ler: `00-contexto-melhorias.md` (seção 3), `memoria.md` (Estado atual,
+  Decisões — D-019/A-006, D-017/D-018 —, Descobertas, Handoff) e
+  `10-fase-10-comandos-tipados-e-handlers.md`.
+- Estado criado pela Fase 9: `dominio.combate` com `EstadoCombateNaval`,
+  `MaquinaCombateNaval`, `PassoCombate`, portas
+  (`AmbienteCombateNaval`/`ParticipantesCombate`/`AcoesCombateGlobal`),
+  `EstadoCombateTripulacao`/`AmbienteCombateTripulacao`/
+  `MaquinaCombateTripulacao` e tipos movidos; `Partida` orquestra via portas,
+  decisões tipadas (`dominio.decisao`), consequências globais e
+  `aoTerminarCombate`, sem campos de etapa/fila/índice/oportunidades.
+  `maquinaCombateNaval` controla `posCombateProcessado`, usos de habilidade e
+  `processarFilaImpactos` (privado).
+- Pendências residuais para fases futuras: `Partida.ImpactoCombate` ainda
+  aninhado; `Runnable aoTerminarCombate` (D-019); `GanchosPartida` D-018
+  (tipar na Fase 11); `combates` histórico e ponte `AcessoEfeitos`; falta de
+  teste dedicado de `MaquinaCombateNaval`/fronteira `dominio.combate`.
+  A-007 (formato das intenções tipadas) em aberto para a Fase 10.
 - Política de commits (D-013): commit local ao fim de cada fase.
 
 ## Registro de execução
@@ -1114,3 +1117,146 @@ Entradas append-only, uma por subtarefa, no formato abaixo.
 - Bloco `Atualização de memória` do executor (resumido): Fase 8 concluída,
   validada; ganchos isolados como exceção (D-018); core 638 e plugin 390
   verdes.
+
+### [2026-12-26] Fase 9.1 — Inventário do fluxo de combate
+
+- Objetivo: mapear estado, máquina de estados, cálculo puro, JSON,
+  decisões tipadas de combate e propor A-006.
+- Alterações (arquivos): nenhuma no repo; criado `files/inventario-combate.md`.
+- Comandos/testes e resultado: varredura somente leitura; sem execução de
+  testes.
+- Decisões tomadas: recomendação Opção A — `EstadoCombateNaval` +
+  `MaquinaCombateNaval` em `dominio.combate`, `Partida` orquestra por portas;
+  migração incremental 9.2a → 9.2b → 9.2c → 9.3 → 9.4 (D-019/A-006).
+- Pendências/riscos: ordem de impactos/eventos, JSON/visão, callback de
+  encerramento, tripulação.
+- Próximo passo: 9.2a — holder `EstadoCombateNaval`.
+- Bloco `Atualização de memória` do executor (resumido): inventário de
+  combate pronto; Opção A recomendada.
+
+### [2026-12-26] Fase 9.2a — Extrair estado do combate naval para holder (mecânico)
+
+- Objetivo: mover o estado de combate naval de `Partida` para
+  `dominio.combate.EstadoCombateNaval` preservando comportamento.
+- Alterações (arquivos): criados `dominio/combate/{EstadoCombateNaval,
+  EtapaCombate,ImpactoPendente,PuaOportunidade,ArmaOportunidadeCombate}.java`;
+  `Partida.java` usa `estadoCombateNaval` (getters/setters, delegate
+  `combateNaval()`); `AcessoEfeitos` ajustado; `ImpactoCombate` mantido em
+  `Partida`.
+- Comandos/testes e resultado: targeted 70 verdes; `mermar-core` 638 testes,
+  0 falhas; `plugin-mermar -am` SUCCESS (core 638, rede 55, plugin 390).
+- Decisões tomadas: holder com campos privados/getters-setters; coleções
+  internas mutáveis expostas; `etapaCombate` mantido como nome.
+- Pendências/riscos: dependência temporária `dominio.combate ->
+  Partida.ImpactoCombate`; máquina/portas (9.2b/c), tripulação (9.3) e
+  limpeza (9.4) pendentes.
+- Próximo passo: 9.2b — impactos.
+- Bloco `Atualização de memória` do executor (resumido): holder criado, campos
+  extraídos mecanicamente; core 638 e plugin 390 verdes.
+
+### [2026-12-26] Fase 9.2b — Impactos do combate naval na máquina
+
+- Objetivo: extrair fila/resolução de impactos (`IMPACTOS`) para máquina/estado
+  em `dominio.combate`, com portas implementadas por `Partida`.
+- Alterações (arquivos): criados `MaquinaCombateNaval`, `PassoCombate`,
+  `AmbienteCombateNaval`, `ParticipantesCombate` e `AcoesCombateGlobal` em
+  `dominio.combate`; `Partida.java` delega `processarFilaImpactos`, abre
+  decisões a partir de `PassoCombate` (`abrirDecisaoImpacto`), handlers
+  `executarCombateLocalImpacto`/`CascoReforcado`/`HabilidadeMudarLocal` usam a
+  máquina e `PortaCombateNaval` adapta dano, local destruído, habilidades,
+  casco, eventos e registro de `ImpactoCombate`.
+- Comandos/testes e resultado: targeted 70 verdes; `mermar-core` 638 testes,
+  0 falhas; `plugin-mermar -am` SUCCESS (core 638, rede 55, plugin 390) após
+  reexecutar flaky conhecido `MenuAcoesFlutuanteTest`.
+- Decisões tomadas: máquina retorna `PassoCombate` para abertura de decisões em
+  `Partida`; `ImpactoCombate` mantido aninhado e registrado via porta;
+  `OPCAO_NAO_USAR` local na máquina.
+- Pendências/riscos: listas mutáveis expostas; `ImpactoCombate` em `Partida`;
+  etapas/rodada (9.2c), tripulação (9.3) e limpeza (9.4).
+- Próximo passo: 9.2c — etapas/rodada.
+- Bloco `Atualização de memória` do executor (resumido): impactos na máquina;
+  core 638 e plugin 390 verdes.
+
+### [2026-12-26] Fase 9.2c — Máquina de combate: continuarCombate, etapas e rodada
+
+- Objetivo: extrair `continuarCombate`, etapas de rodada e peças correlatas
+  para a máquina, sem mudar comportamento.
+- Alterações (arquivos): `MaquinaCombateNaval.java` (fluxo completo via
+  `avancar`, transições de rodada, pos-impactos, encerramento, operações de
+  handlers), `PassoCombate.java` (+8 passos), `ParticipantesCombate.java`,
+  `AcoesCombateGlobal.java`, `EstadoCombateNaval.java` (javadoc),
+  `Partida.java` (handlers finos, abertura de decisões por passo,
+  `PortaCombateNaval` ampliada, remoção dos métodos movidos).
+- Comandos/testes e resultado: targeted 70 verdes; `mermar-core` 638 testes,
+  0 falhas; `plugin-mermar -am` SUCCESS (plugin 390).
+- Decisões tomadas: máquina concentra estado/transições; `Partida` mantém
+  decisões tipadas, portas, eventos, consequências globais e
+  `aoTerminarCombate`; fila/etapa/índice/após-fila só mutados pela máquina.
+- Pendências/riscos: caso inalcançável de id de ganhos antes de teste nulo;
+  tripulação (9.3); leituras residuais em visão/fachadas (9.4).
+- Próximo passo: 9.3 — tripulação/abordagem.
+- Bloco `Atualização de memória` do executor (resumido): etapas/rodada na
+  máquina; core 638 e plugin 390 verdes.
+
+### [2026-12-26] Fase 9.3 — Tripulação/abordagem encapsulada
+
+- Objetivo: encapsular estado e transições de tripulação/abordagem em
+  `dominio.combate`, preservando APIs públicas e consequências em `Partida`.
+- Alterações (arquivos): criados `EstadoCombateTripulacao`,
+  `AmbienteCombateTripulacao` e `MaquinaCombateTripulacao` em
+  `dominio.combate`; `Partida` usa `estadoCombateTripulacao`/
+  `maquinaCombateTripulacao`, removeu campos/métodos antigos, adicionou
+  `PortaCombateTripulacao` e manteve fachadas públicas; criado
+  `MaquinaCombateTripulacaoTest` (3 testes).
+- Comandos/testes e resultado: targeted 95 verdes; `mermar-core` 641 testes,
+  0 falhas (638 + 3); `plugin-mermar -am` SUCCESS (rede 55, core 641, plugin
+  390) após reexecutar flaky de `AdaptadorPartidaRemotaTest`.
+- Decisões tomadas: `MaquinaCombateTripulacao` encapsula criação, rodadas
+  síncronas, encerramento sem rodada e aplicação via porta; `Partida` mantém
+  validações, contexto, consequências (glória/missão/morte/saque/NPC), evento
+  `COMBATE_TRIPULACAO_FIM`, versão e encerramento naval da abordagem.
+- Pendências/riscos: nenhum bloqueio; `aoTerminarCombate` permanece (D-019).
+- Próximo passo: 9.4 — limpeza/validação.
+- Bloco `Atualização de memória` do executor (resumido): tripulação
+  encapsulada; core 641 e plugin 390 verdes.
+
+### [2026-12-26] Fase 9.4 — Limpeza, validação final e fechamento da Fase 9
+
+- Objetivo: verificar critérios da Fase 9, remover órfãos de combate em
+  `Partida` e validar core/plugin/reator completos.
+- Alterações (arquivos): `Partida.java` (removidos
+  `habilidadeCombateDisponivel`/`registrarUsoHabilidadeCombate`/
+  `chaveHabilidadeCombate`, uso de `maquinaCombateNaval.iniciarPosCombate()`);
+  `MaquinaCombateNaval.java` (`iniciarPosCombate`, `registrarUsoHabilidade`,
+  `habilidadeDisponivel`; `processarFilaImpactos` privado);
+  `AcoesCombateGlobal.java` (removido `habilidadeCombateDisponivel`). Sem
+  mudanças em `dominio.decisao`, `Combate`, `Tripulacao` ou testes.
+- Comandos/testes e resultado: targeted Fase 9 → 102 testes, 0 falhas;
+  `mermar-core` 641 testes, 0 falhas; `plugin-mermar -am` SUCCESS (core 641,
+  rede 55, plugin 390); `mvn -B test` na raiz → 1ª execução falhou por flaky
+  conhecido `AdaptadorPartidaRemotaTest`, reexecução BUILD SUCCESS (13 + 65/1
+  skip + 641 + 55 + 390; 0 falhas).
+- Decisões tomadas: estado/transições de combate encapsulados em
+  `dominio.combate`; `Partida` sem campos de etapa/fila/índice/oportunidades
+  e sem `switch (etapaCombate)`; `ImpactoCombate` mantido aninhado como
+  pendência residual; `aoTerminarCombate` mantido (D-019).
+- Pendências/riscos: `Partida.ImpactoCombate` aninhado (Fase 12/13);
+  `aoTerminarCombate`; `GanchosPartida` D-018; `combates` histórico e ponte
+  `AcessoEfeitos`; ausência de teste dedicado de `MaquinaCombateNaval`/
+  fronteira `dominio.combate` (avaliar Fase 11/17).
+- Próximo passo: Fase 10 — Comandos tipados e handlers.
+- Bloco `Atualização de memória` do executor (resumido): Fase 9 concluída e
+  validada; core 641, rede 55, plugin 390 verdes; `mvn -B test` verde.
+
+### [2026-12-26] Fase 9.5 — Consolidação e commit da Fase 9
+
+- Objetivo: consolidar a memória e cumprir D-013.
+- Alterações (arquivos): nenhuma de código; atualizada `memoria.md`; commit
+  local da Fase 9.
+- Comandos/testes e resultado: conferido relatório da 9.4 (suíte completa
+  verde); escopo do diff revisado (dominio/combate, Partida, testes novos).
+- Decisões tomadas: nenhuma nova (A-006/D-019 consolidada).
+- Pendências/riscos: listadas na 9.4 para fases futuras.
+- Próximo passo: Fase 10 — Comandos tipados e handlers (A-007).
+- Bloco `Atualização de memória` do executor (resumido): Fase 9 concluída,
+  validada e commitada localmente.

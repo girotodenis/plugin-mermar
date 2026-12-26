@@ -1,0 +1,38 @@
+package com.dsg.nexusmod.mermar.dominio.combate;
+
+import java.util.List;
+import java.util.Optional;
+
+import com.dsg.nexusmod.mermar.dominio.Dado;
+import com.dsg.nexusmod.mermar.dominio.HabilidadeCapitao;
+import com.dsg.nexusmod.mermar.dominio.LocalImpacto;
+import com.dsg.nexusmod.mermar.dominio.TestePericia;
+
+/**
+ * Porta de efeitos globais consultados/aplicados durante o combate naval:
+ * testes, glória, habilidades, casco reforçado, eventos, abordagem e registro
+ * dos impactos resolvidos.
+ */
+public interface AcoesCombateGlobal {
+
+	Dado dado();
+
+	String proximoTesteId();
+
+	void registrarTestePericia(TestePericia teste);
+
+	List<String> cartasGloriaRerrolarNavegacao(String jogadorId);
+
+	boolean cartaGloriaExigeAtirar(String jogadorId, String cartaId);
+
+	boolean cascoReforcadoAtivo(String participanteId);
+
+	Optional<HabilidadeCapitao> habilidadeProvisoria(String jogadorId, String codigo);
+
+	void registrarEventoCombate(String atorId, String acao, String detalhe);
+
+	void registrarImpactoResolvido(ImpactoPendente impacto, LocalImpacto localFinal, boolean redirecionadoCasco,
+			boolean anulado, boolean absorvido);
+
+	void iniciarCombateTripulacaoPorAbordagem(String abordadorId, String alvoId);
+}

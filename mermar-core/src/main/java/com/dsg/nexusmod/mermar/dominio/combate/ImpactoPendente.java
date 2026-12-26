@@ -1,0 +1,46 @@
+package com.dsg.nexusmod.mermar.dominio.combate;
+
+import com.dsg.nexusmod.mermar.dominio.LocalImpacto;
+import com.dsg.nexusmod.mermar.dominio.LocalizacaoDano;
+
+/**
+ * Impacto aguardando resolução na fila do combate naval. Os campos mutáveis
+ * guardam as decisões de local, arma especial, habilidade do capitão e casco
+ * reforçado até a aplicação do impacto.
+ */
+public final class ImpactoPendente {
+	public final int ordem;
+	public final String origemId;
+	public final String alvoId;
+	public final LocalizacaoDano.RolagemLocal rolagem;
+	public LocalImpacto localEscolhido;
+	public boolean redirecionadoPorArma;
+	public LocalImpacto localArma;
+	public String armaEspecial;
+	public boolean habilidadeDecidida;
+	public boolean localAlteradoPorHabilidade;
+	public LocalImpacto localHabilidade;
+	public boolean cascoDecidido;
+	public boolean absorvidoPorCasco;
+
+	public ImpactoPendente(int ordem, String origemId, String alvoId, LocalizacaoDano.RolagemLocal rolagem) {
+		this.ordem = ordem;
+		this.origemId = origemId;
+		this.alvoId = alvoId;
+		this.rolagem = rolagem;
+	}
+
+	public boolean precisaEscolha() {
+		return rolagem.escolhaDoAlvo() && !redirecionadoPorArma && localEscolhido == null;
+	}
+
+	public LocalImpacto localPretendido() {
+		if (localAlteradoPorHabilidade && localHabilidade != null) {
+			return localHabilidade;
+		}
+		if (redirecionadoPorArma) {
+			return localArma;
+		}
+		return rolagem.escolhaDoAlvo() ? localEscolhido : rolagem.local();
+	}
+}

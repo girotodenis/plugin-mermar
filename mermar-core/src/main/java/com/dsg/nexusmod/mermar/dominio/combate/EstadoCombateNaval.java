@@ -1,0 +1,143 @@
+package com.dsg.nexusmod.mermar.dominio.combate;
+
+import java.util.ArrayList;
+import java.util.LinkedHashMap;
+import java.util.LinkedHashSet;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+
+import com.dsg.nexusmod.mermar.dominio.Combate;
+import com.dsg.nexusmod.mermar.dominio.Partida.ImpactoCombate;
+
+/**
+ * Holder mutável do estado de execução do combate naval extraído de
+ * {@code Partida}. Não é agregado transacional: é de uso interno de
+ * {@code Partida}, sempre sob o lock do agregado, e manipulado pelas
+ * transições de {@link MaquinaCombateNaval}.
+ */
+public final class EstadoCombateNaval {
+
+	private Combate combateAtual;
+	private EtapaCombate etapaCombate;
+	private EtapaCombate aposFilaImpactos;
+	private int indiceImpactoAtual;
+	private final List<ImpactoPendente> impactosPendentesCombate = new ArrayList<>();
+	private final List<ImpactoCombate> impactosCombateAtual = new ArrayList<>();
+	private final Set<String> locaisDestruidosNaRodada = new LinkedHashSet<>();
+	private final Set<String> puasUsadasNoCombate = new LinkedHashSet<>();
+	private final Set<String> ganchosUsadosNoCombate = new LinkedHashSet<>();
+	private final Map<String, Integer> usosHabilidadesNoCombate = new LinkedHashMap<>();
+	private final Set<String> habilidadesDecididasNaRodada = new LinkedHashSet<>();
+	private int impactosRodadaAgressor;
+	private int impactosRodadaDefensor;
+	private final List<PuaOportunidade> puasOportunidades = new ArrayList<>();
+	private final List<ArmaOportunidadeCombate> armasOportunidades = new ArrayList<>();
+	private final List<String> ganchosOportunidades = new ArrayList<>();
+	private final List<String> gloriaNavegacaoOportunidades = new ArrayList<>();
+	private boolean posCombateProcessado;
+
+	public Combate combateAtual() {
+		return combateAtual;
+	}
+
+	public void definirCombateAtual(Combate combateAtual) {
+		this.combateAtual = combateAtual;
+	}
+
+	public EtapaCombate etapaCombate() {
+		return etapaCombate;
+	}
+
+	public void definirEtapaCombate(EtapaCombate etapaCombate) {
+		this.etapaCombate = etapaCombate;
+	}
+
+	public EtapaCombate aposFilaImpactos() {
+		return aposFilaImpactos;
+	}
+
+	public void definirAposFilaImpactos(EtapaCombate aposFilaImpactos) {
+		this.aposFilaImpactos = aposFilaImpactos;
+	}
+
+	public int indiceImpactoAtual() {
+		return indiceImpactoAtual;
+	}
+
+	public void definirIndiceImpactoAtual(int indiceImpactoAtual) {
+		this.indiceImpactoAtual = indiceImpactoAtual;
+	}
+
+	public void incrementarIndiceImpactoAtual() {
+		indiceImpactoAtual++;
+	}
+
+	public List<ImpactoPendente> impactosPendentesCombate() {
+		return impactosPendentesCombate;
+	}
+
+	public List<ImpactoCombate> impactosCombateAtual() {
+		return impactosCombateAtual;
+	}
+
+	public Set<String> locaisDestruidosNaRodada() {
+		return locaisDestruidosNaRodada;
+	}
+
+	public Set<String> puasUsadasNoCombate() {
+		return puasUsadasNoCombate;
+	}
+
+	public Set<String> ganchosUsadosNoCombate() {
+		return ganchosUsadosNoCombate;
+	}
+
+	public Map<String, Integer> usosHabilidadesNoCombate() {
+		return usosHabilidadesNoCombate;
+	}
+
+	public Set<String> habilidadesDecididasNaRodada() {
+		return habilidadesDecididasNaRodada;
+	}
+
+	public int impactosRodadaAgressor() {
+		return impactosRodadaAgressor;
+	}
+
+	public void definirImpactosRodadaAgressor(int impactosRodadaAgressor) {
+		this.impactosRodadaAgressor = impactosRodadaAgressor;
+	}
+
+	public int impactosRodadaDefensor() {
+		return impactosRodadaDefensor;
+	}
+
+	public void definirImpactosRodadaDefensor(int impactosRodadaDefensor) {
+		this.impactosRodadaDefensor = impactosRodadaDefensor;
+	}
+
+	public List<PuaOportunidade> puasOportunidades() {
+		return puasOportunidades;
+	}
+
+	public List<ArmaOportunidadeCombate> armasOportunidades() {
+		return armasOportunidades;
+	}
+
+	public List<String> ganchosOportunidades() {
+		return ganchosOportunidades;
+	}
+
+	public List<String> gloriaNavegacaoOportunidades() {
+		return gloriaNavegacaoOportunidades;
+	}
+
+	public boolean posCombateProcessado() {
+		return posCombateProcessado;
+	}
+
+	public void definirPosCombateProcessado(boolean posCombateProcessado) {
+		this.posCombateProcessado = posCombateProcessado;
+	}
+}
