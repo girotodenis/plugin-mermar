@@ -8,11 +8,11 @@ Documento de referência da arquitetura implementada a partir do
 
 | Módulo | Responsabilidade | Dependências | Artefato |
 |---|---|---|---|
-| `nexusmod-network-api` | contratos neutros de sala, sessão, mensagem opaca, eventos e publicação; testes de contrato com provedor em memória | somente JDK; JUnit em `test` | `nexusmod-network-api-0.0.10.jar` (incorporado por shade nos dois plug-ins) |
-| `nexusmod-network-rpc` | ponte RPC sobre o `EventBus` do NexusMod: capability `nexusmod.network`, notificações e mapeamento `JsonObject` | `nexusmod-network-api`, `nexusmod-api` | `nexusmod-network-rpc-0.0.10.jar` (incorporado por shade nos dois plug-ins) |
-| `plugin-nexusmod-network` | plugin PF4J provedor: TCP, WebSocket/gateway, heartbeat, salas, reconexão e publicação zrok opcional | `nexusmod-network-api`, `nexusmod-network-rpc`, `nexusmod-api`, `slf4j-api` | `plugin-nexusmod-network-0.0.10.jar` (instalado em `plugins/` do host; shade incorpora API/RPC neutros) |
-| `mermar-rede-adapter` | adaptação do protocolo Mermar, servidor autoritativo, bots, regras de sala, `BarramentoRede` e `AdaptadorPartidaRemota`; consome apenas a API genérica | `nexusmod-network-api`, `mermar-core`, `nexusmod-api`, `slf4j-api` | `mermar-rede-adapter-0.0.10.jar` (sombreado no JAR do plugin Mermar) |
-| `plugin-mermar` | UI Swing, controllers de borda, providers PF4J e integração com o host; injeta o provedor RPC obtido de `PluginServices.events()` | `mermar-core`, `mermar-rede-adapter`, `nexusmod-network-api`, `nexusmod-network-rpc`, `nexusmod-api` | `plugin-mermar-0.0.10.jar` (shade incorpora core, adaptador e API/RPC neutros) |
+| `nexusmod-network-api` | contratos neutros de sala, sessão, mensagem opaca, eventos e publicação; testes de contrato com provedor em memória | somente JDK; JUnit em `test` | `nexusmod-network-api-0.0.11.jar` (incorporado por shade nos dois plug-ins) |
+| `nexusmod-network-rpc` | ponte RPC sobre o `EventBus` do NexusMod: capability `nexusmod.network`, notificações e mapeamento `JsonObject` | `nexusmod-network-api`, `nexusmod-api` | `nexusmod-network-rpc-0.0.11.jar` (incorporado por shade nos dois plug-ins) |
+| `plugin-nexusmod-network` | plugin PF4J provedor: TCP, WebSocket/gateway, heartbeat, salas, reconexão e publicação zrok opcional | `nexusmod-network-api`, `nexusmod-network-rpc`, `nexusmod-api`, `slf4j-api` | `plugin-nexusmod-network-0.0.11.jar` (instalado em `plugins/` do host; shade incorpora API/RPC neutros) |
+| `mermar-rede-adapter` | adaptação do protocolo Mermar, servidor autoritativo, bots, regras de sala, `BarramentoRede` e `AdaptadorPartidaRemota`; consome apenas a API genérica | `nexusmod-network-api`, `mermar-core`, `nexusmod-api`, `slf4j-api` | `mermar-rede-adapter-0.0.11.jar` (sombreado no JAR do plugin Mermar) |
+| `plugin-mermar` | UI Swing, controllers de borda, providers PF4J e integração com o host; injeta o provedor RPC obtido de `PluginServices.events()` | `mermar-core`, `mermar-rede-adapter`, `nexusmod-network-api`, `nexusmod-network-rpc`, `nexusmod-api` | `plugin-mermar-0.0.11.jar` (shade incorpora core, adaptador e API/RPC neutros) |
 | `consumidor-rede-teste` | consumidor independente que compila usando apenas `nexusmod-network-api` e exercita dois formatos de payload opaco | `nexusmod-network-api`, JUnit (`test`) | projeto Maven independente, fora do reator |
 
 ```text
@@ -121,8 +121,8 @@ Instalação no host NexusMod:
 
 ```bash
 # Plugins: Mermar consome o provedor como capability RPC opcional (sem plugin.dependencies)
-cp plugin-mermar/target/plugin-mermar-0.0.10.jar ../NexusMod/dist/target/NexusMod-app/plugins/
-cp plugin-nexusmod-network/target/plugin-nexusmod-network-0.0.10.jar ../NexusMod/dist/target/NexusMod-app/plugins/
+cp plugin-mermar/target/plugin-mermar-0.0.11.jar ../NexusMod/dist/target/NexusMod-app/plugins/
+cp plugin-nexusmod-network/target/plugin-nexusmod-network-0.0.11.jar ../NexusMod/dist/target/NexusMod-app/plugins/
 ```
 
 As bibliotecas `nexusmod-network-api`/`nexusmod-network-rpc` não são copiadas
