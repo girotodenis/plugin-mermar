@@ -45,13 +45,20 @@ Na raiz do repositório do plugin (requer `nexusmod-api` instalado no
 repositório Maven local, por exemplo via
 `mvn -f ../NexusMod/pom.xml -pl nexusmod-api -am install -DskipTests`):
 
-O reator Maven tem três módulos: `mermar-core` (domínio, aplicação/fluxo,
-apresentação neutra, catálogos e recursos XML), `mermar-rede` (protocolo,
-cliente/servidor e túnel, com o adaptador JSON do host) e `plugin-mermar`
+O reator Maven tem os módulos: `nexusmod-network-api` (contratos neutros de
+rede), `nexusmod-network-rpc` (ponte RPC da capability `nexusmod.network`),
+`plugin-nexusmod-network` (provedor genérico TCP/WebSocket/heartbeat e
+publicação opcional), `mermar-core` (domínio, aplicação/fluxo, apresentação
+neutra, catálogos e recursos XML), `mermar-rede-adapter` (protocolo Mermar,
+servidor autoritativo e adaptação sobre a API genérica) e `plugin-mermar`
 (interface Swing, controllers de borda, recursos de arte e descritor PF4J). O
-empacotamento incorpora `mermar-core` e `mermar-rede` no JAR do plugin, sem
-embutir as APIs `provided` do host (`nexusmod-api`, `pf4j`, `slf4j-api` e
-`flatlaf`).
+empacotamento incorpora `mermar-core`, `mermar-rede-adapter`, as bibliotecas
+neutras `nexusmod-network-api`/`nexusmod-network-rpc` e, transitoriamente, o
+provedor `plugin-nexusmod-network` no JAR do plugin Mermar (até o provedor ser
+publicado como plugin independente no catálogo). As APIs fornecidas pelo host
+(`nexusmod-api`, `pf4j`, `slf4j-api`, `flatlaf`) não são sombreadas. Veja
+[arquitetura-api-rede.md](docs/arquitetura-api-rede.md) e
+[plano-separacao-api-rede.md](docs/plano-separacao-api-rede.md).
 
 ```bash
 # Testes de todos os módulos
@@ -61,14 +68,19 @@ mvn -B clean verify
 
 # Empacotar o plugin
 mvn clean package -DskipTests
-# gera plugin-mermar/target/plugin-mermar-0.0.10.jar
+# gera plugin-mermar/target/plugin-mermar-0.0.11.jar
 ```
 
-`mvn -B clean verify` executa hoje **1091 testes** na raiz com 0 falhas: 615 em
-`mermar-core`, 89 em `mermar-rede` e 387 em `plugin-mermar`, além de 1 teste
-ignorado esperado (`TunelPublicoRealTest`, integração com o zrok público real).
-O teste isolado do consumidor é executado separadamente (veja
-[Arquitetura MVC e consumo da biblioteca](#arquitetura-mvc-e-consumo-da-biblioteca)).
+Os testes de rede/API rodam por módulo: `nexusmod-network-api` (contrato em
+memória), `plugin-nexusmod-network` (protocolo, transporte, contrato TCP/WS,
+ponte RPC e publicação), `mermar-rede-adapter` (fluxos do Mermar sobre o
+provedor e o núcleo reais) e `plugin-mermar` (UI/integração). Há ainda o
+teste isolado do consumidor do núcleo e o consumidor independente da API
+(`consumidor-rede-teste`, executado com
+`mvn -f consumidor-rede-teste/pom.xml test`). Os testes de mapa
+(`TabuleiroTest`, `CatalogoMetadadosTest`, `MapaXmlEditorTest`) refletem
+divergência de dados do mapa já presente no repositório; o teste real opcional
+do zrok (`TunelPublicoRealTest`) é ignorado por padrão.
 O fluxo padrão do plugin (`MermarPlugin`, `MermarEstadoJogo` e telas) carrega o
 catálogo pelo adaptador de recursos `CatalogoXml.carregar()`; o modelo
 `Catalogo` não lê XML nem recursos e pode ser construído por um consumidor
@@ -80,7 +92,7 @@ sem valores; não são valores oficiais).
 O módulo `mermar-core` não depende de `nexusmod-api`, Swing/AWT, PF4J, `slf4j`
 nem de transporte de rede: comandos, resultados, eventos e snapshots usam o
 modelo neutro `com.dsg.nexusmod.mermar.dominio.json`, com adaptação para o JSON
-do host nas bordas (`AdaptadorProtocoloJson` em `mermar-rede`). Os catálogos
+do host nas bordas (`AdaptadorProtocoloJson` em `mermar-rede-adapter`). Os catálogos
 XML reais continuam em `mermar-core/src/main/resources/mermar/catalogos/` e
 estão no JAR do núcleo; um consumidor independente pode fornecer os dados
 programaticamente pelo modelo ou fornecer os recursos XML pelo seu próprio
@@ -100,10 +112,14 @@ identidade.
 
 | Módulo | Conteúdo | Dependências de compilação | Artefato |
 |---|---|---|---|
-| `mermar-core` | domínio, aplicação/casos de uso, fluxo, rota, previsões, apresentação neutra, catálogo e `CatalogoXml` | somente JDK (`java.base` e `java.xml`); JUnit em `test` | `mermar-core-0.0.10.jar` e `mermar-core-0.0.10-tests.jar` |
-| `mermar-rede` | protocolo, `ServidorPartida`/`ClientePartida`, `SessaoRede`, túnel público zrok (WebSocket), `BarramentoRede`, adaptadores de protocolo e porta remota | `mermar-core`; `nexusmod-api` (adaptador JSON do host); `slf4j-api` (`provided`) | `mermar-rede-0.0.10.jar` |
-| `plugin-mermar` | views Swing/Java2D, controllers e adaptadores de borda, providers PF4J, recursos de arte | `mermar-core`, `mermar-rede`; `nexusmod-api`; `slf4j-api` e `flatlaf` (`provided`) | `plugin-mermar-0.0.10.jar` (shade incorpora core e rede, sem APIs do host) |
+| `mermar-core` | domínio, aplicação/casos de uso, fluxo, rota, previsões, apresentação neutra, catálogo e `CatalogoXml` | somente JDK (`java.base` e `java.xml`); JUnit em `test` | `mermar-core-0.0.11.jar` e `mermar-core-0.0.11-tests.jar` |
+| `nexusmod-network-api` | contratos neutros de sala/sessão/mensagem/eventos, versão da API e testes de contrato em memória | somente JDK; JUnit em `test` | `nexusmod-network-api-0.0.11.jar` (incorporado por shade no JAR do plugin Mermar) |
+| `nexusmod-network-rpc` | ponte RPC sobre `EventBus` (`PluginRpcRequest`/`PluginRpcResponse`/`PluginNotification`) | `nexusmod-network-api`, `nexusmod-api` | `nexusmod-network-rpc-0.0.11.jar` (incorporado por shade no JAR do plugin Mermar) |
+| `plugin-nexusmod-network` | provedor genérico: TCP/WebSocket/gateway, heartbeat, salas, reconexão, publicação zrok opcional | `nexusmod-network-api`, `nexusmod-network-rpc`, `nexusmod-api`, `slf4j-api` (`provided`) | `plugin-nexusmod-network-0.0.11.jar` (módulo mantido para publicação futura como plugin independente; incorporado por shade no plugin Mermar) |
+| `mermar-rede-adapter` | protocolo Mermar em payload opaco, `ServidorPartida`/`ClientePartida`, `SessaoRede`, `BarramentoRede`, adaptadores de protocolo e porta remota | `nexusmod-network-api`, `mermar-core`, `nexusmod-api`, `slf4j-api` (`provided`) | `mermar-rede-adapter-0.0.11.jar` (sombreado no JAR do plugin Mermar) |
+| `plugin-mermar` | views Swing/Java2D, controllers e adaptadores de borda, providers PF4J, recursos de arte | `mermar-core`, `mermar-rede-adapter`, `nexusmod-network-api`, `nexusmod-network-rpc`, `plugin-nexusmod-network`, `nexusmod-api`; `slf4j-api` e `flatlaf` (`provided`) | `plugin-mermar-0.0.11.jar` (shade incorpora core, adaptador, provedor de rede e API/RPC neutros, sem APIs do host) |
 | `consumidor-teste` | prova de reutilização do núcleo sem plugin/host/rede | `mermar-core` + JUnit (`test`) | projeto Maven independente, fora do reator |
+| `consumidor-rede-teste` | consumidor independente da API genérica com dois formatos de payload opaco | `nexusmod-network-api` + JUnit (`test`) | projeto Maven independente, fora do reator |
 
 ```text
 mermar-core (biblioteca independente do host)
@@ -112,8 +128,12 @@ mermar-core (biblioteca independente do host)
 ├── apresentacao/   ModeloPartida, EventoJogo, ControladorPartida (sem Swing/JSON do host)
 └── recursos/       CatalogoXml (carregador XML → modelo Catalogo)
 
-mermar-rede (adaptador de protocolo e transporte; opcional)
-├── Protocolo/Envelope/TipoMensagem   framing 4 bytes big-endian + JSON UTF-8
+nexusmod-network-api (contratos neutros, sem host/Mermar)
+nexusmod-network-rpc (capability RPC nexusmod.network sobre o EventBus do host)
+plugin-nexusmod-network (provedor TCP/WebSocket/heartbeat; sala genérica e zrok opcional)
+
+mermar-rede-adapter (adaptador do Mermar; consome apenas nexusmod-network-api)
+├── ProtocoloJogo/Envelope/TipoMensagem  envelope Mermar em payload opaco
 ├── ServidorPartida/ClientePartida/SessaoRede/BarramentoRede(Executor)
 ├── AdaptadorProtocoloJson            JSON neutro do núcleo ↔ JSON do host
 └── AdaptadorPartidaRemota            PortaPartida sobre o cliente de rede
@@ -143,24 +163,28 @@ Partida / Preparacao / Tabuleiro / regras e visões autorizadas   (dominio)
         v
 Catalogo / CatalogoXml + recursos XML                            (dominio/recursos)
 
-mermar-rede: AdaptadorProtocoloJson + ServidorPartida/ClientePartida + AdaptadorPartidaRemota
-              (opcional; troca o JSON do host nas bordas e fornece rede por adaptador externo)
+mermar-rede-adapter: AdaptadorProtocoloJson + ServidorPartida/ClientePartida + AdaptadorPartidaRemota
+              sobre nexusmod-network-api (opcional; troca JSON do host nas bordas)
+plugin-nexusmod-network: provedor genérico de salas/mensagens (não conhece o Mermar)
 plugin-mermar: views Swing, AdaptadorEventosRede/ControladorSala, PF4J e arte
 ```
 
 - `mermar-core` contém somente domínio, aplicação/casos de uso, fluxo, rota,
   previsões, modelos/eventos/controllers neutros de apresentação, catálogo e
   carregador XML (`java.base` e `java.xml`; nenhuma dependência Maven de
-  runtime). `mermar-rede` e o plugin ficam fora do caminho necessário para
-  jogar em uma apresentação local; a rede entra por `PortaPartida`/
+  runtime). `mermar-rede-adapter` e o plugin ficam fora do caminho necessário
+  para jogar em uma apresentação local; a rede entra por `PortaPartida`/
   `AdaptadorPartidaRemota` quando o consumidor quiser usá-la.
 - `mermar-core` não pode importar `com.dsg.nexusmod.json.*` (JSON do host),
   `javax.swing`/`java.awt`, `org.pf4j`, `java.net`/sockets, `org.slf4j` nem
   classes do plugin. A conversão de/para o JSON do host vive somente em
-  `mermar-rede` (`AdaptadorProtocoloJson`) e na borda do plugin.
-- `mermar-rede` pode depender de `mermar-core` e das APIs do host para
-  protocolo/log; o plugin pode depender de ambos e das APIs do host para
-  Swing/FlatLaf. `mermar-rede` e `plugin-mermar` não são dependências do núcleo.
+  `mermar-rede-adapter` (`AdaptadorProtocoloJson`) e na borda do plugin.
+- `nexusmod-network-api` e `plugin-nexusmod-network` não podem depender de
+  `mermar-core` nem importar `com.dsg.nexusmod.mermar.*`.
+  `mermar-rede-adapter` depende da API genérica e do núcleo; o plugin pode
+  depender do adaptador e das APIs do host para Swing/FlatLaf (com o provedor
+  resolvido em runtime pelo host). Nem `mermar-rede-adapter` nem
+  `plugin-mermar` são dependências do núcleo.
 - `ModeloPartida` deriva de uma `VisaoJogador` já autorizada e contém apenas
   visão pública, visão privada do próprio jogador, preparação e decisão
   autorizadas. `ObjetoApresentacao`/`ListaApresentacao` são valores neutros,
@@ -224,7 +248,7 @@ plugin-mermar: views Swing, AdaptadorEventosRede/ControladorSala, PF4J e arte
   `DistribuidorOuvintesPartida` entrega no `Executor` injetado;
   `AdaptadorPartidaLocal` usa o mesmo `ServicoPartida` para testes/uso
   independente (não simula autoridade de cliente); `AdaptadorPartidaRemota`
-  (em `mermar-rede`) implementa `PortaPartida` sobre o protocolo. O método
+  (em `mermar-rede-adapter`) implementa `PortaPartida` sobre o protocolo. O método
   `executar` pode bloquear: não deve ser chamado na thread de UI.
 - **Fluxo (`aplicacao.fluxo`):** `VisaoFluxo` é a projeção neutra da visão
   autorizada; `ContextoTelasFluxo` informa quais telas estão abertas;
@@ -283,34 +307,39 @@ plugin-mermar: views Swing, AdaptadorEventosRede/ControladorSala, PF4J e arte
   transporte; `FonteAtualizacoesPartida` expõe o modelo atual e assinaturas.
 - Nenhuma classe deste pacote importa Swing, AWT, PF4J, rede ou JSON do host.
 
-### Rede (`mermar-rede`)
+### Rede (`nexusmod-network-*` e `mermar-rede-adapter`)
 
-- **Protocolo:** `Protocolo` enquadra cada `Envelope` (tipo, partida, jogador,
-  sequência e payload) em 4 bytes big-endian de tamanho + JSON UTF-8 (máximo
-  1 MiB); `TipoMensagem` cobre `ENTRAR`, `BEM_VINDO`, `ESTADO_SALA`, `PRONTO`,
-  `INICIAR`, `SAIR`, `COMANDO`, `RESULTADO_COMANDO`, `ESTADO_PARTIDA`, `ERRO`,
-  `PING` e `PONG`. `JsonTexto` serializa/desserializa o JSON do host.
-- **`ServidorPartida`** é o servidor autoritativo (`ServerSocket`): aceita
-  conexões, valida identidade/token, aplica `COMANDO` via `ServicoPartida` e
-  `Partida`, publica `RESULTADO_COMANDO`/`ERRO`/`ESTADO_PARTIDA` autorizado
-  por jogador, mantém heartbeat/reconexão e trata o jogador passivo com
-  `PoliticaJogadorAutomatico`. Toda I/O ocorre fora da EDT.
-- **`ClientePartida`** conecta ao anfitrião, troca identidade/token de
-  reconexão, envia envelopes com sequência crescente (`AtomicLong`), lê em
-  thread virtual e entrega mensagens ao `BarramentoRede`.
-- **`SessaoRede`** coordena o ciclo de vida da sala (anfitrião/convidado,
-  reconexão, túnel público zrok via `TunelPublico`/`BinarioZrok`/`GatewayWebSocket`,
-  fechamento de recursos) sem estado estático; recebe `Executor`/`BarramentoRede`
-  da borda.
-- **`BarramentoRede`** liga mensagens a `BarramentoRede.Ouvinte` com
-  `Executor` obrigatório injetado; o plugin fornece `ExecutorEdtSwing` e os
-  testes usam executores determinísticos. `Assinatura` cancela ouvintes de
-  forma idempotente.
-- **Adaptadores:** `AdaptadorProtocoloJson` converte documentos neutros do
-  núcleo ↔ JSON do host preservando nomes, tipos, nulos e ausência de campos
-  opcionais; `AdaptadorPartidaRemota` implementa `PortaPartida` sobre
-  `ClientePartida`/`BarramentoRede` (timeout padrão de 10 s), não mantém
-  cópia autoritativa e descarta envelopes destinados a outra identidade.
+A arquitetura completa está em
+[arquitetura-api-rede.md](docs/arquitetura-api-rede.md); em resumo:
+
+- **`nexusmod-network-api`** define `ProvedorRede`, `SessaoRede`,
+  `OpcoesSala`/`OpcoesEntrada`, `MensagemRede` (payload textual opaco),
+  `EstadoSalaRede`/`JogadorRede`, `OuvinteRede`, `AssinaturaRede` e
+  `VersaoProtocolo`, sem dependências do Mermar, Swing, PF4J ou sockets.
+- **`nexusmod-network-rpc`** expõe a API como capability `nexusmod.network`
+  sobre `PluginRpcRequest`/`PluginRpcResponse` correlacionados, com notificações
+  em `nexusmod.network.eventos`; o provedor publica `PluginCapabilityChanged`
+  e o consumidor recebe `FalhaRedeException` explícita quando o provedor falta.
+- **`plugin-nexusmod-network`** implementa o provedor: enquadramento binário
+  4 bytes big-endian + JSON UTF-8, TCP, WebSocket/gateway, heartbeat,
+  prontidão/início/reconexão genéricos e publicação zrok opcional; não conhece
+  regras nem tipos do Mermar. Nesta versão suas classes e recursos são
+  incorporados por shade no JAR do plugin Mermar (provedor embutido via
+  `ServiceLoader`); o módulo permanece no reator para publicação futura como
+  plugin independente.
+- **`mermar-rede-adapter`** preserva o envelope do Mermar (`TipoMensagem`,
+  `partida`, `jogador`, `sequencia`, `payload`) dentro do payload opaco.
+  `ServidorPartida` mantém a autoridade (sala, `ServicoPartida`/`Partida`,
+  identidade, visões autorizadas e `PoliticaJogadorAutomatico`); o cliente
+  local do anfitrião usa a ponte local em processo, e convidados usam a sessão
+  genérica. `AdaptadorProtocoloJson` converte documentos neutros ↔ JSON do
+  host e `AdaptadorPartidaRemota` implementa `PortaPartida` sem cópia
+  autoritativa, descartando envelopes de outra identidade.
+- **`BarramentoRede`** continua sendo o barramento local de entrega à UI, com
+  `Executor` obrigatório injetado (`ExecutorEdtSwing` no plugin); não é o
+  transporte entre computadores.
+- O `EventBus` do host é local entre plugins da mesma instância; mensagens
+  entre computadores trafegam pelo provedor (TCP/WebSocket).
 
 ### Plugin (`plugin-mermar`)
 
@@ -429,7 +458,7 @@ PortaPartida ──(local)  AdaptadorPartidaLocal ──▶ ServicoPartida ─�
 # O núcleo compila e testa isoladamente, sem host/Swing/rede
 mvn -B -f mermar-core/pom.xml clean test
 mvn -B -f mermar-core/pom.xml dependency:tree
-jdeps --ignore-missing-deps --multi-release 25 -summary mermar-core/target/mermar-core-0.0.10.jar
+jdeps --ignore-missing-deps --multi-release 25 -summary mermar-core/target/mermar-core-0.0.11.jar
 # ⇒ somente java.base e java.xml; sem nexusmod-api/slf4j/Swing/PF4J/rede
 grep -R "com.dsg.nexusmod.json\|javax.swing\|java.awt\|org.pf4j\|java.net\|org.slf4j" \
   mermar-core/src/main/java || echo "sem imports proibidos no núcleo"
@@ -446,7 +475,7 @@ O JAR do núcleo pode ser consumido como dependência Maven normal (o exemplo
 <dependency>
   <groupId>com.dsg.nexusmod</groupId>
   <artifactId>mermar-core</artifactId>
-  <version>0.0.10</version>
+  <version>0.0.11</version>
 </dependency>
 ```
 
@@ -474,7 +503,7 @@ controller.atualizarVisao(visaoJ1, null);
 controller.despachar(new EventoJogo.ConfirmarResumo(resumoId));
 ```
 
-Para rede, use `mermar-rede` (`AdaptadorPartidaRemota` sobre `ClientePartida`
+Para rede, use `mermar-rede-adapter` (`AdaptadorPartidaRemota` sobre `ClientePartida`
 e `BarramentoRede`) implementando `PortaPartida`; o núcleo não abre sockets,
 não conhece o host e não depende do adaptador de protocolo. O adaptador de
 apresentação deve executar/entregar respostas fora da thread de UI quando a
@@ -500,7 +529,7 @@ porta for remota, pois `executar` pode aguardar o servidor.
    adaptadores externos à `PortaPartida`/`BarramentoRede`.
 
 O consumidor de referência está em `consumidor-teste/` (projeto Maven
-independente, sem parent, sem `plugin-mermar`, sem `mermar-rede`, sem
+independente, sem parent, sem `plugin-mermar`, sem `mermar-rede-adapter`, sem
 `nexusmod-api` e sem PF4J). Ele carrega o catálogo do JAR do núcleo pelo
 `ClassLoader`, usa `Aleatoriedade`/`Dado` determinísticos e exercita preparação,
 resumo, decisão pendente, movimento, erro de regra, avanço de turno,
@@ -516,7 +545,7 @@ mvn -B -q -pl mermar-core -am install -DskipTests
 mvn -B -f consumidor-teste/pom.xml clean test
 ```
 
-O script também imprime o classpath resolvido (somente `mermar-core-0.0.10.jar`
+O script também imprime o classpath resolvido (somente `mermar-core-0.0.11.jar`
 e JUnit, em escopo de teste) e o SHA-256 do JAR do núcleo. Este consumidor é
 uma prova de reutilização da biblioteca; não é o plugin nem declara cobertura
 completa das regras do jogo base.
@@ -557,9 +586,18 @@ desinstalado.
 
 ```bash
 mvn clean package -DskipTests
-cp plugin-mermar/target/plugin-mermar-0.0.10.jar \
+cp plugin-mermar/target/plugin-mermar-0.0.11.jar \
    ../NexusMod/dist/target/NexusMod-app/plugins/
 ```
+
+O JAR do Mermar é autocontido: incorpora `nexusmod-network-api`,
+`nexusmod-network-rpc` e o provedor `plugin-nexusmod-network` (classes de
+transporte, salas e recursos do zrok) até o provedor ser publicado como plugin
+independente no catálogo. O Mermar não declara `plugin.dependencies`; o
+provedor embutido é localizado via `ServiceLoader` no classloader do plugin.
+Quando o provedor for distribuído separadamente, ele poderá ser removido do
+shade e consumido por RPC (`nexusmod.network`) como no `plugin-oauth`.
+`./mermar.sh` já copia apenas `plugin-mermar-*.jar`.
 
 - Para buildar o plugin, instalar somente ele no host e iniciar o NexusMod:
   `./mermar.sh` (usa o repositório `../NexusMod` por padrão; defina
@@ -584,10 +622,10 @@ valida `plugin.version` contra a tag, compila o plugin, gera o site com
 
 ```bash
 mvn clean package -DskipTests
-python3 scripts/gerar-site.py --jar plugin-mermar/target/plugin-mermar-0.0.10.jar \
+python3 scripts/gerar-site.py --jar plugin-mermar/target/plugin-mermar-0.0.11.jar \
   --properties plugin-mermar/target/classes/plugin.properties --output site
-git tag v0.0.10
-git push origin main v0.0.10
+git tag v0.0.11
+git push origin main v0.0.11
 ```
 
 O plugin está cadastrado no catálogo central (`plugins.xml` em
@@ -677,7 +715,7 @@ Observações de operação:
   jogador fora do turno etc.) são exibidas sem afirmar sucesso.
 - O intervalo de participantes padrão é **2–5** e permanece **provisório**
   (`mermar.sala.intervaloConfirmado=false`); ajuste em
-  `mermar-rede/src/main/resources/mermar/rede.properties` antes de empacotar.
+  `mermar-rede-adapter/src/main/resources/mermar/rede.properties` antes de empacotar.
   A tela sinaliza que o intervalo não foi confirmado.
 - Não há descoberta automática de sala: o IP/porta são informados manualmente.
 - Se a porta estiver bloqueada, libere TCP `45213` no firewall do anfitrião ou
@@ -687,8 +725,8 @@ Observações de operação:
 
 O anfitrião pode expor a sala sem abrir porta no roteador usando o binário
 `zrok2` v2.0.12 embutido no plugin (Linux x86_64, extraído para
-`$XDG_CACHE_HOME/mermar/zrok/v2.0.12/zrok2` ou
-`~/.cache/mermar/zrok/v2.0.12/zrok2`, com fallback para `~/.local/share/...` e
+`$XDG_CACHE_HOME/nexusmod-network/zrok/v2.0.12/zrok2` ou
+`~/.cache/nexusmod-network/zrok/v2.0.12/zrok2`, com fallback para `~/.local/share/...` e
 depois para o diretório temporário). O zrok exige uma conta gratuita
 habilitada uma única vez por usuário; o ambiente fica em
 `~/.zrok2/environment.json`.
@@ -697,8 +735,8 @@ habilitada uma única vez por usuário; o ambiente fica em
 2. Clique em **Publicar para internet**. Na primeira vez o plugin pede o token
    da conta gratuita em <https://zrok.io> e executa
    `zrok2 enable --headless <token>`; depois disso o ambiente já permanece
-   habilitado (o token também pode ser fixado em `MERMAR_ZROK_TOKEN` ou em
-   `mermar.rede.zrok.token`). O plugin sobe um gateway WebSocket local
+   habilitado (o token também pode ser fixado em `NEXUSMOD_NETWORK_ZROK_TOKEN` ou em
+   `nexusmod.network.zrok.token` no provedor). O plugin sobe um gateway WebSocket local
    apontando para o servidor TCP da partida e executa
    `zrok2 share public http://127.0.0.1:<gateway> --headless`, exibindo a URL
    pública (`https://<nome>.shares.zrok.io`) no campo somente leitura.
@@ -715,7 +753,7 @@ Avisos e limitações da publicação:
 - O serviço público `zrok.io` é de terceiros, sem SLA; a URL pública muda a
   cada publicação e o túnel só funciona enquanto o processo estiver ativo. O
   binário e a licença Apache 2.0 estão em
-  `mermar-rede/src/main/resources-bin/mermar/zrok/v2.0.12/` (veja também
+  `plugin-nexusmod-network/src/main/resources-bin/nexusmod-network/zrok/v2.0.12/` (veja também
   `THIRD-PARTY-NOTICES.md` e `scripts/atualizar-zrok.sh`).
 - O tráfego do convidado até o zrok e do anfitrião até o zrok é cifrado pelo
   zrok (HTTPS/WSS); entre o gateway local e o servidor da partida o tráfego é
@@ -729,10 +767,14 @@ Avisos e limitações da publicação:
   republique antes de iniciar a partida.
 - A senha de sala é verificada apenas na entrada de novos jogadores; a
   reconexão usa a identidade/token já salvos.
-- Configuração em `mermar-rede/src/main/resources/mermar/rede.properties`
-  (`mermar.rede.publicacao.habilitada`, `mermar.rede.publicacao.timeoutMs`,
-  `mermar.rede.zrok.token`, `mermar.rede.zrok.binario`). `habilitada=false`
-  esconde o botão; o token também pode vir da variável `MERMAR_ZROK_TOKEN`.
+- Configuração do provedor em
+  `plugin-nexusmod-network/src/main/resources/nexusmod-network/rede.properties`
+  (`nexusmod.network.publicacao.habilitada`, `nexusmod.network.publicacao.timeoutMs`,
+  `nexusmod.network.zrok.token`, `nexusmod.network.zrok.binario`). `habilitada=false`
+  esconde o botão; o token também pode vir da variável
+  `NEXUSMOD_NETWORK_ZROK_TOKEN`. Os timeouts de heartbeat do provedor usam
+  `nexusmod.network.timeoutConexaoMs`, `nexusmod.network.intervaloHeartbeatMs`
+  e `nexusmod.network.timeoutInatividadeMs`.
 
 ## O que a tela atual faz (e o que não faz)
 
@@ -1235,7 +1277,7 @@ A refatoração MVC acrescentou ainda cobertura neutra no núcleo
 (`ApresentacaoPrivacidadeECicloVidaTest`, `AdaptadorPartidaRemotaTest`,
 `BarramentoRedeAssinaturaTest`, além dos testes de rede e caracterização de
 `ConsistenciaRedeFase14Test`/`PartidaCompletaRedeTest`). O consumidor isolado
-`consumidor-teste` roda fora do reator com o JAR `mermar-core-0.0.10.jar` e
+`consumidor-teste` roda fora do reator com o JAR `mermar-core-0.0.11.jar` e
 JUnit, sem plugin, host ou rede; o comando e o resultado estão na seção
 [Arquitetura MVC e consumo da biblioteca](#arquitetura-mvc-e-consumo-da-biblioteca).
 
@@ -1265,8 +1307,8 @@ as limitações do ambiente estão em
    telas continuam sendo Swing/PF4J no plugin.
 5. **Biblioteca e limites verificados:** `mermar-core` pode jogar localmente sem
    plugin/host/rede para o que está demonstrado no consumidor; a rede continua
-   opcional em `mermar-rede` (que depende de `nexusmod-api` apenas no adaptador
-   de protocolo JSON do host), o plugin continua sendo o artefato PF4J e não há
+   opcional em `mermar-rede-adapter` sobre `nexusmod-network-api` (o provedor
+   genérico `plugin-nexusmod-network` não depende do Mermar), o plugin continua sendo o artefato PF4J e não há
    publicação remota/Maven Central. Alguns overloads/wrappers package-private
    mantidos para a suíte de caracterização legada (`Partida.aplicarComando` com
    `ObjetoJson`, wrappers de jogador passivo em `ServidorPartida`) continuam

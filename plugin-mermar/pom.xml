@@ -6,7 +6,7 @@
 	<parent>
 		<groupId>com.dsg.nexusmod</groupId>
 		<artifactId>plugin-mermar-parent</artifactId>
-		<version>0.0.10</version>
+		<version>0.0.11</version>
 		<relativePath>../pom.xml</relativePath>
 	</parent>
 	<artifactId>plugin-mermar</artifactId>
@@ -27,7 +27,15 @@
 		</dependency>
 		<dependency>
 			<groupId>com.dsg.nexusmod</groupId>
-			<artifactId>mermar-rede</artifactId>
+			<artifactId>mermar-rede-adapter</artifactId>
+		</dependency>
+		<dependency>
+			<groupId>com.dsg.nexusmod</groupId>
+			<artifactId>nexusmod-network-api</artifactId>
+		</dependency>
+		<dependency>
+			<groupId>com.dsg.nexusmod</groupId>
+			<artifactId>nexusmod-network-rpc</artifactId>
 		</dependency>
 		<dependency>
 			<groupId>com.dsg.nexusmod</groupId>
@@ -44,6 +52,11 @@
 		<dependency>
 			<groupId>org.junit.jupiter</groupId>
 			<artifactId>junit-jupiter</artifactId>
+		</dependency>
+		<dependency>
+			<groupId>com.dsg.nexusmod</groupId>
+			<artifactId>plugin-nexusmod-network</artifactId>
+			<version>${project.version}</version>
 		</dependency>
 	</dependencies>
 
@@ -78,7 +91,10 @@
 							<artifactSet>
 								<includes>
 									<include>com.dsg.nexusmod:mermar-core</include>
-									<include>com.dsg.nexusmod:mermar-rede</include>
+									<include>com.dsg.nexusmod:mermar-rede-adapter</include>
+									<include>com.dsg.nexusmod:nexusmod-network-api</include>
+									<include>com.dsg.nexusmod:nexusmod-network-rpc</include>
+									<include>com.dsg.nexusmod:plugin-nexusmod-network</include>
 								</includes>
 							</artifactSet>
 							<filters>
@@ -90,10 +106,35 @@
 									</excludes>
 								</filter>
 								<filter>
-									<artifact>com.dsg.nexusmod:mermar-rede</artifact>
+									<artifact>com.dsg.nexusmod:mermar-rede-adapter</artifact>
 									<excludes>
 										<exclude>META-INF/MANIFEST.MF</exclude>
 										<exclude>META-INF/maven/**</exclude>
+									</excludes>
+								</filter>
+								<filter>
+									<artifact>com.dsg.nexusmod:nexusmod-network-api</artifact>
+									<excludes>
+										<exclude>META-INF/MANIFEST.MF</exclude>
+										<exclude>META-INF/maven/**</exclude>
+									</excludes>
+								</filter>
+								<filter>
+									<artifact>com.dsg.nexusmod:nexusmod-network-rpc</artifact>
+									<excludes>
+										<exclude>META-INF/MANIFEST.MF</exclude>
+										<exclude>META-INF/maven/**</exclude>
+									</excludes>
+								</filter>
+								<filter>
+									<artifact>com.dsg.nexusmod:plugin-nexusmod-network</artifact>
+									<excludes>
+										<exclude>plugin.properties</exclude>
+										<exclude>META-INF/MANIFEST.MF</exclude>
+										<exclude>META-INF/maven/**</exclude>
+										<exclude>META-INF/extensions.idx</exclude>
+										<exclude>com/dsg/nexusmod/network/provedor/PluginRede*.class</exclude>
+										<exclude>com/dsg/nexusmod/network/provedor/RedeExtension*.class</exclude>
 									</excludes>
 								</filter>
 							</filters>

@@ -82,7 +82,7 @@ final class MermarEstadoJogo {
 				session.put(CHAVE_SESSAO, novo);
 				return novo;
 			});
-			estado.services = services;
+			estado.definirServicos(services);
 			return estado;
 		}
 	}
@@ -105,19 +105,23 @@ final class MermarEstadoJogo {
 				if (candidato != null && existente != candidato) {
 					candidato.encerrar();
 				}
-				existente.services = services;
+				existente.definirServicos(services);
 				return existente;
 			}
 			if (candidato != null) {
-				candidato.services = services;
+				candidato.definirServicos(services);
 				session.put(CHAVE_SESSAO, candidato);
 				return candidato;
 			}
 			MermarEstadoJogo novo = new MermarEstadoJogo(CatalogoXml.carregar());
-			novo.services = services;
+			novo.definirServicos(services);
 			session.put(CHAVE_SESSAO, novo);
 			return novo;
 		}
+	}
+
+	private void definirServicos(PluginServices services) {
+		this.services = services;
 	}
 
 	long iniciadoEmEpochMs() {

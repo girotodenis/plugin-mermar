@@ -5,13 +5,16 @@
 	<modelVersion>4.0.0</modelVersion>
 	<groupId>com.dsg.nexusmod</groupId>
 	<artifactId>plugin-mermar-parent</artifactId>
-	<version>0.0.10</version>
+	<version>0.0.11</version>
 	<packaging>pom</packaging>
 	<name>NexusMod plugin - Mermar (reator)</name>
 
 	<modules>
+		<module>nexusmod-network-api</module>
+		<module>nexusmod-network-rpc</module>
+		<module>plugin-nexusmod-network</module>
 		<module>mermar-core</module>
-		<module>mermar-rede</module>
+		<module>mermar-rede-adapter</module>
 		<module>plugin-mermar</module>
 	</modules>
 
@@ -30,6 +33,21 @@
 		<dependencies>
 			<dependency>
 				<groupId>com.dsg.nexusmod</groupId>
+				<artifactId>nexusmod-network-api</artifactId>
+				<version>${project.version}</version>
+			</dependency>
+			<dependency>
+				<groupId>com.dsg.nexusmod</groupId>
+				<artifactId>nexusmod-network-rpc</artifactId>
+				<version>${project.version}</version>
+			</dependency>
+			<dependency>
+				<groupId>com.dsg.nexusmod</groupId>
+				<artifactId>mermar-rede-adapter</artifactId>
+				<version>${project.version}</version>
+			</dependency>
+			<dependency>
+				<groupId>com.dsg.nexusmod</groupId>
 				<artifactId>mermar-core</artifactId>
 				<version>${project.version}</version>
 			</dependency>
@@ -40,11 +58,6 @@
 				<type>test-jar</type>
 				<classifier>tests</classifier>
 				<scope>test</scope>
-			</dependency>
-			<dependency>
-				<groupId>com.dsg.nexusmod</groupId>
-				<artifactId>mermar-rede</artifactId>
-				<version>${project.version}</version>
 			</dependency>
 			<dependency>
 				<groupId>com.dsg.nexusmod</groupId>

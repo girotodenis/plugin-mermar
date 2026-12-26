@@ -1,8 +1,10 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-# Builda o plugin-mermar, deixa o NexusMod com somente o plugin-mermar
-# instalado/atualizado e inicia a aplicação montada no repositório do host.
+# Builda o plugin-mermar (com o provedor de rede embutido), deixa o NexusMod
+# com o plugin instalado/atualizado e inicia a aplicação montada no repositório
+# do host. O módulo plugin-nexusmod-network continua no reator para a futura
+# publicação como plugin independente.
 ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 NEXUSMOD_HOME="${NEXUSMOD_HOME:-$ROOT_DIR/../NexusMod}"
 APP_HOME="$NEXUSMOD_HOME/dist/target/NexusMod-app"
@@ -37,7 +39,7 @@ if [ ! -d "$APP_HOME" ] || [ ! -f "$APP_JAR" ]; then
   mvn -B -f "$NEXUSMOD_HOME/pom.xml" clean install -DskipTests
 fi
 
-echo "==> Removendo plugins instalados e copiando somente o plugin-mermar atualizado..."
+echo "==> Removendo plugins instalados e copiando plugin-mermar..."
 mkdir -p "$PLUGINS_DIR"
 find "$PLUGINS_DIR" -maxdepth 1 -type f -name '*.jar' -delete
 cp -f "$PLUGIN_JAR" "$PLUGINS_DIR/"
