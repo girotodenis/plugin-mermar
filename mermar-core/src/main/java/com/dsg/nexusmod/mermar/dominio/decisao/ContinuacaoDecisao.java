@@ -37,6 +37,7 @@ public sealed interface ContinuacaoDecisao
 		ContinuacaoDecisao.ContinuacaoMercanteGloriaNavegacao, ContinuacaoDecisao.ContinuacaoMercanteArma,
 		ContinuacaoDecisao.ContinuacaoMercanteCarga, ContinuacaoDecisao.ContinuacaoMercanteGloriaIcones,
 		ContinuacaoDecisao.ContinuacaoMercanteMitigacaoGloria, ContinuacaoDecisao.ContinuacaoMercanteManterCarga,
+		ContinuacaoDecisao.ContinuacaoMercanteMitigacaoImpactoEspecialista,
 		ContinuacaoDecisao.ContinuacaoCombateInicioGloria,
 		ContinuacaoDecisao.ContinuacaoCombateDeclaracao, ContinuacaoDecisao.ContinuacaoCombatePuas,
 		ContinuacaoDecisao.ContinuacaoCombateGloriaNavegacao, ContinuacaoDecisao.ContinuacaoCombateGloriaDados,
@@ -46,6 +47,7 @@ public sealed interface ContinuacaoDecisao
 		ContinuacaoDecisao.ContinuacaoCombateCascoReforcado,
 		ContinuacaoDecisao.ContinuacaoCombateHabilidadeMudarLocal,
 		ContinuacaoDecisao.ContinuacaoCombateReacaoImpacto,
+		ContinuacaoDecisao.ContinuacaoCombateMitigacaoImpactoEspecialista,
 		ContinuacaoDecisao.ContinuacaoCombateEvitarAbordagem,
 		ContinuacaoDecisao.ContinuacaoCombateAjusteSucessosNavegacao {
 
@@ -291,6 +293,20 @@ public sealed interface ContinuacaoDecisao
 	}
 
 	/**
+	 * Continua a decisão de cancelamento de impacto do especialista no ataque
+	 * mercante identificado (ex.: Mestre atirador em {@code CANHOES}).
+	 */
+	record ContinuacaoMercanteMitigacaoImpactoEspecialista(long identidadeAtaque, String jogadorId,
+			LocalImpacto local, String nomeEspecialista) implements ContinuacaoDecisao {
+
+		public ContinuacaoMercanteMitigacaoImpactoEspecialista {
+			Objects.requireNonNull(jogadorId, "jogador é obrigatório");
+			Objects.requireNonNull(local, "local é obrigatório");
+			nomeEspecialista = Objects.requireNonNullElse(nomeEspecialista, "");
+		}
+	}
+
+	/**
 	 * Continua a escolha de início do combate naval de uma carta de glória
 	 * (ex.: Neblina): a opção escolhida é a ação de combate protegida ou
 	 * {@code NAO_USAR}.
@@ -426,6 +442,23 @@ public sealed interface ContinuacaoDecisao
 			Objects.requireNonNull(alvoId, "alvo é obrigatório");
 			Objects.requireNonNull(origemId, "origem é obrigatória");
 			Objects.requireNonNull(local, "local é obrigatório");
+		}
+	}
+
+	/**
+	 * Continua a decisão de cancelamento de impacto do especialista no combate
+	 * naval no índice informado (ex.: Mestre atirador em {@code CANHOES}).
+	 */
+	record ContinuacaoCombateMitigacaoImpactoEspecialista(int indiceImpacto, String jogadorId,
+			LocalImpacto local, String nomeEspecialista) implements ContinuacaoDecisao {
+
+		public ContinuacaoCombateMitigacaoImpactoEspecialista {
+			if (indiceImpacto < 0) {
+				throw new IllegalArgumentException("Índice de impacto inválido: " + indiceImpacto);
+			}
+			Objects.requireNonNull(jogadorId, "jogador é obrigatório");
+			Objects.requireNonNull(local, "local é obrigatório");
+			nomeEspecialista = Objects.requireNonNullElse(nomeEspecialista, "");
 		}
 	}
 

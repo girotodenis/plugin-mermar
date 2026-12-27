@@ -170,6 +170,12 @@ public final class Partida {
 	public static final String DECISAO_MERCANTE_MITIGACAO_GLORIA = "MERCANTE_GLORIA_MITIGACAO_";
 	/** Prefixo da decisão reativa de glória a um impacto de canhão no combate naval. */
 	public static final String DECISAO_COMBATE_REACAO_IMPACTO = "COMBATE_REACAO_IMPACTO_";
+	/** Prefixo da decisão de cancelamento de impacto por especialista no combate naval. */
+	public static final String DECISAO_COMBATE_ESPECIALISTA_IMPACTO = "COMBATE_ESPECIALISTA_IMPACTO_";
+	/** Prefixo da decisão de cancelamento de impacto por especialista no ataque mercante. */
+	public static final String DECISAO_MERCANTE_ESPECIALISTA_IMPACTO = "MERCANTE_ESPECIALISTA_IMPACTO_";
+	/** Opção para confirmar o cancelamento de impacto pelo especialista. */
+	public static final String OPCAO_USAR_ESPECIALISTA_IMPACTO = "USAR_ESPECIALISTA_IMPACTO";
 	/** Prefixo da decisão reativa de glória à abordagem bem-sucedida no combate naval. */
 	public static final String DECISAO_COMBATE_EVITAR_ABORDAGEM = "COMBATE_EVITAR_ABORDAGEM_";
 	/** Prefixo da decisão reativa de glória após disputa de Navegação com fuga. */
@@ -1988,6 +1994,8 @@ public final class Partida {
 		boolean janelaGloriaIconesConcluida;
 		boolean mitigacaoGloriaConcluida;
 		boolean especialistaNavegacaoUsado;
+		boolean especialistaImpactoDecidido;
+		boolean especialistaImpactoUsado;
 		final Set<String> mitigacoesGloriaAvaliadas = new HashSet<>();
 		MitigacaoGloria mitigacaoGloria;
 		ResolucaoAtaqueMercante resolucao;
@@ -2526,6 +2534,69 @@ public final class Partida {
 				&& possuiEspecialistaRerrolarNavegacao(jogadorId, ContextoUso.COMBATE_NAVAL);
 	}
 
+	/**
+	 * Localiza a capacidade de cancelamento de impacto de especialista do jogador
+	 * para o local e contexto informados (ex.: Mestre atirador em {@code CANHOES}).
+	 */
+	private Optional<EfeitoMitigacaoImpactoEspecialista> mitigacaoImpactoEspecialistaDe(String jogadorId,
+			LocalImpacto local, ContextoUso contexto) {
+		if (jogadorId == null || local == null || preparacao == null) {
+			return Optional.empty();
+		}
+		for (Especialista especialista : especialistasDe(jogadorId)) {
+			if (!especialista.efeitoProvisorioAplicavel()) {
+				continue;
+			}
+			Optional<EfeitoMitigacaoImpactoEspecialista> capacidade = RegistroEspecialistas.PADRAO
+					.capacidade(especialista.tipo(), EfeitoMitigacaoImpactoEspecialista.class);
+			if (capacidade.isPresent() && capacidade.get().podeMitigarImpactoEm(local, contexto)) {
+				return capacidade;
+			}
+		}
+		return Optional.empty();
+	}
+
+	/** Texto das imunidades de efeito declaradas pelos especialistas do jogador. */
+	private String nomesImunidadesEspecialista(String jogadorId) {
+		List<String> nomes = new ArrayList<>();
+		for (Especialista especialista : especialistasDe(jogadorId)) {
+			Optional<ImunidadeEfeitoEspecialista> imunidade = RegistroEspecialistas.PADRAO
+					.capacidade(especialista.tipo(), ImunidadeEfeitoEspecialista.class);
+			if (imunidade.isEmpty()) {
+				continue;
+			}
+			for (String codigo : imunidade.get().efeitosImunizados()) {
+				String nome = nomeEfeitoImunizado(codigo);
+				if (!nomes.contains(nome)) {
+					nomes.add(nome);
+				}
+			}
+		}
+		return String.join(" e ", nomes);
+	}
+
+	/** Rótulo do especialista do jogador que concede imunidade ao efeito informado. */
+	private String rotuloEspecialistaImune(String jogadorId, String codigoEfeito) {
+		for (Especialista especialista : especialistasDe(jogadorId)) {
+			Optional<ImunidadeEfeitoEspecialista> imunidade = RegistroEspecialistas.PADRAO
+					.capacidade(especialista.tipo(), ImunidadeEfeitoEspecialista.class);
+			if (imunidade.isPresent() && imunidade.get().efeitosImunizados().contains(codigoEfeito)) {
+				return imunidade.get().rotuloImunidade();
+			}
+		}
+		return "";
+	}
+
+	private static String nomeEfeitoImunizado(String codigo) {
+		if (EfeitoCarta.RERROLAR_CANHAO.equals(codigo)) {
+			return "Rerrolar canhão";
+		}
+		if (EfeitoCarta.TIRO_FROUXO.equals(codigo)) {
+			return "Tiro frouxo";
+		}
+		return codigo == null ? "" : codigo;
+	}
+
 	private void registrarRerrolagemGloria(String jogadorId, Carta carta, TestePericia teste,
 			List<Integer> indices) {
 		registrarRerrolagemGloria(jogadorId, carta, teste, indices, null, false);
@@ -2956,6 +3027,40 @@ public final class Partida {
 		}
 	}
 
+	/**
+	 * Oferece ao especialista do jogador cancelar 1 impacto nos canhões no ataque
+	 * mercante (ex.: Mestre atirador). Só abre quando ainda há impacto em
+	 * {@code CANHOES} disponível, o uso do ataque não foi decidido e a
+	 * capacidade aceita o contexto {@code ATAQUE_MERCANTE}.
+	 */
+	private boolean abrirJanelaMitigacaoImpactoEspecialistaMercante(AtaqueMercante ataque) {
+		if (ataque.especialistaImpactoDecidido || ataque.especialistaImpactoUsado) {
+			return false;
+		}
+		if (impactosDisponiveisAtaque(ataque).getOrDefault(LocalImpacto.CANHOES, 0) <= 0) {
+			return false;
+		}
+		Optional<EfeitoMitigacaoImpactoEspecialista> capacidade = mitigacaoImpactoEspecialistaDe(
+				ataque.jogadorId, LocalImpacto.CANHOES, ContextoUso.ATAQUE_MERCANTE);
+		if (capacidade.isEmpty()) {
+			return false;
+		}
+		String nome = capacidade.get().rotuloMitigacaoImpacto();
+		String imunidades = nomesImunidadesEspecialista(ataque.jogadorId);
+		String sufixoImunidade = imunidades.isBlank() ? ""
+				: " O portador é imune a " + imunidades + ".";
+		String descricao = nome + ": cancelar 1 impacto nos canhões no ataque mercante"
+				+ " (1 uso por ataque mercante; uso restante: 1)?" + sufixoImunidade;
+		List<String> opcoes = List.of(OPCAO_USAR_ESPECIALISTA_IMPACTO, OPCAO_NAO_USAR);
+		abrirDecisaoTipada(DECISAO_MERCANTE_ESPECIALISTA_IMPACTO + (proximoIdDecisao++), ataque.jogadorId,
+				descricao, opcoes, List.of(),
+				new ContinuacaoDecisao.ContinuacaoMercanteMitigacaoImpactoEspecialista(ataque.identidade,
+						ataque.jogadorId, LocalImpacto.CANHOES, nome),
+				ValidadorDecisao.EXIGIR_OPCAO,
+				AposResolver.AVANCAR_TURNO_SE_SEM_ACOES);
+		return true;
+	}
+
 	private void resolverAtaqueMercante(AtaqueMercante ataque) {
 		if (ataque != ataqueMercante) {
 			return;
@@ -2966,6 +3071,9 @@ public final class Partida {
 				return;
 			}
 			if (abrirJanelaGloriaIconesMercante(ataque)) {
+				return;
+			}
+			if (abrirJanelaMitigacaoImpactoEspecialistaMercante(ataque)) {
 				return;
 			}
 			Map<LocalImpacto, Integer> impactos = new EnumMap<>(LocalImpacto.class);
@@ -7759,6 +7867,8 @@ public final class Partida {
 				executarMercanteGloriaIcones(escolha, opcao);
 			case ContinuacaoDecisao.ContinuacaoMercanteMitigacaoGloria escolha ->
 				executarMercanteMitigacaoGloria(escolha, opcao);
+			case ContinuacaoDecisao.ContinuacaoMercanteMitigacaoImpactoEspecialista escolha ->
+				executarMercanteMitigacaoImpactoEspecialista(escolha, opcao);
 			case ContinuacaoDecisao.ContinuacaoMercanteManterCarga escolha ->
 				executarMercanteManterCarga(escolha, opcao);
 			case ContinuacaoDecisao.ContinuacaoCombateInicioGloria escolha ->
@@ -7786,6 +7896,8 @@ public final class Partida {
 				executarCombateHabilidadeMudarLocal(escolha, opcao);
 			case ContinuacaoDecisao.ContinuacaoCombateReacaoImpacto escolha ->
 				executarCombateReacaoImpacto(escolha, opcao);
+			case ContinuacaoDecisao.ContinuacaoCombateMitigacaoImpactoEspecialista escolha ->
+				executarCombateMitigacaoImpactoEspecialista(escolha, opcao);
 			case ContinuacaoDecisao.ContinuacaoCombateEvitarAbordagem escolha ->
 				executarCombateEvitarAbordagem(escolha, opcao);
 			case ContinuacaoDecisao.ContinuacaoCombateAjusteSucessosNavegacao escolha ->
@@ -8168,6 +8280,33 @@ public final class Partida {
 		resolverAtaqueMercante(ataque);
 	}
 
+	private void executarMercanteMitigacaoImpactoEspecialista(
+			ContinuacaoDecisao.ContinuacaoMercanteMitigacaoImpactoEspecialista escolha, String opcao) {
+		AtaqueMercante ataque = ataqueMercantePorIdentidade(escolha.identidadeAtaque());
+		if (ataque == null) {
+			return;
+		}
+		ataque.especialistaImpactoDecidido = true;
+		if (OPCAO_USAR_ESPECIALISTA_IMPACTO.equals(opcao) && !ataque.especialistaImpactoUsado) {
+			boolean disponivel = mitigacaoImpactoEspecialistaDe(ataque.jogadorId, escolha.local(),
+					ContextoUso.ATAQUE_MERCANTE).isPresent()
+					&& impactosDisponiveisAtaque(ataque).getOrDefault(escolha.local(), 0) > 0;
+			if (!disponivel) {
+				throw new RegraJogoException(RegraJogoException.DECISAO_INVALIDA,
+						escolha.nomeEspecialista()
+								+ " não pode cancelar outro impacto neste ataque mercante");
+			}
+			ataque.especialistaImpactoUsado = true;
+			ataque.impactosCancelados.merge(escolha.local(), 1, Integer::sum);
+			String detalhe = escolha.nomeEspecialista() + ": 1 impacto nos "
+					+ rotuloLocalImpacto(escolha.local())
+					+ " cancelado no ataque mercante (1 uso por ataque mercante)";
+			registrarEventoPublico(ataque.jogadorId, "ESPECIALISTA", detalhe);
+			registrarMensagemPrivada(ataque.jogadorId, detalhe);
+		}
+		resolverAtaqueMercante(ataque);
+	}
+
 	private void executarMercanteManterCarga(ContinuacaoDecisao.ContinuacaoMercanteManterCarga escolha,
 			String opcao) {
 		AtaqueMercante ataque = ataqueMercantePorIdentidade(escolha.identidadeAtaque());
@@ -8389,7 +8528,7 @@ public final class Partida {
 	}
 
 	private boolean jogadorImuneAEfeito(String jogadorId, String codigoEfeito) {
-		if (jogadorId == null || codigoEfeito == null) {
+		if (jogadorId == null || codigoEfeito == null || !jogadores.contains(jogadorId)) {
 			return false;
 		}
 		List<EstrategiaEspecialista> estrategias = new ArrayList<>();
@@ -8540,11 +8679,18 @@ public final class Partida {
 						"Reação impedida pelas modificações do atacante: "
 								+ rotulosModificacoes(impeditivas));
 			}
+			String nome = nomeCartaGloria(gloria);
+			if (jogadores.contains(escolha.origemId())
+					&& jogadorImuneAEfeito(escolha.origemId(), gloria.efeitoCodigo())) {
+				String rotuloImune = rotuloEspecialistaImune(escolha.origemId(), gloria.efeitoCodigo());
+				throw new RegraJogoException(RegraJogoException.DECISAO_INVALIDA,
+						"Reação impedida: o atacante " + escolha.origemId() + " é imune a " + nome
+								+ (rotuloImune.isBlank() ? "" : " (" + rotuloImune + ")"));
+			}
 			boolean refletir = tipo == EfeitoReacaoImpacto.Tipo.REFLETIR;
 			maquinaCombateNaval.reagirImpacto(escolha.indiceImpacto(), refletir);
 			preparacao.removerCartaGloria(escolha.alvoId(), cartaId)
 					.ifPresent(descartada -> descartarCartaGloria(escolha.alvoId(), descartada));
-			String nome = nomeCartaGloria(gloria);
 			String detalhe = refletir
 					? nome + ": impacto de " + escolha.origemId() + " em " + escolha.alvoId() + " ("
 							+ escolha.local().name() + ") cancelado e refletido ao atacante "
@@ -8564,6 +8710,34 @@ public final class Partida {
 					gloria.efeitoCodigo(), detalhe, extra));
 			registrarEventoCombate(escolha.alvoId(), "COMBATE_REACAO_GLORIA", detalhe);
 			registrarMensagemPrivada(escolha.alvoId(), detalhe);
+		}
+		continuarCombate();
+	}
+
+	/**
+	 * Executa a decisão de cancelamento de impacto pelo especialista no combate
+	 * naval: valida a capacidade, o local e o uso único da batalha, marca o
+	 * impacto como cancelado na máquina e registra evento público e mensagem
+	 * privada.
+	 */
+	private void executarCombateMitigacaoImpactoEspecialista(
+			ContinuacaoDecisao.ContinuacaoCombateMitigacaoImpactoEspecialista escolha, String opcao) {
+		if (OPCAO_USAR_ESPECIALISTA_IMPACTO.equals(opcao)) {
+			boolean disponivel = !estadoCombateNaval.especialistasImpactoUsados()
+					.contains(escolha.jogadorId())
+					&& mitigacaoImpactoEspecialistaDe(escolha.jogadorId(), escolha.local(),
+							ContextoUso.COMBATE_NAVAL).isPresent();
+			if (!disponivel) {
+				throw new RegraJogoException(RegraJogoException.DECISAO_INVALIDA,
+						escolha.nomeEspecialista() + " não pode cancelar outro impacto nesta batalha");
+			}
+			ImpactoPendente imp = maquinaCombateNaval.cancelarImpactoPorEspecialista(
+					escolha.indiceImpacto(), escolha.nomeEspecialista());
+			String detalhe = escolha.nomeEspecialista() + ": impacto de " + imp.origemId + " em "
+					+ imp.alvoId + " nos " + rotuloLocalImpacto(escolha.local())
+					+ " cancelado (1 uso por batalha)";
+			registrarEventoCombate(imp.alvoId, "COMBATE_ESPECIALISTA", detalhe);
+			registrarMensagemPrivada(imp.alvoId, detalhe);
 		}
 		continuarCombate();
 	}
@@ -10116,6 +10290,8 @@ public final class Partida {
 			case PassoCombate.PedidoDecisaoLocalImpacto pedido -> abrirJanelaLocalImpacto(pedido);
 			case PassoCombate.PedidoDecisaoCascoReforcado pedido -> abrirJanelaCascoReforcado(pedido);
 			case PassoCombate.PedidoDecisaoHabilidadeMudarLocal pedido -> abrirJanelaHabilidadeMudarLocal(pedido);
+			case PassoCombate.PedidoDecisaoMitigacaoImpactoEspecialista pedido ->
+				abrirJanelaMitigacaoImpactoEspecialista(pedido);
 			case PassoCombate.PedidoDecisaoReacaoImpacto pedido -> abrirJanelaReacaoImpacto(pedido);
 			case PassoCombate.PedidoDecisaoEvitarAbordagem pedido -> abrirJanelaEvitarAbordagem(pedido);
 			case PassoCombate.PedidoDecisaoAjusteSucessosNavegacao pedido ->
@@ -10223,10 +10399,14 @@ public final class Partida {
 					+ " (que declarou ATIRAR).";
 		}
 		boolean oponenteImune = jogadorImuneAEfeito(oponenteId, EfeitoCarta.RERROLAR_CANHAO);
+		String rotuloImune = oponenteImune
+				? rotuloEspecialistaImune(oponenteId, EfeitoCarta.RERROLAR_CANHAO) : "";
 		return "Rerrolar canhão: ao atirar, repetir todo o seu teste de Navegação ou obrigar o oponente "
 				+ "a repetir o dele."
 				+ (oponenteImune
-						? " O oponente é imune a Rerrolar canhão: só é possível repetir o próprio teste."
+						? " O oponente é imune a Rerrolar canhão"
+								+ (rotuloImune.isBlank() ? "" : " (" + rotuloImune + ")")
+								+ ": só é possível repetir o próprio teste."
 						: "");
 	}
 
@@ -10315,6 +10495,31 @@ public final class Partida {
 	 * atacante possui modificação impeditiva), retoma a fila de impactos sem abrir
 	 * decisão e o impacto original é aplicado ao alvo.
 	 */
+	/**
+	 * Abre a decisão de cancelamento de impacto pelo especialista do alvo (ex.:
+	 * Mestre atirador em {@code CANHOES}). A máquina só pede quando a capacidade
+	 * aceita o local e o uso único da batalha está disponível.
+	 */
+	private void abrirJanelaMitigacaoImpactoEspecialista(
+			PassoCombate.PedidoDecisaoMitigacaoImpactoEspecialista pedido) {
+		ImpactoPendente imp = pedido.impacto();
+		String nome = mitigacaoImpactoEspecialistaDe(imp.alvoId, pedido.local(), ContextoUso.COMBATE_NAVAL)
+				.map(EfeitoMitigacaoImpactoEspecialista::rotuloMitigacaoImpacto)
+				.orElse("Mestre atirador");
+		String imunidades = nomesImunidadesEspecialista(imp.alvoId);
+		String sufixoImunidade = imunidades.isBlank() ? ""
+				: " O portador é imune a " + imunidades + ".";
+		String descricao = nome + ": cancelar o impacto de " + imp.origemId + " em " + imp.alvoId
+				+ " nos " + rotuloLocalImpacto(pedido.local())
+				+ " (1 uso por batalha; uso restante: 1)?" + sufixoImunidade;
+		String id = DECISAO_COMBATE_ESPECIALISTA_IMPACTO + (proximoIdDecisao++);
+		abrirDecisaoTipada(id, imp.alvoId, descricao,
+				List.of(OPCAO_USAR_ESPECIALISTA_IMPACTO, OPCAO_NAO_USAR), List.of(),
+				new ContinuacaoDecisao.ContinuacaoCombateMitigacaoImpactoEspecialista(pedido.indiceImpacto(),
+						imp.alvoId, pedido.local(), nome),
+				new ValidadorDecisao.ValidadorCombateParticipante(imp.alvoId, false), AposResolver.NENHUM);
+	}
+
 	private void abrirJanelaReacaoImpacto(PassoCombate.PedidoDecisaoReacaoImpacto pedido) {
 		ImpactoPendente imp = pedido.impacto();
 		List<String> opcoesReacao = opcoesReacaoImpacto(imp.alvoId, imp.origemId, pedido.local(),
@@ -10352,6 +10557,14 @@ public final class Partida {
 			if (!impeditivas.isEmpty()) {
 				registrarMensagemPrivada(alvoId, nomeCartaGloria(disponivel.gloria())
 						+ ": reação impedida — atacante usa " + rotulosModificacoes(impeditivas));
+				continue;
+			}
+			if (jogadores.contains(origemId)
+					&& jogadorImuneAEfeito(origemId, disponivel.gloria().efeitoCodigo())) {
+				String nome = nomeCartaGloria(disponivel.gloria());
+				String rotuloImune = rotuloEspecialistaImune(origemId, disponivel.gloria().efeitoCodigo());
+				registrarMensagemPrivada(alvoId, nome + ": reação impedida — o atacante é imune a " + nome
+						+ (rotuloImune.isBlank() ? "" : " (" + rotuloImune + ")"));
 				continue;
 			}
 			for (EfeitoReacaoImpacto.Tipo tipo : TIPOS_REACAO_IMPLEMENTADOS) {
@@ -10848,6 +11061,7 @@ public final class Partida {
 		estadoCombateNaval.limparGanchosDaRodada();
 		estadoCombateNaval.limparDecisaoAbordagem();
 		estadoCombateNaval.limparAjusteSucessosOportunidades();
+		estadoCombateNaval.limparEspecialistasImpactoUsados();
 		maquinaCombateNaval.encerrarEtapa();
 		Runnable continuacao = aoTerminarCombate;
 		aoTerminarCombate = null;
@@ -13287,6 +13501,13 @@ public final class Partida {
 		@Override
 		public boolean podeRerrolarNavegacaoEspecialista(String jogadorId) {
 			return partida.podeRerrolarNavegacaoEspecialistaCombate(jogadorId);
+		}
+
+		@Override
+		public boolean podeMitigarImpactoEspecialista(String alvoId, LocalImpacto local) {
+			return !partida.estadoCombateNaval.especialistasImpactoUsados().contains(alvoId)
+					&& partida.mitigacaoImpactoEspecialistaDe(alvoId, local, ContextoUso.COMBATE_NAVAL)
+							.isPresent();
 		}
 
 		@Override

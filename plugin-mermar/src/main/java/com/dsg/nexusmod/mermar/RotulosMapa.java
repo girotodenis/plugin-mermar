@@ -120,6 +120,9 @@ final class RotulosMapa {
 		if ("ESPECIALISTA_NAVEGACAO".equals(limpo)) {
 			return "MESTRE EM VELEJAR";
 		}
+		if ("USAR_ESPECIALISTA_IMPACTO".equals(limpo)) {
+			return "USAR MESTRE ATIRADOR";
+		}
 		String chave = limpo.startsWith("OPCAO_") ? limpo.substring("OPCAO_".length()) : limpo;
 		return chave.replace('_', ' ').trim().replace("NAO", "NÃO").toUpperCase(Locale.ROOT);
 	}

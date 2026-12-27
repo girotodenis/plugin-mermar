@@ -330,8 +330,20 @@ final class AjudaContextual {
 		if (id.startsWith("COMBATE_REACAO_IMPACTO_")) {
 			return """
 					• Reação de carta a impacto de canhão: Tiro frouxo cancela 1 impacto recebido e o reflete ao atacante no mesmo local, respeitando as regras de dano e afundamento do atacante.
-					• A reação é oferecida ao alvo do impacto; se o atacante usa Canhões giratórios, a reação não aparece e o impacto original permanece.
+					• A reação é oferecida ao alvo do impacto; se o atacante usa Canhões giratórios ou tem Mestre atirador (imune a Tiro frouxo), a reação não aparece e o impacto original permanece.
 					• Confirmar o uso consome a carta e registra a reação no registro do combate; recusar mantém o impacto no seu navio.""";
+		}
+		if (id.startsWith("COMBATE_ESPECIALISTA_IMPACTO_")) {
+			return """
+					• Mestre atirador: uma vez por batalha, cancela 1 impacto nos próprios canhões (CANHOES) antes de aplicar o dano.
+					• A decisão mostra o uso restante e avisa que o portador é imune a Rerrolar canhão e Tiro frouxo.
+					• Confirmar o uso marca o recurso como usado na batalha; recusar mantém o impacto no seu navio. O uso é restaurado em uma nova batalha.""";
+		}
+		if (id.startsWith("MERCANTE_ESPECIALISTA_IMPACTO_")) {
+			return """
+					• Mestre atirador no ataque mercante: uma vez por ataque mercante, cancela 1 impacto nos próprios canhões (CANHOES) antes de aplicar o dano.
+					• A decisão mostra o uso restante e avisa que o portador é imune a Rerrolar canhão e Tiro frouxo.
+					• Confirmar o uso marca o recurso como usado neste ataque; recusar aplica o impacto normalmente.""";
 		}
 		if (id.startsWith("COMBATE_EVITAR_ABORDAGEM_")) {
 			return """
@@ -585,7 +597,8 @@ final class AjudaContextual {
 				"""
 				• O combate naval ocorre em rodadas com fases (declaração, ganchos, impactos etc.); cada participante escolhe as ações legais quando for sua vez.
 				• No início do combate, antes da primeira rodada, cartas como Neblina oferecem escolher a ação de combate a proteger; enquanto ativa, armas de longo alcance contra você são bloqueadas.
-				• Ao receber impacto de canhão, Tiro frouxo oferece cancelar o impacto e aplicá-lo ao atacante no mesmo local; o atacante com Canhões giratórios impede a reação.
+				• Ao receber impacto de canhão, Tiro frouxo oferece cancelar o impacto e aplicá-lo ao atacante no mesmo local; o atacante com Canhões giratórios impede a reação, e o atacante com Mestre atirador é imune a Tiro frouxo.
+				• Mestre atirador cancela 1 impacto nos próprios canhões uma vez por batalha (inclusive ataque mercante) e é imune a Rerrolar canhão e Tiro frouxo; o uso é restaurado em uma nova batalha.
 				• Se o oponente obtiver sucesso em abordar, Evitar abordagem oferece cancelar a abordagem e manter o combate naval; se o abordador usou Ganchos, a carta não é oferecida e o combate de tripulação ocorre.
 				• Depois da disputa de Navegação em que alguém declarou fugir, Rajada de vento oferece adicionar 1 sucesso próprio ou remover 1 do oponente, reavaliando fuga bem-sucedida/bloqueada; a carta é consumida ao confirmar.
 				• Se tiver Rerrolar navegação, escolha a carta e o teste próprio ou do adversário; selecione os dados e confirme. Sem seleção, todos são repetidos.
@@ -605,6 +618,7 @@ final class AjudaContextual {
 				• Neblina permite ignorar qualquer ícone disponível (impacto por local ou fuga), que aparece riscado no resumo do ataque.
 				• Presa fácil rola 1 dado por recompensa existente (até 5) e permite ignorar um ícone de impacto por sucesso; a janela mostra os dados e sucessos e você escolhe os ícones. Sem recompensas ou sucessos, o ataque segue normal.
 				• Tiro frouxo cancela um ícone de impacto na janela de ícones do ataque mercante.
+				• Mestre atirador cancela 1 impacto nos canhões uma vez por ataque mercante (e é imune a Rerrolar canhão e Tiro frouxo no combate naval).
 				• Rerrolar canhão cancela um ícone de impacto na janela de ícones do ataque mercante.
 				• Evitar abordagem cancela um ícone de fuga na janela de ícones do ataque mercante.
 				• Rajada de vento cancela um ícone de fuga na janela de ícones do ataque mercante.

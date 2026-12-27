@@ -36,6 +36,15 @@ public interface AcoesCombateGlobal {
 		return false;
 	}
 
+	/**
+	 * Indica se o alvo pode cancelar o impacto pendente no local informado com
+	 * um especialista nesta batalha (ex.: Mestre atirador em {@code CANHOES}).
+	 * Considera a capacidade do especialista e o uso único por batalha.
+	 */
+	default boolean podeMitigarImpactoEspecialista(String alvoId, LocalImpacto local) {
+		return false;
+	}
+
 	boolean cartaGloriaExigeAtirar(String jogadorId, String cartaId);
 
 	/**

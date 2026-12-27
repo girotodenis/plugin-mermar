@@ -27,6 +27,9 @@ public final class ImpactoPendente {
 	public boolean reacaoDecidida;
 	public boolean canceladoPorReacao;
 	public boolean refletidoAoAtacante;
+	public boolean especialistaDecidido;
+	public boolean canceladoPorEspecialista;
+	public String especialistaRotulo;
 
 	public ImpactoPendente(int ordem, String origemId, String alvoId, LocalizacaoDano.RolagemLocal rolagem) {
 		this(ordem, origemId, alvoId, rolagem, false);

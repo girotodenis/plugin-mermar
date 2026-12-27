@@ -644,7 +644,9 @@ final class TelaAtaqueMercante extends JPanel implements Notificavel {
 
 	String textoMitigacao() {
 		if (mitigacaoMercante == null) {
-			return decisaoId.startsWith(Partida.DECISAO_MERCANTE_MITIGACAO_GLORIA) ? decisaoDescricao : "";
+			return decisaoId.startsWith(Partida.DECISAO_MERCANTE_MITIGACAO_GLORIA)
+					|| decisaoId.startsWith(Partida.DECISAO_MERCANTE_ESPECIALISTA_IMPACTO)
+							? decisaoDescricao : "";
 		}
 		String faces = facesMitigacao.stream()
 				.map(face -> face.sucesso() ? "CAVEIRA" : String.valueOf(face.valor()))
@@ -763,7 +765,8 @@ final class TelaAtaqueMercante extends JPanel implements Notificavel {
 				}
 				painelListaOpcoes.add(dados);
 			}
-			if (decisaoId.startsWith(Partida.DECISAO_MERCANTE_MITIGACAO_GLORIA)) {
+			if (decisaoId.startsWith(Partida.DECISAO_MERCANTE_MITIGACAO_GLORIA)
+					|| decisaoId.startsWith(Partida.DECISAO_MERCANTE_ESPECIALISTA_IMPACTO)) {
 				JLabel instrucao = new JLabel(textoMitigacao());
 				instrucao.setName("instrucaoMitigacaoMercante");
 				instrucao.setForeground(EstiloComercioPorto.CREME);
@@ -845,6 +848,9 @@ final class TelaAtaqueMercante extends JPanel implements Notificavel {
 		}
 		if (Partida.OPCAO_ESPECIALISTA_NAVEGACAO.equals(opcao)) {
 			return "USAR MESTRE EM VELEJAR";
+		}
+		if (Partida.OPCAO_USAR_ESPECIALISTA_IMPACTO.equals(opcao)) {
+			return "USAR MESTRE ATIRADOR";
 		}
 		if (opcao.startsWith("CARTA-GLORIA-")) {
 			return "USAR CARTA DE GLÓRIA";
@@ -1028,6 +1034,9 @@ final class TelaAtaqueMercante extends JPanel implements Notificavel {
 		if (decisaoId.startsWith("MERCANTE_GLORIA_")) {
 			return "CARTA DE GLÓRIA";
 		}
+		if (decisaoId.startsWith(Partida.DECISAO_MERCANTE_ESPECIALISTA_IMPACTO)) {
+			return "MESTRE ATIRADOR";
+		}
 		if (decisaoId.startsWith("MERCANTE_ATAQUE_")) {
 			return "RASTREAMENTO & ATAQUE";
 		}
@@ -1061,6 +1070,9 @@ final class TelaAtaqueMercante extends JPanel implements Notificavel {
 		}
 		if (Partida.OPCAO_ESPECIALISTA_NAVEGACAO.equals(opcao)) {
 			return "MESTRE EM VELEJAR";
+		}
+		if (Partida.OPCAO_USAR_ESPECIALISTA_IMPACTO.equals(opcao)) {
+			return "MESTRE ATIRADOR";
 		}
 		if (opcao.startsWith("CARTA-GLORIA-")) {
 			int separador = opcao.indexOf('@');
@@ -1106,6 +1118,9 @@ final class TelaAtaqueMercante extends JPanel implements Notificavel {
 		}
 		if (Partida.OPCAO_ESPECIALISTA_NAVEGACAO.equals(opcao)) {
 			return "Repete os dados de Navegação selecionados (1 uso por batalha)";
+		}
+		if (Partida.OPCAO_USAR_ESPECIALISTA_IMPACTO.equals(opcao)) {
+			return "Cancela 1 impacto nos canhões (1 uso por ataque mercante)";
 		}
 		if (opcao.startsWith("CARTA-GLORIA-")) {
 			int separador = opcao.indexOf('@');
@@ -1894,10 +1909,13 @@ final class TelaAtaqueMercante extends JPanel implements Notificavel {
 			g2.setStroke(new BasicStroke(1f));
 			g2.drawLine(18, 32, largura - 18, 32);
 			boolean mitigacao = mitigacaoMercante != null
-					|| decisaoId.startsWith(Partida.DECISAO_MERCANTE_MITIGACAO_GLORIA);
+					|| decisaoId.startsWith(Partida.DECISAO_MERCANTE_MITIGACAO_GLORIA)
+					|| decisaoId.startsWith(Partida.DECISAO_MERCANTE_ESPECIALISTA_IMPACTO);
 			g2.setFont(EstiloComercioPorto.fonteSans(Font.BOLD, 10f));
 			g2.setColor(new Color(0xE2D3B2));
-			String secao = mitigacao ? "MITIGAÇÃO — " + nomeMitigacao.toUpperCase(Locale.ROOT)
+			String nomeSecao = decisaoId.startsWith(Partida.DECISAO_MERCANTE_ESPECIALISTA_IMPACTO)
+					? "Mestre atirador" : nomeMitigacao;
+			String secao = mitigacao ? "MITIGAÇÃO — " + nomeSecao.toUpperCase(Locale.ROOT)
 					: "DADOS DE COMBATE";
 			EstiloComercioPorto.textoCentralizado(g2,
 					EstiloComercioPorto.textoQueCabe(g2, secao,

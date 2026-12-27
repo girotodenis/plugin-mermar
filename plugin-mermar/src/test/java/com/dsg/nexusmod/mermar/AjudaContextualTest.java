@@ -155,6 +155,44 @@ class AjudaContextualTest {
 	}
 
 	@Test
+	void decisaoDeMestreAtiradorExplicaCancelamentoUsoEImunidades() {
+		AjudaContextual.Contexto combate = new AjudaContextual.Contexto(false, false, false,
+				AjudaContextual.Tela.TABULEIRO, null, true,
+				com.dsg.nexusmod.mermar.dominio.Partida.DECISAO_COMBATE_ESPECIALISTA_IMPACTO + "1",
+				"Mestre atirador: cancelar o impacto de J1 em J2 nos Canhões "
+						+ "(1 uso por batalha; uso restante: 1)?", false, "", true, true, 3,
+				AjudaContextual.EstadoPorto.mar("Z01"), "J2");
+		AjudaContextual.Conteudo conteudoCombate = AjudaContextual.para(combate);
+		assertTrue(conteudoCombate.regra().contains("Mestre atirador"), conteudoCombate.regra());
+		assertTrue(conteudoCombate.regra().contains("CANHOES"), conteudoCombate.regra());
+		assertTrue(conteudoCombate.regra().contains("uma vez por batalha"), conteudoCombate.regra());
+		assertTrue(conteudoCombate.regra().contains("Rerrolar canhão"), conteudoCombate.regra());
+		assertTrue(conteudoCombate.regra().contains("Tiro frouxo"), conteudoCombate.regra());
+
+		AjudaContextual.Contexto mercante = new AjudaContextual.Contexto(false, false, false,
+				AjudaContextual.Tela.TABULEIRO, null, true,
+				com.dsg.nexusmod.mermar.dominio.Partida.DECISAO_MERCANTE_ESPECIALISTA_IMPACTO + "1",
+				"Mestre atirador: cancelar 1 impacto nos canhões no ataque mercante", false, "", true,
+				true, 3, AjudaContextual.EstadoPorto.mar("Z01"), "J1");
+		AjudaContextual.Conteudo conteudoMercante = AjudaContextual.para(mercante);
+		assertTrue(conteudoMercante.regra().contains("Mestre atirador"), conteudoMercante.regra());
+		assertTrue(conteudoMercante.regra().contains("ataque mercante"), conteudoMercante.regra());
+		assertTrue(conteudoMercante.regra().contains("imune"), conteudoMercante.regra());
+
+		AjudaContextual.Conteudo ajudaCombate = AjudaContextual.para(contexto(AjudaContextual.Tela.COMBATE,
+				AjudaContextual.EstadoPreparacao.nenhuma(), AjudaContextual.EstadoPorto.mar("Z01")));
+		assertTrue(ajudaCombate.regra().contains("Mestre atirador"), ajudaCombate.regra());
+		assertTrue(ajudaCombate.regra().contains("Tiro frouxo"), ajudaCombate.regra());
+		assertTrue(ajudaCombate.regra().contains("imune"), ajudaCombate.regra());
+
+		AjudaContextual.Conteudo ajudaMercante = AjudaContextual.para(contexto(
+				AjudaContextual.Tela.ATAQUE_MERCANTE, AjudaContextual.EstadoPreparacao.nenhuma(),
+				AjudaContextual.EstadoPorto.mar("Z01")));
+		assertTrue(ajudaMercante.regra().contains("Mestre atirador"), ajudaMercante.regra());
+		assertTrue(ajudaMercante.regra().contains("canhões"), ajudaMercante.regra());
+	}
+
+	@Test
 	void decisaoReativaDeGloriaExplicaDialogoERecusa() {
 		AjudaContextual.Contexto c = new AjudaContextual.Contexto(false, false, false,
 				AjudaContextual.Tela.TABULEIRO, null, true, "GLORIA_REATIVA_3",

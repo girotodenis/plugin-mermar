@@ -411,6 +411,44 @@ class TelaCombateTest {
 	}
 
 	@Test
+	void decisaoDeCancelamentoDoMestreAtiradorMostraUsoRestanteEImunidades() throws Exception {
+		List<EventoJogo> enviados = Collections.synchronizedList(new ArrayList<>());
+		TelaCombate tela = tela(enviados, new ArrayList<>());
+		String descricao = "Mestre atirador: cancelar o impacto de J1 em J2 nos Canhões "
+				+ "(1 uso por batalha; uso restante: 1)? O portador é imune a Rerrolar canhão e Tiro frouxo.";
+		JsonObject base = comDescricaoDecisao(payload("DEFENSOR", true, false,
+				Partida.DECISAO_COMBATE_ESPECIALISTA_IMPACTO + "1",
+				List.of(Partida.OPCAO_USAR_ESPECIALISTA_IMPACTO, Partida.OPCAO_NAO_USAR),
+				List.of(), "J2", "", null), descricao);
+		JsonObject comRegistro = comEventos(base,
+				evento("COMBATE_INICIO", "Combate naval entre J1 (agressor) e J2 (defensor)"),
+				evento("COMBATE_ESPECIALISTA",
+						"Mestre atirador: impacto de J1 em J2 nos Canhões cancelado (1 uso por batalha)"),
+				evento("COMBATE_IMPACTO",
+						"Impacto de J1 em J2 em CANHOES cancelado por Mestre atirador"));
+		tela.iniciar(ModelosTeste.visao(comRegistro));
+
+		assertEquals(Partida.DECISAO_COMBATE_ESPECIALISTA_IMPACTO + "1", tela.decisaoIdAtual());
+		assertTrue(tela.textoDecisao().contains("Mestre atirador"), tela.textoDecisao());
+		assertTrue(tela.textoDecisao().contains("uso restante: 1"), tela.textoDecisao());
+		assertTrue(tela.textoDecisao().contains("imune a Rerrolar canhão e Tiro frouxo"),
+				tela.textoDecisao());
+		tela.selecionarOpcao(Partida.OPCAO_USAR_ESPECIALISTA_IMPACTO);
+		assertTrue(tela.botaoPrincipal().getText().contains("USAR MESTRE ATIRADOR"),
+				tela.botaoPrincipal().getText());
+		assertTrue(tela.eventosRegistro().stream()
+				.anyMatch(texto -> texto.contains("Mestre atirador") && texto.contains("cancelado")),
+				tela.eventosRegistro().toString());
+		tela.confirmar();
+		esperar(() -> !enviados.isEmpty());
+		EventoJogo comando = enviados.get(0);
+		assertEquals(Partida.DECISAO_COMBATE_ESPECIALISTA_IMPACTO + "1",
+				comando.getString("decisaoId").orElse(""));
+		assertEquals(Partida.OPCAO_USAR_ESPECIALISTA_IMPACTO, comando.getString("opcao").orElse(""));
+		pintar(tela, 1080, 757);
+	}
+
+	@Test
 	void decisaoDeReacaoDeImpactoExibeTiroFrouxoERegistraReflexao() throws Exception {
 		List<EventoJogo> enviados = Collections.synchronizedList(new ArrayList<>());
 		TelaCombate tela = tela(enviados, new ArrayList<>());

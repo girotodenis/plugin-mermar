@@ -15,14 +15,19 @@ Regras:
 
 ## Estado atual
 
-- **Etapa atual:** Onda 2 em andamento (T05–T10 concluídas). **Próxima
-  tarefa: T11 — `MESTRE_ATIRADOR`** ([CARTA-GLORIA-65](./carta-gloria-65-mestre-atirador-ramon-de-rojas.md),
-  [CARTA-GLORIA-66](./carta-gloria-66-mestre-atirador-jacob-rapenburgh.md)).
-- **Última atualização:** 2026-12-27 (T10 concluída no commit local desta
-  entrega, `T10: ...`).
-- **Progresso:** 10 de 51 tarefas concluídas (17 de 72 cartas: MODIFICACAO-13..16,
-  GLORIA-12, 16, 20, 27, 31, 32, 33, 34, 35, 36, 58, 59, 63); 41 tarefas e 55
-  cartas restantes. Fundação F0 completa (F0.1–F0.5).
+- **Etapa atual:** Onda 2 em andamento (T05–T11 concluídas). **Próxima
+  tarefa: T12 — `RERROLAR_COMBATE_DE_TRIPULACAO`
+  ([CARTA-GLORIA-17](./carta-gloria-17-rerrolar-combate-de-tripulacao.md),
+  [CARTA-GLORIA-18](./carta-gloria-18-rerrolar-combate-de-tripulacao.md),
+  [CARTA-GLORIA-21](./carta-gloria-21-rerrolar-combate-de-tripulacao.md)) —
+  ⛔ **bloqueada por G0 `um-ou-todos-impactos-tripulacao`** (pergunta enviada ao
+  usuário em 2026-12-27). Demais tarefas da Onda 2 têm dependências encadeadas
+  em T12/T14/T15 (também com G0 aberta).
+- **Última atualização:** 2026-12-27 (T11 concluída no commit local desta
+  entrega, `T11: ...`).
+- **Progresso:** 11 de 51 tarefas concluídas (19 de 72 cartas: MODIFICACAO-13..16,
+  GLORIA-12, 16, 20, 27, 31, 32, 33, 34, 35, 36, 58, 59, 63, 65, 66); 40 tarefas
+  e 53 cartas restantes. Fundação F0 completa (F0.1–F0.5).
 - **Política de commits (observada nas entregas):** commit local por subtarefa
   concluída, com mensagem descritiva (`Tnn:`/`F0.n:`) e trailer
   `Co-authored-by: Copilot <223556219+Copilot@users.noreply.github.com>`.
@@ -63,9 +68,9 @@ Regras:
 | T07 | `TIRO_FROUXO` | G-31 | P1 | T01, G1 | ✅ concluída | commit `fd7950b`; `TiroFrouxo` (`EfeitoReacaoImpacto.REFLETIR`, exceção `CANHOES_GIRATORIOS`), janela `COMBATE_REACAO_IMPACTO_n`, impacto `refletido`, Puas fora da reação (corretiva), `TiroFrouxoTest`; core 783 + plugin 414 verdes |
 | T08 | `EVITAR_ABORDAGEM` | G-32 | P1 | G1, fluxo de abordagem (T01/combate) | ✅ concluída | commit `9625996`; `EfeitoEvitarAbordagem`, etapa `ABORDAGEM`, janela `COMBATE_EVITAR_ABORDAGEM_n`, exceção Ganchos da rodada, catálogo/carta 32 `COMBATE_NAVAL,ATAQUE_MERCANTE`, `EvitarAbordagemTest`; core 791 + plugin 416 verdes |
 | T09 | `RAJADA_DE_VENTO` | G-34 | P1 | T03, G1 | ✅ concluída | commit `8fbc44a`; `RajadaDeVento` (`EfeitoAjusteSucessosNavegacao`), etapa `AJUSTE_SUCESSOS_NAVEGACAO`, janela `COMBATE_AJUSTE_SUCESSOS_n`, ajustes em `Combate.ajustarSucessos`, `RajadaDeVentoTest`; core 798 + plugin 419 verdes |
-| T10 | `RERROLAR_CANHAO` | G-27, G-33, G-35 | P1 | T03, T07 | ✅ concluída | commit local `T10: ...`; `RerrolarCanhao` (`permiteForcarOponente`), forçar teste do oponente ao atirar, imunidade preparada (`ImunidadeEfeitoEspecialista.algumaImuneA`), `RerrolarCanhaoTest`; core 806 + plugin 422 verdes |
-| T11 | `MESTRE_ATIRADOR` | G-65, G-66 | P0 | T07, T10 | ☐ pendente | Próxima tarefa; dependências entregues (T07, T10); sem pendência G0 registrada |
-| T12 | `RERROLAR_COMBATE_DE_TRIPULACAO` | G-17, G-18, G-21 | P1 | G1, máquina de combate de tripulação | ☐ pendente | ⛔ G0: `um-ou-todos-impactos-tripulacao` |
+| T10 | `RERROLAR_CANHAO` | G-27, G-33, G-35 | P1 | T03, T07 | ✅ concluída | commit `2f048de`; `RerrolarCanhao` (`permiteForcarOponente`), forçar teste do oponente ao atirar, imunidade preparada (`ImunidadeEfeitoEspecialista.algumaImuneA`), `RerrolarCanhaoTest`; core 806 + plugin 422 verdes |
+| T11 | `MESTRE_ATIRADOR` | G-65, G-66 | P0 | T07, T10 | ✅ concluída | commit local `T11: ...`; `MestreAtirador` (`EfeitoMitigacaoImpactoEspecialista` + `ImunidadeEfeitoEspecialista`), janelas `COMBATE_ESPECIALISTA_IMPACTO_n`/`MERCANTE_ESPECIALISTA_IMPACTO_n`, imunidades a Rerrolar canhão e Tiro frouxo, `MestreAtiradorTest`; core 818 + plugin 425 verdes |
+| T12 | `RERROLAR_COMBATE_DE_TRIPULACAO` | G-17, G-18, G-21 | P1 | G1, máquina de combate de tripulação | ☐ bloqueada | ⛔ G0: `um-ou-todos-impactos-tripulacao` (pergunta enviada ao usuário em 2026-12-27) |
 | T13 | `MESTRE_DAS_ARMAS` | G-61, G-64 | P0 | T12 | ☐ pendente | Aguarda T12 |
 | T14 | `RECARGA_RAPIDA` | G-28, G-30 | P1 | T01, T07 | ☐ pendente | ⛔ G0: `limites,encadeamento`; aguarda T07 |
 | T15 | `CAPITAO_ATIRADOR` | G-69, G-70 | P0 | T14, T07 | ☐ pendente | ⛔ G0: `cada-vez-multiplos-impactos`; aguarda T14/T07 |
@@ -160,6 +165,7 @@ Regras:
 | D-08 | 2026-12-27 | `EVITAR_ABORDAGEM`: janela confirmada como `COMBATE_NAVAL,ATAQUE_MERCANTE` (reação no passo de abordagem ao fim da rodada naval, antes do combate de tripulação); "salvo com ganchos" = abordador usou Ganchos na **mesma rodada** da abordagem; vale contra abordagem de NPC quando o alvo é jogador | Texto do catálogo, §1/§5 da carta e modelagem existente de Ganchos (`ganchosUsadosNaRodada`/`ganchosUsadosNoCombate`) | T08; catálogo e carta 32 atualizados |
 | D-09 | 2026-12-27 | `RAJADA_DE_VENTO`: janela após a disputa de Navegação sempre que qualquer participante declarou `FUGIR` (fuga dupla encerra antes, em `PUAS`); "sucesso" é o do teste de Navegação da disputa; `REMOVER_SUCESSO_OPONENTE` só é oferecida se o oponente tiver sucessos; ajuste aplicado antes de `RESOLUCAO` (desempate pela soma original das faces) | Texto do catálogo, §1/§5 da carta e fluxo existente (`PUAS`→`NAVEGACAO`→...→`RESOLUCAO`) | T09 |
 | D-10 | 2026-12-27 | `RERROLAR_CANHAO`: repetição do **teste inteiro** (`repeteTodoOTeste()`), sem seleção individual de dados; quem declarou `ATIRAR` pode repetir o próprio teste ou forçar o teste do oponente (sujeito à imunidade do alvo); portador que não atirou mantém o comportamento anterior (repetir o teste de quem declarou `ATIRAR`); uso direto mantido como novo teste de Navegação | Texto do catálogo, §5/§6 das cartas 27/33/35 e compatibilidade com o fluxo existente de `EfeitoCombate` | T10; T11 liga a imunidade do Mestre atirador |
+| D-11 | 2026-12-27 | `MESTRE_ATIRADOR`: 1 uso por batalha naval e 1 uso por ataque mercante, cancelando 1 impacto em `CANHOES` do próprio navio de qualquer origem; Casco reforçado é oferecido antes; imunidade a `RERROLAR_CANHAO` (forçar repetição) e `TIRO_FROUXO` (reação contra o portador), omitindo a opção e explicando o motivo | Texto do catálogo ("uma vez por batalha, inclusive ataque mercante, cancelar um impacto nos próprios canhões; imunidade a Rerrolar canhão e Tiro frouxo"), §5/§6 das cartas 65/66 | T11; hooks de T07/T10 passam a respeitar a imunidade |
 
 ## Decisões em aberto
 
@@ -315,6 +321,23 @@ Regras:
   apenas para texto de descrição.
 - **Evento `COMBATE_RERROLAGEM_GLORIA`** registra a repetição (própria ou forçada)
   com o alvo em `extra.alvo`/`repeticaoForcada`.
+- **Mitigação de impacto por especialista (T11):**
+  `EfeitoMitigacaoImpactoEspecialista` (`podeMitigarImpactoEm(local, contexto)`,
+  `rotuloMitigacaoImpacto()`); `Partida.mitigacaoImpactoEspecialistaDe(...)`;
+  `EstadoCombateNaval.especialistasImpactoUsados` (limpo em `iniciar`/fim do
+  combate); janelas `COMBATE_ESPECIALISTA_IMPACTO_n`
+  (`PassoCombate.PedidoDecisaoMitigacaoImpactoEspecialista`,
+  `ContinuacaoCombateMitigacaoImpactoEspecialista`, opção
+  `USAR_ESPECIALISTA_IMPACTO`) e `MERCANTE_ESPECIALISTA_IMPACTO_n`
+  (`ContinuacaoMercanteMitigacaoImpactoEspecialista`); porta
+  `AcoesCombateGlobal.podeMitigarImpactoEspecialista(alvoId, local)`; evento
+  `COMBATE_ESPECIALISTA` (combate) e `ESPECIALISTA` (mercante).
+- **Imunidade de especialista plugada:** `MestreAtirador` registrado em
+  `RegistroEspecialistas` com `ImunidadeEfeitoEspecialista` (`RERROLAR_CANHAO`,
+  `TIRO_FROUXO`, `rotuloImunidade()`); `Partida.jogadorImuneAEfeito` agora exige
+  `jogadores.contains(jogadorId)`; `Partida.nomesImunidadesEspecialista`/
+  `rotuloEspecialistaImune`/`nomeEfeitoImunizado` geram os textos de explicação
+  usados nas decisões e mensagens privadas.
 
 ## Bloqueios e perguntas abertas
 
@@ -325,7 +348,8 @@ Regras:
   (b) definir G1 explicitamente. Impacto: só documental enquanto F0 está ✅.
 - **[G0 T12 — 2026-12-27]** `um-ou-todos-impactos-tripulacao` em aberto:
   o cancelamento na carta de ataque mercante atinge um ou todos os impactos de
-  tripulação? Afeta T12.
+  tripulação? Afeta T12. **Pergunta enviada ao usuário em 2026-12-27; T12
+  bloqueada até a resposta.**
 - **[G0 T14 — 2026-12-27]** `limites,encadeamento` em aberto: limite de novos
   impactos de `RECARGA_RAPIDA` e se impactos gerados podem encadear. Afeta T14.
 - **[G0 T15 — 2026-12-27]** `cada-vez-multiplos-impactos` em aberto: repetição
@@ -357,55 +381,47 @@ Formato ao registrar:
 
 ## Handoff para a próxima subtarefa
 
-- **Próxima tarefa: T11 — `MESTRE_ATIRADOR`** ([CARTA-GLORIA-65](./carta-gloria-65-mestre-atirador-ramon-de-rojas.md),
-  [CARTA-GLORIA-66](./carta-gloria-66-mestre-atirador-jacob-rapenburgh.md)),
-  Onda 2, P0.
-- **Dependências:** T07 ✅ (`EfeitoReacaoImpacto`, `COMBATE_REACAO_IMPACTO_`,
-  imunidade por `modificacoesAtacanteImpeditivas`), T10 ✅
-  (`ImunidadeEfeitoEspecialista.algumaImuneA`, `Partida.jogadorImuneAEfeito`,
-  `cartaGloriaPodeRepetirTesteDoOponente`, `RerrolarCanhao`); G1 inexistente
-  (assumido atendido por F0, ver A-01). **Sem pendência G0 registrada no
-  catálogo** (carta §6: definir se "próprios canhões" vale para qualquer origem e
-  se o uso é por batalha ou por ataque mercante — registrar a decisão no
-  relatório; o texto do catálogo diz "uma vez por batalha, inclusive ataque
-  mercante, cancelar um impacto nos próprios canhões; imunidade a Rerrolar canhão
-  e Tiro frouxo").
+- **Próxima tarefa: T12 — `RERROLAR_COMBATE_DE_TRIPULACAO`**
+  ([CARTA-GLORIA-17](./carta-gloria-17-rerrolar-combate-de-tripulacao.md),
+  [CARTA-GLORIA-18](./carta-gloria-18-rerrolar-combate-de-tripulacao.md),
+  [CARTA-GLORIA-21](./carta-gloria-21-rerrolar-combate-de-tripulacao.md)), Onda 2,
+  P1 — **⛔ bloqueada por G0 `um-ou-todos-impactos-tripulacao`** (pergunta enviada
+  ao usuário em 2026-12-27): no ataque mercante, o cancelamento atinge um ou
+  todos os impactos de tripulação? Não delegar até a resposta.
+- **Dependências:** G1 inexistente (assumido atendido por F0, ver A-01); máquina
+  de combate de tripulação existente (`MaquinaCombateTripulacao`,
+  `EstadoCombateTripulacao`, `CombateTripulacaoCompletoTest`); T07/T10/T11 já
+  entregues (padrões de janela reativa, dados selecionáveis e imunidade).
 - **Ler primeiro:** [README.md](./README.md) (Arquitetura transversal),
-  [00-orquestracao.md](./00-orquestracao.md) (§T11 e §7 regras),
-  [carta-gloria-65-mestre-atirador-ramon-de-rojas.md](./carta-gloria-65-mestre-atirador-ramon-de-rojas.md),
-  [carta-gloria-66-mestre-atirador-jacob-rapenburgh.md](./carta-gloria-66-mestre-atirador-jacob-rapenburgh.md),
+  [00-orquestracao.md](./00-orquestracao.md) (§T12, §7 e §10),
+  [carta-gloria-17-rerrolar-combate-de-tripulacao.md](./carta-gloria-17-rerrolar-combate-de-tripulacao.md),
+  [carta-gloria-18-rerrolar-combate-de-tripulacao.md](./carta-gloria-18-rerrolar-combate-de-tripulacao.md),
+  [carta-gloria-21-rerrolar-combate-de-tripulacao.md](./carta-gloria-21-rerrolar-combate-de-tripulacao.md),
   `docs/relatorio-cartas-efeitos-nao-implementados.md` (só a linha/seção
-  MESTRE_ATIRADOR).
-- **Código inicial:** `dominio/efeito/especialista/RegistroEspecialistas.java`
-  (sem estratégia para `MESTRE_ATIRADOR`), `MestreEmVelejar.java` /
-  `MestreCarpinteiro.java` (padrão de estratégia de especialista),
-  `ImunidadeEfeitoEspecialista.java`, `EfeitoCombateEspecialista.java`,
-  `dominio/efeito/gloria/TiroFrouxo.java` (`modificacoesAtacanteImpeditivas`) e
-  `dominio/efeito/especialista/` (onde criar a mitigação de impacto do
-  especialista), `dominio/combate/MaquinaCombateNaval.java` (fila de impactos,
-  `abrirJanelaReacaoImpacto`), `dominio/combate/EstadoCombateNaval.java`
-  (uso por batalha, limpeza), `dominio/Partida.java` (impactos no combate naval
-  e ataque mercante; `jogadorImuneAEfeito`), `dominio/decisao/ContinuacaoDecisao.java`,
-  plugin: `TelaCombate.java`, `TelaAtaqueMercante.java`, `AjudaContextual.java`,
-  `RotulosMapa.java`, `CartasJogadorPanel.java`/`CartasCatalogoPanel.java`
-  (texto do especialista).
+  RERROLAR_COMBATE_DE_TRIPULACAO), `docs/manual_de_regras_merchants_marauders.md`
+  (trecho de combate de tripulação / ataque mercante).
+- **Código inicial:** `dominio/efeito/gloria/RerrolarCombateDeTripulacao.java`,
+  `dominio/efeito/EfeitoCombate.java`, `dominio/efeito/EfeitoCombateEspecialista.java`
+  (padrão de dados selecionáveis), `dominio/efeito/EfeitoAtaqueMercante.java`
+  (tipos `IMPACTO`/`FUGA`/`ICONE_LIVRE`; avaliar restrição de local
+  `TRIPULACAO`), `dominio/combate/{MaquinaCombateTripulacao,EstadoCombateTripulacao}.java`,
+  `dominio/Partida.java` (janela `MERCANTE_GLORIA_ICONES`, fluxo do combate de
+  tripulação; padrões `COMBATE_GLORIA_DADOS_`/`MESTRE_EM_VELEJAR`), plugin:
+  `TelaCombate.java`, `TelaAtaqueMercante.java`, `AjudaContextual.java`,
+  `RotulosMapa.java`.
 - **Escopo esperado (da carta):**
-  1. Nova capacidade de mitigação de impacto de especialista para
-     `MESTRE_ATIRADOR`: uma vez por batalha (inclusive ataque mercante), cancelar
-     um impacto em `LocalImpacto.CANHOES` do próprio navio, com decisão tipada
-     antes de aplicar o dano e uso por batalha limpo ao final.
-  2. Imunidade a `RERROLAR_CANHAO` (forçar repetição contra o portador) e a
-     `TIRO_FROUXO` (cancelamento/reflexão contra o portador) via
-     `ImunidadeEfeitoEspecialista` (`efeitosImunizados` com
-     `EfeitoCarta.RERROLAR_CANHAO` e `EfeitoCarta.TIRO_FROUXO`) — os hooks T07/T10
-     já consultam a imunidade; ligar a estratégia deve bloquear/omitir a opção
-     contra o portador e explicar o motivo.
-  3. Registrar uso/evento e atualizar textos do especialista/ajuda; cobrir as
-     duas cópias (65 e 66).
+  1. No combate de tripulação, repetir qualquer quantidade de dados de Liderança
+     próprios ou do oponente sobre o teste existente (seleção via
+     `dadosSelecionaveis`), consumindo a carta e recalculando o resultado.
+  2. No ataque mercante, cancelar impacto na própria tripulação (janela de
+     ícones) conforme a decisão G0 de um ou todos os impactos; não executar novo
+     teste completo.
+  3. Preparar a imunidade do Mestre das armas (T13: ser forçado a repetir) sem
+     implementar T13; registrar eventos/textos e atualizar UI/ajuda.
 - **Validação:** `mvn -B -pl mermar-core test` e
   `mvn -B -pl plugin-mermar -am test`; critérios de aceite na seção 5 das cartas
-  65/66.
-- **Ao concluir:** marcar `☐` → `✅` em `00-orquestracao.md` (T11) e anexar
+  17/18/21.
+- **Ao concluir:** marcar `☐` → `✅` em `00-orquestracao.md` (T12) e anexar
   entrada em "Registro de execução" abaixo, com commit local.
 
 ## Registro de execução
@@ -813,3 +829,48 @@ Entradas append-only, uma por subtarefa, no formato abaixo.
   `MestreAtirador` com `efeitosImunizados` contendo `EfeitoCarta.RERROLAR_CANHAO`
   (e `TIRO_FROUXO`); o hook já foi validado com estratégia simulada no teste.
 - Próximo passo: T11 — `MESTRE_ATIRADOR` (ver "Handoff para a próxima subtarefa").
+
+### [2026-12-27] T11 — MESTRE_ATIRADOR
+
+- Objetivo: implementar `MESTRE_ATIRADOR` (CARTA-GLORIA-65/66): uma vez por
+  batalha (inclusive ataque mercante) cancelar 1 impacto em `CANHOES` do próprio
+  navio; imunidade a `RERROLAR_CANHAO` e `TIRO_FROUXO`.
+- Alterações (arquivos):
+  - core: `dominio/efeito/especialista/EfeitoMitigacaoImpactoEspecialista.java`
+    (novo), `dominio/efeito/especialista/MestreAtirador.java` (novo; implementa
+    mitigação e `ImunidadeEfeitoEspecialista`), `RegistroEspecialistas.java`,
+    `ImunidadeEfeitoEspecialista.java` (`rotuloImunidade`),
+    `dominio/combate/ImpactoPendente.java` (`especialistaDecidido`,
+    `canceladoPorEspecialista`, `especialistaRotulo`),
+    `EstadoCombateNaval.java` (`especialistasImpactoUsados`),
+    `MaquinaCombateNaval.java` (`abrirJanelaMitigacaoImpactoEspecialista`,
+    `cancelarImpactoPorEspecialista`, exclusão de reação/impacto em
+    `aplicarImpacto`), `AcoesCombateGlobal.java`
+    (`podeMitigarImpactoEspecialista`), `PassoCombate.java`
+    (`PedidoDecisaoMitigacaoImpactoEspecialista`), `ContinuacaoDecisao.java`
+    (`ContinuacaoCombateMitigacaoImpactoEspecialista`/
+    `ContinuacaoMercanteMitigacaoImpactoEspecialista`), `dominio/Partida.java`
+    (`DECISAO_COMBATE_ESPECIALISTA_IMPACTO`, `DECISAO_MERCANTE_ESPECIALISTA_IMPACTO`,
+    `abrirJanelaMitigacaoImpactoEspecialista`/`…Mercante`,
+    `executarCombateMitigacaoImpactoEspecialista`/`…Mercante`,
+    `mitigacaoImpactoEspecialistaDe`, `nomesImunidadesEspecialista`,
+    `rotuloEspecialistaImune`, imunidade no `opcoesReacaoImpacto`/
+    `executarCombateReacaoImpacto`, limpeza em `finalizarCombateAtual`).
+  - plugin: `TelaCombate.java`, `TelaAtaqueMercante.java`, `RotulosMapa.java`
+    (`USAR_ESPECIALISTA_IMPACTO` → "USAR MESTRE ATIRADOR"), `AjudaContextual.java`.
+  - testes: `MestreAtiradorTest.java` (novo, 12 testes), estendidos
+    `RegistroEspecialistasTest`, `TelaCombateTest`, `TelaAtaqueMercanteTest`,
+    `AjudaContextualTest`.
+- Comandos/testes e resultado: `mvn -B -pl mermar-core test` → 818 testes,
+  0 falhas; `mvn -B -pl plugin-mermar -am test` → após 1 flake conhecido em
+  `AdaptadorPartidaRemotaTest`, reexecução com 7 módulos SUCCESS (core 818,
+  contrato 13, provedor 65 com 1 skip, rede-adapter 55, plugin 425), 0 falhas.
+  `FronteiraDominioTest`/`FronteiraEfeitoTest` verdes.
+- Decisões tomadas: D-11 — 1 uso por batalha naval e 1 por ataque mercante,
+  cancela 1 impacto em `CANHOES` de qualquer origem; Casco reforçado antes;
+  imunidades omitem/negam forçar Rerrolar canhão e Tiro frouxo contra o portador.
+- Pendências/riscos: **T12 bloqueada por G0 `um-ou-todos-impactos-tripulacao`**;
+  T14/T15 seguem com G0 aberta; o texto do catálogo da carta 66 permanece "cópia
+  de Mestre atirador" (o efeito vem da 65).
+- Próximo passo: aguardar resposta do usuário para T12 (ver "Handoff para a
+  próxima subtarefa" e "Bloqueios e perguntas abertas").

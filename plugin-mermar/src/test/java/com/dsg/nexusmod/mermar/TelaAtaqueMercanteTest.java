@@ -295,6 +295,64 @@ class TelaAtaqueMercanteTest {
 				.put("visaoPrivada", novaPrivada.build()).build();
 	}
 
+	private static JsonObject comDescricaoDecisao(JsonObject original, String descricao) {
+		JsonObject privada = original.getObject("visaoPrivada").orElseThrow();
+		JsonObject decisao = privada.getObject("decisaoPendente").orElseThrow();
+		JsonObject.Builder novaDecisao = JsonObject.builder();
+		for (String chave : decisao.keys()) {
+			novaDecisao.put(chave, decisao.get(chave));
+		}
+		novaDecisao.put("descricao", descricao);
+		JsonObject.Builder novaPrivada = JsonObject.builder();
+		for (String chave : privada.keys()) {
+			novaPrivada.put(chave, privada.get(chave));
+		}
+		novaPrivada.put("decisaoPendente", novaDecisao.build());
+		return JsonObject.builder().put("visaoPublica", original.get("visaoPublica"))
+				.put("visaoPrivada", novaPrivada.build()).build();
+	}
+
+	@Test
+	void decisaoDeMestreAtiradorNoMercanteMostraUsoImunidadeEEnviaOpcao() {
+		List<EventoJogo> enviados = new CopyOnWriteArrayList<>();
+		TelaAtaqueMercante tela = new TelaAtaqueMercante(CatalogoXml.carregar(), enviados::add, null, () -> { });
+		String descricao = "Mestre atirador: cancelar 1 impacto nos canhões no ataque mercante "
+				+ "(1 uso por ataque mercante; uso restante: 1)? "
+				+ "O portador é imune a Rerrolar canhão e Tiro frouxo.";
+		JsonObject base = comDescricaoDecisao(payload(Partida.DECISAO_MERCANTE_ESPECIALISTA_IMPACTO + "1",
+				List.of(Partida.OPCAO_USAR_ESPECIALISTA_IMPACTO, Partida.OPCAO_NAO_USAR), ataqueJson()),
+				descricao);
+		tela.iniciar(ModelosTeste.visao(base));
+
+		assertEquals(Partida.DECISAO_MERCANTE_ESPECIALISTA_IMPACTO + "1", tela.decisaoIdAtual());
+		assertEquals(Partida.OPCAO_NAO_USAR, tela.opcaoSelecionada(), "padrão é continuar sem usar");
+		assertTrue(tela.textoMitigacao().contains("Mestre atirador"), tela.textoMitigacao());
+		assertTrue(tela.textoMitigacao().contains("uso restante: 1"), tela.textoMitigacao());
+		assertTrue(tela.textoMitigacao().contains("imune a Rerrolar canhão e Tiro frouxo"),
+				tela.textoMitigacao());
+		tela.selecionarOpcao(Partida.OPCAO_USAR_ESPECIALISTA_IMPACTO);
+		assertEquals("USAR MESTRE ATIRADOR", tela.textoBotaoPrincipal());
+		tela.setSize(1180, 760);
+		tela.doLayout();
+		BufferedImage imagem = new BufferedImage(1180, 760, BufferedImage.TYPE_INT_ARGB);
+		Graphics2D g = imagem.createGraphics();
+		try {
+			tela.paint(g);
+		} finally {
+			g.dispose();
+		}
+		tela.botaoPrincipal().doClick();
+		EventoJogo comando = aguardarComando(enviados,
+				enviado -> Partida.OPCAO_USAR_ESPECIALISTA_IMPACTO
+						.equals(enviado.getString("opcao").orElse("")));
+		assertEquals(Partida.DECISAO_MERCANTE_ESPECIALISTA_IMPACTO + "1",
+				comando.getString("decisaoId").orElse(""));
+		String rotulo = RotulosMapa.rotuloOpcaoDecisao(CatalogoXml.carregar(),
+				Partida.OPCAO_USAR_ESPECIALISTA_IMPACTO);
+		assertTrue(rotulo.contains("MESTRE ATIRADOR"), rotulo);
+		assertFalse(rotulo.contains("USAR_ESPECIALISTA_IMPACTO"), rotulo);
+	}
+
 	@Test
 	void janelaDeMitigacaoPresaFacilMostraDadosSucessosESelecaoEEnviaEscolha() {
 		List<EventoJogo> enviados = new CopyOnWriteArrayList<>();

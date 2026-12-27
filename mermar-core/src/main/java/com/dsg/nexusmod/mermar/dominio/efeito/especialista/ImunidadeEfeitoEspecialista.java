@@ -25,6 +25,15 @@ public interface ImunidadeEfeitoEspecialista extends EstrategiaEspecialista {
 	Set<String> efeitosImunizados();
 
 	/**
+	 * Rótulo legível do especialista exibido nas explicações de imunidade.
+	 *
+	 * @return rótulo do especialista
+	 */
+	default String rotuloImunidade() {
+		return "Especialista";
+	}
+
+	/**
 	 * Indica se alguma estratégia de especialista é imune ao código de efeito
 	 * informado, aceitando tanto {@link ImunidadeEfeitoEspecialista} quanto
 	 * {@link EfeitoImunidade}.

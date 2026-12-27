@@ -59,6 +59,15 @@ public sealed interface PassoCombate {
 	}
 
 	/**
+	 * Pedido de decisão de cancelamento de impacto por especialista (ex.: Mestre
+	 * atirador em {@code CANHOES}). O anfitrião abre a decisão já validada pela
+	 * capacidade e pelo uso único da batalha.
+	 */
+	record PedidoDecisaoMitigacaoImpactoEspecialista(int indiceImpacto, ImpactoPendente impacto,
+			LocalImpacto local) implements PassoCombate {
+	}
+
+	/**
 	 * Pedido de reação à abordagem bem-sucedida do oponente ao fim da rodada
 	 * naval (ex.: Evitar abordagem). O anfitrião consulta as cartas em mão do
 	 * alvo e só abre a decisão quando houver alguma reação possível e o abordador

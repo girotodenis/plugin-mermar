@@ -875,6 +875,7 @@ final class TelaCombate extends JPanel implements Notificavel {
 		case "COMBATE_GANCHOS" -> "Uso de ganchos";
 		case "COMBATE_ARMA_ESPECIAL" -> "Uso de arma especial";
 		case "COMBATE_CASCO_REFORCADO" -> "Uso de casco reforçado";
+		case "COMBATE_ESPECIALISTA" -> "Especialista em combate";
 		case "COMBATE_TRIPULACAO_FIM" -> "Combate de tripulação";
 		case "HABILIDADE_CAPITAO" -> "Habilidade de Capitão";
 		default -> {
@@ -1313,6 +1314,9 @@ final class TelaCombate extends JPanel implements Notificavel {
 		if (Partida.OPCAO_USAR_CASCO_REFORCADO.equals(opcao)) {
 			return "USAR CASCO REFORÇADO";
 		}
+		if (Partida.OPCAO_USAR_ESPECIALISTA_IMPACTO.equals(opcao)) {
+			return "USAR MESTRE ATIRADOR";
+		}
 		if (Partida.OPCAO_NAO_USAR.equals(opcao)) {
 			return "NÃO USAR";
 		}
@@ -1389,6 +1393,14 @@ final class TelaCombate extends JPanel implements Notificavel {
 		}
 		if (Partida.OPCAO_USAR_CASCO_REFORCADO.equals(opcao)) {
 			return "Absorve 1 impacto neste local e desativa a modificação";
+		}
+		if (decisaoId.startsWith(Partida.DECISAO_COMBATE_ESPECIALISTA_IMPACTO)) {
+			if (Partida.OPCAO_USAR_ESPECIALISTA_IMPACTO.equals(opcao)) {
+				return "Cancela 1 impacto nos canhões (1 uso por batalha)";
+			}
+			if (Partida.OPCAO_NAO_USAR.equals(opcao)) {
+				return "Mantém o impacto no seu navio";
+			}
 		}
 		if (Partida.OPCAO_NAO_USAR.equals(opcao)) {
 			return "Segue sem usar o recurso";

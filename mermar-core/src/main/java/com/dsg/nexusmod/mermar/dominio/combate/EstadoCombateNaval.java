@@ -30,6 +30,7 @@ public final class EstadoCombateNaval {
 	private final Set<String> ganchosUsadosNaRodada = new LinkedHashSet<>();
 	private final Map<String, Integer> usosHabilidadesNoCombate = new LinkedHashMap<>();
 	private final Set<String> especialistasNavegacaoUsados = new LinkedHashSet<>();
+	private final Set<String> especialistasImpactoUsados = new LinkedHashSet<>();
 	private final Set<String> habilidadesDecididasNaRodada = new LinkedHashSet<>();
 	private int impactosRodadaAgressor;
 	private int impactosRodadaDefensor;
@@ -185,6 +186,15 @@ public final class EstadoCombateNaval {
 	/** Jogadores que já usaram o especialista de rerrolagem de Navegação nesta batalha. */
 	public Set<String> especialistasNavegacaoUsados() {
 		return especialistasNavegacaoUsados;
+	}
+
+	/** Jogadores que já usaram o especialista de cancelamento de impacto nesta batalha. */
+	public Set<String> especialistasImpactoUsados() {
+		return especialistasImpactoUsados;
+	}
+
+	public void limparEspecialistasImpactoUsados() {
+		especialistasImpactoUsados.clear();
 	}
 
 	public int impactosRodadaAgressor() {

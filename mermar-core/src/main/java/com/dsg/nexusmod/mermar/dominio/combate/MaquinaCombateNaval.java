@@ -43,6 +43,7 @@ public final class MaquinaCombateNaval {
 		estado.limparDecisaoAbordagem();
 		estado.usosHabilidadesNoCombate().clear();
 		estado.especialistasNavegacaoUsados().clear();
+		estado.limparEspecialistasImpactoUsados();
 		estado.habilidadesDecididasNaRodada().clear();
 		estado.definirImpactosRodadaAgressor(0);
 		estado.definirImpactosRodadaDefensor(0);
@@ -803,6 +804,10 @@ public final class MaquinaCombateNaval {
 			if (passo.isPresent()) {
 				return passo;
 			}
+			passo = abrirJanelaMitigacaoImpactoEspecialista(imp);
+			if (passo.isPresent()) {
+				return passo;
+			}
 			passo = abrirJanelaReacaoImpacto(imp);
 			if (passo.isPresent()) {
 				return passo;
@@ -821,8 +826,8 @@ public final class MaquinaCombateNaval {
 	 * alvo aceita reagir a Puas.
 	 */
 	private Optional<PassoCombate> abrirJanelaReacaoImpacto(ImpactoPendente imp) {
-		if (imp.reacaoDecidida || imp.canceladoPorReacao || imp.refletidoAoAtacante
-				|| imp.absorvidoPorCasco || !ambiente.ehJogador(imp.alvoId)) {
+		if (imp.reacaoDecidida || imp.canceladoPorReacao || imp.canceladoPorEspecialista
+				|| imp.refletidoAoAtacante || imp.absorvidoPorCasco || !ambiente.ehJogador(imp.alvoId)) {
 			return Optional.empty();
 		}
 		LocalImpacto local = imp.localPretendido();
@@ -840,6 +845,39 @@ public final class MaquinaCombateNaval {
 	/** Indica se o impacto pendente no índice informado foi gerado por Puas. */
 	public boolean impactoEhDePuas(int indiceImpacto) {
 		return estado.impactosPendentesCombate().get(indiceImpacto).origemPuas;
+	}
+
+	/**
+	 * Oferece o cancelamento do impacto ao especialista do alvo quando o local é
+	 * aceito pela capacidade (ex.: Mestre atirador em {@code CANHOES}) e o uso
+	 * ainda está disponível na batalha. Não reabre para o mesmo impacto nem após
+	 * o impacto já ter sido absorvido ou cancelado.
+	 */
+	private Optional<PassoCombate> abrirJanelaMitigacaoImpactoEspecialista(ImpactoPendente imp) {
+		if (imp.especialistaDecidido || imp.canceladoPorEspecialista || imp.canceladoPorReacao
+				|| imp.refletidoAoAtacante || imp.absorvidoPorCasco || !ambiente.ehJogador(imp.alvoId)) {
+			return Optional.empty();
+		}
+		LocalImpacto local = imp.localPretendido();
+		if (local == null || !ambiente.podeMitigarImpactoEspecialista(imp.alvoId, local)) {
+			return Optional.empty();
+		}
+		imp.especialistaDecidido = true;
+		return Optional.of(new PassoCombate.PedidoDecisaoMitigacaoImpactoEspecialista(
+				estado.indiceImpactoAtual(), imp, local));
+	}
+
+	/**
+	 * Marca o impacto como cancelado pelo especialista do alvo e registra o uso
+	 * único da batalha para o jogador.
+	 */
+	public ImpactoPendente cancelarImpactoPorEspecialista(int indiceImpacto, String rotuloEspecialista) {
+		ImpactoPendente imp = estado.impactosPendentesCombate().get(indiceImpacto);
+		imp.especialistaDecidido = true;
+		imp.canceladoPorEspecialista = true;
+		imp.especialistaRotulo = rotuloEspecialista;
+		estado.especialistasImpactoUsados().add(imp.alvoId);
+		return imp;
 	}
 
 	/**
@@ -927,6 +965,15 @@ public final class MaquinaCombateNaval {
 			return;
 		}
 		boolean refletido = imp.refletidoAoAtacante;
+		if (imp.canceladoPorEspecialista && !refletido) {
+			ambiente.registrarImpactoResolvido(imp, null, false, true, false);
+			String porEspecialista = imp.especialistaRotulo == null || imp.especialistaRotulo.isBlank()
+					? "especialista" : imp.especialistaRotulo;
+			ambiente.registrarEventoCombate(imp.alvoId, "COMBATE_IMPACTO",
+					"Impacto de " + imp.origemId + " em " + imp.alvoId + " em " + local.name()
+							+ " cancelado por " + porEspecialista);
+			return;
+		}
 		if (imp.canceladoPorReacao && !refletido) {
 			ambiente.registrarImpactoResolvido(imp, null, false, true, false);
 			ambiente.registrarEventoCombate(imp.alvoId, "COMBATE_IMPACTO",
