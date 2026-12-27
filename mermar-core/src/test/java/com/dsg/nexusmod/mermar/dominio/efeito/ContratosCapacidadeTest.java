@@ -1,0 +1,102 @@
+package com.dsg.nexusmod.mermar.dominio.efeito;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+import java.util.Set;
+
+import org.junit.jupiter.api.Test;
+
+import com.dsg.nexusmod.mermar.dominio.ContextoUso;
+import com.dsg.nexusmod.mermar.dominio.EfeitoCarta;
+import com.dsg.nexusmod.mermar.dominio.LocalImpacto;
+import com.dsg.nexusmod.mermar.dominio.Pericia;
+import com.dsg.nexusmod.mermar.dominio.TipoEspecialista;
+import com.dsg.nexusmod.mermar.dominio.TipoModificacao;
+import com.dsg.nexusmod.mermar.dominio.efeito.especialista.EfeitoPosBatalhaEspecialista;
+import com.dsg.nexusmod.mermar.dominio.efeito.especialista.ImunidadeMalandragemEspecialista;
+import com.dsg.nexusmod.mermar.dominio.efeito.especialista.RegistroEspecialistas;
+import com.dsg.nexusmod.mermar.dominio.efeito.missao.OPerito;
+import com.dsg.nexusmod.mermar.dominio.efeito.modificacao.AbsorcaoImpactoModificacao;
+import com.dsg.nexusmod.mermar.dominio.efeito.modificacao.EfeitoCombateAbordagemModificacao;
+import com.dsg.nexusmod.mermar.dominio.efeito.modificacao.RegistroModificacoes;
+
+class ContratosCapacidadeTest {
+
+	@Test
+	void registroDeGloriaResolveCapacidadesExistentesEDeclaraAusentesComoVazio() {
+		var gloria = RegistroEfeitos.PADRAO.gloria();
+		assertTrue(gloria.obter(EfeitoCarta.TIRO_FROUXO, EfeitoAtaqueMercante.class).isPresent());
+		assertTrue(gloria.obter(EfeitoCarta.NEBLINA, EfeitoInicioCombate.class).isEmpty());
+		assertTrue(gloria.obter(EfeitoCarta.PRESA_FACIL, EfeitoMitigacaoAtaqueMercante.class).isEmpty());
+		assertTrue(gloria.obter(EfeitoCarta.CONTRABANDO, EfeitoVenda.class).isEmpty());
+		assertTrue(gloria.obter(EfeitoCarta.DIARIO_DO_CAPITAO, EfeitoPosBatalha.class).isEmpty());
+		assertTrue(gloria.obter(EfeitoCarta.EXPLORACAO_HABIL, EfeitoReacaoTeste.class).isEmpty());
+		assertTrue(gloria.obter(EfeitoCarta.TIRO_FROUXO, EfeitoReacaoImpacto.class).isEmpty());
+	}
+
+	@Test
+	void registroDeModificacoesResolveCapacidadesExistentesEDeclaraNovasComoVazio() {
+		assertTrue(RegistroModificacoes.PADRAO
+				.capacidade(TipoModificacao.CASCO_REFORCADO, AbsorcaoImpactoModificacao.class).isPresent());
+		assertFalse(RegistroModificacoes.PADRAO.contem(TipoModificacao.CANHOES_GIRATORIOS));
+		assertTrue(RegistroModificacoes.PADRAO
+				.capacidade(TipoModificacao.CANHOES_GIRATORIOS, EfeitoCombateAbordagemModificacao.class)
+				.isEmpty());
+		assertTrue(RegistroModificacoes.PADRAO
+				.capacidade(TipoModificacao.ARMAS_DE_LONGO_ALCANCE,
+						com.dsg.nexusmod.mermar.dominio.efeito.modificacao
+								.DisparoAntesPrimeiraRodadaModificacao.class)
+				.isEmpty());
+	}
+
+	@Test
+	void registroDeEspecialistasResolveCapacidadesExistentesEDeclaraNovasComoVazio() {
+		assertTrue(RegistroEspecialistas.PADRAO
+				.capacidade(TipoEspecialista.COMISSARIO_DE_BORDO, ImunidadeMalandragemEspecialista.class)
+				.isPresent());
+		assertTrue(RegistroEspecialistas.PADRAO
+				.capacidade(TipoEspecialista.MEDICO_DO_NAVIO, EfeitoPosBatalhaEspecialista.class).isEmpty());
+	}
+
+	@Test
+	void capacidadesNovasTemComportamentoPadraoNeutro() {
+		EfeitoInicioCombate inicio = (momento, contexto) -> momento == EfeitoInicioCombate.Momento.ANTES_COMBATE_TRIPULACAO;
+		assertTrue(inicio.atuaEm(EfeitoInicioCombate.Momento.ANTES_COMBATE_TRIPULACAO,
+				ContextoUso.COMBATE_TRIPULACAO));
+		assertFalse(inicio.bloqueiaArmasLongoAlcance());
+		assertFalse(inicio.atuaSobreLocal(LocalImpacto.TRIPULACAO));
+
+		EfeitoMitigacaoAtaqueMercante mitigacao = () -> 5;
+		assertEquals(3, mitigacao.dadosMitigacao(3));
+		assertEquals(5, mitigacao.dadosMitigacao(9));
+		assertEquals(0, mitigacao.dadosMitigacao(-1));
+
+		EfeitoVenda venda = contexto -> true;
+		assertTrue(venda.podeUsarNaVenda(ContextoUso.FORA_COMBATE));
+		assertEquals(0, venda.bonusOurosPorCarga());
+
+		EfeitoReacaoTeste reacaoTeste = () -> Set.of(Pericia.RASTREAR);
+		assertTrue(reacaoTeste.somenteEmFalha());
+		assertEquals(Set.of(Pericia.RASTREAR), reacaoTeste.periciasReagidas());
+
+		EfeitoImunidade imunidade = () -> Set.of(EfeitoCarta.NEBLINA);
+		assertTrue(imunidade.imuneA(EfeitoCarta.NEBLINA));
+		assertFalse(imunidade.imuneA(EfeitoCarta.ESCOLTA));
+		assertFalse(imunidade.imuneA(null));
+
+		EfeitoPosBatalha posBatalha = () -> Set.of(EfeitoPosBatalha.Momento.APOS_ATAQUE_MERCANTE);
+		assertTrue(posBatalha.momentosDisponiveis().contains(EfeitoPosBatalha.Momento.APOS_ATAQUE_MERCANTE));
+	}
+
+	@Test
+	void hooksNovosDeMissaoSaoNeutrosPorPadrao() {
+		EfeitoMissao missao = OPerito.INSTANCIA;
+		assertEquals(0, missao.prioridadeEncontroPirata(null, "J1", null));
+		assertEquals(4, missao.capacidadeCargaMissao(null, "J1", null, 4));
+		missao.aoEntrarEmZonaMaritima(null, "J1", null, "Z01");
+		missao.aoTerminarAcaoPorto(null, "J1", null, "P01", "VENDER");
+		missao.aoSairDoPorto(null, "J1", null, "P01");
+	}
+}

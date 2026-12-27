@@ -431,6 +431,75 @@ public interface EfeitoMissao extends RegistroEfeitos.EstrategiaEfeito {
 	}
 
 	/**
+	 * Gancho chamado quando o jogador entra em uma zona marítima durante a
+	 * missão (ex.: Magia negra: teste de Liderança ao entrar em cada zona).
+	 *
+	 * @param contexto  contexto de efeitos da partida
+	 * @param jogadorId jogador dono da missão
+	 * @param missao    missão ativa
+	 * @param zonaId    zona marítima de destino
+	 */
+	default void aoEntrarEmZonaMaritima(ContextoEfeitoMissao contexto, String jogadorId, Missao missao,
+			String zonaId) {
+	}
+
+	/**
+	 * Gancho chamado quando o jogador termina uma ação de porto durante a
+	 * missão (ex.: O pai da desculpa após a ação de porto em P12).
+	 *
+	 * @param contexto  contexto de efeitos da partida
+	 * @param jogadorId jogador dono da missão
+	 * @param missao    missão ativa
+	 * @param portoId   porto em que a ação foi realizada
+	 * @param atividade atividade de porto concluída
+	 */
+	default void aoTerminarAcaoPorto(ContextoEfeitoMissao contexto, String jogadorId, Missao missao,
+			String portoId, String atividade) {
+	}
+
+	/**
+	 * Gancho chamado quando o jogador sai de um porto durante a missão
+	 * (ex.: Transporte de prisioneiro: libertar o prisioneiro ao sair).
+	 *
+	 * @param contexto  contexto de efeitos da partida
+	 * @param jogadorId jogador dono da missão
+	 * @param missao    missão ativa
+	 * @param portoId   porto do qual o jogador saiu
+	 */
+	default void aoSairDoPorto(ContextoEfeitoMissao contexto, String jogadorId, Missao missao,
+			String portoId) {
+	}
+
+	/**
+	 * Prioridade de encontro pirata concedida pela missão (ex.: Caçado atrai um
+	 * novo NPC pirata para a zona). Valores maiores têm prioridade; {@code 0}
+	 * significa sem prioridade.
+	 *
+	 * @param contexto  contexto de efeitos da partida
+	 * @param jogadorId jogador dono da missão
+	 * @param missao    missão ativa
+	 * @return prioridade de caça pirata
+	 */
+	default int prioridadeEncontroPirata(ContextoEfeitoMissao contexto, String jogadorId, Missao missao) {
+		return 0;
+	}
+
+	/**
+	 * Ajusta a capacidade de carga do navio durante a missão (ex.: Contrabando
+	 * de armas ocupa toda a capacidade; Carga preciosa reduz a capacidade).
+	 *
+	 * @param contexto       contexto de efeitos da partida
+	 * @param jogadorId      jogador dono da missão
+	 * @param missao         missão ativa
+	 * @param capacidadeBase capacidade de carga base do navio
+	 * @return capacidade de carga ajustada pela missão
+	 */
+	default int capacidadeCargaMissao(ContextoEfeitoMissao contexto, String jogadorId, Missao missao,
+			int capacidadeBase) {
+		return capacidadeBase;
+	}
+
+	/**
 	 * Gancho chamado quando o prazo da missão expira.
 	 *
 	 * @param contexto contexto de efeitos da partida
