@@ -17,9 +17,6 @@ public final class EfeitosPersistentes {
 	private final Set<String> sobreviventesProtegidos = new LinkedHashSet<>();
 	private final Set<String> acumularOuroQualquerPorto = new LinkedHashSet<>();
 	private final Map<String, Integer> bonusContrabandoPorJogador = new LinkedHashMap<>();
-	private final Set<String> exploracaoHabilAtiva = new LinkedHashSet<>();
-	private final Set<String> neblinaCombateAtiva = new LinkedHashSet<>();
-	private final Set<String> navioComHistoriaAtivo = new LinkedHashSet<>();
 
 	/**
 	 * Ativa a proteção de sobrevivente (efeito de glória Sobrevivente) para o
@@ -90,30 +87,4 @@ public final class EfeitosPersistentes {
 		return bonusContrabandoPorJogador.remove(jogadorId);
 	}
 
-	/**
-	 * Ativa a exploração hábil do jogador (efeito de glória ExploracaoHabil).
-	 *
-	 * @param jogadorId identificador do jogador
-	 */
-	public void ativarExploracaoHabil(String jogadorId) {
-		exploracaoHabilAtiva.add(jogadorId);
-	}
-
-	/**
-	 * Ativa a neblina de combate do jogador (efeito de glória Neblina).
-	 *
-	 * @param jogadorId identificador do jogador
-	 */
-	public void ativarNeblina(String jogadorId) {
-		neblinaCombateAtiva.add(jogadorId);
-	}
-
-	/**
-	 * Ativa o efeito Navio com uma História do jogador.
-	 *
-	 * @param jogadorId identificador do jogador
-	 */
-	public void ativarNavioComHistoria(String jogadorId) {
-		navioComHistoriaAtivo.add(jogadorId);
-	}
 }

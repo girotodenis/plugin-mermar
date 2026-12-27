@@ -12717,18 +12717,6 @@ public final class Partida {
 			partida.efeitosPersistentes.definirBonusContrabando(jogadorId, sucessos);
 		}
 
-		public void ativarExploracaoHabil(String jogadorId) {
-			partida.efeitosPersistentes.ativarExploracaoHabil(jogadorId);
-		}
-
-		public void ativarNeblina(String jogadorId) {
-			partida.efeitosPersistentes.ativarNeblina(jogadorId);
-		}
-
-		public void ativarNavioComHistoria(String jogadorId) {
-			partida.efeitosPersistentes.ativarNavioComHistoria(jogadorId);
-		}
-
 		public void derrotarCapitao(String jogadorId) {
 			partida.processarMorteJogador(jogadorId, null, false, false);
 		}

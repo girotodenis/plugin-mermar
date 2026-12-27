@@ -9,14 +9,14 @@ import com.dsg.nexusmod.mermar.dominio.json.ObjetoJson;
 /**
  * Carta GLÓRIA {@code NAVIO_COM_UMA_HISTORIA}.
  *
- * <p>Ativa a flag passiva que preserva o navio atual do jogador para o seu
- * sucessor e informa o tipo do navio no extra. Estratégia sem estado.</p>
+ * <p>Informa o tipo do navio atual do jogador no extra. Estratégia sem
+ * estado.</p>
  */
 public enum NavioComUmaHistoria implements EfeitoGloria {
 	INSTANCIA;
 
 	/**
-	 * Ativa a preservação do navio e devolve o tipo do navio atual.
+	 * Devolve o tipo do navio atual.
 	 *
 	 * @param contexto  contrato de estado da partida
 	 * @param jogadorId jogador que ativou a carta
@@ -27,7 +27,6 @@ public enum NavioComUmaHistoria implements EfeitoGloria {
 	@Override
 	public ResultadoEfeitoGloria aplicar(ContextoEfeitoGloria contexto, String jogadorId, long sequencia,
 			Gloria gloria) {
-		contexto.ativarNavioComHistoria(jogadorId);
 		Navio navio = contexto.navioDoJogador(jogadorId);
 		return new ResultadoEfeitoGloria(false, "Navio com uma história: navio preservado para o sucessor",
 				ObjetoJson.builder().put("navioPreservado", navio == null ? "" : navio.tipo().name()).build());

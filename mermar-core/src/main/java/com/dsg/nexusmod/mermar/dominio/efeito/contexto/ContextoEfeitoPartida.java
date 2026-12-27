@@ -152,21 +152,6 @@ public final class ContextoEfeitoPartida
 	}
 
 	@Override
-	public void ativarExploracaoHabil(String jogadorId) {
-		acesso.ativarExploracaoHabil(jogadorId);
-	}
-
-	@Override
-	public void ativarNavioComHistoria(String jogadorId) {
-		acesso.ativarNavioComHistoria(jogadorId);
-	}
-
-	@Override
-	public void ativarNeblina(String jogadorId) {
-		acesso.ativarNeblina(jogadorId);
-	}
-
-	@Override
 	public List<String> ativarNpcsDoEvento(Evento evento) {
 		return acesso.ativarNpcsDoEvento(evento);
 	}

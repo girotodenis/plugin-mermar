@@ -281,15 +281,6 @@ public interface ContextoEfeitoGloria {
 	/** Define o bônus de contrabando do jogador com base em sucessos obtidos. */
 	void definirBonusContrabando(String jogadorId, int sucessos);
 
-	/** Ativa o efeito passivo de Exploração hábil para o jogador. */
-	void ativarExploracaoHabil(String jogadorId);
-
-	/** Ativa o efeito passivo de Neblina para o jogador. */
-	void ativarNeblina(String jogadorId);
-
-	/** Ativa o efeito passivo de Navio com uma história para o jogador. */
-	void ativarNavioComHistoria(String jogadorId);
-
 	/** Marca o capitão do jogador como derrotado. */
 	void derrotarCapitao(String jogadorId);
 

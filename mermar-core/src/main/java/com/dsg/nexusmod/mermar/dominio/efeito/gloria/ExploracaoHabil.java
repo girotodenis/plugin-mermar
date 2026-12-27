@@ -10,16 +10,14 @@ import com.dsg.nexusmod.mermar.dominio.json.ObjetoJson;
 /**
  * Carta GLÓRIA {@code EXPLORACAO_HABIL}.
  *
- * <p>Ativa a flag de capacidade passiva de exploração hábil do jogador e
- * executa um teste de Rastrear ({@code CARTA_GLORIA}), convertendo falha em
+ * <p>Executa um teste de Rastrear ({@code CARTA_GLORIA}), convertendo falha em
  * sucesso. Estratégia sem estado.</p>
  */
 public enum ExploracaoHabil implements EfeitoGloria {
 	INSTANCIA;
 
 	/**
-	 * Ativa a capacidade passiva e executa o teste de Rastrear com sucesso
-	 * garantido.
+	 * Executa o teste de Rastrear com sucesso garantido.
 	 *
 	 * @param contexto  contrato de estado da partida
 	 * @param jogadorId jogador que ativou a carta
@@ -31,7 +29,6 @@ public enum ExploracaoHabil implements EfeitoGloria {
 	@Override
 	public ResultadoEfeitoGloria aplicar(ContextoEfeitoGloria contexto, String jogadorId, long sequencia,
 			Gloria gloria) {
-		contexto.ativarExploracaoHabil(jogadorId);
 		TestePericia original = contexto.executarTestePericia(jogadorId, Pericia.RASTREAR, "CARTA_GLORIA");
 		boolean convertido = !original.sucesso();
 		TestePericia teste = convertido ? contexto.forcarSucessoUltimoTeste(original) : original;
