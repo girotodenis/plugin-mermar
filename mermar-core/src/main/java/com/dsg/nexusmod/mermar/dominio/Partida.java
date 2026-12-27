@@ -9160,11 +9160,46 @@ public final class Partida {
 		combates.add(combate);
 		maquinaCombateNaval.iniciar(combate);
 		contextoUso = ContextoUso.COMBATE_NAVAL;
+		aplicarArmasDeLongoAlcance(combate);
 		garantirControladorNpcEmCombate(combate);
 		registrarEventoCombate(agressorId, "COMBATE_INICIO",
 				"Combate naval entre " + agressorId + " (agressor) e " + defensorId + " (defensor)");
 		versao++;
 		return combate;
+	}
+
+	/**
+	 * Resolve Armas de longo alcance antes da primeira rodada naval: cada
+	 * participante com a modificação rola 1 dado por Canhão e enfileira 1 impacto
+	 * por sucesso no oponente. Tiro de Corrente e Tiros de Estilhaços não são
+	 * aplicáveis a esses impactos (resolvidos antes da rodada de armas).
+	 */
+	private void aplicarArmasDeLongoAlcance(Combate combate) {
+		for (String participante : List.of(combate.agressorId(), combate.defensorId())) {
+			if (!jogadores.contains(participante)) {
+				continue;
+			}
+			Optional<DisparoAntesPrimeiraRodadaModificacao> capacidade = RegistroModificacoes.PADRAO
+					.capacidadeDeAlguma(modificacoesDe(participante),
+							DisparoAntesPrimeiraRodadaModificacao.class);
+			if (capacidade.isEmpty() || !capacidade.get().podeDispararAntes(contextoUso)) {
+				continue;
+			}
+			DisparoAntesPrimeiraRodadaModificacao efeito = capacidade.get();
+			String oponente = combate.oponenteDe(participante);
+			int dados = efeito.dadosDisparo(canhoesAtuaisParticipante(participante));
+			if (dados <= 0) {
+				continue;
+			}
+			Rolagem rolagem = dado.rolar(dados);
+			int impactos = rolagem.sucessos();
+			maquinaCombateNaval.enfileirarImpactosAntecipados(participante, oponente, impactos);
+			String detalhe = "Armas de longo alcance de " + participante + ": " + dados
+					+ " dado(s) rolado(s) " + rolagem.dados() + "; " + impactos + " impacto(s) em "
+					+ oponente;
+			registrarEventoCombate(participante, "COMBATE_MODIFICACAO", detalhe);
+			registrarMensagemPrivada(participante, detalhe);
+		}
 	}
 
 	private void abrirCombateInterno(String agressorId, String defensorId, Runnable aoTerminar) {

@@ -23,7 +23,7 @@ public enum TipoModificacao {
 	CANHOES_GIRATORIOS("Canhões giratórios",
 			"Antes do Combate de Tripulação (no mar), rola 2 dados e inflige 1 impacto à Tripulação inimiga; não pode ser usada em Ataques Mercantes"),
 	ARMAS_DE_LONGO_ALCANCE("Armas de longo alcance",
-			"Disparam antes da primeira rodada naval, conforme o teste e as restrições do efeito");
+			"Antes da primeira rodada naval, rola 1 dado por Canhão e inflige 1 impacto por sucesso; não pode ser usada em Ataques Mercantes");
 
 	public static final int LIMITE_POR_EMBARCACAO = 5;
 	public static final int CUSTO_REATIVACAO_CASCO = 3;

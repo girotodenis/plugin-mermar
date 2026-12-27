@@ -12,8 +12,7 @@ import com.dsg.nexusmod.mermar.dominio.TipoModificacao;
 /**
  * Registro das estratégias de modificação com regra própria no domínio. Tipos
  * cuja ficha ainda não tem comportamento confirmado no agregado não são
- * registrados; {@code ARMAS_DE_LONGO_ALCANCE} permanece ausente até sua
- * tarefa de implementação.
+ * registrados.
  */
 public final class RegistroModificacoes {
 
@@ -30,6 +29,7 @@ public final class RegistroModificacoes {
 		mapa.put(TipoModificacao.PUAS, Puas.INSTANCIA);
 		mapa.put(TipoModificacao.ABERTURA_PARA_CANHAO_EXTRA, AberturaParaCanhaoExtra.INSTANCIA);
 		mapa.put(TipoModificacao.CANHOES_GIRATORIOS, CanhoesGiratorios.INSTANCIA);
+		mapa.put(TipoModificacao.ARMAS_DE_LONGO_ALCANCE, ArmasDeLongoAlcance.INSTANCIA);
 		this.estrategias = Collections.unmodifiableMap(mapa);
 	}
 

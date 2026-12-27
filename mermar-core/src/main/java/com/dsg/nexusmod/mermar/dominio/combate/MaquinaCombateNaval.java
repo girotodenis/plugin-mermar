@@ -67,6 +67,10 @@ public final class MaquinaCombateNaval {
 			}
 			switch (estado.etapaCombate()) {
 				case DECLARACAO -> {
+					if (alguemAfundouEmCombate()) {
+						processarAfundamento();
+						continue;
+					}
 					String declarante = combate.proximoDeclarante();
 					if (declarante != null) {
 						return Optional.of(new PassoCombate.PedidoDecisaoDeclaracao(declarante));
@@ -523,20 +527,7 @@ public final class MaquinaCombateNaval {
 					"Fuga de " + vencedorFuga + " bloqueada: o oponente obteve sucesso");
 		}
 		if (alguemAfundouEmCombate()) {
-			String agressor = combate.agressorId();
-			String defensor = combate.defensorId();
-			boolean agressorAfundou = ambiente.localDestruido(agressor, LocalImpacto.CASCO);
-			boolean defensorAfundou = ambiente.localDestruido(defensor, LocalImpacto.CASCO);
-			if (agressorAfundou && defensorAfundou) {
-				encerrarCombate(Combate.Desfecho.EMPATE, null, null,
-						"Ambos os navios afundaram na mesma rodada");
-			} else if (agressorAfundou) {
-				encerrarCombate(Combate.Desfecho.VITORIA_NAVAL, defensor, agressor,
-						"Navio do agressor afundou");
-			} else {
-				encerrarCombate(Combate.Desfecho.VITORIA_NAVAL, agressor, defensor,
-						"Navio do defensor afundou");
-			}
+			processarAfundamento();
 			return;
 		}
 		if (resultado == null) {
@@ -575,6 +566,50 @@ public final class MaquinaCombateNaval {
 			return;
 		}
 		iniciarProximaRodadaCombate();
+	}
+
+	private void processarAfundamento() {
+		Combate combate = estado.combateAtual();
+		String agressor = combate.agressorId();
+		String defensor = combate.defensorId();
+		boolean agressorAfundou = ambiente.localDestruido(agressor, LocalImpacto.CASCO);
+		boolean defensorAfundou = ambiente.localDestruido(defensor, LocalImpacto.CASCO);
+		if (agressorAfundou && defensorAfundou) {
+			encerrarCombate(Combate.Desfecho.EMPATE, null, null,
+					"Ambos os navios afundaram na mesma rodada");
+		} else if (agressorAfundou) {
+			encerrarCombate(Combate.Desfecho.VITORIA_NAVAL, defensor, agressor,
+					"Navio do agressor afundou");
+		} else {
+			encerrarCombate(Combate.Desfecho.VITORIA_NAVAL, agressor, defensor,
+					"Navio do defensor afundou");
+		}
+	}
+
+	/**
+	 * Enfileira impactos resolvidos antes da declaração da primeira rodada
+	 * (ex.: Armas de longo alcance), rolando a localização de cada impacto. A
+	 * máquina processa a fila e retoma a declaração normal da rodada.
+	 *
+	 * @param origemId  participante que causa os impactos
+	 * @param alvoId    participante atingido
+	 * @param quantidade quantidade de impactos (ignorada quando zero ou negativa)
+	 */
+	public void enfileirarImpactosAntecipados(String origemId, String alvoId, int quantidade) {
+		if (quantidade <= 0) {
+			return;
+		}
+		int ordem = estado.impactosPendentesCombate().size() + 1;
+		for (int i = 0; i < quantidade; i++) {
+			estado.impactosPendentesCombate().add(new ImpactoPendente(ordem, origemId, alvoId,
+					LocalizacaoDano.rolar(ambiente.dado(), ordem)));
+			ordem++;
+		}
+		estado.impactosPendentesCombate()
+				.sort((a, b) -> Boolean.compare(a.rolagem.escolhaDoAlvo(), b.rolagem.escolhaDoAlvo()));
+		estado.definirIndiceImpactoAtual(0);
+		estado.definirAposFilaImpactos(EtapaCombate.DECLARACAO);
+		estado.definirEtapaCombate(EtapaCombate.IMPACTOS);
 	}
 
 	private void iniciarProximaRodadaCombate() {

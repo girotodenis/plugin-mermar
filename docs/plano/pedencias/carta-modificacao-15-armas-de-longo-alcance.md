@@ -11,10 +11,10 @@
 | Prioridade | **P0** |
 | Janelas de uso | `—` |
 | Cartas gêmeas (mesmo plano) | [CARTA-MODIFICACAO-16](./carta-modificacao-16-armas-de-longo-alcance.md) |
-| Pendências de catálogo | `teste-gatilho,restricoes,classificacao-individual,excecoes-locais,direitos` |
+| Pendências de catálogo | **Resolvidas (manual, Armas de Longo Alcance):** antes da 1ª rodada do combate naval, rola 1 dado por Canhão e inflige 1 impacto por sucesso; Tiro de Corrente e Tiros de Estilhaços não podem ser usados; não pode ser usada em Ataques Mercantes. |
 
 ## Texto da carta e lacuna atual
-- **Texto do catálogo:** Armas de longo alcance — disparam antes da primeira rodada naval, conforme o teste e as restrições do efeito.
+- **Texto do catálogo:** Armas de longo alcance — antes da primeira rodada do combate naval, role um dado para cada um de seus "Canhões". Inflija um impacto para cada sucesso. Tiro de Corrente e Tiros de Estilhaços não podem ser utilizados.
 - **Comportamento atual:** O tipo existe em `TipoModificacao`, pode ser comprado/possuído e aparece no catálogo/JSON, mas não há estratégia em `RegistroModificacoes` nem uso no combate.
 - **Lacuna a fechar:** Disparar antes da primeira rodada naval, conforme teste e restrições do efeito; detalhes pendentes.
 - **Evidência no código:** `RegistroModificacoes` sem o tipo; ausência de referência de combate a `ARMAS_DE_LONGO_ALCANCE`; mesma pendência de catálogo.

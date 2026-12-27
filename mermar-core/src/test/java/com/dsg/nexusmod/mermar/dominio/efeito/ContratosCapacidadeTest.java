@@ -48,7 +48,7 @@ class ContratosCapacidadeTest {
 				.capacidade(TipoModificacao.ARMAS_DE_LONGO_ALCANCE,
 						com.dsg.nexusmod.mermar.dominio.efeito.modificacao
 								.DisparoAntesPrimeiraRodadaModificacao.class)
-				.isEmpty());
+				.isPresent());
 	}
 
 	@Test

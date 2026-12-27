@@ -2005,26 +2005,28 @@
 				<meta nome="copia" valor="2/2" />
 			</detalhes>
 		</item>
-		<item id="CARTA-MODIFICACAO-15" data-placeholder="false" fonte="regras-e-mecanicas.md §8.4 (transcrição provisória; classificação individual, exceções locais e direitos pendentes)">
+		<item id="CARTA-MODIFICACAO-15" data-placeholder="false" fonte="manual_de_regras_merchants_marauders.md (Armas de Longo Alcance)">
 			<nome>Armas de longo alcance</nome>
-			<texto>Armas de longo alcance — disparam antes da primeira rodada naval, conforme o teste e as restrições do efeito.</texto>
+			<texto>Armas de longo alcance — antes da primeira rodada do combate naval, role um dado para cada um de seus "Canhões". Inflija um impacto para cada sucesso. Tiro de Corrente e Tiros de Estilhaços não podem ser utilizados.</texto>
 			<modificacao>ARMAS_DE_LONGO_ALCANCE</modificacao>
 			<efeito-resolvido>false</efeito-resolvido>
 			<detalhes placeholder="false" efeito="ARMAS_DE_LONGO_ALCANCE" efeito-confirmado="true">
 				<meta nome="momento" valor="ANTES_PRIMEIRA_RODADA_NAVAL" />
+				<meta nome="dados-por-canhao" valor="1" />
+				<meta nome="restricao" valor="SEM_TIROS_DE_CORRENTE_E_ESTILHACOS,SEM_ATAQUE_MERCANTE" />
 				<meta nome="copia" valor="1/2" />
-				<meta nome="confirmacao-pendente" valor="teste-gatilho,restricoes,classificacao-individual,excecoes-locais,direitos" />
 			</detalhes>
 		</item>
-		<item id="CARTA-MODIFICACAO-16" data-placeholder="false" fonte="regras-e-mecanicas.md §8.4 (transcrição provisória; classificação individual, exceções locais e direitos pendentes)">
+		<item id="CARTA-MODIFICACAO-16" data-placeholder="false" fonte="manual_de_regras_merchants_marauders.md (Armas de Longo Alcance)">
 			<nome>Armas de longo alcance</nome>
-			<texto>Armas de longo alcance — disparam antes da primeira rodada naval, conforme o teste e as restrições do efeito.</texto>
+			<texto>Armas de longo alcance — antes da primeira rodada do combate naval, role um dado para cada um de seus "Canhões". Inflija um impacto para cada sucesso. Tiro de Corrente e Tiros de Estilhaços não podem ser utilizados.</texto>
 			<modificacao>ARMAS_DE_LONGO_ALCANCE</modificacao>
 			<efeito-resolvido>false</efeito-resolvido>
 			<detalhes placeholder="false" efeito="ARMAS_DE_LONGO_ALCANCE" efeito-confirmado="true">
 				<meta nome="momento" valor="ANTES_PRIMEIRA_RODADA_NAVAL" />
+				<meta nome="dados-por-canhao" valor="1" />
+				<meta nome="restricao" valor="SEM_TIROS_DE_CORRENTE_E_ESTILHACOS,SEM_ATAQUE_MERCANTE" />
 				<meta nome="copia" valor="2/2" />
-				<meta nome="confirmacao-pendente" valor="teste-gatilho,restricoes,classificacao-individual,excecoes-locais,direitos" />
 			</detalhes>
 		</item>
 	</familia>
