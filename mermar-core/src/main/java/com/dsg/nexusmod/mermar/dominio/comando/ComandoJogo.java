@@ -34,6 +34,7 @@ public sealed interface ComandoJogo permits
 		ComandoJogo.AdicionarCartaTeste,
 		ComandoJogo.AdicionarRecursoTeste,
 		ComandoJogo.ConfirmarResumo,
+		ComandoJogo.ConfirmarFeedback,
 		ComandoJogo.ResolverDecisao,
 		ComandoJogo.Mover,
 		ComandoJogo.Rastrear,
@@ -220,6 +221,14 @@ public sealed interface ComandoJogo permits
 	/** Confirmação do resumo inicial da partida; não possui campos próprios além do documento. */
 	record ConfirmarResumo(ObjetoJson documento) implements ComandoJogo {
 		public ConfirmarResumo { documento = copiar(documento); }
+	}
+
+	/** Confirmação do feedback de evento (rolagem/dano); campo opcional {@code feedbackId}. */
+	record ConfirmarFeedback(ObjetoJson documento) implements ComandoJogo {
+		public ConfirmarFeedback { documento = copiar(documento); }
+
+		/** Identificador do feedback confirmado. */
+		public Optional<String> feedbackId() { return texto("feedbackId"); }
 	}
 
 	/**

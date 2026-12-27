@@ -122,6 +122,8 @@ public final class Partida {
 
 	public static final String ACAO_RESOLVER_DECISAO = "RESOLVER_DECISAO";
 	public static final String ACAO_CONFIRMAR_RESUMO = "CONFIRMAR_RESUMO";
+	/** Confirmação do feedback de evento (rolagem/dano) exibido a todos. */
+	public static final String ACAO_CONFIRMAR_FEEDBACK = "CONFIRMAR_FEEDBACK";
 	public static final String ACAO_ESCOLHER_EVENTO = AcoesModoTeste.ESCOLHER_EVENTO;
 	public static final String ACAO_ADICIONAR_CARTA_TESTE = AcoesModoTeste.ADICIONAR_CARTA_TESTE;
 	public static final String ACAO_ADICIONAR_RECURSO_TESTE = AcoesModoTeste.ADICIONAR_RECURSO_TESTE;
@@ -214,6 +216,84 @@ public final class Partida {
 					.put("publico", true);
 			if (!detalhePublico.isBlank()) {
 				builder.put("detalhe", detalhePublico);
+			}
+			return builder.build();
+		}
+	}
+
+	/**
+	 * Feedback de evento com rolagem de dados (ex.: tempestade no fim do
+	 * turno). Fica pendente até que todos os jogadores que visualizam a tela
+	 * confirmem; o avanço do turno só ocorre após a última confirmação.
+	 */
+	public record FeedbackEvento(String id, String tipo, String titulo, String descricao,
+			String jogadorAfetado, String pericia, TestePericia teste, int intensidade,
+			boolean escapou, List<String> locaisDano, List<String> confirmacoes, String resultado,
+			List<String> jogadoresAlvo) {
+
+		public FeedbackEvento {
+			id = id == null ? "" : id.trim();
+			tipo = tipo == null ? "" : tipo.trim();
+			titulo = titulo == null ? "" : titulo.trim();
+			descricao = descricao == null ? "" : descricao.trim();
+			jogadorAfetado = jogadorAfetado == null ? "" : jogadorAfetado.trim();
+			pericia = pericia == null ? "" : pericia.trim();
+			locaisDano = List.copyOf(locaisDano == null ? List.of() : locaisDano);
+			confirmacoes = List.copyOf(confirmacoes == null ? List.of() : confirmacoes);
+			resultado = resultado == null ? "" : resultado.trim();
+			jogadoresAlvo = List.copyOf(jogadoresAlvo == null ? List.of() : jogadoresAlvo);
+		}
+
+		public boolean confirmadoPor(String jogadorId) {
+			return jogadorId != null && confirmacoes.contains(jogadorId);
+		}
+
+		public boolean visivelPara(String jogadorId) {
+			return jogadoresAlvo.isEmpty() || (jogadorId != null && jogadoresAlvo.contains(jogadorId));
+		}
+
+		public FeedbackEvento confirmar(String jogadorId) {
+			if (jogadorId == null || jogadorId.isBlank() || confirmadoPor(jogadorId)) {
+				return this;
+			}
+			List<String> novas = new ArrayList<>(confirmacoes);
+			novas.add(jogadorId);
+			return new FeedbackEvento(id, tipo, titulo, descricao, jogadorAfetado, pericia, teste, intensidade,
+					escapou, locaisDano, novas, resultado, jogadoresAlvo);
+		}
+
+		public boolean todosConfirmaram(List<String> jogadores) {
+			List<String> esperados = jogadoresAlvo.isEmpty()
+					? (jogadores == null ? List.of() : jogadores)
+					: jogadoresAlvo;
+			if (esperados.isEmpty()) {
+				return true;
+			}
+			for (String jogador : esperados) {
+				if (!confirmadoPor(jogador)) {
+					return false;
+				}
+			}
+			return true;
+		}
+
+		public ObjetoJson paraJson(String jogadorId) {
+			ObjetoJson.Builder builder = ObjetoJson.builder()
+					.put("id", id)
+					.put("tipo", tipo)
+					.put("titulo", titulo)
+					.put("descricao", descricao)
+					.put("jogadorAfetado", jogadorAfetado)
+					.put("pericia", pericia)
+					.put("intensidade", BigDecimal.valueOf(intensidade))
+					.put("escapou", escapou)
+					.put("locaisDano", ListaJson.ofStrings(locaisDano))
+					.put("confirmado", confirmadoPor(jogadorId));
+			if (!resultado.isBlank()) {
+				builder.put("resultado", resultado);
+			}
+			if (teste != null) {
+				builder.put("teste", teste.paraJson());
 			}
 			return builder.build();
 		}
@@ -524,15 +604,23 @@ public final class Partida {
 		}
 	}
 
-	public record ResolucaoGloria(String cartaId, String efeitoCodigo, String detalhe, boolean escolhaPendente) {
+	public record ResolucaoGloria(String cartaId, String nome, String efeitoCodigo, String detalhe,
+			boolean escolhaPendente) {
+
+		public ResolucaoGloria(String cartaId, String efeitoCodigo, String detalhe, boolean escolhaPendente) {
+			this(cartaId, "", efeitoCodigo, detalhe, escolhaPendente);
+		}
 
 		public ObjetoJson paraJson() {
-			return ObjetoJson.builder()
+			ObjetoJson.Builder builder = ObjetoJson.builder()
 					.put("cartaId", cartaId)
 					.put("efeitoCodigo", efeitoCodigo)
 					.put("detalhe", detalhe)
-					.put("escolhaPendente", escolhaPendente)
-					.build();
+					.put("escolhaPendente", escolhaPendente);
+			if (nome != null && !nome.isBlank()) {
+				builder.put("nome", nome);
+			}
+			return builder.build();
 		}
 	}
 
@@ -644,6 +732,10 @@ public final class Partida {
 	private final List<DeclaracaoRegistrada> declaracoesVitoria = new ArrayList<>();
 	private final Map<String, Integer> turnosJogados = new LinkedHashMap<>();
 	private final Map<String, ResumoInicioTurno> resumoTurnoPorJogador = new LinkedHashMap<>();
+	private FeedbackEvento feedbackEventoPendente;
+	private final List<FeedbackEvento> feedbackEventoFila = new ArrayList<>();
+	private boolean turnoPendenteAvanco;
+	private int proximoIdFeedback;
 	private final Map<String, Integer> marcoEventosPorJogador = new LinkedHashMap<>();
 	private final Map<String, UltimaCompra> ultimaCompraPorJogador = new LinkedHashMap<>();
 	private final Set<String> comprasComGloria = new HashSet<>();
@@ -866,6 +958,14 @@ public final class Partida {
 				|| (despachoLegado && ACAO_CONFIRMAR_RESUMO.equals(acao))) && decisaoEmAberto == null) {
 			return aplicarConfirmarResumo(jogadorId, sequencia, comando);
 		}
+		if (tipada instanceof ConfirmarFeedback
+				|| (despachoLegado && ACAO_CONFIRMAR_FEEDBACK.equals(acao))) {
+			return aplicarConfirmarFeedback(jogadorId, sequencia, comando);
+		}
+		if (feedbackEventoPendente != null && feedbackEventoPendente.visivelPara(jogadorId)) {
+			throw registrarRejeicao(jogadorId, sequencia, RegraJogoException.AGUARDANDO_DECISAO,
+					"Aguardando confirmação do feedback do evento para continuar");
+		}
 		String opcaoEscolhida = null;
 		List<Integer> dadosEscolhidos = List.of();
 		SolicitacaoDecisao decisaoARetomar = null;
@@ -1048,6 +1148,7 @@ public final class Partida {
 				case AdicionarCartaTeste _ -> ACAO_ADICIONAR_CARTA_TESTE;
 				case AdicionarRecursoTeste _ -> ACAO_ADICIONAR_RECURSO_TESTE;
 				case ConfirmarResumo _ -> ACAO_CONFIRMAR_RESUMO;
+				case ConfirmarFeedback _ -> ACAO_CONFIRMAR_FEEDBACK;
 				case ResolverDecisao _ -> ACAO_RESOLVER_DECISAO;
 				case Mover _ -> ACAO_MOVER;
 				case Rastrear _ -> ACAO_RASTREAR;
@@ -1087,8 +1188,8 @@ public final class Partida {
 						ProgressoMissao _, ConcluirMissao _, ContratarEspecialista _, EnterrarOuro _,
 						AcaoPortoDesconhecida _ -> executarAcaoPorto(jogadorId, sequencia, comando, tipada);
 				case EscolherNavio _, EscolherCapitaoDraft _, EscolherSucessor _, EscolherEvento _,
-						AdicionarCartaTeste _, AdicionarRecursoTeste _, ConfirmarResumo _, ResolverDecisao _,
-						Desconhecida _ -> throw registrarRejeicao(jogadorId, sequencia,
+						AdicionarCartaTeste _, AdicionarRecursoTeste _, ConfirmarResumo _, ConfirmarFeedback _,
+						ResolverDecisao _, Desconhecida _ -> throw registrarRejeicao(jogadorId, sequencia,
 								RegraJogoException.COMANDO_INVALIDO, "Ação desconhecida no turno: " + acao);
 			};
 		}
@@ -1762,6 +1863,41 @@ public final class Partida {
 		return portosAdicionaisOuroEnterrado(jogadorId).contains(portoAtual);
 	}
 
+	/**
+	 * Motivo pelo qual o jogador não pode enterrar ouro agora, ou string vazia
+	 * quando pode enterrar (porto de origem, portos adicionais, Acumular em
+	 * qualquer porto, caixa de St. Maarten ou Cavernas Costeiras no mar).
+	 */
+	private synchronized String motivoEnterroOuroIndisponivel(String jogadorId) {
+		validarJogador(jogadorId);
+		PosicaoNavio posicao = frota.posicao(jogadorId);
+		if (posicao == null) {
+			return "Posição do navio indisponível";
+		}
+		if (!posicao.emPorto()) {
+			if (ZONA_CARTAGENA.equals(posicao.zonaId())
+					&& possuiEfeitoRumorVisivel(jogadorId, EfeitoCarta.CAVERNAS_COSTEIRAS)) {
+				return "";
+			}
+			return "Enterrar ouro exige estar atracado no porto de origem ou em portos liberados";
+		}
+		String portoId = posicao.portoId();
+		if (!podeEnterrarOuroNoPorto(jogadorId, portoId) && !jogadorNaZona(jogadorId, ZONA_ST_MAARTEN)) {
+			Capitao capitao = preparacao == null ? null : preparacao.capitao(jogadorId);
+			String origem = capitao == null ? "" : capitao.portoOrigem();
+			return "Só no porto de origem (" + nomePorto(origem) + ") ou portos liberados por habilidade";
+		}
+		if (acaoPortoAtual != null && acaoPortoAtual.pertenceA(jogadorId, portoId)
+				&& acaoPortoAtual.utilizada(AcaoPorto.ATIVIDADE_ENTERRAR_OURO)) {
+			return "Enterrar ouro já foi usado nesta ação de porto";
+		}
+		if (turnoAtual != null && turnoAtual.acaoPortoUtilizada()
+				&& (acaoPortoAtual == null || !acaoPortoAtual.pertenceA(jogadorId, portoId))) {
+			return "Ação de porto já utilizada neste turno";
+		}
+		return "";
+	}
+
 	private boolean podeUsarOuroEnterradoNoPorto(String jogadorId, String portoAtual) {
 		Capitao capitao = preparacao == null ? null : preparacao.capitao(jogadorId);
 		if (capitao == null || portoAtual == null || portoAtual.isBlank()) {
@@ -2033,6 +2169,12 @@ public final class Partida {
 			extraBuilder.put("espiarDispensado", true).put("efeitoZona", ZONA_CARTAGENA)
 					.put("sucesso", true);
 		}
+		if (!sucesso && alvoValidado != null && alvoValidado.tipo() == TipoAlvoRastreio.MERCADOR) {
+			FeedbackEvento feedbackFalha = criarFeedbackFalhaRastreioMercador(jogadorId,
+					alvoValidado.identificador(), alvo, teste);
+			registrarFeedbackEvento(feedbackFalha);
+			extraBuilder.put("feedbackRastreioId", feedbackFalha.id());
+		}
 		Missao missaoRastreio = missaoAtivaDoTipo(jogadorId, TipoConclusaoMissao.RASTREAR_NO_MAR);
 		EfeitoMissao estrategiaRastreio = registroMissao(missaoRastreio);
 		if (missaoRastreio != null) {
@@ -2105,24 +2247,25 @@ public final class Partida {
 					"Não há ficha de mercador para revelar na zona " + zonaId);
 		}
 		Optional<Nacao> nacionalidadeRevelada = FichaMercador.nacionalidadeRevelada(ficha, nacaoZona);
-		boolean provisoriaAplicavel = nacionalidadeRevelada.isPresent();
+		boolean nacionalidadeProvisoria = false;
+		if (nacionalidadeRevelada.isEmpty()) {
+			nacionalidadeRevelada = nacaoZona != null && nacaoZona != Nacao.DESCONHECIDA
+					? Optional.of(nacaoZona)
+					: Optional.of(FichaMercador.nacionalidadeProvisoria(ficha));
+			nacionalidadeProvisoria = true;
+		}
 		extraBuilder.put("mercador", ObjetoJson.builder()
 				.put("id", ficha.id())
 				.put("tipo", ficha.tipo().name())
 				.put("nacionalidade", nacionalidadeRevelada.map(Enum::name).orElse(Nacao.DESCONHECIDA.name()))
 				.put("placeholder", ficha.placeholder() || !ficha.nacionalidadeConhecida())
-				.put("provisoriaAplicavel", provisoriaAplicavel)
+				.put("provisoriaAplicavel", true)
 				.put("zona", zonaId)
 				.put("naTrilha", true)
 				.build());
 		extraBuilder.put("fichaNaTrilha", true);
-		if (!provisoriaAplicavel) {
-			String detalhe = detalheBase + "; mercador encontrado em " + zonaId
-					+ " com ficha em placeholder (sem dados mínimos de nacionalidade); ataque indisponível";
-			registrarMensagemPrivada(jogadorId, "Mercador encontrado em " + zonaId
-					+ ": ficha em placeholder; conteúdo pendente de confirmação");
-			extraBuilder.put("fluxoMercadorPendente", true);
-			return new ResultadoAcao(detalhe, extraBuilder.build(), false);
+		if (nacionalidadeProvisoria) {
+			extraBuilder.put("nacionalidadeProvisoria", true);
 		}
 		List<Nacao> opcoesNacionalidade = new ArrayList<>();
 		opcoesNacionalidade.add(nacionalidadeRevelada.get());
@@ -2130,6 +2273,7 @@ public final class Partida {
 				&& !opcoesNacionalidade.contains(nacaoZona)) {
 			opcoesNacionalidade.add(nacaoZona);
 		}
+		tabuleiro.definirNacionalidadeMercadorNaTrilha(ficha.id(), nacionalidadeRevelada.get());
 		String detalhe = detalheBase + "; mercador encontrado em " + zonaId + " ("
 				+ nacionalidadeRevelada.get().name() + "); ficha segue para a trilha";
 		if (opcoesNacionalidade.size() > 1) {
@@ -3240,6 +3384,12 @@ public final class Partida {
 		int emDemanda = 0;
 		int total = 0;
 		Rumor donaldo = rumorVisivelPorEfeito(jogadorId, EfeitoCarta.DONALDO_DOZE_BOLSOS);
+		Especialista donaldoEspecialista = estadoRumores.especialistas(jogadorId).stream()
+				.filter(especialista -> especialista.tipo() == TipoEspecialista.DONALDO_DOZE_BOLSOS)
+				.findFirst().orElse(null);
+		String donaldoId = donaldo != null ? donaldo.id()
+				: donaldoEspecialista != null ? donaldoEspecialista.id() : "";
+		boolean temDonaldo = !donaldoId.isBlank();
 		TestePericia testeDonaldo = null;
 		int bonusDonaldo = 0;
 		String cargaPerdidaDonaldo = "";
@@ -3321,8 +3471,8 @@ public final class Partida {
 			bonusContrabando = 2 * sucessosContrabando * vendidas.size();
 			total += bonusContrabando;
 		}
-		if (donaldo != null) {
-			testeDonaldo = executarTestePericia(jogadorId, Pericia.INFLUENCIA, "RUMOR:" + donaldo.id());
+		if (temDonaldo) {
+			testeDonaldo = executarTestePericia(jogadorId, Pericia.INFLUENCIA, "RUMOR:" + donaldoId);
 			if (testeDonaldo.sucesso()) {
 				bonusDonaldo = Math.max(0, testeDonaldo.sucessos());
 				total += bonusDonaldo;
@@ -3352,7 +3502,7 @@ public final class Partida {
 				abrirDecisaoTipada(idDecisao, jogadorId,
 						"Donaldo Doze Bolsos: falha no teste de Influência; escolha uma carga para perder",
 						donaldoOpcoes,
-						new ContinuacaoDecisao.ContinuacaoDonaldoCarga(jogadorId, donaldo.id()),
+						new ContinuacaoDecisao.ContinuacaoDonaldoCarga(jogadorId, donaldoId),
 						AposResolver.AVANCAR_TURNO_SE_SEM_ACOES);
 			}
 		}
@@ -6045,6 +6195,12 @@ public final class Partida {
 				registrarMensagemPrivada(jogadorId, "Rumor " + rumor.id() + " verdadeiro; resolvido");
 			}
 		}
+		if (EfeitoCarta.DONALDO_DOZE_BOLSOS.equals(rumor.efeitoCodigo())
+				&& estadoRumores.especialistas(jogadorId).stream()
+						.noneMatch(especialista -> especialista.id().equals(rumor.id()))) {
+			estadoRumores.adicionarEspecialista(jogadorId,
+					new Especialista(jogadorId, rumor.carta(), rumor.detalhes()));
+		}
 		ResultadoEfeitoRumor efeito = aplicarEfeitoRumor(jogadorId, rumor);
 		ouroRecebido += efeito.ouroRecebido();
 		int registrosAntes = registrosGloria.size();
@@ -6593,15 +6749,16 @@ public final class Partida {
 	}
 
 	private void registrarResolucaoGloria(String jogadorId, Gloria gloria, ResultadoEfeitoGloria resultado) {
-		estadoRumores.definirResolucaoGloria(jogadorId, new ResolucaoGloria(gloria.id(), gloria.efeitoCodigo(),
-				resultado.detalhe(), resultado.escolhaPendente()));
+		estadoRumores.definirResolucaoGloria(jogadorId, new ResolucaoGloria(gloria.id(),
+				gloria.detalhes().nome(), gloria.efeitoCodigo(), resultado.detalhe(),
+				resultado.escolhaPendente()));
 		registrarMensagemPrivada(jogadorId, "Carta de glória " + gloria.id() + " ("
 				+ gloria.efeitoCodigo() + "): " + resultado.detalhe());
 	}
 
 	private void atualizarResolucaoGloria(String jogadorId, Gloria gloria, String detalhe) {
-		estadoRumores.definirResolucaoGloria(jogadorId, new ResolucaoGloria(gloria.id(), gloria.efeitoCodigo(),
-				detalhe, false));
+		estadoRumores.definirResolucaoGloria(jogadorId, new ResolucaoGloria(gloria.id(),
+				gloria.detalhes().nome(), gloria.efeitoCodigo(), detalhe, false));
 		registrarMensagemPrivada(jogadorId, "Carta de glória " + gloria.id() + " ("
 				+ gloria.efeitoCodigo() + "): " + detalhe);
 		versao++;
@@ -6637,6 +6794,19 @@ public final class Partida {
 				estadoRumores.removerEfeitosRumorTurno(encerrandoId);
 			}
 		}
+		if (encerrada || rodadaAtual == null) {
+			turnoAtual = null;
+			return;
+		}
+		if (feedbackEventoPendente != null) {
+			turnoPendenteAvanco = true;
+			versao++;
+			return;
+		}
+		avancarTurnoAposEncerramento();
+	}
+
+	private void avancarTurnoAposEncerramento() {
 		if (encerrada || rodadaAtual == null) {
 			turnoAtual = null;
 			return;
@@ -6869,6 +7039,74 @@ public final class Partida {
 		diarioComandos.registrarResultado(jogadorId, sequencia, resultado);
 		versao++;
 		return new ResultadoComando(true, false, sequencia, resultado);
+	}
+
+	private ResultadoComando aplicarConfirmarFeedback(String jogadorId, long sequencia, ObjetoJson comando) {
+		FeedbackEvento feedback = feedbackEventoPendente;
+		if (feedback == null) {
+			throw registrarRejeicao(jogadorId, sequencia, RegraJogoException.COMANDO_INVALIDO,
+					"Não há feedback de evento pendente para confirmar");
+		}
+		if (!feedback.visivelPara(jogadorId)) {
+			throw registrarRejeicao(jogadorId, sequencia, RegraJogoException.COMANDO_INVALIDO,
+					"Feedback pendente não pertence ao jogador " + jogadorId);
+		}
+		String feedbackId = comando.getString("feedbackId").map(String::trim).orElse("");
+		if (!feedbackId.isBlank() && !feedback.id().equals(feedbackId)) {
+			throw registrarRejeicao(jogadorId, sequencia, RegraJogoException.COMANDO_INVALIDO,
+					"Feedback informado não corresponde ao feedback pendente: " + feedbackId);
+		}
+		FeedbackEvento atualizado = feedback.confirmar(jogadorId);
+		feedbackEventoPendente = atualizado;
+		boolean todosConfirmaram = atualizado.todosConfirmaram(jogadores);
+		String proximoFeedbackId = "";
+		if (todosConfirmaram) {
+			if (!feedbackEventoFila.isEmpty()) {
+				FeedbackEvento proximo = feedbackEventoFila.remove(0);
+				feedbackEventoPendente = proximo;
+				proximoFeedbackId = proximo.id();
+			} else {
+				feedbackEventoPendente = null;
+				if (turnoPendenteAvanco) {
+					turnoPendenteAvanco = false;
+					avancarTurnoAposEncerramento();
+				}
+			}
+		}
+		ObjetoJson.Builder resultadoBuilder = ObjetoJson.builder()
+				.put("sequencia", BigDecimal.valueOf(sequencia))
+				.put("jogador", jogadorId)
+				.put("acao", ACAO_CONFIRMAR_FEEDBACK)
+				.put("feedbackId", feedback.id())
+				.put("confirmado", true)
+				.put("todosConfirmaram", todosConfirmaram)
+				.put("rodada", BigDecimal.valueOf(rodadaAtual == null ? 0 : rodadaAtual.numero()))
+				.put("jogadorAtivo", turnoAtual == null ? "" : turnoAtual.jogadorId())
+				.put("acoesRestantes", BigDecimal.valueOf(turnoAtual == null ? 0 : turnoAtual.acoesRestantes()));
+		if (!proximoFeedbackId.isBlank()) {
+			resultadoBuilder.put("proximoFeedbackId", proximoFeedbackId);
+		}
+		ObjetoJson resultado = resultadoBuilder.build();
+		diarioComandos.registrarResultado(jogadorId, sequencia, resultado);
+		versao++;
+		return new ResultadoComando(true, false, sequencia, resultado);
+	}
+
+	/**
+	 * Feedback de evento pendente para o jogador (nulo quando não há, quando
+	 * ele não é o destinatário ou quando já confirmou).
+	 */
+	public synchronized FeedbackEvento feedbackPendentePara(String jogadorId) {
+		if (feedbackEventoPendente == null || !feedbackEventoPendente.visivelPara(jogadorId)
+				|| feedbackEventoPendente.confirmadoPor(jogadorId)) {
+			return null;
+		}
+		return feedbackEventoPendente;
+	}
+
+	/** Feedback de evento atualmente pendente (qualquer confirmação), ou nulo. */
+	public synchronized FeedbackEvento feedbackEventoPendente() {
+		return feedbackEventoPendente;
 	}
 
 	private ResultadoComando aplicarEscolhaEvento(String jogadorId, long sequencia, ObjetoJson comando) {
@@ -7422,7 +7660,9 @@ public final class Partida {
 
 	private void executarMercanteNacionalidade(ContinuacaoDecisao.ContinuacaoMercanteNacionalidade escolha,
 			String opcao) {
-		abrirDecisaoAtaqueMercante(escolha.jogadorId(), escolha.zonaId(), escolha.ficha(), Nacao.valueOf(opcao),
+		Nacao nacionalidade = Nacao.valueOf(opcao);
+		tabuleiro.definirNacionalidadeMercadorNaTrilha(escolha.ficha().id(), nacionalidade);
+		abrirDecisaoAtaqueMercante(escolha.jogadorId(), escolha.zonaId(), escolha.ficha(), nacionalidade,
 				escolha.teste());
 	}
 
@@ -8274,6 +8514,36 @@ public final class Partida {
 				+ (locais.isEmpty() ? "" : " em " + String.join(", ", locais));
 		registrarEventoPublico(jogadorId, "TEMPESTADE", detalhe);
 		registrarMensagemPrivada(jogadorId, detalhe + " (sucessos de Navegação: " + teste.sucessos() + ")");
+		boolean escapou = impactos == 0;
+		String descricao = "Tempestade (intensidade " + intensidade + "): " + (escapou
+				? "o jogador " + jogadorId + " escapou sem sofrer dano"
+				: "o jogador " + jogadorId + " sofreu " + impactos + " dano(s) em "
+						+ String.join(", ", locais));
+		registrarFeedbackEvento(new FeedbackEvento("FB" + (++proximoIdFeedback), "TEMPESTADE",
+				"Tempestade", descricao, jogadorId, Pericia.NAVEGACAO.name(), teste, intensidade, escapou,
+				locais, List.of(), "", List.of()));
+	}
+
+	private void registrarFeedbackEvento(FeedbackEvento feedback) {
+		if (feedback == null) {
+			return;
+		}
+		if (feedbackEventoPendente == null) {
+			feedbackEventoPendente = feedback;
+		} else {
+			feedbackEventoFila.add(feedback);
+		}
+	}
+
+	private FeedbackEvento criarFeedbackFalhaRastreioMercador(String jogadorId, String zonaId, String alvo,
+			TestePericia teste) {
+		String alvoTexto = alvo == null || alvo.isBlank() ? "MERCADOR-" + zonaId : alvo;
+		String descricao = "O teste de RASTREAR contra o mercador " + alvoTexto
+				+ " falhou; o mercador não foi revelado e a ação foi consumida.";
+		return new FeedbackEvento("FB" + (++proximoIdFeedback), "RASTREIO_MERCADOR",
+				"Rastreio de mercador falhou", descricao, jogadorId, Pericia.RASTREAR.name(), teste, 0,
+				false, List.of(), List.of(), "FALHA no teste de RASTREAR — mercador não encontrado",
+				List.of(jogadorId));
 	}
 
 	private void aplicarEspecialistasFimDeTurno(String jogadorId) {
@@ -13195,6 +13465,22 @@ public final class Partida {
 		public ResolucaoRumor resolucaoRumor(String jogadorId) {
 			synchronized (partida) {
 				return partida.estadoRumores.resolucaoRumor(jogadorId);
+			}
+		}
+
+		public String motivoEnterrarOuroIndisponivel(String jogadorId) {
+			synchronized (partida) {
+				return partida.motivoEnterroOuroIndisponivel(jogadorId);
+			}
+		}
+
+		public Optional<ObjetoJson> feedbackEventoPara(String jogadorId) {
+			synchronized (partida) {
+				FeedbackEvento feedback = partida.feedbackEventoPendente;
+				if (feedback == null || !feedback.visivelPara(jogadorId) || feedback.confirmadoPor(jogadorId)) {
+					return Optional.empty();
+				}
+				return Optional.of(feedback.paraJson(jogadorId));
 			}
 		}
 

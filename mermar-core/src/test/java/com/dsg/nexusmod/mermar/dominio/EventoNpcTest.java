@@ -773,4 +773,58 @@ class EventoNpcTest {
 		assertTrue(descartada.eventosAtivos().isEmpty());
 		assertEquals(1, descartada.preparacao().cartasEventoNoDescarte());
 	}
+
+	@Test
+	void tempestadeExigeConfirmacaoDeTodosOsJogadoresAntesDeAvancarTurno() {
+		String tempestade = FixtureFase10.evento("EV-TEMP-FEEDBACK", EfeitoCarta.TEMPESTADE,
+				"momento=\"DURANTE_TURNOS\"", FixtureFase10.parametro("intensidade", "3"));
+		Partida partida = FixtureFase10.partida(
+				Dado.comResultadosFixos(FaceDado.UM, FaceDado.DOIS, FaceDado.TRES,
+						FaceDado.UM, FaceDado.DOIS, FaceDado.TRES),
+				FixtureFase10.EVENTO_NEUTRO, tempestade);
+
+		assertTrue(partida.aplicarComando("J1", 1, mover("Z01", "")).aplicado());
+		assertTrue(partida.aplicarComando("J1", 2, passar()).aplicado());
+		assertTrue(partida.aplicarComando("J2", 1, passar()).aplicado());
+		assertEquals(2, partida.rodada());
+		assertTrue(partida.aplicarComando("J1", 3, passar()).aplicado());
+
+		Partida.FeedbackEvento feedback = partida.feedbackEventoPendente();
+		assertNotNull(feedback, "tempestade deve abrir feedback com rolagem");
+		assertEquals("TEMPESTADE", feedback.tipo());
+		assertFalse(feedback.escapou());
+		assertEquals(3, feedback.locaisDano().size());
+		assertNotNull(feedback.teste(), "rolagem de Navegação preservada");
+		assertEquals("J1", feedback.jogadorAfetado());
+		assertEquals(2, partida.rodada());
+		assertEquals("J1", partida.jogadorAtivo(), "turno aguarda as confirmações");
+		for (String jogador : List.of("J1", "J2")) {
+			ObjetoJson privada = partida.visaoPrivadaPara(jogador).paraJson();
+			ObjetoJson fb = privada.getObject("feedbackEvento").orElseThrow();
+			assertEquals(feedback.id(), fb.getString("id").orElse(""));
+			assertEquals("TEMPESTADE", fb.getString("tipo").orElse(""));
+			assertEquals(3, fb.getObject("teste").orElseThrow().getArray("dados").orElseThrow().size());
+		}
+		assertThrows(RegraJogoException.class, () -> partida.aplicarComando("J2", 2, passar()),
+				"comando comum é recusado enquanto o feedback está pendente");
+
+		Partida.ResultadoComando confirmouJ1 = partida.aplicarComando("J1", 4,
+				ObjetoJson.builder().put("acao", Partida.ACAO_CONFIRMAR_FEEDBACK)
+						.put("feedbackId", feedback.id()).build());
+		assertTrue(confirmouJ1.aplicado());
+		assertFalse(confirmouJ1.resultado().getBoolean("todosConfirmaram").orElse(true));
+		assertNotNull(partida.feedbackEventoPendente(), "aguarda os demais jogadores");
+		assertNull(partida.feedbackPendentePara("J1"));
+		assertNotNull(partida.feedbackPendentePara("J2"));
+		assertEquals("J1", partida.jogadorAtivo(), "turno ainda não avançou");
+
+		Partida.ResultadoComando confirmouJ2 = partida.aplicarComando("J2", 3,
+				ObjetoJson.builder().put("acao", Partida.ACAO_CONFIRMAR_FEEDBACK)
+						.put("feedbackId", feedback.id()).build());
+		assertTrue(confirmouJ2.aplicado());
+		assertTrue(confirmouJ2.resultado().getBoolean("todosConfirmaram").orElse(false));
+		assertNull(partida.feedbackEventoPendente());
+		assertEquals("J2", partida.jogadorAtivo(), "após a última confirmação o turno avança");
+	}
+
 }

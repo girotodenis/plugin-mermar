@@ -337,6 +337,7 @@ public final class ResumoEventosPublicos {
 			case "VENDA" -> "Venda";
 			case "COMPRA" -> "Compra";
 			case "CONFIRMAR_RESUMO" -> "Confirmação do resumo";
+			case "CONFIRMAR_FEEDBACK" -> "Confirmação de evento";
 			case "" -> "Ação";
 			default -> "Ação pública";
 		};

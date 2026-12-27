@@ -61,8 +61,8 @@ import com.dsg.nexusmod.mermar.aplicacao.porta.ErroJogo;
 /**
  * Tela dedicada do estaleiro no porto. Segue o visual das telas de comércio
  * (madeira, pergaminho e fichas recortadas das folhas de arte) e permite
- * reparar danos, contratar tripulação, comprar embarcação com comparativo de
- * troca, instalar modificações e negociar armas especiais. Os serviços
+ * reparar danos, comprar embarcação com comparativo de troca, instalar
+ * modificações e negociar armas especiais. Os serviços
  * escolhidos ficam no carrinho, com total e saldo no rodapé, e são aplicados em
  * sequência ao confirmar; a tela permanece aberta para os demais serviços da
  * mesma ação de porto.
@@ -84,10 +84,8 @@ final class TelaEstaleiro extends TelaComercioPorto {
 	private static final String CHAVE_MODIFICACAO = AcaoPorto.chaveEstaleiro(AcaoPorto.SERVICO_MODIFICACAO);
 	private static final String CHAVE_REATIVAR_CASCO = AcaoPorto.chaveEstaleiro(AcaoPorto.SERVICO_REATIVAR_CASCO);
 	private static final String CHAVE_ARMA_ESPECIAL = AcaoPorto.chaveEstaleiro(AcaoPorto.SERVICO_ARMA_ESPECIAL);
-	private static final String CHAVE_TRIPULACAO = AcaoPorto.ATIVIDADE_RECRUTAR;
 	private static final int ORDEM_NAVIO = 0;
 	private static final int ORDEM_REPARO = 1;
-	private static final int ORDEM_TRIPULACAO = 2;
 	private static final int ORDEM_MODIFICACAO = 3;
 	private static final int ORDEM_REATIVACAO = 4;
 	private static final int ORDEM_ARMA = 5;
@@ -131,7 +129,6 @@ final class TelaEstaleiro extends TelaComercioPorto {
 	private final CardLayout cartasNavio = new CardLayout();
 	private final JPanel painelNavios = new JPanel(cartasNavio);
 	private final PainelDetalhesNavio painelDetalhesNavio = new PainelDetalhesNavio();
-	private CartaoTripulacao cartaoTripulacao;
 	private ItemCarrinho itemEmEnvio;
 	private boolean aplicando;
 	private boolean avisoDescarte;
@@ -230,11 +227,6 @@ final class TelaEstaleiro extends TelaComercioPorto {
 			CartaoReparo cartao = new CartaoReparo(local);
 			cartoesReparo.put(local, cartao);
 			cartoes.add(cartao);
-			if (local == LocalImpacto.MASTROS) {
-				cartoes.add(Box.createVerticalStrut(5));
-				cartaoTripulacao = new CartaoTripulacao();
-				cartoes.add(cartaoTripulacao);
-			}
 		}
 		return new SecaoEstaleiro("REPAROS E MANUTENÇÃO", rolagem(cartoes));
 	}
@@ -498,9 +490,6 @@ final class TelaEstaleiro extends TelaComercioPorto {
 		for (CartaoReparo cartao : cartoesReparo.values()) {
 			cartao.atualizarEstado();
 		}
-		if (cartaoTripulacao != null) {
-			cartaoTripulacao.atualizarEstado();
-		}
 		for (CartaoModificacao cartao : cartoesModificacao.values()) {
 			cartao.atualizarEstado();
 		}
@@ -569,9 +558,6 @@ final class TelaEstaleiro extends TelaComercioPorto {
 			}
 			if (CHAVE_REATIVAR_CASCO.equals(item.chaveServico)) {
 				return !modificacoes.contains(TipoModificacao.CASCO_REFORCADO) || !cascoReforcadoUsado;
-			}
-			if (CHAVE_TRIPULACAO.equals(item.chaveServico)) {
-				return faltantesTripulacao() <= 0;
 			}
 			if (CHAVE_ARMA_ESPECIAL.equals(item.chaveServico)) {
 				return tipoArmaPorNome(item.referencia) == null;
@@ -954,11 +940,6 @@ final class TelaEstaleiro extends TelaComercioPorto {
 		return modificacaoDoPortoRevelada && modificacaoDoPorto == tipo;
 	}
 
-	private int faltantesTripulacao() {
-		int atual = Math.max(0, navioTripulacao - danoAtual(LocalImpacto.TRIPULACAO));
-		return Math.max(0, navioTripulacao - atual);
-	}
-
 	private TipoNavio tipoNavioNoCarrinho() {
 		ItemCarrinho item = carrinho.get(CHAVE_COMPRAR_NAVIO);
 		return item == null ? null : tipoNavioPorNome(item.referencia);
@@ -994,12 +975,6 @@ final class TelaEstaleiro extends TelaComercioPorto {
 		return new ItemCarrinho(CHAVE_REPARAR, "REPARAR:" + local.name() + ":" + pontos,
 				"Reparar " + rotuloLocal(local) + " (+" + pontos + ")", custoReparo(pontos),
 				ORDEM_REPARO, local.name(), pontos, comando);
-	}
-
-	private ItemCarrinho itemTripulacao() {
-		EventoJogo comando = new EventoJogo.Recrutar(null, null);
-		return new ItemCarrinho(CHAVE_TRIPULACAO, "RECRUTAR", "Contratar tripulação", 0,
-				ORDEM_TRIPULACAO, "", faltantesTripulacao(), comando);
 	}
 
 	private ItemCarrinho itemModificacao(TipoModificacao tipo) {
@@ -1049,14 +1024,6 @@ final class TelaEstaleiro extends TelaComercioPorto {
 			return;
 		}
 		alternarItem(itemReparo(local, pontos));
-	}
-
-	private void alternarTripulacao() {
-		if (faltantesTripulacao() <= 0) {
-			mostrarErro("A tripulação já está completa.");
-			return;
-		}
-		alternarItem(itemTripulacao());
 	}
 
 	private void alternarModificacao(TipoModificacao tipo) {
@@ -1399,83 +1366,6 @@ final class TelaEstaleiro extends TelaComercioPorto {
 			g2.setColor(danoAtual(local) > 0 ? new Color(0x8B2E1E) : EstiloComercioPorto.TINTA_SUAVE);
 			String info = "Dano: " + danoAtual(local) + " / " + maxDano(local) + "  •  "
 					+ CUSTO_REPARO_POR_PONTO + " Ouro por ponto";
-			g2.drawString(EstiloComercioPorto.textoQueCabe(g2, info, fonteInfo, larguraTexto), textoX, 37);
-			g2.dispose();
-		}
-	}
-
-	private final class CartaoTripulacao extends JPanel {
-
-		private static final long serialVersionUID = 1L;
-		private final EstiloComercioPorto.BotaoPorto botao = new EstiloComercioPorto.BotaoPorto(
-				"CONTRATAR", true, 12f);
-
-		CartaoTripulacao() {
-			setLayout(null);
-			setOpaque(false);
-			setPreferredSize(new Dimension(300, 76));
-			setMaximumSize(new Dimension(Integer.MAX_VALUE, 76));
-			setMinimumSize(new Dimension(220, 76));
-			setAlignmentX(Component.LEFT_ALIGNMENT);
-			botao.setName("contratarTripulacao");
-			botao.addActionListener(evento -> alternarTripulacao());
-			add(botao);
-		}
-
-		@Override
-		public void doLayout() {
-			int largura = getWidth();
-			int altura = getHeight();
-			botao.setBounds(largura - 138, altura - 31, 128, 26);
-		}
-
-		void atualizarEstado() {
-			int faltantes = faltantesTripulacao();
-			boolean usado = servicoUsado(CHAVE_TRIPULACAO);
-			boolean selecionado = temNoCarrinho(CHAVE_TRIPULACAO);
-			boolean pode = podeOperar() && !aplicando && !usado && faltantes > 0;
-			botao.setText(selecionado ? "NO CARRINHO ✓"
-					: faltantes <= 0 ? "TRIPULAÇÃO CHEIA" : usado ? "JÁ CONTRATADO" : "CONTRATAR");
-			botao.setEnabled(pode);
-			String tooltip;
-			if (!podeOperar()) {
-				tooltip = motivoIndisponivel();
-			} else if (aplicando) {
-				tooltip = "Aguarde as operações do carrinho terminarem.";
-			} else if (usado) {
-				tooltip = "O recrutamento já foi realizado nesta ação de porto.";
-			} else if (faltantes <= 0) {
-				tooltip = "A tripulação já está completa.";
-			} else if (selecionado) {
-				tooltip = "Clique para remover do carrinho";
-			} else {
-				tooltip = "Contrata " + faltantes + " tripulante(s): grátis com sucesso em Liderança; "
-						+ "2 Ouro por tripulante em caso de falha";
-			}
-			botao.setToolTipText(tooltip);
-			repaint();
-		}
-
-		@Override
-		protected void paintComponent(Graphics g) {
-			Graphics2D g2 = EstiloComercioPorto.preparar(g);
-			int largura = getWidth();
-			int altura = getHeight();
-			EstiloComercioPorto.pintarCartaoPergaminho(g2, largura, altura);
-			desenharBadge(g2, "TP", 10, 8, 38);
-			int textoX = 56;
-			int larguraTexto = Math.max(60, largura - textoX - 136);
-			Font fonteNome = EstiloComercioPorto.fonte(Font.BOLD, 13f);
-			g2.setFont(fonteNome);
-			g2.setColor(EstiloComercioPorto.TINTA);
-			g2.drawString(EstiloComercioPorto.textoQueCabe(g2, "TRIPULAÇÃO", fonteNome,
-					larguraTexto), textoX, 21);
-			Font fonteInfo = EstiloComercioPorto.fonteSans(Font.BOLD, 10f);
-			g2.setFont(fonteInfo);
-			int atual = Math.max(0, navioTripulacao - danoAtual(LocalImpacto.TRIPULACAO));
-			g2.setColor(faltantesTripulacao() > 0 ? new Color(0x8B2E1E)
-					: EstiloComercioPorto.TINTA_SUAVE);
-			String info = atual + "/" + navioTripulacao + "  •  Liderança";
 			g2.drawString(EstiloComercioPorto.textoQueCabe(g2, info, fonteInfo, larguraTexto), textoX, 37);
 			g2.dispose();
 		}

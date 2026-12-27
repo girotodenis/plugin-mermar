@@ -54,6 +54,30 @@ public final class FichaMercador {
 	}
 
 	/**
+	 * Nacionalidade provisória estável para fichas sem nacionalidade transcrita
+	 * quando a zona do encontro também não informa nação (ex.: Mar do Caribe).
+	 * Alterna entre as quatro nações conforme o número da ficha.
+	 */
+	public static Nacao nacionalidadeProvisoria(Ficha ficha) {
+		if (ficha == null) {
+			return Nacao.DESCONHECIDA;
+		}
+		if (ficha.nacionalidadeConhecida()) {
+			return ficha.nacionalidade();
+		}
+		int numero = 0;
+		String id = ficha.id();
+		for (int i = 0; i < id.length(); i++) {
+			char c = id.charAt(i);
+			if (Character.isDigit(c)) {
+				numero = numero * 10 + (c - '0');
+			}
+		}
+		Nacao[] nacoes = { Nacao.ESPANHA, Nacao.INGLATERRA, Nacao.FRANCA, Nacao.HOLANDA };
+		return nacoes[Math.floorMod(numero, nacoes.length)];
+	}
+
+	/**
 	 * Indica se a ficha tem dados mínimos para abrir encontro/ataque mercante
 	 * provisório, mesmo com o selo placeholder do catálogo.
 	 */

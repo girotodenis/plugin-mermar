@@ -236,6 +236,15 @@ public final class IntencaoJogo {
 		return new IntencaoJogo(CodecComandoJogo.decodificar(builder.build()));
 	}
 
+	/** Confirma o feedback de evento (rolagem/dano) exibido a todos. */
+	public static IntencaoJogo confirmarFeedback(String feedbackId) {
+		ObjetoJson.Builder builder = base(Partida.ACAO_CONFIRMAR_FEEDBACK);
+		if (feedbackId != null && !feedbackId.isBlank()) {
+			builder.put("feedbackId", feedbackId.trim());
+		}
+		return new IntencaoJogo(CodecComandoJogo.decodificar(builder.build()));
+	}
+
 	/** Resolve a decisão pendente sem dados adicionais de seleção. */
 	public static IntencaoJogo resolverDecisao(String decisaoId, String opcao) {
 		return resolverDecisao(decisaoId, opcao, List.of());

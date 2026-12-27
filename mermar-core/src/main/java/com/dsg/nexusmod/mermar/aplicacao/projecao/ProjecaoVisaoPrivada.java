@@ -102,6 +102,8 @@ public final class ProjecaoVisaoPrivada {
 		acesso.sucessaoPendente(jogadorId)
 				.ifPresent(sucessao -> builder.put("sucessaoPendente",
 						sucessaoPendenteJson(acesso, jogadorId, sucessao)));
+		acesso.feedbackEventoPara(jogadorId)
+				.ifPresent(feedback -> builder.put("feedbackEvento", feedback));
 		if (!preparacaoPrivada.isEmpty()) {
 			builder.put("preparacao", preparacaoPrivada);
 		}
@@ -219,6 +221,11 @@ public final class ProjecaoVisaoPrivada {
 		builder.put("ouroEnterrado", BigDecimal.valueOf(pontuacao.ouroEnterrado()));
 		builder.put("pontosSecretos", BigDecimal.valueOf(pontuacao.pontosSecretos()));
 		builder.put("pontuacaoTotal", BigDecimal.valueOf(pontuacao.pontuacaoTotal()));
+		String motivoEnterro = acesso.motivoEnterrarOuroIndisponivel(jogadorId);
+		builder.put("podeEnterrarOuro", motivoEnterro.isEmpty());
+		if (!motivoEnterro.isEmpty()) {
+			builder.put("motivoEnterrarOuro", motivoEnterro);
+		}
 		return builder.build();
 	}
 

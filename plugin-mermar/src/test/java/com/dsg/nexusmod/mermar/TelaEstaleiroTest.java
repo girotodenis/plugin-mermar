@@ -453,24 +453,15 @@ class TelaEstaleiroTest {
 	}
 
 	@Test
-	void tripulacaoUsaAtividadePropriaDeRecrutamento() {
-		List<EventoJogo> enviados = new CopyOnWriteArrayList<>();
-		TelaEstaleiro tela = new TelaEstaleiro(CatalogoXml.carregar(), enviados::add, null, () -> {
+	void estaleiroNaoOfereceContratacaoDeTripulacao() {
+		TelaEstaleiro tela = new TelaEstaleiro(CatalogoXml.carregar(), comando -> {
+		}, null, () -> {
 		});
 		tela.iniciar(ModelosTeste.visao(payload("J1", 100, 2, true, List.of(), List.of(), "CASCO_REFORCADO", true,
 				List.of(), false, 2)));
 
-		JButton contratar = achar(tela, JButton.class, "contratarTripulacao");
-		assertNotNull(contratar);
-		assertTrue(contratar.isEnabled(), "há tripulantes faltando");
-		contratar.doClick();
-		assertTrue(contratar.getText().contains("NO CARRINHO"));
-		confirmar(tela);
-		EventoJogo comando = aguardarComando(enviados,
-				enviado -> AcaoPorto.ATIVIDADE_RECRUTAR.equals(enviado.getString("atividade").orElse("")));
-		assertEquals(Partida.ACAO_PORTO, comando.getString("acao").orElse(""));
-		assertFalse(comando.getString("servico").isPresent(),
-				"recrutamento é atividade própria, sem serviço do estaleiro");
+		assertNull(achar(tela, JButton.class, "contratarTripulacao"),
+				"recrutamento de tripulação pertence à atividade Recrutar, não ao estaleiro");
 	}
 
 	@Test
@@ -607,17 +598,14 @@ class TelaEstaleiroTest {
 		JButton fragata = achar(tela, JButton.class, "detalhesNavio-FRAGATA");
 		JButton casco = achar(tela, JButton.class, "modificacao-CASCO_REFORCADO");
 		JButton ganchos = achar(tela, JButton.class, "arma-GANCHOS");
-		JButton tripulacao = achar(tela, JButton.class, "contratarTripulacao");
 		assertNotNull(repararCasco);
 		assertNotNull(fragata);
 		assertNotNull(casco);
 		assertNotNull(ganchos);
-		assertNotNull(tripulacao);
 		assertFalse(repararCasco.isEnabled());
 		assertFalse(fragata.isEnabled());
 		assertFalse(casco.isEnabled());
 		assertFalse(ganchos.isEnabled());
-		assertFalse(tripulacao.isEnabled());
 	}
 
 	@Test

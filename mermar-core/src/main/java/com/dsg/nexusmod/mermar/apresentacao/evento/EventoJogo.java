@@ -231,6 +231,23 @@ public interface EventoJogo {
 	}
 
 	/**
+	 * Evento de confirmação do feedback de evento (rolagem/dano).
+	 *
+	 * @param feedbackId id do feedback confirmado, opcional
+	 */
+	record ConfirmarFeedback(String feedbackId) implements EventoJogo {
+		@Override
+		public ObjetoApresentacao dados() {
+			ObjetoApresentacao.Builder builder = ObjetoApresentacao.builder()
+					.put("acao", Partida.ACAO_CONFIRMAR_FEEDBACK);
+			if (feedbackId != null && !feedbackId.isBlank()) {
+				builder.put("feedbackId", feedbackId);
+			}
+			return builder.build();
+		}
+	}
+
+	/**
 	 * Evento de uso de uma carta de glória.
 	 *
 	 * @param cartaId id da carta; obrigatório na tradução

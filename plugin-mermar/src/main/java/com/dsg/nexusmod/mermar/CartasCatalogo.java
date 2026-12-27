@@ -364,6 +364,20 @@ final class CartasCatalogo {
 		adicionarMetadados(detalhes, atributos, pendencias);
 	}
 
+	/** Nome visível da carta de glória no catálogo, ou o próprio id se desconhecida. */
+	static String nomeCartaGloria(Catalogo catalogo, String cartaId) {
+		if (catalogo == null || cartaId == null || cartaId.isBlank()) {
+			return cartaId == null ? "" : cartaId;
+		}
+		for (Carta carta : catalogo.cartas(TipoCarta.GLORIA)) {
+			if (carta.id().equals(cartaId)) {
+				String nome = carta.detalhes().nome();
+				return nome == null || nome.isBlank() ? cartaId : nome;
+			}
+		}
+		return cartaId;
+	}
+
 	static String rotuloArmaEspecial(Carta carta) {
 		Optional<ArmasEspeciais.Tipo> tipo = ArmasEspeciais.classificar(carta);
 		String base = tipo.map(ArmasEspeciais.Tipo::rotulo)
@@ -566,6 +580,7 @@ final class CartasCatalogo {
 			case MESTRE_ATIRADOR -> "Mestre atirador";
 			case OBSERVADOR -> "Observador";
 			case CAPITAO_ATIRADOR -> "Capitão atirador";
+			case DONALDO_DOZE_BOLSOS -> "Donaldo Doze Bolsos";
 		};
 	}
 

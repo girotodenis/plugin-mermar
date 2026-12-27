@@ -26,7 +26,8 @@ class RegistroEspecialistasTest {
 
 	private static final Set<TipoEspecialista> TIPOS_COM_COMPORTAMENTO = Set.of(
 			TipoEspecialista.MESTRE_CARPINTEIRO,
-			TipoEspecialista.COMISSARIO_DE_BORDO);
+			TipoEspecialista.COMISSARIO_DE_BORDO,
+			TipoEspecialista.DONALDO_DOZE_BOLSOS);
 
 	@Test
 	void registroContemSomenteTiposComComportamentoConcreto() {

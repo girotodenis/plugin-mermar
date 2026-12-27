@@ -128,7 +128,23 @@ public final class CoordenadorFluxoJogo {
 			}
 		}
 
-		// 5) Resumo de início de turno (aberto é mantido; pendente/não lido abre).
+		// 5) Feedback de evento com rolagem (fim de turno): bloqueia até todos
+		//    os jogadores confirmarem; a tela é mantida aberta enquanto pendente.
+		if (telas.feedbackAberto()) {
+			if (estado.feedback().presente()) {
+				etapaAtual = EtapaFluxo.FEEDBACK_EVENTO;
+				return new EstadoFluxoJogo(origem, EtapaFluxo.FEEDBACK_EVENTO, AcaoFluxo.MANTER,
+						opcoes(estado, false), bloqueios(estado, telas), efeitos, encerrada);
+			}
+			efeitos.add(EfeitoFluxo.FECHAR_FEEDBACK_EVENTO);
+		}
+		if (estado.feedback().presente()) {
+			etapaAtual = EtapaFluxo.FEEDBACK_EVENTO;
+			return new EstadoFluxoJogo(origem, EtapaFluxo.FEEDBACK_EVENTO, AcaoFluxo.ABRIR,
+					opcoes(estado, false), bloqueios(estado, telas), efeitos, encerrada);
+		}
+
+		// 6) Resumo de início de turno (aberto é mantido; pendente/não lido abre).
 		if (telas.resumoAberto()) {
 			etapaAtual = EtapaFluxo.RESUMO_INICIO_TURNO;
 			return new EstadoFluxoJogo(origem, EtapaFluxo.RESUMO_INICIO_TURNO, AcaoFluxo.MANTER,
@@ -219,7 +235,8 @@ public final class CoordenadorFluxoJogo {
 
 	private static boolean efeitoDeFechamento(EfeitoFluxo efeito) {
 		return efeito == EfeitoFluxo.FECHAR_SELECAO_EVENTO || efeito == EfeitoFluxo.FECHAR_DRAFT
-				|| efeito == EfeitoFluxo.FECHAR_SELECAO_CAPITAES;
+				|| efeito == EfeitoFluxo.FECHAR_SELECAO_CAPITAES
+				|| efeito == EfeitoFluxo.FECHAR_FEEDBACK_EVENTO;
 	}
 
 	private boolean selecaoEventoParaMim(VisaoFluxo visao) {

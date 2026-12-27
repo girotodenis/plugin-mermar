@@ -1,0 +1,261 @@
+# Orquestração da implementação — pendências de cartas
+
+Este arquivo é o **orquestrador** dos planos em [`docs/plano/pedencias`](./README.md). Ele define a **melhor ordem de execução** das 72 cartas com lacuna do [relatório de cartas](../../relatorio-cartas-efeitos-nao-implementados.md), agrupando cópias do mesmo efeito numa única tarefa e explicitando dependências, portões de qualidade e protocolo de delegação.
+
+- **Escopo:** 72 cartas (`24 N + 48 P`), 51 tarefas de implementação (`T01..T51`).
+- **Regra de ouro:** primeiro criar a capacidade/gatilho compartilhado, depois as cartas que o usam, depois as que dependem deles (imunidades, exceções, missões).
+- **Cópias:** quando uma tarefa cita duas ou três cartas (ex.: `CARTA-GLORIA-12` e `36`), implemente o efeito uma vez e valide as duas cartas juntas; cada carta mantém seu próprio arquivo para consulta.
+- **Fonte de detalhe:** cada tarefa remete ao arquivo da carta, que contém texto, lacuna, solução, percepção do usuário, telas/menus, fases, testes e riscos.
+
+## 1. Como a ordem foi definida
+
+1. **Portão de catálogo:** decisões editoriais que mudam a regra (ex.: efeito de Andrew Cobb, teste das modificações) são resolvidas antes de codificar a carta.
+2. **Fundação primeiro:** estado persistente, decisões tipadas (`ContinuacaoDecisao`), componentes de UI de decisão e capacidades-base de efeito são preparados uma vez para evitar retrabalho.
+3. **Dependência antes de prioridade nominal:** uma carta P0 cuja regra depende de um hook criado por uma carta P1 é executada depois desse hook (ex.: `MESTRE_ATIRADOR` depois de `TIRO_FROUXO` e `RERROLAR_CANHAO`).
+4. **Modificações primeiro:** `CANHOES_GIRATORIOS` e `ARMAS_DE_LONGO_ALCANCE` são exceções/regras usadas por cartas de combate e precisam existir antes delas.
+5. **Hooks reutilizáveis primeiro:** a primeira carta de cada mecanismo cria o ponto de extensão; as seguintes reutilizam-no (ex.: `EXPLORACAO_HABIL` -> `GRANDE_ESCAPADA` -> `OBSERVADOR`; `CONTRABANDO` -> `COMISSARIO_DE_BORDO`/`MOTIM`/missões de venda).
+6. **Reações antes de novos testes:** `ACABAR_COM_O_RUM` é implementado antes de novas cartas/missões que introduzem testes fora de combate.
+7. **Missões por último:** as 17 cartas de MISSÃO reutilizam hooks de NPC, combate, porto, venda e carga já consolidados nas ondas anteriores; por isso ficam nas ondas 6 e 7, mesmo sendo P2 no relatório.
+
+## 2. Portões e fundação (executar antes das tarefas de cartas)
+
+### G0 — Decisões de catálogo
+
+Resolver e registrar no arquivo da carta/catálogo **antes** de iniciar a tarefa correspondente. As demais pendências de catálogo podem ser fechadas dentro da própria subtarefa, desde que registradas no relatório de entrega.
+
+| Decisão / pendência | Cartas afetadas | Bloqueia | Encaminhamento |
+|---|---|---|---|
+| `efeito-impresso-repeticao-navegacao` | `CARTA-GLORIA-63` | T04 | Confirmar se Andrew Cobb é Mestre em velejar ou Carpinteiro; se mestre, mapear para `MESTRE_EM_VELEJAR`; se carpinteiro, desbloquear reparo. |
+| `teste-gatilho,restricoes,classificacao-individual,excecoes-locais,direitos` | `CARTA-MODIFICACAO-13..16` | T01, T02 | Definir teste/gatilho e restrições de Canhões giratórios e Armas de longo alcance. |
+| `um-ou-todos-impactos-tripulacao` | `CARTA-GLORIA-17,18,21` | T12 | Definir se o cancelamento no mercante atinge um ou todos os impactos de tripulação. |
+| `limites,encadeamento` | `CARTA-GLORIA-28,30` | T14 | Definir limite de novos impactos e se impactos gerados podem encadear. |
+| `bonus-por-venda-ou-carga` (e `negacao-duvidosa`, identidade) | `CARTA-GLORIA-55,56` | T33 | Definir se o bônus de +2 ouros do Comissário é por venda ou por carga. |
+| `frequencia-repeticao,alcance-imunidade` | `CARTA-GLORIA-67,68` | T26 | Definir frequência do dado repetido em Rastrear e alcance da imunidade a Neblina/Escolta. |
+| `cada-vez-multiplos-impactos` | `CARTA-GLORIA-69,70` | T15 | Definir se a repetição de localização é por acerto, por impacto ou por batalha e se inclui Puas. |
+| `limiar,impossibilidade-pagamento` | `CARTA-GLORIA-05,09` | T34 | Confirmar limiar de 12 ouros e consequência de não conseguir pagar 5. |
+| `pagamento-12-ouros,empate-sem-vencedor` | `CARTA-MISSAO-17` | T43 | Confirmar se os 12 ouros são exibidos ou debitados e o que ocorre no empate. |
+| Demais `confirmacao-pendente` de MISSÃO | cartas 01,03..25 | T35–T51 | Fechar a pendência da carta dentro da própria subtarefa (ou registrar bloqueio, se indispensável). |
+
+### F0 — Fundação transversal (sem cartas isoladas)
+
+| Passo | Entrega | Onde | Critério de pronto |
+|---|---|---|---|
+| **F0.1 — Linha de base** | Rodar `mvn -B -pl mermar-core test` e `mvn -B -pl plugin-mermar -am test`; registrar falhas pré-existentes. | `mermar-core`, `plugin-mermar` | Suíte atual verde (ou falhas pré-existentes registradas). |
+| **F0.2 — Estado persistente** | Limpar/converter flags mortas (`exploracaoHabilAtiva`, `neblinaCombateAtiva`, `navioComHistoriaAtivo`) e padronizar estado por combate/batalha/ataque/missão. | `dominio/estado/EfeitosPersistentes.java`, `dominio/combate/*`, `dominio/Partida.java` | Nenhuma flag sem leitor; testes de limpeza de estado. |
+| **F0.3 — Decisões e UI genérica** | Novas variantes de `ContinuacaoDecisao`, `DialogoDecisaoGloria`, `DialogoEscolhaNpc`, extensão de `TelaResolucaoGloria` para `dadosSelecionaveis`, ligação em `MermarTelaController`/fluxo. | `dominio/decisao/*`, `plugin-mermar/*Tela*.java`, `aplicacao/fluxo/*` | Um caso-piloto de decisão reativa funciona em domínio + UI + projeção privada. |
+| **F0.4 — Contratos de capacidade** | Interfaces/adaptações para início de combate, reação a impacto, mitigação no ataque mercante, efeito de venda, pós-batalha, reação a Rastrear/teste e hooks de missão. | `dominio/efeito/**`, `dominio/efeito/contexto/*`, registros por família | Contratos documentados, sem `if` de carta novo em `Partida`; testes de registro/contrato. |
+| **F0.5 — Ajuda e nomes** | `AjudaContextual` e exibição de nome de carta nas telas novas; revisar `CartasCatalogo`/`CartasJogadorPanel`. | `plugin-mermar/*` | Nenhuma tela nova exibe código cru quando há nome; ajuda dos tópicos afetados revisada. |
+
+## 3. Ordem de implementação (T01–T51)
+
+Cada linha é uma subtarefa executável em contexto isolado. O status `☐` deve ser atualizado pelo orquestrador a cada entrega.
+
+### Onda 1 — Modificações e navegação base
+
+| Ordem | Tarefa (efeito) | Cartas | Prio | Depende de | Entrega principal | Status |
+|---:|---|---|---:|---|---|---|
+| T01 | `CANHOES_GIRATORIOS` | [CARTA-MODIFICACAO-13](./carta-modificacao-13-canhoes-giratorios.md), [CARTA-MODIFICACAO-14](./carta-modificacao-14-canhoes-giratorios.md) | P0 | G0, G1 | Registrar/modificar `RegistroModificacoes`; capacidade de combate de abordagem; impacto em TRIPULACAO; exceções e testes. | ☐ |
+| T02 | `ARMAS_DE_LONGO_ALCANCE` | [CARTA-MODIFICACAO-15](./carta-modificacao-15-armas-de-longo-alcance.md), [CARTA-MODIFICACAO-16](./carta-modificacao-16-armas-de-longo-alcance.md) | P0 | G0, G1 | Registrar estratégia; disparo antes da primeira rodada naval; preparar bloqueio por Neblina. | ☐ |
+| T03 | `MESTRE_EM_VELEJAR` | [CARTA-GLORIA-58](./carta-gloria-58-mestre-em-velejar-floris-maet.md), [CARTA-GLORIA-59](./carta-gloria-59-mestre-em-velejar-francois-de-la-charette.md) | P0 | G1 | Capacidade de rerrolar dados de Navegação (1/batalha); janela de Navegação reutilizável por especialista. | ☐ |
+| T04 | `MESTRE_CARPINTEIRO_ANDREW_COBB` | [CARTA-GLORIA-63](./carta-gloria-63-carpinteiro-andrew-cobb.md) | P0 | G0 (decisão Andrew Cobb), G1; se Mestre em velejar: T03 | Decidir efeito do texto impresso e desbloquear; teste de catálogo garantindo estratégia registrada. | ☐ |
+
+### Onda 2 — Combate naval, ataque mercante e tripulação
+
+| Ordem | Tarefa (efeito) | Cartas | Prio | Depende de | Entrega principal | Status |
+|---:|---|---|---:|---|---|---|
+| T05 | `NEBLINA` | [CARTA-GLORIA-12](./carta-gloria-12-neblina.md), [CARTA-GLORIA-36](./carta-gloria-36-neblina.md) | P0 | T02, G1 | Hook de início da primeira rodada; bloqueio de armas de longo alcance; ícone livre no ataque mercante. | ☐ |
+| T06 | `PRESA_FACIL` | [CARTA-GLORIA-16](./carta-gloria-16-presa-facil.md), [CARTA-GLORIA-20](./carta-gloria-20-presa-facil.md) | P0 | G1, T05 (janela de ícones) | Mitigação no ataque mercante por recompensas (até 5 dados); consumir cancelamento real. | ☐ |
+| T07 | `TIRO_FROUXO` | [CARTA-GLORIA-31](./carta-gloria-31-tiro-frouxo.md) | P1 | T01, G1 | Reação a impacto de canhão: cancelar e refletir ao atacante; exceção Canhões giratórios. | ☐ |
+| T08 | `EVITAR_ABORDAGEM` | [CARTA-GLORIA-32](./carta-gloria-32-evitar-abordagem.md) | P1 | G1, fluxo de abordagem (T01/combate) | Cancelar abordagem bem-sucedida; exceção Ganchos; cancelamento de fuga no mercante. | ☐ |
+| T09 | `RAJADA_DE_VENTO` | [CARTA-GLORIA-34](./carta-gloria-34-rajada-de-vento.md) | P1 | T03, G1 | Ajuste de sucessos após disputa de Navegação/fuga; cancelamento de fuga no mercante. | ☐ |
+| T10 | `RERROLAR_CANHAO` | [CARTA-GLORIA-27](./carta-gloria-27-rerrolar-canhao.md), [CARTA-GLORIA-33](./carta-gloria-33-rerrolar-canhao.md), [CARTA-GLORIA-35](./carta-gloria-35-rerrolar-canhao.md) | P1 | T03, T07 | Repetir teste próprio ou forçar o oponente a repetir após ATIRAR; cancelar impacto no mercante. | ☐ |
+| T11 | `MESTRE_ATIRADOR` | [CARTA-GLORIA-65](./carta-gloria-65-mestre-atirador-ramon-de-rojas.md), [CARTA-GLORIA-66](./carta-gloria-66-mestre-atirador-jacob-rapenburgh.md) | P0 | T07, T10 | Cancelar 1 impacto em canhões por batalha; imunidade a Rerrolar canhão e Tiro frouxo. | ☐ |
+| T12 | `RERROLAR_COMBATE_DE_TRIPULACAO` | [CARTA-GLORIA-17](./carta-gloria-17-rerrolar-combate-de-tripulacao.md), [CARTA-GLORIA-18](./carta-gloria-18-rerrolar-combate-de-tripulacao.md), [CARTA-GLORIA-21](./carta-gloria-21-rerrolar-combate-de-tripulacao.md) | P1 | G1, máquina de combate de tripulação | Rerrolar dados de Liderança próprios/oponente sobre o teste existente; cancelar impacto de tripulação no mercante. | ☐ |
+| T13 | `MESTRE_DAS_ARMAS` | [CARTA-GLORIA-61](./carta-gloria-61-mestre-das-armas-joseph-hays.md), [CARTA-GLORIA-64](./carta-gloria-64-mestre-das-armas-jacques-bonnaire.md) | P0 | T12 | Repetir 1 dado próprio por rodada de combate de tripulação; imunidade a repetição forçada. | ☐ |
+| T14 | `RECARGA_RAPIDA` | [CARTA-GLORIA-28](./carta-gloria-28-recarga-rapida.md), [CARTA-GLORIA-30](./carta-gloria-30-recarga-rapida.md) | P1 | T01, T07 | Após impactos de canhão, rolar e gerar novos impactos com nova localização; regras de encadeamento e Canhões giratórios. | ☐ |
+| T15 | `CAPITAO_ATIRADOR` | [CARTA-GLORIA-69](./carta-gloria-69-capitao-atirador-raul-de-torres.md), [CARTA-GLORIA-70](./carta-gloria-70-capitao-atirador-john-mitchell.md) | P0 | T14, T07 | Ao acertar com canhões/Puas, repetir 1 dado de localização de impacto; limite confirmado. | ☐ |
+
+### Onda 3 — Pós-batalha, especialistas e recompensas
+
+| Ordem | Tarefa (efeito) | Cartas | Prio | Depende de | Entrega principal | Status |
+|---:|---|---|---:|---|---|---|
+| T16 | `MEDICO_DO_NAVIO` | [CARTA-GLORIA-57](./carta-gloria-57-medico-adrien-van-obdam.md), [CARTA-GLORIA-60](./carta-gloria-60-medico-david-byfield.md) | P0 | G1, hook pós-batalha | Teste de Liderança após batalha/ataque mercante para recuperar tripulação; imunidade a Praga. | ☐ |
+| T17 | `SALVE_O_QUE_PUDER` | [CARTA-GLORIA-46](./carta-gloria-46-salve-o-que-puder.md) | P2 | T16 (hook pós-batalha) | Reparo escolhido de até 3 pontos em vitória; janela ao receber a carta. | ☐ |
+| T18 | `INTERROGAR` | [CARTA-GLORIA-49](./carta-gloria-49-interrogar.md) | P2 | T16 (hook pós-batalha) | Comprar rumor e escolher entre atual/novo após vitória; janela ao receber a carta. | ☐ |
+| T19 | `DIARIO_DO_CAPITAO` | [CARTA-GLORIA-41](./carta-gloria-41-diario-do-capitao.md), [CARTA-GLORIA-45](./carta-gloria-45-diario-do-capitao.md) | P1 | G1 (seleção de NPC), hooks pós-batalha/ataque | Mover o NPC naval mais próximo uma zona na direção escolhida; janela ao receber a carta. | ☐ |
+| T20 | `ESCOLTA` | [CARTA-GLORIA-13](./carta-gloria-13-escolta.md), [CARTA-GLORIA-19](./carta-gloria-19-escolta.md) | P1 | G1, combate naval/encontro NPC | Usar navio naval como aliado contra jogador ou evitar batalha contra NPC pirata; custo 5 e sem recompensa. | ☐ |
+| T21 | `VITIMA_DE_INFLUENCIA` | [CARTA-GLORIA-39](./carta-gloria-39-vitima-de-influencia.md) | P1 | G1, hook pós-derrota/ataque | Escolher alvo após derrota de navio naval/ataque mercante e adicionar recompensa associada à embarcação. | ☐ |
+
+### Onda 4 — Rastreio, encontros e reações
+
+| Ordem | Tarefa (efeito) | Cartas | Prio | Depende de | Entrega principal | Status |
+|---:|---|---|---:|---|---|---|
+| T22 | `EXPLORACAO_HABIL` | [CARTA-GLORIA-06](./carta-gloria-06-exploracao-habil.md), [CARTA-GLORIA-47](./carta-gloria-47-exploracao-habil.md) | P1 | G1 (reação a teste) | Reação a falha de Rastrear: considerar a rolagem com 1 sucesso e seguir o encontro. | ☐ |
+| T23 | `GRANDE_ESCAPADA` | [CARTA-GLORIA-43](./carta-gloria-43-grande-escapada.md) | P1 | T22 (hook de rastreio); T05/T06 (merchant) | Fugir antes do combate ao ser encontrado por Rastrear; descartar cartas compradas e encerrar ataque mercante. | ☐ |
+| T24 | `SUBORNO_NO_MAR` | [CARTA-GLORIA-42](./carta-gloria-42-suborno-no-mar.md) | P0 | G1, fluxo de encontro NPC | Antes de combater NPC, pagar 5 ouros para evitar a batalha e consumir o efeito. | ☐ |
+| T25 | `ELE_FOI_POR_ALI` | [CARTA-GLORIA-52](./carta-gloria-52-ele-foi-por-ali.md) | P1 | T24 (hook pré-combate NPC) | Evitar batalha contra o NPC encontrado e, opcionalmente, movê-lo a uma zona adjacente. | ☐ |
+| T26 | `OBSERVADOR` | [CARTA-GLORIA-67](./carta-gloria-67-observador-kofi-brunsveldt.md), [CARTA-GLORIA-68](./carta-gloria-68-observador-julien-dubois.md) | P0 | T22 (rastreio), T05 (Neblina), T20 (Escolta) | Repetir 1 dado em Rastrear; imunidade a Neblina e Escolta (frequência/alcance confirmados). | ☐ |
+| T27 | `ACABAR_COM_O_RUM` | [CARTA-GLORIA-44](./carta-gloria-44-acabar-com-o-rum.md) | P1 | G1 (hook de teste fora de combate) | Converter falha de Liderança/Influência fora de combate em sucesso; descartar RUM mantém a carta. | ☐ |
+
+### Onda 5 — Sucessão, porto e venda
+
+| Ordem | Tarefa (efeito) | Cartas | Prio | Depende de | Entrega principal | Status |
+|---:|---|---|---:|---|---|---|
+| T28 | `SOBREVIVENTE` | [CARTA-GLORIA-02](./carta-gloria-02-sobrevivente.md) | P1 | G1, fluxo de morte/sucessão existente | Retorno no próximo turno com escuna/caravela no porto de origem; definir bens do navio perdido. | ☐ |
+| T29 | `NAVIO_COM_UMA_HISTORIA` | [CARTA-GLORIA-37](./carta-gloria-37-navio-com-uma-historia.md), [CARTA-GLORIA-40](./carta-gloria-40-navio-com-uma-historia.md) | P0 | T28 (fluxo de sucessão) | Preservar navio perdido em combate de tripulação sem captura; novo capitão inicia com ele mantendo dano e recuperando tripulação. | ☐ |
+| T30 | `TRAIDO` | [CARTA-GLORIA-11](./carta-gloria-11-traido.md) | P2 | G1, fluxo de ação de porto | Reação a pirata que escolhe ação de porto; pagar 5 e continuar ou escapar pelo restante do turno. | ☐ |
+| T31 | `BRINDEM_RAPAZES` | [CARTA-GLORIA-15](./carta-gloria-15-brindem-rapazes.md) | P2 | T30 (hook de ação de porto) | Escolher quem acabou de escolher ação de porto; Liderança; falha zera tripulação e descarta glória. | ☐ |
+| T32 | `CONTRABANDO` | [CARTA-GLORIA-04](./carta-gloria-04-contrabando.md) | P2 | G1, fluxo de venda | Criar capacidade de efeito de venda; testar Influência ao vender; bônus de +2/sucesso/carga e perda de carga. | ☐ |
+| T33 | `COMISSARIO_DE_BORDO` | [CARTA-GLORIA-55](./carta-gloria-55-comissario-luis-moreno.md), [CARTA-GLORIA-56](./carta-gloria-56-comissario-adrien-van-obdam.md) | P2 | T32 (capacidade de venda) | Bônus de +2 ouros ao vender; manter imunidade a Malandragem. | ☐ |
+| T34 | `MOTIM` | [CARTA-GLORIA-05](./carta-gloria-05-motim.md), [CARTA-GLORIA-09](./carta-gloria-09-motim.md) | P2 | T32, ganho em venda/ataque | Gatilho após receber >=12 ouros; escolher pagar 5 ou testar Liderança. | ☐ |
+
+### Onda 6 — Missões: NPCs, combate e pilotagem
+
+| Ordem | Tarefa (efeito) | Cartas | Prio | Depende de | Entrega principal | Status |
+|---:|---|---|---:|---|---|---|
+| T35 | `CACADO` | [CARTA-MISSAO-01](./carta-missao-01-cacado.md) | P2 | T25 (hook NPC/colocação/encontro) | Prioridade de caça pirata e novo NPC pirata na zona enquanto a missão estiver ativa. | ☐ |
+| T36 | `SIGA_O_CAMINHO` | [CARTA-MISSAO-14](./carta-missao-14-siga-o-caminho.md) | P2 | T22/T24, combate/NPC | Rastrear pirata -> 10 ouros; pirata enfrenta navio naval espanhol se presente. | ☐ |
+| T37 | `REUNIR_PODER` | [CARTA-MISSAO-10](./carta-missao-10-reunir-poder.md) | P2 | combate naval/participante | Usar o navio Alerta Pirata no combate e retomar o navio próprio se ele for derrotado. | ☐ |
+| T38 | `CARTA_HOLANDESA_DE_CORSO` | [CARTA-MISSAO-03](./carta-missao-03-carta-holandesa-de-corso.md) | P2 | T25/T35 (hook NPC) | Hook comum de corso: navios HOLANDA ignoram o jogador; +3 em ataques a outros; falha por recompensa HOLANDA. | ☐ |
+| T39 | `CARTA_FRANCESA_DE_CORSO` | [CARTA-MISSAO-07](./carta-missao-07-carta-francesa-de-corso.md) | P2 | T38 (hook comum) | Reutilizar hook de corso; cobertura FRANCA e testes. | ☐ |
+| T40 | `CARTA_ESPANHOLA_DE_CORSO` | [CARTA-MISSAO-11](./carta-missao-11-carta-espanhola-de-corso.md) | P2 | T38 (hook comum) | Reutilizar hook de corso; cobertura ESPANHA e testes. | ☐ |
+| T41 | `CARTA_INGLESA_DE_CORSO` | [CARTA-MISSAO-15](./carta-missao-15-carta-inglesa-de-corso.md) | P2 | T38 (hook comum) | Reutilizar hook de corso; cobertura INGLATERRA e testes. | ☐ |
+| T42 | `MAGIA_NEGRA` | [CARTA-MISSAO-06](./carta-missao-06-magia-negra.md) | P2 | G1 (hook de movimento) | Teste de Liderança ao entrar em cada zona marítima; recompensas 5 ouros + 2 cargas + 1 rumor. | ☐ |
+| T43 | `FRAUDE_SUJA` | [CARTA-MISSAO-17](./carta-missao-17-fraude-suja.md) | P2 | T12/T13 (combate de tripulação) | Adversário fixo tripulação 1/Liderança 2; exigência dos 12 ouros; empate sem vencedor. | ☐ |
+| T44 | `COLONOS_EM_PERIGO` | [CARTA-MISSAO-18](./carta-missao-18-colonos-em-perigo.md) | P2 | T12/T13 | Adversário 2/1; sobreviver para concluir com 10 ouros; liberar atividades em Santo Domingo. | ☐ |
+| T45 | `LILLY_LIVRE` | [CARTA-MISSAO-20](./carta-missao-20-lilly-livre.md) | P2 | T12/T13 | Adversário/rodadas de combate; interrupção/fuga após sobreviver; conclusão de 15 ouros. | ☐ |
+
+### Onda 7 — Missões: porto, carga e comércio
+
+| Ordem | Tarefa (efeito) | Cartas | Prio | Depende de | Entrega principal | Status |
+|---:|---|---|---:|---|---|---|
+| T46 | `O_PAI_DA_DESCULPA` | [CARTA-MISSAO-04](./carta-missao-04-o-pai-da-desculpa.md) | P2 | T30/T31 (hook de ação de porto) | Concluir após terminar ação de porto em P12: Rastrear -> Influência; 10 ouros e posição resultante. | ☐ |
+| T47 | `CONTRABANDO_DE_ARMAS` | [CARTA-MISSAO-05](./carta-missao-05-contrabando-de-armas.md) | P2 | G1 (carga/capacidade) | Carga de armas ocupando toda a capacidade; 5 ouros por espaço de carga em Trinidad. | ☐ |
+| T48 | `CARGA_PRECIOSA` | [CARTA-MISSAO-19](./carta-missao-19-carga-preciosa.md) | P2 | T47 (carga/capacidade) | Joias e perda de capacidade; seguro 15; 35 ouros em P14 ou 25 + recompensa INGLATERRA em porto francês. | ☐ |
+| T49 | `TRANSPORTE_DE_PRISIONEIRO` | [CARTA-MISSAO-22](./carta-missao-22-transporte-de-prisioneiro.md) | P2 | G1 (saída de porto/especialista) | Libertar prisioneiro ao sair do porto e contratá-lo como especialista (recompensa INGLATERRA); 10 ouros em Nassau. | ☐ |
+| T50 | `CONTRATADOR_DE_NAVIO` | [CARTA-MISSAO-21](./carta-missao-21-contratador-de-navio.md) | P2 | T32 (hook de venda) | Madeira em P03: +3 por carta e conclusão na primeira venda; tratar madeira recomprada/demanda. | ☐ |
+| T51 | `O_PERITO` | [CARTA-MISSAO-25](./carta-missao-25-o-perito.md) | P2 | T32 (hook de venda) | Especiarias de Curaçao em P06: 9 ouros; demanda/outras cargas conforme regra. | ☐ |
+
+## 4. Dependências críticas (não inverter sem reavaliar)
+
+- **Modificações -> exceções de combate:** T01 (`CANHOES_GIRATORIOS`) antes de T07 (`TIRO_FROUXO`), T14 (`RECARGA_RAPIDA`) e T15 (`CAPITAO_ATIRADOR`); T02 (`ARMAS_DE_LONGO_ALCANCE`) antes de T05 (`NEBLINA`).
+- **Navegação -> cartas de Navegação:** T03 (`MESTRE_EM_VELEJAR`) antes de T09 (`RAJADA_DE_VENTO`) e T10 (`RERROLAR_CANHAO`).
+- **Combate -> imunidades:** T07 + T10 antes de T11 (`MESTRE_ATIRADOR`); T12 (`RERROLAR_COMBATE_DE_TRIPULACAO`) antes de T13 (`MESTRE_DAS_ARMAS`).
+- **Pós-batalha:** T16 (`MEDICO_DO_NAVIO`) cria o hook pós-batalha reutilizado por T17 (`SALVE_O_QUE_PUDER`), T18 (`INTERROGAR`) e T19 (`DIARIO_DO_CAPITAO`); T21 (`VITIMA_DE_INFLUENCIA`) depende dos mesmos hooks de derrota/ataque.
+- **Rastreio:** T22 (`EXPLORACAO_HABIL`) cria a reação de falha de Rastrear; T23 (`GRANDE_ESCAPADA`) reutiliza esse hook; T26 (`OBSERVADOR`) depende de T22, T05 (`NEBLINA`) e T20 (`ESCOLTA`) para validar as imunidades.
+- **Encontros com NPC:** T24 (`SUBORNO_NO_MAR`) cria a decisão pré-combate contra NPC; T25 (`ELE_FOI_POR_ALI`) reutiliza; T35 (`CACADO`) e T38–T41 (corso) reutilizam o hook de NPC/caça.
+- **Venda:** T32 (`CONTRABANDO`) cria a capacidade de efeito de venda; T33 (`COMISSARIO_DE_BORDO`), T34 (`MOTIM`), T50 (`CONTRATADOR_DE_NAVIO`) e T51 (`O_PERITO`) dependem dela.
+- **Testes fora de combate:** T27 (`ACABAR_COM_O_RUM`) deve entrar antes de T32, T34 e das missões que introduzem testes de Influência/Liderança.
+- **Porto:** T30 (`TRAIDO`) cria o hook de reação à ação de porto; T31 (`BRINDEM_RAPAZES`) e T46 (`O_PAI_DA_DESCULPA`) reutilizam.
+- **Sucessão:** T28 (`SOBREVIVENTE`) antes de T29 (`NAVIO_COM_UMA_HISTORIA`) para compartilhar o fluxo de retorno/sucessão.
+- **Carga de missão:** T47 (`CONTRABANDO_DE_ARMAS`) antes de T48 (`CARGA_PRECIOSA`) para compartilhar capacidade/carga especial.
+- **Missões de combate de tripulação:** T12/T13 antes de T43 (`FRAUDE_SUJA`), T44 (`COLONOS_EM_PERIGO`) e T45 (`LILLY_LIVRE`).
+
+## 5. Prioridade nominal x ordem real (por que algumas trocas)
+
+| Situação | Tarefas | Motivo |
+|---|---|---|
+| P0 depois de P1 para não retrabalhar | T11 (`MESTRE_ATIRADOR`), T13 (`MESTRE_DAS_ARMAS`), T15 (`CAPITAO_ATIRADOR`), T26 (`OBSERVADOR`) | Suas imunidades/repetições dependem de T07/T10, T12, T14/T07 e T22/T05/T20. |
+| P0 condicionada a decisão editorial | T04 (`CARTA-GLORIA-63`) | O efeito correto está em `confirmacao-pendente`; se for Mestre em velejar, depende de T03. |
+| P2 antecipada para criar hook | T27 (`ACABAR_COM_O_RUM`), T30/T31 (porto), T32 (`CONTRABANDO`) | Evita implementar duas vezes o mesmo hook em cartas/missões posteriores. |
+| Missões P2 no fim | T35–T51 | Reutilizam hooks de NPC, combate, porto, venda e carga já consolidados; reduzem risco de retrabalho e conflito em `Partida`. |
+| Corso agrupado | T38 (hook) -> T39–T41 | As quatro cartas compartilham `CartaCorsaria`; a primeira implementa o hook e as demais só adicionam nação/cobertura. |
+
+## 6. Protocolo de orquestração
+
+### Papéis
+
+- **Orquestrador:** mantém esta ordem, escolhe a próxima tarefa, verifica dependências e portões, delega em contexto novo, revisa o diff, roda/conferem validação e atualiza o status.
+- **Executor de subtarefa:** contexto novo, executa **somente** uma tarefa `Tnn`, altera apenas arquivos do escopo, valida e devolve relatório curto.
+
+### Loop
+
+1. **Ler estado:** verificar no orquestrador o próximo `Tnn` com `☐` e confirmar que todas as dependências estão entregues.
+2. **Checar portão:** decisões G0 da tarefa registradas? Fundação F0 concluída? Sem isso, não delegar.
+3. **Montar subtarefa:** objetivo único, arquivo da carta + `README.md` + trecho relevante do relatório + arquivos de código permitidos.
+4. **Delegar em contexto novo:** usar o template da seção 8; não reaproveitar conversa de outra tarefa.
+5. **Revisar:** conferir se a regra ficou em estratégia/capacidade (sem `if` de carta em `Partida`), se o estado temporário é limpo e se a visão pública não mudou.
+6. **Validar:** rodar comandos da seção 9 e os testes citados no arquivo da carta.
+7. **Registrar:** marcar `☐` como concluído e anotar data/arquivos/decisões/pendências; se falhar, abrir subtarefa corretiva só com o erro.
+8. **Parar e perguntar** nos casos da seção 10.
+
+### Paralelismo
+
+- **Padrão sequencial** para tarefas de cartas: `Partida`, `ContinuacaoDecisao`, registros e telas são pontos de conflito.
+- **Paralelo permitido apenas em tarefas de leitura/decisão** (G0, análise de regra) e em subtarefas sem arquivos compartilhados, com o orquestrador consolidando.
+- **Não paralelizar** T01/T02, T05–T15, T22–T27, T32–T34 e a onda de missões: todas tocam os mesmos fluxos/arquivos.
+
+## 7. Regras não negociáveis por tarefa
+
+- Estratégias/capacidades sem estado; estado da partida em `Partida`/estruturas de estado existentes.
+- `dominio.efeito.*` não importa `Partida` fora do adaptador de contexto; sem lógica de regra em telas.
+- Decisões novas usam `ContinuacaoDecisao` selada e `DecisaoPendente.opcoes`/`dadosSelecionaveis`; sem callbacks novos.
+- Visão privada contém só o necessário ao jogador da decisão; visão pública permanece igual entre jogadores.
+- Textos/mensagens/eventos/ajuda e nome da carta (não código cru) atualizados.
+- Carta consumida/descartada na janela correta; flags/estado temporário limpos ao fim do combate, ataque, turno ou missão.
+- Pendência de catálogo não confirmada mantém bloqueio explícito; não inventar regra.
+
+## 8. Template de prompt para o executor
+
+```markdown
+# Subtarefa T{NN} — {EFEITO} ({CARTAS})
+
+Você executa somente esta subtarefa, em contexto isolado. Não leia arquivos de outras ondas nem a conversa do orquestrador.
+
+## Ler primeiro
+- docs/plano/pedencias/README.md (Arquitetura transversal)
+- docs/plano/pedencias/00-orquestracao.md (seção desta tarefa)
+- docs/plano/pedencias/{ARQUIVO_DA_CARTA}
+- docs/relatorio-cartas-efeitos-nao-implementados.md (somente a linha/seção da carta)
+- Código: {LISTA_DE_ARQUIVOS}
+
+## Objetivo
+{OBJETIVO_DA_TAREFA}
+
+## Escopo e restrições
+- Alterar somente: {ARQUIVOS_PERMITIDOS}
+- Fora de escopo: {ARQUIVOS_PROIBIDOS}
+- Seguir {REGRAS_NAO_NEGOCIAVEIS}; sem mudar comportamento observável fora do efeito da carta.
+- Resolver pendências G0 listadas para a tarefa antes de codificar; se faltar decisão, devolver bloqueio.
+
+## Validação
+{COMANDOS}
+Critério de pronto: {CRITERIOS_DA_CARTA}
+
+## Entrega
+1. Resumo do que mudou e por quê.
+2. Arquivos alterados/criados e testes adicionados.
+3. Comandos executados e resultado.
+4. Riscos, pendências ou decisões tomadas.
+5. Status sugerido para T{NN} (concluído/bloqueado) e próximo passo.
+```
+
+## 9. Validação
+
+| Escopo | Comando |
+|---|---|
+| Domínio | `mvn -B -pl mermar-core test` |
+| Plugin/UI (compila core e rede) | `mvn -B -pl plugin-mermar -am test` |
+| Fechamento de onda/fase | `mvn -B test` |
+
+Critérios de pronto globais:
+
+- `☐` da tarefa marcado com evidência; dependências registradas.
+- Testes unitários de domínio da carta + testes de projeção/UI quando houver tela.
+- Nenhuma flag morta nova; `FronteiraDominioTest`/`FronteiraEfeitoTest` e suítes existentes verdes.
+- Texto de resolução/mensagem privada/evento público/ajuda atualizados.
+- Pendências de catálogo refletidas no arquivo da carta e no catálogo, quando confirmadas.
+
+## 10. Quando parar e perguntar ao usuário
+
+- Decisão de regra em aberto (G0) que altere texto, custo, alvo, janela ou consequência.
+- Necessidade de alterar arquivo/família fora do escopo da tarefa.
+- Falha de teste na linha de base ou regressão sem correção clara dentro do escopo.
+- Conflito entre duas cartas sobre o mesmo hook/estado (ex.: imunidade e exceção) que exija mudar o contrato.
+- Descoberta de que a pendência de catálogo muda a estratégia de várias tarefas (reordenar o backlog antes de seguir).
+
+## 11. Cobertura das tarefas
+
+- **51 tarefas** cobrem **72 cartas** (cópias do mesmo efeito agrupadas; `T38–T41` cobrem as quatro cartas de corso).
+- Conferência por família: GLORIA 51 cartas em 32 tarefas (25 efeitos + 7 passivos de especialista, com cópias agrupadas), MISSAO 17 cartas em 17 tarefas (as quatro de corso em T38–T41 reutilizam o mesmo hook), MODIFICACAO 4 cartas em 2 tarefas.
+- Prioridades nominais: **P0 = 24**, **P1 = 22**, **P2 = 26**; a ordem real está descrita nas seções 3 e 5.

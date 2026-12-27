@@ -87,6 +87,17 @@ public final class VisaoFluxo {
 		}
 	}
 
+	public record FeedbackFluxo(boolean presente, String id) {
+
+		public FeedbackFluxo {
+			id = id == null ? "" : id;
+		}
+
+		public static FeedbackFluxo ausente() {
+			return new FeedbackFluxo(false, "");
+		}
+	}
+
 	private final String jogadorId;
 	private final String estado;
 	private final String jogadorAtivo;
@@ -99,6 +110,7 @@ public final class VisaoFluxo {
 	private final SelecaoEventoFluxo selecaoEvento;
 	private final CombateFluxo combate;
 	private final ResumoFluxo resumo;
+	private final FeedbackFluxo feedback;
 	private final boolean sucessaoEscolhaPendente;
 
 	private VisaoFluxo(Builder builder) {
@@ -115,6 +127,7 @@ public final class VisaoFluxo {
 				? SelecaoEventoFluxo.ausente() : builder.selecaoEvento;
 		this.combate = builder.combate == null ? CombateFluxo.ausente() : builder.combate;
 		this.resumo = builder.resumo == null ? ResumoFluxo.ausente() : builder.resumo;
+		this.feedback = builder.feedback == null ? FeedbackFluxo.ausente() : builder.feedback;
 		this.sucessaoEscolhaPendente = builder.sucessaoEscolhaPendente;
 	}
 
@@ -178,6 +191,10 @@ public final class VisaoFluxo {
 		return resumo;
 	}
 
+	public FeedbackFluxo feedback() {
+		return feedback;
+	}
+
 	public boolean sucessaoEscolhaPendente() {
 		return sucessaoEscolhaPendente;
 	}
@@ -217,6 +234,7 @@ public final class VisaoFluxo {
 		private SelecaoEventoFluxo selecaoEvento;
 		private CombateFluxo combate;
 		private ResumoFluxo resumo;
+		private FeedbackFluxo feedback;
 		private boolean sucessaoEscolhaPendente;
 
 		public Builder jogadorId(String valor) {
@@ -276,6 +294,11 @@ public final class VisaoFluxo {
 
 		public Builder resumo(ResumoFluxo valor) {
 			this.resumo = valor;
+			return this;
+		}
+
+		public Builder feedback(FeedbackFluxo valor) {
+			this.feedback = valor;
 			return this;
 		}
 

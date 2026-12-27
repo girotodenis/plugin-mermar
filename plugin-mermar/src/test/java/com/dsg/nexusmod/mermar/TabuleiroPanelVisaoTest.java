@@ -384,6 +384,39 @@ class TabuleiroPanelVisaoTest {
 	}
 
 	@Test
+	void passarMouseNaZonaExibeTooltipDaHabilidade() {
+		JsonObject zona = JsonObject.builder()
+				.put("id", "Z01")
+				.put("nome", "Nassau")
+				.put("x", java.math.BigDecimal.valueOf(512))
+				.put("y", java.math.BigDecimal.valueOf(512))
+				.put("transparencia", java.math.BigDecimal.valueOf(0.5))
+				.put("possuiPorto", false)
+				.put("placeholder", false)
+				.put("efeitoLocal", "Fragatas levam dano no casco ao entrar no porto.")
+				.put("efeitoConfirmado", true)
+				.putStrings("adjacentes", List.of())
+				.build();
+		JsonObject visao = JsonObject.builder()
+				.put("mapaPlaceholder", false)
+				.put("avisoMapa", "")
+				.put("zonas", JsonArray.of(zona))
+				.put("portos", JsonArray.empty())
+				.put("navios", JsonArray.empty())
+				.build();
+		TabuleiroPanel panel = new TabuleiroPanel();
+		panel.setSize(900, 600);
+		panel.atualizarVisaoPublica(ModelosTeste.objeto(visao), "J1");
+
+		panel.dispatchEvent(new MouseEvent(panel, MouseEvent.MOUSE_MOVED, System.currentTimeMillis(), 0,
+				450, 300, 0, false));
+		assertTrue(panel.getToolTipText() != null
+				&& panel.getToolTipText().contains("Fragatas levam dano no casco"),
+				"tooltip deve exibir a habilidade da zona: " + panel.getToolTipText());
+		panel.liberarRecursos();
+	}
+
+	@Test
 	void cliqueNoPortoAbreMenuDaZonaDoPorto() {
 		JsonObject zona = JsonObject.builder()
 				.put("id", "Z01")

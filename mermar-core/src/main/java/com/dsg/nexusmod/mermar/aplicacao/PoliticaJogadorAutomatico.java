@@ -88,6 +88,10 @@ public final class PoliticaJogadorAutomatico {
 			}
 			return Optional.of(IntencaoJogo.escolherSucessor(disponiveis.get(0).id(), TipoNavio.ESCUNA));
 		}
+		Partida.FeedbackEvento feedback = partida.feedbackPendentePara(jogadorId);
+		if (feedback != null) {
+			return Optional.of(IntencaoJogo.confirmarFeedback(feedback.id()));
+		}
 		Partida.DecisaoPendente decisao = partida.decisaoPendente();
 		if (decisao != null) {
 			if (!jogadorId.equals(decisao.jogadorId())) {

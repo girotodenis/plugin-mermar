@@ -753,6 +753,67 @@ class MermarTelaControllerTest {
 		estado.encerrar();
 	}
 
+	private static JsonObject payloadFeedbackEvento(String feedbackId) {
+		JsonObject dado = JsonObject.builder().put("face", "UM").put("sucesso", false)
+				.put("valorNumerico", BigDecimal.ONE).build();
+		JsonObject feedback = JsonObject.builder()
+				.put("id", feedbackId)
+				.put("tipo", "TEMPESTADE")
+				.put("titulo", "Tempestade")
+				.put("descricao", "Tempestade: jogador J1 sofreu 1 dano em CASCO")
+				.put("jogadorAfetado", "J1")
+				.put("pericia", "NAVEGACAO")
+				.put("intensidade", BigDecimal.valueOf(2))
+				.put("escapou", false)
+				.put("locaisDano", JsonArray.ofStrings(List.of("CASCO")))
+				.put("confirmado", false)
+				.put("teste", JsonObject.builder().put("pericia", "NAVEGACAO")
+						.put("dados", JsonArray.of(dado)).build())
+				.build();
+		return JsonObject.builder()
+				.put("visaoPublica", JsonObject.builder()
+						.put("estado", "EM_ANDAMENTO")
+						.put("jogadorAtivo", "J1")
+						.put("acoesRestantes", BigDecimal.ZERO)
+						.put("tabuleiro", JsonObject.builder()
+								.put("mapaPlaceholder", true)
+								.put("zonas", JsonArray.empty())
+								.put("portos", JsonArray.empty())
+								.build())
+						.build())
+				.put("visaoPrivada", JsonObject.builder()
+						.put("jogador", "J1")
+						.put("feedbackEvento", feedback)
+						.build())
+				.build();
+	}
+
+	@Test
+	void estadoComFeedbackDeEventoAbreTelaEConfirmaEnviandoComando() {
+		MermarEstadoJogo estado = estadoSincrono();
+		List<EventoJogo> enviados = new java.util.concurrent.CopyOnWriteArrayList<>();
+		AcoesPanel acoes = new AcoesPanel(enviados::add);
+		estado.registrarAcoesPanel(acoes);
+		MermarTelaController controller = new MermarTelaController(estado);
+		controller.onInit(new UiHostFake());
+
+		estado.rede().barramento().publicar(new Envelope(TipoMensagem.ESTADO_PARTIDA, "P1", "J1", 1,
+				payloadFeedbackEvento("FB1")));
+		TelaFeedbackEvento tela = controller.telaFeedbackEvento();
+		assertNotNull(tela, "feedback de evento deve abrir a tela dedicada");
+		assertTrue(contem(controller.getPanel(), TelaFeedbackEvento.class));
+		assertFalse(contem(controller.getPanel(), TabuleiroPanel.class));
+
+		tela.botaoConfirmar().doClick();
+		assertNull(controller.telaFeedbackEvento());
+		assertTrue(contem(controller.getPanel(), TabuleiroPanel.class));
+		EventoJogo comando = aguardarComando(enviados,
+				c -> Partida.ACAO_CONFIRMAR_FEEDBACK.equals(c.getString("acao").orElse("")));
+		assertEquals("FB1", comando.getString("feedbackId").orElse(""));
+		controller.onDispose();
+		estado.encerrar();
+	}
+
 	@Test
 	void ocultarTelaFechaResumoDedicado() {
 		MermarEstadoJogo estado = estadoSincrono();

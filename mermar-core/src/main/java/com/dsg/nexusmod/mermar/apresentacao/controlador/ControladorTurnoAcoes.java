@@ -57,6 +57,9 @@ public final class ControladorTurnoAcoes {
 		if (evento instanceof EventoJogo.ConfirmarResumo e) {
 			return IntencaoJogo.confirmarResumo(e.resumoId());
 		}
+		if (evento instanceof EventoJogo.ConfirmarFeedback e) {
+			return IntencaoJogo.confirmarFeedback(e.feedbackId());
+		}
 		if (evento instanceof EventoJogo.UsarCartaGloria e) {
 			return IntencaoJogo.usarCartaGloria(exigirTexto(e.cartaId(), "carta"));
 		}

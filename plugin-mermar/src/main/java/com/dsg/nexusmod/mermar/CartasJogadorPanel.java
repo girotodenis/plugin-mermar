@@ -1397,6 +1397,17 @@ final class CartasJogadorPanel extends JPanel {
 			for (ValorApresentacao valor : cartas.values()) {
 				itensCartas.add(itemCartaGloria(valor));
 			}
+			ListaApresentacao especialistas = fonte.getArray("especialistas").orElse(ListaApresentacao.empty());
+			for (ValorApresentacao valor : especialistas.values()) {
+				if (valor instanceof ObjetoApresentacao objeto) {
+					String titulo = tituloCarta(objeto);
+					String texto = objeto.getString("texto").orElse("");
+					String efeito = objeto.getString("efeitoCodigo").orElse("");
+					String selo = efeito.isBlank() ? "Especialista" : "Especialista · " + efeito;
+					itensCartas.add(new PainelLista.ItemCarta(titulo, resumir(texto, 140), selo,
+							titulo + (texto.isBlank() ? "" : " — " + resumir(texto, 90)) + " (" + selo + ")"));
+				}
+			}
 			String rodapeCartas = "Limite normal de cartas de glória na mão: " + limite + ".";
 			if (resolucaoGloria != null) {
 				rodapeCartas += "\nÚltima carta de glória: " + descreverResolucaoGloria(resolucaoGloria);
@@ -2562,8 +2573,10 @@ final class CartasJogadorPanel extends JPanel {
 
 	private static String descreverResolucaoGloria(ObjetoApresentacao resolucao) {
 		String cartaId = resolucao.getString("cartaId").orElse("");
+		String nome = resolucao.getString("nome").orElse("");
 		String detalhe = resolucao.getString("detalhe").orElse("");
-		return (cartaId.isBlank() ? detalhe : cartaId + " — " + detalhe).trim();
+		String titulo = nome.isBlank() ? cartaId : nome;
+		return (titulo.isBlank() ? detalhe : titulo + " — " + detalhe).trim();
 	}
 
 	private static String tituloCarta(ObjetoApresentacao objeto) {

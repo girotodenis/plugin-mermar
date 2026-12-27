@@ -233,6 +233,13 @@ class AjudaContextualTest {
 						"Indisponível fora do porto", false), mar);
 		assertEquals("Vender mercadoria", desabilitado.topico());
 		assertTrue(desabilitado.oQueFazer().contains("Indisponível fora do porto"));
+
+		AjudaContextual.Conteudo rumor = AjudaContextual.paraFocoMenu(
+				new AjudaContextual.FocoMenu(AjudaContextual.TopicoMenu.RUMOR, "RUMOR",
+						"Investigar exige atracar em Porto Teste 01", false), mar);
+		assertEquals("Rumor", rumor.topico());
+		assertTrue(rumor.regra().contains("precondição"));
+		assertTrue(rumor.oQueFazer().contains("Investigar exige atracar em Porto Teste 01"));
 	}
 
 	@Test

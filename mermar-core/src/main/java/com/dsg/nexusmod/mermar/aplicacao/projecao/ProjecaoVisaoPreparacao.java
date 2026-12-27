@@ -438,6 +438,9 @@ public final class ProjecaoVisaoPreparacao {
 				.put("texto", carta.texto())
 				.put("efeitoResolvido", carta.efeitoResolvido())
 				.put("placeholder", carta.placeholder());
+		if (!carta.detalhes().nome().isBlank()) {
+			builder.put("nome", carta.detalhes().nome());
+		}
 		if (carta.detalhes().temDados()) {
 			builder.put("detalhes", carta.detalhes().paraJson());
 		}

@@ -525,6 +525,21 @@ public final class Tabuleiro {
 		}
 	}
 
+	/** Atualiza a nacionalidade revelada de uma ficha já colocada na trilha. */
+	public synchronized void definirNacionalidadeMercadorNaTrilha(String fichaId, Nacao nacionalidade) {
+		if (fichaId == null || fichaId.isBlank() || nacionalidade == null
+				|| nacionalidade == Nacao.DESCONHECIDA) {
+			return;
+		}
+		for (int i = 0; i < mercadoresNaTrilha.size(); i++) {
+			MercadorTrilha entrada = mercadoresNaTrilha.get(i);
+			if (entrada.ficha().id().equals(fichaId)) {
+				mercadoresNaTrilha.set(i, new MercadorTrilha(entrada.ficha(), nacionalidade));
+				return;
+			}
+		}
+	}
+
 	/** Quantidade de fichas de mercador atualmente na trilha (reveladas). */
 	public synchronized int fichasNaTrilhaMercadores() {
 		return mercadoresNaTrilha.size();

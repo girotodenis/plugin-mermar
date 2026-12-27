@@ -2,12 +2,18 @@ package com.dsg.nexusmod.mermar.dominio;
 
 import java.util.Arrays;
 import java.util.List;
+import java.util.Map;
 import java.util.Objects;
+import java.util.Optional;
 
 import com.dsg.nexusmod.mermar.dominio.json.ObjetoJson;
 
 /** Especialista contratado, exposto publicamente enquanto válido. */
 public record Especialista(String jogadorId, Carta carta, DetalhesCarta detalhes) {
+
+	/** Especialistas obtidos de cartas de rumor que passam a valer como especialista. */
+	private static final Map<String, TipoEspecialista> TIPO_POR_EFEITO = Map.of(
+			EfeitoCarta.DONALDO_DOZE_BOLSOS, TipoEspecialista.DONALDO_DOZE_BOLSOS);
 
 	public Especialista {
 		if (jogadorId == null || jogadorId.isBlank()) {
@@ -15,7 +21,7 @@ public record Especialista(String jogadorId, Carta carta, DetalhesCarta detalhes
 		}
 		Objects.requireNonNull(carta, "carta do especialista é obrigatória");
 		detalhes = detalhes == null ? carta.detalhes() : detalhes;
-		if (detalhes.especialista() == null) {
+		if (tipoDe(detalhes) == null) {
 			throw new IllegalArgumentException("Especialista sem tipo classificado: " + carta.id());
 		}
 	}
@@ -25,7 +31,17 @@ public record Especialista(String jogadorId, Carta carta, DetalhesCarta detalhes
 	}
 
 	public TipoEspecialista tipo() {
-		return detalhes.especialista();
+		return tipoDe(detalhes);
+	}
+
+	private static TipoEspecialista tipoDe(DetalhesCarta detalhes) {
+		if (detalhes == null) {
+			return null;
+		}
+		if (detalhes.especialista() != null) {
+			return detalhes.especialista();
+		}
+		return TIPO_POR_EFEITO.get(detalhes.efeito().codigo());
 	}
 
 	public String portoContratacao() {
@@ -87,8 +103,14 @@ public record Especialista(String jogadorId, Carta carta, DetalhesCarta detalhes
 
 	/** Primeiro requisito ausente (tipo, porto ou código de efeito), ou vazio quando completos. */
 	public static String motivoPlaceholder(DetalhesCarta detalhes) {
-		if (detalhes == null || detalhes.especialista() == null) {
+		if (detalhes == null || tipoDe(detalhes) == null) {
 			return "tipo de especialista ausente";
+		}
+		if (detalhes.especialista() == null && TIPO_POR_EFEITO.containsKey(detalhes.efeito().codigo())) {
+			if (detalhes.efeito().codigo().isBlank()) {
+				return "efeito não transcrito";
+			}
+			return "";
 		}
 		if (detalhes.local().isBlank()) {
 			return "porto de contratação ausente";

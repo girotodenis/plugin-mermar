@@ -9,12 +9,13 @@ package com.dsg.nexusmod.mermar.aplicacao.fluxo;
 public record ContextoTelasFluxo(boolean selecaoEventoAberta, boolean draftAberto,
 		boolean selecaoCapitaesAberta, boolean combateAberto, boolean ataqueAberto, boolean resumoAberto,
 		boolean comercioAberto, boolean relatorioAberto, boolean recrutamentoAberto,
-		boolean resolucaoRumorAberta, boolean resolucaoMissaoAberta, boolean gloriaAberta) {
+		boolean resolucaoRumorAberta, boolean resolucaoMissaoAberta, boolean gloriaAberta,
+		boolean feedbackAberto) {
 
 	/** Contexto com nenhuma tela aberta (todos os flags falsos). */
 	public static ContextoTelasFluxo nenhum() {
 		return new ContextoTelasFluxo(false, false, false, false, false, false, false, false, false, false,
-				false, false);
+				false, false, false);
 	}
 
 	/** Inicia o construtor fluente de contexto. */
@@ -36,6 +37,7 @@ public record ContextoTelasFluxo(boolean selecaoEventoAberta, boolean draftAbert
 		private boolean resolucaoRumorAberta;
 		private boolean resolucaoMissaoAberta;
 		private boolean gloriaAberta;
+		private boolean feedbackAberto;
 
 		public Builder selecaoEventoAberta(boolean valor) {
 			this.selecaoEventoAberta = valor;
@@ -97,10 +99,16 @@ public record ContextoTelasFluxo(boolean selecaoEventoAberta, boolean draftAbert
 			return this;
 		}
 
+		public Builder feedbackAberto(boolean valor) {
+			this.feedbackAberto = valor;
+			return this;
+		}
+
 		public ContextoTelasFluxo build() {
 			return new ContextoTelasFluxo(selecaoEventoAberta, draftAberto, selecaoCapitaesAberta,
 					combateAberto, ataqueAberto, resumoAberto, comercioAberto, relatorioAberto,
-					recrutamentoAberto, resolucaoRumorAberta, resolucaoMissaoAberta, gloriaAberta);
+					recrutamentoAberto, resolucaoRumorAberta, resolucaoMissaoAberta, gloriaAberta,
+					feedbackAberto);
 		}
 	}
 }

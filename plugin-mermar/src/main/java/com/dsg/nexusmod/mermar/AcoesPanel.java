@@ -115,6 +115,9 @@ final class AcoesPanel extends JPanel implements Notificavel {
 	private final JButton usarGloriaButton = new JButton("Usar carta");
 	private final JTextField ouroField = new JTextField("10", 4);
 	private final JButton enterrarButton = new JButton("Enterrar ouro");
+	private final JButton enterrarPortoButton = new JButton("Enterrar no porto");
+	private boolean podeEnterrarOuro = true;
+	private String motivoEnterrarOuro = "";
 
 	private final JLabel decisaoStatusLabel = new JLabel("Nenhuma decisão pendente.");
 	private final JTextArea decisaoDescricaoArea = new JTextArea(2, 40);
@@ -727,7 +730,7 @@ final class AcoesPanel extends JPanel implements Notificavel {
 		adicionarVertical(painel, especialistaButton);
 		enterrarQtdField.setPreferredSize(new Dimension(120, 26));
 		adicionarCampo(painel, "Ouro a enterrar no porto de origem:", enterrarQtdField);
-		JButton enterrarPortoButton = new JButton("Enterrar no porto");
+		enterrarPortoButton.setName("enterrarPortoButton");
 		enterrarPortoButton.addActionListener(evento -> enviarEnterroPorto());
 		adicionarVertical(painel, enterrarPortoButton);
 		return painel;
@@ -1056,15 +1059,19 @@ final class AcoesPanel extends JPanel implements Notificavel {
 
 	private void atualizarRecursos() {
 		ObjetoApresentacao recursos = privada.getObject("recursos").orElse(ObjetoApresentacao.empty());
+		podeEnterrarOuro = recursos.getBoolean("podeEnterrarOuro").orElse(true);
+		motivoEnterrarOuro = recursos.getString("motivoEnterrarOuro").orElse("");
 		gloriaCombo.removeAllItems();
 		ListaApresentacao cartas = recursos.getArray("cartas")
 				.orElseGet(() -> recursos.getArray("cartasGloria").orElse(ListaApresentacao.empty()));
 		for (ValorApresentacao valor : cartas.values()) {
 			if (valor instanceof ObjetoApresentacao carta) {
 				String id = carta.getString("id").orElse("");
+				String nome = carta.getString("nome").orElse("");
 				String texto = carta.getString("texto").orElse("");
 				if (!id.isBlank()) {
-					String rotulo = id + (texto.isBlank() ? "" : " — " + resumir(texto, 45));
+					String titulo = nome.isBlank() ? id : nome;
+					String rotulo = titulo + (texto.isBlank() ? "" : " — " + resumir(texto, 45));
 					if (carta.getBoolean("dadosProvisorios").orElse(false)) {
 						rotulo += carta.getBoolean("efeitoImplementado").orElse(false)
 								? " [provisório]"
@@ -1289,7 +1296,7 @@ final class AcoesPanel extends JPanel implements Notificavel {
 			}
 			preencherSaque(saqueCargasModel, saqueCargasList, saque.getArray("cargas").orElse(ListaApresentacao.empty()));
 			preencherSaque(saqueCartasModel, saqueCartasList,
-					saque.getArray("cartasGloria").orElse(ListaApresentacao.empty()));
+					saque.getArray("cartasGloria").orElse(ListaApresentacao.empty()), true);
 			preencherSaque(saqueArmasModel, saqueArmasList, saque.getArray("armas").orElse(ListaApresentacao.empty()));
 			preencherSaque(saqueEspecialistasModel, saqueEspecialistasList,
 					saque.getArray("especialistas").orElse(ListaApresentacao.empty()));
@@ -1320,7 +1327,12 @@ final class AcoesPanel extends JPanel implements Notificavel {
 		}
 	}
 
-	private static void preencherSaque(DefaultListModel<Opcao> modelo, JList<Opcao> lista, ListaApresentacao itens) {
+	private void preencherSaque(DefaultListModel<Opcao> modelo, JList<Opcao> lista, ListaApresentacao itens) {
+		preencherSaque(modelo, lista, itens, false);
+	}
+
+	private void preencherSaque(DefaultListModel<Opcao> modelo, JList<Opcao> lista, ListaApresentacao itens,
+			boolean cartaGloria) {
 		List<String> selecionados = idsSelecionados(lista);
 		modelo.clear();
 		for (ValorApresentacao valor : itens.values()) {
@@ -1328,11 +1340,13 @@ final class AcoesPanel extends JPanel implements Notificavel {
 			String rotulo = "";
 			if (valor instanceof ObjetoApresentacao objeto) {
 				id = objeto.getString("id").orElse("");
+				String nome = cartaGloria ? objeto.getString("nome").orElse("") : "";
 				String mercadoria = objeto.getString("mercadoria").orElse(objeto.getString("texto").orElse(""));
-				rotulo = id + (mercadoria.isBlank() ? "" : " (" + mercadoria + ")");
+				String titulo = !nome.isBlank() ? nome : id;
+				rotulo = titulo + (mercadoria.isBlank() ? "" : " (" + mercadoria + ")");
 			} else if (valor instanceof TextoApresentacao texto && !texto.value().isBlank()) {
 				id = texto.value();
-				rotulo = id;
+				rotulo = cartaGloria ? nomeCartaGloria(id) : id;
 			}
 			if (!id.isBlank()) {
 				modelo.addElement(new Opcao(id, rotulo));
@@ -1347,6 +1361,14 @@ final class AcoesPanel extends JPanel implements Notificavel {
 			}
 			lista.setSelectedIndices(indices.stream().mapToInt(Integer::intValue).toArray());
 		}
+	}
+
+	private String nomeCartaGloria(String cartaId) {
+		if (cartaId == null || cartaId.isBlank() || catalogo == null) {
+			return cartaId == null ? "" : cartaId;
+		}
+		String nome = CartasCatalogo.nomeCartaGloria(catalogo, cartaId);
+		return nome == null || nome.isBlank() || nome.equals(cartaId) ? cartaId : nome;
 	}
 
 	private static void stringAppend(StringBuilder sb, String prefixo, String valor) {
@@ -1393,7 +1415,13 @@ final class AcoesPanel extends JPanel implements Notificavel {
 		passarButton.setEnabled(podeAgir && modoTesteOuSemAcoes());
 		aposentarButton.setEnabled(podeConsumirAcao);
 		usarGloriaButton.setEnabled(podeConsumirAcao && gloriaCombo.getSelectedItem() != null);
-		enterrarButton.setEnabled(podeAgir);
+		boolean podeEnterrarAgora = podeAgir && podeEnterrarOuro;
+		enterrarButton.setEnabled(podeEnterrarAgora);
+		enterrarButton.setToolTipText(podeEnterrarOuro ? "Abrir a tela de enterrar tesouro"
+				: motivoEnterrarOuro.isBlank() ? "Não é possível enterrar ouro agora" : motivoEnterrarOuro);
+		enterrarPortoButton.setEnabled(podeAgir && portoAberto && podeEnterrarOuro);
+		enterrarPortoButton.setToolTipText(podeEnterrarOuro ? "Enterrar ouro no porto"
+				: motivoEnterrarOuro.isBlank() ? "Não é possível enterrar ouro agora" : motivoEnterrarOuro);
 		declararButton.setEnabled(emPartida && !decisaoMinha
 				&& payload.getString("aguardandoJogador").orElse("").isBlank());
 		zonaCombo.setEnabled(podeConsumirAcao);

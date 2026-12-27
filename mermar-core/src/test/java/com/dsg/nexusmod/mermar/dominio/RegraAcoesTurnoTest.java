@@ -93,6 +93,15 @@ class RegraAcoesTurnoTest {
 		return comando(Partida.ACAO_PASSAR);
 	}
 
+	private static Partida.ResultadoComando confirmarFeedback(Partida partida, String jogador) {
+		Partida.FeedbackEvento feedback = partida.feedbackPendentePara(jogador);
+		assertNotNull(feedback, "esperava feedback pendente para " + jogador);
+		return enviar(partida, jogador, ObjetoJson.builder()
+				.put("acao", Partida.ACAO_CONFIRMAR_FEEDBACK)
+				.put("feedbackId", feedback.id())
+				.build());
+	}
+
 	@Test
 	void inicioDeTurnoRestauraTresAcoesELimpaTravasTemporarias() {
 		Partida partida = FixtureFase07.partida();
@@ -133,6 +142,8 @@ class RegraAcoesTurnoTest {
 		assertTrue(enviar(partida, "J1", mover(PORTO_ZONA_J1, "")).aplicado());
 		assertTrue(enviar(partida, "J1", rastrear(MERCADOR_Z01)).aplicado());
 		assertTrue(partida.turnoAtual().alvoRastreado(MERCADOR_Z01));
+		assertTrue(confirmarFeedback(partida, "J1").aplicado(),
+				"falha no rastreio do mercador exige confirmação do feedback");
 
 		RegraJogoException repetido = recusar(partida, "J1", rastrear(MERCADOR_Z01));
 		assertEquals(RegraJogoException.ALVO_REPETIDO, repetido.codigo());

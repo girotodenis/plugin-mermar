@@ -13,7 +13,7 @@ final class AjudaContextual {
 	enum Tela {
 		TABULEIRO, SELECAO_CAPITAES, SELECAO_EVENTO, DRAFT, RESUMO_TURNO, COMPRA, VENDA, ESTALEIRO,
 		RECRUTAMENTO, OBTER_RUMOR, ENTERRAR_OURO, RESOLUCAO_RUMOR, RESOLUCAO_MISSAO, RELATORIO_MISSAO,
-		COMBATE, ATAQUE_MERCANTE
+		COMBATE, ATAQUE_MERCANTE, FEEDBACK_EVENTO
 	}
 
 	static final int ABA_PORTO_VENDER = 0;
@@ -95,7 +95,7 @@ final class AjudaContextual {
 	}
 
 	enum TopicoMenu {
-		MOVER, ATRACAR, DESATRACAR, RASTREAR, PORTO, PASSAR, DECISAO, MOVER_DESTINO,
+		MOVER, ATRACAR, DESATRACAR, RASTREAR, PORTO, MISSAO, RUMOR, PASSAR, DECISAO, MOVER_DESTINO,
 		PORTO_VENDER, PORTO_COMPRAR, PORTO_ESTALEIRO, PORTO_RECRUTAR, PORTO_OBTER_RUMOR,
 		PORTO_REIVINDICAR_MISSAO, PORTO_ENTERRAR_OURO, INVESTIGAR_RUMOR, RESOLVER_MISSAO,
 		RASTREAR_JOGADOR, RASTREAR_NPC, RASTREAR_MERCADOR, DECISAO_OPCAO
@@ -132,7 +132,7 @@ final class AjudaContextual {
 
 	private static final String REGRA_PORTO = """
 			• 1 ação de porto por turno: abrir a ação custa 1 das 3 ações e libera as atividades de porto sem custo extra de ação; cada atividade pode ser usada 1 vez por ação de porto.
-			• Atividades: Vender (se houver venda, deve ser a primeira), Comprar (consulte a oferta secreta), Estaleiro, Recrutar (teste de Liderança), Missão, Obter rumor (2 ouros + Influência), Investigar rumor (no local do rumor), Especialista (Liderança) e Enterrar ouro (porto de origem ou habilidade).
+			• Atividades: Vender (se houver venda, deve ser a primeira), Comprar (consulte a oferta secreta), Estaleiro, Recrutar (teste de Liderança), Obter rumor (2 ouros + Influência), Investigar rumor (no local do rumor), Especialista (Liderança) e Enterrar ouro (porto de origem ou habilidade). As missões ficam no menu de primeiro nível Missão e a investigação do rumor ativo no menu de primeiro nível Rumor.
 			• Sair do porto com Desatracar encerra a ação de porto; Rastrear não funciona enquanto estiver atracado.
 			• Com Clemência ativa, use o ícone junto à recompensa de nível 1 para confirmar o pagamento de 5 ouros e obter perdão de uma nação.
 			• Passar encerra o turno e só fica disponível após usar todas as 3 ações (0 restantes), exceto no modo teste. Com uma ação de porto aberta, use Passar depois de zerar as ações para encerrar o turno.""";
@@ -208,8 +208,19 @@ final class AjudaContextual {
 			case RELATORIO_MISSAO -> missao(true);
 			case COMBATE -> combate();
 			case ATAQUE_MERCANTE -> ataqueMercante();
+			case FEEDBACK_EVENTO -> feedbackEvento();
 			case TABULEIRO -> null;
 		};
+	}
+
+	private static Conteudo feedbackEvento() {
+		return new Conteudo("Feedback de evento ou rastreio",
+				"Veja o resultado da rolagem de dados e clique em OK (ou Prosseguir) para continuar. Em tempestades, a partida aguarda a confirmação de todos os jogadores que viram esta tela.",
+				"""
+				• Eventos como tempestades exigem um teste de perícia no fim do turno para evitar dano; os dados rolados e o resultado aparecem nesta tela.
+				• Se o teste de Rastrear falhar contra um mercador, esta tela aparece para o jogador que fez o teste, mostrando a perícia, os dados rolados e a falha.
+				• Em caso de dano, os locais de impacto atingidos são informados.
+				• Enquanto a tela estiver pendente, o jogador que precisa confirmar não pode enviar novas ações; em tempestades todos os jogadores precisam confirmar para o turno continuar.""");
 	}
 
 	private static Conteudo semConexaoOuPartida(Contexto c) {
@@ -362,7 +373,7 @@ final class AjudaContextual {
 		if (!vez.isBlank()) {
 			oQueFazer.append(vez).append('\n');
 		}
-		oQueFazer.append("Clique no seu navio (ou na imagem do capitão) para abrir o menu: Mover para uma zona adjacente, Atracar no porto da zona, Rastrear um alvo, Porto e Passar. Na aba Turno ficam também Investigar rumor (mar), Declarar vitória, Aposentar, Usar carta de glória e Enterrar ouro.");
+		oQueFazer.append("Clique no seu navio (ou na imagem do capitão) para abrir o menu: Mover para uma zona adjacente, Atracar no porto da zona, Rastrear um alvo, Porto, Missão, Rumor (quando houver rumor ativo) e Passar. Na aba Turno ficam também Investigar rumor (mar), Declarar vitória, Aposentar, Usar carta de glória e Enterrar ouro.");
 		return new Conteudo("No mapa (mar)", oQueFazer.toString(), REGRA_MAR);
 	}
 
@@ -377,7 +388,7 @@ final class AjudaContextual {
 		} else if (!c.turnoAtivo()) {
 			oQueFazer.append("Quando for sua vez, clique em \"Abrir ação de porto\" (aba Porto) ou no menu do navio → Porto para iniciar a ação de porto.");
 		} else {
-			oQueFazer.append("Clique em \"Abrir ação de porto\" (aba Porto) ou no menu do navio → Porto para iniciar. Atividades: Vender, Comprar, Estaleiro, Recrutar, Missão, Obter/Investigar rumor, Especialista e Enterrar ouro. Para sair do porto, use Desatracar (1 ação) ou Passar após usar todas as ações.");
+			oQueFazer.append("Clique em \"Abrir ação de porto\" (aba Porto) ou no menu do navio → Porto para iniciar. Atividades: Vender, Comprar, Estaleiro, Recrutar, Obter rumor, Especialista e Enterrar ouro. As ações de missão ficam no menu de primeiro nível Missão e a investigação do rumor ativo no menu de primeiro nível Rumor. Para sair do porto, use Desatracar (1 ação) ou Passar após usar todas as ações.");
 		}
 		return new Conteudo("No porto", oQueFazer.toString(), REGRA_PORTO);
 	}
@@ -468,7 +479,7 @@ final class AjudaContextual {
 		}
 		return new Conteudo("Tripulação, missão e rumor", oQueFazer.toString(), """
 				• Recrutar: exige teste de Liderança. Em sucesso a tripulação é completada até a capacidade; em falha você pode contratar até o ouro disponível pagando 2 ouros por tripulante. Não é possível passar da capacidade do navio; piratas não recrutam em Petite Goave.
-				• Missão: a conclusão acontece no local indicado pela carta e exige o teste da perícia dela; a atividade MISSAO pode ser usada 1 vez por ação de porto. Em falha a missão é descartada, salvo quando a carta indicar que permanece.
+				• Missão: a conclusão acontece no local indicado pela carta e exige o teste da perícia dela; a atividade MISSAO pode ser usada 1 vez por ação de porto (menu Missão do navio ou aba Porto → Tripulação/Missão/Rumor). Em falha a missão é descartada, salvo quando a carta indicar que permanece.
 				• Obter rumor: custa 2 ouros e exige teste de Influência (alguns portos/efeitos/habilidades reduzem ou dispensam o custo/teste). Em sucesso você recebe uma carta de rumor; em falha o ouro pago é perdido. O limite é de 1 rumor ativo (2 com a habilidade específica); ao exceder, escolha qual manter e o descartado volta ao baralho.
 				• Investigar rumor: só no porto indicado pelo rumor ativo, usa a atividade INVESTIGAR_RUMOR uma vez por turno e revela se o rumor é verdadeiro ou falso, com a recompensa/desfecho.""");
 	}
@@ -568,6 +579,8 @@ final class AjudaContextual {
 			case DESATRACAR -> desatracarMenu();
 			case RASTREAR -> rastrearMenu();
 			case PORTO -> portoMenu();
+			case MISSAO -> missaoMenu();
+			case RUMOR -> rumorMenu();
 			case PASSAR -> passarMenu();
 			case DECISAO -> decisaoMenu(c);
 			case DECISAO_OPCAO -> decisaoOpcaoMenu(f, c);
@@ -638,6 +651,7 @@ final class AjudaContextual {
 	private static final String REGRA_RASTREAR = """
 			• Escolha a ação "Rastrear" para tentar encontrar e atacar uma embarcação em sua Zona Marítima: um Capitão de jogador na mesma zona (que não esteja no porto), um NPC na mesma zona ou um Mercador na mesma zona (Ficha de Mercador).
 			• Faça um teste da perícia Rastrear do seu Capitão. Se bem-sucedido, você encontra a embarcação que tentava rastrear e inicia uma batalha; contra um mercador, abre o Ataque Mercante.
+			• Se o teste de Rastrear falhar contra um mercador, uma tela de feedback mostra a perícia testada, os dados rolados e a falha; clique em Prosseguir para continuar.
 			• Você não pode rastrear o mesmo alvo duas vezes no mesmo turno; pode rastrear outros alvos na mesma zona ou se mover e rastrear se ainda tiver ações.""";
 
 	private static Conteudo rastrearMenu() {
@@ -664,9 +678,10 @@ final class AjudaContextual {
 
 	private static Conteudo rastrearMercadorMenu() {
 		return new Conteudo("Rastrear mercador",
-				"Clique no mercador para rastreá-lo; em sucesso, a Ficha de Mercador é removida e você decide a nacionalidade e se quer atacá-lo.",
+				"Clique no mercador para rastreá-lo; em sucesso, a Ficha de Mercador é removida e você decide a nacionalidade e se quer atacá-lo. Em falha, uma tela de feedback mostra o teste, os dados e a falha.",
 				"""
 				• Depois de declarar que você deseja "rastrear" um mercador, teste a perícia Rastrear. Se bem-sucedido, você remove a Ficha de Mercador da Zona Marítima e revela a nacionalidade da face antes escondida.
+				• Se o teste de Rastrear falhar contra um mercador, a ação é consumida e uma tela de feedback mostra o teste de Rastrear, os dados rolados e a falha; clique em Prosseguir para continuar.
 				• A nacionalidade do mercador pode ser a da ficha ou a da Zona Marítima onde você está; você decide qual das duas e, por fim, se quer atacar o mercador.
 				• Você pode deixá-lo fugir se as nacionalidades presentes pertencerem a nações que você não deseja incomodar; ainda assim a ficha é removida e colocada na trilha de Mercador.
 				• Você só poderá efetuar um Ataque Mercante se nenhum dos locais de impacto de sua embarcação estiver destruído.
@@ -675,10 +690,10 @@ final class AjudaContextual {
 
 	private static Conteudo portoMenu() {
 		return new Conteudo("Porto — ação de porto",
-				"Estando atracado, passe o mouse em Porto e escolha uma atividade do submenu: Vender, Comprar, Estaleiro, Recrutar, Obter rumor, Reivindicar missão ou Enterrar ouro.",
+				"Estando atracado, passe o mouse em Porto e escolha uma atividade do submenu: Vender, Comprar, Estaleiro, Recrutar, Obter rumor ou Enterrar ouro. As ações de missão ficam no menu de primeiro nível Missão e a investigação do rumor ativo no menu de primeiro nível Rumor.",
 				"""
 				• Quando você estiver em um porto, você pode (uma vez por turno) realizar a ação "aportar" para fazer, se desejar, as atividades portuárias.
-				• Atividades: Vender Mercadorias (deve ser a 1ª atividade portuária), Comprar Mercadorias, Visitar o Estaleiro, Recrutar, Obter um Rumor, Reivindicar uma Missão e Enterrar Ouro (apenas no Porto de Origem).
+				• Atividades: Vender Mercadorias (deve ser a 1ª atividade portuária), Comprar Mercadorias, Visitar o Estaleiro, Recrutar, Obter um Rumor e Enterrar Ouro (apenas no Porto de Origem). As ações de missão ficam no menu de primeiro nível Missão e a investigação do rumor ativo no menu de primeiro nível Rumor.
 				• Se você deseja "Vender Mercadorias", esta deve ser sua primeira atividade. As outras atividades podem ser feitas na ordem que desejar; uma atividade só pode ser feita uma única vez e precisa ser completada antes que outra possa ser feita.
 				• Desatracar encerra a ação de porto; Rastrear não funciona enquanto estiver atracado.""");
 	}
@@ -712,10 +727,28 @@ final class AjudaContextual {
 				obterRumor().regra());
 	}
 
+	private static Conteudo missaoMenu() {
+		return new Conteudo("Missão",
+				"Passe o mouse em Missão para ver as ações de missão: reivindicar uma missão no porto em que você está atracado ou resolver a missão ativa no local indicado.",
+				"""
+				• Você só pode ter uma missão por vez e só pode reivindicar missão quando estiver atracado em um porto que a ofereça.
+				• A resolução depende da carta: algumas exigem uma ação de porto no local de conclusão, outras exigem Rastrear no mar de uma zona específica.
+				• Quando a precondição da missão não estiver satisfeita, o item aparece desabilitado e o motivo é mostrado aqui e no tooltip.""");
+	}
+
+	private static Conteudo rumorMenu() {
+		return new Conteudo("Rumor",
+				"Passe o mouse em Rumor para ver a ação de investigar o rumor ativo no local indicado. O item fica habilitado quando a precondição do rumor é atendida.",
+				"""
+				• Investigar um rumor exige estar no local indicado pela carta: atracado no porto do rumor (ação de porto) ou no mar da zona do rumor (ação de Rastrear).
+				• O teste usa a perícia indicada na carta; em sucesso você recebe o que o rumor prometia e, quando verdadeiro, ganha 1 Ponto de Glória e uma Carta de Glória.
+				• Quando a precondição do rumor não estiver satisfeita, o item aparece desabilitado e o motivo é mostrado aqui e no tooltip.""");
+	}
+
 	private static Conteudo focoMissao(FocoMenu foco) {
 		String rotulo = foco.rotulo();
 		String oQueFazer = rotulo.isBlank() || "REIVINDICAR MISSÃO".equalsIgnoreCase(rotulo)
-				? "Clique em Reivindicar missão no menu do porto (ou na aba Porto → Tripulação/Missão/Rumor) para tentar reivindicar a missão."
+				? "Clique em Reivindicar missão no submenu Missão (ou na aba Porto → Tripulação/Missão/Rumor) para tentar reivindicar a missão."
 				: "Clique na missão \"" + rotulo + "\" para tentar reivindicá-la.";
 		return new Conteudo("Reivindicar missão", oQueFazer,
 				"""
@@ -727,7 +760,7 @@ final class AjudaContextual {
 
 	private static Conteudo focoEnterrarOuro() {
 		return new Conteudo("Enterrar ouro",
-				"Clique em Enterrar ouro no menu do porto (ou na aba Porto → Especialista/Ouro, botão \"Enterrar no porto\") para abrir a tela de Enterrar Tesouro.",
+				"Clique em Enterrar ouro no submenu Porto (ou na aba Porto → Especialista/Ouro, botão \"Enterrar no porto\") para abrir a tela de Enterrar Tesouro. O item só fica habilitado quando o jogador pode enterrar ouro no local.",
 				"""
 				• Quando estiver em seu Porto de Origem, você pode enterrar todo ou parte do Ouro que você tem em sua embarcação, colocando-o em seu Baú de Tesouro.
 				• Você deve declarar aos outros jogadores quando está enterrando o Ouro, mas não precisa declarar quanto em Ouro enterrou; a quantidade total em Ouro que você tem em seu baú é segredo.
@@ -740,7 +773,7 @@ final class AjudaContextual {
 	private static Conteudo focoInvestigarRumor(FocoMenu foco) {
 		String rotulo = foco.rotulo().isBlank() ? "Investigar rumor" : foco.rotulo();
 		return new Conteudo("Investigar rumor",
-				"Clique em \"" + rotulo + "\" para investigar o rumor ativo no local indicado e fazer o teste da perícia.",
+				"Clique em \"" + rotulo + "\" no submenu Rumor para investigar o rumor ativo no local indicado e fazer o teste da perícia.",
 				"""
 				• Rumores tipicamente requerem que você vá a portos específicos ou Zonas Marítimas e teste Influência ou Rastrear durante uma ação de "aportar" ou "rastrear" (indicado com um ícone de perícia).
 				• Ao realizar a ação requerida, revele o rumor e teste esta perícia. Se você falhar no teste, o rumor era falso e a carta é descartada.

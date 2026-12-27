@@ -21,7 +21,8 @@ public final class RegistroEspecialistas {
 
 	private final Map<TipoEspecialista, EstrategiaEspecialista> estrategias = Map.of(
 			TipoEspecialista.MESTRE_CARPINTEIRO, MestreCarpinteiro.INSTANCIA,
-			TipoEspecialista.COMISSARIO_DE_BORDO, ComissarioDeBordo.INSTANCIA);
+			TipoEspecialista.COMISSARIO_DE_BORDO, ComissarioDeBordo.INSTANCIA,
+			TipoEspecialista.DONALDO_DOZE_BOLSOS, DonaldoDozeBolsosEspecialista.INSTANCIA);
 
 	private RegistroEspecialistas() {
 	}

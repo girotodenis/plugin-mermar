@@ -80,6 +80,7 @@ public class MermarTelaController implements ControllerContent<JPanel> {
 	private TelaResolucaoGloria telaResolucaoGloria;
 	private TelaResolucaoMissao telaResolucaoMissao;
 	private TelaResumoInicioTurno telaResumoInicioTurno;
+	private TelaFeedbackEvento telaFeedbackEvento;
 	private TelaSelecaoCapitaes telaSelecaoCapitaes;
 	private TelaDraft telaDraft;
 	private TelaSelecaoEvento telaSelecaoEvento;
@@ -208,6 +209,7 @@ public class MermarTelaController implements ControllerContent<JPanel> {
 		if (telaComercio != null || telaAtaque != null || telaCombate != null
 				|| telaRelatorio != null || telaRecrutamento != null || telaResolucaoRumor != null
 				|| telaResolucaoMissao != null || telaResolucaoGloria != null || telaResumoInicioTurno != null
+				|| telaFeedbackEvento != null
 				|| telaSelecaoCapitaes != null || telaSelecaoEvento != null) {
 			voltarAoTabuleiro();
 		}
@@ -233,6 +235,7 @@ public class MermarTelaController implements ControllerContent<JPanel> {
 		if (telaComercio != null || telaAtaque != null || telaCombate != null
 				|| telaRelatorio != null || telaRecrutamento != null || telaResolucaoRumor != null
 				|| telaResolucaoMissao != null || telaResolucaoGloria != null || telaResumoInicioTurno != null
+				|| telaFeedbackEvento != null
 				|| telaSelecaoCapitaes != null || telaSelecaoEvento != null) {
 			voltarAoTabuleiro();
 		}
@@ -286,6 +289,7 @@ public class MermarTelaController implements ControllerContent<JPanel> {
 				.combateAberto(telaCombate != null)
 				.ataqueAberto(telaAtaque != null)
 				.resumoAberto(telaResumoInicioTurno != null)
+				.feedbackAberto(telaFeedbackEvento != null)
 				.comercioAberto(telaComercio != null)
 				.relatorioAberto(telaRelatorio != null)
 				.recrutamentoAberto(telaRecrutamento != null)
@@ -302,6 +306,9 @@ public class MermarTelaController implements ControllerContent<JPanel> {
 	private void aplicarEstadoFluxo(EstadoFluxoJogo estadoFluxo, ModeloPartida payload) {
 		if (estadoFluxo.contemEfeito(EfeitoFluxo.FECHAR_SELECAO_EVENTO)) {
 			fecharTelaSelecaoEvento();
+		}
+		if (estadoFluxo.contemEfeito(EfeitoFluxo.FECHAR_FEEDBACK_EVENTO)) {
+			fecharTelaFeedbackEvento();
 		}
 		EtapaFluxo etapa = estadoFluxo.etapa();
 		AcaoFluxo acao = estadoFluxo.acao();
@@ -354,6 +361,14 @@ public class MermarTelaController implements ControllerContent<JPanel> {
 		if (etapa == EtapaFluxo.ATAQUE_MERCANTE) {
 			if (acao == AcaoFluxo.ABRIR) {
 				abrirTelaAtaqueMercante(payload);
+			}
+			return;
+		}
+		if (etapa == EtapaFluxo.FEEDBACK_EVENTO) {
+			if (acao == AcaoFluxo.ABRIR) {
+				abrirTelaFeedbackEvento(payload);
+			} else if (telaFeedbackEvento != null) {
+				telaFeedbackEvento.atualizar(payload);
 			}
 			return;
 		}
@@ -530,7 +545,60 @@ public class MermarTelaController implements ControllerContent<JPanel> {
 		definirTelaAjuda(AjudaContextual.Tela.RESUMO_TURNO);
 	}
 
+	void abrirTelaFeedbackEvento(ModeloPartida payload) {
+		fecharTelasDedicadas();
+		telaFeedbackEvento = new TelaFeedbackEvento(this::confirmarFeedbackEvento);
+		tabuleiro.pararAnimacao();
+		if (tabuleiro.getParent() == panel) {
+			panel.remove(tabuleiro);
+		}
+		panel.add(telaFeedbackEvento, BorderLayout.CENTER);
+		telaFeedbackEvento.iniciar(payload != null ? payload : estado.ultimoEstadoPartida());
+		panel.revalidate();
+		panel.repaint();
+		statusLabel.setText(telaFeedbackEvento.statusRodape());
+		definirTelaAjuda(AjudaContextual.Tela.FEEDBACK_EVENTO);
+	}
+
+	void confirmarFeedbackEvento() {
+		TelaFeedbackEvento tela = telaFeedbackEvento;
+		if (tela == null) {
+			return;
+		}
+		String feedbackId = tela.feedbackId();
+		enviarConfirmacaoFeedback(feedbackId);
+		voltarAoTabuleiro();
+	}
+
+	private void enviarConfirmacaoFeedback(String feedbackId) {
+		EventoJogo evento = new EventoJogo.ConfirmarFeedback(feedbackId);
+		AcoesPanel acoes = estado.acoesPanel();
+		if (acoes != null) {
+			try {
+				acoes.enviarComandoDireto(evento);
+			} catch (Exception e) {
+				log.debug("Falha ao enviar confirmação do feedback", e);
+			}
+			return;
+		}
+		enviarEventoMenu(evento);
+	}
+
+	private void fecharTelaFeedbackEvento() {
+		if (telaFeedbackEvento == null) {
+			return;
+		}
+		telaFeedbackEvento.desativar();
+		panel.remove(telaFeedbackEvento);
+		telaFeedbackEvento = null;
+	}
+
 	private void fecharTelasDedicadasExcetoResumo() {
+		if (telaFeedbackEvento != null) {
+			telaFeedbackEvento.desativar();
+			panel.remove(telaFeedbackEvento);
+			telaFeedbackEvento = null;
+		}
 		if (telaResolucaoGloria != null) {
 			telaResolucaoGloria.desativar();
 			panel.remove(telaResolucaoGloria);
@@ -767,6 +835,9 @@ public class MermarTelaController implements ControllerContent<JPanel> {
 		}
 		if (telaResumoInicioTurno != null) {
 			return AjudaContextual.Tela.RESUMO_TURNO;
+		}
+		if (telaFeedbackEvento != null) {
+			return AjudaContextual.Tela.FEEDBACK_EVENTO;
 		}
 		if (telaCombate != null) {
 			return AjudaContextual.Tela.COMBATE;
@@ -1436,6 +1507,12 @@ public class MermarTelaController implements ControllerContent<JPanel> {
 			resumo.desativar();
 			panel.remove(resumo);
 		}
+		TelaFeedbackEvento feedback = telaFeedbackEvento;
+		telaFeedbackEvento = null;
+		if (feedback != null) {
+			feedback.desativar();
+			panel.remove(feedback);
+		}
 		TelaSelecaoCapitaes selecaoCapitaes = telaSelecaoCapitaes;
 		telaSelecaoCapitaes = null;
 		if (selecaoCapitaes != null) {
@@ -1537,6 +1614,11 @@ public class MermarTelaController implements ControllerContent<JPanel> {
 			panel.remove(telaResumoInicioTurno);
 			telaResumoInicioTurno = null;
 		}
+		if (telaFeedbackEvento != null) {
+			telaFeedbackEvento.desativar();
+			panel.remove(telaFeedbackEvento);
+			telaFeedbackEvento = null;
+		}
 		if (telaSelecaoCapitaes != null) {
 			telaSelecaoCapitaes.desativar();
 			panel.remove(telaSelecaoCapitaes);
@@ -1549,7 +1631,8 @@ public class MermarTelaController implements ControllerContent<JPanel> {
 		if (telaComercio == null && telaAtaque == null && telaCombate == null
 				&& telaRelatorio == null && telaRecrutamento == null
 				&& telaResolucaoRumor == null && telaResolucaoMissao == null
-				&& telaResumoInicioTurno == null && telaSelecaoCapitaes == null
+				&& telaResumoInicioTurno == null && telaFeedbackEvento == null
+				&& telaSelecaoCapitaes == null
 				&& tabuleiro.getParent() != panel) {
 			panel.add(tabuleiro, BorderLayout.CENTER);
 		}
@@ -1588,6 +1671,10 @@ public class MermarTelaController implements ControllerContent<JPanel> {
 
 	TelaResumoInicioTurno telaResumo() {
 		return telaResumoInicioTurno;
+	}
+
+	TelaFeedbackEvento telaFeedbackEvento() {
+		return telaFeedbackEvento;
 	}
 
 	TelaSelecaoCapitaes telaSelecaoCapitaes() {

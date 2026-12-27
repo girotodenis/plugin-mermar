@@ -828,6 +828,9 @@ class RumorEfeitosTest {
 		posicionarNoPorto(p, J1, "P11");
 		enviar(p, J1, investigarNoPorto());
 		assertEquals(1, p.rumoresVisiveisDe(J1).size());
+		assertTrue(p.especialistasDe(J1).stream()
+				.anyMatch(especialista -> especialista.tipo() == TipoEspecialista.DONALDO_DOZE_BOLSOS),
+				"Donaldo Doze Bolsos deve passar a valer como especialista");
 		avancarParaProximoTurnoDeJ1(p);
 		posicionarNoPorto(p, J1, "P11");
 		definirCarga(p, List.of("CARTA-CARGA-01"));

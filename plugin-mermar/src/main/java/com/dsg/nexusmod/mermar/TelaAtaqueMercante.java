@@ -1025,12 +1025,13 @@ final class TelaAtaqueMercante extends JPanel implements Notificavel {
 		}
 		if (opcao.startsWith("CARTA-GLORIA-")) {
 			int separador = opcao.indexOf('@');
+			String nome = tituloOpcao(opcao);
 			if (separador >= 0) {
 				String alvo = opcao.substring(separador + 1);
-				return opcao.substring(0, separador) + " — cancelar "
+				return nome + " — cancelar "
 						+ ("FUGA".equals(alvo) ? "fuga" : "impacto em " + rotuloLocal(alvo));
 			}
-			return opcao + " — repete os dados de Navegação selecionados";
+			return nome + " — repete os dados de Navegação selecionados";
 		}
 		if (Partida.OPCAO_ADICIONAR_CARGA.equals(opcao)) {
 			return "Usa 1 sucesso para comprar nova carta de carga";
