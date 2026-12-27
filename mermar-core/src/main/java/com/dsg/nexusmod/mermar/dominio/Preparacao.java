@@ -10,6 +10,8 @@ import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
 
+import com.dsg.nexusmod.mermar.dominio.efeito.capitao.CartasGloriaIniciaisHabilidade;
+import com.dsg.nexusmod.mermar.dominio.efeito.capitao.RegistroHabilidadesCapitao;
 import com.dsg.nexusmod.mermar.dominio.json.ListaJson;
 import com.dsg.nexusmod.mermar.dominio.json.ObjetoJson;
 import com.dsg.nexusmod.mermar.dominio.preparacao.Baralhos;
@@ -797,11 +799,13 @@ public final class Preparacao {
 			return 1;
 		}
 		HabilidadeCapitao habilidade = capitao.habilidade();
-		if (!habilidade.efeitoProvisorioAplicavel()
-				|| !HabilidadeCapitao.DUAS_CARTAS_GLORIA_SEM_LIMITE_MAO.equals(habilidade.codigo())) {
+		if (!habilidade.efeitoProvisorioAplicavel()) {
 			return 1;
 		}
-		return Math.max(1, habilidade.parametroInteiro("cartasGloriaIniciais", 2));
+		return RegistroHabilidadesCapitao.PADRAO
+				.capacidade(habilidade.codigo(), CartasGloriaIniciaisHabilidade.class)
+				.map(estrategia -> estrategia.cartasGloriaIniciais(habilidade))
+				.orElse(1);
 	}
 
 	/** Remove todas as cartas de glória da mão, devolvendo-as para descarte ou saque. */

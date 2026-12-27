@@ -4,13 +4,15 @@ import java.math.BigDecimal;
 import java.util.ArrayList;
 import java.util.List;
 
+import com.dsg.nexusmod.mermar.dominio.Especialista;
 import com.dsg.nexusmod.mermar.dominio.Gloria;
 import com.dsg.nexusmod.mermar.dominio.PosicaoNavio;
 import com.dsg.nexusmod.mermar.dominio.RegraJogoException;
-import com.dsg.nexusmod.mermar.dominio.TipoEspecialista;
 import com.dsg.nexusmod.mermar.dominio.decisao.DadosEscolhaGloria;
 import com.dsg.nexusmod.mermar.dominio.efeito.ContextoEfeitoGloria;
 import com.dsg.nexusmod.mermar.dominio.efeito.ResultadoEfeitoGloria;
+import com.dsg.nexusmod.mermar.dominio.efeito.especialista.ImunidadeMalandragemEspecialista;
+import com.dsg.nexusmod.mermar.dominio.efeito.especialista.RegistroEspecialistas;
 import com.dsg.nexusmod.mermar.dominio.json.ObjetoJson;
 
 public enum Malandragem implements EfeitoGloria {
@@ -32,7 +34,7 @@ public enum Malandragem implements EfeitoGloria {
 				continue;
 			}
 			if (contexto.ouroDe(outro) >= OURO_MALANDRAGEM
-					&& !contexto.possuiEspecialista(outro, TipoEspecialista.COMISSARIO_DE_BORDO)) {
+					&& !protegidoContraMalandragem(contexto, outro)) {
 				alvos.add(outro);
 			}
 		}
@@ -53,6 +55,16 @@ public enum Malandragem implements EfeitoGloria {
 	public String aplicarEscolha(ContextoEfeitoGloria contexto, String jogadorId, Gloria gloria, String opcao,
 			DadosEscolhaGloria dados) {
 		return aplicarAlvo(contexto, jogadorId, opcao).detalhe();
+	}
+
+	private static boolean protegidoContraMalandragem(ContextoEfeitoGloria contexto, String jogadorId) {
+		for (Especialista especialista : contexto.especialistasDe(jogadorId)) {
+			if (RegistroEspecialistas.PADRAO
+					.capacidade(especialista.tipo(), ImunidadeMalandragemEspecialista.class).isPresent()) {
+				return true;
+			}
+		}
+		return false;
 	}
 
 	private static ResultadoEfeitoGloria aplicarAlvo(ContextoEfeitoGloria contexto, String jogadorId,

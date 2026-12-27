@@ -2,6 +2,9 @@ package com.dsg.nexusmod.mermar.dominio;
 
 import java.util.Objects;
 
+import com.dsg.nexusmod.mermar.dominio.efeito.modificacao.AplicacaoNavioModificacao;
+import com.dsg.nexusmod.mermar.dominio.efeito.modificacao.RegistroModificacoes;
+
 /**
  * Modificações de embarcação conforme a tabela 8.4 das regras. Os detalhes e
  * condições individuais de cada ficha continuam pendentes de confirmação no
@@ -47,24 +50,8 @@ public enum TipoModificacao {
 	 */
 	public Navio aplicar(Navio navio) {
 		Objects.requireNonNull(navio, "navio é obrigatório");
-		return switch (this) {
-			case DORMITORIOS_EXTRAS -> new Navio(navio.id(), navio.tipo(), navio.rigidez(), navio.carga(),
-					incrementar(navio.tripulacao()), navio.canhoes(), navio.manobrabilidade(), navio.placeholder(),
-					navio.miniaturas());
-			case VELAS_E_AMARRACOES_AVANCADAS -> new Navio(navio.id(), navio.tipo(), navio.rigidez(), navio.carga(),
-					navio.tripulacao(), navio.canhoes(), incrementar(navio.manobrabilidade()), navio.placeholder(),
-					navio.miniaturas());
-			case PORAO_ESTENDIDO -> new Navio(navio.id(), navio.tipo(), navio.rigidez(),
-					incrementar(navio.carga()), navio.tripulacao(), navio.canhoes(), navio.manobrabilidade(),
-					navio.placeholder(), navio.miniaturas());
-			case ABERTURA_PARA_CANHAO_EXTRA -> new Navio(navio.id(), navio.tipo(), navio.rigidez(), navio.carga(),
-					navio.tripulacao(), incrementar(navio.canhoes()), navio.manobrabilidade(), navio.placeholder(),
-					navio.miniaturas());
-			case CASCO_REFORCADO, PUAS, CANHOES_GIRATORIOS, ARMAS_DE_LONGO_ALCANCE -> navio;
-		};
-	}
-
-	private static int incrementar(int valor) {
-		return Math.min(Navio.VALOR_MAXIMO, valor + 1);
+		return RegistroModificacoes.PADRAO.capacidade(this, AplicacaoNavioModificacao.class)
+				.map(capacidade -> capacidade.aplicar(navio))
+				.orElse(navio);
 	}
 }

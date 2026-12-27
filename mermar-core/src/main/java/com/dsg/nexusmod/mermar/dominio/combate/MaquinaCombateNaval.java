@@ -173,7 +173,7 @@ public final class MaquinaCombateNaval {
 	}
 
 	private boolean habilidadeDisponivel(String jogadorId, HabilidadeCapitao habilidade) {
-		int usos = Math.max(1, habilidade.parametroInteiro("usos", 1));
+		int usos = ambiente.usosHabilidadeCombate(jogadorId, habilidade);
 		return estado.usosHabilidadesNoCombate()
 				.getOrDefault(jogadorId + ":" + habilidade.codigo(), 0) < usos;
 	}
@@ -423,21 +423,14 @@ public final class MaquinaCombateNaval {
 			if (!ambiente.ehJogador(participante)) {
 				continue;
 			}
-			Optional<HabilidadeCapitao> habilidadeOpt = ambiente.habilidadeProvisoria(participante,
-					HabilidadeCapitao.EVITAR_IMPACTO_CANHAO_PIRATA_UMA_VEZ_POR_BATALHA);
+			String oponente = combate.oponenteDe(participante);
+			Optional<HabilidadeCapitao> habilidadeOpt = ambiente
+					.habilidadeEvitarImpactoCanhaoPirata(participante, oponente);
 			if (habilidadeOpt.isEmpty()) {
 				continue;
 			}
 			HabilidadeCapitao habilidade = habilidadeOpt.get();
 			if (!habilidadeDisponivel(participante, habilidade)) {
-				continue;
-			}
-			String origem = habilidade.parametro("origem");
-			if (origem != null && !"pirata".equalsIgnoreCase(origem)) {
-				continue;
-			}
-			String oponente = combate.oponenteDe(participante);
-			if (!ambiente.alvoEhPirata(oponente)) {
 				continue;
 			}
 			boolean participanteAgressor = participante.equals(combate.agressorId());
@@ -670,8 +663,7 @@ public final class MaquinaCombateNaval {
 		if (!ambiente.ehJogador(imp.alvoId)) {
 			return Optional.empty();
 		}
-		Optional<HabilidadeCapitao> habilidadeOpt = ambiente.habilidadeProvisoria(imp.alvoId,
-				HabilidadeCapitao.MUDAR_LOCAL_IMPACTO_UMA_VEZ_POR_BATALHA);
+		Optional<HabilidadeCapitao> habilidadeOpt = ambiente.habilidadeMudarLocalImpacto(imp.alvoId);
 		if (habilidadeOpt.isEmpty() || !habilidadeDisponivel(imp.alvoId, habilidadeOpt.get())) {
 			return Optional.empty();
 		}

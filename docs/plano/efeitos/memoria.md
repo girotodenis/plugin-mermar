@@ -14,12 +14,12 @@ Regras:
 
 ## Estado atual
 
-- **Fase atual:** Fase 15 concluída; próxima é a Fase 16 (Extensibilidade dos demais conceitos).
+- **Fase atual:** Fase 16 concluída; próxima é a Fase 17 (Portas, casos de uso, erros e modo teste).
 - **Política de commits (instrução do usuário, 2026-12-26):** a partir da
   conclusão da Fase 4, o orquestrador faz **commit local** ao concluir cada
   fase (mensagem descritiva + trailer `Co-authored-by`). Fases 1–3 estavam
   sem commit e serão incluídas no primeiro commit (Fase 4).
-- **Última atualização:** 2026-12-26 (Fase 15 concluída, validada e commitada).
+- **Última atualização:** 2026-12-27 (Fase 16 concluída, validada e commitada).
 - **Resumo executivo:** plano fragmentado em `docs/plano/efeitos` (Parte I:
   efeitos de cartas, fases 1–7; Parte II: melhorias arquiteturais, fases 8–17).
   **Parte I concluída (Fases 1–7):** inventário consolidado; camada
@@ -34,7 +34,9 @@ Regras:
   tipados/handlers e projeções de visão/snapshot em `aplicacao.projecao` com
   fachadas compatíveis; VOs em `dominio.valor` aplicados nas APIs novas;
   estado agrupado em `dominio.estado` com `Partida` raiz; `Preparacao`
-  decomposta em `dominio.preparacao`); próxima é a Fase 15 (catálogo).
+  decomposta em `dominio.preparacao`; catálogo atrás de porta com carregadores
+  por arquivo; extensibilidade em `dominio.efeito.{capitao,especialista,npc,modificacao}`);
+  próxima é a Fase 17 (portas, casos de uso, erros e modo teste).
 - **Linha de base de testes (2026-12-26, commit de código `09134b8`):**
   `mvn -B -pl mermar-core test` → BUILD SUCCESS, 618 testes, 0 falhas;
   `mvn -B -pl plugin-mermar -am test` → reator SUCCESS (plugin 390 testes,
@@ -60,7 +62,7 @@ Regras:
 | 13 — Estado agrupado e entidades | `13-fase-13-estado-agrupado-e-entidades.md` | concluída | 2026-12-26 | 2026-12-26 | core 691 + rede 55 + plugin 390 verdes (repetição após flakies pré-existentes) | `dominio.estado` (Guerras, Rumores, EfeitosPersistentes, MissoesAtivas, Eventos, Npcs, Frota, EstadoEmbarcacao); `Partida` delega sob lock; commit local |
 | 14 — Preparação decomposta | `14-fase-14-preparacao-decomposta.md` | concluída | 2026-12-26 | 2026-12-26 | core 699 + rede 55 + plugin 390 verdes; `git diff --check` OK | `dominio.preparacao` (`Baralhos`, `MesaInicial`, `DraftCapitaes`); `Preparacao` fachada; JSON/visão idênticos; commit local |
 | 15 — Catálogo porta e carregadores | `15-fase-15-catalogo-porta-e-carregadores.md` | concluída | 2026-12-26 | 2026-12-26 | core 710 + rede 55 + plugin 390 verdes; `git diff --check` OK | `FonteCatalogo`/`FonteCatalogoXml`/`FonteCatalogoMemoria`; carregadores por arquivo; `CatalogoXml` fachada; commit local |
-| 16 — Extensibilidade dos demais conceitos | `16-fase-16-extensibilidade-dos-demais-conceitos.md` | pendente | — | — | — | habilidades/especialistas/zonas/NPC/modificações |
+| 16 — Extensibilidade dos demais conceitos | `16-fase-16-extensibilidade-dos-demais-conceitos.md` | concluída | 2026-12-26 | 2026-12-27 | core 723 + rede 55 + plugin 390 verdes; `git diff --check` OK | `dominio.efeito.{capitao,especialista,npc,modificacao}`; zonas sem dispatch; A-010 adiado; commit local |
 | 17 — Portas, casos de uso, erros e modo teste | `17-fase-17-portas-casos-de-uso-erros-e-modo-teste.md` | pendente | — | — | — | fechamento da Parte II |
 
 ## Decisões tomadas
@@ -180,27 +182,28 @@ Formato ao registrar:
 
 ## Handoff para a próxima subtarefa
 
-- Próxima: **Fase 16 — Extensibilidade dos demais conceitos** (ler
-  `16-fase-16-extensibilidade-dos-demais-conceitos.md`): início pelo inventário
-  por conceito (`HabilidadeCapitao`, `Especialista`/`TipoEspecialista`,
-  `ZonaMapa`, `CategoriaNpc`/`Npc`, `TipoModificacao`) e pontos de
-  `switch`/`equals` em `Partida`.
-- Fase 15 concluída e validada: porta `dominio.catalogo.FonteCatalogo`, adapter
-  `recursos.FonteCatalogoXml`, fachada `recursos.CatalogoXml`, carregadores em
-  `recursos.catalogo` (`Carregador*Xml`, `XmlCatalogo`), `FonteCatalogoMemoria`
-  em `aplicacao.catalogo`; catálogo idêntico (710/55/390 verdes).
-- Restrições da Fase 16: estratégia/registro/capacidade por conceito (sem
-  "gerenciador único"), dados permanecem no XML/catálogo, placeholders e
-  invariantes preservados, sem alterar regras/mensagens/JSON, um conceito por
-  subtarefa; não deixar `switch`/dispatch inline dos conceitos migrados em
-  `Partida`.
-- Focos da Fase 16: `HabilidadeCapitaoTest`, `EfeitosHabilidadesCapitaesTest`,
-  `PrevisoesTest`, `GloriaEspecialistaTest`, `RecrutamentoTest`,
-  `EfeitosZonasMapaTest`, `MovimentoTest`, `TabuleiroTest`, `EventoNpcTest`,
-  `CatalogoSessao05Test`, `EstaleiroTest`, `Combate*Test`, `ComercioPortoTest`.
-- Validação da Fase 15: `mvn -B -pl mermar-core test` (710/0/0); `mvn -B -pl
-  plugin-mermar -am test` → SUCCESS (core 710, rede 55, plugin 390);
-  `git diff --check` OK.
+- Próxima: **Fase 17.1 — Segregar portas**: separar `PortaPartida` em
+  interfaces menores por capacidade (comandos, visão, sala, observação/
+  atualizações, ciclo de vida), mantendo `PortaPartida` estendendo-as para não
+  quebrar consumidores; ajustar adaptadores (`AdaptadorPartidaLocal`, rede) e
+  testes de porta.
+- Fase 16 concluída: `dominio.efeito.{capitao,especialista,npc,modificacao}`;
+  `ZonaMapa` sem dispatch (data-only); A-010 adiado (eventos internos não
+  implementados); `Partida` sem dispatch inline por conceito migrado;
+  core 723, rede 55, plugin 390 verdes.
+- Fase 17 (detalhes em `17-fase-17-portas-casos-de-uso-erros-e-modo-teste.md`):
+  portas segregadas com `PortaPartida` compatível; casos de uso por trás de
+  `ServicoPartida`; erros tipados preservando códigos/mensagens; `modoTeste`/
+  comandos de teste isolados; validação final `mvn test` na raiz e fechamento.
+- Fora de escopo da Fase 17: alterar protocolo de rede, UI ou JSON de erro/
+  resultado; remover classes públicas de compatibilidade sem depreciação
+  aprovada.
+- Validação da Fase 16: `mvn -B -pl mermar-core test` (723/0/0); `mvn -B -pl
+  plugin-mermar -am test` → SUCCESS (core 723, rede 55, plugin 390);
+  `git diff --check` OK. Focos da Fase 17: `PortaPartidaLocalTest`,
+  `CasosUsoPartidaTest`, `PartidaVisaoTest`, `SalaTest`,
+  `PoliticaJogadorAutomaticoTest`, `CoordenadorFluxoJogoTest`,
+  `FronteiraDominioTest`.
 
 ## Registro de execução
 
@@ -1696,3 +1699,134 @@ Entradas append-only, uma por subtarefa, no formato abaixo.
   -am test` compilou e passou exceto flaky conhecido `MenuAcoesFlutuanteTest`
   (verde isolado).
 - Próximo passo: Fase 15.2 — separar carregadores por arquivo/agregado.
+
+### [2026-12-26] Fase 16.0 — Inventário dos conceitos e dispatch inline
+
+- Objetivo: inventariar por conceito os códigos/valores, dados de catálogo e
+  pontos de decisão inline em `Partida` para as subtarefas 16.1–16.5 (somente
+  leitura).
+- Alterações (arquivos): somente `memoria.md`.
+- Inventário (resumo):
+  - `HabilidadeCapitao`: 16 códigos provisórios com parâmetros obrigatórios;
+    consultas em `Partida` (1483–1564, 1619–1686, 1861–1932, 3938–4073,
+    4589–4630, 8113–8319, 8348, 11578–11600, 12106); placeholders/confirmação
+    pendente e mensagens a preservar.
+  - `TipoEspecialista`/`Especialista`: 8 tipos de recrutamento de GLÓRIA;
+    consultas em `Partida` 6538, 8348, 10251, 10373, 11891.
+  - `ZonaMapa`: registro de dados com `efeitoLocal`/`efeitoConfirmado`;
+    nenhum dispatch explícito confirmado em `Partida` (6209); adiar estratégia
+    por zona sem comportamento concreto.
+  - `CategoriaNpc`/`Npc`/encontros: categorias NAVAL/PIRATA e decisões em
+    `Partida` 1604, 8427, 8552–8725, 9541–9573, 9784, 11352.
+  - `TipoModificacao`: 8 tipos; `aplicar` no enum (53–69) e CASCO/PUAS em
+    `Partida` (4146–4172, 4843–4892, 7792–7797, 9133, 11533).
+- Proposta: extrair estratégia/capacidade/registro por conceito (pacotes
+  `dominio.efeito.capitao`, `.especialista`, `.zona`, `.npc`, `.modificacao`)
+  sem "gerenciador único", sem estratégia para dado sem comportamento e sem
+  alterar regras/mensagens/JSON; estado permanece em `Partida` (D-008);
+  avaliar conceito a conceito e registrar o que ficar adiado.
+- A-010 (recomendação do inventário): não introduzir eventos internos de
+  domínio na Fase 16; reavaliar na Fase 17 apenas com necessidade concreta.
+- Comandos/testes e resultado: nenhum (inventário somente-leitura).
+- Próximo passo: Fase 16.1 — habilidades de capitão.
+
+### [2026-12-26] Fase 16.1 — Habilidades de capitão
+
+- Objetivo: extrair o comportamento dos 16 códigos de `HabilidadeCapitao`
+  para estratégias/capacidades registradas em `dominio.efeito.capitao`, sem
+  mudar comportamento observável.
+- Alterações (arquivos): criados `dominio/efeito/capitao/**`
+  (`RegistroHabilidadesCapitao`, `ContextoHabilidadeCapitao`,
+  `ParametrosHabilidadeCapitao`, 20 interfaces de capacidade e 16 estratégias
+  por código) e `RegistroHabilidadesCapitaoTest`; alterado `dominio/Partida.java`
+  (remoção do dispatch/parse por código e delegação via registro/contexto),
+  `dominio/Preparacao.java` (`quantidadeCartasGloriaIniciais`) e portas de
+  combate (`AcoesCombateGlobal`/`MaquinaCombateNaval`) para consumo semântico
+  das capacidades.
+- Pontos migrados: todos os 16 códigos de `EfeitoProvisorio`; em `Partida`
+  restam apenas ocorrências em mensagens/JSON; fachadas públicas
+  (`AcessoEfeitos.habilidadeProvisoria`, `AcoesCombateGlobal`) preservadas.
+- Decisões: D-007/D-008/D-010/D-012 aplicadas; registro específico sem acoplar
+  `RegistroEfeitos`; `EfeitoProvisorio` mantido como validação de dados com
+  teste de paridade; combate via portas semânticas.
+- Comandos/testes e resultado: `mvn -B -pl mermar-core test` → 712 testes
+  (710 + 2 novos), 0 falhas; `git diff --check` OK; `FronteiraEfeitoTest` e
+  focos (`HabilidadeCapitaoTest`, `EfeitosHabilidadesCapitaesTest`,
+  `PrevisoesTest`, `PartidaTest`) verdes.
+- Pendências/riscos: nenhum bloqueio; `HabilidadeCapitao`/`Capitao` sem
+  alteração.
+- Próximo passo: Fase 16.2 — Especialistas.
+
+### [2026-12-27] Fase 16.2 — Especialistas
+
+- Objetivo: migrar regras dos 8 tipos de `TipoEspecialista`/`Especialista` para
+  estratégias/capacidades registradas em `dominio.efeito.especialista`, sem
+  tratar cartas de recrutamento como efeito comum de GLÓRIA.
+- Alterações (arquivos): criados `dominio/efeito/especialista/**`
+  (`EstrategiaEspecialista`, `ContextoEspecialista`,
+  `ReparoFimDeTurnoEspecialista`, `ImunidadeMalandragemEspecialista`,
+  `MestreCarpinteiro`, `ComissarioDeBordo`, `RegistroEspecialistas`) e
+  `RegistroEspecialistasTest`; alterados `dominio/Partida.java` (fim de turno
+  via registro/contexto, adapter `ContextoEspecialistaPartida`) e
+  `dominio/efeito/gloria/Malandragem.java` (imunidade via capacidade).
+- Pontos migrados: passivo de `MESTRE_CARPINTEIRO` (reparo de 1 impacto,
+  ordem CASCO→CARGA→MASTROS, mensagens e `versao` idênticos) e imunidade de
+  `COMISSARIO_DE_BORDO` contra Malandragem; nenhum literal
+  `TipoEspecialista.*`/dispatch por tipo restante em `Partida`.
+- Fora do registro (evidência): `MEDICO_DO_NAVIO`, `MESTRE_EM_VELEJAR`,
+  `MESTRE_DAS_ARMAS`, `MESTRE_ATIRADOR`, `OBSERVADOR` e `CAPITAO_ATIRADOR` não
+  têm regra própria no código (só dados de catálogo); recrutamento/pagamento/
+  saque são fluxos comuns data-driven em `Partida`/`EstadoRumores`.
+- Decisões: D-007/D-008/D-010/D-012; registro específico por
+  `TipoEspecialista`; `ImunidadeMalandragemEspecialista` como capacidade-marca.
+- Comandos/testes e resultado: `mvn -B -pl mermar-core test` → 716 testes
+  (712 + 4 novos), 0 falhas; `git diff --check` OK; focos verdes
+  (`GloriaEspecialistaTest`, `RecrutamentoTest`, `ComercioPortoTest`,
+  `PartidaTest`, `FronteiraEfeitoTest`).
+- Próximo passo: Fase 16.3 — Zonas do mapa.
+
+### [2026-12-27] Fase 16.3 — Zonas do mapa (avaliação: sem dispatch)
+
+- Objetivo: verificar necessidade de estratégia/registro para `ZonaMapa`.
+- Alterações (arquivos): somente `memoria.md`; nenhum código alterado.
+- Constatação: `ZonaMapa` é registro de dados do mapa (`efeitoLocal`,
+  `efeitoConfirmado`, adjacências/layout); usos em `Partida`/`Tabuleiro`/
+  `Preparacao`/projeções (`ProjecaoTabuleiro`) são consulta de dados/topologia,
+  sem `switch` ou decisão por código de zona no agregado. Criar estratégia por
+  zona seria abstração sem consumidor real (D-012).
+- Decisão: não criar estratégias de zona nesta fase; comportamento local é
+  data-driven (`efeitoLocal`/`efeitoConfirmado` expostos em tabela/projeção).
+  `EfeitosZonasMapaTest`/`MovimentoTest`/`TabuleiroTest` seguem como
+  caracterização.
+- Comandos/testes e resultado: nenhum (avaliação somente leitura;
+  `grep` de `ZonaMapa`/`efeitoConfirmado`/`efeitoLocal` em main).
+- Próximo passo: Fase 16.4 — NPCs e encontros.
+
+### [2026-12-27] Fase 16.4 — NPCs e encontros
+
+- Objetivo: migrar comportamento por `CategoriaNpc`/tipo de NPC/encontro para
+  estratégias/capacidades registradas em `dominio.efeito.npc`, sem mudar
+  comportamento observável.
+- Alterações (arquivos): criados `dominio/efeito/npc/**` (`EstrategiaNpc`,
+  `RegistroNpcs`, `ContextoNpc`, `ComportamentoAlvoNpc`, `EncontroRastreioNpc`,
+  `EmbarcacaoNpc`, `DerrotaNpc`, `PresencaNpc`, `RegrasNpc`, `NavalNpc`,
+  `PirataNpc`) e `RegistroNpcsTest`; alterado `dominio/Partida.java` (adapter
+  `ContextoNpcPartida`, delegação por registro e remoção dos dispatches).
+- Pontos migrados: elegibilidade/invisibilidade/prioridade de alvo e rastreio;
+  regras de rastreio/encontro (cores falsas, dois sucessos em Nassau,
+  rerrolagem em Basse-Terre, nobres espanhóis, bloqueios pirata/naval/
+  Man-o-War); embarcação na entrada e conversão por guerra (naval); derrota,
+  saque e prêmio por embarcação; bloqueio de origem de capitão por pirata;
+  guarda duplicada de navio espanhol removida.
+- Fora (evidência): `alvoEhPirata` é consulta simples; validações/fábrica em
+  `Npc`/`AtivacaoNpc`/`EntradaNpc` são dados/invariantes; `ControleNpc` sem
+  categoria; filas/ativações/controles/encontros pendentes em `Partida`/
+  `EstadoNpcs` (D-008); distinção jogador x NPC em combate é tipo de
+  participante.
+- Decisões: D-007/D-008/D-010/D-012/D-023; registro por `CategoriaNpc`;
+  constantes de zonas/alerta/prêmio espelhadas com teste de paridade.
+- Comandos/testes e resultado: `mvn -B -pl mermar-core test` → 719 testes
+  (716 + 3 novos), 0 falhas; `git diff --check` OK; focos verdes
+  (`EventoNpcTest`, `CatalogoSessao05Test`, `EfeitosZonasMapaTest`,
+  `PartidaTest`, `FronteiraEfeitoTest`, `RegistroNpcsTest`).
+- Próximo passo: Fase 16.5 — Modificações.

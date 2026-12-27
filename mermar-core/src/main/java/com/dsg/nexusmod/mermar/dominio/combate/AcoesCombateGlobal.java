@@ -29,6 +29,12 @@ public interface AcoesCombateGlobal {
 
 	Optional<HabilidadeCapitao> habilidadeProvisoria(String jogadorId, String codigo);
 
+	Optional<HabilidadeCapitao> habilidadeMudarLocalImpacto(String jogadorId);
+
+	Optional<HabilidadeCapitao> habilidadeEvitarImpactoCanhaoPirata(String jogadorId, String oponenteId);
+
+	int usosHabilidadeCombate(String jogadorId, HabilidadeCapitao habilidade);
+
 	void registrarEventoCombate(String atorId, String acao, String detalhe);
 
 	void registrarImpactoResolvido(ImpactoPendente impacto, LocalImpacto localFinal, boolean redirecionadoCasco,

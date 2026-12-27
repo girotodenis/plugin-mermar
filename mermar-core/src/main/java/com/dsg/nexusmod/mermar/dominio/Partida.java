@@ -40,7 +40,11 @@ import com.dsg.nexusmod.mermar.dominio.efeito.RegistroEfeitos;
 import com.dsg.nexusmod.mermar.dominio.efeito.ResultadoEfeito;
 import com.dsg.nexusmod.mermar.dominio.efeito.ResultadoEfeitoGloria;
 import com.dsg.nexusmod.mermar.dominio.efeito.ResultadoEfeitoRumor;
+import com.dsg.nexusmod.mermar.dominio.efeito.capitao.*;
 import com.dsg.nexusmod.mermar.dominio.efeito.contexto.ContextoEfeitoPartida;
+import com.dsg.nexusmod.mermar.dominio.efeito.especialista.*;
+import com.dsg.nexusmod.mermar.dominio.efeito.modificacao.*;
+import com.dsg.nexusmod.mermar.dominio.efeito.npc.*;
 import com.dsg.nexusmod.mermar.dominio.estado.EfeitosPersistentes;
 import com.dsg.nexusmod.mermar.dominio.estado.EstadoEmbarcacao;
 import com.dsg.nexusmod.mermar.dominio.estado.EstadoEventos;
@@ -113,8 +117,8 @@ public final class Partida {
 	public static final String CONTEXTO_ATAQUE_MERCANTE = "ATAQUE_MERCANTE";
 	public static final int LIMITE_RECOMPENSA_POR_NACAO = 5;
 	public static final int VALOR_PREMIO_POR_NIVEL = 5;
-	public static final int VALOR_PREMIO_NPC_ESCUNA = 5;
-	public static final int VALOR_PREMIO_NPC_FRAGATA = 15;
+	public static final int VALOR_PREMIO_NPC_ESCUNA = PirataNpc.VALOR_PREMIO_ESCUNA;
+	public static final int VALOR_PREMIO_NPC_FRAGATA = PirataNpc.VALOR_PREMIO_FRAGATA;
 	public static final String CONTEXTO_COMBATE_NAVAL = Combate.CONTEXTO_NAVEGACAO;
 	public static final String CONTEXTO_COMBATE_TRIPULACAO = Combate.CONTEXTO_TRIPULACAO;
 	public static final String OPCAO_USAR_PUAS = "USAR_PUAS";
@@ -634,6 +638,9 @@ public final class Partida {
 	private final Map<String, String> portoOuroEnterrado = new LinkedHashMap<>();
 	private boolean encerrandoPorMorte;
 	private final Set<String> efeitosIniciaisHabilidadeAplicados = new LinkedHashSet<>();
+	private final ContextoHabilidadeCapitao contextoHabilidadeCapitao = new ContextoHabilidadeCapitaoPartida(this);
+	private final ContextoEspecialista contextoEspecialista = new ContextoEspecialistaPartida(this);
+	private final ContextoNpc contextoNpc = new ContextoNpcPartida(this);
 	private Runnable aoTerminarCombate;
 
 	public Partida(String id, Collection<String> jogadores) {
@@ -1174,12 +1181,10 @@ public final class Partida {
 		TestePericia testeAporte = null;
 		String habilidadeAporte = "";
 		if (exigeTesteAporte) {
-			HabilidadeCapitao habilidade = habilidadeEntrarQualquerPorto(jogadorId).orElseThrow();
-			Pericia pericia = Pericia.INFLUENCIA;
-			String periciaParam = habilidade.parametro("pericia");
-			if (periciaParam != null && !periciaParam.isBlank()) {
-				pericia = Pericia.valueOf(periciaParam.trim().toUpperCase(Locale.ROOT));
-			}
+			HabilidadeAtiva<EntrarQualquerPortoHabilidade> ativa = habilidadeEntrarQualquerPorto(jogadorId)
+					.orElseThrow();
+			HabilidadeCapitao habilidade = ativa.habilidade();
+			Pericia pericia = ativa.estrategia().periciaAporte(habilidade);
 			testeAporte = executarTestePericia(jogadorId, pericia, CONTEXTO_APORTAR);
 			habilidadeAporte = habilidade.codigo();
 			if (!testeAporte.sucesso()) {
@@ -1494,76 +1499,63 @@ public final class Partida {
 				.filter(habilidade -> habilidade.codigo().equalsIgnoreCase(codigo));
 	}
 
-	private boolean possuiHabilidadeProvisoria(String jogadorId, String codigo) {
-		return habilidadeProvisoria(jogadorId, codigo).isPresent();
+	private record HabilidadeAtiva<T extends EstrategiaHabilidadeCapitao>(HabilidadeCapitao habilidade,
+			T estrategia) {
 	}
 
-	private Optional<HabilidadeCapitao> habilidadeEntrarQualquerPorto(String jogadorId) {
-		Optional<HabilidadeCapitao> habilidade = habilidadeProvisoria(jogadorId,
-				HabilidadeCapitao.ENTRAR_EM_QUALQUER_PORTO_COM_TESTE_INFLUENCIA);
-		if (habilidade.isEmpty()) {
-			return Optional.empty();
-		}
-		String pericia = habilidade.get().parametro("pericia");
-		if (pericia != null && !pericia.isBlank()
-				&& !Pericia.INFLUENCIA.name().equalsIgnoreCase(pericia.trim())) {
-			return Optional.empty();
-		}
-		return habilidade;
+	private <T extends EstrategiaHabilidadeCapitao> Optional<HabilidadeAtiva<T>> habilidadeAtiva(
+			String jogadorId, Class<T> tipo) {
+		return habilidadeProvisoria(jogadorId)
+				.flatMap(habilidade -> RegistroHabilidadesCapitao.PADRAO
+						.capacidade(habilidade.codigo(), tipo)
+						.map(estrategia -> new HabilidadeAtiva<>(habilidade, estrategia)));
 	}
 
-	private Optional<HabilidadeCapitao> habilidadeCargaExtraPortoFrances(String jogadorId) {
-		return habilidadeProvisoria(jogadorId,
-				HabilidadeCapitao.CARGA_ADICIONAL_PORTO_FRANCES_E_OURO_EXTRA_ACUCAR);
-	}
-
-	private Optional<HabilidadeCapitao> habilidadeCompraCargaExtraPortoIngles(String jogadorId) {
-		return habilidadeProvisoria(jogadorId, HabilidadeCapitao.COMPRAR_CARGA_EXTRA_PORTO_INGLES);
-	}
-
-	private boolean portoDaNacaoHabilidade(String portoId, HabilidadeCapitao habilidade, Nacao padrao) {
-		if (portoId == null || portoId.isBlank()) {
-			return true;
-		}
-		Nacao alvo = habilidade == null ? null : nacaoHabilidade(habilidade.parametro("nacao"));
-		if (alvo == null) {
-			alvo = padrao;
-		}
-		Porto porto = tabuleiro == null ? null : tabuleiro.porto(portoId);
-		return porto != null && porto.nacao() == alvo;
-	}
-
-	private boolean portoDaNacaoHabilidade(String portoId, HabilidadeCapitao habilidade) {
-		return portoDaNacaoHabilidade(portoId, habilidade, Nacao.DESCONHECIDA);
+	private Optional<HabilidadeAtiva<EntrarQualquerPortoHabilidade>> habilidadeEntrarQualquerPorto(
+			String jogadorId) {
+		return habilidadeAtiva(jogadorId, EntrarQualquerPortoHabilidade.class)
+				.filter(ativa -> ativa.estrategia().ativa(ativa.habilidade()));
 	}
 
 	private int cargaAdicionalHabilidade(String jogadorId) {
-		return habilidadeProvisoria(jogadorId, HabilidadeCapitao.CARGA_ADICIONAL_E_MUNICOES_INICIAIS)
-				.map(habilidade -> Math.max(0, habilidade.parametroInteiro("cargaAdicional", 1)))
+		return habilidadeAtiva(jogadorId, CargaAdicionalHabilidade.class)
+				.map(ativa -> ativa.estrategia().cargaAdicional(ativa.habilidade()))
 				.orElse(0);
 	}
 
 	private int limiteMaoGloria(String jogadorId) {
-		Optional<HabilidadeCapitao> habilidade = habilidadeProvisoria(jogadorId,
-				HabilidadeCapitao.DUAS_CARTAS_GLORIA_SEM_LIMITE_MAO);
-		if (habilidade.isEmpty()) {
-			return LIMITE_MAO_GLORIA;
-		}
-		String limite = habilidade.get().parametro("limiteMao");
-		if (limite == null || limite.equalsIgnoreCase("sem-limite")) {
-			return Integer.MAX_VALUE;
-		}
-		try {
-			return Math.max(LIMITE_MAO_GLORIA, Integer.parseInt(limite.trim()));
-		} catch (NumberFormatException e) {
-			return Integer.MAX_VALUE;
-		}
+		return habilidadeAtiva(jogadorId, LimiteMaoGloriaHabilidade.class)
+				.map(ativa -> ativa.estrategia().limiteMao(ativa.habilidade(), LIMITE_MAO_GLORIA))
+				.orElse(LIMITE_MAO_GLORIA);
 	}
 
 	private int limiteRumores(String jogadorId) {
-		return habilidadeProvisoria(jogadorId, HabilidadeCapitao.DOIS_RUMORES_E_REPETIR_INFLUENCIA)
-				.map(habilidade -> Math.max(1, habilidade.parametroInteiro("limiteRumores", 2)))
+		return habilidadeAtiva(jogadorId, LimiteRumoresHabilidade.class)
+				.map(ativa -> ativa.estrategia().limiteRumores(ativa.habilidade()))
 				.orElse(1);
+	}
+
+	private Optional<HabilidadeCapitao> habilidadeMudarLocalImpacto(String jogadorId) {
+		return habilidadeAtiva(jogadorId, MudarLocalImpactoHabilidade.class)
+				.map(HabilidadeAtiva::habilidade);
+	}
+
+	private Optional<HabilidadeCapitao> habilidadeEvitarImpactoCanhaoPirata(String jogadorId,
+			String oponenteId) {
+		return habilidadeAtiva(jogadorId, EvitarImpactoCanhaoPirataHabilidade.class)
+				.filter(ativa -> ativa.estrategia().podeEvitar(contextoHabilidadeCapitao,
+						ativa.habilidade(), oponenteId))
+				.map(HabilidadeAtiva::habilidade);
+	}
+
+	private int usosHabilidadeCombate(String jogadorId, HabilidadeCapitao habilidade) {
+		if (habilidade == null) {
+			return 1;
+		}
+		return RegistroHabilidadesCapitao.PADRAO
+				.capacidade(habilidade.codigo(), EfeitoCombateHabilidade.class)
+				.map(estrategia -> estrategia.usosPorBatalha(habilidade))
+				.orElseGet(() -> Math.max(1, habilidade.parametroInteiro("usos", 1)));
 	}
 
 	private List<Rumor> rumoresSecretos(String jogadorId) {
@@ -1616,23 +1608,10 @@ public final class Partida {
 	}
 
 	private Set<String> portosAdicionaisOuroEnterrado(String jogadorId) {
-		Optional<HabilidadeCapitao> habilidade = habilidadeProvisoria(jogadorId,
-				HabilidadeCapitao.OURO_ENTERRADO_PORTO_ADICIONAL);
-		if (habilidade.isEmpty()) {
-			return Set.of();
-		}
-		String portos = habilidade.get().parametro("portos");
-		if (portos == null || portos.isBlank() || preparacao == null
-				|| preparacao.catalogo() == null || preparacao.catalogo().mapa() == null
-				|| !preparacao.catalogo().mapa().conferido()) {
-			return Set.of();
-		}
-		MapaCatalogo mapa = preparacao.catalogo().mapa();
-		Set<String> ids = new LinkedHashSet<>();
-		for (String nome : portos.split(",")) {
-			mapa.portoIdPorNome(nome).ifPresent(ids::add);
-		}
-		return ids;
+		return habilidadeAtiva(jogadorId, PortosOuroEnterradoHabilidade.class)
+				.map(ativa -> ativa.estrategia().portosAdicionais(contextoHabilidadeCapitao,
+						ativa.habilidade()))
+				.orElse(Set.of());
 	}
 
 	private boolean podeEnterrarOuroNoPorto(String jogadorId, String portoAtual) {
@@ -1677,60 +1656,16 @@ public final class Partida {
 			if (!efeitosIniciaisHabilidadeAplicados.add(chave)) {
 				continue;
 			}
-			if (HabilidadeCapitao.CARGA_ADICIONAL_E_MUNICOES_INICIAIS.equals(habilidade.codigo())) {
-				aplicarMunicoesIniciais(jogador, habilidade);
-			}
+			RegistroHabilidadesCapitao.PADRAO
+					.capacidade(habilidade.codigo(), EfeitoInicialHabilidade.class)
+					.ifPresent(efeito -> efeito.aplicarInicial(contextoHabilidadeCapitao, jogador, habilidade));
 		}
-	}
-
-	private void aplicarMunicoesIniciais(String jogadorId, HabilidadeCapitao habilidade) {
-		List<String> armas = new ArrayList<>(armasDe(jogadorId));
-		List<String> adicionadas = new ArrayList<>();
-		int correntes = Math.max(0, habilidade.parametroInteiro("municaoCorrente", 0));
-		int estilhacos = Math.max(0, habilidade.parametroInteiro("municaoEstilhacos", 0));
-		if (correntes > 0 && !armas.contains(ArmasEspeciais.Tipo.TIROS_DE_CORRENTE.name())) {
-			armas.add(ArmasEspeciais.Tipo.TIROS_DE_CORRENTE.name());
-			adicionadas.add(ArmasEspeciais.Tipo.TIROS_DE_CORRENTE.name());
-		}
-		if (estilhacos > 0 && !armas.contains(ArmasEspeciais.Tipo.TIROS_DE_ESTILHACOS.name())) {
-			armas.add(ArmasEspeciais.Tipo.TIROS_DE_ESTILHACOS.name());
-			adicionadas.add(ArmasEspeciais.Tipo.TIROS_DE_ESTILHACOS.name());
-		}
-		// Mesmo com multiplicidade maior no parâmetro, o estado de armas mantém um
-		// exemplar por tipo (a compra também bloqueia duplicidade por tipo).
-		if (adicionadas.isEmpty()) {
-			return;
-		}
-		definirArmas(jogadorId, armas);
-		String detalhe = "Habilidade do capitão " + habilidade.codigo() + ": munições iniciais "
-				+ String.join(", ", adicionadas);
-		registrarMensagemPrivada(jogadorId, detalhe);
 	}
 
 	private List<TestePericia.Modificador> modificadorHabilidadeNavegacaoNaoPirata(String jogadorId) {
-		Optional<HabilidadeCapitao> habilidade = habilidadeProvisoria(jogadorId,
-				HabilidadeCapitao.DADO_ADICIONAL_NAVEGACAO_NAO_PIRATAS);
-		if (habilidade.isEmpty()) {
-			return List.of();
-		}
-		String pericia = habilidade.get().parametro("pericia");
-		if (pericia != null && !Pericia.NAVEGACAO.name().equalsIgnoreCase(pericia)) {
-			return List.of();
-		}
-		String alvo = habilidade.get().parametro("alvo");
-		if (alvo != null) {
-			String normalizado = java.text.Normalizer.normalize(alvo, java.text.Normalizer.Form.NFD)
-					.replaceAll("\\p{M}", "").trim().toLowerCase(Locale.ROOT);
-			if (!"nao-piratas".equals(normalizado)) {
-				return List.of();
-			}
-		}
-		int dados = habilidade.get().parametroInteiro("dados", 1);
-		if (dados <= 0) {
-			return List.of();
-		}
-		return List.of(new TestePericia.Modificador("Habilidade do capitão " + habilidade.get().codigo()
-				+ ": +" + dados + " dado(s) de " + Pericia.NAVEGACAO + " contra não piratas", dados));
+		return habilidadeAtiva(jogadorId, ModificadorTestePericiaHabilidade.class)
+				.map(ativa -> ativa.estrategia().modificadores(ativa.habilidade()))
+				.orElse(List.of());
 	}
 
 	private enum TipoAlvoRastreio {
@@ -1860,20 +1795,13 @@ public final class Partida {
 
 	private Optional<HabilidadeCapitao> habilidadeRepetirSucessosRastrear(String jogadorId,
 			AlvoRastreio alvo, TestePericia teste) {
-		if (alvo == null || teste == null || teste.sucessos() <= 0
-				|| !alvoEhPirata(alvo.identificador())) {
+		if (alvo == null || teste == null || teste.sucessos() <= 0) {
 			return Optional.empty();
 		}
-		Optional<HabilidadeCapitao> habilidade = habilidadeProvisoria(jogadorId,
-				HabilidadeCapitao.REPETIR_SUCESSOS_RASTREAR_PIRATAS);
-		if (habilidade.isEmpty()) {
-			return Optional.empty();
-		}
-		String pericia = habilidade.get().parametro("pericia");
-		if (pericia != null && !pericia.isBlank() && !Pericia.RASTREAR.name().equalsIgnoreCase(pericia.trim())) {
-			return Optional.empty();
-		}
-		return habilidade;
+		return habilidadeAtiva(jogadorId, RastrearPirataHabilidade.class)
+				.filter(ativa -> ativa.estrategia().aplica(contextoHabilidadeCapitao, ativa.habilidade(),
+						alvo.identificador(), teste.sucessos()))
+				.map(HabilidadeAtiva::habilidade);
 	}
 
 	private String detalheTesteRastreio(String alvo, TestePericia teste) {
@@ -3185,9 +3113,8 @@ public final class Partida {
 		List<String> donaldoOpcoes = List.of();
 		int bonusMissaoVenda = 0;
 		int bonusAcucarTotal = 0;
-		int bonusAcucarPorCarta = habilidadeProvisoria(jogadorId,
-				HabilidadeCapitao.CARGA_ADICIONAL_PORTO_FRANCES_E_OURO_EXTRA_ACUCAR)
-				.map(habilidade -> Math.max(0, habilidade.parametroInteiro("ouroExtraPorAcucar", 1)))
+		int bonusAcucarPorCarta = habilidadeAtiva(jogadorId, CargaExtraGratuitaPortoHabilidade.class)
+				.map(ativa -> ativa.estrategia().ouroExtraPorAcucar(ativa.habilidade()))
 				.orElse(0);
 		boolean peritoConcluido = false;
 		boolean contratadorConcluido = false;
@@ -3572,44 +3499,50 @@ public final class Partida {
 	}
 
 	private AcaoPorto.ItemOferta criarOfertaCargaExtraIngles(String jogadorId, String portoId) {
-		Optional<HabilidadeCapitao> habilidade = habilidadeCompraCargaExtraPortoIngles(jogadorId);
-		if (habilidade.isEmpty() || !portoDaNacaoHabilidade(portoId, habilidade.get(), Nacao.INGLATERRA)) {
+		Optional<HabilidadeAtiva<CompraCargaExtraPortoHabilidade>> ativa = habilidadeAtiva(jogadorId,
+				CompraCargaExtraPortoHabilidade.class);
+		if (ativa.isEmpty() || !ativa.get().estrategia().portoElegivel(contextoHabilidadeCapitao,
+				ativa.get().habilidade(), portoId)) {
 			return null;
 		}
+		HabilidadeCapitao habilidade = ativa.get().habilidade();
 		Optional<Carta> carta = preparacao.comprarCartaCarga();
 		if (carta.isEmpty()) {
 			return null;
 		}
-		int custo = Math.max(0, habilidade.get().parametroInteiro("custo", 1));
+		int custo = ativa.get().estrategia().custo(habilidade);
 		String mercadoria = preparacao.catalogo().mercadoriaDaCarta(carta.get().id()).orElse("");
-		registrarMensagemPrivada(jogadorId, "Habilidade do capitão " + habilidade.get().codigo()
+		registrarMensagemPrivada(jogadorId, "Habilidade do capitão " + habilidade.codigo()
 				+ ": oferta de carga extra por " + custo + " ouro(s) antes das compras normais");
-		return new AcaoPorto.ItemOferta(carta.get().id(), mercadoria, custo, habilidade.get().codigo());
+		return new AcaoPorto.ItemOferta(carta.get().id(), mercadoria, custo, habilidade.codigo());
 	}
 
 	private Carta concederCargaExtraFrancesa(String jogadorId, String portoId) {
-		Optional<HabilidadeCapitao> habilidade = habilidadeCargaExtraPortoFrances(jogadorId);
-		if (habilidade.isEmpty() || !portoDaNacaoHabilidade(portoId, habilidade.get(), Nacao.FRANCA)) {
+		Optional<HabilidadeAtiva<CargaExtraGratuitaPortoHabilidade>> ativa = habilidadeAtiva(jogadorId,
+				CargaExtraGratuitaPortoHabilidade.class);
+		if (ativa.isEmpty() || !ativa.get().estrategia().portoElegivel(contextoHabilidadeCapitao,
+				ativa.get().habilidade(), portoId)) {
 			return null;
 		}
+		HabilidadeCapitao habilidade = ativa.get().habilidade();
 		if (cargaDe(jogadorId).size() >= capacidadeDeCarga(jogadorId)) {
-			registrarMensagemPrivada(jogadorId, "Habilidade do capitão " + habilidade.get().codigo()
+			registrarMensagemPrivada(jogadorId, "Habilidade do capitão " + habilidade.codigo()
 					+ ": sem espaço livre no porão para a carta de carga extra");
 			return null;
 		}
 		Optional<Carta> carta = preparacao.comprarCartaCarga();
 		if (carta.isEmpty()) {
-			registrarMensagemPrivada(jogadorId, "Habilidade do capitão " + habilidade.get().codigo()
+			registrarMensagemPrivada(jogadorId, "Habilidade do capitão " + habilidade.codigo()
 					+ ": baralho de carga esgotado para a carta extra");
 			return null;
 		}
 		String mercadoria = preparacao.catalogo().mercadoriaDaCarta(carta.get().id()).orElse("");
 		adicionarCarga(jogadorId, new Carga(carta.get().id(), mercadoria));
 		registrarEventoPublico(jogadorId, "HABILIDADE_CAPITAO",
-				"Habilidade do capitão " + habilidade.get().codigo() + ": carta de carga extra recebida em "
+				"Habilidade do capitão " + habilidade.codigo() + ": carta de carga extra recebida em "
 						+ portoId + " (" + carta.get().id() + ")");
 		registrarMensagemPrivada(jogadorId,
-				"Habilidade do capitão " + habilidade.get().codigo() + ": carta de carga extra recebida ("
+				"Habilidade do capitão " + habilidade.codigo() + ": carta de carga extra recebida ("
 						+ carta.get().id() + ", " + mercadoria + ")");
 		return carta.get();
 	}
@@ -3935,19 +3868,16 @@ public final class Partida {
 			habilidadeAplicada = "ZONA:" + ZONA_OLD_PROVIDENCE;
 			efeitoZona = ZONA_OLD_PROVIDENCE;
 		}
-		Optional<HabilidadeCapitao> habilidadeReparo = habilidadeProvisoria(jogadorId,
-				HabilidadeCapitao.REPARO_GRATUITO_PORTO_INGLES);
+		Optional<HabilidadeAtiva<ReparoGratuitoHabilidade>> habilidadeReparo = habilidadeAtiva(jogadorId,
+				ReparoGratuitoHabilidade.class);
 		if (efeitoZona.isEmpty() && habilidadeReparo.isPresent()) {
-			Porto porto = tabuleiro == null ? null : tabuleiro.porto(acaoPortoAtual.portoId());
-			Nacao nacaoAlvo = nacaoHabilidade(habilidadeReparo.get().parametro("nacao"));
-			int gratuitos = Math.max(0, habilidadeReparo.get().parametroInteiro("pontos", 1));
-			int gratuitosRestantes = Math.max(0,
-					gratuitos - acaoPortoAtual.pontosReparoGratuitosUtilizados());
-			if (porto != null && nacaoAlvo != null && porto.nacao() == nacaoAlvo
-					&& gratuitosRestantes > 0) {
-				pontosGratuitos = Math.min(pontos, gratuitosRestantes);
+			int gratuitos = habilidadeReparo.get().estrategia().pontosGratuitos(contextoHabilidadeCapitao,
+					habilidadeReparo.get().habilidade(), acaoPortoAtual.portoId(), pontos,
+					acaoPortoAtual.pontosReparoGratuitosUtilizados());
+			if (gratuitos > 0) {
+				pontosGratuitos = gratuitos;
 				custo = RegrasEstaleiro.custoReparo(pontos, pontosGratuitos);
-				habilidadeAplicada = habilidadeReparo.get().codigo();
+				habilidadeAplicada = habilidadeReparo.get().habilidade().codigo();
 			}
 		}
 		int disponivel = saldoDisponivelNoPorto(jogadorId);
@@ -4069,12 +3999,12 @@ public final class Partida {
 			habilidadeAplicada = "ZONA:" + ZONA_ST_JOHN;
 			efeitoZona = ZONA_ST_JOHN;
 		} else {
-			Optional<HabilidadeCapitao> habilidadeModificacao = habilidadeProvisoria(jogadorId,
-					HabilidadeCapitao.MODIFICACOES_POR_UM_OURO);
+			Optional<HabilidadeAtiva<CustoModificacaoHabilidade>> habilidadeModificacao = habilidadeAtiva(
+					jogadorId, CustoModificacaoHabilidade.class);
 			if (habilidadeModificacao.isPresent()) {
-				custo = RegrasEstaleiro.custoModificacao(
-						habilidadeModificacao.get().parametroInteiro("custo", 1));
-				habilidadeAplicada = habilidadeModificacao.get().codigo();
+				custo = habilidadeModificacao.get().estrategia()
+						.custoModificacao(habilidadeModificacao.get().habilidade());
+				habilidadeAplicada = habilidadeModificacao.get().habilidade().codigo();
 			} else {
 				ContextoEfeitoPartida contextoMissao = new ContextoEfeitoPartida(this);
 				Optional<EfeitoMissao.BeneficioCompraModificacao> beneficioMissao = RegistroEfeitos.PADRAO
@@ -4143,11 +4073,15 @@ public final class Partida {
 	private ResultadoAcao executarReativarCasco(String jogadorId, long sequencia) {
 		String chave = AcaoPorto.chaveEstaleiro(AcaoPorto.SERVICO_REATIVAR_CASCO);
 		exigirAtividadeNaoUsada(jogadorId, sequencia, chave);
-		if (!modificacoesDe(jogadorId).contains(TipoModificacao.CASCO_REFORCADO)) {
+		Optional<ReativacaoModificacao> reativacaoOpt = RegistroModificacoes.PADRAO
+				.capacidades(ReativacaoModificacao.class).stream().findFirst();
+		if (reativacaoOpt.isEmpty() || !modificacoesDe(jogadorId).contains(reativacaoOpt.get().tipo())) {
 			throw registrarRejeicao(jogadorId, sequencia, RegraJogoException.MODIFICACAO_INDISPONIVEL,
 					"O jogador não possui a modificação Casco reforçado");
 		}
-		if (parametroInteiroModificacao(TipoModificacao.CASCO_REFORCADO, "absorve-impacto", 0) <= 0) {
+		ReativacaoModificacao reativacao = reativacaoOpt.get();
+		Map<String, String> parametros = parametrosModificacao(reativacao.tipo());
+		if (!reativacao.regraConfirmada(parametros)) {
 			throw registrarRejeicao(jogadorId, sequencia, RegraJogoException.MODIFICACAO_PENDENTE,
 					"Regra do Casco reforçado ainda não confirmada no catálogo");
 		}
@@ -4155,7 +4089,7 @@ public final class Partida {
 			throw registrarRejeicao(jogadorId, sequencia, RegraJogoException.MODIFICACAO_INDISPONIVEL,
 					"O Casco reforçado já está ativo");
 		}
-		int custo = custoReativacaoCasco();
+		int custo = reativacao.custoReativacao(parametros);
 		int disponivel = saldoDisponivelNoPorto(jogadorId);
 		if (disponivel < custo) {
 			throw registrarRejeicao(jogadorId, sequencia, RegraJogoException.OURO_INSUFICIENTE,
@@ -4169,7 +4103,7 @@ public final class Partida {
 		ObjetoJson extra = extraPorto(ObjetoJson.builder()
 				.put("atividade", AcaoPorto.ATIVIDADE_ESTALEIRO)
 				.put("servico", AcaoPorto.SERVICO_REATIVAR_CASCO)
-				.put("modificacao", TipoModificacao.CASCO_REFORCADO.name())
+				.put("modificacao", reativacao.tipo().name())
 				.put("custo", BigDecimal.valueOf(custo))
 				.put("ouro", BigDecimal.valueOf(ouroDepois))
 				.build());
@@ -4586,7 +4520,7 @@ public final class Partida {
 			if (jogador.equals(donoId) || capitaesMortos.contains(jogador)) {
 				continue;
 			}
-			if (!possuiHabilidadeProvisoria(jogador, HabilidadeCapitao.PEGAR_CARTAS_GLORIA_DESCARTADAS)) {
+			if (habilidadeAtiva(jogador, RecolhaCartaGloriaHabilidade.class).isEmpty()) {
 				continue;
 			}
 			estadoRumores.adicionarCartaGloriaParaRecolher(jogador, carta);
@@ -4594,7 +4528,7 @@ public final class Partida {
 	}
 
 	private void processarRecolhaGloriaDescartada(String jogadorId) {
-		if (!possuiHabilidadeProvisoria(jogadorId, HabilidadeCapitao.PEGAR_CARTAS_GLORIA_DESCARTADAS)) {
+		if (habilidadeAtiva(jogadorId, RecolhaCartaGloriaHabilidade.class).isEmpty()) {
 			return;
 		}
 		List<Carta> disponiveis = estadoRumores.cartasGloriaParaRecolher(jogadorId);
@@ -4840,57 +4774,61 @@ public final class Partida {
 	}
 
 	private void definirModificacoes(String jogadorId, List<TipoModificacao> mods) {
-		boolean tinhaCasco = modificacoesDe(jogadorId).contains(TipoModificacao.CASCO_REFORCADO);
-		boolean temCasco = mods.contains(TipoModificacao.CASCO_REFORCADO);
+		List<TipoModificacao> anteriores = modificacoesDe(jogadorId);
 		Map<String, ValorJson> estado = mapaEstado(jogadorId);
 		estado.put("modificacoes", ListaJson.ofStrings(mods.stream().map(Enum::name).toList()));
-		if (!temCasco || !tinhaCasco) {
-			estado.remove("cascoReforcadoUsado");
+		for (TipoModificacao tipo : RegistroModificacoes.PADRAO.tipos()) {
+			Optional<AbsorcaoImpactoModificacao> absorcao = RegistroModificacoes.PADRAO
+					.capacidade(tipo, AbsorcaoImpactoModificacao.class);
+			if (absorcao.isPresent() && (!anteriores.contains(tipo) || !mods.contains(tipo))) {
+				estado.remove(absorcao.get().chaveEstadoUsado());
+			}
 		}
 		salvarEstado(jogadorId, estado);
 	}
 
-	private int parametroInteiroModificacao(TipoModificacao tipo, String chave, int padrao) {
-		if (preparacao == null || tipo == null || chave == null) {
-			return padrao;
+	private Map<String, String> parametrosModificacao(TipoModificacao tipo) {
+		if (preparacao == null || tipo == null) {
+			return Map.of();
 		}
-		String valor = preparacao.catalogo().parametrosModificacao(tipo).get(chave);
-		if (valor == null || valor.isBlank()) {
-			return padrao;
-		}
-		try {
-			return Integer.parseInt(valor.trim());
-		} catch (NumberFormatException e) {
-			return padrao;
-		}
+		return preparacao.catalogo().parametrosModificacao(tipo);
 	}
 
 	private boolean cascoReforcadoAtivo(String jogadorId) {
-		if (jogadorId == null || !jogadores.contains(jogadorId)
-				|| !modificacoesDe(jogadorId).contains(TipoModificacao.CASCO_REFORCADO)) {
+		if (jogadorId == null || !jogadores.contains(jogadorId)) {
 			return false;
 		}
-		if (parametroInteiroModificacao(TipoModificacao.CASCO_REFORCADO, "absorve-impacto", 0) <= 0) {
+		Optional<AbsorcaoImpactoModificacao> absorcaoOpt = RegistroModificacoes.PADRAO
+				.capacidadeDeAlguma(modificacoesDe(jogadorId), AbsorcaoImpactoModificacao.class);
+		if (absorcaoOpt.isEmpty()) {
 			return false;
 		}
+		AbsorcaoImpactoModificacao absorcao = absorcaoOpt.get();
 		ObjetoJson estado = estadosPrivados.get(jogadorId);
-		return estado == null || !estado.getBoolean("cascoReforcadoUsado").orElse(false);
+		boolean usado = estado != null && estado.getBoolean(absorcao.chaveEstadoUsado()).orElse(false);
+		return absorcao.ativo(parametrosModificacao(absorcao.tipo()), usado);
+	}
+
+	private boolean possuiPuas(String jogadorId) {
+		return RegistroModificacoes.PADRAO
+				.capacidadeDeAlguma(modificacoesDe(jogadorId), PuasCombateModificacao.class)
+				.isPresent();
 	}
 
 	private void definirCascoReforcadoUsado(String jogadorId, boolean usado) {
+		Optional<AbsorcaoImpactoModificacao> absorcao = RegistroModificacoes.PADRAO
+				.capacidadeDeAlguma(modificacoesDe(jogadorId), AbsorcaoImpactoModificacao.class);
+		if (absorcao.isEmpty()) {
+			return;
+		}
+		String chaveEstado = absorcao.get().chaveEstadoUsado();
 		Map<String, ValorJson> estado = mapaEstado(jogadorId);
 		if (usado) {
-			estado.put("cascoReforcadoUsado", new BooleanoJson(true));
+			estado.put(chaveEstado, new BooleanoJson(true));
 		} else {
-			estado.remove("cascoReforcadoUsado");
+			estado.remove(chaveEstado);
 		}
 		salvarEstado(jogadorId, estado);
-	}
-
-	private int custoReativacaoCasco() {
-		int custo = parametroInteiroModificacao(TipoModificacao.CASCO_REFORCADO, "custo-reativacao",
-				TipoModificacao.CUSTO_REATIVACAO_CASCO);
-		return RegrasEstaleiro.custoReativarCasco(custo);
 	}
 
 	private List<String> armasDe(String jogadorId) {
@@ -5120,11 +5058,12 @@ public final class Partida {
 		List<TestePericia.Modificador> modificadores = new ArrayList<>(ganchos.modificadoresTeste(this,
 				jogadorId, pericia, contexto));
 		if (pericia == Pericia.NAVEGACAO && CONTEXTO_ATAQUE_MERCANTE.equals(contexto)) {
-			Optional<HabilidadeCapitao> habilidade = habilidadeProvisoria(jogadorId,
-					HabilidadeCapitao.DADO_ADICIONAL_NAVEGACAO_NAO_PIRATAS);
-			if (habilidade.isPresent() && habilidade.get().parametroBooleano("ataqueMercante", true)) {
-				List<TestePericia.Modificador> modsHabilidade = modificadorHabilidadeNavegacaoNaoPirata(
-						jogadorId);
+			Optional<HabilidadeAtiva<ModificadorTestePericiaHabilidade>> ativa = habilidadeAtiva(jogadorId,
+					ModificadorTestePericiaHabilidade.class);
+			if (ativa.isPresent() && ativa.get().estrategia()
+					.ativaEmAtaqueMercante(ativa.get().habilidade())) {
+				List<TestePericia.Modificador> modsHabilidade = ativa.get().estrategia()
+						.modificadores(ativa.get().habilidade());
 				modificadores.addAll(modsHabilidade);
 				if (!modsHabilidade.isEmpty()) {
 					registrarMensagemPrivada(jogadorId, "Habilidade do capitão "
@@ -5653,17 +5592,9 @@ public final class Partida {
 	}
 
 	private Optional<HabilidadeCapitao> habilidadeRepetirInfluenciaRumor(String jogadorId) {
-		Optional<HabilidadeCapitao> habilidade = habilidadeProvisoria(jogadorId,
-				HabilidadeCapitao.DOIS_RUMORES_E_REPETIR_INFLUENCIA);
-		if (habilidade.isEmpty()) {
-			return Optional.empty();
-		}
-		String pericia = habilidade.get().parametro("pericia");
-		if (pericia != null && !pericia.isBlank()
-				&& !Pericia.INFLUENCIA.name().equalsIgnoreCase(pericia.trim())) {
-			return Optional.empty();
-		}
-		return habilidade;
+		return habilidadeAtiva(jogadorId, RepetirInfluenciaRumorHabilidade.class)
+				.filter(ativa -> ativa.estrategia().aplica(ativa.habilidade()))
+				.map(HabilidadeAtiva::habilidade);
 	}
 
 	private ResultadoAcao executarRumorPorto(String jogadorId, long sequencia, ObjetoJson comando,
@@ -6165,6 +6096,10 @@ public final class Partida {
 	private boolean capitaoHolandes(String jogadorId) {
 		Capitao capitao = preparacao == null ? null : preparacao.capitao(jogadorId);
 		return capitao != null && capitao.nacionalidade() == Nacao.HOLANDA;
+	}
+
+	private boolean ignoraTempestadesHabilidade(String jogadorId) {
+		return habilidadeAtiva(jogadorId, IgnorarTempestadesHabilidade.class).isPresent();
 	}
 
 	private boolean ignoraTempestadesPorZona(String jogadorId) {
@@ -8110,26 +8045,19 @@ public final class Partida {
 	}
 
 	private String jogadorControladorNavioEspanhol(Npc npc) {
-		if (npc == null || npc.categoria() != CategoriaNpc.NAVAL || npc.nacao() != Nacao.ESPANHA) {
-			return null;
-		}
 		for (String jogador : ordemDeTurnos()) {
 			if (capitaesMortos.contains(jogador)) {
 				continue;
 			}
-			Optional<HabilidadeCapitao> habilidade = habilidadeProvisoria(jogador,
-					HabilidadeCapitao.CONTROLAR_MOVIMENTO_NAVIO_ESPANHOL);
-			if (habilidade.isEmpty()) {
+			Optional<HabilidadeAtiva<ControlarNavioEspanholHabilidade>> ativa = habilidadeAtiva(jogador,
+					ControlarNavioEspanholHabilidade.class);
+			if (ativa.isEmpty()) {
 				continue;
 			}
-			String navio = habilidade.get().parametro("navio");
-			if (navio != null && !navio.isBlank() && !"ESPANHOL".equalsIgnoreCase(navio.trim())) {
-				continue;
+			if (ativa.get().estrategia().podeControlar(contextoHabilidadeCapitao, jogador,
+					ativa.get().habilidade(), npc)) {
+				return jogador;
 			}
-			if (tabuleiro != null && tabuleiro.recompensa(jogador, Nacao.ESPANHA) > 0) {
-				continue;
-			}
-			return jogador;
 		}
 		return null;
 	}
@@ -8283,8 +8211,7 @@ public final class Partida {
 		}
 		int intensidade = intensidadeTempestadeAtual();
 		if (intensidade > 0 && !posicao.emPorto() && turnoAtual != null) {
-			if (possuiHabilidadeProvisoria(jogadorId, HabilidadeCapitao.IGNORAR_TEMPESTADES)
-					|| ignoraTempestadesPorZona(jogadorId)) {
+			if (ignoraTempestadesHabilidade(jogadorId) || ignoraTempestadesPorZona(jogadorId)) {
 				registrarEventoPublico(jogadorId, "HABILIDADE_CAPITAO",
 						HabilidadeCapitao.IGNORAR_TEMPESTADES + ": tempestade (intensidade " + intensidade
 								+ ") ignorada; ações preservadas neste turno");
@@ -8308,14 +8235,13 @@ public final class Partida {
 	}
 
 	private void aplicarFimDeTurno(String jogadorId) {
-		aplicarReparoCarpinteiroFimDeTurno(jogadorId);
+		aplicarEspecialistasFimDeTurno(jogadorId);
 		PosicaoNavio posicao = frota.posicao(jogadorId);
 		int intensidade = intensidadeTempestadeAtual();
 		if (posicao == null || posicao.emPorto() || intensidade <= 0) {
 			return;
 		}
-		if (possuiHabilidadeProvisoria(jogadorId, HabilidadeCapitao.IGNORAR_TEMPESTADES)
-				|| ignoraTempestadesPorZona(jogadorId)) {
+		if (ignoraTempestadesHabilidade(jogadorId) || ignoraTempestadesPorZona(jogadorId)) {
 			String detalhe = "Habilidade do capitão " + HabilidadeCapitao.IGNORAR_TEMPESTADES
 					+ ": efeitos de fim de turno da tempestade (intensidade " + intensidade + ") ignorados";
 			registrarEventoPublico(jogadorId, "HABILIDADE_CAPITAO", detalhe);
@@ -8343,24 +8269,12 @@ public final class Partida {
 		registrarMensagemPrivada(jogadorId, detalhe + " (sucessos de Navegação: " + teste.sucessos() + ")");
 	}
 
-	private void aplicarReparoCarpinteiroFimDeTurno(String jogadorId) {
+	private void aplicarEspecialistasFimDeTurno(String jogadorId) {
 		for (Especialista especialista : estadoRumores.especialistas(jogadorId)) {
-			if (especialista.tipo() != TipoEspecialista.MESTRE_CARPINTEIRO
-					|| !especialista.efeitoProvisorioAplicavel()
-					|| especialista.possuiPendencia("efeito-impresso-repeticao-navegacao")) {
-				continue;
-			}
-			for (LocalImpacto local : List.of(LocalImpacto.CASCO, LocalImpacto.CARGA, LocalImpacto.MASTROS)) {
-				int dano = danoDe(jogadorId, local);
-				if (dano <= 0) {
-					continue;
-				}
-				aplicarDano(jogadorId, local, -1);
-				String detalhe = "Carpinteiro " + especialista.id() + " reparou 1 impacto em "
-						+ local.name().toLowerCase(Locale.ROOT) + " ao fim do turno";
-				registrarEventoPublico(jogadorId, "ESPECIALISTA", detalhe);
-				registrarMensagemPrivada(jogadorId, detalhe);
-				versao++;
+			Optional<ReparoFimDeTurnoEspecialista> reparo = RegistroEspecialistas.PADRAO
+					.capacidade(especialista.tipo(), ReparoFimDeTurnoEspecialista.class);
+			if (reparo.isPresent()
+					&& reparo.get().repararFimDeTurno(contextoEspecialista, jogadorId, especialista)) {
 				return;
 			}
 		}
@@ -8424,7 +8338,9 @@ public final class Partida {
 
 	public synchronized void processarEntradaNpc(EntradaNpc entrada) {
 		Objects.requireNonNull(entrada, "Entrada de NPC é obrigatória");
-		boolean emGuerra = entrada.categoria() == CategoriaNpc.NAVAL && nacaoEmGuerra(entrada.nacao());
+		boolean emGuerra = RegistroNpcs.PADRAO.capacidade(entrada.categoria(), EmbarcacaoNpc.class)
+				.map(capacidade -> capacidade.emGuerraNaEntrada(contextoNpc, entrada))
+				.orElse(false);
 		inserirNpc(entrada.criarNpc(emGuerra));
 	}
 
@@ -8548,57 +8464,20 @@ public final class Partida {
 		return 0;
 	}
 
+	private static <T> Optional<T> capacidadeNpc(Npc npc, Class<T> capacidade) {
+		return npc == null ? Optional.empty() : RegistroNpcs.PADRAO.capacidade(npc.categoria(), capacidade);
+	}
+
 	private boolean alvoElegivel(Npc npc, String jogadorId) {
-		if (npc.categoria() == CategoriaNpc.NAVAL) {
-			if (invisivelParaMarinha(jogadorId, npc)) {
-				return false;
-			}
-			int propria = tabuleiro == null ? 0 : tabuleiro.recompensa(jogadorId, npc.nacao());
-			int outras = recompensasDeOutrasNacoes(jogadorId, npc.nacao());
-			return propria > 0 || outras > 0 || capitaoEmGuerraCom(jogadorId, npc.nacao());
-		}
-		if (NPC_ALERTA_PIRATA.equals(npc.id())) {
-			return true;
-		}
-		return !ehPirata(jogadorId);
-	}
-
-	private boolean invisivelParaMarinha(String jogadorId, Npc npc) {
-		if (npc == null || npc.categoria() != CategoriaNpc.NAVAL) {
-			return false;
-		}
-		if (jogadorNaZona(jogadorId, ZONA_TRINIDAD)) {
-			return true;
-		}
-		if (jogadorNaZona(jogadorId, ZONA_TORTUGA) && npc.nacao() == Nacao.FRANCA
-				&& ehPirata(jogadorId) && tabuleiro != null
-				&& tabuleiro.recompensa(jogadorId, Nacao.FRANCA) == 0) {
-			return true;
-		}
-		return false;
-	}
-
-	private boolean pirataNpcNaoRastreiaFrances(String jogadorId, Npc npc) {
-		if (npc == null || npc.categoria() != CategoriaNpc.PIRATA) {
-			return false;
-		}
-		if (!jogadorNaZona(jogadorId, ZONA_TORTUGA)) {
-			return false;
-		}
-		Capitao capitao = preparacao == null ? null : preparacao.capitao(jogadorId);
-		return capitao != null && capitao.nacionalidade() == Nacao.FRANCA;
+		return capacidadeNpc(npc, ComportamentoAlvoNpc.class)
+				.map(capacidade -> capacidade.elegivel(contextoNpc, npc, jogadorId))
+				.orElse(false);
 	}
 
 	private int[] prioridadeAlvo(Npc npc, String jogadorId) {
-		if (npc.categoria() == CategoriaNpc.NAVAL) {
-			int propria = tabuleiro == null ? 0 : tabuleiro.recompensa(jogadorId, npc.nacao());
-			int outras = recompensasDeOutrasNacoes(jogadorId, npc.nacao());
-			int guerra = capitaoEmGuerraCom(jogadorId, npc.nacao()) ? 1 : 0;
-			return new int[] { propria, outras, guerra };
-		}
-		int ouro = ouroDe(jogadorId);
-		int carga = cargaDe(jogadorId).size();
-		return new int[] { ouro, carga, 0 };
+		return capacidadeNpc(npc, ComportamentoAlvoNpc.class)
+				.map(capacidade -> capacidade.prioridade(contextoNpc, npc, jogadorId))
+				.orElse(new int[] { 0, 0, 0 });
 	}
 
 	private int recompensasDeOutrasNacoes(String jogadorId, Nacao nacaoIgnorada) {
@@ -8628,11 +8507,9 @@ public final class Partida {
 		Npc npc = npcPorId(npcId).orElseThrow(() -> new RegraJogoException(
 				RegraJogoException.EVENTO_INVALIDO, "NPC desconhecido: " + npcId));
 		validarJogador(jogadorAlvo);
-		int pericia = npc.pericias().rastrear();
-		if (npc.categoria() == CategoriaNpc.NAVAL && tabuleiro != null) {
-			return Math.max(pericia, tabuleiro.recompensa(jogadorAlvo, npc.nacao()));
-		}
-		return pericia;
+		return capacidadeNpc(npc, ComportamentoAlvoNpc.class)
+				.map(capacidade -> capacidade.valorRastreio(contextoNpc, npc, jogadorAlvo))
+				.orElse(npc.pericias().rastrear());
 	}
 
 	public synchronized List<Npc> npcsHostisNaZona(String jogadorId) {
@@ -8650,27 +8527,6 @@ public final class Partida {
 		return hostis;
 	}
 
-	private boolean rastreioPermitido(Npc npc, String jogadorId) {
-		if (npc.categoria() == CategoriaNpc.PIRATA) {
-			for (Npc outro : estadoNpcs.todos()) {
-				if (outro != npc && outro.categoria() == CategoriaNpc.NAVAL
-						&& outro.zonaId().equals(npc.zonaId())) {
-					return false;
-				}
-			}
-		}
-		if (npc.embarcacao() == TipoNavio.MAN_O_WAR) {
-			long manOWars = estadoNpcs.todos().stream()
-					.filter(outro -> outro.zonaId().equals(npc.zonaId())
-							&& outro.embarcacao() == TipoNavio.MAN_O_WAR)
-					.count();
-			if (manOWars >= 2) {
-				return false;
-			}
-		}
-		return true;
-	}
-
 	private boolean verificarRastreioNpcs(String jogadorId, String contexto) {
 		if (tabuleiro == null || preparacao == null || decisaoEmAberto != null) {
 			return false;
@@ -8684,7 +8540,9 @@ public final class Partida {
 			if (!npc.zonaId().equals(posicao.zonaId())) {
 				continue;
 			}
-			if (!alvoElegivel(npc, jogadorId) || !rastreioPermitido(npc, jogadorId)) {
+			EncontroRastreioNpc encontro = capacidadeNpc(npc, EncontroRastreioNpc.class).orElse(null);
+			if (!alvoElegivel(npc, jogadorId) || encontro == null
+					|| !encontro.podeRastrear(contextoNpc, npc, jogadorId)) {
 				continue;
 			}
 			candidatos.add(npc);
@@ -8694,7 +8552,8 @@ public final class Partida {
 		}
 		List<Npc> encontraram = new ArrayList<>();
 		for (Npc npc : candidatos) {
-			if (pirataNpcNaoRastreiaFrances(jogadorId, npc)) {
+			EncontroRastreioNpc encontro = capacidadeNpc(npc, EncontroRastreioNpc.class).orElse(null);
+			if (encontro == null) {
 				continue;
 			}
 			int valor = valorRastreioNpc(npc.id(), jogadorId);
@@ -8703,16 +8562,12 @@ public final class Partida {
 					List.of(), TestePericia.Criterio.SUCESSO, "NPC_RASTREIO:" + contexto, dado);
 			testesPericia.add(teste);
 			boolean sucessoTeste = teste.sucesso();
-			boolean coresFalsas = npc.categoria() == CategoriaNpc.NAVAL
-					&& possuiEfeitoRumorVisivel(jogadorId, EfeitoCarta.CORES_FALSAS);
-			boolean exigeDoisSucessos = (zonaOficial(ZONA_NASSAU) && ZONA_NASSAU.equals(posicao.zonaId())
-					&& npc.categoria() == CategoriaNpc.NAVAL) || coresFalsas;
+			boolean coresFalsas = encontro.coresFalsasAplicavel(contextoNpc, npc, jogadorId);
+			boolean exigeDoisSucessos = encontro.exigeDoisSucessos(contextoNpc, npc, jogadorId);
 			if (sucessoTeste && exigeDoisSucessos) {
 				sucessoTeste = teste.sucessos() >= 2;
 			}
-			if (!sucessoTeste && npc.categoria() == CategoriaNpc.NAVAL
-					&& npc.nacao() == Nacao.FRANCA && zonaOficial(ZONA_BASSE_TERRE)
-					&& ZONA_BASSE_TERRE.equals(posicao.zonaId())) {
+			if (!sucessoTeste && encontro.permiteRerrolagemBasseTerre(contextoNpc, npc, jogadorId)) {
 				String idRerrolagem = "T" + (proximoTesteId++);
 				TestePericia rerrolagem = TestePericia.executar(idRerrolagem, "NPC:" + npc.id(),
 						Pericia.RASTREAR, valor, List.of(), TestePericia.Criterio.SUCESSO,
@@ -8722,9 +8577,7 @@ public final class Partida {
 						&& (!exigeDoisSucessos || rerrolagem.sucessos() >= 2);
 			}
 			if (sucessoTeste) {
-				if (npc.categoria() == CategoriaNpc.NAVAL && npc.nacao() == Nacao.ESPANHA
-						&& possuiEfeitoRumorVisivel(jogadorId, EfeitoCarta.NOBRES_ESPANHOIS)
-						&& consumirRumorVisivel(jogadorId, EfeitoCarta.NOBRES_ESPANHOIS)) {
+				if (encontro.consumirNobresEspanhois(contextoNpc, npc, jogadorId)) {
 					registrarEventoPublico(jogadorId, "RUMOR",
 							"Nobres espanhóis: combate naval espanhol evitado e carta descartada");
 					continue;
@@ -9538,12 +9391,8 @@ public final class Partida {
 			return;
 		}
 		concluirMissoesPorDerrotaEmbarcacao(vencedorId);
-		if (npc.categoria() == CategoriaNpc.PIRATA) {
-			concederPremioDerrotaNpcPirata(vencedorId, npc.embarcacao());
-		} else if (npc.categoria() == CategoriaNpc.NAVAL && npc.nacao() != null
-				&& npc.nacao() != Nacao.DESCONHECIDA) {
-			registrarRecompensaPorDerrotaNaval(vencedorId, npc.nacao());
-		}
+		capacidadeNpc(npc, DerrotaNpc.class)
+				.ifPresent(capacidade -> capacidade.aoDerrotar(contextoNpc, vencedorId, npc));
 		if (!porAbordagem) {
 			return;
 		}
@@ -9557,48 +9406,9 @@ public final class Partida {
 	}
 
 	private Saque.Oportunidade criarOportunidadeSaqueNpc(String vencedorId, Npc npc) {
-		boolean afundado = localDestruidoParticipante(npc.id(), LocalImpacto.CASCO);
-		boolean podeCapturar = Captura.podeReivindicar(true, afundado);
-		Navio navio = afundado ? null : npc.navioBase();
-		EnumMap<LocalImpacto, Integer> danos = new EnumMap<>(LocalImpacto.class);
-		for (LocalImpacto local : LocalImpacto.values()) {
-			if (local == LocalImpacto.TRIPULACAO) {
-				continue;
-			}
-			int valor = npc.dano(local);
-			if (valor > 0) {
-				danos.put(local, valor);
-			}
-		}
-		if (npc.categoria() == CategoriaNpc.NAVAL) {
-			List<Carta> compradas = new ArrayList<>();
-			int ouro = 0;
-			for (int i = 0; i < 3 && preparacao != null; i++) {
-				Optional<Carta> comprada = preparacao.comprarCartaCarga();
-				if (comprada.isEmpty()) {
-					break;
-				}
-				compradas.add(comprada.get());
-				ouro += comprada.get().detalhes().saqueOuro();
-			}
-			int impactos = npc.dano(LocalImpacto.CARGA);
-			List<Carta> restantes = new ArrayList<>(compradas);
-			for (int i = 0; i < impactos && !restantes.isEmpty(); i++) {
-				Carta descartada = restantes.remove(aleatoriedade().proximoInt(restantes.size()));
-				if (preparacao != null) {
-					preparacao.descartarCartaCarga(descartada);
-				}
-			}
-			List<Carga> cargas = new ArrayList<>();
-			for (Carta carta : restantes) {
-				cargas.add(new Carga(carta.id(), mercadoriaDaCargaId(carta.id())));
-			}
-			return new Saque.Oportunidade(vencedorId, npc.id(), Saque.TipoAlvo.EMBARCACAO_NAVAL, true,
-					afundado, ouro, cargas, List.of(), null, List.of(), List.of(), navio, danos,
-					podeCapturar, impactos);
-		}
-		return new Saque.Oportunidade(vencedorId, npc.id(), Saque.TipoAlvo.NPC_PIRATA, true, afundado,
-				0, List.of(), List.of(), null, List.of(), List.of(), navio, danos, podeCapturar, 0);
+		return capacidadeNpc(npc, DerrotaNpc.class)
+				.map(capacidade -> capacidade.criarOportunidadeSaque(contextoNpc, vencedorId, npc))
+				.orElse(null);
 	}
 
 	private Saque.Oportunidade criarOportunidadeSaqueJogador(String vencedorId, String derrotadoId) {
@@ -9780,12 +9590,9 @@ public final class Partida {
 		if (zona.isBlank()) {
 			return false;
 		}
-		for (Npc npc : estadoNpcs.todos()) {
-			if (npc.categoria() == CategoriaNpc.PIRATA && zona.equals(npc.zonaId())) {
-				return true;
-			}
-		}
-		return false;
+		return RegistroNpcs.PADRAO.capacidade(CategoriaNpc.PIRATA, PresencaNpc.class)
+				.map(capacidade -> capacidade.bloqueiaOrigemCapitao(contextoNpc, zona))
+				.orElse(false);
 	}
 
 	private String zonaDoPorto(String portoId) {
@@ -11246,11 +11053,9 @@ public final class Partida {
 		if (ehPirata(vencedorId) || tipoNpc == null) {
 			return 0;
 		}
-		int premio = switch (tipoNpc) {
-			case ESCUNA -> VALOR_PREMIO_NPC_ESCUNA;
-			case FRAGATA -> VALOR_PREMIO_NPC_FRAGATA;
-			default -> 0;
-		};
+		int premio = RegistroNpcs.PADRAO.capacidade(CategoriaNpc.PIRATA, DerrotaNpc.class)
+				.map(capacidade -> capacidade.premioDerrota(tipoNpc))
+				.orElse(0);
 		if (premio > 0) {
 			definirOuro(vencedorId, ouroDe(vencedorId) + premio);
 			registrarEventoPublico(vencedorId, "PREMIO",
@@ -11310,7 +11115,7 @@ public final class Partida {
 			throw new IllegalArgumentException("Guerra exige duas nações conhecidas e distintas");
 		}
 		estadoGuerras.declarar(primeira, segunda);
-		atualizarEmbarcacoesNavaisPorGuerra();
+		atualizarEmbarcacoesNpcPorGuerra();
 		registrarEventoPublico(jogadores.get(0), "GUERRA",
 				"Guerra entre " + primeira.name() + " e " + segunda.name());
 		versao++;
@@ -11321,7 +11126,7 @@ public final class Partida {
 			return;
 		}
 		estadoGuerras.encerrar(primeira, segunda);
-		atualizarEmbarcacoesNavaisPorGuerra();
+		atualizarEmbarcacoesNpcPorGuerra();
 		versao++;
 	}
 
@@ -11339,20 +11144,21 @@ public final class Partida {
 		return estadoGuerras.nacaoEmGuerra(nacao);
 	}
 
-	private void atualizarEmbarcacoesNavaisPorGuerra() {
+	private void atualizarEmbarcacoesNpcPorGuerra() {
 		for (Npc npc : estadoNpcs.todos()) {
-			atualizarEmbarcacaoNpcNaval(npc);
+			atualizarEmbarcacaoNpc(npc);
 		}
 		for (Npc npc : estadoNpcs.emPilhas()) {
-			atualizarEmbarcacaoNpcNaval(npc);
+			atualizarEmbarcacaoNpc(npc);
 		}
 	}
 
-	private void atualizarEmbarcacaoNpcNaval(Npc npc) {
-		if (npc == null || npc.categoria() != CategoriaNpc.NAVAL) {
+	private void atualizarEmbarcacaoNpc(Npc npc) {
+		if (npc == null) {
 			return;
 		}
-		npc.definirEmbarcacao(nacaoEmGuerra(npc.nacao()) ? TipoNavio.MAN_O_WAR : TipoNavio.FRAGATA);
+		RegistroNpcs.PADRAO.capacidade(npc.categoria(), EmbarcacaoNpc.class)
+				.ifPresent(capacidade -> capacidade.atualizarEmbarcacao(contextoNpc, npc));
 	}
 
 	public synchronized List<MensagemPrivada> mensagensPrivadas() {
@@ -11530,7 +11336,7 @@ public final class Partida {
 
 		@Override
 		public boolean possuiPuas(String jogadorId) {
-			return partida.modificacoesDe(jogadorId).contains(TipoModificacao.PUAS);
+			return partida.possuiPuas(jogadorId);
 		}
 
 		@Override
@@ -11577,6 +11383,22 @@ public final class Partida {
 		@Override
 		public Optional<HabilidadeCapitao> habilidadeProvisoria(String jogadorId, String codigo) {
 			return partida.habilidadeProvisoria(jogadorId, codigo);
+		}
+
+		@Override
+		public Optional<HabilidadeCapitao> habilidadeMudarLocalImpacto(String jogadorId) {
+			return partida.habilidadeMudarLocalImpacto(jogadorId);
+		}
+
+		@Override
+		public Optional<HabilidadeCapitao> habilidadeEvitarImpactoCanhaoPirata(String jogadorId,
+				String oponenteId) {
+			return partida.habilidadeEvitarImpactoCanhaoPirata(jogadorId, oponenteId);
+		}
+
+		@Override
+		public int usosHabilidadeCombate(String jogadorId, HabilidadeCapitao habilidade) {
+			return partida.usosHabilidadeCombate(jogadorId, habilidade);
 		}
 
 		@Override
@@ -11643,6 +11465,227 @@ public final class Partida {
 		@Override
 		public void aplicarTripulacaoAoParticipante(String participanteId, int tripulacaoFinal) {
 			partida.aplicarTripulacaoAoParticipante(participanteId, tripulacaoFinal);
+		}
+	}
+
+	private static final class ContextoHabilidadeCapitaoPartida implements ContextoHabilidadeCapitao {
+
+		private final Partida partida;
+
+		private ContextoHabilidadeCapitaoPartida(Partida partida) {
+			this.partida = partida;
+		}
+
+		@Override
+		public Optional<Porto> porto(String portoId) {
+			return partida.tabuleiro == null ? Optional.empty()
+					: Optional.ofNullable(partida.tabuleiro.porto(portoId));
+		}
+
+		@Override
+		public Optional<String> portoIdPorNome(String nome) {
+			if (partida.preparacao == null || partida.preparacao.catalogo() == null
+					|| partida.preparacao.catalogo().mapa() == null
+					|| !partida.preparacao.catalogo().mapa().conferido()) {
+				return Optional.empty();
+			}
+			return partida.preparacao.catalogo().mapa().portoIdPorNome(nome);
+		}
+
+		@Override
+		public boolean alvoEhPirata(String alvoId) {
+			return partida.alvoEhPirata(alvoId);
+		}
+
+		@Override
+		public int recompensaDe(String jogadorId, Nacao nacao) {
+			return partida.recompensaDe(jogadorId, nacao);
+		}
+
+		@Override
+		public List<String> armasDe(String jogadorId) {
+			return partida.armasDe(jogadorId);
+		}
+
+		@Override
+		public void definirArmas(String jogadorId, List<String> armas) {
+			partida.definirArmas(jogadorId, armas);
+		}
+
+		@Override
+		public void registrarMensagemPrivada(String jogadorId, String detalhe) {
+			partida.registrarMensagemPrivada(jogadorId, detalhe);
+		}
+	}
+
+	private static final class ContextoEspecialistaPartida implements ContextoEspecialista {
+
+		private final Partida partida;
+
+		private ContextoEspecialistaPartida(Partida partida) {
+			this.partida = partida;
+		}
+
+		@Override
+		public int dano(String jogadorId, LocalImpacto local) {
+			return partida.danoDe(jogadorId, local);
+		}
+
+		@Override
+		public void aplicarDano(String jogadorId, LocalImpacto local, int delta) {
+			partida.aplicarDano(jogadorId, local, delta);
+		}
+
+		@Override
+		public void registrarEventoPublico(String jogadorId, String tipo, String detalhe) {
+			partida.registrarEventoPublico(jogadorId, tipo, detalhe);
+		}
+
+		@Override
+		public void registrarMensagemPrivada(String jogadorId, String detalhe) {
+			partida.registrarMensagemPrivada(jogadorId, detalhe);
+		}
+
+		@Override
+		public void incrementarVersao() {
+			partida.versao++;
+		}
+	}
+
+	private static final class ContextoNpcPartida implements ContextoNpc {
+
+		private final Partida partida;
+
+		private ContextoNpcPartida(Partida partida) {
+			this.partida = partida;
+		}
+
+		@Override
+		public boolean temTabuleiro() {
+			return partida.tabuleiro != null;
+		}
+
+		@Override
+		public int recompensa(String jogadorId, Nacao nacao) {
+			return partida.recompensaDe(jogadorId, nacao);
+		}
+
+		@Override
+		public int recompensasDeOutrasNacoes(String jogadorId, Nacao nacaoIgnorada) {
+			return partida.recompensasDeOutrasNacoes(jogadorId, nacaoIgnorada);
+		}
+
+		@Override
+		public boolean capitaoEmGuerraCom(String jogadorId, Nacao nacaoNpc) {
+			return partida.capitaoEmGuerraCom(jogadorId, nacaoNpc);
+		}
+
+		@Override
+		public boolean jogadorEhPirata(String jogadorId) {
+			return partida.ehPirata(jogadorId);
+		}
+
+		@Override
+		public boolean jogadorNaZona(String jogadorId, String zonaId) {
+			return partida.jogadorNaZona(jogadorId, zonaId);
+		}
+
+		@Override
+		public boolean zonaOficial(String zonaId) {
+			return partida.zonaOficial(zonaId);
+		}
+
+		@Override
+		public String zonaDoJogador(String jogadorId) {
+			return partida.zonaDoJogador(jogadorId);
+		}
+
+		@Override
+		public Nacao nacionalidadeDoCapitao(String jogadorId) {
+			Capitao capitao = partida.preparacao == null ? null : partida.preparacao.capitao(jogadorId);
+			return capitao == null ? null : capitao.nacionalidade();
+		}
+
+		@Override
+		public int ouroDe(String jogadorId) {
+			return partida.ouroDe(jogadorId);
+		}
+
+		@Override
+		public int tamanhoCarga(String jogadorId) {
+			return partida.cargaDe(jogadorId).size();
+		}
+
+		@Override
+		public List<Npc> npcsAtivos() {
+			return partida.estadoNpcs.todos();
+		}
+
+		@Override
+		public boolean possuiEfeitoRumorVisivel(String jogadorId, String codigo) {
+			return partida.possuiEfeitoRumorVisivel(jogadorId, codigo);
+		}
+
+		@Override
+		public boolean consumirRumorVisivel(String jogadorId, String codigo) {
+			return partida.consumirRumorVisivel(jogadorId, codigo);
+		}
+
+		@Override
+		public int definirRecompensaRumor(String jogadorId, Nacao nacao, int nivel) {
+			return partida.definirRecompensaRumor(jogadorId, nacao, nivel);
+		}
+
+		@Override
+		public void registrarEventoPublico(String jogadorId, String tipo, String detalhe) {
+			partida.registrarEventoPublico(jogadorId, tipo, detalhe);
+		}
+
+		@Override
+		public boolean nacaoEmGuerra(Nacao nacao) {
+			return partida.nacaoEmGuerra(nacao);
+		}
+
+		@Override
+		public void registrarRecompensaPorDerrotaNaval(String vencedorId, Nacao nacao) {
+			partida.registrarRecompensaPorDerrotaNaval(vencedorId, nacao);
+		}
+
+		@Override
+		public void concederPremioDerrotaNpcPirata(String vencedorId, TipoNavio tipo) {
+			partida.concederPremioDerrotaNpcPirata(vencedorId, tipo);
+		}
+
+		@Override
+		public boolean localDestruido(String npcId, LocalImpacto local) {
+			return partida.localDestruidoParticipante(npcId, local);
+		}
+
+		@Override
+		public boolean temPreparacao() {
+			return partida.preparacao != null;
+		}
+
+		@Override
+		public Optional<Carta> comprarCartaCarga() {
+			return partida.preparacao == null ? Optional.empty() : partida.preparacao.comprarCartaCarga();
+		}
+
+		@Override
+		public void descartarCartaCarga(Carta carta) {
+			if (partida.preparacao != null) {
+				partida.preparacao.descartarCartaCarga(carta);
+			}
+		}
+
+		@Override
+		public int proximoInt(int limite) {
+			return partida.aleatoriedade().proximoInt(limite);
+		}
+
+		@Override
+		public String mercadoriaDaCargaId(String cartaId) {
+			return partida.mercadoriaDaCargaId(cartaId);
 		}
 	}
 
@@ -12103,7 +12146,7 @@ public final class Partida {
 		}
 
 		public boolean ignoraTempestades(String jogadorId) {
-			return partida.possuiHabilidadeProvisoria(jogadorId, HabilidadeCapitao.IGNORAR_TEMPESTADES)
+			return partida.ignoraTempestadesHabilidade(jogadorId)
 					|| partida.ignoraTempestadesPorZona(jogadorId);
 		}
 
