@@ -81,11 +81,22 @@ class RegistroEspecialistasTest {
 	}
 
 	@Test
-	void carpinteiroComPendenciaOuSemDadosProvisoriosNaoRepara() {
-		Especialista comPendencia = especialistaOficial("CARTA-GLORIA-63");
+	void carpinteiroAndrewCobbReparaUmImpactoSemBloqueioDePendencia() {
+		Especialista andrewCobb = especialistaOficial("CARTA-GLORIA-63");
 		ContextoFalso contexto = new ContextoFalso();
 		contexto.danos.put(LocalImpacto.CASCO, 1);
-		assertFalse(MestreCarpinteiro.INSTANCIA.repararFimDeTurno(contexto, "J1", comPendencia));
+
+		assertTrue(MestreCarpinteiro.INSTANCIA.repararFimDeTurno(contexto, "J1", andrewCobb));
+
+		assertEquals(0, contexto.danos.get(LocalImpacto.CASCO));
+		assertEquals(1, contexto.versao);
+		assertEquals(1, contexto.mensagens.size());
+	}
+
+	@Test
+	void carpinteiroSemDadosProvisoriosNaoRepara() {
+		ContextoFalso contexto = new ContextoFalso();
+		contexto.danos.put(LocalImpacto.CASCO, 1);
 
 		DetalhesCarta semLocal = new DetalhesCarta("", "", null, null, null, 0,
 				new EfeitoCarta(EfeitoCarta.MESTRE_CARPINTEIRO, true), false, false, false, false,

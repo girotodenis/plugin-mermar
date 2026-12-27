@@ -118,8 +118,13 @@ class CatalogoSessao04Test {
 
 		Carta andrewCobb = carta(catalogo, TipoCarta.GLORIA, "CARTA-GLORIA-63");
 		assertEquals(TipoEspecialista.MESTRE_CARPINTEIRO, andrewCobb.detalhes().especialista());
-		assertTrue(andrewCobb.detalhes().metadado("confirmacao-pendente")
-				.contains("efeito-impresso-repeticao-navegacao"));
+		String pendenciaAndrew = andrewCobb.detalhes().metadado("confirmacao-pendente");
+		assertTrue(pendenciaAndrew == null || pendenciaAndrew.isBlank(),
+				"decisão de catálogo convertida em efeito confirmado: " + pendenciaAndrew);
+		assertTrue(andrewCobb.detalhes().janelaPermitida(ContextoUso.FORA_COMBATE));
+		assertTrue(com.dsg.nexusmod.mermar.dominio.efeito.especialista.RegistroEspecialistas.PADRAO
+				.contem(andrewCobb.detalhes().especialista()),
+				"especialista da carta 63 precisa ter estratégia registrada");
 	}
 
 	@Test

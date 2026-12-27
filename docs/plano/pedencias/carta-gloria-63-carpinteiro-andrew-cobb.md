@@ -11,10 +11,10 @@
 | Prioridade | **P0** |
 | Janelas de uso | `—` |
 | Cartas gêmeas (mesmo plano) | — |
-| Pendências de catálogo | `efeito-impresso-repeticao-navegacao` |
+| Pendências de catálogo | **Resolvida (manual, §Especialistas):** são 8 tipos, dois de cada; `CARTA-GLORIA-58/59` já são os dois Mestres em velejar, logo Andrew Cobb é o segundo Carpinteiro — mantém `MESTRE_CARPINTEIRO` (reparo de fim de turno) e o bloqueio `efeito-impresso-repeticao-navegacao` é removido. |
 
 ## Texto da carta e lacuna atual
-- **Texto do catálogo:** Carpinteiro: Andrew Cobb — carpinteiro cujo texto impresso descreve repetição de dados de Navegação de mestre em velejar; efeito correto pendente.
+- **Texto do catálogo:** Carpinteiro: Andrew Cobb — ao fim do turno, reparar gratuitamente um impacto em casco, carga ou mastros.
 - **Comportamento atual:** Contratação funciona; reparo de fim de turno bloqueado: `MestreCarpinteiro` retorna `false` quando a pendência `efeito-impresso-repeticao-navegacao` está presente, e a carta 63 tem essa pendência.
 - **Lacuna a fechar:** Efeito correto pendente de confirmação no catálogo (texto impresso descreve repetição de dados de Navegação de mestre em velejar).
 - **Evidência no código:** `MestreCarpinteiro.repararFimDeTurno`; `cartas.xml` carta 63; pendência `efeito-impresso-repeticao-navegacao`.

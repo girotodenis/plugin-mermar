@@ -11,24 +11,26 @@ import com.dsg.nexusmod.mermar.dominio.LocalImpacto;
  * ponto de dano ao fim do turno no primeiro local danificado, na ordem
  * {@code CASCO}, {@code CARGA}, {@code MASTROS}.
  *
- * <p>Pré-condições: o especialista deve ter dados provisórios aplicáveis e
- * não possuir a pendência {@code efeito-impressao-repeticao-navegacao}. O
- * reparo ignora {@code CANHOES} e {@code TRIPULACAO}, registra evento público
- * de tipo {@code ESPECIALISTA} e mensagem privada e incrementa a versão. Se
- * nenhum local da ordem tiver dano, não altera estado e retorna
- * {@code false}. Estratégia sem estado.</p>
+ * <p>Pré-condição: o especialista deve ter dados provisórios aplicáveis. A
+ * decisão de catálogo sobre a carta 63 (Andrew Cobb) confirmou que ele é o
+ * segundo Carpinteiro do baralho (o manual define dois especialistas de cada
+ * tipo e 58/59 já são os dois Mestres em velejar), removendo o bloqueio da
+ * pendência {@code efeito-impresso-repeticao-navegacao}. O reparo ignora
+ * {@code CANHOES} e {@code TRIPULACAO}, registra evento público de tipo
+ * {@code ESPECIALISTA} e mensagem privada e incrementa a versão. Se nenhum
+ * local da ordem tiver dano, não altera estado e retorna {@code false}.
+ * Estratégia sem estado.</p>
  */
 public enum MestreCarpinteiro implements ReparoFimDeTurnoEspecialista {
 	INSTANCIA;
 
-	private static final String PENDENCIA_REPETICAO_NAVEGACAO = "efeito-impresso-repeticao-navegacao";
 	private static final List<LocalImpacto> LOCAIS = List.of(LocalImpacto.CASCO, LocalImpacto.CARGA,
 			LocalImpacto.MASTROS);
 
 	/**
 	 * Repara 1 ponto no primeiro local danificado da ordem
 	 * {@code CASCO -> CARGA -> MASTROS}, quando os dados do especialista são
-	 * aplicáveis e não há pendência de repetição de navegação.
+	 * aplicáveis.
 	 *
 	 * <p>Efeitos colaterais: reduz o dano em 1, registra evento público
 	 * {@code ESPECIALISTA}, registra mensagem privada e incrementa a versão.</p>
@@ -41,8 +43,7 @@ public enum MestreCarpinteiro implements ReparoFimDeTurnoEspecialista {
 	 */
 	@Override
 	public boolean repararFimDeTurno(ContextoEspecialista contexto, String jogadorId, Especialista especialista) {
-		if (!especialista.efeitoProvisorioAplicavel()
-				|| especialista.possuiPendencia(PENDENCIA_REPETICAO_NAVEGACAO)) {
+		if (!especialista.efeitoProvisorioAplicavel()) {
 			return false;
 		}
 		for (LocalImpacto local : LOCAIS) {

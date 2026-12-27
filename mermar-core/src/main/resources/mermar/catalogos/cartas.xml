@@ -889,13 +889,12 @@
 				<meta nome="personagem" valor="Diego Pérez" />
 			</detalhes>
 		</item>
-		<item id="CARTA-GLORIA-63" data-placeholder="false" fonte="gloria.md (transcrição provisória; conferência e direitos pendentes)">
+		<item id="CARTA-GLORIA-63" data-placeholder="false" fonte="manual_de_regras_merchants_marauders.md §Especialistas (dois de cada tipo; CARTA-GLORIA-58/59 já são os dois Mestres em velejar)">
 			<nome>Carpinteiro: Andrew Cobb</nome>
-			<texto>Carpinteiro: Andrew Cobb — carpinteiro cujo texto impresso descreve repetição de dados de Navegação de mestre em velejar; efeito correto pendente.</texto>
+			<texto>Carpinteiro: Andrew Cobb — ao fim do turno, reparar gratuitamente um impacto em casco, carga ou mastros.</texto>
 			<efeito-resolvido>false</efeito-resolvido>
-			<detalhes placeholder="false" local="P01" especialista="MESTRE_CARPINTEIRO" efeito="MESTRE_CARPINTEIRO" efeito-confirmado="true">
+			<detalhes placeholder="false" local="P01" especialista="MESTRE_CARPINTEIRO" efeito="MESTRE_CARPINTEIRO" efeito-confirmado="true" janelas="FORA_COMBATE">
 				<meta nome="personagem" valor="Andrew Cobb" />
-				<meta nome="confirmacao-pendente" valor="efeito-impresso-repeticao-navegacao" />
 			</detalhes>
 		</item>
 		<item id="CARTA-GLORIA-64" data-placeholder="false" fonte="gloria.md (transcrição provisória; conferência e direitos pendentes)">
