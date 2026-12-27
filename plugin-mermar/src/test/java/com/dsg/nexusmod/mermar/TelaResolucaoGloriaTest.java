@@ -8,14 +8,18 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.awt.Component;
 import java.awt.Container;
+import java.math.BigDecimal;
 import java.util.ArrayList;
 import java.util.List;
 
 import javax.swing.JButton;
+import javax.swing.JCheckBox;
 import javax.swing.JComboBox;
 
 import org.junit.jupiter.api.Test;
 
+import com.dsg.nexusmod.json.JsonArray;
+import com.dsg.nexusmod.json.JsonNumber;
 import com.dsg.nexusmod.json.JsonObject;
 import com.dsg.nexusmod.mermar.dominio.Catalogo;
 import com.dsg.nexusmod.mermar.dominio.Partida;
@@ -53,6 +57,47 @@ class TelaResolucaoGloriaTest {
 			}
 		}
 		return null;
+	}
+
+	private static JCheckBox caixa(Container painel, String nome) {
+		for (Component componente : painel.getComponents()) {
+			if (componente instanceof JCheckBox caixa && nome.equals(caixa.getName())) {
+				return caixa;
+			}
+			if (componente instanceof Container filho) {
+				JCheckBox encontrado = caixa(filho, nome);
+				if (encontrado != null) {
+					return encontrado;
+				}
+			}
+		}
+		return null;
+	}
+
+	@Test
+	void decisaoComDadosSelecionaveisEnviaIndicesMarcados() {
+		List<EventoJogo> enviados = new ArrayList<>();
+		TelaResolucaoGloria tela = new TelaResolucaoGloria(CatalogoXml.carregar(), "CARTA-GLORIA-22",
+				enviados::add, null, () -> { });
+		tela.iniciar(ModelosTeste.visao(JsonObject.empty()));
+		botao(tela, "usarCartaGloria").doClick();
+		tela.aoReceberResultado(ModelosTeste.resultado(Envelope.de(TipoMensagem.RESULTADO_COMANDO, "", "", 1,
+				JsonObject.builder().put("aplicado", true)
+						.put("resultado", JsonObject.builder().put("acao", Partida.ACAO_USAR_CARTA_GLORIA)
+								.put("detalhe", "Escolha pendente").build()).build())));
+		JsonObject decisao = JsonObject.builder().put("id", "GLORIA_EFEITO_7")
+				.put("descricao", "Escolha os dados")
+				.putStrings("opcoes", List.of("USAR"))
+				.put("dadosSelecionaveis", JsonArray.of(new JsonNumber(BigDecimal.ZERO),
+						new JsonNumber(BigDecimal.ONE)))
+				.build();
+		tela.atualizar(ModelosTeste.visao(JsonObject.builder().put("decisaoPendente", decisao).build()));
+		JCheckBox dado = caixa(tela, "dadoSelecionavel_1");
+		assertTrue(dado != null);
+		dado.setSelected(true);
+		botao(tela, "responderEscolhaGloria").doClick();
+		assertEquals(1, enviados.get(1).getArray("dados").orElseThrow().size());
+		assertEquals(List.of(1), tela.dadosSelecionados());
 	}
 
 	@Test

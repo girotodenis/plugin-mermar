@@ -24,6 +24,7 @@ import org.slf4j.LoggerFactory;
 
 import com.dsg.nexusmod.controller.ControllerContent;
 import com.dsg.nexusmod.controller.UiHost;
+import com.dsg.nexusmod.mermar.apresentacao.DecisaoApresentacao;
 import com.dsg.nexusmod.mermar.apresentacao.ListaApresentacao;
 import com.dsg.nexusmod.mermar.apresentacao.TextoApresentacao;
 import com.dsg.nexusmod.mermar.aplicacao.fluxo.AcaoFluxo;
@@ -86,6 +87,7 @@ public class MermarTelaController implements ControllerContent<JPanel> {
 	private TelaSelecaoEvento telaSelecaoEvento;
 	private transient Assinatura assinaturaPartida;
 	private final CoordenadorFluxoJogo fluxoJogo = new CoordenadorFluxoJogo();
+	private String decisaoReativaApresentada = "";
 	private final CoordenadorRotaMovimento rotaMovimento = new CoordenadorRotaMovimento(
 			new AgendadorEdtSwing(), CoordenadorRotaMovimento.TIMEOUT_PADRAO_MS,
 			this::tratarEventosRota);
@@ -301,6 +303,53 @@ public class MermarTelaController implements ControllerContent<JPanel> {
 		EstadoFluxoJogo estadoFluxo = fluxoJogo.avaliar(visaoFluxo, contexto);
 		aplicarEstadoFluxo(estadoFluxo, payload);
 		definirTelaAjuda(telaAjudaAtual());
+		apresentarDecisaoReativa(payload);
+	}
+
+	private void apresentarDecisaoReativa(ModeloPartida payload) {
+		if (payload == null) {
+			return;
+		}
+		if (telaResolucaoGloria != null || telaCombate != null || telaAtaque != null
+				|| telaSelecaoCapitaes != null || telaSelecaoEvento != null || telaDraft != null
+				|| telaFeedbackEvento != null || telaResumoInicioTurno != null || telaComercio != null
+				|| telaRelatorio != null || telaRecrutamento != null || telaResolucaoRumor != null
+				|| telaResolucaoMissao != null) {
+			return;
+		}
+		DecisaoApresentacao decisao = payload.decisaoPendente();
+		if (decisao == null || decisao.id().isBlank()) {
+			decisaoReativaApresentada = "";
+			return;
+		}
+		String id = decisao.id();
+		boolean reativa = id.startsWith("GLORIA_REATIVA_") || id.startsWith("GLORIA_EFEITO_")
+				|| id.startsWith("GLORIA_ESCOLHA_NPC_");
+		if (!reativa || id.equals(decisaoReativaApresentada)) {
+			return;
+		}
+		decisaoReativaApresentada = id;
+		if (GraphicsEnvironment.isHeadless()) {
+			log.debug("Diálogo de decisão reativa não aberto em ambiente headless: {}", id);
+			return;
+		}
+		SwingUtilities.invokeLater(() -> abrirDialogoDecisaoReativa(decisao));
+	}
+
+	private void abrirDialogoDecisaoReativa(DecisaoApresentacao decisao) {
+		DecisaoApresentacao atual = estado.ultimoEstadoPartida() == null ? null
+				: estado.ultimoEstadoPartida().decisaoPendente();
+		if (atual == null || !decisao.id().equals(atual.id())) {
+			return;
+		}
+		Window owner = SwingUtilities.getWindowAncestor(panel);
+		if (decisao.id().startsWith("GLORIA_ESCOLHA_NPC_")) {
+			DialogoEscolhaNpc dialogo = new DialogoEscolhaNpc(owner, estado);
+			dialogo.setVisible(true);
+		} else {
+			DialogoDecisaoGloria dialogo = new DialogoDecisaoGloria(owner, estado);
+			dialogo.setVisible(true);
+		}
 	}
 
 	private void aplicarEstadoFluxo(EstadoFluxoJogo estadoFluxo, ModeloPartida payload) {

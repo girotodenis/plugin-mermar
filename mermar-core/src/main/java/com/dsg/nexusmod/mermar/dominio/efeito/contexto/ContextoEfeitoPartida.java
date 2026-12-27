@@ -86,8 +86,8 @@ public final class ContextoEfeitoPartida
 
 	@Override
 	public void solicitarEscolhaGloria(String jogadorId, Gloria gloria, String descricao, List<String> opcoes,
-			DadosEscolhaGloria dados) {
-		acesso.solicitarEscolhaGloria(jogadorId, gloria, descricao, opcoes, dados);
+			DadosEscolhaGloria dados, List<Integer> dadosSelecionaveis) {
+		acesso.solicitarEscolhaGloria(jogadorId, gloria, descricao, opcoes, dados, dadosSelecionaveis);
 	}
 
 	@Override

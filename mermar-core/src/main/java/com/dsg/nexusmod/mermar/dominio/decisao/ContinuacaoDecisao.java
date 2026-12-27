@@ -27,6 +27,7 @@ import com.dsg.nexusmod.mermar.dominio.TestePericia;
 public sealed interface ContinuacaoDecisao
 		permits ContinuacaoDecisao.Nenhuma, ContinuacaoDecisao.Legada,
 		ContinuacaoDecisao.ContinuacaoEfeitoRumor, ContinuacaoDecisao.ContinuacaoEfeitoGloria,
+		ContinuacaoDecisao.ContinuacaoGloriaReativa,
 		ContinuacaoDecisao.ContinuacaoRastrearHabilidade, ContinuacaoDecisao.ContinuacaoDonaldoCarga,
 		ContinuacaoDecisao.ContinuacaoGloriaRecolha, ContinuacaoDecisao.ContinuacaoDescarteGloria,
 		ContinuacaoDecisao.ContinuacaoMissaoEscolha, ContinuacaoDecisao.ContinuacaoRumorHabilidade,
@@ -75,6 +76,24 @@ public sealed interface ContinuacaoDecisao
 			DadosEscolhaGloria dados) implements ContinuacaoDecisao {
 
 		public ContinuacaoEfeitoGloria {
+			Objects.requireNonNull(codigoEfeito, "código do efeito é obrigatório");
+			Objects.requireNonNull(jogadorId, "jogador é obrigatório");
+			Objects.requireNonNull(gloria, "glória é obrigatória");
+			dados = Objects.requireNonNullElse(dados, DadosEscolhaGloria.vazios());
+		}
+	}
+
+	/**
+	 * Continua uma decisão reativa de glória aberta fora da resolução regular
+	 * da carta (ex.: falha de Rastrear, pós-venda, saída de porto). O
+	 * {@code gatilho} identifica o fluxo que originou a oferta; a opção e os
+	 * dados escolhidos chegam ao efeito em {@code EfeitoGloria.aplicarEscolha}.
+	 */
+	record ContinuacaoGloriaReativa(String gatilho, String codigoEfeito, String jogadorId, Gloria gloria,
+			DadosEscolhaGloria dados) implements ContinuacaoDecisao {
+
+		public ContinuacaoGloriaReativa {
+			Objects.requireNonNull(gatilho, "gatilho é obrigatório");
 			Objects.requireNonNull(codigoEfeito, "código do efeito é obrigatório");
 			Objects.requireNonNull(jogadorId, "jogador é obrigatório");
 			Objects.requireNonNull(gloria, "glória é obrigatória");

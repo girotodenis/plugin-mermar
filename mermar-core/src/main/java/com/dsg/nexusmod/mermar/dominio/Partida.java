@@ -6741,11 +6741,21 @@ public final class Partida {
 	}
 
 	private void solicitarEscolhaGloria(String jogadorId, Gloria gloria, String descricao,
-			List<String> opcoes, DadosEscolhaGloria dados) {
+			List<String> opcoes, DadosEscolhaGloria dados, List<Integer> dadosSelecionaveis) {
 		String idDecisao = "GLORIA_EFEITO_" + (proximoIdDecisao++);
-		abrirDecisaoTipada(idDecisao, jogadorId, descricao, opcoes,
+		abrirDecisaoTipada(idDecisao, jogadorId, descricao, opcoes, dadosSelecionaveis,
 				new ContinuacaoDecisao.ContinuacaoEfeitoGloria(gloria.efeitoCodigo(), jogadorId, gloria, dados),
-				AposResolver.AVANCAR_TURNO_SE_SEM_ACOES);
+				ValidadorDecisao.NENHUM, AposResolver.AVANCAR_TURNO_SE_SEM_ACOES);
+	}
+
+	private void solicitarGloriaReativa(String gatilho, String jogadorId, Gloria gloria, String descricao,
+			List<String> opcoes, List<Integer> dadosSelecionaveis, DadosEscolhaGloria dados,
+			AposResolver aposResolver) {
+		String idDecisao = "GLORIA_REATIVA_" + (proximoIdDecisao++);
+		abrirDecisaoTipada(idDecisao, jogadorId, descricao, opcoes, dadosSelecionaveis,
+				new ContinuacaoDecisao.ContinuacaoGloriaReativa(gatilho, gloria.efeitoCodigo(), jogadorId,
+						gloria, dados),
+				ValidadorDecisao.NENHUM, aposResolver);
 	}
 
 	private void registrarResolucaoGloria(String jogadorId, Gloria gloria, ResultadoEfeitoGloria resultado) {
@@ -7448,7 +7458,9 @@ public final class Partida {
 			case ContinuacaoDecisao.Legada legada -> legada.callback().accept(opcao, dados);
 			case ContinuacaoDecisao.ContinuacaoEfeitoRumor escolha -> executarEscolhaEfeitoRumor(escolha, opcao);
 			case ContinuacaoDecisao.ContinuacaoEfeitoGloria escolha -> executarEscolhaEfeitoGloria(escolha,
-					opcao);
+					opcao, dados);
+			case ContinuacaoDecisao.ContinuacaoGloriaReativa escolha -> executarGloriaReativa(escolha, opcao,
+					dados);
 			case ContinuacaoDecisao.ContinuacaoRastrearHabilidade escolha ->
 				executarRastrearHabilidade(escolha, opcao);
 			case ContinuacaoDecisao.ContinuacaoDonaldoCarga escolha -> executarDonaldoCarga(escolha, opcao);
@@ -7510,12 +7522,27 @@ public final class Partida {
 				});
 	}
 
-	private void executarEscolhaEfeitoGloria(ContinuacaoDecisao.ContinuacaoEfeitoGloria escolha, String opcao) {
-		RegistroEfeitos.PADRAO.gloria().obter(escolha.codigoEfeito())
+	private void executarEscolhaEfeitoGloria(ContinuacaoDecisao.ContinuacaoEfeitoGloria escolha, String opcao,
+			List<Integer> dadosSelecionados) {
+		aplicarEscolhaGloria(escolha.codigoEfeito(), escolha.jogadorId(), escolha.gloria(), opcao,
+				escolha.dados().comDadosSelecionados(dadosSelecionados));
+	}
+
+	private void executarGloriaReativa(ContinuacaoDecisao.ContinuacaoGloriaReativa escolha, String opcao,
+			List<Integer> dadosSelecionados) {
+		aplicarEscolhaGloria(escolha.codigoEfeito(), escolha.jogadorId(), escolha.gloria(), opcao,
+				escolha.dados().comDadosSelecionados(dadosSelecionados));
+		registrarMensagemPrivada(escolha.jogadorId(), "Reação de glória (" + escolha.gatilho() + "): "
+				+ escolha.gloria().detalhes().nome());
+	}
+
+	private void aplicarEscolhaGloria(String codigoEfeito, String jogadorId, Gloria gloria, String opcao,
+			DadosEscolhaGloria dados) {
+		RegistroEfeitos.PADRAO.gloria().obter(codigoEfeito)
 				.ifPresent(efeito -> {
 					String detalhe = efeito.aplicarEscolha(new ContextoEfeitoPartida(this),
-							escolha.jogadorId(), escolha.gloria(), opcao, escolha.dados());
-					atualizarResolucaoGloria(escolha.jogadorId(), escolha.gloria(), detalhe);
+							jogadorId, gloria, opcao, dados);
+					atualizarResolucaoGloria(jogadorId, gloria, detalhe);
 				});
 	}
 
@@ -12677,8 +12704,16 @@ public final class Partida {
 		}
 
 		public void solicitarEscolhaGloria(String jogadorId, Gloria gloria, String descricao,
-				List<String> opcoes, DadosEscolhaGloria dados) {
-			partida.solicitarEscolhaGloria(jogadorId, gloria, descricao, opcoes, dados);
+				List<String> opcoes, DadosEscolhaGloria dados, List<Integer> dadosSelecionaveis) {
+			partida.solicitarEscolhaGloria(jogadorId, gloria, descricao, opcoes, dados,
+					dadosSelecionaveis);
+		}
+
+		public void abrirGloriaReativa(String gatilho, String jogadorId, Gloria gloria, String descricao,
+				List<String> opcoes, List<Integer> dadosSelecionaveis, DadosEscolhaGloria dados,
+				AposResolver aposResolver) {
+			partida.solicitarGloriaReativa(gatilho, jogadorId, gloria, descricao, opcoes,
+					dadosSelecionaveis, dados, aposResolver);
 		}
 
 		public void registrarResolucaoGloria(String jogadorId, Gloria gloria, ResultadoEfeitoGloria resultado) {

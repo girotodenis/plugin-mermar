@@ -244,9 +244,21 @@ public interface ContextoEfeitoGloria {
 	/** Estado atual do navio do jogador. */
 	Navio navioDoJogador(String jogadorId);
 
-	/** Abre uma decisão pendente de glória; a continuação chega em {@code EfeitoGloria.aplicarEscolha}. */
+	/**
+	 * Abre uma decisão pendente de glória sem dados selecionáveis; a continuação
+	 * chega em {@code EfeitoGloria.aplicarEscolha}.
+	 */
+	default void solicitarEscolhaGloria(String jogadorId, Gloria gloria, String descricao, List<String> opcoes,
+			DadosEscolhaGloria dados) {
+		solicitarEscolhaGloria(jogadorId, gloria, descricao, opcoes, dados, List.of());
+	}
+
+	/**
+	 * Abre uma decisão pendente de glória com opções e índices de dados
+	 * selecionáveis; a continuação chega em {@code EfeitoGloria.aplicarEscolha}.
+	 */
 	void solicitarEscolhaGloria(String jogadorId, Gloria gloria, String descricao, List<String> opcoes,
-			DadosEscolhaGloria dados);
+			DadosEscolhaGloria dados, List<Integer> dadosSelecionaveis);
 
 	/** Gera um identificador sequencial de decisão com o prefixo informado. */
 	String proximoIdDecisao(String prefixo);

@@ -1,0 +1,160 @@
+package com.dsg.nexusmod.mermar;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+import java.awt.Component;
+import java.awt.Container;
+import java.math.BigDecimal;
+import java.util.ArrayList;
+import java.util.List;
+
+import javax.swing.JButton;
+import javax.swing.JCheckBox;
+import javax.swing.JComboBox;
+
+import org.junit.jupiter.api.Test;
+
+import com.dsg.nexusmod.json.JsonArray;
+import com.dsg.nexusmod.json.JsonNumber;
+import com.dsg.nexusmod.json.JsonObject;
+import com.dsg.nexusmod.json.JsonValue;
+import com.dsg.nexusmod.mermar.apresentacao.ModeloPartida;
+import com.dsg.nexusmod.mermar.apresentacao.evento.EventoJogo;
+import com.dsg.nexusmod.mermar.dominio.Partida;
+import com.dsg.nexusmod.mermar.recursos.CatalogoXml;
+
+class PainelDecisaoGloriaTest {
+
+	private static JButton botao(Container painel, String nome) {
+		for (Component componente : painel.getComponents()) {
+			if (componente instanceof JButton botao && nome.equals(botao.getName())) {
+				return botao;
+			}
+			if (componente instanceof Container filho) {
+				JButton encontrado = botao(filho, nome);
+				if (encontrado != null) {
+					return encontrado;
+				}
+			}
+		}
+		return null;
+	}
+
+	private static JCheckBox caixa(Container painel, String nome) {
+		for (Component componente : painel.getComponents()) {
+			if (componente instanceof JCheckBox caixa && nome.equals(caixa.getName())) {
+				return caixa;
+			}
+			if (componente instanceof Container filho) {
+				JCheckBox encontrado = caixa(filho, nome);
+				if (encontrado != null) {
+					return encontrado;
+				}
+			}
+		}
+		return null;
+	}
+
+	private static JComboBox<?> combo(Container painel) {
+		for (Component componente : painel.getComponents()) {
+			if (componente instanceof JComboBox<?> encontrado) {
+				return encontrado;
+			}
+			if (componente instanceof Container filho) {
+				JComboBox<?> encontrado = combo(filho);
+				if (encontrado != null) {
+					return encontrado;
+				}
+			}
+		}
+		return null;
+	}
+
+	private static ModeloPartida decisao(String id, List<String> opcoes, List<Integer> dados) {
+		JsonObject decisao = JsonObject.builder()
+				.put("id", id)
+				.put("jogador", "J1")
+				.put("descricao", "Escolha uma opção")
+				.putStrings("opcoes", opcoes)
+				.put("dadosSelecionaveis", JsonArray.of(dados.stream()
+						.map(indice -> (JsonValue) new JsonNumber(BigDecimal.valueOf(indice)))
+						.toArray(JsonValue[]::new)))
+				.build();
+		return ModelosTeste.visao(JsonObject.builder()
+				.put("visaoPrivada", JsonObject.builder()
+						.put("jogador", "J1")
+						.put("decisaoPendente", decisao)
+						.build())
+				.build());
+	}
+
+	@Test
+	void enviaOpcaoEDadosSelecionadosAoConfirmar() {
+		List<EventoJogo> enviados = new ArrayList<>();
+		PainelDecisaoGloria painel = new PainelDecisaoGloria(enviados::add, () -> { });
+		painel.atualizar(decisao("GLORIA_REATIVA_1", List.of("USAR", "NAO_USAR"), List.of(0, 1)));
+
+		@SuppressWarnings("unchecked")
+		JComboBox<String> opcoes = (JComboBox<String>) combo(painel);
+		opcoes.setSelectedItem("NAO_USAR");
+		caixa(painel, "dadoSelecionavel_1").setSelected(true);
+		assertTrue(botao(painel, "confirmarDecisaoGloria").isEnabled());
+		botao(painel, "confirmarDecisaoGloria").doClick();
+
+		assertEquals(1, enviados.size());
+		assertEquals(Partida.ACAO_RESOLVER_DECISAO, enviados.get(0).getString("acao").orElse(""));
+		assertEquals("GLORIA_REATIVA_1", enviados.get(0).getString("decisaoId").orElse(""));
+		assertEquals("NAO_USAR", enviados.get(0).getString("opcao").orElse(""));
+		assertEquals(1, enviados.get(0).getArray("dados").orElseThrow().size());
+		assertEquals(List.of(1), painel.dadosSelecionados());
+	}
+
+	@Test
+	void preservaSelecaoQuandoMesmaDecisaoECancelaQuandoSome() {
+		PainelDecisaoGloria painel = new PainelDecisaoGloria(evento -> { }, () -> { });
+		ModeloPartida estado = decisao("GLORIA_EFEITO_1", List.of("A", "B"), List.of(2));
+		painel.atualizar(estado);
+		caixa(painel, "dadoSelecionavel_2").setSelected(true);
+		painel.atualizar(estado);
+		assertEquals(List.of(2), painel.dadosSelecionados());
+
+		painel.atualizar(ModelosTeste.visao(JsonObject.builder()
+				.put("visaoPrivada", JsonObject.builder().put("jogador", "J1").build())
+				.build()));
+		assertEquals("", painel.decisaoId());
+		assertFalse(botao(painel, "confirmarDecisaoGloria").isEnabled());
+	}
+
+	@Test
+	void escolhaDeNpcExibeAlvosComNomeERotuloDeDirecao() {
+		List<EventoJogo> enviados = new ArrayList<>();
+		PainelEscolhaNpc painel = new PainelEscolhaNpc(CatalogoXml.carregar(), enviados::add, () -> { });
+		painel.atualizar(decisao("GLORIA_ESCOLHA_NPC_1", List.of("Z02", "Z03"), List.of(0, 1)));
+
+		assertEquals(List.of("Z02", "Z03"), painel.alvosDisponiveis());
+		JComboBox<?> alvos = combo(painel);
+		alvos.setSelectedIndex(1);
+		for (Component componente : painel.getComponents()) {
+			if (componente instanceof Container filho) {
+				for (Component neto : filho.getComponents()) {
+					if (neto instanceof javax.swing.JPanel combos) {
+						for (Component item : combos.getComponents()) {
+							if (item instanceof JComboBox<?> direcao && "direcaoNpc".equals(direcao.getName())) {
+								direcao.setSelectedIndex(1);
+							}
+						}
+					}
+				}
+			}
+		}
+		assertEquals("Z03", painel.opcaoSelecionada());
+		assertEquals(Integer.valueOf(1), painel.direcaoSelecionada());
+		assertTrue(painel.confirmar());
+		assertEquals(1, enviados.size());
+		assertEquals("GLORIA_ESCOLHA_NPC_1", enviados.get(0).getString("decisaoId").orElse(""));
+		assertEquals("Z03", enviados.get(0).getString("opcao").orElse(""));
+		assertEquals(1, enviados.get(0).getArray("dados").orElseThrow().size());
+	}
+}
