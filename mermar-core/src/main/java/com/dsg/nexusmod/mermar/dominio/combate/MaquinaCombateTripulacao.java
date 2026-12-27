@@ -76,6 +76,7 @@ public final class MaquinaCombateTripulacao {
 		filaDecisao.clear();
 		testePrimeiroPendente = null;
 		testeSegundoPendente = null;
+		estado.limparEspecialistasDaRodada();
 		avancar();
 	}
 
@@ -122,7 +123,8 @@ public final class MaquinaCombateTripulacao {
 
 	/**
 	 * Reenfileira o jogador para a janela da rodada pendente quando ele ainda
-	 * possui cartas elegíveis (ex.: outra cópia após ter usado uma).
+	 * possui cartas elegíveis (ex.: outra cópia após ter usado uma) ou o
+	 * especialista de repetição de Liderança ainda disponível.
 	 *
 	 * @param jogadorId jogador a reavaliar
 	 */
@@ -130,9 +132,38 @@ public final class MaquinaCombateTripulacao {
 		if (!rodadaPendente || jogadorId == null) {
 			return;
 		}
-		if (!ambiente.cartasGloriaRerrolarLideranca(jogadorId).isEmpty()) {
+		if (!ambiente.cartasGloriaRerrolarLideranca(jogadorId).isEmpty()
+				|| podeUsarEspecialistaRodada(jogadorId)) {
 			filaDecisao.addFirst(jogadorId);
 		}
+	}
+
+	/**
+	 * Indica se o participante pode usar nesta rodada o especialista de
+	 * repetição de 1 dado próprio de Liderança (ex.: Mestre das armas).
+	 *
+	 * @param participanteId participante do combate de tripulação
+	 * @return {@code true} quando a capacidade está disponível na rodada
+	 */
+	public boolean podeUsarEspecialistaRodada(String participanteId) {
+		return rodadaPendente && participanteId != null
+				&& !estado.especialistaRerrolouNaRodada(participanteId)
+				&& ambiente.podeRerrolarLiderancaEspecialista(participanteId);
+	}
+
+	/**
+	 * Consome o uso por rodada do especialista de repetição de Liderança.
+	 *
+	 * @param participanteId participante que repetiu o dado
+	 * @return {@code true} quando o uso foi consumido; {@code false} quando
+	 *         indisponível
+	 */
+	public boolean consumirEspecialistaRodada(String participanteId) {
+		if (!podeUsarEspecialistaRodada(participanteId)) {
+			return false;
+		}
+		estado.marcarEspecialistaRerrolouNaRodada(participanteId);
+		return true;
 	}
 
 	private PassoCombate calcularProximoPasso() {
@@ -153,11 +184,14 @@ public final class MaquinaCombateTripulacao {
 			if (!filaDecisao.isEmpty()) {
 				String jogadorId = filaDecisao.removeFirst();
 				List<String> cartas = ambiente.cartasGloriaRerrolarLideranca(jogadorId);
-				if (cartas.isEmpty()) {
+				boolean especialista = podeUsarEspecialistaRodada(jogadorId)
+						&& testeLiderancaDe(jogadorId, tripulacao).quantidadeDados() > 0;
+				if (cartas.isEmpty() && !especialista) {
 					continue;
 				}
 				return new PassoCombate.PedidoDecisaoGloriaTripulacao(jogadorId, tripulacao.primeiroId(),
-						tripulacao.segundoId(), testePrimeiroPendente, testeSegundoPendente, cartas);
+						tripulacao.segundoId(), testePrimeiroPendente, testeSegundoPendente, cartas,
+						especialista);
 			}
 			aplicarRodadaPendente(tripulacao);
 		}
@@ -167,7 +201,13 @@ public final class MaquinaCombateTripulacao {
 		return null;
 	}
 
+	private TestePericia testeLiderancaDe(String participanteId, Tripulacao tripulacao) {
+		return tripulacao.primeiroId().equals(participanteId) ? testePrimeiroPendente
+				: testeSegundoPendente;
+	}
+
 	private void rolarRodadaPendente(Tripulacao tripulacao) {
+		estado.limparEspecialistasDaRodada();
 		String idPrimeiro = ambiente.proximoTesteId();
 		String idSegundo = ambiente.proximoTesteId();
 		TestePericia testePrimeiro = Tripulacao.executarTesteLideranca(idPrimeiro,
@@ -186,7 +226,8 @@ public final class MaquinaCombateTripulacao {
 		filaDecisao.clear();
 		for (String participante : List.of(tripulacao.primeiroId(), tripulacao.segundoId())) {
 			if (ambiente.ehJogador(participante)
-					&& !ambiente.cartasGloriaRerrolarLideranca(participante).isEmpty()) {
+					&& (!ambiente.cartasGloriaRerrolarLideranca(participante).isEmpty()
+							|| podeUsarEspecialistaRodada(participante))) {
 				filaDecisao.addLast(participante);
 			}
 		}
@@ -209,6 +250,7 @@ public final class MaquinaCombateTripulacao {
 		testePrimeiroPendente = null;
 		testeSegundoPendente = null;
 		filaDecisao.clear();
+		estado.limparEspecialistasDaRodada();
 	}
 
 	private void aplicarResultadoSeNecessario(Tripulacao tripulacao) {

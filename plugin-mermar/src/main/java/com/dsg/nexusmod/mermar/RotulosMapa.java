@@ -8,6 +8,7 @@ import com.dsg.nexusmod.mermar.dominio.Catalogo;
 import com.dsg.nexusmod.mermar.dominio.MapaCatalogo;
 import com.dsg.nexusmod.mermar.dominio.TipoCarta;
 import com.dsg.nexusmod.mermar.dominio.ZonaMapa;
+import com.dsg.nexusmod.mermar.dominio.efeito.especialista.EfeitoCombateTripulacaoEspecialista;
 
 /**
  * Resolve os rótulos exibidos no mapa: códigos de zona/porto viram o nome da
@@ -120,6 +121,10 @@ final class RotulosMapa {
 				return base + " — IGNORAR IMPACTO EM " + rotuloLocal(alvo);
 			}
 		}
+		if (limpo.startsWith(EfeitoCombateTripulacaoEspecialista.OPCAO_RERROLAR_LIDERANCA + "@")) {
+			int indice = indiceDadoEspecialista(limpo);
+			return "MESTRE DAS ARMAS — REPETIR DADO" + (indice >= 0 ? " " + (indice + 1) : "");
+		}
 		if (limpo.startsWith("ESPECIALISTA@")) {
 			return "MESTRE EM VELEJAR (RERROLAR)";
 		}
@@ -131,6 +136,18 @@ final class RotulosMapa {
 		}
 		String chave = limpo.startsWith("OPCAO_") ? limpo.substring("OPCAO_".length()) : limpo;
 		return chave.replace('_', ' ').trim().replace("NAO", "NÃO").toUpperCase(Locale.ROOT);
+	}
+
+	private static int indiceDadoEspecialista(String opcao) {
+		String prefixo = EfeitoCombateTripulacaoEspecialista.OPCAO_RERROLAR_LIDERANCA + "@";
+		if (opcao == null || !opcao.startsWith(prefixo)) {
+			return -1;
+		}
+		try {
+			return Integer.parseInt(opcao.substring(prefixo.length()).trim());
+		} catch (NumberFormatException e) {
+			return -1;
+		}
 	}
 
 	static String nomeZonaDaOpcao(Catalogo catalogo, String valor) {

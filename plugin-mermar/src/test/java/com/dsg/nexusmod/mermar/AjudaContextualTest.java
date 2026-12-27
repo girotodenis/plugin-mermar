@@ -444,6 +444,9 @@ class AjudaContextualTest {
 		assertTrue(escolha.regra().contains("Rerrolar combate de tripulação"), escolha.regra());
 		assertTrue(escolha.regra().contains("oponente"), escolha.regra());
 		assertTrue(escolha.regra().contains("Mestre das armas"), escolha.regra());
+		assertTrue(escolha.regra().contains("1 dado próprio"), escolha.regra());
+		assertTrue(escolha.regra().contains("1 uso por rodada"), escolha.regra());
+		assertTrue(escolha.regra().contains("restaurado na rodada seguinte"), escolha.regra());
 
 		AjudaContextual.Contexto dados = new AjudaContextual.Contexto(false, false, false,
 				AjudaContextual.Tela.TABULEIRO, null, true,
@@ -456,6 +459,10 @@ class AjudaContextualTest {
 		AjudaContextual.Conteudo combate = AjudaContextual.para(contexto(AjudaContextual.Tela.COMBATE,
 				AjudaContextual.EstadoPreparacao.nenhuma(), AjudaContextual.EstadoPorto.mar("Z01")));
 		assertTrue(combate.regra().contains("Rerrolar combate de tripulação"), combate.regra());
+		assertTrue(combate.regra().contains("Mestre das armas"), combate.regra());
+		assertTrue(combate.regra().contains("não pode ser forçado a repetir Liderança"), combate.regra());
+		assertTrue(combate.regra().contains("1 dado próprio"), combate.regra());
+		assertTrue(combate.regra().contains("1 uso por rodada"), combate.regra());
 		AjudaContextual.Conteudo mercante = AjudaContextual.para(contexto(AjudaContextual.Tela.ATAQUE_MERCANTE,
 				AjudaContextual.EstadoPreparacao.nenhuma(), AjudaContextual.EstadoPorto.mar("Z01")));
 		assertTrue(mercante.regra().contains("Rerrolar combate de tripulação"), mercante.regra());

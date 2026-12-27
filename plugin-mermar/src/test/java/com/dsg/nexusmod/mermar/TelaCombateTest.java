@@ -28,6 +28,7 @@ import com.dsg.nexusmod.json.JsonObject;
 import com.dsg.nexusmod.json.JsonValue;
 import com.dsg.nexusmod.mermar.dominio.Catalogo;
 import com.dsg.nexusmod.mermar.dominio.Partida;
+import com.dsg.nexusmod.mermar.dominio.efeito.especialista.EfeitoCombateTripulacaoEspecialista;
 import com.dsg.nexusmod.mermar.recursos.CatalogoXml;
 
 class TelaCombateTest {
@@ -868,5 +869,68 @@ class TelaCombateTest {
 			assertEquals(Partida.ACAO_USAR_CARTA_GLORIA, comando.getString("opcao").orElse(""));
 			assertEquals(BigDecimal.ONE, comando.getArray("dados").orElseThrow().get(0).toJavaObject());
 		}
+	}
+
+	@Test
+	void decisaoDeMestreDasArmasNaTripulacaoExibeOpcaoDeDadoSemCodigoCru() throws Exception {
+		List<EventoJogo> enviados = Collections.synchronizedList(new ArrayList<>());
+		TelaCombate tela = tela(enviados, new ArrayList<>());
+		String opcaoDado0 = EfeitoCombateTripulacaoEspecialista.OPCAO_RERROLAR_LIDERANCA + "@0";
+		String opcaoDado1 = EfeitoCombateTripulacaoEspecialista.OPCAO_RERROLAR_LIDERANCA + "@1";
+		String descricao = "Mestre das armas: repetir 1 dado próprio do teste de Liderança por rodada "
+				+ "(1 uso por rodada; sucessos atuais: 1). Escolha qual dado repetir.";
+		JsonObject base = comDescricaoDecisao(payload("AGRESSOR", true, false,
+				"COMBATE_TRIPULACAO_GLORIA_3",
+				List.of(opcaoDado0, opcaoDado1, Partida.OPCAO_NAO_USAR),
+				List.of(), "J1", "", null), descricao);
+		JsonObject testeJ1 = testeLideranca("J1", "SUCESSO_1", true, 0, "DOIS", false, 2);
+		JsonObject testeJ2 = testeLideranca("J2", "UM", false, 1, "TRES", false, 3);
+		tela.iniciar(ModelosTeste.visao(comTripulacao(base, testeJ1, testeJ2)));
+
+		assertEquals("COMBATE_TRIPULACAO_GLORIA_3", tela.decisaoIdAtual());
+		assertTrue(tela.textoDecisao().contains("Mestre das armas"), tela.textoDecisao());
+		assertTrue(tela.textoDecisao().contains("1 uso por rodada"), tela.textoDecisao());
+		tela.selecionarOpcao(opcaoDado0);
+		assertTrue(tela.botaoPrincipal().getText().contains("MESTRE DAS ARMAS"),
+				tela.botaoPrincipal().getText());
+		assertTrue(tela.botaoPrincipal().getText().contains("DADO 1"),
+				tela.botaoPrincipal().getText());
+		assertFalse(tela.botaoPrincipal().getText().contains("ESPECIALISTA_LIDERANCA"),
+				tela.botaoPrincipal().getText());
+		tela.confirmar();
+		esperar(() -> !enviados.isEmpty());
+		assertEquals(opcaoDado0, enviados.get(0).getString("opcao").orElse(""));
+
+		Catalogo catalogo = CatalogoXml.carregar();
+		String rotulo = RotulosMapa.rotuloOpcaoDecisao(catalogo, opcaoDado0);
+		assertTrue(rotulo.contains("MESTRE DAS ARMAS"), rotulo);
+		assertTrue(rotulo.contains("DADO 1"), rotulo);
+		assertFalse(rotulo.contains("ESPECIALISTA_LIDERANCA"), rotulo);
+	}
+
+	@Test
+	void decisaoDeTripulacaoComOponenteImuneExibeAvisoDoMestreDasArmas() throws Exception {
+		List<EventoJogo> enviados = Collections.synchronizedList(new ArrayList<>());
+		TelaCombate tela = tela(enviados, new ArrayList<>());
+		String opcao = "CARTA-GLORIA-17@PROPRIO";
+		String descricao = "Rerrolar combate de tripulação: rerrolar dados de Liderança no combate de "
+				+ "tripulação — repetir qualquer quantidade de dados do seu teste ou do teste de J2. "
+				+ "A carta é consumida ao confirmar. O oponente é imune a Rerrolar combate de tripulação "
+				+ "(Mestre das armas): só é possível repetir o próprio teste.";
+		JsonObject base = comDescricaoDecisao(payload("AGRESSOR", true, false,
+				"COMBATE_TRIPULACAO_GLORIA_4",
+				List.of(opcao, Partida.OPCAO_NAO_USAR),
+				List.of(), "J1", "", null), descricao);
+		JsonObject testeJ1 = testeLideranca("J1", "UM", false, 1, "DOIS", false, 2);
+		JsonObject testeJ2 = testeLideranca("J2", "UM", false, 1, "DOIS", false, 2);
+		tela.iniciar(ModelosTeste.visao(comTripulacao(base, testeJ1, testeJ2)));
+
+		assertTrue(tela.textoDecisao().contains("Mestre das armas"), tela.textoDecisao());
+		assertTrue(tela.textoDecisao().contains("imune a Rerrolar combate de tripulação"),
+				tela.textoDecisao());
+		assertFalse(tela.opcoes().contains("CARTA-GLORIA-17@OPONENTE"), tela.opcoes().toString());
+		tela.selecionarOpcao(opcao);
+		assertTrue(tela.botaoPrincipal().getText().contains("REPETIR MEU TESTE"),
+				tela.botaoPrincipal().getText());
 	}
 }

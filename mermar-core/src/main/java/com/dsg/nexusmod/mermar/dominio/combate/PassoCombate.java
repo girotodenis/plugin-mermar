@@ -79,13 +79,15 @@ public sealed interface PassoCombate {
 
 	/**
 	 * Pedido de decisão de rerrolagem de dados de Liderança no combate de
-	 * tripulação (ex.: Rerrolar combate de tripulação). O anfitrião consulta as
-	 * cartas em mão do jogador, abre a escolha do teste próprio ou do oponente e
-	 * depois a seleção de dados, consumindo a carta ao confirmar.
+	 * tripulação (ex.: Rerrolar combate de tripulação e Mestre das armas). O
+	 * anfitrião consulta as cartas em mão do jogador e a disponibilidade do
+	 * especialista de repetição de Liderança, abre a escolha do teste próprio ou
+	 * do oponente (ou de 1 dado próprio do especialista) e depois a seleção de
+	 * dados, consumindo a carta/uso ao confirmar.
 	 */
 	record PedidoDecisaoGloriaTripulacao(String jogadorId, String primeiroId, String segundoId,
-			TestePericia testePrimeiro, TestePericia testeSegundo, List<String> cartas)
-			implements PassoCombate {
+			TestePericia testePrimeiro, TestePericia testeSegundo, List<String> cartas,
+			boolean especialistaDisponivel) implements PassoCombate {
 	}
 
 	/**

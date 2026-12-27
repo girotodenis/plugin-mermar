@@ -361,6 +361,7 @@ final class AjudaContextual {
 			return """
 					• Rerrolar combate de tripulação: após a rolagem de Liderança, o dono da carta pode repetir qualquer quantidade de dados do próprio teste ou do teste do oponente.
 					• Escolha o teste (Repetir meu teste / Repetir teste do oponente) e selecione os dados; sem seleção, todos os dados do teste escolhido são repetidos e o resultado da rodada é recalculado.
+					• Mestre das armas: em cada rodada, o dono pode repetir 1 dado próprio do teste de Liderança escolhendo o dado na opção "Repetir 1 dado (Mestre das armas)"; o uso é limitado a 1 uso por rodada e restaurado na rodada seguinte, com registro no histórico do combate.
 					• A carta é consumida ao confirmar; o oponente com Mestre das armas é imune a ser forçado a repetir Liderança e só resta repetir o próprio teste.""";
 		}
 		if (id.startsWith("COMBATE_GLORIA_NAVEGACAO_") || id.startsWith("COMBATE_GLORIA_DADOS_")) {
@@ -611,6 +612,7 @@ final class AjudaContextual {
 				• Ao declarar ATIRAR com Rerrolar canhão, escolha repetir todo o seu teste de Navegação (Repetir meu teste) ou obrigar o oponente a repetir o dele (Forçar oponente); a carta é consumida ao confirmar.
 				• O oponente com Mestre atirador é imune a Rerrolar canhão: a opção de forçá-lo não aparece e só resta repetir o próprio teste.
 				• No combate de tripulação, após rolar Liderança, Rerrolar combate de tripulação permite repetir qualquer quantidade de dados do próprio teste ou do oponente, recalculando os sucessos e o resultado da rodada; a carta é consumida ao confirmar.
+				• Mestre das armas: no combate de tripulação, não pode ser forçado a repetir Liderança (imunidade a Rerrolar combate de tripulação) e pode repetir 1 dado próprio em cada rodada (1 uso por rodada, restaurado na rodada seguinte).
 				• O resultado dos testes é aplicado aos locais de impacto (casco, mastros, canhões, carga e tripulação).
 				• Ao encerrar, a tela mostra vitória, derrota, fuga, abordagem ou empate e o seu resultado.""");
 	}

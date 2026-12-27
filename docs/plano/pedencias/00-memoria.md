@@ -15,16 +15,16 @@ Regras:
 
 ## Estado atual
 
-- **Etapa atual:** Onda 2 em andamento (T05–T12 concluídas). **Próxima
-  tarefa: T13 — `MESTRE_DAS_ARMAS`** ([CARTA-GLORIA-61](./carta-gloria-61-mestre-das-armas-joseph-hays.md),
-  [CARTA-GLORIA-64](./carta-gloria-64-mestre-das-armas-jacques-bonnaire.md)).
-  T14/T15 seguem com G0 aberta (`limites,encadeamento`;
-  `cada-vez-multiplos-impactos`).
-- **Última atualização:** 2026-12-27 (T12 concluída no commit local desta
-  entrega, `T12: ...`).
-- **Progresso:** 12 de 51 tarefas concluídas (22 de 72 cartas: MODIFICACAO-13..16,
-  GLORIA-12, 16, 17, 18, 20, 21, 27, 31, 32, 33, 34, 35, 36, 58, 59, 63, 65, 66);
-  39 tarefas e 50 cartas restantes. Fundação F0 completa (F0.1–F0.5).
+- **Etapa atual:** Onda 2 em andamento (T05–T13 concluídas). **Próxima
+  tarefa: T14 — `RECARGA_RAPIDA`** ([CARTA-GLORIA-28](./carta-gloria-28-recarga-rapida.md),
+  [CARTA-GLORIA-30](./carta-gloria-30-recarga-rapida.md)) — ⛔ **bloqueada por G0
+  `limites,encadeamento`** (pergunta ao usuário em 2026-12-27). T15 também tem
+  G0 aberta (`cada-vez-multiplos-impactos`).
+- **Última atualização:** 2026-12-27 (T13 concluída no commit local desta
+  entrega, `T13: ...`).
+- **Progresso:** 13 de 51 tarefas concluídas (24 de 72 cartas: MODIFICACAO-13..16,
+  GLORIA-12, 16, 17, 18, 20, 21, 27, 31, 32, 33, 34, 35, 36, 58, 59, 61, 63, 64,
+  65, 66); 38 tarefas e 48 cartas restantes. Fundação F0 completa (F0.1–F0.5).
 - **Política de commits (observada nas entregas):** commit local por subtarefa
   concluída, com mensagem descritiva (`Tnn:`/`F0.n:`) e trailer
   `Co-authored-by: Copilot <223556219+Copilot@users.noreply.github.com>`.
@@ -67,9 +67,9 @@ Regras:
 | T09 | `RAJADA_DE_VENTO` | G-34 | P1 | T03, G1 | ✅ concluída | commit `8fbc44a`; `RajadaDeVento` (`EfeitoAjusteSucessosNavegacao`), etapa `AJUSTE_SUCESSOS_NAVEGACAO`, janela `COMBATE_AJUSTE_SUCESSOS_n`, ajustes em `Combate.ajustarSucessos`, `RajadaDeVentoTest`; core 798 + plugin 419 verdes |
 | T10 | `RERROLAR_CANHAO` | G-27, G-33, G-35 | P1 | T03, T07 | ✅ concluída | commit `2f048de`; `RerrolarCanhao` (`permiteForcarOponente`), forçar teste do oponente ao atirar, imunidade preparada (`ImunidadeEfeitoEspecialista.algumaImuneA`), `RerrolarCanhaoTest`; core 806 + plugin 422 verdes |
 | T11 | `MESTRE_ATIRADOR` | G-65, G-66 | P0 | T07, T10 | ✅ concluída | commit `f8fae92`; `MestreAtirador` (`EfeitoMitigacaoImpactoEspecialista` + `ImunidadeEfeitoEspecialista`), janelas `COMBATE_ESPECIALISTA_IMPACTO_n`/`MERCANTE_ESPECIALISTA_IMPACTO_n`, imunidades a Rerrolar canhão e Tiro frouxo, `MestreAtiradorTest`; core 818 + plugin 425 verdes |
-| T12 | `RERROLAR_COMBATE_DE_TRIPULACAO` | G-17, G-18, G-21 | P1 | G1, máquina de combate de tripulação | ✅ concluída | commit local `T12: ...`; `RerrolarCombateDeTripulacao` (`EfeitoCombate` de Liderança com dados selecionáveis + `EfeitoAtaqueMercante` restrito a `TRIPULACAO`), máquina de tripulação resumível, janelas `COMBATE_TRIPULACAO_GLORIA_n`/`_DADOS_n`, `RerrolarCombateDeTripulacaoTest`; core 826 + plugin 429 verdes |
-| T13 | `MESTRE_DAS_ARMAS` | G-61, G-64 | P0 | T12 | ☐ pendente | Próxima tarefa; dependências entregues (T12); sem pendência G0 registrada |
-| T14 | `RECARGA_RAPIDA` | G-28, G-30 | P1 | T01, T07 | ☐ pendente | ⛔ G0: `limites,encadeamento`; aguarda T07 |
+| T12 | `RERROLAR_COMBATE_DE_TRIPULACAO` | G-17, G-18, G-21 | P1 | G1, máquina de combate de tripulação | ✅ concluída | commit `342c3ec`; `RerrolarCombateDeTripulacao` (`EfeitoCombate` de Liderança com dados selecionáveis + `EfeitoAtaqueMercante` restrito a `TRIPULACAO`), máquina de tripulação resumível, janelas `COMBATE_TRIPULACAO_GLORIA_n`/`_DADOS_n`, `RerrolarCombateDeTripulacaoTest`; core 826 + plugin 429 verdes |
+| T13 | `MESTRE_DAS_ARMAS` | G-61, G-64 | P0 | T12 | ✅ concluída | commit local `T13: ...`; `MestreDasArmas` (`EfeitoCombateTripulacaoEspecialista` + imunidade a `RERROLAR_COMBATE_DE_TRIPULACAO`), opção `ESPECIALISTA_LIDERANCA@<índice>` (1 dado próprio por rodada), `MestreDasArmasTest`; core 831 + plugin 431 verdes |
+| T14 | `RECARGA_RAPIDA` | G-28, G-30 | P1 | T01, T07 | ☐ bloqueada | ⛔ G0: `limites,encadeamento` (pergunta ao usuário em 2026-12-27); dependências T01/T07 entregues |
 | T15 | `CAPITAO_ATIRADOR` | G-69, G-70 | P0 | T14, T07 | ☐ pendente | ⛔ G0: `cada-vez-multiplos-impactos`; aguarda T14/T07 |
 
 ### Onda 3 — Pós-batalha, especialistas e recompensas
@@ -165,6 +165,7 @@ Regras:
 | D-11 | 2026-12-27 | `MESTRE_ATIRADOR`: 1 uso por batalha naval e 1 uso por ataque mercante, cancelando 1 impacto em `CANHOES` do próprio navio de qualquer origem; Casco reforçado é oferecido antes; imunidade a `RERROLAR_CANHAO` (forçar repetição) e `TIRO_FROUXO` (reação contra o portador), omitindo a opção e explicando o motivo | Texto do catálogo ("uma vez por batalha, inclusive ataque mercante, cancelar um impacto nos próprios canhões; imunidade a Rerrolar canhão e Tiro frouxo"), §5/§6 das cartas 65/66 | T11; hooks de T07/T10 passam a respeitar a imunidade |
 | D-12 | 2026-12-27 | `RERROLAR_COMBATE_DE_TRIPULACAO`: no ataque mercante, o cancelamento atinge **1** impacto de tripulação por uso | Resposta do usuário à pendência G0 `um-ou-todos-impactos-tripulacao` em 2026-12-27 (texto do catálogo no singular) | T12; catálogo e cartas 17/18/21 atualizados |
 | D-13 | 2026-12-27 | `RERROLAR_COMBATE_DE_TRIPULACAO`: repetição de qualquer subconjunto de dados de Liderança (próprios ou do oponente) sobre o teste existente da rodada; uso direto rejeitado (`JANELA_INVALIDA`); no mercante cancela 1 impacto `TRIPULACAO` (D-12) | Texto do catálogo, §1/§5 das cartas 17/18/21 e padrões de T07/T10/T11 | T12 |
+| D-14 | 2026-12-27 | `MESTRE_DAS_ARMAS`: repete 1 dado próprio já rolado do teste de Liderança por rodada (opção `ESPECIALISTA_LIDERANCA@<índice>`, uso em `EstadoCombateTripulacao`, limpo a cada rodada/combate); imunidade a `RERROLAR_COMBATE_DE_TRIPULACAO` vale contra o forçar do oponente (hoje o único mecanismo de forçar é a carta de jogador; NPC não possui) | Texto do catálogo, §1/§5/§6 das cartas 61/64 | T13 |
 
 ## Decisões em aberto
 
@@ -361,6 +362,17 @@ Regras:
   `aguardarVisao` retorna numa versão intermediária (posição MAR + revelada) e a
   asserção compara com a versão final; sofre com carga da máquina — não tem
   relação com o código das cartas.
+- **Especialista de Liderança no combate de tripulação (T13):**
+  `EfeitoCombateTripulacaoEspecialista` (`OPCAO_RERROLAR_LIDERANCA =
+  "ESPECIALISTA_LIDERANCA"`, `podeRerrolarEm`, `rotuloRerrolagem`);
+  `PassoCombate.PedidoDecisaoGloriaTripulacao` ganhou
+  `especialistaDisponivel`; `EstadoCombateTripulacao.especialistasRerrolaramNaRodada`
+  (limpo em `registrar`/`limparAtual`/rolar rodada/aplicar rodada);
+  `MaquinaCombateTripulacao.podeUsarEspecialistaRodada`/`consumirEspecialistaRodada`;
+  porta `AmbienteCombateTripulacao.podeRerrolarLiderancaEspecialista`; evento
+  `COMBATE_TRIPULACAO_ESPECIALISTA`; opção reutilizada na continuação
+  `ContinuacaoCombateTripulacaoGloria` sem callback; `MestreDasArmas` registrado
+  com imunidade a `RERROLAR_COMBATE_DE_TRIPULACAO`.
 
 ## Bloqueios e perguntas abertas
 
@@ -375,6 +387,7 @@ Regras:
   18, 21), cartas e orquestração atualizados.
 - **[G0 T14 — 2026-12-27]** `limites,encadeamento` em aberto: limite de novos
   impactos de `RECARGA_RAPIDA` e se impactos gerados podem encadear. Afeta T14.
+  **Pergunta enviada ao usuário em 2026-12-27; T14 bloqueada até a resposta.**
 - **[G0 T15 — 2026-12-27]** `cada-vez-multiplos-impactos` em aberto: repetição
   de localização por acerto, por impacto ou por batalha? Inclui Puas? Afeta T15.
 - **[G0 T26 — 2026-12-27]** `frequencia-repeticao,alcance-imunidade` em aberto:
@@ -404,49 +417,41 @@ Formato ao registrar:
 
 ## Handoff para a próxima subtarefa
 
-- **Próxima tarefa: T13 — `MESTRE_DAS_ARMAS`** ([CARTA-GLORIA-61](./carta-gloria-61-mestre-das-armas-joseph-hays.md),
-  [CARTA-GLORIA-64](./carta-gloria-64-mestre-das-armas-jacques-bonnaire.md)),
-  Onda 2, P0.
-- **Dependências:** T12 ✅ (máquina de combate de tripulação resumível com
-  `PedidoDecisaoGloriaTripulacao`, `ContinuacaoCombateTripulacaoGloria`/
-  `...GloriaDados`, imunidade consultada via `jogadorImuneAEfeito` com
-  `RERROLAR_COMBATE_DE_TRIPULACAO`, `EfeitoCombate.permiteForcarOponente`);
-  G1 inexistente (assumido atendido por F0, ver A-01). **Sem pendência G0
-  registrada no catálogo** (carta §6: a repetição é de um dado já rolado; definir
-  se a imunidade vale contra cartas de jogador e/ou efeitos de NPC — registrar
-  no relatório; o texto do catálogo diz "em combate de tripulação, não pode ser
-  forçado a repetir Liderança e pode repetir um dado próprio em cada rodada").
+- **Próxima tarefa: T14 — `RECARGA_RAPIDA`** ([CARTA-GLORIA-28](./carta-gloria-28-recarga-rapida.md),
+  [CARTA-GLORIA-30](./carta-gloria-30-recarga-rapida.md)), Onda 2, P1 — **⛔
+  bloqueada por G0 `limites,encadeamento`** (pergunta ao usuário em 2026-12-27):
+  quantos dados/novos impactos a recarga gera, se os impactos gerados podem
+  encadear nova recarga e como tratar `CANHOES_GIRATORIOS`. Não delegar até a
+  resposta.
+- **Dependências:** T01 ✅ (`CanhoesGiratorios`), T07 ✅ (`EfeitoReacaoImpacto`,
+  fila de impactos no combate naval), T05/T06 (padrão de janela no mercante);
+  G1 inexistente (assumido atendido por F0, ver A-01).
 - **Ler primeiro:** [README.md](./README.md) (Arquitetura transversal),
-  [00-orquestracao.md](./00-orquestracao.md) (§T13 e §7 regras),
-  [carta-gloria-61-mestre-das-armas-joseph-hays.md](./carta-gloria-61-mestre-das-armas-joseph-hays.md),
-  [carta-gloria-64-mestre-das-armas-jacques-bonnaire.md](./carta-gloria-64-mestre-das-armas-jacques-bonnaire.md),
+  [00-orquestracao.md](./00-orquestracao.md) (§T14, §7 e §10),
+  [carta-gloria-28-recarga-rapida.md](./carta-gloria-28-recarga-rapida.md),
+  [carta-gloria-30-recarga-rapida.md](./carta-gloria-30-recarga-rapida.md),
   `docs/relatorio-cartas-efeitos-nao-implementados.md` (só a linha/seção
-  MESTRE_DAS_ARMAS).
-- **Código inicial:** `dominio/efeito/especialista/RegistroEspecialistas.java`
-  (sem estratégia para `MESTRE_DAS_ARMAS`),
-  `dominio/efeito/especialista/{ImunidadeEfeitoEspecialista,MestreEmVelejar,MestreAtirador}.java`
-  (padrões), `dominio/combate/{MaquinaCombateTripulacao,EstadoCombateTripulacao,AmbienteCombateTripulacao,PassoCombate}.java`
-  (fluxo resumível de T12), `dominio/decisao/ContinuacaoDecisao.java`,
-  `dominio/Partida.java` (janelas `COMBATE_TRIPULACAO_GLORIA_*`,
-  `abrirJanelaGloriaTripulacao`, `executarCombateTripulacaoGloria*`,
-  `jogadorImuneAEfeito`, `continuarCombateTripulacao`), plugin:
-  `TelaCombate.java`, `AjudaContextual.java`, `RotulosMapa.java`,
-  `CartasJogadorPanel.java`/`CartasCatalogoPanel.java` (texto do especialista).
+  RECARGA_RAPIDA).
+- **Código inicial:** `dominio/efeito/gloria/RecargaRapida.java` (hoje aplica
+  dano direto em CASCO), `dominio/efeito/EfeitoReacaoImpacto.java` (tipos
+  `GERAR_IMPACTOS` já previsto), `dominio/combate/{MaquinaCombateNaval,EstadoCombateNaval,ImpactoPendente,PassoCombate}.java`
+  (fila de impactos e `enfileirarImpactosAntecipados`), `dominio/Partida.java`
+  (impactos de canhão, `abrirJanelaReacaoImpacto`, janela
+  `MERCANTE_GLORIA_ICONES`), `dominio/efeito/modificacao/CanhoesGiratorios.java`,
+  plugin: `TelaCombate.java`, `AjudaContextual.java`, `RotulosMapa.java`.
 - **Escopo esperado (da carta):**
-  1. Novo `MestreDasArmas` em `RegistroEspecialistas` com
-     `ImunidadeEfeitoEspecialista` contendo `RERROLAR_COMBATE_DE_TRIPULACAO`
-     (impede ser forçado a repetir Liderança pelo oponente; bloqueia/omite a
-     opção `CARTA@OPONENTE` contra o portador explicando o motivo).
-  2. Capacidade de combate de tripulação de especialista para repetir **1 dado
-     próprio por rodada** (decisão tipada, seleção de 1 dado via
-     `dadosSelecionaveis`/`PassoCombate`, uso controlado por rodada em
-     `EstadoCombateTripulacao` e resetado a cada rodada), registrando no
-     histórico/evento.
-  3. Atualizar `TelaCombate`, ajuda e textos; cobrir as duas cópias (61 e 64).
+  1. Após causar impactos de canhão, rolar os dados conforme a decisão G0 e
+     gerar novos impactos com nova localização via máquina de combate
+     (`PedidoDecisaoLocalImpacto`), sem dano direto em CASCO.
+  2. Aplicar a decisão G0 sobre encadeamento/limite e `CANHOES_GIRATORIOS`.
+  3. Decidir e documentar o comportamento no ataque mercante conforme o texto
+     (se não suportado, exibir indisponibilidade explícita e registrar em teste).
+  4. Consumir a carta, registrar rolagem/sucessos/impactos no histórico e
+     atualizar `TelaCombate`/ajuda.
 - **Validação:** `mvn -B -pl mermar-core test` e
   `mvn -B -pl plugin-mermar -am test`; critérios de aceite na seção 5 das cartas
-  61/64.
-- **Ao concluir:** marcar `☐` → `✅` em `00-orquestracao.md` (T13) e anexar
+  28/30.
+- **Ao concluir:** marcar `☐` → `✅` em `00-orquestracao.md` (T14) e anexar
   entrada em "Registro de execução" abaixo, com commit local.
 
 ## Registro de execução
@@ -940,3 +945,38 @@ Entradas append-only, uma por subtarefa, no formato abaixo.
   (`jogadorImuneAEfeito(..., RERROLAR_COMBATE_DE_TRIPULACAO)`); flake de rede
   conhecido (ver Descobertas).
 - Próximo passo: T13 — `MESTRE_DAS_ARMAS` (ver "Handoff para a próxima subtarefa").
+
+### [2026-12-27] T13 — MESTRE_DAS_ARMAS
+
+- Objetivo: implementar `MESTRE_DAS_ARMAS` (CARTA-GLORIA-61/64): em combate de
+  tripulação, não pode ser forçado a repetir Liderança e pode repetir 1 dado
+  próprio por rodada.
+- Alterações (arquivos):
+  - core: `dominio/efeito/especialista/EfeitoCombateTripulacaoEspecialista.java`
+    (novo), `dominio/efeito/especialista/MestreDasArmas.java` (novo; capacidade
+    + `ImunidadeEfeitoEspecialista` com `RERROLAR_COMBATE_DE_TRIPULACAO`),
+    `RegistroEspecialistas.java`, `dominio/combate/EstadoCombateTripulacao.java`
+    (`especialistasRerrolaramNaRodada` + limpezas),
+    `AmbienteCombateTripulacao.java` (`podeRerrolarLiderancaEspecialista`),
+    `MaquinaCombateTripulacao.java` (`podeUsarEspecialistaRodada`,
+    `consumirEspecialistaRodada`, oferta na rodada), `PassoCombate.java`
+    (`PedidoDecisaoGloriaTripulacao` com `especialistaDisponivel`),
+    `ContinuacaoDecisao.java` (Javadoc), `dominio/Partida.java`
+    (`possuiEspecialistaRerrolarLideranca`, `rotuloEspecialistaRerrolarLideranca`,
+    `executarCombateTripulacaoEspecialista`, opções `ESPECIALISTA_LIDERANCA@<índice>`
+    e rejeição de forçar repetição do portador imune).
+  - plugin: `TelaCombate.java`, `RotulosMapa.java`, `AjudaContextual.java`.
+  - testes: `MestreDasArmasTest.java` (novo, 5 testes), estendidos
+    `RegistroEspecialistasTest`, `TelaCombateTest`, `AjudaContextualTest`.
+- Comandos/testes e resultado: `mvn -B -pl mermar-core test` → 831 testes,
+  0 falhas; `mvn -B -pl plugin-mermar -am test` → 2 execuções falharam no flake
+  conhecido `AdaptadorPartidaRemotaTest` e a 3ª passou (7 módulos SUCCESS: core
+  831, contrato 13, provedor 65 com 1 skip, rede-adapter 55, plugin 431).
+  `FronteiraDominioTest`/`FronteiraEfeitoTest` verdes.
+- Decisões tomadas: D-14 — repetição de 1 dado já rolado por rodada
+  (`ESPECIALISTA_LIDERANCA@<índice>`); imunidade contra qualquer efeito que force
+  a repetição do portador.
+- Pendências/riscos: **T14 bloqueada por G0 `limites,encadeamento`**; T15 com G0
+  `cada-vez-multiplos-impactos` aberta.
+- Próximo passo: aguardar resposta do usuário para T14 (ver "Handoff para a
+  próxima subtarefa" e "Bloqueios e perguntas abertas").

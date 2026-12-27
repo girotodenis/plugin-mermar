@@ -51,4 +51,17 @@ public interface AmbienteCombateTripulacao {
 	default List<String> cartasGloriaRerrolarLideranca(String jogadorId) {
 		return List.of();
 	}
+
+	/**
+	 * Indica se o participante possui especialista com capacidade de repetir 1
+	 * dado próprio de Liderança no combate de tripulação (ex.: Mestre das armas).
+	 * O uso por rodada é controlado pela máquina em {@code EstadoCombateTripulacao}.
+	 * Falso por padrão.
+	 *
+	 * @param participanteId participante do combate de tripulação
+	 * @return {@code true} quando há especialista elegível
+	 */
+	default boolean podeRerrolarLiderancaEspecialista(String participanteId) {
+		return false;
+	}
 }

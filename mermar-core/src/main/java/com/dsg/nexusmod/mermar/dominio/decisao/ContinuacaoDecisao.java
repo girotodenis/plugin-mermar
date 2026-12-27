@@ -365,7 +365,9 @@ public sealed interface ContinuacaoDecisao
 	/**
 	 * Continua a rerrolagem de dados de Liderança no combate de tripulação. A
 	 * opção escolhida é a carta com o alvo relativo ao dono
-	 * ({@code CARTA@PROPRIO} ou {@code CARTA@OPONENTE}) ou {@code NAO_USAR}.
+	 * ({@code CARTA@PROPRIO} ou {@code CARTA@OPONENTE}), a opção do especialista
+	 * de repetição de Liderança com o índice do dado próprio
+	 * ({@code ESPECIALISTA_LIDERANCA@<índice>}) ou {@code NAO_USAR}.
 	 */
 	record ContinuacaoCombateTripulacaoGloria(String jogadorId, String primeiroId, String segundoId,
 			TestePericia testePrimeiro, TestePericia testeSegundo) implements ContinuacaoDecisao {

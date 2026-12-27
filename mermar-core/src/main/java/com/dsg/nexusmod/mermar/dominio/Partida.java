@@ -2553,6 +2553,47 @@ public final class Partida {
 	}
 
 	/**
+	 * Indica se o jogador possui um especialista com capacidade de repetir 1 dado
+	 * próprio de Liderança no combate de tripulação (ex.: Mestre das armas).
+	 */
+	private boolean possuiEspecialistaRerrolarLideranca(String jogadorId) {
+		if (jogadorId == null || !jogadores.contains(jogadorId) || preparacao == null) {
+			return false;
+		}
+		for (Especialista especialista : especialistasDe(jogadorId)) {
+			if (!especialista.efeitoProvisorioAplicavel()) {
+				continue;
+			}
+			Optional<EfeitoCombateTripulacaoEspecialista> capacidade = RegistroEspecialistas.PADRAO
+					.capacidade(especialista.tipo(), EfeitoCombateTripulacaoEspecialista.class);
+			if (capacidade.isPresent()
+					&& capacidade.get().podeRerrolarEm(ContextoUso.COMBATE_TRIPULACAO)) {
+				return true;
+			}
+		}
+		return false;
+	}
+
+	/** Rótulo do especialista de repetição de Liderança do jogador. */
+	private String rotuloEspecialistaRerrolarLideranca(String jogadorId) {
+		if (jogadorId == null || !jogadores.contains(jogadorId) || preparacao == null) {
+			return "Especialista";
+		}
+		for (Especialista especialista : especialistasDe(jogadorId)) {
+			if (!especialista.efeitoProvisorioAplicavel()) {
+				continue;
+			}
+			Optional<EfeitoCombateTripulacaoEspecialista> capacidade = RegistroEspecialistas.PADRAO
+					.capacidade(especialista.tipo(), EfeitoCombateTripulacaoEspecialista.class);
+			if (capacidade.isPresent()
+					&& capacidade.get().podeRerrolarEm(ContextoUso.COMBATE_TRIPULACAO)) {
+				return capacidade.get().rotuloRerrolagem();
+			}
+		}
+		return "Especialista";
+	}
+
+	/**
 	 * Localiza a capacidade de cancelamento de impacto de especialista do jogador
 	 * para o local e contexto informados (ex.: Mestre atirador em {@code CANHOES}).
 	 */
@@ -8513,6 +8554,11 @@ public final class Partida {
 			continuarCombateTripulacao();
 			return;
 		}
+		if (opcao != null && opcao.startsWith(
+				EfeitoCombateTripulacaoEspecialista.OPCAO_RERROLAR_LIDERANCA + "@")) {
+			executarCombateTripulacaoEspecialista(escolha, opcao);
+			return;
+		}
 		int separador = opcao.indexOf('@');
 		if (separador <= 0) {
 			throw new RegraJogoException(RegraJogoException.DECISAO_INVALIDA,
@@ -8546,8 +8592,10 @@ public final class Partida {
 						nomeCartaGloria(gloria) + " não pode repetir o teste do oponente");
 			}
 			if (jogadorImuneAEfeito(alvoJogador, gloria.efeitoCodigo())) {
+				String rotuloImune = rotuloEspecialistaImune(alvoJogador, gloria.efeitoCodigo());
 				throw new RegraJogoException(RegraJogoException.DECISAO_INVALIDA,
 						"Oponente imune a " + nomeCartaGloria(gloria)
+								+ (rotuloImune.isBlank() ? "" : " (" + rotuloImune + ")")
 								+ ": só é possível repetir o próprio teste");
 			}
 		}
@@ -8589,8 +8637,10 @@ public final class Partida {
 					"Teste de Liderança da decisão não corresponde ao alvo " + escolha.alvo());
 		}
 		if (!alvoEhProprio && jogadorImuneAEfeito(alvoJogador, gloria.efeitoCodigo())) {
+			String rotuloImune = rotuloEspecialistaImune(alvoJogador, gloria.efeitoCodigo());
 			throw new RegraJogoException(RegraJogoException.DECISAO_INVALIDA,
 					"Oponente imune a " + nomeCartaGloria(gloria)
+							+ (rotuloImune.isBlank() ? "" : " (" + rotuloImune + ")")
 							+ ": só é possível repetir o próprio teste");
 		}
 		List<Integer> escolhidos = dados.isEmpty() ? escolha.indices() : dados;
@@ -8604,6 +8654,53 @@ public final class Partida {
 				alvoEhProprio);
 		maquinaCombateTripulacao.reenfileirarJogador(jogadorId);
 		continuarCombateTripulacao();
+	}
+
+	private void executarCombateTripulacaoEspecialista(
+			ContinuacaoDecisao.ContinuacaoCombateTripulacaoGloria escolha, String opcao) {
+		String jogadorId = escolha.jogadorId();
+		if (!possuiEspecialistaRerrolarLideranca(jogadorId)
+				|| !maquinaCombateTripulacao.podeUsarEspecialistaRodada(jogadorId)) {
+			throw new RegraJogoException(RegraJogoException.DECISAO_INVALIDA,
+					rotuloEspecialistaRerrolarLideranca(jogadorId)
+							+ " já usou a repetição de Liderança nesta rodada");
+		}
+		String prefixo = EfeitoCombateTripulacaoEspecialista.OPCAO_RERROLAR_LIDERANCA + "@";
+		int indice;
+		try {
+			indice = Integer.parseInt(opcao.substring(prefixo.length()).trim());
+		} catch (NumberFormatException e) {
+			throw new RegraJogoException(RegraJogoException.DECISAO_INVALIDA,
+					"Opção inválida para repetir dado de Liderança: " + opcao);
+		}
+		TestePericia original = testeTripulacaoDe(jogadorId, escolha);
+		if (indice < 0 || indice >= original.quantidadeDados()) {
+			throw new RegraJogoException(RegraJogoException.DECISAO_INVALIDA,
+					"Índice de dado inválido para repetir Liderança: " + indice);
+		}
+		if (!maquinaCombateTripulacao.consumirEspecialistaRodada(jogadorId)) {
+			throw new RegraJogoException(RegraJogoException.DECISAO_INVALIDA,
+					rotuloEspecialistaRerrolarLideranca(jogadorId)
+							+ " já usou a repetição de Liderança nesta rodada");
+		}
+		TestePericia repetido = repetirTesteComNovoId(
+				ArmasEspeciais.repetirDados(original, List.of(indice), dado));
+		testesPericia.add(repetido);
+		maquinaCombateTripulacao.atualizarTestePendente(jogadorId, repetido);
+		registrarRerrolagemEspecialistaTripulacao(jogadorId, original, repetido, indice);
+		maquinaCombateTripulacao.reenfileirarJogador(jogadorId);
+		continuarCombateTripulacao();
+	}
+
+	private void registrarRerrolagemEspecialistaTripulacao(String jogadorId, TestePericia original,
+			TestePericia repetido, int indice) {
+		String rotulo = rotuloEspecialistaRerrolarLideranca(jogadorId);
+		String detalhe = rotulo + ": repetiu 1 dado do próprio teste de Liderança — dado "
+				+ (indice + 1) + " (1 uso por rodada); " + original.sucessos() + "→"
+				+ repetido.sucessos() + " sucesso(s); rolagem ["
+				+ facesDaRolagem(repetido.rolagem()) + "]";
+		registrarEventoCombate(jogadorId, "COMBATE_TRIPULACAO_ESPECIALISTA", detalhe);
+		registrarMensagemPrivada(jogadorId, detalhe);
 	}
 
 	private Carta cartaGloriaNaMao(String jogadorId, String cartaId) {
@@ -10603,6 +10700,16 @@ public final class Partida {
 		boolean oponenteImune = jogadorImuneAEfeito(oponenteId, EfeitoCarta.RERROLAR_COMBATE_DE_TRIPULACAO);
 		List<String> opcoes = new ArrayList<>();
 		LinkedHashSet<String> nomes = new LinkedHashSet<>();
+		boolean especialistaDisponivel = pedido.especialistaDisponivel()
+				&& maquinaCombateTripulacao.podeUsarEspecialistaRodada(jogadorId)
+				&& testeProprio.quantidadeDados() > 0;
+		String rotuloEspecialista = especialistaDisponivel
+				? rotuloEspecialistaRerrolarLideranca(jogadorId) : "";
+		if (especialistaDisponivel) {
+			for (int indice = 0; indice < testeProprio.quantidadeDados(); indice++) {
+				opcoes.add(EfeitoCombateTripulacaoEspecialista.OPCAO_RERROLAR_LIDERANCA + "@" + indice);
+			}
+		}
 		for (String cartaId : pedido.cartas()) {
 			Carta carta = preparacao == null ? null
 					: preparacao.cartasGloria(jogadorId).stream()
@@ -10638,14 +10745,29 @@ public final class Partida {
 			return;
 		}
 		opcoes.add(OPCAO_NAO_USAR);
-		StringBuilder descricao = new StringBuilder(String.join(", ", nomes))
-				.append(": rerrolar dados de Liderança no combate de tripulação — repetir qualquer ")
-				.append("quantidade de dados do seu teste ou do teste de ").append(oponenteId)
-				.append(". A carta é consumida ao confirmar.");
-		if (oponenteImune) {
+		StringBuilder descricao = new StringBuilder();
+		if (!nomes.isEmpty()) {
+			descricao.append(String.join(", ", nomes))
+					.append(": rerrolar dados de Liderança no combate de tripulação — repetir qualquer ")
+					.append("quantidade de dados do seu teste ou do teste de ").append(oponenteId)
+					.append(". A carta é consumida ao confirmar.");
+		}
+		if (especialistaDisponivel) {
+			if (descricao.length() > 0) {
+				descricao.append(' ');
+			}
+			descricao.append(rotuloEspecialista)
+					.append(": repetir 1 dado próprio do teste de Liderança por rodada (1 uso por rodada; ")
+					.append("sucessos atuais: ").append(testeProprio.sucessos())
+					.append("). Escolha qual dado repetir.");
+		}
+		if (oponenteImune && !nomes.isEmpty()) {
 			String rotuloImune = rotuloEspecialistaImune(oponenteId,
 					EfeitoCarta.RERROLAR_COMBATE_DE_TRIPULACAO);
-			descricao.append(" O oponente é imune a Rerrolar combate de tripulação")
+			if (descricao.length() > 0) {
+				descricao.append(' ');
+			}
+			descricao.append("O oponente é imune a Rerrolar combate de tripulação")
 					.append(rotuloImune.isBlank() ? "" : " (" + rotuloImune + ")")
 					.append(": só é possível repetir o próprio teste.");
 		}
@@ -13975,6 +14097,11 @@ public final class Partida {
 		@Override
 		public List<String> cartasGloriaRerrolarLideranca(String jogadorId) {
 			return partida.cartasGloriaRerrolarNavegacao(jogadorId, ContextoUso.COMBATE_TRIPULACAO);
+		}
+
+		@Override
+		public boolean podeRerrolarLiderancaEspecialista(String participanteId) {
+			return partida.possuiEspecialistaRerrolarLideranca(participanteId);
 		}
 	}
 

@@ -73,6 +73,7 @@ import com.dsg.nexusmod.mermar.dominio.Catalogo;
 import com.dsg.nexusmod.mermar.dominio.EfeitoCarta;
 import com.dsg.nexusmod.mermar.dominio.Partida;
 import com.dsg.nexusmod.mermar.dominio.TipoCarta;
+import com.dsg.nexusmod.mermar.dominio.efeito.especialista.EfeitoCombateTripulacaoEspecialista;
 import com.dsg.nexusmod.mermar.recursos.CatalogoXml;
 
 /**
@@ -876,6 +877,8 @@ final class TelaCombate extends JPanel implements Notificavel {
 		case "COMBATE_ARMA_ESPECIAL" -> "Uso de arma especial";
 		case "COMBATE_CASCO_REFORCADO" -> "Uso de casco reforçado";
 		case "COMBATE_ESPECIALISTA" -> "Especialista em combate";
+		case "COMBATE_TRIPULACAO_ESPECIALISTA" -> "Especialista no combate de tripulação";
+		case "COMBATE_TRIPULACAO_RERROLAGEM" -> "Rerrolagem de Liderança";
 		case "COMBATE_TRIPULACAO_FIM" -> "Combate de tripulação";
 		case "HABILIDADE_CAPITAO" -> "Habilidade de Capitão";
 		default -> {
@@ -1010,6 +1013,23 @@ final class TelaCombate extends JPanel implements Notificavel {
 		if (alvo == null || alvo.isBlank()) {
 			return null;
 		}
+		return ultimoTesteTripulacaoDe(alvo);
+	}
+
+	private ObjetoApresentacao testeTripulacaoProprio() {
+		ObjetoApresentacao tripulacao = publica.getObject("combateTripulacao").orElse(null);
+		if (tripulacao == null || meuId.isBlank()) {
+			return null;
+		}
+		String primeiro = tripulacao.getString("primeiro").orElse("");
+		String segundo = tripulacao.getString("segundo").orElse("");
+		if (!meuId.equals(primeiro) && !meuId.equals(segundo)) {
+			return null;
+		}
+		return ultimoTesteTripulacaoDe(meuId);
+	}
+
+	private ObjetoApresentacao ultimoTesteTripulacaoDe(String alvo) {
 		ObjetoApresentacao encontrado = null;
 		for (ValorApresentacao valor : publica.getArray("testesPericia")
 				.orElse(ListaApresentacao.empty()).values()) {
@@ -1026,6 +1046,26 @@ final class TelaCombate extends JPanel implements Notificavel {
 			encontrado = teste;
 		}
 		return encontrado;
+	}
+
+	private String rotuloDadoTripulacaoProprio(int indice) {
+		if (indice < 0) {
+			return "";
+		}
+		List<ObjetoApresentacao> faces = facesDoTeste(testeTripulacaoProprio());
+		return indice < faces.size() ? rotuloDado(indice, faces) : "";
+	}
+
+	private static int indiceDadoEspecialista(String opcao) {
+		String prefixo = EfeitoCombateTripulacaoEspecialista.OPCAO_RERROLAR_LIDERANCA + "@";
+		if (opcao == null || !opcao.startsWith(prefixo)) {
+			return -1;
+		}
+		try {
+			return Integer.parseInt(opcao.substring(prefixo.length()).trim());
+		} catch (NumberFormatException e) {
+			return -1;
+		}
 	}
 
 	private static List<ObjetoApresentacao> facesDoTeste(ObjetoApresentacao teste) {
@@ -1327,6 +1367,12 @@ final class TelaCombate extends JPanel implements Notificavel {
 			return "USAR " + nome;
 		}
 		if (decisaoId.startsWith(Partida.DECISAO_COMBATE_TRIPULACAO_GLORIA)
+				&& opcao.startsWith(EfeitoCombateTripulacaoEspecialista.OPCAO_RERROLAR_LIDERANCA + "@")) {
+			int indice = indiceDadoEspecialista(opcao);
+			return "REPETIR 1 DADO (MESTRE DAS ARMAS)"
+					+ (indice >= 0 ? " — DADO " + (indice + 1) : "");
+		}
+		if (decisaoId.startsWith(Partida.DECISAO_COMBATE_TRIPULACAO_GLORIA)
 				&& opcao.startsWith("CARTA-GLORIA-") && opcao.contains("@")) {
 			String nome = nomeCartaGloriaDecisao(opcao).toUpperCase(Locale.ROOT);
 			return nome + " — "
@@ -1412,6 +1458,13 @@ final class TelaCombate extends JPanel implements Notificavel {
 		}
 		if (decisaoAjusteSucessos() && Partida.OPCAO_NAO_USAR.equals(opcao)) {
 			return "Mantém o resultado original da disputa de Navegação";
+		}
+		if (decisaoId.startsWith(Partida.DECISAO_COMBATE_TRIPULACAO_GLORIA)
+				&& opcao.startsWith(EfeitoCombateTripulacaoEspecialista.OPCAO_RERROLAR_LIDERANCA + "@")) {
+			int indice = indiceDadoEspecialista(opcao);
+			String dado = rotuloDadoTripulacaoProprio(indice);
+			return "Repete 1 dado próprio do teste de Liderança (1 uso por rodada)"
+					+ (dado.isBlank() ? "" : " — " + dado);
 		}
 		if (decisaoId.startsWith(Partida.DECISAO_COMBATE_TRIPULACAO_GLORIA)
 				&& opcao.startsWith("CARTA-GLORIA-") && opcao.contains("@")) {
