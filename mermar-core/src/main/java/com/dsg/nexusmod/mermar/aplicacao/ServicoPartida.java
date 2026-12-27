@@ -4,6 +4,16 @@ import java.util.List;
 import java.util.Objects;
 import java.util.Optional;
 
+import com.dsg.nexusmod.mermar.aplicacao.caso.CasoUsoCartaPartida;
+import com.dsg.nexusmod.mermar.aplicacao.caso.CasoUsoCombatePartida;
+import com.dsg.nexusmod.mermar.aplicacao.caso.CasoUsoComandosPartida;
+import com.dsg.nexusmod.mermar.aplicacao.caso.CasoUsoCriacaoPartida;
+import com.dsg.nexusmod.mermar.aplicacao.caso.CasoUsoDecisaoPartida;
+import com.dsg.nexusmod.mermar.aplicacao.caso.CasoUsoEstadoPartida;
+import com.dsg.nexusmod.mermar.aplicacao.caso.CasoUsoPortoPartida;
+import com.dsg.nexusmod.mermar.aplicacao.caso.CasoUsoPreparacaoPartida;
+import com.dsg.nexusmod.mermar.aplicacao.caso.CasoUsoTurnoPartida;
+import com.dsg.nexusmod.mermar.aplicacao.caso.CasoUsoVisaoPartida;
 import com.dsg.nexusmod.mermar.dominio.Aleatoriedade;
 import com.dsg.nexusmod.mermar.dominio.Catalogo;
 import com.dsg.nexusmod.mermar.dominio.Combate;
@@ -12,7 +22,6 @@ import com.dsg.nexusmod.mermar.dominio.ModoCapitaes;
 import com.dsg.nexusmod.mermar.dominio.Nacao;
 import com.dsg.nexusmod.mermar.dominio.Partida;
 import com.dsg.nexusmod.mermar.dominio.PosicaoNavio;
-import com.dsg.nexusmod.mermar.dominio.Preparacao;
 import com.dsg.nexusmod.mermar.dominio.TipoNavio;
 import com.dsg.nexusmod.mermar.dominio.VisaoJogador;
 import com.dsg.nexusmod.mermar.dominio.VisaoPreparacao;
@@ -33,19 +42,40 @@ import com.dsg.nexusmod.mermar.dominio.valor.ZonaId;
  * tipadas, aplica-as ao agregado validando identidade e sequência e devolve
  * resultados/snapshots autorizados. É a mesma fachada usada pelo servidor, pelo
  * adaptador local e pela política de jogadores automáticos.
+ *
+ * <p>Mantém a API pública compatível e delega cada operação ao caso de uso da
+ * sua área em {@code aplicacao.caso}; a regra permanece em
+ * {@link Partida} e nos handlers tipados.</p>
  */
 public final class ServicoPartida {
 
-	private final Partida partida;
+	private final CasoUsoEstadoPartida estado;
+	private final CasoUsoComandosPartida comandos;
+	private final CasoUsoPreparacaoPartida preparacao;
+	private final CasoUsoDecisaoPartida decisoes;
+	private final CasoUsoTurnoPartida turno;
+	private final CasoUsoCartaPartida cartas;
+	private final CasoUsoPortoPartida porto;
+	private final CasoUsoCombatePartida combate;
+	private final CasoUsoVisaoPartida visoes;
 
 	public ServicoPartida(Partida partida) {
-		this.partida = Objects.requireNonNull(partida, "partida é obrigatória");
+		Objects.requireNonNull(partida, "partida é obrigatória");
+		this.estado = new CasoUsoEstadoPartida(partida);
+		this.comandos = new CasoUsoComandosPartida(partida);
+		this.preparacao = new CasoUsoPreparacaoPartida(comandos);
+		this.decisoes = new CasoUsoDecisaoPartida(comandos);
+		this.turno = new CasoUsoTurnoPartida(comandos);
+		this.cartas = new CasoUsoCartaPartida(comandos);
+		this.porto = new CasoUsoPortoPartida(comandos);
+		this.combate = new CasoUsoCombatePartida(comandos, decisoes);
+		this.visoes = new CasoUsoVisaoPartida(partida);
 	}
 
 	public static ServicoPartida novo(String partidaId, List<String> jogadores, Catalogo catalogo,
 			Aleatoriedade aleatoriedade, ModoCapitaes modoCapitaes, boolean cardDrafting) {
-		Preparacao preparacao = new Preparacao(catalogo, jogadores, aleatoriedade, modoCapitaes, cardDrafting);
-		return new ServicoPartida(new Partida(partidaId, jogadores, preparacao));
+		return new ServicoPartida(CasoUsoCriacaoPartida.criar(partidaId, jogadores, catalogo,
+				aleatoriedade, modoCapitaes, cardDrafting));
 	}
 
 	/** Sobrecarga tipada (D-022) da criação de serviço. */
@@ -60,395 +90,359 @@ public final class ServicoPartida {
 	}
 
 	public Partida partida() {
-		return partida;
+		return estado.partida();
 	}
 
 	public String id() {
-		return partida.id();
+		return estado.id();
 	}
 
 	public List<String> jogadores() {
-		return partida.jogadores();
+		return estado.jogadores();
 	}
 
 	public long versao() {
-		return partida.versao();
+		return estado.versao();
 	}
 
 	public boolean encerrada() {
-		return partida.encerrada();
+		return estado.encerrada();
 	}
 
 	public ResultadoJogo executar(String jogadorId, long sequencia, IntencaoJogo intencao) {
-		Objects.requireNonNull(intencao, "intenção é obrigatória");
-		return ResultadoJogo.de(partida.aplicarComandoTipado(jogadorId, sequencia, intencao.tipada()));
+		return comandos.executar(jogadorId, sequencia, intencao);
 	}
 
 	/** Sobrecarga tipada (D-022) de execução de intenção. */
 	public ResultadoJogo executar(JogadorId jogadorId, long sequencia, IntencaoJogo intencao) {
-		Objects.requireNonNull(jogadorId, "jogador é obrigatório");
-		return executar(jogadorId.value(), sequencia, intencao);
+		return comandos.executar(jogadorId, sequencia, intencao);
 	}
 
 	public ResultadoJogo executar(String jogadorId, long sequencia, String acao) {
-		return executar(jogadorId, sequencia, IntencaoJogo.de(
-				com.dsg.nexusmod.mermar.dominio.ComandoJogo.deAcao(acao)));
+		return comandos.executar(jogadorId, sequencia, acao);
 	}
 
 	// Preparação, draft e sucessão
 	public ResultadoJogo escolherNavio(String jogadorId, long sequencia, TipoNavio navio) {
-		return executar(jogadorId, sequencia, IntencaoJogo.escolherNavio(navio));
+		return preparacao.escolherNavio(jogadorId, sequencia, navio);
 	}
 
 	/** Sobrecarga tipada (D-022) de escolha de embarcação. */
 	public ResultadoJogo escolherNavio(JogadorId jogadorId, long sequencia, TipoNavio navio) {
-		Objects.requireNonNull(jogadorId, "jogador é obrigatório");
-		return escolherNavio(jogadorId.value(), sequencia, navio);
+		return preparacao.escolherNavio(jogadorId, sequencia, navio);
 	}
 
 	public ResultadoJogo escolherNavio(String jogadorId, long sequencia, String capitaoId, TipoNavio navio) {
-		return executar(jogadorId, sequencia, IntencaoJogo.escolherNavio(capitaoId, navio));
+		return preparacao.escolherNavio(jogadorId, sequencia, capitaoId, navio);
 	}
 
 	/** Sobrecarga tipada (D-022) de escolha de embarcação com capitão. */
 	public ResultadoJogo escolherNavio(JogadorId jogadorId, long sequencia, CapitaoId capitaoId,
 			TipoNavio navio) {
-		Objects.requireNonNull(jogadorId, "jogador é obrigatório");
-		Objects.requireNonNull(capitaoId, "capitão é obrigatório");
-		return escolherNavio(jogadorId.value(), sequencia, capitaoId.value(), navio);
+		return preparacao.escolherNavio(jogadorId, sequencia, capitaoId, navio);
 	}
 
 	public ResultadoJogo escolherCapitaoDraft(String jogadorId, long sequencia, String capitaoId) {
-		return executar(jogadorId, sequencia, IntencaoJogo.escolherCapitaoDraft(capitaoId));
+		return preparacao.escolherCapitaoDraft(jogadorId, sequencia, capitaoId);
 	}
 
 	/** Sobrecarga tipada (D-022) de escolha de capitão no draft. */
 	public ResultadoJogo escolherCapitaoDraft(JogadorId jogadorId, long sequencia, CapitaoId capitaoId) {
-		Objects.requireNonNull(jogadorId, "jogador é obrigatório");
-		Objects.requireNonNull(capitaoId, "capitão é obrigatório");
-		return escolherCapitaoDraft(jogadorId.value(), sequencia, capitaoId.value());
+		return preparacao.escolherCapitaoDraft(jogadorId, sequencia, capitaoId);
 	}
 
 	public ResultadoJogo escolherSucessor(String jogadorId, long sequencia, String capitaoId, TipoNavio navio) {
-		return executar(jogadorId, sequencia, IntencaoJogo.escolherSucessor(capitaoId, navio));
+		return preparacao.escolherSucessor(jogadorId, sequencia, capitaoId, navio);
 	}
 
 	/** Sobrecarga tipada (D-022) de escolha de sucessor. */
 	public ResultadoJogo escolherSucessor(JogadorId jogadorId, long sequencia, CapitaoId capitaoId,
 			TipoNavio navio) {
-		Objects.requireNonNull(jogadorId, "jogador é obrigatório");
-		Objects.requireNonNull(capitaoId, "capitão é obrigatório");
-		return escolherSucessor(jogadorId.value(), sequencia, capitaoId.value(), navio);
+		return preparacao.escolherSucessor(jogadorId, sequencia, capitaoId, navio);
 	}
 
 	public ResultadoJogo escolherEvento(String jogadorId, long sequencia, String eventoId) {
-		return executar(jogadorId, sequencia, IntencaoJogo.escolherEvento(eventoId));
+		return preparacao.escolherEvento(jogadorId, sequencia, eventoId);
 	}
 
 	/** Sobrecarga tipada (D-022) de escolha de evento. */
 	public ResultadoJogo escolherEvento(JogadorId jogadorId, long sequencia, EventoId eventoId) {
-		Objects.requireNonNull(jogadorId, "jogador é obrigatório");
-		Objects.requireNonNull(eventoId, "evento é obrigatório");
-		return escolherEvento(jogadorId.value(), sequencia, eventoId.value());
+		return preparacao.escolherEvento(jogadorId, sequencia, eventoId);
 	}
 
 	// Decisões, turno, movimento e encerramento
 	public ResultadoJogo confirmarResumo(String jogadorId, long sequencia, String resumoId) {
-		return executar(jogadorId, sequencia, IntencaoJogo.confirmarResumo(resumoId));
+		return decisoes.confirmarResumo(jogadorId, sequencia, resumoId);
 	}
 
 	public ResultadoJogo resolverDecisao(String jogadorId, long sequencia, String decisaoId, String opcao) {
-		return resolverDecisao(jogadorId, sequencia, decisaoId, opcao, List.of());
+		return decisoes.resolverDecisao(jogadorId, sequencia, decisaoId, opcao);
 	}
 
 	public ResultadoJogo resolverDecisao(String jogadorId, long sequencia, String decisaoId, String opcao,
 			List<Integer> dados) {
-		return executar(jogadorId, sequencia, IntencaoJogo.resolverDecisao(decisaoId, opcao, dados));
+		return decisoes.resolverDecisao(jogadorId, sequencia, decisaoId, opcao, dados);
 	}
 
 	/** Sobrecarga tipada (D-022) de resolução de decisão. */
 	public ResultadoJogo resolverDecisao(JogadorId jogadorId, long sequencia, DecisaoId decisaoId, String opcao) {
-		return resolverDecisao(jogadorId, sequencia, decisaoId, opcao, List.of());
+		return decisoes.resolverDecisao(jogadorId, sequencia, decisaoId, opcao);
 	}
 
 	/** Sobrecarga tipada (D-022) de resolução de decisão. */
 	public ResultadoJogo resolverDecisao(JogadorId jogadorId, long sequencia, DecisaoId decisaoId, String opcao,
 			List<Integer> dados) {
-		Objects.requireNonNull(jogadorId, "jogador é obrigatório");
-		Objects.requireNonNull(decisaoId, "decisão é obrigatória");
-		return resolverDecisao(jogadorId.value(), sequencia, decisaoId.value(), opcao, dados);
+		return decisoes.resolverDecisao(jogadorId, sequencia, decisaoId, opcao, dados);
 	}
 
 	public ResultadoJogo mover(String jogadorId, long sequencia, String zonaId) {
-		return mover(jogadorId, sequencia, zonaId, null);
+		return turno.mover(jogadorId, sequencia, zonaId);
 	}
 
 	public ResultadoJogo mover(String jogadorId, long sequencia, String zonaId, String portoId) {
-		return executar(jogadorId, sequencia, IntencaoJogo.mover(zonaId, portoId));
+		return turno.mover(jogadorId, sequencia, zonaId, portoId);
 	}
 
 	/** Sobrecarga tipada (D-022) de movimento. */
 	public ResultadoJogo mover(JogadorId jogadorId, long sequencia, ZonaId zonaId) {
-		return mover(jogadorId, sequencia, zonaId, null);
+		return turno.mover(jogadorId, sequencia, zonaId);
 	}
 
 	/** Sobrecarga tipada (D-022) de movimento com porto opcional. */
 	public ResultadoJogo mover(JogadorId jogadorId, long sequencia, ZonaId zonaId, PortoId portoId) {
-		Objects.requireNonNull(jogadorId, "jogador é obrigatório");
-		Objects.requireNonNull(zonaId, "zona é obrigatória");
-		return mover(jogadorId.value(), sequencia, zonaId.value(), portoId == null ? null : portoId.value());
+		return turno.mover(jogadorId, sequencia, zonaId, portoId);
 	}
 
 	public ResultadoJogo rastrear(String jogadorId, long sequencia, String alvo) {
-		return executar(jogadorId, sequencia, IntencaoJogo.rastrear(alvo));
+		return turno.rastrear(jogadorId, sequencia, alvo);
 	}
 
 	public ResultadoJogo investigarRumor(String jogadorId, long sequencia, String rumorId) {
-		return executar(jogadorId, sequencia, IntencaoJogo.investigarRumor(rumorId));
+		return turno.investigarRumor(jogadorId, sequencia, rumorId);
 	}
 
 	public ResultadoJogo passar(String jogadorId, long sequencia) {
-		return executar(jogadorId, sequencia, IntencaoJogo.passar());
+		return turno.passar(jogadorId, sequencia);
 	}
 
 	public ResultadoJogo usarCartaGloria(String jogadorId, long sequencia, String cartaId) {
-		return executar(jogadorId, sequencia, IntencaoJogo.usarCartaGloria(cartaId));
+		return cartas.usarCartaGloria(jogadorId, sequencia, cartaId);
 	}
 
 	/** Sobrecarga tipada (D-022) de uso de carta de glória. */
 	public ResultadoJogo usarCartaGloria(JogadorId jogadorId, long sequencia, CartaId cartaId) {
-		Objects.requireNonNull(jogadorId, "jogador é obrigatório");
-		Objects.requireNonNull(cartaId, "carta é obrigatória");
-		return usarCartaGloria(jogadorId.value(), sequencia, cartaId.value());
+		return cartas.usarCartaGloria(jogadorId, sequencia, cartaId);
 	}
 
 	public ResultadoJogo aposentar(String jogadorId, long sequencia) {
-		return executar(jogadorId, sequencia, IntencaoJogo.aposentar());
+		return turno.aposentar(jogadorId, sequencia);
 	}
 
 	public ResultadoJogo declararVitoria(String jogadorId, long sequencia) {
-		return executar(jogadorId, sequencia, IntencaoJogo.declararVitoria());
+		return turno.declararVitoria(jogadorId, sequencia);
 	}
 
 	public ResultadoJogo aplicarSaque(String jogadorId, long sequencia, String modo) {
-		return executar(jogadorId, sequencia, IntencaoJogo.aplicarSaque(modo));
+		return turno.aplicarSaque(jogadorId, sequencia, modo);
 	}
 
 	public ResultadoJogo pagarPerdao(String jogadorId, long sequencia, String eventoId, Nacao nacao) {
-		return executar(jogadorId, sequencia, IntencaoJogo.pagarPerdao(eventoId, nacao));
+		return turno.pagarPerdao(jogadorId, sequencia, eventoId, nacao);
 	}
 
 	/** Sobrecarga tipada (D-022) de pagamento de perdão. */
 	public ResultadoJogo pagarPerdao(JogadorId jogadorId, long sequencia, EventoId eventoId, Nacao nacao) {
-		Objects.requireNonNull(jogadorId, "jogador é obrigatório");
-		Objects.requireNonNull(eventoId, "evento é obrigatório");
-		return pagarPerdao(jogadorId.value(), sequencia, eventoId.value(), nacao);
+		return turno.pagarPerdao(jogadorId, sequencia, eventoId, nacao);
 	}
 
 	public ResultadoJogo enterrarOuro(String jogadorId, long sequencia, int quantidade) {
-		return executar(jogadorId, sequencia, IntencaoJogo.enterrarOuro(quantidade));
+		return turno.enterrarOuro(jogadorId, sequencia, quantidade);
 	}
 
 	/** Sobrecarga tipada (D-022) de enterro de ouro. */
 	public ResultadoJogo enterrarOuro(JogadorId jogadorId, long sequencia, Ouro quantidade) {
-		Objects.requireNonNull(jogadorId, "jogador é obrigatório");
-		Objects.requireNonNull(quantidade, "quantidade é obrigatória");
-		return enterrarOuro(jogadorId.value(), sequencia, quantidade.value());
+		return turno.enterrarOuro(jogadorId, sequencia, quantidade);
 	}
 
 	// Porto, comércio, estaleiro, rumores e missões
 	public ResultadoJogo abrirAcaoPorto(String jogadorId, long sequencia) {
-		return executar(jogadorId, sequencia, IntencaoJogo.abrirAcaoPorto());
+		return porto.abrirAcaoPorto(jogadorId, sequencia);
 	}
 
 	public ResultadoJogo vender(String jogadorId, long sequencia, List<String> cargas) {
-		return executar(jogadorId, sequencia, IntencaoJogo.vender(cargas));
+		return porto.vender(jogadorId, sequencia, cargas);
 	}
 
 	public ResultadoJogo consultarOfertaCompra(String jogadorId, long sequencia) {
-		return executar(jogadorId, sequencia, IntencaoJogo.consultarOfertaCompra());
+		return porto.consultarOfertaCompra(jogadorId, sequencia);
 	}
 
 	public ResultadoJogo comprar(String jogadorId, long sequencia, List<String> cargas) {
-		return executar(jogadorId, sequencia, IntencaoJogo.comprar(cargas));
+		return porto.comprar(jogadorId, sequencia, cargas);
 	}
 
 	public ResultadoJogo comprarNavio(String jogadorId, long sequencia, TipoNavio tipo) {
-		return executar(jogadorId, sequencia, IntencaoJogo.comprarNavio(tipo));
+		return porto.comprarNavio(jogadorId, sequencia, tipo);
 	}
 
 	public ResultadoJogo reparar(String jogadorId, long sequencia, LocalImpacto local, int pontos) {
-		return executar(jogadorId, sequencia, IntencaoJogo.reparar(local, pontos));
+		return porto.reparar(jogadorId, sequencia, local, pontos);
 	}
 
 	public ResultadoJogo comprarModificacao(String jogadorId, long sequencia) {
-		return executar(jogadorId, sequencia, IntencaoJogo.comprarModificacao());
+		return porto.comprarModificacao(jogadorId, sequencia);
 	}
 
 	public ResultadoJogo reativarCasco(String jogadorId, long sequencia) {
-		return executar(jogadorId, sequencia, IntencaoJogo.reativarCasco());
+		return porto.reativarCasco(jogadorId, sequencia);
 	}
 
 	public ResultadoJogo armaEspecial(String jogadorId, long sequencia, String operacao, String armaId) {
-		return executar(jogadorId, sequencia, IntencaoJogo.armaEspecial(operacao, armaId));
+		return porto.armaEspecial(jogadorId, sequencia, operacao, armaId);
 	}
 
 	public ResultadoJogo recrutarTestar(String jogadorId, long sequencia) {
-		return executar(jogadorId, sequencia, IntencaoJogo.recrutarTestar());
+		return porto.recrutarTestar(jogadorId, sequencia);
 	}
 
 	public ResultadoJogo recrutarConfirmar(String jogadorId, long sequencia, int tripulantes) {
-		return executar(jogadorId, sequencia, IntencaoJogo.recrutarConfirmar(tripulantes));
+		return porto.recrutarConfirmar(jogadorId, sequencia, tripulantes);
 	}
 
 	public ResultadoJogo recrutarCancelar(String jogadorId, long sequencia) {
-		return executar(jogadorId, sequencia, IntencaoJogo.recrutarCancelar());
+		return porto.recrutarCancelar(jogadorId, sequencia);
 	}
 
 	public ResultadoJogo obterRumor(String jogadorId, long sequencia) {
-		return executar(jogadorId, sequencia, IntencaoJogo.obterRumor());
+		return porto.obterRumor(jogadorId, sequencia);
 	}
 
 	public ResultadoJogo investigarRumorNoPorto(String jogadorId, long sequencia) {
-		return executar(jogadorId, sequencia, IntencaoJogo.investigarRumorNoPorto());
+		return porto.investigarRumorNoPorto(jogadorId, sequencia);
 	}
 
 	public ResultadoJogo reivindicarMissao(String jogadorId, long sequencia, String missaoId) {
-		return executar(jogadorId, sequencia, IntencaoJogo.reivindicarMissao(missaoId));
+		return porto.reivindicarMissao(jogadorId, sequencia, missaoId);
 	}
 
 	public ResultadoJogo progressoMissao(String jogadorId, long sequencia, String missaoId) {
-		return executar(jogadorId, sequencia, IntencaoJogo.progressoMissao(missaoId));
+		return porto.progressoMissao(jogadorId, sequencia, missaoId);
 	}
 
 	public ResultadoJogo concluirMissao(String jogadorId, long sequencia, String missaoId) {
-		return executar(jogadorId, sequencia, IntencaoJogo.concluirMissao(missaoId));
+		return porto.concluirMissao(jogadorId, sequencia, missaoId);
 	}
 
 	public ResultadoJogo contratarEspecialista(String jogadorId, long sequencia, String cartaId) {
-		return executar(jogadorId, sequencia, IntencaoJogo.contratarEspecialista(cartaId));
+		return porto.contratarEspecialista(jogadorId, sequencia, cartaId);
 	}
 
 	/** Sobrecarga tipada (D-022) de contratação de especialista. */
 	public ResultadoJogo contratarEspecialista(JogadorId jogadorId, long sequencia, CartaId cartaId) {
-		Objects.requireNonNull(jogadorId, "jogador é obrigatório");
-		Objects.requireNonNull(cartaId, "carta é obrigatória");
-		return contratarEspecialista(jogadorId.value(), sequencia, cartaId.value());
+		return porto.contratarEspecialista(jogadorId, sequencia, cartaId);
 	}
 
 	// Combate (decisões e disponibilidade autoritativa)
 	public ResultadoJogo declararCombate(String jogadorId, long sequencia, String decisaoId, String opcao) {
-		return resolverDecisao(jogadorId, sequencia, decisaoId, opcao);
+		return combate.declararCombate(jogadorId, sequencia, decisaoId, opcao);
 	}
 
 	public ResultadoJogo declararCombate(String jogadorId, long sequencia, String decisaoId, String opcao,
 			List<Integer> dados) {
-		return resolverDecisao(jogadorId, sequencia, decisaoId, opcao, dados);
+		return combate.declararCombate(jogadorId, sequencia, decisaoId, opcao, dados);
 	}
 
 	public Combate iniciarCombateNaval(String agressorId, String defensorId) {
-		return partida.iniciarCombateNaval(agressorId, defensorId);
+		return combate.iniciarCombateNaval(agressorId, defensorId);
 	}
 
 	/** Sobrecarga tipada (D-022) de início de combate naval entre jogadores. */
 	public Combate iniciarCombateNaval(JogadorId agressorId, JogadorId defensorId) {
-		Objects.requireNonNull(agressorId, "agressor é obrigatório");
-		Objects.requireNonNull(defensorId, "defensor é obrigatório");
-		return iniciarCombateNaval(agressorId.value(), defensorId.value());
+		return combate.iniciarCombateNaval(agressorId, defensorId);
 	}
 
 	public Combate iniciarCombate(String agressorId, String defensorId) {
-		return partida.iniciarCombate(agressorId, defensorId);
+		return combate.iniciarCombate(agressorId, defensorId);
 	}
 
 	/** Sobrecarga tipada (D-022) de início de combate entre jogadores. */
 	public Combate iniciarCombate(JogadorId agressorId, JogadorId defensorId) {
-		Objects.requireNonNull(agressorId, "agressor é obrigatório");
-		Objects.requireNonNull(defensorId, "defensor é obrigatório");
-		return iniciarCombate(agressorId.value(), defensorId.value());
+		return combate.iniciarCombate(agressorId, defensorId);
 	}
 
 	// Consultas autorizadas
 	public VisaoJogador visaoPara(String jogadorId) {
-		return partida.visaoPara(jogadorId);
+		return visoes.visaoPara(jogadorId);
 	}
 
 	/** Sobrecarga tipada (D-022) de consulta autorizada. */
 	public VisaoJogador visaoPara(JogadorId jogadorId) {
-		Objects.requireNonNull(jogadorId, "jogador é obrigatório");
-		return visaoPara(jogadorId.value());
+		return visoes.visaoPara(jogadorId);
 	}
 
 	public VisaoPublica visaoPublicaPara(String jogadorId) {
-		return partida.visaoPublicaPara(jogadorId);
+		return visoes.visaoPublicaPara(jogadorId);
 	}
 
 	/** Sobrecarga tipada (D-022) de consulta autorizada. */
 	public VisaoPublica visaoPublicaPara(JogadorId jogadorId) {
-		Objects.requireNonNull(jogadorId, "jogador é obrigatório");
-		return visaoPublicaPara(jogadorId.value());
+		return visoes.visaoPublicaPara(jogadorId);
 	}
 
 	public VisaoPrivada visaoPrivadaPara(String jogadorId) {
-		return partida.visaoPrivadaPara(jogadorId);
+		return visoes.visaoPrivadaPara(jogadorId);
 	}
 
 	/** Sobrecarga tipada (D-022) de consulta autorizada. */
 	public VisaoPrivada visaoPrivadaPara(JogadorId jogadorId) {
-		Objects.requireNonNull(jogadorId, "jogador é obrigatório");
-		return visaoPrivadaPara(jogadorId.value());
+		return visoes.visaoPrivadaPara(jogadorId);
 	}
 
 	public Optional<VisaoPreparacao> preparacaoPara(String jogadorId) {
-		return partida.preparacao() == null ? Optional.empty()
-				: Optional.of(partida.preparacao().visaoPara(jogadorId));
+		return visoes.preparacaoPara(jogadorId);
 	}
 
 	/** Sobrecarga tipada (D-022) de consulta autorizada. */
 	public Optional<VisaoPreparacao> preparacaoPara(JogadorId jogadorId) {
-		Objects.requireNonNull(jogadorId, "jogador é obrigatório");
-		return preparacaoPara(jogadorId.value());
+		return visoes.preparacaoPara(jogadorId);
 	}
 
 	public Optional<Partida.DecisaoPendente> decisaoPendente() {
-		return Optional.ofNullable(partida.decisaoPendente());
+		return visoes.decisaoPendente();
 	}
 
 	public Optional<Partida.ResumoInicioTurno> resumoInicioTurno(String jogadorId) {
-		return partida.resumoInicioTurno(jogadorId);
+		return visoes.resumoInicioTurno(jogadorId);
 	}
 
 	/** Sobrecarga tipada (D-022) de consulta autorizada. */
 	public Optional<Partida.ResumoInicioTurno> resumoInicioTurno(JogadorId jogadorId) {
-		Objects.requireNonNull(jogadorId, "jogador é obrigatório");
-		return resumoInicioTurno(jogadorId.value());
+		return visoes.resumoInicioTurno(jogadorId);
 	}
 
 	public List<PosicaoNavio> destinosMovimento(String jogadorId) {
-		return partida.destinosMovimento(jogadorId);
+		return visoes.destinosMovimento(jogadorId);
 	}
 
 	/** Sobrecarga tipada (D-022) de consulta autorizada. */
 	public List<PosicaoNavio> destinosMovimento(JogadorId jogadorId) {
-		Objects.requireNonNull(jogadorId, "jogador é obrigatório");
-		return destinosMovimento(jogadorId.value());
+		return visoes.destinosMovimento(jogadorId);
 	}
 
 	public int acoesRestantes() {
-		return partida.acoesRestantes();
+		return visoes.acoesRestantes();
 	}
 
 	public String jogadorAtivo() {
-		return partida.jogadorAtivo();
+		return visoes.jogadorAtivo();
 	}
 
 	public long ultimaSequencia(String jogadorId) {
-		return partida.ultimaSequencia(jogadorId);
+		return visoes.ultimaSequencia(jogadorId);
 	}
 
 	/** Sobrecarga tipada (D-022) de consulta autorizada. */
 	public long ultimaSequencia(JogadorId jogadorId) {
-		Objects.requireNonNull(jogadorId, "jogador é obrigatório");
-		return ultimaSequencia(jogadorId.value());
+		return visoes.ultimaSequencia(jogadorId);
 	}
 }

@@ -5,6 +5,9 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 
+import com.dsg.nexusmod.mermar.dominio.erro.CodigoErro;
+import com.dsg.nexusmod.mermar.dominio.erro.ErroDominio;
+
 /**
  * Sala de espera com identidade dos participantes, prontidão e limites de
  * jogadores. Os limites vêm da configuração do plugin enquanto o intervalo
@@ -61,20 +64,26 @@ public final class Sala {
 	private MembroSala adicionarParticipante(String nome, String novoId, String tokenReconexao, boolean pronto,
 			boolean conectado) {
 		if (estado != Estado.AGUARDANDO) {
-			throw new RegraJogoException(RegraJogoException.PARTIDA_JA_INICIADA,
-					"A partida já foi iniciada; entrada de novo jogador não é permitida");
+			throw ErroDominio.de(CodigoErro.PARTIDA_JA_INICIADA,
+					"A partida já foi iniciada; entrada de novo jogador não é permitida")
+					.comContexto("sala", id)
+					.paraRegraJogoException();
 		}
 		String nomeLimpo = exigirTexto(nome, "nome do jogador").trim();
 		String idLimpo = exigirTexto(novoId, "id do jogador");
 		String tokenLimpo = exigirTexto(tokenReconexao, "token de reconexão");
 		if (membros.containsKey(idLimpo)) {
-			throw new RegraJogoException(RegraJogoException.JOGADOR_DUPLICADO,
-					"Já existe um participante com a identificação " + idLimpo);
+			throw ErroDominio.de(CodigoErro.JOGADOR_DUPLICADO,
+					"Já existe um participante com a identificação " + idLimpo)
+					.comContexto("jogador", idLimpo)
+					.paraRegraJogoException();
 		}
 		if (membros.size() >= limiteMaximo) {
-			throw new RegraJogoException(RegraJogoException.SALA_CHEIA,
+			throw ErroDominio.de(CodigoErro.SALA_CHEIA,
 					"Sala cheia: máximo de " + limiteMaximo
-							+ " participantes (intervalo provisório a confirmar)");
+							+ " participantes (intervalo provisório a confirmar)")
+					.comContexto("limiteMaximo", String.valueOf(limiteMaximo))
+					.paraRegraJogoException();
 		}
 		MembroSala membro = new MembroSala(idLimpo, nomeLimpo, false, pronto, conectado, tokenLimpo);
 		membros.put(idLimpo, membro);
@@ -84,8 +93,10 @@ public final class Sala {
 	public synchronized MembroSala reconectar(String jogadorId, String tokenReconexao) {
 		MembroSala membro = membros.get(jogadorId);
 		if (membro == null || tokenReconexao == null || !membro.tokenReconexao().equals(tokenReconexao)) {
-			throw new RegraJogoException(RegraJogoException.IDENTIDADE_INVALIDA,
-					"Identificação ou token de reconexão inválido");
+			throw ErroDominio.de(CodigoErro.IDENTIDADE_INVALIDA,
+					"Identificação ou token de reconexão inválido")
+					.comContexto("jogador", jogadorId)
+					.paraRegraJogoException();
 		}
 		MembroSala atualizado = membro.comConectado(true);
 		membros.put(jogadorId, atualizado);
@@ -99,8 +110,10 @@ public final class Sala {
 
 	public synchronized void definirPronto(String jogadorId, boolean pronto) {
 		if (estado != Estado.AGUARDANDO) {
-			throw new RegraJogoException(RegraJogoException.PARTIDA_JA_INICIADA,
-					"Não é possível alterar a prontidão após o início da partida");
+			throw ErroDominio.de(CodigoErro.PARTIDA_JA_INICIADA,
+					"Não é possível alterar a prontidão após o início da partida")
+					.comContexto("sala", id)
+					.paraRegraJogoException();
 		}
 		MembroSala membro = membroObrigatorio(jogadorId);
 		membros.put(jogadorId, membro.comPronto(pronto));
@@ -117,28 +130,38 @@ public final class Sala {
 
 	public synchronized void validarInicio(String solicitanteId) {
 		if (!anfitriaoId.equals(solicitanteId)) {
-			throw new RegraJogoException(RegraJogoException.NAO_ANFITRIAO,
-					"Somente o anfitrião pode iniciar a partida");
+			throw ErroDominio.de(CodigoErro.NAO_ANFITRIAO,
+					"Somente o anfitrião pode iniciar a partida")
+					.comContexto("solicitante", solicitanteId)
+					.paraRegraJogoException();
 		}
 		if (estado != Estado.AGUARDANDO) {
-			throw new RegraJogoException(RegraJogoException.INICIO_INVALIDO, "A partida já foi iniciada");
+			throw ErroDominio.de(CodigoErro.INICIO_INVALIDO, "A partida já foi iniciada")
+					.comContexto("sala", id)
+					.paraRegraJogoException();
 		}
 		int quantidade = membros.size();
 		if (quantidade < limiteMinimo || quantidade > limiteMaximo) {
-			throw new RegraJogoException(RegraJogoException.INICIO_INVALIDO,
+			throw ErroDominio.de(CodigoErro.INICIO_INVALIDO,
 					"Início recusado: quantidade de participantes " + quantidade
 							+ " fora do intervalo configurado (" + limiteMinimo + "–" + limiteMaximo
-							+ ", provisório a confirmar)");
+							+ ", provisório a confirmar)")
+					.comContexto("quantidade", String.valueOf(quantidade))
+					.paraRegraJogoException();
 		}
 		boolean todosProntos = membros.values().stream().allMatch(MembroSala::pronto);
 		if (!todosProntos) {
-			throw new RegraJogoException(RegraJogoException.INICIO_INVALIDO,
-					"Início recusado: todos os participantes precisam estar prontos");
+			throw ErroDominio.de(CodigoErro.INICIO_INVALIDO,
+					"Início recusado: todos os participantes precisam estar prontos")
+					.comContexto("sala", id)
+					.paraRegraJogoException();
 		}
 		boolean todosConectados = membros.values().stream().allMatch(MembroSala::conectado);
 		if (!todosConectados) {
-			throw new RegraJogoException(RegraJogoException.INICIO_INVALIDO,
-					"Início recusado: todos os participantes precisam estar conectados");
+			throw ErroDominio.de(CodigoErro.INICIO_INVALIDO,
+					"Início recusado: todos os participantes precisam estar conectados")
+					.comContexto("sala", id)
+					.paraRegraJogoException();
 		}
 	}
 
@@ -200,15 +223,19 @@ public final class Sala {
 	private MembroSala membroObrigatorio(String jogadorId) {
 		MembroSala membro = jogadorId == null ? null : membros.get(jogadorId);
 		if (membro == null) {
-			throw new RegraJogoException(RegraJogoException.JOGADOR_DESCONHECIDO,
-					"Jogador não pertence à sala: " + jogadorId);
+			throw ErroDominio.de(CodigoErro.JOGADOR_DESCONHECIDO,
+					"Jogador não pertence à sala: " + jogadorId)
+					.comContexto("jogador", jogadorId)
+					.paraRegraJogoException();
 		}
 		return membro;
 	}
 
 	private static String exigirTexto(String valor, String campo) {
 		if (valor == null || valor.isBlank()) {
-			throw new RegraJogoException(RegraJogoException.NOME_INVALIDO, campo + " é obrigatório");
+			throw ErroDominio.de(CodigoErro.NOME_INVALIDO, campo + " é obrigatório")
+					.comContexto("campo", campo)
+					.paraRegraJogoException();
 		}
 		return valor;
 	}

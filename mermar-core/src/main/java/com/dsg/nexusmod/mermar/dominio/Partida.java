@@ -45,6 +45,8 @@ import com.dsg.nexusmod.mermar.dominio.efeito.contexto.ContextoEfeitoPartida;
 import com.dsg.nexusmod.mermar.dominio.efeito.especialista.*;
 import com.dsg.nexusmod.mermar.dominio.efeito.modificacao.*;
 import com.dsg.nexusmod.mermar.dominio.efeito.npc.*;
+import com.dsg.nexusmod.mermar.dominio.erro.CodigoErro;
+import com.dsg.nexusmod.mermar.dominio.erro.ErroDominio;
 import com.dsg.nexusmod.mermar.dominio.estado.EfeitosPersistentes;
 import com.dsg.nexusmod.mermar.dominio.estado.EstadoEmbarcacao;
 import com.dsg.nexusmod.mermar.dominio.estado.EstadoEventos;
@@ -66,6 +68,10 @@ import com.dsg.nexusmod.mermar.dominio.json.ObjetoJson;
 import com.dsg.nexusmod.mermar.dominio.json.TextoJson;
 import com.dsg.nexusmod.mermar.dominio.json.ValorJson;
 import com.dsg.nexusmod.mermar.dominio.projecao.Projecoes;
+import com.dsg.nexusmod.mermar.dominio.testes.AcoesModoTeste;
+import com.dsg.nexusmod.mermar.dominio.testes.HarnessModoTeste;
+import com.dsg.nexusmod.mermar.dominio.testes.ModoTeste;
+import com.dsg.nexusmod.mermar.dominio.testes.PortaModoTeste;
 
 /**
  * Estado canônico mínimo de uma partida iniciada. Valida a identidade do
@@ -77,9 +83,9 @@ public final class Partida {
 
 	public static final String ACAO_RESOLVER_DECISAO = "RESOLVER_DECISAO";
 	public static final String ACAO_CONFIRMAR_RESUMO = "CONFIRMAR_RESUMO";
-	public static final String ACAO_ESCOLHER_EVENTO = "ESCOLHER_EVENTO";
-	public static final String ACAO_ADICIONAR_CARTA_TESTE = "ADICIONAR_CARTA_TESTE";
-	public static final String ACAO_ADICIONAR_RECURSO_TESTE = "ADICIONAR_RECURSO_TESTE";
+	public static final String ACAO_ESCOLHER_EVENTO = AcoesModoTeste.ESCOLHER_EVENTO;
+	public static final String ACAO_ADICIONAR_CARTA_TESTE = AcoesModoTeste.ADICIONAR_CARTA_TESTE;
+	public static final String ACAO_ADICIONAR_RECURSO_TESTE = AcoesModoTeste.ADICIONAR_RECURSO_TESTE;
 	public static final String EVENTO_DEMANDA_TROCADA = "DEMANDA_TROCADA";
 	public static final String EVENTO_MISSAO_REVELADA = "MISSAO_REVELADA";
 	public static final String ACAO_MOVER = "MOVER";
@@ -610,7 +616,9 @@ public final class Partida {
 	private final Map<String, ObjetoJson> relatoriosAtaqueMercante = new LinkedHashMap<>();
 	private Rodada rodadaAtual;
 	private Turno turnoAtual;
-	private boolean modoTeste;
+	private final ModoTeste modoTeste = new ModoTeste();
+	private final HarnessModoTeste harnessModoTeste = new HarnessModoTeste(modoTeste,
+			new PortaModoTestePartida(this));
 	private List<Carta> selecaoEventoPendente = List.of();
 	private AcaoPorto acaoPortoAtual;
 	private RecrutamentoPendente recrutamentoPendente;
@@ -874,11 +882,14 @@ public final class Partida {
 	private ValidacaoBaseComando validarComandoBase(String jogadorId, long sequencia, ObjetoJson comando) {
 		validarJogador(jogadorId);
 		if (encerrada) {
-			throw new RegraJogoException(RegraJogoException.PARTIDA_ENCERRADA, "A partida já foi encerrada");
+			throw ErroDominio.de(CodigoErro.PARTIDA_ENCERRADA, "A partida já foi encerrada")
+					.paraRegraJogoException();
 		}
 		if (sequencia < 1) {
-			throw new RegraJogoException(RegraJogoException.COMANDO_INVALIDO,
-					"Sequência de comando deve ser maior que zero");
+			throw ErroDominio.de(CodigoErro.COMANDO_INVALIDO,
+					"Sequência de comando deve ser maior que zero")
+					.comContexto("sequencia", String.valueOf(sequencia))
+					.paraRegraJogoException();
 		}
 		long ultima = diarioComandos.ultimaSequencia(jogadorId);
 		if (sequencia <= ultima) {
@@ -887,16 +898,20 @@ public final class Partida {
 					anterior == null ? ObjetoJson.empty() : anterior));
 		}
 		if (sequencia != ultima + 1) {
-			throw new RegraJogoException(RegraJogoException.FORA_DE_ORDEM,
+			throw ErroDominio.de(CodigoErro.FORA_DE_ORDEM,
 					"Sequência fora de ordem para " + jogadorId + ": esperada " + (ultima + 1)
-							+ ", recebida " + sequencia);
+							+ ", recebida " + sequencia)
+					.comContexto("jogador", jogadorId)
+					.comContexto("esperada", String.valueOf(ultima + 1))
+					.comContexto("recebida", String.valueOf(sequencia))
+					.paraRegraJogoException();
 		}
 		if (comando == null) {
-			throw registrarRejeicao(jogadorId, sequencia, RegraJogoException.COMANDO_INVALIDO, "Comando ausente");
+			throw registrarRejeicao(jogadorId, sequencia, CodigoErro.COMANDO_INVALIDO, "Comando ausente");
 		}
 		String acao = comando.getString("acao").map(String::trim).filter(texto -> !texto.isEmpty()).orElse(null);
 		if (acao == null) {
-			throw registrarRejeicao(jogadorId, sequencia, RegraJogoException.COMANDO_INVALIDO,
+			throw registrarRejeicao(jogadorId, sequencia, CodigoErro.COMANDO_INVALIDO,
 					"Comando deve informar 'acao'");
 		}
 		return new ValidacaoBaseComando(acao, null);
@@ -2879,7 +2894,7 @@ public final class Partida {
 		if (OPCAO_CAVERNAS_DEPOSITAR.equals(operacao)) {
 			int aBordo = ouroDe(jogadorId);
 			if (quantidade > aBordo) {
-				throw registrarRejeicao(jogadorId, sequencia, RegraJogoException.OURO_INSUFICIENTE,
+				throw registrarRejeicao(jogadorId, sequencia, CodigoErro.OURO_INSUFICIENTE,
 						"Ouro a bordo insuficiente para depositar nas cavernas: pedido " + quantidade
 								+ ", disponível " + aBordo);
 			}
@@ -2889,7 +2904,7 @@ public final class Partida {
 			ouroEnterrado.merge(jogadorId, quantidade, Integer::sum);
 		} else {
 			if (quantidade > cavernas) {
-				throw registrarRejeicao(jogadorId, sequencia, RegraJogoException.OURO_INSUFICIENTE,
+				throw registrarRejeicao(jogadorId, sequencia, CodigoErro.OURO_INSUFICIENTE,
 						"Ouro acumulado insuficiente nas cavernas: pedido " + quantidade
 								+ ", disponível " + cavernas);
 			}
@@ -2940,7 +2955,7 @@ public final class Partida {
 		int taxaZona = caixaStMaarten ? 5 : 0;
 		int aBordo = ouroDe(jogadorId);
 		if (quantidade + taxaZona > aBordo) {
-			throw registrarRejeicao(jogadorId, sequencia, RegraJogoException.OURO_INSUFICIENTE,
+			throw registrarRejeicao(jogadorId, sequencia, CodigoErro.OURO_INSUFICIENTE,
 					"Ouro a bordo insuficiente para esconder no baú: pedido " + quantidade
 							+ (taxaZona > 0 ? " + taxa " + taxaZona : "") + ", disponível " + aBordo);
 		}
@@ -3454,7 +3469,7 @@ public final class Partida {
 		}
 		int disponivel = saldoDisponivelNoPorto(jogadorId);
 		if (total > disponivel) {
-			throw registrarRejeicao(jogadorId, sequencia, RegraJogoException.OURO_INSUFICIENTE,
+			throw registrarRejeicao(jogadorId, sequencia, CodigoErro.OURO_INSUFICIENTE,
 					"Ouro insuficiente para a compra: custo " + total + ", disponível " + disponivel);
 		}
 		int ouroDepois = debitarOuroNoPorto(jogadorId, total);
@@ -3558,7 +3573,7 @@ public final class Partida {
 		}
 		int custo = 1;
 		if (saldoDisponivelNoPorto(jogadorId) < custo) {
-			throw registrarRejeicao(jogadorId, sequencia, RegraJogoException.OURO_INSUFICIENTE,
+			throw registrarRejeicao(jogadorId, sequencia, CodigoErro.OURO_INSUFICIENTE,
 					"Ouro insuficiente para rerrolar a oferta: custo " + custo);
 		}
 		debitarOuroNoPorto(jogadorId, custo);
@@ -3754,7 +3769,7 @@ public final class Partida {
 		int custoLiquido = RegrasEstaleiro.custoCompraNavio(valorCompra, valorVenda, custoTransferencia);
 		int disponivel = saldoDisponivelNoPorto(jogadorId);
 		if (custoLiquido > disponivel) {
-			throw registrarRejeicao(jogadorId, sequencia, RegraJogoException.OURO_INSUFICIENTE,
+			throw registrarRejeicao(jogadorId, sequencia, CodigoErro.OURO_INSUFICIENTE,
 					"Ouro insuficiente para comprar " + tipo.rotulo() + ": custo líquido " + custoLiquido
 							+ ", disponível " + disponivel);
 		}
@@ -3882,7 +3897,7 @@ public final class Partida {
 		}
 		int disponivel = saldoDisponivelNoPorto(jogadorId);
 		if (disponivel < custo) {
-			throw registrarRejeicao(jogadorId, sequencia, RegraJogoException.OURO_INSUFICIENTE,
+			throw registrarRejeicao(jogadorId, sequencia, CodigoErro.OURO_INSUFICIENTE,
 					"Ouro insuficiente para reparar " + pontos + " ponto(s): custo " + custo + ", disponível "
 							+ disponivel);
 		}
@@ -3938,7 +3953,7 @@ public final class Partida {
 		int custo = rumor.parametroInteiro("custo-reparo", 2);
 		int disponivel = saldoDisponivelNoPorto(jogadorId);
 		if (disponivel < custo) {
-			throw registrarRejeicao(jogadorId, sequencia, RegraJogoException.OURO_INSUFICIENTE,
+			throw registrarRejeicao(jogadorId, sequencia, CodigoErro.OURO_INSUFICIENTE,
 					"Ouro insuficiente para o reparo completo: custo " + custo + ", disponível " + disponivel);
 		}
 		for (Map.Entry<LocalImpacto, Integer> entrada : reparados.entrySet()) {
@@ -4029,7 +4044,7 @@ public final class Partida {
 		}
 		int disponivel = saldoDisponivelNoPorto(jogadorId);
 		if (disponivel < custo) {
-			throw registrarRejeicao(jogadorId, sequencia, RegraJogoException.OURO_INSUFICIENTE,
+			throw registrarRejeicao(jogadorId, sequencia, CodigoErro.OURO_INSUFICIENTE,
 					"Ouro insuficiente para comprar a modificação: custo " + custo + ", disponível "
 							+ disponivel);
 		}
@@ -4092,7 +4107,7 @@ public final class Partida {
 		int custo = reativacao.custoReativacao(parametros);
 		int disponivel = saldoDisponivelNoPorto(jogadorId);
 		if (disponivel < custo) {
-			throw registrarRejeicao(jogadorId, sequencia, RegraJogoException.OURO_INSUFICIENTE,
+			throw registrarRejeicao(jogadorId, sequencia, CodigoErro.OURO_INSUFICIENTE,
 					"Ouro insuficiente para reativar o Casco reforçado: custo " + custo
 							+ ", disponível " + disponivel);
 		}
@@ -4144,7 +4159,7 @@ public final class Partida {
 					&& recompensaDe(jogadorId, Nacao.ESPANHA) > 0));
 			int disponivel = saldoDisponivelNoPorto(jogadorId);
 			if (disponivel < valor) {
-				throw registrarRejeicao(jogadorId, sequencia, RegraJogoException.OURO_INSUFICIENTE,
+				throw registrarRejeicao(jogadorId, sequencia, CodigoErro.OURO_INSUFICIENTE,
 						"Ouro insuficiente para comprar a arma especial: custo " + valor + ", disponível "
 								+ disponivel);
 			}
@@ -5617,7 +5632,7 @@ public final class Partida {
 				jogadorNaZona(jogadorId, ZONA_CURACAO));
 		int disponivel = saldoDisponivelNoPorto(jogadorId);
 		if (disponivel < custo) {
-			throw registrarRejeicao(jogadorId, sequencia, RegraJogoException.OURO_INSUFICIENTE,
+			throw registrarRejeicao(jogadorId, sequencia, CodigoErro.OURO_INSUFICIENTE,
 					"Ouro insuficiente para obter rumor: custo " + custo + ", disponível " + disponivel);
 		}
 		if (preparacao == null || preparacao.cartasRestantes(TipoCarta.RUMOR) == 0) {
@@ -5856,7 +5871,7 @@ public final class Partida {
 		if (EfeitoCarta.CORES_FALSAS.equals(rumor.efeitoCodigo())) {
 			int custo = rumor.parametroInteiro("custo-ouro", 0);
 			if (custo > 0 && ouroDe(jogadorId) < custo) {
-				throw registrarRejeicao(jogadorId, sequencia, RegraJogoException.OURO_INSUFICIENTE,
+				throw registrarRejeicao(jogadorId, sequencia, CodigoErro.OURO_INSUFICIENTE,
 						"Rumor " + rumor.id() + " exige pagar " + custo + " ouros");
 			}
 		}
@@ -6336,7 +6351,7 @@ public final class Partida {
 			}
 		}
 		if (carta == null) {
-			throw registrarRejeicao(jogadorId, sequencia, RegraJogoException.CARTA_NAO_POSSIDA,
+			throw registrarRejeicao(jogadorId, sequencia, CodigoErro.CARTA_NAO_POSSIDA,
 					"Carta de glória não pertence ao jogador: " + cartaId);
 		}
 		Gloria gloria = new Gloria(carta);
@@ -6733,195 +6748,18 @@ public final class Partida {
 	}
 
 	private ResultadoComando aplicarEscolhaEvento(String jogadorId, long sequencia, ObjetoJson comando) {
-		if (!modoTeste) {
-			throw registrarRejeicao(jogadorId, sequencia, RegraJogoException.COMANDO_INVALIDO,
-					"A escolha manual de evento só está disponível no modo teste");
-		}
-		if (!jogadorId.equals(jogadores.get(0))) {
-			throw registrarRejeicao(jogadorId, sequencia, RegraJogoException.NAO_ANFITRIAO,
-					"Somente o anfitrião escolhe o evento no modo teste");
-		}
-		if (selecaoEventoPendente.isEmpty() || rodadaAtual == null || rodadaAtual.evento() != null) {
-			throw registrarRejeicao(jogadorId, sequencia, RegraJogoException.DECISAO_INVALIDA,
-					"Não há seleção de evento pendente");
-		}
-		String eventoId = textoObrigatorio(comando, "evento");
-		if (eventoId == null) {
-			eventoId = textoObrigatorio(comando, "carta");
-		}
-		if (eventoId == null) {
-			throw registrarRejeicao(jogadorId, sequencia, RegraJogoException.EVENTO_INVALIDO,
-					"Informe o evento escolhido no campo 'evento'");
-		}
-		String escolhido = eventoId;
-		boolean disponivel = selecaoEventoPendente.stream().anyMatch(carta -> carta.id().equals(escolhido));
-		if (!disponivel) {
-			throw registrarRejeicao(jogadorId, sequencia, RegraJogoException.EVENTO_INVALIDO,
-					"Evento indisponível ou já utilizado: " + escolhido);
-		}
-		Optional<Carta> retirada = preparacao == null ? Optional.empty()
-				: preparacao.retirarCarta(TipoCarta.EVENTO, escolhido);
-		if (retirada.isEmpty()) {
-			throw registrarRejeicao(jogadorId, sequencia, RegraJogoException.EVENTO_INVALIDO,
-					"Evento não está mais disponível: " + escolhido);
-		}
-		selecaoEventoPendente = List.of();
-		Carta cartaEvento = retirada.get();
-		Rodada rodada = rodadaAtual;
-		iniciarEventoDaRodada(rodada, cartaEvento);
-		String detalhe = "Evento escolhido no modo teste: " + cartaEvento.id();
-		eventos.add(new Evento(sequencia, jogadorId, ACAO_ESCOLHER_EVENTO, detalhe));
-		ObjetoJson resultado = ObjetoJson.builder()
-				.put("sequencia", BigDecimal.valueOf(sequencia))
-				.put("jogador", jogadorId)
-				.put("acao", ACAO_ESCOLHER_EVENTO)
-				.put("aplicado", true)
-				.put("evento", cartaEvento.id())
-				.put("detalhe", detalhe)
-				.put("rodada", BigDecimal.valueOf(rodadaAtual == null ? 0 : rodadaAtual.numero()))
-				.put("jogadorAtivo", turnoAtual == null ? "" : turnoAtual.jogadorId())
-				.put("acoesRestantes", BigDecimal.valueOf(turnoAtual == null ? 0 : turnoAtual.acoesRestantes()))
-				.build();
-		diarioComandos.registrarResultado(jogadorId, sequencia, resultado);
-		versao++;
-		return new ResultadoComando(true, false, sequencia, resultado);
+		return new ResultadoComando(true, false, sequencia,
+				harnessModoTeste.escolherEvento(jogadorId, sequencia, comando));
 	}
 
 	private ResultadoComando aplicarAdicionarRecursoTeste(String jogadorId, long sequencia, ObjetoJson comando) {
-		if (!modoTeste) {
-			throw registrarRejeicao(jogadorId, sequencia, RegraJogoException.COMANDO_INVALIDO,
-					"Adicionar recursos só está disponível no modo teste");
-		}
-		if (preparacao == null || !preparacao.revelada()) {
-			throw registrarRejeicao(jogadorId, sequencia, RegraJogoException.FORA_DO_TURNO,
-					"Adicionar recursos exige uma partida em andamento");
-		}
-		String tipo = textoObrigatorio(comando, "tipo");
-		String detalhe;
-		if ("OURO".equals(tipo)) {
-			int quantidade;
-			try {
-				quantidade = comando.getNumber("quantidade").orElse(BigDecimal.ZERO).intValueExact();
-				if (quantidade <= 0) {
-					throw new ArithmeticException();
-				}
-				int total = Math.addExact(ouroDe(jogadorId), quantidade);
-				definirOuro(jogadorId, total);
-			} catch (ArithmeticException e) {
-				throw registrarRejeicao(jogadorId, sequencia, RegraJogoException.COMANDO_INVALIDO,
-						"Informe uma quantidade válida de ouro");
-			}
-			detalhe = quantidade + " ouro(s) adicionado(s) ao inventário (modo teste)";
-		} else if ("CARGA".equals(tipo)) {
-			String cartaId = textoObrigatorio(comando, "carta");
-			if (cargaDe(jogadorId).size() >= capacidadeDeCarga(jogadorId)) {
-				throw registrarRejeicao(jogadorId, sequencia, RegraJogoException.COMPRA_INVALIDA,
-						"Sem espaço livre no porão");
-			}
-			Carta carta = preparacao.retirarCartaCargaDisponivel(cartaId).orElseThrow(
-					() -> registrarRejeicao(jogadorId, sequencia, RegraJogoException.COMANDO_INVALIDO,
-							"Carta de carga indisponível: " + cartaId));
-			adicionarCarga(jogadorId, new Carga(carta.id(), mercadoriaDaCargaId(carta.id())));
-			detalhe = "Carga adicionada ao inventário (modo teste): " + carta.id();
-		} else {
-			throw registrarRejeicao(jogadorId, sequencia, RegraJogoException.COMANDO_INVALIDO,
-					"Tipo de recurso inválido: " + tipo);
-		}
-		eventos.add(new Evento(sequencia, jogadorId, ACAO_ADICIONAR_RECURSO_TESTE,
-				"Recurso adicionado ao inventário (modo teste)"));
-		registrarMensagemPrivada(jogadorId, detalhe);
-		ObjetoJson resultado = ObjetoJson.builder()
-				.put("sequencia", BigDecimal.valueOf(sequencia))
-				.put("jogador", jogadorId)
-				.put("acao", ACAO_ADICIONAR_RECURSO_TESTE)
-				.put("aplicado", true)
-				.put("tipo", tipo)
-				.put("detalhe", detalhe)
-				.build();
-		diarioComandos.registrarResultado(jogadorId, sequencia, resultado);
-		versao++;
-		return new ResultadoComando(true, false, sequencia, resultado);
+		return new ResultadoComando(true, false, sequencia,
+				harnessModoTeste.adicionarRecurso(jogadorId, sequencia, comando));
 	}
 
 	private ResultadoComando aplicarAdicionarCartaTeste(String jogadorId, long sequencia, ObjetoJson comando) {
-		if (!modoTeste) {
-			throw registrarRejeicao(jogadorId, sequencia, RegraJogoException.COMANDO_INVALIDO,
-					"Adicionar cartas ao inventário só está disponível no modo teste");
-		}
-		if (preparacao == null || !preparacao.revelada()) {
-			throw registrarRejeicao(jogadorId, sequencia, RegraJogoException.FORA_DO_TURNO,
-					"Adicionar cartas no modo teste exige uma partida em andamento");
-		}
-		String tipoTexto = textoObrigatorio(comando, "tipo");
-		TipoCarta tipo;
-		try {
-			tipo = TipoCarta.valueOf(tipoTexto == null ? "" : tipoTexto.toUpperCase(Locale.ROOT));
-		} catch (IllegalArgumentException e) {
-			throw registrarRejeicao(jogadorId, sequencia, RegraJogoException.COMANDO_INVALIDO,
-					"Tipo de carta inválido para o modo teste: " + tipoTexto);
-		}
-		if (tipo != TipoCarta.MISSAO && tipo != TipoCarta.GLORIA && tipo != TipoCarta.RUMOR) {
-			throw registrarRejeicao(jogadorId, sequencia, RegraJogoException.COMANDO_INVALIDO,
-					"Tipo de carta não permitido no modo teste: " + tipo.name());
-		}
-		String cartaId = textoObrigatorio(comando, "carta");
-		if (cartaId == null) {
-			cartaId = textoObrigatorio(comando, "cartaId");
-		}
-		if (cartaId == null) {
-			throw registrarRejeicao(jogadorId, sequencia, RegraJogoException.COMANDO_INVALIDO,
-					"Informe a carta no campo 'carta'");
-		}
-		String alvo = textoObrigatorio(comando, "jogador");
-		if (alvo == null) {
-			alvo = jogadorId;
-		}
-		validarJogador(alvo);
-		if (!alvo.equals(jogadorId) && !jogadorId.equals(jogadores.get(0))) {
-			throw registrarRejeicao(jogadorId, sequencia, RegraJogoException.NAO_ANFITRIAO,
-					"Somente o anfitrião pode adicionar cartas ao inventário de outro jogador");
-		}
-		Carta carta = cartaDoCatalogo(tipo, cartaId).orElse(null);
-		if (carta == null) {
-			throw registrarRejeicao(jogadorId, sequencia, RegraJogoException.COMANDO_INVALIDO,
-					"Carta não encontrada no catálogo: " + cartaId);
-		}
-		String idCarta = cartaId;
-		String alvoFinal = alvo;
-		if (tipo == TipoCarta.GLORIA
-				&& preparacao.cartasGloria(alvoFinal).stream().anyMatch(item -> item.id().equals(idCarta))) {
-			throw registrarRejeicao(jogadorId, sequencia, RegraJogoException.COMANDO_INVALIDO,
-					"Carta de glória já está no inventário de " + alvoFinal + ": " + idCarta);
-		}
-		if (tipo == TipoCarta.RUMOR && rumoresSecretos(alvoFinal).stream()
-				.anyMatch(rumor -> rumor.id().equals(idCarta))) {
-			throw registrarRejeicao(jogadorId, sequencia, RegraJogoException.RUMOR_INVALIDO,
-					"Rumor já está no inventário de " + alvoFinal + ": " + idCarta);
-		}
-		String detalhe = switch (tipo) {
-			case MISSAO -> adicionarCartaMissaoTeste(alvo, carta);
-			case GLORIA -> adicionarCartaGloriaTeste(alvo, carta);
-			case RUMOR -> adicionarCartaRumorTeste(alvo, carta);
-			default -> throw new IllegalStateException("Tipo inesperado: " + tipo);
-		};
-		eventos.add(new Evento(sequencia, jogadorId, ACAO_ADICIONAR_CARTA_TESTE, detalhe));
-		registrarMensagemPrivada(alvo, detalhe);
-		ObjetoJson resultado = ObjetoJson.builder()
-				.put("sequencia", BigDecimal.valueOf(sequencia))
-				.put("jogador", jogadorId)
-				.put("acao", ACAO_ADICIONAR_CARTA_TESTE)
-				.put("aplicado", true)
-				.put("tipo", tipo.name())
-				.put("carta", carta.id())
-				.put("jogadorAlvo", alvo)
-				.put("detalhe", detalhe)
-				.put("rodada", BigDecimal.valueOf(rodadaAtual == null ? 0 : rodadaAtual.numero()))
-				.put("jogadorAtivo", turnoAtual == null ? "" : turnoAtual.jogadorId())
-				.put("acoesRestantes", BigDecimal.valueOf(turnoAtual == null ? 0 : turnoAtual.acoesRestantes()))
-				.build();
-		diarioComandos.registrarResultado(jogadorId, sequencia, resultado);
-		versao++;
-		return new ResultadoComando(true, false, sequencia, resultado);
+		return new ResultadoComando(true, false, sequencia,
+				harnessModoTeste.adicionarCarta(jogadorId, sequencia, comando));
 	}
 
 	private String adicionarCartaMissaoTeste(String jogadorId, Carta carta) {
@@ -7476,8 +7314,10 @@ public final class Partida {
 		}
 		if (!OPCAO_NAO_USAR.equals(opcao)) {
 			Carta carta = preparacao.removerCartaGloria(ataque.jogadorId, opcao).orElseThrow(
-					() -> new RegraJogoException(RegraJogoException.CARTA_NAO_POSSIDA,
-							"Carta de glória não pertence ao jogador: " + opcao));
+					() -> ErroDominio.de(CodigoErro.CARTA_NAO_POSSIDA,
+							"Carta de glória não pertence ao jogador: " + opcao)
+							.comContexto("carta", opcao)
+							.paraRegraJogoException());
 			List<Integer> escolhidos = dados.isEmpty() ? escolha.indices() : dados;
 			TestePericia repetido = repetirTesteComNovoId(
 					ArmasEspeciais.repetirDados(ataque.teste, escolhidos, dado));
@@ -7541,8 +7381,10 @@ public final class Partida {
 			String cartaId = opcao.substring(0, separador);
 			String alvo = opcao.substring(separador + 1);
 			Carta carta = preparacao.removerCartaGloria(ataque.jogadorId, cartaId).orElseThrow(
-					() -> new RegraJogoException(RegraJogoException.CARTA_NAO_POSSIDA,
-							"Carta de glória não pertence ao jogador: " + cartaId));
+					() -> ErroDominio.de(CodigoErro.CARTA_NAO_POSSIDA,
+							"Carta de glória não pertence ao jogador: " + cartaId)
+							.comContexto("carta", cartaId)
+							.paraRegraJogoException());
 			if ("FUGA".equals(alvo)) {
 				ataque.fugasCanceladas++;
 			} else {
@@ -7644,8 +7486,10 @@ public final class Partida {
 		List<Integer> indices = escolha.indices();
 		if (ACAO_USAR_CARTA_GLORIA.equals(opcao)) {
 			Carta carta = preparacao.removerCartaGloria(jogadorId, cartaId).orElseThrow(
-					() -> new RegraJogoException(RegraJogoException.CARTA_NAO_POSSIDA,
-							"Carta de glória não pertence ao jogador: " + cartaId));
+					() -> ErroDominio.de(CodigoErro.CARTA_NAO_POSSIDA,
+							"Carta de glória não pertence ao jogador: " + cartaId)
+							.comContexto("carta", cartaId)
+							.paraRegraJogoException());
 			List<Integer> escolhidos = dados.isEmpty() ? indices : dados;
 			TestePericia repetido = repetirTesteComNovoId(
 					ArmasEspeciais.repetirDados(original, escolhidos, dado));
@@ -7823,8 +7667,10 @@ public final class Partida {
 			if (ACAO_USAR_CARTA_GLORIA.equals(opcaoEscolhida)
 					&& preparacao.cartasGloria(validador.jogadorId()).stream()
 							.noneMatch(carta -> carta.id().equals(validador.cartaId()))) {
-				throw new RegraJogoException(RegraJogoException.CARTA_NAO_POSSIDA,
-						"Carta de glória não pertence ao jogador: " + validador.cartaId());
+				throw ErroDominio.de(CodigoErro.CARTA_NAO_POSSIDA,
+						"Carta de glória não pertence ao jogador: " + validador.cartaId())
+						.comContexto("carta", validador.cartaId())
+						.paraRegraJogoException();
 			}
 		});
 	}
@@ -7849,8 +7695,10 @@ public final class Partida {
 			if (!OPCAO_NAO_USAR.equals(opcaoEscolhida)
 					&& preparacao.cartasGloria(validador.jogadorId()).stream()
 							.noneMatch(carta -> carta.id().equals(opcaoEscolhida))) {
-				throw new RegraJogoException(RegraJogoException.CARTA_NAO_POSSIDA,
-						"Carta de glória não pertence ao jogador: " + opcaoEscolhida);
+				throw ErroDominio.de(CodigoErro.CARTA_NAO_POSSIDA,
+						"Carta de glória não pertence ao jogador: " + opcaoEscolhida)
+						.comContexto("carta", opcaoEscolhida)
+						.paraRegraJogoException();
 			}
 		});
 	}
@@ -7866,8 +7714,10 @@ public final class Partida {
 				String cartaId = opcaoEscolhida.substring(0, opcaoEscolhida.indexOf('@'));
 				if (preparacao.cartasGloria(validador.jogadorId()).stream()
 						.noneMatch(carta -> carta.id().equals(cartaId))) {
-					throw new RegraJogoException(RegraJogoException.CARTA_NAO_POSSIDA,
-							"Carta de glória não pertence ao jogador: " + cartaId);
+					throw ErroDominio.de(CodigoErro.CARTA_NAO_POSSIDA,
+							"Carta de glória não pertence ao jogador: " + cartaId)
+							.comContexto("carta", cartaId)
+							.paraRegraJogoException();
 				}
 			}
 		});
@@ -8007,11 +7857,11 @@ public final class Partida {
 
 	/** Ativa o modo teste: eventos escolhidos manualmente e cartas adicionadas ao inventário. */
 	public synchronized void definirModoTeste(boolean ativo) {
-		this.modoTeste = ativo;
+		harnessModoTeste.definir(ativo);
 	}
 
 	public synchronized boolean modoTeste() {
-		return modoTeste;
+		return harnessModoTeste.ativo();
 	}
 
 	private Aleatoriedade aleatoriedade() {
@@ -8879,8 +8729,10 @@ public final class Partida {
 		List<Integer> indices = java.util.stream.IntStream.range(0, original.quantidadeDados()).boxed().toList();
 		Carta cartaSelecionada = preparacao.cartasGloria(jogadorId).stream()
 				.filter(carta -> carta.id().equals(cartaId)).findFirst().orElseThrow(
-						() -> new RegraJogoException(RegraJogoException.CARTA_NAO_POSSIDA,
-								"Carta de glória não pertence ao jogador: " + cartaId));
+						() -> ErroDominio.de(CodigoErro.CARTA_NAO_POSSIDA,
+								"Carta de glória não pertence ao jogador: " + cartaId)
+								.comContexto("carta", cartaId)
+								.paraRegraJogoException());
 		boolean repeteTodoOTeste = RegistroEfeitos.PADRAO.gloria()
 				.obter(new Gloria(cartaSelecionada).efeitoCodigo(), EfeitoCombate.class)
 				.map(EfeitoCombate::repeteTodoOTeste)
@@ -10455,8 +10307,8 @@ public final class Partida {
 					"Perdão exige no máximo uma recompensa da nação escolhida");
 		}
 		if (saldoDisponivelNoPorto(jogadorId) < 5) {
-			throw new RegraJogoException(RegraJogoException.OURO_INSUFICIENTE,
-					"Perdão exige 5 ouros");
+			throw ErroDominio.de(CodigoErro.OURO_INSUFICIENTE, "Perdão exige 5 ouros")
+					.paraRegraJogoException();
 		}
 		debitarOuroNoPorto(jogadorId, 5);
 		if (nivel > 0) {
@@ -10481,14 +10333,8 @@ public final class Partida {
 				reposicao ? (reposicaoHook ? "reposicao_solicitada" : "reposicao_realizada") : "");
 		selecaoEventoPendente = List.of();
 		estadoEventos.limparEventosDaRodada();
-		if (modoTeste) {
-			List<Carta> disponiveis = preparacao.cartasEventoDisponiveis();
-			if (disponiveis.isEmpty()) {
-				nova.registrarEtapa(Rodada.Etapa.COMPRAR_EVENTO, "sem_carta");
-				finalizarPorEncerramentoImediato(MOTIVO_SEM_EVENTO);
-				return;
-			}
-			selecaoEventoPendente = disponiveis;
+		if (harnessModoTeste.ativo()) {
+			harnessModoTeste.prepararSelecaoEvento(nova);
 			return;
 		}
 		Optional<Carta> evento = preparacao.comprarCarta(TipoCarta.EVENTO);
@@ -10634,8 +10480,9 @@ public final class Partida {
 		}
 		int aBordo = ouroDe(jogadorId);
 		if (quantidade > aBordo) {
-			throw new RegraJogoException(RegraJogoException.OURO_INSUFICIENTE,
-					"Ouro a bordo insuficiente para enterrar: pedido " + quantidade + ", disponível " + aBordo);
+			throw ErroDominio.de(CodigoErro.OURO_INSUFICIENTE,
+					"Ouro a bordo insuficiente para enterrar: pedido " + quantidade + ", disponível " + aBordo)
+					.paraRegraJogoException();
 		}
 		int total = ouroEnterrado.getOrDefault(jogadorId, 0) + quantidade;
 		ouroEnterrado.put(jogadorId, total);
@@ -10717,8 +10564,9 @@ public final class Partida {
 		int aBordo = ouroDe(jogadorId);
 		int enterrado = ouroEnterrado.getOrDefault(jogadorId, 0);
 		if (custo > aBordo + enterrado) {
-			throw new RegraJogoException(RegraJogoException.OURO_INSUFICIENTE,
-					"Ouro insuficiente: custo " + custo + ", disponível " + (aBordo + enterrado));
+			throw ErroDominio.de(CodigoErro.OURO_INSUFICIENTE,
+					"Ouro insuficiente: custo " + custo + ", disponível " + (aBordo + enterrado))
+					.paraRegraJogoException();
 		}
 		OuroEnterrado.Gasto gasto = OuroEnterrado.gastar(aBordo, enterrado, custo, true, preferirEnterrado);
 		definirOuro(jogadorId, gasto.ouroABordoRestante());
@@ -11284,6 +11132,172 @@ public final class Partida {
 	/** Ponte mínima para o adapter da camada de efeitos acessar operações e estado privados de Partida. */
 	public synchronized AcessoEfeitos acessoEfeitos() {
 		return new AcessoEfeitos(this);
+	}
+
+	private static final class PortaModoTestePartida implements PortaModoTeste {
+
+		private final Partida partida;
+
+		private PortaModoTestePartida(Partida partida) {
+			this.partida = partida;
+		}
+
+		@Override
+		public RegraJogoException rejeitar(String jogadorId, long sequencia, String codigo, String mensagem) {
+			return partida.registrarRejeicao(jogadorId, sequencia, codigo, mensagem);
+		}
+
+		@Override
+		public String anfitriaoId() {
+			return partida.jogadores.get(0);
+		}
+
+		@Override
+		public void validarJogador(String jogadorId) {
+			partida.validarJogador(jogadorId);
+		}
+
+		@Override
+		public boolean partidaEmAndamento() {
+			return partida.preparacao != null && partida.preparacao.revelada();
+		}
+
+		@Override
+		public List<Carta> cartasEventoDisponiveis() {
+			return partida.preparacao.cartasEventoDisponiveis();
+		}
+
+		@Override
+		public void definirSelecaoEventoPendente(List<Carta> cartas) {
+			partida.selecaoEventoPendente = cartas;
+		}
+
+		@Override
+		public List<Carta> selecaoEventoPendente() {
+			return List.copyOf(partida.selecaoEventoPendente);
+		}
+
+		@Override
+		public boolean rodadaAguardandoEvento() {
+			return partida.rodadaAtual != null && partida.rodadaAtual.evento() == null;
+		}
+
+		@Override
+		public Optional<Carta> retirarCartaEvento(String cartaId) {
+			return partida.preparacao == null ? Optional.empty()
+					: partida.preparacao.retirarCarta(TipoCarta.EVENTO, cartaId);
+		}
+
+		@Override
+		public void iniciarEventoDaRodada(Carta carta) {
+			partida.iniciarEventoDaRodada(partida.rodadaAtual, carta);
+		}
+
+		@Override
+		public void finalizarPorEncerramentoImediato(String motivo) {
+			partida.finalizarPorEncerramentoImediato(motivo);
+		}
+
+		@Override
+		public int ouroDe(String jogadorId) {
+			return partida.ouroDe(jogadorId);
+		}
+
+		@Override
+		public void definirOuro(String jogadorId, int ouro) {
+			partida.definirOuro(jogadorId, ouro);
+		}
+
+		@Override
+		public List<Carga> cargaDe(String jogadorId) {
+			return partida.cargaDe(jogadorId);
+		}
+
+		@Override
+		public int capacidadeDeCarga(String jogadorId) {
+			return partida.capacidadeDeCarga(jogadorId);
+		}
+
+		@Override
+		public Optional<Carta> retirarCartaCargaDisponivel(String cartaId) {
+			return partida.preparacao == null ? Optional.empty()
+					: partida.preparacao.retirarCartaCargaDisponivel(cartaId);
+		}
+
+		@Override
+		public void adicionarCarga(String jogadorId, Carga carga) {
+			partida.adicionarCarga(jogadorId, carga);
+		}
+
+		@Override
+		public String mercadoriaDaCargaId(String cartaId) {
+			return partida.mercadoriaDaCargaId(cartaId);
+		}
+
+		@Override
+		public Optional<Carta> cartaDoCatalogo(TipoCarta tipo, String cartaId) {
+			return partida.cartaDoCatalogo(tipo, cartaId);
+		}
+
+		@Override
+		public List<Carta> cartasGloria(String jogadorId) {
+			return partida.preparacao == null ? List.of() : partida.preparacao.cartasGloria(jogadorId);
+		}
+
+		@Override
+		public List<Rumor> rumoresSecretos(String jogadorId) {
+			return partida.rumoresSecretos(jogadorId);
+		}
+
+		@Override
+		public String adicionarCartaMissaoTeste(String jogadorId, Carta carta) {
+			return partida.adicionarCartaMissaoTeste(jogadorId, carta);
+		}
+
+		@Override
+		public String adicionarCartaGloriaTeste(String jogadorId, Carta carta) {
+			return partida.adicionarCartaGloriaTeste(jogadorId, carta);
+		}
+
+		@Override
+		public String adicionarCartaRumorTeste(String jogadorId, Carta carta) {
+			return partida.adicionarCartaRumorTeste(jogadorId, carta);
+		}
+
+		@Override
+		public void registrarEvento(long sequencia, String jogadorId, String acao, String detalhe) {
+			partida.eventos.add(new Evento(sequencia, jogadorId, acao, detalhe));
+		}
+
+		@Override
+		public void registrarMensagemPrivada(String jogadorId, String detalhe) {
+			partida.registrarMensagemPrivada(jogadorId, detalhe);
+		}
+
+		@Override
+		public void registrarResultado(String jogadorId, long sequencia, ObjetoJson resultado) {
+			partida.diarioComandos.registrarResultado(jogadorId, sequencia, resultado);
+		}
+
+		@Override
+		public void incrementarVersao() {
+			partida.versao++;
+		}
+
+		@Override
+		public int rodadaNumero() {
+			return partida.rodadaAtual == null ? 0 : partida.rodadaAtual.numero();
+		}
+
+		@Override
+		public String jogadorAtivo() {
+			return partida.turnoAtual == null ? "" : partida.turnoAtual.jogadorId();
+		}
+
+		@Override
+		public int acoesRestantes() {
+			return partida.turnoAtual == null ? 0 : partida.turnoAtual.acoesRestantes();
+		}
 	}
 
 	private static final class PortaCombateNaval implements AmbienteCombateNaval {
@@ -12386,7 +12400,7 @@ public final class Partida {
 
 		public boolean modoTeste() {
 			synchronized (partida) {
-				return partida.modoTeste;
+				return partida.modoTeste.ativo();
 			}
 		}
 
@@ -12861,8 +12875,10 @@ public final class Partida {
 
 	private void validarJogador(String jogadorId) {
 		if (jogadorId == null || !jogadores.contains(jogadorId)) {
-			throw new RegraJogoException(RegraJogoException.JOGADOR_DESCONHECIDO,
-					"Jogador não pertence à partida: " + jogadorId);
+			throw ErroDominio.de(CodigoErro.JOGADOR_DESCONHECIDO,
+					"Jogador não pertence à partida: " + jogadorId)
+					.comContexto("jogador", jogadorId)
+					.paraRegraJogoException();
 		}
 	}
 
@@ -12871,12 +12887,26 @@ public final class Partida {
 	 * que o cliente continue na sequência seguinte sem repetir a tentativa.
 	 */
 	private RegraJogoException registrarRejeicao(String jogadorId, long sequencia, String codigo, String mensagem) {
+		registrarRejeicaoNoDiario(jogadorId, sequencia, codigo, mensagem);
+		return new RegraJogoException(codigo, mensagem);
+	}
+
+	private RegraJogoException registrarRejeicao(String jogadorId, long sequencia, CodigoErro codigo,
+			String mensagem) {
+		return registrarRejeicao(jogadorId, sequencia, ErroDominio.de(codigo, mensagem));
+	}
+
+	private RegraJogoException registrarRejeicao(String jogadorId, long sequencia, ErroDominio erro) {
+		registrarRejeicaoNoDiario(jogadorId, sequencia, erro.codigo().codigo(), erro.mensagem());
+		return erro.paraRegraJogoException();
+	}
+
+	private void registrarRejeicaoNoDiario(String jogadorId, long sequencia, String codigo, String mensagem) {
 		ObjetoJson rejeicao = ObjetoJson.builder()
 				.put("rejeitado", true)
 				.put("codigo", codigo)
 				.put("mensagem", mensagem)
 				.build();
 		diarioComandos.registrarRejeicao(jogadorId, sequencia, rejeicao);
-		return new RegraJogoException(codigo, mensagem);
 	}
 }

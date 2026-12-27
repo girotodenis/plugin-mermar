@@ -14,12 +14,12 @@ Regras:
 
 ## Estado atual
 
-- **Fase atual:** Fase 16 concluída; próxima é a Fase 17 (Portas, casos de uso, erros e modo teste).
+- **Fase atual:** **plano concluído (Fases 1–17)**; Fase 17 concluída.
 - **Política de commits (instrução do usuário, 2026-12-26):** a partir da
   conclusão da Fase 4, o orquestrador faz **commit local** ao concluir cada
   fase (mensagem descritiva + trailer `Co-authored-by`). Fases 1–3 estavam
   sem commit e serão incluídas no primeiro commit (Fase 4).
-- **Última atualização:** 2026-12-27 (Fase 16 concluída, validada e commitada).
+- **Última atualização:** 2026-12-27 (Fase 17 concluída; plano encerrado).
 - **Resumo executivo:** plano fragmentado em `docs/plano/efeitos` (Parte I:
   efeitos de cartas, fases 1–7; Parte II: melhorias arquiteturais, fases 8–17).
   **Parte I concluída (Fases 1–7):** inventário consolidado; camada
@@ -35,8 +35,9 @@ Regras:
   fachadas compatíveis; VOs em `dominio.valor` aplicados nas APIs novas;
   estado agrupado em `dominio.estado` com `Partida` raiz; `Preparacao`
   decomposta em `dominio.preparacao`; catálogo atrás de porta com carregadores
-  por arquivo; extensibilidade em `dominio.efeito.{capitao,especialista,npc,modificacao}`);
-  próxima é a Fase 17 (portas, casos de uso, erros e modo teste).
+  por arquivo; extensibilidade em `dominio.efeito.{capitao,especialista,npc,modificacao}`;
+  portas segregadas, casos de uso, erro tipado e modo teste isolado).
+  **Plano concluído (Fases 1–17)**.
 - **Linha de base de testes (2026-12-26, commit de código `09134b8`):**
   `mvn -B -pl mermar-core test` → BUILD SUCCESS, 618 testes, 0 falhas;
   `mvn -B -pl plugin-mermar -am test` → reator SUCCESS (plugin 390 testes,
@@ -63,7 +64,7 @@ Regras:
 | 14 — Preparação decomposta | `14-fase-14-preparacao-decomposta.md` | concluída | 2026-12-26 | 2026-12-26 | core 699 + rede 55 + plugin 390 verdes; `git diff --check` OK | `dominio.preparacao` (`Baralhos`, `MesaInicial`, `DraftCapitaes`); `Preparacao` fachada; JSON/visão idênticos; commit local |
 | 15 — Catálogo porta e carregadores | `15-fase-15-catalogo-porta-e-carregadores.md` | concluída | 2026-12-26 | 2026-12-26 | core 710 + rede 55 + plugin 390 verdes; `git diff --check` OK | `FonteCatalogo`/`FonteCatalogoXml`/`FonteCatalogoMemoria`; carregadores por arquivo; `CatalogoXml` fachada; commit local |
 | 16 — Extensibilidade dos demais conceitos | `16-fase-16-extensibilidade-dos-demais-conceitos.md` | concluída | 2026-12-26 | 2026-12-27 | core 723 + rede 55 + plugin 390 verdes; `git diff --check` OK | `dominio.efeito.{capitao,especialista,npc,modificacao}`; zonas sem dispatch; A-010 adiado; commit local |
-| 17 — Portas, casos de uso, erros e modo teste | `17-fase-17-portas-casos-de-uso-erros-e-modo-teste.md` | pendente | — | — | — | fechamento da Parte II |
+| 17 — Portas, casos de uso, erros e modo teste | `17-fase-17-portas-casos-de-uso-erros-e-modo-teste.md` | concluída | 2026-12-27 | 2026-12-27 | `mvn -B test` raiz SUCCESS (core 747, rede 55, plugin 390, contrato 13) | portas segregadas; casos de uso; `ErroDominio`; `ModoTeste`/`HarnessModoTeste`; D-024/D-025; commit local |
 
 ## Decisões tomadas
 
@@ -71,6 +72,8 @@ Decisões já fechadas no plano (referência: `00-contexto-arquitetura.md`).
 
 | ID | Data | Decisão | Motivo | Impacto |
 |---|---|---|---|---|
+| D-025 | 2026-12-27 | Fechada A-011: manter as fachadas públicas antigas compatíveis sem remoção/depreciação nesta execução; eventual depreciação futura exige plano aprovado | Fora de escopo remover classes públicas sem plano de depreciação aprovado; consumidores (plugin/rede/testes) permanecem estáveis | Fase 17; pós-plano |
+| D-024 | 2026-12-27 | Fechada A-010: não adotar eventos internos de domínio nesta execução; usar portas explícitas/registros existentes e reavaliar apenas com necessidade concreta de desacoplamento | Inventário 16.0 e Fase 17.4 não demonstraram acoplamento que justifique barramento de eventos; evitar indireção sem ganho | Fases 16–17 |
 | D-023 | 2026-12-26 | Fase 12.4: manter o escopo inicial (D-022) sem migrar `dominio.decisao`, `ParticipantesCombate`, assinaturas públicas antigas ou mapas internos de `Partida`; reavaliar VOs nesses pontos somente na Fase 13 se os objetos internos extraídos tiverem contrato estável que justifique | Custo/churn alto e identidade heterogênea (participante jogador/NPC) sem ganho proporcional agora; D-022 já fixa o escopo incremental | Fase 12.4; Fase 13 |
 | D-022 | 2026-12-26 | Fechada A-009: escopo inicial incremental — VOs de IDs e valores (`JogadorId`, `CartaId`, `PortoId`, `ZonaId`, `DecisaoId`, entre outros mapeados) aplicados nas APIs novas (camadas de efeito/contexto, comando, projeção, aplicação), com `value()`/`de(String)` e adaptadores String nas bordas; não migrar assinaturas públicas antigas nem mapas internos de `Partida` nesta fase; JSON/serialização inalterados | Escolha do usuário na decisão A-009; reduz troca de argumentos e centraliza validação sem churn de API pública | Fase 12 |
 | D-021 | 2026-12-26 | Fechada A-008: projeções/assemblers de visão/snapshot na aplicação (`aplicacao.projecao`), com métodos antigos do domínio mantidos como fachadas compatíveis; escopo restrito a visão pública/privada e snapshot de preparação/tabuleiro (JSONs de entidades ficam fora desta fase) | Escolha do usuário; aplicação compartilha as projeções entre plugin local e rede, mantendo o domínio livre de serialização | Fase 11 |
@@ -111,8 +114,8 @@ sequenciais.
 | A-007 | Formato das intenções tipadas e compatibilidade do JSON de comando | Fase 10 | fechada (D-020) |
 | A-008 | Local das projeções/assemblers (aplicação vs. apresentação) | Fase 11 | fechada (D-021) |
 | A-009 | Escopo inicial e expansão de Value Objects/IDs tipados | Fase 12 | fechada (D-022) |
-| A-010 | Se eventos de domínio internos entram no escopo (avaliar em 16/17) | Fase 16/17 | aberta |
-| A-011 | Política de depreciação das fachadas públicas antigas após as migrações | Fase 17 | aberta |
+| A-010 | Se eventos de domínio internos entram no escopo (avaliar em 16/17) | Fase 16/17 | fechada (D-024) |
+| A-011 | Política de depreciação das fachadas públicas antigas após as migrações | Fase 17 | fechada (D-025) |
 
 ## Descobertas
 
@@ -182,28 +185,28 @@ Formato ao registrar:
 
 ## Handoff para a próxima subtarefa
 
-- Próxima: **Fase 17.1 — Segregar portas**: separar `PortaPartida` em
-  interfaces menores por capacidade (comandos, visão, sala, observação/
-  atualizações, ciclo de vida), mantendo `PortaPartida` estendendo-as para não
-  quebrar consumidores; ajustar adaptadores (`AdaptadorPartidaLocal`, rede) e
-  testes de porta.
-- Fase 16 concluída: `dominio.efeito.{capitao,especialista,npc,modificacao}`;
-  `ZonaMapa` sem dispatch (data-only); A-010 adiado (eventos internos não
-  implementados); `Partida` sem dispatch inline por conceito migrado;
-  core 723, rede 55, plugin 390 verdes.
-- Fase 17 (detalhes em `17-fase-17-portas-casos-de-uso-erros-e-modo-teste.md`):
-  portas segregadas com `PortaPartida` compatível; casos de uso por trás de
-  `ServicoPartida`; erros tipados preservando códigos/mensagens; `modoTeste`/
-  comandos de teste isolados; validação final `mvn test` na raiz e fechamento.
-- Fora de escopo da Fase 17: alterar protocolo de rede, UI ou JSON de erro/
-  resultado; remover classes públicas de compatibilidade sem depreciação
-  aprovada.
-- Validação da Fase 16: `mvn -B -pl mermar-core test` (723/0/0); `mvn -B -pl
-  plugin-mermar -am test` → SUCCESS (core 723, rede 55, plugin 390);
-  `git diff --check` OK. Focos da Fase 17: `PortaPartidaLocalTest`,
-  `CasosUsoPartidaTest`, `PartidaVisaoTest`, `SalaTest`,
-  `PoliticaJogadorAutomaticoTest`, `CoordenadorFluxoJogoTest`,
-  `FronteiraDominioTest`.
+- **Plano concluído (Fases 1–17)** — não há próxima subtarefa do plano. Estado
+  final validado com `mvn -B test` na raiz: mermar-core 747,
+  mermar-rede-adapter 55, plugin-mermar 390, contrato de rede 13; 0 falhas;
+  `git diff --check` OK.
+- Entregas principais: camada `dominio.efeito` (cartas + registro/capacidades),
+  decisões tipadas, combate encapsulado, comandos/intenções tipados e handlers,
+  projeções em `aplicacao.projecao` (SPI/fachadas), Value Objects em
+  `dominio.valor`, estado agrupado em `dominio.estado`, `Preparacao`
+  decomposta (`dominio.preparacao`), catálogo como porta com carregadores XML
+  por arquivo e `FonteCatalogoMemoria`, estratégias por conceito em
+  `dominio.efeito.{capitao,especialista,npc,modificacao}`, portas segregadas
+  em `aplicacao.porta`, casos de uso em `aplicacao.caso`, erro tipado
+  `dominio.erro.ErroDominio`/`CodigoErro` e modo teste isolado em
+  `dominio.testes` (`ModoTeste`/`HarnessModoTeste`).
+- Decisões finais: A-010 fechada como D-024 (sem eventos internos de domínio
+  sem necessidade concreta); A-011 fechada como D-025 (fachadas públicas
+  preservadas, sem depreciação nesta execução).
+- Pendências residuais: migração incremental do restante dos lançamentos para
+  `ErroDominio`; eventual plano de depreciação futura das fachadas (D-025).
+  Próximo trabalho solicitado pelo usuário (fora do plano): documentar as
+  classes de `mermar-core` com Javadoc/comentários técnicos e regras de
+  negócio, sem alterar comportamento.
 
 ## Registro de execução
 
@@ -1830,3 +1833,69 @@ Entradas append-only, uma por subtarefa, no formato abaixo.
   (`EventoNpcTest`, `CatalogoSessao05Test`, `EfeitosZonasMapaTest`,
   `PartidaTest`, `FronteiraEfeitoTest`, `RegistroNpcsTest`).
 - Próximo passo: Fase 16.5 — Modificações.
+
+### [2026-12-27] Fase 17.1 — Segregar portas
+
+- Objetivo: segregar `PortaPartida` por capacidade (ISP), mantendo
+  `PortaPartida` compatível e sem mudança de comportamento.
+- Alterações (arquivos): criados `aplicacao/porta/PortaComandosPartida`
+  (`jogadorId`/`executar`), `PortaVisaoPartida` (`visao`), `PortaSalaPartida`
+  (`sala`), `PortaObservacaoPartida` (`assinar`) e `PortaCicloVidaPartida`
+  (`fechada`/`close`/`fechar`, estende `AutoCloseable`); alterado
+  `aplicacao/porta/PortaPartida.java` para estender as cinco capacidades;
+  criado `PortaPartidaSegregacaoTest` (4 testes). Nenhum adaptador/consumidor/
+  protocolo/JSON alterado.
+- Decisões: D-007/D-008 preservadas; adaptadores (`AdaptadorPartidaLocal`,
+  `AdaptadorPartidaRemota`) compilam sem ajuste por herança; consumidores de
+  capacidade única mantidos em `PortaPartida` (sem quebrar API pública);
+  A-011 permanece aberta.
+- Comandos/testes e resultado: `mvn -B -pl mermar-core test` → 727 testes
+  (723 + 4 novos), 0 falhas; `mvn -B -pl mermar-rede-adapter test` → 55
+  testes, 0 falhas; `git diff --check` OK.
+- Próximo passo: Fase 17.2 — fachada e casos de uso.
+
+### [2026-12-27] Fase 17.2 — Fachada e casos de uso
+
+- Objetivo: reduzir `ServicoPartida` a fachada fina sobre casos de uso por
+  área, reutilizando intenções tipadas/handlers da Fase 10 sem alterar API,
+  JSON, validação, ordem, mensagens ou resultados.
+- Alterações (arquivos): criados em `aplicacao/caso/`
+  `CasoUsoComandosPartida`, `CasoUsoCriacaoPartida`, `CasoUsoEstadoPartida`,
+  `CasoUsoPreparacaoPartida`, `CasoUsoDecisaoPartida`, `CasoUsoTurnoPartida`,
+  `CasoUsoCartaPartida`, `CasoUsoPortoPartida`, `CasoUsoCombatePartida` e
+  `CasoUsoVisaoPartida`; alterado `aplicacao/ServicoPartida.java` (fachada
+  delega as 86 assinaturas públicas); criado `CasosDeUsoPartidaTest` (3 testes).
+- Decisões: D-007/D-008/D-020 preservadas; `CasoUsoComandosPartida` concentra o
+  caminho `IntencaoJogo`/`ComandoJogo` → `Partida.aplicarComandoTipado`
+  (`HandlerComandos`); `declararCombate` delega a `CasoUsoDecisaoPartida`;
+  overloads `String`/`JogadorId` mantidos como adaptadores D-022;
+  `enterrarOuro` em `CasoUsoTurnoPartida` (agrupamento do Javadoc original).
+- Comandos/testes e resultado: `mvn -B -pl mermar-core test` → 730 testes
+  (727 + 3 novos), 0 falhas; `mvn -B -pl mermar-rede-adapter -am -DskipTests
+  test-compile` → BUILD SUCCESS; `git diff --check` OK.
+- Pendências: A-010/A-011 abertas; 17.3/17.4/17.5 pendentes.
+- Próximo passo: Fase 17.3 — erros tipados.
+
+### [2026-12-27] Fase 17.3 — Erros tipados
+
+- Objetivo: introduzir erro de domínio tipado (código + contexto) mapeado para
+  `RegraJogoException`/JSON atual, preservando constantes, códigos, mensagens,
+  ordem de validação e comportamento.
+- Alterações (arquivos): criados `dominio/erro/CodigoErro.java` (13 códigos
+  migrados reutilizando constantes de `RegraJogoException`),
+  `dominio/erro/ErroDominio.java` (record código/mensagem/contexto imutável,
+  `de`/`comContexto`/`contexto`/`paraRegraJogoException`) e `ErroDominioTest`
+  (6 testes); alterados `dominio/RegraJogoException.java` (construtor
+  `RegraJogoException(ErroDominio)` e acesso interno `contexto()`/`contexto(String)`;
+  contrato público preservado), `dominio/Sala.java` (12 lançamentos) e
+  `dominio/Partida.java` (30 lançamentos: validação base de comando/identidade/
+  sequência, `CARTA_NAO_POSSIDA` 8, `OURO_INSUFICIENTE` 16; overload tipado de
+  `registrarRejeicao` com JSON idêntico).
+- Decisões: D-007/D-008; `ErroDominio` como record traduzido para
+  `RegraJogoException` no lançamento; `CodigoErro` referencia constantes
+  existentes; contexto apenas interno/testes; migração incremental.
+- Comandos/testes e resultado: `mvn -B -pl mermar-core test` → 736 testes
+  (730 + 6 novos), 0 falhas; `git diff --check` OK.
+- Pendências: demais códigos/lançamentos para migração incremental futura;
+  A-010/A-011 abertas; 17.4/17.5 pendentes.
+- Próximo passo: Fase 17.4 — modo teste isolado.

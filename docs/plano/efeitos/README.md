@@ -1,7 +1,9 @@
 # Plano de execução — Efeitos de cartas e melhorias arquiteturais (`mermar-core`)
 
-> **Status do plano:** pronto para execução; nenhuma alteração de código foi
-> feita.
+> **Status do plano:** **concluído (Fases 1–17)** em 2026-12-27; estado final,
+> decisões e pendências residuais em [`memoria.md`](memoria.md). Validação
+> final: `mvn -B test` na raiz verde (mermar-core 747, mermar-rede-adapter 55,
+> plugin-mermar 390, contrato de rede 13).
 >
 > **Parte I — Efeitos de cartas (fases 1–7):** retirar de `Partida` o
 > comportamento individual dos efeitos de cartas, transformando cada efeito em
