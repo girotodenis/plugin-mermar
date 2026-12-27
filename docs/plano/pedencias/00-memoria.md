@@ -20,11 +20,10 @@ Regras:
   ([CARTA-GLORIA-17](./carta-gloria-17-rerrolar-combate-de-tripulacao.md),
   [CARTA-GLORIA-18](./carta-gloria-18-rerrolar-combate-de-tripulacao.md),
   [CARTA-GLORIA-21](./carta-gloria-21-rerrolar-combate-de-tripulacao.md)) —
-  ⛔ **bloqueada por G0 `um-ou-todos-impactos-tripulacao`** (pergunta enviada ao
-  usuário em 2026-12-27). Demais tarefas da Onda 2 têm dependências encadeadas
-  em T12/T14/T15 (também com G0 aberta).
-- **Última atualização:** 2026-12-27 (T11 concluída no commit local desta
-  entrega, `T11: ...`).
+  G0 `um-ou-todos-impactos-tripulacao` resolvida (D-12: cancela **1** impacto de
+  tripulação por uso). T14/T15 seguem com G0 aberta.
+- **Última atualização:** 2026-12-27 (T11 concluída no commit `f8fae92`; G0
+  `um-ou-todos-impactos-tripulacao` resolvida em seguida).
 - **Progresso:** 11 de 51 tarefas concluídas (19 de 72 cartas: MODIFICACAO-13..16,
   GLORIA-12, 16, 20, 27, 31, 32, 33, 34, 35, 36, 58, 59, 63, 65, 66); 40 tarefas
   e 53 cartas restantes. Fundação F0 completa (F0.1–F0.5).
@@ -69,8 +68,8 @@ Regras:
 | T08 | `EVITAR_ABORDAGEM` | G-32 | P1 | G1, fluxo de abordagem (T01/combate) | ✅ concluída | commit `9625996`; `EfeitoEvitarAbordagem`, etapa `ABORDAGEM`, janela `COMBATE_EVITAR_ABORDAGEM_n`, exceção Ganchos da rodada, catálogo/carta 32 `COMBATE_NAVAL,ATAQUE_MERCANTE`, `EvitarAbordagemTest`; core 791 + plugin 416 verdes |
 | T09 | `RAJADA_DE_VENTO` | G-34 | P1 | T03, G1 | ✅ concluída | commit `8fbc44a`; `RajadaDeVento` (`EfeitoAjusteSucessosNavegacao`), etapa `AJUSTE_SUCESSOS_NAVEGACAO`, janela `COMBATE_AJUSTE_SUCESSOS_n`, ajustes em `Combate.ajustarSucessos`, `RajadaDeVentoTest`; core 798 + plugin 419 verdes |
 | T10 | `RERROLAR_CANHAO` | G-27, G-33, G-35 | P1 | T03, T07 | ✅ concluída | commit `2f048de`; `RerrolarCanhao` (`permiteForcarOponente`), forçar teste do oponente ao atirar, imunidade preparada (`ImunidadeEfeitoEspecialista.algumaImuneA`), `RerrolarCanhaoTest`; core 806 + plugin 422 verdes |
-| T11 | `MESTRE_ATIRADOR` | G-65, G-66 | P0 | T07, T10 | ✅ concluída | commit local `T11: ...`; `MestreAtirador` (`EfeitoMitigacaoImpactoEspecialista` + `ImunidadeEfeitoEspecialista`), janelas `COMBATE_ESPECIALISTA_IMPACTO_n`/`MERCANTE_ESPECIALISTA_IMPACTO_n`, imunidades a Rerrolar canhão e Tiro frouxo, `MestreAtiradorTest`; core 818 + plugin 425 verdes |
-| T12 | `RERROLAR_COMBATE_DE_TRIPULACAO` | G-17, G-18, G-21 | P1 | G1, máquina de combate de tripulação | ☐ bloqueada | ⛔ G0: `um-ou-todos-impactos-tripulacao` (pergunta enviada ao usuário em 2026-12-27) |
+| T11 | `MESTRE_ATIRADOR` | G-65, G-66 | P0 | T07, T10 | ✅ concluída | commit `f8fae92`; `MestreAtirador` (`EfeitoMitigacaoImpactoEspecialista` + `ImunidadeEfeitoEspecialista`), janelas `COMBATE_ESPECIALISTA_IMPACTO_n`/`MERCANTE_ESPECIALISTA_IMPACTO_n`, imunidades a Rerrolar canhão e Tiro frouxo, `MestreAtiradorTest`; core 818 + plugin 425 verdes |
+| T12 | `RERROLAR_COMBATE_DE_TRIPULACAO` | G-17, G-18, G-21 | P1 | G1, máquina de combate de tripulação | ☐ pendente | Próxima tarefa; G0 resolvida (D-12: cancela 1 impacto de tripulação por uso) |
 | T13 | `MESTRE_DAS_ARMAS` | G-61, G-64 | P0 | T12 | ☐ pendente | Aguarda T12 |
 | T14 | `RECARGA_RAPIDA` | G-28, G-30 | P1 | T01, T07 | ☐ pendente | ⛔ G0: `limites,encadeamento`; aguarda T07 |
 | T15 | `CAPITAO_ATIRADOR` | G-69, G-70 | P0 | T14, T07 | ☐ pendente | ⛔ G0: `cada-vez-multiplos-impactos`; aguarda T14/T07 |
@@ -142,7 +141,7 @@ Regras:
 |---|---|---|---|
 | `efeito-impresso-repeticao-navegacao` | G-63 | T04 | ✅ resolvida (manual, §Especialistas: Andrew Cobb é Carpinteiro; reparo de fim de turno) |
 | `teste-gatilho,restricoes,classificacao-individual,excecoes-locais,direitos` | MOD-13..16 | T01, T02 | ✅ resolvida (manual: Canhões giratórios e Armas de longo alcance descritos na orquestração) |
-| `um-ou-todos-impactos-tripulacao` | G-17, G-18, G-21 | T12 | ☐ aberta |
+| `um-ou-todos-impactos-tripulacao` | G-17, G-18, G-21 | T12 | ✅ resolvida em 2026-12-27 (usuário): cancela **1** impacto de tripulação por uso; catálogo/cartas 17, 18 e 21 atualizados |
 | `limites,encadeamento` | G-28, G-30 | T14 | ☐ aberta |
 | `bonus-por-venda-ou-carga` (e `negacao-duvidosa`, identidade) | G-55, G-56 | T33 | ☐ aberta |
 | `frequencia-repeticao,alcance-imunidade` | G-67, G-68 | T26 | ☐ aberta |
@@ -166,6 +165,7 @@ Regras:
 | D-09 | 2026-12-27 | `RAJADA_DE_VENTO`: janela após a disputa de Navegação sempre que qualquer participante declarou `FUGIR` (fuga dupla encerra antes, em `PUAS`); "sucesso" é o do teste de Navegação da disputa; `REMOVER_SUCESSO_OPONENTE` só é oferecida se o oponente tiver sucessos; ajuste aplicado antes de `RESOLUCAO` (desempate pela soma original das faces) | Texto do catálogo, §1/§5 da carta e fluxo existente (`PUAS`→`NAVEGACAO`→...→`RESOLUCAO`) | T09 |
 | D-10 | 2026-12-27 | `RERROLAR_CANHAO`: repetição do **teste inteiro** (`repeteTodoOTeste()`), sem seleção individual de dados; quem declarou `ATIRAR` pode repetir o próprio teste ou forçar o teste do oponente (sujeito à imunidade do alvo); portador que não atirou mantém o comportamento anterior (repetir o teste de quem declarou `ATIRAR`); uso direto mantido como novo teste de Navegação | Texto do catálogo, §5/§6 das cartas 27/33/35 e compatibilidade com o fluxo existente de `EfeitoCombate` | T10; T11 liga a imunidade do Mestre atirador |
 | D-11 | 2026-12-27 | `MESTRE_ATIRADOR`: 1 uso por batalha naval e 1 uso por ataque mercante, cancelando 1 impacto em `CANHOES` do próprio navio de qualquer origem; Casco reforçado é oferecido antes; imunidade a `RERROLAR_CANHAO` (forçar repetição) e `TIRO_FROUXO` (reação contra o portador), omitindo a opção e explicando o motivo | Texto do catálogo ("uma vez por batalha, inclusive ataque mercante, cancelar um impacto nos próprios canhões; imunidade a Rerrolar canhão e Tiro frouxo"), §5/§6 das cartas 65/66 | T11; hooks de T07/T10 passam a respeitar a imunidade |
+| D-12 | 2026-12-27 | `RERROLAR_COMBATE_DE_TRIPULACAO`: no ataque mercante, o cancelamento atinge **1** impacto de tripulação por uso | Resposta do usuário à pendência G0 `um-ou-todos-impactos-tripulacao` em 2026-12-27 (texto do catálogo no singular) | T12; catálogo e cartas 17/18/21 atualizados |
 
 ## Decisões em aberto
 
@@ -346,10 +346,10 @@ Regras:
   `F0`. Pergunta: `G1` é sinônimo de F0/fundação ou existe um portão real a
   checar? Opções: (a) remover a menção a G1 na orquestração (assumir F0);
   (b) definir G1 explicitamente. Impacto: só documental enquanto F0 está ✅.
-- **[G0 T12 — 2026-12-27]** `um-ou-todos-impactos-tripulacao` em aberto:
-  o cancelamento na carta de ataque mercante atinge um ou todos os impactos de
-  tripulação? Afeta T12. **Pergunta enviada ao usuário em 2026-12-27; T12
-  bloqueada até a resposta.**
+- **[G0 T12 — 2026-12-27] ✅ resolvida** `um-ou-todos-impactos-tripulacao`:
+  pergunta enviada ao usuário (um ou todos os impactos de tripulação no ataque
+  mercante) — resposta: **um** impacto por uso (ver D-12). Catálogo (cartas 17,
+  18, 21), cartas e orquestração atualizados.
 - **[G0 T14 — 2026-12-27]** `limites,encadeamento` em aberto: limite de novos
   impactos de `RECARGA_RAPIDA` e se impactos gerados podem encadear. Afeta T14.
 - **[G0 T15 — 2026-12-27]** `cada-vez-multiplos-impactos` em aberto: repetição
@@ -385,9 +385,8 @@ Formato ao registrar:
   ([CARTA-GLORIA-17](./carta-gloria-17-rerrolar-combate-de-tripulacao.md),
   [CARTA-GLORIA-18](./carta-gloria-18-rerrolar-combate-de-tripulacao.md),
   [CARTA-GLORIA-21](./carta-gloria-21-rerrolar-combate-de-tripulacao.md)), Onda 2,
-  P1 — **⛔ bloqueada por G0 `um-ou-todos-impactos-tripulacao`** (pergunta enviada
-  ao usuário em 2026-12-27): no ataque mercante, o cancelamento atinge um ou
-  todos os impactos de tripulação? Não delegar até a resposta.
+  P1. **G0 `um-ou-todos-impactos-tripulacao` resolvida (D-12): no ataque
+  mercante, cancela 1 impacto de tripulação por uso.**
 - **Dependências:** G1 inexistente (assumido atendido por F0, ver A-01); máquina
   de combate de tripulação existente (`MaquinaCombateTripulacao`,
   `EstadoCombateTripulacao`, `CombateTripulacaoCompletoTest`); T07/T10/T11 já
@@ -413,9 +412,8 @@ Formato ao registrar:
   1. No combate de tripulação, repetir qualquer quantidade de dados de Liderança
      próprios ou do oponente sobre o teste existente (seleção via
      `dadosSelecionaveis`), consumindo a carta e recalculando o resultado.
-  2. No ataque mercante, cancelar impacto na própria tripulação (janela de
-     ícones) conforme a decisão G0 de um ou todos os impactos; não executar novo
-     teste completo.
+  2. No ataque mercante, cancelar **1** impacto na própria tripulação (janela de
+     ícones; decisão G0/D-12); não executar novo teste completo.
   3. Preparar a imunidade do Mestre das armas (T13: ser forçado a repetir) sem
      implementar T13; registrar eventos/textos e atualizar UI/ajuda.
 - **Validação:** `mvn -B -pl mermar-core test` e

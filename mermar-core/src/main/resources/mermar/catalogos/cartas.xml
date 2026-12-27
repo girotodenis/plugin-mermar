@@ -547,7 +547,7 @@
 			<texto>Rerrolar combate de tripulação — repetir qualquer quantidade de dados de Liderança próprios ou do oponente em combate de tripulação; no ataque mercante, cancelar impacto na própria tripulação.</texto>
 			<efeito-resolvido>false</efeito-resolvido>
 			<detalhes placeholder="false" efeito="RERROLAR_COMBATE_DE_TRIPULACAO" efeito-confirmado="true" janelas="COMBATE_TRIPULACAO,ATAQUE_MERCANTE">
-				<meta nome="confirmacao-pendente" valor="um-ou-todos-impactos-tripulacao" />
+				<meta nome="confirmacao-resolvida" valor="um-ou-todos-impactos-tripulacao=um" />
 			</detalhes>
 		</item>
 		<item id="CARTA-GLORIA-18" data-placeholder="false" fonte="gloria.md (transcrição provisória; conferência e direitos pendentes)">
@@ -555,7 +555,7 @@
 			<texto>Rerrolar combate de tripulação — cópia de Rerrolar combate de tripulação.</texto>
 			<efeito-resolvido>false</efeito-resolvido>
 			<detalhes placeholder="false" efeito="RERROLAR_COMBATE_DE_TRIPULACAO" efeito-confirmado="true" janelas="COMBATE_TRIPULACAO,ATAQUE_MERCANTE">
-				<meta nome="confirmacao-pendente" valor="um-ou-todos-impactos-tripulacao" />
+				<meta nome="confirmacao-resolvida" valor="um-ou-todos-impactos-tripulacao=um" />
 			</detalhes>
 		</item>
 		<item id="CARTA-GLORIA-19" data-placeholder="false" fonte="gloria.md (transcrição provisória; conferência e direitos pendentes)">
@@ -578,7 +578,7 @@
 			<texto>Rerrolar combate de tripulação — cópia de Rerrolar combate de tripulação.</texto>
 			<efeito-resolvido>false</efeito-resolvido>
 			<detalhes placeholder="false" efeito="RERROLAR_COMBATE_DE_TRIPULACAO" efeito-confirmado="true" janelas="COMBATE_TRIPULACAO,ATAQUE_MERCANTE">
-				<meta nome="confirmacao-pendente" valor="um-ou-todos-impactos-tripulacao" />
+				<meta nome="confirmacao-resolvida" valor="um-ou-todos-impactos-tripulacao=um" />
 			</detalhes>
 		</item>
 		<item id="CARTA-GLORIA-22" data-placeholder="false" fonte="gloria.md (transcrição provisória; conferência e direitos pendentes)">

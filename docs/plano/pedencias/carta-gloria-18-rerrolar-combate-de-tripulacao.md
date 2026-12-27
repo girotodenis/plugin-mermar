@@ -11,7 +11,7 @@
 | Prioridade | **P1** |
 | Janelas de uso | `COMBATE_TRIPULACAO,ATAQUE_MERCANTE` |
 | Cartas gêmeas (mesmo plano) | [CARTA-GLORIA-17](./carta-gloria-17-rerrolar-combate-de-tripulacao.md), [CARTA-GLORIA-21](./carta-gloria-21-rerrolar-combate-de-tripulacao.md) |
-| Pendências de catálogo | `um-ou-todos-impactos-tripulacao` |
+| Pendências de catálogo | nenhuma (G0 `um-ou-todos-impactos-tripulacao` resolvida em 2026-12-27: cancela **1** impacto de tripulação por uso) |
 
 ## Texto da carta e lacuna atual
 - **Texto do catálogo:** Rerrolar combate de tripulação — cópia de Rerrolar combate de tripulação.
@@ -23,7 +23,7 @@
 - Estender `EfeitoCombate`/máquina de combate de tripulação (`MaquinaCombateTripulacao`/`Tripulacao`) para aceitar a carta na resolução de testes de Liderança, permitindo selecionar qualquer quantidade de dados próprios ou do oponente e repeti-los sobre o teste existente.
 - Implementar no ataque mercante o cancelamento de impacto na própria tripulação: capacidade específica (`EfeitoAtaqueMercante` com restrição de local `TRIPULACAO` ou `EfeitoAtaqueMercanteLocal`) integrada em `abrirJanelaGloriaIconesMercante`/`resolverAtaqueMercante`; não executar novo teste completo.
 - Remover o comportamento atual de novo teste de Liderança e usar `abrirDecisaoTipada`/`ContinuacaoDecisao` com `dadosSelecionaveis`; consumir a carta.
-- Definir a pendência `um-ou-todos-impactos-tripulacao` (cancelar um ou todos os impactos de tripulação) e registrar a escolha nos testes.
+- Pendência `um-ou-todos-impactos-tripulacao` resolvida (2026-12-27): cancelar **1** impacto de tripulação por uso; registrar a escolha nos testes.
 
 ## 2. Como o usuário percebe a mudança
 1. Durante um combate de tripulação, após rolar Liderança, o jogador vê 'Usar Rerrolar combate de tripulação' e seleciona os dados (seus ou do oponente) a repetir.
@@ -62,7 +62,7 @@
 | UI | Seleção de dados e cancelamento | Dados selecionados, rolagem e resumo corretos. |
 
 ## 6. Dependências, riscos e decisões de catálogo
-- Pendência `um-ou-todos-impactos-tripulacao`: confirmar quantos impactos são cancelados por uso.
+- Pendência `um-ou-todos-impactos-tripulacao` resolvida (2026-12-27): cancelar **1** impacto de tripulação por uso.
 - Interage com Mestre das armas (imunidade a ser forçado a repetir) e com o novo fluxo de combate de tripulação.
 
 ## 7. Checklist de conclusão
