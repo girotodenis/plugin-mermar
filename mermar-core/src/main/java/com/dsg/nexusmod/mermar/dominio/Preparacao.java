@@ -12,6 +12,9 @@ import java.util.Set;
 
 import com.dsg.nexusmod.mermar.dominio.json.ListaJson;
 import com.dsg.nexusmod.mermar.dominio.json.ObjetoJson;
+import com.dsg.nexusmod.mermar.dominio.preparacao.Baralhos;
+import com.dsg.nexusmod.mermar.dominio.preparacao.DraftCapitaes;
+import com.dsg.nexusmod.mermar.dominio.preparacao.MesaInicial;
 import com.dsg.nexusmod.mermar.dominio.projecao.Projecoes;
 
 /**
@@ -28,7 +31,7 @@ public final class Preparacao {
 	public static final String ID_DECISAO_ESCOLHA_NAVIO = "PREPARACAO_ESCOLHA_NAVIO";
 	public static final String ID_DECISAO_ESCOLHER_CAPITAO_NAVIO = "PREPARACAO_ESCOLHA_CAPITAO_NAVIO";
 	public static final String ID_DECISAO_DRAFT_CAPITAO = "PREPARACAO_DRAFT_CAPITAO";
-	public static final int TAMANHO_MAO_DRAFT = 3;
+	public static final int TAMANHO_MAO_DRAFT = DraftCapitaes.TAMANHO_MAO_DRAFT;
 	public static final int QUANTIDADE_ZONAS = 17;
 	public static final int QUANTIDADE_PORTOS = 16;
 	public static final int OURO_INICIAL = 10;
@@ -88,25 +91,11 @@ public final class Preparacao {
 	private final Map<String, String> zonaPorPorto = new LinkedHashMap<>();
 	private final Aleatoriedade aleatoriedade;
 	private final ModoCapitaes modo;
-	private final boolean draftAtivoConfigurado;
 
-	private final Map<TipoCarta, List<Carta>> baralhosCartas = new LinkedHashMap<>();
-	private final Map<TipoFicha, List<Ficha>> baralhosFichas = new LinkedHashMap<>();
-	private final List<Carta> descarteCarga = new ArrayList<>();
-	private final List<Ficha> descarteDemanda = new ArrayList<>();
-	private final List<Carta> descarteRumor = new ArrayList<>();
-	private final List<Carta> descarteGloria = new ArrayList<>();
-	private final List<Carta> descarteEvento = new ArrayList<>();
-	private final Set<String> eventosUtilizados = new LinkedHashSet<>();
-	private final Map<String, Ficha> demandaPorPorto = new LinkedHashMap<>();
-	private final Map<String, Carta> modificacaoPorPorto = new LinkedHashMap<>();
-	private final Map<String, Ficha> mercadorPorZona = new LinkedHashMap<>();
-	private final List<Carta> missoesReveladas = new ArrayList<>();
+	private final Baralhos baralhos;
+	private final MesaInicial mesaInicial;
+	private final DraftCapitaes draftCapitaes;
 
-	private final Map<String, Capitao> capitaes = new LinkedHashMap<>();
-	private final List<Capitao> capitaesReserva = new ArrayList<>();
-	private final Map<String, List<Capitao>> lotes = new LinkedHashMap<>();
-	private final Map<String, List<Capitao>> disponiveisSucessao = new LinkedHashMap<>();
 	private final Map<String, TipoNavio> escolhas = new LinkedHashMap<>();
 	private final Map<String, Navio> navios = new LinkedHashMap<>();
 	private final Map<String, List<Carta>> cartasGloria = new LinkedHashMap<>();
@@ -114,18 +103,9 @@ public final class Preparacao {
 	private final Map<String, PosicaoInicial> posicoes = new LinkedHashMap<>();
 	private final Map<String, Integer> gloriaPublica = new LinkedHashMap<>();
 	private final List<Sorteio> sorteios = new ArrayList<>();
-	private final Map<String, List<Capitao>> maosDraft = new LinkedHashMap<>();
-	private final Map<String, List<Capitao>> reservasDraft = new LinkedHashMap<>();
-	private final List<Capitao> baralhoDraft = new ArrayList<>();
-	private final Set<String> escolhasDraft = new LinkedHashSet<>();
 
 	private Fase fase = Fase.ESCOLHA_NAVIO;
 	private String primeiroJogador;
-	private boolean draftAtivo;
-	private int rodadaDraft;
-	private int totalRodadasDraft;
-	private String sentidoDraft = "ESQUERDA";
-	private int capitaesPorJogadorDraft;
 
 	public Preparacao(Catalogo catalogo, List<String> jogadores, Aleatoriedade aleatoriedade) {
 		this(catalogo, jogadores, aleatoriedade, ModoCapitaes.SORTEIO_DIRETO);
@@ -174,7 +154,7 @@ public final class Preparacao {
 		this.catalogo = Objects.requireNonNull(catalogo, "catálogo é obrigatório");
 		this.aleatoriedade = Objects.requireNonNull(aleatoriedade, "aleatoriedade é obrigatória");
 		this.modo = modo == null ? ModoCapitaes.SORTEIO_DIRETO : modo;
-		this.draftAtivoConfigurado = cardDrafting && this.modo == ModoCapitaes.LOTE_ESCOLHA
+		boolean draftAtivoConfigurado = cardDrafting && this.modo == ModoCapitaes.LOTE_ESCOLHA
 				&& jogadores != null && jogadores.size() > 1;
 		this.jogadores = validarJogadores(jogadores);
 		this.zonas = validarNomes(zonas, "zona");
@@ -206,9 +186,10 @@ public final class Preparacao {
 		for (String jogador : this.jogadores) {
 			gloriaPublica.put(jogador, GLORIA_PUBLICA_INICIAL);
 		}
-		prepararBaralhos();
-		distribuirMesa();
-		sortearCapitaes();
+		this.baralhos = new Baralhos(catalogo, aleatoriedade);
+		this.mesaInicial = distribuirMesa();
+		this.draftCapitaes = sortearCapitaes(draftAtivoConfigurado);
+		registrarPosicoesIniciais();
 	}
 
 	private static List<String> validarJogadores(List<String> jogadores) {
@@ -243,135 +224,30 @@ public final class Preparacao {
 		return List.copyOf(unicos);
 	}
 
-	private void prepararBaralhos() {
-		for (TipoCarta tipo : TipoCarta.values()) {
-			List<Carta> deck = new ArrayList<>(catalogo.cartas(tipo));
-			aleatoriedade.embaralhar(deck);
-			baralhosCartas.put(tipo, deck);
-		}
-		for (TipoFicha tipo : TipoFicha.values()) {
-			List<Ficha> deck = new ArrayList<>(catalogo.fichas(tipo));
-			aleatoriedade.embaralhar(deck);
-			baralhosFichas.put(tipo, deck);
-		}
+	private MesaInicial distribuirMesa() {
+		exigirConteudo("fichas de demanda", baralhos.fichasRestantes(TipoFicha.DEMANDA), portos.size());
+		exigirConteudo("modificações", baralhos.cartasRestantes(TipoCarta.MODIFICACAO), portos.size());
+		exigirConteudo("fichas de mercador", baralhos.fichasRestantes(TipoFicha.MERCADOR), zonas.size());
+		exigirConteudo("cartas de missão", baralhos.cartasRestantes(TipoCarta.MISSAO), MISSOES_REVELADAS);
+		exigirConteudo("cartas de glória", baralhos.cartasRestantes(TipoCarta.GLORIA), jogadores.size());
+
+		return new MesaInicial(baralhos, portos, zonas, MISSOES_REVELADAS);
 	}
 
-	private void distribuirMesa() {
-		List<Ficha> demandas = baralhosFichas.get(TipoFicha.DEMANDA);
-		List<Carta> modificacoes = baralhosCartas.get(TipoCarta.MODIFICACAO);
-		List<Ficha> mercadores = baralhosFichas.get(TipoFicha.MERCADOR);
-		List<Carta> missoes = baralhosCartas.get(TipoCarta.MISSAO);
-		List<Carta> gloria = baralhosCartas.get(TipoCarta.GLORIA);
-
-		exigirConteudo("fichas de demanda", demandas.size(), portos.size());
-		exigirConteudo("modificações", modificacoes.size(), portos.size());
-		exigirConteudo("fichas de mercador", mercadores.size(), zonas.size());
-		exigirConteudo("cartas de missão", missoes.size(), MISSOES_REVELADAS);
-		exigirConteudo("cartas de glória", gloria.size(), jogadores.size());
-
-		for (String porto : portos) {
-			demandaPorPorto.put(porto, demandas.remove(0));
-			modificacaoPorPorto.put(porto, modificacoes.remove(0));
-		}
-		for (String zona : zonas) {
-			mercadorPorZona.put(zona, mercadores.remove(0));
-		}
-		for (int i = 0; i < MISSOES_REVELADAS; i++) {
-			missoesReveladas.add(missoes.remove(0));
-		}
-	}
-
-	private void sortearCapitaes() {
+	private DraftCapitaes sortearCapitaes(boolean draftAtivoConfigurado) {
 		List<Capitao> disponiveis = new ArrayList<>(catalogo.capitaes());
 		exigirConteudo("capitães", disponiveis.size(), jogadores.size());
 		aleatoriedade.embaralhar(disponiveis);
-		if (draftAtivoConfigurado) {
-			distribuirCapitaesPorDraft(disponiveis);
-			return;
-		}
-		if (modo == ModoCapitaes.LOTE_ESCOLHA) {
-			distribuirCapitaesEmLotes(disponiveis);
-			return;
-		}
-		for (int i = 0; i < jogadores.size(); i++) {
-			String jogador = jogadores.get(i);
-			Capitao capitao = disponiveis.get(i);
-			validarCapitaoNoMapaConfirmado(capitao);
-			capitaes.put(jogador, capitao);
-			posicoes.put(jogador, new PosicaoInicial(capitao.portoOrigem(), zonaDoPorto(capitao.portoOrigem())));
-		}
-		for (Capitao reserva : disponiveis.subList(jogadores.size(), disponiveis.size())) {
-			validarCapitaoNoMapaConfirmado(reserva);
-		}
-		capitaesReserva.addAll(disponiveis.subList(jogadores.size(), disponiveis.size()));
+		return DraftCapitaes.distribuir(jogadores, disponiveis, modo, draftAtivoConfigurado,
+				this::validarCapitaoNoMapaConfirmado);
 	}
 
-	private void distribuirCapitaesPorDraft(List<Capitao> disponiveis) {
-		capitaesPorJogadorDraft = disponiveis.size() / jogadores.size();
-		int indiceUsado = capitaesPorJogadorDraft * jogadores.size();
-		for (Capitao reserva : disponiveis.subList(indiceUsado, disponiveis.size())) {
-			validarCapitaoNoMapaConfirmado(reserva);
+	private void registrarPosicoesIniciais() {
+		for (Map.Entry<String, Capitao> entrada : draftCapitaes.capitaesPorJogador().entrySet()) {
+			Capitao capitao = entrada.getValue();
+			posicoes.put(entrada.getKey(),
+					new PosicaoInicial(capitao.portoOrigem(), zonaDoPorto(capitao.portoOrigem())));
 		}
-		capitaesReserva.addAll(disponiveis.subList(indiceUsado, disponiveis.size()));
-
-		for (String jogador : jogadores) {
-			maosDraft.put(jogador, new ArrayList<>());
-			reservasDraft.put(jogador, new ArrayList<>());
-		}
-
-		totalRodadasDraft = (capitaesPorJogadorDraft + TAMANHO_MAO_DRAFT - 1) / TAMANHO_MAO_DRAFT;
-		rodadaDraft = 1;
-		draftAtivo = totalRodadasDraft > 0;
-		sentidoDraft = "ESQUERDA";
-		baralhoDraft.clear();
-		baralhoDraft.addAll(disponiveis.subList(0, indiceUsado));
-		distribuirProximaRodadaDraft();
-	}
-
-	private void distribuirProximaRodadaDraft() {
-		int quantidade = Math.min(TAMANHO_MAO_DRAFT,
-				capitaesPorJogadorDraft - ((rodadaDraft - 1) * TAMANHO_MAO_DRAFT));
-		if (quantidade <= 0 || baralhoDraft.size() < quantidade * jogadores.size()) {
-			return;
-		}
-		for (String jogador : jogadores) {
-			List<Capitao> mao = maosDraft.get(jogador);
-			mao.clear();
-			for (int i = 0; i < quantidade; i++) {
-				Capitao carta = baralhoDraft.remove(0);
-				validarCapitaoNoMapaConfirmado(carta);
-				mao.add(carta);
-			}
-		}
-		escolhasDraft.clear();
-		sentidoDraft = rodadaDraft % 2 == 1 ? "ESQUERDA" : "DIREITA";
-		if (quantidade == 1) {
-			for (String jogador : jogadores) {
-				List<Capitao> mao = maosDraft.get(jogador);
-				reservasDraft.get(jogador).addAll(mao);
-				mao.clear();
-			}
-			concluirRodadaDraft();
-		}
-	}
-
-	private void distribuirCapitaesEmLotes(List<Capitao> disponiveis) {
-		int porJogador = disponiveis.size() / jogadores.size();
-		int indice = 0;
-		for (String jogador : jogadores) {
-			List<Capitao> bloco = new ArrayList<>(porJogador);
-			for (int i = 0; i < porJogador; i++) {
-				Capitao capitao = disponiveis.get(indice++);
-				validarCapitaoNoMapaConfirmado(capitao);
-				bloco.add(capitao);
-			}
-			lotes.put(jogador, List.copyOf(bloco));
-			disponiveisSucessao.put(jogador, new ArrayList<>(bloco));
-		}
-		for (Capitao reserva : disponiveis.subList(indice, disponiveis.size())) {
-			validarCapitaoNoMapaConfirmado(reserva);
-		}
-		capitaesReserva.addAll(disponiveis.subList(indice, disponiveis.size()));
 	}
 
 	public synchronized ModoCapitaes modo() {
@@ -379,39 +255,39 @@ public final class Preparacao {
 	}
 
 	public synchronized boolean draftAtivo() {
-		return draftAtivo;
+		return draftCapitaes.draftAtivo();
 	}
 
 	public synchronized int rodadaDraft() {
-		return rodadaDraft;
+		return draftCapitaes.rodadaDraft();
 	}
 
 	public synchronized int totalRodadasDraft() {
-		return totalRodadasDraft;
+		return draftCapitaes.totalRodadasDraft();
 	}
 
 	public synchronized String sentidoDraft() {
-		return sentidoDraft;
+		return draftCapitaes.sentidoDraft();
 	}
 
 	public synchronized boolean draftPendentePara(String jogadorId) {
 		validarJogador(jogadorId);
-		return draftAtivo && !escolhasDraft.contains(jogadorId);
+		return draftCapitaes.draftPendentePara(jogadorId);
 	}
 
 	public synchronized boolean draftConfirmadoPor(String jogadorId) {
 		validarJogador(jogadorId);
-		return escolhasDraft.contains(jogadorId);
+		return draftCapitaes.draftConfirmadoPor(jogadorId);
 	}
 
 	public synchronized List<Capitao> maoDraft(String jogadorId) {
 		validarJogador(jogadorId);
-		return List.copyOf(maosDraft.getOrDefault(jogadorId, List.of()));
+		return draftCapitaes.maoDraft(jogadorId);
 	}
 
 	public synchronized List<Capitao> reservaDraft(String jogadorId) {
 		validarJogador(jogadorId);
-		return List.copyOf(reservasDraft.getOrDefault(jogadorId, List.of()));
+		return draftCapitaes.reservaDraft(jogadorId);
 	}
 
 	public synchronized ListaJson maoDraftJson(String jogadorId) {
@@ -426,152 +302,39 @@ public final class Preparacao {
 
 	public synchronized Optional<Capitao> primeiraCartaDraft(String jogadorId) {
 		validarJogador(jogadorId);
-		List<Capitao> mao = maosDraft.getOrDefault(jogadorId, List.of());
-		return mao.isEmpty() ? Optional.empty() : Optional.of(mao.get(0));
+		return draftCapitaes.primeiraCartaDraft(jogadorId);
 	}
 
 	/** Confirma a carta escolhida pelo jogador e executa passagem ou finalização automáticas. */
 	public synchronized boolean escolherCapitaoDraft(String jogadorId, String capitaoId) {
 		validarJogador(jogadorId);
-		if (!draftAtivo) {
-			throw new RegraJogoException(RegraJogoException.DECISAO_INVALIDA,
-					"O draft de capitães não está ativo");
-		}
-		if (escolhasDraft.contains(jogadorId)) {
-			return false;
-		}
-		List<Capitao> mao = maosDraft.get(jogadorId);
-		if (mao == null || capitaoId == null || capitaoId.isBlank()) {
-			throw new RegraJogoException(RegraJogoException.DECISAO_INVALIDA,
-					"Escolha uma carta válida da mão atual");
-		}
-		Capitao escolhido = null;
-		for (Capitao carta : mao) {
-			if (carta.id().equals(capitaoId.trim())) {
-				escolhido = carta;
-				break;
-			}
-		}
-		if (escolhido == null) {
-			throw new RegraJogoException(RegraJogoException.DECISAO_INVALIDA,
-					"Capitão " + capitaoId + " não está na mão atual de " + jogadorId);
-		}
-		mao.remove(escolhido);
-		reservasDraft.get(jogadorId).add(escolhido);
-		escolhasDraft.add(jogadorId);
-
-		if (mao.size() == 1) {
-			reservasDraft.get(jogadorId).add(mao.remove(0));
-		}
-		if (escolhasDraft.size() == jogadores.size()) {
-			concluirPassoDraft();
-		}
-		return true;
-	}
-
-	private void concluirPassoDraft() {
-		boolean todasAsMaosVazias = true;
-		for (String jogador : jogadores) {
-			List<Capitao> mao = maosDraft.get(jogador);
-			if (mao.size() == 1) {
-				reservasDraft.get(jogador).add(mao.remove(0));
-			}
-			if (!mao.isEmpty()) {
-				todasAsMaosVazias = false;
-			}
-		}
-		if (todasAsMaosVazias) {
-			concluirRodadaDraft();
-			return;
-		}
-		passarMaosDraft();
-		escolhasDraft.clear();
-	}
-
-	private void passarMaosDraft() {
-		Map<String, List<Capitao>> recebidas = new LinkedHashMap<>();
-		for (String jogador : jogadores) {
-			recebidas.put(jogador, new ArrayList<>());
-		}
-		for (int i = 0; i < jogadores.size(); i++) {
-			String origem = jogadores.get(i);
-			int destinoIndice = "ESQUERDA".equals(sentidoDraft)
-					? (i + 1) % jogadores.size()
-					: (i - 1 + jogadores.size()) % jogadores.size();
-			recebidas.get(jogadores.get(destinoIndice)).addAll(maosDraft.get(origem));
-		}
-		for (String jogador : jogadores) {
-			maosDraft.put(jogador, recebidas.get(jogador));
-		}
-	}
-
-	private void concluirRodadaDraft() {
-		escolhasDraft.clear();
-		rodadaDraft++;
-		if (rodadaDraft <= totalRodadasDraft) {
-			distribuirProximaRodadaDraft();
-		} else {
-			finalizarDraft();
-		}
-	}
-
-	private void finalizarDraft() {
-		draftAtivo = false;
-		lotes.clear();
-		disponiveisSucessao.clear();
-		for (String jogador : jogadores) {
-			List<Capitao> reserva = reservasDraft.getOrDefault(jogador, List.of());
-			List<Capitao> lote = new ArrayList<>(reserva);
-			lotes.put(jogador, List.copyOf(lote));
-			disponiveisSucessao.put(jogador, new ArrayList<>(lote));
-		}
+		return draftCapitaes.escolherCapitaoDraft(jogadorId, capitaoId);
 	}
 
 	public synchronized List<Capitao> loteDe(String jogadorId) {
 		validarJogador(jogadorId);
-		return lotes.getOrDefault(jogadorId, List.of());
+		return draftCapitaes.loteDe(jogadorId);
 	}
 
 	public synchronized int capitaesRestantesNoLote(String jogadorId) {
 		validarJogador(jogadorId);
-		if (modo != ModoCapitaes.LOTE_ESCOLHA) {
-			return capitaesReserva.size();
-		}
-		return disponiveisSucessao.getOrDefault(jogadorId, List.of()).size();
+		return draftCapitaes.capitaesRestantesNoLote(jogadorId);
 	}
 
 	public synchronized boolean temCapitaoNoLote(String jogadorId) {
 		validarJogador(jogadorId);
-		if (modo != ModoCapitaes.LOTE_ESCOLHA) {
-			return !capitaesReserva.isEmpty();
-		}
-		return !disponiveisSucessao.getOrDefault(jogadorId, List.of()).isEmpty();
+		return draftCapitaes.temCapitaoNoLote(jogadorId);
 	}
 
 	public synchronized List<Capitao> capitaesDisponiveisSucessao(String jogadorId) {
 		validarJogador(jogadorId);
-		return List.copyOf(disponiveisSucessao.getOrDefault(jogadorId, List.of()));
+		return draftCapitaes.capitaesDisponiveisSucessao(jogadorId);
 	}
 
 	/** Retira do lote do jogador o capitão escolhido para sucessão. */
 	public synchronized Optional<Capitao> escolherCapitaoSucessor(String jogadorId, String capitaoId) {
 		validarJogador(jogadorId);
-		if (modo != ModoCapitaes.LOTE_ESCOLHA) {
-			throw new RegraJogoException(RegraJogoException.SUCESSAO_INVALIDA,
-					"Escolha manual de sucessor exige o modo de capitães em lote");
-		}
-		List<Capitao> lista = disponiveisSucessao.get(jogadorId);
-		if (lista == null || capitaoId == null || capitaoId.isBlank()) {
-			throw new RegraJogoException(RegraJogoException.SUCESSAO_INVALIDA,
-					"Capitão de sucessão inválido para " + jogadorId);
-		}
-		for (int i = 0; i < lista.size(); i++) {
-			if (lista.get(i).id().equals(capitaoId.trim())) {
-				return Optional.of(lista.remove(i));
-			}
-		}
-		throw new RegraJogoException(RegraJogoException.SUCESSAO_INVALIDA,
-				"Capitão " + capitaoId + " não está disponível no lote de " + jogadorId);
+		return draftCapitaes.escolherCapitaoSucessor(jogadorId, capitaoId);
 	}
 
 	public synchronized ListaJson loteCapitaesJson(String jogadorId) {
@@ -586,21 +349,19 @@ public final class Preparacao {
 
 	/** Capitães ainda disponíveis para sucessão por morte ou aposentadoria. */
 	public synchronized int capitaesReservaRestantes() {
-		return capitaesReserva.size();
+		return draftCapitaes.capitaesReservaRestantes();
 	}
 
 	public synchronized boolean temCapitaoReserva() {
-		return !capitaesReserva.isEmpty();
+		return draftCapitaes.temCapitaoReserva();
 	}
 
 	public synchronized Optional<Capitao> retirarCapitaoReserva() {
-		return capitaesReserva.isEmpty() ? Optional.empty() : Optional.of(capitaesReserva.remove(0));
+		return draftCapitaes.retirarCapitaoReserva();
 	}
 
 	public synchronized void devolverCapitaoReserva(Capitao capitao) {
-		if (capitao != null) {
-			capitaesReserva.add(capitao);
-		}
+		draftCapitaes.devolverCapitaoReserva(capitao);
 	}
 
 	/** Substitui o capitão do jogador e sua posição de origem na sucessão. */
@@ -608,7 +369,7 @@ public final class Preparacao {
 		validarJogador(jogadorId);
 		Objects.requireNonNull(capitao, "capitão é obrigatório");
 		validarCapitaoNoMapaConfirmado(capitao);
-		capitaes.put(jogadorId, capitao);
+		draftCapitaes.definirCapitao(jogadorId, capitao);
 		posicoes.put(jogadorId, new PosicaoInicial(capitao.portoOrigem(),
 				zonaDoPorto(capitao.portoOrigem())));
 	}
@@ -680,7 +441,7 @@ public final class Preparacao {
 		validarJogador(jogadorId);
 		if (modo == ModoCapitaes.SORTEIO_DIRETO) {
 			if (capitaoId != null && !capitaoId.isBlank()) {
-				Capitao sorteado = capitaes.get(jogadorId);
+				Capitao sorteado = draftCapitaes.capitao(jogadorId);
 				if (sorteado == null || !sorteado.id().equals(capitaoId.trim())) {
 					throw new RegraJogoException(RegraJogoException.DECISAO_INVALIDA,
 							"Capitão informado não é o sorteado para " + jogadorId);
@@ -697,7 +458,7 @@ public final class Preparacao {
 					"Informe um capitão do seu lote");
 		}
 		Capitao escolhido = null;
-		for (Capitao candidato : lotes.getOrDefault(jogadorId, List.of())) {
+		for (Capitao candidato : draftCapitaes.loteDe(jogadorId)) {
 			if (candidato.id().equals(capitaoId.trim())) {
 				escolhido = candidato;
 				break;
@@ -709,7 +470,7 @@ public final class Preparacao {
 		}
 		TipoNavio existente = escolhas.get(jogadorId);
 		if (existente != null) {
-			Capitao atual = capitaes.get(jogadorId);
+			Capitao atual = draftCapitaes.capitao(jogadorId);
 			if (existente == tipo && atual != null && atual.id().equals(escolhido.id())) {
 				return new ResultadoEscolha(false, true, false);
 			}
@@ -720,15 +481,11 @@ public final class Preparacao {
 			throw new RegraJogoException(RegraJogoException.DECISAO_INVALIDA,
 					"A preparação já foi revelada; escolha não é mais aceita");
 		}
-		capitaes.put(jogadorId, escolhido);
+		draftCapitaes.definirCapitao(jogadorId, escolhido);
 		posicoes.put(jogadorId, new PosicaoInicial(escolhido.portoOrigem(),
 				zonaDoPorto(escolhido.portoOrigem())));
 		escolhas.put(jogadorId, tipo);
-		List<Capitao> disponiveis = disponiveisSucessao.get(jogadorId);
-		if (disponiveis != null) {
-			String idEscolhido = escolhido.id();
-			disponiveis.removeIf(capitao -> capitao.id().equals(idEscolhido));
-		}
+		draftCapitaes.removerDisponivelSucessao(jogadorId, escolhido.id());
 		boolean todosEscolheram = escolhas.size() == jogadores.size();
 		if (todosEscolheram) {
 			revelar();
@@ -814,15 +571,15 @@ public final class Preparacao {
 	}
 
 	public synchronized Map<String, Ficha> demandaPorPorto() {
-		return copiaOrdenada(demandaPorPorto);
+		return mesaInicial.demandaPorPorto();
 	}
 
 	public synchronized Map<String, Carta> modificacaoPorPorto() {
-		return copiaOrdenada(modificacaoPorPorto);
+		return mesaInicial.modificacaoPorPorto();
 	}
 
 	public synchronized Map<String, Ficha> mercadorPorZona() {
-		return copiaOrdenada(mercadorPorZona);
+		return mesaInicial.mercadorPorZona();
 	}
 
 	private static <K, V> Map<K, V> copiaOrdenada(Map<K, V> origem) {
@@ -830,7 +587,7 @@ public final class Preparacao {
 	}
 
 	public synchronized List<Carta> missoesReveladas() {
-		return List.copyOf(missoesReveladas);
+		return mesaInicial.missoesReveladas();
 	}
 
 	/**
@@ -838,22 +595,20 @@ public final class Preparacao {
 	 * expostas. Vazio quando o baralho não possui carta disponível.
 	 */
 	public synchronized Optional<Carta> revelarMissaoDoBaralho() {
-		Optional<Carta> carta = comprarCarta(TipoCarta.MISSAO);
-		carta.ifPresent(missoesReveladas::add);
-		return carta;
+		return mesaInicial.revelarMissao(baralhos);
 	}
 
 	public synchronized List<Ficha> demandasReserva() {
-		return List.copyOf(baralhosFichas.get(TipoFicha.DEMANDA));
+		return baralhos.demandasReserva();
 	}
 
 	public synchronized List<Carta> modificacoesReserva() {
-		return List.copyOf(baralhosCartas.get(TipoCarta.MODIFICACAO));
+		return baralhos.modificacoesReserva();
 	}
 
 	public synchronized int cartasRestantes(TipoCarta tipo) {
 		Objects.requireNonNull(tipo, "tipo de carta é obrigatório");
-		return baralhosCartas.getOrDefault(tipo, List.of()).size();
+		return baralhos.cartasRestantes(tipo);
 	}
 
 	/**
@@ -862,15 +617,7 @@ public final class Preparacao {
 	 */
 	public synchronized Optional<Carta> comprarCarta(TipoCarta tipo) {
 		Objects.requireNonNull(tipo, "tipo de carta é obrigatório");
-		List<Carta> deck = baralhosCartas.get(tipo);
-		if (deck == null || deck.isEmpty()) {
-			return Optional.empty();
-		}
-		Carta carta = deck.remove(0);
-		if (tipo == TipoCarta.EVENTO) {
-			eventosUtilizados.add(carta.id());
-		}
-		return Optional.of(carta);
+		return baralhos.comprarCarta(tipo);
 	}
 
 	/**
@@ -878,19 +625,12 @@ public final class Preparacao {
 	 * seleção manual do modo teste.
 	 */
 	public synchronized List<Carta> cartasEventoDisponiveis() {
-		List<Carta> deck = baralhosCartas.getOrDefault(TipoCarta.EVENTO, List.of());
-		List<Carta> disponiveis = new ArrayList<>(deck.size());
-		for (Carta carta : deck) {
-			if (!eventosUtilizados.contains(carta.id())) {
-				disponiveis.add(carta);
-			}
-		}
-		return List.copyOf(disponiveis);
+		return baralhos.cartasEventoDisponiveis();
 	}
 
 	/** Identificadores das cartas de evento já compradas/retiradas na partida. */
 	public synchronized Set<String> eventosUtilizados() {
-		return Set.copyOf(eventosUtilizados);
+		return baralhos.eventosUtilizados();
 	}
 
 	/**
@@ -899,59 +639,24 @@ public final class Preparacao {
 	 */
 	public synchronized Optional<Carta> retirarCarta(TipoCarta tipo, String id) {
 		Objects.requireNonNull(tipo, "tipo de carta é obrigatório");
-		if (id == null || id.isBlank()) {
-			return Optional.empty();
-		}
-		List<Carta> deck = baralhosCartas.get(tipo);
-		if (deck == null) {
-			return Optional.empty();
-		}
-		for (int i = 0; i < deck.size(); i++) {
-			if (deck.get(i).id().equals(id)) {
-				Carta carta = deck.remove(i);
-				if (tipo == TipoCarta.EVENTO) {
-					eventosUtilizados.add(carta.id());
-				}
-				return Optional.of(carta);
-			}
-		}
-		return Optional.empty();
+		return baralhos.retirarCarta(tipo, id);
 	}
 
 	/** Retira uma carta de carga disponível no baralho ou no descarte. */
 	public synchronized Optional<Carta> retirarCartaCargaDisponivel(String id) {
-		Optional<Carta> carta = retirarCarta(TipoCarta.CARGA, id);
-		if (carta.isPresent()) {
-			return carta;
-		}
-		for (int i = 0; i < descarteCarga.size(); i++) {
-			if (descarteCarga.get(i).id().equals(id)) {
-				return Optional.of(descarteCarga.remove(i));
-			}
-		}
-		return Optional.empty();
+		return baralhos.retirarCartaCargaDisponivel(id);
 	}
 
 	/** Devolve uma carta ao baralho do tipo informado (venda de arma especial). */
 	public synchronized void devolverCarta(TipoCarta tipo, Carta carta) {
 		Objects.requireNonNull(tipo, "tipo de carta é obrigatório");
 		Objects.requireNonNull(carta, "carta é obrigatória");
-		baralhosCartas.computeIfAbsent(tipo, chave -> new ArrayList<>()).add(carta);
+		baralhos.devolverCarta(tipo, carta);
 	}
 
 	/** Espia as próximas cartas de carga sem removê-las do baralho. */
 	public synchronized List<Carta> espiarCartasCarga(int quantidade) {
-		if (quantidade <= 0) {
-			return List.of();
-		}
-		List<Carta> deck = baralhosCartas.getOrDefault(TipoCarta.CARGA, List.of());
-		if (deck.size() >= quantidade) {
-			return List.copyOf(deck.subList(0, quantidade));
-		}
-		List<Carta> combinado = new ArrayList<>(deck);
-		combinado.addAll(descarteCarga);
-		int limite = Math.min(quantidade, combinado.size());
-		return List.copyOf(combinado.subList(0, limite));
+		return baralhos.espiarCartasCarga(quantidade);
 	}
 
 	/**
@@ -959,120 +664,66 @@ public final class Preparacao {
 	 * descarte disponível para formar um novo baralho (regras, seção 8.2).
 	 */
 	public synchronized Optional<Carta> comprarCartaCarga() {
-		List<Carta> deck = baralhosCartas.get(TipoCarta.CARGA);
-		if (deck == null) {
-			return Optional.empty();
-		}
-		if (deck.isEmpty()) {
-			if (descarteCarga.isEmpty()) {
-				return Optional.empty();
-			}
-			deck.addAll(descarteCarga);
-			descarteCarga.clear();
-			aleatoriedade.embaralhar(deck);
-		}
-		return deck.isEmpty() ? Optional.empty() : Optional.of(deck.remove(0));
+		return baralhos.comprarCartaCarga();
 	}
 
 	public synchronized void descartarCartaCarga(Carta carta) {
-		if (carta != null) {
-			descarteCarga.add(carta);
-		}
+		baralhos.descartarCarta(TipoCarta.CARGA, carta);
 	}
 
 	public synchronized void descartarCartaRumor(Carta carta) {
-		if (carta != null) {
-			descarteRumor.add(carta);
-		}
+		baralhos.descartarCarta(TipoCarta.RUMOR, carta);
 	}
 
 	public synchronized int rumoresNoDescarte() {
-		return descarteRumor.size();
+		return baralhos.cartasNoDescarte(TipoCarta.RUMOR);
 	}
 
 	public synchronized void descartarCartaGloria(Carta carta) {
-		if (carta != null) {
-			descarteGloria.add(carta);
-		}
+		baralhos.descartarCarta(TipoCarta.GLORIA, carta);
 	}
 
 	public synchronized int cartasGloriaNoDescarte() {
-		return descarteGloria.size();
+		return baralhos.cartasNoDescarte(TipoCarta.GLORIA);
 	}
 
 	/** Retira uma carta de glória do descarte (ex.: recolha do capitão CAP-16). */
 	public synchronized Optional<Carta> removerCartaGloriaDoDescarte(String cartaId) {
-		if (cartaId == null || cartaId.isBlank()) {
-			return Optional.empty();
-		}
-		for (int i = 0; i < descarteGloria.size(); i++) {
-			if (descarteGloria.get(i).id().equals(cartaId.trim())) {
-				return Optional.of(descarteGloria.remove(i));
-			}
-		}
-		return Optional.empty();
+		return baralhos.removerCartaGloriaDoDescarte(cartaId);
 	}
 
 	public synchronized void descartarCartaEvento(Carta carta) {
-		if (carta != null) {
-			descarteEvento.add(carta);
-		}
+		baralhos.descartarCarta(TipoCarta.EVENTO, carta);
 	}
 
 	public synchronized int cartasEventoNoDescarte() {
-		return descarteEvento.size();
+		return baralhos.cartasNoDescarte(TipoCarta.EVENTO);
 	}
 
 	/** Embaralha o descarte de glória de volta no baralho (efeito Novos truques). */
 	public synchronized int embaralharDescarteGloria() {
-		List<Carta> deck = baralhosCartas.computeIfAbsent(TipoCarta.GLORIA, chave -> new ArrayList<>());
-		int quantidade = descarteGloria.size();
-		if (quantidade == 0) {
-			return 0;
-		}
-		deck.addAll(descarteGloria);
-		descarteGloria.clear();
-		aleatoriedade.embaralhar(deck);
-		return quantidade;
+		return baralhos.embaralharDescarteGloria();
 	}
 
 	/** Retira fichas de demanda ainda não usadas da reserva (usado pelo evento Praga). */
 	public synchronized List<Ficha> retirarFichasDemandaReserva(int quantidade) {
-		if (quantidade <= 0) {
-			return List.of();
-		}
-		List<Ficha> reserva = baralhosFichas.get(TipoFicha.DEMANDA);
-		if (reserva == null || reserva.size() < quantidade) {
-			return List.of();
-		}
-		List<Ficha> retiradas = new ArrayList<>(quantidade);
-		for (int i = 0; i < quantidade; i++) {
-			retiradas.add(reserva.remove(0));
-		}
-		return List.copyOf(retiradas);
+		return baralhos.retirarFichasDemandaReserva(quantidade);
 	}
 
 	/** Devolve fichas de demanda sorteadas por evento à reserva, embaralhando-a. */
 	public synchronized void devolverFichasDemandaReserva(List<Ficha> fichas) {
-		if (fichas == null || fichas.isEmpty()) {
-			return;
-		}
-		List<Ficha> reserva = baralhosFichas.computeIfAbsent(TipoFicha.DEMANDA, chave -> new ArrayList<>());
-		reserva.addAll(fichas);
-		aleatoriedade.embaralhar(reserva);
+		baralhos.devolverFichasDemandaReserva(fichas);
 	}
 
 	/** Devolve uma carta ao baralho do tipo informado e embaralha o baralho. */
 	public synchronized void devolverCartaEmbaralhada(TipoCarta tipo, Carta carta) {
 		Objects.requireNonNull(tipo, "tipo de carta é obrigatório");
 		Objects.requireNonNull(carta, "carta é obrigatória");
-		List<Carta> deck = baralhosCartas.computeIfAbsent(tipo, chave -> new ArrayList<>());
-		deck.add(carta);
-		aleatoriedade.embaralhar(deck);
+		baralhos.devolverCartaEmbaralhada(tipo, carta);
 	}
 
 	public synchronized int cartasCargaRestantes() {
-		return baralhosCartas.getOrDefault(TipoCarta.CARGA, List.of()).size();
+		return baralhos.cartasRestantes(TipoCarta.CARGA);
 	}
 
 	Aleatoriedade aleatoriedade() {
@@ -1080,7 +731,7 @@ public final class Preparacao {
 	}
 
 	public synchronized int cargaNoDescarte() {
-		return descarteCarga.size();
+		return baralhos.cartasNoDescarte(TipoCarta.CARGA);
 	}
 
 	/**
@@ -1093,31 +744,15 @@ public final class Preparacao {
 			throw new RegraJogoException(RegraJogoException.COMANDO_INVALIDO,
 					"Porto desconhecido na preparação: " + portoId);
 		}
-		Ficha antiga = demandaPorPorto.get(portoId);
-		List<Ficha> reserva = baralhosFichas.get(TipoFicha.DEMANDA);
-		if (reserva == null || reserva.isEmpty()) {
-			if (antiga != null) {
-				demandaPorPorto.remove(portoId);
-				descarteDemanda.add(antiga);
-			}
-			return Optional.empty();
-		}
-		Ficha nova = reserva.remove(0);
-		demandaPorPorto.put(portoId, nova);
-		if (antiga != null) {
-			descarteDemanda.add(antiga);
-		}
-		return Optional.of(nova);
+		return mesaInicial.trocarDemandaDoPorto(portoId, baralhos);
 	}
 
 	public synchronized void removerModificacaoDoPorto(String portoId) {
-		if (portoId != null) {
-			modificacaoPorPorto.remove(portoId);
-		}
+		mesaInicial.removerModificacaoDoPorto(portoId);
 	}
 
 	public synchronized int demandasNoDescarte() {
-		return descarteDemanda.size();
+		return baralhos.fichasNoDescarte(TipoFicha.DEMANDA);
 	}
 
 	/** Atualiza a embarcação atual do jogador (estaleiro, modificações). */
@@ -1142,7 +777,7 @@ public final class Preparacao {
 	 */
 	public synchronized List<Carta> adicionarCartasGloriaIniciais(String jogadorId) {
 		validarJogador(jogadorId);
-		int quantidade = quantidadeCartasGloriaIniciais(capitaes.get(jogadorId));
+		int quantidade = quantidadeCartasGloriaIniciais(draftCapitaes.capitao(jogadorId));
 		List<Carta> adicionadas = new ArrayList<>(quantidade);
 		for (int i = 0; i < quantidade; i++) {
 			Optional<Carta> carta = comprarCarta(TipoCarta.GLORIA);
@@ -1189,16 +824,16 @@ public final class Preparacao {
 
 	public synchronized int fichasRestantes(TipoFicha tipo) {
 		Objects.requireNonNull(tipo, "tipo de ficha é obrigatório");
-		return baralhosFichas.getOrDefault(tipo, List.of()).size();
+		return baralhos.fichasRestantes(tipo);
 	}
 
 	public synchronized Map<String, Capitao> capitaesPorJogador() {
-		return copiaOrdenada(capitaes);
+		return draftCapitaes.capitaesPorJogador();
 	}
 
 	public synchronized Capitao capitao(String jogadorId) {
 		validarJogador(jogadorId);
-		return capitaes.get(jogadorId);
+		return draftCapitaes.capitao(jogadorId);
 	}
 
 	public synchronized Map<String, TipoNavio> escolhas() {
@@ -1323,43 +958,43 @@ public final class Preparacao {
 
 		public boolean confirmouDraft(String jogadorId) {
 			synchronized (preparacao) {
-				return preparacao.escolhasDraft.contains(jogadorId);
+				return preparacao.draftCapitaes.draftConfirmadoPor(jogadorId);
 			}
 		}
 
 		public List<Capitao> maoDraft(String jogadorId) {
 			synchronized (preparacao) {
-				return List.copyOf(preparacao.maosDraft.getOrDefault(jogadorId, List.of()));
+				return preparacao.draftCapitaes.maoDraft(jogadorId);
 			}
 		}
 
 		public List<Capitao> reservaDraft(String jogadorId) {
 			synchronized (preparacao) {
-				return List.copyOf(preparacao.reservasDraft.getOrDefault(jogadorId, List.of()));
+				return preparacao.draftCapitaes.reservaDraft(jogadorId);
 			}
 		}
 
 		public int totalCartasDraft() {
 			synchronized (preparacao) {
-				return preparacao.maosDraft.values().stream().mapToInt(List::size).sum();
+				return preparacao.draftCapitaes.totalCartasDraft();
 			}
 		}
 
 		public Map<String, List<Capitao>> lotes() {
 			synchronized (preparacao) {
-				return copiaDeListas(preparacao.lotes);
+				return preparacao.draftCapitaes.lotes();
 			}
 		}
 
 		public List<Capitao> loteDe(String jogadorId) {
 			synchronized (preparacao) {
-				return List.copyOf(preparacao.lotes.getOrDefault(jogadorId, List.of()));
+				return preparacao.draftCapitaes.loteDe(jogadorId);
 			}
 		}
 
 		public List<Capitao> disponiveisSucessao(String jogadorId) {
 			synchronized (preparacao) {
-				return List.copyOf(preparacao.disponiveisSucessao.getOrDefault(jogadorId, List.of()));
+				return preparacao.draftCapitaes.capitaesDisponiveisSucessao(jogadorId);
 			}
 		}
 
@@ -1369,7 +1004,7 @@ public final class Preparacao {
 
 		public Capitao capitaoDe(String jogadorId) {
 			synchronized (preparacao) {
-				return preparacao.capitaes.get(jogadorId);
+				return preparacao.draftCapitaes.capitao(jogadorId);
 			}
 		}
 
@@ -1443,14 +1078,6 @@ public final class Preparacao {
 
 		public Catalogo catalogo() {
 			return preparacao.catalogo();
-		}
-
-		private static Map<String, List<Capitao>> copiaDeListas(Map<String, List<Capitao>> origem) {
-			Map<String, List<Capitao>> copia = new LinkedHashMap<>();
-			for (Map.Entry<String, List<Capitao>> entrada : origem.entrySet()) {
-				copia.put(entrada.getKey(), List.copyOf(entrada.getValue()));
-			}
-			return Collections.unmodifiableMap(copia);
 		}
 	}
 }

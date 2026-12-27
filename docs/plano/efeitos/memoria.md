@@ -14,12 +14,12 @@ Regras:
 
 ## Estado atual
 
-- **Fase atual:** Fase 13 concluída; próxima é a Fase 14 (Preparação decomposta).
+- **Fase atual:** Fase 14 concluída; próxima é a Fase 15 (Catálogo porta e carregadores).
 - **Política de commits (instrução do usuário, 2026-12-26):** a partir da
   conclusão da Fase 4, o orquestrador faz **commit local** ao concluir cada
   fase (mensagem descritiva + trailer `Co-authored-by`). Fases 1–3 estavam
   sem commit e serão incluídas no primeiro commit (Fase 4).
-- **Última atualização:** 2026-12-26 (Fase 13 concluída, validada e commitada).
+- **Última atualização:** 2026-12-26 (Fase 14 concluída, validada e commitada).
 - **Resumo executivo:** plano fragmentado em `docs/plano/efeitos` (Parte I:
   efeitos de cartas, fases 1–7; Parte II: melhorias arquiteturais, fases 8–17).
   **Parte I concluída (Fases 1–7):** inventário consolidado; camada
@@ -33,8 +33,8 @@ Regras:
   Fases 8–11 concluídas (decisões tipadas, combate encapsulado, comandos
   tipados/handlers e projeções de visão/snapshot em `aplicacao.projecao` com
   fachadas compatíveis; VOs em `dominio.valor` aplicados nas APIs novas;
-  estado agrupado em `dominio.estado` com `Partida` raiz); próxima é a Fase 14
-  (Preparação decomposta).
+  estado agrupado em `dominio.estado` com `Partida` raiz; `Preparacao`
+  decomposta em `dominio.preparacao`); próxima é a Fase 15 (catálogo).
 - **Linha de base de testes (2026-12-26, commit de código `09134b8`):**
   `mvn -B -pl mermar-core test` → BUILD SUCCESS, 618 testes, 0 falhas;
   `mvn -B -pl plugin-mermar -am test` → reator SUCCESS (plugin 390 testes,
@@ -58,7 +58,7 @@ Regras:
 | 11 — Projeções de visão/snapshot | `11-fase-11-projecoes-de-visao-e-snapshot.md` | concluída | 2026-12-26 | 2026-12-26 | suíte raiz reexecutada verde (core 660, rede 55, plugin 390) | A-008/D-021: `aplicacao.projecao` + SPI/fachadas; JSON idêntico; commit local |
 | 12 — Value Objects e IDs tipados | `12-fase-12-value-objects-e-ids-tipados.md` | concluída | 2026-12-26 | 2026-12-26 | core 683 + rede 55 + plugin 390 verdes (repetição após flaky `MenuAcoesFlutuanteTest`) | A-009/D-022: `dominio.valor` (11 VOs) + overloads/adaptadores nas APIs novas; JSON idêntico; D-023 (sem expansão); commit local |
 | 13 — Estado agrupado e entidades | `13-fase-13-estado-agrupado-e-entidades.md` | concluída | 2026-12-26 | 2026-12-26 | core 691 + rede 55 + plugin 390 verdes (repetição após flakies pré-existentes) | `dominio.estado` (Guerras, Rumores, EfeitosPersistentes, MissoesAtivas, Eventos, Npcs, Frota, EstadoEmbarcacao); `Partida` delega sob lock; commit local |
-| 14 — Preparação decomposta | `14-fase-14-preparacao-decomposta.md` | pendente | — | — | — | baralhos/draft/mesa |
+| 14 — Preparação decomposta | `14-fase-14-preparacao-decomposta.md` | concluída | 2026-12-26 | 2026-12-26 | core 699 + rede 55 + plugin 390 verdes; `git diff --check` OK | `dominio.preparacao` (`Baralhos`, `MesaInicial`, `DraftCapitaes`); `Preparacao` fachada; JSON/visão idênticos; commit local |
 | 15 — Catálogo porta e carregadores | `15-fase-15-catalogo-porta-e-carregadores.md` | pendente | — | — | — | adapter XML por arquivo |
 | 16 — Extensibilidade dos demais conceitos | `16-fase-16-extensibilidade-dos-demais-conceitos.md` | pendente | — | — | — | habilidades/especialistas/zonas/NPC/modificações |
 | 17 — Portas, casos de uso, erros e modo teste | `17-fase-17-portas-casos-de-uso-erros-e-modo-teste.md` | pendente | — | — | — | fechamento da Parte II |
@@ -180,25 +180,25 @@ Formato ao registrar:
 
 ## Handoff para a próxima subtarefa
 
-- Próxima: **Fase 14.1 — Inventário de responsabilidades de `Preparacao`**
-  (somente leitura; não alterar código). Mapear operações/métodos públicos
-  usados por `Partida`, `Sala`, `ServicoPartida`, `CartasCatalogo`, plugin,
-  rede e testes; mapear invariantes e onde validam.
-- Fase 13 concluída e validada: `dominio.estado` com `EstadoGuerras`,
-  `EstadoRumores`, `EfeitosPersistentes`, `MissoesAtivas`, `EstadoEventos`,
-  `EstadoNpcs`, `Frota`, `EstadoEmbarcacao`; `Partida` delega sob
-  `synchronized` e não expõe coleções mutáveis; snapshot/visões/JSON
-  idênticos.
-- Restrição conhecida para a Fase 14: `Preparacao` mantém fachadas e JSON de
-  preparação (projeção em `aplicacao.projecao.ProjecaoVisaoPreparacao`),
-  `synchronized` e API pública consumida por plugin/rede; não alterar JSON,
-  regras de draft/sorteio/distribuição nem assinaturas públicas existentes.
-- Validação da Fase 13: `mvn -B -pl mermar-core test` (691/0/0); `mvn -B -pl
-  plugin-mermar -am test` → SUCCESS (core 691, rede 55, plugin 390) após
-  repetição por flakies pré-existentes (`MenuAcoesFlutuanteTest`,
-  `AdaptadorPartidaRemotaTest`); `git diff --check` OK. Focos da Fase 14:
-  `PreparacaoTest`, `PreparacaoDraftTest`, `NaviosIniciaisTest`,
-  `Catalogo*Test`, `PartidaTest`.
+- Próxima: **Fase 15.1 — Porta e adapter do catálogo**:
+  definir porta/fronteira de catálogo no domínio/aplicação e adaptar
+  `CatalogoXml` para delegar à implementação nova; manter
+  `CatalogoXml.carregar*` como fachada compatível.
+- Fase 14 concluída: `Preparacao` é fachada sobre `dominio.preparacao.Baralhos`,
+  `MesaInicial` e `DraftCapitaes`; `AcessoVisao`/projeções (D-021) e
+  `synchronized` preservados; 699/55/390 verdes.
+- Fase 15 (detalhes em `15-fase-15-catalogo-porta-e-carregadores.md`):
+  `CatalogoXml` (~924 linhas) carrega tudo estaticamente; objetivo é porta +
+  carregadores por arquivo (`CarregadorMapaXml`, `CarregadorCapitaesXml`,
+  `CarregadorNaviosXml`, `CarregadorCartasXml`, `CarregadorFichasXml`), com
+  validação de dados na carga e opção de catálogo em memória para testes.
+- Fora de escopo da Fase 15: alterar XML/quantidades/textos/metadados ou
+  quebrar API pública de `Catalogo`/`CatalogoXml`. Preservar ordem, avisos,
+  placeholders e quantidades oficiais.
+- Validação da Fase 14: `mvn -B -pl mermar-core test` (699/0/0); `mvn -B -pl
+  plugin-mermar -am test` → SUCCESS (core 699, rede 55, plugin 390);
+  `git diff --check` OK. Focos da Fase 15: `CatalogoTest`, `Catalogo*Test`,
+  `CatalogoIndependenteTest`, `CatalogoMetadadosTest`, `CatalogoSessao*Test`.
 
 ## Registro de execução
 
@@ -1642,3 +1642,31 @@ Entradas append-only, uma por subtarefa, no formato abaixo.
 - Comandos/testes e resultado: nenhum (inventário somente-leitura).
 - Próximo passo: Fase 13.2a — extrair `EstadoGuerras` e `EstadoRumores`
   (`dominio.estado`), com `Partida` delegando leitura/escrita.
+
+### [2026-12-26] Fase 14.1 — Inventário de responsabilidades de `Preparacao`
+
+- Objetivo: mapear responsabilidades/métodos de `Preparacao` e consumidores
+  para decompor na Fase 14 (somente leitura).
+- Alterações (arquivos): somente `memoria.md`.
+- Inventário (resumo): `Preparacao` (~1.574 linhas) reúne validação/configuração
+  (130–244), baralhos/descartes/embaralhamento (246–284, 854–1074),
+  mesa inicial (259–284, 816–843, 1091–1119), draft/sucessão (286–639),
+  escolha de capitão/navio/posições (607–753, 1249–1252), revelação/
+  navios/ouro/glória/sorteios (734–753, 1124–1265), `synchronized`,
+  `Fase`/`validarJogador` (809–814) e `AcessoVisao` (1272–1450) usado por
+  `ProjecaoVisaoPreparacao` (D-021).
+- Consumidores: `Partida` (baralhos, mesa, navios, capitães, glória,
+  sucessão), `Tabuleiro` (`aleatoriedade`/mesa), `PoliticaJogadorAutomatico`
+  (draft/lote), `ServicoPartida` (visão); rede/plugin usam visões/snapshots,
+  sem chamadas diretas à API de domínio de `Preparacao` localizadas.
+- Componentes propostos (`dominio.preparacao`): `Baralhos`, `MesaInicial`,
+  `DraftCapitaes`, `SelecaoNavios`/`PosicoesIniciais`; `Preparacao` permanece
+  raiz/fachada compatível (construtores, assinaturas públicas, `Fase`,
+  validações de fronteira, coordenação atômica, `AcessoVisao`/JSON).
+- Riscos: API pública e JSON/sigilo; ordem de consumo de `Aleatoriedade` e
+  sorteios registrados; `synchronized` composto; `aleatoriedade()` e
+  `catalogo()` usados no pacote; caracterização por `PreparacaoTest`,
+  `PreparacaoDraftTest`, `NaviosIniciaisTest`, `Catalogo*Test`, `PartidaTest`,
+  `ProjecaoVisaoPreparacaoTest`.
+- Comandos/testes e resultado: nenhum (inventário somente-leitura).
+- Próximo passo: Fase 14.2 — extrair `Baralhos`/descarte.
