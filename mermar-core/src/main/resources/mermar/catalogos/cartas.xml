@@ -1979,28 +1979,30 @@
 				<meta nome="confirmacao-pendente" valor="classificacao-individual,excecoes-locais,direitos" />
 			</detalhes>
 		</item>
-		<item id="CARTA-MODIFICACAO-13" data-placeholder="false" fonte="regras-e-mecanicas.md §8.4 (transcrição provisória; classificação individual, exceções locais e direitos pendentes)">
+		<item id="CARTA-MODIFICACAO-13" data-placeholder="false" fonte="manual_de_regras_merchants_marauders.md (Canhões Giratórios)">
 			<nome>Canhões giratórios</nome>
-			<texto>Canhões giratórios — podem causar impacto em tripulação no combate de abordagem, conforme seu teste.</texto>
+			<texto>Canhões giratórios — antes do Combate de Tripulação (no mar), role 2 dados. Inflija um impacto à "Tripulação" inimiga independentemente da quantidade de sucessos. Não importa quem iniciou a abordagem.</texto>
 			<modificacao>CANHOES_GIRATORIOS</modificacao>
 			<efeito-resolvido>false</efeito-resolvido>
 			<detalhes placeholder="false" efeito="CANHOES_GIRATORIOS" efeito-confirmado="true">
 				<meta nome="local-impacto" valor="TRIPULACAO" />
-				<meta nome="momento" valor="COMBATE_ABORDAGEM" />
+				<meta nome="momento" valor="ANTES_COMBATE_TRIPULACAO" />
+				<meta nome="dados-rolados" valor="2" />
+				<meta nome="restricao" valor="SEM_ATAQUE_MERCANTE" />
 				<meta nome="copia" valor="1/2" />
-				<meta nome="confirmacao-pendente" valor="teste-gatilho,restricoes,classificacao-individual,excecoes-locais,direitos" />
 			</detalhes>
 		</item>
-		<item id="CARTA-MODIFICACAO-14" data-placeholder="false" fonte="regras-e-mecanicas.md §8.4 (transcrição provisória; classificação individual, exceções locais e direitos pendentes)">
+		<item id="CARTA-MODIFICACAO-14" data-placeholder="false" fonte="manual_de_regras_merchants_marauders.md (Canhões Giratórios)">
 			<nome>Canhões giratórios</nome>
-			<texto>Canhões giratórios — podem causar impacto em tripulação no combate de abordagem, conforme seu teste.</texto>
+			<texto>Canhões giratórios — antes do Combate de Tripulação (no mar), role 2 dados. Inflija um impacto à "Tripulação" inimiga independentemente da quantidade de sucessos. Não importa quem iniciou a abordagem.</texto>
 			<modificacao>CANHOES_GIRATORIOS</modificacao>
 			<efeito-resolvido>false</efeito-resolvido>
 			<detalhes placeholder="false" efeito="CANHOES_GIRATORIOS" efeito-confirmado="true">
 				<meta nome="local-impacto" valor="TRIPULACAO" />
-				<meta nome="momento" valor="COMBATE_ABORDAGEM" />
+				<meta nome="momento" valor="ANTES_COMBATE_TRIPULACAO" />
+				<meta nome="dados-rolados" valor="2" />
+				<meta nome="restricao" valor="SEM_ATAQUE_MERCANTE" />
 				<meta nome="copia" valor="2/2" />
-				<meta nome="confirmacao-pendente" valor="teste-gatilho,restricoes,classificacao-individual,excecoes-locais,direitos" />
 			</detalhes>
 		</item>
 		<item id="CARTA-MODIFICACAO-15" data-placeholder="false" fonte="regras-e-mecanicas.md §8.4 (transcrição provisória; classificação individual, exceções locais e direitos pendentes)">

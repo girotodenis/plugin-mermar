@@ -21,7 +21,8 @@ class RegistroModificacoesTest {
 			TipoModificacao.CASCO_REFORCADO,
 			TipoModificacao.PORAO_ESTENDIDO,
 			TipoModificacao.PUAS,
-			TipoModificacao.ABERTURA_PARA_CANHAO_EXTRA);
+			TipoModificacao.ABERTURA_PARA_CANHAO_EXTRA,
+			TipoModificacao.CANHOES_GIRATORIOS);
 
 	@Test
 	void registroContemSomenteTiposComComportamentoConcreto() {
@@ -30,8 +31,9 @@ class RegistroModificacoesTest {
 		for (TipoModificacao tipo : TipoModificacao.values()) {
 			assertEquals(TIPOS_COM_COMPORTAMENTO.contains(tipo), registro.contem(tipo), tipo.name());
 		}
-		assertFalse(registro.contem(TipoModificacao.CANHOES_GIRATORIOS));
 		assertFalse(registro.contem(TipoModificacao.ARMAS_DE_LONGO_ALCANCE));
+		assertTrue(registro.capacidade(TipoModificacao.CANHOES_GIRATORIOS,
+				EfeitoCombateAbordagemModificacao.class).isPresent());
 		assertFalse(registro.contem(null));
 		assertTrue(registro.obter(null).isEmpty());
 		assertTrue(registro.capacidade(null, AplicacaoNavioModificacao.class).isEmpty());

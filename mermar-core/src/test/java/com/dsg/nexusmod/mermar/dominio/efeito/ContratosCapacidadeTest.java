@@ -40,10 +40,10 @@ class ContratosCapacidadeTest {
 	void registroDeModificacoesResolveCapacidadesExistentesEDeclaraNovasComoVazio() {
 		assertTrue(RegistroModificacoes.PADRAO
 				.capacidade(TipoModificacao.CASCO_REFORCADO, AbsorcaoImpactoModificacao.class).isPresent());
-		assertFalse(RegistroModificacoes.PADRAO.contem(TipoModificacao.CANHOES_GIRATORIOS));
+		assertTrue(RegistroModificacoes.PADRAO.contem(TipoModificacao.CANHOES_GIRATORIOS));
 		assertTrue(RegistroModificacoes.PADRAO
 				.capacidade(TipoModificacao.CANHOES_GIRATORIOS, EfeitoCombateAbordagemModificacao.class)
-				.isEmpty());
+				.isPresent());
 		assertTrue(RegistroModificacoes.PADRAO
 				.capacidade(TipoModificacao.ARMAS_DE_LONGO_ALCANCE,
 						com.dsg.nexusmod.mermar.dominio.efeito.modificacao

@@ -21,7 +21,7 @@ public enum TipoModificacao {
 	ABERTURA_PARA_CANHAO_EXTRA("Abertura para canhão extra",
 			"Aumenta a capacidade e o local de canhões em 1"),
 	CANHOES_GIRATORIOS("Canhões giratórios",
-			"Podem causar impacto em tripulação no combate de abordagem, conforme seu teste"),
+			"Antes do Combate de Tripulação (no mar), rola 2 dados e inflige 1 impacto à Tripulação inimiga; não pode ser usada em Ataques Mercantes"),
 	ARMAS_DE_LONGO_ALCANCE("Armas de longo alcance",
 			"Disparam antes da primeira rodada naval, conforme o teste e as restrições do efeito");
 

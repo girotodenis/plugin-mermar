@@ -9543,6 +9543,7 @@ public final class Partida {
 
 	private void iniciarCombateTripulacaoPorAbordagem(String abordadorId, String alvoId) {
 		contextoUso = ContextoUso.COMBATE_TRIPULACAO;
+		aplicarCanhoesGiratoriosNaAbordagem(abordadorId, alvoId);
 		Tripulacao tripulacao = maquinaCombateTripulacao.iniciarPorAbordagem(abordadorId, alvoId);
 		if (tripulacao.vencedorId() != null) {
 			maquinaCombateNaval.encerrarCombate(Combate.Desfecho.VITORIA_TRIPULACAO, tripulacao.vencedorId(),
@@ -9550,6 +9551,39 @@ public final class Partida {
 		} else {
 			maquinaCombateNaval.encerrarCombate(Combate.Desfecho.SEM_VENCEDOR, null, null,
 					"Combate de tripulação encerrado sem vencedor");
+		}
+	}
+
+	/**
+	 * Resolve Canhões giratórios (e outras modificações de combate de abordagem)
+	 * antes do combate de tripulação: cada participante com a modificação rola
+	 * seus dados e inflige o impacto no local configurado do oponente,
+	 * independentemente de quem iniciou a abordagem.
+	 */
+	private void aplicarCanhoesGiratoriosNaAbordagem(String abordadorId, String alvoId) {
+		for (String participante : List.of(abordadorId, alvoId)) {
+			if (!jogadores.contains(participante)) {
+				continue;
+			}
+			Optional<EfeitoCombateAbordagemModificacao> capacidade = RegistroModificacoes.PADRAO
+					.capacidadeDeAlguma(modificacoesDe(participante),
+							EfeitoCombateAbordagemModificacao.class);
+			if (capacidade.isEmpty()) {
+				continue;
+			}
+			EfeitoCombateAbordagemModificacao efeito = capacidade.get();
+			if (!efeito.atuaEm(EfeitoCombateAbordagemModificacao.Momento.ANTES_COMBATE_TRIPULACAO,
+					contextoUso)) {
+				continue;
+			}
+			String oponente = participante.equals(abordadorId) ? alvoId : abordadorId;
+			Rolagem rolagem = dado.rolar(efeito.dadosRolados());
+			aplicarUmPontoDanoParticipante(oponente, efeito.localImpacto());
+			String detalhe = "Canhões giratórios de " + participante + ": " + efeito.dadosRolados()
+					+ " dado(s) rolado(s) " + rolagem.dados() + "; impacto em "
+					+ efeito.localImpacto().name() + " de " + oponente;
+			registrarEventoCombate(participante, "COMBATE_MODIFICACAO", detalhe);
+			registrarMensagemPrivada(participante, detalhe);
 		}
 	}
 

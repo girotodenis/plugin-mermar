@@ -11,10 +11,10 @@
 | Prioridade | **P0** |
 | Janelas de uso | `—` |
 | Cartas gêmeas (mesmo plano) | [CARTA-MODIFICACAO-14](./carta-modificacao-14-canhoes-giratorios.md) |
-| Pendências de catálogo | `teste-gatilho,restricoes,classificacao-individual,excecoes-locais,direitos` |
+| Pendências de catálogo | **Resolvidas (manual, Canhões Giratórios):** antes do Combate de Tripulação (no mar), rola 2 dados e inflige 1 impacto em `TRIPULACAO` independentemente dos sucessos; não importa quem iniciou a abordagem; não pode ser usada em Ataques Mercantes. |
 
 ## Texto da carta e lacuna atual
-- **Texto do catálogo:** Canhões giratórios — podem causar impacto em tripulação no combate de abordagem, conforme seu teste.
+- **Texto do catálogo:** Canhões giratórios — antes do Combate de Tripulação (no mar), role 2 dados. Inflija um impacto à "Tripulação" inimiga independentemente da quantidade de sucessos. Não importa quem iniciou a abordagem.
 - **Comportamento atual:** O tipo existe em `TipoModificacao`, pode ser comprado/possuído e aparece no catálogo/JSON, mas não há estratégia em `RegistroModificacoes` nem uso no combate.
 - **Lacuna a fechar:** Efeito de combate de abordagem: podem causar impacto em tripulação conforme o teste; restrições/exceções pendentes.
 - **Evidência no código:** `RegistroModificacoes` só registra 6 dos 8 tipos; ausência de referência de combate a `CANHOES_GIRATORIOS`; pendência `teste-gatilho,restricoes,classificacao-individual,excecoes-locais,direitos`.
