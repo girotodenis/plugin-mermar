@@ -1,6 +1,5 @@
 package com.dsg.nexusmod.mermar.dominio;
 
-import java.math.BigDecimal;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.LinkedHashMap;
@@ -10,9 +9,8 @@ import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
 
-import com.dsg.nexusmod.mermar.dominio.json.ListaJson;
 import com.dsg.nexusmod.mermar.dominio.json.ObjetoJson;
-import com.dsg.nexusmod.mermar.dominio.json.ValorJson;
+import com.dsg.nexusmod.mermar.dominio.projecao.Projecoes;
 
 /**
  * Tabuleiro canônico do servidor. Enquanto o mapa oficial não é
@@ -36,9 +34,9 @@ public final class Tabuleiro {
 	private static final Map<String, List<String>> TOPOLOGIA_PLACEHOLDER = criarTopologiaPlaceholder();
 
 	/** Ficha revelada na trilha com a nacionalidade conhecida no encontro. */
-	private record MercadorTrilha(Ficha ficha, Nacao nacionalidadeRevelada) {
+	public record MercadorTrilha(Ficha ficha, Nacao nacionalidadeRevelada) {
 
-		MercadorTrilha {
+		public MercadorTrilha {
 			Objects.requireNonNull(ficha, "ficha da trilha é obrigatória");
 			nacionalidadeRevelada = nacionalidadeRevelada == null ? Nacao.DESCONHECIDA : nacionalidadeRevelada;
 		}
@@ -332,237 +330,12 @@ public final class Tabuleiro {
 	}
 
 	public synchronized ObjetoJson visaoPublicaJson() {
-		List<ValorJson> zonasJson = new ArrayList<>(zonas.size());
-		for (ZonaMaritima zona : zonas) {
-			ZonaMapa zonaCatalogo = mapaCatalogo.zona(zona.id()).orElse(null);
-			ObjetoJson.Builder zonaJson = ObjetoJson.builder()
-					.put("id", zona.id())
-					.put("nome", zona.nome())
-					.putStrings("adjacentes", zona.adjacentes())
-					.put("possuiPorto", zona.possuiPorto())
-					.put("nacionalidade", nacaoDaZona(zona.id()).name())
-					.put("placeholder", zona.placeholder());
-			if (zonaCatalogo != null) {
-				if (zonaCatalogo.possuiLayout()) {
-					zonaJson.put("x", BigDecimal.valueOf(zonaCatalogo.posicaoX()))
-							.put("y", BigDecimal.valueOf(zonaCatalogo.posicaoY()));
-				}
-				if (zonaCatalogo.possuiLayoutPorto()) {
-					zonaJson.put("portoX", BigDecimal.valueOf(zonaCatalogo.portoX()))
-							.put("portoY", BigDecimal.valueOf(zonaCatalogo.portoY()));
-				}
-				zonaJson.put("transparencia", BigDecimal.valueOf(zonaCatalogo.transparencia()))
-						.put("efeitoLocal", zonaCatalogo.efeitoLocal())
-						.put("efeitoConfirmado", zonaCatalogo.efeitoConfirmado());
-			}
-			zonasJson.add(zonaJson.build());
-		}
-
-		List<ValorJson> portosJson = new ArrayList<>(portoPorId.size());
-		for (Porto porto : portoPorId.values()) {
-			boolean demandaRevelada = demandasReveladas.contains(porto.id());
-			boolean modificacaoRevelada = modificacoesReveladas.contains(porto.id());
-			ObjetoJson.Builder portoJson = ObjetoJson.builder()
-					.put("id", porto.id())
-					.put("nome", porto.nome())
-					.put("zona", porto.zonaId())
-					.put("nacionalidade", porto.nacao().name())
-					.put("nacao", porto.nacao().name())
-					.put("placeholder", porto.placeholder())
-					.put("demanda", fichaOcultaOuRevelada(porto.demanda(), demandaRevelada,
-							mercadoriaDaDemanda(porto.demanda())))
-					.put("modificacao", modificacaoOcultaOuRevelada(porto, modificacaoRevelada));
-			portosJson.add(portoJson.build());
-		}
-
-		List<ValorJson> mercadoresJson = new ArrayList<>(zonas.size());
-		for (ZonaMaritima zona : zonas) {
-			Ficha ficha = mercadorPorZona.get(zona.id());
-			boolean mercadorPlaceholder = ficha == null || ficha.placeholder() || !ficha.nacionalidadeConhecida();
-			Nacao nacionalidadeRevelada = mercadoresReveladosPorZona.get(zona.id());
-			boolean revelado = ficha != null && nacionalidadeRevelada != null;
-			ObjetoJson.Builder mercadorJson = ObjetoJson.builder()
-					.put("zona", zona.id())
-					.put("presente", ficha != null)
-					.put("viradaParaBaixo", !revelado)
-					.put("revelada", revelado)
-					.put("placeholder", mercadorPlaceholder)
-					.put("provisoriaAplicavel",
-							FichaMercador.efeitoProvisorioAplicavel(ficha, nacaoDaZona(zona.id())));
-			if (revelado) {
-				mercadorJson.put("id", ficha.id())
-						.put("nacionalidade", nacionalidadeRevelada.name());
-			}
-			mercadoresJson.add(mercadorJson.build());
-		}
-		List<ValorJson> mercadoresNaTrilhaJson = new ArrayList<>(mercadoresNaTrilha.size());
-		for (MercadorTrilha entrada : mercadoresNaTrilha) {
-			Ficha ficha = entrada.ficha();
-			mercadoresNaTrilhaJson.add(ObjetoJson.builder()
-					.put("id", ficha.id())
-					.put("nacionalidade", entrada.nacionalidadeRevelada().name())
-					.put("placeholder", ficha.placeholder())
-					.build());
-		}
-
-		List<ValorJson> missoesJson = new ArrayList<>(missoesReveladas.size());
-		for (Carta missao : missoesReveladas) {
-			missoesJson.add(cartaJson(missao));
-		}
-
-		ObjetoJson.Builder gloriaValores = ObjetoJson.builder();
-		ObjetoJson.Builder recompensasPorJogadorJson = ObjetoJson.builder();
-		for (String jogador : gloriaPorJogador.keySet()) {
-			gloriaValores.put(jogador, BigDecimal.valueOf(gloriaPorJogador.get(jogador)));
-			List<String> linhasRecompensa = new ArrayList<>();
-			for (Map.Entry<Nacao, Integer> entrada : recompensasPorJogador
-					.getOrDefault(jogador, Map.of()).entrySet()) {
-				if (entrada.getValue() != null && entrada.getValue() > 0) {
-					linhasRecompensa.add(entrada.getKey().name() + "=" + entrada.getValue());
-				}
-			}
-			recompensasPorJogadorJson.putStrings(jogador, linhasRecompensa);
-		}
-
-		ObjetoJson.Builder reservasJson = ObjetoJson.builder();
-		for (Map.Entry<String, Integer> entrada : reservas.entrySet()) {
-			reservasJson.put(entrada.getKey(), BigDecimal.valueOf(entrada.getValue()));
-		}
-
-		ListaJson mercadoresArray = ListaJson.of(mercadoresJson.toArray(ValorJson[]::new));
-		return ObjetoJson.builder()
-				.put("mapaPlaceholder", placeholder)
-				.put("placeholder", placeholder)
-				.put("avisoMapa", avisoMapa())
-				.put("zonas", ListaJson.of(zonasJson.toArray(ValorJson[]::new)))
-				.put("portos", ListaJson.of(portosJson.toArray(ValorJson[]::new)))
-				.put("gloriaPublica", gloriaValores.build())
-				.put("trilhaGloria", ObjetoJson.builder()
-						.put("meta", BigDecimal.valueOf(META_GLORIA_PADRAO))
-						.put("valores", gloriaValores.build())
-						.put("placeholder", false)
-						.build())
-				.put("trilhaRecompensas", trilhaRecompensasJson(recompensasPorJogadorJson.build()))
-				.put("trilhaMercadores", mercadoresArray)
-				.put("mercadoresPorZona", mercadoresArray)
-				.put("fichasNaTrilhaMercadores", BigDecimal.valueOf(mercadoresNaTrilha.size()))
-				.put("mercadoresNaTrilha", ListaJson.of(mercadoresNaTrilhaJson.toArray(ValorJson[]::new)))
-				.put("missoesReveladas", ListaJson.of(missoesJson.toArray(ValorJson[]::new)))
-				.put("reservas", reservasJson.build())
-				.build();
+		return Projecoes.atual().tabuleiroPublico(acessoVisao());
 	}
 
-	private ObjetoJson trilhaRecompensasJson(ObjetoJson porJogador) {
-		ObjetoJson.Builder builder = ObjetoJson.builder()
-				.put("placeholder", trilhaRecompensasPlaceholder)
-				.put("implementado", true)
-				.put("maximoPorNacao", BigDecimal.valueOf(5))
-				.put("fichasOficiais", BigDecimal.valueOf(reservas.getOrDefault("recompensas", 0)))
-				.put("porJogador", porJogador);
-		if (trilhaRecompensasPlaceholder) {
-			builder.put("aviso", "Mecânica de recompensa implementada; fichas oficiais de valores/posições "
-					+ "pendentes de confirmação (seção 19)");
-			builder.put("motivoPlaceholder", motivoRecompensasPendentes());
-			return builder.build();
-		}
-		List<ValorJson> fichasJson = new ArrayList<>(fichasRecompensa.size());
-		for (Ficha ficha : fichasRecompensa) {
-			ObjetoJson.Builder fichaJson = ObjetoJson.builder()
-					.put("id", ficha.id())
-					.put("descricao", ficha.descricao())
-					.put("placeholder", ficha.placeholder());
-			FichaRecompensa.nacao(ficha)
-					.filter(nacao -> nacao != Nacao.DESCONHECIDA)
-					.ifPresent(nacao -> fichaJson.put("nacionalidade", nacao.name()));
-			if (!ficha.posicao().isEmpty()) {
-				fichaJson.put("posicao", ficha.posicao());
-			}
-			if (ficha.valor() != null) {
-				fichaJson.put("valor", BigDecimal.valueOf(ficha.valor()));
-			}
-			fichasJson.add(fichaJson.build());
-		}
-		builder.put("fichas", ListaJson.of(fichasJson.toArray(ValorJson[]::new)));
-		return builder.build();
-	}
-
-	private String motivoRecompensasPendentes() {
-		if (fichasRecompensa.isEmpty()) {
-			return "nenhuma ficha de recompensa no catálogo";
-		}
-		List<String> pendentes = new ArrayList<>();
-		for (Ficha ficha : fichasRecompensa) {
-			List<String> faltantes = FichaRecompensa.dadosFaltantes(ficha);
-			if (!faltantes.isEmpty()) {
-				pendentes.add(ficha.id() + " (" + String.join(", ", faltantes) + ")");
-			}
-		}
-		return "fichas sem dados mínimos: " + String.join("; ", pendentes);
-	}
-
-	/**
-	 * A mercadoria classificada no catálogo é o dado estruturado aplicável da
-	 * demanda; o selo placeholder diz respeito apenas à conferência do texto.
-	 */
-	private String mercadoriaDaDemanda(Ficha ficha) {
-		return ficha == null ? "" : catalogo.mercadoriaDaFicha(ficha.id()).orElse("");
-	}
-
-	private static ObjetoJson fichaOcultaOuRevelada(Ficha ficha, boolean revelada, String mercadoria) {
-		ObjetoJson.Builder builder = ObjetoJson.builder()
-				.put("viradaParaBaixo", !revelada)
-				.put("revelada", revelada);
-		if (revelada && ficha != null) {
-			builder.put("id", ficha.id())
-					.put("tipo", ficha.tipo().name())
-					.put("descricao", ficha.descricao())
-					.put("mercadoria", mercadoria == null ? "" : mercadoria)
-					.put("placeholder", ficha.placeholder());
-		}
-		return builder.build();
-	}
-
-	private static ObjetoJson modificacaoOcultaOuRevelada(Porto porto, boolean revelada) {
-		ObjetoJson.Builder builder = ObjetoJson.builder()
-				.put("viradaParaBaixo", !revelada)
-				.put("revelada", revelada);
-		if (revelada) {
-			Carta carta = porto.modificacao();
-			if (carta != null) {
-				builder.put("id", carta.id())
-						.put("tipo", carta.tipo().name())
-						.put("texto", carta.texto())
-						.put("efeitoResolvido", carta.efeitoResolvido())
-						.put("placeholder", carta.placeholder())
-						.put("provisorio", carta.placeholder());
-				String nome = carta.detalhes().nome();
-				if (nome.isBlank() && porto.tipoModificacao() != null) {
-					nome = porto.tipoModificacao().rotulo();
-				}
-				if (!nome.isBlank()) {
-					builder.put("nome", nome);
-				}
-			}
-			if (porto.tipoModificacao() != null) {
-				builder.put("modificacao", porto.tipoModificacao().name())
-						.put("rotulo", porto.tipoModificacao().rotulo())
-						.put("efeito", porto.tipoModificacao().efeito());
-			}
-		}
-		return builder.build();
-	}
-
-	private static ObjetoJson cartaJson(Carta carta) {
-		ObjetoJson.Builder builder = ObjetoJson.builder()
-				.put("id", carta.id())
-				.put("tipo", carta.tipo().name())
-				.put("texto", carta.texto())
-				.put("efeitoResolvido", carta.efeitoResolvido())
-				.put("placeholder", carta.placeholder());
-		if (carta.detalhes().temDados()) {
-			builder.put("detalhes", carta.detalhes().paraJson());
-		}
-		return builder.build();
+	/** Ponte somente-leitura do estado do tabuleiro para as projeções da aplicação. */
+	public synchronized AcessoVisao acessoVisao() {
+		return new AcessoVisao(this);
 	}
 
 	/** Atualiza a lista pública de missões expostas conforme o estado da partida. */
@@ -921,5 +694,101 @@ public final class Tabuleiro {
 
 	public String avisoMapa() {
 		return placeholder ? AVISO_MAPA_PLACEHOLDER : "";
+	}
+
+	/**
+	 * Visão somente-leitura do estado do tabuleiro consumida pelas projeções da
+	 * aplicação; não expõe operações mutáveis nem a instância do tabuleiro.
+	 */
+	public static final class AcessoVisao {
+
+		private final Tabuleiro tabuleiro;
+
+		private AcessoVisao(Tabuleiro tabuleiro) {
+			this.tabuleiro = tabuleiro;
+		}
+
+		public List<ZonaMaritima> zonas() {
+			return tabuleiro.zonas();
+		}
+
+		public List<Porto> portos() {
+			return tabuleiro.portos();
+		}
+
+		public MapaCatalogo mapaCatalogo() {
+			return tabuleiro.mapaCatalogo();
+		}
+
+		public Nacao nacaoDaZona(String zonaId) {
+			return tabuleiro.nacaoDaZona(zonaId);
+		}
+
+		public boolean demandaRevelada(String portoId) {
+			return tabuleiro.demandaRevelada(portoId);
+		}
+
+		public boolean modificacaoRevelada(String portoId) {
+			return tabuleiro.modificacaoRevelada(portoId);
+		}
+
+		/**
+		 * A mercadoria classificada no catálogo é o dado estruturado aplicável
+		 * da demanda; o selo placeholder diz respeito apenas à conferência do
+		 * texto.
+		 */
+		public String mercadoriaDaDemanda(Ficha ficha) {
+			return ficha == null ? "" : tabuleiro.catalogo.mercadoriaDaFicha(ficha.id()).orElse("");
+		}
+
+		public Map<String, Ficha> mercadorPorZona() {
+			return tabuleiro.mercadorPorZona();
+		}
+
+		public Nacao nacionalidadeMercadorRevelada(String zonaId) {
+			synchronized (tabuleiro) {
+				return tabuleiro.mercadoresReveladosPorZona.get(zonaId);
+			}
+		}
+
+		public List<MercadorTrilha> mercadoresNaTrilha() {
+			synchronized (tabuleiro) {
+				return List.copyOf(tabuleiro.mercadoresNaTrilha);
+			}
+		}
+
+		public List<Carta> missoesReveladas() {
+			synchronized (tabuleiro) {
+				return tabuleiro.missoesReveladas;
+			}
+		}
+
+		public Map<String, Integer> gloriaPorJogador() {
+			return tabuleiro.gloriaPorJogador();
+		}
+
+		public Map<Nacao, Integer> recompensasDe(String jogadorId) {
+			return tabuleiro.recompensasDe(jogadorId);
+		}
+
+		public Map<String, Integer> reservas() {
+			return tabuleiro.reservas();
+		}
+
+		public boolean placeholder() {
+			return tabuleiro.placeholder();
+		}
+
+		public String avisoMapa() {
+			return tabuleiro.avisoMapa();
+		}
+
+		public boolean trilhaRecompensasPlaceholder() {
+			return tabuleiro.trilhaRecompensasPlaceholder;
+		}
+
+		public List<Ficha> fichasRecompensa() {
+			return tabuleiro.fichasRecompensa;
+		}
 	}
 }

@@ -53,6 +53,16 @@
   de documento, `mvn -pl mermar-rede test`.
 - Remover projeções duplicadas; atualizar memória e handoff Fase 12.
 
+## Decisões de execução (D-021)
+
+- A-008 fechada: projeções/assemblers em `aplicacao.projecao`; o domínio
+  mantém fachadas compatíveis e expõe pontes somente-leitura `AcessoVisao`
+  (`Partida`, `Preparacao`, `Tabuleiro`), delegando via SPI
+  `dominio.projecao.ProjetorVisoes` resolvido por `Projecoes` (`ServiceLoader`).
+- Escopo executado: visão pública/privada, visão autorizada de jogador e
+  snapshot de preparação/tabuleiro; JSONs de entidades (carta, rumor, missão,
+  glória, tripulação etc.) permanecem no domínio.
+
 ## Fora de escopo
 
 - Mudar chaves/estrutura de JSON, modelos de tela ou protocolo.

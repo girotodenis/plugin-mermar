@@ -272,6 +272,19 @@ plugin-mermar: views Swing, AdaptadorEventosRede/ControladorSala, PF4J e arte
   automáticos do modo teste (escolha de embarcação, draft/decisões, sucessor,
   navegação); produz apenas intenções, limitada a `LIMITE_PASSOS` comandos por
   chamada, e não valida regras.
+- **Projeções (`aplicacao.projecao`):** `ProjecaoTabuleiro`,
+  `ProjecaoVisaoPublica`, `ProjecaoCombatePublico`, `ProjecaoVisaoPrivada`,
+  `ProjecaoVisaoJogador` e `ProjecaoVisaoPreparacao` (com os helpers
+  `ProjecaoVisoesComuns`/`ProjecaoAtaqueMercante`) montam visões e snapshots
+  fora do domínio, com as mesmas chaves, ordem e regras de sigilo do JSON
+  anterior. `Partida`, `Preparacao` e `Tabuleiro` mantêm as fachadas públicas
+  (`visaoPara`, `visaoPublicaPara`, `visaoPrivadaPara`, `visaoPublicaJson`,
+  `decisaoPendenteJson` etc.) e expõem pontes somente-leitura `AcessoVisao`; a
+  delegação usa o SPI `dominio.projecao.ProjetorVisoes`, resolvido por
+  `Projecoes` (`ServiceLoader`, implementação `ProjetorVisoesAplicacao`
+  registrada em `META-INF/services`), para o domínio não depender da aplicação.
+  Os JSONs de entidades (carta, rumor, missão, glória, tripulação etc.)
+  permanecem no domínio.
 - **Portas (`aplicacao.porta`):** `PortaPartida` (`jogadorId`, `visao`,
   `sala`, `executar(IntencaoJogo)`, `assinar(OuvintePartida)`, `close`) é o
   acesso de partida para um jogador autenticado; `OuvintePartida` recebe

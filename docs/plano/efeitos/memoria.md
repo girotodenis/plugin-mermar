@@ -14,12 +14,12 @@ Regras:
 
 ## Estado atual
 
-- **Fase atual:** Fase 10 concluída; próxima é a Fase 11 (A-008 pendente de decisão).
+- **Fase atual:** Fase 11 concluída; próxima é a Fase 12 (A-009 pendente de decisão).
 - **Política de commits (instrução do usuário, 2026-12-26):** a partir da
   conclusão da Fase 4, o orquestrador faz **commit local** ao concluir cada
   fase (mensagem descritiva + trailer `Co-authored-by`). Fases 1–3 estavam
   sem commit e serão incluídas no primeiro commit (Fase 4).
-- **Última atualização:** 2026-12-26 (Fase 10 concluída e validada; suíte raiz verde).
+- **Última atualização:** 2026-12-26 (Fase 11 concluída, validada e commitada).
 - **Resumo executivo:** plano fragmentado em `docs/plano/efeitos` (Parte I:
   efeitos de cartas, fases 1–7; Parte II: melhorias arquiteturais, fases 8–17).
   **Parte I concluída (Fases 1–7):** inventário consolidado; camada
@@ -30,7 +30,9 @@ Regras:
   `Partida.efeitoImplementado(TipoCarta, codigo)`; `FronteiraEfeitoTest`;
   README atualizado. Suíte completa da raiz verde (core 635, plugin 390,
   rede 55; 0 falhas). 8 especialistas GLORIA fora do registro. Parte II:
-  Fases 8–10 concluídas; próxima é a Fase 11 (projeções de visão/snapshot).
+  Fases 8–11 concluídas (decisões tipadas, combate encapsulado, comandos
+  tipados/handlers e projeções de visão/snapshot em `aplicacao.projecao` com
+  fachadas compatíveis); próxima é a Fase 12 (Value Objects/IDs, A-009).
 - **Linha de base de testes (2026-12-26, commit de código `09134b8`):**
   `mvn -B -pl mermar-core test` → BUILD SUCCESS, 618 testes, 0 falhas;
   `mvn -B -pl plugin-mermar -am test` → reator SUCCESS (plugin 390 testes,
@@ -51,7 +53,7 @@ Regras:
 | 8 — Decisões pendentes tipadas | `08-fase-8-decisoes-pendentes-tipadas.md` | concluída | 2026-12-26 | 2026-12-26 | core 638 + plugin 390 verdes | `dominio.decisao` tipado; 42 fluxos migrados; ganchos `GanchosPartida` exceção documentada (D-018); commit local |
 | 9 — Combate encapsulado | `09-fase-9-combate-encapsulado.md` | concluída | 2026-12-26 | 2026-12-26 | suíte raiz `mvn -B test` verde (core 641, rede 55, plugin 390) | `dominio.combate` (Estado/Maquina naval e tripulação, passos e portas); A-006/D-019; commit local |
 | 10 — Comandos tipados e handlers | `10-fase-10-comandos-tipados-e-handlers.md` | concluída | 2026-12-26 | 2026-12-26 | suíte raiz `mvn -B test` verde; core 649, plugin 390 | D-020; codec e handlers tipados; fachadas JSON preservadas; commit local D-013 |
-| 11 — Projeções de visão/snapshot | `11-fase-11-projecoes-de-visao-e-snapshot.md` | pendente | — | — | — | JSON idêntico |
+| 11 — Projeções de visão/snapshot | `11-fase-11-projecoes-de-visao-e-snapshot.md` | concluída | 2026-12-26 | 2026-12-26 | suíte raiz reexecutada verde (core 660, rede 55, plugin 390) | A-008/D-021: `aplicacao.projecao` + SPI/fachadas; JSON idêntico; commit local |
 | 12 — Value Objects e IDs tipados | `12-fase-12-value-objects-e-ids-tipados.md` | pendente | — | — | — | incremental/bordas |
 | 13 — Estado agrupado e entidades | `13-fase-13-estado-agrupado-e-entidades.md` | pendente | — | — | — | manter raiz/agregado |
 | 14 — Preparação decomposta | `14-fase-14-preparacao-decomposta.md` | pendente | — | — | — | baralhos/draft/mesa |
@@ -65,6 +67,7 @@ Decisões já fechadas no plano (referência: `00-contexto-arquitetura.md`).
 
 | ID | Data | Decisão | Motivo | Impacto |
 |---|---|---|---|---|
+| D-021 | 2026-12-26 | Fechada A-008: projeções/assemblers de visão/snapshot na aplicação (`aplicacao.projecao`), com métodos antigos do domínio mantidos como fachadas compatíveis; escopo restrito a visão pública/privada e snapshot de preparação/tabuleiro (JSONs de entidades ficam fora desta fase) | Escolha do usuário; aplicação compartilha as projeções entre plugin local e rede, mantendo o domínio livre de serialização | Fase 11 |
 | D-020 | 2026-12-26 | Fechada A-007: intenções seladas granulares por comando/subação, codec JSON na borda de aplicação; manter fábricas atuais de `IntencaoJogo` e `ServicoPartida.executar(..., String acao)` como fachadas/adaptadores compatíveis | Direção recomendada confirmada pelo usuário após o inventário 10.1; permite exaustividade interna sem alterar JSON nem APIs existentes | Fase 10.2–10.4 |
 | D-001 | — | Uma classe/estratégia por código de efeito, não por carta | Evita duplicação entre cópias e mantém dados no XML | Estrutura das fases 3–6 |
 | D-002 | — | "Estar no registro" define efeito implementado | Elimina allow-lists duplicadas | Fases 2–7; compatibilidade com `Preparacao`/`CartasCatalogo` |
@@ -100,7 +103,7 @@ sequenciais.
 | A-005 | Modelo de decisão pendente/continuação tipada e impacto em `JanelaSuspensao` | Fase 8 | fechada (D-017) |
 | A-006 | Forma do estado/máquina de combate (objeto interno vs. serviço) e fronteira com `Partida` | Fase 9 | fechada (D-019) |
 | A-007 | Formato das intenções tipadas e compatibilidade do JSON de comando | Fase 10 | fechada (D-020) |
-| A-008 | Local das projeções/assemblers (aplicação vs. apresentação) | Fase 11 | aberta |
+| A-008 | Local das projeções/assemblers (aplicação vs. apresentação) | Fase 11 | fechada (D-021) |
 | A-009 | Escopo inicial e expansão de Value Objects/IDs tipados | Fase 12 | aberta |
 | A-010 | Se eventos de domínio internos entram no escopo (avaliar em 16/17) | Fase 16/17 | aberta |
 | A-011 | Política de depreciação das fachadas públicas antigas após as migrações | Fase 17 | aberta |
@@ -152,6 +155,13 @@ Fatos de código relevantes confirmados durante a execução (com arquivo/linha)
 - Fase 4: não há consumidores por código de GLORIA em turno/porto/teste de
   perícia; os efeitos persistentes operam por estado (D-012). Únicos pontos
   inline por código eram ataque mercante/combate, migrados para capacidades.
+- Fase 11: projeções de tabuleiro/visão/snapshot migradas para
+  `aplicacao.projecao` com SPI `dominio.projecao.ProjetorVisoes` (resolvido por
+  `Projecoes`/`ServiceLoader` e implementado por `ProjetorVisoesAplicacao`) e
+  pontes somente-leitura `AcessoVisao` em `Partida`/`Preparacao`/`Tabuleiro`;
+  fachadas antigas delegam; JSONs de entidades permanecem no domínio (D-021).
+  Suítes após 11.3b: core 660, rede 55, plugin 390; `MenuAcoesFlutuanteTest`
+  falhou de forma intermitente na suíte raiz e passou na repetição.
 - Flakiness conhecida (intermitente, pré-existente): `MenuAcoesFlutuanteTest`
   e `AdaptadorPartidaRemotaTest` em execuções completas; passam ao reexecutar.
 
@@ -166,21 +176,22 @@ Formato ao registrar:
 
 ## Handoff para a próxima subtarefa
 
-- Próxima: **Fase 11 — Projeções de visão/snapshot** (`11-fase-11-projecoes-de-visao-e-snapshot.md`).
-- A Fase 10 foi concluída e validada. A-007 fechada como D-020: variantes
-  seladas granulares por comando/subação em `dominio.comando`, codec na borda
-  de aplicação, fábricas de `IntencaoJogo` e `ServicoPartida.executar(String)`
-  preservadas. `ServicoPartida` usa `Partida.aplicarComandoTipado`; a assinatura
-  legada continua disponível. O codec mantém o documento JSON original.
-- Validação: `mvn -B -pl mermar-core test` (649 testes), segunda execução de
-  `mvn -B -pl plugin-mermar -am test` verde (rede 55, plugin 390; core 649),
-  `mvn -B test` raiz verde e `git diff --check` sem problemas. A primeira
-  execução do plugin falhou somente no teste Swing intermitente já conhecido
-  `MenuAcoesFlutuanteTest`; a repetição passou.
-- Antes da Fase 11, fechar A-008 (local das projeções/assemblers: aplicação ou
-  apresentação). Ler `00-contexto-melhorias.md` seção 4, Fase 11 e memória
-  (D-017/D-018, A-008 e pendências relevantes); não iniciar código até resolver
-  essa decisão. Commit local da Fase 10 conforme D-013.
+- Próxima: **Fase 12 — Value Objects e IDs tipados** (A-009 pendente de decisão).
+- A Fase 11 está concluída, validada e commitada (D-021). Projeções em
+  `aplicacao.projecao` (`ProjecaoTabuleiro`, `ProjecaoVisaoPublica`,
+  `ProjecaoCombatePublico`, `ProjecaoVisaoPrivada`, `ProjecaoVisaoJogador`,
+  `ProjecaoVisaoPreparacao`, `ProjecaoVisoesComuns`, `ProjecaoAtaqueMercante`)
+  com SPI `dominio.projecao.ProjetorVisoes`/`Projecoes` (`ServiceLoader`) e
+  pontes `AcessoVisao` somente-leitura em `Partida`/`Preparacao`/`Tabuleiro`;
+  fachadas antigas mantidas; JSONs de entidades permanecem no domínio.
+- Antes de iniciar a Fase 12, fechar **A-009** (escopo inicial e expansão de
+  Value Objects/IDs tipados). Ler `00-contexto-melhorias.md` seção 5, o arquivo
+  `12-fase-12-value-objects-e-ids-tipados.md` e a memória (D-021, A-009,
+  descobertas); não iniciar código antes da decisão.
+- Validação da Fase 11: `mvn -B -pl mermar-core test` (660); repetição de
+  `mvn -B -pl plugin-mermar -am test` verde (core 660, rede 55, plugin 390;
+  a primeira execução da suíte raiz falhou somente no flaky pré-existente
+  `MenuAcoesFlutuanteTest`); `git diff --check` OK.
 
 ## Registro de execução
 
@@ -1350,3 +1361,174 @@ Entradas append-only, uma por subtarefa, no formato abaixo.
   residual da Fase 10.
 - Próximo passo: commit local da Fase 10 conforme D-013; depois iniciar a
   Fase 11 somente após fechar A-008.
+
+### [2026-12-26] Fase 11.1 — Inventário de projeções e JSON
+
+- Objetivo: mapear métodos de projeção/JSON no escopo (visão pública/privada,
+  visão autorizada, preparação/tabuleiro), consumidores, contratos e desenho
+  para `aplicacao.projecao`.
+- Alterações (arquivos): somente `memoria.md` (D-021, handoff); código não
+  alterado.
+- Inventário (resumo): projeções no escopo em `Partida.visaoPara` (8241),
+  `visaoPublicaPara` (8279), `visaoPrivadaPara` (8570), helpers públicos/privados
+  (8363–8889), `Tabuleiro.visaoPublicaJson` (334) e
+  `Preparacao.visaoPara`/`visaoPublicaJson`/`visaoPrivadaJson`/`decisaoPendenteJson`
+  (800–984). Consumidores: `ServicoPartida`, `PortaPartida`, `AdaptadorPartidaLocal`,
+  `ModeloPartida`, `mermar-rede-adapter` (`ServidorPartida`,
+  `AdaptadorProtocoloJson`, `AdaptadorPartidaRemota`), `plugin-mermar`
+  (`TabuleiroPanel`, `AdaptadorEventosRede`) e testes de visão/preparação/
+  tabuleiro/fronteira. Contratos de chaves JSON mapeados (documento autorizado,
+  `visaoPublica`, `visaoPrivada`, `tabuleiro`, `VisaoPreparacao`).
+- Decisão: A-008 fechada como D-021 a partir da escolha do usuário: projeções
+  em `aplicacao.projecao`, fachadas antigas preservadas; escopo restrito a
+  visão pública/privada e snapshot de preparação/tabuleiro (JSONs de entidades
+  ficam fora). Para evitar dependência reversa, o domínio exporá SPI
+  `dominio.projecao.ProjetorVisoes` + `Projecoes` (ServiceLoader) implementado
+  por `aplicacao.projecao.ProjetorVisoesAplicacao`, e pontes de leitura
+  `AcessoVisao` em `Partida`/`Preparacao`/`Tabuleiro` (padrão `AcessoEfeitos`).
+- Riscos: ordem de chaves/`equals` de `ObjetoJson`; validação do documento em
+  `VisaoJogador`; `sincronizarAndamentoComPreparacao` mutante sob lock;
+  `FronteiraDominioTest`/`PreparacaoTest`/`TabuleiroTest` como caracterização;
+  resolução do ServiceLoader em todos os módulos.
+- Comandos/testes e resultado: nenhum (inventário somente-leitura).
+- Próximo passo: Fase 11.2 — Projeção pública (`ProjecaoVisaoPublica`/
+  `ProjecaoTabuleiro` + SPI + ponte de leitura).
+
+### [2026-12-26] Fase 11.2a — Infraestrutura de projeções + snapshot público do tabuleiro
+
+- Objetivo: criar a infraestrutura de projeções na aplicação
+  (`aplicacao.projecao`) com SPI no domínio e migrar o snapshot público do
+  tabuleiro, mantendo `Tabuleiro.visaoPublicaJson()` como fachada compatível.
+- Alterações (arquivos): criados `dominio/projecao/ProjetorVisoes.java`,
+  `dominio/projecao/Projecoes.java`,
+  `aplicacao/projecao/ProjetorVisoesAplicacao.java`,
+  `aplicacao/projecao/ProjecaoTabuleiro.java`,
+  `META-INF/services/com.dsg.nexusmod.mermar.dominio.projecao.ProjetorVisoes` e
+  `aplicacao/projecao/ProjecaoTabuleiroTest.java`; alterado
+  `dominio/Tabuleiro.java` (fachada delegando, `AcessoVisao` somente-leitura,
+  remoção dos helpers exclusivos e visibilidade pública de `MercadorTrilha`).
+- Decisões: SPI descoberto com `ServiceLoader.load(ProjetorVisoes.class,
+  ProjetorVisoes.class.getClassLoader())` e cache estático; `AcessoVisao`
+  somente leitura (cópias/consultas); `mercadoriaDaDemanda` exposta pela ponte
+  por ser consulta de catálogo do domínio; nenhum contrato JSON, ordem de
+  chaves ou regra de ocultação alterado.
+- Comandos/testes e resultado: foco core 19 testes verdes; `mvn -B -pl
+  mermar-core test` 652 verdes; `mvn -B -pl plugin-mermar -am test` reator
+  SUCCESS (core 652, rede 55, plugin 390); `git diff --check` OK.
+- Pendências/riscos: nenhum bloqueio; `ProjetorVisoes` e `AcessoVisao` serão
+  ampliados nas subtarefas seguintes; arquivo de serviço precisa continuar
+  empacotado em todos os módulos consumidores.
+- Próximo passo: Fase 11.2b — migrar visão pública de `Partida`
+  (`visaoPublicaPara` e helpers públicos) para `aplicacao.projecao`.
+
+### [2026-12-26] Fase 11.2b — Visão pública de `Partida`
+
+- Objetivo: migrar `Partida.visaoPublicaPara` e os helpers exclusivos da visão
+  pública para `aplicacao.projecao`, ampliando o SPI/pontes somente-leitura e
+  mantendo a fachada compatível.
+- Alterações (arquivos): criados
+  `aplicacao/projecao/ProjecaoVisaoPublica.java`,
+  `aplicacao/projecao/ProjecaoCombatePublico.java` e
+  `aplicacao/projecao/ProjecaoVisaoPublicaTest.java`; alterados
+  `dominio/projecao/ProjetorVisoes.java`,
+  `aplicacao/projecao/ProjetorVisoesAplicacao.java` e `dominio/Partida.java`
+  (fachada `visaoPublicaPara`, `AcessoVisao` somente-leitura, remoção dos
+  helpers migrados: combate público, NPCs, guerras, testes de perícia,
+  posições, missões, rumores visíveis, especialistas públicos, registros de
+  glória, navios/capitães públicos e seleção de evento).
+- Decisões: `AcessoVisao` expõe cópias/visões imutáveis e consultas; regras de
+  domínio permanecem no domínio e são consultadas pela ponte (`combateNaval`,
+  `emCombate`, `fasePublica`, dano/tripulação/canhões/liderança/local
+  destruído, zona, `npcPorId` etc.); `ProjecaoCombatePublico` é package-private
+  para não inflar o SPI; helpers compartilhados (`eventosJsonArray`,
+  `ataqueMercanteJson`, `cartaCargaAtaqueJson`, `especialistasParaJson`,
+  `montarRecursos`) permanecem no domínio até a 11.3.
+- Comandos/testes e resultado: focos core 47/49 verdes; `mvn -B -pl mermar-core
+  test` 654 verdes; `mvn -B -pl plugin-mermar -am test` reator SUCCESS (core
+  654, plugin 390); `git diff --check` OK; validação independente do
+  orquestrador repetiu o core (654/0/0).
+- Pendências/riscos: nenhum bloqueio; `ProjetorVisoes` e `AcessoVisao` seguem
+  ampliáveis para a 11.3; sem alteração de contrato JSON/mensagens/testes.
+- Próximo passo: Fase 11.3a — visão privada e visão autorizada de jogador em
+  `aplicacao.projecao` (incluindo helpers compartilhados).
+
+### [2026-12-26] Fase 11.3a — Visão privada e visão autorizada de jogador
+
+- Objetivo: migrar `Partida.visaoPrivadaPara`, `Partida.visaoPara` e helpers
+  de montagem/serialização para `aplicacao.projecao`, ampliando SPI e ponte
+  somente-leitura e mantendo fachadas compatíveis.
+- Alterações (arquivos): criados `aplicacao/projecao/ProjecaoVisaoPrivada.java`,
+  `ProjecaoVisaoJogador.java`, `ProjecaoVisoesComuns.java`,
+  `ProjecaoAtaqueMercante.java` e `ProjecaoVisaoPrivadaTest.java`; alterados
+  `dominio/projecao/ProjetorVisoes.java` (métodos `visaoPrivada` e
+  `visaoJogador`), `aplicacao/projecao/ProjetorVisoesAplicacao.java`,
+  `aplicacao/projecao/ProjecaoVisaoPublica.java` (helpers compartilhados) e
+  `dominio/Partida.java` (fachadas, `AcessoVisao` ampliada e remoção dos
+  helpers migrados).
+- Decisões: `visaoPara` sincroniza uma vez na fachada (segunda chamada anterior
+  idempotente), preservando a ordem pública → privada → preparação;
+  `ofertaJson` permanece no domínio por ser usado também em respostas de
+  comandos e é consultado pela ponte; detalhes privados de missão continuam na
+  estratégia do domínio via consulta; clêmencia/pontuação permanecem regras do
+  domínio consultadas pela ponte; helpers compartilhados centralizados em
+  `ProjecaoVisoesComuns`/`ProjecaoAtaqueMercante`.
+- Comandos/testes e resultado: foco core 52/52 verde; `ProjecaoVisaoPrivadaTest`
+  2/2 verde; `mvn -B -pl mermar-core test` 656 verdes/0 falhas; `mvn -B -pl
+  plugin-mermar -am test` reator SUCCESS (plugin 390); `git diff --check` OK;
+  validação independente do orquestrador repetiu o core (656/0/0).
+- Pendências/riscos: nenhum bloqueio; snapshot de preparação/draft fica para
+  11.3b.
+- Próximo passo: Fase 11.3b — visão/snapshot de preparação (`Preparacao.visaoPara`,
+  `visaoPublicaJson`, `visaoPrivadaJson`, `decisaoPendenteJson` e listas de
+  draft/sucessão) em `aplicacao.projecao`.
+
+### [2026-12-26] Fase 11.3b — Visão/snapshot de preparação
+
+- Objetivo: migrar a montagem da visão/snapshot de preparação de `Preparacao`
+  para `aplicacao.projecao`, ampliando o SPI e mantendo fachadas compatíveis.
+- Alterações (arquivos): criados
+  `aplicacao/projecao/ProjecaoVisaoPreparacao.java` e
+  `aplicacao/projecao/ProjecaoVisaoPreparacaoTest.java`; alterados
+  `dominio/projecao/ProjetorVisoes.java` (métodos `visaoPreparacao`,
+  `decisaoPendentePreparacao`, `maoDraft`, `reservaDraft`, `loteCapitaes`,
+  `capitaesDisponiveisSucessao`), `aplicacao/projecao/ProjetorVisoesAplicacao.java`
+  e `dominio/Preparacao.java` (fachadas `synchronized` mantendo
+  `validarJogador`, `acessoVisao()`/`AcessoVisao` somente-leitura e remoção dos
+  helpers migrados).
+- Decisões: `AcessoVisao` expõe cópias/visões imutáveis e delega consultas de
+  domínio (`zonaDoPorto`, `fichasRestantes`, `cartasRestantes`,
+  `jogadoresAguardando`, `capitaesRestantesNoLote`, `aguardandoEscolha`,
+  `catalogo`/mapa); `ProjecaoVisaoPreparacao` reutiliza
+  `PosicaoInicial.paraJson`, `Sorteio.paraJson`, `Carta.detalhes().paraJson()`,
+  `Partida.efeitoGloriaImplementado`, `NaviosIniciais` e `Missao`;
+  JSON/ordem/validações preservados sem alterar testes existentes.
+- Comandos/testes e resultado: foco core 31/31 verde; `mvn -B -pl mermar-core
+  test` 660 verdes/0 falhas; `mvn -B -pl plugin-mermar -am test` reator
+  SUCCESS (core 660, plugin 390); `git diff --check` OK.
+- Pendências/riscos: nenhum bloqueio; `Preparacao` mantém apenas fachadas e
+  JSONs de entidades/records (`PosicaoInicial`, `Sorteio`).
+- Próximo passo: Fase 11.4 — validação final, limpeza e fechamento da Fase 11.
+
+### [2026-12-26] Fase 11.4 — Validação, limpeza e fechamento da Fase 11
+
+- Objetivo: validar o aceite da Fase 11, conferir fronteira/duplicações,
+  atualizar documentação/memória e preparar o commit local.
+- Alterações (arquivos): `README.md` (seção de projeções em
+  `aplicacao.projecao`), `docs/plano/efeitos/11-fase-11-projecoes-de-visao-e-snapshot.md`
+  (decisões de execução D-021) e `memoria.md`; nenhum código alterado nesta
+  subtarefa.
+- Comandos/testes e resultado: `mvn -B -pl mermar-core test` — 660 testes,
+  0 falhas; `mvn -B test` raiz — falhou somente em
+  `MenuAcoesFlutuanteTest.rotaEmRedeParaNaZonaDeInterrupcaoSemConsumirTrechosRestantes`
+  (flaky já conhecido); repetição `mvn -B -pl plugin-mermar -am test` —
+  SUCCESS (core 660, rede 55, plugin 390); `git diff --check` OK; varredura
+  confirmou ausência de helpers de visão remanescentes em
+  `Partida`/`Preparacao`/`Tabuleiro` e ausência de imports de
+  `aplicacao.*`/`apresentacao.*` no domínio.
+- Decisões: nenhum contrato JSON, mensagem, ordem de validação, assinatura
+  pública ou expectativa de teste existente foi alterado; D-021 aplicada.
+- Pendências/riscos: A-009 permanece aberta para a Fase 12; JSONs de entidades
+  continuam no domínio por decisão de escopo do usuário; SPI depende de
+  `META-INF/services` empacotado (já validado em core/plugin/rede).
+- Próximo passo: commit local da Fase 11 (D-013); depois aguardar decisão
+  A-009 antes da Fase 12.

@@ -4,6 +4,7 @@ import java.math.BigDecimal;
 import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.Collection;
+import java.util.Collections;
 import java.util.Deque;
 import java.util.EnumMap;
 import java.util.HashSet;
@@ -22,6 +23,7 @@ import com.dsg.nexusmod.mermar.dominio.comando.ComandoJogo.*;
 import com.dsg.nexusmod.mermar.dominio.combate.AmbienteCombateTripulacao;
 import com.dsg.nexusmod.mermar.dominio.combate.EstadoCombateNaval;
 import com.dsg.nexusmod.mermar.dominio.combate.EstadoCombateTripulacao;
+import com.dsg.nexusmod.mermar.dominio.combate.EtapaCombate;
 import com.dsg.nexusmod.mermar.dominio.combate.ImpactoPendente;
 import com.dsg.nexusmod.mermar.dominio.combate.MaquinaCombateNaval;
 import com.dsg.nexusmod.mermar.dominio.combate.MaquinaCombateTripulacao;
@@ -48,6 +50,7 @@ import com.dsg.nexusmod.mermar.dominio.json.NumeroJson;
 import com.dsg.nexusmod.mermar.dominio.json.ObjetoJson;
 import com.dsg.nexusmod.mermar.dominio.json.TextoJson;
 import com.dsg.nexusmod.mermar.dominio.json.ValorJson;
+import com.dsg.nexusmod.mermar.dominio.projecao.Projecoes;
 
 /**
  * Estado canônico mínimo de uma partida iniciada. Valida a identidade do
@@ -3816,22 +3819,6 @@ public final class Partida {
 			valores.add(builder.build());
 		}
 		return ListaJson.of(valores.toArray(ValorJson[]::new));
-	}
-
-	private ObjetoJson acaoPortoPrivadoJson() {
-		ObjetoJson.Builder builder = ObjetoJson.builder()
-				.put("porto", acaoPortoAtual.portoId())
-				.put("zona", acaoPortoAtual.zonaId())
-				.putStrings("atividadesUtilizadas", acaoPortoAtual.atividadesUtilizadas())
-				.put("pontosReparoGratuitosUtilizados",
-						BigDecimal.valueOf(acaoPortoAtual.pontosReparoGratuitosUtilizados()))
-				.put("vendasBloqueadas", acaoPortoAtual.vendasBloqueadas())
-				.put("compraEmAndamento", acaoPortoAtual.compraEmAndamento())
-				.put("interpretacaoPreco", interpretacaoPreco.name());
-		if (acaoPortoAtual.compraEmAndamento()) {
-			builder.put("oferta", ofertaJson(acaoPortoAtual.ofertaAberta().orElse(List.of())));
-		}
-		return builder.build();
 	}
 
 	private ResultadoAcao executarEstaleiro(String jogadorId, long sequencia, ObjetoJson comando,
@@ -8240,36 +8227,8 @@ public final class Partida {
 
 	public synchronized VisaoJogador visaoPara(String jogadorId) {
 		validarJogador(jogadorId);
-		VisaoPublica publica = visaoPublicaPara(jogadorId);
-		VisaoPrivada privada = visaoPrivadaPara(jogadorId);
-		VisaoPreparacao preparacaoVisao = preparacao == null ? null : preparacao.visaoPara(jogadorId);
-		ObjetoJson privado = estadosPrivados.getOrDefault(jogadorId, ObjetoJson.empty());
-		ObjetoJson.Builder builder = ObjetoJson.builder()
-				.put("partida", id)
-				.put("versao", BigDecimal.valueOf(versao))
-				.put("estado", encerrada ? "ENCERRADA" : "EM_ANDAMENTO")
-				.putStrings("jogadores", jogadores)
-				.put("eventos", eventosJsonArray())
-				.put("privado", privado)
-				.put("visaoPublica", publica.paraJson())
-				.put("visaoPrivada", privada.paraJson());
-		if (preparacaoVisao != null) {
-			builder.put("preparacao", preparacaoVisao.paraJson());
-		}
-		DecisaoPendente decisaoPropria = null;
-		String aguardando = "";
-		DecisaoPendente decisaoAtual = decisaoPendenteAtual();
-		if (decisaoAtual != null) {
-			if (decisaoAtual.jogadorId().equals(jogadorId)) {
-				decisaoPropria = decisaoAtual;
-				builder.put("decisaoPendente", decisaoAtual.paraJson());
-			} else {
-				aguardando = decisaoAtual.jogadorId();
-				builder.put("aguardandoJogador", aguardando);
-			}
-		}
-		return new VisaoJogador(jogadorId, publica, privada, preparacaoVisao, decisaoPropria, aguardando,
-				builder.build());
+		sincronizarAndamentoComPreparacao();
+		return Projecoes.atual().visaoJogador(acessoVisao(), jogadorId);
 	}
 
 	/**
@@ -8279,289 +8238,12 @@ public final class Partida {
 	public synchronized VisaoPublica visaoPublicaPara(String jogadorId) {
 		validarJogador(jogadorId);
 		sincronizarAndamentoComPreparacao();
-		DecisaoPendente decisaoAtual = decisaoPendenteAtual();
-		ObjetoJson.Builder builder = ObjetoJson.builder()
-				.put("partida", id)
-				.put("versao", BigDecimal.valueOf(versao))
-				.put("estado", encerrada ? "ENCERRADA" : "EM_ANDAMENTO")
-				.put("fase", fasePublica())
-				.putStrings("jogadores", jogadores)
-				.put("rodada", BigDecimal.valueOf(rodadaAtual == null ? 0 : rodadaAtual.numero()))
-				.put("jogadorAtivo", turnoAtual == null ? "" : turnoAtual.jogadorId())
-				.put("acoesRestantes", BigDecimal.valueOf(turnoAtual == null ? 0 : turnoAtual.acoesRestantes()))
-				.put("acaoPortoUtilizada", turnoAtual != null && turnoAtual.acaoPortoUtilizada())
-				.put("aguardandoDecisaoDe", decisaoAtual == null ? "" : decisaoAtual.jogadorId())
-				.put("aguardandoJogador", decisaoAtual == null ? "" : decisaoAtual.jogadorId())
-				.put("motivoEncerramento", motivoEncerramento)
-				.put("condicaoEncerramento", resultado == null ? "" : resultado.condicaoEncerramento())
-				.put("desempateUtilizado", resultado == null ? "" : resultado.desempate())
-				.put("guerras", guerrasPublicasJson())
-				.putStrings("ordemTurnos", rodadaAtual == null ? List.of() : rodadaAtual.ordem())
-				.put("etapasRodada", rodadaAtual == null ? ListaJson.empty() : rodadaAtual.etapasJson())
-				.put("eventoAtual", rodadaAtual == null ? null : rodadaAtual.eventoJson())
-				.put("turno", turnoAtual == null ? NuloJson.INSTANCE : turnoAtual.paraJson())
-				.put("testesPericia", testesPericiaJson())
-				.put("eventos", eventosJsonArray())
-				.put("modoTeste", modoTeste);
-		if (!selecaoEventoPendente.isEmpty()) {
-			builder.put("selecaoEvento", selecaoEventoJson());
-		}
-		if (tabuleiro != null) {
-			ObjetoJson mesa = tabuleiro.visaoPublicaJson();
-			builder.put("tabuleiro", mesa);
-			for (String chave : mesa.keys()) {
-				builder.put(chave, mesa.get(chave));
-			}
-		} else {
-			builder.put("mapaPlaceholder", false).put("avisoMapa", "");
-		}
-		builder.put("navios", naviosPublicosJson());
-		builder.put("posicoes", posicoesPublicasJson());
-		builder.put("npcs", npcsPublicosJson());
-		builder.put("emCombate", emCombate());
-		builder.put("combate", combateNaval() == null ? NuloJson.INSTANCE : combatePublicoJson(jogadorId));
-		Tripulacao tripulacaoAtual = estadoCombateTripulacao.atual();
-		builder.put("combateTripulacao",
-				tripulacaoAtual == null ? NuloJson.INSTANCE : tripulacaoAtual.paraJson());
-		builder.put("eventosResolvidos", ListaJson.of(resolucoesEvento.stream()
-				.map(ResolucaoEvento::paraJson).toArray(ValorJson[]::new)));
-		builder.put("encontrosNpc", ListaJson.of(encontrosNpc.stream()
-				.map(EncontroNpc::paraJson).toArray(ValorJson[]::new)));
-		builder.put("missoes", missoesPublicasJson());
-		builder.put("rumoresVisiveis", rumoresVisiveisJson());
-		builder.put("especialistas", especialistasPublicosJson());
-		builder.put("gloriaCausas", registrosGloriaJson());
-		builder.put("limiteMaoGloria", BigDecimal.valueOf(LIMITE_MAO_GLORIA));
-		builder.put("capitaesMortos", ListaJson.ofStrings(List.copyOf(capitaesMortos)));
-		builder.put("capitaesEmSucessao", ListaJson.ofStrings(List.copyOf(sucessoesPendentes.keySet())));
-		if (!declaracoesVitoria.isEmpty()) {
-			List<ValorJson> declaracoesJson = new ArrayList<>(declaracoesVitoria.size());
-			for (DeclaracaoRegistrada declaracao : declaracoesVitoria) {
-				declaracoesJson.add(declaracao.paraJson());
-			}
-			builder.put("declaracoesVitoria", ListaJson.of(declaracoesJson.toArray(ValorJson[]::new)));
-			builder.put("declaracaoVitoria",
-					declaracoesVitoria.get(declaracoesVitoria.size() - 1).paraJson());
-		}
-		if (resultado != null) {
-			builder.put("resultado", resultado.paraJson());
-			builder.putStrings("vencedores", resultado.vencedores());
-		}
-		if (ataqueMercante != null) {
-			builder.put("ataqueMercante", ataqueMercanteJson());
-		}
-		return new VisaoPublica(builder.build());
+		return Projecoes.atual().visaoPublica(acessoVisao(), jogadorId);
 	}
 
-	/**
-	 * Visão pública do combate naval com o estado atual dos dois participantes
-	 * (casco, velame, tripulação, canhões, carga e destruídos), fase corrente,
-	 * impactos já aplicados e o papel do destinatário (agressor, defensor,
-	 * controlador de NPC ou espectador). Não expõe mão, carga nem cartas
-	 * privadas de qualquer jogador.
-	 */
-	private ObjetoJson combatePublicoJson(String visualizadorId) {
-		Combate combate = combateNaval();
-		if (combate == null) {
-			return ObjetoJson.empty();
-		}
-		ObjetoJson.Builder builder = ObjetoJson.builder();
-		ObjetoJson base = combate.paraJson();
-		for (String chave : base.keys()) {
-			builder.put(chave, base.get(chave));
-		}
-		builder.put("numero", BigDecimal.valueOf(combates.indexOf(combate) + 1));
-		builder.put("fase", combate.encerrado() || estadoCombateNaval.etapaCombate() == null ? ""
-				: estadoCombateNaval.etapaCombate().name());
-		String papel = "ESPECTADOR";
-		String controlado = "";
-		if (visualizadorId != null && visualizadorId.equals(combate.agressorId())) {
-			papel = "AGRESSOR";
-		} else if (visualizadorId != null && visualizadorId.equals(combate.defensorId())) {
-			papel = "DEFENSOR";
-		} else if (visualizadorId != null) {
-			for (String participante : List.of(combate.agressorId(), combate.defensorId())) {
-				ControleNpc controle = controlesNpc.get(participante);
-				if (controle != null && visualizadorId.equals(controle.controladorId())) {
-					papel = "CONTROLADOR_NPC";
-					controlado = participante;
-					break;
-				}
-			}
-		}
-		builder.put("papel", papel);
-		if (!controlado.isBlank()) {
-			builder.put("participanteControlado", controlado);
-		}
-		String zonaId = zonaDoParticipanteCombate(combate.agressorId());
-		if (zonaId.isBlank()) {
-			zonaId = zonaDoParticipanteCombate(combate.defensorId());
-		}
-		String zonaNome = nomeZona(zonaId);
-		builder.put("zonaId", zonaId);
-		builder.put("zonaNome", zonaNome == null || zonaNome.isBlank() ? "Mar das Antilhas" : zonaNome);
-		builder.put("participantes", ListaJson.of(
-				participanteCombateJson(combate.agressorId(), "AGRESSOR"),
-				participanteCombateJson(combate.defensorId(), "DEFENSOR")));
-		List<ValorJson> impactos = new ArrayList<>(estadoCombateNaval.impactosCombateAtual().size());
-		for (ImpactoCombate impacto : estadoCombateNaval.impactosCombateAtual()) {
-			impactos.add(impacto.paraJson());
-		}
-		builder.put("impactos", ListaJson.of(impactos.toArray(ValorJson[]::new)));
-		builder.put("impactosPendentes", BigDecimal.valueOf(estadoCombateNaval.impactosPendentesCombate().size()));
-		return builder.build();
-	}
-
-	private String zonaDoParticipanteCombate(String participanteId) {
-		if (jogadores.contains(participanteId)) {
-			return zonaDoJogador(participanteId);
-		}
-		return npcPorId(participanteId).map(Npc::zonaId).orElse("");
-	}
-
-	private ObjetoJson participanteCombateJson(String participanteId, String papel) {
-		ObjetoJson.Builder builder = ObjetoJson.builder()
-				.put("id", participanteId)
-				.put("papel", papel)
-				.put("tipo", tipoParticipanteCombate(participanteId).name())
-				.put("nome", participanteId);
-		int casco;
-		int cascoMax;
-		int velame;
-		int velameMax;
-		int tripulacao;
-		int tripulacaoMax;
-		int canhoes;
-		int canhoesMax;
-		int carga;
-		int cargaMax;
-		int manobrabilidade;
-		int navegacao;
-		int lideranca;
-		if (jogadores.contains(participanteId)) {
-			Capitao capitao = preparacao == null ? null : preparacao.capitao(participanteId);
-			Navio navio = preparacao == null ? null : preparacao.navio(participanteId);
-			String nacionalidade = capitao == null || capitao.nacionalidade() == null
-					? "" : capitao.nacionalidade().name();
-			builder.put("capitaoId", capitao == null || capitao.id() == null ? "" : capitao.id());
-			builder.put("capitaoNome", capitao == null || capitao.nome() == null ? "" : capitao.nome());
-			builder.put("nacionalidade", nacionalidade);
-			builder.put("categoria", "");
-			builder.put("navioTipo", navio == null ? "" : navio.tipo().name());
-			builder.put("navioTipoRotulo", navio == null ? "" : navio.tipo().rotulo());
-			int rigidez = navio == null ? 0 : navio.rigidez();
-			cascoMax = rigidez;
-			casco = Math.max(0, rigidez - danoDe(participanteId, LocalImpacto.CASCO));
-			velameMax = rigidez;
-			velame = Math.max(0, rigidez - danoDe(participanteId, LocalImpacto.MASTROS));
-			tripulacaoMax = navio == null ? 0 : navio.tripulacao();
-			tripulacao = tripulacaoAtualDe(participanteId);
-			canhoesMax = navio == null ? 0 : navio.canhoes();
-			canhoes = canhoesAtuaisParticipante(participanteId);
-			cargaMax = navio == null ? 0 : navio.carga();
-			carga = Math.max(0, cargaMax - danoDe(participanteId, LocalImpacto.CARGA));
-			manobrabilidade = navio == null ? 0 : navio.manobrabilidade();
-			navegacao = capitao == null ? 0 : capitao.valor(Pericia.NAVEGACAO);
-			lideranca = liderancaParticipante(participanteId);
-		} else {
-			Npc npc = npcPorId(participanteId).orElse(null);
-			Navio navio = npc == null ? null : npc.navioBase();
-			builder.put("capitaoId", "");
-			builder.put("capitaoNome", npc == null || npc.capitao() == null ? "" : npc.capitao());
-			builder.put("nacionalidade", npc == null || npc.nacao() == null ? "" : npc.nacao().name());
-			builder.put("categoria", npc == null || npc.categoria() == null ? "" : npc.categoria().name());
-			builder.put("navioTipo", npc == null || npc.embarcacao() == null ? "" : npc.embarcacao().name());
-			builder.put("navioTipoRotulo",
-					npc == null || npc.embarcacao() == null ? "" : npc.embarcacao().rotulo());
-			cascoMax = navio == null ? 0 : navio.rigidez();
-			casco = Math.max(0, cascoMax - (npc == null ? 0 : npc.dano(LocalImpacto.CASCO)));
-			velameMax = cascoMax;
-			velame = Math.max(0, velameMax - (npc == null ? 0 : npc.dano(LocalImpacto.MASTROS)));
-			tripulacaoMax = navio == null ? 0 : navio.tripulacao();
-			tripulacao = npc == null ? 0 : npc.tripulacaoAtual();
-			canhoesMax = navio == null ? 0 : navio.canhoes();
-			canhoes = npc == null ? 0 : npc.canhoesAtuais();
-			cargaMax = navio == null ? 0 : navio.carga();
-			carga = Math.max(0, cargaMax - (npc == null ? 0 : npc.dano(LocalImpacto.CARGA)));
-			manobrabilidade = navio == null ? 0 : navio.manobrabilidade();
-			navegacao = npc == null ? 0 : npc.pericias().navegacao();
-			lideranca = npc == null ? 0 : npc.pericias().lideranca();
-		}
-		List<String> destruidos = new ArrayList<>();
-		for (LocalImpacto local : LocalImpacto.values()) {
-			if (localDestruidoParticipante(participanteId, local)) {
-				destruidos.add(local.name());
-			}
-		}
-		builder.put("casco", BigDecimal.valueOf(casco))
-				.put("cascoMax", BigDecimal.valueOf(cascoMax))
-				.put("velame", BigDecimal.valueOf(velame))
-				.put("velameMax", BigDecimal.valueOf(velameMax))
-				.put("tripulacao", BigDecimal.valueOf(tripulacao))
-				.put("tripulacaoMax", BigDecimal.valueOf(tripulacaoMax))
-				.put("canhoes", BigDecimal.valueOf(canhoes))
-				.put("canhoesMax", BigDecimal.valueOf(canhoesMax))
-				.put("carga", BigDecimal.valueOf(carga))
-				.put("cargaMax", BigDecimal.valueOf(cargaMax))
-				.put("manobrabilidade", BigDecimal.valueOf(manobrabilidade))
-				.put("navegacao", BigDecimal.valueOf(navegacao))
-				.put("lideranca", BigDecimal.valueOf(lideranca))
-				.put("afundado", localDestruidoParticipante(participanteId, LocalImpacto.CASCO))
-				.put("destruidos", ListaJson.ofStrings(destruidos));
-		return builder.build();
-	}
-
-	private ObjetoJson ataqueMercanteJson() {
-		if (ataqueMercante == null) {
-			return ObjetoJson.empty();
-		}
-		List<ValorJson> cartas = new ArrayList<>(ataqueMercante.cartas.size());
-		for (Carta carta : ataqueMercante.cartas) {
-			cartas.add(cartaCargaAtaqueJson(carta));
-		}
-		ObjetoJson.Builder cancelados = ObjetoJson.builder();
-		for (Map.Entry<LocalImpacto, Integer> entrada : ataqueMercante.impactosCancelados.entrySet()) {
-			cancelados.put(entrada.getKey().name(), BigDecimal.valueOf(entrada.getValue()));
-		}
-		return ObjetoJson.builder()
-				.put("jogador", ataqueMercante.jogadorId)
-				.put("zona", ataqueMercante.zonaId)
-				.put("ficha", ataqueMercante.ficha.id())
-				.put("nacionalidade", ataqueMercante.nacionalidade.name())
-				.put("sucessosRestantes", BigDecimal.valueOf(ataqueMercante.sucessosRestantes))
-				.put("falhasRestantes", BigDecimal.valueOf(ataqueMercante.falhasRestantes))
-				.put("impactosCancelados", cancelados.build())
-				.put("fugasCanceladas", BigDecimal.valueOf(ataqueMercante.fugasCanceladas))
-				.put("cartas", ListaJson.of(cartas.toArray(ValorJson[]::new)))
-				.build();
-	}
-
-	private ObjetoJson cartaCargaAtaqueJson(Carta carta) {
-		DetalhesCarta detalhes = carta.detalhes();
-		ObjetoJson.Builder impactos = ObjetoJson.builder();
-		for (LocalImpacto local : LocalImpacto.values()) {
-			int valor = detalhes.impacto(local);
-			if (valor > 0) {
-				impactos.put(local.name().toLowerCase(Locale.ROOT), BigDecimal.valueOf(valor));
-			}
-		}
-		return ObjetoJson.builder()
-				.put("id", carta.id())
-				.put("mercadoria", mercadoriaDaCargaId(carta.id()))
-				.put("saqueOuro", BigDecimal.valueOf(detalhes.saqueOuro()))
-				.put("fuga", BigDecimal.valueOf(detalhes.iconeFuga()))
-				.put("impactos", impactos.build())
-				.put("placeholder", carta.placeholder())
-				.put("dadosProvisorios", carta.possuiDadosCargaProvisorios())
-				.build();
-	}
-
-	private ListaJson npcsPublicosJson() {
-		List<ValorJson> valores = new ArrayList<>(npcsAtivos.size());
-		for (Npc npc : npcsAtivos.values()) {
-			valores.add(npc.paraJson());
-		}
-		return ListaJson.of(valores.toArray(ValorJson[]::new));
+	/** Ponte somente-leitura do estado da partida para as projeções da aplicação. */
+	public synchronized AcessoVisao acessoVisao() {
+		return new AcessoVisao(this);
 	}
 
 	/**
@@ -8570,326 +8252,7 @@ public final class Partida {
 	public synchronized VisaoPrivada visaoPrivadaPara(String jogadorId) {
 		validarJogador(jogadorId);
 		sincronizarAndamentoComPreparacao();
-		ObjetoJson estadoPrivado = estadosPrivados.getOrDefault(jogadorId, ObjetoJson.empty());
-		ObjetoJson preparacaoPrivada = preparacao == null ? ObjetoJson.empty()
-				: preparacao.visaoPara(jogadorId).privada();
-		ObjetoJson recursos = montarRecursos(jogadorId, preparacaoPrivada, estadoPrivado);
-		ObjetoJson.Builder builder = ObjetoJson.builder().put("jogador", jogadorId);
-		ResumoInicioTurno resumo = resumoTurnoPorJogador.get(jogadorId);
-		if (resumo != null && !resumo.lido()) {
-			builder.put("resumoTurno", resumo.paraJson());
-		}
-		builder.put("recursos", recursos)
-				.put("dados", estadoPrivado)
-				.put("mensagensPrivadas", mensagensPrivadasJson(jogadorId));
-		com.dsg.nexusmod.mermar.dominio.Evento clemencia = eventoClemenciaAtivo();
-		if (clemencia != null) {
-			boolean usado = perdoesUsados.contains(clemencia.id() + ":" + jogadorId);
-			boolean disponivel = !encerrada && !usado && turnoAtual != null
-					&& turnoAtual.jogadorId().equals(jogadorId) && decisaoEmAberto == null
-					&& !emCombate() && ataqueMercante == null;
-			builder.put("clemencia", ObjetoJson.builder()
-					.put("evento", clemencia.id())
-					.put("custo", BigDecimal.valueOf(5))
-					.put("usado", usado)
-					.put("disponivel", disponivel)
-					.put("saldoSuficiente", saldoDisponivelNoPorto(jogadorId) >= 5)
-					.build());
-		}
-		DecisaoPendente decisaoAtual = decisaoPendenteAtual();
-		if (decisaoAtual != null && decisaoAtual.jogadorId().equals(jogadorId)) {
-			builder.put("decisaoPendente", decisaoAtual.paraJson());
-		}
-		if (ataqueMercante != null && ataqueMercante.jogadorId.equals(jogadorId)) {
-			builder.put("ataqueMercante", ataqueMercanteJson());
-		}
-		ObjetoJson relatorioAtaque = relatoriosAtaqueMercante.get(jogadorId);
-		if (relatorioAtaque != null) {
-			builder.put("relatorioAtaqueMercante", relatorioAtaque);
-		}
-		if (acaoPortoAtual != null && acaoPortoAtual.jogadorId().equals(jogadorId)) {
-			builder.put("porto", acaoPortoPrivadoJson());
-		}
-		Saque.Oportunidade saque = saquesPendentes.get(jogadorId);
-		if (saque != null) {
-			builder.put("saquePendente", saque.paraJson());
-		}
-		SucessaoPendente sucessao = sucessoesPendentes.get(jogadorId);
-		if (sucessao != null) {
-			ObjetoJson.Builder sucessaoBuilder = ObjetoJson.builder()
-					.put("motivo", sucessao.motivo.name())
-					.put("escolhaPendente", sucessao.escolhaPendente())
-					.put("capitao", sucessao.capitao == null ? "" : sucessao.capitao.id())
-					.put("portoOrigem", sucessao.capitao == null ? "" : sucessao.capitao.portoOrigem())
-					.put("navio", sucessao.navioEscolhido == null ? "" : sucessao.navioEscolhido.name());
-			if (preparacao != null && preparacao.modo() == ModoCapitaes.LOTE_ESCOLHA
-					&& sucessao.escolhaPendente()) {
-				sucessaoBuilder
-						.put("lote", preparacao.capitaesDisponiveisSucessaoJson(jogadorId))
-						.put("capitaesRestantesNoLote",
-								BigDecimal.valueOf(preparacao.capitaesRestantesNoLote(jogadorId)));
-			}
-			builder.put("sucessaoPendente", sucessaoBuilder.build());
-		}
-		if (!preparacaoPrivada.isEmpty()) {
-			builder.put("preparacao", preparacaoPrivada);
-		}
-		return new VisaoPrivada(jogadorId, builder.build());
-	}
-
-	private ListaJson eventosJsonArray() {
-		List<ValorJson> eventosJson = new ArrayList<>(eventos.size());
-		for (Evento evento : eventos) {
-			eventosJson.add(evento.paraJson());
-		}
-		return ListaJson.of(eventosJson.toArray(ValorJson[]::new));
-	}
-
-	private ListaJson guerrasPublicasJson() {
-		List<ValorJson> guerrasJson = new ArrayList<>();
-		for (Nacao primeira : Nacao.values()) {
-			Set<Nacao> adversarias = guerras.get(primeira);
-			if (adversarias == null) {
-				continue;
-			}
-			for (Nacao segunda : adversarias) {
-				if (primeira.ordinal() < segunda.ordinal()) {
-					guerrasJson.add(ObjetoJson.builder()
-							.put("primeira", primeira.name())
-							.put("segunda", segunda.name())
-							.build());
-				}
-			}
-		}
-		return ListaJson.of(guerrasJson.toArray(ValorJson[]::new));
-	}
-
-	private ListaJson mensagensPrivadasJson(String jogadorId) {
-		List<ValorJson> mensagens = new ArrayList<>();
-		for (MensagemPrivada mensagem : mensagensPrivadas) {
-			if (mensagem.destinatarioId().equals(jogadorId)) {
-				mensagens.add(mensagem.paraJson());
-			}
-		}
-		return ListaJson.of(mensagens.toArray(ValorJson[]::new));
-	}
-
-	private ListaJson testesPericiaJson() {
-		List<ValorJson> testes = new ArrayList<>(testesPericia.size());
-		for (TestePericia teste : testesPericia) {
-			testes.add(teste.paraJson());
-		}
-		return ListaJson.of(testes.toArray(ValorJson[]::new));
-	}
-
-	private ObjetoJson missaoPrivadaJson(Missao missao, String jogadorId) {
-		ObjetoJson base = missao.paraJson();
-		String conclusaoZona = missao.metadado("conclusao-zona");
-		EfeitoMissao estrategia = registroMissao(missao);
-		boolean detalhes = estrategia != null && estrategia.possuiDetalhesPrivadosMissao();
-		if (conclusaoZona.isBlank() && !detalhes) {
-			return base;
-		}
-		ObjetoJson.Builder builder = ObjetoJson.builder();
-		for (String chave : base.keys()) {
-			builder.put(chave, base.get(chave));
-		}
-		if (!conclusaoZona.isBlank()) {
-			builder.put("conclusaoZona", conclusaoZona);
-		}
-		if (detalhes) {
-			estrategia.detalhesPrivadosMissao(new ContextoEfeitoPartida(this), jogadorId, missao, builder);
-		}
-		return builder.build();
-	}
-
-	private ObjetoJson montarRecursos(String jogadorId, ObjetoJson preparacaoPrivada, ObjetoJson estadoPrivado) {		Map<String, ValorJson> valores = new LinkedHashMap<>();
-		for (String chave : List.of("capitao", "navio", "posicao", "locaisImpacto", "tripulacao", "ouro",
-				"cartasGloria")) {
-			ValorJson valor = preparacaoPrivada.get(chave);
-			if (valor != null) {
-				valores.put(chave, valor);
-			}
-		}
-		for (String chave : estadoPrivado.keys()) {
-			valores.put(chave, estadoPrivado.get(chave));
-		}
-		valores.putIfAbsent("carga", ListaJson.empty());
-		if (!valores.containsKey("cartas")) {
-			ValorJson cartasGloria = valores.get("cartasGloria");
-			valores.put("cartas", cartasGloria == null ? ListaJson.empty() : cartasGloria);
-		}
-		Missao missao = missaoAtivaDoJogador(jogadorId);
-		if (missao != null) {
-			valores.put("missao", missaoPrivadaJson(missao, jogadorId));
-		} else {
-			valores.putIfAbsent("missao", NuloJson.INSTANCE);
-		}
-		List<Rumor> rumoresSecretosJogador = rumoresSecretos(jogadorId);
-		Rumor rumor = rumoresSecretosJogador.isEmpty() ? null : rumoresSecretosJogador.get(0);
-		if (rumor != null) {
-			valores.put("rumor", rumor.paraJson());
-			valores.put("rumores", ListaJson.of(rumoresSecretosJogador.stream().map(Rumor::paraJson)
-					.toArray(ValorJson[]::new)));
-		} else {
-			valores.putIfAbsent("rumor", NuloJson.INSTANCE);
-		}
-		valores.putIfAbsent("modificacoes", ListaJson.empty());
-		valores.putIfAbsent("armasEspeciais", ListaJson.empty());
-		List<Especialista> especialistas = especialistasPorJogador.getOrDefault(jogadorId, List.of());
-		if (!especialistas.isEmpty()) {
-			valores.put("especialistas", ListaJson.of(especialistasParaJson(especialistas)
-					.toArray(ValorJson[]::new)));
-		} else {
-			valores.putIfAbsent("especialistas", ListaJson.empty());
-		}
-		List<Carta> gloriaDescartada = cartasGloriaParaRecolherPorJogador.getOrDefault(jogadorId, List.of());
-		if (!gloriaDescartada.isEmpty()) {
-			valores.put("cartasGloriaDescartadas", ListaJson.ofStrings(
-					gloriaDescartada.stream().map(Carta::id).toList()));
-		}
-		List<Rumor> visiveis = rumoresVisiveisPorJogador.getOrDefault(jogadorId, List.of());
-		if (!visiveis.isEmpty()) {
-			valores.put("rumoresVisiveis", ListaJson.of(visiveis.stream().map(Rumor::paraJson)
-					.toArray(ValorJson[]::new)));
-		}
-		ResolucaoRumor resolucaoRumor = resolucaoRumorPorJogador.get(jogadorId);
-		if (resolucaoRumor != null) {
-			valores.put("resolucaoRumor", resolucaoRumor.paraJson());
-		}
-		ResolucaoGloria resolucaoGloria = resolucaoGloriaPorJogador.get(jogadorId);
-		if (resolucaoGloria != null) {
-			valores.put("resolucaoGloria", resolucaoGloria.paraJson());
-		}
-		if (!valores.containsKey("tripulacaoAtual")) {
-			ValorJson tripulacao = valores.get("tripulacao");
-			valores.put("tripulacaoAtual", tripulacao == null ? new NumeroJson(BigDecimal.ZERO) : tripulacao);
-		}
-		if (!valores.containsKey("danos")) {
-			valores.put("danos", danosZeradosJson());
-		}
-		ObjetoJson.Builder builder = ObjetoJson.builder();
-		for (Map.Entry<String, ValorJson> entrada : valores.entrySet()) {
-			builder.put(entrada.getKey(), entrada.getValue());
-		}
-		int enterrado = ouroEnterrado.getOrDefault(jogadorId, 0);
-		int secretos = OuroEnterrado.pontosSecretos(enterrado);
-		builder.put("ouroEnterrado", BigDecimal.valueOf(enterrado));
-		builder.put("pontosSecretos", BigDecimal.valueOf(secretos));
-		builder.put("pontuacaoTotal", BigDecimal.valueOf(
-				(tabuleiro == null ? 0 : tabuleiro.gloriaPorJogador().getOrDefault(jogadorId, 0)) + secretos));
-		return builder.build();
-	}
-
-	private ObjetoJson posicoesPublicasJson() {
-		ObjetoJson.Builder builder = ObjetoJson.builder();
-		if (preparacao == null || !preparacao.revelada()) {
-			return builder.build();
-		}
-		for (String jogador : jogadores) {
-			PosicaoNavio posicao = posicoesNavios.get(jogador);
-			if (posicao != null) {
-				builder.put(jogador, posicao.paraJson());
-			}
-		}
-		return builder.build();
-	}
-
-	private ListaJson missoesPublicasJson() {
-		return ListaJson.of(missoes.stream().map(Missao::paraJson).toArray(ValorJson[]::new));
-	}
-
-	private ListaJson rumoresVisiveisJson() {
-		List<ValorJson> valores = new ArrayList<>();
-		for (Map.Entry<String, List<Rumor>> entrada : rumoresVisiveisPorJogador.entrySet()) {
-			for (Rumor rumor : entrada.getValue()) {
-				valores.add(ObjetoJson.builder()
-						.put("jogador", entrada.getKey())
-						.put("rumor", rumor.paraJson())
-						.build());
-			}
-		}
-		return ListaJson.of(valores.toArray(ValorJson[]::new));
-	}
-
-	private List<ValorJson> especialistasParaJson(List<Especialista> especialistas) {
-		List<ValorJson> valores = new ArrayList<>(especialistas.size());
-		for (Especialista especialista : especialistas) {
-			valores.add(especialista.paraJson());
-		}
-		return valores;
-	}
-
-	private ListaJson especialistasPublicosJson() {
-		List<ValorJson> valores = new ArrayList<>();
-		for (List<Especialista> lista : especialistasPorJogador.values()) {
-			valores.addAll(especialistasParaJson(lista));
-		}
-		return ListaJson.of(valores.toArray(ValorJson[]::new));
-	}
-
-	private ListaJson registrosGloriaJson() {
-		return ListaJson.of(registrosGloria.stream().map(RegistroGloria::paraJson)
-				.toArray(ValorJson[]::new));
-	}
-
-	private ListaJson naviosPublicosJson() {
-		List<ValorJson> naviosJson = new ArrayList<>();
-		if (preparacao == null || !preparacao.revelada()) {
-			return ListaJson.of(naviosJson.toArray(ValorJson[]::new));
-		}
-		for (String jogador : jogadores) {
-			PosicaoNavio posicao = posicoesNavios.get(jogador);
-			if (posicao == null) {
-				continue;
-			}
-			Capitao capitao = preparacao.capitao(jogador);
-			Navio navio = preparacao.navio(jogador);
-			naviosJson.add(ObjetoJson.builder()
-					.put("jogador", jogador)
-					.put("posicao", posicao.paraJson())
-					.put("capitao", capitaoPublicoJson(capitao))
-					.put("navio", navioPublicoJson(navio))
-					.put("gloriaPublica", BigDecimal.valueOf(tabuleiro == null ? 0
-							: tabuleiro.gloriaPorJogador().getOrDefault(jogador, 0)))
-					.put("recompensas", ListaJson.empty())
-					.build());
-		}
-		return ListaJson.of(naviosJson.toArray(ValorJson[]::new));
-	}
-
-	private static ObjetoJson capitaoPublicoJson(Capitao capitao) {
-		ObjetoJson.Builder builder = ObjetoJson.builder()
-				.put("id", capitao.id())
-				.put("nome", capitao.nome())
-				.put("nacionalidade", capitao.nacionalidade().name())
-				.put("portoOrigem", capitao.portoOrigem())
-				.put("pericias", ObjetoJson.builder()
-						.put("navegacao", BigDecimal.valueOf(capitao.pericias().navegacao()))
-						.put("rastrear", BigDecimal.valueOf(capitao.pericias().rastrear()))
-						.put("lideranca", BigDecimal.valueOf(capitao.pericias().lideranca()))
-						.put("influencia", BigDecimal.valueOf(capitao.pericias().influencia()))
-						.build())
-				.put("habilidadeEspecial", capitao.habilidadeEspecial())
-				.put("placeholder", capitao.placeholder());
-		if (capitao.habilidade() != null) {
-			builder.put("habilidade", capitao.habilidade().paraJson());
-		}
-		return builder.build();
-	}
-
-	private static ObjetoJson navioPublicoJson(Navio navio) {
-		return ObjetoJson.builder()
-				.put("id", navio.id())
-				.put("tipo", navio.tipo().name())
-				.put("tipoRotulo", navio.tipo().rotulo())
-				.put("rigidez", BigDecimal.valueOf(navio.rigidez()))
-				.put("carga", BigDecimal.valueOf(navio.carga()))
-				.put("tripulacao", BigDecimal.valueOf(navio.tripulacao()))
-				.put("canhoes", BigDecimal.valueOf(navio.canhoes()))
-				.put("manobrabilidade", BigDecimal.valueOf(navio.manobrabilidade()))
-				.put("placeholder", navio.placeholder())
-				.build();
+		return Projecoes.atual().visaoPrivada(acessoVisao(), jogadorId);
 	}
 
 	private String fasePublica() {
@@ -8964,35 +8327,6 @@ public final class Partida {
 	public synchronized Optional<ResolucaoEvento> ultimaResolucaoEvento() {
 		return resolucoesEvento.isEmpty() ? Optional.empty()
 				: Optional.of(resolucoesEvento.get(resolucoesEvento.size() - 1));
-	}
-
-	private ObjetoJson selecaoEventoJson() {
-		List<ValorJson> opcoes = new ArrayList<>(selecaoEventoPendente.size());
-		for (Carta carta : selecaoEventoPendente) {
-			ObjetoJson.Builder opcao = ObjetoJson.builder()
-					.put("id", carta.id())
-					.put("texto", carta.texto())
-					.put("efeitoResolvido", carta.efeitoResolvido())
-					.put("placeholder", carta.placeholder())
-					.put("efeitoCodigo", carta.detalhes().efeito().codigo())
-					.put("efeitoConfirmado", carta.detalhes().possuiEfeitoConfirmado())
-					.put("manterEvento", carta.detalhes().evento().manter());
-			if (!carta.detalhes().nome().isEmpty()) {
-				opcao.put("nome", carta.detalhes().nome());
-			}
-			if (carta.detalhes().evento().momento() != null) {
-				opcao.put("momento", carta.detalhes().evento().momento().name());
-			}
-			opcoes.add(opcao.build());
-		}
-		return ObjetoJson.builder()
-				.put("pendente", true)
-				.put("rodada", BigDecimal.valueOf(rodadaAtual == null ? 0 : rodadaAtual.numero()))
-				.put("responsavel", jogadores.get(0))
-				.putStrings("utilizados", preparacao == null ? List.of()
-						: preparacao.eventosUtilizados().stream().sorted().toList())
-				.put("opcoes", ListaJson.of(opcoes.toArray(ValorJson[]::new)))
-				.build();
 	}
 
 	private List<com.dsg.nexusmod.mermar.dominio.Evento> eventosVigentes() {
@@ -13189,6 +12523,609 @@ public final class Partida {
 
 		public RegraJogoException rejeitar(String jogadorId, long sequencia, String codigo, String mensagem) {
 			return partida.registrarRejeicao(jogadorId, sequencia, codigo, mensagem);
+		}
+	}
+
+	/**
+	 * Visão somente-leitura do estado da partida consumida pelas projeções da
+	 * aplicação; não expõe operações mutáveis nem a instância de {@link Partida}.
+	 */
+	public static final class AcessoVisao {
+
+		private final Partida partida;
+
+		private AcessoVisao(Partida partida) {
+			this.partida = partida;
+		}
+
+		public String id() {
+			return partida.id;
+		}
+
+		public long versao() {
+			synchronized (partida) {
+				return partida.versao;
+			}
+		}
+
+		public boolean encerrada() {
+			synchronized (partida) {
+				return partida.encerrada;
+			}
+		}
+
+		public String fasePublica() {
+			synchronized (partida) {
+				return partida.fasePublica();
+			}
+		}
+
+		public List<String> jogadores() {
+			return List.copyOf(partida.jogadores);
+		}
+
+		public int rodadaNumero() {
+			synchronized (partida) {
+				return partida.rodadaAtual == null ? 0 : partida.rodadaAtual.numero();
+			}
+		}
+
+		public String jogadorAtivo() {
+			synchronized (partida) {
+				return partida.turnoAtual == null ? "" : partida.turnoAtual.jogadorId();
+			}
+		}
+
+		public int acoesRestantes() {
+			synchronized (partida) {
+				return partida.turnoAtual == null ? 0 : partida.turnoAtual.acoesRestantes();
+			}
+		}
+
+		public boolean acaoPortoUtilizada() {
+			synchronized (partida) {
+				return partida.turnoAtual != null && partida.turnoAtual.acaoPortoUtilizada();
+			}
+		}
+
+		public String aguardandoDecisaoDe() {
+			synchronized (partida) {
+				DecisaoPendente decisao = partida.decisaoPendenteAtual();
+				return decisao == null ? "" : decisao.jogadorId();
+			}
+		}
+
+		public String motivoEncerramento() {
+			synchronized (partida) {
+				return partida.motivoEncerramento;
+			}
+		}
+
+		public ResultadoPartida resultado() {
+			synchronized (partida) {
+				return partida.resultado;
+			}
+		}
+
+		public List<String> ordemTurnos() {
+			synchronized (partida) {
+				return partida.rodadaAtual == null ? List.of() : partida.rodadaAtual.ordem();
+			}
+		}
+
+		public ListaJson etapasRodadaJson() {
+			synchronized (partida) {
+				return partida.rodadaAtual == null ? ListaJson.empty() : partida.rodadaAtual.etapasJson();
+			}
+		}
+
+		public ValorJson eventoAtualJson() {
+			synchronized (partida) {
+				if (partida.rodadaAtual == null) {
+					return NuloJson.INSTANCE;
+				}
+				ObjetoJson evento = partida.rodadaAtual.eventoJson();
+				return evento == null ? NuloJson.INSTANCE : evento;
+			}
+		}
+
+		public ValorJson turnoJson() {
+			synchronized (partida) {
+				return partida.turnoAtual == null ? NuloJson.INSTANCE : partida.turnoAtual.paraJson();
+			}
+		}
+
+		public List<TestePericia> testesPericia() {
+			synchronized (partida) {
+				return List.copyOf(partida.testesPericia);
+			}
+		}
+
+		public boolean modoTeste() {
+			synchronized (partida) {
+				return partida.modoTeste;
+			}
+		}
+
+		public List<Carta> selecaoEventoPendente() {
+			synchronized (partida) {
+				return List.copyOf(partida.selecaoEventoPendente);
+			}
+		}
+
+		public List<String> eventosUtilizados() {
+			synchronized (partida) {
+				return partida.preparacao == null ? List.of()
+						: List.copyOf(partida.preparacao.eventosUtilizados());
+			}
+		}
+
+		public List<Evento> eventos() {
+			synchronized (partida) {
+				return List.copyOf(partida.eventos);
+			}
+		}
+
+		public Optional<ObjetoJson> tabuleiroPublicoJson() {
+			synchronized (partida) {
+				return partida.tabuleiro == null ? Optional.empty()
+						: Optional.of(partida.tabuleiro.visaoPublicaJson());
+			}
+		}
+
+		public boolean preparacaoRevelada() {
+			synchronized (partida) {
+				return partida.preparacao != null && partida.preparacao.revelada();
+			}
+		}
+
+		public Capitao capitaoDe(String jogadorId) {
+			synchronized (partida) {
+				return partida.preparacao == null ? null : partida.preparacao.capitao(jogadorId);
+			}
+		}
+
+		public Navio navioDe(String jogadorId) {
+			synchronized (partida) {
+				return partida.preparacao == null ? null : partida.preparacao.navio(jogadorId);
+			}
+		}
+
+		public PosicaoNavio posicaoNavio(String jogadorId) {
+			synchronized (partida) {
+				return partida.posicoesNavios.get(jogadorId);
+			}
+		}
+
+		public int gloriaPublicaDe(String jogadorId) {
+			synchronized (partida) {
+				return partida.tabuleiro == null ? 0
+						: partida.tabuleiro.gloriaPorJogador().getOrDefault(jogadorId, 0);
+			}
+		}
+
+		public List<Npc> npcsAtivos() {
+			synchronized (partida) {
+				return List.copyOf(partida.npcsAtivos.values());
+			}
+		}
+
+		public boolean emCombate() {
+			synchronized (partida) {
+				return partida.emCombate();
+			}
+		}
+
+		public Combate combateNaval() {
+			synchronized (partida) {
+				return partida.combateNaval();
+			}
+		}
+
+		public int numeroCombate(Combate combate) {
+			synchronized (partida) {
+				return partida.combates.indexOf(combate) + 1;
+			}
+		}
+
+		public EtapaCombate etapaCombateNaval() {
+			synchronized (partida) {
+				return partida.estadoCombateNaval.etapaCombate();
+			}
+		}
+
+		public List<ImpactoCombate> impactosCombateAtual() {
+			synchronized (partida) {
+				return List.copyOf(partida.estadoCombateNaval.impactosCombateAtual());
+			}
+		}
+
+		public int impactosPendentesCombate() {
+			synchronized (partida) {
+				return partida.estadoCombateNaval.impactosPendentesCombate().size();
+			}
+		}
+
+		public String controladorDeNpc(String participanteId) {
+			synchronized (partida) {
+				ControleNpc controle = partida.controlesNpc.get(participanteId);
+				return controle == null ? null : controle.controladorId();
+			}
+		}
+
+		public String zonaDoJogador(String jogadorId) {
+			synchronized (partida) {
+				return partida.zonaDoJogador(jogadorId);
+			}
+		}
+
+		public String nomeZona(String zonaId) {
+			synchronized (partida) {
+				return partida.nomeZona(zonaId);
+			}
+		}
+
+		public Combate.TipoParticipante tipoParticipanteCombate(String participanteId) {
+			synchronized (partida) {
+				return partida.tipoParticipanteCombate(participanteId);
+			}
+		}
+
+		public Optional<Npc> npcPorId(String npcId) {
+			synchronized (partida) {
+				return partida.npcPorId(npcId);
+			}
+		}
+
+		public int danoDe(String jogadorId, LocalImpacto local) {
+			synchronized (partida) {
+				return partida.danoDe(jogadorId, local);
+			}
+		}
+
+		public int tripulacaoAtualDe(String jogadorId) {
+			synchronized (partida) {
+				return partida.tripulacaoAtualDe(jogadorId);
+			}
+		}
+
+		public int canhoesAtuaisParticipante(String participanteId) {
+			synchronized (partida) {
+				return partida.canhoesAtuaisParticipante(participanteId);
+			}
+		}
+
+		public int liderancaParticipante(String participanteId) {
+			synchronized (partida) {
+				return partida.liderancaParticipante(participanteId);
+			}
+		}
+
+		public boolean localDestruidoParticipante(String participanteId, LocalImpacto local) {
+			synchronized (partida) {
+				return partida.localDestruidoParticipante(participanteId, local);
+			}
+		}
+
+		public Tripulacao tripulacaoCombateAtual() {
+			synchronized (partida) {
+				return partida.estadoCombateTripulacao.atual();
+			}
+		}
+
+		public List<ResolucaoEvento> resolucoesEvento() {
+			synchronized (partida) {
+				return List.copyOf(partida.resolucoesEvento);
+			}
+		}
+
+		public List<EncontroNpc> encontrosNpc() {
+			synchronized (partida) {
+				return List.copyOf(partida.encontrosNpc);
+			}
+		}
+
+		public List<Missao> missoes() {
+			synchronized (partida) {
+				return List.copyOf(partida.missoes);
+			}
+		}
+
+		public Map<String, List<Rumor>> rumoresVisiveisPorJogador() {
+			synchronized (partida) {
+				Map<String, List<Rumor>> copia = new LinkedHashMap<>();
+				for (Map.Entry<String, List<Rumor>> entrada : partida.rumoresVisiveisPorJogador.entrySet()) {
+					copia.put(entrada.getKey(), List.copyOf(entrada.getValue()));
+				}
+				return Collections.unmodifiableMap(copia);
+			}
+		}
+
+		public Map<String, List<Especialista>> especialistasPorJogador() {
+			synchronized (partida) {
+				Map<String, List<Especialista>> copia = new LinkedHashMap<>();
+				for (Map.Entry<String, List<Especialista>> entrada : partida.especialistasPorJogador.entrySet()) {
+					copia.put(entrada.getKey(), List.copyOf(entrada.getValue()));
+				}
+				return Collections.unmodifiableMap(copia);
+			}
+		}
+
+		public List<RegistroGloria> registrosGloria() {
+			synchronized (partida) {
+				return List.copyOf(partida.registrosGloria);
+			}
+		}
+
+		public List<String> capitaesMortos() {
+			synchronized (partida) {
+				return List.copyOf(partida.capitaesMortos);
+			}
+		}
+
+		public List<String> capitaesEmSucessao() {
+			synchronized (partida) {
+				return List.copyOf(partida.sucessoesPendentes.keySet());
+			}
+		}
+
+		public List<DeclaracaoRegistrada> declaracoesVitoria() {
+			synchronized (partida) {
+				return List.copyOf(partida.declaracoesVitoria);
+			}
+		}
+
+		public Map<Nacao, List<Nacao>> guerras() {
+			synchronized (partida) {
+				Map<Nacao, List<Nacao>> copia = new LinkedHashMap<>();
+				for (Map.Entry<Nacao, Set<Nacao>> entrada : partida.guerras.entrySet()) {
+					copia.put(entrada.getKey(), List.copyOf(entrada.getValue()));
+				}
+				return Collections.unmodifiableMap(copia);
+			}
+		}
+
+		public Optional<AtaqueMercanteVisao> ataqueMercante() {
+			synchronized (partida) {
+				AtaqueMercante ataque = partida.ataqueMercante;
+				if (ataque == null) {
+					return Optional.empty();
+				}
+				Map<LocalImpacto, Integer> cancelados = new EnumMap<>(LocalImpacto.class);
+				cancelados.putAll(ataque.impactosCancelados);
+				return Optional.of(new AtaqueMercanteVisao(ataque.jogadorId, ataque.zonaId,
+						ataque.ficha.id(), ataque.nacionalidade, ataque.sucessosRestantes,
+						ataque.falhasRestantes, cancelados, ataque.fugasCanceladas, ataque.cartas));
+			}
+		}
+
+		public String mercadoriaDaCarga(String cartaId) {
+			synchronized (partida) {
+				return partida.mercadoriaDaCargaId(cartaId);
+			}
+		}
+
+		public ObjetoJson estadoPrivado(String jogadorId) {
+			synchronized (partida) {
+				return partida.estadosPrivados.getOrDefault(jogadorId, ObjetoJson.empty()).copia();
+			}
+		}
+
+		public Optional<VisaoPreparacao> visaoPreparacao(String jogadorId) {
+			synchronized (partida) {
+				return partida.preparacao == null ? Optional.empty()
+						: Optional.of(partida.preparacao.visaoPara(jogadorId));
+			}
+		}
+
+		public ResumoInicioTurno resumoTurno(String jogadorId) {
+			synchronized (partida) {
+				return partida.resumoTurnoPorJogador.get(jogadorId);
+			}
+		}
+
+		public List<MensagemPrivada> mensagensPrivadasDe(String jogadorId) {
+			synchronized (partida) {
+				List<MensagemPrivada> mensagens = new ArrayList<>();
+				for (MensagemPrivada mensagem : partida.mensagensPrivadas) {
+					if (mensagem.destinatarioId().equals(jogadorId)) {
+						mensagens.add(mensagem);
+					}
+				}
+				return List.copyOf(mensagens);
+			}
+		}
+
+		public Optional<com.dsg.nexusmod.mermar.dominio.Evento> eventoClemenciaAtivo() {
+			synchronized (partida) {
+				return Optional.ofNullable(partida.eventoClemenciaAtivo());
+			}
+		}
+
+		public boolean perdaoUsado(String eventoId, String jogadorId) {
+			synchronized (partida) {
+				return partida.perdoesUsados.contains(eventoId + ":" + jogadorId);
+			}
+		}
+
+		public boolean perdaoDisponivel(String eventoId, String jogadorId) {
+			synchronized (partida) {
+				boolean usado = partida.perdoesUsados.contains(eventoId + ":" + jogadorId);
+				return !partida.encerrada && !usado && partida.turnoAtual != null
+						&& partida.turnoAtual.jogadorId().equals(jogadorId)
+						&& partida.decisaoEmAberto == null && !partida.emCombate()
+						&& partida.ataqueMercante == null;
+			}
+		}
+
+		public int custoPerdao() {
+			return 5;
+		}
+
+		public boolean saldoSuficientePerdao(String jogadorId) {
+			synchronized (partida) {
+				return partida.saldoDisponivelNoPorto(jogadorId) >= 5;
+			}
+		}
+
+		public DecisaoPendente decisaoPendente() {
+			synchronized (partida) {
+				return partida.decisaoPendenteAtual();
+			}
+		}
+
+		public Optional<ObjetoJson> relatorioAtaqueMercante(String jogadorId) {
+			synchronized (partida) {
+				ObjetoJson relatorio = partida.relatoriosAtaqueMercante.get(jogadorId);
+				return relatorio == null ? Optional.empty() : Optional.of(relatorio.copia());
+			}
+		}
+
+		public Optional<AcaoPortoVisao> acaoPortoAtual(String jogadorId) {
+			synchronized (partida) {
+				AcaoPorto acao = partida.acaoPortoAtual;
+				if (acao == null || !acao.jogadorId().equals(jogadorId)) {
+					return Optional.empty();
+				}
+				return Optional.of(new AcaoPortoVisao(acao.portoId(), acao.zonaId(),
+						List.copyOf(acao.atividadesUtilizadas()),
+						acao.pontosReparoGratuitosUtilizados(), acao.vendasBloqueadas(),
+						acao.compraEmAndamento(), partida.interpretacaoPreco,
+						acao.ofertaAberta().orElse(List.of())));
+			}
+		}
+
+		public ListaJson ofertaJson(List<AcaoPorto.ItemOferta> oferta) {
+			return Partida.ofertaJson(oferta);
+		}
+
+		public Optional<Saque.Oportunidade> saquePendente(String jogadorId) {
+			synchronized (partida) {
+				return Optional.ofNullable(partida.saquesPendentes.get(jogadorId));
+			}
+		}
+
+		public Optional<SucessaoVisao> sucessaoPendente(String jogadorId) {
+			synchronized (partida) {
+				SucessaoPendente sucessao = partida.sucessoesPendentes.get(jogadorId);
+				if (sucessao == null) {
+					return Optional.empty();
+				}
+				return Optional.of(new SucessaoVisao(sucessao.motivo, sucessao.escolhaPendente(),
+						sucessao.capitao == null ? null : sucessao.capitao.id(),
+						sucessao.capitao == null ? null : sucessao.capitao.portoOrigem(),
+						sucessao.navioEscolhido));
+			}
+		}
+
+		public ModoCapitaes modoCapitaes() {
+			synchronized (partida) {
+				return partida.preparacao == null ? null : partida.preparacao.modo();
+			}
+		}
+
+		public ListaJson capitaesDisponiveisSucessaoJson(String jogadorId) {
+			synchronized (partida) {
+				return partida.preparacao == null ? ListaJson.empty()
+						: partida.preparacao.capitaesDisponiveisSucessaoJson(jogadorId);
+			}
+		}
+
+		public int capitaesRestantesNoLote(String jogadorId) {
+			synchronized (partida) {
+				return partida.preparacao == null ? 0
+						: partida.preparacao.capitaesRestantesNoLote(jogadorId);
+			}
+		}
+
+		public Optional<Missao> missaoAtivaDoJogador(String jogadorId) {
+			synchronized (partida) {
+				return Optional.ofNullable(partida.missaoAtivaDoJogador(jogadorId));
+			}
+		}
+
+		public Optional<ObjetoJson> detalhesPrivadosMissao(Missao missao, String jogadorId) {
+			synchronized (partida) {
+				EfeitoMissao estrategia = registroMissao(missao);
+				if (estrategia == null || !estrategia.possuiDetalhesPrivadosMissao()) {
+					return Optional.empty();
+				}
+				ObjetoJson.Builder builder = ObjetoJson.builder();
+				estrategia.detalhesPrivadosMissao(new ContextoEfeitoPartida(partida), jogadorId, missao,
+						builder);
+				return Optional.of(builder.build());
+			}
+		}
+
+		public List<Rumor> rumoresSecretos(String jogadorId) {
+			synchronized (partida) {
+				return partida.rumoresSecretos(jogadorId);
+			}
+		}
+
+		public List<Carta> cartasGloriaDescartadas(String jogadorId) {
+			synchronized (partida) {
+				return List.copyOf(partida.cartasGloriaParaRecolherPorJogador.getOrDefault(jogadorId,
+						List.of()));
+			}
+		}
+
+		public ResolucaoRumor resolucaoRumor(String jogadorId) {
+			synchronized (partida) {
+				return partida.resolucaoRumorPorJogador.get(jogadorId);
+			}
+		}
+
+		public ResolucaoGloria resolucaoGloria(String jogadorId) {
+			synchronized (partida) {
+				return partida.resolucaoGloriaPorJogador.get(jogadorId);
+			}
+		}
+
+		public ObjetoJson danosZeradosJson() {
+			return Partida.danosZeradosJson();
+		}
+
+		public PontuacaoVisao pontuacaoVisao(String jogadorId) {
+			synchronized (partida) {
+				int enterrado = partida.ouroEnterrado.getOrDefault(jogadorId, 0);
+				int secretos = OuroEnterrado.pontosSecretos(enterrado);
+				int total = (partida.tabuleiro == null ? 0
+						: partida.tabuleiro.gloriaPorJogador().getOrDefault(jogadorId, 0)) + secretos;
+				return new PontuacaoVisao(enterrado, secretos, total);
+			}
+		}
+
+		public record AtaqueMercanteVisao(String jogadorId, String zonaId, String fichaId, Nacao nacionalidade,
+				int sucessosRestantes, int falhasRestantes, Map<LocalImpacto, Integer> impactosCancelados,
+				int fugasCanceladas, List<Carta> cartas) {
+
+			public AtaqueMercanteVisao {
+				cartas = List.copyOf(cartas == null ? List.of() : cartas);
+				EnumMap<LocalImpacto, Integer> copia = new EnumMap<>(LocalImpacto.class);
+				if (impactosCancelados != null) {
+					copia.putAll(impactosCancelados);
+				}
+				impactosCancelados = Collections.unmodifiableMap(copia);
+			}
+		}
+
+		public record AcaoPortoVisao(String portoId, String zonaId, List<String> atividadesUtilizadas,
+				int pontosReparoGratuitosUtilizados, boolean vendasBloqueadas, boolean compraEmAndamento,
+				InterpretacaoPrecoCompra interpretacaoPreco, List<AcaoPorto.ItemOferta> oferta) {
+
+			public AcaoPortoVisao {
+				atividadesUtilizadas = List.copyOf(atividadesUtilizadas == null ? List.of()
+						: atividadesUtilizadas);
+				oferta = List.copyOf(oferta == null ? List.of() : oferta);
+			}
+		}
+
+		public record SucessaoVisao(Sucessao.Motivo motivo, boolean escolhaPendente, String capitaoId,
+				String portoOrigem, TipoNavio navioEscolhido) {
+		}
+
+		public record PontuacaoVisao(int ouroEnterrado, int pontosSecretos, int pontuacaoTotal) {
 		}
 	}
 
