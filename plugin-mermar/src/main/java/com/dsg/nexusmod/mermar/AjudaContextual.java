@@ -333,6 +333,12 @@ final class AjudaContextual {
 					• A reação é oferecida ao alvo do impacto; se o atacante usa Canhões giratórios, a reação não aparece e o impacto original permanece.
 					• Confirmar o uso consome a carta e registra a reação no registro do combate; recusar mantém o impacto no seu navio.""";
 		}
+		if (id.startsWith("COMBATE_EVITAR_ABORDAGEM_")) {
+			return """
+					• Reação de carta à abordagem: Evitar abordagem cancela a abordagem bem-sucedida do oponente ao fim da rodada naval; o combate de tripulação não começa e o combate naval continua na rodada seguinte.
+					• A reação é oferecida ao alvo da abordagem; se o abordador usou Ganchos na tentativa, a opção não é oferecida e o combate de tripulação ocorre normalmente.
+					• Confirmar o uso consome a carta e registra a abordagem cancelada no registro do combate; recusar inicia o combate de tripulação.""";
+		}
 		if (id.startsWith("COMBATE_")) {
 			return """
 					• Combate naval: escolha uma das opções legais da rodada/fase (atirar, abordar, fugir, puas, ganchos, habilidade, local do impacto, arma especial etc.).
@@ -568,6 +574,7 @@ final class AjudaContextual {
 				• O combate naval ocorre em rodadas com fases (declaração, ganchos, impactos etc.); cada participante escolhe as ações legais quando for sua vez.
 				• No início do combate, antes da primeira rodada, cartas como Neblina oferecem escolher a ação de combate a proteger; enquanto ativa, armas de longo alcance contra você são bloqueadas.
 				• Ao receber impacto de canhão, Tiro frouxo oferece cancelar o impacto e aplicá-lo ao atacante no mesmo local; o atacante com Canhões giratórios impede a reação.
+				• Se o oponente obtiver sucesso em abordar, Evitar abordagem oferece cancelar a abordagem e manter o combate naval; se o abordador usou Ganchos, a carta não é oferecida e o combate de tripulação ocorre.
 				• Se tiver Rerrolar navegação, escolha a carta e o teste próprio ou do adversário; selecione os dados e confirme. Sem seleção, todos são repetidos.
 				• Rerrolar canhão repete todo o teste de quem escolheu atirar.
 				• O resultado dos testes é aplicado aos locais de impacto (casco, mastros, canhões, carga e tripulação).
@@ -584,6 +591,7 @@ final class AjudaContextual {
 				• Neblina permite ignorar qualquer ícone disponível (impacto por local ou fuga), que aparece riscado no resumo do ataque.
 				• Presa fácil rola 1 dado por recompensa existente (até 5) e permite ignorar um ícone de impacto por sucesso; a janela mostra os dados e sucessos e você escolhe os ícones. Sem recompensas ou sucessos, o ataque segue normal.
 				• Tiro frouxo cancela um ícone de impacto na janela de ícones do ataque mercante.
+				• Evitar abordagem cancela um ícone de fuga na janela de ícones do ataque mercante.
 				• Resolva as decisões na ordem (atacar/desistir, arma especial, operações de carga) até o desfecho.
 				• Vitória ou desistência voltam ao tabuleiro; derrota mantém o relatório inline até você confirmar.""");
 	}

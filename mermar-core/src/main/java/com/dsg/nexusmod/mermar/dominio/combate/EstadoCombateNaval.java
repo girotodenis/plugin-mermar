@@ -27,6 +27,7 @@ public final class EstadoCombateNaval {
 	private final Set<String> locaisDestruidosNaRodada = new LinkedHashSet<>();
 	private final Set<String> puasUsadasNoCombate = new LinkedHashSet<>();
 	private final Set<String> ganchosUsadosNoCombate = new LinkedHashSet<>();
+	private final Set<String> ganchosUsadosNaRodada = new LinkedHashSet<>();
 	private final Map<String, Integer> usosHabilidadesNoCombate = new LinkedHashMap<>();
 	private final Set<String> especialistasNavegacaoUsados = new LinkedHashSet<>();
 	private final Set<String> habilidadesDecididasNaRodada = new LinkedHashSet<>();
@@ -39,6 +40,8 @@ public final class EstadoCombateNaval {
 	private final Map<String, ProtecaoInicioCombate> protecoesInicioCombate = new LinkedHashMap<>();
 	private final Set<String> inicioCombateDecididos = new LinkedHashSet<>();
 	private boolean posCombateProcessado;
+	private boolean abordagemDecidida;
+	private boolean abordagemCancelada;
 
 	/** Proteção de início de combate concedida a um jogador (carta, ação e bloqueio). */
 	public record ProtecaoInicioCombate(String jogadorId, String nomeCarta, String acao,
@@ -126,6 +129,48 @@ public final class EstadoCombateNaval {
 
 	public Set<String> ganchosUsadosNoCombate() {
 		return ganchosUsadosNoCombate;
+	}
+
+	/** Ganchos usados pelos participantes na rodada naval corrente. */
+	public Set<String> ganchosUsadosNaRodada() {
+		return ganchosUsadosNaRodada;
+	}
+
+	/**
+	 * Indica se o participante usou Ganchos na rodada corrente (a mesma que
+	 * resultou na tentativa de abordagem).
+	 *
+	 * @param participanteId participante do combate
+	 * @return {@code true} quando há uso de Ganchos registrado para ele na rodada
+	 */
+	public boolean abordadorUsouGanchosNaRodada(String participanteId) {
+		String prefixo = participanteId + ":";
+		return ganchosUsadosNaRodada.stream().anyMatch(chave -> chave.startsWith(prefixo));
+	}
+
+	public void limparGanchosDaRodada() {
+		ganchosUsadosNaRodada.clear();
+	}
+
+	public boolean abordagemDecidida() {
+		return abordagemDecidida;
+	}
+
+	public void marcarAbordagemDecidida() {
+		abordagemDecidida = true;
+	}
+
+	public boolean abordagemCancelada() {
+		return abordagemCancelada;
+	}
+
+	public void marcarAbordagemCancelada() {
+		abordagemCancelada = true;
+	}
+
+	public void limparDecisaoAbordagem() {
+		abordagemDecidida = false;
+		abordagemCancelada = false;
 	}
 
 	public Map<String, Integer> usosHabilidadesNoCombate() {

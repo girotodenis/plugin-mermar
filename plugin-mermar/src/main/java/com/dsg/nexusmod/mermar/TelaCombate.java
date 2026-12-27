@@ -866,6 +866,8 @@ final class TelaCombate extends JPanel implements Notificavel {
 		case "COMBATE_INICIO" -> "Combate iniciado";
 		case "COMBATE_INICIO_GLORIA" -> "Carta de glória no início do combate";
 		case "COMBATE_REACAO_GLORIA" -> "Carta de glória em reação ao impacto";
+		case "COMBATE_ABORDAGEM_CANCELADA" -> "Abordagem cancelada";
+		case "COMBATE_ABORDAGEM_GANCHOS" -> "Abordagem protegida por Ganchos";
 		case "COMBATE_DECLARACAO" -> "Ações declaradas";
 		case "COMBATE_GANCHOS" -> "Uso de ganchos";
 		case "COMBATE_ARMA_ESPECIAL" -> "Uso de arma especial";
@@ -1274,6 +1276,9 @@ final class TelaCombate extends JPanel implements Notificavel {
 		if (decisaoReacaoImpacto() && opcao.startsWith("CARTA-GLORIA-")) {
 			return "USAR " + nomeCartaGloriaDecisao(opcao).toUpperCase(Locale.ROOT);
 		}
+		if (decisaoEvitarAbordagem() && opcao.startsWith("CARTA-GLORIA-")) {
+			return "USAR " + nomeCartaGloriaDecisao(opcao).toUpperCase(Locale.ROOT);
+		}
 		if ("ATIRAR".equals(opcao)) {
 			return "ATIRAR";
 		}
@@ -1330,6 +1335,12 @@ final class TelaCombate extends JPanel implements Notificavel {
 		if (decisaoReacaoImpacto() && Partida.OPCAO_NAO_USAR.equals(opcao)) {
 			return "Mantém o impacto no seu navio";
 		}
+		if (decisaoEvitarAbordagem() && opcao.startsWith("CARTA-GLORIA-")) {
+			return "Cancela a abordagem bem-sucedida; o combate naval continua";
+		}
+		if (decisaoEvitarAbordagem() && Partida.OPCAO_NAO_USAR.equals(opcao)) {
+			return "Aceita a abordagem e inicia o combate de tripulação";
+		}
 		if ("ATIRAR".equals(opcao)) {
 			return "Causa impactos pelos sucessos de Navegação; o alvo rola a localização";
 		}
@@ -1385,6 +1396,10 @@ final class TelaCombate extends JPanel implements Notificavel {
 
 	private boolean decisaoReacaoImpacto() {
 		return decisaoId.startsWith(Partida.DECISAO_COMBATE_REACAO_IMPACTO);
+	}
+
+	private boolean decisaoEvitarAbordagem() {
+		return decisaoId.startsWith(Partida.DECISAO_COMBATE_EVITAR_ABORDAGEM);
 	}
 
 	private String nomeCartaGloriaDecisao(String opcao) {
@@ -1490,6 +1505,7 @@ final class TelaCombate extends JPanel implements Notificavel {
 		case "ARMA_ESPECIAL" -> "ARMA ESPECIAL";
 		case "IMPACTOS" -> "APLICAR IMPACTOS";
 		case "POS_IMPACTOS" -> "PÓS-IMPACTOS";
+		case "ABORDAGEM" -> "ABORDAGEM";
 		default -> "DECLARAÇÃO DE AÇÕES";
 		};
 	}

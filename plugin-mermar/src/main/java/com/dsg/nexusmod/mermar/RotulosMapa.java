@@ -81,6 +81,9 @@ final class RotulosMapa {
 					return base;
 				}
 				String alvo = limpo.substring(separador + 1).trim().toUpperCase(Locale.ROOT);
+				if ("CANCELAR_ABORDAGEM".equals(alvo)) {
+					return base + " — CANCELAR ABORDAGEM";
+				}
 				if ("FUGA".equals(alvo)) {
 					return base + " — IGNORAR FUGA";
 				}

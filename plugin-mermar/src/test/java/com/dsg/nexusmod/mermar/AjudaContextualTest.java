@@ -81,6 +81,30 @@ class AjudaContextualTest {
 	}
 
 	@Test
+	void decisaoDeEvitarAbordagemExplicaCartaEExcecaoDeGanchos() {
+		AjudaContextual.Contexto c = new AjudaContextual.Contexto(false, false, false,
+				AjudaContextual.Tela.TABULEIRO, null, true,
+				com.dsg.nexusmod.mermar.dominio.Partida.DECISAO_COMBATE_EVITAR_ABORDAGEM + "1",
+				"Evitar abordagem: cancelar a abordagem bem-sucedida de J1 contra J2?", false, "",
+				true, true, 3, AjudaContextual.EstadoPorto.mar("Z01"), "J2");
+		AjudaContextual.Conteudo conteudo = AjudaContextual.para(c);
+		assertTrue(conteudo.regra().contains("Evitar abordagem"), conteudo.regra());
+		assertTrue(conteudo.regra().contains("Ganchos"), conteudo.regra());
+		assertTrue(conteudo.regra().contains("combate de tripulação"), conteudo.regra());
+
+		AjudaContextual.Conteudo combate = AjudaContextual.para(contexto(AjudaContextual.Tela.COMBATE,
+				AjudaContextual.EstadoPreparacao.nenhuma(), AjudaContextual.EstadoPorto.mar("Z01")));
+		assertTrue(combate.regra().contains("Evitar abordagem"), combate.regra());
+		assertTrue(combate.regra().contains("Ganchos"), combate.regra());
+
+		AjudaContextual.Conteudo mercante = AjudaContextual.para(contexto(
+				AjudaContextual.Tela.ATAQUE_MERCANTE, AjudaContextual.EstadoPreparacao.nenhuma(),
+				AjudaContextual.EstadoPorto.mar("Z01")));
+		assertTrue(mercante.regra().contains("Evitar abordagem"), mercante.regra());
+		assertTrue(mercante.regra().contains("fuga"), mercante.regra());
+	}
+
+	@Test
 	void decisaoReativaDeGloriaExplicaDialogoERecusa() {
 		AjudaContextual.Contexto c = new AjudaContextual.Contexto(false, false, false,
 				AjudaContextual.Tela.TABULEIRO, null, true, "GLORIA_REATIVA_3",

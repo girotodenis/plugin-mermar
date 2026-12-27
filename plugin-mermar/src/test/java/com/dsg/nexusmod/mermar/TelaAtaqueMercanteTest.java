@@ -395,6 +395,11 @@ class TelaAtaqueMercanteTest {
 				.contains("TIRO FROUXO"));
 		assertTrue(RotulosMapa.rotuloOpcaoDecisao(CatalogoXml.carregar(), "CARTA-GLORIA-31@REFLETIR")
 				.contains("REFLETIR IMPACTO"));
+		String rotuloEvitarAbordagem = RotulosMapa.rotuloOpcaoDecisao(CatalogoXml.carregar(),
+				"CARTA-GLORIA-32@FUGA");
+		assertTrue(rotuloEvitarAbordagem.contains("EVITAR ABORDAGEM"), rotuloEvitarAbordagem);
+		assertTrue(rotuloEvitarAbordagem.contains("IGNORAR FUGA"), rotuloEvitarAbordagem);
+		assertFalse(rotuloEvitarAbordagem.contains("CARTA-GLORIA"), rotuloEvitarAbordagem);
 	}
 
 	@Test

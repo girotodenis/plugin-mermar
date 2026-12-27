@@ -35,6 +35,7 @@ import com.dsg.nexusmod.mermar.dominio.decisao.ValidadorDecisao;
 import com.dsg.nexusmod.mermar.dominio.efeito.ContextoEfeitoGloria;
 import com.dsg.nexusmod.mermar.dominio.efeito.EfeitoAtaqueMercante;
 import com.dsg.nexusmod.mermar.dominio.efeito.EfeitoCombate;
+import com.dsg.nexusmod.mermar.dominio.efeito.EfeitoEvitarAbordagem;
 import com.dsg.nexusmod.mermar.dominio.efeito.EfeitoInicioCombate;
 import com.dsg.nexusmod.mermar.dominio.efeito.EfeitoMissao;
 import com.dsg.nexusmod.mermar.dominio.efeito.EfeitoMitigacaoAtaqueMercante;
@@ -168,6 +169,10 @@ public final class Partida {
 	public static final String DECISAO_MERCANTE_MITIGACAO_GLORIA = "MERCANTE_GLORIA_MITIGACAO_";
 	/** Prefixo da decisão reativa de glória a um impacto de canhão no combate naval. */
 	public static final String DECISAO_COMBATE_REACAO_IMPACTO = "COMBATE_REACAO_IMPACTO_";
+	/** Prefixo da decisão reativa de glória à abordagem bem-sucedida no combate naval. */
+	public static final String DECISAO_COMBATE_EVITAR_ABORDAGEM = "COMBATE_EVITAR_ABORDAGEM_";
+	/** Sufixo de opção da decisão de cancelar a abordagem bem-sucedida. */
+	public static final String OPCAO_TIPO_CANCELAR_ABORDAGEM = "CANCELAR_ABORDAGEM";
 	public static final String CONTEXTO_ATAQUE_MERCANTE = "ATAQUE_MERCANTE";
 	public static final int LIMITE_RECOMPENSA_POR_NACAO = 5;
 	public static final int VALOR_PREMIO_POR_NIVEL = 5;
@@ -7757,6 +7762,8 @@ public final class Partida {
 				executarCombateHabilidadeMudarLocal(escolha, opcao);
 			case ContinuacaoDecisao.ContinuacaoCombateReacaoImpacto escolha ->
 				executarCombateReacaoImpacto(escolha, opcao);
+			case ContinuacaoDecisao.ContinuacaoCombateEvitarAbordagem escolha ->
+				executarCombateEvitarAbordagem(escolha, opcao);
 		}
 	}
 
@@ -8447,6 +8454,65 @@ public final class Partida {
 			estadoRumores.registrarUsoGloria(new UsoGloria(escolha.alvoId(), carta,
 					gloria.efeitoCodigo(), detalhe, extra));
 			registrarEventoCombate(escolha.alvoId(), "COMBATE_REACAO_GLORIA", detalhe);
+			registrarMensagemPrivada(escolha.alvoId(), detalhe);
+		}
+		continuarCombate();
+	}
+
+	/**
+	 * Executa a reação de glória escolhida à abordagem bem-sucedida do oponente:
+	 * valida a carta, a capacidade {@link EfeitoEvitarAbordagem} e a exceção de
+	 * Ganchos do abordador, marca a abordagem como cancelada na máquina, consome
+	 * a carta e registra resolução, evento público e mensagem privada. O combate
+	 * naval continua na rodada seguinte.
+	 */
+	private void executarCombateEvitarAbordagem(
+			ContinuacaoDecisao.ContinuacaoCombateEvitarAbordagem escolha, String opcao) {
+		if (opcao != null && !opcao.isBlank() && !OPCAO_NAO_USAR.equals(opcao)) {
+			String[] partes = opcao.split("@", 2);
+			if (partes.length != 2 || !OPCAO_TIPO_CANCELAR_ABORDAGEM.equals(partes[1])) {
+				throw new RegraJogoException(RegraJogoException.DECISAO_INVALIDA,
+						"Opção de cancelamento de abordagem inválida: " + opcao);
+			}
+			String cartaId = partes[0];
+			Carta carta = preparacao == null || escolha.alvoId() == null ? null
+					: preparacao.cartasGloria(escolha.alvoId()).stream()
+							.filter(item -> item.id().equals(cartaId)).findFirst().orElse(null);
+			if (carta == null) {
+				throw ErroDominio.de(CodigoErro.CARTA_NAO_POSSIDA,
+						"Carta de glória não pertence ao jogador: " + cartaId)
+						.comContexto("carta", cartaId)
+						.paraRegraJogoException();
+			}
+			Gloria gloria = new Gloria(carta);
+			Optional<EfeitoEvitarAbordagem> capacidade = RegistroEfeitos.PADRAO.gloria()
+					.obter(gloria.efeitoCodigo(), EfeitoEvitarAbordagem.class);
+			if (capacidade.isEmpty()
+					|| !capacidade.get().podeEvitarAbordagemEm(ContextoUso.COMBATE_NAVAL)) {
+				throw new RegraJogoException(RegraJogoException.DECISAO_INVALIDA,
+						"Carta não pode evitar a abordagem: " + cartaId);
+			}
+			if (escolha.abordadorUsouGanchos() && capacidade.get().impedidoPorGanchosDoAbordador()) {
+				throw new RegraJogoException(RegraJogoException.DECISAO_INVALIDA,
+						"Cancelamento da abordagem impedido: o abordador usou Ganchos");
+			}
+			maquinaCombateNaval.cancelarAbordagem();
+			preparacao.removerCartaGloria(escolha.alvoId(), cartaId)
+					.ifPresent(descartada -> descartarCartaGloria(escolha.alvoId(), descartada));
+			String nome = nomeCartaGloria(gloria);
+			String detalhe = nome + ": abordagem de " + escolha.abordadorId() + " contra "
+					+ escolha.alvoId() + " cancelada; o combate naval continua";
+			ObjetoJson extra = ObjetoJson.builder()
+					.put("nomeCarta", nome)
+					.put("abordagemCancelada", true)
+					.put("abordador", escolha.abordadorId())
+					.put("alvo", escolha.alvoId())
+					.build();
+			registrarResolucaoGloria(escolha.alvoId(), gloria,
+					new ResultadoEfeitoGloria(false, detalhe, extra));
+			estadoRumores.registrarUsoGloria(new UsoGloria(escolha.alvoId(), carta,
+					gloria.efeitoCodigo(), detalhe, extra));
+			registrarEventoCombate(escolha.alvoId(), "COMBATE_ABORDAGEM_CANCELADA", detalhe);
 			registrarMensagemPrivada(escolha.alvoId(), detalhe);
 		}
 		continuarCombate();
@@ -9853,6 +9919,7 @@ public final class Partida {
 			case PassoCombate.PedidoDecisaoCascoReforcado pedido -> abrirJanelaCascoReforcado(pedido);
 			case PassoCombate.PedidoDecisaoHabilidadeMudarLocal pedido -> abrirJanelaHabilidadeMudarLocal(pedido);
 			case PassoCombate.PedidoDecisaoReacaoImpacto pedido -> abrirJanelaReacaoImpacto(pedido);
+			case PassoCombate.PedidoDecisaoEvitarAbordagem pedido -> abrirJanelaEvitarAbordagem(pedido);
 		}
 	}
 
@@ -10078,6 +10145,70 @@ public final class Partida {
 
 	private boolean existeReacaoImpactoPuas(String alvoId, LocalImpacto local) {
 		return !reacoesImpactoDisponiveis(alvoId, local, true).isEmpty();
+	}
+
+	/**
+	 * Abre a janela reativa de carta de glória à abordagem bem-sucedida do
+	 * oponente (ex.: Evitar abordagem). Quando não há carta elegível, o alvo não
+	 * é jogador, ou o abordador usou Ganchos (exceção "salvo com ganchos"), a
+	 * decisão não é aberta e o combate de tripulação inicia normalmente.
+	 */
+	private void abrirJanelaEvitarAbordagem(PassoCombate.PedidoDecisaoEvitarAbordagem pedido) {
+		String alvoId = pedido.alvoId();
+		List<String> opcoes = new ArrayList<>();
+		List<String> nomes = new ArrayList<>();
+		for (EvitarAbordagemDisponivel disponivel : evitarAbordagemDisponiveis(alvoId)) {
+			if (pedido.abordadorUsouGanchos() && disponivel.capacidade().impedidoPorGanchosDoAbordador()) {
+				registrarMensagemPrivada(alvoId, nomeCartaGloria(disponivel.gloria())
+						+ ": cancelamento da abordagem impedido — o abordador usou Ganchos");
+				continue;
+			}
+			opcoes.add(disponivel.carta().id() + "@" + OPCAO_TIPO_CANCELAR_ABORDAGEM);
+			nomes.add(nomeCartaGloria(disponivel.gloria()));
+		}
+		if (opcoes.isEmpty()) {
+			continuarCombate();
+			return;
+		}
+		String descricao = String.join(", ", nomes) + ": cancelar a abordagem bem-sucedida de "
+				+ pedido.abordadorId() + " contra " + alvoId
+				+ "? O combate naval continua e a carta é consumida";
+		opcoes.add(OPCAO_NAO_USAR);
+		String idDecisao = DECISAO_COMBATE_EVITAR_ABORDAGEM + (proximoIdDecisao++);
+		abrirDecisaoTipada(idDecisao, alvoId, descricao, opcoes, List.of(),
+				new ContinuacaoDecisao.ContinuacaoCombateEvitarAbordagem(pedido.abordadorId(), alvoId,
+						pedido.abordadorUsouGanchos()),
+				ValidadorDecisao.EXIGIR_OPCAO, AposResolver.NENHUM);
+	}
+
+	private record EvitarAbordagemDisponivel(Carta carta, Gloria gloria, EfeitoEvitarAbordagem capacidade) {
+	}
+
+	/**
+	 * Lista cartas em mão do alvo cuja capacidade {@link EfeitoEvitarAbordagem}
+	 * cancela a abordagem bem-sucedida no combate naval.
+	 */
+	private List<EvitarAbordagemDisponivel> evitarAbordagemDisponiveis(String alvoId) {
+		List<EvitarAbordagemDisponivel> disponiveis = new ArrayList<>();
+		if (preparacao == null || alvoId == null || !jogadores.contains(alvoId)
+				|| preparacao.cartasGloria(alvoId).size() > limiteMaoGloria(alvoId)) {
+			return disponiveis;
+		}
+		for (Carta carta : preparacao.cartasGloria(alvoId)) {
+			Gloria gloria = new Gloria(carta);
+			if (!gloria.efeitoProvisorioAplicavel()
+					|| !gloria.podeSerUsadaEm(ContextoUso.COMBATE_NAVAL)) {
+				continue;
+			}
+			Optional<EfeitoEvitarAbordagem> capacidade = RegistroEfeitos.PADRAO.gloria()
+					.obter(gloria.efeitoCodigo(), EfeitoEvitarAbordagem.class);
+			if (capacidade.isEmpty()
+					|| !capacidade.get().podeEvitarAbordagemEm(ContextoUso.COMBATE_NAVAL)) {
+				continue;
+			}
+			disponiveis.add(new EvitarAbordagemDisponivel(carta, gloria, capacidade.get()));
+		}
+		return disponiveis;
 	}
 
 	private static String rotulosModificacoes(List<TipoModificacao> modificacoes) {
@@ -10385,6 +10516,8 @@ public final class Partida {
 		contextoUso = ContextoUso.FORA_COMBATE;
 		estadoCombateTripulacao.limparAtual();
 		estadoCombateNaval.limparProtecoesInicioCombate();
+		estadoCombateNaval.limparGanchosDaRodada();
+		estadoCombateNaval.limparDecisaoAbordagem();
 		maquinaCombateNaval.encerrarEtapa();
 		Runnable continuacao = aoTerminarCombate;
 		aoTerminarCombate = null;

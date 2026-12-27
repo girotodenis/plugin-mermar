@@ -449,6 +449,49 @@ class TelaCombateTest {
 	}
 
 	@Test
+	void decisaoDeEvitarAbordagemExibeOpcaoRegistroEMotivoDaExcecao() throws Exception {
+		List<EventoJogo> enviados = Collections.synchronizedList(new ArrayList<>());
+		TelaCombate tela = tela(enviados, new ArrayList<>());
+		String opcaoCancelar = "CARTA-GLORIA-32@" + Partida.OPCAO_TIPO_CANCELAR_ABORDAGEM;
+		JsonObject base = comDescricaoDecisao(payload("DEFENSOR", true, false,
+				Partida.DECISAO_COMBATE_EVITAR_ABORDAGEM + "1",
+				List.of(opcaoCancelar, Partida.OPCAO_NAO_USAR),
+				List.of(), "J2", "", null),
+				"Evitar abordagem: cancelar a abordagem bem-sucedida de J1 contra J2? "
+						+ "O combate naval continua e a carta é consumida");
+		JsonObject comRegistro = comEventos(base,
+				evento("COMBATE_INICIO", "Combate naval entre J1 (agressor) e J2 (defensor)"),
+				evento("COMBATE_ABORDAGEM_GANCHOS",
+						"Abordagem de J1 em J2: o abordador usou Ganchos, o que impede Evitar abordagem"),
+				evento("COMBATE_ABORDAGEM_CANCELADA",
+						"Evitar abordagem: abordagem de J1 contra J2 cancelada; o combate naval continua"));
+		tela.iniciar(ModelosTeste.visao(comRegistro));
+
+		assertEquals(Partida.DECISAO_COMBATE_EVITAR_ABORDAGEM + "1", tela.decisaoIdAtual());
+		assertTrue(tela.opcoes().containsAll(List.of(opcaoCancelar, Partida.OPCAO_NAO_USAR)),
+				tela.opcoes().toString());
+		assertTrue(tela.textoDecisao().contains("Evitar abordagem"), tela.textoDecisao());
+		assertTrue(tela.textoDecisao().contains("abordagem bem-sucedida"), tela.textoDecisao());
+		tela.selecionarOpcao(opcaoCancelar);
+		assertTrue(tela.botaoPrincipal().getText().contains("USAR EVITAR ABORDAGEM"),
+				tela.botaoPrincipal().getText());
+		tela.confirmar();
+		esperar(() -> !enviados.isEmpty());
+		EventoJogo comando = enviados.get(0);
+		assertEquals(Partida.DECISAO_COMBATE_EVITAR_ABORDAGEM + "1",
+				comando.getString("decisaoId").orElse(""));
+		assertEquals(opcaoCancelar, comando.getString("opcao").orElse(""));
+		assertTrue(tela.eventosRegistro().stream()
+				.anyMatch(texto -> texto.contains("Evitar abordagem")
+						&& texto.contains("cancelada")),
+				tela.eventosRegistro().toString());
+		assertTrue(tela.eventosRegistro().stream()
+				.anyMatch(texto -> texto.contains("Ganchos")),
+				tela.eventosRegistro().toString());
+		pintar(tela, 1080, 757);
+	}
+
+	@Test
 	void decisaoDeLocalUsaRotuloDoLocalEAtualizaAoProximoPasso() throws Exception {
 		List<EventoJogo> enviados = Collections.synchronizedList(new ArrayList<>());
 		TelaCombate tela = tela(enviados, new ArrayList<>());

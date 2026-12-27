@@ -15,12 +15,12 @@ Regras:
 
 ## Estado atual
 
-- **Etapa atual:** Onda 2 em andamento (T05–T07 concluídas). **Próxima
-  tarefa: T08 — `EVITAR_ABORDAGEM`** ([CARTA-GLORIA-32](./carta-gloria-32-evitar-abordagem.md)).
-- **Última atualização:** 2026-12-27 (T07 concluída no commit local desta
-  entrega, `T07: ...`).
-- **Progresso:** 7 de 51 tarefas concluídas (12 de 72 cartas: MODIFICACAO-13..16,
-  GLORIA-12, 16, 20, 31, 36, 58, 59, 63); 44 tarefas e 60 cartas restantes.
+- **Etapa atual:** Onda 2 em andamento (T05–T08 concluídas). **Próxima
+  tarefa: T09 — `RAJADA_DE_VENTO`** ([CARTA-GLORIA-34](./carta-gloria-34-rajada-de-vento.md)).
+- **Última atualização:** 2026-12-27 (T08 concluída no commit local desta
+  entrega, `T08: ...`).
+- **Progresso:** 8 de 51 tarefas concluídas (13 de 72 cartas: MODIFICACAO-13..16,
+  GLORIA-12, 16, 20, 31, 32, 36, 58, 59, 63); 43 tarefas e 59 cartas restantes.
   Fundação F0 completa (F0.1–F0.5).
 - **Política de commits (observada nas entregas):** commit local por subtarefa
   concluída, com mensagem descritiva (`Tnn:`/`F0.n:`) e trailer
@@ -60,8 +60,8 @@ Regras:
 | T05 | `NEBLINA` | G-12, G-36 | P0 | T02, G1 | ✅ concluída | commit `f25acb0`; `Neblina` (`EfeitoInicioCombate` + `EfeitoAtaqueMercante.ICONE_LIVRE`), decisão `COMBATE_INICIO_GLORIA_n`, bloqueio de `ARMAS_DE_LONGO_ALCANCE`, janela de ícones livres, `NeblinaTest`; core 771 + plugin 410 verdes |
 | T06 | `PRESA_FACIL` | G-16, G-20 | P0 | G1, T05 (janela de ícones) | ✅ concluída | commit local `T06: ...`; `PresaFacil` (`EfeitoMitigacaoAtaqueMercante`, limite 5), janela `MERCANTE_GLORIA_MITIGACAO_n`, cancelamento real em `impactosCancelados`, `PresaFacilTest`; core 776 + plugin 412 verdes |
 | T07 | `TIRO_FROUXO` | G-31 | P1 | T01, G1 | ✅ concluída | commit local `T07: ...`; `TiroFrouxo` (`EfeitoReacaoImpacto.REFLETIR`, exceção `CANHOES_GIRATORIOS`), janela `COMBATE_REACAO_IMPACTO_n`, impacto `refletido`, Puas fora da reação (corretiva), `TiroFrouxoTest`; core 783 + plugin 414 verdes |
-| T08 | `EVITAR_ABORDAGEM` | G-32 | P1 | G1, fluxo de abordagem (T01/combate) | ☐ pendente | Próxima tarefa; dependências entregues (T01); sem pendência G0 registrada |
-| T09 | `RAJADA_DE_VENTO` | G-34 | P1 | T03, G1 | ☐ pendente | Dependências entregues (T03) |
+| T08 | `EVITAR_ABORDAGEM` | G-32 | P1 | G1, fluxo de abordagem (T01/combate) | ✅ concluída | commit local `T08: ...`; `EfeitoEvitarAbordagem`, etapa `ABORDAGEM`, janela `COMBATE_EVITAR_ABORDAGEM_n`, exceção Ganchos da rodada, catálogo/carta 32 `COMBATE_NAVAL,ATAQUE_MERCANTE`, `EvitarAbordagemTest`; core 791 + plugin 416 verdes |
+| T09 | `RAJADA_DE_VENTO` | G-34 | P1 | T03, G1 | ☐ pendente | Próxima tarefa; dependências entregues (T03); sem pendência G0 registrada |
 | T10 | `RERROLAR_CANHAO` | G-27, G-33, G-35 | P1 | T03, T07 | ☐ pendente | Aguarda T07 |
 | T11 | `MESTRE_ATIRADOR` | G-65, G-66 | P0 | T07, T10 | ☐ pendente | Aguarda T07/T10 |
 | T12 | `RERROLAR_COMBATE_DE_TRIPULACAO` | G-17, G-18, G-21 | P1 | G1, máquina de combate de tripulação | ☐ pendente | ⛔ G0: `um-ou-todos-impactos-tripulacao` |
@@ -156,6 +156,7 @@ Regras:
 | D-05 | 2026-12-27 | `NEBLINA`: escolher a ação de combate protegida antes da 1ª rodada e bloquear `ARMAS_DE_LONGO_ALCANCE` contra o protegido enquanto o combate durar (o disparo de longo alcance só ocorre antes da 1ª rodada); no ataque mercante, ignorar livremente qualquer ícone disponível (impacto por local ou fuga) na janela `MERCANTE_GLORIA_ICONES` | Texto do catálogo e cartas 12/36 (§1 e §2); base implementada sem estender a armas especiais/Puas | T05; hook reutilizado por T26 (imunidade) e pela janela de ícones de T06 |
 | D-06 | 2026-12-27 | `PRESA_FACIL`: o jogador escolhe os ícones de impacto a ignorar (um por sucesso, até os ícones disponíveis) na janela `MERCANTE_GLORIA_MITIGACAO_n`; "recompensas existentes" são as recompensas anteriores ao +1 do início do ataque; sem sucessos/recompensas a carta não é consumida | Manual em `docs/` não traz texto de cartas; seguido o desenho das cartas 16/20 (§1, §2 e §5) | T06; base para qualquer outra carta com `EfeitoMitigacaoAtaqueMercante` |
 | D-07 | 2026-12-27 | `TIRO_FROUXO`: o impacto refletido usa o mesmo local resolvido no alvo (após escolha/habilidade) e segue as regras normais de dano/afundamento do atacante, sem dupla aplicação; reação só para impacto de canhão (Puas fica fora — `origemPuas` + `reageAPuas()`) | Texto do catálogo ("cancelar um impacto e aplicá-lo ao atacante"), §1 da carta e manual (Puas é impacto próprio, não canhão) | T07; T14/T15 podem declarar `reageAPuas()=true` se a regra pedir |
+| D-08 | 2026-12-27 | `EVITAR_ABORDAGEM`: janela confirmada como `COMBATE_NAVAL,ATAQUE_MERCANTE` (reação no passo de abordagem ao fim da rodada naval, antes do combate de tripulação); "salvo com ganchos" = abordador usou Ganchos na **mesma rodada** da abordagem; vale contra abordagem de NPC quando o alvo é jogador | Texto do catálogo, §1/§5 da carta e modelagem existente de Ganchos (`ganchosUsadosNaRodada`/`ganchosUsadosNoCombate`) | T08; catálogo e carta 32 atualizados |
 
 ## Decisões em aberto
 
@@ -266,6 +267,21 @@ Regras:
 - **Uso direto de `TiroFrouxo`** via `UsarCartaGloria` agora é rejeitado com
   `JANELA_INVALIDA` (combate naval usa a janela reativa; mercante usa a janela de
   ícones).
+- **Passo de abordagem no combate naval (T08):** nova etapa
+  `EtapaCombate.ABORDAGEM` após `POS_IMPACTOS`; a máquina emite
+  `PassoCombate.PedidoDecisaoEvitarAbordagem(abordadorId, alvoId,
+  abordadorUsouGanchos)` e só inicia o combate de tripulação se o alvo não
+  cancelar; `EstadoCombateNaval` ganhou `ganchosUsadosNaRodada`,
+  `abordagemDecidida`/`abordagemCancelada` (limpos em
+  `iniciarProximaRodadaCombate` e no `iniciar`/fim do combate);
+  `EfeitoEvitarAbordagem` (`podeEvitarAbordagemEm`, `impedidoPorGanchosDoAbordador`)
+  é a capacidade reutilizável; janela `COMBATE_EVITAR_ABORDAGEM_n`
+  (`ContinuacaoCombateEvitarAbordagem`, opção `CARTA@CANCELAR_ABORDAGEM`).
+- **Evento `COMBATE_ABORDAGEM_CANCELADA`** já existia para tripulação reduzida a
+  zero; T08 reutiliza o mesmo evento para a carta (detalhe distingue) e adiciona
+  `COMBATE_ABORDAGEM_GANCHOS` quando Ganchos do abordador impedem a carta.
+- **Janelas de uso de `EVITAR_ABORDAGEM`:** catálogo e carta 32 ajustados de
+  `COMBATE_TRIPULACAO,ATAQUE_MERCANTE` para `COMBATE_NAVAL,ATAQUE_MERCANTE`.
 
 ## Bloqueios e perguntas abertas
 
@@ -308,49 +324,51 @@ Formato ao registrar:
 
 ## Handoff para a próxima subtarefa
 
-- **Próxima tarefa: T08 — `EVITAR_ABORDAGEM`** ([CARTA-GLORIA-32](./carta-gloria-32-evitar-abordagem.md)),
+- **Próxima tarefa: T09 — `RAJADA_DE_VENTO`** ([CARTA-GLORIA-34](./carta-gloria-34-rajada-de-vento.md)),
   Onda 2, P1.
-- **Dependências:** fluxo de abordagem/combate de tripulação existente (T01
-  entregou o hook de `CANHOES_GIRATORIOS` em
-  `iniciarCombateTripulacaoPorAbordagem`); G1 inexistente (assumido atendido por
-  F0, ver A-01). **Sem pendência G0 registrada no catálogo** (carta §6: confirmar
-  se a carta vale contra abordagem de NPC e em que janela — registrar a decisão
-  no relatório; seguir o texto do catálogo "cancelar abordagem bem-sucedida do
-  oponente, salvo com ganchos; no ataque mercante, cancelar um ícone de fuga").
+- **Dependências:** T03 ✅ (janela de Navegação/rerrolagem por
+  `EfeitoCombate`/`MESTRE_EM_VELEJAR`); G1 inexistente (assumido atendido por F0,
+  ver A-01). **Sem pendência G0 registrada no catálogo** (carta §6: confirmar em
+  quais janelas de fuga do combate a carta vale e se "sucesso" é do teste de
+  Navegação de fuga — registrar a decisão no relatório; respeitar o texto do
+  catálogo: "depois de disputa de Navegação em que alguém fugiu, adicionar um
+  sucesso próprio ou remover um do oponente; no ataque mercante, cancelar um
+  ícone de fuga").
 - **Ler primeiro:** [README.md](./README.md) (Arquitetura transversal),
-  [00-orquestracao.md](./00-orquestracao.md) (§T08 e §7 regras),
-  [carta-gloria-32-evitar-abordagem.md](./carta-gloria-32-evitar-abordagem.md),
+  [00-orquestracao.md](./00-orquestracao.md) (§T09 e §7 regras),
+  [carta-gloria-34-rajada-de-vento.md](./carta-gloria-34-rajada-de-vento.md),
   `docs/relatorio-cartas-efeitos-nao-implementados.md` (só a linha/seção
-  EVITAR_ABORDAGEM), `docs/manual_de_regras_merchants_marauders.md` (trecho de
-  Abordagem/Ganchos).
-- **Código inicial:** `dominio/efeito/gloria/EvitarAbordagem.java` (dispatcher
-  devolve `abordagemEvitada=true` sem estado; janela do mercante já usa
-  `EfeitoAtaqueMercante.FUGA`),
-  `dominio/combate/MaquinaCombateNaval.java` (fluxo ABORDAR/ganchos/Puas),
+  RAJADA_DE_VENTO), `docs/manual_de_regras_merchants_marauders.md` (trecho de
+  Fugir/disputa de Navegação).
+- **Código inicial:** `dominio/efeito/gloria/RajadaDeVento.java` (dispatcher
+  devolve `sucessoAdicionado=1`/`sucessoRemovidoOponente=false` sem estado; já
+  implementa `EfeitoAtaqueMercante.FUGA`),
+  `dominio/combate/MaquinaCombateNaval.java` (`rolarTestesNavegacao`,
+  `processarGloriaNavegacaoNaval`, `finalizarRodadaNaval` — fuga
+  bem-sucedida/bloqueada/fuga dupla),
   `dominio/combate/EstadoCombateNaval.java`, `PassoCombate.java`,
-  `dominio/Partida.java` (`iniciarCombateTripulacaoPorAbordagem`,
-  `continuarCombate`, janela `MERCANTE_GLORIA_ICONES`),
+  `dominio/combate/Combate.java` (resultado da rodada/disputa),
   `dominio/decisao/ContinuacaoDecisao.java`,
-  `dominio/efeito/EfeitoCombate.java`/`EfeitoInicioCombate.java` (padrões de
-  capacidade), `dominio/efeito/gloria/TiroFrouxo.java` e `dominio/Partida.java`
-  (padrão recente de janela reativa `COMBATE_REACAO_IMPACTO_` reutilizável como
-  referência), plugin: `TelaCombate.java`, `TelaAtaqueMercante.java`,
+  `dominio/Partida.java` (fluxo de Navegação/glória de navegação e janela
+  `MERCANTE_GLORIA_ICONES`; padrões recentes de janela reativa
+  `COMBATE_REACAO_IMPACTO_` e `COMBATE_EVITAR_ABORDAGEM_` como referência),
+  `dominio/efeito/gloria/TiroFrouxo.java`/`EvitarAbordagem.java` (padrão de
+  capacidade reativa), plugin: `TelaCombate.java`, `TelaAtaqueMercante.java`,
   `AjudaContextual.java`, `RotulosMapa.java`.
 - **Escopo esperado (da carta):**
-  1. Passo/decisão reativo no combate naval quando o oponente obtém sucesso em
-     abordagem: oferecer cancelar a abordagem bem-sucedida (combate naval
-     continua, sem iniciar combate de tripulação) e consumir a carta.
-  2. Exceção de Ganchos: se o oponente usou Ganchos, a opção não é oferecida ou
-     é rejeitada com motivo claro; o combate de tripulação ocorre normalmente.
-  3. Remover o campo/devolução inerte `abordagemEvitada` do dispatcher; manter
-     o cancelamento de 1 ícone de fuga na janela do ataque mercante.
-  4. Decisão tipada (`ContinuacaoDecisao`), projeção privada, registro/evento,
-     `TelaCombate`/ajuda atualizados; ordem dos passos (declaração, abordagem,
-     Ganchos) preservada, testando também com Puas.
+  1. Hook pós-disputa de Navegação quando alguém declarou fugir: oferecer ao
+     dono da carta adicionar 1 sucesso próprio ou remover 1 sucesso do oponente,
+     ajustando o resultado real da disputa (fuga bem-sucedida ou bloqueada) e
+     consumindo a carta.
+  2. Remover os campos inertes `sucessoAdicionado`/`sucessoRemovidoOponente` do
+     dispatcher; manter o cancelamento de fuga no ataque mercante.
+  3. Decisão tipada (`ContinuacaoDecisao`), registro dos sucessos antes/depois,
+     `TelaCombate`/ajuda atualizados; evitar efeitos colaterais duplicados
+     (rodada/fluxo pós-disputa).
 - **Validação:** `mvn -B -pl mermar-core test` e
   `mvn -B -pl plugin-mermar -am test`; critérios de aceite na seção 5 da carta
-  32.
-- **Ao concluir:** marcar `☐` → `✅` em `00-orquestracao.md` (T08) e anexar
+  34.
+- **Ao concluir:** marcar `☐` → `✅` em `00-orquestracao.md` (T09) e anexar
   entrada em "Registro de execução" abaixo, com commit local.
 
 ## Registro de execução
@@ -642,3 +660,43 @@ Entradas append-only, uma por subtarefa, no formato abaixo.
   `MenuAcoesFlutuanteTest` teve 1 flake de animação-roteamento em uma execução e
   passou isolado e na reexecução.
 - Próximo passo: T08 — `EVITAR_ABORDAGEM` (ver "Handoff para a próxima subtarefa").
+
+### [2026-12-27] T08 — EVITAR_ABORDAGEM
+
+- Objetivo: implementar a lacuna de `EVITAR_ABORDAGEM` (CARTA-GLORIA-32):
+  cancelar abordagem bem-sucedida do oponente no combate naval (salvo Ganchos do
+  abordador), consumindo a carta; manter o cancelamento de fuga no mercante.
+- Alterações (arquivos):
+  - core: `dominio/efeito/EfeitoEvitarAbordagem.java` (novo; `podeEvitarAbordagemEm`,
+    `impedidoPorGanchosDoAbordador`), `dominio/efeito/gloria/EvitarAbordagem.java`
+    (capacidade; uso direto rejeitado; `FUGA` mantido),
+    `dominio/combate/EtapaCombate.java` (nova `ABORDAGEM`),
+    `dominio/combate/EstadoCombateNaval.java` (`ganchosUsadosNaRodada`,
+    `abordagemDecidida`/`abordagemCancelada` + limpezas),
+    `dominio/combate/MaquinaCombateNaval.java` (`processarAbordagem`,
+    `cancelarAbordagem`, `marcarGanchoUsado` na rodada),
+    `dominio/combate/PassoCombate.java` (`PedidoDecisaoEvitarAbordagem`),
+    `dominio/decisao/ContinuacaoDecisao.java`
+    (`ContinuacaoCombateEvitarAbordagem`), `dominio/Partida.java`
+    (`DECISAO_COMBATE_EVITAR_ABORDAGEM`, `abrirJanelaEvitarAbordagem`,
+    `executarCombateEvitarAbordagem`, limpeza em `finalizarCombateAtual`),
+    `cartas.xml` (carta 32: janela `COMBATE_NAVAL,ATAQUE_MERCANTE`).
+  - plugin: `TelaCombate.java` (fase `ABORDAGEM`, opções/dicas, eventos
+    `COMBATE_ABORDAGEM_CANCELADA`/`COMBATE_ABORDAGEM_GANCHOS`),
+    `RotulosMapa.java` (`CARTA@CANCELAR_ABORDAGEM`), `AjudaContextual.java` (decisão,
+    combate e ataque mercante).
+  - testes: `EvitarAbordagemTest.java` (novo, 8 testes), estendidos
+    `GloriaCartasTest`, `TelaCombateTest`, `TelaAtaqueMercanteTest`,
+    `AjudaContextualTest`.
+  - docs: `carta-gloria-32-evitar-abordagem.md` (janela confirmada).
+- Comandos/testes e resultado: `mvn -B -pl mermar-core test` → 791 testes,
+  0 falhas; `mvn -B -pl plugin-mermar -am test` → 7 módulos SUCCESS (core 791,
+  contrato 13, provedor 65 com 1 skip, rede-adapter 55, plugin 416), 0 falhas
+  (na primeira execução, 1 flake de `MenuAcoesFlutuanteTest` na animação de
+  rota; reexecução verde).
+- Decisões tomadas: D-08 — janela `COMBATE_NAVAL,ATAQUE_MERCANTE`; Ganchos do
+  abordador na mesma rodada impedem a carta; carta vale contra abordagem de NPC
+  quando o alvo é jogador.
+- Pendências/riscos: nenhuma bloqueante; `COMBATE_ABORDAGEM_CANCELADA` passou a
+  ser usado também pela carta (detalhe distingue do caso tripulação zero).
+- Próximo passo: T09 — `RAJADA_DE_VENTO` (ver "Handoff para a próxima subtarefa").

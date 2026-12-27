@@ -575,12 +575,17 @@ class GloriaCartasTest {
 	}
 
 	@Test
-	void carta32EvitarAbordagemCancelaAbordagem() {
+	void carta32EvitarAbordagemRejeitaUsoDiretoNoCombate() {
 		Partida partida = partidaOficial();
 		partida.rodada();
-		partida.definirContextoUso(ContextoUso.COMBATE_TRIPULACAO);
-		Partida.ResultadoComando usou = usar(partida, "CARTA-GLORIA-32");
-		assertTrue(usou.resultado().getBoolean("abordagemEvitada").orElse(false));
+		partida.definirContextoUso(ContextoUso.COMBATE_NAVAL);
+		adicionarCarta(partida, "CARTA-GLORIA-32");
+		RegraJogoException erro = assertThrows(RegraJogoException.class,
+				() -> enviar(partida, J1, usarCarta("CARTA-GLORIA-32")));
+		assertEquals(RegraJogoException.JANELA_INVALIDA, erro.codigo());
+		assertTrue(partida.preparacao().cartasGloria(J1).stream()
+				.anyMatch(carta -> carta.id().equals("CARTA-GLORIA-32")),
+				"carta não é consumida na rejeição");
 	}
 
 	@Test

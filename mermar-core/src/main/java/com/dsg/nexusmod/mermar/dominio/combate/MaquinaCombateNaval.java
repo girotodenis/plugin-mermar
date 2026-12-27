@@ -39,6 +39,8 @@ public final class MaquinaCombateNaval {
 		estado.locaisDestruidosNaRodada().clear();
 		estado.puasUsadasNoCombate().clear();
 		estado.ganchosUsadosNoCombate().clear();
+		estado.limparGanchosDaRodada();
+		estado.limparDecisaoAbordagem();
 		estado.usosHabilidadesNoCombate().clear();
 		estado.especialistasNavegacaoUsados().clear();
 		estado.habilidadesDecididasNaRodada().clear();
@@ -156,6 +158,12 @@ public final class MaquinaCombateNaval {
 					estado.definirEtapaCombate(proximaEtapa);
 				}
 				case POS_IMPACTOS -> processarPosImpactos();
+				case ABORDAGEM -> {
+					Optional<PassoCombate> passo = processarAbordagem();
+					if (passo.isPresent()) {
+						return passo;
+					}
+				}
 				default -> throw new IllegalStateException(
 						"Etapa de combate desconhecida: " + estado.etapaCombate());
 			}
@@ -229,6 +237,15 @@ public final class MaquinaCombateNaval {
 
 	public void marcarGanchoUsado(String participante, String armaId) {
 		estado.ganchosUsadosNoCombate().add(participante + ":" + armaId);
+		estado.ganchosUsadosNaRodada().add(participante + ":" + armaId);
+	}
+
+	/**
+	 * Marca que a abordagem em curso foi cancelada por reação do alvo (ex.:
+	 * Evitar abordagem); o combate naval continua na rodada seguinte.
+	 */
+	public void cancelarAbordagem() {
+		estado.marcarAbordagemCancelada();
 	}
 
 	public void consumirImpactoEvitado(boolean participanteAgressor) {
@@ -580,10 +597,44 @@ public final class MaquinaCombateNaval {
 				iniciarProximaRodadaCombate();
 				return;
 			}
-			ambiente.iniciarCombateTripulacaoPorAbordagem(vencedor, alvo);
+			estado.definirEtapaCombate(EtapaCombate.ABORDAGEM);
 			return;
 		}
 		iniciarProximaRodadaCombate();
+	}
+
+	/**
+	 * Passo de abordagem ao fim da rodada naval: consulta o anfitrião para
+	 * oferecer a reação de cancelamento (ex.: Evitar abordagem) antes de iniciar
+	 * o combate de tripulação. Sem reação (ou após recusa), inicia o combate de
+	 * tripulação; com cancelamento, retoma o combate naval na próxima rodada.
+	 */
+	private Optional<PassoCombate> processarAbordagem() {
+		Combate combate = estado.combateAtual();
+		Combate.ResultadoRodadaNaval resultado = combate.ultimaRodada();
+		String vencedor = resultado == null || resultado.disputa() == null ? null
+				: resultado.disputa().vencedorId();
+		if (resultado == null || !resultado.abordagem() || vencedor == null) {
+			iniciarProximaRodadaCombate();
+			return Optional.empty();
+		}
+		String alvo = combate.oponenteDe(vencedor);
+		if (!estado.abordagemDecidida()) {
+			estado.marcarAbordagemDecidida();
+			boolean ganchos = estado.abordadorUsouGanchosNaRodada(vencedor);
+			if (ganchos) {
+				ambiente.registrarEventoCombate(vencedor, "COMBATE_ABORDAGEM_GANCHOS",
+						"Abordagem de " + vencedor + " em " + alvo
+								+ ": o abordador usou Ganchos, o que impede Evitar abordagem");
+			}
+			return Optional.of(new PassoCombate.PedidoDecisaoEvitarAbordagem(vencedor, alvo, ganchos));
+		}
+		if (estado.abordagemCancelada()) {
+			iniciarProximaRodadaCombate();
+			return Optional.empty();
+		}
+		ambiente.iniciarCombateTripulacaoPorAbordagem(vencedor, alvo);
+		return Optional.empty();
 	}
 
 	private void processarAfundamento() {
@@ -636,6 +687,8 @@ public final class MaquinaCombateNaval {
 		estado.puasOportunidades().clear();
 		estado.armasOportunidades().clear();
 		estado.ganchosOportunidades().clear();
+		estado.limparGanchosDaRodada();
+		estado.limparDecisaoAbordagem();
 		estado.impactosPendentesCombate().clear();
 		estado.locaisDestruidosNaRodada().clear();
 		estado.definirIndiceImpactoAtual(0);

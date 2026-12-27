@@ -45,7 +45,8 @@ public sealed interface ContinuacaoDecisao
 		ContinuacaoDecisao.ContinuacaoCombateArmaEspecial, ContinuacaoDecisao.ContinuacaoCombateLocalImpacto,
 		ContinuacaoDecisao.ContinuacaoCombateCascoReforcado,
 		ContinuacaoDecisao.ContinuacaoCombateHabilidadeMudarLocal,
-		ContinuacaoDecisao.ContinuacaoCombateReacaoImpacto {
+		ContinuacaoDecisao.ContinuacaoCombateReacaoImpacto,
+		ContinuacaoDecisao.ContinuacaoCombateEvitarAbordagem {
 
 	/** Sem continuação após a resolução da decisão. */
 	record Nenhuma() implements ContinuacaoDecisao {
@@ -424,6 +425,21 @@ public sealed interface ContinuacaoDecisao
 			Objects.requireNonNull(alvoId, "alvo é obrigatório");
 			Objects.requireNonNull(origemId, "origem é obrigatória");
 			Objects.requireNonNull(local, "local é obrigatório");
+		}
+	}
+
+	/**
+	 * Continua a reação de glória à abordagem bem-sucedida do oponente ao fim da
+	 * rodada naval. A opção escolhida é a carta no formato
+	 * {@code CARTA@CANCELAR_ABORDAGEM} ou {@code NAO_USAR}; o registro guarda se
+	 * o abordador usou Ganchos na tentativa para revalidar a exceção.
+	 */
+	record ContinuacaoCombateEvitarAbordagem(String abordadorId, String alvoId,
+			boolean abordadorUsouGanchos) implements ContinuacaoDecisao {
+
+		public ContinuacaoCombateEvitarAbordagem {
+			Objects.requireNonNull(abordadorId, "abordador é obrigatório");
+			Objects.requireNonNull(alvoId, "alvo é obrigatório");
 		}
 	}
 

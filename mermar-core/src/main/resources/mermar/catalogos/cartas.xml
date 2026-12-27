@@ -658,7 +658,7 @@
 			<nome>Evitar abordagem</nome>
 			<texto>Evitar abordagem — cancelar abordagem bem-sucedida do oponente, salvo com ganchos; no ataque mercante, cancelar um ícone de fuga.</texto>
 			<efeito-resolvido>false</efeito-resolvido>
-			<detalhes placeholder="false" efeito="EVITAR_ABORDAGEM" efeito-confirmado="true" janelas="COMBATE_TRIPULACAO,ATAQUE_MERCANTE">
+			<detalhes placeholder="false" efeito="EVITAR_ABORDAGEM" efeito-confirmado="true" janelas="COMBATE_NAVAL,ATAQUE_MERCANTE">
 			</detalhes>
 		</item>
 		<item id="CARTA-GLORIA-33" data-placeholder="false" fonte="gloria.md (transcrição provisória; conferência e direitos pendentes)">

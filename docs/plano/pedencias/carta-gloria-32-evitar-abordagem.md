@@ -9,7 +9,7 @@
 | Código de efeito | `EVITAR_ABORDAGEM` |
 | Situação no relatório | **P — aplicação parcial ou divergente** |
 | Prioridade | **P1** |
-| Janelas de uso | `COMBATE_TRIPULACAO,ATAQUE_MERCANTE` |
+| Janelas de uso | `COMBATE_NAVAL,ATAQUE_MERCANTE` (confirmada em T08: reação no passo de abordagem ao fim da rodada naval) |
 | Cartas gêmeas (mesmo plano) | — |
 | Pendências de catálogo | `nenhuma registrada no catálogo` |
 

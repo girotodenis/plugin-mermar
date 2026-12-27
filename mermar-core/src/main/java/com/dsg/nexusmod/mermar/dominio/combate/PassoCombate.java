@@ -57,4 +57,14 @@ public sealed interface PassoCombate {
 	record PedidoDecisaoReacaoImpacto(int indiceImpacto, ImpactoPendente impacto, LocalImpacto local)
 			implements PassoCombate {
 	}
+
+	/**
+	 * Pedido de reação à abordagem bem-sucedida do oponente ao fim da rodada
+	 * naval (ex.: Evitar abordagem). O anfitrião consulta as cartas em mão do
+	 * alvo e só abre a decisão quando houver alguma reação possível e o abordador
+	 * não tiver usado Ganchos na rodada.
+	 */
+	record PedidoDecisaoEvitarAbordagem(String abordadorId, String alvoId, boolean abordadorUsouGanchos)
+			implements PassoCombate {
+	}
 }
