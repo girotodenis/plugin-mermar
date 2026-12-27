@@ -14,12 +14,12 @@ Regras:
 
 ## Estado atual
 
-- **Fase atual:** Fase 14 concluída; próxima é a Fase 15 (Catálogo porta e carregadores).
+- **Fase atual:** Fase 15 concluída; próxima é a Fase 16 (Extensibilidade dos demais conceitos).
 - **Política de commits (instrução do usuário, 2026-12-26):** a partir da
   conclusão da Fase 4, o orquestrador faz **commit local** ao concluir cada
   fase (mensagem descritiva + trailer `Co-authored-by`). Fases 1–3 estavam
   sem commit e serão incluídas no primeiro commit (Fase 4).
-- **Última atualização:** 2026-12-26 (Fase 14 concluída, validada e commitada).
+- **Última atualização:** 2026-12-26 (Fase 15 concluída, validada e commitada).
 - **Resumo executivo:** plano fragmentado em `docs/plano/efeitos` (Parte I:
   efeitos de cartas, fases 1–7; Parte II: melhorias arquiteturais, fases 8–17).
   **Parte I concluída (Fases 1–7):** inventário consolidado; camada
@@ -59,7 +59,7 @@ Regras:
 | 12 — Value Objects e IDs tipados | `12-fase-12-value-objects-e-ids-tipados.md` | concluída | 2026-12-26 | 2026-12-26 | core 683 + rede 55 + plugin 390 verdes (repetição após flaky `MenuAcoesFlutuanteTest`) | A-009/D-022: `dominio.valor` (11 VOs) + overloads/adaptadores nas APIs novas; JSON idêntico; D-023 (sem expansão); commit local |
 | 13 — Estado agrupado e entidades | `13-fase-13-estado-agrupado-e-entidades.md` | concluída | 2026-12-26 | 2026-12-26 | core 691 + rede 55 + plugin 390 verdes (repetição após flakies pré-existentes) | `dominio.estado` (Guerras, Rumores, EfeitosPersistentes, MissoesAtivas, Eventos, Npcs, Frota, EstadoEmbarcacao); `Partida` delega sob lock; commit local |
 | 14 — Preparação decomposta | `14-fase-14-preparacao-decomposta.md` | concluída | 2026-12-26 | 2026-12-26 | core 699 + rede 55 + plugin 390 verdes; `git diff --check` OK | `dominio.preparacao` (`Baralhos`, `MesaInicial`, `DraftCapitaes`); `Preparacao` fachada; JSON/visão idênticos; commit local |
-| 15 — Catálogo porta e carregadores | `15-fase-15-catalogo-porta-e-carregadores.md` | pendente | — | — | — | adapter XML por arquivo |
+| 15 — Catálogo porta e carregadores | `15-fase-15-catalogo-porta-e-carregadores.md` | concluída | 2026-12-26 | 2026-12-26 | core 710 + rede 55 + plugin 390 verdes; `git diff --check` OK | `FonteCatalogo`/`FonteCatalogoXml`/`FonteCatalogoMemoria`; carregadores por arquivo; `CatalogoXml` fachada; commit local |
 | 16 — Extensibilidade dos demais conceitos | `16-fase-16-extensibilidade-dos-demais-conceitos.md` | pendente | — | — | — | habilidades/especialistas/zonas/NPC/modificações |
 | 17 — Portas, casos de uso, erros e modo teste | `17-fase-17-portas-casos-de-uso-erros-e-modo-teste.md` | pendente | — | — | — | fechamento da Parte II |
 
@@ -180,25 +180,27 @@ Formato ao registrar:
 
 ## Handoff para a próxima subtarefa
 
-- Próxima: **Fase 15.1 — Porta e adapter do catálogo**:
-  definir porta/fronteira de catálogo no domínio/aplicação e adaptar
-  `CatalogoXml` para delegar à implementação nova; manter
-  `CatalogoXml.carregar*` como fachada compatível.
-- Fase 14 concluída: `Preparacao` é fachada sobre `dominio.preparacao.Baralhos`,
-  `MesaInicial` e `DraftCapitaes`; `AcessoVisao`/projeções (D-021) e
-  `synchronized` preservados; 699/55/390 verdes.
-- Fase 15 (detalhes em `15-fase-15-catalogo-porta-e-carregadores.md`):
-  `CatalogoXml` (~924 linhas) carrega tudo estaticamente; objetivo é porta +
-  carregadores por arquivo (`CarregadorMapaXml`, `CarregadorCapitaesXml`,
-  `CarregadorNaviosXml`, `CarregadorCartasXml`, `CarregadorFichasXml`), com
-  validação de dados na carga e opção de catálogo em memória para testes.
-- Fora de escopo da Fase 15: alterar XML/quantidades/textos/metadados ou
-  quebrar API pública de `Catalogo`/`CatalogoXml`. Preservar ordem, avisos,
-  placeholders e quantidades oficiais.
-- Validação da Fase 14: `mvn -B -pl mermar-core test` (699/0/0); `mvn -B -pl
-  plugin-mermar -am test` → SUCCESS (core 699, rede 55, plugin 390);
-  `git diff --check` OK. Focos da Fase 15: `CatalogoTest`, `Catalogo*Test`,
-  `CatalogoIndependenteTest`, `CatalogoMetadadosTest`, `CatalogoSessao*Test`.
+- Próxima: **Fase 16 — Extensibilidade dos demais conceitos** (ler
+  `16-fase-16-extensibilidade-dos-demais-conceitos.md`): início pelo inventário
+  por conceito (`HabilidadeCapitao`, `Especialista`/`TipoEspecialista`,
+  `ZonaMapa`, `CategoriaNpc`/`Npc`, `TipoModificacao`) e pontos de
+  `switch`/`equals` em `Partida`.
+- Fase 15 concluída e validada: porta `dominio.catalogo.FonteCatalogo`, adapter
+  `recursos.FonteCatalogoXml`, fachada `recursos.CatalogoXml`, carregadores em
+  `recursos.catalogo` (`Carregador*Xml`, `XmlCatalogo`), `FonteCatalogoMemoria`
+  em `aplicacao.catalogo`; catálogo idêntico (710/55/390 verdes).
+- Restrições da Fase 16: estratégia/registro/capacidade por conceito (sem
+  "gerenciador único"), dados permanecem no XML/catálogo, placeholders e
+  invariantes preservados, sem alterar regras/mensagens/JSON, um conceito por
+  subtarefa; não deixar `switch`/dispatch inline dos conceitos migrados em
+  `Partida`.
+- Focos da Fase 16: `HabilidadeCapitaoTest`, `EfeitosHabilidadesCapitaesTest`,
+  `PrevisoesTest`, `GloriaEspecialistaTest`, `RecrutamentoTest`,
+  `EfeitosZonasMapaTest`, `MovimentoTest`, `TabuleiroTest`, `EventoNpcTest`,
+  `CatalogoSessao05Test`, `EstaleiroTest`, `Combate*Test`, `ComercioPortoTest`.
+- Validação da Fase 15: `mvn -B -pl mermar-core test` (710/0/0); `mvn -B -pl
+  plugin-mermar -am test` → SUCCESS (core 710, rede 55, plugin 390);
+  `git diff --check` OK.
 
 ## Registro de execução
 
@@ -1670,3 +1672,27 @@ Entradas append-only, uma por subtarefa, no formato abaixo.
   `ProjecaoVisaoPreparacaoTest`.
 - Comandos/testes e resultado: nenhum (inventário somente-leitura).
 - Próximo passo: Fase 14.2 — extrair `Baralhos`/descarte.
+
+### [2026-12-26] Fase 15.1 — Porta e adapter do catálogo
+
+- Objetivo: definir porta/fronteira do catálogo no domínio e adapter de
+  infraestrutura, mantendo `CatalogoXml.carregar*` como fachada compatível.
+- Alterações (arquivos): criados `dominio/catalogo/FonteCatalogo.java` e
+  `recursos/FonteCatalogoXml.java`; `recursos/CatalogoXml.java` convertido em
+  fachada; criados `FonteCatalogoTest` e `FonteCatalogoXmlTest`; `Catalogo` e
+  consumidores internos sem alteração.
+- Inventário (resumo): `CatalogoXml` expunha `carregar()`/
+  `carregar(ClassLoader)`/`carregar(ClassLoader, Consumer<String>)` e
+  `carregarProvisorio(...)`; carregadores privados de mapa/capitães/navios/
+  cartas/fichas; domínio consome `Catalogo` via `Preparacao`/`Baralhos`,
+  `Partida`, `Tabuleiro`, `NaviosIniciais`, `ServicoPartida`, projeções; plugin/
+  rede usam a fachada estática.
+- Decisões: `FonteCatalogo` expõe apenas `Catalogo` e `Consumer<String>` (sem
+  `Catalogo.Dados`, XML ou `ClassLoader`), com `carregar(Consumer<String>)`
+  abstrato e defaults `carregar()`/`carregarProvisorio*`; `FonteCatalogoXml`
+  encapsula ClassLoader/XML.
+- Comandos/testes e resultado: `mvn -B -pl mermar-core test` → 705 testes
+  (699 + 6 novos), 0 falhas; `git diff --check` OK; `mvn -B -pl plugin-mermar
+  -am test` compilou e passou exceto flaky conhecido `MenuAcoesFlutuanteTest`
+  (verde isolado).
+- Próximo passo: Fase 15.2 — separar carregadores por arquivo/agregado.
