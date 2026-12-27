@@ -358,6 +358,28 @@ class TelaAtaqueMercanteTest {
 	}
 
 	@Test
+	void janelaDeIconesExibeRerrolarCanhaoEAceitaQualquerCopia() {
+		for (String id : List.of("CARTA-GLORIA-27", "CARTA-GLORIA-33", "CARTA-GLORIA-35")) {
+			List<EventoJogo> enviados = new CopyOnWriteArrayList<>();
+			TelaAtaqueMercante tela = new TelaAtaqueMercante(CatalogoXml.carregar(), enviados::add, null,
+					() -> { });
+			String opcao = id + "@MASTROS";
+			tela.iniciar(ModelosTeste.visao(payload("MERCANTE_GLORIA_ICONES_4",
+					List.of(Partida.OPCAO_NAO_USAR, opcao), ataqueJson())));
+			tela.selecionarOpcao(opcao);
+			tela.botaoPrincipal().doClick();
+			EventoJogo comando = aguardarComando(enviados,
+					enviado -> opcao.equals(enviado.getString("opcao").orElse("")));
+			assertEquals("MERCANTE_GLORIA_ICONES_4", comando.getString("decisaoId").orElse(""));
+
+			String rotulo = RotulosMapa.rotuloOpcaoDecisao(CatalogoXml.carregar(), opcao);
+			assertTrue(rotulo.contains("RERROLAR CANHÃO"), rotulo);
+			assertTrue(rotulo.contains("MASTROS"), rotulo);
+			assertFalse(rotulo.contains("CARTA-GLORIA"), rotulo);
+		}
+	}
+
+	@Test
 	void janelaDeGloriaEnviaCartaEIconeEscolhidos() {
 		List<EventoJogo> enviados = new CopyOnWriteArrayList<>();
 		TelaAtaqueMercante tela = new TelaAtaqueMercante(CatalogoXml.carregar(), enviados::add, null, () -> { });

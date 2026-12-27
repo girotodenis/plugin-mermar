@@ -128,6 +128,33 @@ class AjudaContextualTest {
 	}
 
 	@Test
+	void decisaoDeRerrolarCanhaoExplicaOpcoesEImunidadeDoMestreAtirador() {
+		AjudaContextual.Contexto c = new AjudaContextual.Contexto(false, false, false,
+				AjudaContextual.Tela.TABULEIRO, null, true,
+				"COMBATE_GLORIA_NAVEGACAO_1",
+				"Rerrolar canhão: ao atirar, repetir todo o seu teste de Navegação ou obrigar o oponente "
+						+ "a repetir o dele.", false, "", true, true, 3,
+				AjudaContextual.EstadoPorto.mar("Z01"), "J1");
+		AjudaContextual.Conteudo conteudo = AjudaContextual.para(c);
+		assertTrue(conteudo.regra().contains("Rerrolar canhão"), conteudo.regra());
+		assertTrue(conteudo.regra().contains("oponente"), conteudo.regra());
+		assertTrue(conteudo.regra().contains("Mestre atirador"), conteudo.regra());
+		assertTrue(conteudo.regra().contains("imune"), conteudo.regra());
+
+		AjudaContextual.Conteudo combate = AjudaContextual.para(contexto(AjudaContextual.Tela.COMBATE,
+				AjudaContextual.EstadoPreparacao.nenhuma(), AjudaContextual.EstadoPorto.mar("Z01")));
+		assertTrue(combate.regra().contains("Rerrolar canhão"), combate.regra());
+		assertTrue(combate.regra().contains("Mestre atirador"), combate.regra());
+		assertTrue(combate.regra().contains("imune"), combate.regra());
+
+		AjudaContextual.Conteudo mercante = AjudaContextual.para(contexto(
+				AjudaContextual.Tela.ATAQUE_MERCANTE, AjudaContextual.EstadoPreparacao.nenhuma(),
+				AjudaContextual.EstadoPorto.mar("Z01")));
+		assertTrue(mercante.regra().contains("Rerrolar canhão"), mercante.regra());
+		assertTrue(mercante.regra().contains("ícone de impacto"), mercante.regra());
+	}
+
+	@Test
 	void decisaoReativaDeGloriaExplicaDialogoERecusa() {
 		AjudaContextual.Contexto c = new AjudaContextual.Contexto(false, false, false,
 				AjudaContextual.Tela.TABULEIRO, null, true, "GLORIA_REATIVA_3",

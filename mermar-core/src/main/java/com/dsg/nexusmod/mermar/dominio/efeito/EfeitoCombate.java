@@ -41,4 +41,15 @@ public interface EfeitoCombate {
 	default boolean repeteTodoOTeste() {
 		return false;
 	}
+
+	/**
+	 * Indica se a carta, ao atirar, também pode obrigar o oponente a repetir o
+	 * teste de Navegação dele. O orquestrador consulta a imunidade do alvo antes
+	 * de oferecer essa opção (ex.: Mestre atirador é imune a Rerrolar canhão).
+	 *
+	 * @return {@code true} quando a carta permite forçar a repetição do oponente
+	 */
+	default boolean permiteForcarOponente() {
+		return false;
+	}
 }

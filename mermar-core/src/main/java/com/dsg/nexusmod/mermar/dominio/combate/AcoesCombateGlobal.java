@@ -38,6 +38,16 @@ public interface AcoesCombateGlobal {
 
 	boolean cartaGloriaExigeAtirar(String jogadorId, String cartaId);
 
+	/**
+	 * Indica se a carta de glória do jogador pode repetir o teste de Navegação
+	 * do alvo oponente (ex.: Rerrolar canhão obrigando o oponente a repetir),
+	 * considerando a capacidade da carta e a imunidade do alvo. Falso por padrão.
+	 */
+	default boolean cartaGloriaPodeRepetirTesteDoOponente(String jogadorId, String cartaId,
+			String alvoId) {
+		return false;
+	}
+
 	boolean cascoReforcadoAtivo(String participanteId);
 
 	/**

@@ -1,11 +1,14 @@
 package com.dsg.nexusmod.mermar.dominio.efeito.especialista;
 
+import java.util.Collection;
 import java.util.Set;
+
+import com.dsg.nexusmod.mermar.dominio.efeito.EfeitoImunidade;
 
 /**
  * Capacidade de especialista tornar o jogador imune a efeitos/cartas
  * específicos (ex.: Médico imune a Praga; Observador imune a Neblina e
- * Escolta).
+ * Escolta; Mestre atirador imune a Rerrolar canhão e Tiro frouxo).
  *
  * <p>Complementa {@link ImunidadeMalandragemEspecialista} generalizando os
  * códigos imunizados. As estratégias consultam esta capacidade antes de aplicar
@@ -20,4 +23,29 @@ public interface ImunidadeEfeitoEspecialista extends EstrategiaEspecialista {
 	 * @return conjunto imutável de códigos imunizados
 	 */
 	Set<String> efeitosImunizados();
+
+	/**
+	 * Indica se alguma estratégia de especialista é imune ao código de efeito
+	 * informado, aceitando tanto {@link ImunidadeEfeitoEspecialista} quanto
+	 * {@link EfeitoImunidade}.
+	 *
+	 * @param estrategias estratégias de especialista a consultar
+	 * @param codigoEfeito código do efeito avaliado
+	 * @return {@code true} quando há imunidade ao efeito
+	 */
+	static boolean algumaImuneA(Collection<? extends EstrategiaEspecialista> estrategias, String codigoEfeito) {
+		if (estrategias == null || codigoEfeito == null) {
+			return false;
+		}
+		for (EstrategiaEspecialista estrategia : estrategias) {
+			if (estrategia instanceof EfeitoImunidade imunidade && imunidade.imuneA(codigoEfeito)) {
+				return true;
+			}
+			if (estrategia instanceof ImunidadeEfeitoEspecialista imunidadeEspecialista
+					&& imunidadeEspecialista.efeitosImunizados().contains(codigoEfeito)) {
+				return true;
+			}
+		}
+		return false;
+	}
 }

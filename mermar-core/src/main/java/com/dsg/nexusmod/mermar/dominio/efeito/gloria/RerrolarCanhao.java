@@ -19,7 +19,10 @@ import com.dsg.nexusmod.mermar.dominio.json.ObjetoJson;
  *   <li>ataque mercante: cancela um ícone de impacto
  *       ({@link TipoCancelamento#IMPACTO});</li>
  *   <li>combate: permite rerrolar apenas em {@code COMBATE_NAVAL}, exige que a
- *       ação do turno seja {@code ATIRAR} e repete o teste inteiro.</li>
+ *       ação do turno seja {@code ATIRAR} e repete o teste inteiro — o próprio
+ *       teste de Navegação ou, obrigando o oponente, o teste dele (sujeito à
+ *       imunidade do alvo, declarada em
+ *       {@code ImunidadeEfeitoEspecialista}).</li>
  * </ul>
  * A resolução direta executa um novo teste de Navegação ({@code CARTA_GLORIA}).
  * Estratégia sem estado.</p>
@@ -56,6 +59,15 @@ public enum RerrolarCanhao implements EfeitoGloria, EfeitoAtaqueMercante, Efeito
 	 */
 	@Override
 	public boolean repeteTodoOTeste() {
+		return true;
+	}
+
+	/**
+	 * Ao atirar, o portador pode obrigar o oponente a repetir o teste de
+	 * Navegação dele, salvo se o alvo for imune ao efeito.
+	 */
+	@Override
+	public boolean permiteForcarOponente() {
 		return true;
 	}
 

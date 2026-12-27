@@ -102,6 +102,12 @@ final class RotulosMapa {
 				if ("REMOVER_SUCESSO_OPONENTE".equals(alvo)) {
 					return base + " — REMOVER 1 SUCESSO DO OPONENTE";
 				}
+				if ("AGRESSOR".equals(alvo)) {
+					return base + " — REPETIR TESTE DO AGRESSOR";
+				}
+				if ("DEFENSOR".equals(alvo)) {
+					return base + " — REPETIR TESTE DO DEFENSOR";
+				}
 				if (alvo.contains(",")) {
 					return base + " — IGNORAR IMPACTOS EM " + rotuloLocais(alvo);
 				}

@@ -345,6 +345,12 @@ final class AjudaContextual {
 					• Escolha adicionar 1 sucesso próprio ou remover 1 sucesso do oponente; a disputa é reavaliada e o desfecho (fuga bem-sucedida/bloqueada ou disputa normal) pode mudar.
 					• Confirmar o uso consome a carta e registra os sucessos antes/depois no registro do combate; recusar mantém o resultado original.""";
 		}
+		if (id.startsWith("COMBATE_GLORIA_NAVEGACAO_") || id.startsWith("COMBATE_GLORIA_DADOS_")) {
+			return """
+					• Rerrolar canhão: ao declarar ATIRAR, o dono da carta pode repetir todo o próprio teste de Navegação ou obrigar o oponente a repetir o teste dele, recalculando impactos e resultado da rodada.
+					• Rerrolar navegação permite escolher os dados próprios ou do oponente; a carta é consumida ao confirmar e não pode ser usada de novo.
+					• O oponente com Mestre atirador é imune a Rerrolar canhão: a opção de forçá-lo é bloqueada e só a repetição do próprio teste permanece disponível.""";
+		}
 		if (id.startsWith("COMBATE_")) {
 			return """
 					• Combate naval: escolha uma das opções legais da rodada/fase (atirar, abordar, fugir, puas, ganchos, habilidade, local do impacto, arma especial etc.).
@@ -583,7 +589,8 @@ final class AjudaContextual {
 				• Se o oponente obtiver sucesso em abordar, Evitar abordagem oferece cancelar a abordagem e manter o combate naval; se o abordador usou Ganchos, a carta não é oferecida e o combate de tripulação ocorre.
 				• Depois da disputa de Navegação em que alguém declarou fugir, Rajada de vento oferece adicionar 1 sucesso próprio ou remover 1 do oponente, reavaliando fuga bem-sucedida/bloqueada; a carta é consumida ao confirmar.
 				• Se tiver Rerrolar navegação, escolha a carta e o teste próprio ou do adversário; selecione os dados e confirme. Sem seleção, todos são repetidos.
-				• Rerrolar canhão repete todo o teste de quem escolheu atirar.
+				• Ao declarar ATIRAR com Rerrolar canhão, escolha repetir todo o seu teste de Navegação (Repetir meu teste) ou obrigar o oponente a repetir o dele (Forçar oponente); a carta é consumida ao confirmar.
+				• O oponente com Mestre atirador é imune a Rerrolar canhão: a opção de forçá-lo não aparece e só resta repetir o próprio teste.
 				• O resultado dos testes é aplicado aos locais de impacto (casco, mastros, canhões, carga e tripulação).
 				• Ao encerrar, a tela mostra vitória, derrota, fuga, abordagem ou empate e o seu resultado.""");
 	}
@@ -598,6 +605,7 @@ final class AjudaContextual {
 				• Neblina permite ignorar qualquer ícone disponível (impacto por local ou fuga), que aparece riscado no resumo do ataque.
 				• Presa fácil rola 1 dado por recompensa existente (até 5) e permite ignorar um ícone de impacto por sucesso; a janela mostra os dados e sucessos e você escolhe os ícones. Sem recompensas ou sucessos, o ataque segue normal.
 				• Tiro frouxo cancela um ícone de impacto na janela de ícones do ataque mercante.
+				• Rerrolar canhão cancela um ícone de impacto na janela de ícones do ataque mercante.
 				• Evitar abordagem cancela um ícone de fuga na janela de ícones do ataque mercante.
 				• Rajada de vento cancela um ícone de fuga na janela de ícones do ataque mercante.
 				• Resolva as decisões na ordem (atacar/desistir, arma especial, operações de carga) até o desfecho.

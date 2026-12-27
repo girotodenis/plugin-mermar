@@ -549,6 +549,62 @@ class TelaCombateTest {
 	}
 
 	@Test
+	void decisaoDeRerrolarCanhaoExibeOpcoesProprioForcarERegistroDoAlvo() throws Exception {
+		List<EventoJogo> enviados = Collections.synchronizedList(new ArrayList<>());
+		TelaCombate tela = tela(enviados, new ArrayList<>());
+		String meuTeste = "CARTA-GLORIA-27@AGRESSOR";
+		String forcar = "CARTA-GLORIA-27@DEFENSOR";
+		JsonObject base = comDescricaoDecisao(payload("AGRESSOR", true, false,
+				"COMBATE_GLORIA_NAVEGACAO_1",
+				List.of(Partida.OPCAO_NAO_USAR, meuTeste, forcar),
+				List.of(), "J1", "", testeComDados()),
+				"Rerrolar canhão: ao atirar, repetir todo o seu teste de Navegação ou obrigar o "
+						+ "oponente a repetir o dele.");
+		JsonObject comRegistro = comEventos(base,
+				evento("COMBATE_INICIO", "Combate naval entre J1 (agressor) e J2 (defensor)"),
+				evento("COMBATE_RERROLAGEM_GLORIA",
+						"Rerrolar canhão: repetiu o teste de Navegação de J2 (2 dado(s), 0 sucesso(s))"));
+		tela.iniciar(ModelosTeste.visao(comRegistro));
+
+		assertEquals("COMBATE_GLORIA_NAVEGACAO_1", tela.decisaoIdAtual());
+		assertTrue(tela.opcoes().containsAll(List.of(Partida.OPCAO_NAO_USAR, meuTeste, forcar)),
+				tela.opcoes().toString());
+		assertTrue(tela.textoDecisao().contains("Rerrolar canhão"), tela.textoDecisao());
+
+		tela.selecionarOpcao(meuTeste);
+		assertTrue(tela.botaoPrincipal().getText().contains("RERROLAR CANHÃO"),
+				tela.botaoPrincipal().getText());
+		assertTrue(tela.botaoPrincipal().getText().contains("REPETIR MEU TESTE"),
+				tela.botaoPrincipal().getText());
+
+		tela.selecionarOpcao(forcar);
+		assertTrue(tela.botaoPrincipal().getText().contains("FORÇAR OPONENTE"),
+				tela.botaoPrincipal().getText());
+		tela.confirmar();
+		esperar(() -> !enviados.isEmpty());
+		EventoJogo comando = enviados.get(0);
+		assertEquals("COMBATE_GLORIA_NAVEGACAO_1", comando.getString("decisaoId").orElse(""));
+		assertEquals(forcar, comando.getString("opcao").orElse(""));
+		assertTrue(tela.eventosRegistro().stream()
+				.anyMatch(texto -> texto.contains("Rerrolar canhão")
+						&& (texto.contains("Sikuma") || texto.contains("J2"))),
+				tela.eventosRegistro().toString());
+		pintar(tela, 1080, 757);
+
+		Catalogo catalogo = CatalogoXml.carregar();
+		String rotuloAgressor = RotulosMapa.rotuloOpcaoDecisao(catalogo,
+				"CARTA-GLORIA-33@AGRESSOR");
+		String rotuloDefensor = RotulosMapa.rotuloOpcaoDecisao(catalogo,
+				"CARTA-GLORIA-35@DEFENSOR");
+		assertTrue(rotuloAgressor.contains("RERROLAR CANHÃO"), rotuloAgressor);
+		assertTrue(rotuloAgressor.contains("AGRESSOR"), rotuloAgressor);
+		assertTrue(rotuloDefensor.contains("RERROLAR CANHÃO"), rotuloDefensor);
+		assertTrue(rotuloDefensor.contains("DEFENSOR"), rotuloDefensor);
+		assertFalse(rotuloAgressor.contains("CARTA-GLORIA"), rotuloAgressor);
+		assertFalse(rotuloDefensor.contains("CARTA-GLORIA"), rotuloDefensor);
+	}
+
+	@Test
 	void decisaoDeLocalUsaRotuloDoLocalEAtualizaAoProximoPasso() throws Exception {
 		List<EventoJogo> enviados = Collections.synchronizedList(new ArrayList<>());
 		TelaCombate tela = tela(enviados, new ArrayList<>());

@@ -388,13 +388,34 @@ public final class MaquinaCombateNaval {
 			opcoes.add(OPCAO_NAO_USAR);
 			for (String carta : ambiente.cartasGloriaRerrolarNavegacao(jogadorId)) {
 				boolean exigeAtirar = ambiente.cartaGloriaExigeAtirar(jogadorId, carta);
-				if (combate.testeAgressor().quantidadeDados() > 0
-						&& (!exigeAtirar || combate.acaoDe(combate.agressorId()) == Combate.Acao.ATIRAR)) {
-					opcoes.add(carta + "@AGRESSOR");
-				}
-				if (combate.testeDefensor().quantidadeDados() > 0
-						&& (!exigeAtirar || combate.acaoDe(combate.defensorId()) == Combate.Acao.ATIRAR)) {
-					opcoes.add(carta + "@DEFENSOR");
+				boolean jogadorEhAgressor = combate.agressorId().equals(jogadorId);
+				String alvoProprio = jogadorEhAgressor ? "AGRESSOR" : "DEFENSOR";
+				String alvoOponente = jogadorEhAgressor ? "DEFENSOR" : "AGRESSOR";
+				String oponenteId = combate.oponenteDe(jogadorId);
+				boolean podeRepetirOponente = ambiente.cartaGloriaPodeRepetirTesteDoOponente(
+						jogadorId, carta, oponenteId);
+				if (exigeAtirar) {
+					if (combate.acaoDe(jogadorId) == Combate.Acao.ATIRAR) {
+						if (quantidadeDadosTeste(combate, alvoProprio) > 0) {
+							opcoes.add(carta + "@" + alvoProprio);
+						}
+						if (quantidadeDadosTeste(combate, alvoOponente) > 0 && podeRepetirOponente) {
+							opcoes.add(carta + "@" + alvoOponente);
+						}
+					} else if (combate.acaoDe(oponenteId) == Combate.Acao.ATIRAR
+							&& quantidadeDadosTeste(combate, alvoOponente) > 0
+							&& podeRepetirOponente) {
+						opcoes.add(carta + "@" + alvoOponente);
+					}
+				} else {
+					if (quantidadeDadosTeste(combate, "AGRESSOR") > 0
+							&& (jogadorEhAgressor || podeRepetirOponente)) {
+						opcoes.add(carta + "@AGRESSOR");
+					}
+					if (quantidadeDadosTeste(combate, "DEFENSOR") > 0
+							&& (!jogadorEhAgressor || podeRepetirOponente)) {
+						opcoes.add(carta + "@DEFENSOR");
+					}
 				}
 			}
 			if (ambiente.podeRerrolarNavegacaoEspecialista(jogadorId)) {
@@ -413,6 +434,11 @@ public final class MaquinaCombateNaval {
 			return Optional.of(new PassoCombate.PedidoDecisaoGloriaNavegacao(jogadorId, opcoes));
 		}
 		return Optional.empty();
+	}
+
+	private static int quantidadeDadosTeste(Combate combate, String alvo) {
+		TestePericia teste = "AGRESSOR".equals(alvo) ? combate.testeAgressor() : combate.testeDefensor();
+		return teste == null ? 0 : teste.quantidadeDados();
 	}
 
 	/**

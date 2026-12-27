@@ -114,7 +114,7 @@ class CombateNavalTest {
 	}
 
 	@Test
-	void rerrolarCanhaoNaoOfereceTesteDeQuemEstaFugindo() {
+	void rerrolarCanhaoAoAtirarTambemPodeForcarTesteDoOponenteQueEstaFugindo() {
 		Partida partida = partida(navio(4, 2, 3, 1, 4), navio(4, 4, 2, 1, 4),
 				FaceDado.UM, FaceDado.DOIS, FaceDado.TRES, FaceDado.UM, FaceDado.DOIS,
 				FaceDado.UM, FaceDado.DOIS, FaceDado.TRES, FaceDado.UM, FaceDado.DOIS);
@@ -126,7 +126,8 @@ class CombateNavalTest {
 		FixtureFase11.responder(partida, Partida.OPCAO_NAO_USAR);
 		declarar(partida, "ATIRAR", "FUGIR");
 		assertTrue(partida.decisaoPendente().opcoes().contains(carta.id() + "@AGRESSOR"));
-		assertFalse(partida.decisaoPendente().opcoes().contains(carta.id() + "@DEFENSOR"));
+		assertTrue(partida.decisaoPendente().opcoes().contains(carta.id() + "@DEFENSOR"),
+				"ao atirar, o portador pode obrigar o oponente a repetir o teste dele");
 	}
 
 	@Test

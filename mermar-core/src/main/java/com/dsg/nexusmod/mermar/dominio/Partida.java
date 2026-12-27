@@ -2528,13 +2528,34 @@ public final class Partida {
 
 	private void registrarRerrolagemGloria(String jogadorId, Carta carta, TestePericia teste,
 			List<Integer> indices) {
+		registrarRerrolagemGloria(jogadorId, carta, teste, indices, null, false);
+	}
+
+	private void registrarRerrolagemGloria(String jogadorId, Carta carta, TestePericia teste,
+			List<Integer> indices, String alvoId, boolean alvoEhProprio) {
 		Gloria gloria = new Gloria(carta);
-		ObjetoJson extra = ObjetoJson.builder().put("teste", teste.paraJson())
-				.put("dadosRepetidos", inteirosJson(indices)).build();
-		String detalhe = carta.detalhes().nome() + ": " + indices.size() + " dado(s) repetido(s), "
-				+ teste.sucessos() + " sucesso(s)";
+		String nome = nomeCartaGloria(gloria);
+		ObjetoJson.Builder extraBuilder = ObjetoJson.builder().put("teste", teste.paraJson())
+				.put("dadosRepetidos", inteirosJson(indices));
+		String detalhe;
+		if (alvoId == null) {
+			detalhe = nome + ": " + indices.size() + " dado(s) repetido(s), "
+					+ teste.sucessos() + " sucesso(s)";
+		} else {
+			String alvoDescricao = alvoEhProprio ? "o próprio teste de Navegação"
+					: "o teste de Navegação de " + alvoId;
+			detalhe = nome + ": repetiu " + alvoDescricao + " (" + indices.size()
+					+ " dado(s), " + teste.sucessos() + " sucesso(s))";
+			extraBuilder.put("alvo", alvoId)
+					.put("repeticaoForcada", !alvoEhProprio)
+					.put("sucessos", BigDecimal.valueOf(teste.sucessos()));
+		}
+		ObjetoJson extra = extraBuilder.build();
 		registrarResolucaoGloria(jogadorId, gloria, new ResultadoEfeitoGloria(false, detalhe, extra));
 		estadoRumores.registrarUsoGloria(new UsoGloria(jogadorId, carta, gloria.efeitoCodigo(), detalhe, extra));
+		if (alvoId != null) {
+			registrarEventoCombate(jogadorId, "COMBATE_RERROLAGEM_GLORIA", detalhe);
+		}
 		descartarCartaGloria(jogadorId, carta);
 	}
 
@@ -8275,11 +8296,20 @@ public final class Partida {
 		TestePericia original = escolha.original();
 		List<Integer> indices = escolha.indices();
 		if (ACAO_USAR_CARTA_GLORIA.equals(opcao)) {
-			Carta carta = preparacao.removerCartaGloria(jogadorId, cartaId).orElseThrow(
-					() -> ErroDominio.de(CodigoErro.CARTA_NAO_POSSIDA,
-							"Carta de glória não pertence ao jogador: " + cartaId)
-							.comContexto("carta", cartaId)
-							.paraRegraJogoException());
+			Carta carta = preparacao == null ? null
+					: preparacao.cartasGloria(jogadorId).stream()
+							.filter(item -> item.id().equals(cartaId)).findFirst().orElse(null);
+			if (carta == null) {
+				throw ErroDominio.de(CodigoErro.CARTA_NAO_POSSIDA,
+						"Carta de glória não pertence ao jogador: " + cartaId)
+						.comContexto("carta", cartaId)
+						.paraRegraJogoException();
+			}
+			String alvoJogador = validarAlvoRerrolagemNavegacao(jogadorId, carta, alvo);
+			if (!alvoJogador.equals(original.jogadorId())) {
+				throw new RegraJogoException(RegraJogoException.DECISAO_INVALIDA,
+						"Teste de Navegação da decisão não corresponde ao alvo " + alvo);
+			}
 			List<Integer> escolhidos = dados.isEmpty() ? indices : dados;
 			TestePericia repetido = repetirTesteComNovoId(
 					ArmasEspeciais.repetirDados(original, escolhidos, dado));
@@ -8289,10 +8319,84 @@ public final class Partida {
 			} else {
 				combateNaval().registrarTestes(combateNaval().testeAgressor(), repetido);
 			}
-			registrarRerrolagemGloria(jogadorId, carta, repetido, escolhidos);
+			Carta removida = preparacao.removerCartaGloria(jogadorId, cartaId).orElse(carta);
+			registrarRerrolagemGloria(jogadorId, removida, repetido, escolhidos, alvoJogador,
+					jogadorId.equals(alvoJogador));
 			maquinaCombateNaval.reenfileirarGloriaNavegacao(jogadorId);
 		}
 		continuarCombate();
+	}
+
+	private String validarAlvoRerrolagemNavegacao(String jogadorId, Carta carta, String alvo) {
+		Combate combate = combateNaval();
+		if (combate == null) {
+			throw new RegraJogoException(RegraJogoException.DECISAO_INVALIDA,
+					"Nenhum combate naval ativo para repetir a Navegação");
+		}
+		Gloria gloria = new Gloria(carta);
+		Optional<EfeitoCombate> capacidade = RegistroEfeitos.PADRAO.gloria()
+				.obter(gloria.efeitoCodigo(), EfeitoCombate.class);
+		if (capacidade.isEmpty() || !capacidade.get().podeRerrolarEm(ContextoUso.COMBATE_NAVAL)) {
+			throw new RegraJogoException(RegraJogoException.DECISAO_INVALIDA,
+					"Carta não pode repetir o teste de Navegação: " + carta.id());
+		}
+		String alvoJogador = "AGRESSOR".equals(alvo) ? combate.agressorId()
+				: "DEFENSOR".equals(alvo) ? combate.defensorId() : null;
+		if (alvoJogador == null) {
+			throw new RegraJogoException(RegraJogoException.DECISAO_INVALIDA,
+					"Alvo de repetição de Navegação inválido: " + alvo);
+		}
+		if (!alvoJogador.equals(jogadorId) && !alvoJogador.equals(combate.oponenteDe(jogadorId))) {
+			throw new RegraJogoException(RegraJogoException.DECISAO_INVALIDA,
+					"Alvo de repetição de Navegação fora do combate: " + alvoJogador);
+		}
+		boolean alvoEhProprio = alvoJogador.equals(jogadorId);
+		boolean jogadorAtirou = combate.acaoDe(jogadorId) == Combate.Acao.ATIRAR;
+		if (capacidade.get().exigeAcaoAtirar()) {
+			if (alvoEhProprio) {
+				if (!jogadorAtirou) {
+					throw new RegraJogoException(RegraJogoException.DECISAO_INVALIDA,
+							nomeCartaGloria(gloria) + " só pode ser usada por quem declarou ATIRAR");
+				}
+			} else if (jogadorAtirou) {
+				if (!capacidade.get().permiteForcarOponente()) {
+					throw new RegraJogoException(RegraJogoException.DECISAO_INVALIDA,
+							nomeCartaGloria(gloria) + " não pode obrigar o oponente a repetir o teste");
+				}
+				if (jogadorImuneAEfeito(alvoJogador, gloria.efeitoCodigo())) {
+					throw new RegraJogoException(RegraJogoException.DECISAO_INVALIDA,
+							"Oponente imune a " + nomeCartaGloria(gloria)
+									+ ": só é possível repetir o próprio teste");
+				}
+			} else {
+				if (combate.acaoDe(alvoJogador) != Combate.Acao.ATIRAR) {
+					throw new RegraJogoException(RegraJogoException.DECISAO_INVALIDA,
+							nomeCartaGloria(gloria)
+									+ " só pode repetir o teste de quem declarou ATIRAR");
+				}
+				if (jogadorImuneAEfeito(alvoJogador, gloria.efeitoCodigo())) {
+					throw new RegraJogoException(RegraJogoException.DECISAO_INVALIDA,
+							"Oponente imune a " + nomeCartaGloria(gloria)
+									+ ": teste não pode ser repetido");
+				}
+			}
+		} else if (!alvoEhProprio && jogadorImuneAEfeito(alvoJogador, gloria.efeitoCodigo())) {
+			throw new RegraJogoException(RegraJogoException.DECISAO_INVALIDA,
+					"Oponente imune a " + nomeCartaGloria(gloria)
+							+ ": só é possível repetir o próprio teste");
+		}
+		return alvoJogador;
+	}
+
+	private boolean jogadorImuneAEfeito(String jogadorId, String codigoEfeito) {
+		if (jogadorId == null || codigoEfeito == null) {
+			return false;
+		}
+		List<EstrategiaEspecialista> estrategias = new ArrayList<>();
+		for (Especialista especialista : especialistasDe(jogadorId)) {
+			RegistroEspecialistas.PADRAO.obter(especialista.tipo()).ifPresent(estrategias::add);
+		}
+		return ImunidadeEfeitoEspecialista.algumaImuneA(estrategias, codigoEfeito);
 	}
 
 	private void executarCombateGanchos(ContinuacaoDecisao.ContinuacaoCombateGanchos escolha, String opcao,
@@ -10020,23 +10124,44 @@ public final class Partida {
 	}
 
 	private void abrirEscolhaDadosGloriaNaval(String jogadorId, String cartaId, String alvo) {
-		TestePericia original = "AGRESSOR".equals(alvo) ? combateNaval().testeAgressor()
-				: combateNaval().testeDefensor();
-		List<Integer> indices = java.util.stream.IntStream.range(0, original.quantidadeDados()).boxed().toList();
 		Carta cartaSelecionada = preparacao.cartasGloria(jogadorId).stream()
 				.filter(carta -> carta.id().equals(cartaId)).findFirst().orElseThrow(
 						() -> ErroDominio.de(CodigoErro.CARTA_NAO_POSSIDA,
 								"Carta de glória não pertence ao jogador: " + cartaId)
 								.comContexto("carta", cartaId)
 								.paraRegraJogoException());
+		validarAlvoRerrolagemNavegacao(jogadorId, cartaSelecionada, alvo);
+		TestePericia original = "AGRESSOR".equals(alvo) ? combateNaval().testeAgressor()
+				: combateNaval().testeDefensor();
+		List<Integer> indices = java.util.stream.IntStream.range(0, original.quantidadeDados()).boxed().toList();
+		Gloria gloria = new Gloria(cartaSelecionada);
 		boolean repeteTodoOTeste = RegistroEfeitos.PADRAO.gloria()
-				.obter(new Gloria(cartaSelecionada).efeitoCodigo(), EfeitoCombate.class)
+				.obter(gloria.efeitoCodigo(), EfeitoCombate.class)
 				.map(EfeitoCombate::repeteTodoOTeste)
 				.orElse(false);
+		String nome = nomeCartaGloria(gloria);
+		String alvoJogador = original.jogadorId();
+		boolean alvoEhProprio = jogadorId.equals(alvoJogador);
+		boolean jogadorAtirou = combateNaval().acaoDe(jogadorId) == Combate.Acao.ATIRAR;
+		String descricao;
+		if (repeteTodoOTeste) {
+			if (alvoEhProprio) {
+				descricao = nome + ": repetir todo o seu teste de Navegação ("
+						+ original.sucessos() + " sucesso(s))?";
+			} else if (jogadorAtirou) {
+				descricao = nome + ": obrigar " + alvoJogador
+						+ " a repetir todo o teste de Navegação dele ("
+						+ original.sucessos() + " sucesso(s))?";
+			} else {
+				descricao = nome + ": repetir o teste de Navegação de " + alvoJogador
+						+ " (que declarou ATIRAR; " + original.sucessos() + " sucesso(s))?";
+			}
+		} else {
+			descricao = "Selecione dados do teste de " + alvoJogador
+					+ " (nenhum selecionado = todos).";
+		}
 		String id = "COMBATE_GLORIA_DADOS_" + alvo + "_" + (proximoIdDecisao++);
-		abrirDecisaoTipada(id, jogadorId,
-				repeteTodoOTeste ? "Repetir todo o teste de Navegação de " + original.jogadorId() + "?"
-						: "Selecione dados do teste de " + original.jogadorId() + " (nenhum selecionado = todos).",
+		abrirDecisaoTipada(id, jogadorId, descricao,
 				List.of(OPCAO_NAO_USAR, ACAO_USAR_CARTA_GLORIA), repeteTodoOTeste ? List.of() : indices,
 				new ContinuacaoDecisao.ContinuacaoCombateGloriaDados(jogadorId, cartaId, alvo, original, indices),
 				new ValidadorDecisao.ValidadorCombateGloriaDados(jogadorId, cartaId), AposResolver.NENHUM);
@@ -10067,10 +10192,42 @@ public final class Partida {
 
 	private void abrirJanelaGloriaNavegacao(String jogadorId, List<String> opcoes) {
 		String id = "COMBATE_GLORIA_NAVEGACAO_" + (proximoIdDecisao++);
-		abrirDecisaoTipada(id, jogadorId,
-				"Escolha uma carta e o teste de Navegação que deseja repetir.", opcoes, List.of(),
+		abrirDecisaoTipada(id, jogadorId, descricaoGloriaNavegacao(jogadorId, opcoes), opcoes, List.of(),
 				new ContinuacaoDecisao.ContinuacaoCombateGloriaNavegacao(jogadorId),
 				new ValidadorDecisao.ValidadorCombateGloriaNavegacao(opcoes), AposResolver.NENHUM);
+	}
+
+	private String descricaoGloriaNavegacao(String jogadorId, List<String> opcoes) {
+		boolean temRerrolarCanhao = false;
+		for (String opcao : opcoes) {
+			int separador = opcao == null ? -1 : opcao.indexOf('@');
+			if (separador <= 0) {
+				continue;
+			}
+			String cartaId = opcao.substring(0, separador);
+			Carta carta = preparacao == null ? null
+					: preparacao.cartasGloria(jogadorId).stream()
+							.filter(item -> item.id().equals(cartaId)).findFirst().orElse(null);
+			if (carta != null && EfeitoCarta.RERROLAR_CANHAO.equals(new Gloria(carta).efeitoCodigo())) {
+				temRerrolarCanhao = true;
+				break;
+			}
+		}
+		Combate combate = combateNaval();
+		if (!temRerrolarCanhao || combate == null) {
+			return "Escolha uma carta e o teste de Navegação que deseja repetir.";
+		}
+		String oponenteId = combate.oponenteDe(jogadorId);
+		if (combate.acaoDe(jogadorId) != Combate.Acao.ATIRAR) {
+			return "Rerrolar canhão: repetir o teste de Navegação de " + oponenteId
+					+ " (que declarou ATIRAR).";
+		}
+		boolean oponenteImune = jogadorImuneAEfeito(oponenteId, EfeitoCarta.RERROLAR_CANHAO);
+		return "Rerrolar canhão: ao atirar, repetir todo o seu teste de Navegação ou obrigar o oponente "
+				+ "a repetir o dele."
+				+ (oponenteImune
+						? " O oponente é imune a Rerrolar canhão: só é possível repetir o próprio teste."
+						: "");
 	}
 
 	private void abrirJanelaGanchos(PassoCombate.PedidoDecisaoGanchos pedido) {
@@ -13141,6 +13298,28 @@ public final class Partida {
 							.obter(gloria.efeitoCodigo(), EfeitoCombate.class)
 							.map(EfeitoCombate::exigeAcaoAtirar)
 							.orElse(false));
+		}
+
+		@Override
+		public boolean cartaGloriaPodeRepetirTesteDoOponente(String jogadorId, String cartaId,
+				String alvoId) {
+			if (partida.preparacao == null || alvoId == null) {
+				return false;
+			}
+			return partida.preparacao.cartasGloria(jogadorId).stream()
+					.filter(item -> item.id().equals(cartaId))
+					.map(Gloria::new)
+					.anyMatch(gloria -> {
+						Optional<EfeitoCombate> capacidade = RegistroEfeitos.PADRAO.gloria()
+								.obter(gloria.efeitoCodigo(), EfeitoCombate.class);
+						if (capacidade.isEmpty()) {
+							return false;
+						}
+						boolean permite = capacidade.get().exigeAcaoAtirar()
+								? capacidade.get().permiteForcarOponente()
+								: true;
+						return permite && !partida.jogadorImuneAEfeito(alvoId, gloria.efeitoCodigo());
+					});
 		}
 
 		@Override

@@ -70,6 +70,7 @@ import com.dsg.nexusmod.mermar.aplicacao.previsao.PrevisaoCombate;
 import com.dsg.nexusmod.mermar.dominio.ArmasEspeciais;
 import com.dsg.nexusmod.mermar.dominio.Carta;
 import com.dsg.nexusmod.mermar.dominio.Catalogo;
+import com.dsg.nexusmod.mermar.dominio.EfeitoCarta;
 import com.dsg.nexusmod.mermar.dominio.Partida;
 import com.dsg.nexusmod.mermar.dominio.TipoCarta;
 import com.dsg.nexusmod.mermar.recursos.CatalogoXml;
@@ -867,6 +868,7 @@ final class TelaCombate extends JPanel implements Notificavel {
 		case "COMBATE_INICIO_GLORIA" -> "Carta de glória no início do combate";
 		case "COMBATE_REACAO_GLORIA" -> "Carta de glória em reação ao impacto";
 		case "COMBATE_AJUSTE_SUCESSOS_GLORIA" -> "Carta de glória na disputa de Navegação";
+		case "COMBATE_RERROLAGEM_GLORIA" -> "Carta de glória na repetição de Navegação";
 		case "COMBATE_ABORDAGEM_CANCELADA" -> "Abordagem cancelada";
 		case "COMBATE_ABORDAGEM_GANCHOS" -> "Abordagem protegida por Ganchos";
 		case "COMBATE_DECLARACAO" -> "Ações declaradas";
@@ -1317,6 +1319,12 @@ final class TelaCombate extends JPanel implements Notificavel {
 		if (Partida.ACAO_USAR_CARTA_GLORIA.equals(opcao)) {
 			return "USAR CARTA DE GLÓRIA";
 		}
+		if (decisaoGloriaNavegacao() && opcao.startsWith("CARTA-GLORIA-") && opcao.contains("@")
+				&& EfeitoCarta.RERROLAR_CANHAO.equals(efeitoCartaOpcao(opcao))) {
+			String nome = nomeCartaGloriaDecisao(opcao).toUpperCase(Locale.ROOT);
+			return nome + " — "
+					+ (alvoEhMeuTeste(opcao) ? "REPETIR MEU TESTE" : "FORÇAR OPONENTE");
+		}
 		if (opcao.startsWith("CARTA-GLORIA-") && opcao.contains("@")) {
 			return "RERROLAR: " + nomeParticipante(opcao.endsWith("@AGRESSOR") ? agressorId : defensorId);
 		}
@@ -1389,6 +1397,12 @@ final class TelaCombate extends JPanel implements Notificavel {
 			return dadosSelecionaveis.isEmpty() ? "Confirma o uso da carta e repete todo o teste"
 					: "Confirma o uso da carta e repete os dados selecionados";
 		}
+		if (decisaoGloriaNavegacao() && opcao.startsWith("CARTA-GLORIA-") && opcao.contains("@")
+				&& EfeitoCarta.RERROLAR_CANHAO.equals(efeitoCartaOpcao(opcao))) {
+			return alvoEhMeuTeste(opcao)
+					? "Repete todo o seu teste de Navegação da rodada"
+					: "Força o oponente a repetir todo o teste de Navegação dele";
+		}
 		if (opcao.startsWith("CARTA-GLORIA-") && opcao.contains("@")) {
 			String id = opcao.substring(0, opcao.indexOf('@'));
 			String nome = catalogo.cartas(TipoCarta.GLORIA).stream()
@@ -1424,6 +1438,45 @@ final class TelaCombate extends JPanel implements Notificavel {
 
 	private boolean decisaoAjusteSucessos() {
 		return decisaoId.startsWith(Partida.DECISAO_COMBATE_AJUSTE_SUCESSOS);
+	}
+
+	private boolean decisaoGloriaNavegacao() {
+		return decisaoId.startsWith("COMBATE_GLORIA_NAVEGACAO_");
+	}
+
+	private String efeitoCartaOpcao(String opcao) {
+		if (opcao == null || catalogo == null) {
+			return "";
+		}
+		int separador = opcao.indexOf('@');
+		String id = (separador < 0 ? opcao : opcao.substring(0, separador)).trim();
+		if (!id.startsWith("CARTA-GLORIA-")) {
+			return "";
+		}
+		for (Carta carta : catalogo.cartas(TipoCarta.GLORIA)) {
+			if (carta.id().equalsIgnoreCase(id)) {
+				return carta.detalhes().efeito().codigo();
+			}
+		}
+		return "";
+	}
+
+	private boolean alvoEhMeuTeste(String opcao) {
+		if (opcao == null) {
+			return false;
+		}
+		String alvoId = null;
+		if (opcao.endsWith("@AGRESSOR")) {
+			alvoId = agressorId;
+		} else if (opcao.endsWith("@DEFENSOR")) {
+			alvoId = defensorId;
+		}
+		if (alvoId == null || alvoId.isBlank()) {
+			return false;
+		}
+		Participante meu = meuParticipante();
+		String meuParticipanteId = meu == null ? meuId : meu.id();
+		return alvoId.equals(meuParticipanteId);
 	}
 
 	private String nomeCartaGloriaDecisao(String opcao) {
