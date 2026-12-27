@@ -338,6 +338,12 @@ final class AjudaContextual {
 					• Você atingiu o limite de rumores: escolha entre manter o rumor atual ou trocar pelo novo.
 					• O rumor descartado volta para o baralho de rumores; a decisão não avança sozinha.""";
 		}
+		if (id.startsWith("GLORIA_REATIVA_") || id.startsWith("GLORIA_ESCOLHA_NPC_")) {
+			return """
+					• Reação de carta fora do combate: a janela de decisão abre automaticamente quando o gatilho ocorre (ex.: falha de Rastrear, pós-venda, saída do porto).
+					• Escolha a opção (e, quando houver, o alvo/direção ou os dados indicados) e confirme; recusar não consome a carta.
+					• A decisão não avança sozinha e o servidor recusa outras ações enquanto ela está pendente.""";
+		}
 		if (id.startsWith("GLORIA_")) {
 			return """
 					• Carta de glória: escolha como aplicar o efeito da carta na janela/momento indicado.

@@ -1402,7 +1402,7 @@ final class CartasJogadorPanel extends JPanel {
 				if (valor instanceof ObjetoApresentacao objeto) {
 					String titulo = tituloCarta(objeto);
 					String texto = objeto.getString("texto").orElse("");
-					String efeito = objeto.getString("efeitoCodigo").orElse("");
+					String efeito = CartasCatalogo.humanizarCodigo(objeto.getString("efeitoCodigo").orElse(""));
 					String selo = efeito.isBlank() ? "Especialista" : "Especialista · " + efeito;
 					itensCartas.add(new PainelLista.ItemCarta(titulo, resumir(texto, 140), selo,
 							titulo + (texto.isBlank() ? "" : " — " + resumir(texto, 90)) + " (" + selo + ")"));

@@ -93,12 +93,14 @@ class PainelDecisaoGloriaTest {
 	@Test
 	void enviaOpcaoEDadosSelecionadosAoConfirmar() {
 		List<EventoJogo> enviados = new ArrayList<>();
-		PainelDecisaoGloria painel = new PainelDecisaoGloria(enviados::add, () -> { });
+		PainelDecisaoGloria painel = new PainelDecisaoGloria(CatalogoXml.carregar(), enviados::add,
+				() -> { });
 		painel.atualizar(decisao("GLORIA_REATIVA_1", List.of("USAR", "NAO_USAR"), List.of(0, 1)));
 
 		@SuppressWarnings("unchecked")
 		JComboBox<String> opcoes = (JComboBox<String>) combo(painel);
-		opcoes.setSelectedItem("NAO_USAR");
+		opcoes.setSelectedIndex(1);
+		assertEquals("NÃO USAR", opcoes.getSelectedItem());
 		caixa(painel, "dadoSelecionavel_1").setSelected(true);
 		assertTrue(botao(painel, "confirmarDecisaoGloria").isEnabled());
 		botao(painel, "confirmarDecisaoGloria").doClick();
@@ -113,7 +115,8 @@ class PainelDecisaoGloriaTest {
 
 	@Test
 	void preservaSelecaoQuandoMesmaDecisaoECancelaQuandoSome() {
-		PainelDecisaoGloria painel = new PainelDecisaoGloria(evento -> { }, () -> { });
+		PainelDecisaoGloria painel = new PainelDecisaoGloria(CatalogoXml.carregar(), evento -> { },
+				() -> { });
 		ModeloPartida estado = decisao("GLORIA_EFEITO_1", List.of("A", "B"), List.of(2));
 		painel.atualizar(estado);
 		caixa(painel, "dadoSelecionavel_2").setSelected(true);

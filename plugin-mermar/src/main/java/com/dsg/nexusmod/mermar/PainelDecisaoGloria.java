@@ -20,6 +20,7 @@ import com.dsg.nexusmod.mermar.apresentacao.ModeloPartida;
 import com.dsg.nexusmod.mermar.apresentacao.ModeloResultado;
 import com.dsg.nexusmod.mermar.apresentacao.evento.EventoJogo;
 import com.dsg.nexusmod.mermar.aplicacao.porta.ErroJogo;
+import com.dsg.nexusmod.mermar.dominio.Catalogo;
 import com.dsg.nexusmod.mermar.dominio.Partida;
 
 /**
@@ -36,11 +37,13 @@ final class PainelDecisaoGloria extends JPanel implements Notificavel {
 		void enviar(EventoJogo comando) throws IOException;
 	}
 
+	private final transient Catalogo catalogo;
 	private final transient Enviador enviador;
 	private final transient Runnable aoConcluir;
 	private transient Notificador notificador = new Notificador();
 	private final JTextArea descricao = new JTextArea();
 	private final JComboBox<String> opcoes = new JComboBox<>();
+	private final List<String> valoresOpcoes = new ArrayList<>();
 	private final JPanel dadosPainel = new JPanel(new FlowLayout(FlowLayout.LEFT, 10, 0));
 	private final List<JCheckBox> caixasDados = new ArrayList<>();
 	private final JLabel feedback = new JLabel(" ");
@@ -51,7 +54,8 @@ final class PainelDecisaoGloria extends JPanel implements Notificavel {
 	private String decisaoId = "";
 	private boolean aguardando;
 
-	PainelDecisaoGloria(Enviador enviador, Runnable aoConcluir) {
+	PainelDecisaoGloria(Catalogo catalogo, Enviador enviador, Runnable aoConcluir) {
+		this.catalogo = catalogo;
 		this.enviador = enviador;
 		this.aoConcluir = aoConcluir;
 		setLayout(new BorderLayout(10, 10));
@@ -116,15 +120,18 @@ final class PainelDecisaoGloria extends JPanel implements Notificavel {
 			return;
 		}
 		boolean mesmaDecisao = decisao.id().equals(decisaoId);
-		Object opcaoSelecionada = mesmaDecisao ? opcoes.getSelectedItem() : null;
+		String opcaoSelecionada = mesmaDecisao ? opcaoSelecionada() : "";
 		decisaoId = decisao.id();
 		descricao.setText(decisao.descricao().isBlank() ? "Escolha uma opção" : decisao.descricao());
+		valoresOpcoes.clear();
 		opcoes.removeAllItems();
 		for (String opcao : decisao.opcoes()) {
-			opcoes.addItem(opcao);
+			valoresOpcoes.add(opcao);
+			opcoes.addItem(rotulo(opcao));
 		}
-		if (opcaoSelecionada != null) {
-			opcoes.setSelectedItem(opcaoSelecionada);
+		int selecionada = valoresOpcoes.indexOf(opcaoSelecionada);
+		if (selecionada >= 0) {
+			opcoes.setSelectedIndex(selecionada);
 		}
 		atualizarDados(decisao.dadosSelecionaveis(), mesmaDecisao);
 		atualizarControles();
@@ -150,8 +157,14 @@ final class PainelDecisaoGloria extends JPanel implements Notificavel {
 		dadosPainel.repaint();
 	}
 
+	private String rotulo(String opcao) {
+		String rotulo = RotulosMapa.rotuloOpcaoDecisao(catalogo, opcao);
+		return rotulo.isBlank() ? opcao : rotulo;
+	}
+
 	private void limpar() {
 		decisaoId = "";
+		valoresOpcoes.clear();
 		opcoes.removeAllItems();
 		dadosPainel.removeAll();
 		caixasDados.clear();
@@ -228,8 +241,8 @@ final class PainelDecisaoGloria extends JPanel implements Notificavel {
 	}
 
 	String opcaoSelecionada() {
-		Object selecionada = opcoes.getSelectedItem();
-		return selecionada == null ? "" : String.valueOf(selecionada);
+		int indice = opcoes.getSelectedIndex();
+		return indice < 0 || indice >= valoresOpcoes.size() ? "" : valoresOpcoes.get(indice);
 	}
 
 	List<Integer> dadosSelecionados() {

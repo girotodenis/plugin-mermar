@@ -637,7 +637,7 @@ final class CartasCatalogo {
 		};
 	}
 
-	private static String humanizarCodigo(String codigo) {
+	static String humanizarCodigo(String codigo) {
 		String texto = humanizarChave(codigo).toLowerCase(Locale.ROOT);
 		if (texto.isEmpty()) {
 			return "";

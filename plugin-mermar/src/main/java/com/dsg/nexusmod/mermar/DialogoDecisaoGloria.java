@@ -29,7 +29,7 @@ final class DialogoDecisaoGloria extends javax.swing.JDialog {
 	DialogoDecisaoGloria(Window owner, MermarEstadoJogo estado) {
 		super(owner, "Decisão de carta", ModalityType.APPLICATION_MODAL);
 		setDefaultCloseOperation(WindowConstants.DISPOSE_ON_CLOSE);
-		this.painel = new PainelDecisaoGloria(
+		this.painel = new PainelDecisaoGloria(estado == null ? null : estado.catalogo(),
 				estado == null ? null : evento -> estado.controlador().despachar(evento), this::dispose);
 		if (estado != null) {
 			this.painel.definirNotificador(estado.notificador());

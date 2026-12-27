@@ -26,6 +26,17 @@ class AjudaContextualTest {
 	}
 
 	@Test
+	void decisaoReativaDeGloriaExplicaDialogoERecusa() {
+		AjudaContextual.Contexto c = new AjudaContextual.Contexto(false, false, false,
+				AjudaContextual.Tela.TABULEIRO, null, true, "GLORIA_REATIVA_3",
+				"Transformar a falha em sucesso?", false, "", true, true, 2,
+				AjudaContextual.EstadoPorto.mar(""), "J1");
+		AjudaContextual.Conteudo conteudo = AjudaContextual.para(c);
+		assertTrue(conteudo.regra().contains("Reação de carta"));
+		assertTrue(conteudo.oQueFazer().contains("Decisão"));
+	}
+
+	@Test
 	void antesDaPartidaExplicaComoComecar() {
 		AjudaContextual.Contexto c = new AjudaContextual.Contexto(false, true, false,
 				AjudaContextual.Tela.TABULEIRO, null, false, "", "", false, "", false, false, 0, null, "");
