@@ -4,6 +4,7 @@
 
 ## Como usar esta pasta
 - **Ordem recomendada e protocolo de delegação:** [00-orquestracao.md](./00-orquestracao.md).
+- **Memória viva (feito x falta, decisões e handoff):** [00-memoria.md](./00-memoria.md).
 - Abra o arquivo da carta que será implementada: ele é autocontido e traz texto, lacuna, solução, telas, fases, testes e checklist.
 - Cartas cópias (mesmo código de efeito) têm arquivos próprios e apontam para a carta gêmea; a solução é compartilhada.
 - Resolva primeiro as pendências de catálogo marcadas no arquivo quando a regra depender delas (ex.: `teste-gatilho`, `momento-uso`).

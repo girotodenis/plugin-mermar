@@ -176,7 +176,7 @@ Cada linha é uma subtarefa executável em contexto isolado. O status `☐` deve
 4. **Delegar em contexto novo:** usar o template da seção 8; não reaproveitar conversa de outra tarefa.
 5. **Revisar:** conferir se a regra ficou em estratégia/capacidade (sem `if` de carta em `Partida`), se o estado temporário é limpo e se a visão pública não mudou.
 6. **Validar:** rodar comandos da seção 9 e os testes citados no arquivo da carta.
-7. **Registrar:** marcar `☐` como concluído e anotar data/arquivos/decisões/pendências; se falhar, abrir subtarefa corretiva só com o erro.
+7. **Registrar:** marcar `☐` como concluído em `00-orquestracao.md`, anexar a entrada em `00-memoria.md` (data/arquivos/validação/decisões/pendências, sem apagar histórico) e fazer commit local; se falhar, abrir subtarefa corretiva só com o erro.
 8. **Parar e perguntar** nos casos da seção 10.
 
 ### Paralelismo
@@ -184,6 +184,40 @@ Cada linha é uma subtarefa executável em contexto isolado. O status `☐` deve
 - **Padrão sequencial** para tarefas de cartas: `Partida`, `ContinuacaoDecisao`, registros e telas são pontos de conflito.
 - **Paralelo permitido apenas em tarefas de leitura/decisão** (G0, análise de regra) e em subtarefas sem arquivos compartilhados, com o orquestrador consolidando.
 - **Não paralelizar** T01/T02, T05–T15, T22–T27, T32–T34 e a onda de missões: todas tocam os mesmos fluxos/arquivos.
+
+### Como iniciar no VS Code — prompt do orquestrador
+
+Abra um chat em **Agent mode** (não use o mesmo chat para as subtarefas) e cole
+o prompt abaixo:
+
+```text
+Você é o orquestrador do plano em docs/plano/pedencias.
+Leia docs/plano/pedencias/00-orquestracao.md, docs/plano/pedencias/00-memoria.md
+e docs/plano/pedencias/README.md. Não implemente código nesta conversa.
+
+Execute o plano em subtarefas independentes, uma por vez, cada uma em um
+contexto novo (subagente/chat novo), usando o template de prompt da seção 8 de
+00-orquestracao.md. Comece pela próxima tarefa Tnn pendente em 00-memoria.md
+(hoje T05 — NEBLINA), confirme dependências entregues e portões G0 antes de
+delegar, e nunca reaproveite o contexto de outra subtarefa.
+
+Para cada subtarefa concluída, nesta ordem:
+1. revisar o diff (apenas arquivos do escopo) e as regras não negociáveis (seção 7);
+2. validar com os comandos da seção 9 e com os testes citados na carta da tarefa;
+3. marcar ☐ → ✅ na tabela da tarefa em 00-orquestracao.md com a evidência;
+4. anexar a entrada em 00-memoria.md ("Registro de execução"), atualizar
+   "Estado atual", "Handoff para a próxima subtarefa" e, se houver,
+   decisões/G0/bloqueios — sem apagar histórico;
+5. fazer commit local incluindo código, testes, 00-orquestracao.md e
+   00-memoria.md, com mensagem descritiva ("Tnn: ...") e o trailer
+   Co-authored-by: Copilot <223556219+Copilot@users.noreply.github.com>.
+
+Nunca avance para a próxima tarefa com teste vermelho, dependência pendente ou
+pendência G0 em aberto. Se a subtarefa falhar, abra uma subtarefa corretiva só
+com o erro e o contexto necessário. Ao concluir cada onda, rode `mvn -B test`
+na raiz. Pare e pergunte ao usuário nos casos da seção 10, registrando o
+bloqueio em 00-memoria.md.
+```
 
 ## 7. Regras não negociáveis por tarefa
 

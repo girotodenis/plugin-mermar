@@ -1,0 +1,431 @@
+# Memória de execução — pendências de cartas
+
+Memória viva da execução do plano em `docs/plano/pedencias` (orquestrador:
+[00-orquestracao.md](./00-orquestracao.md)). O orquestrador lê este arquivo
+antes de delegar e consolida após cada subtarefa; o executor devolve um bloco
+de atualização no formato da seção "Registro de execução".
+
+Regras:
+
+- Atualizar ao final de toda subtarefa; uma subtarefa por vez.
+- Não apagar histórico: corrigir com nova entrada e referência.
+- Manter a seção "Handoff para a próxima subtarefa" curta e atualizada.
+- Sem segredos ou dados sensíveis.
+- Estados possíveis: `pendente`, `em andamento`, `bloqueada`, `concluída`.
+
+## Estado atual
+
+- **Etapa atual:** Onda 1 concluída (F0.1–F0.5 + T01–T04). **Próxima
+  tarefa: T05 — `NEBLINA`** ([CARTA-GLORIA-12](./carta-gloria-12-neblina.md),
+  [CARTA-GLORIA-36](./carta-gloria-36-neblina.md)).
+- **Última atualização:** 2026-12-27 (T04 concluída no commit `a329266`).
+- **Progresso:** 4 de 51 tarefas concluídas (7 de 72 cartas: MODIFICACAO-13..16,
+  GLORIA-58, 59, 63); 47 tarefas e 65 cartas restantes. Fundação F0 completa
+  (F0.1–F0.5).
+- **Política de commits (observada nas entregas):** commit local por subtarefa
+  concluída, com mensagem descritiva (`Tnn:`/`F0.n:`) e trailer
+  `Co-authored-by: Copilot <223556219+Copilot@users.noreply.github.com>`.
+  Atualizar o status em `00-orquestracao.md` no mesmo commit da tarefa.
+- **Linha de base (F0.1, 2026-12-27):** `mvn -B -pl mermar-core test` e
+  `mvn -B -pl plugin-mermar -am test` verdes, sem falhas pré-existentes.
+- **Working tree:** limpo em `a329266` antes da criação deste arquivo.
+
+## Status das tarefas
+
+### Fundação (F0)
+
+| Passo | Entrega | Estado | Evidência |
+|---|---|---|---|
+| F0.1 — Linha de base | Rodar suítes core e plugin; registrar falhas pré-existentes | ✅ concluída | 2026-12-27: suítes verdes, sem falhas pré-existentes (sem commit; registro em `00-orquestracao.md`) |
+| F0.2 — Estado persistente | Remover flags mortas (`exploracaoHabilAtiva`, `neblinaCombateAtiva`, `navioComHistoriaAtivo`) | ✅ concluída | commit `af0c2c1`; `EfeitosPersistentesTest` cobre consumo único |
+| F0.3 — Decisões e UI genérica | `ContinuacaoDecisao`, `DadosEscolhaGloria.dadosSelecionados`, `DialogoDecisaoGloria`, `DialogoEscolhaNpc`, `TelaResolucaoGloria` com dados | ✅ concluída | commit `35b85fe`; pilotos `DecisaoReativaGloriaTest`, `PainelDecisaoGloriaTest`, `TelaResolucaoGloriaTest` |
+| F0.4 — Contratos de capacidade | Interfaces/adaptações de efeito, especialista, modificação e missão | ✅ concluída | commit `828b9ff`; `ContratosCapacidadeTest` |
+| F0.5 — Ajuda e nomes | Tradução de opções reativas, selo de especialista humanizado, tópico de ajuda novo | ✅ concluída | commit `c0e6d29`; `AjudaContextualTest`, `PainelDecisaoGloriaTest` |
+
+### Onda 1 — Modificações e navegação base (concluída)
+
+| Ordem | Efeito | Cartas | Prio | Depende de | Estado | Evidência / Pendência |
+|---:|---|---|---:|---|---|---|
+| T01 | `CANHOES_GIRATORIOS` | MOD-13, MOD-14 | P0 | G0, G1 | ✅ concluída | commit `75ed581`; `CanhoesGiratorios`, hook em `iniciarCombateTripulacaoPorAbordagem`, `CanhoesGiratoriosTest` |
+| T02 | `ARMAS_DE_LONGO_ALCANCE` | MOD-15, MOD-16 | P0 | G0, G1 | ✅ concluída | commit `d1da83b`; `ArmasDeLongoAlcance`, disparo em `prepararCombateNaval`/`enfileirarImpactosAntecipados`, `ArmasDeLongoAlcanceTest` |
+| T03 | `MESTRE_EM_VELEJAR` | G-58, G-59 | P0 | G1 | ✅ concluída | commit `c1dcb9a`; `EfeitoCombateEspecialista` + `MestreEmVelejar`, janela de Navegação, `MestreEmVelejarTest` |
+| T04 | `MESTRE_CARPINTEIRO_ANDREW_COBB` | G-63 | P0 | G0 (Andrew Cobb), G1; se Mestre em velejar: T03 | ✅ concluída | commit `a329266`; G0 decidida pelo manual (Carpinteiro); `CatalogoSessao04Test`, `RegistroEspecialistasTest` |
+
+### Onda 2 — Combate naval, ataque mercante e tripulação (em andamento)
+
+| Ordem | Efeito | Cartas | Prio | Depende de | Estado | Evidência / Pendência |
+|---:|---|---|---:|---|---|---|
+| T05 | `NEBLINA` | G-12, G-36 | P0 | T02, G1 | ☐ pendente | Próxima tarefa; sem pendência G0 |
+| T06 | `PRESA_FACIL` | G-16, G-20 | P0 | G1, T05 (janela de ícones) | ☐ pendente | Aguarda T05 |
+| T07 | `TIRO_FROUXO` | G-31 | P1 | T01, G1 | ☐ pendente | Dependências entregues (T01) |
+| T08 | `EVITAR_ABORDAGEM` | G-32 | P1 | G1, fluxo de abordagem (T01/combate) | ☐ pendente | — |
+| T09 | `RAJADA_DE_VENTO` | G-34 | P1 | T03, G1 | ☐ pendente | Dependências entregues (T03) |
+| T10 | `RERROLAR_CANHAO` | G-27, G-33, G-35 | P1 | T03, T07 | ☐ pendente | Aguarda T07 |
+| T11 | `MESTRE_ATIRADOR` | G-65, G-66 | P0 | T07, T10 | ☐ pendente | Aguarda T07/T10 |
+| T12 | `RERROLAR_COMBATE_DE_TRIPULACAO` | G-17, G-18, G-21 | P1 | G1, máquina de combate de tripulação | ☐ pendente | ⛔ G0: `um-ou-todos-impactos-tripulacao` |
+| T13 | `MESTRE_DAS_ARMAS` | G-61, G-64 | P0 | T12 | ☐ pendente | Aguarda T12 |
+| T14 | `RECARGA_RAPIDA` | G-28, G-30 | P1 | T01, T07 | ☐ pendente | ⛔ G0: `limites,encadeamento`; aguarda T07 |
+| T15 | `CAPITAO_ATIRADOR` | G-69, G-70 | P0 | T14, T07 | ☐ pendente | ⛔ G0: `cada-vez-multiplos-impactos`; aguarda T14/T07 |
+
+### Onda 3 — Pós-batalha, especialistas e recompensas
+
+| Ordem | Efeito | Cartas | Prio | Depende de | Estado | Evidência / Pendência |
+|---:|---|---|---:|---|---|---|
+| T16 | `MEDICO_DO_NAVIO` | G-57, G-60 | P0 | G1, hook pós-batalha | ☐ pendente | — |
+| T17 | `SALVE_O_QUE_PUDER` | G-46 | P2 | T16 (hook pós-batalha) | ☐ pendente | Aguarda T16 |
+| T18 | `INTERROGAR` | G-49 | P2 | T16 (hook pós-batalha) | ☐ pendente | Aguarda T16 |
+| T19 | `DIARIO_DO_CAPITAO` | G-41, G-45 | P1 | G1 (seleção de NPC), hooks pós-batalha/ataque | ☐ pendente | — |
+| T20 | `ESCOLTA` | G-13, G-19 | P1 | G1, combate naval/encontro NPC | ☐ pendente | — |
+| T21 | `VITIMA_DE_INFLUENCIA` | G-39 | P1 | G1, hook pós-derrota/ataque | ☐ pendente | — |
+
+### Onda 4 — Rastreio, encontros e reações
+
+| Ordem | Efeito | Cartas | Prio | Depende de | Estado | Evidência / Pendência |
+|---:|---|---|---:|---|---|---|
+| T22 | `EXPLORACAO_HABIL` | G-06, G-47 | P1 | G1 (reação a teste) | ☐ pendente | — |
+| T23 | `GRANDE_ESCAPADA` | G-43 | P1 | T22, T05/T06 (merchant) | ☐ pendente | Aguarda T22/T05/T06 |
+| T24 | `SUBORNO_NO_MAR` | G-42 | P0 | G1, fluxo de encontro NPC | ☐ pendente | — |
+| T25 | `ELE_FOI_POR_ALI` | G-52 | P1 | T24 (hook pré-combate NPC) | ☐ pendente | Aguarda T24 |
+| T26 | `OBSERVADOR` | G-67, G-68 | P0 | T22, T05, T20 | ☐ pendente | ⛔ G0: `frequencia-repeticao,alcance-imunidade`; aguarda T22/T05/T20 |
+| T27 | `ACABAR_COM_O_RUM` | G-44 | P1 | G1 (hook de teste fora de combate) | ☐ pendente | — |
+
+### Onda 5 — Sucessão, porto e venda
+
+| Ordem | Efeito | Cartas | Prio | Depende de | Estado | Evidência / Pendência |
+|---:|---|---|---:|---|---|---|
+| T28 | `SOBREVIVENTE` | G-02 | P1 | G1, fluxo de morte/sucessão existente | ☐ pendente | — |
+| T29 | `NAVIO_COM_UMA_HISTORIA` | G-37, G-40 | P0 | T28 (fluxo de sucessão) | ☐ pendente | Aguarda T28 |
+| T30 | `TRAIDO` | G-11 | P2 | G1, fluxo de ação de porto | ☐ pendente | — |
+| T31 | `BRINDEM_RAPAZES` | G-15 | P2 | T30 (hook de ação de porto) | ☐ pendente | Aguarda T30 |
+| T32 | `CONTRABANDO` | G-04 | P2 | G1, fluxo de venda | ☐ pendente | — |
+| T33 | `COMISSARIO_DE_BORDO` | G-55, G-56 | P2 | T32 (capacidade de venda) | ☐ pendente | ⛔ G0: `bonus-por-venda-ou-carga`; aguarda T32 |
+| T34 | `MOTIM` | G-05, G-09 | P2 | T32, ganho em venda/ataque | ☐ pendente | ⛔ G0: `limiar,impossibilidade-pagamento`; aguarda T32 |
+
+### Onda 6 — Missões: NPCs, combate e pilotagem
+
+| Ordem | Efeito | Cartas | Prio | Depende de | Estado | Evidência / Pendência |
+|---:|---|---|---:|---|---|---|
+| T35 | `CACADO` | M-01 | P2 | T25 (hook NPC/colocação/encontro) | ☐ pendente | G0: confirmação da carta (fechar na subtarefa); aguarda T25 |
+| T36 | `SIGA_O_CAMINHO` | M-14 | P2 | T22/T24, combate/NPC | ☐ pendente | G0: confirmação da carta; aguarda T22/T24 |
+| T37 | `REUNIR_PODER` | M-10 | P2 | combate naval/participante | ☐ pendente | G0: confirmação da carta |
+| T38 | `CARTA_HOLANDESA_DE_CORSO` | M-03 | P2 | T25/T35 (hook NPC) | ☐ pendente | G0: confirmação da carta; cria hook comum de corso |
+| T39 | `CARTA_FRANCESA_DE_CORSO` | M-07 | P2 | T38 (hook comum) | ☐ pendente | G0: confirmação da carta; aguarda T38 |
+| T40 | `CARTA_ESPANHOLA_DE_CORSO` | M-11 | P2 | T38 (hook comum) | ☐ pendente | G0: confirmação da carta; aguarda T38 |
+| T41 | `CARTA_INGLESA_DE_CORSO` | M-15 | P2 | T38 (hook comum) | ☐ pendente | G0: confirmação da carta; aguarda T38 |
+| T42 | `MAGIA_NEGRA` | M-06 | P2 | G1 (hook de movimento) | ☐ pendente | G0: confirmação da carta |
+| T43 | `FRAUDE_SUJA` | M-17 | P2 | T12/T13 (combate de tripulação) | ☐ pendente | ⛔ G0: `pagamento-12-ouros,empate-sem-vencedor`; aguarda T12/T13 |
+| T44 | `COLONOS_EM_PERIGO` | M-18 | P2 | T12/T13 | ☐ pendente | G0: confirmação da carta; aguarda T12/T13 |
+| T45 | `LILLY_LIVRE` | M-20 | P2 | T12/T13 | ☐ pendente | G0: confirmação da carta; aguarda T12/T13 |
+
+### Onda 7 — Missões: porto, carga e comércio
+
+| Ordem | Efeito | Cartas | Prio | Depende de | Estado | Evidência / Pendência |
+|---:|---|---|---:|---|---|---|
+| T46 | `O_PAI_DA_DESCULPA` | M-04 | P2 | T30/T31 (hook de ação de porto) | ☐ pendente | G0: confirmação da carta; aguarda T30/T31 |
+| T47 | `CONTRABANDO_DE_ARMAS` | M-05 | P2 | G1 (carga/capacidade) | ☐ pendente | G0: confirmação da carta |
+| T48 | `CARGA_PRECIOSA` | M-19 | P2 | T47 (carga/capacidade) | ☐ pendente | G0: confirmação da carta; aguarda T47 |
+| T49 | `TRANSPORTE_DE_PRISIONEIRO` | M-22 | P2 | G1 (saída de porto/especialista) | ☐ pendente | G0: confirmação da carta |
+| T50 | `CONTRATADOR_DE_NAVIO` | M-21 | P2 | T32 (hook de venda) | ☐ pendente | G0: confirmação da carta; aguarda T32 |
+| T51 | `O_PERITO` | M-25 | P2 | T32 (hook de venda) | ☐ pendente | G0: confirmação da carta; aguarda T32 |
+
+## Portões G0 — decisões de catálogo
+
+| Pendência | Cartas | Bloqueia | Estado |
+|---|---|---|---|
+| `efeito-impresso-repeticao-navegacao` | G-63 | T04 | ✅ resolvida (manual, §Especialistas: Andrew Cobb é Carpinteiro; reparo de fim de turno) |
+| `teste-gatilho,restricoes,classificacao-individual,excecoes-locais,direitos` | MOD-13..16 | T01, T02 | ✅ resolvida (manual: Canhões giratórios e Armas de longo alcance descritos na orquestração) |
+| `um-ou-todos-impactos-tripulacao` | G-17, G-18, G-21 | T12 | ☐ aberta |
+| `limites,encadeamento` | G-28, G-30 | T14 | ☐ aberta |
+| `bonus-por-venda-ou-carga` (e `negacao-duvidosa`, identidade) | G-55, G-56 | T33 | ☐ aberta |
+| `frequencia-repeticao,alcance-imunidade` | G-67, G-68 | T26 | ☐ aberta |
+| `cada-vez-multiplos-impactos` | G-69, G-70 | T15 | ☐ aberta |
+| `limiar,impossibilidade-pagamento` | G-05, G-09 | T34 | ☐ aberta |
+| `pagamento-12-ouros,empate-sem-vencedor` | M-17 | T43 | ☐ aberta |
+| `confirmacao-pendente` de MISSÃO | M-01, M-03..25 | T35–T51 | ☐ aberta (fechar dentro de cada subtarefa ou registrar bloqueio) |
+
+## Decisões tomadas
+
+| ID | Data | Decisão | Motivo | Impacto |
+|---|---|---|---|---|
+| D-01 | 2026-12-27 | `CARTA-GLORIA-63` (Andrew Cobb) é Carpinteiro (`MESTRE_CARPINTEIRO`), não Mestre em velejar | Manual do jogo (§Especialistas: 8 tipos, dois de cada; 58/59 são os dois Mestres em velejar) | T04 entregue sem depender de T03; catálogo/carta 63 corrigidos |
+| D-02 | 2026-12-27 | `CANHOES_GIRATORIOS`: antes do Combate de Tripulação no mar, 2 dados, 1 impacto em TRIPULACAO independente dos sucessos e de quem iniciou a abordagem; fora de ataque mercante | Manual do jogo | T01; estado do efeito em domínio via hook de abordagem |
+| D-03 | 2026-12-27 | `ARMAS_DE_LONGO_ALCANCE`: antes da 1ª rodada naval, 1 dado por Canhão, 1 impacto por sucesso; Tiro de Corrente e Tiros de Estilhaços banidos contra o portador; fora de ataque mercante | Manual do jogo | T02; impactos antecipados enfileirados pela máquina de combate naval |
+| D-04 | 2026-12-27 | Commit local ao concluir cada subtarefa (`Tnn:`/`F0.n:`), incluindo atualização de status na orquestração | Padrão observado nas entregas F0.2–T04 | Todas as tarefas |
+
+## Decisões em aberto
+
+| ID | Pergunta | Quando decidir | Estado |
+|---|---|---|---|
+| A-01 | `G1` é citado por quase todas as tarefas em "Depende de", mas não está definido na orquestração (só G0 e F0 existem). Presumido atendido por F0; confirmar com o usuário se representa outro portão | antes de concluir o planejamento da Onda 2 | aberta |
+| A-02 | As pendências G0 da tabela acima (`um-ou-todos-impactos-tripulacao`, `limites,encadeamento`, `bonus-por-venda-ou-carga`, `frequencia-repeticao,alcance-imunidade`, `cada-vez-multiplos-impactos`, `limiar,impossibilidade-pagamento`, `pagamento-12-ouros,empate-sem-vencedor`) | antes de delegar a tarefa bloqueada correspondente | abertas |
+| A-03 | Pendências `confirmacao-pendente` das cartas de MISSÃO | dentro de cada subtarefa T35–T51 | abertas |
+
+## Descobertas
+
+- **G1 não definido:** a orquestração só define G0 (catálogo) e F0 (fundação),
+  mas as colunas "Depende de" de quase todas as tarefas citam `G1`. Foi tratado
+  como "fundação F0 concluída" (F0.1–F0.5 já estão ✅), sem portão adicional.
+- **Base de estratégias já existente (do plano de efeitos, Fase 4):** as
+  estratégias GLORIA já existem em
+  `mermar-core/.../dominio/efeito/gloria/` (ex.: `Neblina.java`,
+  `PresaFacil.java`, `TiroFrouxo.java`), registradas no `RegistroEfeitos`;
+  as cartas do plano de pendências evoluem essas estratégias para os novos
+  contratos de capacidade de F0.4.
+- **Estratégias de especialista (do plano de efeitos):** `MestreEmVelejar` já
+  registrado; `MestreCarpinteiro` existe desde a Fase 4 e foi desbloqueado em
+  T04 (removido bloqueio).
+- **Contratos entregues por F0.4** (reutilizáveis nas próximas ondas):
+  `EfeitoInicioCombate` (momentos `ANTES_PRIMEIRA_RODADA_NAVAL`,
+  `ANTES_COMBATE_TRIPULACAO`; proteções `ARMAS_LONGO_ALCANCE`, `ACAO_COMBATE`,
+  `ICONE_LIVRE`), `EfeitoReacaoImpacto`, `EfeitoMitigacaoAtaqueMercante`,
+  `EfeitoVenda`, `EfeitoPosBatalha`, `EfeitoReacaoTeste`, `EfeitoImunidade`,
+  contratos de especialista/modificação e hooks de missão
+  (`aoEntrarEmZonaMaritima`, `aoTerminarAcaoPorto`, `aoSairDoPorto`,
+  `prioridadeEncontroPirata`, `capacidadeCargaMissao`).
+- **Hook de disparo antecipado (T02):** `MaquinaCombateNaval` /
+  `prepararCombateNaval` usam `enfileirarImpactosAntecipados` para os impactos
+  antes da 1ª rodada; o bloqueio por Neblina (T05) deve se conectar aí.
+- **Flags mortas removidas em F0.2:** `exploracaoHabilAtiva`,
+  `neblinaCombateAtiva`, `navioComHistoriaAtivo` (não há mais leitor/escritor
+  em `EfeitosPersistentes`/`Partida`); cartas correspondentes (Neblina,
+  Exploração hábil, Navio com uma história) passam a guardar estado no
+  domínio do combate/ataque/missão.
+- **`cartas.xml` ajustado** para MODIFICACAO-13..16 (catálogo/descrição) e
+  CARTA-GLORIA-63 (efeito Carpinteiro), com testes `CatalogoTest`/
+  `CatalogoSessao04Test` atualizados.
+- **Pendências de catálogo resolvidas** (ver tabela G0) refletidas nos arquivos
+  das cartas correspondentes.
+
+## Bloqueios e perguntas abertas
+
+- **[A-01 — 2026-12-27]** `G1` referenciado nas dependências não definido na
+  orquestração. Evidência: grep em `00-orquestracao.md` só encontra `G0` e
+  `F0`. Pergunta: `G1` é sinônimo de F0/fundação ou existe um portão real a
+  checar? Opções: (a) remover a menção a G1 na orquestração (assumir F0);
+  (b) definir G1 explicitamente. Impacto: só documental enquanto F0 está ✅.
+- **[G0 T12 — 2026-12-27]** `um-ou-todos-impactos-tripulacao` em aberto:
+  o cancelamento na carta de ataque mercante atinge um ou todos os impactos de
+  tripulação? Afeta T12.
+- **[G0 T14 — 2026-12-27]** `limites,encadeamento` em aberto: limite de novos
+  impactos de `RECARGA_RAPIDA` e se impactos gerados podem encadear. Afeta T14.
+- **[G0 T15 — 2026-12-27]** `cada-vez-multiplos-impactos` em aberto: repetição
+  de localização por acerto, por impacto ou por batalha? Inclui Puas? Afeta T15.
+- **[G0 T26 — 2026-12-27]** `frequencia-repeticao,alcance-imunidade` em aberto:
+  frequência do dado repetido em Rastrear e alcance da imunidade a
+  Neblina/Escolta. Afeta T26.
+- **[G0 T33 — 2026-12-27]** `bonus-por-venda-ou-carga` em aberto: bônus de +2
+  ouros do Comissário por venda ou por carga? Afeta T33.
+- **[G0 T34 — 2026-12-27]** `limiar,impossibilidade-pagamento` em aberto:
+  confirmar limiar de 12 ouros e consequência de não conseguir pagar 5. Afeta T34.
+- **[G0 T43 — 2026-12-27]** `pagamento-12-ouros,empate-sem-vencedor` em aberto:
+  os 12 ouros são exibidos ou debitados? O que ocorre no empate? Afeta T43.
+- **[G0 MISSÃO — 2026-12-27]** pendências `confirmacao-pendente` das cartas
+  01, 03..25: fechar dentro de cada subtarefa T35–T51 (ou registrar bloqueio
+  específico).
+
+Formato ao registrar:
+
+- **[BLOQUEIO TNN — AAAA-MM-DD]** descrição, evidência, pergunta objetiva,
+  opções consideradas, impacto de cada opção.
+
+## Handoff para a próxima subtarefa
+
+- **Próxima tarefa: T05 — `NEBLINA`** ([CARTA-GLORIA-12](./carta-gloria-12-neblina.md),
+  [CARTA-GLORIA-36](./carta-gloria-36-neblina.md)), Onda 2, P0.
+- **Dependências:** T02 ✅ (hook `prepararCombateNaval`/
+  `enfileirarImpactosAntecipados`); G1 inexistente (assumido atendido por F0,
+  ver A-01). **Sem pendência G0 para T05.**
+- **Ler primeiro:** [README.md](./README.md) (Arquitetura transversal),
+  [00-orquestracao.md](./00-orquestracao.md) (§T05 e §7 regras),
+  [carta-gloria-12-neblina.md](./carta-gloria-12-neblina.md),
+  [carta-gloria-36-neblina.md](./carta-gloria-36-neblina.md),
+  `docs/relatorio-cartas-efeitos-nao-implementados.md` (só a linha/ seção
+  NEBLINA).
+- **Código inicial:** `mermar-core/.../dominio/efeito/gloria/Neblina.java`
+  (esqueleto atual só devolve `neblinaAtiva=true`),
+  `dominio/efeito/EfeitoInicioCombate.java` (contrato pronto),
+  `dominio/efeito/EfeitoMitigacaoAtaqueMercante.java`,
+  `dominio/efeito/modificacao/ArmasDeLongoAlcance.java`,
+  `dominio/combate/MaquinaCombateNaval.java` (rodada/impactos antecipados),
+  `dominio/combate/EstadoCombateNaval.java`,
+  `dominio/combate/AtaqueMercante.java`,
+  `dominio/Partida.java` (fluxo de combate e ataque mercante),
+  plugin: `TelaCombate.java`, `TelaAtaqueMercante.java`,
+  `AjudaContextual.java`, `RotulosMapa.java`.
+- **Escopo esperado (da carta):**
+  1. Estado por combate/jogador da ação escolhida na 1ª rodada (substituir a
+     flag morta; limpar em `finalizarCombateAtual`/fim do ataque).
+  2. `Neblina` implementa `EfeitoInicioCombate` (momento
+     `ANTES_PRIMEIRA_RODADA_NAVAL`, proteção `ARMAS_LONGO_ALCANCE` e
+     `ACAO_COMBATE`) e bloqueia armas de longo alcance contra o portador.
+  3. No ataque mercante, janela de ícones livres (`carta@LOCAL`/`carta@FUGA`)
+     via `EfeitoMitigacaoAtaqueMercante`/`EfeitoIconeMercante` (avaliar nome),
+     marcando o ícone ignorado no resumo.
+  4. UI (`TelaCombate`/`TelaAtaqueMercante`), ajuda e textos de resolução.
+- **Validação:** `mvn -B -pl mermar-core test` e
+  `mvn -B -pl plugin-mermar -am test`; critérios de aceite na seção 5 das
+  cartas 12/36.
+- **Ao concluir:** marcar `☐` → `✅` em `00-orquestracao.md` (T05) e anexar
+  entrada em "Registro de execução" abaixo, com commit local.
+
+## Registro de execução
+
+Entradas append-only, uma por subtarefa, no formato abaixo.
+
+### [2026-12-27] F0.1 — Linha de base
+
+- Objetivo: registrar estado inicial das suítes antes de qualquer mudança.
+- Alterações (arquivos): nenhuma (registro em `00-orquestracao.md`).
+- Comandos/testes e resultado: `mvn -B -pl mermar-core test` e
+  `mvn -B -pl plugin-mermar -am test` → suítes verdes, sem falhas
+  pré-existentes.
+- Decisões tomadas: nenhuma.
+- Pendências/riscos: nenhuma.
+- Próximo passo: F0.2.
+
+### [2026-12-27] F0.2 — Estado persistente
+
+- Objetivo: remover/converter flags mortas de `EfeitosPersistentes` e
+  padronizar estado por combate/batalha/ataque/missão.
+- Alterações (arquivos): `dominio/estado/EfeitosPersistentes.java` (removeu
+  `exploracaoHabilAtiva`, `neblinaCombateAtiva`, `navioComHistoriaAtivo` e
+  setter), `dominio/Partida.java`, `dominio/efeito/ContextoEfeitoGloria.java`,
+  `dominio/efeito/contexto/ContextoEfeitoPartida.java`,
+  `dominio/efeito/gloria/{ExploracaoHabil,NavioComUmaHistoria,Neblina}.java`,
+  `EfeitosPersistentesTest.java`.
+- Comandos/testes e resultado: `EfeitosPersistentesTest` (consumo único) passou;
+  suítes verdes no commit `af0c2c1`.
+- Decisões tomadas: nenhuma decisão de catálogo; remoção de estado morto.
+- Pendências/riscos: nenhuma flag sem leitor restante.
+- Próximo passo: F0.3.
+
+### [2026-12-27] F0.3 — Decisões e UI genérica
+
+- Objetivo: criar fundação de decisões reativas de glória com dados
+  selecionáveis, diálogos genéricos e abertura automática no controller.
+- Alterações (arquivos): `dominio/decisao/ContinuacaoDecisao.java`
+  (`ContinuacaoGloriaReativa`, prefixo `GLORIA_REATIVA_`),
+  `DadosEscolhaGloria.java` (`dadosSelecionados`), `dominio/Partida.java`,
+  `ContextoEfeitoGloria.java`/`ContextoEfeitoPartida.java`; plugin:
+  `PainelDecisaoGloria.java`, `DialogoDecisaoGloria.java`,
+  `PainelEscolhaNpc.java`, `DialogoEscolhaNpc.java`, `TelaResolucaoGloria.java`
+  (`dadosSelecionaveis`), `MermarTelaController.java`.
+- Comandos/testes e resultado: `DecisaoReativaGloriaTest`,
+  `PainelDecisaoGloriaTest`, `TelaResolucaoGloriaTest`; suítes verdes no
+  commit `35b85fe`.
+- Decisões tomadas: prefixo de continuação `GLORIA_REATIVA_` para distinguir a
+  decisão reativa de glória.
+- Pendências/riscos: nenhuma.
+- Próximo passo: F0.4.
+
+### [2026-12-27] F0.4 — Contratos de capacidade
+
+- Objetivo: preparar contratos de capacidade para início de combate, reação a
+  impacto, mitigação no ataque mercante, efeito de venda, pós-batalha, reação a
+  teste/Rastrear, imunidade e hooks de missão.
+- Alterações (arquivos): `dominio/efeito/EfeitoInicioCombate.java`,
+  `EfeitoReacaoImpacto.java`, `EfeitoMitigacaoAtaqueMercante.java`,
+  `EfeitoVenda.java`, `EfeitoPosBatalha.java`, `EfeitoReacaoTeste.java`,
+  `EfeitoImunidade.java`, `EfeitoMissao.java`; `dominio/efeito/especialista/`
+  (`EfeitoPosBatalhaEspecialista`, `EfeitoReacaoTesteEspecialista`,
+  `EfeitoVendaEspecialista`, `ImunidadeEfeitoEspecialista`);
+  `dominio/efeito/modificacao/` (`DisparoAntesPrimeiraRodadaModificacao`,
+  `EfeitoCombateAbordagemModificacao`); `ContratosCapacidadeTest.java`.
+- Comandos/testes e resultado: `ContratosCapacidadeTest`; suítes verdes no
+  commit `828b9ff`.
+- Decisões tomadas: contratos sem estado; estado temporário fica no domínio do
+  combate/ataque/missão.
+- Pendências/riscos: nenhuma.
+- Próximo passo: F0.5.
+
+### [2026-12-27] F0.5 — Ajuda e nomes
+
+- Objetivo: humanizar nomes de opções/cartas nas telas novas e atualizar a
+  ajuda dos tópicos novos.
+- Alterações (arquivos): plugin `AjudaContextual.java` (tópico de decisão
+  reativa), `CartasCatalogo.java`, `CartasJogadorPanel.java`,
+  `DialogoDecisaoGloria.java`, `PainelDecisaoGloria.java` (opções via
+  `RotulosMapa`, selo de especialista humanizado); testes
+  `AjudaContextualTest`, `PainelDecisaoGloriaTest`.
+- Comandos/testes e resultado: suítes verdes no commit `c0e6d29`.
+- Decisões tomadas: nenhuma.
+- Pendências/riscos: nenhuma.
+- Próximo passo: Onda 1 (T01).
+
+### [2026-12-27] T01 — CANHOES_GIRATORIOS
+
+- Objetivo: registrar modificação `CANHOES_GIRATORIOS` e gerar impacto em
+  TRIPULACAO antes do combate de tripulação na abordagem.
+- Alterações (arquivos): `dominio/efeito/modificacao/CanhoesGiratorios.java`
+  (novo), `RegistroModificacoes.java`, `TipoModificacao.java`,
+  `dominio/Partida.java` (hook em `iniciarCombateTripulacaoPorAbordagem`),
+  `cartas.xml` (MOD-13/14), `CanhoesGiratoriosTest.java` (novo),
+  `CatalogoTest`, `ContratosCapacidadeTest`, `RegistroModificacoesTest`,
+  arquivos das cartas MOD-13/14.
+- Comandos/testes e resultado: `CanhoesGiratoriosTest` e atualizados; suítes
+  verdes no commit `75ed581`.
+- Decisões tomadas: G0 resolvida pelo manual (2 dados, 1 impacto em TRIPULACAO
+  independente dos sucessos e de quem iniciou a abordagem; sem ataque
+  mercante) — D-02.
+- Pendências/riscos: nenhuma.
+- Próximo passo: T02.
+
+### [2026-12-27] T02 — ARMAS_DE_LONGO_ALCANCE
+
+- Objetivo: registrar modificação e disparar antes da primeira rodada naval.
+- Alterações (arquivos): `dominio/efeito/modificacao/ArmasDeLongoAlcance.java`
+  (novo), `RegistroModificacoes.java`, `TipoModificacao.java`,
+  `dominio/combate/MaquinaCombateNaval.java`
+  (`enfileirarImpactosAntecipados`), `dominio/Partida.java`
+  (`prepararCombateNaval`), `cartas.xml` (MOD-15/16),
+  `ArmasDeLongoAlcanceTest.java` (novo), `CatalogoTest`,
+  `ContratosCapacidadeTest`, `RegistroModificacoesTest`, arquivos das cartas
+  MOD-15/16.
+- Comandos/testes e resultado: `ArmasDeLongoAlcanceTest` e atualizados; suítes
+  verdes no commit `d1da83b`.
+- Decisões tomadas: G0 resolvida pelo manual (1 dado por Canhão, 1 impacto por
+  sucesso; Tiro de Corrente e Tiros de Estilhaços banidos; sem ataque
+  mercante) — D-03.
+- Pendências/riscos: o bloqueio por Neblina (T05) deve se conectar ao hook de
+  disparo antecipado.
+- Próximo passo: T03.
+
+### [2026-12-27] T03 — MESTRE_EM_VELEJAR
+
+- Objetivo: capacidade de rerrolar dados de Navegação (1/batalha) com janela
+  reutilizável por especialista.
+- Alterações (arquivos): `dominio/efeito/especialista/
+  EfeitoCombateEspecialista.java` (novo), `MestreEmVelejar.java` (novo),
+  `RegistroEspecialistas.java`, `dominio/combate/EstadoCombateNaval.java`
+  (uso único por batalha), `MaquinaCombateNaval.java`, `AcoesCombateGlobal.java`,
+  `dominio/decisao/ContinuacaoDecisao.java` (continuação
+  `ESPECIALISTA@AGRESSOR/DEFENSOR` e `ESPECIALISTA_NAVEGACAO`),
+  `dominio/Partida.java`, `MestreEmVelejarTest.java` (novo),
+  `RegistroEspecialistasTest.java`; plugin `TelaCombate.java`,
+  `TelaAtaqueMercante.java`, `RotulosMapa.java`.
+- Comandos/testes e resultado: `MestreEmVelejarTest` e atualizados; suítes
+  verdes no commit `c1dcb9a`.
+- Decisões tomadas: uso único por batalha registrado em
+  `EstadoCombateNaval`/`AtaqueMercante`.
+- Pendências/riscos: nenhuma.
+- Próximo passo: T04.
+
+### [2026-12-27] T04 — MESTRE_CARPINTEIRO_ANDREW_COBB
+
+- Objetivo: decidir efeito do texto impresso da carta 63 e desbloquear a
+  estratégia, com teste de catálogo.
+- Alterações (arquivos):
+  `dominio/efeito/especialista/MestreCarpinteiro.java` (desbloqueado),
+  `cartas.xml` (carta 63 corrigida para Carpinteiro),
+  `CatalogoSessao04Test.java` (garante estratégia registrada),
+  `RegistroEspecialistasTest.java` (reparo de Andrew Cobb),
+  `carta-gloria-63-carpinteiro-andrew-cobb.md` (pendência removida),
+  `00-orquestracao.md` (G0 e status T04).
+- Comandos/testes e resultado: `CatalogoSessao04Test`,
+  `RegistroEspecialistasTest`; suítes verdes no commit `a329266`.
+- Decisões tomadas: G0 `efeito-impresso-repeticao-navegacao` resolvida pelo
+  manual — Andrew Cobb é Carpinteiro (`MESTRE_CARPINTEIRO`), não Mestre em
+  velejar (D-01); reparo de fim de turno desbloqueado.
+- Pendências/riscos: nenhuma; T04 não depende de T03 (sobra de texto do
+  planejamento).
+- Próximo passo: T05 — `NEBLINA` (ver "Handoff para a próxima subtarefa").
