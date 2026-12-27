@@ -155,6 +155,21 @@ class TelaCombateTest {
 				.put("visaoPrivada", payload.get("visaoPrivada")).build();
 	}
 
+	private static JsonObject comEventos(JsonObject payload, JsonObject... eventos) {
+		JsonObject publica = payload.getObject("visaoPublica").orElseThrow();
+		JsonObject.Builder novaPublica = JsonObject.builder();
+		for (String chave : publica.keys()) {
+			novaPublica.put(chave, publica.get(chave));
+		}
+		novaPublica.put("eventos", JsonArray.of(eventos));
+		return JsonObject.builder().put("visaoPublica", novaPublica.build())
+				.put("visaoPrivada", payload.get("visaoPrivada")).build();
+	}
+
+	private static JsonObject evento(String acao, String detalhe) {
+		return JsonObject.builder().put("acao", acao).put("detalhe", detalhe).build();
+	}
+
 	private static JToggleButton dado(Container painel, String nome) {
 		for (Component componente : painel.getComponents()) {
 			if (componente instanceof JToggleButton botao && nome.equals(botao.getName())) {
@@ -394,10 +409,59 @@ class TelaCombateTest {
 	}
 
 	@Test
+	void registroDoCombateMostraApenasEventosDoCombateComTextosAmigaveis() {
+		TelaCombate tela = tela(new ArrayList<>(), new ArrayList<>());
+		JsonObject base = payload("AGRESSOR", true, false, "COMBATE_DECLARACAO_1",
+				List.of("ATIRAR"), List.of(), "J1", "", null);
+		JsonObject com = comEventos(base,
+				evento("HABILIDADE_CAPITAO",
+						"Habilidade do capitão ENTRAR_EM_QUALQUER_PORTO_COM_TESTE_INFLUENCIA: teste de INFLUENCIA aprovado para aportar em P13"),
+				evento("COMBATE_INICIO", "Combate naval entre J1 (agressor) e J2 (defensor)"),
+				evento("COMBATE_DECLARACAO", "J1 declarou ATIRAR; J2 declarou FUGIR"),
+				evento("HABILIDADE_CAPITAO",
+						"Habilidade do capitão MUDAR_LOCAL_IMPACTO_UMA_VEZ_POR_BATALHA: impacto recebido de J1 mudou de CASCO para TRIPULACAO"),
+				evento("COMBATE_ARMA_ESPECIAL",
+						"Arma especial CARTA-ARMA_ESPECIAL-01 usada por J2: sucessos direcionados a MASTROS"),
+				evento("COMBATE_FINALIZADO", ""));
+
+		tela.iniciar(ModelosTeste.visao(com));
+
+		List<String> registro = tela.eventosRegistro();
+		assertEquals(5, registro.size());
+		assertTrue(registro.contains("Combate naval entre Denis (agressor) e Sikuma (defensor)"));
+		assertTrue(registro.contains("Denis declarou ATIRAR; Sikuma declarou FUGIR"));
+		assertTrue(registro.contains(
+				"Habilidade de Capitão (Mudar local do impacto): impacto recebido de Denis mudou de Casco para Tripulação"));
+		assertTrue(registro.contains(
+				"Arma especial Ganchos usada por Sikuma: sucessos direcionados a Velame"));
+		assertTrue(registro.contains("Finalizado"));
+		assertFalse(registro.stream().anyMatch(texto -> texto.contains("ENTRAR_EM_QUALQUER_PORTO_COM_TESTE_INFLUENCIA")));
+		assertFalse(registro.stream().anyMatch(texto -> texto.contains("CARTA-ARMA_ESPECIAL-01")));
+	}
+
+	@Test
+	void registroDoCombateHumanizaHabilidadeDeAporte() {
+		TelaCombate tela = tela(new ArrayList<>(), new ArrayList<>());
+		JsonObject base = payload("AGRESSOR", true, false, "COMBATE_DECLARACAO_1",
+				List.of("ATIRAR"), List.of(), "J1", "", null);
+		JsonObject com = comEventos(base,
+				evento("COMBATE_INICIO", "Combate naval entre J1 (agressor) e J2 (defensor)"),
+				evento("HABILIDADE_CAPITAO",
+						"Habilidade do capitão ENTRAR_EM_QUALQUER_PORTO_COM_TESTE_INFLUENCIA: teste de INFLUENCIA aprovado para aportar em P13"));
+
+		tela.iniciar(ModelosTeste.visao(com));
+
+		assertEquals(List.of("Combate naval entre Denis (agressor) e Sikuma (defensor)",
+				"Habilidade de Capitão: Teste de Influência aprovado para aportar em P13"),
+				tela.eventosRegistro());
+	}
+
+	@Test
 	void pintaTelaAtivaEEncerradaSemErro() {
 		TelaCombate ativa = tela(new ArrayList<>(), new ArrayList<>());
 		ativa.iniciar(ModelosTeste.visao(payloadCombateGanchos()));
 		pintar(ativa, 1180, 760);
+		pintar(ativa, 1080, 757);
 		pintar(ativa, 640, 480);
 
 		TelaCombate encerrada = tela(new ArrayList<>(), new ArrayList<>());

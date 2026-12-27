@@ -68,7 +68,7 @@ mvn -B clean verify
 
 # Empacotar o plugin
 mvn clean package -DskipTests
-# gera plugin-mermar/target/plugin-mermar-0.0.11.jar
+# gera plugin-mermar/target/plugin-mermar-0.0.12.jar
 ```
 
 Os testes de rede/API rodam por módulo: `nexusmod-network-api` (contrato em
@@ -112,12 +112,12 @@ identidade.
 
 | Módulo | Conteúdo | Dependências de compilação | Artefato |
 |---|---|---|---|
-| `mermar-core` | domínio, aplicação/casos de uso, fluxo, rota, previsões, apresentação neutra, catálogo e `CatalogoXml` | somente JDK (`java.base` e `java.xml`); JUnit em `test` | `mermar-core-0.0.11.jar` e `mermar-core-0.0.11-tests.jar` |
-| `nexusmod-network-api` | contratos neutros de sala/sessão/mensagem/eventos, versão da API e testes de contrato em memória | somente JDK; JUnit em `test` | `nexusmod-network-api-0.0.11.jar` (incorporado por shade no JAR do plugin Mermar) |
-| `nexusmod-network-rpc` | ponte RPC sobre `EventBus` (`PluginRpcRequest`/`PluginRpcResponse`/`PluginNotification`) | `nexusmod-network-api`, `nexusmod-api` | `nexusmod-network-rpc-0.0.11.jar` (incorporado por shade no JAR do plugin Mermar) |
-| `plugin-nexusmod-network` | provedor genérico: TCP/WebSocket/gateway, heartbeat, salas, reconexão, publicação zrok opcional | `nexusmod-network-api`, `nexusmod-network-rpc`, `nexusmod-api`, `slf4j-api` (`provided`) | `plugin-nexusmod-network-0.0.11.jar` (módulo mantido para publicação futura como plugin independente; incorporado por shade no plugin Mermar) |
-| `mermar-rede-adapter` | protocolo Mermar em payload opaco, `ServidorPartida`/`ClientePartida`, `SessaoRede`, `BarramentoRede`, adaptadores de protocolo e porta remota | `nexusmod-network-api`, `mermar-core`, `nexusmod-api`, `slf4j-api` (`provided`) | `mermar-rede-adapter-0.0.11.jar` (sombreado no JAR do plugin Mermar) |
-| `plugin-mermar` | views Swing/Java2D, controllers e adaptadores de borda, providers PF4J, recursos de arte | `mermar-core`, `mermar-rede-adapter`, `nexusmod-network-api`, `nexusmod-network-rpc`, `plugin-nexusmod-network`, `nexusmod-api`; `slf4j-api` e `flatlaf` (`provided`) | `plugin-mermar-0.0.11.jar` (shade incorpora core, adaptador, provedor de rede e API/RPC neutros, sem APIs do host) |
+| `mermar-core` | domínio, aplicação/casos de uso, fluxo, rota, previsões, apresentação neutra, catálogo e `CatalogoXml` | somente JDK (`java.base` e `java.xml`); JUnit em `test` | `mermar-core-0.0.12.jar` e `mermar-core-0.0.12-tests.jar` |
+| `nexusmod-network-api` | contratos neutros de sala/sessão/mensagem/eventos, versão da API e testes de contrato em memória | somente JDK; JUnit em `test` | `nexusmod-network-api-0.0.12.jar` (incorporado por shade no JAR do plugin Mermar) |
+| `nexusmod-network-rpc` | ponte RPC sobre `EventBus` (`PluginRpcRequest`/`PluginRpcResponse`/`PluginNotification`) | `nexusmod-network-api`, `nexusmod-api` | `nexusmod-network-rpc-0.0.12.jar` (incorporado por shade no JAR do plugin Mermar) |
+| `plugin-nexusmod-network` | provedor genérico: TCP/WebSocket/gateway, heartbeat, salas, reconexão, publicação zrok opcional | `nexusmod-network-api`, `nexusmod-network-rpc`, `nexusmod-api`, `slf4j-api` (`provided`) | `plugin-nexusmod-network-0.0.12.jar` (módulo mantido para publicação futura como plugin independente; incorporado por shade no plugin Mermar) |
+| `mermar-rede-adapter` | protocolo Mermar em payload opaco, `ServidorPartida`/`ClientePartida`, `SessaoRede`, `BarramentoRede`, adaptadores de protocolo e porta remota | `nexusmod-network-api`, `mermar-core`, `nexusmod-api`, `slf4j-api` (`provided`) | `mermar-rede-adapter-0.0.12.jar` (sombreado no JAR do plugin Mermar) |
+| `plugin-mermar` | views Swing/Java2D, controllers e adaptadores de borda, providers PF4J, recursos de arte | `mermar-core`, `mermar-rede-adapter`, `nexusmod-network-api`, `nexusmod-network-rpc`, `plugin-nexusmod-network`, `nexusmod-api`; `slf4j-api` e `flatlaf` (`provided`) | `plugin-mermar-0.0.12.jar` (shade incorpora core, adaptador, provedor de rede e API/RPC neutros, sem APIs do host) |
 | `consumidor-teste` | prova de reutilização do núcleo sem plugin/host/rede | `mermar-core` + JUnit (`test`) | projeto Maven independente, fora do reator |
 | `consumidor-rede-teste` | consumidor independente da API genérica com dois formatos de payload opaco | `nexusmod-network-api` + JUnit (`test`) | projeto Maven independente, fora do reator |
 
@@ -502,7 +502,7 @@ PortaPartida ──(local)  AdaptadorPartidaLocal ──▶ ServicoPartida ─�
 # O núcleo compila e testa isoladamente, sem host/Swing/rede
 mvn -B -f mermar-core/pom.xml clean test
 mvn -B -f mermar-core/pom.xml dependency:tree
-jdeps --ignore-missing-deps --multi-release 25 -summary mermar-core/target/mermar-core-0.0.11.jar
+jdeps --ignore-missing-deps --multi-release 25 -summary mermar-core/target/mermar-core-0.0.12.jar
 # ⇒ somente java.base e java.xml; sem nexusmod-api/slf4j/Swing/PF4J/rede
 grep -R "com.dsg.nexusmod.json\|javax.swing\|java.awt\|org.pf4j\|java.net\|org.slf4j" \
   mermar-core/src/main/java || echo "sem imports proibidos no núcleo"
@@ -524,7 +524,7 @@ O JAR do núcleo pode ser consumido como dependência Maven normal (o exemplo
 <dependency>
   <groupId>com.dsg.nexusmod</groupId>
   <artifactId>mermar-core</artifactId>
-  <version>0.0.11</version>
+  <version>0.0.12</version>
 </dependency>
 ```
 
@@ -594,7 +594,7 @@ mvn -B -q -pl mermar-core -am install -DskipTests
 mvn -B -f consumidor-teste/pom.xml clean test
 ```
 
-O script também imprime o classpath resolvido (somente `mermar-core-0.0.11.jar`
+O script também imprime o classpath resolvido (somente `mermar-core-0.0.12.jar`
 e JUnit, em escopo de teste) e o SHA-256 do JAR do núcleo. Este consumidor é
 uma prova de reutilização da biblioteca; não é o plugin nem declara cobertura
 completa das regras do jogo base.
@@ -635,7 +635,7 @@ desinstalado.
 
 ```bash
 mvn clean package -DskipTests
-cp plugin-mermar/target/plugin-mermar-0.0.11.jar \
+cp plugin-mermar/target/plugin-mermar-0.0.12.jar \
    ../NexusMod/dist/target/NexusMod-app/plugins/
 ```
 
@@ -671,10 +671,10 @@ valida `plugin.version` contra a tag, compila o plugin, gera o site com
 
 ```bash
 mvn clean package -DskipTests
-python3 scripts/gerar-site.py --jar plugin-mermar/target/plugin-mermar-0.0.11.jar \
+python3 scripts/gerar-site.py --jar plugin-mermar/target/plugin-mermar-0.0.12.jar \
   --properties plugin-mermar/target/classes/plugin.properties --output site
-git tag v0.0.11
-git push origin main v0.0.11
+git tag v0.0.12
+git push origin main v0.0.12
 ```
 
 O plugin está cadastrado no catálogo central (`plugins.xml` em
@@ -1016,14 +1016,18 @@ O plugin Mermar possui nove telas no grupo `Mermar`:
     agressor, o defensor e o controlador do NPC (espectadores continuam no
     mapa). O cabeçalho pintado mostra a zona, a rodada, a fase (`DECLARACAO`,
     `GANCHOS`, `IMPACTOS` etc.) e o papel do jogador (**AGRESSOR**,
-    **DEFENSOR** ou **CONTROLADOR_NPC**); a mesa traz os dois navios com
-    sprites, casco/velame/tripulação/canhões/carga atuais, declarações da
-    rodada, teste de Navegação com os dados e resultado da última rodada; a
-    coluna da esquerda lista as opções legais da decisão `COMBATE_*` (Atirar,
-    Abordar, Fugir, puas, ganchos, habilidades, local do impacto, arma especial,
-    casco reforçado) e permite marcar dados específicos (`dados` no
-    `RESOLVER_DECISAO`) quando a decisão aceita seleção; a coluna da direita
-    mostra os impactos aplicados e o registro público do combate. Enquanto a
+    **DEFENSOR** ou **CONTROLADOR_NPC**); a mesa traz os dois navios lado a
+    lado com sprites, retrato do capitão no card, navegação e manobra junto da
+    identificação/ilustração e barras de casco/velame/tripulação/canhões/carga
+    atuais, além de declarações da rodada, teste de Navegação com os dados e
+    resultado da última rodada; a coluna da esquerda lista as opções legais da
+    decisão `COMBATE_*` (Atirar, Abordar, Fugir, puas, ganchos, habilidades,
+    local do impacto, arma especial, casco reforçado), permite marcar dados
+    específicos (`dados` no `RESOLVER_DECISAO`) quando a decisão aceita seleção
+    e traz abaixo os botões **CONFIRMAR** e **OCULTAR / VOLTAR AO MAPA**; a
+    coluna da direita mostra o feedback, os impactos aplicados e o registro
+    público do combate (com códigos internos de habilidades, locais e cartas
+    traduzidos para texto legível e apenas eventos do combate atual). Enquanto a
     decisão é do adversário a tela aguarda com o botão principal desabilitado
     (**AGUARDANDO <jogador>**); a visão pública do combate
     (`visaoPublica.combate`) passa a trazer `numero`, `fase`, `papel`,
@@ -1279,8 +1283,9 @@ Além dos testes de domínio das fases 01–13, a fase 14 acrescentou:
 - `TelaCombateTest` — decisão de declaração do agressor com opções e envio de
   `RESOLVER_DECISAO`, aguardo do defensor sem poder confirmar, seleção de dados
   em `COMBATE_GANCHOS`, troca de decisão para `COMBATE_LOCAL` com rótulo do
-  local, resultado encerrado com retorno ao tabuleiro, ocultar durante combate
-  e pintura headless da tela ativa/encerrada;
+  local, resultado encerrado com retorno ao tabuleiro, ocultar durante combate,
+  registro do combate restrito ao combate atual com textos amigáveis
+  (habilidades/locais/cartas) e pintura headless da tela ativa/encerrada;
 - `MermarTelaControllerTest` — abertura automática da tela de combate para
   agressor e defensor (não para espectador), resultado encerrado com retorno
   ao tabuleiro sem reabrir, e ocultar sem reabrir até a próxima decisão;
@@ -1331,7 +1336,7 @@ A refatoração MVC acrescentou ainda cobertura neutra no núcleo
 como única exceção) e `RegistroEfeitosTest` (conteúdo dos registros RUMOR,
 GLORIA, EVENTO e MISSÃO, consulta genérica `contem`/`efeitoImplementado` e
 concordância com as allow-lists e o catálogo). O consumidor isolado
-`consumidor-teste` roda fora do reator com o JAR `mermar-core-0.0.11.jar` e
+`consumidor-teste` roda fora do reator com o JAR `mermar-core-0.0.12.jar` e
 JUnit, sem plugin, host ou rede; o comando e o resultado estão na seção
 [Arquitetura MVC e consumo da biblioteca](#arquitetura-mvc-e-consumo-da-biblioteca).
 
