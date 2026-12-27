@@ -333,6 +333,12 @@ final class AjudaContextual {
 					• Quando a decisão aceitar dados específicos, selecione os dados que quer repetir; a decisão não avança até você responder.
 					• A tela dedicada de combate mostra o estado dos navios, as fases e o resultado ao final.""";
 		}
+		if (id.startsWith("MERCANTE_GLORIA_MITIGACAO_")) {
+			return """
+					• Mitigação de glória no ataque mercante: Presa fácil rola 1 dado por recompensa existente, até o máximo de 5.
+					• O jogador escolhe os ícones de impacto a ignorar (um por sucesso) e confirma para consumir a carta; sem sucessos, o ataque segue normal.
+					• Um ícone já cancelado por outra carta da janela não pode ser ignorado novamente.""";
+		}
 		if (id.startsWith("MERCANTE_")) {
 			return """
 					• Ataque mercante: o encontro acontece após um Rastrear bem-sucedido contra a ficha de mercador.
@@ -569,6 +575,7 @@ final class AjudaContextual {
 				• Se tiver Rerrolar navegação, selecione a carta e os dados a repetir antes de usar armas ou alterar a carga. Sem seleção, todos os dados são repetidos.
 				• Antes de aplicar os ícones, cartas disponíveis podem cancelar um impacto ou uma fuga: selecione a carta e o ícone, ou continue sem usá-la.
 				• Neblina permite ignorar qualquer ícone disponível (impacto por local ou fuga), que aparece riscado no resumo do ataque.
+				• Presa fácil rola 1 dado por recompensa existente (até 5) e permite ignorar um ícone de impacto por sucesso; a janela mostra os dados e sucessos e você escolhe os ícones. Sem recompensas ou sucessos, o ataque segue normal.
 				• Resolva as decisões na ordem (atacar/desistir, arma especial, operações de carga) até o desfecho.
 				• Vitória ou desistência voltam ao tabuleiro; derrota mantém o relatório inline até você confirmar.""");
 	}

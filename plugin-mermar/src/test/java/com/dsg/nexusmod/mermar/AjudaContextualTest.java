@@ -37,6 +37,8 @@ class AjudaContextualTest {
 				AjudaContextual.EstadoPorto.mar("Z01")));
 		assertTrue(mercante.regra().contains("Neblina"));
 		assertTrue(mercante.regra().contains("riscado"));
+		assertTrue(mercante.regra().contains("Presa fácil"));
+		assertTrue(mercante.regra().contains("até 5"));
 
 		AjudaContextual.Contexto decisao = new AjudaContextual.Contexto(false, false, false,
 				AjudaContextual.Tela.TABULEIRO, null, true, "COMBATE_INICIO_GLORIA_1",
@@ -45,6 +47,19 @@ class AjudaContextualTest {
 		AjudaContextual.Conteudo conteudo = AjudaContextual.para(decisao);
 		assertTrue(conteudo.regra().contains("Neblina"));
 		assertTrue(conteudo.regra().contains("armas de longo alcance"));
+	}
+
+	@Test
+	void decisaoDeMitigacaoDoAtaqueMercanteExplicaPresaFacil() {
+		AjudaContextual.Contexto c = new AjudaContextual.Contexto(false, false, false,
+				AjudaContextual.Tela.TABULEIRO, null, true,
+				com.dsg.nexusmod.mermar.dominio.Partida.DECISAO_MERCANTE_MITIGACAO_GLORIA + "1",
+				"Presa fácil: 2 dado(s) rolado(s); 1 sucesso(s).", false, "", true, true, 3,
+				AjudaContextual.EstadoPorto.mar("Z01"), "J1");
+		AjudaContextual.Conteudo conteudo = AjudaContextual.para(c);
+		assertTrue(conteudo.regra().contains("Presa fácil"), conteudo.regra());
+		assertTrue(conteudo.regra().contains("um por sucesso"), conteudo.regra());
+		assertTrue(conteudo.regra().contains("já cancelado"), conteudo.regra());
 	}
 
 	@Test

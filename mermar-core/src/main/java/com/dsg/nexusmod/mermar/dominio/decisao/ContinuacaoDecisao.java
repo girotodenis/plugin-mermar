@@ -36,7 +36,7 @@ public sealed interface ContinuacaoDecisao
 		ContinuacaoDecisao.ContinuacaoMercanteNacionalidade, ContinuacaoDecisao.ContinuacaoMercanteAtaque,
 		ContinuacaoDecisao.ContinuacaoMercanteGloriaNavegacao, ContinuacaoDecisao.ContinuacaoMercanteArma,
 		ContinuacaoDecisao.ContinuacaoMercanteCarga, ContinuacaoDecisao.ContinuacaoMercanteGloriaIcones,
-		ContinuacaoDecisao.ContinuacaoMercanteManterCarga,
+		ContinuacaoDecisao.ContinuacaoMercanteMitigacaoGloria, ContinuacaoDecisao.ContinuacaoMercanteManterCarga,
 		ContinuacaoDecisao.ContinuacaoCombateInicioGloria,
 		ContinuacaoDecisao.ContinuacaoCombateDeclaracao, ContinuacaoDecisao.ContinuacaoCombatePuas,
 		ContinuacaoDecisao.ContinuacaoCombateGloriaNavegacao, ContinuacaoDecisao.ContinuacaoCombateGloriaDados,
@@ -277,6 +277,10 @@ public sealed interface ContinuacaoDecisao
 
 	/** Continua a escolha de ícones de glória no ataque ao mercante identificado. */
 	record ContinuacaoMercanteGloriaIcones(long identidadeAtaque) implements ContinuacaoDecisao {
+	}
+
+	/** Continua a escolha de ícones da mitigação de glória no ataque identificado. */
+	record ContinuacaoMercanteMitigacaoGloria(long identidadeAtaque) implements ContinuacaoDecisao {
 	}
 
 	/** Continua a decisão de manter a carga no ataque ao mercante identificado. */

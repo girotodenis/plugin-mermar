@@ -250,6 +250,95 @@ class TelaAtaqueMercanteTest {
 		return null;
 	}
 
+	private static int valorFace(String face) {
+		return switch (face) {
+		case "UM" -> 1;
+		case "DOIS" -> 2;
+		case "TRES" -> 3;
+		case "QUATRO" -> 4;
+		default -> 0;
+		};
+	}
+
+	private static JsonObject comMitigacao(JsonObject original, String cartaId, int dadosRolados, int sucessos,
+			List<String> faces) {
+		JsonObject privada = original.getObject("visaoPrivada").orElseThrow();
+		JsonObject decisao = privada.getObject("decisaoPendente").orElseThrow();
+		JsonObject.Builder novaDecisao = JsonObject.builder();
+		for (String chave : decisao.keys()) {
+			novaDecisao.put(chave, decisao.get(chave));
+		}
+		novaDecisao.put("descricao", "Presa fácil: " + dadosRolados + " dado(s) rolado(s); " + sucessos
+				+ " sucesso(s). Escolha os ícones de impacto a ignorar.");
+		JsonArray facesJson = JsonArray.of(faces.stream()
+				.map(face -> (com.dsg.nexusmod.json.JsonValue) JsonObject.builder()
+						.put("face", face)
+						.put("sucesso", face.startsWith("SUCESSO"))
+						.put("valorNumerico", BigDecimal.valueOf(valorFace(face)))
+						.build())
+				.toArray(com.dsg.nexusmod.json.JsonValue[]::new));
+		JsonObject mitigacao = JsonObject.builder()
+				.put("jogador", "J1")
+				.put("carta", cartaId)
+				.put("nome", "Presa fácil")
+				.put("dadosRolados", BigDecimal.valueOf(dadosRolados))
+				.put("sucessos", BigDecimal.valueOf(sucessos))
+				.put("faces", facesJson)
+				.build();
+		JsonObject.Builder novaPrivada = JsonObject.builder();
+		for (String chave : privada.keys()) {
+			novaPrivada.put(chave, privada.get(chave));
+		}
+		novaPrivada.put("decisaoPendente", novaDecisao.build());
+		novaPrivada.put("mitigacaoAtaqueMercante", mitigacao);
+		return JsonObject.builder().put("visaoPublica", original.get("visaoPublica"))
+				.put("visaoPrivada", novaPrivada.build()).build();
+	}
+
+	@Test
+	void janelaDeMitigacaoPresaFacilMostraDadosSucessosESelecaoEEnviaEscolha() {
+		List<EventoJogo> enviados = new CopyOnWriteArrayList<>();
+		TelaAtaqueMercante tela = new TelaAtaqueMercante(CatalogoXml.carregar(), enviados::add, null, () -> { });
+		JsonObject base = payload(Partida.DECISAO_MERCANTE_MITIGACAO_GLORIA + "1",
+				List.of(Partida.OPCAO_NAO_USAR, "CARTA-GLORIA-16@CASCO,MASTROS",
+						"CARTA-GLORIA-16@MASTROS,MASTROS"),
+				ataqueComIgnorados());
+		tela.iniciar(ModelosTeste.visao(comMitigacao(base, "CARTA-GLORIA-16", 3, 2,
+				List.of("SUCESSO_1", "SUCESSO_1", "UM"))));
+
+		assertEquals(Partida.DECISAO_MERCANTE_MITIGACAO_GLORIA + "1", tela.decisaoIdAtual());
+		assertTrue(tela.textoMitigacao().contains("3 dado(s) rolado(s)"), tela.textoMitigacao());
+		assertTrue(tela.textoMitigacao().contains("2 sucesso(s)"), tela.textoMitigacao());
+		assertTrue(tela.textoMitigacao().contains("CAVEIRA"), tela.textoMitigacao());
+		assertTrue(tela.textoFeedback().contains("escolha os ícones de impacto a ignorar"),
+				tela.textoFeedback());
+		assertEquals("Ícones ignorados: Mastros, Fuga", tela.textoIconesIgnorados());
+		assertEquals("CONTINUAR SEM USAR CARTA", tela.botaoPrincipal().getText());
+		tela.selecionarOpcao("CARTA-GLORIA-16@CASCO,MASTROS");
+		assertEquals("USAR CARTA DE GLÓRIA", tela.botaoPrincipal().getText());
+		tela.setSize(1180, 760);
+		tela.doLayout();
+		BufferedImage imagem = new BufferedImage(1180, 760, BufferedImage.TYPE_INT_ARGB);
+		Graphics2D g = imagem.createGraphics();
+		try {
+			tela.paint(g);
+		} finally {
+			g.dispose();
+		}
+		tela.botaoPrincipal().doClick();
+		EventoJogo comando = aguardarComando(enviados,
+				enviado -> "CARTA-GLORIA-16@CASCO,MASTROS".equals(enviado.getString("opcao").orElse("")));
+		assertEquals(Partida.DECISAO_MERCANTE_MITIGACAO_GLORIA + "1",
+				comando.getString("decisaoId").orElse(""));
+		String rotulo = RotulosMapa.rotuloOpcaoDecisao(CatalogoXml.carregar(),
+				"CARTA-GLORIA-16@CASCO,MASTROS");
+		assertTrue(rotulo.contains("PRESA FÁCIL"), rotulo);
+		assertTrue(rotulo.contains("IGNORAR IMPACTOS EM"), rotulo);
+		assertTrue(rotulo.contains("CASCO"), rotulo);
+		assertTrue(rotulo.contains("MASTROS"), rotulo);
+		assertFalse(rotulo.contains("CARTA-GLORIA"), rotulo);
+	}
+
 	@Test
 	void janelaDeGloriaEnviaCartaEDadosSelecionados() {
 		List<EventoJogo> enviados = new CopyOnWriteArrayList<>();

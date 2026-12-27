@@ -15,14 +15,13 @@ Regras:
 
 ## Estado atual
 
-- **Etapa atual:** Onda 2 em andamento (T05 concluída). **Próxima
-  tarefa: T06 — `PRESA_FACIL`** ([CARTA-GLORIA-16](./carta-gloria-16-presa-facil.md),
-  [CARTA-GLORIA-20](./carta-gloria-20-presa-facil.md)).
-- **Última atualização:** 2026-12-27 (T05 concluída no commit local desta
-  entrega, `T05: ...`).
-- **Progresso:** 5 de 51 tarefas concluídas (9 de 72 cartas: MODIFICACAO-13..16,
-  GLORIA-12, 36, 58, 59, 63); 46 tarefas e 63 cartas restantes. Fundação F0
-  completa (F0.1–F0.5).
+- **Etapa atual:** Onda 2 em andamento (T05–T06 concluídas). **Próxima
+  tarefa: T07 — `TIRO_FROUXO`** ([CARTA-GLORIA-31](./carta-gloria-31-tiro-frouxo.md)).
+- **Última atualização:** 2026-12-27 (T06 concluída no commit local desta
+  entrega, `T06: ...`).
+- **Progresso:** 6 de 51 tarefas concluídas (11 de 72 cartas: MODIFICACAO-13..16,
+  GLORIA-12, 16, 20, 36, 58, 59, 63); 45 tarefas e 61 cartas restantes. Fundação
+  F0 completa (F0.1–F0.5).
 - **Política de commits (observada nas entregas):** commit local por subtarefa
   concluída, com mensagem descritiva (`Tnn:`/`F0.n:`) e trailer
   `Co-authored-by: Copilot <223556219+Copilot@users.noreply.github.com>`.
@@ -58,9 +57,9 @@ Regras:
 
 | Ordem | Efeito | Cartas | Prio | Depende de | Estado | Evidência / Pendência |
 |---:|---|---|---:|---|---|---|
-| T05 | `NEBLINA` | G-12, G-36 | P0 | T02, G1 | ✅ concluída | commit local `T05: ...`; `Neblina` (`EfeitoInicioCombate` + `EfeitoAtaqueMercante.ICONE_LIVRE`), decisão `COMBATE_INICIO_GLORIA_n`, bloqueio de `ARMAS_DE_LONGO_ALCANCE`, janela de ícones livres, `NeblinaTest`; core 771 + plugin 410 verdes |
-| T06 | `PRESA_FACIL` | G-16, G-20 | P0 | G1, T05 (janela de ícones) | ☐ pendente | Próxima tarefa; dependências entregues (T05); sem G0 registrado no catálogo (carta §6 sugere validar com o manual) |
-| T07 | `TIRO_FROUXO` | G-31 | P1 | T01, G1 | ☐ pendente | Dependências entregues (T01) |
+| T05 | `NEBLINA` | G-12, G-36 | P0 | T02, G1 | ✅ concluída | commit `f25acb0`; `Neblina` (`EfeitoInicioCombate` + `EfeitoAtaqueMercante.ICONE_LIVRE`), decisão `COMBATE_INICIO_GLORIA_n`, bloqueio de `ARMAS_DE_LONGO_ALCANCE`, janela de ícones livres, `NeblinaTest`; core 771 + plugin 410 verdes |
+| T06 | `PRESA_FACIL` | G-16, G-20 | P0 | G1, T05 (janela de ícones) | ✅ concluída | commit local `T06: ...`; `PresaFacil` (`EfeitoMitigacaoAtaqueMercante`, limite 5), janela `MERCANTE_GLORIA_MITIGACAO_n`, cancelamento real em `impactosCancelados`, `PresaFacilTest`; core 776 + plugin 412 verdes |
+| T07 | `TIRO_FROUXO` | G-31 | P1 | T01, G1 | ☐ pendente | Próxima tarefa; dependências entregues (T01); sem pendência G0 |
 | T08 | `EVITAR_ABORDAGEM` | G-32 | P1 | G1, fluxo de abordagem (T01/combate) | ☐ pendente | — |
 | T09 | `RAJADA_DE_VENTO` | G-34 | P1 | T03, G1 | ☐ pendente | Dependências entregues (T03) |
 | T10 | `RERROLAR_CANHAO` | G-27, G-33, G-35 | P1 | T03, T07 | ☐ pendente | Aguarda T07 |
@@ -155,6 +154,7 @@ Regras:
 | D-03 | 2026-12-27 | `ARMAS_DE_LONGO_ALCANCE`: antes da 1ª rodada naval, 1 dado por Canhão, 1 impacto por sucesso; Tiro de Corrente e Tiros de Estilhaços banidos contra o portador; fora de ataque mercante | Manual do jogo | T02; impactos antecipados enfileirados pela máquina de combate naval |
 | D-04 | 2026-12-27 | Commit local ao concluir cada subtarefa (`Tnn:`/`F0.n:`), incluindo atualização de status na orquestração | Padrão observado nas entregas F0.2–T04 | Todas as tarefas |
 | D-05 | 2026-12-27 | `NEBLINA`: escolher a ação de combate protegida antes da 1ª rodada e bloquear `ARMAS_DE_LONGO_ALCANCE` contra o protegido enquanto o combate durar (o disparo de longo alcance só ocorre antes da 1ª rodada); no ataque mercante, ignorar livremente qualquer ícone disponível (impacto por local ou fuga) na janela `MERCANTE_GLORIA_ICONES` | Texto do catálogo e cartas 12/36 (§1 e §2); base implementada sem estender a armas especiais/Puas | T05; hook reutilizado por T26 (imunidade) e pela janela de ícones de T06 |
+| D-06 | 2026-12-27 | `PRESA_FACIL`: o jogador escolhe os ícones de impacto a ignorar (um por sucesso, até os ícones disponíveis) na janela `MERCANTE_GLORIA_MITIGACAO_n`; "recompensas existentes" são as recompensas anteriores ao +1 do início do ataque; sem sucessos/recompensas a carta não é consumida | Manual em `docs/` não traz texto de cartas; seguido o desenho das cartas 16/20 (§1, §2 e §5) | T06; base para qualquer outra carta com `EfeitoMitigacaoAtaqueMercante` |
 
 ## Decisões em aberto
 
@@ -226,6 +226,27 @@ Regras:
 - **Texto do `TelaCombate` para a decisão de início de combate** menciona
   "Neblina protege esta ação…" na dica da opção; hoje o hook `COMBATE_INICIO_*`
   só é usado por Neblina. Revisar se outra carta adotar o mesmo hook.
+- **Fluxo de mitigação de glória no ataque mercante (T06):** capacidade
+  `EfeitoMitigacaoAtaqueMercante` (`limiteDados()`/`dadosMitigacao(recompensas)`);
+  janela genérica `MERCANTE_GLORIA_MITIGACAO_n` (`DECISAO_MERCANTE_MITIGACAO_GLORIA`
+  em `Partida`, `ContinuacaoDecisao.ContinuacaoMercanteMitigacaoGloria`), aberta
+  em `resolverAtaqueMercante` antes de `MERCANTE_GLORIA_ICONES`; opções no
+  formato `carta@LOCAL[,LOCAL…]` (combinações de tamanho `min(sucessos, ícones
+  disponíveis)`) + `NAO_USAR`; cancelamento grava em
+  `AtaqueMercante.impactosCancelados` e é descontado das opções de outras cartas;
+  `AtaqueMercante.recompensasNoEncontro` guarda o total anterior ao +1 do
+  ataque; projeção privada `mitigacaoAtaqueMercante` (jogador, carta, nome,
+  dadosRolados, sucessos, faces) só para o dono; `RotulosMapa`/`TelaAtaqueMercante`
+  rotulam `carta@A,B` como `<NOME> — IGNORAR IMPACTOS EM …`.
+- **Uso direto de `PresaFacil` (`UsarCartaGloria` com contexto
+  `ATAQUE_MERCANTE`) continua apenas informativo** (rola e devolve
+  `dadosRolados`/`sucessos`/`faces` sem cancelar), mantendo o teste de catálogo
+  `GloriaCartasTest.carta16/20…`; o cancelamento real ocorre pela janela do
+  ataque mercante. Revisar se o uso direto deve ser rejeitado como em Neblina.
+- **Escopo do manual em `docs/`:** o arquivo
+  `docs/manual_de_regras_merchants_marauders.md` (501 linhas) não traz o texto
+  das cartas de Glória; decisões de carta continuam vindo das cartas do plano e
+  do catálogo, não do manual.
 
 ## Bloqueios e perguntas abertas
 
@@ -268,46 +289,43 @@ Formato ao registrar:
 
 ## Handoff para a próxima subtarefa
 
-- **Próxima tarefa: T06 — `PRESA_FACIL`** ([CARTA-GLORIA-16](./carta-gloria-16-presa-facil.md),
-  [CARTA-GLORIA-20](./carta-gloria-20-presa-facil.md)), Onda 2, P0.
-- **Dependências:** T05 ✅ (janela `MERCANTE_GLORIA_ICONES` com
-  `EfeitoAtaqueMercante.TipoCancelamento.ICONE_LIVRE`, `carta@LOCAL`/`carta@FUGA`
-  e resumo `ícones ignorados`); G1 inexistente (assumido atendido por F0, ver
-  A-01). **Sem pendência G0 registrada no catálogo**; a carta §6 pede definir se
-  o jogador escolhe os impactos ou se a ordem é automática — validar no manual
-  (`docs/manual_de_regras_merchants_marauders.md`) antes de codificar; se o
-  manual não fechar, devolver como decisão/observação no relatório.
+- **Próxima tarefa: T07 — `TIRO_FROUXO`** ([CARTA-GLORIA-31](./carta-gloria-31-tiro-frouxo.md)),
+  Onda 2, P1.
+- **Dependências:** T01 ✅ (`CanhoesGiratorios` registrado; exceção da carta);
+  G1 inexistente (assumido atendido por F0, ver A-01). **Sem pendência G0
+  registrada no catálogo** (carta §6 pede definir se o impacto refletido usa a
+  mesma localização e pode afundar o atacante — seguir o texto da carta/§1 e
+  registrar a decisão no relatório).
 - **Ler primeiro:** [README.md](./README.md) (Arquitetura transversal),
-  [00-orquestracao.md](./00-orquestracao.md) (§T06 e §7 regras),
-  [carta-gloria-16-presa-facil.md](./carta-gloria-16-presa-facil.md),
-  [carta-gloria-20-presa-facil.md](./carta-gloria-20-presa-facil.md),
+  [00-orquestracao.md](./00-orquestracao.md) (§T07 e §7 regras),
+  [carta-gloria-31-tiro-frouxo.md](./carta-gloria-31-tiro-frouxo.md),
   `docs/relatorio-cartas-efeitos-nao-implementados.md` (só a linha/seção
-  PRESA_FACIL), `docs/manual_de_regras_merchants_marauders.md` (trecho da carta
-  Presa fácil / ataque mercante).
-- **Código inicial:** `dominio/efeito/gloria/PresaFacil.java` (stub: rola
-  `min(5, recompensas)` e devolve `dadosRolados`/`sucessos`/`impactosIgnorados`
-  sem estado), `dominio/efeito/EfeitoMitigacaoAtaqueMercante.java` (contrato
-  `limiteDados()`/`dadosMitigacao()`, já pronto desde F0.4),
-  `dominio/efeito/EfeitoAtaqueMercante.java` (`ICONE_LIVRE` de T05),
-  `dominio/combate/AtaqueMercante.java`, `dominio/Partida.java`
-  (`abrirJanelaGloriaIconesMercante`/`resolverAtaqueMercante`, resumo
-  `ícones ignorados`), `aplicacao/projecao/ProjecaoAtaqueMercante.java`,
-  plugin: `TelaAtaqueMercante.java`, `AjudaContextual.java`, `RotulosMapa.java`.
+  TIRO_FROUXO).
+- **Código inicial:** `dominio/efeito/gloria/TiroFrouxo.java` (já implementa
+  `EfeitoAtaqueMercante.IMPACTO`; `aplicar` cancela o primeiro impacto pendente
+  via `contexto.cancelarImpactoPendente`),
+  `dominio/efeito/EfeitoCombate.java`/`EfeitoReacaoImpacto.java` (contratos de
+  F0.4), `dominio/combate/MaquinaCombateNaval.java`, `PassoCombate.java`,
+  `ImpactoPendente.java` (`PedidoDecisaoTiroFrouxo` é nome sugerido na carta),
+  `dominio/combate/EstadoCombateNaval.java`,
+  `dominio/efeito/modificacao/CanhoesGiratorios.java`,
+  `dominio/Partida.java` (fluxo de impactos de canhão e janela de ícones do
+  mercante), `dominio/decisao/ContinuacaoDecisao.java`,
+  plugin: `TelaCombate.java`, `TelaAtaqueMercante.java`, `AjudaContextual.java`,
+  `RotulosMapa.java`.
 - **Escopo esperado (da carta):**
-  1. `PresaFacil` declara a capacidade de mitigação (`EfeitoMitigacaoAtaqueMercante`,
-     limite 5) e o cancelamento real por sucessos em `AtaqueMercante`
-     (`impactosCancelados`), com rolagem registrada em extra/evento/privado;
-     substituir o retorno inerte `impactosIgnorados` por cancelamento efetivo.
-  2. Decisão tipada (`ContinuacaoDecisao`) na janela de ícones do mercante:
-     mostrar dados/sucessos, escolher os ícones de impacto e consumir a carta ao
-     confirmar; não reutilizar ícone já cancelado por outra carta
-     (`TiroFrouxo`/ícones livres de Neblina), sem dupla mitigação.
-  3. Sem recompensas/sem sucessos: rola 0 ou ignora 0 e o ataque segue normal.
-  4. UI (`TelaAtaqueMercante`), textos de resolução e `AjudaContextual`.
+  1. Capacidade reativa no combate naval quando o jogador recebe dano de canhão:
+     oferecer cancelar um impacto e refleti-lo ao atacante, respeitando a
+     exceção de `CANHOES_GIRATORIOS` do atacante (opção indisponível/rejeitada).
+  2. Cancelar o impacto elegível (não apenas "o primeiro") e aplicar o mesmo
+     impacto/localização ao atacante sem dupla aplicação de dano; consumir a
+     carta e registrar no histórico (resolução, evento, mensagem privada).
+  3. Manter o cancelamento de 1 ícone de impacto na janela do ataque mercante.
+  4. Decisão tipada (`ContinuacaoDecisao`) e `TelaCombate`/ajuda atualizadas.
 - **Validação:** `mvn -B -pl mermar-core test` e
-  `mvn -B -pl plugin-mermar -am test`; critérios de aceite na seção 5 das
-  cartas 16/20.
-- **Ao concluir:** marcar `☐` → `✅` em `00-orquestracao.md` (T06) e anexar
+  `mvn -B -pl plugin-mermar -am test`; critérios de aceite na seção 5 da carta
+  31.
+- **Ao concluir:** marcar `☐` → `✅` em `00-orquestracao.md` (T07) e anexar
   entrada em "Registro de execução" abaixo, com commit local.
 
 ## Registro de execução
@@ -518,3 +536,38 @@ Entradas append-only, uma por subtarefa, no formato abaixo.
   `TelaCombate` menciona "Neblina protege…" para o hook genérico
   `COMBATE_INICIO_*` (revisar se outra carta usar o hook).
 - Próximo passo: T06 — `PRESA_FACIL` (ver "Handoff para a próxima subtarefa").
+
+### [2026-12-27] T06 — PRESA_FACIL
+
+- Objetivo: implementar `PRESA_FACIL` (cartas 16/20): rolar `min(5, recompensas)`
+  dados ao encontrar mercante e ignorar 1 ícone de impacto por sucesso com
+  cancelamento real no ataque mercante.
+- Alterações (arquivos):
+  - core: `dominio/efeito/gloria/PresaFacil.java` (implementa
+    `EfeitoMitigacaoAtaqueMercante`, limite 5; resolução direta informativa com
+    `faces`), `dominio/Partida.java` (`AtaqueMercante.recompensasNoEncontro`,
+    `abrirJanelaMitigacaoGloriaMercante`, `executarMercanteMitigacaoGloria`,
+    combinações `carta@LOCAL[,LOCAL…]`, registro de resolução/evento privado e
+    descarte), `dominio/decisao/ContinuacaoDecisao.java`
+    (`ContinuacaoMercanteMitigacaoGloria`),
+    `aplicacao/projecao/ProjecaoVisaoPrivada.java` (`mitigacaoAtaqueMercante`).
+  - plugin: `TelaAtaqueMercante.java` (instrução/seção de mitigação com dados e
+    sucessos, rótulo de opções `carta@A,B`), `RotulosMapa.java`
+    (`carta@A,B` → `<NOME> — IGNORAR IMPACTOS EM …`), `AjudaContextual.java`
+    (tópico `MERCANTE_GLORIA_MITIGACAO_` e ataque mercante).
+  - testes: `PresaFacilTest.java` (novo; recompensas 1..7 com cartas 16/20,
+    sem recompensas/sem sucessos, uso com outra carta sem dupla mitigação),
+    estendidos `ContratosCapacidadeTest`, `TelaAtaqueMercanteTest`,
+    `AjudaContextualTest`.
+- Comandos/testes e resultado: `mvn -B -pl mermar-core test` → 776 testes,
+  0 falhas; `mvn -B -pl plugin-mermar -am test` → 7 módulos SUCCESS (core 776,
+  contrato 13, provedor 65 com 1 skip, rede-adapter 55, plugin 412), 0 falhas.
+  `FronteiraDominioTest`/`FronteiraEfeitoTest`/`NeblinaTest` verdes.
+- Decisões tomadas: D-06 — jogador escolhe os ícones de impacto na janela
+  `MERCANTE_GLORIA_MITIGACAO_n`; "recompensas existentes" = total antes do +1 do
+  ataque; sem sucessos/recompensas não abre janela nem consome a carta.
+- Pendências/riscos: uso direto de `PresaFacil` via `UsarCartaGloria` permanece
+  informativo (revisar se deve ser rejeitado como em Neblina); combinações de
+  ícones crescem com a quantidade de ícones disponíveis (ataques mercantes
+  reais são pequenos); manual em `docs/` não traz texto de cartas.
+- Próximo passo: T07 — `TIRO_FROUXO` (ver "Handoff para a próxima subtarefa").

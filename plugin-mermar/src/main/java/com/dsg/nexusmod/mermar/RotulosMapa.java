@@ -1,6 +1,8 @@
 package com.dsg.nexusmod.mermar;
 
+import java.util.LinkedHashMap;
 import java.util.Locale;
+import java.util.Map;
 
 import com.dsg.nexusmod.mermar.dominio.Catalogo;
 import com.dsg.nexusmod.mermar.dominio.MapaCatalogo;
@@ -85,6 +87,9 @@ final class RotulosMapa {
 				if ("ATIRAR".equals(alvo) || "ABORDAR".equals(alvo) || "FUGIR".equals(alvo)) {
 					return base + " — PROTEGER " + alvo;
 				}
+				if (alvo.contains(",")) {
+					return base + " — IGNORAR IMPACTOS EM " + rotuloLocais(alvo);
+				}
 				return base + " — IGNORAR IMPACTO EM " + rotuloLocal(alvo);
 			}
 		}
@@ -135,6 +140,27 @@ final class RotulosMapa {
 				.map(carta -> limparNome(carta.detalhes().nome()))
 				.filter(nome -> !nome.isBlank())
 				.findFirst().orElse("");
+	}
+
+	private static String rotuloLocais(String locais) {
+		Map<String, Integer> contagem = new LinkedHashMap<>();
+		for (String parte : locais.split(",")) {
+			String rotulo = rotuloLocal(parte);
+			if (!rotulo.isBlank()) {
+				contagem.merge(rotulo, 1, Integer::sum);
+			}
+		}
+		StringBuilder texto = new StringBuilder();
+		for (Map.Entry<String, Integer> entrada : contagem.entrySet()) {
+			if (texto.length() > 0) {
+				texto.append(", ");
+			}
+			texto.append(entrada.getKey());
+			if (entrada.getValue() > 1) {
+				texto.append(" x").append(entrada.getValue());
+			}
+		}
+		return texto.toString();
 	}
 
 	private static String rotuloLocal(String alvo) {

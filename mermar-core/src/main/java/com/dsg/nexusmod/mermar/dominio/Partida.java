@@ -36,6 +36,7 @@ import com.dsg.nexusmod.mermar.dominio.efeito.ContextoEfeitoGloria;
 import com.dsg.nexusmod.mermar.dominio.efeito.EfeitoAtaqueMercante;
 import com.dsg.nexusmod.mermar.dominio.efeito.EfeitoCombate;
 import com.dsg.nexusmod.mermar.dominio.efeito.EfeitoInicioCombate;
+import com.dsg.nexusmod.mermar.dominio.efeito.EfeitoMitigacaoAtaqueMercante;
 import com.dsg.nexusmod.mermar.dominio.efeito.EfeitoMissao;
 import com.dsg.nexusmod.mermar.dominio.efeito.RegistroEfeitos;
 import com.dsg.nexusmod.mermar.dominio.efeito.ResultadoEfeito;
@@ -162,6 +163,8 @@ public final class Partida {
 	public static final String OPCAO_DESCARTAR_CARGA = "DESCARTAR:";
 	public static final String OPCAO_TROCAR_CARGA = "TROCAR:";
 	public static final String OPCAO_MANTER_CARGAS = "MANTER_CARGAS:";
+	/** Prefixo da decisão de mitigação de glória no ataque mercante. */
+	public static final String DECISAO_MERCANTE_MITIGACAO_GLORIA = "MERCANTE_GLORIA_MITIGACAO_";
 	public static final String CONTEXTO_ATAQUE_MERCANTE = "ATAQUE_MERCANTE";
 	public static final int LIMITE_RECOMPENSA_POR_NACAO = 5;
 	public static final int VALOR_PREMIO_POR_NIVEL = 5;
@@ -1952,6 +1955,9 @@ public final class Partida {
 			int manobrabilidade, List<String> locaisDestruidos, boolean mercadorEscapou, boolean sucesso) {
 	}
 
+	private record MitigacaoGloria(Carta carta, Rolagem rolagem, int sucessos) {
+	}
+
 	private static final class AtaqueMercante {
 		final long identidade;
 		final String jogadorId;
@@ -1959,6 +1965,7 @@ public final class Partida {
 		final Ficha ficha;
 		final Nacao nacionalidade;
 		final List<Carta> cartas;
+		final int recompensasNoEncontro;
 		TestePericia teste;
 		int sucessosRestantes;
 		int falhasRestantes;
@@ -1967,12 +1974,16 @@ public final class Partida {
 		final Map<LocalImpacto, Integer> impactosCancelados = new EnumMap<>(LocalImpacto.class);
 		int fugasCanceladas;
 		boolean janelaGloriaIconesConcluida;
+		boolean mitigacaoGloriaConcluida;
 		boolean especialistaNavegacaoUsado;
+		final Set<String> mitigacoesGloriaAvaliadas = new HashSet<>();
+		MitigacaoGloria mitigacaoGloria;
 		ResolucaoAtaqueMercante resolucao;
 		List<String> escolhaCargasMantidas;
 
 		AtaqueMercante(long identidade, String jogadorId, String zonaId, Ficha ficha, Nacao nacionalidade,
-				List<Carta> cartas, TestePericia teste, int sucessosRestantes, int falhasRestantes) {
+				List<Carta> cartas, TestePericia teste, int sucessosRestantes, int falhasRestantes,
+				int recompensasNoEncontro) {
 			this.identidade = identidade;
 			this.jogadorId = jogadorId;
 			this.zonaId = zonaId;
@@ -1982,6 +1993,7 @@ public final class Partida {
 			this.teste = teste;
 			this.sucessosRestantes = sucessosRestantes;
 			this.falhasRestantes = falhasRestantes;
+			this.recompensasNoEncontro = recompensasNoEncontro;
 		}
 	}
 
@@ -2409,6 +2421,7 @@ public final class Partida {
 		boolean excecaoDataProibida = estrategiaAtaque != null
 				&& estrategiaAtaque.suspendeRecompensaAcaoAtaqueMercante(new ContextoEfeitoPartida(this),
 						jogadorId, missaoAtaque);
+		int recompensasNoEncontro = totalRecompensasDe(jogadorId);
 		int nivelRecompensa = excecaoDataProibida ? 0
 				: adicionarRecompensa(jogadorId, nacionalidade, 1, "ATAQUE_MERCANTE");
 		TestePericia teste = executarTestePericiaCriterio(jogadorId, Pericia.NAVEGACAO,
@@ -2416,7 +2429,7 @@ public final class Partida {
 		int sucessos = teste.sucessos();
 		int falhas = Math.max(0, teste.quantidadeDados() - teste.sucessos());
 		AtaqueMercante ataque = new AtaqueMercante(proximoIdAtaqueMercante++, jogadorId, zonaId, ficha,
-				nacionalidade, cartas, teste, sucessos, falhas);
+				nacionalidade, cartas, teste, sucessos, falhas, recompensasNoEncontro);
 		ataqueMercante = ataque;
 		relatoriosAtaqueMercante.remove(jogadorId);
 		registrarEventoPublico(jogadorId, "ATAQUE_MERCANTE",
@@ -2698,6 +2711,154 @@ public final class Partida {
 		}
 	}
 
+	private boolean abrirJanelaMitigacaoGloriaMercante(AtaqueMercante ataque) {
+		if (ataque.mitigacaoGloria != null) {
+			return true;
+		}
+		if (ataque.mitigacaoGloriaConcluida) {
+			return false;
+		}
+		if (preparacao == null
+				|| preparacao.cartasGloria(ataque.jogadorId).size() > limiteMaoGloria(ataque.jogadorId)) {
+			return false;
+		}
+		Map<LocalImpacto, Integer> disponiveis = impactosDisponiveisAtaque(ataque);
+		int totalDisponiveis = 0;
+		for (int quantidade : disponiveis.values()) {
+			totalDisponiveis += quantidade;
+		}
+		if (totalDisponiveis <= 0) {
+			return false;
+		}
+		for (Carta carta : preparacao.cartasGloria(ataque.jogadorId)) {
+			if (ataque.mitigacoesGloriaAvaliadas.contains(carta.id())) {
+				continue;
+			}
+			Gloria gloria = new Gloria(carta);
+			if (!gloria.efeitoProvisorioAplicavel() || !gloria.podeSerUsadaEm(ContextoUso.ATAQUE_MERCANTE)) {
+				continue;
+			}
+			Optional<EfeitoMitigacaoAtaqueMercante> capacidade = RegistroEfeitos.PADRAO.gloria()
+					.obter(gloria.efeitoCodigo(), EfeitoMitigacaoAtaqueMercante.class);
+			if (capacidade.isEmpty()) {
+				continue;
+			}
+			ataque.mitigacoesGloriaAvaliadas.add(carta.id());
+			String nome = nomeCartaGloria(gloria);
+			int dados = capacidade.get().dadosMitigacao(ataque.recompensasNoEncontro);
+			Rolagem rolagem = dado.rolar(dados);
+			int sucessos = rolagem.sucessos();
+			String faces = facesDaRolagem(rolagem);
+			if (sucessos <= 0) {
+				registrarMensagemPrivada(ataque.jogadorId, nome + ": " + dados + " dado(s) rolado(s) ["
+						+ faces + "]; " + sucessos + " sucesso(s) — nenhum impacto ignorado");
+				continue;
+			}
+			int ignorar = Math.min(sucessos, totalDisponiveis);
+			List<String> opcoes = new ArrayList<>();
+			opcoes.add(OPCAO_NAO_USAR);
+			adicionarOpcoesMitigacaoGloria(opcoes, carta, disponiveis, ignorar);
+			if (opcoes.size() <= 1) {
+				continue;
+			}
+			ataque.mitigacaoGloria = new MitigacaoGloria(carta, rolagem, sucessos);
+			String descricao = nome + ": " + dados + " dado(s) rolado(s) [" + faces + "]; " + sucessos
+					+ " sucesso(s). Escolha os " + ignorar
+					+ " ícone(s) de impacto a ignorar ou continue sem usar a carta.";
+			abrirDecisaoTipada(DECISAO_MERCANTE_MITIGACAO_GLORIA + (proximoIdDecisao++), ataque.jogadorId,
+					descricao, opcoes, List.of(),
+					new ContinuacaoDecisao.ContinuacaoMercanteMitigacaoGloria(ataque.identidade),
+					new ValidadorDecisao.ValidadorMercanteGloriaIcones(ataque.jogadorId, opcoes),
+					AposResolver.AVANCAR_TURNO_SE_SEM_ACOES);
+			return true;
+		}
+		return false;
+	}
+
+	private static Map<LocalImpacto, Integer> impactosDisponiveisAtaque(AtaqueMercante ataque) {
+		Map<LocalImpacto, Integer> disponiveis = new EnumMap<>(LocalImpacto.class);
+		for (Carta carga : ataque.cartas) {
+			for (LocalImpacto local : LocalImpacto.values()) {
+				int icones = carga.detalhes().impacto(local);
+				if (icones > 0) {
+					disponiveis.merge(local, icones, Integer::sum);
+				}
+			}
+		}
+		for (Map.Entry<LocalImpacto, Integer> cancelado : ataque.impactosCancelados.entrySet()) {
+			int restante = disponiveis.getOrDefault(cancelado.getKey(), 0) - cancelado.getValue();
+			if (restante > 0) {
+				disponiveis.put(cancelado.getKey(), restante);
+			} else {
+				disponiveis.remove(cancelado.getKey());
+			}
+		}
+		return disponiveis;
+	}
+
+	private static void adicionarOpcoesMitigacaoGloria(List<String> opcoes, Carta carta,
+			Map<LocalImpacto, Integer> disponiveis, int ignorar) {
+		List<LocalImpacto> locais = new ArrayList<>();
+		List<Integer> quantidades = new ArrayList<>();
+		for (LocalImpacto local : ordemDanosAtaque()) {
+			int quantidade = disponiveis.getOrDefault(local, 0);
+			if (quantidade > 0) {
+				locais.add(local);
+				quantidades.add(quantidade);
+			}
+		}
+		combinarMitigacaoGloria(opcoes, carta.id(), locais, quantidades, 0, ignorar, new ArrayList<>());
+	}
+
+	private static void combinarMitigacaoGloria(List<String> opcoes, String cartaId,
+			List<LocalImpacto> locais, List<Integer> quantidades, int indice, int restante,
+			List<String> escolhidos) {
+		if (restante == 0) {
+			opcoes.add(cartaId + "@" + String.join(",", escolhidos));
+			return;
+		}
+		if (indice >= locais.size()) {
+			return;
+		}
+		LocalImpacto local = locais.get(indice);
+		int maximo = Math.min(quantidades.get(indice), restante);
+		int tamanhoAntes = escolhidos.size();
+		for (int quantidade = 0; quantidade <= maximo; quantidade++) {
+			while (escolhidos.size() > tamanhoAntes) {
+				escolhidos.remove(escolhidos.size() - 1);
+			}
+			for (int i = 0; i < quantidade; i++) {
+				escolhidos.add(local.name());
+			}
+			combinarMitigacaoGloria(opcoes, cartaId, locais, quantidades, indice + 1,
+					restante - quantidade, escolhidos);
+		}
+	}
+
+	private static String facesDaRolagem(Rolagem rolagem) {
+		StringBuilder faces = new StringBuilder();
+		for (FaceDado face : rolagem.dados()) {
+			if (faces.length() > 0) {
+				faces.append(", ");
+			}
+			faces.append(face.sucesso() ? "CAVEIRA" : String.valueOf(face.valorNumerico()));
+		}
+		return faces.toString();
+	}
+
+	private static List<String> facesNomesRolagem(Rolagem rolagem) {
+		List<String> nomes = new ArrayList<>();
+		for (FaceDado face : rolagem.dados()) {
+			nomes.add(face.name());
+		}
+		return nomes;
+	}
+
+	private static String nomeCartaGloria(Gloria gloria) {
+		String nome = gloria.detalhes().nome();
+		return nome == null || nome.isBlank() ? "Carta de glória" : nome;
+	}
+
 	private boolean abrirJanelaGloriaIconesMercante(AtaqueMercante ataque) {
 		if (ataque.janelaGloriaIconesConcluida || preparacao == null
 				|| preparacao.cartasGloria(ataque.jogadorId).size() > limiteMaoGloria(ataque.jogadorId)) {
@@ -2768,6 +2929,9 @@ public final class Partida {
 		}
 		String jogadorId = ataque.jogadorId;
 		if (ataque.resolucao == null) {
+			if (abrirJanelaMitigacaoGloriaMercante(ataque)) {
+				return;
+			}
 			if (abrirJanelaGloriaIconesMercante(ataque)) {
 				return;
 			}
@@ -6361,6 +6525,16 @@ public final class Partida {
 		return tabuleiro == null ? 0 : tabuleiro.recompensa(jogadorId, nacao);
 	}
 
+	private int totalRecompensasDe(String jogadorId) {
+		int total = 0;
+		for (Nacao nacao : Nacao.values()) {
+			if (nacao != Nacao.DESCONHECIDA) {
+				total += recompensaDe(jogadorId, nacao);
+			}
+		}
+		return total;
+	}
+
 	private int definirRecompensaRumor(String jogadorId, Nacao nacao, int nivel) {
 		if (tabuleiro == null) {
 			return recompensaDe(jogadorId, nacao);
@@ -7550,6 +7724,8 @@ public final class Partida {
 				executarMercanteCarga(escolha, opcao);
 			case ContinuacaoDecisao.ContinuacaoMercanteGloriaIcones escolha ->
 				executarMercanteGloriaIcones(escolha, opcao);
+			case ContinuacaoDecisao.ContinuacaoMercanteMitigacaoGloria escolha ->
+				executarMercanteMitigacaoGloria(escolha, opcao);
 			case ContinuacaoDecisao.ContinuacaoMercanteManterCarga escolha ->
 				executarMercanteManterCarga(escolha, opcao);
 			case ContinuacaoDecisao.ContinuacaoCombateInicioGloria escolha ->
@@ -7887,6 +8063,69 @@ public final class Partida {
 					extra));
 			descartarCartaGloria(ataque.jogadorId, carta);
 		}
+		resolverAtaqueMercante(ataque);
+	}
+
+	private void executarMercanteMitigacaoGloria(
+			ContinuacaoDecisao.ContinuacaoMercanteMitigacaoGloria escolha, String opcao) {
+		AtaqueMercante ataque = ataqueMercantePorIdentidade(escolha.identidadeAtaque());
+		if (ataque == null) {
+			return;
+		}
+		MitigacaoGloria pendente = ataque.mitigacaoGloria;
+		ataque.mitigacaoGloria = null;
+		if (pendente == null || OPCAO_NAO_USAR.equals(opcao)) {
+			if (OPCAO_NAO_USAR.equals(opcao)) {
+				ataque.mitigacaoGloriaConcluida = true;
+			}
+			resolverAtaqueMercante(ataque);
+			return;
+		}
+		int separador = opcao.indexOf('@');
+		String cartaId = opcao.substring(0, separador);
+		String alvos = opcao.substring(separador + 1);
+		Map<LocalImpacto, Integer> selecao = new EnumMap<>(LocalImpacto.class);
+		for (String parte : alvos.split(",")) {
+			LocalImpacto local = LocalImpacto.valueOf(parte.trim());
+			selecao.merge(local, 1, Integer::sum);
+		}
+		Map<LocalImpacto, Integer> disponiveis = impactosDisponiveisAtaque(ataque);
+		for (Map.Entry<LocalImpacto, Integer> escolhido : selecao.entrySet()) {
+			if (escolhido.getValue() > disponiveis.getOrDefault(escolhido.getKey(), 0)) {
+				throw new RegraJogoException(RegraJogoException.DECISAO_INVALIDA,
+						"Ícone de impacto indisponível no ataque mercante: " + escolhido.getKey().name());
+			}
+		}
+		Carta carta = preparacao.removerCartaGloria(ataque.jogadorId, cartaId).orElseThrow(
+				() -> ErroDominio.de(CodigoErro.CARTA_NAO_POSSIDA,
+						"Carta de glória não pertence ao jogador: " + cartaId)
+						.comContexto("carta", cartaId)
+						.paraRegraJogoException());
+		Gloria gloria = new Gloria(carta);
+		List<String> ignorados = new ArrayList<>();
+		for (Map.Entry<LocalImpacto, Integer> escolhido : selecao.entrySet()) {
+			ataque.impactosCancelados.merge(escolhido.getKey(), escolhido.getValue(), Integer::sum);
+			for (int i = 0; i < escolhido.getValue(); i++) {
+				ignorados.add(escolhido.getKey().name());
+			}
+		}
+		String faces = facesDaRolagem(pendente.rolagem());
+		int dadosRolados = pendente.rolagem().quantidade();
+		int sucessos = pendente.sucessos();
+		String detalhe = nomeCartaGloria(gloria) + ": " + dadosRolados + " dado(s) rolado(s) [" + faces + "]; "
+				+ sucessos + " sucesso(s); ícones de impacto ignorados: " + String.join(", ", ignorados);
+		ObjetoJson extra = ObjetoJson.builder()
+				.put("dadosRolados", BigDecimal.valueOf(dadosRolados))
+				.put("sucessos", BigDecimal.valueOf(sucessos))
+				.put("impactosIgnorados", BigDecimal.valueOf(ignorados.size()))
+				.put("faces", ListaJson.ofStrings(facesNomesRolagem(pendente.rolagem())))
+				.put("iconesIgnorados", ListaJson.ofStrings(ignorados))
+				.build();
+		registrarResolucaoGloria(ataque.jogadorId, gloria, new ResultadoEfeitoGloria(false, detalhe, extra));
+		estadoRumores.registrarUsoGloria(new UsoGloria(ataque.jogadorId, carta, gloria.efeitoCodigo(), detalhe,
+				extra));
+		registrarEventoPublico(ataque.jogadorId, "USAR_CARTA_GLORIA", detalhe);
+		descartarCartaGloria(ataque.jogadorId, carta);
 		resolverAtaqueMercante(ataque);
 	}
 
@@ -13651,6 +13890,18 @@ public final class Partida {
 			}
 		}
 
+		public Optional<MitigacaoAtaqueMercanteVisao> mitigacaoAtaqueMercante() {
+			synchronized (partida) {
+				AtaqueMercante ataque = partida.ataqueMercante;
+				if (ataque == null || ataque.mitigacaoGloria == null) {
+					return Optional.empty();
+				}
+				MitigacaoGloria mitigacao = ataque.mitigacaoGloria;
+				return Optional.of(new MitigacaoAtaqueMercanteVisao(ataque.jogadorId, mitigacao.carta().id(),
+						mitigacao.carta().detalhes().nome(), mitigacao.rolagem(), mitigacao.sucessos()));
+			}
+		}
+
 		public String mercadoriaDaCarga(String cartaId) {
 			synchronized (partida) {
 				return partida.mercadoriaDaCargaId(cartaId);
@@ -13874,6 +14125,14 @@ public final class Partida {
 					copia.putAll(impactosCancelados);
 				}
 				impactosCancelados = Collections.unmodifiableMap(copia);
+			}
+		}
+
+		public record MitigacaoAtaqueMercanteVisao(String jogadorId, String cartaId, String nome,
+				Rolagem rolagem, int sucessos) {
+
+			public MitigacaoAtaqueMercanteVisao {
+				Objects.requireNonNull(rolagem, "rolagem é obrigatória");
 			}
 		}
 

@@ -29,7 +29,13 @@ class ContratosCapacidadeTest {
 		var gloria = RegistroEfeitos.PADRAO.gloria();
 		assertTrue(gloria.obter(EfeitoCarta.TIRO_FROUXO, EfeitoAtaqueMercante.class).isPresent());
 		assertTrue(gloria.obter(EfeitoCarta.NEBLINA, EfeitoInicioCombate.class).isPresent());
-		assertTrue(gloria.obter(EfeitoCarta.PRESA_FACIL, EfeitoMitigacaoAtaqueMercante.class).isEmpty());
+		assertTrue(gloria.obter(EfeitoCarta.PRESA_FACIL, EfeitoMitigacaoAtaqueMercante.class).isPresent());
+		assertTrue(gloria.obter(EfeitoCarta.PRESA_FACIL, EfeitoAtaqueMercante.class).isEmpty());
+		EfeitoMitigacaoAtaqueMercante mitigacaoPresa = gloria
+				.obter(EfeitoCarta.PRESA_FACIL, EfeitoMitigacaoAtaqueMercante.class).orElseThrow();
+		assertEquals(5, mitigacaoPresa.limiteDados());
+		assertEquals(3, mitigacaoPresa.dadosMitigacao(3));
+		assertEquals(5, mitigacaoPresa.dadosMitigacao(7));
 		assertTrue(gloria.obter(EfeitoCarta.CONTRABANDO, EfeitoVenda.class).isEmpty());
 		assertTrue(gloria.obter(EfeitoCarta.DIARIO_DO_CAPITAO, EfeitoPosBatalha.class).isEmpty());
 		assertTrue(gloria.obter(EfeitoCarta.EXPLORACAO_HABIL, EfeitoReacaoTeste.class).isEmpty());

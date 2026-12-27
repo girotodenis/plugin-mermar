@@ -111,6 +111,11 @@ final class TelaAtaqueMercante extends JPanel implements Notificavel {
 	private transient ObjetoApresentacao recursos = ObjetoApresentacao.empty();
 	private transient ObjetoApresentacao decision = null;
 	private transient ObjetoApresentacao ataque = ObjetoApresentacao.empty();
+	private transient ObjetoApresentacao mitigacaoMercante = null;
+	private final List<DadoFace> facesMitigacao = new ArrayList<>();
+	private int dadosMitigacao;
+	private int sucessosMitigacao;
+	private String nomeMitigacao = "Presa fácil";
 	private transient ObjetoApresentacao testeAtaque = null;
 	private transient ObjetoApresentacao testeRastreio = null;
 	private String meuId = "";
@@ -294,6 +299,7 @@ final class TelaAtaqueMercante extends JPanel implements Notificavel {
 		meuId = privada.getString("jogador").orElse("");
 		decision = payload.getObject("decisaoPendente")
 				.or(() -> privada.getObject("decisaoPendente")).orElse(null);
+		lerMitigacaoMercante();
 		String id = decision == null ? "" : decision.getString("id").orElse("");
 		boolean mercante = id.startsWith("MERCANTE_");
 		decisaoId = mercante ? id : "";
@@ -615,6 +621,38 @@ final class TelaAtaqueMercante extends JPanel implements Notificavel {
 		iconesIgnorados = List.copyOf(lidos);
 	}
 
+	private void lerMitigacaoMercante() {
+		mitigacaoMercante = privada.getObject("mitigacaoAtaqueMercante").orElse(null);
+		facesMitigacao.clear();
+		dadosMitigacao = 0;
+		sucessosMitigacao = 0;
+		nomeMitigacao = "Presa fácil";
+		if (mitigacaoMercante == null) {
+			return;
+		}
+		nomeMitigacao = mitigacaoMercante.getString("nome").orElse("Presa fácil");
+		dadosMitigacao = inteiro(mitigacaoMercante, "dadosRolados");
+		sucessosMitigacao = inteiro(mitigacaoMercante, "sucessos");
+		for (ValorApresentacao valor : mitigacaoMercante.getArray("faces")
+				.orElse(ListaApresentacao.empty()).values()) {
+			if (valor instanceof ObjetoApresentacao objeto) {
+				facesMitigacao.add(new DadoFace(objeto.getBoolean("sucesso").orElse(false),
+						inteiro(objeto, "valorNumerico")));
+			}
+		}
+	}
+
+	String textoMitigacao() {
+		if (mitigacaoMercante == null) {
+			return decisaoId.startsWith(Partida.DECISAO_MERCANTE_MITIGACAO_GLORIA) ? decisaoDescricao : "";
+		}
+		String faces = facesMitigacao.stream()
+				.map(face -> face.sucesso() ? "CAVEIRA" : String.valueOf(face.valor()))
+				.collect(java.util.stream.Collectors.joining(", "));
+		return nomeMitigacao + ": " + dadosMitigacao + " dado(s) rolado(s) [" + faces + "] • "
+				+ sucessosMitigacao + " sucesso(s)";
+	}
+
 	String textoIconesIgnorados() {
 		if (iconesIgnorados.isEmpty()) {
 			return "";
@@ -724,6 +762,12 @@ final class TelaAtaqueMercante extends JPanel implements Notificavel {
 					dados.add(botao);
 				}
 				painelListaOpcoes.add(dados);
+			}
+			if (decisaoId.startsWith(Partida.DECISAO_MERCANTE_MITIGACAO_GLORIA)) {
+				JLabel instrucao = new JLabel(textoMitigacao());
+				instrucao.setName("instrucaoMitigacaoMercante");
+				instrucao.setForeground(EstiloComercioPorto.CREME);
+				painelListaOpcoes.add(instrucao);
 			}
 			painelListaOpcoes.revalidate();
 			painelListaOpcoes.repaint();
@@ -940,6 +984,9 @@ final class TelaAtaqueMercante extends JPanel implements Notificavel {
 	}
 
 	private String mensagemInicial() {
+		if (!textoMitigacao().isBlank()) {
+			return textoMitigacao() + " — escolha os ícones de impacto a ignorar.";
+		}
 		if (testeRastreio != null) {
 			boolean sucesso = testeRastreio.getBoolean("sucesso").orElse(false);
 			int sucessos = inteiro(testeRastreio, "sucessos");
@@ -1065,6 +1112,12 @@ final class TelaAtaqueMercante extends JPanel implements Notificavel {
 			String nome = tituloOpcao(opcao);
 			if (separador >= 0) {
 				String alvo = opcao.substring(separador + 1);
+				if (alvo.contains(",")) {
+					String locais = java.util.Arrays.stream(alvo.split(","))
+							.map(TelaAtaqueMercante::rotuloLocal)
+							.collect(java.util.stream.Collectors.joining(", "));
+					return nome + " — ignorar impactos em " + locais;
+				}
 				return nome + " — ignorar "
 						+ ("FUGA".equals(alvo) ? "fuga" : "impacto em " + rotuloLocal(alvo));
 			}
@@ -1840,18 +1893,33 @@ final class TelaAtaqueMercante extends JPanel implements Notificavel {
 			g2.setColor(EstiloComercioPorto.OURO_ESCURO);
 			g2.setStroke(new BasicStroke(1f));
 			g2.drawLine(18, 32, largura - 18, 32);
+			boolean mitigacao = mitigacaoMercante != null
+					|| decisaoId.startsWith(Partida.DECISAO_MERCANTE_MITIGACAO_GLORIA);
 			g2.setFont(EstiloComercioPorto.fonteSans(Font.BOLD, 10f));
 			g2.setColor(new Color(0xE2D3B2));
-			EstiloComercioPorto.textoCentralizado(g2, "DADOS DE COMBATE", largura / 2, 49);
-			int dados = Math.max(1, Math.min(MAX_DADOS_DESENHADOS, dadosCombate));
-			String dadosTexto = dadosCombate + " dado(s) de Navegação"
-					+ (testeAtaque != null ? " • " + inteiro(testeAtaque, "sucessos") + " sucesso(s)" : "");
+			String secao = mitigacao ? "MITIGAÇÃO — " + nomeMitigacao.toUpperCase(Locale.ROOT)
+					: "DADOS DE COMBATE";
+			EstiloComercioPorto.textoCentralizado(g2,
+					EstiloComercioPorto.textoQueCabe(g2, secao,
+							EstiloComercioPorto.fonteSans(Font.BOLD, 10f), largura - 28),
+					largura / 2, 49);
+			int dados = mitigacao ? Math.min(MAX_DADOS_DESENHADOS, Math.max(0, dadosMitigacao))
+					: Math.max(1, Math.min(MAX_DADOS_DESENHADOS, dadosCombate));
+			String dadosTexto;
+			if (mitigacao) {
+				dadosTexto = mitigacaoMercante == null ? textoMitigacao()
+						: nomeMitigacao + ": " + dadosMitigacao + " dado(s) rolado(s) • "
+								+ sucessosMitigacao + " sucesso(s)";
+			} else {
+				dadosTexto = dadosCombate + " dado(s) de Navegação"
+						+ (testeAtaque != null ? " • " + inteiro(testeAtaque, "sucessos") + " sucesso(s)" : "");
+			}
 			g2.setFont(EstiloComercioPorto.fonteSans(Font.PLAIN, 10.5f));
 			g2.setColor(EstiloComercioPorto.CREME);
 			EstiloComercioPorto.textoCentralizado(g2,
 					EstiloComercioPorto.textoQueCabe(g2, dadosTexto,
 							EstiloComercioPorto.fonteSans(Font.PLAIN, 10.5f), largura - 28), largura / 2, 67);
-			List<DadoFace> faces = facesDosDados();
+			List<DadoFace> faces = mitigacao ? facesMitigacao : facesDosDados();
 			int x = largura / 2 - (dados * 22) / 2;
 			for (int i = 0; i < dados; i++) {
 				DadoFace face = faces != null && i < faces.size() ? faces.get(i) : null;

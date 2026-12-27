@@ -11,6 +11,7 @@ import java.util.Optional;
 import com.dsg.nexusmod.mermar.dominio.Carta;
 import com.dsg.nexusmod.mermar.dominio.Especialista;
 import com.dsg.nexusmod.mermar.dominio.Evento;
+import com.dsg.nexusmod.mermar.dominio.FaceDado;
 import com.dsg.nexusmod.mermar.dominio.Missao;
 import com.dsg.nexusmod.mermar.dominio.ModoCapitaes;
 import com.dsg.nexusmod.mermar.dominio.Partida;
@@ -93,6 +94,10 @@ public final class ProjecaoVisaoPrivada {
 				.filter(ataque -> ataque.jogadorId().equals(jogadorId))
 				.ifPresent(ataque -> builder.put("ataqueMercante",
 						ProjecaoAtaqueMercante.ataqueMercanteJson(acesso, ataque)));
+		acesso.mitigacaoAtaqueMercante()
+				.filter(mitigacao -> mitigacao.jogadorId().equals(jogadorId))
+				.ifPresent(mitigacao -> builder.put("mitigacaoAtaqueMercante",
+						mitigacaoAtaqueMercanteJson(mitigacao)));
 		acesso.relatorioAtaqueMercante(jogadorId)
 				.ifPresent(relatorio -> builder.put("relatorioAtaqueMercante", relatorio));
 		acesso.acaoPortoAtual(jogadorId)
@@ -108,6 +113,26 @@ public final class ProjecaoVisaoPrivada {
 			builder.put("preparacao", preparacaoPrivada);
 		}
 		return new VisaoPrivada(jogadorId, builder.build());
+	}
+
+	private ObjetoJson mitigacaoAtaqueMercanteJson(
+			Partida.AcessoVisao.MitigacaoAtaqueMercanteVisao mitigacao) {
+		List<ValorJson> faces = new ArrayList<>();
+		for (FaceDado face : mitigacao.rolagem().dados()) {
+			faces.add(ObjetoJson.builder()
+					.put("face", face.name())
+					.put("sucesso", face.sucesso())
+					.put("valorNumerico", BigDecimal.valueOf(face.valorNumerico()))
+					.build());
+		}
+		return ObjetoJson.builder()
+				.put("jogador", mitigacao.jogadorId())
+				.put("carta", mitigacao.cartaId())
+				.put("nome", mitigacao.nome() == null ? "" : mitigacao.nome())
+				.put("dadosRolados", BigDecimal.valueOf(mitigacao.rolagem().quantidade()))
+				.put("sucessos", BigDecimal.valueOf(mitigacao.sucessos()))
+				.put("faces", ListaJson.of(faces.toArray(ValorJson[]::new)))
+				.build();
 	}
 
 	private ListaJson mensagensPrivadasJson(Partida.AcessoVisao acesso, String jogadorId) {
