@@ -432,4 +432,33 @@ class AjudaContextualTest {
 		assertTrue(opcao.oQueFazer().contains("ATIRAR"));
 		assertTrue(opcao.regra().contains("Combate naval"));
 	}
+
+	@Test
+	void decisaoDeRerrolarCombateDeTripulacaoExplicaJanelaEImunidade() {
+		AjudaContextual.Contexto alvo = new AjudaContextual.Contexto(false, false, false,
+				AjudaContextual.Tela.TABULEIRO, null, true,
+				"COMBATE_TRIPULACAO_GLORIA_1",
+				"Rerrolar combate de tripulação: rerrolar dados de Liderança.", false, "", true, true, 2,
+				AjudaContextual.EstadoPorto.mar(""), "J1");
+		AjudaContextual.Conteudo escolha = AjudaContextual.para(alvo);
+		assertTrue(escolha.regra().contains("Rerrolar combate de tripulação"), escolha.regra());
+		assertTrue(escolha.regra().contains("oponente"), escolha.regra());
+		assertTrue(escolha.regra().contains("Mestre das armas"), escolha.regra());
+
+		AjudaContextual.Contexto dados = new AjudaContextual.Contexto(false, false, false,
+				AjudaContextual.Tela.TABULEIRO, null, true,
+				"COMBATE_TRIPULACAO_GLORIA_DADOS_PROPRIO_2",
+				"Rerrolar combate de tripulação: selecione os dados.", false, "", true, true, 2,
+				AjudaContextual.EstadoPorto.mar(""), "J1");
+		assertTrue(AjudaContextual.para(dados).regra().contains("selecione os dados"),
+				AjudaContextual.para(dados).regra());
+
+		AjudaContextual.Conteudo combate = AjudaContextual.para(contexto(AjudaContextual.Tela.COMBATE,
+				AjudaContextual.EstadoPreparacao.nenhuma(), AjudaContextual.EstadoPorto.mar("Z01")));
+		assertTrue(combate.regra().contains("Rerrolar combate de tripulação"), combate.regra());
+		AjudaContextual.Conteudo mercante = AjudaContextual.para(contexto(AjudaContextual.Tela.ATAQUE_MERCANTE,
+				AjudaContextual.EstadoPreparacao.nenhuma(), AjudaContextual.EstadoPorto.mar("Z01")));
+		assertTrue(mercante.regra().contains("Rerrolar combate de tripulação"), mercante.regra());
+		assertTrue(mercante.regra().contains("impacto de tripulação"), mercante.regra());
+	}
 }

@@ -672,4 +672,31 @@ class TelaAtaqueMercanteTest {
 		assertTrue(tela.textoFeedback().contains("ATAQUE_MERCANTE_INVALIDO"));
 		assertTrue(voltas.isEmpty());
 	}
+
+	@Test
+	void janelaDeIconesExibeRerrolarCombateDeTripulacaoRestritoATripulacao() {
+		for (String id : List.of("CARTA-GLORIA-17", "CARTA-GLORIA-18", "CARTA-GLORIA-21")) {
+			List<EventoJogo> enviados = new CopyOnWriteArrayList<>();
+			TelaAtaqueMercante tela = new TelaAtaqueMercante(CatalogoXml.carregar(), enviados::add, null,
+					() -> { });
+			String opcao = id + "@TRIPULACAO";
+			tela.iniciar(ModelosTeste.visao(payload("MERCANTE_GLORIA_ICONES_5",
+					List.of(Partida.OPCAO_NAO_USAR, opcao), ataqueJson())));
+
+			assertEquals("MERCANTE_GLORIA_ICONES_5", tela.decisaoIdAtual());
+			assertTrue(tela.opcoes().contains(opcao), tela.opcoes().toString());
+			tela.selecionarOpcao(opcao);
+			assertEquals("USAR CARTA DE GLÓRIA", tela.botaoPrincipal().getText());
+			tela.botaoPrincipal().doClick();
+			EventoJogo comando = aguardarComando(enviados,
+					enviado -> opcao.equals(enviado.getString("opcao").orElse("")));
+			assertEquals("MERCANTE_GLORIA_ICONES_5", comando.getString("decisaoId").orElse(""));
+			assertTrue(comando.getArray("dados").isEmpty());
+
+			String rotulo = RotulosMapa.rotuloOpcaoDecisao(CatalogoXml.carregar(), opcao);
+			assertTrue(rotulo.contains("RERROLAR COMBATE DE TRIPULAÇÃO"), rotulo);
+			assertTrue(rotulo.contains("TRIPULAÇÃO"), rotulo);
+			assertFalse(rotulo.contains("CARTA-GLORIA"), rotulo);
+		}
+	}
 }

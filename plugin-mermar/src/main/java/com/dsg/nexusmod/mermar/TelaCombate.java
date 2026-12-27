@@ -988,11 +988,44 @@ final class TelaCombate extends JPanel implements Notificavel {
 		if (decisaoId.startsWith("COMBATE_GLORIA_DADOS_DEFENSOR_")) {
 			return testeDefensor;
 		}
+		if (decisaoId.startsWith(Partida.DECISAO_COMBATE_TRIPULACAO_GLORIA_DADOS)) {
+			return testeTripulacaoDoAlvo();
+		}
 		Participante meu = meuParticipante();
 		if (meu == null) {
 			return null;
 		}
 		return "AGRESSOR".equals(meu.papel()) ? testeAgressor : testeDefensor;
+	}
+
+	private ObjetoApresentacao testeTripulacaoDoAlvo() {
+		ObjetoApresentacao tripulacao = publica.getObject("combateTripulacao").orElse(null);
+		if (tripulacao == null) {
+			return null;
+		}
+		String primeiro = tripulacao.getString("primeiro").orElse("");
+		String segundo = tripulacao.getString("segundo").orElse("");
+		boolean alvoProprio = decisaoId.contains("_DADOS_" + Partida.OPCAO_RERROLAR_TESTE_PROPRIO + "_");
+		String alvo = alvoProprio ? meuId : (meuId.equals(primeiro) ? segundo : primeiro);
+		if (alvo == null || alvo.isBlank()) {
+			return null;
+		}
+		ObjetoApresentacao encontrado = null;
+		for (ValorApresentacao valor : publica.getArray("testesPericia")
+				.orElse(ListaApresentacao.empty()).values()) {
+			if (!(valor instanceof ObjetoApresentacao teste)) {
+				continue;
+			}
+			if (!alvo.equals(teste.getString("jogador").orElse(""))) {
+				continue;
+			}
+			if (!Partida.CONTEXTO_COMBATE_TRIPULACAO
+					.equalsIgnoreCase(teste.getString("contexto").orElse(""))) {
+				continue;
+			}
+			encontrado = teste;
+		}
+		return encontrado;
 	}
 
 	private static List<ObjetoApresentacao> facesDoTeste(ObjetoApresentacao teste) {
@@ -1293,6 +1326,13 @@ final class TelaCombate extends JPanel implements Notificavel {
 			}
 			return "USAR " + nome;
 		}
+		if (decisaoId.startsWith(Partida.DECISAO_COMBATE_TRIPULACAO_GLORIA)
+				&& opcao.startsWith("CARTA-GLORIA-") && opcao.contains("@")) {
+			String nome = nomeCartaGloriaDecisao(opcao).toUpperCase(Locale.ROOT);
+			return nome + " — "
+					+ (opcao.endsWith("@" + Partida.OPCAO_RERROLAR_TESTE_PROPRIO)
+							? "REPETIR MEU TESTE" : "REPETIR TESTE DO OPONENTE");
+		}
 		if ("ATIRAR".equals(opcao)) {
 			return "ATIRAR";
 		}
@@ -1372,6 +1412,16 @@ final class TelaCombate extends JPanel implements Notificavel {
 		}
 		if (decisaoAjusteSucessos() && Partida.OPCAO_NAO_USAR.equals(opcao)) {
 			return "Mantém o resultado original da disputa de Navegação";
+		}
+		if (decisaoId.startsWith(Partida.DECISAO_COMBATE_TRIPULACAO_GLORIA)
+				&& opcao.startsWith("CARTA-GLORIA-") && opcao.contains("@")) {
+			return opcao.endsWith("@" + Partida.OPCAO_RERROLAR_TESTE_PROPRIO)
+					? "Repete os dados de Liderança selecionados do seu teste"
+					: "Repete os dados de Liderança selecionados do teste do oponente";
+		}
+		if (decisaoId.startsWith(Partida.DECISAO_COMBATE_TRIPULACAO_GLORIA)
+				&& Partida.OPCAO_NAO_USAR.equals(opcao)) {
+			return "Mantém os testes de Liderança sem rerrolagem";
 		}
 		if ("ATIRAR".equals(opcao)) {
 			return "Causa impactos pelos sucessos de Navegação; o alvo rola a localização";

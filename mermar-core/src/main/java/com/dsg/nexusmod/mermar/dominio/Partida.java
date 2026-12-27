@@ -180,6 +180,14 @@ public final class Partida {
 	public static final String DECISAO_COMBATE_EVITAR_ABORDAGEM = "COMBATE_EVITAR_ABORDAGEM_";
 	/** Prefixo da decisão reativa de glória após disputa de Navegação com fuga. */
 	public static final String DECISAO_COMBATE_AJUSTE_SUCESSOS = "COMBATE_AJUSTE_SUCESSOS_";
+	/** Prefixo da decisão de rerrolagem de dados de Liderança no combate de tripulação. */
+	public static final String DECISAO_COMBATE_TRIPULACAO_GLORIA = "COMBATE_TRIPULACAO_GLORIA_";
+	/** Prefixo da decisão de seleção de dados da rerrolagem de Liderança no combate de tripulação. */
+	public static final String DECISAO_COMBATE_TRIPULACAO_GLORIA_DADOS = "COMBATE_TRIPULACAO_GLORIA_DADOS_";
+	/** Sufixo de opção para repetir o próprio teste de Liderança no combate de tripulação. */
+	public static final String OPCAO_RERROLAR_TESTE_PROPRIO = "PROPRIO";
+	/** Sufixo de opção para repetir o teste de Liderança do oponente no combate de tripulação. */
+	public static final String OPCAO_RERROLAR_TESTE_OPONENTE = "OPONENTE";
 	/** Sufixo de opção da decisão de cancelar a abordagem bem-sucedida. */
 	public static final String OPCAO_TIPO_CANCELAR_ABORDAGEM = "CANCELAR_ABORDAGEM";
 	public static final String CONTEXTO_ATAQUE_MERCANTE = "ATAQUE_MERCANTE";
@@ -806,6 +814,7 @@ public final class Partida {
 	private final EstadoCombateTripulacao estadoCombateTripulacao = new EstadoCombateTripulacao();
 	private final MaquinaCombateTripulacao maquinaCombateTripulacao = new MaquinaCombateTripulacao(
 			estadoCombateTripulacao, new PortaCombateTripulacao(this));
+	private FluxoTripulacao fluxoTripulacao;
 	private final Set<String> capitaesMortos = new LinkedHashSet<>();
 	private final Map<String, Saque.Oportunidade> saquesPendentes = new LinkedHashMap<>();
 	private final Map<String, SucessaoPendente> sucessoesPendentes = new LinkedHashMap<>();
@@ -1973,6 +1982,15 @@ public final class Partida {
 			int manobrabilidade, List<String> locaisDestruidos, boolean mercadorEscapou, boolean sucesso) {
 	}
 
+	/** Fluxo do combate de tripulação em andamento, necessário para concluir após pausa de decisão. */
+	private record FluxoTripulacao(Tipo tipo, String primeiroId, String segundoId,
+			ContextoUso contextoAnterior) {
+
+		enum Tipo {
+			AVULSO, ENTRE_JOGADORES, ABORDAGEM
+		}
+	}
+
 	private record MitigacaoGloria(Carta carta, Rolagem rolagem, int sucessos) {
 	}
 
@@ -2594,6 +2612,9 @@ public final class Partida {
 		if (EfeitoCarta.TIRO_FROUXO.equals(codigo)) {
 			return "Tiro frouxo";
 		}
+		if (EfeitoCarta.RERROLAR_COMBATE_DE_TRIPULACAO.equals(codigo)) {
+			return "Rerrolar combate de tripulação";
+		}
 		return codigo == null ? "" : codigo;
 	}
 
@@ -2979,6 +3000,7 @@ public final class Partida {
 		fugas -= ataque.fugasCanceladas;
 		List<String> opcoes = new ArrayList<>();
 		opcoes.add(OPCAO_NAO_USAR);
+		LinkedHashSet<String> nomes = new LinkedHashSet<>();
 		for (Carta carta : preparacao.cartasGloria(ataque.jogadorId)) {
 			Gloria gloria = new Gloria(carta);
 			if (!gloria.efeitoProvisorioAplicavel() || !gloria.podeSerUsadaEm(ContextoUso.ATAQUE_MERCANTE)) {
@@ -2987,19 +3009,24 @@ public final class Partida {
 			Optional<EfeitoAtaqueMercante> capacidade = RegistroEfeitos.PADRAO.gloria()
 					.obter(gloria.efeitoCodigo(), EfeitoAtaqueMercante.class);
 			if (capacidade.isPresent()) {
-				switch (capacidade.get().tipoCancelamento()) {
-					case IMPACTO -> adicionarOpcoesIconeImpacto(opcoes, carta, disponiveis, ataque);
+				EfeitoAtaqueMercante efeito = capacidade.get();
+				int antes = opcoes.size();
+				switch (efeito.tipoCancelamento()) {
+					case IMPACTO -> adicionarOpcoesIconeImpacto(opcoes, carta, disponiveis, ataque, efeito);
 					case FUGA -> {
 						if (fugas > 0) {
 							opcoes.add(carta.id() + "@FUGA");
 						}
 					}
 					case ICONE_LIVRE -> {
-						adicionarOpcoesIconeImpacto(opcoes, carta, disponiveis, ataque);
+						adicionarOpcoesIconeImpacto(opcoes, carta, disponiveis, ataque, efeito);
 						if (fugas > 0) {
 							opcoes.add(carta.id() + "@FUGA");
 						}
 					}
+				}
+				if (opcoes.size() > antes) {
+					nomes.add(nomeCartaGloria(gloria));
 				}
 			}
 		}
@@ -3008,7 +3035,8 @@ public final class Partida {
 			return false;
 		}
 		String id = "MERCANTE_GLORIA_ICONES_" + (proximoIdDecisao++);
-		String descricao = "Escolha uma carta e o ícone a cancelar, ou continue sem usar carta. "
+		String descricao = String.join(", ", nomes)
+				+ ": escolha uma carta e o ícone a cancelar, ou continue sem usar carta. "
 				+ "Impactos cancelados: " + ataque.impactosCancelados + "; fugas canceladas: "
 				+ ataque.fugasCanceladas;
 		abrirDecisaoTipada(id, ataque.jogadorId, descricao, opcoes, List.of(),
@@ -3019,8 +3047,11 @@ public final class Partida {
 	}
 
 	private static void adicionarOpcoesIconeImpacto(List<String> opcoes, Carta carta,
-			Map<LocalImpacto, Integer> disponiveis, AtaqueMercante ataque) {
+			Map<LocalImpacto, Integer> disponiveis, AtaqueMercante ataque, EfeitoAtaqueMercante efeito) {
 		for (LocalImpacto local : LocalImpacto.values()) {
+			if (!efeito.podeCancelarImpactoEm(local)) {
+				continue;
+			}
 			if (disponiveis.getOrDefault(local, 0) > ataque.impactosCancelados.getOrDefault(local, 0)) {
 				opcoes.add(carta.id() + "@" + local.name());
 			}
@@ -7880,6 +7911,10 @@ public final class Partida {
 				executarCombateGloriaNavegacao(escolha, opcao);
 			case ContinuacaoDecisao.ContinuacaoCombateGloriaDados escolha ->
 				executarCombateGloriaDados(escolha, opcao, dados);
+			case ContinuacaoDecisao.ContinuacaoCombateTripulacaoGloria escolha ->
+				executarCombateTripulacaoGloria(escolha, opcao);
+			case ContinuacaoDecisao.ContinuacaoCombateTripulacaoGloriaDados escolha ->
+				executarCombateTripulacaoGloriaDados(escolha, opcao, dados);
 			case ContinuacaoDecisao.ContinuacaoCombateEspecialistaNavegacao escolha ->
 				executarCombateEspecialistaNavegacao(escolha, opcao, dados);
 			case ContinuacaoDecisao.ContinuacaoCombateGanchos escolha ->
@@ -8201,17 +8236,22 @@ public final class Partida {
 							"Carta de glória não pertence ao jogador: " + cartaId)
 							.comContexto("carta", cartaId)
 							.paraRegraJogoException());
+			Gloria gloria = new Gloria(carta);
+			String detalhe;
 			if ("FUGA".equals(alvo)) {
 				ataque.fugasCanceladas++;
+				detalhe = nomeCartaGloria(gloria) + ": ícone de fuga cancelado no ataque mercante";
 			} else {
-				ataque.impactosCancelados.merge(LocalImpacto.valueOf(alvo), 1, Integer::sum);
+				LocalImpacto local = LocalImpacto.valueOf(alvo);
+				ataque.impactosCancelados.merge(local, 1, Integer::sum);
+				detalhe = nomeCartaGloria(gloria) + ": 1 impacto em "
+						+ rotuloLocalImpacto(local) + " cancelado no ataque mercante";
 			}
-			Gloria gloria = new Gloria(carta);
-			String detalhe = "Ícone de " + alvo + " cancelado no ataque mercante";
 			ObjetoJson extra = ObjetoJson.builder().put("iconeCancelado", alvo).build();
 			registrarResolucaoGloria(ataque.jogadorId, gloria, new ResultadoEfeitoGloria(false, detalhe, extra));
 			estadoRumores.registrarUsoGloria(new UsoGloria(ataque.jogadorId, carta, gloria.efeitoCodigo(), detalhe,
 					extra));
+			registrarEventoPublico(ataque.jogadorId, "USAR_CARTA_GLORIA", detalhe);
 			descartarCartaGloria(ataque.jogadorId, carta);
 		}
 		resolverAtaqueMercante(ataque);
@@ -8464,6 +8504,160 @@ public final class Partida {
 			maquinaCombateNaval.reenfileirarGloriaNavegacao(jogadorId);
 		}
 		continuarCombate();
+	}
+
+	private void executarCombateTripulacaoGloria(
+			ContinuacaoDecisao.ContinuacaoCombateTripulacaoGloria escolha, String opcao) {
+		String jogadorId = escolha.jogadorId();
+		if (OPCAO_NAO_USAR.equals(opcao)) {
+			continuarCombateTripulacao();
+			return;
+		}
+		int separador = opcao.indexOf('@');
+		if (separador <= 0) {
+			throw new RegraJogoException(RegraJogoException.DECISAO_INVALIDA,
+					"Opção inválida para rerrolar Liderança: " + opcao);
+		}
+		String cartaId = opcao.substring(0, separador);
+		String alvo = opcao.substring(separador + 1);
+		Carta carta = cartaGloriaNaMao(jogadorId, cartaId);
+		Gloria gloria = new Gloria(carta);
+		Optional<EfeitoCombate> capacidade = RegistroEfeitos.PADRAO.gloria()
+				.obter(gloria.efeitoCodigo(), EfeitoCombate.class);
+		if (capacidade.isEmpty() || !capacidade.get().podeRerrolarEm(ContextoUso.COMBATE_TRIPULACAO)) {
+			throw new RegraJogoException(RegraJogoException.DECISAO_INVALIDA,
+					"Carta não pode repetir o teste de Liderança: " + carta.id());
+		}
+		boolean alvoEhProprio;
+		if (OPCAO_RERROLAR_TESTE_PROPRIO.equals(alvo)) {
+			alvoEhProprio = true;
+		} else if (OPCAO_RERROLAR_TESTE_OPONENTE.equals(alvo)) {
+			alvoEhProprio = false;
+		} else {
+			throw new RegraJogoException(RegraJogoException.DECISAO_INVALIDA,
+					"Alvo de repetição de Liderança inválido: " + alvo);
+		}
+		String alvoJogador = alvoEhProprio ? jogadorId
+				: (escolha.primeiroId().equals(jogadorId) ? escolha.segundoId() : escolha.primeiroId());
+		TestePericia original = testeTripulacaoDe(alvoJogador, escolha);
+		if (!alvoEhProprio) {
+			if (!capacidade.get().permiteForcarOponente()) {
+				throw new RegraJogoException(RegraJogoException.DECISAO_INVALIDA,
+						nomeCartaGloria(gloria) + " não pode repetir o teste do oponente");
+			}
+			if (jogadorImuneAEfeito(alvoJogador, gloria.efeitoCodigo())) {
+				throw new RegraJogoException(RegraJogoException.DECISAO_INVALIDA,
+						"Oponente imune a " + nomeCartaGloria(gloria)
+								+ ": só é possível repetir o próprio teste");
+			}
+		}
+		List<Integer> indices = java.util.stream.IntStream.range(0, original.quantidadeDados()).boxed()
+				.toList();
+		String id = DECISAO_COMBATE_TRIPULACAO_GLORIA_DADOS + alvo + "_" + (proximoIdDecisao++);
+		String descricao = nomeCartaGloria(gloria)
+				+ ": selecione os dados do teste de Liderança de " + alvoJogador
+				+ " a repetir (nenhum selecionado = todos); sucessos atuais: "
+				+ original.sucessos() + ". A carta é consumida ao confirmar.";
+		abrirDecisaoTipada(id, jogadorId, descricao,
+				List.of(OPCAO_NAO_USAR, ACAO_USAR_CARTA_GLORIA), indices,
+				new ContinuacaoDecisao.ContinuacaoCombateTripulacaoGloriaDados(jogadorId, cartaId, alvo,
+						original, indices),
+				new ValidadorDecisao.ValidadorCombateGloriaDados(jogadorId, cartaId), AposResolver.NENHUM);
+	}
+
+	private void executarCombateTripulacaoGloriaDados(
+			ContinuacaoDecisao.ContinuacaoCombateTripulacaoGloriaDados escolha, String opcao,
+			List<Integer> dados) {
+		String jogadorId = escolha.jogadorId();
+		if (!ACAO_USAR_CARTA_GLORIA.equals(opcao)) {
+			continuarCombateTripulacao();
+			return;
+		}
+		String cartaId = escolha.cartaId();
+		Carta carta = cartaGloriaNaMao(jogadorId, cartaId);
+		Gloria gloria = new Gloria(carta);
+		Optional<EfeitoCombate> capacidade = RegistroEfeitos.PADRAO.gloria()
+				.obter(gloria.efeitoCodigo(), EfeitoCombate.class);
+		if (capacidade.isEmpty() || !capacidade.get().podeRerrolarEm(ContextoUso.COMBATE_TRIPULACAO)) {
+			throw new RegraJogoException(RegraJogoException.DECISAO_INVALIDA,
+					"Carta não pode repetir o teste de Liderança: " + carta.id());
+		}
+		boolean alvoEhProprio = OPCAO_RERROLAR_TESTE_PROPRIO.equals(escolha.alvo());
+		String alvoJogador = escolha.original().jogadorId();
+		if (alvoEhProprio != jogadorId.equals(alvoJogador)) {
+			throw new RegraJogoException(RegraJogoException.DECISAO_INVALIDA,
+					"Teste de Liderança da decisão não corresponde ao alvo " + escolha.alvo());
+		}
+		if (!alvoEhProprio && jogadorImuneAEfeito(alvoJogador, gloria.efeitoCodigo())) {
+			throw new RegraJogoException(RegraJogoException.DECISAO_INVALIDA,
+					"Oponente imune a " + nomeCartaGloria(gloria)
+							+ ": só é possível repetir o próprio teste");
+		}
+		List<Integer> escolhidos = dados.isEmpty() ? escolha.indices() : dados;
+		TestePericia original = escolha.original();
+		TestePericia repetido = repetirTesteComNovoId(
+				ArmasEspeciais.repetirDados(original, escolhidos, dado));
+		testesPericia.add(repetido);
+		maquinaCombateTripulacao.atualizarTestePendente(alvoJogador, repetido);
+		Carta removida = preparacao.removerCartaGloria(jogadorId, cartaId).orElse(carta);
+		registrarRerrolagemTripulacao(jogadorId, removida, original, repetido, escolhidos, alvoJogador,
+				alvoEhProprio);
+		maquinaCombateTripulacao.reenfileirarJogador(jogadorId);
+		continuarCombateTripulacao();
+	}
+
+	private Carta cartaGloriaNaMao(String jogadorId, String cartaId) {
+		if (preparacao == null) {
+			throw ErroDominio.de(CodigoErro.CARTA_NAO_POSSIDA,
+					"Carta de glória não pertence ao jogador: " + cartaId)
+					.comContexto("carta", cartaId)
+					.paraRegraJogoException();
+		}
+		return preparacao.cartasGloria(jogadorId).stream()
+				.filter(item -> item.id().equals(cartaId)).findFirst()
+				.orElseThrow(() -> ErroDominio.de(CodigoErro.CARTA_NAO_POSSIDA,
+						"Carta de glória não pertence ao jogador: " + cartaId)
+						.comContexto("carta", cartaId)
+						.paraRegraJogoException());
+	}
+
+	private static TestePericia testeTripulacaoDe(String participanteId,
+			ContinuacaoDecisao.ContinuacaoCombateTripulacaoGloria escolha) {
+		if (escolha.primeiroId().equals(participanteId)) {
+			return escolha.testePrimeiro();
+		}
+		if (escolha.segundoId().equals(participanteId)) {
+			return escolha.testeSegundo();
+		}
+		throw new RegraJogoException(RegraJogoException.DECISAO_INVALIDA,
+				"Participante fora do combate de tripulação: " + participanteId);
+	}
+
+	private void registrarRerrolagemTripulacao(String jogadorId, Carta carta, TestePericia original,
+			TestePericia repetido, List<Integer> indices, String alvoJogador, boolean alvoEhProprio) {
+		Gloria gloria = new Gloria(carta);
+		String nome = nomeCartaGloria(gloria);
+		String alvoDescricao = alvoEhProprio ? "o próprio teste de Liderança"
+				: "o teste de Liderança de " + alvoJogador;
+		String dadosEscolhidos = indices.stream().map(indice -> String.valueOf(indice + 1))
+				.collect(java.util.stream.Collectors.joining(", "));
+		String detalhe = nome + ": repetiu " + alvoDescricao + " — dados " + dadosEscolhidos
+				+ " (" + indices.size() + " dado(s) repetido(s)); " + original.sucessos() + "→"
+				+ repetido.sucessos() + " sucesso(s); rolagem ["
+				+ facesDaRolagem(repetido.rolagem()) + "]";
+		ObjetoJson extra = ObjetoJson.builder()
+				.put("teste", repetido.paraJson())
+				.put("dadosRepetidos", inteirosJson(indices))
+				.put("alvo", alvoJogador)
+				.put("repeticaoForcada", !alvoEhProprio)
+				.put("sucessos", BigDecimal.valueOf(repetido.sucessos()))
+				.put("sucessosAntes", BigDecimal.valueOf(original.sucessos()))
+				.build();
+		registrarResolucaoGloria(jogadorId, gloria, new ResultadoEfeitoGloria(false, detalhe, extra));
+		estadoRumores.registrarUsoGloria(new UsoGloria(jogadorId, carta, gloria.efeitoCodigo(), detalhe,
+				extra));
+		registrarEventoCombate(jogadorId, "COMBATE_TRIPULACAO_RERROLAGEM", detalhe);
+		descartarCartaGloria(jogadorId, carta);
 	}
 
 	private String validarAlvoRerrolagemNavegacao(String jogadorId, Carta carta, String alvo) {
@@ -9985,18 +10179,11 @@ public final class Partida {
 		}
 		ContextoUso contextoAnterior = contextoUso;
 		contextoUso = ContextoUso.COMBATE_TRIPULACAO;
+		fluxoTripulacao = new FluxoTripulacao(FluxoTripulacao.Tipo.AVULSO, jogadorId, adversario,
+				contextoAnterior);
 		Tripulacao tripulacao = maquinaCombateTripulacao.iniciarAvulso(jogadorId, adversario,
 				tripulacaoAdversario, liderancaAdversario);
-		if (tripulacao.vencedorId() != null) {
-			processarConsequenciasTripulacaoAvulsa(jogadorId, adversario, tripulacao);
-		}
-		registrarEventoCombate(jogadorId, "COMBATE_TRIPULACAO_FIM",
-				"Combate de tripulação contra " + adversario + ": " + tripulacao.desfecho().name()
-						+ (tripulacao.vencedorId() == null ? "" : " (vencedor " + tripulacao.vencedorId() + ")"));
-		estadoCombateTripulacao.limparAtual();
-		contextoUso = contextoAnterior;
-		encerrarTurnoSeJogadorMorto();
-		versao++;
+		concluirOuTratarPassoTripulacao(tripulacao, false);
 		return tripulacao;
 	}
 
@@ -10027,17 +10214,10 @@ public final class Partida {
 		}
 		ContextoUso contextoAnterior = contextoUso;
 		contextoUso = ContextoUso.COMBATE_TRIPULACAO;
+		fluxoTripulacao = new FluxoTripulacao(FluxoTripulacao.Tipo.ENTRE_JOGADORES, primeiroId, segundoId,
+				contextoAnterior);
 		Tripulacao tripulacao = maquinaCombateTripulacao.iniciarEntreJogadores(primeiroId, segundoId);
-		if (tripulacao.vencedorId() != null) {
-			processarConsequenciasTripulacaoEntreJogadores(tripulacao);
-		}
-		registrarEventoCombate(primeiroId, "COMBATE_TRIPULACAO_FIM",
-				"Combate de tripulação entre " + primeiroId + " e " + segundoId + ": "
-						+ tripulacao.desfecho().name());
-		estadoCombateTripulacao.limparAtual();
-		contextoUso = contextoAnterior;
-		encerrarTurnoSeJogadorMorto();
-		versao++;
+		concluirOuTratarPassoTripulacao(tripulacao, false);
 		return tripulacao;
 	}
 
@@ -10296,6 +10476,9 @@ public final class Partida {
 			case PassoCombate.PedidoDecisaoEvitarAbordagem pedido -> abrirJanelaEvitarAbordagem(pedido);
 			case PassoCombate.PedidoDecisaoAjusteSucessosNavegacao pedido ->
 				abrirJanelaAjusteSucessosNavegacao(pedido);
+			case PassoCombate.PedidoDecisaoGloriaTripulacao pedido -> abrirJanelaGloriaTripulacao(pedido);
+			case PassoCombate.AguardandoDecisaoExterna ignored -> {
+			}
 		}
 	}
 
@@ -10408,6 +10591,69 @@ public final class Partida {
 								+ (rotuloImune.isBlank() ? "" : " (" + rotuloImune + ")")
 								+ ": só é possível repetir o próprio teste."
 						: "");
+	}
+
+	private void abrirJanelaGloriaTripulacao(PassoCombate.PedidoDecisaoGloriaTripulacao pedido) {
+		String jogadorId = pedido.jogadorId();
+		TestePericia testeProprio = pedido.primeiroId().equals(jogadorId)
+				? pedido.testePrimeiro() : pedido.testeSegundo();
+		TestePericia testeOponente = pedido.primeiroId().equals(jogadorId)
+				? pedido.testeSegundo() : pedido.testePrimeiro();
+		String oponenteId = testeOponente.jogadorId();
+		boolean oponenteImune = jogadorImuneAEfeito(oponenteId, EfeitoCarta.RERROLAR_COMBATE_DE_TRIPULACAO);
+		List<String> opcoes = new ArrayList<>();
+		LinkedHashSet<String> nomes = new LinkedHashSet<>();
+		for (String cartaId : pedido.cartas()) {
+			Carta carta = preparacao == null ? null
+					: preparacao.cartasGloria(jogadorId).stream()
+							.filter(item -> item.id().equals(cartaId)).findFirst().orElse(null);
+			if (carta == null) {
+				continue;
+			}
+			Gloria gloria = new Gloria(carta);
+			Optional<EfeitoCombate> capacidade = RegistroEfeitos.PADRAO.gloria()
+					.obter(gloria.efeitoCodigo(), EfeitoCombate.class);
+			if (capacidade.isEmpty()
+					|| !capacidade.get().podeRerrolarEm(ContextoUso.COMBATE_TRIPULACAO)
+					|| !gloria.efeitoProvisorioAplicavel()
+					|| !gloria.podeSerUsadaEm(ContextoUso.COMBATE_TRIPULACAO)) {
+				continue;
+			}
+			boolean podeProprio = testeProprio.quantidadeDados() > 0;
+			boolean podeOponente = testeOponente.quantidadeDados() > 0
+					&& capacidade.get().permiteForcarOponente() && !oponenteImune;
+			if (!podeProprio && !podeOponente) {
+				continue;
+			}
+			if (podeProprio) {
+				opcoes.add(cartaId + "@" + OPCAO_RERROLAR_TESTE_PROPRIO);
+			}
+			if (podeOponente) {
+				opcoes.add(cartaId + "@" + OPCAO_RERROLAR_TESTE_OPONENTE);
+			}
+			nomes.add(nomeCartaGloria(gloria));
+		}
+		if (opcoes.isEmpty()) {
+			continuarCombateTripulacao();
+			return;
+		}
+		opcoes.add(OPCAO_NAO_USAR);
+		StringBuilder descricao = new StringBuilder(String.join(", ", nomes))
+				.append(": rerrolar dados de Liderança no combate de tripulação — repetir qualquer ")
+				.append("quantidade de dados do seu teste ou do teste de ").append(oponenteId)
+				.append(". A carta é consumida ao confirmar.");
+		if (oponenteImune) {
+			String rotuloImune = rotuloEspecialistaImune(oponenteId,
+					EfeitoCarta.RERROLAR_COMBATE_DE_TRIPULACAO);
+			descricao.append(" O oponente é imune a Rerrolar combate de tripulação")
+					.append(rotuloImune.isBlank() ? "" : " (" + rotuloImune + ")")
+					.append(": só é possível repetir o próprio teste.");
+		}
+		String idDecisao = DECISAO_COMBATE_TRIPULACAO_GLORIA + (proximoIdDecisao++);
+		abrirDecisaoTipada(idDecisao, jogadorId, descricao.toString(), opcoes, List.of(),
+				new ContinuacaoDecisao.ContinuacaoCombateTripulacaoGloria(jogadorId, pedido.primeiroId(),
+						pedido.segundoId(), pedido.testePrimeiro(), pedido.testeSegundo()),
+				new ValidadorDecisao.ValidadorCombateGloriaNavegacao(opcoes), AposResolver.NENHUM);
 	}
 
 	private void abrirJanelaGanchos(PassoCombate.PedidoDecisaoGanchos pedido) {
@@ -10960,13 +11206,79 @@ public final class Partida {
 	private void iniciarCombateTripulacaoPorAbordagem(String abordadorId, String alvoId) {
 		contextoUso = ContextoUso.COMBATE_TRIPULACAO;
 		aplicarCanhoesGiratoriosNaAbordagem(abordadorId, alvoId);
+		fluxoTripulacao = new FluxoTripulacao(FluxoTripulacao.Tipo.ABORDAGEM, abordadorId, alvoId,
+				contextoUso);
 		Tripulacao tripulacao = maquinaCombateTripulacao.iniciarPorAbordagem(abordadorId, alvoId);
-		if (tripulacao.vencedorId() != null) {
-			maquinaCombateNaval.encerrarCombate(Combate.Desfecho.VITORIA_TRIPULACAO, tripulacao.vencedorId(),
-					tripulacao.perdedorId(), "Combate de tripulação vencido por " + tripulacao.vencedorId());
-		} else {
-			maquinaCombateNaval.encerrarCombate(Combate.Desfecho.SEM_VENCEDOR, null, null,
-					"Combate de tripulação encerrado sem vencedor");
+		concluirOuTratarPassoTripulacao(tripulacao, true);
+	}
+
+	private void concluirOuTratarPassoTripulacao(Tripulacao tripulacao, boolean dentroDoCombateNaval) {
+		Optional<PassoCombate> passo = maquinaCombateTripulacao.passoPendente();
+		if (passo.isPresent()) {
+			tratarPassoCombate(passo.get());
+			return;
+		}
+		concluirFluxoTripulacao(tripulacao, !dentroDoCombateNaval);
+	}
+
+	private void concluirFluxoTripulacao(Tripulacao tripulacao, boolean retomarCombateNaval) {
+		FluxoTripulacao fluxo = fluxoTripulacao;
+		fluxoTripulacao = null;
+		if (fluxo == null) {
+			return;
+		}
+		switch (fluxo.tipo()) {
+			case AVULSO -> {
+				if (tripulacao.vencedorId() != null) {
+					processarConsequenciasTripulacaoAvulsa(fluxo.primeiroId(), fluxo.segundoId(), tripulacao);
+				}
+				registrarEventoCombate(fluxo.primeiroId(), "COMBATE_TRIPULACAO_FIM",
+						"Combate de tripulação contra " + fluxo.segundoId() + ": "
+								+ tripulacao.desfecho().name()
+								+ (tripulacao.vencedorId() == null ? ""
+										: " (vencedor " + tripulacao.vencedorId() + ")"));
+				estadoCombateTripulacao.limparAtual();
+				contextoUso = fluxo.contextoAnterior();
+				encerrarTurnoSeJogadorMorto();
+				versao++;
+			}
+			case ENTRE_JOGADORES -> {
+				if (tripulacao.vencedorId() != null) {
+					processarConsequenciasTripulacaoEntreJogadores(tripulacao);
+				}
+				registrarEventoCombate(fluxo.primeiroId(), "COMBATE_TRIPULACAO_FIM",
+						"Combate de tripulação entre " + fluxo.primeiroId() + " e " + fluxo.segundoId()
+								+ ": " + tripulacao.desfecho().name());
+				estadoCombateTripulacao.limparAtual();
+				contextoUso = fluxo.contextoAnterior();
+				encerrarTurnoSeJogadorMorto();
+				versao++;
+			}
+			case ABORDAGEM -> {
+				if (tripulacao.vencedorId() != null) {
+					maquinaCombateNaval.encerrarCombate(Combate.Desfecho.VITORIA_TRIPULACAO,
+							tripulacao.vencedorId(), tripulacao.perdedorId(),
+							"Combate de tripulação vencido por " + tripulacao.vencedorId());
+				} else {
+					maquinaCombateNaval.encerrarCombate(Combate.Desfecho.SEM_VENCEDOR, null, null,
+							"Combate de tripulação encerrado sem vencedor");
+				}
+				if (retomarCombateNaval) {
+					continuarCombate();
+				}
+			}
+		}
+	}
+
+	private void continuarCombateTripulacao() {
+		Optional<PassoCombate> passo = maquinaCombateTripulacao.avancar();
+		if (passo.isPresent()) {
+			tratarPassoCombate(passo.get());
+			return;
+		}
+		Tripulacao tripulacao = estadoCombateTripulacao.atual();
+		if (tripulacao != null) {
+			concluirFluxoTripulacao(tripulacao, true);
 		}
 	}
 
@@ -13549,6 +13861,12 @@ public final class Partida {
 		}
 
 		@Override
+		public boolean tripulacaoCombatePendente() {
+			return partida.fluxoTripulacao != null
+					&& partida.fluxoTripulacao.tipo() == FluxoTripulacao.Tipo.ABORDAGEM;
+		}
+
+		@Override
 		public boolean cascoReforcadoAtivo(String participanteId) {
 			return partida.cascoReforcadoAtivo(participanteId);
 		}
@@ -13647,6 +13965,16 @@ public final class Partida {
 		@Override
 		public void aplicarTripulacaoAoParticipante(String participanteId, int tripulacaoFinal) {
 			partida.aplicarTripulacaoAoParticipante(participanteId, tripulacaoFinal);
+		}
+
+		@Override
+		public boolean ehJogador(String participanteId) {
+			return partida.jogadores.contains(participanteId);
+		}
+
+		@Override
+		public List<String> cartasGloriaRerrolarLideranca(String jogadorId) {
+			return partida.cartasGloriaRerrolarNavegacao(jogadorId, ContextoUso.COMBATE_TRIPULACAO);
 		}
 	}
 

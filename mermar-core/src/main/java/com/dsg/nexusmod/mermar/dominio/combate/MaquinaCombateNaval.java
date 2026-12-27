@@ -719,6 +719,9 @@ public final class MaquinaCombateNaval {
 			return Optional.empty();
 		}
 		ambiente.iniciarCombateTripulacaoPorAbordagem(vencedor, alvo);
+		if (ambiente.tripulacaoCombatePendente()) {
+			return Optional.of(new PassoCombate.AguardandoDecisaoExterna());
+		}
 		return Optional.empty();
 	}
 

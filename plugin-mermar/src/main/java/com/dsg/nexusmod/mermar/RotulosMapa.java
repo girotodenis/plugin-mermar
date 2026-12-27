@@ -108,6 +108,12 @@ final class RotulosMapa {
 				if ("DEFENSOR".equals(alvo)) {
 					return base + " — REPETIR TESTE DO DEFENSOR";
 				}
+				if ("PROPRIO".equals(alvo)) {
+					return base + " — REPETIR MEU TESTE";
+				}
+				if ("OPONENTE".equals(alvo)) {
+					return base + " — REPETIR TESTE DO OPONENTE";
+				}
 				if (alvo.contains(",")) {
 					return base + " — IGNORAR IMPACTOS EM " + rotuloLocais(alvo);
 				}

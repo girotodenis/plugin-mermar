@@ -182,19 +182,19 @@ class GloriaCartasTest {
 	void cartasDeRerrolagemEAprendizSaoResolvidasUmaVezENaoPermitemCopiarAprendiz() {
 		Partida partida = partidaOficial();
 		partida.rodada();
-		partida.definirContextoUso(ContextoUso.COMBATE_TRIPULACAO);
-		partida.preparacao().adicionarCartaGloria(J2, cartaOficial("CARTA-GLORIA-17"));
+		partida.definirContextoUso(ContextoUso.COMBATE_NAVAL);
+		partida.preparacao().adicionarCartaGloria(J2, cartaOficial("CARTA-GLORIA-27"));
 		partida.preparacao().adicionarCartaGloria(J2, cartaOficial("CARTA-GLORIA-01"));
 		partida.preparacao().adicionarCartaGloria(J1, cartaOficial("CARTA-GLORIA-01"));
 		int descarteAntes = partida.preparacao().cartasGloriaNoDescarte();
 
 		assertTrue(enviar(partida, J1, passar()).aplicado());
-		assertTrue(enviar(partida, J2, usarCarta("CARTA-GLORIA-17")).aplicado());
+		assertTrue(enviar(partida, J2, usarCarta("CARTA-GLORIA-27")).aplicado());
 		assertTrue(enviar(partida, J2, passar()).aplicado());
 		Partida.ResultadoComando copia = enviar(partida, J1, usarCarta("CARTA-GLORIA-01"));
 
-		assertEquals("CARTA-GLORIA-17", copia.resultado().getString("cartaRepetida").orElse(""));
-		assertEquals(EfeitoCarta.RERROLAR_COMBATE_DE_TRIPULACAO,
+		assertEquals("CARTA-GLORIA-27", copia.resultado().getString("cartaRepetida").orElse(""));
+		assertEquals(EfeitoCarta.RERROLAR_CANHAO,
 				copia.resultado().getString("efeitoRepetido").orElse(""));
 		List<TestePericia> testesCarta = partida.testesPericia().stream()
 				.filter(teste -> "CARTA_GLORIA".equals(teste.contexto())).toList();
@@ -202,12 +202,12 @@ class GloriaCartasTest {
 				"a rerrolagem copiada resolve depois da carta original");
 		assertEquals(descarteAntes + 2, partida.preparacao().cartasGloriaNoDescarte());
 		assertTrue(partida.preparacao().cartasGloria(J2).stream()
-				.noneMatch(carta -> "CARTA-GLORIA-17".equals(carta.id())));
+				.noneMatch(carta -> "CARTA-GLORIA-27".equals(carta.id())));
 		assertTrue(partida.preparacao().cartasGloria(J1).stream()
 				.noneMatch(carta -> "CARTA-GLORIA-01".equals(carta.id())));
 
-		assertEquals("CARTA-GLORIA-17",
-				partida.preparacao().removerCartaGloriaDoDescarte("CARTA-GLORIA-17").orElseThrow().id());
+		assertEquals("CARTA-GLORIA-27",
+				partida.preparacao().removerCartaGloriaDoDescarte("CARTA-GLORIA-27").orElseThrow().id());
 		assertEquals("CARTA-GLORIA-01",
 				partida.preparacao().removerCartaGloriaDoDescarte("CARTA-GLORIA-01").orElseThrow().id());
 		assertEquals(descarteAntes, partida.preparacao().cartasGloriaNoDescarte());
@@ -434,21 +434,28 @@ class GloriaCartasTest {
 	}
 
 	@Test
-	void carta17RerrolarCombateDeTripulacaoExecutaNovoTeste() {
-		Partida partida = partidaOficial();
-		partida.rodada();
-		partida.definirContextoUso(ContextoUso.COMBATE_TRIPULACAO);
-		Partida.ResultadoComando usou = usar(partida, "CARTA-GLORIA-17");
-		assertTrue(usou.resultado().getBoolean("rerrolado").orElse(false));
+	void carta17RerrolarCombateDeTripulacaoRejeitaUsoDireto() {
+		assertUsoDiretoRejeitado("CARTA-GLORIA-17");
 	}
 
 	@Test
-	void carta18RerrolarCombateDeTripulacaoExecutaNovoTeste() {
-		Partida partida = partidaOficial();
-		partida.rodada();
-		partida.definirContextoUso(ContextoUso.COMBATE_TRIPULACAO);
-		Partida.ResultadoComando usou = usar(partida, "CARTA-GLORIA-18");
-		assertTrue(usou.resultado().getBoolean("rerrolado").orElse(false));
+	void carta18RerrolarCombateDeTripulacaoRejeitaUsoDireto() {
+		assertUsoDiretoRejeitado("CARTA-GLORIA-18");
+	}
+
+	private static void assertUsoDiretoRejeitado(String cartaId) {
+		for (ContextoUso contexto : List.of(ContextoUso.COMBATE_TRIPULACAO, ContextoUso.ATAQUE_MERCANTE)) {
+			Partida partida = partidaOficial();
+			partida.rodada();
+			partida.definirContextoUso(contexto);
+			adicionarCarta(partida, cartaId);
+			RegraJogoException erro = assertThrows(RegraJogoException.class,
+					() -> enviar(partida, J1, usarCarta(cartaId)));
+			assertEquals(RegraJogoException.JANELA_INVALIDA, erro.codigo(), contexto.name());
+			assertTrue(partida.preparacao().cartasGloria(J1).stream()
+					.anyMatch(carta -> carta.id().equals(cartaId)),
+					"o uso direto rejeitado não consome a carta: " + cartaId);
+		}
 	}
 
 	@Test
@@ -481,12 +488,8 @@ class GloriaCartasTest {
 	}
 
 	@Test
-	void carta21RerrolarCombateDeTripulacaoExecutaNovoTeste() {
-		Partida partida = partidaOficial();
-		partida.rodada();
-		partida.definirContextoUso(ContextoUso.COMBATE_TRIPULACAO);
-		Partida.ResultadoComando usou = usar(partida, "CARTA-GLORIA-21");
-		assertTrue(usou.resultado().getBoolean("rerrolado").orElse(false));
+	void carta21RerrolarCombateDeTripulacaoRejeitaUsoDireto() {
+		assertUsoDiretoRejeitado("CARTA-GLORIA-21");
 	}
 
 	@Test

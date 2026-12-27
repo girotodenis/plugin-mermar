@@ -1,5 +1,7 @@
 package com.dsg.nexusmod.mermar.dominio.efeito;
 
+import com.dsg.nexusmod.mermar.dominio.LocalImpacto;
+
 /**
  * Capacidade opcional exposta por estratégias de GLORIA que cancelam ícones no
  * ataque mercante.
@@ -8,8 +10,8 @@ package com.dsg.nexusmod.mermar.dominio.efeito;
  * ({@link RegistroEfeitos#gloria()}) por
  * {@link RegistroEfeitos.Registro#obter(String, Class)} com esta interface para
  * descobrir quais cartas em mão podem ser usadas e qual tipo de ícone cancelam.
- * A capacidade apenas declara o tipo; a escolha do ícone e a aplicação do
- * cancelamento permanecem no orquestrador do ataque mercante.</p>
+ * A capacidade apenas declara o tipo e a restrição de local; a escolha do ícone
+ * e a aplicação do cancelamento permanecem no orquestrador do ataque mercante.</p>
  */
 public interface EfeitoAtaqueMercante {
 
@@ -31,4 +33,16 @@ public interface EfeitoAtaqueMercante {
 	 * @return tipo de cancelamento oferecido pela carta
 	 */
 	TipoCancelamento tipoCancelamento();
+
+	/**
+	 * Indica se a carta pode cancelar um ícone de impacto no local informado.
+	 * Por padrão aceita qualquer local de impacto; cartas que restringem o
+	 * cancelamento (ex.: apenas a própria tripulação) sobrescrevem este método.
+	 *
+	 * @param local local de impacto candidato
+	 * @return {@code true} quando a carta pode cancelar um impacto nesse local
+	 */
+	default boolean podeCancelarImpactoEm(LocalImpacto local) {
+		return local != null;
+	}
 }

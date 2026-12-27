@@ -41,6 +41,8 @@ public sealed interface ContinuacaoDecisao
 		ContinuacaoDecisao.ContinuacaoCombateInicioGloria,
 		ContinuacaoDecisao.ContinuacaoCombateDeclaracao, ContinuacaoDecisao.ContinuacaoCombatePuas,
 		ContinuacaoDecisao.ContinuacaoCombateGloriaNavegacao, ContinuacaoDecisao.ContinuacaoCombateGloriaDados,
+		ContinuacaoDecisao.ContinuacaoCombateTripulacaoGloria,
+		ContinuacaoDecisao.ContinuacaoCombateTripulacaoGloriaDados,
 		ContinuacaoDecisao.ContinuacaoCombateEspecialistaNavegacao,
 		ContinuacaoDecisao.ContinuacaoCombateGanchos, ContinuacaoDecisao.ContinuacaoCombateEvitarImpacto,
 		ContinuacaoDecisao.ContinuacaoCombateArmaEspecial, ContinuacaoDecisao.ContinuacaoCombateLocalImpacto,
@@ -352,6 +354,40 @@ public sealed interface ContinuacaoDecisao
 			List<Integer> indices) implements ContinuacaoDecisao {
 
 		public ContinuacaoCombateGloriaDados {
+			Objects.requireNonNull(jogadorId, "jogador é obrigatório");
+			Objects.requireNonNull(cartaId, "carta é obrigatória");
+			Objects.requireNonNull(alvo, "alvo é obrigatório");
+			Objects.requireNonNull(original, "teste é obrigatório");
+			indices = List.copyOf(Objects.requireNonNullElse(indices, List.of()));
+		}
+	}
+
+	/**
+	 * Continua a rerrolagem de dados de Liderança no combate de tripulação. A
+	 * opção escolhida é a carta com o alvo relativo ao dono
+	 * ({@code CARTA@PROPRIO} ou {@code CARTA@OPONENTE}) ou {@code NAO_USAR}.
+	 */
+	record ContinuacaoCombateTripulacaoGloria(String jogadorId, String primeiroId, String segundoId,
+			TestePericia testePrimeiro, TestePericia testeSegundo) implements ContinuacaoDecisao {
+
+		public ContinuacaoCombateTripulacaoGloria {
+			Objects.requireNonNull(jogadorId, "jogador é obrigatório");
+			Objects.requireNonNull(primeiroId, "primeiro é obrigatório");
+			Objects.requireNonNull(segundoId, "segundo é obrigatório");
+			Objects.requireNonNull(testePrimeiro, "teste do primeiro é obrigatório");
+			Objects.requireNonNull(testeSegundo, "teste do segundo é obrigatório");
+		}
+	}
+
+	/**
+	 * Continua a seleção de dados para repetir no teste de Liderança do combate
+	 * de tripulação. {@code alvo} é {@code PROPRIO} ou {@code OPONENTE} em
+	 * relação ao dono da decisão.
+	 */
+	record ContinuacaoCombateTripulacaoGloriaDados(String jogadorId, String cartaId, String alvo,
+			TestePericia original, List<Integer> indices) implements ContinuacaoDecisao {
+
+		public ContinuacaoCombateTripulacaoGloriaDados {
 			Objects.requireNonNull(jogadorId, "jogador é obrigatório");
 			Objects.requireNonNull(cartaId, "carta é obrigatória");
 			Objects.requireNonNull(alvo, "alvo é obrigatório");

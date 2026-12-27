@@ -8,7 +8,8 @@ import com.dsg.nexusmod.mermar.dominio.TestePericia;
 /**
  * Porta de efeitos externos usados pelo fluxo de tripulação/abordagem:
  * tripulação/Liderança dos participantes, dados, registro de testes e
- * eventos, e aplicação da tripulação resultante.
+ * eventos, aplicação da tripulação resultante e cartas de glória elegíveis para
+ * a janela de rerrolagem de Liderança.
  */
 public interface AmbienteCombateTripulacao {
 
@@ -27,4 +28,27 @@ public interface AmbienteCombateTripulacao {
 	void registrarEventoCombate(String atorId, String acao, String detalhe);
 
 	void aplicarTripulacaoAoParticipante(String participanteId, int tripulacaoFinal);
+
+	/**
+	 * Indica se o participante é um jogador que pode possuir cartas de glória.
+	 * Participantes genéricos/NPC retornam {@code false} por padrão.
+	 *
+	 * @param participanteId participante do combate de tripulação
+	 * @return {@code true} quando o participante é jogador
+	 */
+	default boolean ehJogador(String participanteId) {
+		return false;
+	}
+
+	/**
+	 * Lista as cartas em mão do jogador elegíveis para repetir dados de
+	 * Liderança no combate de tripulação (ex.: Rerrolar combate de tripulação).
+	 * Vazio por padrão.
+	 *
+	 * @param jogadorId jogador dono da mão
+	 * @return identificadores das cartas elegíveis
+	 */
+	default List<String> cartasGloriaRerrolarLideranca(String jogadorId) {
+		return List.of();
+	}
 }

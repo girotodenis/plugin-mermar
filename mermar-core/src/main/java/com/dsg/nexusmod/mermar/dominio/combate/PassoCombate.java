@@ -78,6 +78,25 @@ public sealed interface PassoCombate {
 	}
 
 	/**
+	 * Pedido de decisão de rerrolagem de dados de Liderança no combate de
+	 * tripulação (ex.: Rerrolar combate de tripulação). O anfitrião consulta as
+	 * cartas em mão do jogador, abre a escolha do teste próprio ou do oponente e
+	 * depois a seleção de dados, consumindo a carta ao confirmar.
+	 */
+	record PedidoDecisaoGloriaTripulacao(String jogadorId, String primeiroId, String segundoId,
+			TestePericia testePrimeiro, TestePericia testeSegundo, List<String> cartas)
+			implements PassoCombate {
+	}
+
+	/**
+	 * Indica que o combate aguarda uma decisão externa já aberta pelo anfitrião
+	 * (ex.: combate de tripulação pausado por uma carta de glória). O anfitrião
+	 * não abre nova decisão ao receber este passo.
+	 */
+	record AguardandoDecisaoExterna() implements PassoCombate {
+	}
+
+	/**
 	 * Pedido de decisão de ajuste de sucessos após a disputa de Navegação em que
 	 * alguém declarou fuga (ex.: Rajada de vento). O anfitrião consulta as cartas
 	 * informadas, monta as opções {@code CARTA@TIPO} e {@code NAO_USAR},

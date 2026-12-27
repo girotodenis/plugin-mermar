@@ -82,4 +82,15 @@ public interface AcoesCombateGlobal {
 			boolean anulado, boolean absorvido);
 
 	void iniciarCombateTripulacaoPorAbordagem(String abordadorId, String alvoId);
+
+	/**
+	 * Indica que o combate de tripulação iniciado pela abordagem permanece em
+	 * andamento (pausado por uma decisão pendente) e o combate naval deve aguardar
+	 * a conclusão antes de encerrar. Falso por padrão.
+	 *
+	 * @return {@code true} quando o combate de tripulação ainda não terminou
+	 */
+	default boolean tripulacaoCombatePendente() {
+		return false;
+	}
 }

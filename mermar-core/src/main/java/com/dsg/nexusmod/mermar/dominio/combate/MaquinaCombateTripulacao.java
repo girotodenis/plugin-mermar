@@ -1,6 +1,11 @@
 package com.dsg.nexusmod.mermar.dominio.combate;
 
+import java.util.ArrayDeque;
+import java.util.ArrayList;
+import java.util.Deque;
+import java.util.List;
 import java.util.Objects;
+import java.util.Optional;
 
 import com.dsg.nexusmod.mermar.dominio.Combate;
 import com.dsg.nexusmod.mermar.dominio.TestePericia;
@@ -8,10 +13,13 @@ import com.dsg.nexusmod.mermar.dominio.Tripulacao;
 
 /**
  * Fluxo do combate de tripulação/abordagem: cria o combate com o estado atual
- * dos participantes, executa as rodadas síncronas de Liderança e aplica a
- * tripulação resultante via porta. O estado fica em
- * {@link EstadoCombateTripulacao}; as consequências globais permanecem em
- * {@code Partida}.
+ * dos participantes, executa as rodadas de Liderança e aplica a tripulação
+ * resultante via porta. Quando algum combatente possui carta elegível para
+ * repetir dados de Liderança, a máquina pausa após a rolagem da rodada e
+ * devolve um {@link PassoCombate.PedidoDecisaoGloriaTripulacao}; o anfitrião
+ * abre a janela, atualiza os testes pendentes e retoma com {@link #avancar()}.
+ * O estado fica em {@link EstadoCombateTripulacao}; as consequências globais
+ * permanecem em {@code Partida}.
  */
 public final class MaquinaCombateTripulacao {
 
@@ -19,6 +27,14 @@ public final class MaquinaCombateTripulacao {
 
 	private final EstadoCombateTripulacao estado;
 	private final AmbienteCombateTripulacao ambiente;
+
+	private TestePericia testePrimeiroPendente;
+	private TestePericia testeSegundoPendente;
+	private final Deque<String> filaDecisao = new ArrayDeque<>();
+	private boolean rodadaPendente;
+	private final List<String> participantesAplicar = new ArrayList<>();
+	private boolean aplicado;
+	private PassoCombate passoPendente;
 
 	public MaquinaCombateTripulacao(EstadoCombateTripulacao estado, AmbienteCombateTripulacao ambiente) {
 		this.estado = Objects.requireNonNull(estado, "estado é obrigatório");
@@ -30,8 +46,7 @@ public final class MaquinaCombateTripulacao {
 		Tripulacao tripulacao = new Tripulacao(jogadorId, ambiente.tripulacaoAtual(jogadorId),
 				ambiente.lideranca(jogadorId), adversarioId, tripulacaoAdversario, liderancaAdversario);
 		estado.registrar(tripulacao);
-		executarRodadas(tripulacao);
-		ambiente.aplicarTripulacaoAoParticipante(jogadorId, tripulacao.tripulacaoDe(jogadorId));
+		iniciarRodadas(tripulacao, List.of(jogadorId));
 		return tripulacao;
 	}
 
@@ -40,9 +55,7 @@ public final class MaquinaCombateTripulacao {
 				ambiente.lideranca(primeiroId), segundoId, ambiente.tripulacaoAtual(segundoId),
 				ambiente.lideranca(segundoId));
 		estado.registrar(tripulacao);
-		executarRodadas(tripulacao);
-		ambiente.aplicarTripulacaoAoParticipante(primeiroId, tripulacao.tripulacaoDe(primeiroId));
-		ambiente.aplicarTripulacaoAoParticipante(segundoId, tripulacao.tripulacaoDe(segundoId));
+		iniciarRodadas(tripulacao, List.of(primeiroId, segundoId));
 		return tripulacao;
 	}
 
@@ -51,42 +64,160 @@ public final class MaquinaCombateTripulacao {
 				ambiente.lideranca(abordadorId), alvoId, ambiente.tripulacaoAtual(alvoId),
 				ambiente.lideranca(alvoId));
 		estado.registrar(tripulacao);
-		executarRodadas(tripulacao);
-		ambiente.aplicarTripulacaoAoParticipante(abordadorId, tripulacao.tripulacaoDe(abordadorId));
-		ambiente.aplicarTripulacaoAoParticipante(alvoId, tripulacao.tripulacaoDe(alvoId));
+		iniciarRodadas(tripulacao, List.of(abordadorId, alvoId));
 		return tripulacao;
 	}
 
-	private void executarRodadas(Tripulacao tripulacao) {
+	private void iniciarRodadas(Tripulacao tripulacao, List<String> aplicar) {
+		participantesAplicar.clear();
+		participantesAplicar.addAll(aplicar);
+		aplicado = false;
+		rodadaPendente = false;
+		filaDecisao.clear();
+		testePrimeiroPendente = null;
+		testeSegundoPendente = null;
+		avancar();
+	}
+
+	/**
+	 * Avança o combate até concluir ou até uma janela de decisão de rerrolagem
+	 * de Liderança. Retorna o passo pendente (quando houver) e limpa o passo
+	 * anterior quando o combate termina.
+	 *
+	 * @return passo pendente, ou vazio quando o combate de tripulação terminou
+	 */
+	public Optional<PassoCombate> avancar() {
+		PassoCombate passo = calcularProximoPasso();
+		passoPendente = passo;
+		return Optional.ofNullable(passo);
+	}
+
+	/** Último passo devolvido por {@link #avancar()}, quando pendente. */
+	public Optional<PassoCombate> passoPendente() {
+		return Optional.ofNullable(passoPendente);
+	}
+
+	/**
+	 * Atualiza o teste pendente do participante com a versão rerrolada pela
+	 * janela de carta de glória.
+	 *
+	 * @param participanteId participante cujo teste de Liderança foi repetido
+	 * @param teste          novo teste com os dados repetidos
+	 */
+	public void atualizarTestePendente(String participanteId, TestePericia teste) {
+		Objects.requireNonNull(teste, "teste é obrigatório");
+		Tripulacao tripulacao = estado.atual();
+		if (tripulacao == null || !rodadaPendente) {
+			throw new IllegalStateException("Nenhuma rodada pendente no combate de tripulação");
+		}
+		if (tripulacao.primeiroId().equals(participanteId)) {
+			testePrimeiroPendente = teste;
+		} else if (tripulacao.segundoId().equals(participanteId)) {
+			testeSegundoPendente = teste;
+		} else {
+			throw new IllegalArgumentException(
+					"Participante não pertence ao combate de tripulação: " + participanteId);
+		}
+	}
+
+	/**
+	 * Reenfileira o jogador para a janela da rodada pendente quando ele ainda
+	 * possui cartas elegíveis (ex.: outra cópia após ter usado uma).
+	 *
+	 * @param jogadorId jogador a reavaliar
+	 */
+	public void reenfileirarJogador(String jogadorId) {
+		if (!rodadaPendente || jogadorId == null) {
+			return;
+		}
+		if (!ambiente.cartasGloriaRerrolarLideranca(jogadorId).isEmpty()) {
+			filaDecisao.addFirst(jogadorId);
+		}
+	}
+
+	private PassoCombate calcularProximoPasso() {
+		Tripulacao tripulacao = estado.atual();
+		if (tripulacao == null) {
+			return null;
+		}
 		while (!tripulacao.encerrado()) {
-			int antesPrimeiro = tripulacao.tripulacaoDe(tripulacao.primeiroId());
-			int antesSegundo = tripulacao.tripulacaoDe(tripulacao.segundoId());
-			if (antesPrimeiro <= 0 || antesSegundo <= 0) {
-				encerrarSemRodada(tripulacao, antesPrimeiro, antesSegundo);
-				break;
+			if (!rodadaPendente) {
+				int antesPrimeiro = tripulacao.tripulacaoDe(tripulacao.primeiroId());
+				int antesSegundo = tripulacao.tripulacaoDe(tripulacao.segundoId());
+				if (antesPrimeiro <= 0 || antesSegundo <= 0) {
+					encerrarSemRodada(tripulacao, antesPrimeiro, antesSegundo);
+					break;
+				}
+				rolarRodadaPendente(tripulacao);
 			}
-			String idPrimeiro = ambiente.proximoTesteId();
-			String idSegundo = ambiente.proximoTesteId();
-			TestePericia testePrimeiro = Tripulacao.executarTesteLideranca(idPrimeiro,
-					tripulacao.primeiroId(), tripulacao.liderancaDe(tripulacao.primeiroId()),
-					ambiente.modificadoresLideranca(tripulacao.primeiroId()), ambiente.dado(),
-					CONTEXTO_TRIPULACAO);
-			TestePericia testeSegundo = Tripulacao.executarTesteLideranca(idSegundo,
-					tripulacao.segundoId(), tripulacao.liderancaDe(tripulacao.segundoId()),
-					ambiente.modificadoresLideranca(tripulacao.segundoId()), ambiente.dado(),
-					CONTEXTO_TRIPULACAO);
-			ambiente.registrarTestePericia(testePrimeiro);
-			ambiente.registrarTestePericia(testeSegundo);
-			Tripulacao.Rodada rodada = Tripulacao.calcularRodada(tripulacao.numeroRodada() + 1,
-					tripulacao.primeiroId(), antesPrimeiro, tripulacao.liderancaDe(tripulacao.primeiroId()),
-					tripulacao.segundoId(), antesSegundo, tripulacao.liderancaDe(tripulacao.segundoId()),
-					testePrimeiro, testeSegundo);
-			tripulacao.aplicarRodada(rodada);
-			ambiente.registrarEventoCombate(tripulacao.primeiroId(), "COMBATE_TRIPULACAO",
-					"Liderança: " + tripulacao.primeiroId() + " " + testePrimeiro.sucessos()
-							+ " sucesso(s), " + tripulacao.segundoId() + " " + testeSegundo.sucessos()
-							+ " sucesso(s); tripulação " + rodada.tripulacaoDepoisPrimeiro() + " x "
-							+ rodada.tripulacaoDepoisSegundo());
+			if (!filaDecisao.isEmpty()) {
+				String jogadorId = filaDecisao.removeFirst();
+				List<String> cartas = ambiente.cartasGloriaRerrolarLideranca(jogadorId);
+				if (cartas.isEmpty()) {
+					continue;
+				}
+				return new PassoCombate.PedidoDecisaoGloriaTripulacao(jogadorId, tripulacao.primeiroId(),
+						tripulacao.segundoId(), testePrimeiroPendente, testeSegundoPendente, cartas);
+			}
+			aplicarRodadaPendente(tripulacao);
+		}
+		if (tripulacao.encerrado()) {
+			aplicarResultadoSeNecessario(tripulacao);
+		}
+		return null;
+	}
+
+	private void rolarRodadaPendente(Tripulacao tripulacao) {
+		String idPrimeiro = ambiente.proximoTesteId();
+		String idSegundo = ambiente.proximoTesteId();
+		TestePericia testePrimeiro = Tripulacao.executarTesteLideranca(idPrimeiro,
+				tripulacao.primeiroId(), tripulacao.liderancaDe(tripulacao.primeiroId()),
+				ambiente.modificadoresLideranca(tripulacao.primeiroId()), ambiente.dado(),
+				CONTEXTO_TRIPULACAO);
+		TestePericia testeSegundo = Tripulacao.executarTesteLideranca(idSegundo,
+				tripulacao.segundoId(), tripulacao.liderancaDe(tripulacao.segundoId()),
+				ambiente.modificadoresLideranca(tripulacao.segundoId()), ambiente.dado(),
+				CONTEXTO_TRIPULACAO);
+		ambiente.registrarTestePericia(testePrimeiro);
+		ambiente.registrarTestePericia(testeSegundo);
+		testePrimeiroPendente = testePrimeiro;
+		testeSegundoPendente = testeSegundo;
+		rodadaPendente = true;
+		filaDecisao.clear();
+		for (String participante : List.of(tripulacao.primeiroId(), tripulacao.segundoId())) {
+			if (ambiente.ehJogador(participante)
+					&& !ambiente.cartasGloriaRerrolarLideranca(participante).isEmpty()) {
+				filaDecisao.addLast(participante);
+			}
+		}
+	}
+
+	private void aplicarRodadaPendente(Tripulacao tripulacao) {
+		int antesPrimeiro = tripulacao.tripulacaoDe(tripulacao.primeiroId());
+		int antesSegundo = tripulacao.tripulacaoDe(tripulacao.segundoId());
+		Tripulacao.Rodada rodada = Tripulacao.calcularRodada(tripulacao.numeroRodada() + 1,
+				tripulacao.primeiroId(), antesPrimeiro, tripulacao.liderancaDe(tripulacao.primeiroId()),
+				tripulacao.segundoId(), antesSegundo, tripulacao.liderancaDe(tripulacao.segundoId()),
+				testePrimeiroPendente, testeSegundoPendente);
+		tripulacao.aplicarRodada(rodada);
+		ambiente.registrarEventoCombate(tripulacao.primeiroId(), "COMBATE_TRIPULACAO",
+				"Liderança: " + tripulacao.primeiroId() + " " + testePrimeiroPendente.sucessos()
+						+ " sucesso(s), " + tripulacao.segundoId() + " " + testeSegundoPendente.sucessos()
+						+ " sucesso(s); tripulação " + rodada.tripulacaoDepoisPrimeiro() + " x "
+						+ rodada.tripulacaoDepoisSegundo());
+		rodadaPendente = false;
+		testePrimeiroPendente = null;
+		testeSegundoPendente = null;
+		filaDecisao.clear();
+	}
+
+	private void aplicarResultadoSeNecessario(Tripulacao tripulacao) {
+		if (aplicado) {
+			return;
+		}
+		aplicado = true;
+		for (String participante : participantesAplicar) {
+			ambiente.aplicarTripulacaoAoParticipante(participante, tripulacao.tripulacaoDe(participante));
 		}
 	}
 

@@ -9,8 +9,9 @@ import com.dsg.nexusmod.mermar.dominio.ContextoUso;
  * <p>O fluxo de combate consulta o registro de GLORIA
  * ({@link RegistroEfeitos#gloria()}) por esta interface para listar cartas em
  * mão elegíveis e decidir como conduzir a janela de repetição de dados (subconjunto
- * de dados ou teste inteiro). A capacidade é sem estado; a execução da rerrolagem
- * permanece no orquestrador.</p>
+ * de dados ou teste inteiro) tanto de Navegação no combate naval quanto de
+ * Liderança no combate de tripulação. A capacidade é sem estado; a execução da
+ * rerrolagem permanece no orquestrador.</p>
  */
 public interface EfeitoCombate {
 
@@ -43,9 +44,11 @@ public interface EfeitoCombate {
 	}
 
 	/**
-	 * Indica se a carta, ao atirar, também pode obrigar o oponente a repetir o
-	 * teste de Navegação dele. O orquestrador consulta a imunidade do alvo antes
-	 * de oferecer essa opção (ex.: Mestre atirador é imune a Rerrolar canhão).
+	 * Indica se a carta também pode repetir o teste do oponente (Navegação ao
+	 * atirar ou Liderança no combate de tripulação). O orquestrador consulta a
+	 * imunidade do alvo antes de oferecer essa opção (ex.: Mestre atirador é
+	 * imune a Rerrolar canhão; Mestre das armas é imune a ser forçado a repetir
+	 * Liderança).
 	 *
 	 * @return {@code true} quando a carta permite forçar a repetição do oponente
 	 */

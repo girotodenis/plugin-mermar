@@ -762,4 +762,111 @@ class TelaCombateTest {
 
 		assertNotNull(ativa.faseRotuloAtual());
 	}
+
+	private static JsonObject testeLideranca(String jogador, String face0, boolean sucesso0, int valor0,
+			String face1, boolean sucesso1, int valor1) {
+		return JsonObject.builder()
+				.put("id", "T-" + jogador)
+				.put("jogador", jogador)
+				.put("pericia", "LIDERANCA")
+				.put("contexto", "COMBATE_TRIPULACAO")
+				.put("quantidadeDados", BigDecimal.valueOf(2))
+				.put("sucessos", BigDecimal.valueOf((sucesso0 ? 1 : 0) + (sucesso1 ? 1 : 0)))
+				.put("dados", JsonArray.of(
+						JsonObject.builder().put("face", face0).put("sucesso", sucesso0)
+								.put("valorNumerico", BigDecimal.valueOf(valor0)).build(),
+						JsonObject.builder().put("face", face1).put("sucesso", sucesso1)
+								.put("valorNumerico", BigDecimal.valueOf(valor1)).build()))
+				.build();
+	}
+
+	private static JsonObject comTripulacao(JsonObject payload, JsonObject... testes) {
+		JsonObject publica = payload.getObject("visaoPublica").orElseThrow();
+		JsonObject.Builder nova = JsonObject.builder();
+		for (String chave : publica.keys()) {
+			nova.put(chave, publica.get(chave));
+		}
+		nova.put("combateTripulacao", JsonObject.builder().put("primeiro", "J1").put("segundo", "J2").build());
+		nova.put("testesPericia", JsonArray.of(testes));
+		return JsonObject.builder()
+				.put("visaoPublica", nova.build())
+				.put("visaoPrivada", payload.get("visaoPrivada"))
+				.build();
+	}
+
+	@Test
+	void decisaoDeRerrolarCombateDeTripulacaoExibeNomeDaCartaEOpcoesDeAlvo() throws Exception {
+		List<EventoJogo> enviados = Collections.synchronizedList(new ArrayList<>());
+		TelaCombate tela = tela(enviados, new ArrayList<>());
+		String meu = "CARTA-GLORIA-17@PROPRIO";
+		String oponente = "CARTA-GLORIA-17@OPONENTE";
+		JsonObject base = comDescricaoDecisao(payload("AGRESSOR", true, false,
+				"COMBATE_TRIPULACAO_GLORIA_1",
+				List.of(meu, oponente, Partida.OPCAO_NAO_USAR), List.of(), "J1", "", null),
+				"Rerrolar combate de tripulação: rerrolar dados de Liderança no combate de tripulação.");
+		tela.iniciar(ModelosTeste.visao(base));
+
+		assertEquals("COMBATE_TRIPULACAO_GLORIA_1", tela.decisaoIdAtual());
+		assertTrue(tela.textoDecisao().contains("Rerrolar combate de tripulação"), tela.textoDecisao());
+		tela.selecionarOpcao(meu);
+		assertTrue(tela.botaoPrincipal().getText().contains("RERROLAR COMBATE DE TRIPULAÇÃO"),
+				tela.botaoPrincipal().getText());
+		assertTrue(tela.botaoPrincipal().getText().contains("REPETIR MEU TESTE"),
+				tela.botaoPrincipal().getText());
+		assertFalse(tela.botaoPrincipal().getText().contains("CARTA-GLORIA-17"),
+				tela.botaoPrincipal().getText());
+		tela.selecionarOpcao(oponente);
+		assertTrue(tela.botaoPrincipal().getText().contains("REPETIR TESTE DO OPONENTE"),
+				tela.botaoPrincipal().getText());
+		tela.confirmar();
+		esperar(() -> !enviados.isEmpty());
+		assertEquals("COMBATE_TRIPULACAO_GLORIA_1", enviados.get(0).getString("decisaoId").orElse(""));
+		assertEquals(oponente, enviados.get(0).getString("opcao").orElse(""));
+
+		Catalogo catalogo = CatalogoXml.carregar();
+		String rotuloProprio = RotulosMapa.rotuloOpcaoDecisao(catalogo, "CARTA-GLORIA-17@PROPRIO");
+		String rotuloOponente = RotulosMapa.rotuloOpcaoDecisao(catalogo, "CARTA-GLORIA-17@OPONENTE");
+		assertTrue(rotuloProprio.contains("RERROLAR COMBATE DE TRIPULAÇÃO"), rotuloProprio);
+		assertTrue(rotuloProprio.contains("REPETIR MEU TESTE"), rotuloProprio);
+		assertTrue(rotuloOponente.contains("REPETIR TESTE DO OPONENTE"), rotuloOponente);
+		assertFalse(rotuloProprio.contains("CARTA-GLORIA"), rotuloProprio);
+	}
+
+	@Test
+	void decisaoDeRerrolarCombateDeTripulacaoSelecionaDadosDoTesteAlvo() throws Exception {
+		for (String alvo : List.of(Partida.OPCAO_RERROLAR_TESTE_PROPRIO,
+				Partida.OPCAO_RERROLAR_TESTE_OPONENTE)) {
+			List<EventoJogo> enviados = Collections.synchronizedList(new ArrayList<>());
+			TelaCombate tela = tela(enviados, new ArrayList<>());
+			String decisaoId = Partida.DECISAO_COMBATE_TRIPULACAO_GLORIA_DADOS + alvo + "_2";
+			JsonObject base = comDescricaoDecisao(payload("AGRESSOR", true, false, decisaoId,
+					List.of(Partida.OPCAO_NAO_USAR, Partida.ACAO_USAR_CARTA_GLORIA),
+					List.of(0, 1), "J1", "", null),
+					"Rerrolar combate de tripulação: selecione os dados do teste de Liderança a repetir.");
+			JsonObject testeJ1 = testeLideranca("J1", "SUCESSO_1", true, 0, "DOIS", false, 2);
+			JsonObject testeJ2 = testeLideranca("J2", "UM", false, 1, "TRES", false, 3);
+			tela.iniciar(ModelosTeste.visao(comTripulacao(base, testeJ1, testeJ2)));
+
+			assertEquals(decisaoId, tela.decisaoIdAtual());
+			JToggleButton dado0 = dado(tela, "dadoCombate:0");
+			JToggleButton dado1 = dado(tela, "dadoCombate:1");
+			assertNotNull(dado0, alvo);
+			assertNotNull(dado1, alvo);
+			if (Partida.OPCAO_RERROLAR_TESTE_PROPRIO.equals(alvo)) {
+				assertTrue(dado0.getText().contains("(sucesso)"), dado0.getText());
+				assertTrue(dado1.getText().contains("(2)"), dado1.getText());
+			} else {
+				assertTrue(dado0.getText().contains("(1)"), dado0.getText());
+				assertTrue(dado1.getText().contains("(3)"), dado1.getText());
+			}
+			tela.selecionarOpcao(Partida.ACAO_USAR_CARTA_GLORIA);
+			tela.alternarDado(1);
+			tela.confirmar();
+			esperar(() -> !enviados.isEmpty());
+			EventoJogo comando = enviados.get(0);
+			assertEquals(decisaoId, comando.getString("decisaoId").orElse(""));
+			assertEquals(Partida.ACAO_USAR_CARTA_GLORIA, comando.getString("opcao").orElse(""));
+			assertEquals(BigDecimal.ONE, comando.getArray("dados").orElseThrow().get(0).toJavaObject());
+		}
+	}
 }

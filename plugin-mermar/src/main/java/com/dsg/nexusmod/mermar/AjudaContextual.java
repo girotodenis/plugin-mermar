@@ -357,6 +357,12 @@ final class AjudaContextual {
 					• Escolha adicionar 1 sucesso próprio ou remover 1 sucesso do oponente; a disputa é reavaliada e o desfecho (fuga bem-sucedida/bloqueada ou disputa normal) pode mudar.
 					• Confirmar o uso consome a carta e registra os sucessos antes/depois no registro do combate; recusar mantém o resultado original.""";
 		}
+		if (id.startsWith("COMBATE_TRIPULACAO_GLORIA_")) {
+			return """
+					• Rerrolar combate de tripulação: após a rolagem de Liderança, o dono da carta pode repetir qualquer quantidade de dados do próprio teste ou do teste do oponente.
+					• Escolha o teste (Repetir meu teste / Repetir teste do oponente) e selecione os dados; sem seleção, todos os dados do teste escolhido são repetidos e o resultado da rodada é recalculado.
+					• A carta é consumida ao confirmar; o oponente com Mestre das armas é imune a ser forçado a repetir Liderança e só resta repetir o próprio teste.""";
+		}
 		if (id.startsWith("COMBATE_GLORIA_NAVEGACAO_") || id.startsWith("COMBATE_GLORIA_DADOS_")) {
 			return """
 					• Rerrolar canhão: ao declarar ATIRAR, o dono da carta pode repetir todo o próprio teste de Navegação ou obrigar o oponente a repetir o teste dele, recalculando impactos e resultado da rodada.
@@ -604,6 +610,7 @@ final class AjudaContextual {
 				• Se tiver Rerrolar navegação, escolha a carta e o teste próprio ou do adversário; selecione os dados e confirme. Sem seleção, todos são repetidos.
 				• Ao declarar ATIRAR com Rerrolar canhão, escolha repetir todo o seu teste de Navegação (Repetir meu teste) ou obrigar o oponente a repetir o dele (Forçar oponente); a carta é consumida ao confirmar.
 				• O oponente com Mestre atirador é imune a Rerrolar canhão: a opção de forçá-lo não aparece e só resta repetir o próprio teste.
+				• No combate de tripulação, após rolar Liderança, Rerrolar combate de tripulação permite repetir qualquer quantidade de dados do próprio teste ou do oponente, recalculando os sucessos e o resultado da rodada; a carta é consumida ao confirmar.
 				• O resultado dos testes é aplicado aos locais de impacto (casco, mastros, canhões, carga e tripulação).
 				• Ao encerrar, a tela mostra vitória, derrota, fuga, abordagem ou empate e o seu resultado.""");
 	}
@@ -620,6 +627,7 @@ final class AjudaContextual {
 				• Tiro frouxo cancela um ícone de impacto na janela de ícones do ataque mercante.
 				• Mestre atirador cancela 1 impacto nos canhões uma vez por ataque mercante (e é imune a Rerrolar canhão e Tiro frouxo no combate naval).
 				• Rerrolar canhão cancela um ícone de impacto na janela de ícones do ataque mercante.
+				• Rerrolar combate de tripulação cancela 1 impacto de tripulação na janela de ícones do ataque mercante (a carta é consumida e o resumo de dano é atualizado).
 				• Evitar abordagem cancela um ícone de fuga na janela de ícones do ataque mercante.
 				• Rajada de vento cancela um ícone de fuga na janela de ícones do ataque mercante.
 				• Resolva as decisões na ordem (atacar/desistir, arma especial, operações de carga) até o desfecho.
