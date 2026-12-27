@@ -30,9 +30,16 @@ import com.dsg.nexusmod.mermar.dominio.json.NuloJson;
 import com.dsg.nexusmod.mermar.dominio.json.NumeroJson;
 import com.dsg.nexusmod.mermar.dominio.json.ObjetoJson;
 import com.dsg.nexusmod.mermar.dominio.json.ValorJson;
+import com.dsg.nexusmod.mermar.dominio.valor.JogadorId;
 
 /** Projeta a visão privada do jogador preservando chaves, ordem e sigilo. */
 public final class ProjecaoVisaoPrivada {
+
+	/** Sobrecarga tipada (D-022); delega à fachada String. */
+	public VisaoPrivada visaoPrivada(Partida.AcessoVisao acesso, JogadorId jogadorId) {
+		Objects.requireNonNull(jogadorId, "jogador é obrigatório");
+		return visaoPrivada(acesso, jogadorId.value());
+	}
 
 	public VisaoPrivada visaoPrivada(Partida.AcessoVisao acesso, String jogadorId) {
 		Objects.requireNonNull(acesso, "acesso à visão da partida é obrigatório");

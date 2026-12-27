@@ -10,6 +10,7 @@ import com.dsg.nexusmod.mermar.dominio.VisaoPreparacao;
 import com.dsg.nexusmod.mermar.dominio.VisaoPrivada;
 import com.dsg.nexusmod.mermar.dominio.VisaoPublica;
 import com.dsg.nexusmod.mermar.dominio.json.ObjetoJson;
+import com.dsg.nexusmod.mermar.dominio.valor.JogadorId;
 
 /** Projeta o documento autorizado de um jogador a partir das visões pública e privada. */
 public final class ProjecaoVisaoJogador {
@@ -27,6 +28,12 @@ public final class ProjecaoVisaoJogador {
 				"projeção da visão pública é obrigatória");
 		this.projecaoVisaoPrivada = Objects.requireNonNull(projecaoVisaoPrivada,
 				"projeção da visão privada é obrigatória");
+	}
+
+	/** Sobrecarga tipada (D-022); delega à fachada String. */
+	public VisaoJogador visaoJogador(Partida.AcessoVisao acesso, JogadorId jogadorId) {
+		Objects.requireNonNull(jogadorId, "jogador é obrigatório");
+		return visaoJogador(acesso, jogadorId.value());
 	}
 
 	public VisaoJogador visaoJogador(Partida.AcessoVisao acesso, String jogadorId) {

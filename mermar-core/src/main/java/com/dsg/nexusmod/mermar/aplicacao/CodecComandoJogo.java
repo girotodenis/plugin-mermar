@@ -9,7 +9,13 @@ import com.dsg.nexusmod.mermar.dominio.Preparacao;
 import com.dsg.nexusmod.mermar.dominio.comando.ComandoJogo;
 import com.dsg.nexusmod.mermar.dominio.json.ObjetoJson;
 
-/** Conversão na borda entre documentos de comando legados e intenções tipadas. */
+/**
+ * Conversão na borda entre documentos de comando legados e intenções tipadas.
+ * O documento JSON permanece a representação fiel de entrada/saída (mesmos
+ * aliases, campos opcionais e extensões); os campos de ID/valor são expostos
+ * como Value Objects pelos acessores tipados de {@link ComandoJogo}, que
+ * convertem apenas valores presentes e válidos sem alterar a validação atual.
+ */
 public final class CodecComandoJogo {
 
 	private CodecComandoJogo() {

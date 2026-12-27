@@ -3,6 +3,7 @@ package com.dsg.nexusmod.mermar.aplicacao;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertInstanceOf;
 import static org.junit.jupiter.api.Assertions.assertSame;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.math.BigDecimal;
 import java.util.List;
@@ -20,6 +21,14 @@ import com.dsg.nexusmod.mermar.dominio.json.NumeroJson;
 import com.dsg.nexusmod.mermar.dominio.json.ObjetoJson;
 import com.dsg.nexusmod.mermar.dominio.json.TextoJson;
 import com.dsg.nexusmod.mermar.dominio.json.ValorJson;
+import com.dsg.nexusmod.mermar.dominio.valor.CapitaoId;
+import com.dsg.nexusmod.mermar.dominio.valor.CartaId;
+import com.dsg.nexusmod.mermar.dominio.valor.DecisaoId;
+import com.dsg.nexusmod.mermar.dominio.valor.EventoId;
+import com.dsg.nexusmod.mermar.dominio.valor.JogadorId;
+import com.dsg.nexusmod.mermar.dominio.valor.Ouro;
+import com.dsg.nexusmod.mermar.dominio.valor.PortoId;
+import com.dsg.nexusmod.mermar.dominio.valor.ZonaId;
 
 class CodecComandoJogoTest {
 
@@ -75,15 +84,18 @@ class CodecComandoJogoTest {
 		assertInstanceOf(ComandoJogo.EscolherNavio.class, intencoes.get(0).tipada());
 		ComandoJogo.EscolherNavio navio = (ComandoJogo.EscolherNavio) intencoes.get(0).tipada();
 		assertEquals("ESCUNA", navio.navio().orElseThrow());
-		assertEquals("CAP-01", navio.capitao().orElseThrow());
+		assertEquals(CapitaoId.de("CAP-01"), navio.capitao().orElseThrow());
+		assertEquals("CAP-01", navio.capitaoTexto().orElseThrow());
 		assertInstanceOf(ComandoJogo.ResolverDecisao.class, intencoes.get(7).tipada());
 		ComandoJogo.ResolverDecisao decisao = (ComandoJogo.ResolverDecisao) intencoes.get(7).tipada();
-		assertEquals("DEC-01", decisao.decisaoId().orElseThrow());
+		assertEquals(DecisaoId.de("DEC-01"), decisao.decisaoId().orElseThrow());
+		assertEquals("DEC-01", decisao.decisaoIdTexto().orElseThrow());
 		assertEquals("A", decisao.opcao().orElseThrow());
 		assertEquals(2, decisao.dados().orElseThrow().size());
 		ComandoJogo.AplicarSaque saque = (ComandoJogo.AplicarSaque) intencoes.get(16).tipada();
 		assertEquals("SELECAO", saque.modo().orElseThrow());
-		assertEquals(BigDecimal.valueOf(3), saque.ouro().orElseThrow());
+		assertEquals(Ouro.de(3), saque.ouro().orElseThrow());
+		assertEquals(BigDecimal.valueOf(3), saque.ouroNumero().orElseThrow());
 		assertEquals(true, saque.rumor().orElseThrow());
 		assertInstanceOf(ComandoJogo.AplicarSaque.class, intencoes.get(15).tipada());
 		assertInstanceOf(ComandoJogo.PagarPerdao.class, intencoes.get(17).tipada());
@@ -156,6 +168,82 @@ class CodecComandoJogoTest {
 		assertCodecRoundTrip(portoGenerico, ComandoJogo.AcaoPortoDesconhecida.class);
 		assertCodecRoundTrip(acaoDesconhecida, ComandoJogo.Desconhecida.class);
 		assertCodecRoundTrip(semAcao, ComandoJogo.Desconhecida.class);
+	}
+
+	@Test
+	void acessoresTipadosConvertemCamposValidosEMantemInvalidosComoVazios() {
+		ObjetoJson moverDoc = ObjetoJson.builder()
+				.put("acao", "MOVER")
+				.put("zona", " Z01 ")
+				.put("porto", "P01")
+				.put("extra", "preservado")
+				.build();
+		ComandoJogo.Mover mover = (ComandoJogo.Mover) CodecComandoJogo.decodificar(moverDoc);
+		assertEquals(ZonaId.de(" Z01 "), mover.zona().orElseThrow());
+		assertEquals(" Z01 ", mover.zonaTexto().orElseThrow());
+		assertEquals(PortoId.de("P01"), mover.porto().orElseThrow());
+		assertEquals(moverDoc, CodecComandoJogo.codificar(mover));
+
+		ObjetoJson moverSemPortoDoc = ObjetoJson.builder()
+				.put("acao", "MOVER")
+				.put("zona", "Z01")
+				.put("porto", "")
+				.build();
+		ComandoJogo.Mover semPorto = (ComandoJogo.Mover) CodecComandoJogo.decodificar(moverSemPortoDoc);
+		assertEquals(ZonaId.de("Z01"), semPorto.zona().orElseThrow());
+		assertTrue(semPorto.porto().isEmpty());
+		assertEquals("", semPorto.portoTexto().orElseThrow());
+		assertEquals(moverSemPortoDoc, CodecComandoJogo.codificar(semPorto));
+
+		ObjetoJson decisaoVazia = ObjetoJson.builder()
+				.put("acao", "RESOLVER_DECISAO")
+				.put("decisaoId", "   ")
+				.build();
+		ComandoJogo.ResolverDecisao decisao = (ComandoJogo.ResolverDecisao) CodecComandoJogo
+				.decodificar(decisaoVazia);
+		assertTrue(decisao.decisaoId().isEmpty());
+		assertEquals("   ", decisao.decisaoIdTexto().orElseThrow());
+		assertEquals(decisaoVazia, CodecComandoJogo.codificar(decisao));
+
+		ComandoJogo.AplicarSaque saqueNegativo = (ComandoJogo.AplicarSaque) CodecComandoJogo.decodificar(
+				ObjetoJson.builder().put("acao", "APLICAR_SAQUE")
+						.put("ouro", BigDecimal.valueOf(-1)).build());
+		assertTrue(saqueNegativo.ouro().isEmpty());
+		assertEquals(BigDecimal.valueOf(-1), saqueNegativo.ouroNumero().orElseThrow());
+
+		ComandoJogo.AplicarSaque saqueFracionado = (ComandoJogo.AplicarSaque) CodecComandoJogo.decodificar(
+				ObjetoJson.builder().put("acao", "APLICAR_SAQUE")
+						.put("ouro", new BigDecimal("1.5")).build());
+		assertTrue(saqueFracionado.ouro().isEmpty());
+
+		ComandoJogo.EnterrarOuroDireto enterro = (ComandoJogo.EnterrarOuroDireto) CodecComandoJogo.decodificar(
+				ObjetoJson.builder().put("acao", "ENTERRAR_OURO")
+						.put("quantidade", BigDecimal.valueOf(7)).build());
+		assertEquals(Ouro.de(7), enterro.quantidade().orElseThrow());
+
+		ComandoJogo.EscolherEvento evento = (ComandoJogo.EscolherEvento) CodecComandoJogo.decodificar(
+				ObjetoJson.builder().put("acao", "ESCOLHER_EVENTO").put("evento", "EV-01").build());
+		assertEquals(EventoId.de("EV-01"), evento.evento().orElseThrow());
+
+		ComandoJogo.UsarCartaGloria carta = (ComandoJogo.UsarCartaGloria) CodecComandoJogo.decodificar(
+				ObjetoJson.builder().put("acao", "USAR_CARTA_GLORIA").put("carta", "CARTA-01").build());
+		assertEquals(CartaId.de("CARTA-01"), carta.carta().orElseThrow());
+
+		ComandoJogo.AdicionarCartaTeste teste = (ComandoJogo.AdicionarCartaTeste) CodecComandoJogo.decodificar(
+				ObjetoJson.builder().put("acao", "ADICIONAR_CARTA_TESTE")
+						.put("tipo", "MISSAO").put("carta", "CARTA-01").put("jogador", "J2").build());
+		assertEquals(JogadorId.de("J2"), teste.jogador().orElseThrow());
+		assertEquals(CartaId.de("CARTA-01"), teste.carta().orElseThrow());
+
+		ComandoJogo.PagarPerdao perdao = (ComandoJogo.PagarPerdao) CodecComandoJogo.decodificar(
+				ObjetoJson.builder().put("acao", "PAGAR_PERDAO").put("evento", "EV-02").build());
+		assertEquals(EventoId.de("EV-02"), perdao.evento().orElseThrow());
+
+		ComandoJogo.ContratarEspecialista especialista = (ComandoJogo.ContratarEspecialista) CodecComandoJogo
+				.decodificar(ObjetoJson.builder().put("acao", "ACAO_PORTO")
+						.put("atividade", AcaoPorto.ATIVIDADE_ESPECIALISTA)
+						.put("carta", "ESP-01").build());
+		assertEquals(CartaId.de("ESP-01"), especialista.carta().orElseThrow());
 	}
 
 	@Test

@@ -14,12 +14,12 @@ Regras:
 
 ## Estado atual
 
-- **Fase atual:** Fase 11 concluída; próxima é a Fase 12 (A-009 pendente de decisão).
+- **Fase atual:** Fase 12 concluída; próxima é a Fase 13 (Estado agrupado e entidades).
 - **Política de commits (instrução do usuário, 2026-12-26):** a partir da
   conclusão da Fase 4, o orquestrador faz **commit local** ao concluir cada
   fase (mensagem descritiva + trailer `Co-authored-by`). Fases 1–3 estavam
   sem commit e serão incluídas no primeiro commit (Fase 4).
-- **Última atualização:** 2026-12-26 (Fase 11 concluída, validada e commitada).
+- **Última atualização:** 2026-12-26 (Fase 12 concluída, validada e commitada).
 - **Resumo executivo:** plano fragmentado em `docs/plano/efeitos` (Parte I:
   efeitos de cartas, fases 1–7; Parte II: melhorias arquiteturais, fases 8–17).
   **Parte I concluída (Fases 1–7):** inventário consolidado; camada
@@ -32,7 +32,8 @@ Regras:
   rede 55; 0 falhas). 8 especialistas GLORIA fora do registro. Parte II:
   Fases 8–11 concluídas (decisões tipadas, combate encapsulado, comandos
   tipados/handlers e projeções de visão/snapshot em `aplicacao.projecao` com
-  fachadas compatíveis); próxima é a Fase 12 (Value Objects/IDs, A-009).
+  fachadas compatíveis; VOs em `dominio.valor` aplicados nas APIs novas);
+  próxima é a Fase 13 (estado agrupado e entidades).
 - **Linha de base de testes (2026-12-26, commit de código `09134b8`):**
   `mvn -B -pl mermar-core test` → BUILD SUCCESS, 618 testes, 0 falhas;
   `mvn -B -pl plugin-mermar -am test` → reator SUCCESS (plugin 390 testes,
@@ -54,7 +55,7 @@ Regras:
 | 9 — Combate encapsulado | `09-fase-9-combate-encapsulado.md` | concluída | 2026-12-26 | 2026-12-26 | suíte raiz `mvn -B test` verde (core 641, rede 55, plugin 390) | `dominio.combate` (Estado/Maquina naval e tripulação, passos e portas); A-006/D-019; commit local |
 | 10 — Comandos tipados e handlers | `10-fase-10-comandos-tipados-e-handlers.md` | concluída | 2026-12-26 | 2026-12-26 | suíte raiz `mvn -B test` verde; core 649, plugin 390 | D-020; codec e handlers tipados; fachadas JSON preservadas; commit local D-013 |
 | 11 — Projeções de visão/snapshot | `11-fase-11-projecoes-de-visao-e-snapshot.md` | concluída | 2026-12-26 | 2026-12-26 | suíte raiz reexecutada verde (core 660, rede 55, plugin 390) | A-008/D-021: `aplicacao.projecao` + SPI/fachadas; JSON idêntico; commit local |
-| 12 — Value Objects e IDs tipados | `12-fase-12-value-objects-e-ids-tipados.md` | pendente | — | — | — | incremental/bordas |
+| 12 — Value Objects e IDs tipados | `12-fase-12-value-objects-e-ids-tipados.md` | concluída | 2026-12-26 | 2026-12-26 | core 683 + rede 55 + plugin 390 verdes (repetição após flaky `MenuAcoesFlutuanteTest`) | A-009/D-022: `dominio.valor` (11 VOs) + overloads/adaptadores nas APIs novas; JSON idêntico; D-023 (sem expansão); commit local |
 | 13 — Estado agrupado e entidades | `13-fase-13-estado-agrupado-e-entidades.md` | pendente | — | — | — | manter raiz/agregado |
 | 14 — Preparação decomposta | `14-fase-14-preparacao-decomposta.md` | pendente | — | — | — | baralhos/draft/mesa |
 | 15 — Catálogo porta e carregadores | `15-fase-15-catalogo-porta-e-carregadores.md` | pendente | — | — | — | adapter XML por arquivo |
@@ -67,6 +68,8 @@ Decisões já fechadas no plano (referência: `00-contexto-arquitetura.md`).
 
 | ID | Data | Decisão | Motivo | Impacto |
 |---|---|---|---|---|
+| D-023 | 2026-12-26 | Fase 12.4: manter o escopo inicial (D-022) sem migrar `dominio.decisao`, `ParticipantesCombate`, assinaturas públicas antigas ou mapas internos de `Partida`; reavaliar VOs nesses pontos somente na Fase 13 se os objetos internos extraídos tiverem contrato estável que justifique | Custo/churn alto e identidade heterogênea (participante jogador/NPC) sem ganho proporcional agora; D-022 já fixa o escopo incremental | Fase 12.4; Fase 13 |
+| D-022 | 2026-12-26 | Fechada A-009: escopo inicial incremental — VOs de IDs e valores (`JogadorId`, `CartaId`, `PortoId`, `ZonaId`, `DecisaoId`, entre outros mapeados) aplicados nas APIs novas (camadas de efeito/contexto, comando, projeção, aplicação), com `value()`/`de(String)` e adaptadores String nas bordas; não migrar assinaturas públicas antigas nem mapas internos de `Partida` nesta fase; JSON/serialização inalterados | Escolha do usuário na decisão A-009; reduz troca de argumentos e centraliza validação sem churn de API pública | Fase 12 |
 | D-021 | 2026-12-26 | Fechada A-008: projeções/assemblers de visão/snapshot na aplicação (`aplicacao.projecao`), com métodos antigos do domínio mantidos como fachadas compatíveis; escopo restrito a visão pública/privada e snapshot de preparação/tabuleiro (JSONs de entidades ficam fora desta fase) | Escolha do usuário; aplicação compartilha as projeções entre plugin local e rede, mantendo o domínio livre de serialização | Fase 11 |
 | D-020 | 2026-12-26 | Fechada A-007: intenções seladas granulares por comando/subação, codec JSON na borda de aplicação; manter fábricas atuais de `IntencaoJogo` e `ServicoPartida.executar(..., String acao)` como fachadas/adaptadores compatíveis | Direção recomendada confirmada pelo usuário após o inventário 10.1; permite exaustividade interna sem alterar JSON nem APIs existentes | Fase 10.2–10.4 |
 | D-001 | — | Uma classe/estratégia por código de efeito, não por carta | Evita duplicação entre cópias e mantém dados no XML | Estrutura das fases 3–6 |
@@ -104,7 +107,7 @@ sequenciais.
 | A-006 | Forma do estado/máquina de combate (objeto interno vs. serviço) e fronteira com `Partida` | Fase 9 | fechada (D-019) |
 | A-007 | Formato das intenções tipadas e compatibilidade do JSON de comando | Fase 10 | fechada (D-020) |
 | A-008 | Local das projeções/assemblers (aplicação vs. apresentação) | Fase 11 | fechada (D-021) |
-| A-009 | Escopo inicial e expansão de Value Objects/IDs tipados | Fase 12 | aberta |
+| A-009 | Escopo inicial e expansão de Value Objects/IDs tipados | Fase 12 | fechada (D-022) |
 | A-010 | Se eventos de domínio internos entram no escopo (avaliar em 16/17) | Fase 16/17 | aberta |
 | A-011 | Política de depreciação das fachadas públicas antigas após as migrações | Fase 17 | aberta |
 
@@ -176,22 +179,33 @@ Formato ao registrar:
 
 ## Handoff para a próxima subtarefa
 
-- Próxima: **Fase 12 — Value Objects e IDs tipados** (A-009 pendente de decisão).
-- A Fase 11 está concluída, validada e commitada (D-021). Projeções em
-  `aplicacao.projecao` (`ProjecaoTabuleiro`, `ProjecaoVisaoPublica`,
-  `ProjecaoCombatePublico`, `ProjecaoVisaoPrivada`, `ProjecaoVisaoJogador`,
-  `ProjecaoVisaoPreparacao`, `ProjecaoVisoesComuns`, `ProjecaoAtaqueMercante`)
-  com SPI `dominio.projecao.ProjetorVisoes`/`Projecoes` (`ServiceLoader`) e
-  pontes `AcessoVisao` somente-leitura em `Partida`/`Preparacao`/`Tabuleiro`;
-  fachadas antigas mantidas; JSONs de entidades permanecem no domínio.
-- Antes de iniciar a Fase 12, fechar **A-009** (escopo inicial e expansão de
-  Value Objects/IDs tipados). Ler `00-contexto-melhorias.md` seção 5, o arquivo
-  `12-fase-12-value-objects-e-ids-tipados.md` e a memória (D-021, A-009,
-  descobertas); não iniciar código antes da decisão.
-- Validação da Fase 11: `mvn -B -pl mermar-core test` (660); repetição de
-  `mvn -B -pl plugin-mermar -am test` verde (core 660, rede 55, plugin 390;
-  a primeira execução da suíte raiz falhou somente no flaky pré-existente
-  `MenuAcoesFlutuanteTest`); `git diff --check` OK.
+- Próxima: **Fase 13.1 — Mapa de estado por subdomínio** (somente leitura;
+  não alterar código). Inventariar campos/mapas de `Partida` por área
+  (ouro/glória, rumores, missões, eventos/NPCs, guerras, tabuleiro/frota,
+  combate, decisões), invariantes e operações exercidas pelo agregado, e
+  propor a ordem dos grupos a extrair na 13.2/13.3.
+- A Fase 12 está concluída, validada e commitada:
+  - `dominio.valor` (11 VOs): `JogadorId`, `PartidaId`, `CartaId`, `PortoId`,
+    `ZonaId`, `CapitaoId`, `NpcId`, `DecisaoId`, `EventoId`, `Ouro`,
+    `PontosRecompensa`.
+  - VOs aplicados nas APIs novas via acessores/overloads (`ComandoJogo` +
+    `CamposComando`, `CodecComandoJogo`, `IntencaoJogo`/`ServicoPartida`,
+    contextos `ContextoEfeito*`, `ProjetorVisoes`/projeções), mantendo
+    adaptadores `String`/`*Texto`/`*Numero` e JSON idêntico.
+  - D-022 (escopo incremental) e D-023 (sem expansão nesta fase; reavaliar em
+    13 se objetos internos justificarem).
+- A Fase 11 (D-021) permanece: projeções em `aplicacao.projecao` com SPI
+  `dominio.projecao.ProjetorVisoes`/`Projecoes` (`ServiceLoader`); fachadas
+  antigas mantidas.
+- Regras não negociáveis da Fase 13: `Partida` continua raiz do agregado e
+  fronteira transacional; snapshot/visões e JSON idênticos; nada de coleções
+  mutáveis expostas; `FronteiraDominioTest` e `FronteiraEfeitoTest` verdes.
+- Validação da Fase 12: `mvn -B -pl mermar-core test` (683/0/0); `mvn -B -pl
+  plugin-mermar -am test` → reator SUCCESS (core 683, rede 55, plugin 390; a
+  primeira execução falhou só no flaky pré-existente `MenuAcoesFlutuanteTest`);
+  `git diff --check` OK. Testes de referência da Fase 13: `PartidaTest`,
+  `PartidaVisaoTest`, `TabuleiroTest`, `MovimentoTest`, `SaqueSucessaoTest`,
+  `SucessaoLoteTest`, `Combate*Test`, `ComercioPortoTest`.
 
 ## Registro de execução
 
@@ -1532,3 +1546,71 @@ Entradas append-only, uma por subtarefa, no formato abaixo.
   `META-INF/services` empacotado (já validado em core/plugin/rede).
 - Próximo passo: commit local da Fase 11 (D-013); depois aguardar decisão
   A-009 antes da Fase 12.
+
+### [2026-12-26] Fase 12.0 — Decisão A-009 (escopo de Value Objects/IDs)
+
+- Objetivo: fechar A-009 antes de iniciar código da Fase 12.
+- Alterações (arquivos): somente `memoria.md` (D-022, status, handoff).
+- Decisão: D-022 — escopo inicial incremental: criar VOs de IDs/valores
+  (`JogadorId`, `CartaId`, `PortoId`, `ZonaId`, `DecisaoId` e correlatos) e
+  aplicá-los nas APIs novas (efeito/contexto, comando, projeção, aplicação),
+  com `value()`/`de(String)` e adaptadores String nas bordas; não migrar
+  assinaturas públicas antigas nem mapas internos de `Partida`; JSON público
+  inalterado.
+- Comandos/testes e resultado: nenhum (decisão de escopo).
+- Próximo passo: Fase 12.1 — inventário e escopo inicial (somente leitura).
+
+### [2026-12-26] Fase 12.1 — Inventário de Value Objects e IDs tipados
+
+- Objetivo: mapear ids/valores escalares e pontos de troca acidental para
+  definir VOs e alvos da Fase 12 (somente leitura).
+- Alterações (arquivos): somente `memoria.md` (consolidação do inventário).
+- Inventário (resumo): APIs novas com IDs em `String` e valores em `int`:
+  `dominio.efeito.rumor.EfeitoRumor` (`jogadorId`),
+  `dominio.efeito.contexto.ContextoEfeitoEvento`/`ContextoEfeitoPartida`
+  (jogador, decisão, porto, zona, recompensa, ouro, dano, ações),
+  `dominio.decisao.ContinuacaoDecisao`, `dominio.combate.ParticipantesCombate`,
+  `dominio.comando.ComandoJogo`/`aplicacao.CodecComandoJogo`,
+  `aplicacao.IntencaoJogo`/`ServicoPartida` e `aplicacao.projecao.*`
+  (`ProjecaoVisaoPublica`, `ProjecaoVisaoPrivada`, `ProjecaoVisaoJogador`,
+  `ProjecaoVisaoPreparacao`, `ProjecaoCombatePublico`). Entidades pequenas:
+  `Carta`/`Navio` já validam id; `DetalhesCarta` fora de prioridade.
+- VOs candidatos (pacote `dominio.valor`): `JogadorId`, `PartidaId`,
+  `CartaId`, `PortoId`, `ZonaId`, `CapitaoId`, `NpcId`, `DecisaoId`,
+  `EventoId`; valores `Ouro` e `PontosRecompensa` (avaliar
+  `QuantidadeTripulacao`). IDs rejeitam nulo/vazio sem normalizar espaços;
+  valores refletem as regras atuais do domínio (sem endurecer além do
+  existente).
+- Fora de escopo (D-022): mapas internos de `Partida`, assinaturas públicas
+  antigas, migração em massa de `Preparacao`/entidades e qualquer mudança de
+  JSON/snapshot/rede.
+- Riscos: igualdade/hashCode por valor; round-trip do codec; validação nova
+  não pode alterar aceitação de entradas atuais; SPI de projeções e
+  `FronteiraEfeitoTest`/`FronteiraDominioTest` como caracterização.
+- Comandos/testes e resultado: nenhum (inventário somente-leitura).
+- Próximo passo: Fase 12.2 — criar os VOs em `dominio.valor` com invariantes e
+  testes de unidade.
+
+### [2026-12-26] Fase 12.2 — Criar Value Objects
+
+- Objetivo: criar VOs de IDs e valores em `dominio.valor` com invariantes,
+  fábricas `de(...)`, `value()`/`toString()` e testes de unidade.
+- Alterações (arquivos): criados 11 VOs em
+  `mermar-core/src/main/java/com/dsg/nexusmod/mermar/dominio/valor/`
+  (`JogadorId`, `PartidaId`, `CartaId`, `PortoId`, `ZonaId`, `CapitaoId`,
+  `NpcId`, `DecisaoId`, `EventoId`, `Ouro`, `PontosRecompensa`) e 3 testes em
+  `mermar-core/src/test/java/com/dsg/nexusmod/mermar/dominio/valor/`
+  (`IdentificadoresTest`, `OuroTest`, `PontosRecompensaTest`); nenhum arquivo
+  existente alterado.
+- Invariantes: IDs rejeitam nulo/branco (`IllegalArgumentException`) e
+  preservam o texto sem trim; `Ouro`/`PontosRecompensa` são `int` não negativos
+  (sem teto artificial; `somar` com `Math.addExact`, `subtrair` rejeita
+  negativo); `toString()` devolve o valor; igualdade/hashCode por record.
+  `QuantidadeTripulacao` não foi criado por uso heterogêneo nas APIs novas.
+- Comandos/testes e resultado: `mvn -B -pl mermar-core test` → BUILD SUCCESS,
+  676 testes, 0 falhas; `git diff --check` OK.
+- Pendências/riscos: `Ouro` não aceita negativo — confirmar na 12.3 se algum
+  fluxo de API nova pode receber valor negativo antes de converter; caso sim,
+  manter String/adaptador ou ajustar invariante.
+- Próximo passo: Fase 12.3 — aplicar os VOs nas bordas/APIs novas mantendo
+  adaptadores String e JSON inalterado.

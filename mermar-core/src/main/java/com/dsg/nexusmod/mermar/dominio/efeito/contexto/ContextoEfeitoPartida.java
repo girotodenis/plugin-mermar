@@ -43,6 +43,12 @@ import com.dsg.nexusmod.mermar.dominio.efeito.ContextoEfeitoMissao;
 import com.dsg.nexusmod.mermar.dominio.efeito.ContextoEfeitoRumor;
 import com.dsg.nexusmod.mermar.dominio.efeito.ResultadoEfeitoGloria;
 import com.dsg.nexusmod.mermar.dominio.json.ObjetoJson;
+import com.dsg.nexusmod.mermar.dominio.valor.DecisaoId;
+import com.dsg.nexusmod.mermar.dominio.valor.JogadorId;
+import com.dsg.nexusmod.mermar.dominio.valor.Ouro;
+import com.dsg.nexusmod.mermar.dominio.valor.PontosRecompensa;
+import com.dsg.nexusmod.mermar.dominio.valor.PortoId;
+import com.dsg.nexusmod.mermar.dominio.valor.ZonaId;
 
 public final class ContextoEfeitoPartida
 		implements ContextoEfeitoRumor, ContextoEfeitoGloria, ContextoEfeitoEvento, ContextoEfeitoMissao {
@@ -786,5 +792,132 @@ public final class ContextoEfeitoPartida
 	@Override
 	public boolean zonaNaoConfirmadaNoTabuleiro(String zonaId) {
 		return acesso.zonaNaoConfirmadaNoTabuleiro(zonaId);
+	}
+
+	// Resolução das sobrecargas tipadas herdadas de mais de um contexto:
+	// delegam às mesmas implementações String, sem mudar comportamento.
+	@Override
+	public int ouroDe(JogadorId jogadorId) {
+		return ouroDe(jogadorId.value());
+	}
+
+	@Override
+	public void definirOuro(JogadorId jogadorId, Ouro ouro) {
+		definirOuro(jogadorId.value(), ouro.value());
+	}
+
+	@Override
+	public int recompensaDe(JogadorId jogadorId, Nacao nacao) {
+		return recompensaDe(jogadorId.value(), nacao);
+	}
+
+	@Override
+	public int adicionarRecompensa(JogadorId jogadorId, Nacao nacao, PontosRecompensa pontos, String motivo) {
+		return adicionarRecompensa(jogadorId.value(), nacao, pontos.value(), motivo);
+	}
+
+	@Override
+	public int removerRecompensa(JogadorId jogadorId, Nacao nacao, PontosRecompensa pontos) {
+		return removerRecompensa(jogadorId.value(), nacao, pontos.value());
+	}
+
+	@Override
+	public int saldoDisponivelNoPorto(JogadorId jogadorId) {
+		return saldoDisponivelNoPorto(jogadorId.value());
+	}
+
+	@Override
+	public int debitarOuroNoPorto(JogadorId jogadorId, Ouro custo) {
+		return debitarOuroNoPorto(jogadorId.value(), custo.value());
+	}
+
+	@Override
+	public TestePericia executarTestePericia(JogadorId jogadorId, Pericia pericia, String contexto) {
+		return executarTestePericia(jogadorId.value(), pericia, contexto);
+	}
+
+	@Override
+	public List<Carga> cargaDe(JogadorId jogadorId) {
+		return cargaDe(jogadorId.value());
+	}
+
+	@Override
+	public void definirCarga(JogadorId jogadorId, List<Carga> cargas) {
+		definirCarga(jogadorId.value(), cargas);
+	}
+
+	@Override
+	public List<Rumor> rumoresSecretos(JogadorId jogadorId) {
+		return rumoresSecretos(jogadorId.value());
+	}
+
+	@Override
+	public void adicionarRumorSecreto(JogadorId jogadorId, Rumor rumor) {
+		adicionarRumorSecreto(jogadorId.value(), rumor);
+	}
+
+	@Override
+	public boolean removerRumorSecreto(JogadorId jogadorId, String rumorId) {
+		return removerRumorSecreto(jogadorId.value(), rumorId);
+	}
+
+	@Override
+	public int limiteRumores(JogadorId jogadorId) {
+		return limiteRumores(jogadorId.value());
+	}
+
+	@Override
+	public boolean possuiEfeitoRumorVisivel(JogadorId jogadorId, String codigo) {
+		return possuiEfeitoRumorVisivel(jogadorId.value(), codigo);
+	}
+
+	@Override
+	public DecisaoId proximoDecisaoId(String prefixo) {
+		return DecisaoId.de(proximoIdDecisao(prefixo));
+	}
+
+	@Override
+	public int danoDe(JogadorId jogadorId, LocalImpacto local) {
+		return danoDe(jogadorId.value(), local);
+	}
+
+	@Override
+	public void definirDano(JogadorId jogadorId, LocalImpacto local, int pontos) {
+		definirDano(jogadorId.value(), local, pontos);
+	}
+
+	@Override
+	public void moverNpc(Npc npc, ZonaId zonaId) {
+		moverNpc(npc, zonaId.value());
+	}
+
+	@Override
+	public Optional<Porto> porto(PortoId portoId) {
+		return porto(portoId.value());
+	}
+
+	@Override
+	public Optional<PosicaoNavio> posicaoDe(JogadorId jogadorId) {
+		return posicaoDe(jogadorId.value());
+	}
+
+	@Override
+	public boolean turnoDe(JogadorId jogadorId) {
+		return turnoDe(jogadorId.value());
+	}
+
+	@Override
+	public void registrarEventoPublico(JogadorId jogadorId, String acao, String detalhePublico) {
+		registrarEventoPublico(jogadorId.value(), acao, detalhePublico);
+	}
+
+	@Override
+	public void registrarMensagemPrivada(JogadorId jogadorId, String texto) {
+		registrarMensagemPrivada(jogadorId.value(), texto);
+	}
+
+	@Override
+	public RegraJogoException rejeitar(JogadorId jogadorId, long sequencia, String codigo, String mensagem) {
+		return rejeitar(jogadorId.value(), sequencia, codigo, mensagem);
 	}
 }

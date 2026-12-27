@@ -17,6 +17,10 @@ import com.dsg.nexusmod.mermar.dominio.Rumor;
 import com.dsg.nexusmod.mermar.dominio.TestePericia;
 import com.dsg.nexusmod.mermar.dominio.TipoCarta;
 import com.dsg.nexusmod.mermar.dominio.TipoConclusaoMissao;
+import com.dsg.nexusmod.mermar.dominio.valor.JogadorId;
+import com.dsg.nexusmod.mermar.dominio.valor.Ouro;
+import com.dsg.nexusmod.mermar.dominio.valor.PontosRecompensa;
+import com.dsg.nexusmod.mermar.dominio.valor.PortoId;
 
 public interface ContextoEfeitoMissao {
 
@@ -113,4 +117,162 @@ public interface ContextoEfeitoMissao {
 	void registrarMensagemPrivada(String jogadorId, String texto);
 
 	RegraJogoException rejeitar(String jogadorId, long sequencia, String codigo, String mensagem);
+
+	// Sobrecargas tipadas (D-022): delegam às assinaturas String já usadas
+	// pelas estratégias, preservando o contrato existente.
+	default int ouroDe(JogadorId jogadorId) {
+		return ouroDe(jogadorId.value());
+	}
+
+	default void definirOuro(JogadorId jogadorId, Ouro ouro) {
+		definirOuro(jogadorId.value(), ouro.value());
+	}
+
+	default int saldoDisponivelNoPorto(JogadorId jogadorId) {
+		return saldoDisponivelNoPorto(jogadorId.value());
+	}
+
+	default int debitarOuroNoPorto(JogadorId jogadorId, Ouro custo) {
+		return debitarOuroNoPorto(jogadorId.value(), custo.value());
+	}
+
+	default int recompensaDe(JogadorId jogadorId, Nacao nacao) {
+		return recompensaDe(jogadorId.value(), nacao);
+	}
+
+	default int adicionarRecompensa(JogadorId jogadorId, Nacao nacao, PontosRecompensa pontos, String motivo) {
+		return adicionarRecompensa(jogadorId.value(), nacao, pontos.value(), motivo);
+	}
+
+	default int removerRecompensa(JogadorId jogadorId, Nacao nacao, PontosRecompensa pontos) {
+		return removerRecompensa(jogadorId.value(), nacao, pontos.value());
+	}
+
+	default boolean concederGloriaPublica(JogadorId jogadorId, MotivoGloria motivo) {
+		return concederGloriaPublica(jogadorId.value(), motivo);
+	}
+
+	default int capacidadeDeCarga(JogadorId jogadorId) {
+		return capacidadeDeCarga(jogadorId.value());
+	}
+
+	default List<Carga> cargaDe(JogadorId jogadorId) {
+		return cargaDe(jogadorId.value());
+	}
+
+	default void definirCarga(JogadorId jogadorId, List<Carga> cargas) {
+		definirCarga(jogadorId.value(), cargas);
+	}
+
+	default List<String> concederCargaMissao(JogadorId jogadorId, int quantidade) {
+		return concederCargaMissao(jogadorId.value(), quantidade);
+	}
+
+	default List<Rumor> rumoresSecretos(JogadorId jogadorId) {
+		return rumoresSecretos(jogadorId.value());
+	}
+
+	default int limiteRumores(JogadorId jogadorId) {
+		return limiteRumores(jogadorId.value());
+	}
+
+	default void adicionarRumorSecreto(JogadorId jogadorId, Rumor rumor) {
+		adicionarRumorSecreto(jogadorId.value(), rumor);
+	}
+
+	default boolean possuiEfeitoRumorVisivel(JogadorId jogadorId, String codigo) {
+		return possuiEfeitoRumorVisivel(jogadorId.value(), codigo);
+	}
+
+	default Set<String> portosMissao(JogadorId jogadorId, String missaoId) {
+		return portosMissao(jogadorId.value(), missaoId);
+	}
+
+	default void adicionarPostoMissao(JogadorId jogadorId, String missaoId, PortoId portoId) {
+		adicionarPostoMissao(jogadorId.value(), missaoId, portoId.value());
+	}
+
+	default void exigirAtividadeMissaoNaoUsada(JogadorId jogadorId, long sequencia) {
+		exigirAtividadeMissaoNaoUsada(jogadorId.value(), sequencia);
+	}
+
+	default void registrarAtividadeMissao(JogadorId jogadorId) {
+		registrarAtividadeMissao(jogadorId.value());
+	}
+
+	default int contadorMissao(JogadorId jogadorId, String missaoId) {
+		return contadorMissao(jogadorId.value(), missaoId);
+	}
+
+	default int incrementarContadorMissao(JogadorId jogadorId, String missaoId) {
+		return incrementarContadorMissao(jogadorId.value(), missaoId);
+	}
+
+	default int prazoMissao(JogadorId jogadorId, String missaoId) {
+		return prazoMissao(jogadorId.value(), missaoId);
+	}
+
+	default void definirPrazoMissao(JogadorId jogadorId, String missaoId, int prazo) {
+		definirPrazoMissao(jogadorId.value(), missaoId, prazo);
+	}
+
+	default boolean possuiBeneficioMissao(JogadorId jogadorId, String codigo) {
+		return possuiBeneficioMissao(jogadorId.value(), codigo);
+	}
+
+	default void ativarBeneficioMissao(JogadorId jogadorId, String codigo) {
+		ativarBeneficioMissao(jogadorId.value(), codigo);
+	}
+
+	default String origemCarga(JogadorId jogadorId, String cargaId) {
+		return origemCarga(jogadorId.value(), cargaId);
+	}
+
+	default void registrarOrigemCarga(JogadorId jogadorId, String cargaId, PortoId portoId) {
+		registrarOrigemCarga(jogadorId.value(), cargaId, portoId.value());
+	}
+
+	default void removerOrigemCarga(JogadorId jogadorId, String cargaId) {
+		removerOrigemCarga(jogadorId.value(), cargaId);
+	}
+
+	default Optional<Missao> missaoAtivaDoJogador(JogadorId jogadorId) {
+		return missaoAtivaDoJogador(jogadorId.value());
+	}
+
+	default Optional<Missao> missaoAtivaDoTipo(JogadorId jogadorId, TipoConclusaoMissao tipo) {
+		return missaoAtivaDoTipo(jogadorId.value(), tipo);
+	}
+
+	default boolean falharMissao(Missao missao, JogadorId jogadorId, String motivo) {
+		return falharMissao(missao, jogadorId.value(), motivo);
+	}
+
+	default TestePericia executarTestePericia(JogadorId jogadorId, Pericia pericia, String contexto) {
+		return executarTestePericia(jogadorId.value(), pericia, contexto);
+	}
+
+	default boolean portoEhFrances(PortoId portoId) {
+		return portoEhFrances(portoId.value());
+	}
+
+	default Optional<Porto> porto(PortoId portoId) {
+		return porto(portoId.value());
+	}
+
+	default Optional<PosicaoNavio> posicaoDe(JogadorId jogadorId) {
+		return posicaoDe(jogadorId.value());
+	}
+
+	default void registrarEventoPublico(JogadorId jogadorId, String acao, String detalhePublico) {
+		registrarEventoPublico(jogadorId.value(), acao, detalhePublico);
+	}
+
+	default void registrarMensagemPrivada(JogadorId jogadorId, String texto) {
+		registrarMensagemPrivada(jogadorId.value(), texto);
+	}
+
+	default RegraJogoException rejeitar(JogadorId jogadorId, long sequencia, String codigo, String mensagem) {
+		return rejeitar(jogadorId.value(), sequencia, codigo, mensagem);
+	}
 }

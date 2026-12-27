@@ -17,6 +17,14 @@ import com.dsg.nexusmod.mermar.dominio.json.ListaJson;
 import com.dsg.nexusmod.mermar.dominio.json.NumeroJson;
 import com.dsg.nexusmod.mermar.dominio.json.ObjetoJson;
 import com.dsg.nexusmod.mermar.dominio.json.ValorJson;
+import com.dsg.nexusmod.mermar.dominio.valor.CapitaoId;
+import com.dsg.nexusmod.mermar.dominio.valor.CartaId;
+import com.dsg.nexusmod.mermar.dominio.valor.DecisaoId;
+import com.dsg.nexusmod.mermar.dominio.valor.EventoId;
+import com.dsg.nexusmod.mermar.dominio.valor.JogadorId;
+import com.dsg.nexusmod.mermar.dominio.valor.Ouro;
+import com.dsg.nexusmod.mermar.dominio.valor.PortoId;
+import com.dsg.nexusmod.mermar.dominio.valor.ZonaId;
 
 /**
  * Fachada compatível para intenções de casos de uso do jogo. Mantém o comando
@@ -85,7 +93,7 @@ public final class IntencaoJogo {
 
 	// Preparação, draft e sucessão
 	public static IntencaoJogo escolherNavio(TipoNavio navio) {
-		return escolherNavio(null, navio);
+		return escolherNavio((String) null, navio);
 	}
 
 	public static IntencaoJogo escolherNavio(String capitaoId, TipoNavio navio) {
@@ -97,10 +105,22 @@ public final class IntencaoJogo {
 		return new IntencaoJogo(CodecComandoJogo.decodificar(builder.build()));
 	}
 
+	/** Sobrecarga tipada (D-022) da fábrica de escolha de embarcação. */
+	public static IntencaoJogo escolherNavio(CapitaoId capitaoId, TipoNavio navio) {
+		Objects.requireNonNull(capitaoId, "capitão é obrigatório");
+		return escolherNavio(capitaoId.value(), navio);
+	}
+
 	public static IntencaoJogo escolherCapitaoDraft(String capitaoId) {
 		Objects.requireNonNull(capitaoId, "capitão é obrigatório");
 		return new IntencaoJogo(CodecComandoJogo.decodificar(base(Preparacao.ACAO_ESCOLHER_CAPITAO_DRAFT)
 				.put("capitao", capitaoId.trim()).build()));
+	}
+
+	/** Sobrecarga tipada (D-022) da fábrica de escolha de capitão no draft. */
+	public static IntencaoJogo escolherCapitaoDraft(CapitaoId capitaoId) {
+		Objects.requireNonNull(capitaoId, "capitão é obrigatório");
+		return escolherCapitaoDraft(capitaoId.value());
 	}
 
 	public static IntencaoJogo escolherSucessor(String capitaoId, TipoNavio navio) {
@@ -110,10 +130,22 @@ public final class IntencaoJogo {
 				.put("capitao", capitaoId.trim()).put("navio", navio.name()).build()));
 	}
 
+	/** Sobrecarga tipada (D-022) da fábrica de escolha de sucessor. */
+	public static IntencaoJogo escolherSucessor(CapitaoId capitaoId, TipoNavio navio) {
+		Objects.requireNonNull(capitaoId, "capitão é obrigatório");
+		return escolherSucessor(capitaoId.value(), navio);
+	}
+
 	public static IntencaoJogo escolherEvento(String eventoId) {
 		Objects.requireNonNull(eventoId, "evento é obrigatório");
 		return new IntencaoJogo(CodecComandoJogo.decodificar(base(Partida.ACAO_ESCOLHER_EVENTO)
 				.put("evento", eventoId.trim()).build()));
+	}
+
+	/** Sobrecarga tipada (D-022) da fábrica de escolha de evento. */
+	public static IntencaoJogo escolherEvento(EventoId eventoId) {
+		Objects.requireNonNull(eventoId, "evento é obrigatório");
+		return escolherEvento(eventoId.value());
 	}
 
 	public static IntencaoJogo adicionarCartaTeste(TipoCarta tipo, String cartaId) {
@@ -121,6 +153,12 @@ public final class IntencaoJogo {
 		Objects.requireNonNull(cartaId, "carta é obrigatória");
 		return new IntencaoJogo(CodecComandoJogo.decodificar(base(Partida.ACAO_ADICIONAR_CARTA_TESTE)
 				.put("tipo", tipo.name()).put("carta", cartaId.trim()).build()));
+	}
+
+	/** Sobrecarga tipada (D-022) da fábrica de carta de teste. */
+	public static IntencaoJogo adicionarCartaTeste(TipoCarta tipo, CartaId cartaId) {
+		Objects.requireNonNull(cartaId, "carta é obrigatória");
+		return adicionarCartaTeste(tipo, cartaId.value());
 	}
 
 	public static IntencaoJogo adicionarRecursoTeste(String tipo, String cartaId, int quantidade) {
@@ -131,6 +169,12 @@ public final class IntencaoJogo {
 				.put("quantidade", BigDecimal.valueOf(quantidade)).build()));
 	}
 
+	/** Sobrecarga tipada (D-022) da fábrica de recurso de teste. */
+	public static IntencaoJogo adicionarRecursoTeste(String tipo, CartaId cartaId, int quantidade) {
+		Objects.requireNonNull(cartaId, "carta é obrigatória");
+		return adicionarRecursoTeste(tipo, cartaId.value(), quantidade);
+	}
+
 	/** Adiciona carta ao inventário de outro jogador (somente anfitrião no modo teste). */
 	public static IntencaoJogo adicionarCartaTeste(String jogadorAlvo, TipoCarta tipo, String cartaId) {
 		IntencaoJogo base = adicionarCartaTeste(tipo, cartaId);
@@ -138,6 +182,13 @@ public final class IntencaoJogo {
 			return base;
 		}
 		return base.comTexto("jogador", jogadorAlvo.trim());
+	}
+
+	/** Sobrecarga tipada (D-022) da fábrica de carta de teste para outro jogador. */
+	public static IntencaoJogo adicionarCartaTeste(JogadorId jogadorAlvo, TipoCarta tipo, CartaId cartaId) {
+		Objects.requireNonNull(jogadorAlvo, "jogador é obrigatório");
+		Objects.requireNonNull(cartaId, "carta é obrigatória");
+		return adicionarCartaTeste(jogadorAlvo.value(), tipo, cartaId.value());
 	}
 
 	// Decisões, turno, movimento e encerramento
@@ -164,6 +215,17 @@ public final class IntencaoJogo {
 		return new IntencaoJogo(CodecComandoJogo.decodificar(builder.build()));
 	}
 
+	/** Sobrecarga tipada (D-022) da fábrica de resolução de decisão. */
+	public static IntencaoJogo resolverDecisao(DecisaoId decisaoId, String opcao) {
+		return resolverDecisao(decisaoId, opcao, List.of());
+	}
+
+	/** Sobrecarga tipada (D-022) da fábrica de resolução de decisão. */
+	public static IntencaoJogo resolverDecisao(DecisaoId decisaoId, String opcao, List<Integer> dados) {
+		Objects.requireNonNull(decisaoId, "decisão é obrigatória");
+		return resolverDecisao(decisaoId.value(), opcao, dados);
+	}
+
 	public static IntencaoJogo mover(String zonaId) {
 		return mover(zonaId, null);
 	}
@@ -175,6 +237,18 @@ public final class IntencaoJogo {
 		ObjetoJson.Builder builder = base(Partida.ACAO_MOVER).put("zona", zonaId.trim())
 				.put("porto", portoId == null ? "" : portoId.trim());
 		return new IntencaoJogo(CodecComandoJogo.decodificar(builder.build()));
+	}
+
+	/** Sobrecarga tipada (D-022) da fábrica de movimento. */
+	public static IntencaoJogo mover(ZonaId zonaId) {
+		Objects.requireNonNull(zonaId, "zona é obrigatória");
+		return mover(zonaId.value(), null);
+	}
+
+	/** Sobrecarga tipada (D-022) da fábrica de movimento com porto opcional. */
+	public static IntencaoJogo mover(ZonaId zonaId, PortoId portoId) {
+		Objects.requireNonNull(zonaId, "zona é obrigatória");
+		return mover(zonaId.value(), portoId == null ? null : portoId.value());
 	}
 
 	public static IntencaoJogo rastrear(String alvo) {
@@ -203,6 +277,12 @@ public final class IntencaoJogo {
 				.put("carta", cartaId.trim()).build()));
 	}
 
+	/** Sobrecarga tipada (D-022) da fábrica de uso de carta de glória. */
+	public static IntencaoJogo usarCartaGloria(CartaId cartaId) {
+		Objects.requireNonNull(cartaId, "carta é obrigatória");
+		return usarCartaGloria(cartaId.value());
+	}
+
 	public static IntencaoJogo aposentar() {
 		return new IntencaoJogo(CodecComandoJogo.decodificar(base(Partida.ACAO_APOSENTAR).build()));
 	}
@@ -216,6 +296,13 @@ public final class IntencaoJogo {
 				: modo.trim().toUpperCase(Locale.ROOT);
 		return new IntencaoJogo(CodecComandoJogo.decodificar(base(Partida.ACAO_APLICAR_SAQUE)
 				.put("modo", modoLimpo).build()));
+	}
+
+	/** Saque com seleção explícita de itens usando valor tipado de ouro (D-022). */
+	public static IntencaoJogo aplicarSaque(String modo, Ouro ouro, List<String> cargas, List<String> cartas,
+			boolean rumor, List<String> armas, List<String> especialistas, boolean capturarNavio) {
+		Objects.requireNonNull(ouro, "ouro é obrigatório");
+		return aplicarSaque(modo, ouro.value(), cargas, cartas, rumor, armas, especialistas, capturarNavio);
 	}
 
 	/** Saque com seleção explícita de itens. */
@@ -240,12 +327,24 @@ public final class IntencaoJogo {
 				.put("evento", eventoId.trim()).put("nacao", nacao.name()).build()));
 	}
 
+	/** Sobrecarga tipada (D-022) da fábrica de pagamento de perdão. */
+	public static IntencaoJogo pagarPerdao(EventoId eventoId, Nacao nacao) {
+		Objects.requireNonNull(eventoId, "evento é obrigatório");
+		return pagarPerdao(eventoId.value(), nacao);
+	}
+
 	public static IntencaoJogo enterrarOuro(int quantidade) {
 		if (quantidade <= 0) {
 			throw new IllegalArgumentException("Quantidade a enterrar deve ser positiva");
 		}
 		return acaoPorto(AcaoPorto.ATIVIDADE_ENTERRAR_OURO)
 				.com("quantidade", new NumeroJson(BigDecimal.valueOf(quantidade)));
+	}
+
+	/** Sobrecarga tipada (D-022) da fábrica de enterro de ouro. */
+	public static IntencaoJogo enterrarOuro(Ouro quantidade) {
+		Objects.requireNonNull(quantidade, "quantidade é obrigatória");
+		return enterrarOuro(quantidade.value());
 	}
 
 	// Porto, comércio, estaleiro, rumores e missões
@@ -379,6 +478,12 @@ public final class IntencaoJogo {
 	public static IntencaoJogo contratarEspecialista(String cartaId) {
 		return acaoPorto(AcaoPorto.ATIVIDADE_ESPECIALISTA)
 				.comTexto("carta", Objects.requireNonNull(cartaId, "carta é obrigatória"));
+	}
+
+	/** Sobrecarga tipada (D-022) da fábrica de contratação de especialista. */
+	public static IntencaoJogo contratarEspecialista(CartaId cartaId) {
+		Objects.requireNonNull(cartaId, "carta é obrigatória");
+		return contratarEspecialista(cartaId.value());
 	}
 
 	public static IntencaoJogo enterrarOuroNoPorto(int quantidade) {

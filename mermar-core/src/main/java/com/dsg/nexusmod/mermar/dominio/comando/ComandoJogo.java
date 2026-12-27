@@ -6,12 +6,25 @@ import java.util.Optional;
 
 import com.dsg.nexusmod.mermar.dominio.json.ListaJson;
 import com.dsg.nexusmod.mermar.dominio.json.ObjetoJson;
+import com.dsg.nexusmod.mermar.dominio.valor.CapitaoId;
+import com.dsg.nexusmod.mermar.dominio.valor.CartaId;
+import com.dsg.nexusmod.mermar.dominio.valor.DecisaoId;
+import com.dsg.nexusmod.mermar.dominio.valor.EventoId;
+import com.dsg.nexusmod.mermar.dominio.valor.JogadorId;
+import com.dsg.nexusmod.mermar.dominio.valor.Ouro;
+import com.dsg.nexusmod.mermar.dominio.valor.PortoId;
+import com.dsg.nexusmod.mermar.dominio.valor.ZonaId;
 
 /**
  * Comando de domínio já discriminado pelo comando ou subação.
  *
  * <p>O documento original é mantido em cada variante para preservar campos
- * opcionais, extensões e a representação exata aceita pela API atual.</p>
+ * opcionais, extensões e a representação exata aceita pela API atual. Os
+ * acessores tipados de ID/valor convertem para {@code dominio.valor} apenas
+ * quando o campo existe e é válido; ausência, branco ou número inválido
+ * continuam resultando em {@link Optional#empty()}, sem endurecer a validação
+ * do agregado. Os acessores {@code *Texto}/{@code *Numero} preservam o texto
+ * ou número bruto do documento como adaptadores de borda.</p>
  */
 public sealed interface ComandoJogo permits
 		ComandoJogo.EscolherNavio,
@@ -84,27 +97,54 @@ public sealed interface ComandoJogo permits
 	record EscolherNavio(ObjetoJson documento) implements ComandoJogo {
 		public EscolherNavio { documento = copiar(documento); }
 		public Optional<String> navio() { return texto("navio"); }
-		public Optional<String> capitao() { return texto("capitao"); }
+		public Optional<CapitaoId> capitao() {
+			return CamposComando.id(documento, "capitao").map(CapitaoId::de);
+		}
+		public Optional<String> capitaoTexto() { return texto("capitao"); }
 	}
 
 	record EscolherCapitaoDraft(ObjetoJson documento) implements ComandoJogo {
 		public EscolherCapitaoDraft { documento = copiar(documento); }
+		public Optional<CapitaoId> capitao() {
+			return CamposComando.id(documento, "capitao").map(CapitaoId::de);
+		}
+		public Optional<String> capitaoTexto() { return texto("capitao"); }
 	}
 
 	record EscolherSucessor(ObjetoJson documento) implements ComandoJogo {
 		public EscolherSucessor { documento = copiar(documento); }
+		public Optional<CapitaoId> capitao() {
+			return CamposComando.id(documento, "capitao").map(CapitaoId::de);
+		}
+		public Optional<String> capitaoTexto() { return texto("capitao"); }
 	}
 
 	record EscolherEvento(ObjetoJson documento) implements ComandoJogo {
 		public EscolherEvento { documento = copiar(documento); }
+		public Optional<EventoId> evento() {
+			return CamposComando.id(documento, "evento").map(EventoId::de);
+		}
+		public Optional<String> eventoTexto() { return texto("evento"); }
 	}
 
 	record AdicionarCartaTeste(ObjetoJson documento) implements ComandoJogo {
 		public AdicionarCartaTeste { documento = copiar(documento); }
+		public Optional<JogadorId> jogador() {
+			return CamposComando.id(documento, "jogador").map(JogadorId::de);
+		}
+		public Optional<CartaId> carta() {
+			return CamposComando.id(documento, "carta").map(CartaId::de);
+		}
 	}
 
 	record AdicionarRecursoTeste(ObjetoJson documento) implements ComandoJogo {
 		public AdicionarRecursoTeste { documento = copiar(documento); }
+		public Optional<JogadorId> jogador() {
+			return CamposComando.id(documento, "jogador").map(JogadorId::de);
+		}
+		public Optional<CartaId> carta() {
+			return CamposComando.id(documento, "carta").map(CartaId::de);
+		}
 	}
 
 	record ConfirmarResumo(ObjetoJson documento) implements ComandoJogo {
@@ -113,15 +153,24 @@ public sealed interface ComandoJogo permits
 
 	record ResolverDecisao(ObjetoJson documento) implements ComandoJogo {
 		public ResolverDecisao { documento = copiar(documento); }
-		public Optional<String> decisaoId() { return texto("decisaoId"); }
+		public Optional<DecisaoId> decisaoId() {
+			return CamposComando.id(documento, "decisaoId").map(DecisaoId::de);
+		}
+		public Optional<String> decisaoIdTexto() { return texto("decisaoId"); }
 		public Optional<String> opcao() { return texto("opcao"); }
 		public Optional<ListaJson> dados() { return lista("dados"); }
 	}
 
 	record Mover(ObjetoJson documento) implements ComandoJogo {
 		public Mover { documento = copiar(documento); }
-		public Optional<String> zona() { return texto("zona"); }
-		public Optional<String> porto() { return texto("porto"); }
+		public Optional<ZonaId> zona() {
+			return CamposComando.id(documento, "zona").map(ZonaId::de);
+		}
+		public Optional<PortoId> porto() {
+			return CamposComando.id(documento, "porto").map(PortoId::de);
+		}
+		public Optional<String> zonaTexto() { return texto("zona"); }
+		public Optional<String> portoTexto() { return texto("porto"); }
 	}
 
 	record Rastrear(ObjetoJson documento) implements ComandoJogo {
@@ -134,6 +183,9 @@ public sealed interface ComandoJogo permits
 
 	record UsarCartaGloria(ObjetoJson documento) implements ComandoJogo {
 		public UsarCartaGloria { documento = copiar(documento); }
+		public Optional<CartaId> carta() {
+			return CamposComando.id(documento, "carta").map(CartaId::de);
+		}
 	}
 
 	record Aposentar(ObjetoJson documento) implements ComandoJogo {
@@ -147,7 +199,8 @@ public sealed interface ComandoJogo permits
 	record AplicarSaque(ObjetoJson documento) implements ComandoJogo {
 		public AplicarSaque { documento = copiar(documento); }
 		public Optional<String> modo() { return texto("modo"); }
-		public Optional<BigDecimal> ouro() { return numero("ouro"); }
+		public Optional<Ouro> ouro() { return CamposComando.ouro(numero("ouro")); }
+		public Optional<BigDecimal> ouroNumero() { return numero("ouro"); }
 		public Optional<ListaJson> cargas() { return lista("cargas"); }
 		public Optional<ListaJson> cartas() { return lista("cartas"); }
 		public Optional<Boolean> rumor() { return booleano("rumor"); }
@@ -158,6 +211,9 @@ public sealed interface ComandoJogo permits
 
 	record PagarPerdao(ObjetoJson documento) implements ComandoJogo {
 		public PagarPerdao { documento = copiar(documento); }
+		public Optional<EventoId> evento() {
+			return CamposComando.id(documento, "evento").map(EventoId::de);
+		}
 	}
 
 	record AbrirAcaoPorto(ObjetoJson documento) implements ComandoJogo {
@@ -238,14 +294,21 @@ public sealed interface ComandoJogo permits
 
 	record ContratarEspecialista(ObjetoJson documento) implements ComandoJogo {
 		public ContratarEspecialista { documento = copiar(documento); }
+		public Optional<CartaId> carta() {
+			return CamposComando.id(documento, "carta").map(CartaId::de);
+		}
 	}
 
 	record EnterrarOuro(ObjetoJson documento) implements ComandoJogo {
 		public EnterrarOuro { documento = copiar(documento); }
+		public Optional<Ouro> quantidade() { return CamposComando.ouro(numero("quantidade")); }
+		public Optional<BigDecimal> quantidadeNumero() { return numero("quantidade"); }
 	}
 
 	record EnterrarOuroDireto(ObjetoJson documento) implements ComandoJogo {
 		public EnterrarOuroDireto { documento = copiar(documento); }
+		public Optional<Ouro> quantidade() { return CamposComando.ouro(numero("quantidade")); }
+		public Optional<BigDecimal> quantidadeNumero() { return numero("quantidade"); }
 	}
 
 	record AcaoPortoDesconhecida(ObjetoJson documento) implements ComandoJogo {

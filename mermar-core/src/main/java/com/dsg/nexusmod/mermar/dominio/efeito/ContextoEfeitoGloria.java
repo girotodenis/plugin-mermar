@@ -25,6 +25,13 @@ import com.dsg.nexusmod.mermar.dominio.TipoEspecialista;
 import com.dsg.nexusmod.mermar.dominio.ZonaMaritima;
 import com.dsg.nexusmod.mermar.dominio.decisao.DadosEscolhaGloria;
 import com.dsg.nexusmod.mermar.dominio.json.ObjetoJson;
+import com.dsg.nexusmod.mermar.dominio.valor.CartaId;
+import com.dsg.nexusmod.mermar.dominio.valor.DecisaoId;
+import com.dsg.nexusmod.mermar.dominio.valor.JogadorId;
+import com.dsg.nexusmod.mermar.dominio.valor.Ouro;
+import com.dsg.nexusmod.mermar.dominio.valor.PontosRecompensa;
+import com.dsg.nexusmod.mermar.dominio.valor.PortoId;
+import com.dsg.nexusmod.mermar.dominio.valor.ZonaId;
 
 public interface ContextoEfeitoGloria {
 
@@ -183,4 +190,160 @@ public interface ContextoEfeitoGloria {
 	void registrarMensagemPrivada(String jogadorId, String texto);
 
 	RegraJogoException rejeitar(String jogadorId, long sequencia, String codigo, String mensagem);
+
+	// Sobrecargas tipadas (D-022): delegam às assinaturas String já usadas
+	// pelas estratégias, preservando o contrato existente.
+	default int ouroDe(JogadorId jogadorId) {
+		return ouroDe(jogadorId.value());
+	}
+
+	default void definirOuro(JogadorId jogadorId, Ouro ouro) {
+		definirOuro(jogadorId.value(), ouro.value());
+	}
+
+	default int saldoDisponivelNoPorto(JogadorId jogadorId) {
+		return saldoDisponivelNoPorto(jogadorId.value());
+	}
+
+	default int debitarOuroNoPorto(JogadorId jogadorId, Ouro custo) {
+		return debitarOuroNoPorto(jogadorId.value(), custo.value());
+	}
+
+	default int recompensaDe(JogadorId jogadorId, Nacao nacao) {
+		return recompensaDe(jogadorId.value(), nacao);
+	}
+
+	default int adicionarRecompensa(JogadorId jogadorId, Nacao nacao, PontosRecompensa pontos, String motivo) {
+		return adicionarRecompensa(jogadorId.value(), nacao, pontos.value(), motivo);
+	}
+
+	default int removerRecompensa(JogadorId jogadorId, Nacao nacao, PontosRecompensa pontos) {
+		return removerRecompensa(jogadorId.value(), nacao, pontos.value());
+	}
+
+	default TestePericia executarTestePericia(JogadorId jogadorId, Pericia pericia, String contexto) {
+		return executarTestePericia(jogadorId.value(), pericia, contexto);
+	}
+
+	default List<Carta> cartasGloria(JogadorId jogadorId) {
+		return cartasGloria(jogadorId.value());
+	}
+
+	default void adicionarCartaGloria(JogadorId jogadorId, Carta carta) {
+		adicionarCartaGloria(jogadorId.value(), carta);
+	}
+
+	default Optional<Carta> removerCartaGloria(JogadorId jogadorId, CartaId cartaId) {
+		return removerCartaGloria(jogadorId.value(), cartaId.value());
+	}
+
+	default List<Carga> cargaDe(JogadorId jogadorId) {
+		return cargaDe(jogadorId.value());
+	}
+
+	default void definirCarga(JogadorId jogadorId, List<Carga> cargas) {
+		definirCarga(jogadorId.value(), cargas);
+	}
+
+	default int danoDe(JogadorId jogadorId, LocalImpacto local) {
+		return danoDe(jogadorId.value(), local);
+	}
+
+	default void definirDano(JogadorId jogadorId, LocalImpacto local, int pontos) {
+		definirDano(jogadorId.value(), local, pontos);
+	}
+
+	default int tripulacaoAtualDe(JogadorId jogadorId) {
+		return tripulacaoAtualDe(jogadorId.value());
+	}
+
+	default void definirTripulacaoAtual(JogadorId jogadorId, int tripulacao) {
+		definirTripulacaoAtual(jogadorId.value(), tripulacao);
+	}
+
+	default void sincronizarDanoTripulacao(JogadorId jogadorId) {
+		sincronizarDanoTripulacao(jogadorId.value());
+	}
+
+	default void adicionarRumorSecreto(JogadorId jogadorId, Rumor rumor) {
+		adicionarRumorSecreto(jogadorId.value(), rumor);
+	}
+
+	default boolean removerRumorSecreto(JogadorId jogadorId, String rumorId) {
+		return removerRumorSecreto(jogadorId.value(), rumorId);
+	}
+
+	default List<Especialista> especialistasDe(JogadorId jogadorId) {
+		return especialistasDe(jogadorId.value());
+	}
+
+	default void definirEspecialistas(JogadorId jogadorId, List<Especialista> especialistas) {
+		definirEspecialistas(jogadorId.value(), especialistas);
+	}
+
+	default boolean possuiEspecialista(JogadorId jogadorId, TipoEspecialista tipo) {
+		return possuiEspecialista(jogadorId.value(), tipo);
+	}
+
+	default boolean ehPirata(JogadorId jogadorId) {
+		return ehPirata(jogadorId.value());
+	}
+
+	default Optional<PosicaoNavio> posicaoDe(JogadorId jogadorId) {
+		return posicaoDe(jogadorId.value());
+	}
+
+	default boolean turnoDe(JogadorId jogadorId) {
+		return turnoDe(jogadorId.value());
+	}
+
+	default void moverNpc(Npc npc, ZonaId zonaId) {
+		moverNpc(npc, zonaId.value());
+	}
+
+	default Optional<ZonaMaritima> zona(ZonaId zonaId) {
+		return zona(zonaId.value());
+	}
+
+	default Optional<Porto> porto(PortoId portoId) {
+		return porto(portoId.value());
+	}
+
+	default Navio navioDoJogador(JogadorId jogadorId) {
+		return navioDoJogador(jogadorId.value());
+	}
+
+	default void solicitarEscolhaGloria(JogadorId jogadorId, Gloria gloria, String descricao,
+			List<String> opcoes, DadosEscolhaGloria dados) {
+		solicitarEscolhaGloria(jogadorId.value(), gloria, descricao, opcoes, dados);
+	}
+
+	default DecisaoId proximoDecisaoId(String prefixo) {
+		return DecisaoId.de(proximoIdDecisao(prefixo));
+	}
+
+	default void registrarResolucaoGloria(JogadorId jogadorId, Gloria gloria, ResultadoEfeitoGloria resultado) {
+		registrarResolucaoGloria(jogadorId.value(), gloria, resultado);
+	}
+
+	default void registrarUsoGloria(JogadorId jogadorId, Carta carta, String efeito, String detalhe,
+			ObjetoJson extra) {
+		registrarUsoGloria(jogadorId.value(), carta, efeito, detalhe, extra);
+	}
+
+	default ResultadoEfeitoGloria aplicarEfeitoGloria(JogadorId jogadorId, long sequencia, Gloria gloria) {
+		return aplicarEfeitoGloria(jogadorId.value(), sequencia, gloria);
+	}
+
+	default void registrarEventoPublico(JogadorId jogadorId, String acao, String detalhePublico) {
+		registrarEventoPublico(jogadorId.value(), acao, detalhePublico);
+	}
+
+	default void registrarMensagemPrivada(JogadorId jogadorId, String texto) {
+		registrarMensagemPrivada(jogadorId.value(), texto);
+	}
+
+	default RegraJogoException rejeitar(JogadorId jogadorId, long sequencia, String codigo, String mensagem) {
+		return rejeitar(jogadorId.value(), sequencia, codigo, mensagem);
+	}
 }

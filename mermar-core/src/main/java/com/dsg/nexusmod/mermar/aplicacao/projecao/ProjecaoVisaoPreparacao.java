@@ -30,14 +30,28 @@ import com.dsg.nexusmod.mermar.dominio.VisaoPreparacao;
 import com.dsg.nexusmod.mermar.dominio.json.ListaJson;
 import com.dsg.nexusmod.mermar.dominio.json.ObjetoJson;
 import com.dsg.nexusmod.mermar.dominio.json.ValorJson;
+import com.dsg.nexusmod.mermar.dominio.valor.JogadorId;
 
 /** Projeta a visão pública e privada da preparação preservando chaves, ordem e sigilo. */
 public final class ProjecaoVisaoPreparacao {
+
+	/** Sobrecarga tipada (D-022); delega à fachada String. */
+	public VisaoPreparacao visaoPreparacao(Preparacao.AcessoVisao acesso, JogadorId jogadorId) {
+		Objects.requireNonNull(jogadorId, "jogador é obrigatório");
+		return visaoPreparacao(acesso, jogadorId.value());
+	}
 
 	public VisaoPreparacao visaoPreparacao(Preparacao.AcessoVisao acesso, String jogadorId) {
 		Objects.requireNonNull(acesso, "acesso à visão da preparação é obrigatório");
 		return new VisaoPreparacao(jogadorId, visaoPublicaJson(acesso),
 				visaoPrivadaJson(acesso, jogadorId));
+	}
+
+	/** Sobrecarga tipada (D-022); delega à fachada String. */
+	public Optional<ObjetoJson> decisaoPendentePreparacao(Preparacao.AcessoVisao acesso,
+			JogadorId jogadorId) {
+		Objects.requireNonNull(jogadorId, "jogador é obrigatório");
+		return decisaoPendentePreparacao(acesso, jogadorId.value());
 	}
 
 	public Optional<ObjetoJson> decisaoPendentePreparacao(Preparacao.AcessoVisao acesso,
@@ -46,9 +60,21 @@ public final class ProjecaoVisaoPreparacao {
 		return decisaoPendenteJson(acesso, jogadorId);
 	}
 
+	/** Sobrecarga tipada (D-022); delega à fachada String. */
+	public ListaJson maoDraft(Preparacao.AcessoVisao acesso, JogadorId jogadorId) {
+		Objects.requireNonNull(jogadorId, "jogador é obrigatório");
+		return maoDraft(acesso, jogadorId.value());
+	}
+
 	public ListaJson maoDraft(Preparacao.AcessoVisao acesso, String jogadorId) {
 		Objects.requireNonNull(acesso, "acesso à visão da preparação é obrigatório");
 		return capitaesJsonArray(acesso.maoDraft(jogadorId));
+	}
+
+	/** Sobrecarga tipada (D-022); delega à fachada String. */
+	public ListaJson reservaDraft(Preparacao.AcessoVisao acesso, JogadorId jogadorId) {
+		Objects.requireNonNull(jogadorId, "jogador é obrigatório");
+		return reservaDraft(acesso, jogadorId.value());
 	}
 
 	public ListaJson reservaDraft(Preparacao.AcessoVisao acesso, String jogadorId) {
@@ -56,9 +82,21 @@ public final class ProjecaoVisaoPreparacao {
 		return capitaesJsonArray(acesso.reservaDraft(jogadorId));
 	}
 
+	/** Sobrecarga tipada (D-022); delega à fachada String. */
+	public ListaJson loteCapitaes(Preparacao.AcessoVisao acesso, JogadorId jogadorId) {
+		Objects.requireNonNull(jogadorId, "jogador é obrigatório");
+		return loteCapitaes(acesso, jogadorId.value());
+	}
+
 	public ListaJson loteCapitaes(Preparacao.AcessoVisao acesso, String jogadorId) {
 		Objects.requireNonNull(acesso, "acesso à visão da preparação é obrigatório");
 		return capitaesJsonArray(acesso.loteDe(jogadorId));
+	}
+
+	/** Sobrecarga tipada (D-022); delega à fachada String. */
+	public ListaJson capitaesDisponiveisSucessao(Preparacao.AcessoVisao acesso, JogadorId jogadorId) {
+		Objects.requireNonNull(jogadorId, "jogador é obrigatório");
+		return capitaesDisponiveisSucessao(acesso, jogadorId.value());
 	}
 
 	public ListaJson capitaesDisponiveisSucessao(Preparacao.AcessoVisao acesso, String jogadorId) {
