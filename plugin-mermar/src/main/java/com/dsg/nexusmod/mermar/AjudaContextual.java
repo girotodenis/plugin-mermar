@@ -327,6 +327,12 @@ final class AjudaContextual {
 					• Enquanto a proteção estiver ativa, armas de longo alcance contra você são bloqueadas; a carta é consumida ao confirmar a ação.
 					• A tela dedicada de combate mostra a proteção ativa no cabeçalho e no registro do combate.""";
 		}
+		if (id.startsWith("COMBATE_REACAO_IMPACTO_")) {
+			return """
+					• Reação de carta a impacto de canhão: Tiro frouxo cancela 1 impacto recebido e o reflete ao atacante no mesmo local, respeitando as regras de dano e afundamento do atacante.
+					• A reação é oferecida ao alvo do impacto; se o atacante usa Canhões giratórios, a reação não aparece e o impacto original permanece.
+					• Confirmar o uso consome a carta e registra a reação no registro do combate; recusar mantém o impacto no seu navio.""";
+		}
 		if (id.startsWith("COMBATE_")) {
 			return """
 					• Combate naval: escolha uma das opções legais da rodada/fase (atirar, abordar, fugir, puas, ganchos, habilidade, local do impacto, arma especial etc.).
@@ -561,6 +567,7 @@ final class AjudaContextual {
 				"""
 				• O combate naval ocorre em rodadas com fases (declaração, ganchos, impactos etc.); cada participante escolhe as ações legais quando for sua vez.
 				• No início do combate, antes da primeira rodada, cartas como Neblina oferecem escolher a ação de combate a proteger; enquanto ativa, armas de longo alcance contra você são bloqueadas.
+				• Ao receber impacto de canhão, Tiro frouxo oferece cancelar o impacto e aplicá-lo ao atacante no mesmo local; o atacante com Canhões giratórios impede a reação.
 				• Se tiver Rerrolar navegação, escolha a carta e o teste próprio ou do adversário; selecione os dados e confirme. Sem seleção, todos são repetidos.
 				• Rerrolar canhão repete todo o teste de quem escolheu atirar.
 				• O resultado dos testes é aplicado aos locais de impacto (casco, mastros, canhões, carga e tripulação).
@@ -576,6 +583,7 @@ final class AjudaContextual {
 				• Antes de aplicar os ícones, cartas disponíveis podem cancelar um impacto ou uma fuga: selecione a carta e o ícone, ou continue sem usá-la.
 				• Neblina permite ignorar qualquer ícone disponível (impacto por local ou fuga), que aparece riscado no resumo do ataque.
 				• Presa fácil rola 1 dado por recompensa existente (até 5) e permite ignorar um ícone de impacto por sucesso; a janela mostra os dados e sucessos e você escolhe os ícones. Sem recompensas ou sucessos, o ataque segue normal.
+				• Tiro frouxo cancela um ícone de impacto na janela de ícones do ataque mercante.
 				• Resolva as decisões na ordem (atacar/desistir, arma especial, operações de carga) até o desfecho.
 				• Vitória ou desistência voltam ao tabuleiro; derrota mantém o relatório inline até você confirmar.""");
 	}

@@ -32,6 +32,15 @@ public interface AcoesCombateGlobal {
 
 	boolean cascoReforcadoAtivo(String participanteId);
 
+	/**
+	 * Indica se o alvo possui carta/reação de impacto que aceita Puas no local
+	 * informado. Usado pela máquina para não oferecer reação a impacto de Puas
+	 * quando nenhuma capacidade o aceita.
+	 */
+	default boolean existeReacaoImpactoPuas(String alvoId, LocalImpacto local) {
+		return false;
+	}
+
 	Optional<HabilidadeCapitao> habilidadeProvisoria(String jogadorId, String codigo);
 
 	Optional<HabilidadeCapitao> habilidadeMudarLocalImpacto(String jogadorId);

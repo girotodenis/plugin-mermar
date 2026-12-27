@@ -15,13 +15,13 @@ Regras:
 
 ## Estado atual
 
-- **Etapa atual:** Onda 2 em andamento (T05–T06 concluídas). **Próxima
-  tarefa: T07 — `TIRO_FROUXO`** ([CARTA-GLORIA-31](./carta-gloria-31-tiro-frouxo.md)).
-- **Última atualização:** 2026-12-27 (T06 concluída no commit local desta
-  entrega, `T06: ...`).
-- **Progresso:** 6 de 51 tarefas concluídas (11 de 72 cartas: MODIFICACAO-13..16,
-  GLORIA-12, 16, 20, 36, 58, 59, 63); 45 tarefas e 61 cartas restantes. Fundação
-  F0 completa (F0.1–F0.5).
+- **Etapa atual:** Onda 2 em andamento (T05–T07 concluídas). **Próxima
+  tarefa: T08 — `EVITAR_ABORDAGEM`** ([CARTA-GLORIA-32](./carta-gloria-32-evitar-abordagem.md)).
+- **Última atualização:** 2026-12-27 (T07 concluída no commit local desta
+  entrega, `T07: ...`).
+- **Progresso:** 7 de 51 tarefas concluídas (12 de 72 cartas: MODIFICACAO-13..16,
+  GLORIA-12, 16, 20, 31, 36, 58, 59, 63); 44 tarefas e 60 cartas restantes.
+  Fundação F0 completa (F0.1–F0.5).
 - **Política de commits (observada nas entregas):** commit local por subtarefa
   concluída, com mensagem descritiva (`Tnn:`/`F0.n:`) e trailer
   `Co-authored-by: Copilot <223556219+Copilot@users.noreply.github.com>`.
@@ -59,8 +59,8 @@ Regras:
 |---:|---|---|---:|---|---|---|
 | T05 | `NEBLINA` | G-12, G-36 | P0 | T02, G1 | ✅ concluída | commit `f25acb0`; `Neblina` (`EfeitoInicioCombate` + `EfeitoAtaqueMercante.ICONE_LIVRE`), decisão `COMBATE_INICIO_GLORIA_n`, bloqueio de `ARMAS_DE_LONGO_ALCANCE`, janela de ícones livres, `NeblinaTest`; core 771 + plugin 410 verdes |
 | T06 | `PRESA_FACIL` | G-16, G-20 | P0 | G1, T05 (janela de ícones) | ✅ concluída | commit local `T06: ...`; `PresaFacil` (`EfeitoMitigacaoAtaqueMercante`, limite 5), janela `MERCANTE_GLORIA_MITIGACAO_n`, cancelamento real em `impactosCancelados`, `PresaFacilTest`; core 776 + plugin 412 verdes |
-| T07 | `TIRO_FROUXO` | G-31 | P1 | T01, G1 | ☐ pendente | Próxima tarefa; dependências entregues (T01); sem pendência G0 |
-| T08 | `EVITAR_ABORDAGEM` | G-32 | P1 | G1, fluxo de abordagem (T01/combate) | ☐ pendente | — |
+| T07 | `TIRO_FROUXO` | G-31 | P1 | T01, G1 | ✅ concluída | commit local `T07: ...`; `TiroFrouxo` (`EfeitoReacaoImpacto.REFLETIR`, exceção `CANHOES_GIRATORIOS`), janela `COMBATE_REACAO_IMPACTO_n`, impacto `refletido`, Puas fora da reação (corretiva), `TiroFrouxoTest`; core 783 + plugin 414 verdes |
+| T08 | `EVITAR_ABORDAGEM` | G-32 | P1 | G1, fluxo de abordagem (T01/combate) | ☐ pendente | Próxima tarefa; dependências entregues (T01); sem pendência G0 registrada |
 | T09 | `RAJADA_DE_VENTO` | G-34 | P1 | T03, G1 | ☐ pendente | Dependências entregues (T03) |
 | T10 | `RERROLAR_CANHAO` | G-27, G-33, G-35 | P1 | T03, T07 | ☐ pendente | Aguarda T07 |
 | T11 | `MESTRE_ATIRADOR` | G-65, G-66 | P0 | T07, T10 | ☐ pendente | Aguarda T07/T10 |
@@ -155,6 +155,7 @@ Regras:
 | D-04 | 2026-12-27 | Commit local ao concluir cada subtarefa (`Tnn:`/`F0.n:`), incluindo atualização de status na orquestração | Padrão observado nas entregas F0.2–T04 | Todas as tarefas |
 | D-05 | 2026-12-27 | `NEBLINA`: escolher a ação de combate protegida antes da 1ª rodada e bloquear `ARMAS_DE_LONGO_ALCANCE` contra o protegido enquanto o combate durar (o disparo de longo alcance só ocorre antes da 1ª rodada); no ataque mercante, ignorar livremente qualquer ícone disponível (impacto por local ou fuga) na janela `MERCANTE_GLORIA_ICONES` | Texto do catálogo e cartas 12/36 (§1 e §2); base implementada sem estender a armas especiais/Puas | T05; hook reutilizado por T26 (imunidade) e pela janela de ícones de T06 |
 | D-06 | 2026-12-27 | `PRESA_FACIL`: o jogador escolhe os ícones de impacto a ignorar (um por sucesso, até os ícones disponíveis) na janela `MERCANTE_GLORIA_MITIGACAO_n`; "recompensas existentes" são as recompensas anteriores ao +1 do início do ataque; sem sucessos/recompensas a carta não é consumida | Manual em `docs/` não traz texto de cartas; seguido o desenho das cartas 16/20 (§1, §2 e §5) | T06; base para qualquer outra carta com `EfeitoMitigacaoAtaqueMercante` |
+| D-07 | 2026-12-27 | `TIRO_FROUXO`: o impacto refletido usa o mesmo local resolvido no alvo (após escolha/habilidade) e segue as regras normais de dano/afundamento do atacante, sem dupla aplicação; reação só para impacto de canhão (Puas fica fora — `origemPuas` + `reageAPuas()`) | Texto do catálogo ("cancelar um impacto e aplicá-lo ao atacante"), §1 da carta e manual (Puas é impacto próprio, não canhão) | T07; T14/T15 podem declarar `reageAPuas()=true` se a regra pedir |
 
 ## Decisões em aberto
 
@@ -247,6 +248,24 @@ Regras:
   `docs/manual_de_regras_merchants_marauders.md` (501 linhas) não traz o texto
   das cartas de Glória; decisões de carta continuam vindo das cartas do plano e
   do catálogo, não do manual.
+- **Hook reativo a impacto de canhão (T07):** `EfeitoReacaoImpacto`
+  (`tiposReacao()`, `podeReagirEm(local, contexto)`,
+  `modificacoesAtacanteImpeditivas()`, `reageAPuas()`);
+  `MaquinaCombateNaval.abrirJanelaReacaoImpacto` emite
+  `PassoCombate.PedidoDecisaoReacaoImpacto` antes de aplicar o impacto a um
+  jogador; `Partida.abrirJanelaReacaoImpacto` abre a decisão
+  `COMBATE_REACAO_IMPACTO_n` (`ContinuacaoCombateReacaoImpacto`, opção
+  `CARTA@TIPO`/`NAO_USAR`, `TIPOS_REACAO_IMPLEMENTADOS = REFLETIR, CANCELAR`);
+  `ImpactoPendente` ganhou `origemPuas`, `reacaoDecidida`, `canceladoPorReacao`,
+  `refletidoAoAtacante`; `ImpactoCombate` expõe `refletido` e a projeção pública
+  inclui o impacto refletido; a porta `AcoesCombateGlobal.existeReacaoImpactoPuas`
+  permite que cartas futuras aceitem Puas sem `if` de carta.
+- **Impactos gerados por Puas** (`MaquinaCombateNaval.usarPuas`, manual linha
+  236: vira a ficha para infligir um impacto após "Fugir") não são "dano de
+  canhão": ficam fora de Tiro frouxo (corretiva de T07).
+- **Uso direto de `TiroFrouxo`** via `UsarCartaGloria` agora é rejeitado com
+  `JANELA_INVALIDA` (combate naval usa a janela reativa; mercante usa a janela de
+  ícones).
 
 ## Bloqueios e perguntas abertas
 
@@ -289,43 +308,49 @@ Formato ao registrar:
 
 ## Handoff para a próxima subtarefa
 
-- **Próxima tarefa: T07 — `TIRO_FROUXO`** ([CARTA-GLORIA-31](./carta-gloria-31-tiro-frouxo.md)),
+- **Próxima tarefa: T08 — `EVITAR_ABORDAGEM`** ([CARTA-GLORIA-32](./carta-gloria-32-evitar-abordagem.md)),
   Onda 2, P1.
-- **Dependências:** T01 ✅ (`CanhoesGiratorios` registrado; exceção da carta);
-  G1 inexistente (assumido atendido por F0, ver A-01). **Sem pendência G0
-  registrada no catálogo** (carta §6 pede definir se o impacto refletido usa a
-  mesma localização e pode afundar o atacante — seguir o texto da carta/§1 e
-  registrar a decisão no relatório).
+- **Dependências:** fluxo de abordagem/combate de tripulação existente (T01
+  entregou o hook de `CANHOES_GIRATORIOS` em
+  `iniciarCombateTripulacaoPorAbordagem`); G1 inexistente (assumido atendido por
+  F0, ver A-01). **Sem pendência G0 registrada no catálogo** (carta §6: confirmar
+  se a carta vale contra abordagem de NPC e em que janela — registrar a decisão
+  no relatório; seguir o texto do catálogo "cancelar abordagem bem-sucedida do
+  oponente, salvo com ganchos; no ataque mercante, cancelar um ícone de fuga").
 - **Ler primeiro:** [README.md](./README.md) (Arquitetura transversal),
-  [00-orquestracao.md](./00-orquestracao.md) (§T07 e §7 regras),
-  [carta-gloria-31-tiro-frouxo.md](./carta-gloria-31-tiro-frouxo.md),
+  [00-orquestracao.md](./00-orquestracao.md) (§T08 e §7 regras),
+  [carta-gloria-32-evitar-abordagem.md](./carta-gloria-32-evitar-abordagem.md),
   `docs/relatorio-cartas-efeitos-nao-implementados.md` (só a linha/seção
-  TIRO_FROUXO).
-- **Código inicial:** `dominio/efeito/gloria/TiroFrouxo.java` (já implementa
-  `EfeitoAtaqueMercante.IMPACTO`; `aplicar` cancela o primeiro impacto pendente
-  via `contexto.cancelarImpactoPendente`),
-  `dominio/efeito/EfeitoCombate.java`/`EfeitoReacaoImpacto.java` (contratos de
-  F0.4), `dominio/combate/MaquinaCombateNaval.java`, `PassoCombate.java`,
-  `ImpactoPendente.java` (`PedidoDecisaoTiroFrouxo` é nome sugerido na carta),
-  `dominio/combate/EstadoCombateNaval.java`,
-  `dominio/efeito/modificacao/CanhoesGiratorios.java`,
-  `dominio/Partida.java` (fluxo de impactos de canhão e janela de ícones do
-  mercante), `dominio/decisao/ContinuacaoDecisao.java`,
-  plugin: `TelaCombate.java`, `TelaAtaqueMercante.java`, `AjudaContextual.java`,
-  `RotulosMapa.java`.
+  EVITAR_ABORDAGEM), `docs/manual_de_regras_merchants_marauders.md` (trecho de
+  Abordagem/Ganchos).
+- **Código inicial:** `dominio/efeito/gloria/EvitarAbordagem.java` (dispatcher
+  devolve `abordagemEvitada=true` sem estado; janela do mercante já usa
+  `EfeitoAtaqueMercante.FUGA`),
+  `dominio/combate/MaquinaCombateNaval.java` (fluxo ABORDAR/ganchos/Puas),
+  `dominio/combate/EstadoCombateNaval.java`, `PassoCombate.java`,
+  `dominio/Partida.java` (`iniciarCombateTripulacaoPorAbordagem`,
+  `continuarCombate`, janela `MERCANTE_GLORIA_ICONES`),
+  `dominio/decisao/ContinuacaoDecisao.java`,
+  `dominio/efeito/EfeitoCombate.java`/`EfeitoInicioCombate.java` (padrões de
+  capacidade), `dominio/efeito/gloria/TiroFrouxo.java` e `dominio/Partida.java`
+  (padrão recente de janela reativa `COMBATE_REACAO_IMPACTO_` reutilizável como
+  referência), plugin: `TelaCombate.java`, `TelaAtaqueMercante.java`,
+  `AjudaContextual.java`, `RotulosMapa.java`.
 - **Escopo esperado (da carta):**
-  1. Capacidade reativa no combate naval quando o jogador recebe dano de canhão:
-     oferecer cancelar um impacto e refleti-lo ao atacante, respeitando a
-     exceção de `CANHOES_GIRATORIOS` do atacante (opção indisponível/rejeitada).
-  2. Cancelar o impacto elegível (não apenas "o primeiro") e aplicar o mesmo
-     impacto/localização ao atacante sem dupla aplicação de dano; consumir a
-     carta e registrar no histórico (resolução, evento, mensagem privada).
-  3. Manter o cancelamento de 1 ícone de impacto na janela do ataque mercante.
-  4. Decisão tipada (`ContinuacaoDecisao`) e `TelaCombate`/ajuda atualizadas.
+  1. Passo/decisão reativo no combate naval quando o oponente obtém sucesso em
+     abordagem: oferecer cancelar a abordagem bem-sucedida (combate naval
+     continua, sem iniciar combate de tripulação) e consumir a carta.
+  2. Exceção de Ganchos: se o oponente usou Ganchos, a opção não é oferecida ou
+     é rejeitada com motivo claro; o combate de tripulação ocorre normalmente.
+  3. Remover o campo/devolução inerte `abordagemEvitada` do dispatcher; manter
+     o cancelamento de 1 ícone de fuga na janela do ataque mercante.
+  4. Decisão tipada (`ContinuacaoDecisao`), projeção privada, registro/evento,
+     `TelaCombate`/ajuda atualizados; ordem dos passos (declaração, abordagem,
+     Ganchos) preservada, testando também com Puas.
 - **Validação:** `mvn -B -pl mermar-core test` e
   `mvn -B -pl plugin-mermar -am test`; critérios de aceite na seção 5 da carta
-  31.
-- **Ao concluir:** marcar `☐` → `✅` em `00-orquestracao.md` (T07) e anexar
+  32.
+- **Ao concluir:** marcar `☐` → `✅` em `00-orquestracao.md` (T08) e anexar
   entrada em "Registro de execução" abaixo, com commit local.
 
 ## Registro de execução
@@ -571,3 +596,49 @@ Entradas append-only, uma por subtarefa, no formato abaixo.
   ícones crescem com a quantidade de ícones disponíveis (ataques mercantes
   reais são pequenos); manual em `docs/` não traz texto de cartas.
 - Próximo passo: T07 — `TIRO_FROUXO` (ver "Handoff para a próxima subtarefa").
+
+### [2026-12-27] T07 — TIRO_FROUXO
+
+- Objetivo: implementar a lacuna de `TIRO_FROUXO` (CARTA-GLORIA-31): ao receber
+  dano de canhão (exceto canhões giratórios), cancelar 1 impacto e refleti-lo ao
+  atacante; manter o cancelamento de fuga/impacto no ataque mercante.
+- Alterações (arquivos):
+  - core: `dominio/efeito/gloria/TiroFrouxo.java` (implementa
+    `EfeitoReacaoImpacto`/`REFLETIR`, `modificacoesAtacanteImpeditivas =
+    CANHOES_GIRATORIOS`, uso direto rejeitado),
+    `dominio/efeito/EfeitoReacaoImpacto.java` (`modificacoesAtacanteImpeditivas`,
+    `reageAPuas`), `dominio/combate/ImpactoPendente.java` (`origemPuas`,
+    `reacaoDecidida`, `canceladoPorReacao`, `refletidoAoAtacante`),
+    `dominio/combate/PassoCombate.java` (`PedidoDecisaoReacaoImpacto`),
+    `dominio/combate/MaquinaCombateNaval.java` (`abrirJanelaReacaoImpacto`,
+    `reagirImpacto`, dano refletido ao atacante no mesmo local),
+    `dominio/combate/AcoesCombateGlobal.java` (`existeReacaoImpactoPuas`),
+    `dominio/decisao/ContinuacaoDecisao.java` (`ContinuacaoCombateReacaoImpacto`),
+    `dominio/Partida.java` (`DECISAO_COMBATE_REACAO_IMPACTO`,
+    `abrirJanelaReacaoImpacto`/`opcoesReacaoImpacto`/`executarCombateReacaoImpacto`,
+    `ImpactoCombate.refletido`).
+  - plugin: `TelaCombate.java` (opção "USAR <carta>", dica de reflexão, evento
+    `COMBATE_REACAO_GLORIA`, impacto "refletido ao atacante"), `RotulosMapa.java`
+    (`CARTA@REFLETIR`/`CARTA@CANCELAR`), `AjudaContextual.java` (tópico
+    `COMBATE_REACAO_IMPACTO_` e combate/ataque mercante).
+  - testes: `TiroFrouxoTest.java` (novo, 7 testes), estendidos
+    `GloriaCartasTest`, `ContratosCapacidadeTest`, `TelaCombateTest`,
+    `TelaAtaqueMercanteTest`, `AjudaContextualTest`.
+- Corretiva (mesma subtarefa, contexto novo): a janela reativa era oferecida
+  também para impacto de Puas; corrigido com `ImpactoPendente.origemPuas`
+  (marcado em `usarPuas`), `EfeitoReacaoImpacto.reageAPuas()` (default `false`),
+  porta `AcoesCombateGlobal.existeReacaoImpactoPuas` e validação em
+  `executarCombateReacaoImpacto`; teste
+  `impactoDePuasNaoAbreReacaoDeTiroFrouxoEAplicaImpactoNormal`.
+- Comandos/testes e resultado: `mvn -B -pl mermar-core test` → 783 testes,
+  0 falhas; `mvn -B -pl plugin-mermar -am test` → 7 módulos SUCCESS (core 783,
+  contrato 13, provedor 65 com 1 skip, rede-adapter 55, plugin 414), 0 falhas.
+  `FronteiraDominioTest`/`FronteiraEfeitoTest` verdes.
+- Decisões tomadas: D-07 — impacto refletido no mesmo local final do alvo, com
+  regras normais de dano/afundamento do atacante; reação só para canhão (Puas
+  fora).
+- Pendências/riscos: descrição da decisão reativa fala em refletir ao atacante
+  (ajustar quando uma carta futura usar `reageAPuas()=true` com outro tipo);
+  `MenuAcoesFlutuanteTest` teve 1 flake de animação-roteamento em uma execução e
+  passou isolado e na reexecução.
+- Próximo passo: T08 — `EVITAR_ABORDAGEM` (ver "Handoff para a próxima subtarefa").

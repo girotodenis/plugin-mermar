@@ -212,7 +212,7 @@ public final class MaquinaCombateNaval {
 				"Puas de " + donoId + " acionadas contra " + alvoId);
 		estado.impactosPendentesCombate().clear();
 		estado.impactosPendentesCombate().add(new ImpactoPendente(1, donoId, alvoId,
-				LocalizacaoDano.rolar(ambiente.dado(), 1)));
+				LocalizacaoDano.rolar(ambiente.dado(), 1), true));
 		estado.definirIndiceImpactoAtual(0);
 		estado.definirAposFilaImpactos(EtapaCombate.PUAS);
 		estado.definirEtapaCombate(EtapaCombate.IMPACTOS);
@@ -665,10 +665,56 @@ public final class MaquinaCombateNaval {
 			if (passo.isPresent()) {
 				return passo;
 			}
+			passo = abrirJanelaReacaoImpacto(imp);
+			if (passo.isPresent()) {
+				return passo;
+			}
 			aplicarImpacto(imp);
 			estado.incrementarIndiceImpactoAtual();
 		}
 		return Optional.empty();
+	}
+
+	/**
+	 * Oferece a reação ao impacto de canhão (ex.: Tiro frouxo) ao alvo jogador
+	 * antes de aplicar o dano. O anfitrião filtra as cartas em mão elegíveis;
+	 * quando não há reação possível, retoma a fila sem abrir decisão. Impactos de
+	 * Puas não são dano de canhão: só abrem pedido quando alguma capacidade do
+	 * alvo aceita reagir a Puas.
+	 */
+	private Optional<PassoCombate> abrirJanelaReacaoImpacto(ImpactoPendente imp) {
+		if (imp.reacaoDecidida || imp.canceladoPorReacao || imp.refletidoAoAtacante
+				|| imp.absorvidoPorCasco || !ambiente.ehJogador(imp.alvoId)) {
+			return Optional.empty();
+		}
+		LocalImpacto local = imp.localPretendido();
+		if (local == null) {
+			return Optional.empty();
+		}
+		if (imp.origemPuas && !ambiente.existeReacaoImpactoPuas(imp.alvoId, local)) {
+			return Optional.empty();
+		}
+		imp.reacaoDecidida = true;
+		return Optional.of(new PassoCombate.PedidoDecisaoReacaoImpacto(
+				estado.indiceImpactoAtual(), imp, local));
+	}
+
+	/** Indica se o impacto pendente no índice informado foi gerado por Puas. */
+	public boolean impactoEhDePuas(int indiceImpacto) {
+		return estado.impactosPendentesCombate().get(indiceImpacto).origemPuas;
+	}
+
+	/**
+	 * Marca o impacto como cancelado pela reação do alvo e, quando o tipo de
+	 * reação reflete o disparo, redireciona o dano ao atacante (mesmo local).
+	 * A decisão de reação já foi tomada ({@code reacaoDecidida}).
+	 */
+	public ImpactoPendente reagirImpacto(int indiceImpacto, boolean refletirAoAtacante) {
+		ImpactoPendente imp = estado.impactosPendentesCombate().get(indiceImpacto);
+		imp.reacaoDecidida = true;
+		imp.canceladoPorReacao = true;
+		imp.refletidoAoAtacante = refletirAoAtacante;
+		return imp;
 	}
 
 	public void escolherLocalImpacto(int indiceImpacto, LocalImpacto local) {
@@ -742,14 +788,22 @@ public final class MaquinaCombateNaval {
 		if (local == null) {
 			return;
 		}
-		String alvo = imp.alvoId;
-		boolean destruidoAntes = ambiente.localDestruido(alvo, local);
+		boolean refletido = imp.refletidoAoAtacante;
+		if (imp.canceladoPorReacao && !refletido) {
+			ambiente.registrarImpactoResolvido(imp, null, false, true, false);
+			ambiente.registrarEventoCombate(imp.alvoId, "COMBATE_IMPACTO",
+					"Impacto de " + imp.origemId + " em " + imp.alvoId + " cancelado por reação");
+			return;
+		}
+		String portador = refletido ? imp.origemId : imp.alvoId;
+		String ator = refletido ? imp.alvoId : imp.origemId;
+		boolean destruidoAntes = ambiente.localDestruido(portador, local);
 		LocalImpacto destino = local;
 		boolean redirecionadoCasco = false;
 		boolean anulado = false;
 		if (local != LocalImpacto.CASCO && destruidoAntes) {
-			boolean impedirTransferencia = imp.redirecionadoPorArma
-					&& estado.locaisDestruidosNaRodada().contains(chaveLocal(alvo, local));
+			boolean impedirTransferencia = !refletido && imp.redirecionadoPorArma
+					&& estado.locaisDestruidosNaRodada().contains(chaveLocal(portador, local));
 			LocalImpacto efetivo = LocalizacaoDano.destinoEfetivo(local, true, impedirTransferencia);
 			if (efetivo == null) {
 				anulado = true;
@@ -758,17 +812,17 @@ public final class MaquinaCombateNaval {
 				redirecionadoCasco = efetivo != local;
 			}
 		}
-		boolean absorvido = imp.absorvidoPorCasco;
+		boolean absorvido = !refletido && imp.absorvidoPorCasco;
 		int cargasDescartadas = 0;
 		if (!anulado && !absorvido) {
-			cargasDescartadas = ambiente.aplicarDano(alvo, destino);
-			if (ambiente.localDestruido(alvo, destino)) {
-				estado.locaisDestruidosNaRodada().add(chaveLocal(alvo, destino));
+			cargasDescartadas = ambiente.aplicarDano(portador, destino);
+			if (ambiente.localDestruido(portador, destino)) {
+				estado.locaisDestruidosNaRodada().add(chaveLocal(portador, destino));
 			}
 		}
 		ambiente.registrarImpactoResolvido(imp, anulado ? null : destino, redirecionadoCasco, anulado, absorvido);
 		StringBuilder detalhe = new StringBuilder("Impacto de ").append(imp.origemId).append(" em ")
-				.append(alvo).append(": ");
+				.append(imp.alvoId).append(refletido ? " refletido ao atacante: " : ": ");
 		if (anulado) {
 			detalhe.append("anulado por exceção de arma especial em ").append(local.name());
 		} else if (absorvido) {
@@ -782,7 +836,7 @@ public final class MaquinaCombateNaval {
 				detalhe.append("; cargas descartadas: ").append(cargasDescartadas);
 			}
 		}
-		ambiente.registrarEventoCombate(imp.origemId, "COMBATE_IMPACTO", detalhe.toString());
+		ambiente.registrarEventoCombate(ator, "COMBATE_IMPACTO", detalhe.toString());
 	}
 
 	private static String chaveLocal(String participanteId, LocalImpacto local) {

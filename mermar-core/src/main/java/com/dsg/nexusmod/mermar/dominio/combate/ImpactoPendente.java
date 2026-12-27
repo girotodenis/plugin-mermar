@@ -13,6 +13,8 @@ public final class ImpactoPendente {
 	public final String origemId;
 	public final String alvoId;
 	public final LocalizacaoDano.RolagemLocal rolagem;
+	/** Indica impacto gerado por Puas (não é dano de canhão). */
+	public final boolean origemPuas;
 	public LocalImpacto localEscolhido;
 	public boolean redirecionadoPorArma;
 	public LocalImpacto localArma;
@@ -22,12 +24,21 @@ public final class ImpactoPendente {
 	public LocalImpacto localHabilidade;
 	public boolean cascoDecidido;
 	public boolean absorvidoPorCasco;
+	public boolean reacaoDecidida;
+	public boolean canceladoPorReacao;
+	public boolean refletidoAoAtacante;
 
 	public ImpactoPendente(int ordem, String origemId, String alvoId, LocalizacaoDano.RolagemLocal rolagem) {
+		this(ordem, origemId, alvoId, rolagem, false);
+	}
+
+	public ImpactoPendente(int ordem, String origemId, String alvoId, LocalizacaoDano.RolagemLocal rolagem,
+			boolean origemPuas) {
 		this.ordem = ordem;
 		this.origemId = origemId;
 		this.alvoId = alvoId;
 		this.rolagem = rolagem;
+		this.origemPuas = origemPuas;
 	}
 
 	public boolean precisaEscolha() {

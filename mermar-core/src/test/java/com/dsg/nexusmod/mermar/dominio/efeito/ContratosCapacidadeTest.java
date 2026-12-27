@@ -39,7 +39,12 @@ class ContratosCapacidadeTest {
 		assertTrue(gloria.obter(EfeitoCarta.CONTRABANDO, EfeitoVenda.class).isEmpty());
 		assertTrue(gloria.obter(EfeitoCarta.DIARIO_DO_CAPITAO, EfeitoPosBatalha.class).isEmpty());
 		assertTrue(gloria.obter(EfeitoCarta.EXPLORACAO_HABIL, EfeitoReacaoTeste.class).isEmpty());
-		assertTrue(gloria.obter(EfeitoCarta.TIRO_FROUXO, EfeitoReacaoImpacto.class).isEmpty());
+		EfeitoReacaoImpacto reacaoTiroFrouxo = gloria
+				.obter(EfeitoCarta.TIRO_FROUXO, EfeitoReacaoImpacto.class).orElseThrow();
+		assertTrue(reacaoTiroFrouxo.tiposReacao().contains(EfeitoReacaoImpacto.Tipo.REFLETIR));
+		assertTrue(reacaoTiroFrouxo.modificacoesAtacanteImpeditivas().contains(TipoModificacao.CANHOES_GIRATORIOS));
+		assertTrue(reacaoTiroFrouxo.podeReagirEm(LocalImpacto.MASTROS, ContextoUso.COMBATE_NAVAL));
+		assertFalse(reacaoTiroFrouxo.podeReagirEm(LocalImpacto.MASTROS, ContextoUso.ATAQUE_MERCANTE));
 	}
 
 	@Test

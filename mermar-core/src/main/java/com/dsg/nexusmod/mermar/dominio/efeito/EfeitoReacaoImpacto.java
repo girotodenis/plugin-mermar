@@ -4,15 +4,18 @@ import java.util.Set;
 
 import com.dsg.nexusmod.mermar.dominio.ContextoUso;
 import com.dsg.nexusmod.mermar.dominio.LocalImpacto;
+import com.dsg.nexusmod.mermar.dominio.TipoModificacao;
 
 /**
  * Capacidade opcional exposta por estratégias de GLORIA que reagem à aplicação
  * de um impacto no combate naval ou no ataque mercante (ex.: Tiro frouxo,
  * Recarga rápida, Capitão atirador).
  *
- * <p>O fluxo de impacto consulta o registro de GLORIA por esta interface para
- * descobrir quais cartas em mão podem reagir ao impacto pendente e o tipo de
- * reação oferecida. A execução da reação permanece no orquestrador.</p>
+ * <p>O fluxo de impacto do combate naval consulta o registro de GLORIA por esta
+ * interface, quando o impacto de um jogador está prestes a ser aplicado, para
+ * descobrir quais cartas em mão podem reagir ao local que está sendo resolvido e
+ * o tipo de reação oferecida. A execução (cancelar/refletir o impacto, consumir
+ * a carta, registrar resolução/evento) permanece no orquestrador.</p>
  */
 public interface EfeitoReacaoImpacto {
 
@@ -43,4 +46,26 @@ public interface EfeitoReacaoImpacto {
 	 * @return {@code true} quando a carta é elegível para esse impacto
 	 */
 	boolean podeReagirEm(LocalImpacto local, ContextoUso contexto);
+
+	/**
+	 * Modificações do atacante que impedem esta reação (ex.: Canhões giratórios
+	 * impedem Tiro frouxo). O orquestrador consulta as modificações do atacante
+	 * antes de oferecer a reação; vazio por padrão.
+	 *
+	 * @return conjunto imutável de modificações que bloqueiam a reação
+	 */
+	default Set<TipoModificacao> modificacoesAtacanteImpeditivas() {
+		return Set.of();
+	}
+
+	/**
+	 * Indica se a carta pode reagir a impactos gerados por Puas, que não são
+	 * dano de canhão. Falso por padrão; o orquestrador só abre a janela reativa
+	 * para impacto de Puas quando alguma capacidade do alvo aceita Puas.
+	 *
+	 * @return {@code true} quando a carta aceita reagir a impacto de Puas
+	 */
+	default boolean reageAPuas() {
+		return false;
+	}
 }

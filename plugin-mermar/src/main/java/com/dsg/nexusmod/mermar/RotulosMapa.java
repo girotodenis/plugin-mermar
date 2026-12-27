@@ -87,6 +87,12 @@ final class RotulosMapa {
 				if ("ATIRAR".equals(alvo) || "ABORDAR".equals(alvo) || "FUGIR".equals(alvo)) {
 					return base + " — PROTEGER " + alvo;
 				}
+				if ("REFLETIR".equals(alvo)) {
+					return base + " — REFLETIR IMPACTO";
+				}
+				if ("CANCELAR".equals(alvo)) {
+					return base + " — CANCELAR IMPACTO";
+				}
 				if (alvo.contains(",")) {
 					return base + " — IGNORAR IMPACTOS EM " + rotuloLocais(alvo);
 				}

@@ -63,6 +63,24 @@ class AjudaContextualTest {
 	}
 
 	@Test
+	void decisaoDeReacaoDeImpactoExplicaTiroFrouxo() {
+		AjudaContextual.Contexto c = new AjudaContextual.Contexto(false, false, false,
+				AjudaContextual.Tela.TABULEIRO, null, true,
+				com.dsg.nexusmod.mermar.dominio.Partida.DECISAO_COMBATE_REACAO_IMPACTO + "1",
+				"Tiro frouxo: cancelar o impacto de J1 em J2 (MASTROS) e refleti-lo ao atacante?", false, "",
+				true, true, 3, AjudaContextual.EstadoPorto.mar("Z01"), "J2");
+		AjudaContextual.Conteudo conteudo = AjudaContextual.para(c);
+		assertTrue(conteudo.regra().contains("Tiro frouxo"), conteudo.regra());
+		assertTrue(conteudo.regra().contains("Canhões giratórios"), conteudo.regra());
+		assertTrue(conteudo.regra().contains("reflet"), conteudo.regra());
+
+		AjudaContextual.Conteudo combate = AjudaContextual.para(contexto(AjudaContextual.Tela.COMBATE,
+				AjudaContextual.EstadoPreparacao.nenhuma(), AjudaContextual.EstadoPorto.mar("Z01")));
+		assertTrue(combate.regra().contains("Tiro frouxo"), combate.regra());
+		assertTrue(combate.regra().contains("Canhões giratórios"), combate.regra());
+	}
+
+	@Test
 	void decisaoReativaDeGloriaExplicaDialogoERecusa() {
 		AjudaContextual.Contexto c = new AjudaContextual.Contexto(false, false, false,
 				AjudaContextual.Tela.TABULEIRO, null, true, "GLORIA_REATIVA_3",

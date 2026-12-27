@@ -36,8 +36,9 @@ import com.dsg.nexusmod.mermar.dominio.efeito.ContextoEfeitoGloria;
 import com.dsg.nexusmod.mermar.dominio.efeito.EfeitoAtaqueMercante;
 import com.dsg.nexusmod.mermar.dominio.efeito.EfeitoCombate;
 import com.dsg.nexusmod.mermar.dominio.efeito.EfeitoInicioCombate;
-import com.dsg.nexusmod.mermar.dominio.efeito.EfeitoMitigacaoAtaqueMercante;
 import com.dsg.nexusmod.mermar.dominio.efeito.EfeitoMissao;
+import com.dsg.nexusmod.mermar.dominio.efeito.EfeitoMitigacaoAtaqueMercante;
+import com.dsg.nexusmod.mermar.dominio.efeito.EfeitoReacaoImpacto;
 import com.dsg.nexusmod.mermar.dominio.efeito.RegistroEfeitos;
 import com.dsg.nexusmod.mermar.dominio.efeito.ResultadoEfeito;
 import com.dsg.nexusmod.mermar.dominio.efeito.ResultadoEfeitoGloria;
@@ -165,6 +166,8 @@ public final class Partida {
 	public static final String OPCAO_MANTER_CARGAS = "MANTER_CARGAS:";
 	/** Prefixo da decisão de mitigação de glória no ataque mercante. */
 	public static final String DECISAO_MERCANTE_MITIGACAO_GLORIA = "MERCANTE_GLORIA_MITIGACAO_";
+	/** Prefixo da decisão reativa de glória a um impacto de canhão no combate naval. */
+	public static final String DECISAO_COMBATE_REACAO_IMPACTO = "COMBATE_REACAO_IMPACTO_";
 	public static final String CONTEXTO_ATAQUE_MERCANTE = "ATAQUE_MERCANTE";
 	public static final int LIMITE_RECOMPENSA_POR_NACAO = 5;
 	public static final int VALOR_PREMIO_POR_NIVEL = 5;
@@ -633,7 +636,7 @@ public final class Partida {
 	/** Impacto de combate já resolvido, preservado para auditoria e reconexão. */
 	public record ImpactoCombate(int ordem, String origemId, String alvoId, FaceDado faceLocalizacao,
 			LocalImpacto localRolado, LocalImpacto localFinal, boolean escolhaDoAlvo, boolean redirecionadoCasco,
-			boolean anulado, boolean absorvido, String armaEspecial, String habilidade) {
+			boolean anulado, boolean absorvido, String armaEspecial, String habilidade, boolean refletido) {
 
 		public ObjetoJson paraJson() {
 			ObjetoJson.Builder builder = ObjetoJson.builder()
@@ -644,7 +647,8 @@ public final class Partida {
 					.put("escolhaDoAlvo", escolhaDoAlvo)
 					.put("redirecionadoCasco", redirecionadoCasco)
 					.put("anulado", anulado)
-					.put("absorvido", absorvido);
+					.put("absorvido", absorvido)
+					.put("refletido", refletido);
 			if (localRolado != null) {
 				builder.put("localRolado", localRolado.name());
 			}
@@ -7751,6 +7755,8 @@ public final class Partida {
 				executarCombateCascoReforcado(escolha, opcao);
 			case ContinuacaoDecisao.ContinuacaoCombateHabilidadeMudarLocal escolha ->
 				executarCombateHabilidadeMudarLocal(escolha, opcao);
+			case ContinuacaoDecisao.ContinuacaoCombateReacaoImpacto escolha ->
+				executarCombateReacaoImpacto(escolha, opcao);
 		}
 	}
 
@@ -8365,6 +8371,83 @@ public final class Partida {
 				registrarEventoCombate(imp.alvoId, "HABILIDADE_CAPITAO", detalhe);
 				registrarMensagemPrivada(imp.alvoId, detalhe);
 			}
+		}
+		continuarCombate();
+	}
+
+	/**
+	 * Executa a reação de glória escolhida ao impacto de canhão: valida a carta e
+	 * o tipo de reação, marca o impacto como cancelado/refletido na máquina,
+	 * consome a carta e registra resolução, evento público e mensagem privada.
+	 */
+	private void executarCombateReacaoImpacto(
+			ContinuacaoDecisao.ContinuacaoCombateReacaoImpacto escolha, String opcao) {
+		if (opcao != null && !opcao.isBlank() && !OPCAO_NAO_USAR.equals(opcao)) {
+			String[] partes = opcao.split("@", 2);
+			if (partes.length != 2) {
+				throw new RegraJogoException(RegraJogoException.DECISAO_INVALIDA,
+						"Opção de reação de impacto inválida: " + opcao);
+			}
+			String cartaId = partes[0];
+			EfeitoReacaoImpacto.Tipo tipo;
+			try {
+				tipo = EfeitoReacaoImpacto.Tipo.valueOf(partes[1]);
+			} catch (IllegalArgumentException e) {
+				throw new RegraJogoException(RegraJogoException.DECISAO_INVALIDA,
+						"Tipo de reação de impacto inválido: " + partes[1]);
+			}
+			Carta carta = preparacao == null || escolha.alvoId() == null ? null
+					: preparacao.cartasGloria(escolha.alvoId()).stream()
+							.filter(item -> item.id().equals(cartaId)).findFirst().orElse(null);
+			if (carta == null) {
+				throw ErroDominio.de(CodigoErro.CARTA_NAO_POSSIDA,
+						"Carta de glória não pertence ao jogador: " + cartaId)
+						.comContexto("carta", cartaId)
+						.paraRegraJogoException();
+			}
+			Gloria gloria = new Gloria(carta);
+			Optional<EfeitoReacaoImpacto> capacidade = RegistroEfeitos.PADRAO.gloria()
+					.obter(gloria.efeitoCodigo(), EfeitoReacaoImpacto.class);
+			if (capacidade.isEmpty() || !capacidade.get().tiposReacao().contains(tipo)
+					|| (maquinaCombateNaval.impactoEhDePuas(escolha.indiceImpacto())
+							&& !capacidade.get().reageAPuas())
+					|| !capacidade.get().podeReagirEm(escolha.local(), ContextoUso.COMBATE_NAVAL)) {
+				throw new RegraJogoException(RegraJogoException.DECISAO_INVALIDA,
+						"Carta não pode reagir a este impacto: " + cartaId);
+			}
+			List<TipoModificacao> modsAtacante = jogadores.contains(escolha.origemId())
+					? modificacoesDe(escolha.origemId()) : List.of();
+			List<TipoModificacao> impeditivas = capacidade.get().modificacoesAtacanteImpeditivas().stream()
+					.filter(modsAtacante::contains).toList();
+			if (!impeditivas.isEmpty()) {
+				throw new RegraJogoException(RegraJogoException.DECISAO_INVALIDA,
+						"Reação impedida pelas modificações do atacante: "
+								+ rotulosModificacoes(impeditivas));
+			}
+			boolean refletir = tipo == EfeitoReacaoImpacto.Tipo.REFLETIR;
+			maquinaCombateNaval.reagirImpacto(escolha.indiceImpacto(), refletir);
+			preparacao.removerCartaGloria(escolha.alvoId(), cartaId)
+					.ifPresent(descartada -> descartarCartaGloria(escolha.alvoId(), descartada));
+			String nome = nomeCartaGloria(gloria);
+			String detalhe = refletir
+					? nome + ": impacto de " + escolha.origemId() + " em " + escolha.alvoId() + " ("
+							+ escolha.local().name() + ") cancelado e refletido ao atacante "
+							+ escolha.origemId()
+					: nome + ": impacto de " + escolha.origemId() + " em " + escolha.alvoId() + " ("
+							+ escolha.local().name() + ") cancelado";
+			ObjetoJson extra = ObjetoJson.builder()
+					.put("nomeCarta", nome)
+					.put("localImpacto", escolha.local().name())
+					.put("origem", escolha.origemId())
+					.put("impactoCancelado", true)
+					.put("impactoRefletido", refletir)
+					.build();
+			registrarResolucaoGloria(escolha.alvoId(), gloria,
+					new ResultadoEfeitoGloria(false, detalhe, extra));
+			estadoRumores.registrarUsoGloria(new UsoGloria(escolha.alvoId(), carta,
+					gloria.efeitoCodigo(), detalhe, extra));
+			registrarEventoCombate(escolha.alvoId(), "COMBATE_REACAO_GLORIA", detalhe);
+			registrarMensagemPrivada(escolha.alvoId(), detalhe);
 		}
 		continuarCombate();
 	}
@@ -9769,6 +9852,7 @@ public final class Partida {
 			case PassoCombate.PedidoDecisaoLocalImpacto pedido -> abrirJanelaLocalImpacto(pedido);
 			case PassoCombate.PedidoDecisaoCascoReforcado pedido -> abrirJanelaCascoReforcado(pedido);
 			case PassoCombate.PedidoDecisaoHabilidadeMudarLocal pedido -> abrirJanelaHabilidadeMudarLocal(pedido);
+			case PassoCombate.PedidoDecisaoReacaoImpacto pedido -> abrirJanelaReacaoImpacto(pedido);
 		}
 	}
 
@@ -9900,6 +9984,142 @@ public final class Partida {
 				new ContinuacaoDecisao.ContinuacaoCombateHabilidadeMudarLocal(pedido.indiceImpacto(),
 						pedido.habilidade(), pedido.atual()),
 				new ValidadorDecisao.ValidadorCombateParticipante(imp.alvoId, false), AposResolver.NENHUM);
+	}
+
+	private static final List<EfeitoReacaoImpacto.Tipo> TIPOS_REACAO_IMPLEMENTADOS = List.of(
+			EfeitoReacaoImpacto.Tipo.REFLETIR, EfeitoReacaoImpacto.Tipo.CANCELAR);
+
+	/**
+	 * Abre a janela reativa de carta de glória ao impacto de canhão que está sendo
+	 * resolvido (ex.: Tiro frouxo). Quando não há carta/reação elegível (ou o
+	 * atacante possui modificação impeditiva), retoma a fila de impactos sem abrir
+	 * decisão e o impacto original é aplicado ao alvo.
+	 */
+	private void abrirJanelaReacaoImpacto(PassoCombate.PedidoDecisaoReacaoImpacto pedido) {
+		ImpactoPendente imp = pedido.impacto();
+		List<String> opcoesReacao = opcoesReacaoImpacto(imp.alvoId, imp.origemId, pedido.local(),
+				imp.origemPuas);
+		if (opcoesReacao.isEmpty()) {
+			continuarCombate();
+			return;
+		}
+		List<String> opcoes = new ArrayList<>(opcoesReacao);
+		opcoes.add(OPCAO_NAO_USAR);
+		String descricao = nomesCartasReacao(imp.alvoId, opcoesReacao)
+				+ ": cancelar o impacto de " + imp.origemId + " em " + imp.alvoId + " ("
+				+ pedido.local().name() + ") e refleti-lo ao atacante " + imp.origemId + "?";
+		String idDecisao = DECISAO_COMBATE_REACAO_IMPACTO + (proximoIdDecisao++);
+		abrirDecisaoTipada(idDecisao, imp.alvoId, descricao, opcoes, List.of(),
+				new ContinuacaoDecisao.ContinuacaoCombateReacaoImpacto(pedido.indiceImpacto(), imp.alvoId,
+						imp.origemId, pedido.local()),
+				ValidadorDecisao.EXIGIR_OPCAO, AposResolver.NENHUM);
+	}
+
+	/**
+	 * Descobre as reações de impacto disponíveis na mão do alvo para o local que
+	 * está sendo resolvido, no formato {@code CARTA@TIPO}. A capacidade
+	 * {@link EfeitoReacaoImpacto} declara os tipos, se aceita Puas e as
+	 * modificações do atacante que impedem a reação.
+	 */
+	private List<String> opcoesReacaoImpacto(String alvoId, String origemId, LocalImpacto local,
+			boolean origemPuas) {
+		List<String> opcoes = new ArrayList<>();
+		for (ReacaoImpactoDisponivel disponivel : reacoesImpactoDisponiveis(alvoId, local, origemPuas)) {
+			List<TipoModificacao> modsAtacante = jogadores.contains(origemId) ? modificacoesDe(origemId)
+					: List.of();
+			List<TipoModificacao> impeditivas = disponivel.reacao().modificacoesAtacanteImpeditivas().stream()
+					.filter(modsAtacante::contains).toList();
+			if (!impeditivas.isEmpty()) {
+				registrarMensagemPrivada(alvoId, nomeCartaGloria(disponivel.gloria())
+						+ ": reação impedida — atacante usa " + rotulosModificacoes(impeditivas));
+				continue;
+			}
+			for (EfeitoReacaoImpacto.Tipo tipo : TIPOS_REACAO_IMPLEMENTADOS) {
+				if (disponivel.reacao().tiposReacao().contains(tipo)) {
+					opcoes.add(disponivel.carta().id() + "@" + tipo.name());
+				}
+			}
+		}
+		return opcoes;
+	}
+
+	private record ReacaoImpactoDisponivel(Carta carta, Gloria gloria, EfeitoReacaoImpacto reacao) {
+	}
+
+	/**
+	 * Lista cartas em mão do alvo cuja capacidade {@link EfeitoReacaoImpacto}
+	 * aceita reagir ao local informado; impacto de Puas exige
+	 * {@link EfeitoReacaoImpacto#reageAPuas()}.
+	 */
+	private List<ReacaoImpactoDisponivel> reacoesImpactoDisponiveis(String alvoId, LocalImpacto local,
+			boolean origemPuas) {
+		List<ReacaoImpactoDisponivel> reacoes = new ArrayList<>();
+		if (preparacao == null || alvoId == null || !jogadores.contains(alvoId)
+				|| preparacao.cartasGloria(alvoId).size() > limiteMaoGloria(alvoId)) {
+			return reacoes;
+		}
+		for (Carta carta : preparacao.cartasGloria(alvoId)) {
+			Gloria gloria = new Gloria(carta);
+			if (!gloria.efeitoProvisorioAplicavel()
+					|| !gloria.podeSerUsadaEm(ContextoUso.COMBATE_NAVAL)) {
+				continue;
+			}
+			Optional<EfeitoReacaoImpacto> capacidade = RegistroEfeitos.PADRAO.gloria()
+					.obter(gloria.efeitoCodigo(), EfeitoReacaoImpacto.class);
+			if (capacidade.isEmpty()
+					|| (origemPuas && !capacidade.get().reageAPuas())
+					|| !capacidade.get().podeReagirEm(local, ContextoUso.COMBATE_NAVAL)) {
+				continue;
+			}
+			reacoes.add(new ReacaoImpactoDisponivel(carta, gloria, capacidade.get()));
+		}
+		return reacoes;
+	}
+
+	private boolean existeReacaoImpactoPuas(String alvoId, LocalImpacto local) {
+		return !reacoesImpactoDisponiveis(alvoId, local, true).isEmpty();
+	}
+
+	private static String rotulosModificacoes(List<TipoModificacao> modificacoes) {
+		StringBuilder texto = new StringBuilder();
+		for (TipoModificacao modificacao : modificacoes) {
+			if (texto.length() > 0) {
+				texto.append(", ");
+			}
+			texto.append(modificacao.rotulo());
+		}
+		return texto.toString();
+	}
+
+	private String nomesCartasReacao(String alvoId, List<String> opcoes) {
+		LinkedHashSet<String> nomes = new LinkedHashSet<>();
+		for (String opcao : opcoes) {
+			int separador = opcao.indexOf('@');
+			String cartaId = separador < 0 ? opcao : opcao.substring(0, separador);
+			nomes.add(nomeCartaGloriaPorId(alvoId, cartaId));
+		}
+		return String.join(", ", nomes);
+	}
+
+	private String nomeCartaGloriaPorId(String alvoId, String cartaId) {
+		if (preparacao == null || cartaId == null) {
+			return "Carta de glória";
+		}
+		if (alvoId != null) {
+			for (Carta carta : preparacao.cartasGloria(alvoId)) {
+				String nome = carta.detalhes().nome();
+				if (carta.id().equals(cartaId) && nome != null && !nome.isBlank()) {
+					return nome;
+				}
+			}
+		}
+		for (Carta carta : preparacao.catalogo().cartas(TipoCarta.GLORIA)) {
+			String nome = carta.detalhes().nome();
+			if (carta.id().equals(cartaId) && nome != null && !nome.isBlank()) {
+				return nome;
+			}
+		}
+		return "Carta de glória";
 	}
 
 	private List<Combate.Acao> acoesLegaisParticipante(String participanteId) {
@@ -12623,6 +12843,11 @@ public final class Partida {
 		}
 
 		@Override
+		public boolean existeReacaoImpactoPuas(String alvoId, LocalImpacto local) {
+			return partida.existeReacaoImpactoPuas(alvoId, local);
+		}
+
+		@Override
 		public Optional<HabilidadeCapitao> habilidadeProvisoria(String jogadorId, String codigo) {
 			return partida.habilidadeProvisoria(jogadorId, codigo);
 		}
@@ -12651,13 +12876,17 @@ public final class Partida {
 		@Override
 		public void registrarImpactoResolvido(ImpactoPendente impacto, LocalImpacto localFinal,
 				boolean redirecionadoCasco, boolean anulado, boolean absorvido) {
+			boolean refletido = impacto.refletidoAoAtacante;
+			String origem = refletido ? impacto.alvoId : impacto.origemId;
+			String alvo = refletido ? impacto.origemId : impacto.alvoId;
 			partida.estadoCombateNaval.impactosCombateAtual().add(new ImpactoCombate(impacto.ordem,
-					impacto.origemId, impacto.alvoId, impacto.rolagem.face(), impacto.rolagem.local(),
+					origem, alvo, impacto.rolagem.face(), impacto.rolagem.local(),
 					localFinal, impacto.rolagem.escolhaDoAlvo(), redirecionadoCasco, anulado, absorvido,
 					impacto.armaEspecial,
 					impacto.localAlteradoPorHabilidade
 							? HabilidadeCapitao.MUDAR_LOCAL_IMPACTO_UMA_VEZ_POR_BATALHA
-							: null));
+							: null,
+					refletido));
 		}
 	}
 

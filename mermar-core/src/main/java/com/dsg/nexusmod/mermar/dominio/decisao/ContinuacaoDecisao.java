@@ -44,7 +44,8 @@ public sealed interface ContinuacaoDecisao
 		ContinuacaoDecisao.ContinuacaoCombateGanchos, ContinuacaoDecisao.ContinuacaoCombateEvitarImpacto,
 		ContinuacaoDecisao.ContinuacaoCombateArmaEspecial, ContinuacaoDecisao.ContinuacaoCombateLocalImpacto,
 		ContinuacaoDecisao.ContinuacaoCombateCascoReforcado,
-		ContinuacaoDecisao.ContinuacaoCombateHabilidadeMudarLocal {
+		ContinuacaoDecisao.ContinuacaoCombateHabilidadeMudarLocal,
+		ContinuacaoDecisao.ContinuacaoCombateReacaoImpacto {
 
 	/** Sem continuação após a resolução da decisão. */
 	record Nenhuma() implements ContinuacaoDecisao {
@@ -405,6 +406,24 @@ public sealed interface ContinuacaoDecisao
 			}
 			Objects.requireNonNull(habilidade, "habilidade é obrigatória");
 			Objects.requireNonNull(atual, "local é obrigatório");
+		}
+	}
+
+	/**
+	 * Continua a reação de glória a um impacto de canhão no índice informado. A
+	 * opção escolhida é a carta com o tipo de reação (ex.: {@code CARTA@REFLETIR})
+	 * ou {@code NAO_USAR}.
+	 */
+	record ContinuacaoCombateReacaoImpacto(int indiceImpacto, String alvoId, String origemId,
+			LocalImpacto local) implements ContinuacaoDecisao {
+
+		public ContinuacaoCombateReacaoImpacto {
+			if (indiceImpacto < 0) {
+				throw new IllegalArgumentException("Índice de impacto inválido: " + indiceImpacto);
+			}
+			Objects.requireNonNull(alvoId, "alvo é obrigatório");
+			Objects.requireNonNull(origemId, "origem é obrigatória");
+			Objects.requireNonNull(local, "local é obrigatório");
 		}
 	}
 

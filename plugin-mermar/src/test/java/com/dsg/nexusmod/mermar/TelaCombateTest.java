@@ -174,6 +174,23 @@ class TelaCombateTest {
 				.put("visaoPrivada", payload.get("visaoPrivada")).build();
 	}
 
+	private static JsonObject comDescricaoDecisao(JsonObject payload, String descricao) {
+		JsonObject privada = payload.getObject("visaoPrivada").orElseThrow();
+		JsonObject decisao = privada.getObject("decisaoPendente").orElseThrow();
+		JsonObject.Builder novaDecisao = JsonObject.builder();
+		for (String chave : decisao.keys()) {
+			novaDecisao.put(chave, decisao.get(chave));
+		}
+		novaDecisao.put("descricao", descricao);
+		JsonObject.Builder novaPrivada = JsonObject.builder();
+		for (String chave : privada.keys()) {
+			novaPrivada.put(chave, privada.get(chave));
+		}
+		novaPrivada.put("decisaoPendente", novaDecisao.build());
+		return JsonObject.builder().put("visaoPublica", payload.get("visaoPublica"))
+				.put("visaoPrivada", novaPrivada.build()).build();
+	}
+
 	private static JsonObject comEventos(JsonObject payload, JsonObject... eventos) {
 		JsonObject publica = payload.getObject("visaoPublica").orElseThrow();
 		JsonObject.Builder novaPublica = JsonObject.builder();
@@ -390,6 +407,44 @@ class TelaCombateTest {
 		EventoJogo comando = enviados.get(0);
 		assertEquals("COMBATE_INICIO_GLORIA_1", comando.getString("decisaoId").orElse(""));
 		assertEquals("ABORDAR", comando.getString("opcao").orElse(""));
+		pintar(tela, 1080, 757);
+	}
+
+	@Test
+	void decisaoDeReacaoDeImpactoExibeTiroFrouxoERegistraReflexao() throws Exception {
+		List<EventoJogo> enviados = Collections.synchronizedList(new ArrayList<>());
+		TelaCombate tela = tela(enviados, new ArrayList<>());
+		JsonObject base = comDescricaoDecisao(payload("DEFENSOR", true, false,
+				Partida.DECISAO_COMBATE_REACAO_IMPACTO + "1",
+				List.of("CARTA-GLORIA-31@REFLETIR", Partida.OPCAO_NAO_USAR),
+				List.of(), "J2", "", null),
+				"Tiro frouxo: cancelar o impacto de J1 em J2 (MASTROS) e refleti-lo ao atacante?");
+		JsonObject comRegistro = comEventos(base,
+				evento("COMBATE_INICIO", "Combate naval entre J1 (agressor) e J2 (defensor)"),
+				evento("COMBATE_REACAO_GLORIA",
+						"Tiro frouxo: impacto de J1 em J2 (MASTROS) cancelado e refletido ao atacante J1"),
+				evento("COMBATE_IMPACTO",
+						"Impacto de J1 em J2 refletido ao atacante: MASTROS"));
+		tela.iniciar(ModelosTeste.visao(comRegistro));
+
+		assertEquals(Partida.DECISAO_COMBATE_REACAO_IMPACTO + "1", tela.decisaoIdAtual());
+		assertTrue(tela.opcoes().containsAll(List.of("CARTA-GLORIA-31@REFLETIR",
+				Partida.OPCAO_NAO_USAR)), tela.opcoes().toString());
+		assertTrue(tela.textoDecisao().contains("Tiro frouxo"), tela.textoDecisao());
+		assertTrue(tela.textoDecisao().contains("refleti-lo"), tela.textoDecisao());
+		tela.selecionarOpcao("CARTA-GLORIA-31@REFLETIR");
+		assertTrue(tela.botaoPrincipal().getText().contains("USAR TIRO FROUXO"),
+				tela.botaoPrincipal().getText());
+		tela.confirmar();
+		esperar(() -> !enviados.isEmpty());
+		EventoJogo comando = enviados.get(0);
+		assertEquals(Partida.DECISAO_COMBATE_REACAO_IMPACTO + "1",
+				comando.getString("decisaoId").orElse(""));
+		assertEquals("CARTA-GLORIA-31@REFLETIR", comando.getString("opcao").orElse(""));
+		assertTrue(tela.eventosRegistro().stream()
+				.anyMatch(texto -> texto.contains("Tiro frouxo")
+						&& texto.contains("refletido ao atacante")),
+				tela.eventosRegistro().toString());
 		pintar(tela, 1080, 757);
 	}
 

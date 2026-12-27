@@ -391,6 +391,10 @@ class TelaAtaqueMercanteTest {
 				.contains("NEBLINA"));
 		assertFalse(RotulosMapa.rotuloOpcaoDecisao(CatalogoXml.carregar(), "CARTA-GLORIA-36@FUGA")
 				.contains("CARTA-GLORIA"));
+		assertTrue(RotulosMapa.rotuloOpcaoDecisao(CatalogoXml.carregar(), "CARTA-GLORIA-31@MASTROS")
+				.contains("TIRO FROUXO"));
+		assertTrue(RotulosMapa.rotuloOpcaoDecisao(CatalogoXml.carregar(), "CARTA-GLORIA-31@REFLETIR")
+				.contains("REFLETIR IMPACTO"));
 	}
 
 	@Test

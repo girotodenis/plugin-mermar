@@ -865,6 +865,7 @@ final class TelaCombate extends JPanel implements Notificavel {
 		return switch (chave) {
 		case "COMBATE_INICIO" -> "Combate iniciado";
 		case "COMBATE_INICIO_GLORIA" -> "Carta de glória no início do combate";
+		case "COMBATE_REACAO_GLORIA" -> "Carta de glória em reação ao impacto";
 		case "COMBATE_DECLARACAO" -> "Ações declaradas";
 		case "COMBATE_GANCHOS" -> "Uso de ganchos";
 		case "COMBATE_ARMA_ESPECIAL" -> "Uso de arma especial";
@@ -1270,6 +1271,9 @@ final class TelaCombate extends JPanel implements Notificavel {
 		if (decisaoId.startsWith("COMBATE_INICIO_") && isAcaoCombate(opcao)) {
 			return "PROTEGER " + opcao;
 		}
+		if (decisaoReacaoImpacto() && opcao.startsWith("CARTA-GLORIA-")) {
+			return "USAR " + nomeCartaGloriaDecisao(opcao).toUpperCase(Locale.ROOT);
+		}
 		if ("ATIRAR".equals(opcao)) {
 			return "ATIRAR";
 		}
@@ -1319,6 +1323,12 @@ final class TelaCombate extends JPanel implements Notificavel {
 		}
 		if (decisaoId.startsWith("COMBATE_INICIO_") && isAcaoCombate(opcao)) {
 			return "Neblina protege esta ação na 1ª rodada (armas de longo alcance bloqueadas)";
+		}
+		if (decisaoReacaoImpacto() && opcao.startsWith("CARTA-GLORIA-")) {
+			return "Cancela o impacto recebido e o aplica ao atacante no mesmo local";
+		}
+		if (decisaoReacaoImpacto() && Partida.OPCAO_NAO_USAR.equals(opcao)) {
+			return "Mantém o impacto no seu navio";
 		}
 		if ("ATIRAR".equals(opcao)) {
 			return "Causa impactos pelos sucessos de Navegação; o alvo rola a localização";
@@ -1371,6 +1381,26 @@ final class TelaCombate extends JPanel implements Notificavel {
 
 	private static boolean isAcaoCombate(String opcao) {
 		return "ATIRAR".equals(opcao) || "ABORDAR".equals(opcao) || "FUGIR".equals(opcao);
+	}
+
+	private boolean decisaoReacaoImpacto() {
+		return decisaoId.startsWith(Partida.DECISAO_COMBATE_REACAO_IMPACTO);
+	}
+
+	private String nomeCartaGloriaDecisao(String opcao) {
+		int separador = opcao == null ? -1 : opcao.indexOf('@');
+		String id = separador < 0 ? opcao : opcao.substring(0, separador);
+		if (catalogo != null && id != null) {
+			for (Carta carta : catalogo.cartas(TipoCarta.GLORIA)) {
+				if (carta.id().equalsIgnoreCase(id.trim())) {
+					String nome = carta.detalhes().nome();
+					if (nome != null && !nome.isBlank()) {
+						return nome;
+					}
+				}
+			}
+		}
+		return "Carta de glória";
 	}
 
 	private boolean ehArmaEspecial(String opcao) {
@@ -2385,6 +2415,9 @@ final class TelaCombate extends JPanel implements Notificavel {
 			}
 			if (impacto.getBoolean("redirecionadoCasco").orElse(false)) {
 				texto.append(" (redirecionado ao casco)");
+			}
+			if (impacto.getBoolean("refletido").orElse(false)) {
+				texto.append(" (refletido ao atacante)");
 			}
 			if (impacto.getBoolean("absorvido").orElse(false)) {
 				texto.append(" (absorvido)");

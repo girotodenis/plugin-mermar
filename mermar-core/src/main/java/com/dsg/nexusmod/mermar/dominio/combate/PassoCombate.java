@@ -48,4 +48,13 @@ public sealed interface PassoCombate {
 	record PedidoDecisaoHabilidadeMudarLocal(int indiceImpacto, ImpactoPendente impacto,
 			HabilidadeCapitao habilidade, LocalImpacto atual, List<String> opcoes) implements PassoCombate {
 	}
+
+	/**
+	 * Pedido de reação ao impacto de canhão prestes a ser aplicado a um jogador
+	 * (ex.: Tiro frouxo). O anfitrião consulta as cartas em mão elegíveis e só
+	 * abre a decisão quando houver alguma reação possível.
+	 */
+	record PedidoDecisaoReacaoImpacto(int indiceImpacto, ImpactoPendente impacto, LocalImpacto local)
+			implements PassoCombate {
+	}
 }

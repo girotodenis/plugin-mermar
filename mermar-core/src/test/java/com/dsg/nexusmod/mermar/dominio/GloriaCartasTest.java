@@ -561,12 +561,17 @@ class GloriaCartasTest {
 	}
 
 	@Test
-	void carta31TiroFrouxoCancelaImpacto() {
+	void carta31TiroFrouxoRejeitaUsoDiretoNoCombate() {
 		Partida partida = partidaOficial();
 		partida.rodada();
 		partida.definirContextoUso(ContextoUso.COMBATE_NAVAL);
-		Partida.ResultadoComando usou = usar(partida, "CARTA-GLORIA-31");
-		assertTrue(usou.resultado().getNumber("impactosCancelados").isPresent());
+		adicionarCarta(partida, "CARTA-GLORIA-31");
+		RegraJogoException erro = assertThrows(RegraJogoException.class,
+				() -> enviar(partida, J1, usarCarta("CARTA-GLORIA-31")));
+		assertEquals(RegraJogoException.JANELA_INVALIDA, erro.codigo());
+		assertTrue(partida.preparacao().cartasGloria(J1).stream()
+				.anyMatch(carta -> carta.id().equals("CARTA-GLORIA-31")),
+				"carta não é consumida na rejeição");
 	}
 
 	@Test
