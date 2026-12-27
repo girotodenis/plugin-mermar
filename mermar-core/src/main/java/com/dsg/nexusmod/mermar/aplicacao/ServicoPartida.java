@@ -46,6 +46,15 @@ import com.dsg.nexusmod.mermar.dominio.valor.ZonaId;
  * <p>Mantém a API pública compatível e delega cada operação ao caso de uso da
  * sua área em {@code aplicacao.caso}; a regra permanece em
  * {@link Partida} e nos handlers tipados.</p>
+ *
+ * <p>Concorrência: esta fachada não possui lock próprio; toda validação de
+ * identidade/sequência, idempotência e mutação ocorre sob o monitor intrínseco
+ * de {@link Partida}. As sobrecargas tipadas (D-022) apenas convertem Value
+ * Objects ({@code JogadorId}, {@code ZonaId}, etc.) para a representação
+ * String e delegam à mesma operação, sem alterar comportamento. Métodos de
+ * comando devolvem {@link ResultadoJogo} (inclusive rejeições e duplicados);
+ * violações de identidade/sequência e regras fatais propagam
+ * {@code RegraJogoException}.</p>
  */
 public final class ServicoPartida {
 
@@ -72,6 +81,18 @@ public final class ServicoPartida {
 		this.visoes = new CasoUsoVisaoPartida(partida);
 	}
 
+	/**
+	 * Cria uma partida nova com sua preparação inicial e devolve o serviço
+	 * autoritativo correspondente.
+	 *
+	 * @param partidaId identificador da partida
+	 * @param jogadores jogadores participantes (ordem preservada)
+	 * @param catalogo catálogo de cartas/capitaes/fichas
+	 * @param aleatoriedade fonte de sorteio da preparação
+	 * @param modoCapitaes modo de escolha inicial de capitães
+	 * @param cardDrafting habilita o draft de cartas na preparação
+	 * @return serviço que encapsula a partida criada
+	 */
 	public static ServicoPartida novo(String partidaId, List<String> jogadores, Catalogo catalogo,
 			Aleatoriedade aleatoriedade, ModoCapitaes modoCapitaes, boolean cardDrafting) {
 		return new ServicoPartida(CasoUsoCriacaoPartida.criar(partidaId, jogadores, catalogo,
@@ -85,10 +106,12 @@ public final class ServicoPartida {
 		return novo(partidaId.value(), jogadores, catalogo, aleatoriedade, modoCapitaes, cardDrafting);
 	}
 
+	/** Envolve uma partida existente (ex.: reconstruída de persistência/teste). */
 	public static ServicoPartida de(Partida partida) {
 		return new ServicoPartida(partida);
 	}
 
+	/** Atalho para o agregado subjacente; uso restrito a composição/testes. */
 	public Partida partida() {
 		return estado.partida();
 	}
@@ -109,6 +132,17 @@ public final class ServicoPartida {
 		return estado.encerrada();
 	}
 
+	/**
+	 * Aplica uma intenção tipada como o jogador informado na sequência dada.
+	 * A identidade e a ordem/unicidade de sequência são validadas pelo
+	 * agregado; reenvio da última sequência é marcado como {@code duplicado}
+	 * sem reaplicar efeitos.
+	 *
+	 * @param jogadorId identidade autenticada que envia o comando
+	 * @param sequencia número sequencial positivo do comando do jogador
+	 * @param intencao intenção tipada a aplicar
+	 * @return resultado tipado da aplicação/rejeição/duplicidade
+	 */
 	public ResultadoJogo executar(String jogadorId, long sequencia, IntencaoJogo intencao) {
 		return comandos.executar(jogadorId, sequencia, intencao);
 	}
@@ -118,6 +152,11 @@ public final class ServicoPartida {
 		return comandos.executar(jogadorId, sequencia, intencao);
 	}
 
+	/**
+	 * Executa uma ação legada identificada apenas pelo nome da ação, sem
+	 * campos extras; atalho de compatibilidade sobre
+	 * {@link com.dsg.nexusmod.mermar.dominio.ComandoJogo#deAcao(String)}.
+	 */
 	public ResultadoJogo executar(String jogadorId, long sequencia, String acao) {
 		return comandos.executar(jogadorId, sequencia, acao);
 	}
@@ -371,6 +410,11 @@ public final class ServicoPartida {
 	}
 
 	// Consultas autorizadas
+	/**
+	 * Retorna a visão completa autorizada para o jogador (pública + privada do
+	 * próprio jogador + preparação/decisão pendente), sem revelar dados de
+	 * outros participantes.
+	 */
 	public VisaoJogador visaoPara(String jogadorId) {
 		return visoes.visaoPara(jogadorId);
 	}
@@ -380,6 +424,7 @@ public final class ServicoPartida {
 		return visoes.visaoPara(jogadorId);
 	}
 
+	/** Visão pública da partida (sem dados secretos do porão/objetivos). */
 	public VisaoPublica visaoPublicaPara(String jogadorId) {
 		return visoes.visaoPublicaPara(jogadorId);
 	}
@@ -389,6 +434,7 @@ public final class ServicoPartida {
 		return visoes.visaoPublicaPara(jogadorId);
 	}
 
+	/** Visão privada exclusiva do jogador informado. */
 	public VisaoPrivada visaoPrivadaPara(String jogadorId) {
 		return visoes.visaoPrivadaPara(jogadorId);
 	}
@@ -398,6 +444,7 @@ public final class ServicoPartida {
 		return visoes.visaoPrivadaPara(jogadorId);
 	}
 
+	/** Visão de preparação do jogador; vazia quando não há preparação. */
 	public Optional<VisaoPreparacao> preparacaoPara(String jogadorId) {
 		return visoes.preparacaoPara(jogadorId);
 	}
@@ -407,10 +454,12 @@ public final class ServicoPartida {
 		return visoes.preparacaoPara(jogadorId);
 	}
 
+	/** Decisão pendente atual (global da partida), se houver. */
 	public Optional<Partida.DecisaoPendente> decisaoPendente() {
 		return visoes.decisaoPendente();
 	}
 
+	/** Resumo de início de turno não lido do jogador, se pendente. */
 	public Optional<Partida.ResumoInicioTurno> resumoInicioTurno(String jogadorId) {
 		return visoes.resumoInicioTurno(jogadorId);
 	}
@@ -420,6 +469,7 @@ public final class ServicoPartida {
 		return visoes.resumoInicioTurno(jogadorId);
 	}
 
+	/** Zonas/portos alcançáveis pelo jogador no turno atual. */
 	public List<PosicaoNavio> destinosMovimento(String jogadorId) {
 		return visoes.destinosMovimento(jogadorId);
 	}
@@ -437,6 +487,7 @@ public final class ServicoPartida {
 		return visoes.jogadorAtivo();
 	}
 
+	/** Última sequência aplicada pelo jogador; base para o próximo comando. */
 	public long ultimaSequencia(String jogadorId) {
 		return visoes.ultimaSequencia(jogadorId);
 	}

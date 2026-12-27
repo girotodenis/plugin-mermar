@@ -25,9 +25,16 @@ public final class Combate {
 	public static final String CONTEXTO_TRIPULACAO = "COMBATE_TRIPULACAO";
 	public static final int DIFERENCA_MANOBRABILIDADE_BONUS = 2;
 
+	/** Ações possíveis em uma rodada de combate naval. */
 	public enum Acao {
-		ATIRAR, ABORDAR, FUGIR;
+		/** Disparar canhões contra o oponente. */
+		ATIRAR,
+		/** Tentar abordar o oponente (combate de tripulação). */
+		ABORDAR,
+		/** Tentar fugir do combate. */
+		FUGIR;
 
+		/** Interpreta texto em {@link Acao} (case-insensitive); vazio quando ausente ou inválido. */
 		public static Optional<Acao> interpretar(String valor) {
 			if (valor == null || valor.isBlank()) {
 				return Optional.empty();
@@ -40,13 +47,31 @@ public final class Combate {
 		}
 	}
 
+	/** Natureza do combatente no combate naval. */
 	public enum TipoParticipante {
 		JOGADOR, NPC, ADVERSARIO
 	}
 
+	/** Desfecho final do combate naval. */
 	public enum Desfecho {
-		EM_ANDAMENTO, VITORIA_NAVAL, ABORDAGEM, VITORIA_TRIPULACAO, FUGA, FUGA_DUPLA, EMPATE,
-		SEM_VENCEDOR, AFUNDADO
+		/** Combate ainda em andamento. */
+		EM_ANDAMENTO,
+		/** Vitória naval (oponente destruído/neutralizado). */
+		VITORIA_NAVAL,
+		/** Vitória do abordador que iniciou o combate de tripulação. */
+		ABORDAGEM,
+		/** Vitória no combate de tripulação após a abordagem. */
+		VITORIA_TRIPULACAO,
+		/** Fuga bem-sucedida de um dos lados. */
+		FUGA,
+		/** Ambos declararam fuga na mesma rodada. */
+		FUGA_DUPLA,
+		/** Empate sem vencedor. */
+		EMPATE,
+		/** Sem vencedor definido. */
+		SEM_VENCEDOR,
+		/** Navio afundado. */
+		AFUNDADO
 	}
 
 	/**
@@ -70,19 +95,26 @@ public final class Combate {
 			modificadores = modificadores == null ? List.of() : List.copyOf(modificadores);
 		}
 
+		/** Construtor de conveniência sem modificadores externos. */
 		public CombatenteNaval(String id, int navegacao, int manobrabilidade, int canhoes, int tripulacao,
 				boolean mastrosDestruidos) {
 			this(id, navegacao, manobrabilidade, canhoes, tripulacao, mastrosDestruidos, List.of());
 		}
 	}
 
+	/**
+	 * Resultado da comparação dos testes de navegação: vencedor/perdedor (nulos
+	 * quando sem vencedor), flag de empate e sucessos de ambos.
+	 */
 	public record DesfechoDisputa(String vencedorId, String perdedorId, boolean semVencedor, int sucessosVencedor,
 			int sucessosPerdedor) {
 
+		/** Indica se a disputa teve vencedor. */
 		public boolean houveVencedor() {
 			return vencedorId != null;
 		}
 
+		/** Serializa o desfecho da disputa em JSON. */
 		public ObjetoJson paraJson() {
 			ObjetoJson.Builder builder = ObjetoJson.builder()
 					.put("semVencedor", semVencedor)
@@ -102,10 +134,12 @@ public final class Combate {
 			TestePericia testeDefensor, DesfechoDisputa disputa, int impactosAgressor, int impactosDefensor,
 			boolean abordagem, boolean fugaDupla, boolean fugaBemSucedida, boolean fugaBloqueada) {
 
+		/** Indica se o vencedor da disputa escolheu abordar. */
 		public boolean vencedorEscolheuAbordar() {
 			return abordagem;
 		}
 
+		/** Serializa o resultado da rodada naval (ações, testes, impactos e bandeiras). */
 		public ObjetoJson paraJson() {
 			ObjetoJson.Builder builder = ObjetoJson.builder()
 					.put("rodada", BigDecimal.valueOf(rodada))
@@ -146,10 +180,14 @@ public final class Combate {
 	private String fugitivoId;
 	private String motivoEncerramento = "";
 
+	/** Combate entre dois jogadores. */
 	public Combate(String agressorId, String defensorId) {
 		this(agressorId, TipoParticipante.JOGADOR, defensorId, TipoParticipante.JOGADOR);
 	}
 
+	/**
+	 * Cria o combate naval entre agressor e defensor (ids distintos e não vazios).
+	 */
 	public Combate(String agressorId, TipoParticipante tipoAgressor, String defensorId,
 			TipoParticipante tipoDefensor) {
 		if (agressorId == null || agressorId.isBlank()) {
@@ -269,17 +307,24 @@ public final class Combate {
 		return null;
 	}
 
+	/** Versão de {@link #acaoPermitida(int, Acao, boolean, boolean, boolean, int)} sem limite de canhões. */
 	public static boolean acaoPermitida(int rodada, Acao acao, boolean mastrosDestruidos, boolean tripulacaoZero,
 			boolean podeFugir) {
 		return acaoPermitida(rodada, acao, mastrosDestruidos, tripulacaoZero, podeFugir, Integer.MAX_VALUE);
 	}
 
+	/**
+	 * Regras de ação legal por rodada: atirar é permitido na 1ª rodada ou com
+	 * canhões; abordar/fugir só a partir da 2ª rodada, exigem mastros intactos;
+	 * abordar exige tripulação não zerada; fugir exige {@code podeFugir}.
+	 */
 	public static boolean acaoPermitida(int rodada, Acao acao, boolean mastrosDestruidos, boolean tripulacaoZero,
 			boolean podeFugir, int canhoesAtuais) {
 		if (acao == null) {
 			return false;
 		}
 		if (acao == Acao.ATIRAR) {
+			// Na 1ª rodada há sempre tiro disponível; depois disso exige canhões.
 			return rodada <= 1 || canhoesAtuais > 0;
 		}
 		if (rodada <= 1) {
@@ -299,6 +344,7 @@ public final class Combate {
 		return acoesLegais(rodada, mastrosDestruidos, tripulacaoZero, podeFugir, Integer.MAX_VALUE);
 	}
 
+	/** Lista em ordem de enum as ações legais na rodada segundo as regras vigentes. */
 	public static List<Acao> acoesLegais(int rodada, boolean mastrosDestruidos, boolean tripulacaoZero,
 			boolean podeFugir, int canhoesAtuais) {
 		List<Acao> acoes = new ArrayList<>();
@@ -315,6 +361,7 @@ public final class Combate {
 		return acoesLegaisPara(participanteId, mastrosDestruidos, tripulacaoZero, podeFugir, Integer.MAX_VALUE);
 	}
 
+	/** Ações legais para o participante na rodada atual (valida participação no combate). */
 	public List<Acao> acoesLegaisPara(String participanteId, boolean mastrosDestruidos, boolean tripulacaoZero,
 			boolean podeFugir, int canhoesAtuais) {
 		if (!participa(participanteId)) {
@@ -323,11 +370,19 @@ public final class Combate {
 		return acoesLegais(rodada, mastrosDestruidos, tripulacaoZero, podeFugir, canhoesAtuais);
 	}
 
+	/** Declaração sem limite de canhões. */
 	public void declarar(String participanteId, Acao acao, boolean mastrosDestruidos, boolean tripulacaoZero,
 			boolean podeFugir) {
 		declarar(participanteId, acao, mastrosDestruidos, tripulacaoZero, podeFugir, Integer.MAX_VALUE);
 	}
 
+	/**
+	 * Registra a declaração do participante na rodada, validando ordem (agressor
+	 * primeiro) e legalidade da ação.
+	 *
+	 * @throws RegraJogoException quando o combate acabou, o participante não
+	 *         pertence, chega fora de ordem ou a ação é ilegal
+	 */
 	public void declarar(String participanteId, Acao acao, boolean mastrosDestruidos, boolean tripulacaoZero,
 			boolean podeFugir, int canhoesAtuais) {
 		if (encerrado) {
@@ -349,15 +404,18 @@ public final class Combate {
 		declaracoes.put(participanteId, acao);
 	}
 
+	/** Declaração com os padrões permissivos (mastros intactos, tripulação > 0, pode fugir). */
 	public void declarar(String participanteId, Acao acao) {
 		declarar(participanteId, acao, false, false, true);
 	}
 
+	/** Armazena os testes de navegação da rodada corrente. */
 	public void registrarTestes(TestePericia agressor, TestePericia defensor) {
 		this.testeAgressor = agressor;
 		this.testeDefensor = defensor;
 	}
 
+	/** Registra o resultado resolvido da rodada (última rodada, disputa e histórico). */
 	public void registrarResultadoRodada(ResultadoRodadaNaval resultado) {
 		Objects.requireNonNull(resultado, "resultado da rodada é obrigatório");
 		ultimaRodada = resultado;
@@ -365,6 +423,7 @@ public final class Combate {
 		rodadas.add(resultado);
 	}
 
+	/** Avança a rodada e limpa declarações/testes da rodada anterior (no-op se encerrado). */
 	public void proximaRodada() {
 		if (encerrado) {
 			return;
@@ -376,6 +435,7 @@ public final class Combate {
 		ultimaDisputa = null;
 	}
 
+	/** Encerra o combate com o desfecho e o motivo informados. */
 	public void encerrar(Desfecho desfecho, String vencedorId, String perdedorId, String motivo) {
 		Objects.requireNonNull(desfecho, "desfecho é obrigatório");
 		this.encerrado = true;
@@ -385,21 +445,32 @@ public final class Combate {
 		this.motivoEncerramento = motivo == null ? "" : motivo.trim();
 	}
 
+	/** Encerra o combate registrando fuga bem-sucedida do fugitivo informado. */
 	public void encerrarComFuga(String fugitivoId, String motivo) {
 		this.fugitivoId = fugitivoId;
 		encerrar(Desfecho.FUGA, null, null, motivo);
 	}
 
+	/**
+	 * Bônus de 1 dado quando a manobrabilidade própria supera a do oponente em
+	 * pelo menos {@link #DIFERENCA_MANOBRABILIDADE_BONUS} (2).
+	 */
 	public static int bonusManobrabilidade(int manobrabilidadePropria, int manobrabilidadeOponente) {
 		return manobrabilidadePropria - manobrabilidadeOponente >= DIFERENCA_MANOBRABILIDADE_BONUS ? 1 : 0;
 	}
 
+	/**
+	 * Executa o teste de navegação do participante: mastros destruídos reduzem a
+	 * rolagem a 1 dado; caso contrário aplica o bônus de manobrabilidade e os
+	 * modificadores externos.
+	 */
 	public static TestePericia executarTesteNavegacao(String idTeste, CombatenteNaval participante,
 			CombatenteNaval oponente, Dado dado, String contexto) {
 		Objects.requireNonNull(participante, "participante é obrigatório");
 		Objects.requireNonNull(oponente, "oponente é obrigatório");
 		List<TestePericia.Modificador> modificadores = new ArrayList<>();
 		if (participante.mastrosDestruidos()) {
+			// Ajusta o valor da navegação para que o total de dados seja exatamente 1.
 			int ajuste = 1 - participante.navegacao();
 			if (ajuste != 0) {
 				modificadores.add(new TestePericia.Modificador("Mastros destruídos: apenas 1 dado", ajuste));
@@ -447,6 +518,11 @@ public final class Combate {
 		return new DesfechoDisputa(null, null, true, sucessosAgressor, sucessosDefensor);
 	}
 
+	/**
+	 * Impactos devidos por um tiro: 0 se a ação não foi atirar; o vencedor da
+	 * disputa causa todos os canhões; o perdedor causa no máximo o número de
+	 * sucessos, limitado pelos canhões.
+	 */
 	public static int impactosDeTiro(Acao acao, int canhoes, int sucessos, boolean venceu) {
 		if (acao != Acao.ATIRAR) {
 			return 0;
@@ -458,6 +534,12 @@ public final class Combate {
 		return Math.min(Math.max(0, sucessos), canhoesValidos);
 	}
 
+	/**
+	 * Resolve a rodada naval completa: valida as ações, rola os testes de
+	 * navegação e calcula impactos/abordagem/fuga.
+	 *
+	 * @throws RegraJogoException quando alguma das ações é ilegal
+	 */
 	public static ResultadoRodadaNaval resolverRodadaNaval(int rodada, CombatenteNaval agressor,
 			CombatenteNaval defensor, Acao acaoAgressor, Acao acaoDefensor, Dado dado,
 			String idTesteAgressor, String idTesteDefensor, String contexto) {
@@ -479,6 +561,11 @@ public final class Combate {
 				testeDefensor);
 	}
 
+	/**
+	 * Resolve a rodada a partir de testes já obtidos: compara a disputa, calcula
+	 * impactos de tiro e as bandeiras de abordagem/fuga (fuga é bem-sucedida
+	 * quando o oponente obtém zero sucessos; bloqueada quando ele obtém sucessos).
+	 */
 	public static ResultadoRodadaNaval resolverRodadaComTestes(int rodada, CombatenteNaval agressor,
 			CombatenteNaval defensor, Acao acaoAgressor, Acao acaoDefensor, TestePericia testeAgressor,
 			TestePericia testeDefensor) {
@@ -501,6 +588,7 @@ public final class Combate {
 				impactosAgressor, impactosDefensor, abordagem, fugaDupla, fugaBemSucedida, fugaBloqueada);
 	}
 
+	/** Resolve a rodada corrente usando os estados atuais e ids/contexto padrão. */
 	public ResultadoRodadaNaval resolverRodada(Dado dado, CombatenteNaval agressorEstado,
 			CombatenteNaval defensorEstado) {
 		String idA = "COMBATE-" + rodada + "-" + agressorId;
@@ -508,6 +596,7 @@ public final class Combate {
 		return resolverRodada(dado, agressorEstado, defensorEstado, idA, idD, CONTEXTO_NAVEGACAO);
 	}
 
+	/** Resolve a rodada corrente, registrando testes e resultado no estado do combate. */
 	public ResultadoRodadaNaval resolverRodada(Dado dado, CombatenteNaval agressorEstado,
 			CombatenteNaval defensorEstado, String idTesteAgressor, String idTesteDefensor, String contexto) {
 		ResultadoRodadaNaval resultado = resolverRodadaNaval(rodada, agressorEstado, defensorEstado,
@@ -518,6 +607,10 @@ public final class Combate {
 		return resultado;
 	}
 
+	/**
+	 * Resolve a rodada corrente com testes fornecidos (usa os armazenados quando
+	 * {@code null}) e registra o resultado.
+	 */
 	public ResultadoRodadaNaval resolverRodadaComTestes(TestePericia agressor, TestePericia defensor,
 			CombatenteNaval agressorEstado, CombatenteNaval defensorEstado) {
 		TestePericia testeA = agressor == null ? testeAgressor : agressor;
@@ -529,6 +622,7 @@ public final class Combate {
 		return resultado;
 	}
 
+	/** Serializa o estado completo do combate naval e o histórico de rodadas. */
 	public ObjetoJson paraJson() {
 		ObjetoJson.Builder builder = ObjetoJson.builder()
 				.put("agressor", agressorId)

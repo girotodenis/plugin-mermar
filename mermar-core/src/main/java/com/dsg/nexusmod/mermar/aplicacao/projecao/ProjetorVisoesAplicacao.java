@@ -14,7 +14,14 @@ import com.dsg.nexusmod.mermar.dominio.json.ListaJson;
 import com.dsg.nexusmod.mermar.dominio.json.ObjetoJson;
 import com.dsg.nexusmod.mermar.dominio.projecao.ProjetorVisoes;
 
-/** Implementação de {@link ProjetorVisoes} registrada para descoberta via ServiceLoader. */
+/**
+ * Implementação de {@link ProjetorVisoes} registrada para descoberta via
+ * ServiceLoader ({@code META-INF/services/...ProjetorVisoes}), sendo o ponto
+ * que conecta o domínio às projeções da camada de aplicação. É sem estado
+ * mutável e thread-safe; cada método apenas delega à projeção especializada
+ * preservando chaves JSON, ordem e sigilo. O construtor público sem argumentos
+ * é exigido pelo SPI.
+ */
 public final class ProjetorVisoesAplicacao implements ProjetorVisoes {
 
 	private final ProjecaoTabuleiro projecaoTabuleiro;
@@ -23,6 +30,7 @@ public final class ProjetorVisoesAplicacao implements ProjetorVisoes {
 	private final ProjecaoVisaoJogador projecaoVisaoJogador;
 	private final ProjecaoVisaoPreparacao projecaoVisaoPreparacao;
 
+	/** Construtor exigido pelo ServiceLoader; instancia as projeções padrão. */
 	public ProjetorVisoesAplicacao() {
 		this(new ProjecaoTabuleiro(), new ProjecaoVisaoPublica(), new ProjecaoVisaoPrivada(),
 				new ProjecaoVisaoPreparacao());

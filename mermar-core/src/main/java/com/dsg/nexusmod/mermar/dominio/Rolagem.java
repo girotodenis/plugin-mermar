@@ -11,10 +11,12 @@ public record Rolagem(List<FaceDado> dados) {
 		dados = List.copyOf(dados);
 	}
 
+	/** Quantidade de dados rolados. */
 	public int quantidade() {
 		return dados.size();
 	}
 
+	/** Número de faces de sucesso (caveiras). */
 	public int sucessos() {
 		int total = 0;
 		for (FaceDado face : dados) {
@@ -25,10 +27,12 @@ public record Rolagem(List<FaceDado> dados) {
 		return total;
 	}
 
+	/** Indica se houve ao menos um sucesso. */
 	public boolean sucesso() {
 		return sucessos() > 0;
 	}
 
+	/** Soma dos valores numéricos das faces (face de sucesso vale 0). */
 	public int somaNumerica() {
 		int total = 0;
 		for (FaceDado face : dados) {

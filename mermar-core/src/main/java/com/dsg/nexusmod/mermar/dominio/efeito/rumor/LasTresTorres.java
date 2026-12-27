@@ -11,6 +11,18 @@ import com.dsg.nexusmod.mermar.dominio.decisao.DadosEscolhaRumor;
 import com.dsg.nexusmod.mermar.dominio.efeito.ContextoEfeitoRumor;
 import com.dsg.nexusmod.mermar.dominio.efeito.ResultadoEfeitoRumor;
 
+/**
+ * Rumor "Las Tres Torres": escolha entre duas opções configuradas em
+ * {@code opcao-1}/{@code opcao-2}:
+ * <ul>
+ *   <li>opção 1: 15 ouros e recompensa ESPANHA +1 nível;</li>
+ *   <li>opção 2: 5 ouros e tentativa de obter um rumor em segredo (somente sem
+ *   rumores secretos em mão e com preparação carregada; o rumor entra direto
+ *   como secreto, sem checagem de {@code permiteOutroRumor}).</li>
+ * </ul>
+ * Se o jogador já tem recompensa ESPANHA positiva, a opção 1 é aplicada
+ * automaticamente, sem abrir escolha.
+ */
 public enum LasTresTorres implements EfeitoRumor {
 	INSTANCIA;
 
@@ -19,6 +31,7 @@ public enum LasTresTorres implements EfeitoRumor {
 		String opcao1 = rumor.metadado("opcao-1");
 		String opcao2 = rumor.metadado("opcao-2");
 		if (contexto.recompensaDe(jogadorId, Nacao.ESPANHA) > 0) {
+			// Já aliado da Espanha: opção 1 aplicada automaticamente.
 			String detalhe = aplicarOpcao1(contexto, jogadorId);
 			return new ResultadoEfeitoRumor(false, detalhe);
 		}
@@ -46,6 +59,7 @@ public enum LasTresTorres implements EfeitoRumor {
 	private static String aplicarOpcao2(ContextoEfeitoRumor contexto, String jogadorId) {
 		RumorApoio.concederOuro(contexto, jogadorId, 5);
 		Rumor novo = null;
+		// Só tenta novo rumor secreto quando o jogador não tem nenhum rumor secreto na mão.
 		if (contexto.possuiPreparacao() && contexto.rumoresSecretos(jogadorId).isEmpty()) {
 			Optional<Carta> carta = contexto.comprarCarta(TipoCarta.RUMOR);
 			if (carta.isPresent()) {

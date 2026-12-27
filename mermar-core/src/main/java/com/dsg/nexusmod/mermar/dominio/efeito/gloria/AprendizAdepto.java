@@ -8,9 +8,34 @@ import com.dsg.nexusmod.mermar.dominio.efeito.ContextoEfeitoGloria.UsoGloriaAnte
 import com.dsg.nexusmod.mermar.dominio.efeito.ResultadoEfeitoGloria;
 import com.dsg.nexusmod.mermar.dominio.json.ObjetoJson;
 
+/**
+ * Carta GLÓRIA {@code APRENDIZ_ADEPTO}.
+ *
+ * <p>Repete o efeito da última carta de glória usada por outro jogador,
+ * aplicando-a recursivamente via {@code aplicarEfeitoGloria}. Não pode repetir a
+ * própria {@code APRENDIZ_ADEPTO} nem uma carta de especialista; cartas de
+ * especialista são contratadas em ação de porto e não se resolvem como efeito
+ * de glória. Se o efeito repetido abrir escolha pendente, a pendência é
+ * propagada ao chamador. O wrapper não copia do resultado repetido os sinais
+ * {@code manterCarta}/{@code devolverCartaAoBaralho}. Estratégia sem estado.</p>
+ */
 public enum AprendizAdepto implements EfeitoGloria {
 	INSTANCIA;
 
+	/**
+	 * Localiza o último uso de glória por outro jogador e aplica o mesmo efeito.
+	 *
+	 * @param contexto  contrato de estado da partida
+	 * @param jogadorId jogador que ativou a carta
+	 * @param sequencia sequência da resolução
+	 * @param gloria    carta de glória avaliada
+	 * @return resultado com detalhe do efeito repetido, {@code escolhaPendente}
+	 *         herdada e extra com {@code cartaRepetida}, {@code efeitoRepetido} e
+	 *         {@code detalheRepetido}
+	 * @throws com.dsg.nexusmod.mermar.dominio.RegraJogoException com código
+	 *         {@code EVENTO_INVALIDO} se não houver uso anterior de outro jogador
+	 *         ou se a carta repetível for {@code APRENDIZ_ADEPTO} ou de especialista
+	 */
 	@Override
 	public ResultadoEfeitoGloria aplicar(ContextoEfeitoGloria contexto, String jogadorId, long sequencia,
 			Gloria gloria) {

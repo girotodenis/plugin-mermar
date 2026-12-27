@@ -9,7 +9,9 @@ import java.util.List;
  * da regra de escolha manual.
  */
 public enum PoliticaDescarteCarga {
+	/** Descarta automaticamente as últimas cartas, mantendo as primeiras. */
 	AUTOMATICO_MANTEM_PRIMEIRAS(false),
+	/** Exige que o jogador escolha manualmente o que manter. */
 	ESCOLHA_MANUAL(true);
 
 	public static final PoliticaDescarteCarga PADRAO = AUTOMATICO_MANTEM_PRIMEIRAS;
@@ -20,6 +22,7 @@ public enum PoliticaDescarteCarga {
 		this.exigeEscolhaManual = exigeEscolhaManual;
 	}
 
+	/** Indica se a política exige seleção manual do jogador. */
 	public boolean exigeEscolhaManual() {
 		return exigeEscolhaManual;
 	}

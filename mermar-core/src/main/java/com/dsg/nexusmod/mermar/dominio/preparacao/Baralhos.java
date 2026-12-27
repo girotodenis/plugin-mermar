@@ -30,6 +30,14 @@ public final class Baralhos {
 	private final Map<TipoFicha, Baralho<Ficha>> fichas = new LinkedHashMap<>();
 	private final Set<String> eventosUtilizados = new LinkedHashSet<>();
 
+	/**
+	 * Cria os baralhos de todos os tipos de carta e ficha do catálogo, cada um
+	 * carregado e embaralhado pela aleatoriedade informada.
+	 *
+	 * @param catalogo catálogo de cartas e fichas, obrigatório
+	 * @param aleatoriedade fonte de embaralhamento determinística, obrigatória
+	 * @throws NullPointerException se algum argumento for nulo
+	 */
 	public Baralhos(Catalogo catalogo, Aleatoriedade aleatoriedade) {
 		this.aleatoriedade = Objects.requireNonNull(aleatoriedade, "aleatoriedade é obrigatória");
 		Objects.requireNonNull(catalogo, "catálogo é obrigatório");
@@ -45,35 +53,69 @@ public final class Baralhos {
 		}
 	}
 
+	/**
+	 * Quantidade de cartas restantes no monte do tipo informado.
+	 *
+	 * @param tipo tipo de carta, obrigatório
+	 * @return tamanho do monte (zero se o baralho não existir)
+	 */
 	public int cartasRestantes(TipoCarta tipo) {
 		Objects.requireNonNull(tipo, "tipo de carta é obrigatório");
 		Baralho<Carta> baralho = cartas.get(tipo);
 		return baralho == null ? 0 : baralho.tamanhoMonte();
 	}
 
+	/**
+	 * Quantidade de fichas restantes no monte do tipo informado.
+	 *
+	 * @param tipo tipo de ficha, obrigatório
+	 * @return tamanho do monte (zero se a reserva não existir)
+	 */
 	public int fichasRestantes(TipoFicha tipo) {
 		Objects.requireNonNull(tipo, "tipo de ficha é obrigatório");
 		Baralho<Ficha> baralho = fichas.get(tipo);
 		return baralho == null ? 0 : baralho.tamanhoMonte();
 	}
 
+	/**
+	 * Quantidade de cartas no descarte do tipo informado.
+	 *
+	 * @param tipo tipo de carta, obrigatório
+	 * @return tamanho do descarte
+	 */
 	public int cartasNoDescarte(TipoCarta tipo) {
 		Objects.requireNonNull(tipo, "tipo de carta é obrigatório");
 		Baralho<Carta> baralho = cartas.get(tipo);
 		return baralho == null ? 0 : baralho.tamanhoDescarte();
 	}
 
+	/**
+	 * Quantidade de fichas no descarte do tipo informado.
+	 *
+	 * @param tipo tipo de ficha, obrigatório
+	 * @return tamanho do descarte
+	 */
 	public int fichasNoDescarte(TipoFicha tipo) {
 		Objects.requireNonNull(tipo, "tipo de ficha é obrigatório");
 		Baralho<Ficha> baralho = fichas.get(tipo);
 		return baralho == null ? 0 : baralho.tamanhoDescarte();
 	}
 
+	/**
+	 * Cópia imutável do monte de reserva de fichas de demanda.
+	 *
+	 * @return cartas da reserva de demanda na ordem atual
+	 */
 	public List<Ficha> demandasReserva() {
 		Baralho<Ficha> baralho = fichas.get(TipoFicha.DEMANDA);
 		return baralho == null ? List.of() : baralho.copiaMonte();
 	}
 
+	/**
+	 * Cópia imutável do monte de reserva de cartas de modificação.
+	 *
+	 * @return cartas da reserva de modificações na ordem atual
+	 */
 	public List<Carta> modificacoesReserva() {
 		Baralho<Carta> baralho = cartas.get(TipoCarta.MODIFICACAO);
 		return baralho == null ? List.of() : baralho.copiaMonte();

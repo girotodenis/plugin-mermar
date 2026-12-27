@@ -10,9 +10,29 @@ import com.dsg.nexusmod.mermar.dominio.efeito.ContextoEfeitoGloria;
 import com.dsg.nexusmod.mermar.dominio.efeito.ResultadoEfeitoGloria;
 import com.dsg.nexusmod.mermar.dominio.json.ObjetoJson;
 
+/**
+ * Carta GLÓRIA {@code TRAIDO}.
+ *
+ * <p>Exige que o jogador seja pirata. Teste de Liderança ({@code CARTA_GLORIA}):
+ * em sucesso nada acontece; em falha, pagando 5 ouros o jogador continua; sem
+ * 5 ouros, encerra o restante do turno atual se este for do jogador. Estratégia
+ * sem estado.</p>
+ */
 public enum Traido implements EfeitoGloria {
 	INSTANCIA;
 
+	/**
+	 * Executa o teste de Liderança e aplica pagamento ou encerramento do turno.
+	 *
+	 * @param contexto  contrato de estado da partida
+	 * @param jogadorId jogador que ativou a carta
+	 * @param sequencia sequência da resolução
+	 * @param gloria    carta de glória avaliada
+	 * @return resultado sem escolha pendente com {@code teste} e {@code ouroPago}
+	 *         ou {@code turnoEncerrado=true}
+	 * @throws com.dsg.nexusmod.mermar.dominio.RegraJogoException com
+	 *         {@code ALVO_INVALIDO} se o jogador não for pirata
+	 */
 	@Override
 	public ResultadoEfeitoGloria aplicar(ContextoEfeitoGloria contexto, String jogadorId, long sequencia,
 			Gloria gloria) {

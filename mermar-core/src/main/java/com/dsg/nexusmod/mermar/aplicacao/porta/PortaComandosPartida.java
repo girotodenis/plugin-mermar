@@ -11,7 +11,14 @@ import com.dsg.nexusmod.mermar.aplicacao.ResultadoJogo;
  */
 public interface PortaComandosPartida {
 
+	/** Identidade autenticada dona desta porta (usada como remetente dos comandos). */
 	String jogadorId();
 
+	/**
+	 * Envia a intenção à autoridade e aguarda o resultado. Pode bloquear em
+	 * implementações remotas; não executar na thread de interface.
+	 *
+	 * @throws FalhaPortaException em falha de transporte/ciclo de vida
+	 */
 	ResultadoJogo executar(IntencaoJogo intencao);
 }

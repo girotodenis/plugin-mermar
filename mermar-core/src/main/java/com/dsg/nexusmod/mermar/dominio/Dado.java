@@ -16,8 +16,10 @@ public final class Dado {
 	public static final int FACES_NUMERICAS = 4;
 	public static final int FACES_SUCESSO = 2;
 
+	/** Fonte de faces de um único dado; permite injetar sorteios determinísticos em testes. */
 	@FunctionalInterface
 	public interface Sorteio {
+		/** Sorteia a próxima face do dado. */
 		FaceDado sortear();
 	}
 
@@ -27,14 +29,20 @@ public final class Dado {
 		this.sorteio = Objects.requireNonNull(sorteio, "sorteio é obrigatório");
 	}
 
+	/** Dado de produção: seis faces equiprováveis via {@link ThreadLocalRandom}. */
 	public static Dado aleatorio() {
 		return new Dado(() -> FaceDado.deIndice(ThreadLocalRandom.current().nextInt(FACES)));
 	}
 
+	/** Dado com fonte de sorteio injetada (usada em testes ou simulações). */
 	public static Dado comSorteio(Sorteio sorteio) {
 		return new Dado(sorteio);
 	}
 
+	/**
+	 * Dado que devolve as faces informadas em sequência; esgotadas as faces,
+	 * lança {@link IllegalStateException}.
+	 */
 	public static Dado comResultadosFixos(FaceDado... resultados) {
 		Objects.requireNonNull(resultados, "resultados são obrigatórios");
 		FaceDado[] copia = resultados.clone();
@@ -54,6 +62,12 @@ public final class Dado {
 		});
 	}
 
+	/**
+	 * Rola a quantidade informada de dados.
+	 *
+	 * @param quantidade número de dados (não pode ser negativo)
+	 * @return a rolagem com as faces obtidas, na ordem sorteada
+	 */
 	public Rolagem rolar(int quantidade) {
 		if (quantidade < 0) {
 			throw new IllegalArgumentException("Quantidade de dados não pode ser negativa: " + quantidade);

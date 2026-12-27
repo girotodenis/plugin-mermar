@@ -19,9 +19,23 @@ import com.dsg.nexusmod.mermar.dominio.json.ListaJson;
 import com.dsg.nexusmod.mermar.dominio.json.ObjetoJson;
 import com.dsg.nexusmod.mermar.dominio.json.ValorJson;
 
-/** Projeta o snapshot público do tabuleiro preservando chaves e ordem do JSON. */
+/**
+ * Projeta o snapshot público do tabuleiro preservando chaves e ordem do JSON.
+ * Fichas ocultas (demandas, modificações e nacionalidade de mercadores) são
+ * expostas apenas como {@code viradaParaBaixo}/{@code revelada} até o domínio
+ * revelá-las. Aliases históricos de chaves são mantidos: {@code trilhaMercadores}
+ * e {@code mercadoresPorZona} apontam para o mesmo array, e {@code mapaPlaceholder}
+ * espelha {@code placeholder}.
+ */
 public final class ProjecaoTabuleiro {
 
+	/**
+	 * Monta o documento público do tabuleiro a partir do acesso somente-leitura.
+	 *
+	 * @param acesso visão autorizada do tabuleiro
+	 * @return objeto JSON com zonas, portos, trilhas, mercadores, missões e reservas
+	 * @throws NullPointerException se {@code acesso} for {@code null}
+	 */
 	public ObjetoJson tabuleiroPublico(Tabuleiro.AcessoVisao acesso) {
 		Objects.requireNonNull(acesso, "acesso à visão do tabuleiro é obrigatório");
 		List<ZonaMaritima> zonas = acesso.zonas();
@@ -143,6 +157,7 @@ public final class ProjecaoTabuleiro {
 						.build())
 				.put("trilhaRecompensas", trilhaRecompensasJson(acesso, recompensasPorJogadorJson.build(),
 						reservas))
+				// Ambos os nomes são aliases do mesmo array (compatibilidade de consumidores).
 				.put("trilhaMercadores", mercadoresArray)
 				.put("mercadoresPorZona", mercadoresArray)
 				.put("fichasNaTrilhaMercadores", BigDecimal.valueOf(mercadoresNaTrilha.size()))
@@ -154,6 +169,7 @@ public final class ProjecaoTabuleiro {
 
 	private ObjetoJson trilhaRecompensasJson(Tabuleiro.AcessoVisao acesso, ObjetoJson porJogador,
 			Map<String, Integer> reservas) {
+		// Enquanto as fichas oficiais forem placeholder, expõe aviso/motivo em vez de fichas brutas.
 		boolean placeholder = acesso.trilhaRecompensasPlaceholder();
 		List<Ficha> fichasRecompensa = acesso.fichasRecompensa();
 		ObjetoJson.Builder builder = ObjetoJson.builder()

@@ -7,5 +7,11 @@ package com.dsg.nexusmod.mermar.aplicacao.porta;
  */
 public interface PortaObservacaoPartida {
 
+	/**
+	 * Assina um ouvinte de atualizações do jogador autenticado.
+	 *
+	 * @param ouvinte callback de visão/resultado/erro/conexão
+	 * @return assinatura cancelável (cancelar é idempotente)
+	 */
 	Assinatura assinar(OuvintePartida ouvinte);
 }

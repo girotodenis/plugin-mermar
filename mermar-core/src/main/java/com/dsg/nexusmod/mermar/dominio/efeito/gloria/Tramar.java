@@ -11,9 +11,34 @@ import com.dsg.nexusmod.mermar.dominio.efeito.ContextoEfeitoGloria;
 import com.dsg.nexusmod.mermar.dominio.efeito.ResultadoEfeitoGloria;
 import com.dsg.nexusmod.mermar.dominio.json.ObjetoJson;
 
+/**
+ * Carta GLÓRIA {@code TRAMAR}.
+ *
+ * <p>Transfere 1 nível de recompensa do jogador para outro jogador no mar. O
+ * jogador escolhe a primeira nação em que possui recompensa e faz teste de
+ * Influência ({@code CARTA_GLORIA}); em falha nada é transferido. Se o alvo não
+ * for pirata, ele resiste com Influência no contexto
+ * {@code CARTA_GLORIA_RESISTENCIA}; em sucesso da resistência, nada é
+ * transferido. A recompensa transferida é adicionada com motivo
+ * {@code GLORIA_TRAMAR}. Estratégia sem estado.</p>
+ */
 public enum Tramar implements EfeitoGloria {
 	INSTANCIA;
 
+	/**
+	 * Executa os testes e transfere a recompensa quando vence as resistências.
+	 *
+	 * @param contexto  contrato de estado da partida
+	 * @param jogadorId jogador que ativou a carta
+	 * @param sequencia sequência da resolução
+	 * @param gloria    carta de glória avaliada
+	 * @return resultado sem escolha pendente com {@code teste}, {@code transferida}
+	 *         e, quando transferida, {@code alvo}, {@code nacao} e
+	 *         {@code recompensaNivel}
+	 * @throws com.dsg.nexusmod.mermar.dominio.RegraJogoException com
+	 *         {@code ALVO_INVALIDO} sem outro jogador no mar ou
+	 *         {@code RECOMPENSA_INVALIDA} sem recompensa para transferir
+	 */
 	@Override
 	public ResultadoEfeitoGloria aplicar(ContextoEfeitoGloria contexto, String jogadorId, long sequencia,
 			Gloria gloria) {

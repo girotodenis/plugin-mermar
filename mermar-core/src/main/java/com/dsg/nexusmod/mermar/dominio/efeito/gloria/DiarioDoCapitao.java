@@ -9,9 +9,28 @@ import com.dsg.nexusmod.mermar.dominio.efeito.ContextoEfeitoGloria;
 import com.dsg.nexusmod.mermar.dominio.efeito.ResultadoEfeitoGloria;
 import com.dsg.nexusmod.mermar.dominio.json.ObjetoJson;
 
+/**
+ * Carta GLÓRIA {@code DIARIO_DO_CAPITAO}.
+ *
+ * <p>Desloca o primeiro navio NPC de categoria {@code NAVAL} que esteja em uma
+ * zona com zona adjacente para a primeira zona adjacente disponível. Exige
+ * tabuleiro e ao menos um NPC naval elegível. Estratégia sem estado.</p>
+ */
 public enum DiarioDoCapitao implements EfeitoGloria {
 	INSTANCIA;
 
+	/**
+	 * Move o primeiro NPC naval elegível para a primeira zona adjacente.
+	 *
+	 * @param contexto  contrato de estado da partida
+	 * @param jogadorId jogador que ativou a carta
+	 * @param sequencia sequência da resolução
+	 * @param gloria    carta de glória avaliada
+	 * @return resultado sem escolha pendente com {@code npc}, {@code origem} e
+	 *         {@code destino}
+	 * @throws com.dsg.nexusmod.mermar.dominio.RegraJogoException com código
+	 *         {@code ALVO_INVALIDO} se não houver navio naval no tabuleiro
+	 */
 	@Override
 	public ResultadoEfeitoGloria aplicar(ContextoEfeitoGloria contexto, String jogadorId, long sequencia,
 			Gloria gloria) {

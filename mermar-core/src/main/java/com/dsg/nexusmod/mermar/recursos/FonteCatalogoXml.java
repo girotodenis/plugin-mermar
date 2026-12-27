@@ -26,10 +26,26 @@ public final class FonteCatalogoXml implements FonteCatalogo {
 
 	private final ClassLoader classLoader;
 
+	/**
+	 * @param classLoader ClassLoader de origem dos XMLs; não nulo
+	 * @throws NullPointerException se {@code classLoader} for {@code null}
+	 */
 	public FonteCatalogoXml(ClassLoader classLoader) {
 		this.classLoader = Objects.requireNonNull(classLoader, "classLoader é obrigatório");
 	}
 
+	/**
+	 * Carrega e monta o catálogo na ordem fixa: mapa, capitães (usam os portos
+	 * do mapa), navios, cartas e fichas (validam mercadorias contra as cargas
+	 * conhecidas das cartas). Avisos de placeholders gerados, divergências de
+	 * simetria do mapa placeholder e o resumo final são entregues ao consumidor
+	 * informado; consumidor nulo descarta os avisos.
+	 *
+	 * @param avisos consumidor de avisos (pode ser {@code null})
+	 * @return catálogo imutável montado pelo domínio
+	 * @throws IllegalStateException em falha de leitura/validação dos XMLs ou
+	 *                               de montagem do catálogo
+	 */
 	@Override
 	public Catalogo carregar(Consumer<String> avisos) {
 		Consumer<String> log = avisos == null ? aviso -> {
@@ -39,6 +55,8 @@ public final class FonteCatalogoXml implements FonteCatalogo {
 		CarregadorCapitaesXml.Resultado capitaes = CarregadorCapitaesXml.carregar(classLoader, mapa, log);
 		CarregadorNaviosXml.Resultado navios = CarregadorNaviosXml.carregar(classLoader, log);
 		CarregadorCartasXml.Resultado cartas = CarregadorCartasXml.carregar(classLoader, log);
+		// Cartas vêm antes das fichas: demandas validam mercadoria contra as cargas
+		// conhecidas do catálogo de cartas.
 		Set<String> mercadoriasConhecidas = Set.copyOf(cartas.mercadoriaPorCarta().values());
 		CarregadorFichasXml.Resultado fichas = CarregadorFichasXml.carregar(classLoader, mercadoriasConhecidas, log);
 
@@ -46,6 +64,7 @@ public final class FonteCatalogoXml implements FonteCatalogo {
 				capitaes.capitaes(), navios.navios(), cartas.cartas(), fichas.fichas(), cartas.quantidades(),
 				fichas.quantidades(), cartas.mercadoriaPorCarta(), cartas.modificacaoPorCarta(),
 				fichas.mercadoriaPorFicha(), mapa));
+		// Resumo final informa se ainda há itens placeholder pendentes de conferência.
 		if (catalogo.contemPlaceholders()) {
 			log.accept(String.format(
 					"Catálogo Mermar carregado com %d de %d itens em placeholder; conteúdo completo pendente de conferência",

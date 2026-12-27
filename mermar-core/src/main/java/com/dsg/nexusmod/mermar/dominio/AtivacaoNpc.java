@@ -27,18 +27,29 @@ public record AtivacaoNpc(CategoriaNpc categoria, Nacao nacao, TipoNavio embarca
 		}
 	}
 
+	/** Ícone de ativação de um NPC naval identificado pela nação. */
 	public static AtivacaoNpc naval(Nacao nacao, Direcao direcao) {
 		return new AtivacaoNpc(CategoriaNpc.NAVAL, nacao, null, direcao);
 	}
 
+	/** Ícone de ativação de um NPC pirata identificado pela embarcação (escuna ou fragata). */
 	public static AtivacaoNpc pirata(TipoNavio embarcacao, Direcao direcao) {
 		return new AtivacaoNpc(CategoriaNpc.PIRATA, Nacao.DESCONHECIDA, embarcacao, direcao);
 	}
 
+	/** Chave canônica do NPC ativado (ex.: {@code NAVAL:FRANCA} ou {@code PIRATA:ESCUNA}). */
 	public String chaveNpc() {
 		return chaveNpc(categoria, nacao, embarcacao);
 	}
 
+	/**
+	 * Compõe a chave canônica do NPC: navais usam a nação; piratas, a embarcação.
+	 *
+	 * @param categoria categoria do NPC
+	 * @param nacao nação (usada apenas para navais)
+	 * @param embarcacao embarcação (usada apenas para piratas)
+	 * @return chave canônica do NPC
+	 */
 	public static String chaveNpc(CategoriaNpc categoria, Nacao nacao, TipoNavio embarcacao) {
 		if (categoria == CategoriaNpc.NAVAL) {
 			return "NAVAL:" + nacao.name();

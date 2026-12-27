@@ -20,10 +20,15 @@ public final class FichaMercador {
 	private FichaMercador() {
 	}
 
+	/** Indica se a ficha é do tipo mercador. */
 	public static boolean ehMercador(Ficha ficha) {
 		return ficha != null && ficha.tipo() == TipoFicha.MERCADOR;
 	}
 
+	/**
+	 * Indica se a ficha de mercador instrui que a nacionalidade seja revelada
+	 * pela zona do encontro (em vez de impressa na ficha).
+	 */
 	public static boolean revelaNacionalidadePelaZona(Ficha ficha) {
 		return ehMercador(ficha)
 				&& REVELACAO_ZONA.equalsIgnoreCase(valor(ficha, META_NACIONALIDADE_REVELACAO));
@@ -68,6 +73,7 @@ public final class FichaMercador {
 				.toList();
 	}
 
+	/** Indica se a ficha declara a pendência de confirmação informada. */
 	public static boolean possuiPendencia(Ficha ficha, String codigo) {
 		return codigo != null && pendencias(ficha).contains(codigo);
 	}

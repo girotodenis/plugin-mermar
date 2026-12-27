@@ -10,6 +10,10 @@ public enum ModoCapitaes {
 	/** Capitães divididos em lotes iguais; cada jogador escolhe do próprio lote. */
 	LOTE_ESCOLHA;
 
+	/**
+	 * Interpreta a configuração booleana do anfitrião: {@code "true"} seleciona
+	 * {@link #LOTE_ESCOLHA}; qualquer outro valor/ausência usa {@link #SORTEIO_DIRETO}.
+	 */
 	public static ModoCapitaes deConfiguracao(String valor) {
 		return "true".equalsIgnoreCase(valor == null ? "" : valor.trim()) ? LOTE_ESCOLHA : SORTEIO_DIRETO;
 	}

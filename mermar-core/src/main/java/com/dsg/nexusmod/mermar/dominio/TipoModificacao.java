@@ -36,10 +36,12 @@ public enum TipoModificacao {
 		this.efeito = efeito;
 	}
 
+	/** Rótulo em português da modificação. */
 	public String rotulo() {
 		return rotulo;
 	}
 
+	/** Descrição do efeito geral confirmado da modificação. */
 	public String efeito() {
 		return efeito;
 	}

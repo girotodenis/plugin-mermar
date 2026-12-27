@@ -15,14 +15,21 @@ public enum FaceDado {
 		this.valorNumerico = valorNumerico;
 	}
 
+	/** Indica se a face é uma caveira (sucesso). */
 	public boolean sucesso() {
 		return valorNumerico == 0;
 	}
 
+	/** Valor numérico da face (1..4) ou 0 para faces de sucesso. */
 	public int valorNumerico() {
 		return valorNumerico;
 	}
 
+	/**
+	 * Retorna a face pelo índice na ordem declarada (0..5).
+	 *
+	 * @throws IllegalArgumentException quando o índice está fora do intervalo
+	 */
 	public static FaceDado deIndice(int indice) {
 		FaceDado[] faces = values();
 		if (indice < 0 || indice >= faces.length) {

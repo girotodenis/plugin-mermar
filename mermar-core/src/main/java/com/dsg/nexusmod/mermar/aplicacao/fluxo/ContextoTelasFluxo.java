@@ -1,16 +1,23 @@
 package com.dsg.nexusmod.mermar.aplicacao.fluxo;
 
-/** Telas atualmente abertas na apresentação, informadas ao coordenador de fluxo. */
+/**
+ * Telas atualmente abertas na apresentação, informadas ao coordenador de
+ * fluxo. É um retrato somente-leitura das flags de abertura; o coordenador usa
+ * esse contexto para decidir entre abrir/atualizar/manter telas e para
+ * suprimir decisões já dispensadas pelo jogador.
+ */
 public record ContextoTelasFluxo(boolean selecaoEventoAberta, boolean draftAberto,
 		boolean selecaoCapitaesAberta, boolean combateAberto, boolean ataqueAberto, boolean resumoAberto,
 		boolean comercioAberto, boolean relatorioAberto, boolean recrutamentoAberto,
 		boolean resolucaoRumorAberta, boolean resolucaoMissaoAberta, boolean gloriaAberta) {
 
+	/** Contexto com nenhuma tela aberta (todos os flags falsos). */
 	public static ContextoTelasFluxo nenhum() {
 		return new ContextoTelasFluxo(false, false, false, false, false, false, false, false, false, false,
 				false, false);
 	}
 
+	/** Inicia o construtor fluente de contexto. */
 	public static Builder builder() {
 		return new Builder();
 	}

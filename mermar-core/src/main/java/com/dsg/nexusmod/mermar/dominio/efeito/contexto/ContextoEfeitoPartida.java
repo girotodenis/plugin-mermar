@@ -50,12 +50,35 @@ import com.dsg.nexusmod.mermar.dominio.valor.PontosRecompensa;
 import com.dsg.nexusmod.mermar.dominio.valor.PortoId;
 import com.dsg.nexusmod.mermar.dominio.valor.ZonaId;
 
+/**
+ * Adaptador de contextos de efeito sobre uma {@link Partida}.
+ *
+ * <p>É a única classe do pacote {@code dominio.efeito} que importa
+ * {@code Partida}. Implementa simultaneamente
+ * {@link ContextoEfeitoRumor}, {@link ContextoEfeitoGloria},
+ * {@link ContextoEfeitoEvento} e {@link ContextoEfeitoMissao}, encaminhando
+ * cada operação ao acesso interno de efeitos ({@link Partida.AcessoEfeitos}) ou
+ * aos métodos públicos do agregado (recompensas, glória pública, eventos, NPCs
+ * e combate de tripulação).</p>
+ *
+ * <p>O adaptador não mantém estado próprio além das referências à partida e ao
+ * acesso de efeitos; toda validação, mutação e serialização permanecem no
+ * agregado. As sobrecargas tipadas (D-022) herdadas de mais de um contexto são
+ * reimplementadas neste arquivo apenas para desambiguação, delegando às mesmas
+ * operações {@code String} (D-011).</p>
+ */
 public final class ContextoEfeitoPartida
 		implements ContextoEfeitoRumor, ContextoEfeitoGloria, ContextoEfeitoEvento, ContextoEfeitoMissao {
 
 	private final Partida partida;
 	private final Partida.AcessoEfeitos acesso;
 
+	/**
+	 * Cria o adaptador para a partida informada.
+	 *
+	 * @param partida partida dona do estado e das regras
+	 * @throws NullPointerException se {@code partida} for nula
+	 */
 	public ContextoEfeitoPartida(Partida partida) {
 		this.partida = Objects.requireNonNull(partida, "partida é obrigatória");
 		this.acesso = partida.acessoEfeitos();

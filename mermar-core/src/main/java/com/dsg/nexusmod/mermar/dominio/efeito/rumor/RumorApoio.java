@@ -7,6 +7,14 @@ import com.dsg.nexusmod.mermar.dominio.Rumor;
 import com.dsg.nexusmod.mermar.dominio.TipoCarta;
 import com.dsg.nexusmod.mermar.dominio.efeito.ContextoEfeitoRumor;
 
+/**
+ * Utilitários compartilhados pelas estratégias de RUMOR (pacote-privado).
+ *
+ * <p>Concentra concessão de ouro e a regra de entrega de um novo rumor: cartas
+ * com {@code permiteOutroRumor} tornam-se rumores visíveis (sem ocupar o limite
+ * de rumores secretos); as demais são guardadas em segredo até o limite do
+ * jogador, e o excedente é descartado.</p>
+ */
 final class RumorApoio {
 
 	private RumorApoio() {
@@ -18,6 +26,13 @@ final class RumorApoio {
 		}
 	}
 
+	/**
+	 * Retira um rumor do baralho e o entrega ao jogador: rumor especial
+	 * ({@code permiteOutroRumor}) fica visível; os demais vão para os secretos.
+	 *
+	 * @return rumor obtido, ou {@code null} sem preparação, sem carta ou com
+	 * limite de rumores secretos atingido
+	 */
 	static Rumor obterRumorDoBaralho(ContextoEfeitoRumor contexto, String jogadorId) {
 		if (!contexto.possuiPreparacao()) {
 			return null;
@@ -40,6 +55,11 @@ final class RumorApoio {
 		return novo;
 	}
 
+	/**
+	 * Entrega ao jogador uma carta de rumor já escolhida em um efeito: se for
+	 * rumor especial, mantém visível (sem verificar limite); caso contrário,
+	 * guarda em segredo ou descarta quando o limite foi atingido.
+	 */
 	static String entregarRumorDeEfeito(ContextoEfeitoRumor contexto, String jogadorId, Carta carta) {
 		Rumor novo = new Rumor(carta);
 		if (novo.permiteOutroRumor()) {

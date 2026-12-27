@@ -32,7 +32,14 @@ import com.dsg.nexusmod.mermar.dominio.json.ObjetoJson;
 import com.dsg.nexusmod.mermar.dominio.json.ValorJson;
 import com.dsg.nexusmod.mermar.dominio.valor.JogadorId;
 
-/** Projeta a visão pública e privada da preparação preservando chaves, ordem e sigilo. */
+/**
+ * Projeta a visão pública e privada da preparação preservando chaves, ordem e
+ * sigilo. A parte pública omite dados secretos (cartas/demandas/modificações
+ * são expostas como {@code viradaParaBaixo}) até a preparação ser revelada;
+ * iguais lotes e mãos de draft só aparecem na visão privada do próprio
+ * jogador. Na revelação, inclui capitães, navios, posições, primeiro jogador e
+ * último sorteio.
+ */
 public final class ProjecaoVisaoPreparacao {
 
 	/** Sobrecarga tipada (D-022); delega à fachada String. */
@@ -41,6 +48,14 @@ public final class ProjecaoVisaoPreparacao {
 		return visaoPreparacao(acesso, jogadorId.value());
 	}
 
+	/**
+	 * Monta a visão de preparação do jogador (pública + privada própria).
+	 *
+	 * @param acesso visão somente-leitura da preparação
+	 * @param jogadorId destinatário autorizado
+	 * @return visão pública/privada da preparação
+	 * @throws NullPointerException se {@code acesso} for {@code null}
+	 */
 	public VisaoPreparacao visaoPreparacao(Preparacao.AcessoVisao acesso, String jogadorId) {
 		Objects.requireNonNull(acesso, "acesso à visão da preparação é obrigatório");
 		return new VisaoPreparacao(jogadorId, visaoPublicaJson(acesso),
@@ -54,6 +69,7 @@ public final class ProjecaoVisaoPreparacao {
 		return decisaoPendentePreparacao(acesso, jogadorId.value());
 	}
 
+	/** Decisão de preparação pendente do jogador (draft, lote ou escolha de navio). */
 	public Optional<ObjetoJson> decisaoPendentePreparacao(Preparacao.AcessoVisao acesso,
 			String jogadorId) {
 		Objects.requireNonNull(acesso, "acesso à visão da preparação é obrigatório");
@@ -66,6 +82,7 @@ public final class ProjecaoVisaoPreparacao {
 		return maoDraft(acesso, jogadorId.value());
 	}
 
+	/** Mão de draft do próprio jogador em JSON. */
 	public ListaJson maoDraft(Preparacao.AcessoVisao acesso, String jogadorId) {
 		Objects.requireNonNull(acesso, "acesso à visão da preparação é obrigatório");
 		return capitaesJsonArray(acesso.maoDraft(jogadorId));
@@ -77,6 +94,7 @@ public final class ProjecaoVisaoPreparacao {
 		return reservaDraft(acesso, jogadorId.value());
 	}
 
+	/** Reserva de draft visível ao próprio jogador em JSON. */
 	public ListaJson reservaDraft(Preparacao.AcessoVisao acesso, String jogadorId) {
 		Objects.requireNonNull(acesso, "acesso à visão da preparação é obrigatório");
 		return capitaesJsonArray(acesso.reservaDraft(jogadorId));
@@ -88,6 +106,7 @@ public final class ProjecaoVisaoPreparacao {
 		return loteCapitaes(acesso, jogadorId.value());
 	}
 
+	/** Lote de capitães disponível ao jogador no modo {@code LOTE_ESCOLHA}. */
 	public ListaJson loteCapitaes(Preparacao.AcessoVisao acesso, String jogadorId) {
 		Objects.requireNonNull(acesso, "acesso à visão da preparação é obrigatório");
 		return capitaesJsonArray(acesso.loteDe(jogadorId));
@@ -99,6 +118,7 @@ public final class ProjecaoVisaoPreparacao {
 		return capitaesDisponiveisSucessao(acesso, jogadorId.value());
 	}
 
+	/** Capitães disponíveis para escolha de sucessor do jogador. */
 	public ListaJson capitaesDisponiveisSucessao(Preparacao.AcessoVisao acesso, String jogadorId) {
 		Objects.requireNonNull(acesso, "acesso à visão da preparação é obrigatório");
 		return capitaesJsonArray(acesso.disponiveisSucessao(jogadorId));
@@ -109,6 +129,7 @@ public final class ProjecaoVisaoPreparacao {
 		List<String> zonas = acesso.zonas();
 		List<ValorJson> demandas = new ArrayList<>(portos.size());
 		List<ValorJson> modificacoes = new ArrayList<>(portos.size());
+		// Na fase pública de preparação, fichas/cartas ainda estão viradas para baixo.
 		for (String porto : portos) {
 			demandas.add(ObjetoJson.builder()
 					.put("porto", porto)
@@ -162,6 +183,7 @@ public final class ProjecaoVisaoPreparacao {
 				.put("gloriaPublica", gloriaPublicaJson(acesso));
 		if (acesso.draftAtivo()) {
 			ObjetoJson.Builder statusDraft = ObjetoJson.builder();
+			// O status público revela apenas confirmação; as cartas ficam na visão privada.
 			for (String jogador : acesso.jogadores()) {
 				statusDraft.put(jogador, acesso.confirmouDraft(jogador) ? "CONFIRMADO" : "...");
 			}
@@ -178,6 +200,7 @@ public final class ProjecaoVisaoPreparacao {
 		}
 		if (modo == ModoCapitaes.LOTE_ESCOLHA && !revelada) {
 			Map<String, List<Capitao>> lotes = acesso.lotes();
+			// Apenas contagens são públicas; os lotes individuais ficam na visão privada.
 			int porJogador = lotes.isEmpty() ? 0 : lotes.get(acesso.jogadores().get(0)).size();
 			builder.put("capitaesPorJogador", BigDecimal.valueOf(porJogador))
 					.put("capitaesNaReserva", BigDecimal.valueOf(acesso.capitaesReservaRestantes()))
@@ -206,6 +229,7 @@ public final class ProjecaoVisaoPreparacao {
 	}
 
 	private ObjetoJson visaoPrivadaJson(Preparacao.AcessoVisao acesso, String jogadorId) {
+		// Apenas dados do próprio jogador: capitão/posição, lote, mão/reserva de draft e escolha.
 		Capitao capitao = acesso.capitaoDe(jogadorId);
 		PosicaoInicial posicao = acesso.posicaoDe(jogadorId);
 		ObjetoJson.Builder builder = ObjetoJson.builder()
@@ -380,6 +404,7 @@ public final class ProjecaoVisaoPreparacao {
 	private ObjetoJson locaisMissaoJson(Preparacao.AcessoVisao acesso, Carta missao) {
 		String inicio = missao.detalhes().local();
 		String conclusao = missao.detalhes().localConclusao();
+		// Locais só são confirmados com mapa válido, efeito provisório aplicável e porto informado.
 		if (acesso.catalogo() == null || acesso.catalogo().mapa() == null
 				|| !acesso.catalogo().mapa().conferido()
 				|| !new Missao(missao).efeitoProvisorioAplicavel()

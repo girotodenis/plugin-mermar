@@ -6,11 +6,14 @@ package com.dsg.nexusmod.mermar.aplicacao.porta;
  */
 public interface PortaCicloVidaPartida extends AutoCloseable {
 
+	/** Indica se a porta já foi fechada. */
 	boolean fechada();
 
+	/** Encerra a porta e libera assinaturas; idempotente. */
 	@Override
 	void close();
 
+	/** Alias em português de {@link #close()}. */
 	default void fechar() {
 		close();
 	}

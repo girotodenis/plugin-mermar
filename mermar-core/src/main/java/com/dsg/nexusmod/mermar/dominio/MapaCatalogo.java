@@ -32,6 +32,7 @@ public record MapaCatalogo(List<ZonaMapa> zonas, boolean placeholder, String fon
 		}
 	}
 
+	/** Busca uma zona pelo id (vazio se {@code null} ou inexistente). */
 	public Optional<ZonaMapa> zona(String id) {
 		if (id == null) {
 			return Optional.empty();
@@ -39,6 +40,7 @@ public record MapaCatalogo(List<ZonaMapa> zonas, boolean placeholder, String fon
 		return zonas.stream().filter(zona -> zona.id().equals(id)).findFirst();
 	}
 
+	/** Índice imutável de zonas por id. */
 	public Map<String, ZonaMapa> porId() {
 		Map<String, ZonaMapa> mapa = new LinkedHashMap<>();
 		for (ZonaMapa zona : zonas) {
@@ -47,6 +49,7 @@ public record MapaCatalogo(List<ZonaMapa> zonas, boolean placeholder, String fon
 		return Map.copyOf(mapa);
 	}
 
+	/** Zonas que possuem porto, na ordem do catálogo. */
 	public List<ZonaMapa> zonasComPorto() {
 		return zonas.stream().filter(ZonaMapa::possuiPorto).toList();
 	}
@@ -84,6 +87,7 @@ public record MapaCatalogo(List<ZonaMapa> zonas, boolean placeholder, String fon
 		return semAcento.trim().toLowerCase(Locale.ROOT);
 	}
 
+	/** Zonas sem porto (somente marítimas), na ordem do catálogo. */
 	public List<ZonaMapa> zonasSemPorto() {
 		return zonas.stream().filter(zona -> !zona.possuiPorto()).toList();
 	}
@@ -120,6 +124,7 @@ public record MapaCatalogo(List<ZonaMapa> zonas, boolean placeholder, String fon
 		return List.copyOf(divergencias);
 	}
 
+	/** Indica se todas as adjacências são recíprocas e simétricas. */
 	public boolean simetriaValida() {
 		return divergenciasSimetria().isEmpty();
 	}

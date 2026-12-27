@@ -98,6 +98,13 @@ public final class RegraJogoException extends RuntimeException {
 	private final String codigo;
 	private final Map<String, String> contexto;
 
+	/**
+	 * Cria a exceção com código de regra e mensagem legível, sem contexto
+	 * adicional.
+	 *
+	 * @param codigo código de erro de domínio (obrigatório)
+	 * @param mensagem mensagem para exibição/log
+	 */
 	public RegraJogoException(String codigo, String mensagem) {
 		this(codigo, mensagem, Map.of());
 	}
@@ -120,14 +127,17 @@ public final class RegraJogoException extends RuntimeException {
 				: Collections.unmodifiableMap(new LinkedHashMap<>(contexto));
 	}
 
+	/** Código estável do erro, usado pela camada de rede sem depender do texto. */
 	public String codigo() {
 		return codigo;
 	}
 
+	/** Contexto adicional (interno/testes) associado ao erro; imutável. */
 	public Map<String, String> contexto() {
 		return contexto == null ? Map.of() : contexto;
 	}
 
+	/** Valor de contexto para a chave informada, se presente. */
 	public Optional<String> contexto(String chave) {
 		return Optional.ofNullable(contexto().get(chave));
 	}

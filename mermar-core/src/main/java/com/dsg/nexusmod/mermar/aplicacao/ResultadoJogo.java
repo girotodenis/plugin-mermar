@@ -11,6 +11,12 @@ import com.dsg.nexusmod.mermar.dominio.json.ObjetoJson;
  * Resultado tipado de um caso de uso autoritativo. Preserva o contrato
  * observável do agregado ({@code aplicado}, {@code duplicado}, {@code sequencia}
  * e {@code resultado}) sem expor o agregado nem entidades completas.
+ *
+ * <p>{@code duplicado} sinaliza reenvio idempotente da mesma sequência pelo
+ * mesmo jogador; {@code aplicado} indica se a intenção produziu efeito. O
+ * documento {@code resultado} é uma cópia defensiva e carrega o payload
+ * específico de cada caso de uso, inclusive chaves de rejeição ({@code rejeitado}
+ * e {@code codigo}) quando a regra recusa o comando sem lançar exceção.</p>
  */
 public record ResultadoJogo(boolean aplicado, boolean duplicado, long sequencia, ObjetoJson resultado) {
 
@@ -18,20 +24,30 @@ public record ResultadoJogo(boolean aplicado, boolean duplicado, long sequencia,
 		resultado = resultado == null ? ObjetoJson.empty() : resultado.copia();
 	}
 
+	/**
+	 * Converte o resultado produzido pela fronteira do agregado.
+	 *
+	 * @param resultado resultado do comando devolvido por {@link Partida}
+	 * @return resultado tipado correspondente
+	 * @throws NullPointerException se {@code resultado} for {@code null}
+	 */
 	public static ResultadoJogo de(Partida.ResultadoComando resultado) {
 		Objects.requireNonNull(resultado, "resultado do comando é obrigatório");
 		return new ResultadoJogo(resultado.aplicado(), resultado.duplicado(), resultado.sequencia(),
 				resultado.resultado());
 	}
 
+	/** Reconverte para o tipo de retorno do agregado sem alterar campos. */
 	public Partida.ResultadoComando paraDominio() {
 		return new Partida.ResultadoComando(aplicado, duplicado, sequencia, resultado);
 	}
 
+	/** Indica que o comando foi recusado pela regra (chave {@code rejeitado}). */
 	public boolean rejeitado() {
 		return resultado.getBoolean("rejeitado").orElse(false);
 	}
 
+	/** Código de rejeição de regra; vazio quando não rejeitado ou ausente. */
 	public String codigoRejeicao() {
 		return resultado.getString("codigo").orElse("");
 	}
@@ -68,6 +84,7 @@ public record ResultadoJogo(boolean aplicado, boolean duplicado, long sequencia,
 		return resultado.getObject(chave);
 	}
 
+	/** Serializa o envelope completo do resultado para transporte. */
 	public ObjetoJson paraJson() {
 		return ObjetoJson.builder()
 				.put("aplicado", aplicado)

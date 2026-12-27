@@ -8,9 +8,29 @@ import com.dsg.nexusmod.mermar.dominio.efeito.ContextoEfeitoGloria;
 import com.dsg.nexusmod.mermar.dominio.efeito.ResultadoEfeitoGloria;
 import com.dsg.nexusmod.mermar.dominio.json.ObjetoJson;
 
+/**
+ * Carta GLÓRIA {@code ELE_FOI_POR_ALI}.
+ *
+ * <p>Desloca o primeiro NPC de qualquer categoria que esteja em uma zona com
+ * zona adjacente para a primeira zona adjacente disponível. Diferente de
+ * {@link DiarioDoCapitao}, não restringe a categoria naval. Estratégia sem
+ * estado.</p>
+ */
 public enum EleFoiPorAli implements EfeitoGloria {
 	INSTANCIA;
 
+	/**
+	 * Move o primeiro NPC elegível para a primeira zona adjacente.
+	 *
+	 * @param contexto  contrato de estado da partida
+	 * @param jogadorId jogador que ativou a carta
+	 * @param sequencia sequência da resolução
+	 * @param gloria    carta de glória avaliada
+	 * @return resultado sem escolha pendente com {@code npc}, {@code origem} e
+	 *         {@code destino}
+	 * @throws com.dsg.nexusmod.mermar.dominio.RegraJogoException com código
+	 *         {@code ALVO_INVALIDO} se não houver NPC com zona adjacente
+	 */
 	@Override
 	public ResultadoEfeitoGloria aplicar(ContextoEfeitoGloria contexto, String jogadorId, long sequencia,
 			Gloria gloria) {

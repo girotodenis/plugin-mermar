@@ -73,11 +73,13 @@ public final class Rumor {
 		return detalhes.efeito().codigo();
 	}
 
+	/** Valor do metadado com trim, ou string vazia quando ausente. */
 	public String metadado(String nome) {
 		String valor = detalhes.metadado(nome);
 		return valor == null ? "" : valor.trim();
 	}
 
+	/** Interpreta um metadado como inteiro, devolvendo o padrão se ausente ou inválido. */
 	public int parametroInteiro(String nome, int padrao) {
 		String valor = metadado(nome);
 		if (valor.isEmpty()) {
@@ -134,6 +136,7 @@ public final class Rumor {
 		return "";
 	}
 
+	/** Metadados mínimos exigidos por efeito para investigação provisória (tabela por código). */
 	private boolean dadosMinimosDoEfeitoPresentes() {
 		return switch (efeitoCodigo()) {
 			case EfeitoCarta.O_COVARDE, EfeitoCarta.LAS_TRES_TORRES, EfeitoCarta.MUITAS_BRUXAS ->
@@ -156,6 +159,7 @@ public final class Rumor {
 		};
 	}
 
+	/** Serializa o rumor privado com metadados de investigação e opções, quando houver. */
 	public ObjetoJson paraJson() {
 		ObjetoJson.Builder builder = ObjetoJson.builder()
 				.put("id", id())

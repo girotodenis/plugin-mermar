@@ -11,6 +11,18 @@ import com.dsg.nexusmod.mermar.dominio.decisao.DadosEscolhaRumor;
 import com.dsg.nexusmod.mermar.dominio.efeito.ContextoEfeitoRumor;
 import com.dsg.nexusmod.mermar.dominio.efeito.ResultadoEfeitoRumor;
 
+/**
+ * Rumor "O navio de escravos": inicia combate de tripulação contra o adversário
+ * configurado nos parâmetros e encerra como derrota se o capitão morrer.
+ * Sobrevivendo:
+ * <ul>
+ *   <li>com recompensa ESPANHA positiva: escolha entre reivindicar um galeão
+ *   (sem danos) ou receber 15 ouros (opção {@code opcao-2} do catálogo, com
+ *   fallback {@code "15-ouros"});</li>
+ *   <li>sem recompensa ESPANHA: recebe 15 ouros automaticamente, reportando
+ *   {@code ouroRecebido = 15}.</li>
+ * </ul>
+ */
 public enum ONavioDeEscravos implements EfeitoRumor {
 	INSTANCIA;
 
@@ -27,6 +39,7 @@ public enum ONavioDeEscravos implements EfeitoRumor {
 		}
 		if (contexto.recompensaDe(jogadorId, Nacao.ESPANHA) > 0) {
 			String opcao1 = OPCAO_REIVINDICAR_NAVIO;
+			// Mantém compatibilidade com cartas sem metadado "opcao-2".
 			String opcao2 = rumor.metadado("opcao-2").isBlank() ? "15-ouros" : rumor.metadado("opcao-2");
 			String descricao = "Rumor " + rumor.id() + " (O navio de escravos): escolher efeito";
 			contexto.solicitarEscolhaRumor(jogadorId, rumor, descricao, List.of(opcao1, opcao2),

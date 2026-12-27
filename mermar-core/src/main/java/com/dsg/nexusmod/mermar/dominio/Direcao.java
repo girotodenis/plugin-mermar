@@ -24,6 +24,14 @@ public enum Direcao {
 		return values()[(ordinal() + 1) % values().length];
 	}
 
+	/**
+	 * Converte texto (letra ou nome, case-insensitive; aceita {@code E}/{@code W})
+	 * na direção correspondente.
+	 *
+	 * @param texto direção textual
+	 * @return a direção correspondente
+	 * @throws IllegalArgumentException quando o texto é vazio ou inválido
+	 */
 	public static Direcao de(String texto) {
 		if (texto == null || texto.isBlank()) {
 			throw new IllegalArgumentException("Direção é obrigatória");

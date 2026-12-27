@@ -5,6 +5,12 @@ import com.dsg.nexusmod.mermar.dominio.Rumor;
 import com.dsg.nexusmod.mermar.dominio.efeito.ContextoEfeitoRumor;
 import com.dsg.nexusmod.mermar.dominio.efeito.ResultadoEfeitoRumor;
 
+/**
+ * Rumor "Nobres espanhóis": concede recompensa ESPANHA +1 nível; o
+ * {@code recompensaOuro} da carta é creditado automaticamente pelo fluxo de
+ * resolução (a estratégia não credita ouro). A carta visível evita o primeiro
+ * encontro de combate com navio naval espanhol, sendo consumida.
+ */
 public enum NobresEspanhois implements EfeitoRumor {
 	INSTANCIA;
 

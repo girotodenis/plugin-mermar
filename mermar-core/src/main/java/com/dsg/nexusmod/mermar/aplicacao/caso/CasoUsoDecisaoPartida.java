@@ -8,7 +8,11 @@ import com.dsg.nexusmod.mermar.aplicacao.ResultadoJogo;
 import com.dsg.nexusmod.mermar.dominio.valor.DecisaoId;
 import com.dsg.nexusmod.mermar.dominio.valor.JogadorId;
 
-/** Casos de uso de resolução de decisões pendentes e confirmação de resumo. */
+/**
+ * Casos de uso de resolução de decisões pendentes e confirmação de resumo.
+ * Delegam ao executor autoritativo, que valida se a decisão pertence ao
+ * jogador, se está ainda pendente e se a opção/dados são aceitos.
+ */
 public final class CasoUsoDecisaoPartida {
 
 	private final CasoUsoComandosPartida comandos;
@@ -17,14 +21,17 @@ public final class CasoUsoDecisaoPartida {
 		this.comandos = Objects.requireNonNull(comandos, "comandos são obrigatórios");
 	}
 
+	/** Confirma o resumo de início de turno exibido ao jogador. */
 	public ResultadoJogo confirmarResumo(String jogadorId, long sequencia, String resumoId) {
 		return comandos.executar(jogadorId, sequencia, IntencaoJogo.confirmarResumo(resumoId));
 	}
 
+	/** Resolve a decisão pendente sem dados de rolagem/seleção. */
 	public ResultadoJogo resolverDecisao(String jogadorId, long sequencia, String decisaoId, String opcao) {
 		return resolverDecisao(jogadorId, sequencia, decisaoId, opcao, List.of());
 	}
 
+	/** Resolve a decisão pendente informando opção e índices de dados escolhidos. */
 	public ResultadoJogo resolverDecisao(String jogadorId, long sequencia, String decisaoId, String opcao,
 			List<Integer> dados) {
 		return comandos.executar(jogadorId, sequencia, IntencaoJogo.resolverDecisao(decisaoId, opcao, dados));

@@ -12,9 +12,33 @@ import com.dsg.nexusmod.mermar.dominio.efeito.ContextoEfeitoGloria;
 import com.dsg.nexusmod.mermar.dominio.efeito.ResultadoEfeitoGloria;
 import com.dsg.nexusmod.mermar.dominio.json.ObjetoJson;
 
+/**
+ * Carta GLÓRIA {@code FALSAS_ACUSACOES}.
+ *
+ * <p>Exige estar em porto com tabuleiro. Realiza teste de Influência
+ * ({@code CARTA_GLORIA}): em falha nada muda; em sucesso aplica 1 nível de
+ * recompensa ao primeiro outro jogador pirata que esteja no mar, pela nação do
+ * porto atual (ou Inglaterra quando o porto não tem nação conhecida), com motivo
+ * {@code GLORIA_FALSAS_ACUSACOES}. Estratégia sem estado.</p>
+ */
 public enum FalsasAcusacoes implements EfeitoGloria {
 	INSTANCIA;
 
+	/**
+	 * Executa o teste de Influência e, em sucesso, adiciona recompensa ao pirata
+	 * no mar.
+	 *
+	 * @param contexto  contrato de estado da partida
+	 * @param jogadorId jogador que ativou a carta
+	 * @param sequencia sequência da resolução
+	 * @param gloria    carta de glória avaliada
+	 * @return resultado sem escolha pendente com {@code teste} e, em sucesso,
+	 *         {@code alvo}, {@code nacao}, {@code recompensaAdicionada} e
+	 *         {@code recompensaNivel}
+	 * @throws com.dsg.nexusmod.mermar.dominio.RegraJogoException com
+	 *         {@code ACAO_PORTO_INVALIDA} fora de porto/sem tabuleiro ou
+	 *         {@code ALVO_INVALIDO} em sucesso sem jogador pirata no mar
+	 */
 	@Override
 	public ResultadoEfeitoGloria aplicar(ContextoEfeitoGloria contexto, String jogadorId, long sequencia,
 			Gloria gloria) {

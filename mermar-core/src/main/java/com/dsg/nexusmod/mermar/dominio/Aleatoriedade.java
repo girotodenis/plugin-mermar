@@ -28,6 +28,13 @@ public interface Aleatoriedade {
 		}
 	}
 
+	/**
+	 * Sorteia um elemento da lista informada.
+	 *
+	 * @param lista lista não vazia de candidatos
+	 * @return o elemento sorteado
+	 * @throws IllegalArgumentException quando a lista está vazia
+	 */
 	default <T> T sortear(List<T> lista) {
 		Objects.requireNonNull(lista, "lista é obrigatória");
 		if (lista.isEmpty()) {
@@ -36,6 +43,7 @@ public interface Aleatoriedade {
 		return lista.get(proximoInt(lista.size()));
 	}
 
+	/** Implementação de produção baseada em {@link ThreadLocalRandom}; exige limite positivo. */
 	static Aleatoriedade deProducao() {
 		return limite -> {
 			if (limite <= 0) {

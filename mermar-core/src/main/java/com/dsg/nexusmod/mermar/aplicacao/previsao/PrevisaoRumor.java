@@ -3,15 +3,27 @@ package com.dsg.nexusmod.mermar.aplicacao.previsao;
 import com.dsg.nexusmod.mermar.dominio.RegrasRumor;
 
 /** Previsão da atividade de rumor (custo/requisitos) sem executar a ação. */
+/**
+ * Previsão da atividade de rumor (custo/requisitos) sem executar a ação.
+ * Reutiliza {@link RegrasRumor} para o custo; a cobrança/efeito efetivos são
+ * validados pelo agregado.
+ */
 public final class PrevisaoRumor {
 
 	private PrevisaoRumor() {
 	}
 
+	/** Custo de obter rumor conforme estado/local (abandono, bruxas, curação). */
 	public static int custoObterRumor(boolean abandonado, boolean muitasBruxas, boolean zonaCuracao) {
 		return RegrasRumor.custoObterRumor(abandonado, muitasBruxas, zonaCuracao);
 	}
 
+	/**
+	 * Prevê se obter rumor está disponível. A ordem de checagem é: partida
+	 * encerrada → decisão pendente → turno → porto → atividade já usada →
+	 * baralho vazio → ouro suficiente para o custo (custo negativo normalizado
+	 * para zero).
+	 */
 	public static Disponibilidade obterRumor(boolean emPorto, boolean atividadeUsada, boolean meuTurno,
 			boolean decisaoPendente, boolean encerrada, int ouroDisponivel, int custo, boolean baralhoVazio) {
 		if (encerrada) {
@@ -43,10 +55,12 @@ public final class PrevisaoRumor {
 		return Disponibilidade.ok();
 	}
 
+	/** Investigações via ação {@code RASTREAR} são tratadas como rastreio de rumor. */
 	public static boolean investigaRastreando(String acaoRumor) {
 		return "RASTREAR".equalsIgnoreCase(acaoRumor == null ? "" : acaoRumor.trim());
 	}
 
+	/** Operação sugerida de investigação: {@code RASTREAR} ou {@code INVESTIGAR}. */
 	public static String operacaoInvestigacaoRumor(String acaoRumor) {
 		return investigaRastreando(acaoRumor) ? "RASTREAR" : "INVESTIGAR";
 	}

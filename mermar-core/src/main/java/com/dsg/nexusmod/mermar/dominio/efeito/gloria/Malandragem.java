@@ -15,11 +15,35 @@ import com.dsg.nexusmod.mermar.dominio.efeito.especialista.ImunidadeMalandragemE
 import com.dsg.nexusmod.mermar.dominio.efeito.especialista.RegistroEspecialistas;
 import com.dsg.nexusmod.mermar.dominio.json.ObjetoJson;
 
+/**
+ * Carta GLÓRIA {@code MALANDRAGEM}.
+ *
+ * <p>Exige que o jogador esteja em um porto. Rouba 5 ouros de outro jogador com
+ * ao menos 5 ouros que não esteja protegido por especialista com a capacidade
+ * {@code ImunidadeMalandragemEspecialista} (comissário de bordo). Sem alvos
+ * elegíveis, rejeita; um alvo aplica direto; vários alvos abrem escolha
+ * pendente. A transferência registra evento público {@code MALANDRAGEM},
+ * mensagem privada ao alvo e incrementa a versão do estado. Estratégia sem
+ * estado.</p>
+ */
 public enum Malandragem implements EfeitoGloria {
 	INSTANCIA;
 
 	private static final int OURO_MALANDRAGEM = 5;
 
+	/**
+	 * Valida o porto e a lista de alvos elegíveis, aplicando ou solicitando escolha.
+	 *
+	 * @param contexto  contrato de estado da partida
+	 * @param jogadorId jogador que ativou a carta
+	 * @param sequencia sequência da resolução
+	 * @param gloria    carta de glória avaliada
+	 * @return resultado com {@code escolhaPendente=true} quando há mais de um alvo;
+	 *         caso contrário, o resultado do roubo
+	 * @throws com.dsg.nexusmod.mermar.dominio.RegraJogoException com
+	 *         {@code COMANDO_INVALIDO} fora de porto ou {@code ALVO_INVALIDO} sem
+	 *         alvo elegível
+	 */
 	@Override
 	public ResultadoEfeitoGloria aplicar(ContextoEfeitoGloria contexto, String jogadorId, long sequencia,
 			Gloria gloria) {
@@ -51,6 +75,16 @@ public enum Malandragem implements EfeitoGloria {
 		return new ResultadoEfeitoGloria(true, "Escolha pendente: " + descricao, ObjetoJson.empty());
 	}
 
+	/**
+	 * Aplica o roubo ao alvo escolhido.
+	 *
+	 * @param contexto  contrato de estado da partida
+	 * @param jogadorId jogador que resolve a escolha
+	 * @param gloria    carta de glória em resolução
+	 * @param opcao     id do jogador escolhido como alvo
+	 * @param dados     dados auxiliares da escolha
+	 * @return detalhe textual do roubo ou da falha de validação
+	 */
 	@Override
 	public String aplicarEscolha(ContextoEfeitoGloria contexto, String jogadorId, Gloria gloria, String opcao,
 			DadosEscolhaGloria dados) {

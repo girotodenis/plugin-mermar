@@ -14,6 +14,7 @@ final class ProjecaoVisoesComuns {
 	private ProjecaoVisoesComuns() {
 	}
 
+	/** Converte a linha do tempo de eventos usando o JSON canônico de cada evento. */
 	static ListaJson eventosJsonArray(List<Partida.Evento> eventos) {
 		List<ValorJson> eventosJson = new ArrayList<>(eventos.size());
 		for (Partida.Evento evento : eventos) {
@@ -22,6 +23,7 @@ final class ProjecaoVisoesComuns {
 		return ListaJson.of(eventosJson.toArray(ValorJson[]::new));
 	}
 
+	/** Converte especialistas para o array JSON preservando a ordem da lista. */
 	static List<ValorJson> especialistasParaJson(List<Especialista> especialistas) {
 		List<ValorJson> valores = new ArrayList<>(especialistas.size());
 		for (Especialista especialista : especialistas) {

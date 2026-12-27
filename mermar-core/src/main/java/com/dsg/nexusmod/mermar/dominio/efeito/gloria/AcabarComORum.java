@@ -11,9 +11,32 @@ import com.dsg.nexusmod.mermar.dominio.efeito.ContextoEfeitoGloria;
 import com.dsg.nexusmod.mermar.dominio.efeito.ResultadoEfeitoGloria;
 import com.dsg.nexusmod.mermar.dominio.json.ObjetoJson;
 
+/**
+ * Carta GLÓRIA {@code ACABAR_COM_O_RUM}.
+ *
+ * <p>Executa um teste de Influência ({@code CARTA_GLORIA}) e converte falha em
+ * sucesso. Se o jogador possuir carga de rum, descarta uma carga {@code RUM} e
+ * sua carta de carga e sinaliza {@code manterCarta=true} para que o fluxo
+ * externo conserve a carta de glória; sem rum, aplica apenas o teste.</p>
+ *
+ * <p>Estratégia sem estado; regra em
+ * {@link #aplicar(ContextoEfeitoGloria, String, long, Gloria)}.</p>
+ */
 public enum AcabarComORum implements EfeitoGloria {
 	INSTANCIA;
 
+	/**
+	 * Executa o teste de Influência convertido em sucesso e, havendo carga de rum,
+	 * descarta a primeira carga {@code RUM} do jogador.
+	 *
+	 * @param contexto  contrato de estado da partida
+	 * @param jogadorId jogador que ativou a carta
+	 * @param sequencia sequência da resolução
+	 * @param gloria    carta de glória avaliada
+	 * @return resultado sem escolha pendente com {@code teste}, {@code convertido}
+	 *         e, quando houver rum descartado, {@code manterCarta} e
+	 *         {@code cargaDescartada}
+	 */
 	@Override
 	public ResultadoEfeitoGloria aplicar(ContextoEfeitoGloria contexto, String jogadorId, long sequencia,
 			Gloria gloria) {
@@ -26,6 +49,7 @@ public enum AcabarComORum implements EfeitoGloria {
 		Carga rum = contexto.cargaDe(jogadorId).stream()
 				.filter(carga -> "RUM".equalsIgnoreCase(carga.mercadoria()))
 				.findFirst().orElse(null);
+		// Descarta a carga de rum para manter a carta de glória (custo optativo do efeito).
 		if (rum != null) {
 			List<Carga> restantes = new ArrayList<>(contexto.cargaDe(jogadorId));
 			restantes.removeIf(carga -> carga.id().equals(rum.id()));

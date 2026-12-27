@@ -9,6 +9,16 @@ import com.dsg.nexusmod.mermar.dominio.TipoNavio;
 import com.dsg.nexusmod.mermar.dominio.efeito.ContextoEfeitoRumor;
 import com.dsg.nexusmod.mermar.dominio.efeito.ResultadoEfeitoRumor;
 
+/**
+ * Rumor "O estoque pirata": cria (ou reposiciona para a zona marítima do porto
+ * do local) o NPC "Alerta Pirata", que rastreia o jogador ao sair do porto,
+ * inclusive jogadores piratas. O {@code recompensaOuro} da carta é creditado
+ * automaticamente pelo fluxo de resolução.
+ *
+ * <p>Quando o NPC já existe, movê-lo registra o evento público
+ * {@code NPC_MOVIMENTO} e incrementa a versão da partida; na criação não há
+ * evento de movimento.</p>
+ */
 public enum OEstoquePirata implements EfeitoRumor {
 	INSTANCIA;
 

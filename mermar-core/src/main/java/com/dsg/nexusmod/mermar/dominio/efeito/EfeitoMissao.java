@@ -9,144 +9,443 @@ import com.dsg.nexusmod.mermar.dominio.Pericia;
 import com.dsg.nexusmod.mermar.dominio.TestePericia;
 import com.dsg.nexusmod.mermar.dominio.json.ObjetoJson;
 
+/**
+ * Estratégia de efeito da família MISSAO.
+ *
+ * <p>Cada implementação representa o comportamento específico de um código de
+ * missão (ex.: Carta Corsária, Postos Comerciais Holandeses) e responde por
+ * ganchos opcionais do ciclo de vida da missão: validação e recompensa de
+ * reivindicação, progresso em porto, conclusão no porto ou fora dele, prazo e
+ * interações com o ataque mercante e o combate de tripulação. Todas as
+ * implementações são sem estado e acessam o jogo apenas por
+ * {@link ContextoEfeitoMissao}.</p>
+ *
+ * <p>Os métodos são {@code default} com comportamento neutro (não alteram nada,
+ * retornam {@code Optional.empty()}/{@code false}/valores padrão), de modo que
+ * uma missão sem peculiaridades não precise sobrescrever nenhum gancho. Para
+ * rejeitar uma ação, a estratégia lança a exceção devolvida por
+ * {@link ContextoEfeitoMissao#rejeitar(String, long, String, String)}.</p>
+ */
 public interface EfeitoMissao extends RegistroEfeitos.EstrategiaEfeito {
 
+	/**
+	 * Resultado de um passo de progresso de missão em um porto (ex.: estabelecer
+	 * um posto).
+	 *
+	 * @param teste teste de perícia executado para o progresso
+	 * @param ouroRecebido ouro concedido neste passo
+	 * @param postosEstabelecidos quantidade de postos já estabelecidos
+	 * @param postosNecessarios quantidade de postos exigida para concluir
+	 */
 	record ResultadoProgresso(TestePericia teste, int ouroRecebido, int postosEstabelecidos,
 			int postosNecessarios) {
 	}
 
+	/**
+	 * Recompensa personalizada devolvida na conclusão da missão.
+	 *
+	 * @param ouro valor da recompensa em ouro
+	 * @param nacao nação beneficiada, ou {@code null} quando a recompensa base já
+	 * cobre a conclusão
+	 */
 	record RecompensaConclusao(int ouro, Nacao nacao) {
 	}
 
+	/**
+	 * Teste de perícia que compõe a sequência de testes de conclusão da missão.
+	 *
+	 * @param pericia perícia a testar
+	 * @param chaveJson chave usada para gravar o resultado do teste no JSON da
+	 * conclusão
+	 */
 	record TesteSequenciaConclusao(Pericia pericia, String chaveJson) {
 	}
 
+	/**
+	 * Ajuste de preço/ganho na venda de carga relacionada à missão.
+	 *
+	 * @param substituiPreco {@code true} quando o valor substitui o preço da
+	 * venda; {@code false} quando é um bônus somado
+	 * @param valor valor em ouro do ajuste
+	 */
 	record AjusteVenda(boolean substituiPreco, int valor) {
 	}
 
+	/**
+	 * Resultado do bônus obtido pela derrota de um mercador francês.
+	 *
+	 * @param bonus ouro concedido pelo evento
+	 * @param eventos quantidade de eventos contabilizados até o momento
+	 * @param concluir indica se a missão deve ser concluída
+	 */
 	record ResultadoBonusEvento(int bonus, int eventos, boolean concluir) {
 	}
 
+	/**
+	 * Benefício de compra de modificação concedido por uma missão ativa.
+	 *
+	 * @param custo custo da modificação com o benefício aplicado
+	 * @param rotulo código/identificador do benefício exibido ao jogador
+	 */
 	record BeneficioCompraModificacao(int custo, String rotulo) {
 	}
 
+	/**
+	 * Verifica se a missão ativa do jogador concede benefício na compra de
+	 * modificações (ex.: custo reduzido).
+	 *
+	 * @param contexto contexto de efeitos da partida
+	 * @param jogadorId jogador que está comprando a modificação
+	 * @return benefício aplicável, ou vazio se a missão não interfere na compra
+	 */
 	default Optional<BeneficioCompraModificacao> beneficioCompraModificacao(ContextoEfeitoMissao contexto,
 			String jogadorId) {
 		return Optional.empty();
 	}
 
+	/**
+	 * Valida a conclusão da missão antes de aplicar recompensas; a implementação
+	 * padrão não faz nada.
+	 *
+	 * @param contexto contexto de efeitos da partida
+	 * @param jogadorId jogador concluindo a missão
+	 * @param missao missão em conclusão
+	 */
 	default void validarConclusao(ContextoEfeitoMissao contexto, String jogadorId, Missao missao) {
 	}
 
+	/**
+	 * Aplica o efeito de conclusão da missão; a implementação padrão considera a
+	 * conclusão aplicada e sem bloqueio de placeholder.
+	 *
+	 * @param contexto contexto de efeitos da partida
+	 * @param jogadorId jogador concluindo a missão
+	 * @param missao missão em conclusão
+	 * @return resultado da aplicação
+	 */
 	default ResultadoEfeito concluir(ContextoEfeitoMissao contexto, String jogadorId, Missao missao) {
 		return new ResultadoEfeito(true, false, "");
 	}
 
+	/**
+	 * Valida uma reivindicação (aceite) de missão, podendo rejeitá-la lançando a
+	 * exceção de {@link ContextoEfeitoMissao#rejeitar(String, long, String, String)}.
+	 * A implementação padrão não faz nada.
+	 *
+	 * @param contexto contexto de efeitos da partida
+	 * @param jogadorId jogador reivindicando a missão
+	 * @param sequencia número de sequência do comando para validação otimista
+	 * @param missaoId identificador da missão reivindicada
+	 * @param missao missão reivindicada
+	 */
 	default void validarReivindicacao(ContextoEfeitoMissao contexto, String jogadorId, long sequencia,
 			String missaoId, Missao missao) {
 	}
 
+	/**
+	 * Cobra o seguro de reivindicação da missão, se houver.
+	 *
+	 * @param contexto contexto de efeitos da partida
+	 * @param jogadorId jogador reivindicando a missão
+	 * @param missao missão reivindicada
+	 * @return valor em ouro debitado (0 quando não há seguro)
+	 */
 	default int pagarSeguroReivindicacao(ContextoEfeitoMissao contexto, String jogadorId, Missao missao) {
 		return 0;
 	}
 
+	/**
+	 * Executa o passo de progresso da missão em um porto.
+	 *
+	 * @param contexto contexto de efeitos da partida
+	 * @param jogadorId jogador executando o progresso
+	 * @param sequencia número de sequência do comando para validação otimista
+	 * @param missao missão em andamento
+	 * @param portoId porto onde o progresso ocorre
+	 * @return resultado do progresso, ou vazio se a missão não tem progresso neste
+	 * porto
+	 */
 	default Optional<ResultadoProgresso> progresso(ContextoEfeitoMissao contexto, String jogadorId,
 			long sequencia, Missao missao, String portoId) {
 		return Optional.empty();
 	}
 
+	/**
+	 * Decide se um teste de rastreio de pirata conclui a missão.
+	 *
+	 * @param contexto contexto de efeitos da partida
+	 * @param jogadorId jogador que rastreou
+	 * @param missao missão em andamento
+	 * @param sucesso indica se o teste de rastreio teve sucesso
+	 * @param alvoJogador indica se o alvo rastreado é um jogador
+	 * @param alvoId identificador do alvo rastreado
+	 * @return {@code true} se o resultado do rastreio conclui a missão
+	 */
 	default boolean concluiRastreioPirata(ContextoEfeitoMissao contexto, String jogadorId, Missao missao,
 			boolean sucesso, boolean alvoJogador, String alvoId) {
 		return false;
 	}
 
+	/**
+	 * Permite concluir a missão por rastreio mesmo sem estar na zona de conclusão
+	 * definida.
+	 *
+	 * @return {@code true} quando o rastreio dispensa a zona de conclusão
+	 */
 	default boolean permiteRastreioSemZonaConclusao() {
 		return false;
 	}
 
+	/**
+	 * Indica se a recompensa da ação de ataque mercante deve ser suspensa enquanto
+	 * esta missão está ativa.
+	 *
+	 * @param contexto contexto de efeitos da partida
+	 * @param jogadorId jogador com a missão ativa
+	 * @param missao missão em andamento
+	 * @return {@code true} para suspender a recompensa automática do ataque
+	 */
 	default boolean suspendeRecompensaAcaoAtaqueMercante(ContextoEfeitoMissao contexto, String jogadorId,
 			Missao missao) {
 		return false;
 	}
 
+	/**
+	 * Indica se a glória da saqueação no ataque mercante deve ser suspensa
+	 * enquanto esta missão está ativa.
+	 *
+	 * @param contexto contexto de efeitos da partida
+	 * @param jogadorId jogador com a missão ativa
+	 * @param missao missão em andamento
+	 * @return {@code true} para suspender a glória do saque no ataque
+	 */
 	default boolean suspendeGloriaSaqueAtaqueMercante(ContextoEfeitoMissao contexto, String jogadorId,
 			Missao missao) {
 		return false;
 	}
 
+	/**
+	 * Calcula o bônus de ouro aplicável quando o jogador ataca um mercador de
+	 * determinada nacionalidade durante a missão.
+	 *
+	 * @param contexto contexto de efeitos da partida
+	 * @param jogadorId jogador atacando
+	 * @param missao missão em andamento
+	 * @param nacionalidade nacionalidade do mercador atacado
+	 * @return bônus em ouro (0 quando não se aplica)
+	 */
 	default int bonusAtaqueMercante(ContextoEfeitoMissao contexto, String jogadorId, Missao missao,
 			Nacao nacionalidade) {
 		return 0;
 	}
 
+	/**
+	 * Indica se o ataque a um mercador da nacionalidade informada conta como
+	 * evento de progresso da missão.
+	 *
+	 * @param contexto contexto de efeitos da partida
+	 * @param jogadorId jogador atacando
+	 * @param missao missão em andamento
+	 * @param nacionalidade nacionalidade do mercador atacado
+	 * @return {@code true} se o ataque conta evento para a missão
+	 */
 	default boolean contaEventoAtaqueMercante(ContextoEfeitoMissao contexto, String jogadorId, Missao missao,
 			Nacao nacionalidade) {
 		return false;
 	}
 
+	/**
+	 * Ajusta o preço ou o ganho na venda de uma carga ligada à missão.
+	 *
+	 * @param contexto contexto de efeitos da partida
+	 * @param jogadorId jogador vendendo
+	 * @param missao missão em andamento
+	 * @param portoId porto da venda
+	 * @param mercadoria tipo de mercadoria vendida
+	 * @param cargaId identificador da carga vendida
+	 * @return ajuste de venda, ou vazio se a missão não interfere
+	 */
 	default Optional<AjusteVenda> ajusteVenda(ContextoEfeitoMissao contexto, String jogadorId, Missao missao,
 			String portoId, String mercadoria, String cargaId) {
 		return Optional.empty();
 	}
 
+	/**
+	 * Gancho chamado quando o jogador vence um combate de tripulação enquanto
+	 * cumpre a missão (ex.: perda de recompensa de nação).
+	 *
+	 * @param contexto contexto de efeitos da partida
+	 * @param jogadorId jogador vencedor
+	 * @param missao missão em andamento
+	 */
 	default void aoVencerCombateTripulacao(ContextoEfeitoMissao contexto, String jogadorId, Missao missao) {
 	}
 
+	/**
+	 * Aplica bônus/progresso pela derrota de um mercador francês.
+	 *
+	 * @param contexto contexto de efeitos da partida
+	 * @param jogadorId jogador que derrotou o mercador
+	 * @param missao missão em andamento
+	 * @param motivo descrição do evento para registro
+	 * @return resultado do bônus, ou vazio se não se aplica
+	 */
 	default Optional<ResultadoBonusEvento> bonusPorDerrotaMercadorFrances(ContextoEfeitoMissao contexto,
 			String jogadorId, Missao missao, String motivo) {
 		return Optional.empty();
 	}
 
+	/**
+	 * Valida regras próprias de conclusão no porto indicado; retorna {@code true}
+	 * quando a missão assume a validação e dispensa a validação padrão.
+	 *
+	 * @param contexto contexto de efeitos da partida
+	 * @param jogadorId jogador concluindo
+	 * @param sequencia número de sequência do comando para validação otimista
+	 * @param missaoId identificador da missão
+	 * @param missao missão em conclusão
+	 * @param portoId porto de conclusão
+	 * @return {@code true} se a estratégia tratou a validação do porto
+	 */
 	default boolean validarPortoConclusaoProprio(ContextoEfeitoMissao contexto, String jogadorId,
 			long sequencia, String missaoId, Missao missao, String portoId) {
 		return false;
 	}
 
+	/**
+	 * Valida a conclusão da missão no porto informado, podendo rejeitá-la; a
+	 * implementação padrão não faz nada.
+	 *
+	 * @param contexto contexto de efeitos da partida
+	 * @param jogadorId jogador concluindo
+	 * @param sequencia número de sequência do comando para validação otimista
+	 * @param missaoId identificador da missão
+	 * @param missao missão em conclusão
+	 * @param portoId porto de conclusão
+	 */
 	default void validarConclusaoPorto(ContextoEfeitoMissao contexto, String jogadorId, long sequencia,
 			String missaoId, Missao missao, String portoId) {
 	}
 
+	/**
+	 * Permite concluir a missão fora de porto, a partir de um teste de perícia.
+	 *
+	 * @return {@code true} quando a conclusão fora do porto é permitida
+	 */
 	default boolean concluirForaDoPorto() {
 		return false;
 	}
 
+	/**
+	 * Aplica o efeito de recompensa após o teste bem-sucedido de conclusão fora do
+	 * porto.
+	 *
+	 * @param contexto contexto de efeitos da partida
+	 * @param jogadorId jogador concluindo
+	 * @param missao missão em conclusão
+	 * @return nação a registrar na conclusão, ou {@code null} se não houver
+	 */
 	default Nacao aposTesteConclusaoForaDoPorto(ContextoEfeitoMissao contexto, String jogadorId,
 			Missao missao) {
 		return null;
 	}
 
+	/**
+	 * Executa a ação final da conclusão fora do porto (ex.: ativar benefício de
+	 * missão).
+	 *
+	 * @param contexto contexto de efeitos da partida
+	 * @param jogadorId jogador concluindo
+	 * @param missao missão em conclusão
+	 * @return código/benefício ativado, ou string vazia
+	 */
 	default String aoConcluirConclusaoForaDoPorto(ContextoEfeitoMissao contexto, String jogadorId,
 			Missao missao) {
 		return "";
 	}
 
+	/**
+	 * Sequência de testes de perícia executada para concluir a missão. A
+	 * implementação padrão retorna lista vazia.
+	 *
+	 * @return testes de conclusão, na ordem de execução
+	 */
 	default List<TesteSequenciaConclusao> testesSequenciaConclusao() {
 		return List.of();
 	}
 
+	/**
+	 * Calcula a recompensa da conclusão da missão no porto informado.
+	 *
+	 * @param contexto contexto de efeitos da partida
+	 * @param jogadorId jogador concluindo
+	 * @param missao missão em conclusão
+	 * @param portoId porto de conclusão
+	 * @param ouroBase ouro base configurado na missão
+	 * @return recompensa a aplicar
+	 */
 	default RecompensaConclusao recompensaConclusao(ContextoEfeitoMissao contexto, String jogadorId,
 			Missao missao, String portoId, int ouroBase) {
 		return new RecompensaConclusao(ouroBase, null);
 	}
 
+	/**
+	 * Acrescenta campos específicos da missão ao JSON da conclusão.
+	 *
+	 * @param builder builder do objeto JSON de conclusão
+	 * @param missao missão em conclusão
+	 */
 	default void camposConclusaoMissao(ObjetoJson.Builder builder, Missao missao) {
 	}
 
+	/**
+	 * Indica se a missão expõe detalhes privados adicionais na visão do jogador.
+	 *
+	 * @return {@code true} quando há detalhes calculados por
+	 * {@link #detalhesPrivadosMissao}
+	 */
 	default boolean possuiDetalhesPrivadosMissao() {
 		return false;
 	}
 
+	/**
+	 * Preenche os detalhes privados da missão na visão do jogador.
+	 *
+	 * @param contexto contexto de efeitos da partida
+	 * @param jogadorId dono da missão
+	 * @param missao missão consultada
+	 * @param builder builder do objeto JSON de detalhes
+	 */
 	default void detalhesPrivadosMissao(ContextoEfeitoMissao contexto, String jogadorId, Missao missao,
 			ObjetoJson.Builder builder) {
 	}
 
+	/**
+	 * Nação associada a uma carta de corso, quando a estratégia representa uma
+	 * delas.
+	 *
+	 * @return nação corsária, ou {@code null} quando não é carta de corso
+	 */
 	default Nacao nacaoCorsaria() {
 		return null;
 	}
 
+	/**
+	 * Gancho chamado quando o prazo da missão expira.
+	 *
+	 * @param contexto contexto de efeitos da partida
+	 * @param jogadorId jogador dono da missão
+	 * @param missao missão expirada
+	 */
 	default void aoExpirarPrazo(ContextoEfeitoMissao contexto, String jogadorId, Missao missao) {
 	}
 
+	/**
+	 * Indica se a missão permite acionar o rumor "Um empregador desesperado" ao
+	 * concluir. A implementação padrão permite.
+	 *
+	 * @return {@code true} quando o gatilho do rumor é permitido
+	 */
 	default boolean permiteAcionarEmpregadorDesesperado() {
 		return true;
 	}

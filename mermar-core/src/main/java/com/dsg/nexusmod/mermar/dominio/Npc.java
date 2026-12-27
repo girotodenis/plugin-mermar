@@ -24,6 +24,10 @@ public final class Npc {
 	private TipoNavio embarcacao;
 	private String zonaId;
 
+	/**
+	 * Cria o NPC validando as combinações permitidas: naval exige nação conhecida
+	 * e fragata/man-of-war; pirata exige escuna ou fragata.
+	 */
 	public Npc(String id, String capitao, CategoriaNpc categoria, Nacao nacao, TipoNavio embarcacao,
 			Pericias pericias, String zonaId, boolean placeholder) {
 		if (id == null || id.isBlank()) {
@@ -90,10 +94,12 @@ public final class Npc {
 		return placeholder;
 	}
 
+	/** Chave canônica do NPC (naval por nação; pirata por embarcação). */
 	public String chave() {
 		return AtivacaoNpc.chaveNpc(categoria, nacao, embarcacao);
 	}
 
+	/** Move o NPC para a zona de destino (normalizada com trim). */
 	public void moverPara(String novaZonaId) {
 		if (novaZonaId == null || novaZonaId.isBlank()) {
 			throw new IllegalArgumentException("Zona de destino do NPC é obrigatória");
@@ -101,15 +107,18 @@ public final class Npc {
 		zonaId = novaZonaId.trim();
 	}
 
+	/** Altera a embarcação do NPC (ex.: mudança de fragata para man-of-war em guerra). */
 	public void definirEmbarcacao(TipoNavio novaEmbarcacao) {
 		Objects.requireNonNull(novaEmbarcacao, "embarcação do NPC é obrigatória");
 		embarcacao = novaEmbarcacao;
 	}
 
+	/** Dano acumulado no local de impacto (0 quando ausente ou {@code null}). */
 	public int dano(LocalImpacto local) {
 		return local == null ? 0 : danos.getOrDefault(local, 0);
 	}
 
+	/** Acumula dano no local de impacto; valores não positivos são ignorados. */
 	public void aplicarDano(LocalImpacto local, int pontos) {
 		Objects.requireNonNull(local, "local de impacto é obrigatório");
 		if (pontos <= 0) {
@@ -118,6 +127,7 @@ public final class Npc {
 		danos.merge(local, pontos, Integer::sum);
 	}
 
+	/** Remove todos os danos do NPC (reparo completo). */
 	public void restaurarDanos() {
 		danos.clear();
 	}
@@ -127,14 +137,17 @@ public final class Npc {
 		return NaviosIniciais.criarDoTipo("NPC-" + id, embarcacao);
 	}
 
+	/** Canhões atuais: base do tipo menos o dano em #CANHOES, saturado em zero. */
 	public int canhoesAtuais() {
 		return Math.max(0, navioBase().canhoes() - dano(LocalImpacto.CANHOES));
 	}
 
+	/** Tripulação atual: base do tipo menos o dano em #TRIPULACAO, saturada em zero. */
 	public int tripulacaoAtual() {
 		return Math.max(0, navioBase().tripulacao() - dano(LocalImpacto.TRIPULACAO));
 	}
 
+	/** Serializa o NPC com atributos, zona, perícias e danos acumulados. */
 	public ObjetoJson paraJson() {
 		ObjetoJson.Builder danosJson = ObjetoJson.builder();
 		for (Map.Entry<LocalImpacto, Integer> entrada : danos.entrySet()) {
@@ -156,6 +169,7 @@ public final class Npc {
 				.build();
 	}
 
+	/** Cópia independente do NPC, incluindo os danos acumulados (snapshot seguro). */
 	public Npc copia() {
 		Npc copia = new Npc(id, capitao, categoria, nacao, embarcacao, pericias, zonaId, placeholder);
 		for (LocalImpacto local : LocalImpacto.values()) {

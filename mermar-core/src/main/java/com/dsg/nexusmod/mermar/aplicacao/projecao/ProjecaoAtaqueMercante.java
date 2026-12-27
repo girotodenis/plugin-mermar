@@ -14,12 +14,20 @@ import com.dsg.nexusmod.mermar.dominio.json.ListaJson;
 import com.dsg.nexusmod.mermar.dominio.json.ObjetoJson;
 import com.dsg.nexusmod.mermar.dominio.json.ValorJson;
 
-/** Projeta o estado do ataque mercante compartilhado pela visão pública e privada. */
+/**
+ * Projeta o estado do ataque mercante compartilhado pela visão pública e
+ * privada. Mantém as mesmas chaves do JSON consumido pela interface
+ * ({@code jogador}, {@code zona}, {@code ficha}, {@code nacionalidade},
+ * {@code sucessosRestantes}, {@code falhasRestantes}, {@code impactosCancelados},
+ * {@code fugasCanceladas} e {@code cartas}). Por ser compartilhado, não inclui
+ * dados secretos de outros jogadores além do que a visão de origem expõe.
+ */
 final class ProjecaoAtaqueMercante {
 
 	private ProjecaoAtaqueMercante() {
 	}
 
+	/** Serializa o ataque mercante; chaves de impacto usam minúscula. */
 	static ObjetoJson ataqueMercanteJson(Partida.AcessoVisao acesso,
 			Partida.AcessoVisao.AtaqueMercanteVisao ataqueMercante) {
 		List<ValorJson> cartas = new ArrayList<>(ataqueMercante.cartas().size());

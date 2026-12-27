@@ -12,7 +12,15 @@ import com.dsg.nexusmod.mermar.dominio.VisaoPublica;
 import com.dsg.nexusmod.mermar.dominio.json.ObjetoJson;
 import com.dsg.nexusmod.mermar.dominio.valor.JogadorId;
 
-/** Projeta o documento autorizado de um jogador a partir das visões pública e privada. */
+/**
+ * Projeta o documento autorizado de um jogador a partir das visões pública e
+ * privada. Ordem de montagem: pública → privada do próprio jogador →
+ * preparação (quando existir), combinando no documento final os blocos
+ * {@code visaoPublica}, {@code visaoPrivada}, {@code privado} e
+ * {@code preparacao}. O documento nunca incorpora a visão privada de outro
+ * jogador: a decisão pendente só é detalhada para o próprio responsável; para
+ * os demais é exposta apenas a quem aguarda ({@code aguardandoJogador}).
+ */
 public final class ProjecaoVisaoJogador {
 
 	private final ProjecaoVisaoPublica projecaoVisaoPublica;
@@ -36,6 +44,11 @@ public final class ProjecaoVisaoJogador {
 		return visaoJogador(acesso, jogadorId.value());
 	}
 
+	/**
+	 * Monta a visão completa do jogador; {@code jogadorId} vazio produz visão
+	 * sem dados privados. O estado {@code estado} é {@code ENCERRADA} ou
+	 * {@code EM_ANDAMENTO}.
+	 */
 	public VisaoJogador visaoJogador(Partida.AcessoVisao acesso, String jogadorId) {
 		Objects.requireNonNull(acesso, "acesso à visão da partida é obrigatório");
 		VisaoPublica publica = projecaoVisaoPublica.visaoPublica(acesso, jogadorId);
@@ -62,6 +75,7 @@ public final class ProjecaoVisaoJogador {
 				decisaoPropria = decisaoAtual;
 				builder.put("decisaoPendente", decisaoAtual.paraJson());
 			} else {
+				// Só identifica quem está decidindo; o conteúdo da decisão permanece privado.
 				aguardando = decisaoAtual.jogadorId();
 				builder.put("aguardandoJogador", aguardando);
 			}

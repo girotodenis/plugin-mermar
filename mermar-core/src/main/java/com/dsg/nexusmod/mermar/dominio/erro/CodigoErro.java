@@ -31,6 +31,12 @@ public enum CodigoErro {
 		this.codigo = codigo;
 	}
 
+	/**
+	 * Código textual estável entregue aos consumidores; reutiliza o valor da
+	 * constante homônima de {@link RegraJogoException}.
+	 *
+	 * @return código textual do erro de domínio
+	 */
 	public String codigo() {
 		return codigo;
 	}

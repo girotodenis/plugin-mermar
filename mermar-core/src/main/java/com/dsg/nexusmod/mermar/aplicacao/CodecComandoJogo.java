@@ -15,12 +15,31 @@ import com.dsg.nexusmod.mermar.dominio.json.ObjetoJson;
  * aliases, campos opcionais e extensões); os campos de ID/valor são expostos
  * como Value Objects pelos acessores tipados de {@link ComandoJogo}, que
  * convertem apenas valores presentes e válidos sem alterar a validação atual.
+ *
+ * <p>Tolera apenas os aliases históricos do protocolo: {@code DECLARAR} e
+ * {@code DECLARAR_META} caem em {@link ComandoJogo.DeclararVitoria}, e
+ * {@code ENTERRAR} e {@code ENTERRAR_OURO} caem em
+ * {@link ComandoJogo.EnterrarOuroDireto}. Atividades de porto são despachadas
+ * por {@code atividade}/{@code servico}/{@code operacao}; o documento original
+ * é preservado na intenção tipada e devolvido integralmente na codificação. A
+ * validação de regra continua no agregado {@link Partida} — aqui só se escolhe
+ * o tipo de comando, sem rejeitar campos ausentes.</p>
  */
 public final class CodecComandoJogo {
 
 	private CodecComandoJogo() {
 	}
 
+	/**
+	 * Decodifica o documento de comando na intenção tipada correspondente.
+	 * Ações não reconhecidas não falham: viram {@link ComandoJogo.Desconhecida}
+	 * (ou {@link ComandoJogo.AcaoPortoDesconhecida} quando a atividade de porto
+	 * é desconhecida), deixando a rejeição para o domínio.
+	 *
+	 * @param documento documento JSON de entrada; não pode ser {@code null}
+	 * @return intenção tipada preservando o documento original
+	 * @throws NullPointerException se {@code documento} for {@code null}
+	 */
 	public static ComandoJogo decodificar(ObjetoJson documento) {
 		Objects.requireNonNull(documento, "documento do comando é obrigatório");
 		String acao = normalizar(documento.getString("acao").orElse(""));
@@ -82,7 +101,13 @@ public final class CodecComandoJogo {
 		return new ComandoJogo.Desconhecida(documento);
 	}
 
-	/** Devolve o mesmo documento, sem normalizar aliases nem omitir campos. */
+	/**
+	 * Devolve o mesmo documento, sem normalizar aliases nem omitir campos.
+	 *
+	 * @param comando intenção tipada já decodificada ou construída
+	 * @return cópia defensiva do documento JSON original
+	 * @throws NullPointerException se {@code comando} for {@code null}
+	 */
 	public static ObjetoJson codificar(ComandoJogo comando) {
 		return Objects.requireNonNull(comando, "intenção é obrigatória").documento().copia();
 	}
@@ -96,6 +121,7 @@ public final class CodecComandoJogo {
 			return new ComandoJogo.Vender(documento);
 		}
 		if (atividade.equals(AcaoPorto.ATIVIDADE_COMPRAR)) {
+			// Presença de "cargas" distingue confirmar compra de apenas consultar a oferta.
 			return documento.contains("cargas")
 					? new ComandoJogo.Comprar(documento)
 					: new ComandoJogo.ConsultarOfertaCompra(documento);
@@ -105,6 +131,7 @@ public final class CodecComandoJogo {
 				return new ComandoJogo.ComprarNavio(documento);
 			}
 			if (servico.equals(AcaoPorto.SERVICO_REPARAR)) {
+				// "local" indica reparo pontual; sua ausência indica reparo completo.
 				return documento.contains("local")
 						? new ComandoJogo.Reparar(documento)
 						: new ComandoJogo.ReparoCompleto(documento);
@@ -155,6 +182,7 @@ public final class CodecComandoJogo {
 		if (atividade.equals(AcaoPorto.ATIVIDADE_ESPECIALISTA)) {
 			return new ComandoJogo.ContratarEspecialista(documento);
 		}
+		// Aliases históricos da atividade de enterrar ouro no porto.
 		if (atividade.equals(AcaoPorto.ATIVIDADE_ENTERRAR_OURO) || atividade.equals("ENTERRAR")
 				|| atividade.equals("ENTERRAR_OURO_NO_PORTO")) {
 			return new ComandoJogo.EnterrarOuro(documento);

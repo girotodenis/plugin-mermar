@@ -29,15 +29,32 @@ public final class HarnessModoTeste {
 	private final ModoTeste modoTeste;
 	private final PortaModoTeste porta;
 
+	/**
+	 * Cria o harness ligado à política de modo teste e à porta do agregado.
+	 *
+	 * @param modoTeste política explícita do modo teste, obrigatória
+	 * @param porta ponte de leitura/mutação do agregado, obrigatória
+	 * @throws NullPointerException se algum argumento for nulo
+	 */
 	public HarnessModoTeste(ModoTeste modoTeste, PortaModoTeste porta) {
 		this.modoTeste = Objects.requireNonNull(modoTeste, "modo teste é obrigatório");
 		this.porta = Objects.requireNonNull(porta, "porta do modo teste é obrigatória");
 	}
 
+	/**
+	 * Indica se o modo teste está ativo.
+	 *
+	 * @return {@code true} quando as ações de teste são permitidas
+	 */
 	public boolean ativo() {
 		return modoTeste.ativo();
 	}
 
+	/**
+	 * Liga ou desliga o modo teste.
+	 *
+	 * @param ativo novo estado do flag
+	 */
 	public void definir(boolean ativo) {
 		modoTeste.definir(ativo);
 	}
@@ -49,6 +66,8 @@ public final class HarnessModoTeste {
 	public void prepararSelecaoEvento(Rodada nova) {
 		List<Carta> disponiveis = porta.cartasEventoDisponiveis();
 		if (disponiveis.isEmpty()) {
+			// Baralho de evento esgotado: mantém a etapa "sem_carta" e encerra a
+			// partida pelo mesmo motivo do fluxo normal.
 			nova.registrarEtapa(Rodada.Etapa.COMPRAR_EVENTO, "sem_carta");
 			porta.finalizarPorEncerramentoImediato(EncerramentoImediato.MOTIVO_SEM_EVENTO);
 			return;
@@ -56,6 +75,20 @@ public final class HarnessModoTeste {
 		porta.definirSelecaoEventoPendente(disponiveis);
 	}
 
+	/**
+	 * Executa o comando de escolha manual do evento da rodada. Exige modo teste
+	 * ativo, autoria do anfitrião, seleção pendente e que a carta escolhida
+	 * (campo {@code evento}, com alias {@code carta}) ainda esteja disponível;
+	 * inicia o evento e registra evento, mensagem/resultado JSON e nova versão.
+	 *
+	 * @param jogadorId jogador autor do comando
+	 * @param sequencia sequência do comando no diário
+	 * @param comando documento JSON com o evento escolhido
+	 * @return documento JSON de resultado do comando
+	 * @throws RegraJogoException quando o modo está inativo, o autor não é o
+	 *                             anfitrião, não há seleção pendente ou a carta
+	 *                             é inválida/indisponível
+	 */
 	public ObjetoJson escolherEvento(String jogadorId, long sequencia, ObjetoJson comando) {
 		modoTeste.exigirAtivo(() -> porta.rejeitar(jogadorId, sequencia, RegraJogoException.COMANDO_INVALIDO,
 				"A escolha manual de evento só está disponível no modo teste"));
@@ -69,6 +102,7 @@ public final class HarnessModoTeste {
 		}
 		String eventoId = textoObrigatorio(comando, "evento");
 		if (eventoId == null) {
+			// Alias histórico aceito pela borda: "carta" quando "evento" está ausente.
 			eventoId = textoObrigatorio(comando, "carta");
 		}
 		if (eventoId == null) {
@@ -108,6 +142,22 @@ public final class HarnessModoTeste {
 		return resultado;
 	}
 
+	/**
+	 * Executa o comando de adicionar recurso ao inventário do jogador. Exige
+	 * modo teste ativo e partida em andamento; aceita {@code tipo=OURO} com
+	 * {@code quantidade} positiva e sem estouro, ou {@code tipo=CARGA} com
+	 * {@code carta} disponível e espaço livre no porão (senão
+	 * {@code COMPRA_INVALIDA}). Registra evento, mensagem privada, resultado JSON
+	 * e nova versão.
+	 *
+	 * @param jogadorId jogador autor/destinatário do recurso
+	 * @param sequencia sequência do comando no diário
+	 * @param comando documento JSON com {@code tipo} e demais campos
+	 * @return documento JSON de resultado do comando
+	 * @throws RegraJogoException quando o modo está inativo, sem partida em
+	 *                             andamento, tipo inválido, quantidade inválida,
+	 *                             porão sem espaço ou carta indisponível
+	 */
 	public ObjetoJson adicionarRecurso(String jogadorId, long sequencia, ObjetoJson comando) {
 		modoTeste.exigirAtivo(() -> porta.rejeitar(jogadorId, sequencia, RegraJogoException.COMANDO_INVALIDO,
 				"Adicionar recursos só está disponível no modo teste"));
@@ -120,6 +170,8 @@ public final class HarnessModoTeste {
 		if ("OURO".equals(tipo)) {
 			int quantidade;
 			try {
+				// intValueExact + saldo > 0 + addExact: rejeita fração, zero/negativo e
+				// estouro de int como comando inválido, sem alterar o saldo.
 				quantidade = comando.getNumber("quantidade").orElse(BigDecimal.ZERO).intValueExact();
 				if (quantidade <= 0) {
 					throw new ArithmeticException();
@@ -162,6 +214,24 @@ public final class HarnessModoTeste {
 		return resultado;
 	}
 
+	/**
+	 * Executa o comando de adicionar carta ao inventário de um jogador. Exige
+	 * modo teste ativo, partida em andamento e tipo restrito a {@code MISSAO},
+	 * {@code GLORIA} ou {@code RUMOR}; a carta (campo {@code carta}, alias
+	 * {@code cartaId}) precisa existir no catálogo e o alvo (campo {@code jogador},
+	 * padrão é o autor) precisa pertencer à partida. Somente o anfitrião pode
+	 * adicionar cartas ao inventário de outro jogador; glória repetida é rejeitada
+	 * com {@code COMANDO_INVALIDO} e rumor repetido com {@code RUMOR_INVALIDO}.
+	 * Registra evento, mensagem privada para o alvo, resultado JSON e nova versão.
+	 *
+	 * @param jogadorId jogador autor do comando
+	 * @param sequencia sequência do comando no diário
+	 * @param comando documento JSON com {@code tipo}, carta e alvo opcional
+	 * @return documento JSON de resultado do comando
+	 * @throws RegraJogoException quando o modo está inativo, sem partida em
+	 *                             andamento, tipo/carta inválidos, autor sem
+	 *                             permissão para o alvo ou carta repetida
+	 */
 	public ObjetoJson adicionarCarta(String jogadorId, long sequencia, ObjetoJson comando) {
 		modoTeste.exigirAtivo(() -> porta.rejeitar(jogadorId, sequencia, RegraJogoException.COMANDO_INVALIDO,
 				"Adicionar cartas ao inventário só está disponível no modo teste"));
@@ -177,12 +247,15 @@ public final class HarnessModoTeste {
 			throw porta.rejeitar(jogadorId, sequencia, RegraJogoException.COMANDO_INVALIDO,
 					"Tipo de carta inválido para o modo teste: " + tipoTexto);
 		}
+		// Apenas categorias de inventário do jogador; carga/evento/modificação/navio
+		// não podem ser adicionadas por este comando.
 		if (tipo != TipoCarta.MISSAO && tipo != TipoCarta.GLORIA && tipo != TipoCarta.RUMOR) {
 			throw porta.rejeitar(jogadorId, sequencia, RegraJogoException.COMANDO_INVALIDO,
 					"Tipo de carta não permitido no modo teste: " + tipo.name());
 		}
 		String cartaId = textoObrigatorio(comando, "carta");
 		if (cartaId == null) {
+			// Alias aceito pela borda: "cartaId" quando "carta" está ausente.
 			cartaId = textoObrigatorio(comando, "cartaId");
 		}
 		if (cartaId == null) {
@@ -241,6 +314,8 @@ public final class HarnessModoTeste {
 		return resultado;
 	}
 
+	// Leitura tolerante de campo textual obrigatório: documento nulo, ausência,
+	// tipo divergente, texto em branco ou só espaços devolvem null.
 	private static String textoObrigatorio(ObjetoJson objeto, String chave) {
 		if (objeto == null) {
 			return null;

@@ -39,6 +39,10 @@ public final class ArmasEspeciais {
 			return descricao;
 		}
 
+		/**
+		 * Local de impacto para onde os sucessos são redirecionados após a rolagem
+		 * de localizações; {@code null} quando o tipo não redireciona (ganchos).
+		 */
 		public LocalImpacto localRedirecionado() {
 			return switch (this) {
 				case GANCHOS -> null;
@@ -59,6 +63,13 @@ public final class ArmasEspeciais {
 		return classificarDetalhes(carta.detalhes());
 	}
 
+	/**
+	 * Classifica o tipo da arma a partir dos detalhes da carta, priorizando o
+	 * campo estruturado {@code tipoArma} e caindo para o código do efeito.
+	 *
+	 * @param detalhes detalhes da carta; {@code null} resulta em vazio
+	 * @return tipo identificado, se houver
+	 */
 	public static Optional<Tipo> classificarDetalhes(DetalhesCarta detalhes) {
 		if (detalhes == null) {
 			return Optional.empty();
@@ -75,6 +86,13 @@ public final class ArmasEspeciais {
 		return classificarEstruturado(carta).isPresent();
 	}
 
+	/**
+	 * Classificação permissiva (fallback legado): tenta metadados estruturados,
+	 * depois id e por fim o texto da carta. Preferir {@link #classificarEstruturado}.
+	 *
+	 * @param carta carta a classificar
+	 * @return tipo identificado, se houver
+	 */
 	public static Optional<Tipo> classificar(Carta carta) {
 		if (carta == null) {
 			return Optional.empty();
@@ -90,10 +108,18 @@ public final class ArmasEspeciais {
 		return classificarTexto(carta.texto());
 	}
 
+	/** Classifica pelo identificador textual da arma usando as palavras-chave de tipo. */
 	public static Optional<Tipo> classificarId(String armaId) {
 		return classificarTexto(armaId);
 	}
 
+	/**
+	 * Classifica um texto normalizado (sem acentos, minúsculo) por palavras-chave:
+	 * gancho/hook, corrente/chain e estilhaço/grape/metralha.
+	 *
+	 * @param texto texto livre a inspecionar
+	 * @return tipo identificado ou vazio
+	 */
 	public static Optional<Tipo> classificarTexto(String texto) {
 		if (texto == null || texto.isBlank()) {
 			return Optional.empty();
@@ -147,6 +173,7 @@ public final class ArmasEspeciais {
 				new Rolagem(faces));
 	}
 
+	/** Repete todos os dados do teste com o dado informado (efeito dos ganchos). */
 	public static TestePericia repetirTodos(TestePericia original, Dado dado) {
 		return repetirDados(original, todosOsIndices(original.quantidadeDados()), dado);
 	}

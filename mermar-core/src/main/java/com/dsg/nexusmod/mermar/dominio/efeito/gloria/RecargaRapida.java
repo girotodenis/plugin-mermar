@@ -9,9 +9,28 @@ import com.dsg.nexusmod.mermar.dominio.efeito.ContextoEfeitoGloria;
 import com.dsg.nexusmod.mermar.dominio.efeito.ResultadoEfeitoGloria;
 import com.dsg.nexusmod.mermar.dominio.json.ObjetoJson;
 
+/**
+ * Carta GLÓRIA {@code RECARGA_RAPIDA}.
+ *
+ * <p>Rola {@code max(1, min(5, impactosCombateAtual))} dados. Havendo combate
+ * atual com oponente identificado, cada sucesso causa 1 ponto de dano no
+ * {@code CASCO} do oponente; sem combate atual (por exemplo, ataque mercante),
+ * apenas devolve a rolagem informativa. Estratégia sem estado.</p>
+ */
 public enum RecargaRapida implements EfeitoGloria {
 	INSTANCIA;
 
+	/**
+	 * Rola os dados de recarga e, se houver oponente em combate, aplica dano no
+	 * casco.
+	 *
+	 * @param contexto  contrato de estado da partida
+	 * @param jogadorId jogador que ativou a carta
+	 * @param sequencia sequência da resolução
+	 * @param gloria    carta de glória avaliada
+	 * @return resultado sem escolha pendente com {@code dadosRolados},
+	 *         {@code sucessos}, {@code impactosAdicionais} e {@code alvo}
+	 */
 	@Override
 	public ResultadoEfeitoGloria aplicar(ContextoEfeitoGloria contexto, String jogadorId, long sequencia,
 			Gloria gloria) {

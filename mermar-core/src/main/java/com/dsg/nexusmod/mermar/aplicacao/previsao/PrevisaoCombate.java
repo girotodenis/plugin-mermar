@@ -5,18 +5,29 @@ import java.util.Locale;
 
 import com.dsg.nexusmod.mermar.dominio.Combate;
 
-/** Previsão das ações legais de combate, reutilizando as regras autoritativas. */
+/**
+ * Previsão das ações legais de combate, reutilizando as regras autoritativas
+ * de {@link Combate}. Serve para habilitar/explicar a interface; a validação
+ * final continua no agregado.
+ */
 public final class PrevisaoCombate {
 
 	private PrevisaoCombate() {
 	}
 
+	/** Lista os nomes das ações legais no contexto informado. */
 	public static List<String> acoesLegais(int rodada, boolean mastrosDestruidos, boolean tripulacaoZero,
 			boolean podeFugir, int canhoesAtuais) {
 		return Combate.acoesLegais(rodada, mastrosDestruidos, tripulacaoZero, podeFugir, canhoesAtuais)
 				.stream().map(Enum::name).toList();
 	}
 
+	/**
+	 * Avalia uma ação de combate pelo nome (sem diferenciar caixa). Se não for
+	 * permitida, devolve o primeiro motivo aplicável na ordem: ação inválida,
+	 * falta de canhões para ATIRAR, restrição da primeira rodada, mastros
+	 * destruídos, falta de tripulação para ABORDAR e fuga proibida.
+	 */
 	public static Disponibilidade acao(String acao, int rodada, boolean mastrosDestruidos,
 			boolean tripulacaoZero, boolean podeFugir, int canhoesAtuais) {
 		Combate.Acao tipo;
@@ -47,6 +58,11 @@ public final class PrevisaoCombate {
 		return Disponibilidade.bloqueado("COMBATE_FUGA_PROIBIDA", "FUGIR não está permitido agora");
 	}
 
+	/**
+	 * Verifica se o jogador pode resolver a decisão de combate pendente:
+	 * exige prefixo {@code COMBATE_}, combate não encerrado e decisão própria
+	 * (quando o responsável é conhecido).
+	 */
 	public static Disponibilidade resolverDecisao(String decisaoId, String jogadorDecisao, String meuId,
 			boolean encerrado) {
 		if (decisaoId == null || decisaoId.isBlank() || !decisaoId.startsWith("COMBATE_")) {

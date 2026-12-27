@@ -26,6 +26,13 @@ public final class VisaoJogador {
 	private final String aguardandoJogador;
 	private final ObjetoJson documento;
 
+	/**
+	 * Monta o snapshot autorizado validando que as visões privada, de preparação
+	 * e de decisão pendente pertencem ao destinatário e que o documento contém
+	 * exatamente a visão pública e a privada informadas.
+	 *
+	 * @throws IllegalArgumentException quando há vazamento de dados de outro jogador ou documento inconsistente
+	 */
 	public VisaoJogador(String jogadorId, VisaoPublica publica, VisaoPrivada privada,
 			VisaoPreparacao preparacao, Partida.DecisaoPendente decisaoPendente, String aguardandoJogador,
 			ObjetoJson documento) {
@@ -143,26 +150,32 @@ public final class VisaoJogador {
 		return List.copyOf(valores);
 	}
 
+	/** Id do destinatário do snapshot. */
 	public String jogadorId() {
 		return jogadorId;
 	}
 
+	/** Visão pública (idêntica para todos os participantes). */
 	public VisaoPublica visaoPublica() {
 		return publica;
 	}
 
+	/** Visão privada exclusiva do destinatário. */
 	public VisaoPrivada visaoPrivada() {
 		return privada;
 	}
 
+	/** Visão de preparação autorizada para o destinatário, quando existir. */
 	public Optional<VisaoPreparacao> preparacao() {
 		return Optional.ofNullable(preparacao);
 	}
 
+	/** Decisão pendente destinada ao jogador, quando houver. */
 	public Optional<Partida.DecisaoPendente> decisaoPendente() {
 		return Optional.ofNullable(decisaoPendente);
 	}
 
+	/** Id do jogador aguardado para prosseguir (vazio quando nenhum). */
 	public String aguardandoJogador() {
 		return aguardandoJogador;
 	}
@@ -180,10 +193,12 @@ public final class VisaoJogador {
 		return documento;
 	}
 
+	/** Acesso ao documento autorizado: valor textual da chave, se presente. */
 	public Optional<String> getString(String chave) {
 		return documento.getString(chave);
 	}
 
+	/** Acesso ao documento autorizado: valor bruto da chave. */
 	public ValorJson get(String chave) {
 		return documento.get(chave);
 	}

@@ -34,6 +34,19 @@ public final class CarregadorMapaXml {
 	private CarregadorMapaXml() {
 	}
 
+	/**
+	 * Carrega {@code mapa.xml}: valida raiz (placeholder/fonte/tipo), lê zonas,
+	 * posições, portos, nacionalidades, efeitos locais e adjacências, valida
+	 * quantidade oficial quando informada e verifica simetria das adjacências.
+	 *
+	 * @param classLoader ClassLoader de origem do recurso
+	 * @param log         consumidor de avisos (divergências de simetria em mapa
+	 *                    placeholder)
+	 * @return catálogo de mapa
+	 * @throws IllegalStateException em XML, id, quantidade, direção ou
+	 *                               nacionalidade inválidos; mapa oficial com
+	 *                               adjacências assimétricas falha
+	 */
 	public static MapaCatalogo carregar(ClassLoader classLoader, Consumer<String> log) {
 		return carregarMapa(raiz(classLoader, ARQUIVO_MAPA), log);
 	}
@@ -41,6 +54,7 @@ public final class CarregadorMapaXml {
 	private static MapaCatalogo carregarMapa(Element raiz, Consumer<String> log) {
 		boolean placeholderRaiz = booleanoAtributo(raiz, "data-placeholder");
 		String fonteRaiz = atributoOpcional(raiz, "fonte");
+		// Mapa oficial exige fonte; mapa placeholder raiz dispensa a atribuição.
 		if (!placeholderRaiz && fonteRaiz.isEmpty()) {
 			throw new IllegalStateException("Mapa não placeholder exige atributo fonte: " + ARQUIVO_MAPA);
 		}
@@ -48,6 +62,7 @@ public final class CarregadorMapaXml {
 		if (!tipo.isEmpty() && !"MAPA".equalsIgnoreCase(tipo)) {
 			throw new IllegalStateException("Tipo inválido no catálogo de mapa: " + tipo);
 		}
+		// -1 significa quantidade oficial não informada (sem validação de total).
 		int quantidadeOficial = inteiroAtributoOpcional(raiz, "quantidade-oficial", -1, ARQUIVO_MAPA);
 		double transparenciaPadrao = decimalAtributoOpcional(raiz, "transparencia-padrao", 0.75, ARQUIVO_MAPA);
 		List<ZonaMapa> zonas = new ArrayList<>();
@@ -57,6 +72,7 @@ public final class CarregadorMapaXml {
 			String nome = atributo(elemento, "nome");
 			String porto = atributoOpcional(elemento, "porto");
 			Nacao nacao = nacionalidadeMapa(atributoOpcional(elemento, "nacionalidade"), id);
+			// Zona sem data-placeholder herda o status placeholder da raiz.
 			boolean placeholder = booleanoAtributoOpcional(elemento, "data-placeholder", placeholderRaiz);
 			if (!placeholder && fonteRaiz.isEmpty() && atributoOpcional(elemento, "fonte").isEmpty()) {
 				throw new IllegalStateException("Zona não placeholder exige atributo fonte: " + id);
@@ -74,6 +90,8 @@ public final class CarregadorMapaXml {
 				if (textoDirecao.isEmpty() && borda.isEmpty()) {
 					throw new IllegalStateException("Adjacência sem borda/direção na zona " + id);
 				}
+				// Aceita direção ou borda; quando só a direção é dada, a borda é
+				// derivada da letra da direção.
 				DirecaoMapa direcao = DirecaoMapa.de(textoDirecao.isEmpty() ? borda : textoDirecao);
 				if (borda.isEmpty()) {
 					borda = direcao.letra();
@@ -101,6 +119,7 @@ public final class CarregadorMapaXml {
 		MapaCatalogo mapa = new MapaCatalogo(zonas, placeholderRaiz, fonteRaiz);
 		List<String> divergencias = mapa.divergenciasSimetria();
 		if (!divergencias.isEmpty()) {
+			// Assimetria é apenas aviso no mapa placeholder; mapa oficial é rejeitado.
 			if (!placeholderRaiz) {
 				throw new IllegalStateException("Mapa " + ARQUIVO_MAPA
 						+ " não placeholder possui adjacências assimétricas: " + divergencias);
@@ -111,6 +130,16 @@ public final class CarregadorMapaXml {
 		return mapa;
 	}
 
+	/**
+	 * Normaliza a nacionalidade da zona: aceita formas adjetivadas históricas
+	 * ({@code INGLESA}, {@code ESPANHOLA}, {@code FRANCESA}, {@code HOLANDESA}),
+	 * {@code SEM NACIONALIDADE}/{@code DESCONHECIDA} e nomes de {@link Nacao}.
+	 *
+	 * @param texto   valor textual do atributo (pode ser {@code null}/branco)
+	 * @param zonaId  id da zona para mensagens de erro
+	 * @return nacionalidade resolvida ou {@link Nacao#DESCONHECIDA}
+	 * @throws IllegalStateException se o valor não for reconhecido
+	 */
 	private static Nacao nacionalidadeMapa(String texto, String zonaId) {
 		if (texto == null || texto.isBlank()) {
 			return Nacao.DESCONHECIDA;

@@ -74,10 +74,49 @@ import com.dsg.nexusmod.mermar.dominio.testes.ModoTeste;
 import com.dsg.nexusmod.mermar.dominio.testes.PortaModoTeste;
 
 /**
- * Estado canônico mínimo de uma partida iniciada. Valida a identidade do
- * jogador, garante ordem e aplicação única das sequências recebidas, mantém
- * decisões pendentes sem avançar automaticamente e gera a visão autorizada de
- * cada participante (pública + privada apenas do próprio jogador).
+ * Raiz do agregado de uma partida de Mermar e única fronteira transacional do
+ * domínio: comandos, transições de turno e rodada, combate, decisões, saque,
+ * sucessão e encerramento passam todos por esta classe, sempre sob o monitor
+ * intrínseco da instância ({@code synchronized}).
+ *
+ * <p>Valida a identidade do jogador, garante ordem e aplicação única das
+ * sequências recebidas, mantém decisões pendentes sem avançar automaticamente e
+ * gera a visão autorizada de cada participante (pública + privada apenas do
+ * próprio jogador).
+ *
+ * <p>Grupos principais de estado:
+ * <ul>
+ *   <li>Estado de domínio em {@code dominio.estado} ({@link Frota},
+ *   {@link Tabuleiro}, {@link EstadoGuerras}, {@link EstadoNpcs},
+ *   {@link EstadoEventos}, {@link EstadoRumores}, {@link MissoesAtivas},
+ *   {@link EfeitosPersistentes}) e registros públicos de glória/eventos.</li>
+ *   <li>Preparação ({@link Preparacao}) e escolha inicial de capitão/navio,
+ *   incluindo Card Drafting e o modo de sucessão por lote.</li>
+ *   <li>Combate naval e de tripulação, delegado às máquinas
+ *   {@code MaquinaCombateNaval}/{@code MaquinaCombateTripulacao} por meio das
+ *   portas internas {@link AmbienteCombateNaval} e
+ *   {@link AmbienteCombateTripulacao}.</li>
+ *   <li>Decisões tipadas ({@link SolicitacaoDecisao}, {@link ContinuacaoDecisao},
+ *   {@link ValidadorDecisao} e {@link AposResolver}) como única forma de pausar
+ *   fluxos e retomá-los quando o jogador responde.</li>
+ * </ul>
+ *
+ * <p>Concorrência: operações públicas de leitura/escrita são {@code synchronized}
+ * na instância; {@link AcessoVisao} sincroniza por {@code synchronized (partida)}
+ * ao ler para projeções. Cada mudança relevante incrementa {@link #versao()}.
+ *
+ * <p>Fronteiras arquiteturais: esta classe não depende de {@code aplicacao.*}
+ * nem de {@code apresentacao.*}. Camadas externas observam o estado por
+ * {@link AcessoVisao} (projeções somente-leitura) e a camada de efeitos acessa
+ * operações privadas por {@link AcessoEfeitos}. Extensões externas entram por
+ * {@link GanchosPartida}; modo de teste por {@code ModoTeste}/
+ * {@link HarnessModoTeste} via {@code PortaModoTeste}.
+ *
+ * <p>Fachadas e compatibilidade: {@link #aplicarComando(String, long, ComandoJogo)}
+ * aceita o protocolo legado em JSON e
+ * {@link #aplicarComandoTipado(String, long, com.dsg.nexusmod.mermar.dominio.comando.ComandoJogo)}
+ * recebe a hierarquia tipada; ambos convergem para o mesmo despacho, preservando
+ * os nomes de ações legados. Getters públicos devolvem cópias/imutáveis do estado.
  */
 public final class Partida {
 
@@ -156,6 +195,7 @@ public final class Partida {
 	public static final String OPCAO_CAVERNAS_DEPOSITAR = "DEPOSITAR";
 	public static final String OPCAO_CAVERNAS_RECUPERAR = "RECUPERAR";
 
+	/** Evento público já sanitizado, publicado na mesa e nas visões. */
 	public record Evento(long sequencia, String jogadorId, String acao, String detalhePublico) {
 
 		public Evento {
@@ -267,6 +307,11 @@ public final class Partida {
 		}
 	}
 
+	/**
+	 * Decisão pendente exposta ao jogador: id, dono, descrição, opções aceitas e
+	 * índices de dados selecionáveis (quando a decisão permite escolher dados).
+	 * Cada decisão é exclusiva da partida por vez.
+	 */
 	public record DecisaoPendente(String id, String jogadorId, String descricao, List<String> opcoes,
 			List<Integer> dadosSelecionaveis) {
 
@@ -541,6 +586,11 @@ public final class Partida {
 		}
 	}
 
+	/**
+	 * Retorno padronizado da aplicação de um comando: {@code duplicado} indica
+	 * reentrega de uma sequência já aplicada (sem novo efeito), e {@code resultado}
+	 * é o documento público produzido.
+	 */
 	public record ResultadoComando(boolean aplicado, boolean duplicado, long sequencia, ObjetoJson resultado) {
 
 		public ResultadoComando {
@@ -651,14 +701,39 @@ public final class Partida {
 	private final ContextoNpc contextoNpc = new ContextoNpcPartida(this);
 	private Runnable aoTerminarCombate;
 
+	/**
+	 * Cria uma partida sem preparação (sem tabuleiro/fase de preparação).
+	 *
+	 * @param id identificador da partida
+	 * @param jogadores identificadores únicos dos jogadores, na ordem de turno
+	 */
 	public Partida(String id, Collection<String> jogadores) {
 		this(id, jogadores, null, Dado.aleatorio());
 	}
 
+	/**
+	 * Cria uma partida vinculada a uma preparação já existente.
+	 *
+	 * @param id identificador da partida
+	 * @param jogadores identificadores únicos dos jogadores, na ordem de turno
+	 * @param preparacao preparação com os mesmos jogadores (pode ser nula)
+	 */
 	public Partida(String id, Collection<String> jogadores, Preparacao preparacao) {
 		this(id, jogadores, preparacao, Dado.aleatorio());
 	}
 
+	/**
+	 * Construtor principal: valida o id, a lista de jogadores (não nula, não
+	 * vazia, sem vazios/duplicados) e a correspondência com os jogadores da
+	 * preparação; quando há preparação, cria o tabuleiro.
+	 *
+	 * @param id identificador da partida
+	 * @param jogadores identificadores únicos dos jogadores, na ordem de turno
+	 * @param preparacao preparação vinculada (pode ser nula)
+	 * @param dado fonte de aleatoriedade nas rolagens (obrigatória)
+	 * @throws IllegalArgumentException se id/jogadores/preparação forem inválidos
+	 * @throws NullPointerException se {@code dado} for nulo
+	 */
 	public Partida(String id, Collection<String> jogadores, Preparacao preparacao, Dado dado) {
 		if (id == null || id.isBlank()) {
 			throw new IllegalArgumentException("id da partida é obrigatório");
@@ -685,14 +760,40 @@ public final class Partida {
 		this.dado = Objects.requireNonNull(dado, "dado de rolagem é obrigatório");
 	}
 
+	/**
+	 * Define os ganchos de extensão externa usados em pontos de suspensão
+	 * (encontros NPC, trilha de mercadores). Nulo equivale a
+	 * {@link GanchosPartida#NENHUM}.
+	 */
 	public synchronized void definirGanchos(GanchosPartida ganchos) {
 		this.ganchos = ganchos == null ? GanchosPartida.NENHUM : ganchos;
 	}
 
+	/**
+	 * Aplica um comando no formato legado ({@link ComandoJogo#documento()}).
+	 * Delega ao mesmo pipeline de validação/despacho do comando tipado.
+	 *
+	 * @param jogadorId jogador emissor
+	 * @param sequencia sequência monotônica do jogador
+	 * @param comando comando recebido (nulo é rejeitado como comando inválido)
+	 * @return resultado padronizado (aplicado/duplicado + documento)
+	 * @throws RegraJogoException se o comando violar regras de jogo
+	 */
 	public synchronized ResultadoComando aplicarComando(String jogadorId, long sequencia, ComandoJogo comando) {
 		return aplicarComando(jogadorId, sequencia, comando == null ? null : comando.documento());
 	}
 
+	/**
+	 * Aplica um comando da hierarquia tipada, preservando as ações legadas via
+	 * {@code HandlerComandos}. Comandos {@code Desconhecida} caem no despacho
+	 * legado por string.
+	 *
+	 * @param jogadorId jogador emissor
+	 * @param sequencia sequência monotônica do jogador
+	 * @param comando comando tipado (nulo é rejeitado como comando inválido)
+	 * @return resultado padronizado (aplicado/duplicado + documento)
+	 * @throws RegraJogoException se o comando violar regras de jogo
+	 */
 	public synchronized ResultadoComando aplicarComandoTipado(String jogadorId, long sequencia,
 			com.dsg.nexusmod.mermar.dominio.comando.ComandoJogo comando) {
 		return aplicarComando(jogadorId, sequencia, comando == null ? null : comando.documento(), comando);
@@ -704,6 +805,8 @@ public final class Partida {
 
 	private ResultadoComando aplicarComando(String jogadorId, long sequencia, ObjetoJson comando,
 			com.dsg.nexusmod.mermar.dominio.comando.ComandoJogo tipada) {
+		// Ordem: valida jogador/partida/sequência/idempotência, normaliza aliases de
+		// ação, trata preparação/decisão pendente e só então despacha a ação de turno.
 		ValidacaoBaseComando validacao = validarComandoBase(jogadorId, sequencia, comando);
 		if (validacao.duplicado() != null) {
 			return validacao.duplicado();
@@ -805,6 +908,8 @@ public final class Partida {
 				dadosEscolhidos = List.copyOf(unicos);
 			}
 			executarValidador(decisaoEmAberto.validador(), decisao.id(), opcaoEscolhida, jogadorId, sequencia);
+			// Fecha a decisão antes de executar a continuação, para que ela possa abrir
+			// uma nova decisão encadeada sem conflitar com a atual.
 			decisaoARetomar = decisaoEmAberto;
 			decisaoEmAberto = null;
 			decisaoResolvida = true;
@@ -859,6 +964,8 @@ public final class Partida {
 				resultadoBuilder.put(chave, extra.get(chave));
 			}
 		}
+		// Só encerra o turno se a ação de turno não abriu decisão e não resta sessão
+		// de porto ativa (que pode continuar sem ações).
 		if (acaoDeTurnoExecutada && decisaoEmAberto == null
 				&& (encerrarTurno || (turnoAtual != null && turnoAtual.acoesRestantes() == 0
 						&& !sessaoAportarAtiva(turnoAtual.jogadorId())))) {
@@ -892,6 +999,8 @@ public final class Partida {
 					.paraRegraJogoException();
 		}
 		long ultima = diarioComandos.ultimaSequencia(jogadorId);
+		// Sequência já vista é reentrega idempotente: devolve o resultado anterior
+		// marcado como duplicado, sem reaplicar efeitos nem avançar estado.
 		if (sequencia <= ultima) {
 			ObjetoJson anterior = diarioComandos.resultadoAnterior(jogadorId, sequencia);
 			return new ValidacaoBaseComando(null, new ResultadoComando(false, true, sequencia,
@@ -923,6 +1032,11 @@ public final class Partida {
 	private record ResultadoAcao(String detalhePublico, ObjetoJson extra, boolean encerrarTurno) {
 	}
 
+	/**
+	 * Despachante interno de comandos: traduz ações legadas (string) e comandos
+	 * tipados para os executores de turno/porto, mantendo compatibilidade entre
+	 * os dois protocolos. Não mantém estado próprio.
+	 */
 	private final class HandlerComandos {
 
 		private String acaoTipada(com.dsg.nexusmod.mermar.dominio.comando.ComandoJogo tipada, String acao) {
@@ -1303,7 +1417,12 @@ public final class Partida {
 		return new ResultadoAcao(detalhe, extraMovimento.build(), false);
 	}
 
-	/** Destinos de movimento permitidos pelas regras atuais, sem executar ações. */
+	/**
+	 * Calcula os destinos de movimento permitidos pelas regras atuais sem
+	 * executar a ação. Em porto, o único candidato é voltar ao mar na mesma
+	 * zona; no mar, considera zonas adjacentes e portos da própria zona.
+	 * Candidatos que falham na validação são apenas omitidos.
+	 */
 	public synchronized List<PosicaoNavio> destinosMovimento(String jogadorId) {
 		validarJogador(jogadorId);
 		PosicaoNavio origem = frota.posicao(jogadorId);
@@ -5877,10 +5996,12 @@ public final class Partida {
 		}
 	}
 
+	/** Indica se o registro padrão possui efeito implementado para o tipo/código. */
 	public static boolean efeitoImplementado(TipoCarta tipo, String codigo) {
 		return RegistroEfeitos.PADRAO.contem(tipo, codigo);
 	}
 
+	/** Atalho de {@link #efeitoImplementado(TipoCarta, String)} para cartas de rumor. */
 	public static boolean efeitoRumorImplementado(String codigo) {
 		return efeitoImplementado(TipoCarta.RUMOR, codigo);
 	}
@@ -6400,6 +6521,7 @@ public final class Partida {
 		return new ResultadoAcao(detalhe, extra.build(), false);
 	}
 
+	/** Atalho de {@link #efeitoImplementado(TipoCarta, String)} para cartas de glória. */
 	public static boolean efeitoGloriaImplementado(String codigo) {
 		return efeitoImplementado(TipoCarta.GLORIA, codigo);
 	}
@@ -6505,6 +6627,7 @@ public final class Partida {
 		finalizarAcaoPortoAtual();
 		String encerrandoId = turnoAtual == null ? null : turnoAtual.jogadorId();
 		if (turnoAtual != null) {
+			// Fim de turno não roda para capitão morto ou em sucessão pendente.
 			if (encerrandoId != null && !capitaesMortos.contains(encerrandoId)
 					&& !sucessoesPendentes.containsKey(encerrandoId)) {
 				aplicarFimDeTurno(encerrandoId);
@@ -6522,6 +6645,7 @@ public final class Partida {
 			iniciarTurno(rodadaAtual.jogadorAtual());
 		} else {
 			finalizarRodadaAtual();
+			// Declaração de vitória encerra a partida no fim da rodada em que foi feita.
 			if (!declaracoesVitoria.isEmpty()) {
 				finalizarPorDeclaracaoVitoria();
 			} else {
@@ -6986,6 +7110,16 @@ public final class Partida {
 		return decisaoEmAberto == null ? null : decisaoEmAberto.decisao();
 	}
 
+	/**
+	 * Abre (ou reafirma) uma decisão pendente sem continuação associada, usada
+	 * por integrações e testes. Não substitui uma decisão de id diferente.
+	 *
+	 * @param idDecisao identificação da decisão
+	 * @param jogadorId dono da decisão
+	 * @param descricao texto público da decisão
+	 * @param opcoes opções aceitas (nula vira lista vazia)
+	 * @throws RegraJogoException se já houver decisão pendente com outro id
+	 */
 	public synchronized void definirDecisaoPendente(String idDecisao, String jogadorId, String descricao,
 			List<String> opcoes) {
 		validarJogador(jogadorId);
@@ -7761,6 +7895,16 @@ public final class Partida {
 		}
 	}
 
+	/**
+	 * Resolve a decisão pendente em aberto sem opção escolhida (fechamento
+	 * programático), executando a continuação e o pós-resolver associados.
+	 * Exige que o jogador seja o dono e que o id corresponda à decisão atual.
+	 *
+	 * @param idDecisao identificação da decisão pendente
+	 * @param jogadorId jogador que resolve a decisão
+	 * @throws RegraJogoException se não houver decisão com esse id ou o jogador
+	 * não for o dono
+	 */
 	public synchronized void resolverDecisao(String idDecisao, String jogadorId) {
 		validarJogador(jogadorId);
 		DecisaoPendente decisaoAtual = decisaoPendenteAtual();
@@ -7772,6 +7916,7 @@ public final class Partida {
 			throw new RegraJogoException(RegraJogoException.DECISAO_INVALIDA,
 					"Somente " + decisaoAtual.jogadorId() + " pode resolver esta decisão");
 		}
+		// Fecha a decisão antes de rodar a continuação para permitir encadeamento.
 		SolicitacaoDecisao solicitacao = decisaoEmAberto;
 		decisaoEmAberto = null;
 		versao++;
@@ -7781,12 +7926,23 @@ public final class Partida {
 		}
 	}
 
+	/**
+	 * Define o documento de estado privado do jogador (cópia defensiva); nulo
+	 * equivale a objeto vazio. Consumido apenas pela visão privada do dono.
+	 */
 	public synchronized void definirEstadoPrivado(String jogadorId, ObjetoJson privado) {
 		validarJogador(jogadorId);
 		estadosPrivados.put(jogadorId, privado == null ? ObjetoJson.empty() : privado.copia());
 		versao++;
 	}
 
+	/**
+	 * Visão completa autorizada do jogador: estado público da mesa mais os dados
+	 * privados exclusivos do próprio jogador. Sincroniza o andamento com a
+	 * preparação antes de projetar.
+	 *
+	 * @throws RegraJogoException se o jogador não pertencer à partida
+	 */
 	public synchronized VisaoJogador visaoPara(String jogadorId) {
 		validarJogador(jogadorId);
 		sincronizarAndamentoComPreparacao();
@@ -7851,6 +8007,7 @@ public final class Partida {
 		return ordem;
 	}
 
+	/** Substitui a aleatoriedade usada em sorteios e baralhamentos (nulo volta ao dado padrão). */
 	public synchronized void definirAleatoriedade(Aleatoriedade aleatoriedade) {
 		this.aleatoriedadeExplicita = aleatoriedade;
 	}
@@ -8158,22 +8315,33 @@ public final class Partida {
 		estadoEventos.limparEventosDaRodada();
 	}
 
+	/** Busca um NPC pelo identificador de instância. */
 	public synchronized Optional<Npc> npcPorId(String npcId) {
 		return estadoNpcs.porId(npcId);
 	}
 
+	/** Busca um NPC pela chave de tipo/categoria (primeiro da pilha). */
 	public synchronized Optional<Npc> npcPorChave(String chave) {
 		return estadoNpcs.porChave(chave);
 	}
 
+	/** Todos os NPCs ativos no tabuleiro. */
 	public synchronized List<Npc> npcs() {
 		return estadoNpcs.todos();
 	}
 
+	/** Pilha completa de NPCs de uma mesma chave. */
 	public synchronized List<Npc> pilhaNpc(String chave) {
 		return estadoNpcs.pilha(chave);
 	}
 
+	/**
+	 * Insere um NPC no estado; quando há tabuleiro, exige que a zona exista.
+	 * Publica o evento de entrada e incrementa a versão.
+	 *
+	 * @throws NullPointerException se {@code npc} for nulo
+	 * @throws RegraJogoException se a zona do NPC não existir no tabuleiro
+	 */
 	public synchronized void inserirNpc(Npc npc) {
 		Objects.requireNonNull(npc, "NPC é obrigatório");
 		if (tabuleiro != null && tabuleiro.zona(npc.zonaId()) == null) {
@@ -8186,6 +8354,11 @@ public final class Partida {
 		versao++;
 	}
 
+	/**
+	 * Processa uma entrada programada de NPC: consulta a capacidade da
+	 * categoria (inclusive se entra em guerra), cria o NPC no estado e publica
+	 * a entrada.
+	 */
 	public synchronized void processarEntradaNpc(EntradaNpc entrada) {
 		Objects.requireNonNull(entrada, "Entrada de NPC é obrigatória");
 		boolean emGuerra = RegistroNpcs.PADRAO.capacidade(entrada.categoria(), EmbarcacaoNpc.class)
@@ -8194,6 +8367,10 @@ public final class Partida {
 		inserirNpc(entrada.criarNpc(emGuerra));
 	}
 
+	/**
+	 * Remove um NPC derrotado. Retorna {@code false} se não houver remoção e
+	 * publica evento de retorno quando a categoria devolve o NPC à pilha.
+	 */
 	public synchronized boolean removerNpcDerrotado(String npcId) {
 		RemocaoNpc remocao = estadoNpcs.removerDerrotado(npcId);
 		if (!remocao.removido()) {
@@ -8208,11 +8385,21 @@ public final class Partida {
 		return true;
 	}
 
+	/**
+	 * Ativa um NPC pelo id: persegue o alvo prioritário (se houver) ou tenta
+	 * movimentar na direção indicada/rotação horária até achar zona válida.
+	 *
+	 * @return resultado da ativação, ou {@code null} se o NPC não existir
+	 */
 	public synchronized ResultadoAtivacaoNpc ativarNpc(String npcId, Direcao direcao) {
 		Npc npc = npcPorId(npcId).orElse(null);
 		return npc == null ? null : ativarNpcPorChaveInterno(npc.chave(), direcao);
 	}
 
+	/**
+	 * Ativa o primeiro NPC da pilha de uma chave, com o mesmo comportamento de
+	 * {@link #ativarNpc(String, Direcao)}.
+	 */
 	public synchronized ResultadoAtivacaoNpc ativarNpcPorChave(String chave, Direcao direcao) {
 		return ativarNpcPorChaveInterno(chave, direcao);
 	}
@@ -8260,6 +8447,10 @@ public final class Partida {
 		return new ResultadoAtivacaoNpc(npc.id(), origem, npc.zonaId(), usada, alvo);
 	}
 
+	/**
+	 * Lista jogadores elegíveis na zona ou adjacentes em ordem de prioridade;
+	 * empates de prioridade são desempatados por embaralhamento aleatório.
+	 */
 	public synchronized List<String> alvosEmPrioridade(String npcId) {
 		Npc npc = npcPorId(npcId).orElse(null);
 		return npc == null ? List.of() : alvosEmPrioridadeInterno(npc);
@@ -8353,6 +8544,12 @@ public final class Partida {
 		return emGuerra(capitao.nacionalidade(), nacaoNpc);
 	}
 
+	/**
+	 * Valor de rastreio do NPC contra o jogador informado, conforme capacidade
+	 * de alvo (com fallback para a perícia rastrear do NPC).
+	 *
+	 * @throws RegraJogoException se o NPC não existir ou o jogador for inválido
+	 */
 	public synchronized int valorRastreioNpc(String npcId, String jogadorAlvo) {
 		Npc npc = npcPorId(npcId).orElseThrow(() -> new RegraJogoException(
 				RegraJogoException.EVENTO_INVALIDO, "NPC desconhecido: " + npcId));
@@ -8362,6 +8559,7 @@ public final class Partida {
 				.orElse(npc.pericias().rastrear());
 	}
 
+	/** NPCs na mesma zona do jogador para os quais ele é alvo elegível. */
 	public synchronized List<Npc> npcsHostisNaZona(String jogadorId) {
 		validarJogador(jogadorId);
 		PosicaoNavio posicao = frota.posicao(jogadorId);
@@ -8447,6 +8645,8 @@ public final class Partida {
 		if (encontraram.isEmpty()) {
 			return false;
 		}
+		// Vários NPCs bem-sucedidos são embaralhados e processados em ordem
+		// sequencial de encontros (um combate/decisão por vez).
 		aleatoriedade().embaralhar(encontraram);
 		for (int i = 0; i < encontraram.size(); i++) {
 			Npc npc = encontraram.get(i);
@@ -8478,6 +8678,7 @@ public final class Partida {
 		}
 	}
 
+	/** Histórico/ordem dos encontros com NPCs registrados para o jogador. */
 	public synchronized List<EncontroNpc> encontrosNpc() {
 		return estadoNpcs.encontros();
 	}
@@ -8488,43 +8689,59 @@ public final class Partida {
 		return estadoCombateNaval.combateAtual();
 	}
 
+	/** Combate naval em andamento, se houver. */
 	public synchronized Optional<Combate> combateAtual() {
 		return Optional.ofNullable(combateNaval());
 	}
 
+	/** Histórico de combates navais abertos na partida. */
 	public synchronized List<Combate> combates() {
 		return List.copyOf(combates);
 	}
 
+	/** Combate de tripulação em andamento, se houver. */
 	public synchronized Optional<Tripulacao> tripulacaoCombateAtual() {
 		return Optional.ofNullable(estadoCombateTripulacao.atual());
 	}
 
+	/** Histórico de combates de tripulação. */
 	public synchronized List<Tripulacao> combatesTripulacao() {
 		return estadoCombateTripulacao.historico();
 	}
 
+	/** Impactos já resolvidos do combate naval atual, em ordem de resolução. */
 	public synchronized List<ImpactoCombate> impactosCombateAtual() {
 		return List.copyOf(estadoCombateNaval.impactosCombateAtual());
 	}
 
+	/** Indica se há combate naval ativo e não encerrado. */
 	public synchronized boolean emCombate() {
 		return combateNaval() != null && !combateNaval().encerrado();
 	}
 
+	/** Indica se o capitão do jogador já morreu na partida corrente. */
 	public synchronized boolean capitaoMorto(String jogadorId) {
 		validarJogador(jogadorId);
 		return capitaesMortos.contains(jogadorId);
 	}
 
+	/** Cópia imutável dos jogadores com capitão morto aguardando sucessão. */
 	public synchronized java.util.Set<String> capitaesMortos() {
 		return java.util.Collections.unmodifiableSet(new LinkedHashSet<>(capitaesMortos));
 	}
 
+	/** Alias compatível de {@link #iniciarCombateNaval(String, String)}. */
 	public synchronized Combate iniciarCombate(String agressorId, String defensorId) {
 		return iniciarCombateNaval(agressorId, defensorId);
 	}
 
+	/**
+	 * Inicia e conduz um combate naval até a primeira pausa (decisão) ou fim.
+	 * Exige partida não encerrada, sem decisão em aberto e sem combate ativo.
+	 *
+	 * @throws RegraJogoException se a partida estiver encerrada, houver decisão
+	 * pendente ou já existir combate em andamento
+	 */
 	public synchronized Combate iniciarCombateNaval(String agressorId, String defensorId) {
 		if (encerrada) {
 			throw new RegraJogoException(RegraJogoException.PARTIDA_ENCERRADA, "A partida já foi encerrada");
@@ -8543,6 +8760,11 @@ public final class Partida {
 		return combate;
 	}
 
+	/**
+	 * Inicia combate de tripulação contra adversário genérico sem estado de jogo
+	 * (alias de {@link #iniciarCombateTripulacao(String, String, int, int)} com id
+	 * {@code ADVERSARIO}).
+	 */
 	public synchronized Tripulacao iniciarCombateTripulacao(String jogadorId, int tripulacaoAdversario,
 			int liderancaAdversario) {
 		return iniciarCombateTripulacao(jogadorId, "ADVERSARIO", tripulacaoAdversario, liderancaAdversario);
@@ -8588,6 +8810,13 @@ public final class Partida {
 		return tripulacao;
 	}
 
+	/**
+	 * Inicia combate de tripulação entre dois jogadores, aplica consequências de
+	 * vitória/derrota (glória, missão, morte/saque) e limpa o combate atual.
+	 *
+	 * @throws RegraJogoException para participantes inválidos/iguais, partida
+	 * encerrada, decisão pendente ou combate em andamento
+	 */
 	public synchronized Tripulacao iniciarCombateTripulacaoEntreJogadores(String primeiroId, String segundoId) {
 		validarJogador(primeiroId);
 		validarJogador(segundoId);
@@ -9326,6 +9555,8 @@ public final class Partida {
 			registrarMensagemPrivada(vencedorId,
 					"Saque disponível após derrotar " + jogadorId + " por abordagem");
 		}
+		// No modo por lote o capitão é escolhido pelo jogador; nos demais modos o
+		// sucessor é sorteado da reserva (evitando origem com pirata se possível).
 		if (preparacao != null && preparacao.modo() == ModoCapitaes.LOTE_ESCOLHA) {
 			if (!preparacao.temCapitaoNoLote(jogadorId)) {
 				encerrarSemSubstituto();
@@ -9842,31 +10073,42 @@ public final class Partida {
 		return declaracao;
 	}
 
+	/** Oportunidade de saque pendente do vencedor, se houver. */
 	public synchronized Optional<Saque.Oportunidade> saquePendente(String vencedorId) {
 		validarJogador(vencedorId);
 		return Optional.ofNullable(saquesPendentes.get(vencedorId));
 	}
 
+	/** Todas as oportunidades de saque aguardando decisão. */
 	public synchronized List<Saque.Oportunidade> saquesPendentes() {
 		return List.copyOf(saquesPendentes.values());
 	}
 
+	/** Indica se o jogador tem capitão morto aguardando sucessão. */
 	public synchronized boolean capitaoEmSucessao(String jogadorId) {
 		validarJogador(jogadorId);
 		return sucessoesPendentes.containsKey(jogadorId);
 	}
 
+	/** Capitão sucessor já definido para o jogador, se a sucessão estiver pendente. */
 	public synchronized Optional<Capitao> capitaoSucessor(String jogadorId) {
 		validarJogador(jogadorId);
 		SucessaoPendente pendente = sucessoesPendentes.get(jogadorId);
 		return pendente == null || pendente.capitao == null ? Optional.empty() : Optional.of(pendente.capitao);
 	}
 
+	/** Porto de origem do capitão sucessor, onde o ouro enterrado permanece válido. */
 	public synchronized Optional<String> portoOuroEnterrado(String jogadorId) {
 		validarJogador(jogadorId);
 		return Optional.ofNullable(portoOuroEnterrado.get(jogadorId));
 	}
 
+	/**
+	 * Define a embarcação (escuna/caravela) da sucessão pendente. Exige sucessão
+	 * em aberto e tipo de escolha inicial.
+	 *
+	 * @throws RegraJogoException se não houver sucessão ou o tipo for inválido
+	 */
 	public synchronized void definirNavioSucessao(String jogadorId, TipoNavio tipo) {
 		validarJogador(jogadorId);
 		SucessaoPendente pendente = sucessoesPendentes.get(jogadorId);
@@ -9882,6 +10124,13 @@ public final class Partida {
 		versao++;
 	}
 
+	/**
+	 * Monta e aplica uma escolha de saque máxima respeitando limites: ouro
+	 * disponível, espaço de carga, limite de mão de glória, armas de tipo único,
+	 * especialistas de tipo único e limite de rumores secretos.
+	 *
+	 * @throws RegraJogoException se não houver saque pendente
+	 */
 	public synchronized Saque.Resultado saquearTudo(String vencedorId) {
 		validarJogador(vencedorId);
 		Saque.Oportunidade op = saquesPendentes.get(vencedorId);
@@ -9927,11 +10176,23 @@ public final class Partida {
 		return aplicarSaque(vencedorId, escolha);
 	}
 
+	/** Aplica um saque contendo apenas a captura do navio reivindicável. */
 	public synchronized Saque.Resultado capturarNavio(String vencedorId) {
 		validarJogador(vencedorId);
 		return aplicarSaque(vencedorId, Saque.Escolha.apenasNavio());
 	}
 
+	/**
+	 * Valida e aplica a escolha de saque do vencedor: exige oportunidade
+	 * pendente, saque permitido (não afundado) e solicitações dentro dos limites
+	 * disponíveis; transfere ouro/cargas/cartas/armas/especialistas/rumor e, se
+	 * pedido, captura o navio, descartando o que não foi reivindicado.
+	 *
+	 * @param vencedorId jogador com saque pendente
+	 * @param escolha itens selecionados (não pode ser nula)
+	 * @throws RegraJogoException se a partida encerrou, não houver saque, o saque
+	 * for inválido ou a escolha exceder limites/ids duplicados
+	 */
 	public synchronized Saque.Resultado aplicarSaque(String vencedorId, Saque.Escolha escolha) {
 		validarJogador(vencedorId);
 		if (encerrada) {
@@ -9975,6 +10236,7 @@ public final class Partida {
 			}
 		}
 		List<Carga> cargaAtual = cargaDe(vencedorId);
+		// Ao capturar, a capacidade é a do navio reivindicado (já considerando danos).
 		int capacidade = capturar ? Captura.capacidadeCarga(op.navio(), op.danosNavio())
 				: capacidadeDeCarga(vencedorId);
 		if (cargaAtual.size() + escolha.cargas().size() > capacidade) {
@@ -10188,6 +10450,12 @@ public final class Partida {
 		}
 	}
 
+	/**
+	 * Designa um jogador para controlar um NPC contra um oponente, registrando o
+	 * controle e publicando o evento correspondente.
+	 *
+	 * @throws RegraJogoException se os jogadores forem inválidos ou o NPC não existir
+	 */
 	public synchronized ControleNpc designarControleNpc(String npcId, String controladorId, String oponenteId) {
 		validarJogador(controladorId);
 		validarJogador(oponenteId);
@@ -10201,26 +10469,36 @@ public final class Partida {
 		return controle;
 	}
 
+	/** Controle designado para um NPC, se houver. */
 	public synchronized Optional<ControleNpc> controleNpc(String npcId) {
 		return estadoNpcs.controle(npcId);
 	}
 
+	/** Todos os controles de NPC ativos. */
 	public synchronized List<ControleNpc> controlesNpc() {
 		return estadoNpcs.controles();
 	}
 
+	/** Marca o controlador do NPC como desconectado (pausa decisões delegadas). */
 	public synchronized void marcarControladorNpcDesconectado(String npcId) {
 		ControleNpc controle = exigirControleNpc(npcId);
 		controle.marcarDesconectado();
 		versao++;
 	}
 
+	/** Reconecta o controlador previamente marcado como desconectado. */
 	public synchronized void reconectarControladorNpc(String npcId) {
 		ControleNpc controle = exigirControleNpc(npcId);
 		controle.reconectar();
 		versao++;
 	}
 
+	/**
+	 * Valida se a ação escolhida pelo controlador do NPC é legal frente aos
+	 * valores atuais do NPC e do oponente.
+	 *
+	 * @throws RegraJogoException se não houver controle/NPC ou a escolha for ilegal
+	 */
 	public synchronized void validarEscolhaNpc(String npcId, String acao, int canhoesOponente,
 			int tripulacaoOponente) {
 		ControleNpc controle = exigirControleNpc(npcId);
@@ -10230,6 +10508,7 @@ public final class Partida {
 				tripulacaoOponente);
 	}
 
+	/** Restaura os danos do NPC sobrevivente ao fim de um combate. */
 	public synchronized void restaurarDanosNpcSobrevivente(String npcId) {
 		Npc npc = npcPorId(npcId).orElseThrow(() -> new RegraJogoException(
 				RegraJogoException.EVENTO_INVALIDO, "NPC desconhecido: " + npcId));
@@ -10419,6 +10698,12 @@ public final class Partida {
 		versao++;
 	}
 
+	/**
+	 * Registra um evento público (sem sequência de comando) atribuído ao jogador,
+	 * visível na mesa e nas visões públicas.
+	 *
+	 * @throws RegraJogoException se o jogador for inválido ou a ação estiver vazia
+	 */
 	public synchronized void registrarEventoPublico(String jogadorId, String acao, String detalhePublico) {
 		validarJogador(jogadorId);
 		if (acao == null || acao.isBlank()) {
@@ -10429,6 +10714,12 @@ public final class Partida {
 		versao++;
 	}
 
+	/**
+	 * Registra mensagem privada para o destinatário; o texto é exibido apenas na
+	 * visão privada dele e recebe ordem sequencial.
+	 *
+	 * @throws RegraJogoException se o destinatário for inválido ou o texto vazio
+	 */
 	public synchronized void registrarMensagemPrivada(String destinatarioId, String texto) {
 		validarJogador(destinatarioId);
 		if (texto == null || texto.isBlank()) {
@@ -10499,10 +10790,12 @@ public final class Partida {
 		return pontos;
 	}
 
+	/** Alias de compatibilidade para {@link #enterrarOuro(String, int)}. */
 	public synchronized int enterrarOuroNoPorto(String jogadorId, int quantidade) {
 		return enterrarOuro(jogadorId, quantidade);
 	}
 
+	/** Indica se o ouro enterrado pode ser gasto no porto atual (origem ou adicional). */
 	public synchronized boolean podeUsarOuroEnterrado(String jogadorId) {
 		validarJogador(jogadorId);
 		return podeUsarOuroEnterradoNoPorto(jogadorId);
@@ -10577,14 +10870,17 @@ public final class Partida {
 		return gasto;
 	}
 
+	/** Variante de {@link #gastarOuroNoPortoOrigem(String, int, boolean)} que prioriza ouro a bordo. */
 	public synchronized OuroEnterrado.Gasto gastarOuroNoPortoOrigem(String jogadorId, int custo) {
 		return gastarOuroNoPortoOrigem(jogadorId, custo, false);
 	}
 
+	/** Alias semântico de {@link #gastarOuroNoPortoOrigem(String, int, boolean)}. */
 	public synchronized OuroEnterrado.Gasto gastarOuro(String jogadorId, int custo, boolean preferirEnterrado) {
 		return gastarOuroNoPortoOrigem(jogadorId, custo, preferirEnterrado);
 	}
 
+	/** Revela publicamente a demanda do porto no tabuleiro. */
 	public synchronized void revelarDemanda(String portoId) {
 		if (tabuleiro == null) {
 			throw new RegraJogoException(RegraJogoException.COMANDO_INVALIDO,
@@ -10594,6 +10890,7 @@ public final class Partida {
 		versao++;
 	}
 
+	/** Revela publicamente a modificação (evento de porto) do porto informado. */
 	public synchronized void revelarModificacao(String portoId) {
 		if (tabuleiro == null) {
 			throw new RegraJogoException(RegraJogoException.COMANDO_INVALIDO,
@@ -10603,6 +10900,10 @@ public final class Partida {
 		versao++;
 	}
 
+	/**
+	 * Encerra a partida (idempotente): bloqueia novos comandos e incrementa a
+	 * versão apenas na primeira chamada.
+	 */
 	public synchronized void encerrar() {
 		if (!encerrada) {
 			encerrada = true;
@@ -10610,51 +10911,63 @@ public final class Partida {
 		}
 	}
 
+	/** Identificador da partida. */
 	public String id() {
 		return id;
 	}
 
+	/** Jogadores na ordem de turno (lista imutável). */
 	public synchronized List<String> jogadores() {
 		return jogadores;
 	}
 
+	/** Versão monotônica do estado, usada para invalidar caches e notificar mudanças. */
 	public synchronized long versao() {
 		return versao;
 	}
 
+	/** Última sequência de comando aplicada para o jogador (0 se nenhuma). */
 	public synchronized long ultimaSequencia(String jogadorId) {
 		return diarioComandos.ultimaSequencia(jogadorId);
 	}
 
+	/** Cópia imutável de todos os eventos públicos registrados. */
 	public synchronized List<Evento> eventos() {
 		return List.copyOf(eventos);
 	}
 
+	/** Quantidade de eventos públicos registrados. */
 	public synchronized int totalEventos() {
 		return eventos.size();
 	}
 
+	/** Resumo do último início de turno montado para o jogador, se existir. */
 	public synchronized Optional<ResumoInicioTurno> resumoInicioTurno(String jogadorId) {
 		return Optional.ofNullable(resumoTurnoPorJogador.get(jogadorId));
 	}
 
+	/** Marco de eventos já consumidos no resumo de início de turno do jogador. */
 	public synchronized int marcoEventos(String jogadorId) {
 		return marcoEventosPorJogador.getOrDefault(jogadorId, 0);
 	}
 
+	/** Decisão pendente atualmente aberta, ou {@code null}. */
 	public synchronized DecisaoPendente decisaoPendente() {
 		return decisaoPendenteAtual();
 	}
 
+	/** Preparação vinculada à partida (pode ser nula). */
 	public Preparacao preparacao() {
 		return preparacao;
 	}
 
+	/** Cópia do documento de estado privado definido para o jogador, ou {@code null}. */
 	public synchronized ObjetoJson estadoPrivado(String jogadorId) {
 		ObjetoJson privado = estadosPrivados.get(jogadorId);
 		return privado == null ? null : privado.copia();
 	}
 
+	/** Tabuleiro da partida (pode ser nulo sem preparação). */
 	public synchronized Tabuleiro tabuleiro() {
 		return tabuleiro;
 	}
@@ -10680,6 +10993,10 @@ public final class Partida {
 		return gloriaPublica(jogadorId) + pontosSecretos(jogadorId);
 	}
 
+	/**
+	 * Indica se o jogador pode declarar vitória: partida ativa, ainda não
+	 * declarou e atingiu glória pública + pontos secretos >= meta.
+	 */
 	public synchronized boolean podeDeclararVitoria(String jogadorId) {
 		validarJogador(jogadorId);
 		if (encerrada || resultado != null) {
@@ -10691,6 +11008,11 @@ public final class Partida {
 				ouroEnterrado.getOrDefault(jogadorId, 0), metaVitoria);
 	}
 
+	/**
+	 * Ajusta a meta de vitória para a partida (deve ser positiva).
+	 *
+	 * @throws IllegalArgumentException se {@code meta <= 0}
+	 */
 	public synchronized void definirMetaVitoria(int meta) {
 		if (meta <= 0) {
 			throw new IllegalArgumentException("Meta de vitória deve ser positiva: " + meta);
@@ -10712,18 +11034,22 @@ public final class Partida {
 				: Optional.of(declaracoesVitoria.get(declaracoesVitoria.size() - 1));
 	}
 
+	/** Há declaração de vitória registrada aguardando o fim da rodada para encerrar. */
 	public synchronized boolean declaracaoVitoriaPendente() {
 		return !encerrada && !declaracoesVitoria.isEmpty();
 	}
 
+	/** Resultado final consolidado, ou {@code null} se a partida não encerrou. */
 	public synchronized ResultadoPartida resultado() {
 		return resultado;
 	}
 
+	/** Alias em {@code Optional} de {@link #resultado()}. */
 	public synchronized Optional<ResultadoPartida> resultadoFinal() {
 		return Optional.ofNullable(resultado);
 	}
 
+	/** Alias em {@code Optional} de {@link #resultado()} (compatibilidade). */
 	public synchronized Optional<ResultadoPartida> resultadoPartida() {
 		return Optional.ofNullable(resultado);
 	}
@@ -10740,16 +11066,19 @@ public final class Partida {
 		return resultado == null ? "" : resultado.desempate();
 	}
 
+	/** Número da rodada atual (0 antes da primeira rodada). */
 	public synchronized int rodada() {
 		sincronizarAndamentoComPreparacao();
 		return rodadaAtual == null ? 0 : rodadaAtual.numero();
 	}
 
+	/** Jogador ativo no turno atual, ou string vazia sem turno. */
 	public synchronized String jogadorAtivo() {
 		sincronizarAndamentoComPreparacao();
 		return turnoAtual == null ? "" : turnoAtual.jogadorId();
 	}
 
+	/** Ações restantes do turno atual (0 sem turno). */
 	public synchronized int acoesRestantes() {
 		sincronizarAndamentoComPreparacao();
 		return turnoAtual == null ? 0 : turnoAtual.acoesRestantes();
@@ -10777,6 +11106,7 @@ public final class Partida {
 		return encerrada;
 	}
 
+	/** Define diretamente o nível de recompensa do jogador contra a nação. */
 	public synchronized void definirRecompensa(String jogadorId, Nacao nacao, int nivel) {
 		validarJogador(jogadorId);
 		if (tabuleiro == null) {
@@ -10804,6 +11134,11 @@ public final class Partida {
 		return adicionarRecompensa(vencedorId, nacaoEmbarcacao, 1, "DERROTA_NAVAL");
 	}
 
+	/**
+	 * Soma pontos de recompensa (limitados ao máximo por nação), publica evento e
+	 * mensagem privada e falha missão de corso cujo alvo seja essa nação.
+	 * Pontos não positivos apenas devolvem o nível atual.
+	 */
 	public synchronized int adicionarRecompensa(String jogadorId, Nacao nacao, int pontos, String motivo) {
 		validarJogador(jogadorId);
 		if (tabuleiro == null) {
@@ -10848,6 +11183,7 @@ public final class Partida {
 		return novo;
 	}
 
+	/** Indica se o jogador é considerado pirata perante alguma nação reconhecida. */
 	public synchronized boolean ehPirata(String jogadorId) {
 		validarJogador(jogadorId);
 		return tabuleiro != null && tabuleiro.ehPirata(jogadorId);
@@ -10957,6 +11293,12 @@ public final class Partida {
 		return !emGuerra(capitao.nacionalidade(), nacaoPagadora);
 	}
 
+	/**
+	 * Declara guerra entre duas nações conhecidas e distintas, atualiza as
+	 * embarcações NPC afetadas e publica o evento.
+	 *
+	 * @throws IllegalArgumentException para nações nulas/iguais/desconhecidas
+	 */
 	public synchronized void definirGuerra(Nacao primeira, Nacao segunda) {
 		if (primeira == null || segunda == null || primeira == Nacao.DESCONHECIDA
 				|| segunda == Nacao.DESCONHECIDA || primeira == segunda) {
@@ -10969,6 +11311,7 @@ public final class Partida {
 		versao++;
 	}
 
+	/** Encerra a guerra entre as nações (idempotente) e reavalia NPCs. */
 	public synchronized void encerrarGuerra(Nacao primeira, Nacao segunda) {
 		if (primeira == null || segunda == null) {
 			return;
@@ -10978,6 +11321,7 @@ public final class Partida {
 		versao++;
 	}
 
+	/** Indica se as duas nações estão em guerra atualmente. */
 	public synchronized boolean emGuerra(Nacao primeira, Nacao segunda) {
 		if (primeira == null || segunda == null) {
 			return false;
@@ -10985,6 +11329,7 @@ public final class Partida {
 		return estadoGuerras.emGuerra(primeira, segunda);
 	}
 
+	/** Indica se a nação está em guerra com ao menos outra nação. */
 	public synchronized boolean nacaoEmGuerra(Nacao nacao) {
 		if (nacao == null || nacao == Nacao.DESCONHECIDA) {
 			return false;
@@ -11009,6 +11354,7 @@ public final class Partida {
 				.ifPresent(capacidade -> capacidade.atualizarEmbarcacao(contextoNpc, npc));
 	}
 
+	/** Cópia imutável de todas as mensagens privadas (a filtragem por dono ocorre nas projeções). */
 	public synchronized List<MensagemPrivada> mensagensPrivadas() {
 		return List.copyOf(mensagensPrivadas);
 	}
@@ -11031,86 +11377,103 @@ public final class Partida {
 		return politicaRevelacaoPorto;
 	}
 
+	/** Ouro a bordo do jogador (exclui ouro enterrado). */
 	public synchronized int ouro(String jogadorId) {
 		validarJogador(jogadorId);
 		return ouroDe(jogadorId);
 	}
 
+	/** Cargas atuais do jogador (cópia imutável). */
 	public synchronized List<Carga> carga(String jogadorId) {
 		validarJogador(jogadorId);
 		return List.copyOf(cargaDe(jogadorId));
 	}
 
+	/** Capacidade de carga vigente (base + habilidades/modificações). */
 	public synchronized int capacidadeCarga(String jogadorId) {
 		validarJogador(jogadorId);
 		return capacidadeDeCarga(jogadorId);
 	}
 
+	/** Modificações instaladas na embarcação do jogador (cópia imutável). */
 	public synchronized List<TipoModificacao> modificacoes(String jogadorId) {
 		validarJogador(jogadorId);
 		return List.copyOf(modificacoesDe(jogadorId));
 	}
 
+	/** Armas especiais disponíveis ao jogador (cópia imutável). */
 	public synchronized List<String> armasEspeciais(String jogadorId) {
 		validarJogador(jogadorId);
 		return List.copyOf(armasDe(jogadorId));
 	}
 
+	/** Tripulação atual da embarcação do jogador. */
 	public synchronized int tripulacaoAtual(String jogadorId) {
 		validarJogador(jogadorId);
 		return tripulacaoAtualDe(jogadorId);
 	}
 
+	/** Glória pública acumulada pelo jogador no tabuleiro. */
 	public synchronized int gloriaPublica(String jogadorId) {
 		validarJogador(jogadorId);
 		return tabuleiro == null ? 0 : tabuleiro.gloriaPorJogador().getOrDefault(jogadorId, 0);
 	}
 
+	/** Missões ativas sincronizadas com a preparação. */
 	public synchronized List<Missao> missoes() {
 		sincronizarMissoes();
 		return missoesAtivas.todas();
 	}
 
+	/** Missão ativa do jogador, se houver. */
 	public synchronized Optional<Missao> missaoDoJogador(String jogadorId) {
 		validarJogador(jogadorId);
 		sincronizarMissoes();
 		return Optional.ofNullable(missaoAtivaDoJogador(jogadorId));
 	}
 
+	/** Rumor secreto principal do jogador, se houver. */
 	public synchronized Optional<Rumor> rumorDe(String jogadorId) {
 		validarJogador(jogadorId);
 		return Optional.ofNullable(rumorSecretoPrincipal(jogadorId));
 	}
 
+	/** Rumores secretos do jogador (visíveis apenas para ele). */
 	public synchronized List<Rumor> rumoresSecretosDe(String jogadorId) {
 		validarJogador(jogadorId);
 		return rumoresSecretos(jogadorId);
 	}
 
+	/** Cartas de glória descartadas que o jogador pode recolher. */
 	public synchronized List<Carta> cartasGloriaDescartadasParaRecolher(String jogadorId) {
 		validarJogador(jogadorId);
 		return estadoRumores.cartasGloriaParaRecolher(jogadorId);
 	}
 
+	/** Rumores visíveis (efeitos ativos) do jogador. */
 	public synchronized List<Rumor> rumoresVisiveisDe(String jogadorId) {
 		validarJogador(jogadorId);
 		return estadoRumores.rumoresVisiveis(jogadorId);
 	}
 
+	/** Especialistas contratados pelo jogador. */
 	public synchronized List<Especialista> especialistasDe(String jogadorId) {
 		validarJogador(jogadorId);
 		return estadoRumores.especialistas(jogadorId);
 	}
 
+	/** Cópia imutável de todos os registros de glória pública da partida. */
 	public synchronized List<RegistroGloria> registrosGloria() {
 		return List.copyOf(registrosGloria);
 	}
 
+	/** Registros de glória pública do jogador informado. */
 	public synchronized List<RegistroGloria> registrosGloriaDe(String jogadorId) {
 		validarJogador(jogadorId);
 		return registrosGloria.stream().filter(registro -> registro.jogadorId().equals(jogadorId)).toList();
 	}
 
+	/** Define o contexto de uso corrente (fora de combate, navegação, tripulação). */
 	public synchronized void definirContextoUso(ContextoUso contexto) {
 		this.contextoUso = Objects.requireNonNull(contexto, "contexto de uso é obrigatório");
 		versao++;
@@ -11120,16 +11483,21 @@ public final class Partida {
 		return contextoUso;
 	}
 
+	/** Danos atuais no local de impacto da embarcação do jogador. */
 	public synchronized int dano(String jogadorId, LocalImpacto local) {
 		validarJogador(jogadorId);
 		return danoDe(jogadorId, Objects.requireNonNull(local, "local é obrigatório"));
 	}
 
+	/** Ação de porto em andamento (fluxo de atividades no porto), ou {@code null}. */
 	public synchronized AcaoPorto acaoPortoAtual() {
 		return acaoPortoAtual;
 	}
 
-	/** Ponte mínima para o adapter da camada de efeitos acessar operações e estado privados de Partida. */
+	/**
+	 * Ponte mínima para o adapter da camada de efeitos acessar operações e estado
+	 * privados de Partida.
+	 */
 	public synchronized AcessoEfeitos acessoEfeitos() {
 		return new AcessoEfeitos(this);
 	}
@@ -11703,6 +12071,13 @@ public final class Partida {
 		}
 	}
 
+	/**
+	 * Ponte de leitura/escrita mínima exposta à camada de efeitos (adaptador de
+	 * {@code dominio.efeito}): permite consultar e alterar ouro, carga, rumores,
+	 * missões, tabuleiro e executar testes sem expor a instância de {@link Partida}
+	 * nem seus fluxos de comando. As implementações de efeito usam esta fachada
+	 * em vez de recursos de aplicação/apresentação.
+	 */
 	public static final class AcessoEfeitos {
 
 		private final Partida partida;
@@ -12286,6 +12661,7 @@ public final class Partida {
 	/**
 	 * Visão somente-leitura do estado da partida consumida pelas projeções da
 	 * aplicação; não expõe operações mutáveis nem a instância de {@link Partida}.
+	 * Cada leitura sincroniza no monitor da partida para obter um retrato coerente.
 	 */
 	public static final class AcessoVisao {
 
@@ -12295,10 +12671,12 @@ public final class Partida {
 			this.partida = partida;
 		}
 
+		/** Identificador da partida (imutável). */
 		public String id() {
 			return partida.id;
 		}
 
+		/** Versão corrente usada pelas projeções para detectar mudanças. */
 		public long versao() {
 			synchronized (partida) {
 				return partida.versao;

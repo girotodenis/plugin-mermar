@@ -8,6 +8,14 @@ import com.dsg.nexusmod.mermar.dominio.decisao.DadosEscolhaRumor;
 import com.dsg.nexusmod.mermar.dominio.efeito.ContextoEfeitoRumor;
 import com.dsg.nexusmod.mermar.dominio.efeito.ResultadoEfeitoRumor;
 
+/**
+ * Rumor "O covarde": escolha entre duas opções:
+ * <ul>
+ *   <li>opção {@code opcao-1}: 5 ouros e até 4 cargas sacadas do baralho;</li>
+ *   <li>opção {@code opcao-2}: 10 ouros adicionais e recompensa INGLATERRA +2
+ *   níveis.</li>
+ * </ul>
+ */
 public enum OoCovarde implements EfeitoRumor {
 	INSTANCIA;
 

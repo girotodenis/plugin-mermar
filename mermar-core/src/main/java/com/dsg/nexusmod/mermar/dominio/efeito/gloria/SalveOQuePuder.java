@@ -7,9 +7,25 @@ import com.dsg.nexusmod.mermar.dominio.efeito.ContextoEfeitoGloria;
 import com.dsg.nexusmod.mermar.dominio.efeito.ResultadoEfeitoGloria;
 import com.dsg.nexusmod.mermar.dominio.json.ObjetoJson;
 
+/**
+ * Carta GLÓRIA {@code SALVE_O_QUE_PUDER}.
+ *
+ * <p>Repara até 3 pontos de dano do jogador, respeitando a ordem de locais do
+ * contexto ({@code CASCO}, {@code CARGA}, {@code MASTROS}, {@code CANHOES},
+ * {@code TRIPULACAO}) e sincronizando a tripulação. Estratégia sem estado.</p>
+ */
 public enum SalveOQuePuder implements EfeitoGloria {
 	INSTANCIA;
 
+	/**
+	 * Repara até 3 pontos de dano.
+	 *
+	 * @param contexto  contrato de estado da partida
+	 * @param jogadorId jogador que ativou a carta
+	 * @param sequencia sequência da resolução
+	 * @param gloria    carta de glória avaliada
+	 * @return resultado sem escolha pendente com {@code danosReparados}
+	 */
 	@Override
 	public ResultadoEfeitoGloria aplicar(ContextoEfeitoGloria contexto, String jogadorId, long sequencia,
 			Gloria gloria) {

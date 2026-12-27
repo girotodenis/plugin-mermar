@@ -20,6 +20,12 @@ import com.dsg.nexusmod.mermar.dominio.VisaoJogador;
  * cliente sobre cópia); a sequência é controlada como no cliente de rede e os
  * ouvintes recebem apenas a visão do jogador informado. Não deve ser exposto a
  * um cliente remoto como se fosse autoridade do servidor.
+ *
+ * <p>Concorrência: {@link #executar(IntencaoJogo)} é serializado por um lock
+ * próprio para garantir numeração crescente e entrega ordenada; {@link #close()}
+ * usa {@code AtomicBoolean} e é idempotente, impedindo novas execuções. Após
+ * {@code close}, executar lança {@link FalhaPortaException} com código
+ * {@link FalhaPortaException#FECHADA}.</p>
  */
 public final class AdaptadorPartidaLocal implements PortaPartida {
 
@@ -31,10 +37,21 @@ public final class AdaptadorPartidaLocal implements PortaPartida {
 	private final Object lock = new Object();
 	private volatile VisaoJogador ultimaVisao;
 
+	/**
+	 * @param partida partida existente (encapsulada no serviço autoritativo)
+	 * @param jogadorId identidade autenticada do cliente local
+	 * @param executor executor usado para entregar eventos aos ouvintes
+	 */
 	public AdaptadorPartidaLocal(Partida partida, String jogadorId, Executor executor) {
 		this(ServicoPartida.de(partida), jogadorId, executor);
 	}
 
+	/**
+	 * @param servico serviço autoritativo compartilhado
+	 * @param jogadorId identidade autenticada do cliente local
+	 * @param executor executor usado para entregar eventos aos ouvintes
+	 * @throws IllegalArgumentException se {@code jogadorId} for vazio
+	 */
 	public AdaptadorPartidaLocal(ServicoPartida servico, String jogadorId, Executor executor) {
 		this.servico = Objects.requireNonNull(servico, "serviço é obrigatório");
 		if (jogadorId == null || jogadorId.isBlank()) {
@@ -61,6 +78,15 @@ public final class AdaptadorPartidaLocal implements PortaPartida {
 		return Optional.empty();
 	}
 
+	/**
+	 * Aplica a intenção na autoridade usando a próxima sequência do jogador.
+	 * Publica o resultado (sempre) e a nova visão (quando aplicado), e propaga
+	 * erros de regra após notificar os ouvintes com {@link ErroJogo}.
+	 *
+	 * @param intencao intenção tipada a enviar
+	 * @return resultado tipado retornado pelo serviço autoritativo
+	 * @throws FalhaPortaException se a porta já estiver fechada
+	 */
 	@Override
 	public ResultadoJogo executar(IntencaoJogo intencao) {
 		Objects.requireNonNull(intencao, "intenção é obrigatória");
@@ -71,6 +97,7 @@ public final class AdaptadorPartidaLocal implements PortaPartida {
 			if (fechada.get()) {
 				throw new FalhaPortaException(FalhaPortaException.FECHADA, "Porta local já encerrada");
 			}
+			// Numeração sequencial local equivalente à do cliente de rede.
 			long numero = sequencia.incrementAndGet();
 			ResultadoJogo resultado;
 			try {
@@ -99,6 +126,7 @@ public final class AdaptadorPartidaLocal implements PortaPartida {
 		return fechada.get();
 	}
 
+	/** Fecha a porta e todas as assinaturas; idempotente. */
 	@Override
 	public void close() {
 		if (fechada.compareAndSet(false, true)) {
@@ -111,6 +139,7 @@ public final class AdaptadorPartidaLocal implements PortaPartida {
 		distribuidor.publicarConexao(estado, detalhe);
 	}
 
+	/** Próxima sequência que será usada pelo adaptador. */
 	public long proximaSequencia() {
 		return sequencia.get() + 1;
 	}

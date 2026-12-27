@@ -31,7 +31,16 @@ import com.dsg.nexusmod.mermar.dominio.json.ObjetoJson;
 import com.dsg.nexusmod.mermar.dominio.json.ValorJson;
 import com.dsg.nexusmod.mermar.dominio.valor.JogadorId;
 
-/** Projeta a visão pública da partida preservando chaves, ordem e ocultação. */
+/**
+ * Projeta a visão pública da partida preservando chaves, ordem e ocultação.
+ * Antes da revelação da preparação, posições e navios dos jogadores não são
+ * expostos ({@code posicoes} vazio e {@code navios} lista vazia). Dados
+ * secretos de porão, mão e decisões alheias nunca aparecem aqui; o papel do
+ * visualizador no combate público é derivado de {@code jogadorId}. Aliases
+ * históricos são mantidos (ex.: {@code aguardandoJogador} espelha
+ * {@code aguardandoDecisaoDe} e as chaves do tabuleiro são propagadas para o
+ * nível superior).
+ */
 public final class ProjecaoVisaoPublica {
 
 	/** Sobrecarga tipada (D-022); delega à fachada String. */
@@ -40,6 +49,14 @@ public final class ProjecaoVisaoPublica {
 		return visaoPublica(acesso, jogadorId.value());
 	}
 
+	/**
+	 * Monta o documento público da partida do ponto de vista do visualizador.
+	 *
+	 * @param acesso visão somente-leitura da partida
+	 * @param jogadorId visualizador (define o papel no combate público)
+	 * @return visão pública sem dados privados
+	 * @throws NullPointerException se {@code acesso} for {@code null}
+	 */
 	public VisaoPublica visaoPublica(Partida.AcessoVisao acesso, String jogadorId) {
 		Objects.requireNonNull(acesso, "acesso à visão da partida é obrigatório");
 		ResultadoPartida resultado = acesso.resultado();
@@ -54,6 +71,7 @@ public final class ProjecaoVisaoPublica {
 				.put("acoesRestantes", BigDecimal.valueOf(acesso.acoesRestantes()))
 				.put("acaoPortoUtilizada", acesso.acaoPortoUtilizada())
 				.put("aguardandoDecisaoDe", acesso.aguardandoDecisaoDe())
+				// Alias mantido para consumidores antigos: mesmo valor de aguardandoDecisaoDe.
 				.put("aguardandoJogador", acesso.aguardandoDecisaoDe())
 				.put("motivoEncerramento", acesso.motivoEncerramento())
 				.put("condicaoEncerramento", resultado == null ? "" : resultado.condicaoEncerramento())
@@ -73,6 +91,7 @@ public final class ProjecaoVisaoPublica {
 		Optional<ObjetoJson> mesa = acesso.tabuleiroPublicoJson();
 		if (mesa.isPresent()) {
 			builder.put("tabuleiro", mesa.get());
+			// Compatibilidade: chaves do tabuleiro também são expostas na raiz da visão pública.
 			for (String chave : mesa.get().keys()) {
 				builder.put(chave, mesa.get().get(chave));
 			}
@@ -106,6 +125,7 @@ public final class ProjecaoVisaoPublica {
 				declaracoesJson.add(declaracao.paraJson());
 			}
 			builder.put("declaracoesVitoria", ListaJson.of(declaracoesJson.toArray(ValorJson[]::new)));
+			// "declaracaoVitoria" destaca a declaração mais recente do histórico.
 			builder.put("declaracaoVitoria",
 					declaracoes.get(declaracoes.size() - 1).paraJson());
 		}
@@ -118,6 +138,7 @@ public final class ProjecaoVisaoPublica {
 		return new VisaoPublica(builder.build());
 	}
 
+	/** Deduplica pares de nações em guerra comparando apenas ordinal (ordem canônica). */
 	private ListaJson guerrasPublicasJson(Partida.AcessoVisao acesso) {
 		Map<Nacao, List<Nacao>> guerras = acesso.guerras();
 		List<ValorJson> guerrasJson = new ArrayList<>();
@@ -156,6 +177,7 @@ public final class ProjecaoVisaoPublica {
 		return ListaJson.of(valores.toArray(ValorJson[]::new));
 	}
 
+	/** Posições só são públicas após a revelação da preparação. */
 	private ObjetoJson posicoesPublicasJson(Partida.AcessoVisao acesso) {
 		ObjetoJson.Builder builder = ObjetoJson.builder();
 		if (!acesso.preparacaoRevelada()) {
@@ -209,6 +231,7 @@ public final class ProjecaoVisaoPublica {
 		return ListaJson.of(valores.toArray(ValorJson[]::new));
 	}
 
+	/** Navios (capitão, tipo, glória pública) só aparecem após a revelação da preparação. */
 	private ListaJson naviosPublicosJson(Partida.AcessoVisao acesso) {
 		List<ValorJson> naviosJson = new ArrayList<>();
 		if (!acesso.preparacaoRevelada()) {
@@ -289,6 +312,7 @@ public final class ProjecaoVisaoPublica {
 		return ObjetoJson.builder()
 				.put("pendente", true)
 				.put("rodada", BigDecimal.valueOf(acesso.rodadaNumero()))
+				// Responsável pela seleção de evento é o primeiro jogador na ordem da partida.
 				.put("responsavel", acesso.jogadores().get(0))
 				.putStrings("utilizados", acesso.eventosUtilizados().stream().sorted().toList())
 				.put("opcoes", ListaJson.of(opcoes.toArray(ValorJson[]::new)))

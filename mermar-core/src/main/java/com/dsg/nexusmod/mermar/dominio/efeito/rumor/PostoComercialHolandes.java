@@ -6,6 +6,13 @@ import com.dsg.nexusmod.mermar.dominio.Rumor;
 import com.dsg.nexusmod.mermar.dominio.efeito.ContextoEfeitoRumor;
 import com.dsg.nexusmod.mermar.dominio.efeito.ResultadoEfeitoRumor;
 
+/**
+ * Rumor "Posto comercial holandês": repara gratuitamente todas as avarias do
+ * navio exceto {@link LocalImpacto#TRIPULACAO}, saca {@code recompensa-carga}
+ * cartas de carga do baralho e concede recompensa HOLANDA +1 nível. O
+ * {@code recompensaOuro} da carta é creditado automaticamente pelo fluxo de
+ * resolução.
+ */
 public enum PostoComercialHolandes implements EfeitoRumor {
 	INSTANCIA;
 
@@ -13,6 +20,7 @@ public enum PostoComercialHolandes implements EfeitoRumor {
 	public ResultadoEfeitoRumor aplicar(ContextoEfeitoRumor contexto, String jogadorId, Rumor rumor) {
 		int reparos = 0;
 		for (LocalImpacto local : LocalImpacto.values()) {
+			// Tripulação não é dano de estrutura e fica fora do reparo do posto.
 			if (local == LocalImpacto.TRIPULACAO) {
 				continue;
 			}

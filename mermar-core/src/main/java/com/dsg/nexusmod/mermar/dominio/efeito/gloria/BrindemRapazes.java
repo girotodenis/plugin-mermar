@@ -12,9 +12,30 @@ import com.dsg.nexusmod.mermar.dominio.efeito.ContextoEfeitoGloria;
 import com.dsg.nexusmod.mermar.dominio.efeito.ResultadoEfeitoGloria;
 import com.dsg.nexusmod.mermar.dominio.json.ObjetoJson;
 
+/**
+ * Carta GLÓRIA {@code BRINDEM_RAPAZES}.
+ *
+ * <p>Escolhe o primeiro outro jogador como alvo. O alvo faz teste de Liderança
+ * ({@code CARTA_GLORIA}); em sucesso nada acontece. Em falha, a tripulação do
+ * alvo é zerada (com sincronização do dano de tripulação) e uma carta de glória
+ * aleatória da mão do alvo é descartada, se houver. Estratégia sem estado.</p>
+ */
 public enum BrindemRapazes implements EfeitoGloria {
 	INSTANCIA;
 
+	/**
+	 * Aplica o teste de Liderança no alvo e, em falha, zera tripulação e descarta
+	 * uma carta de glória do alvo.
+	 *
+	 * @param contexto  contrato de estado da partida
+	 * @param jogadorId jogador que ativou a carta
+	 * @param sequencia sequência da resolução
+	 * @param gloria    carta de glória avaliada
+	 * @return resultado sem escolha pendente com {@code alvo}, {@code teste},
+	 *         {@code tripulacaoZerada} e {@code cartaPerdida}
+	 * @throws com.dsg.nexusmod.mermar.dominio.RegraJogoException com código
+	 *         {@code ALVO_INVALIDO} se não houver outro jogador
+	 */
 	@Override
 	public ResultadoEfeitoGloria aplicar(ContextoEfeitoGloria contexto, String jogadorId, long sequencia,
 			Gloria gloria) {

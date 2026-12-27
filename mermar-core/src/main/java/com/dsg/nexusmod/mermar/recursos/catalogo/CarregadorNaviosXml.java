@@ -29,7 +29,13 @@ public final class CarregadorNaviosXml {
 
 	private static final String ARQUIVO_NAVIOS = "navios.xml";
 
-	/** Quantidade oficial declarada na raiz e embarcações carregadas (com placeholders). */
+	/**
+	 * Quantidade oficial declarada na raiz e embarcações carregadas (com
+	 * placeholders).
+	 *
+	 * @param quantidadeOficial total oficial declarado em {@code navios.xml}
+	 * @param navios           embarcações carregadas e placeholders gerados
+	 */
 	public record Resultado(int quantidadeOficial, List<Navio> navios) {
 		public Resultado {
 			navios = List.copyOf(navios);
@@ -39,6 +45,17 @@ public final class CarregadorNaviosXml {
 	private CarregadorNaviosXml() {
 	}
 
+	/**
+	 * Carrega {@code navios.xml}. Embarcações faltantes até a quantidade oficial
+	 * são completadas com placeholders de tipo desconhecido e atributos zerados,
+	 * avisados ao consumidor.
+	 *
+	 * @param classLoader ClassLoader de origem do recurso
+	 * @param log         consumidor de avisos
+	 * @return quantidade oficial e lista imutável de embarcações
+	 * @throws IllegalStateException em XML, id, quantidade, tipo ou atributos
+	 *                               provisórios inválidos
+	 */
 	public static Resultado carregar(ClassLoader classLoader, Consumer<String> log) {
 		Element raizNavios = raiz(classLoader, ARQUIVO_NAVIOS);
 		int quantidadeOficial = inteiroAtributo(raizNavios, "quantidade-oficial");
@@ -51,12 +68,15 @@ public final class CarregadorNaviosXml {
 		for (Element item : filhos(raiz, "item")) {
 			String id = registrarId(ids, item, ARQUIVO_NAVIOS);
 			boolean placeholder = itemPlaceholder(item);
+			// Miniaturas são opcionais; ausência mantém o valor nulo.
 			String textoMiniaturas = textoFilhoOpcional(item, "miniaturas");
 			Integer miniaturas = textoMiniaturas.isEmpty() ? null
 					: interpretarInteiro(textoMiniaturas, "miniaturas em " + id);
 			Navio navio = new Navio(id, TipoNavio.valueOf(textoFilho(item, "tipo")), inteiroFilho(item, "rigidez"),
 					inteiroFilho(item, "carga"), inteiroFilho(item, "tripulacao"), inteiroFilho(item, "canhoes"),
 					inteiroFilho(item, "manobrabilidade"), placeholder, miniaturas);
+			// Garante coerência do modelo: tipo desconhecido só é aceito com
+			// atributos provisórios completos (placeholders).
 			if (!navio.atributosProvisoriosAplicaveis()) {
 				throw new IllegalStateException("Embarcação " + id
 						+ " possui tipo desconhecido ou atributos provisórios incompletos");

@@ -18,12 +18,18 @@ public sealed interface ValidadorDecisao
 		ValidadorDecisao.ValidadorCombateParticipante, ValidadorDecisao.ValidadorCombateGloriaNavegacao,
 		ValidadorDecisao.ValidadorCombateGloriaDados {
 
+	/** Nenhuma validação adicional é aplicada à opção escolhida. */
 	record Nenhum() implements ValidadorDecisao {
 	}
 
+	/** Exige apenas que uma opção tenha sido informada (validador no-op). */
 	record ExigirOpcao() implements ValidadorDecisao {
 	}
 
+	/**
+	 * Validador legado delegado a um consumidor, existente apenas para compatibilidade
+	 * com o contrato externo {@code GanchosPartida}/{@code JanelaSuspensao}.
+	 */
 	record Legado(Consumer<String> validador) implements ValidadorDecisao {
 
 		public Legado {
@@ -31,6 +37,7 @@ public sealed interface ValidadorDecisao
 		}
 	}
 
+	/** Valida que o jogador pode atacar o mercante no contexto de nacionalidade. */
 	record ValidadorMercanteAtaquePossivel(String jogadorId) implements ValidadorDecisao {
 
 		public ValidadorMercanteAtaquePossivel {
@@ -38,6 +45,7 @@ public sealed interface ValidadorDecisao
 		}
 	}
 
+	/** Valida opções de glória de navegação contra ataque a mercante. */
 	record ValidadorMercanteGloriaNavegacao(String jogadorId, List<String> opcoes) implements ValidadorDecisao {
 
 		public ValidadorMercanteGloriaNavegacao {
@@ -46,6 +54,7 @@ public sealed interface ValidadorDecisao
 		}
 	}
 
+	/** Valida opções de glória de ícones contra ataque a mercante. */
 	record ValidadorMercanteGloriaIcones(String jogadorId, List<String> opcoes) implements ValidadorDecisao {
 
 		public ValidadorMercanteGloriaIcones {
@@ -54,6 +63,7 @@ public sealed interface ValidadorDecisao
 		}
 	}
 
+	/** Valida os ids de cartas de carga escolhidos no ataque a mercante. */
 	record ValidadorMercanteCarga(List<String> idsCartas) implements ValidadorDecisao {
 
 		public ValidadorMercanteCarga {
@@ -61,6 +71,7 @@ public sealed interface ValidadorDecisao
 		}
 	}
 
+	/** Valida a participação e a ação de combate escolhida por um participante. */
 	record ValidadorCombateParticipante(String participanteId, boolean acaoDeCombate) implements ValidadorDecisao {
 
 		public ValidadorCombateParticipante {
@@ -68,6 +79,7 @@ public sealed interface ValidadorDecisao
 		}
 	}
 
+	/** Valida as opções de glória de navegação no combate naval. */
 	record ValidadorCombateGloriaNavegacao(List<String> opcoes) implements ValidadorDecisao {
 
 		public ValidadorCombateGloriaNavegacao {
@@ -75,6 +87,7 @@ public sealed interface ValidadorDecisao
 		}
 	}
 
+	/** Valida os dados de rolagem escolhidos com a carta de glória no combate. */
 	record ValidadorCombateGloriaDados(String jogadorId, String cartaId) implements ValidadorDecisao {
 
 		public ValidadorCombateGloriaDados {
@@ -83,9 +96,17 @@ public sealed interface ValidadorDecisao
 		}
 	}
 
+	/** Instância compartilhada de {@link Nenhum}. */
 	ValidadorDecisao NENHUM = new Nenhum();
+	/** Instância compartilhada de {@link ExigirOpcao}. */
 	ValidadorDecisao EXIGIR_OPCAO = new ExigirOpcao();
 
+	/**
+	 * Fábrica de validador legado; consumidor nulo vira {@link #NENHUM}.
+	 *
+	 * @param validador consumidor legado de opção
+	 * @return validador legado, ou {@link #NENHUM} se nulo
+	 */
 	static ValidadorDecisao legado(Consumer<String> validador) {
 		return validador == null ? NENHUM : new Legado(validador);
 	}

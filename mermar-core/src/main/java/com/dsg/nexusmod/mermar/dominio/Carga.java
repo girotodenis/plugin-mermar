@@ -26,6 +26,14 @@ public record Carga(String id, String mercadoria) {
 				.build();
 	}
 
+	/**
+	 * Reconstrói a carga a partir de JSON: aceita objeto ({@code id}/{@code mercadoria})
+	 * ou texto legado (somente id, sem mercadoria).
+	 *
+	 * @param valor valor JSON da carga
+	 * @return a carga reconstruída
+	 * @throws IllegalArgumentException quando o valor não é objeto nem texto
+	 */
 	public static Carga deJson(ValorJson valor) {
 		if (valor instanceof ObjetoJson objeto) {
 			String id = objeto.getString("id").map(String::trim).orElse("");

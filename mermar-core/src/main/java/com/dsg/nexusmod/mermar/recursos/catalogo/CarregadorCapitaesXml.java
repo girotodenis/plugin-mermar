@@ -38,7 +38,13 @@ public final class CarregadorCapitaesXml {
 
 	private static final String ARQUIVO_CAPITAES = "capitaes.xml";
 
-	/** Quantidade oficial declarada na raiz e capitães carregados (com placeholders). */
+	/**
+	 * Quantidade oficial declarada na raiz e capitães carregados (com
+	 * placeholders).
+	 *
+	 * @param quantidadeOficial total oficial declarado em {@code capitaes.xml}
+	 * @param capitaes          capitães carregados e placeholders gerados
+	 */
 	public record Resultado(int quantidadeOficial, List<Capitao> capitaes) {
 		public Resultado {
 			capitaes = List.copyOf(capitaes);
@@ -48,12 +54,34 @@ public final class CarregadorCapitaesXml {
 	private CarregadorCapitaesXml() {
 	}
 
+	/**
+	 * Carrega {@code capitaes.xml}, usando o mapa para resolver o porto de
+	 * origem e a nacionalidade. Itens faltantes até a quantidade oficial são
+	 * completados com placeholders identificados e avisados ao consumidor.
+	 *
+	 * @param classLoader ClassLoader de origem do recurso
+	 * @param mapa        catálogo de mapa para resolver portos (pode ser
+	 *                    {@code null})
+	 * @param log         consumidor de avisos
+	 * @return quantidade oficial e lista imutável de capitães
+	 * @throws IllegalStateException em XML, id, quantidade ou enum inválidos
+	 */
 	public static Resultado carregar(ClassLoader classLoader, MapaCatalogo mapa, Consumer<String> log) {
 		Element raizCapitaes = raiz(classLoader, ARQUIVO_CAPITAES);
 		int quantidadeOficial = inteiroAtributo(raizCapitaes, "quantidade-oficial");
 		return new Resultado(quantidadeOficial, carregarCapitaes(raizCapitaes, quantidadeOficial, mapa, log));
 	}
 
+	/**
+	 * Lê a habilidade especial opcional (no máximo um elemento
+	 * {@code <habilidade>}) com código, parâmetros e flag de confirmação.
+	 *
+	 * @param item elemento do capitão
+	 * @param id   id do capitão para mensagens de erro
+	 * @return habilidade ou {@code null} se ausente
+	 * @throws IllegalStateException se houver mais de uma habilidade ou
+	 *                               atributo obrigatório ausente
+	 */
 	private static HabilidadeCapitao carregarHabilidade(Element item, String id) {
 		List<Element> encontradas = filhos(item, "habilidade");
 		if (encontradas.isEmpty()) {
@@ -77,6 +105,7 @@ public final class CarregadorCapitaesXml {
 			String id = registrarId(ids, item, ARQUIVO_CAPITAES);
 			boolean placeholder = itemPlaceholder(item);
 			String porto = resolverPortoOrigem(textoFilho(item, "porto-origem"), mapa);
+			// Sem porto no mapa, a nacionalidade precisa estar explícita no XML.
 			Nacao nacionalidade = nacionalidadeCapitao(item, portos.get(porto), id);
 			Element pericias = filhoUnico(item, "pericias");
 			itens.add(new Capitao(id, textoFilho(item, "nome"), nacionalidade, porto,
@@ -120,6 +149,17 @@ public final class CarregadorCapitaesXml {
 		return valor;
 	}
 
+	/**
+	 * Resolve a nacionalidade do capitão: usa a nacionalidade explícita quando
+	 * presente e diferente de {@link Nacao#DESCONHECIDA}; caso contrário, herda
+	 * a nação da zona/porto de origem (ou {@link Nacao#DESCONHECIDA} sem zona).
+	 *
+	 * @param item elemento do capitão
+	 * @param zona zona de origem do porto resolvido (pode ser {@code null})
+	 * @param id   id do capitão para mensagens de erro
+	 * @return nacionalidade resolvida
+	 * @throws IllegalStateException se a nacionalidade explícita for inválida
+	 */
 	private static Nacao nacionalidadeCapitao(Element item, ZonaMapa zona, String id) {
 		String texto = textoFilhoOpcional(item, "nacionalidade");
 		if (!texto.isBlank()) {
@@ -129,6 +169,7 @@ public final class CarregadorCapitaesXml {
 			} catch (IllegalArgumentException e) {
 				throw new IllegalStateException("Nacionalidade inválida no capitão " + id + ": " + texto, e);
 			}
+			// DESCONHECIDA explícita é tratada como ausente para permitir herdar a zona.
 			if (explicita != Nacao.DESCONHECIDA) {
 				return explicita;
 			}

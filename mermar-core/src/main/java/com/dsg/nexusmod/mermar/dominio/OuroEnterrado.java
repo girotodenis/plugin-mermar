@@ -14,12 +14,22 @@ public final class OuroEnterrado {
 	public static final int META_PADRAO = 10;
 
 	/** Resultado de um gasto que pode consumir ouro a bordo e/ou enterrado. */
+	/**
+	 * Resultado de um gasto que pode consumir ouro a bordo e/ou enterrado.
+	 *
+	 * @param ouroABordoRestante ouro a bordo após o gasto
+	 * @param ouroEnterradoRestante ouro enterrado após o gasto
+	 * @param usadoABordo ouro a bordo efetivamente consumido
+	 * @param usadoEnterrado ouro enterrado efetivamente consumido
+	 */
 	public record Gasto(int ouroABordoRestante, int ouroEnterradoRestante, int usadoABordo, int usadoEnterrado) {
 
+		/** Total consumido (a bordo + enterrado). */
 		public int totalUsado() {
 			return usadoABordo + usadoEnterrado;
 		}
 
+		/** Indica se o gasto consumiu ouro enterrado. */
 		public boolean usouOuroEnterrado() {
 			return usadoEnterrado > 0;
 		}
@@ -39,25 +49,33 @@ public final class OuroEnterrado {
 		return pontosSecretos(ouroEnterrado);
 	}
 
+	/** Só é possível enterrar ouro quando o jogador está no próprio porto de origem. */
 	public static boolean podeEnterrar(boolean noPortoOrigem) {
 		return noPortoOrigem;
 	}
 
+	/** Delega a decisão de enterro à política padrão de ouro enterrado. */
 	public static boolean podeEnterrar(String portoAtual, String portoOrigem) {
 		return PoliticaOuroEnterrado.PADRAO.permiteEnterro(portoAtual, portoOrigem);
 	}
 
+	/** Consulta o uso de ouro enterrado para gasto genérico ({@link TipoGastoOuro#OUTRO}). */
 	public static boolean podeUsarOuroEnterrado(String portoAtual, String portoOrigem) {
 		return podeUsarOuroEnterrado(portoAtual, portoOrigem, TipoGastoOuro.OUTRO);
 	}
 
+	/** Delega a decisão de gasto com ouro enterrado à política padrão, considerando o tipo de gasto. */
 	public static boolean podeUsarOuroEnterrado(String portoAtual, String portoOrigem, TipoGastoOuro tipo) {
 		return PoliticaOuroEnterrado.PADRAO.permiteGasto(portoAtual, portoOrigem, tipo);
 	}
 
 	/**
 	 * Gasta até {@code custo} ouros. O ouro enterrado só pode ser usado quando
-	 * o jogador está no próprio porto de origem.
+	 * o jogador está no próprio porto de origem. Com {@code preferirEnterrado}
+	 * consome primeiro o ouro enterrado; caso contrário, consome primeiro o ouro
+	 * a bordo e recorre ao enterrado apenas para o restante.
+	 *
+	 * @throws IllegalArgumentException quando há valores negativos ou ouro insuficiente
 	 */
 	public static Gasto gastar(int ouroABordo, int ouroEnterrado, int custo, boolean podeUsarEnterrado,
 			boolean preferirEnterrado) {
@@ -93,10 +111,12 @@ public final class OuroEnterrado {
 		return new Gasto(aBordo, enterrado, usadoABordo, usadoEnterrado);
 	}
 
+	/** Gasta priorizando o ouro a bordo (sem preferência por enterrado). */
 	public static Gasto gastar(int ouroABordo, int ouroEnterrado, int custo, boolean podeUsarEnterrado) {
 		return gastar(ouroABordo, ouroEnterrado, custo, podeUsarEnterrado, false);
 	}
 
+	/** Gasta usando apenas o ouro a bordo (ouro enterrado indisponível). */
 	public static Gasto gastar(int ouroABordo, int ouroEnterrado, int custo) {
 		return gastar(ouroABordo, ouroEnterrado, custo, false, false);
 	}

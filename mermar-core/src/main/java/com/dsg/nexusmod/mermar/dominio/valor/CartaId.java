@@ -15,10 +15,18 @@ public record CartaId(String value) {
 		}
 	}
 
+	/**
+	 * Fábrica equivalente a {@code new CartaId(value)}.
+	 *
+	 * @param value texto do identificador, não nulo e não em branco
+	 * @return identificador tipado com o texto informado
+	 * @throws IllegalArgumentException se {@code value} for nulo ou em branco
+	 */
 	public static CartaId de(String value) {
 		return new CartaId(value);
 	}
 
+	/** Devolve o texto original do identificador, sem normalização. */
 	@Override
 	public String toString() {
 		return value;

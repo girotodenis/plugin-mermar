@@ -43,9 +43,14 @@ public sealed interface ContinuacaoDecisao
 		ContinuacaoDecisao.ContinuacaoCombateCascoReforcado,
 		ContinuacaoDecisao.ContinuacaoCombateHabilidadeMudarLocal {
 
+	/** Sem continuação após a resolução da decisão. */
 	record Nenhuma() implements ContinuacaoDecisao {
 	}
 
+	/**
+	 * Continuação legada via callback, restrita às janelas externas de
+	 * {@code GanchosPartida}; não deve ser usada em fluxos internos novos.
+	 */
 	record Legada(BiConsumer<String, List<Integer>> callback) implements ContinuacaoDecisao {
 
 		public Legada {
@@ -53,6 +58,7 @@ public sealed interface ContinuacaoDecisao
 		}
 	}
 
+	/** Continua um efeito de rumor com os dados de cartas desenhadas. */
 	record ContinuacaoEfeitoRumor(String codigoEfeito, String jogadorId, Rumor rumor, DadosEscolhaRumor dados)
 			implements ContinuacaoDecisao {
 
@@ -64,6 +70,7 @@ public sealed interface ContinuacaoDecisao
 		}
 	}
 
+	/** Continua um efeito de glória com os dados de escolha de rumor. */
 	record ContinuacaoEfeitoGloria(String codigoEfeito, String jogadorId, Gloria gloria,
 			DadosEscolhaGloria dados) implements ContinuacaoDecisao {
 
@@ -75,6 +82,10 @@ public sealed interface ContinuacaoDecisao
 		}
 	}
 
+	/**
+	 * Continua o rastreio por habilidade com o alvo validado (tipo/identificador),
+	 * o teste original e os índices de sucessos selecionados (lista imutável).
+	 */
 	record ContinuacaoRastrearHabilidade(String jogadorId, String alvo, String alvoValidadoTipo,
 			String alvoValidadoIdentificador, TestePericia testeOriginal, List<Integer> indicesSucessos)
 			implements ContinuacaoDecisao {
@@ -86,6 +97,7 @@ public sealed interface ContinuacaoDecisao
 		}
 	}
 
+	/** Continua o efeito do rumor de Donaldo Doze Bolsos sobre a carga. */
 	record ContinuacaoDonaldoCarga(String jogadorId, String rumorId) implements ContinuacaoDecisao {
 
 		public ContinuacaoDonaldoCarga {
@@ -94,6 +106,7 @@ public sealed interface ContinuacaoDecisao
 		}
 	}
 
+	/** Continua a recolha de cartas de glória do descarte para o jogador. */
 	record ContinuacaoGloriaRecolha(String jogadorId, List<Carta> cartas) implements ContinuacaoDecisao {
 
 		public ContinuacaoGloriaRecolha {
@@ -102,6 +115,7 @@ public sealed interface ContinuacaoDecisao
 		}
 	}
 
+	/** Continua o descarte de carta de glória pelo jogador. */
 	record ContinuacaoDescarteGloria(String jogadorId) implements ContinuacaoDecisao {
 
 		public ContinuacaoDescarteGloria {
@@ -109,6 +123,7 @@ public sealed interface ContinuacaoDecisao
 		}
 	}
 
+	/** Continua a escolha entre a missão atual do jogador e a nova missão. */
 	record ContinuacaoMissaoEscolha(String jogadorId, String missaoAtualId, String novaMissaoId)
 			implements ContinuacaoDecisao {
 
@@ -119,6 +134,10 @@ public sealed interface ContinuacaoDecisao
 		}
 	}
 
+	/**
+	 * Continua habilidades ligadas a rumores (Abandonado, Visita ao Marquês,
+	 * Muitas Bruxas) com o teste original e o custo aplicado.
+	 */
 	record ContinuacaoRumorHabilidade(String jogadorId, boolean abandonado, boolean visitaMarques,
 			boolean muitasBruxas, TestePericia testeOriginal, int custo) implements ContinuacaoDecisao {
 
@@ -128,6 +147,7 @@ public sealed interface ContinuacaoDecisao
 		}
 	}
 
+	/** Continua a troca entre o rumor atual único do jogador e um novo rumor. */
 	record ContinuacaoRumorEscolhaUnico(String jogadorId, Rumor atual, Rumor novo) implements ContinuacaoDecisao {
 
 		public ContinuacaoRumorEscolhaUnico {
@@ -137,6 +157,7 @@ public sealed interface ContinuacaoDecisao
 		}
 	}
 
+	/** Continua a troca entre os rumores atuais do jogador e um novo rumor. */
 	record ContinuacaoRumorEscolhaMultiplo(String jogadorId, List<Rumor> atuais, Rumor novo)
 			implements ContinuacaoDecisao {
 
@@ -147,6 +168,7 @@ public sealed interface ContinuacaoDecisao
 		}
 	}
 
+	/** Continua o pagamento de especialista associado à carta escolhida. */
 	record ContinuacaoEspecialistaPagamento(String jogadorId, Carta carta) implements ContinuacaoDecisao {
 
 		public ContinuacaoEspecialistaPagamento {
@@ -155,6 +177,10 @@ public sealed interface ContinuacaoDecisao
 		}
 	}
 
+	/**
+	 * Continua a ativação de NPC espanhol no índice informado (não negativo),
+	 * com o evento, as ativações já registradas e a rodada corrente.
+	 */
 	record ContinuacaoNpcEspanhol(String jogadorId, String npcId, String origem, Evento evento, int indice,
 			List<String> ativacoes, Rodada rodada) implements ContinuacaoDecisao {
 
@@ -171,6 +197,7 @@ public sealed interface ContinuacaoDecisao
 		}
 	}
 
+	/** Continua a verificação de nacionalidade do mercante atacado na zona. */
 	record ContinuacaoMercanteNacionalidade(String jogadorId, String zonaId, Ficha ficha, TestePericia teste)
 			implements ContinuacaoDecisao {
 
@@ -182,6 +209,7 @@ public sealed interface ContinuacaoDecisao
 		}
 	}
 
+	/** Continua o ataque ao mercante com a nacionalidade declarada/identificada. */
 	record ContinuacaoMercanteAtaque(String jogadorId, String zonaId, Ficha ficha, Nacao nacionalidade)
 			implements ContinuacaoDecisao {
 
@@ -193,6 +221,7 @@ public sealed interface ContinuacaoDecisao
 		}
 	}
 
+	/** Continua a glória de navegação no ataque a mercante com os índices selecionados. */
 	record ContinuacaoMercanteGloriaNavegacao(String jogadorId, long identidadeAtaque, List<Integer> indices)
 			implements ContinuacaoDecisao {
 
@@ -202,18 +231,23 @@ public sealed interface ContinuacaoDecisao
 		}
 	}
 
+	/** Continua a escolha de arma no ataque ao mercante identificado pelo ataque. */
 	record ContinuacaoMercanteArma(long identidadeAtaque) implements ContinuacaoDecisao {
 	}
 
+	/** Continua a escolha de carga a saquear do mercante identificado pelo ataque. */
 	record ContinuacaoMercanteCarga(long identidadeAtaque) implements ContinuacaoDecisao {
 	}
 
+	/** Continua a escolha de ícones de glória no ataque ao mercante identificado. */
 	record ContinuacaoMercanteGloriaIcones(long identidadeAtaque) implements ContinuacaoDecisao {
 	}
 
+	/** Continua a decisão de manter a carga no ataque ao mercante identificado. */
 	record ContinuacaoMercanteManterCarga(long identidadeAtaque) implements ContinuacaoDecisao {
 	}
 
+	/** Continua a declaração de ação de combate naval do declarante. */
 	record ContinuacaoCombateDeclaracao(String declarante) implements ContinuacaoDecisao {
 
 		public ContinuacaoCombateDeclaracao {
@@ -221,6 +255,7 @@ public sealed interface ContinuacaoDecisao
 		}
 	}
 
+	/** Continua a decisão de usar puas do dono contra o alvo. */
 	record ContinuacaoCombatePuas(String donoId, String alvoId) implements ContinuacaoDecisao {
 
 		public ContinuacaoCombatePuas {
@@ -229,6 +264,7 @@ public sealed interface ContinuacaoDecisao
 		}
 	}
 
+	/** Continua a decisão de glória de navegação no combate naval. */
 	record ContinuacaoCombateGloriaNavegacao(String jogadorId) implements ContinuacaoDecisao {
 
 		public ContinuacaoCombateGloriaNavegacao {
@@ -236,6 +272,7 @@ public sealed interface ContinuacaoDecisao
 		}
 	}
 
+	/** Continua a rerrolagem de dados com carta de glória no combate. */
 	record ContinuacaoCombateGloriaDados(String jogadorId, String cartaId, String alvo, TestePericia original,
 			List<Integer> indices) implements ContinuacaoDecisao {
 
@@ -248,6 +285,7 @@ public sealed interface ContinuacaoDecisao
 		}
 	}
 
+	/** Continua a rerrolagem por ganchos do participante com a arma informada. */
 	record ContinuacaoCombateGanchos(String participante, String armaId, TestePericia original)
 			implements ContinuacaoDecisao {
 
@@ -258,6 +296,7 @@ public sealed interface ContinuacaoDecisao
 		}
 	}
 
+	/** Continua a decisão de evitar impacto de canhão pirata com a habilidade. */
 	record ContinuacaoCombateEvitarImpacto(String participante, boolean participanteAgressor, String oponente,
 			HabilidadeCapitao habilidade) implements ContinuacaoDecisao {
 
@@ -268,6 +307,7 @@ public sealed interface ContinuacaoDecisao
 		}
 	}
 
+	/** Continua o redirecionamento de impacto por arma especial. */
 	record ContinuacaoCombateArmaEspecial(String donoId, String armaId, ArmasEspeciais.Tipo tipo)
 			implements ContinuacaoDecisao {
 
@@ -278,6 +318,7 @@ public sealed interface ContinuacaoDecisao
 		}
 	}
 
+	/** Continua a escolha do local do impacto pendente no índice informado. */
 	record ContinuacaoCombateLocalImpacto(int indiceImpacto) implements ContinuacaoDecisao {
 
 		public ContinuacaoCombateLocalImpacto {
@@ -287,6 +328,7 @@ public sealed interface ContinuacaoDecisao
 		}
 	}
 
+	/** Continua a decisão de absorver o impacto com o casco reforçado. */
 	record ContinuacaoCombateCascoReforcado(int indiceImpacto, LocalImpacto local) implements ContinuacaoDecisao {
 
 		public ContinuacaoCombateCascoReforcado {
@@ -297,6 +339,7 @@ public sealed interface ContinuacaoDecisao
 		}
 	}
 
+	/** Continua a mudança de local do impacto por habilidade do capitão. */
 	record ContinuacaoCombateHabilidadeMudarLocal(int indiceImpacto, HabilidadeCapitao habilidade,
 			LocalImpacto atual) implements ContinuacaoDecisao {
 
@@ -309,5 +352,6 @@ public sealed interface ContinuacaoDecisao
 		}
 	}
 
+	/** Instância compartilhada de {@link Nenhuma}. */
 	ContinuacaoDecisao NENHUMA = new Nenhuma();
 }

@@ -13,11 +13,35 @@ import com.dsg.nexusmod.mermar.dominio.efeito.ContextoEfeitoGloria;
 import com.dsg.nexusmod.mermar.dominio.efeito.ResultadoEfeitoGloria;
 import com.dsg.nexusmod.mermar.dominio.json.ObjetoJson;
 
+/**
+ * Carta GLÓRIA {@code ATIVIDADE_NAVAL}.
+ *
+ * <p>Move um NPC para uma zona marítima adjacente, ao custo de 5 ouros do saldo
+ * em porto e 1 ação do turno. Pré-condições: ser o próprio turno, possuir ação
+ * disponível, saldo disponível no porto &gt;= 5 e existir ao menos um NPC em
+ * zona com vizinha adjacente (o helper percorre todos os NPCs, sem filtrar a
+ * categoria naval). Havendo uma única opção {@code npcId->zona}, aplica o
+ * movimento direto; havendo várias, abre escolha pendente. Estratégia sem
+ * estado.</p>
+ */
 public enum AtividadeNaval implements EfeitoGloria {
 	INSTANCIA;
 
 	private static final int CUSTO_ATIVIDADE_NAVAL = 5;
 
+	/**
+	 * Valida pré-condições e aplica o movimento ou solicita a escolha do movimento.
+	 *
+	 * @param contexto  contrato de estado da partida
+	 * @param jogadorId jogador que ativou a carta
+	 * @param sequencia sequência da resolução
+	 * @param gloria    carta de glória avaliada
+	 * @return resultado com {@code escolhaPendente=true} quando há mais de uma
+	 *         opção; caso contrário, o resultado do movimento
+	 * @throws com.dsg.nexusmod.mermar.dominio.RegraJogoException com códigos
+	 *         {@code FORA_DO_TURNO}, {@code SEM_ACOES}, {@code OURO_INSUFICIENTE} ou
+	 *         {@code COMANDO_INVALIDO}
+	 */
 	@Override
 	public ResultadoEfeitoGloria aplicar(ContextoEfeitoGloria contexto, String jogadorId, long sequencia,
 			Gloria gloria) {
@@ -48,6 +72,16 @@ public enum AtividadeNaval implements EfeitoGloria {
 		return new ResultadoEfeitoGloria(true, "Escolha pendente: " + descricao, ObjetoJson.empty());
 	}
 
+	/**
+	 * Executa o movimento escolhido no formato {@code npcId->zonaId}.
+	 *
+	 * @param contexto  contrato de estado da partida
+	 * @param jogadorId jogador que resolve a escolha
+	 * @param gloria    carta de glória em resolução
+	 * @param opcao     movimento no formato {@code npcId->zonaId}
+	 * @param dados     dados auxiliares da escolha
+	 * @return detalhe textual do movimento aplicado ou da falha de validação
+	 */
 	@Override
 	public String aplicarEscolha(ContextoEfeitoGloria contexto, String jogadorId, Gloria gloria, String opcao,
 			DadosEscolhaGloria dados) {
@@ -101,6 +135,8 @@ public enum AtividadeNaval implements EfeitoGloria {
 			return new ResultadoEfeitoGloria(false,
 					"Atividade naval: ação indisponível no turno de " + jogadorId, ObjetoJson.empty());
 		}
+		// Débito e consumo de ação ocorrem antes do movimento; o registro público/privado
+		// e o incremento de versão fecham a transação.
 		contexto.debitarOuroNoPorto(jogadorId, CUSTO_ATIVIDADE_NAVAL);
 		contexto.consumirAcaoNoTurno(jogadorId);
 		contexto.moverNpc(npc, destino);

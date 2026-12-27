@@ -22,6 +22,13 @@ import com.dsg.nexusmod.mermar.dominio.TipoNavio;
  * embarcação, resolve draft e decisões pendentes, seleciona sucessor e navega
  * evitando zonas com piratas. Produz apenas intenções; o serviço autoritativo
  * valida e aplica cada uma.
+ *
+ * <p>Sem estado mutável próprio além da fonte de aleatoriedade: as decisões
+ * são derivadas do estado sincronizado de {@link Partida} a cada chamada.
+ * Prioridades: draft → escolha inicial/sucessão → decisão pendente → movimento
+ * (evitando zonas com NPCs {@link CategoriaNpc#PIRATA}) ou {@code passar}.
+ * Sempre prefere {@link TipoNavio#ESCUNA}, escolhe a primeira carta/opção
+ * disponível e, em declaração de combate, tenta {@link Combate.Acao#FUGIR}.</p>
  */
 public final class PoliticaJogadorAutomatico {
 
@@ -30,10 +37,24 @@ public final class PoliticaJogadorAutomatico {
 
 	private final Aleatoriedade aleatoriedade;
 
+	/**
+	 * @param aleatoriedade fonte de sorteio para escolha de destino; se
+	 *        {@code null}, usa {@link Aleatoriedade#deProducao()}
+	 */
 	public PoliticaJogadorAutomatico(Aleatoriedade aleatoriedade) {
 		this.aleatoriedade = aleatoriedade == null ? Aleatoriedade.deProducao() : aleatoriedade;
 	}
 
+	/**
+	 * Escolhe a próxima intenção automática para o jogador, sem aplicá-la.
+	 *
+	 * @param partida partida consultada (somente leitura)
+	 * @param jogadorId jogador sob controle automático
+	 * @return próxima intenção a enviar ao {@link ServicoPartida}, ou vazio
+	 *         quando o jogador não precisa (ou não pode) agir agora
+	 * @throws IllegalStateException se o draft estiver pendente para o jogador
+	 *         mas sua mão de cartas estiver vazia (estado inconsistente)
+	 */
 	public Optional<IntencaoJogo> proximoComando(Partida partida, String jogadorId) {
 		if (partida == null || jogadorId == null || jogadorId.isBlank()) {
 			return Optional.empty();
@@ -75,6 +96,7 @@ public final class PoliticaJogadorAutomatico {
 			if (decisao.opcoes().isEmpty()) {
 				return Optional.of(IntencaoJogo.resolverDecisao(decisao.id(), null));
 			}
+			// Em declaração de combate da qual participa como declarante, prioriza fugir.
 			boolean declaraCombate = decisao.id().startsWith("COMBATE_DECLARACAO_")
 					&& partida.combateAtual().filter(combate -> !combate.encerrado()
 							&& jogadorId.equals(combate.proximoDeclarante())).isPresent();
@@ -103,6 +125,16 @@ public final class PoliticaJogadorAutomatico {
 	 * Avança os jogadores passivos enquanto houver intenção pendente. Devolve a
 	 * quantidade de comandos aplicados. Falhas de envio/regra são informadas ao
 	 * observador com o jogador e a descrição para log ou diagnóstico.
+	 *
+	 * <p>Cada comando usa {@code ultimaSequencia(jogador)+1}, mantendo a ordem
+	 * por jogador; a iteração para no primeiro comando não aplicado, em exceção
+	 * de regra ou ao atingir {@link #LIMITE_PASSOS}. Sincronismo é o do
+	 * {@link ServicoPartida} autoritativo (não há lock próprio aqui).</p>
+	 *
+	 * @param jogadoresPassivos identificadores dos jogadores automáticos
+	 * @param servico serviço autoritativo usado para aplicar as intenções
+	 * @param aoFalhar observador opcional (jogador, mensagem) para falhas e limite
+	 * @return número de comandos efetivamente aplicados
 	 */
 	public int processar(List<String> jogadoresPassivos, ServicoPartida servico,
 			BiConsumer<String, String> aoFalhar) {

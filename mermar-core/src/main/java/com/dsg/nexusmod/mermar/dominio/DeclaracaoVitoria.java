@@ -15,10 +15,26 @@ public final class DeclaracaoVitoria {
 
 	public static final int META_PADRAO = OuroEnterrado.META_PADRAO;
 
+	/** Critério que decidiu a vitória; {@code NENHUM} quando há zero ou um elegível. */
 	public enum Desempate {
-		NENHUM, GLORIA_PUBLICA, OURO_ENTERRADO, VENCEDORES_CONJUNTOS
+		/** Sem necessidade de desempate (nenhum ou único elegível). */
+		NENHUM,
+		/** Desempatado pela maior glória pública. */
+		GLORIA_PUBLICA,
+		/** Desempatado pelo maior valor de ouro enterrado. */
+		OURO_ENTERRADO,
+		/** Persistiu o empate; todos os remanescentes vencem. */
+		VENCEDORES_CONJUNTOS
 	}
 
+	/**
+	 * Pontuação de um jogador na declaração de vitória: glória pública mais os
+	 * pontos secretos derivados do ouro enterrado.
+	 *
+	 * @param jogadorId identificador do jogador
+	 * @param gloriaPublica pontos de glória pública (não negativo)
+	 * @param ouroEnterrado ouro enterrado em pontos (não negativo)
+	 */
 	public record Pontuacao(String jogadorId, int gloriaPublica, int ouroEnterrado) {
 
 		public Pontuacao {
@@ -30,19 +46,27 @@ public final class DeclaracaoVitoria {
 			}
 		}
 
+		/** Pontos secretos convertidos a partir do ouro enterrado. */
 		public int pontosSecretos() {
 			return OuroEnterrado.pontosSecretos(ouroEnterrado);
 		}
 
+		/** Total de pontos: glória pública mais pontos secretos. */
 		public int pontosTotais() {
 			return gloriaPublica + pontosSecretos();
 		}
 
+		/** Indica se o jogador atingiu a meta informada de pontos totais. */
 		public boolean atingiuMeta(int meta) {
 			return pontosTotais() >= meta;
 		}
 	}
 
+	/**
+	 * Resultado da declaração de vitória: critério de desempate aplicado,
+	 * vencedores (vazio quando ninguém atingiu a meta), pontuações consideradas e
+	 * a meta avaliada.
+	 */
 	public record Resultado(Desempate desempate, List<String> vencedores, List<Pontuacao> pontuacoes,
 			int meta) {
 
@@ -52,6 +76,7 @@ public final class DeclaracaoVitoria {
 			pontuacoes = List.copyOf(pontuacoes == null ? List.of() : pontuacoes);
 		}
 
+		/** Indica se houve pelo menos um vencedor. */
 		public boolean houveVencedor() {
 			return !vencedores.isEmpty();
 		}
@@ -60,30 +85,45 @@ public final class DeclaracaoVitoria {
 	private DeclaracaoVitoria() {
 	}
 
+	/** Indica se a pontuação atinge a meta padrão ({@link #META_PADRAO}). */
 	public static boolean elegivel(int gloriaPublica, int ouroEnterrado) {
 		return elegivel(gloriaPublica, ouroEnterrado, META_PADRAO);
 	}
 
+	/** Indica se a pontuação atinge a meta informada. */
 	public static boolean elegivel(int gloriaPublica, int ouroEnterrado, int meta) {
 		return pontosTotais(gloriaPublica, ouroEnterrado) >= meta;
 	}
 
+	/** Alias de {@link #elegivel(int, int)} usando a meta padrão. */
 	public static boolean podeDeclarar(int gloriaPublica, int ouroEnterrado) {
 		return elegivel(gloriaPublica, ouroEnterrado);
 	}
 
+	/** Alias de {@link #elegivel(int, int, int)} para a meta informada. */
 	public static boolean podeDeclarar(int gloriaPublica, int ouroEnterrado, int meta) {
 		return elegivel(gloriaPublica, ouroEnterrado, meta);
 	}
 
+	/** Soma glória pública (saturada em zero) aos pontos secretos do ouro enterrado. */
 	public static int pontosTotais(int gloriaPublica, int ouroEnterrado) {
 		return Math.max(0, gloriaPublica) + OuroEnterrado.pontosSecretos(ouroEnterrado);
 	}
 
+	/** Resolve a declaração de vitória com a meta padrão. */
 	public static Resultado resolver(List<Pontuacao> pontuacoes) {
 		return resolver(pontuacoes, META_PADRAO);
 	}
 
+	/**
+	 * Resolve a declaração de vitória: filtra os elegíveis pela meta e, havendo
+	 * empate, aplica em ordem: maior glória pública, maior ouro enterrado e, por
+	 * fim, vencedores conjuntos.
+	 *
+	 * @param pontuacoes pontuações dos jogadores (pode ser {@code null})
+	 * @param meta meta de pontos totais
+	 * @return o resultado com vencedores e critério de desempate
+	 */
 	public static Resultado resolver(List<Pontuacao> pontuacoes, int meta) {
 		List<Pontuacao> copia = List.copyOf(pontuacoes == null ? List.of() : pontuacoes);
 		List<Pontuacao> elegiveis = copia.stream().filter(p -> p.atingiuMeta(meta)).toList();
@@ -107,6 +147,7 @@ public final class DeclaracaoVitoria {
 			return new Resultado(Desempate.OURO_ENTERRADO, List.of(porEnterrado.get(0).jogadorId()), copia,
 					meta);
 		}
+		// Empate persistente: todos os remanescentes vencem conjuntamente.
 		List<String> vencedores = new ArrayList<>();
 		for (Pontuacao pontuacao : porEnterrado) {
 			vencedores.add(pontuacao.jogadorId());

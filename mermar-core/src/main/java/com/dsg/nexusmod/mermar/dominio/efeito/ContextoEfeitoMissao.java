@@ -22,100 +22,163 @@ import com.dsg.nexusmod.mermar.dominio.valor.Ouro;
 import com.dsg.nexusmod.mermar.dominio.valor.PontosRecompensa;
 import com.dsg.nexusmod.mermar.dominio.valor.PortoId;
 
+/**
+ * Contrato de operações disponíveis às estratégias de MISSAO.
+ *
+ * <p>Expõe recursos do jogador (ouro, recompensa de nação, glória pública,
+ * carga, rumores), estado próprio de missão (postos, contadores, prazos,
+ * benefícios, origem de carga), consulta de missões ativas, testes de perícia,
+ * portos/tabuleiro, NPCs e registros, além de criar exceções de rejeição
+ * padronizadas. As estratégias são sem estado e não acessam {@code Partida}.</p>
+ */
 public interface ContextoEfeitoMissao {
 
+	/** Ouro atual do jogador. */
 	int ouroDe(String jogadorId);
 
+	/** Define o ouro do jogador. */
 	void definirOuro(String jogadorId, int ouro);
 
+	/** Ouro disponível no porto atual (saldo da transação de porto). */
 	int saldoDisponivelNoPorto(String jogadorId);
 
+	/** Debita ouro do porto atual dentro do limite do saldo disponível. */
 	int debitarOuroNoPorto(String jogadorId, int custo);
 
+	/** Nível atual de recompensa do jogador com a nação. */
 	int recompensaDe(String jogadorId, Nacao nacao);
 
+	/** Adiciona pontos de recompensa do jogador com a nação, registrando o motivo. */
 	int adicionarRecompensa(String jogadorId, Nacao nacao, int pontos, String motivo);
 
+	/** Remove pontos de recompensa do jogador com a nação. */
 	int removerRecompensa(String jogadorId, Nacao nacao, int pontos);
 
+	/** Concede glória pública ao jogador pelo motivo informado, se aplicável. */
 	boolean concederGloriaPublica(String jogadorId, MotivoGloria motivo);
 
+	/** Capacidade de carga atual do navio do jogador. */
 	int capacidadeDeCarga(String jogadorId);
 
+	/** Cargas atuais do jogador. */
 	List<Carga> cargaDe(String jogadorId);
 
+	/** Substitui a lista de cargas do jogador. */
 	void definirCarga(String jogadorId, List<Carga> cargas);
 
+	/**
+	 * Concede cargas de missão ao jogador a partir do baralho de carga.
+	 *
+	 * @return identificadores das cargas efetivamente concedidas
+	 */
 	List<String> concederCargaMissao(String jogadorId, int quantidade);
 
+	/** Descarta a carta de carga do jogador pelo id. */
 	void descartarCartaCarga(String cargaId);
 
+	/** Indica se a partida tem preparação/catálogos carregados. */
 	boolean possuiPreparacao();
 
+	/** Quantidade de cartas restantes no baralho do tipo informado. */
 	int cartasRestantes(TipoCarta tipo);
 
+	/** Compra (retira do baralho) a próxima carta do tipo informado. */
 	Optional<Carta> comprarCarta(TipoCarta tipo);
 
+	/** Rumores secretos em mão do jogador. */
 	List<Rumor> rumoresSecretos(String jogadorId);
 
+	/** Limite de rumores secretos do jogador. */
 	int limiteRumores(String jogadorId);
 
+	/** Adiciona um rumor secreto ao jogador. */
 	void adicionarRumorSecreto(String jogadorId, Rumor rumor);
 
+	/** Descarta a carta de rumor para o descarte correspondente. */
 	void descartarCartaRumor(Carta carta);
 
+	/** Indica se o jogador possui rumor visível com o código de efeito informado. */
 	boolean possuiEfeitoRumorVisivel(String jogadorId, String codigo);
 
+	/** Portos onde a missão já possui postos estabelecidos. */
 	Set<String> portosMissao(String jogadorId, String missaoId);
 
+	/** Registra um posto da missão no porto. */
 	void adicionarPostoMissao(String jogadorId, String missaoId, String portoId);
 
+	/** Valida que a ação de atividade de missão do jogador ainda não foi usada nesta sequência. */
 	void exigirAtividadeMissaoNaoUsada(String jogadorId, long sequencia);
 
+	/** Marca a atividade de missão do jogador como usada. */
 	void registrarAtividadeMissao(String jogadorId);
 
+	/** Valor do contador numerico da missão para o jogador. */
 	int contadorMissao(String jogadorId, String missaoId);
 
+	/** Incrementa e retorna o contador da missão para o jogador. */
 	int incrementarContadorMissao(String jogadorId, String missaoId);
 
+	/** Prazo (rodada limite) atual da missão para o jogador. */
 	int prazoMissao(String jogadorId, String missaoId);
 
+	/** Define o prazo (rodada limite) da missão para o jogador. */
 	void definirPrazoMissao(String jogadorId, String missaoId, int prazo);
 
+	/** Indica se o jogador possui o benefício de missão ativado com o código. */
 	boolean possuiBeneficioMissao(String jogadorId, String codigo);
 
+	/** Ativa o benefício de missão do jogador com o código. */
 	void ativarBeneficioMissao(String jogadorId, String codigo);
 
+	/** Porto de origem registrado para uma carga do jogador (usado em conclusão de entrega). */
 	String origemCarga(String jogadorId, String cargaId);
 
+	/** Registra o porto de origem de uma carga do jogador. */
 	void registrarOrigemCarga(String jogadorId, String cargaId, String portoId);
 
+	/** Remove a origem registrada de uma carga do jogador. */
 	void removerOrigemCarga(String jogadorId, String cargaId);
 
+	/** Missão ativa do jogador (apenas uma por jogador). */
 	Optional<Missao> missaoAtivaDoJogador(String jogadorId);
 
+	/** Missão ativa do jogador do tipo de conclusão informado. */
 	Optional<Missao> missaoAtivaDoTipo(String jogadorId, TipoConclusaoMissao tipo);
 
+	/** Marca a missão como falha para o jogador, registrando o motivo. */
 	boolean falharMissao(Missao missao, String jogadorId, String motivo);
 
+	/** Executa e registra um teste de perícia do jogador para o contexto informado. */
 	TestePericia executarTestePericia(String jogadorId, Pericia pericia, String contexto);
 
+	/** Indica se o porto pertence à França. */
 	boolean portoEhFrances(String portoId);
 
+	/** Indica se o alvo informado é pirata. */
 	boolean alvoEhPirata(String alvoId);
 
+	/** Converte um nome/valor de nação em {@link Nacao}. */
 	Nacao nacaoDe(String valor);
 
+	/** Indica se a partida tem tabuleiro/mapa carregado. */
 	boolean possuiTabuleiro();
 
+	/** Busca o porto pelo id. */
 	Optional<Porto> porto(String portoId);
 
+	/** Posição atual do navio do jogador. */
 	Optional<PosicaoNavio> posicaoDe(String jogadorId);
 
+	/** Registra evento público da partida. */
 	void registrarEventoPublico(String jogadorId, String acao, String detalhePublico);
 
+	/** Envia mensagem privada apenas ao jogador. */
 	void registrarMensagemPrivada(String jogadorId, String texto);
 
+	/**
+	 * Cria a exceção de rejeição padronizada para validações de missão (regras de
+	 * domínio com código de erro e sequência do comando).
+	 */
 	RegraJogoException rejeitar(String jogadorId, long sequencia, String codigo, String mensagem);
 
 	// Sobrecargas tipadas (D-022): delegam às assinaturas String já usadas

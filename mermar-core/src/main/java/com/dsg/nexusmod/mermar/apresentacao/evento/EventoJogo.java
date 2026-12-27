@@ -29,42 +29,83 @@ public interface EventoJogo {
 	 */
 	ObjetoApresentacao dados();
 
+	/**
+	 * @param chave chave consultada no documento de diagnóstico
+	 * @return texto da chave, se presente e do tipo texto
+	 */
 	default Optional<String> getString(String chave) {
 		return dados().getString(chave);
 	}
 
+	/**
+	 * @param chave chave consultada no documento de diagnóstico
+	 * @return booleano da chave, se presente
+	 */
 	default Optional<Boolean> getBoolean(String chave) {
 		return dados().getBoolean(chave);
 	}
 
+	/**
+	 * @param chave chave consultada no documento de diagnóstico
+	 * @return número da chave, se presente
+	 */
 	default Optional<BigDecimal> getNumber(String chave) {
 		return dados().getNumber(chave);
 	}
 
+	/**
+	 * @param chave chave consultada no documento de diagnóstico
+	 * @return objeto filho da chave, se presente
+	 */
 	default Optional<ObjetoApresentacao> getObject(String chave) {
 		return dados().getObject(chave);
 	}
 
+	/**
+	 * @param chave chave consultada no documento de diagnóstico
+	 * @return lista filha da chave, se presente
+	 */
 	default Optional<ListaApresentacao> getArray(String chave) {
 		return dados().getArray(chave);
 	}
 
+	/**
+	 * @param chave chave consultada no documento de diagnóstico
+	 * @return valor bruto da chave ou {@code null} se ausente
+	 */
 	default ValorApresentacao get(String chave) {
 		return dados().get(chave);
 	}
 
+	/**
+	 * @param chave chave consultada no documento de diagnóstico
+	 * @return {@code true} se a chave existir
+	 */
 	default boolean contains(String chave) {
 		return dados().contains(chave);
 	}
 
+	/**
+	 * @return {@code true} se o documento de diagnóstico não possuir chaves
+	 */
 	default boolean isEmpty() {
 		return dados().isEmpty();
 	}
 
+	/**
+	 * @return chaves do documento de diagnóstico na ordem de inserção
+	 */
 	default java.util.Set<String> keys() {
 		return dados().keys();
 	}
 
+	/**
+	 * Converte uma lista de inteiros em lista de {@link NumeroApresentacao},
+	 * ignorando nulos e preservando a ordem.
+	 *
+	 * @param valores inteiros de origem (pode ser {@code null}/vazia)
+	 * @return lista imutável de números ou lista vazia
+	 */
 	static ListaApresentacao listaDeInteiros(List<Integer> valores) {
 		if (valores == null || valores.isEmpty()) {
 			return ListaApresentacao.empty();
@@ -78,6 +119,7 @@ public interface EventoJogo {
 		return ListaApresentacao.of(itens.toArray(ValorApresentacao[]::new));
 	}
 
+	/** Evento de encerramento opcional do turno (passar). */
 	record Passar() implements EventoJogo {
 		@Override
 		public ObjetoApresentacao dados() {
@@ -85,6 +127,7 @@ public interface EventoJogo {
 		}
 	}
 
+	/** Evento de declaração de vitória pelo jogador ativo. */
 	record DeclararVitoria() implements EventoJogo {
 		@Override
 		public ObjetoApresentacao dados() {
@@ -92,6 +135,7 @@ public interface EventoJogo {
 		}
 	}
 
+	/** Evento de aposentadoria do jogador ativo. */
 	record Aposentar() implements EventoJogo {
 		@Override
 		public ObjetoApresentacao dados() {
@@ -99,6 +143,7 @@ public interface EventoJogo {
 		}
 	}
 
+	/** Evento que solicita abrir a ação de porto. */
 	record AbrirAcaoPorto() implements EventoJogo {
 		@Override
 		public ObjetoApresentacao dados() {
@@ -106,6 +151,7 @@ public interface EventoJogo {
 		}
 	}
 
+	/** Evento de consulta da oferta de compra no porto. */
 	record ConsultarCompra() implements EventoJogo {
 		@Override
 		public ObjetoApresentacao dados() {
@@ -114,6 +160,13 @@ public interface EventoJogo {
 		}
 	}
 
+	/**
+	 * Evento de deslocamento para uma zona, opcionalmente com porto de destino.
+	 *
+	 * @param zona  id da zona de destino
+	 * @param porto porto de destino, opcional (em branco/omitido quando apenas
+	 *              a zona importa)
+	 */
 	record Mover(String zona, String porto) implements EventoJogo {
 		@Override
 		public ObjetoApresentacao dados() {
@@ -126,6 +179,11 @@ public interface EventoJogo {
 		}
 	}
 
+	/**
+	 * Evento de rastreio de um alvo.
+	 *
+	 * @param alvo id do alvo rastreado, opcional
+	 */
 	record Rastrear(String alvo) implements EventoJogo {
 		@Override
 		public ObjetoApresentacao dados() {
@@ -138,6 +196,11 @@ public interface EventoJogo {
 		}
 	}
 
+	/**
+	 * Evento de investigação de rumor no tabuleiro.
+	 *
+	 * @param rumorId id do rumor investigado, opcional
+	 */
 	record InvestigarRumor(String rumorId) implements EventoJogo {
 		@Override
 		public ObjetoApresentacao dados() {
@@ -150,6 +213,11 @@ public interface EventoJogo {
 		}
 	}
 
+	/**
+	 * Evento de confirmação do resumo da rodada.
+	 *
+	 * @param resumoId id do resumo confirmado, opcional
+	 */
 	record ConfirmarResumo(String resumoId) implements EventoJogo {
 		@Override
 		public ObjetoApresentacao dados() {
@@ -162,6 +230,11 @@ public interface EventoJogo {
 		}
 	}
 
+	/**
+	 * Evento de uso de uma carta de glória.
+	 *
+	 * @param cartaId id da carta; obrigatório na tradução
+	 */
 	record UsarCartaGloria(String cartaId) implements EventoJogo {
 		@Override
 		public ObjetoApresentacao dados() {
@@ -170,12 +243,29 @@ public interface EventoJogo {
 		}
 	}
 
+	/**
+	 * Evento de resolução de uma decisão pendente.
+	 *
+	 * @param decisaoId         id da decisão; obrigatório na tradução
+	 * @param opcao             opção escolhida; obrigatória na tradução
+	 * @param dadosSelecionados dados/itens selecionados, opcional
+	 */
 	record ResolverDecisao(String decisaoId, String opcao, List<Integer> dadosSelecionados) implements EventoJogo {
 
+		/**
+		 * Atalho para decisão sem dados selecionados.
+		 *
+		 * @param decisaoId id da decisão
+		 * @param opcao     opção escolhida
+		 */
 		public ResolverDecisao(String decisaoId, String opcao) {
 			this(decisaoId, opcao, List.of());
 		}
 
+		/**
+		 * Normaliza {@code dadosSelecionados} nulo para lista vazia e copia
+		 * defensivamente.
+		 */
 		public ResolverDecisao {
 			dadosSelecionados = dadosSelecionados == null ? List.of() : List.copyOf(dadosSelecionados);
 		}
@@ -195,6 +285,11 @@ public interface EventoJogo {
 		}
 	}
 
+	/**
+	 * Evento de venda de cargas no porto.
+	 *
+	 * @param cargas ids/tipos das cargas a vender
+	 */
 	record Vender(List<String> cargas) implements EventoJogo {
 		public Vender {
 			cargas = cargas == null ? List.of() : List.copyOf(cargas);
@@ -208,6 +303,11 @@ public interface EventoJogo {
 		}
 	}
 
+	/**
+	 * Evento de compra de cargas no porto.
+	 *
+	 * @param cargas ids/tipos das cargas a comprar
+	 */
 	record Comprar(List<String> cargas) implements EventoJogo {
 		public Comprar {
 			cargas = cargas == null ? List.of() : List.copyOf(cargas);
@@ -221,6 +321,16 @@ public interface EventoJogo {
 		}
 	}
 
+	/**
+	 * Evento de serviço do estaleiro.
+	 *
+	 * @param servico serviço solicitado; obrigatório na tradução
+	 * @param navio   tipo/id de embarcação, opcional conforme o serviço
+	 * @param local   local de impacto, opcional
+	 * @param pontos  pontos a aplicar, opcional
+	 * @param arma    arma especial, opcional (obrigatória para serviço de arma)
+	 * @param operacao operação complementar, opcional
+	 */
 	record Estaleiro(String servico, String navio, String local, Integer pontos, String arma,
 			String operacao) implements EventoJogo {
 		@Override
@@ -248,6 +358,14 @@ public interface EventoJogo {
 		}
 	}
 
+	/**
+	 * Evento de recrutamento de tripulantes no porto.
+	 *
+	 * @param operacao    operação (testar/confirmar/cancelar ou genérica),
+	 *                    opcional
+	 * @param tripulantes quantidade selecionada, opcional (obrigatória para
+	 *                    confirmar)
+	 */
 	record Recrutar(String operacao, Integer tripulantes) implements EventoJogo {
 		@Override
 		public ObjetoApresentacao dados() {
@@ -264,6 +382,13 @@ public interface EventoJogo {
 		}
 	}
 
+	/**
+	 * Evento de missão no porto.
+	 *
+	 * @param operacao operação (reivindicar/progresso/concluir ou genérica),
+	 *                 opcional
+	 * @param missaoId id da missão, opcional
+	 */
 	record Missao(String operacao, String missaoId) implements EventoJogo {
 		@Override
 		public ObjetoApresentacao dados() {
@@ -280,6 +405,11 @@ public interface EventoJogo {
 		}
 	}
 
+	/**
+	 * Evento de rumor no porto.
+	 *
+	 * @param operacao operação (obter/investigar ou genérica), opcional
+	 */
 	record Rumor(String operacao) implements EventoJogo {
 		@Override
 		public ObjetoApresentacao dados() {
@@ -293,6 +423,11 @@ public interface EventoJogo {
 		}
 	}
 
+	/**
+	 * Evento de contratação de especialista no porto.
+	 *
+	 * @param cartaId id da carta do especialista; obrigatório na tradução
+	 */
 	record ContratarEspecialista(String cartaId) implements EventoJogo {
 		@Override
 		public ObjetoApresentacao dados() {
@@ -302,6 +437,11 @@ public interface EventoJogo {
 		}
 	}
 
+	/**
+	 * Evento de enterro de ouro no porto.
+	 *
+	 * @param quantidade quantidade de ouro a enterrar
+	 */
 	record EnterrarOuro(int quantidade) implements EventoJogo {
 		@Override
 		public ObjetoApresentacao dados() {
@@ -311,6 +451,11 @@ public interface EventoJogo {
 		}
 	}
 
+	/**
+	 * Evento de aplicação de saque em modo resumido.
+	 *
+	 * @param modo modo de saque informado pela tela
+	 */
 	record AplicarSaque(String modo) implements EventoJogo {
 		@Override
 		public ObjetoApresentacao dados() {
@@ -319,9 +464,23 @@ public interface EventoJogo {
 		}
 	}
 
+	/**
+	 * Evento de aplicação de saque com seleção detalhada dos itens capturados.
+	 *
+	 * @param ouro            ouro selecionado
+	 * @param cargas          ids/tipos de cargas selecionadas
+	 * @param cartas          ids de cartas selecionadas
+	 * @param rumor           indica inclusão do rumor
+	 * @param armas           ids/tipos de armas selecionadas
+	 * @param especialistas   ids de especialistas selecionados
+	 * @param capturarNavio   indica captura da embarcação
+	 */
 	record AplicarSaqueSelecao(int ouro, List<String> cargas, List<String> cartas, boolean rumor,
 			List<String> armas, List<String> especialistas, boolean capturarNavio) implements EventoJogo {
 
+		/**
+		 * Normaliza listas nulas para vazias e copia defensivamente.
+		 */
 		public AplicarSaqueSelecao {
 			cargas = cargas == null ? List.of() : List.copyOf(cargas);
 			cartas = cartas == null ? List.of() : List.copyOf(cartas);
@@ -331,6 +490,7 @@ public interface EventoJogo {
 
 		@Override
 		public ObjetoApresentacao dados() {
+			// Modo fixo que identifica seleção detalhada de saque no documento.
 			return ObjetoApresentacao.builder().put("acao", Partida.ACAO_APLICAR_SAQUE)
 					.put("modo", "SELECAO")
 					.put("ouro", BigDecimal.valueOf(ouro))
@@ -344,6 +504,12 @@ public interface EventoJogo {
 		}
 	}
 
+	/**
+	 * Evento de pagamento de perdão.
+	 *
+	 * @param eventoId id do evento; obrigatório na tradução
+	 * @param nacao    nação credora; obrigatória e convertida para {@code Nacao}
+	 */
 	record PagarPerdao(String eventoId, String nacao) implements EventoJogo {
 		@Override
 		public ObjetoApresentacao dados() {
@@ -353,6 +519,11 @@ public interface EventoJogo {
 		}
 	}
 
+	/**
+	 * Evento de escolha de evento da rodada.
+	 *
+	 * @param eventoId id do evento; obrigatório na tradução
+	 */
 	record EscolherEvento(String eventoId) implements EventoJogo {
 		@Override
 		public ObjetoApresentacao dados() {
@@ -361,6 +532,13 @@ public interface EventoJogo {
 		}
 	}
 
+	/**
+	 * Evento de escolha de embarcação na preparação.
+	 *
+	 * @param capitaoId id do capitão, opcional (quando ausente usa a intenção
+	 *                  sem capitão)
+	 * @param navio     tipo de embarcação; obrigatório na tradução
+	 */
 	record EscolherNavio(String capitaoId, String navio) implements EventoJogo {
 		@Override
 		public ObjetoApresentacao dados() {
@@ -374,6 +552,11 @@ public interface EventoJogo {
 		}
 	}
 
+	/**
+	 * Evento de escolha de capitão no draft.
+	 *
+	 * @param capitaoId id do capitão; obrigatório na tradução
+	 */
 	record EscolherCapitaoDraft(String capitaoId) implements EventoJogo {
 		@Override
 		public ObjetoApresentacao dados() {
@@ -382,6 +565,12 @@ public interface EventoJogo {
 		}
 	}
 
+	/**
+	 * Evento de escolha de sucessor do capitão.
+	 *
+	 * @param capitaoId id do sucessor; obrigatório na tradução
+	 * @param navio     tipo de embarcação; obrigatório na tradução
+	 */
 	record EscolherSucessor(String capitaoId, String navio) implements EventoJogo {
 		@Override
 		public ObjetoApresentacao dados() {
@@ -391,6 +580,12 @@ public interface EventoJogo {
 		}
 	}
 
+	/**
+	 * Evento de adição de carta em cenário de teste.
+	 *
+	 * @param tipo    tipo da carta (nome de {@code TipoCarta}); obrigatório
+	 * @param cartaId id da carta; obrigatório na tradução
+	 */
 	record AdicionarCartaTeste(String tipo, String cartaId) implements EventoJogo {
 		@Override
 		public ObjetoApresentacao dados() {
@@ -400,6 +595,13 @@ public interface EventoJogo {
 		}
 	}
 
+	/**
+	 * Evento de adição de recurso em cenário de teste.
+	 *
+	 * @param tipo       tipo textual do recurso; obrigatório
+	 * @param cartaId    id da carta associada, opcional
+	 * @param quantidade quantidade a adicionar
+	 */
 	record AdicionarRecursoTeste(String tipo, String cartaId, int quantidade) implements EventoJogo {
 		@Override
 		public ObjetoApresentacao dados() {
@@ -409,6 +611,13 @@ public interface EventoJogo {
 		}
 	}
 
+	/**
+	 * Cria um documento neutro de diagnóstico com uma única chave textual.
+	 *
+	 * @param chave nome da chave
+	 * @param valor conteúdo textual
+	 * @return objeto com a chave definida como {@link TextoApresentacao}
+	 */
 	static ObjetoApresentacao texto(String chave, String valor) {
 		return ObjetoApresentacao.builder().put(chave, new TextoApresentacao(valor)).build();
 	}

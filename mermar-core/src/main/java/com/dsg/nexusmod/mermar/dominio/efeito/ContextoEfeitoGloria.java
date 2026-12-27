@@ -33,162 +33,276 @@ import com.dsg.nexusmod.mermar.dominio.valor.PontosRecompensa;
 import com.dsg.nexusmod.mermar.dominio.valor.PortoId;
 import com.dsg.nexusmod.mermar.dominio.valor.ZonaId;
 
+/**
+ * Contrato de operações disponíveis às estratégias de GLORIA (efetivos,
+ * passivos e capacidades de combate/ataque mercante).
+ *
+ * <p>Cobre recursos do jogador (ouro, recompensa, cartas de glória, carga,
+ * danos, tripulação, especialistas, rumores), estado de turno e combate,
+ * consultas de tabuleiro e NPCs, janelas de escolha, registros de resolução/uso
+ * e os gatilhos de efeitos passivos de glória (proteção de sobrevivente,
+ * bônus de contrabando, neblina etc.). As estratégias são sem estado e não
+ * acessam {@code Partida}.</p>
+ */
 public interface ContextoEfeitoGloria {
 
+	/**
+	 * Registro do último uso de glória por outro jogador.
+	 *
+	 * @param carta carta de glória usada
+	 * @param efeito código do efeito da carta
+	 */
 	record UsoGloriaAnterior(Carta carta, String efeito) {
 	}
 
+	/** Ouro atual do jogador. */
 	int ouroDe(String jogadorId);
 
+	/** Define o ouro do jogador. */
 	void definirOuro(String jogadorId, int ouro);
 
+	/** Ouro disponível no porto atual (saldo da transação de porto). */
 	int saldoDisponivelNoPorto(String jogadorId);
 
+	/** Debita ouro do porto atual dentro do limite do saldo disponível. */
 	int debitarOuroNoPorto(String jogadorId, int custo);
 
+	/** Nível atual de recompensa do jogador com a nação. */
 	int recompensaDe(String jogadorId, Nacao nacao);
 
+	/** Adiciona pontos de recompensa do jogador com a nação, registrando o motivo. */
 	int adicionarRecompensa(String jogadorId, Nacao nacao, int pontos, String motivo);
 
+	/** Remove pontos de recompensa do jogador com a nação. */
 	int removerRecompensa(String jogadorId, Nacao nacao, int pontos);
 
+	/** Executa e registra um teste de perícia do jogador para o contexto informado. */
 	TestePericia executarTestePericia(String jogadorId, Pericia pericia, String contexto);
 
+	/**
+	 * Devolve uma versão do teste original com sucesso forçado (usada por efeitos
+	 * que convertem falha em sucesso).
+	 */
 	TestePericia forcarSucessoUltimoTeste(TestePericia original);
 
+	/** Sorteia um inteiro em {@code [0, limite)} usando a aleatoriedade da partida. */
 	int proximoInt(int limite);
 
+	/** Rola a quantidade informada de dados. */
 	Rolagem rolarDados(int quantidade);
 
+	/** Indica se a partida tem preparação/catálogos carregados. */
 	boolean possuiPreparacao();
 
+	/** Cartas de glória na mão do jogador. */
 	List<Carta> cartasGloria(String jogadorId);
 
+	/** Adiciona uma carta de glória à mão do jogador. */
 	void adicionarCartaGloria(String jogadorId, Carta carta);
 
+	/** Remove a carta de glória da mão do jogador pelo id. */
 	Optional<Carta> removerCartaGloria(String jogadorId, String cartaId);
 
+	/** Descarta a carta de glória do dono informado para o descarte comum. */
 	void descartarCartaGloria(String donoId, Carta carta);
 
+	/** Limite de cartas de glória na mão do jogador. */
 	int limiteMaoGloria(String jogadorId);
 
+	/** Compra (retira do baralho) a próxima carta do tipo informado. */
 	Optional<Carta> comprarCarta(TipoCarta tipo);
 
+	/**
+	 * Recolhe o descarte de glória ao baralho e o embaralha.
+	 *
+	 * @return quantidade de cartas recolhidas
+	 */
 	int embaralharDescarteGloria();
 
+	/** Descarta a carta de rumor para o descarte correspondente. */
 	void descartarCartaRumor(Carta carta);
 
+	/** Descarta a carta de carga para o descarte correspondente. */
 	void descartarCartaCarga(Carta carta);
 
+	/** Localiza a carta de carga pelo id. */
 	Carta cartaCargaPorId(String cargaId);
 
+	/** Cargas atuais do jogador. */
 	List<Carga> cargaDe(String jogadorId);
 
+	/** Substitui a lista de cargas do jogador. */
 	void definirCarga(String jogadorId, List<Carga> cargas);
 
+	/** Descarta aleatoriamente uma carga do jogador e a retorna (ou {@code null} sem cargas). */
 	Carga descartarCargaAleatoria(String jogadorId);
 
+	/** Pontos de dano atuais do jogador no local de impacto. */
 	int danoDe(String jogadorId, LocalImpacto local);
 
+	/** Define os pontos de dano do jogador no local de impacto. */
 	void definirDano(String jogadorId, LocalImpacto local, int pontos);
 
+	/**
+	 * Repara danos do jogador até o limite de pontos informado.
+	 *
+	 * @return quantidade de pontos efetivamente reparados
+	 */
 	int repararDanosJogador(String jogadorId, int limite);
 
+	/** Tripulação atual do jogador. */
 	int tripulacaoAtualDe(String jogadorId);
 
+	/** Define a tripulação atual do jogador. */
 	void definirTripulacaoAtual(String jogadorId, int tripulacao);
 
+	/** Sincroniza o dano de tripulação com a tripulação atual do navio. */
 	void sincronizarDanoTripulacao(String jogadorId);
 
+	/** Adiciona um rumor secreto ao jogador. */
 	void adicionarRumorSecreto(String jogadorId, Rumor rumor);
 
+	/** Remove o rumor secreto pelo id; retorna {@code true} se removido. */
 	boolean removerRumorSecreto(String jogadorId, String rumorId);
 
+	/** Retorna o primeiro rumor secreto do jogador, ou {@code null} se não houver. */
 	Rumor rumorSecretoPrincipal(String jogadorId);
 
+	/** Especialistas do jogador. */
 	List<Especialista> especialistasDe(String jogadorId);
 
+	/** Substitui a lista de especialistas do jogador. */
 	void definirEspecialistas(String jogadorId, List<Especialista> especialistas);
 
+	/** Indica se o jogador possui especialista do tipo informado. */
 	boolean possuiEspecialista(String jogadorId, TipoEspecialista tipo);
 
+	/** Identificadores de todos os jogadores da partida. */
 	List<String> jogadores();
 
+	/** Indica se o jogador está marcado como pirata. */
 	boolean ehPirata(String jogadorId);
 
+	/** Posição atual do navio do jogador (porto ou zona). */
 	Optional<PosicaoNavio> posicaoDe(String jogadorId);
 
+	/** Indica se é o turno do jogador. */
 	boolean turnoDe(String jogadorId);
 
+	/** Indica se o jogador ainda possui ações disponíveis no turno. */
 	boolean possuiAcoesNoTurno(String jogadorId);
 
+	/** Consome uma ação do jogador no turno. */
 	void consumirAcaoNoTurno(String jogadorId);
 
+	/** Adiciona ações ao turno do jogador. */
 	void adicionarAcoesNoTurno(String jogadorId, int quantidade);
 
+	/** Encerra o turno do jogador, avançando o fluxo de turnos. */
 	void encerrarTurnoDoJogador(String jogadorId);
 
+	/** Quantidade de impactos pendentes no combate atual. */
 	int impactosCombateAtual();
 
+	/** Identificador do oponente do jogador no combate atual. */
 	String oponenteCombate(String jogadorId);
 
+	/** Aplica um ponto de dano ao participante (jogador ou NPC) no local de impacto. */
 	void aplicarUmPontoDanoParticipante(String participanteId, LocalImpacto local);
 
+	/**
+	 * Cancela um impacto pendente do jogador no combate.
+	 *
+	 * @return quantidade de impactos efetivamente cancelados
+	 */
 	int cancelarImpactoPendente(String jogadorId);
 
+	/** Cancela um impacto pendente do jogador fora da tripulação (sem consumir tripulação). */
 	int cancelarImpactoPendenteForaTripulacao(String jogadorId);
 
+	/**
+	 * Encerra o ataque mercante em andamento e retorna o resultado da aritmética
+	 * de danos, quando aplicável.
+	 */
 	OptionalInt encerrarAtaqueMercante();
 
+	/** Indica se a partida tem tabuleiro/mapa carregado. */
 	boolean possuiTabuleiro();
 
+	/** Lista de NPCs ativos na partida. */
 	List<Npc> npcs();
 
+	/** Move o NPC para a zona indicada. */
 	void moverNpc(Npc npc, String zonaId);
 
+	/** Busca a zona marítima pelo id. */
 	Optional<ZonaMaritima> zona(String zonaId);
 
+	/** Busca o porto pelo id. */
 	Optional<Porto> porto(String portoId);
 
+	/** Estado atual do navio do jogador. */
 	Navio navioDoJogador(String jogadorId);
 
+	/** Abre uma decisão pendente de glória; a continuação chega em {@code EfeitoGloria.aplicarEscolha}. */
 	void solicitarEscolhaGloria(String jogadorId, Gloria gloria, String descricao, List<String> opcoes,
 			DadosEscolhaGloria dados);
 
+	/** Gera um identificador sequencial de decisão com o prefixo informado. */
 	String proximoIdDecisao(String prefixo);
 
+	/** Registra a resolução do efeito de glória para histórico/observabilidade. */
 	void registrarResolucaoGloria(String jogadorId, Gloria gloria, ResultadoEfeitoGloria resultado);
 
+	/** Registra o uso da carta de glória com detalhe e dados extras. */
 	void registrarUsoGloria(String jogadorId, Carta carta, String efeito, String detalhe, ObjetoJson extra);
 
+	/** Última carta de glória usada por outro jogador, se houver. */
 	Optional<Carta> ultimaCartaGloriaDeOutroJogador(String jogadorId);
 
+	/** Último uso de glória por outro jogador (carta e efeito), se houver. */
 	Optional<UsoGloriaAnterior> ultimoUsoGloriaDeOutroJogador(String jogadorId);
 
+	/** Aplica o efeito de glória de forma reentrante (usado por efeitos que executam outra carta). */
 	ResultadoEfeitoGloria aplicarEfeitoGloria(String jogadorId, long sequencia, Gloria gloria);
 
+	/** Incrementa a versão da partida para sinalizar estado alterado. */
 	void incrementarVersao();
 
+	/** Contexto de uso da carta de glória (combate naval, ataque mercante, etc.). */
 	ContextoUso contextoUso();
 
+	/** Ativa o efeito passivo de proteção do capitão sobrevivente para o jogador. */
 	void protegerSobrevivente(String jogadorId);
 
+	/** Permite ao jogador acumular cargas em qualquer porto (não só no de origem). */
 	void permitirAcumularQualquerPorto(String jogadorId);
 
+	/** Define o bônus de contrabando do jogador com base em sucessos obtidos. */
 	void definirBonusContrabando(String jogadorId, int sucessos);
 
+	/** Ativa o efeito passivo de Exploração hábil para o jogador. */
 	void ativarExploracaoHabil(String jogadorId);
 
+	/** Ativa o efeito passivo de Neblina para o jogador. */
 	void ativarNeblina(String jogadorId);
 
+	/** Ativa o efeito passivo de Navio com uma história para o jogador. */
 	void ativarNavioComHistoria(String jogadorId);
 
+	/** Marca o capitão do jogador como derrotado. */
 	void derrotarCapitao(String jogadorId);
 
+	/** Registra evento público da partida. */
 	void registrarEventoPublico(String jogadorId, String acao, String detalhePublico);
 
+	/** Envia mensagem privada apenas ao jogador. */
 	void registrarMensagemPrivada(String jogadorId, String texto);
 
+	/**
+	 * Cria a exceção de rejeição padronizada para validações de glória (regras de
+	 * domínio com código de erro e sequência do comando).
+	 */
 	RegraJogoException rejeitar(String jogadorId, long sequencia, String codigo, String mensagem);
 
 	// Sobrecargas tipadas (D-022): delegam às assinaturas String já usadas

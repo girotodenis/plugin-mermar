@@ -16,11 +16,18 @@ public final class NaviosIniciais {
 	private NaviosIniciais() {
 	}
 
+	/**
+	 * Cria uma embarcação de escolha inicial (escuna ou caravela) com valores de
+	 * referência fixos.
+	 *
+	 * @throws IllegalArgumentException quando o tipo não é escolha inicial
+	 */
 	public static Navio criar(String id, TipoNavio tipo) {
 		validarEscolhaInicial(tipo);
 		return criarDoTipo(id, tipo);
 	}
 
+	/** Cria uma embarcação de escolha inicial usando os atributos do catálogo. */
 	public static Navio criar(String id, TipoNavio tipo, Catalogo catalogo) {
 		validarEscolhaInicial(tipo);
 		return criarDoTipo(id, tipo, catalogo);
@@ -61,6 +68,7 @@ public final class NaviosIniciais {
 		}
 	}
 
+	/** Mapa imutável com o valor inicial de cada local de impacto derivado do navio. */
 	public static Map<LocalImpacto, Integer> locaisImpacto(Navio navio) {
 		Objects.requireNonNull(navio, "navio é obrigatório");
 		EnumMap<LocalImpacto, Integer> valores = new EnumMap<>(LocalImpacto.class);

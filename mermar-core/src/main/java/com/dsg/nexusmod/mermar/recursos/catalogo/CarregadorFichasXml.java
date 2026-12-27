@@ -37,7 +37,14 @@ public final class CarregadorFichasXml {
 
 	private static final String ARQUIVO_FICHAS = "fichas.xml";
 
-	/** Fichas carregadas e índices derivados por família. */
+	/**
+	 * Fichas carregadas e índices derivados por família.
+	 *
+	 * @param fichas              todas as fichas carregadas (com placeholders)
+	 * @param quantidades         quantidade oficial declarada por família
+	 * @param mercadoriaPorFicha  mercadoria (maiúscula) por id de ficha de
+	 *                            demanda
+	 */
 	public record Resultado(List<Ficha> fichas, Map<TipoFicha, Integer> quantidades,
 			Map<String, String> mercadoriaPorFicha) {
 		public Resultado {
@@ -50,6 +57,21 @@ public final class CarregadorFichasXml {
 	private CarregadorFichasXml() {
 	}
 
+	/**
+	 * Carrega {@code fichas.xml} por família ({@code <familia tipo=...>}),
+	 * rejeitando famílias repetidas, validando a quantidade oficial e
+	 * completando itens faltantes com placeholders. Ao final aplica as
+	 * validações específicas de DEMANDA (mercadoria conhecida), MERCADOR
+	 * (revelação de nacionalidade) e RECOMPENSA (coerência de nacionalidade).
+	 *
+	 * @param classLoader          ClassLoader de origem do recurso
+	 * @param mercadoriasConhecidas mercadorias de carga conhecidas no catálogo
+	 *                             (vazio dispensa a checagem de existência)
+	 * @param log                  consumidor de avisos de placeholders
+	 * @return fichas e índices derivados
+	 * @throws IllegalStateException em XML, id, família, quantidade, enum ou
+	 *                               regra de família inválidos
+	 */
 	public static Resultado carregar(ClassLoader classLoader, Set<String> mercadoriasConhecidas,
 			Consumer<String> log) {
 		Element raiz = raiz(classLoader, ARQUIVO_FICHAS);
@@ -59,6 +81,13 @@ public final class CarregadorFichasXml {
 		return new Resultado(fichas, quantidades, mercadoriaPorFicha);
 	}
 
+	/**
+	 * Lê o filho opcional {@code <valor>} como inteiro.
+	 *
+	 * @param item elemento da ficha
+	 * @param id   id da ficha para mensagens de erro
+	 * @return valor inteiro ou {@code null} se ausente/vazio
+	 */
 	private static Integer valorOpcional(Element item, String id) {
 		String texto = textoFilhoOpcional(item, "valor");
 		return texto.isEmpty() ? null : interpretarInteiro(texto, "valor da ficha " + id);
@@ -80,6 +109,7 @@ public final class CarregadorFichasXml {
 			for (Element item : filhos(familia, "item")) {
 				String id = registrarId(ids, item, ARQUIVO_FICHAS);
 				boolean placeholder = itemPlaceholder(item);
+				// Nacionalidade é opcional; ausência mantém DESCONHECIDA.
 				Nacao nacionalidade = Nacao.DESCONHECIDA;
 				String textoNacionalidade = textoFilhoOpcional(item, "nacionalidade");
 				if (!textoNacionalidade.isBlank()) {
@@ -96,6 +126,8 @@ public final class CarregadorFichasXml {
 				if (tipo == TipoFicha.DEMANDA) {
 					String mercadoria = textoFilhoOpcional(item, "mercadoria");
 					if (!mercadoria.isEmpty()) {
+						// Maiúsculas para comparar com as mercadorias conhecidas das
+						// cartas de carga.
 						mercadoriaPorFicha.put(id, mercadoria.toUpperCase(Locale.ROOT));
 					}
 				}
@@ -107,6 +139,8 @@ public final class CarregadorFichasXml {
 				itens.add(Ficha.placeholder(id, tipo));
 				logarPlaceholderGerado("FICHA/" + tipo, id, log);
 			}
+			// Validações por família rodam após a geração de placeholders para
+			// cobrir também as fichas ausentes completadas.
 			if (tipo == TipoFicha.DEMANDA) {
 				validarDemandas(itens, mercadoriaPorFicha, mercadoriasConhecidas);
 			}

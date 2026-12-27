@@ -20,10 +20,17 @@ public final class FonteCatalogoMemoria implements FonteCatalogo {
 	private final Catalogo catalogo;
 	private final List<String> avisos;
 
+	/**
+	 * @param catalogo catálogo imutável já construído
+	 */
 	public FonteCatalogoMemoria(Catalogo catalogo) {
 		this(catalogo, List.of());
 	}
 
+	/**
+	 * @param catalogo catálogo imutável já construído
+	 * @param avisos avisos fixos entregues a cada {@link #carregar(Consumer)}
+	 */
 	public FonteCatalogoMemoria(Catalogo catalogo, List<String> avisos) {
 		this.catalogo = Objects.requireNonNull(catalogo, "catálogo é obrigatório");
 		this.avisos = List.copyOf(Objects.requireNonNull(avisos, "avisos são obrigatórios"));
@@ -41,6 +48,11 @@ public final class FonteCatalogoMemoria implements FonteCatalogo {
 				"dados do catálogo são obrigatórios")), avisos);
 	}
 
+	/**
+	 * Reemite os avisos configurados e devolve sempre a mesma instância imutável
+	 * de {@link Catalogo}. Idempotente e thread-safe após a construção; o
+	 * consumidor de avisos nulo é tratado como no-op.
+	 */
 	@Override
 	public Catalogo carregar(Consumer<String> avisos) {
 		Consumer<String> log = avisos == null ? aviso -> {

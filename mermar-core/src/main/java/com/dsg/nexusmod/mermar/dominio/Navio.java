@@ -16,6 +16,8 @@ public record Navio(String id, TipoNavio tipo, int rigidez, int carga, int tripu
 			throw new IllegalArgumentException("id do navio é obrigatório");
 		}
 		Objects.requireNonNull(tipo, "tipo do navio é obrigatório");
+		// Limite geral 0..5: 0 é aceito como marcador de valor ainda não conferido
+		// em registros placeholder.
 		validar("rigidez", rigidez);
 		validar("carga", carga);
 		validar("tripulação", tripulacao);
@@ -26,6 +28,7 @@ public record Navio(String id, TipoNavio tipo, int rigidez, int carga, int tripu
 		}
 	}
 
+	/** Construtor de conveniência sem a quantidade de miniaturas. */
 	public Navio(String id, TipoNavio tipo, int rigidez, int carga, int tripulacao, int canhoes,
 			int manobrabilidade, boolean placeholder) {
 		this(id, tipo, rigidez, carga, tripulacao, canhoes, manobrabilidade, placeholder, null);

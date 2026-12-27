@@ -11,6 +11,18 @@ import java.util.Map;
  * observáveis do fluxo (decisão mercante/combate dispensada, resultado de
  * combate já mostrado, resumo já confirmado) e não cria componentes, não lê
  * JSON e não acessa o agregado.
+ *
+ * <p>Precedência de {@link #avaliar(VisaoFluxo, ContextoTelasFluxo)}:
+ * seleção de evento → glória aberta → draft → seleção inicial/sucessão de
+ * capitães → combate → ataque mercante → resumo de turno → tabuleiro ou
+ * encerrada. Efeitos de fechamento ({@code FECHAR_*}) são emitidos quando a
+ * tela estava aberta mas a etapa correspondente deixou de ser necessária.</p>
+ *
+ * <p>Concorrência: todos os métodos mutáveis são {@code synchronized},
+ * protegendo as supressões (decisão mercante/combate ignorada, resultado de
+ * combate exibido, último resumo mostrado) e a etapa atual. A instância é
+ * pensada para uso por sessão de apresentação, não compartilhada entre
+ * jogadores.</p>
  */
 public final class CoordenadorFluxoJogo {
 
@@ -22,6 +34,14 @@ public final class CoordenadorFluxoJogo {
 	private String combateResultadoIgnorado = "";
 	private String ultimoResumoMostradoId = "";
 
+	/**
+	 * Avalia a visão autorizada e o contexto de telas e retorna o estado de
+	 * fluxo recomendado, atualizando a etapa atual e as supressões aplicáveis.
+	 *
+	 * @param visao visão neutra da partida (nula equivale a vazia)
+	 * @param contexto telas abertas na apresentação (nulo equivale a nenhuma)
+	 * @return estado de fluxo com etapa, ação, opções, bloqueios e efeitos
+	 */
 	public synchronized EstadoFluxoJogo avaliar(VisaoFluxo visao, ContextoTelasFluxo contexto) {
 		VisaoFluxo estado = visao == null ? VisaoFluxo.vazia() : visao;
 		ContextoTelasFluxo telas = contexto == null ? ContextoTelasFluxo.nenhum() : contexto;
@@ -29,6 +49,7 @@ public final class CoordenadorFluxoJogo {
 		List<EfeitoFluxo> efeitos = new ArrayList<>();
 		EtapaFluxo origem = etapaAtual;
 
+		// 1) Seleção de evento pendente para este jogador tem prioridade máxima.
 		boolean selecaoEventoParaMim = selecaoEventoParaMim(estado);
 		if (selecaoEventoParaMim) {
 			AcaoFluxo acao = telas.selecaoEventoAberta() ? AcaoFluxo.ATUALIZAR : AcaoFluxo.ABRIR;
@@ -44,6 +65,7 @@ public final class CoordenadorFluxoJogo {
 					opcoes(estado, false), bloqueios(estado, telas), efeitos, encerrada);
 		}
 
+		// 2) Draft de cartas e escolha inicial/sucessão de capitães.
 		boolean draftAtivo = estado.preparacao().draftAtivo();
 		if (draftAtivo) {
 			AcaoFluxo acao = telas.draftAberto() ? AcaoFluxo.ATUALIZAR : AcaoFluxo.ABRIR;
@@ -67,6 +89,7 @@ public final class CoordenadorFluxoJogo {
 			efeitos.add(EfeitoFluxo.FECHAR_SELECAO_CAPITAES);
 		}
 
+		// 3) Combate aberto ou que deve abrir para participante/controlador de NPC.
 		if (telas.combateAberto()) {
 			if (!telas.ataqueAberto()) {
 				atualizarSupressaoAtaque(estado);
@@ -84,6 +107,8 @@ public final class CoordenadorFluxoJogo {
 					opcoes(estado, false), bloqueios(estado, telas), efeitos, encerrada);
 		}
 
+		// 4) Ataque mercante: tela aberta é mantida; decisão MERCANTE_* nova abre
+		//    a tela, salvo se outra tela dedicada/aberta a esconder.
 		if (telas.ataqueAberto()) {
 			etapaAtual = EtapaFluxo.ATAQUE_MERCANTE;
 			return new EstadoFluxoJogo(origem, EtapaFluxo.ATAQUE_MERCANTE, AcaoFluxo.MANTER,
@@ -103,6 +128,7 @@ public final class CoordenadorFluxoJogo {
 			}
 		}
 
+		// 5) Resumo de início de turno (aberto é mantido; pendente/não lido abre).
 		if (telas.resumoAberto()) {
 			etapaAtual = EtapaFluxo.RESUMO_INICIO_TURNO;
 			return new EstadoFluxoJogo(origem, EtapaFluxo.RESUMO_INICIO_TURNO, AcaoFluxo.MANTER,
@@ -117,6 +143,7 @@ public final class CoordenadorFluxoJogo {
 					opcoes(estado, false), bloqueios(estado, telas), efeitos, encerrada);
 		}
 
+		// 6) Fallback: tabuleiro ou encerrada; FECHAR quando houve efeito de fechamento.
 		EtapaFluxo destino = encerrada ? EtapaFluxo.ENCERRADA : EtapaFluxo.TABULEIRO;
 		if (encerrada) {
 			efeitos.add(EfeitoFluxo.MARCAR_ENCERRADA);
@@ -133,7 +160,11 @@ public final class CoordenadorFluxoJogo {
 		return deveAbrirResumo(visao == null ? VisaoFluxo.vazia() : visao);
 	}
 
-	/** Registra que a tela de combate foi fechada manualmente. */
+	/**
+	 * Registra que a tela de combate foi fechada manualmente para não reabri-la
+	 * imediatamente: em resultado, guarda a assinatura do resultado; em decisão,
+	 * guarda o número do combate e a decisão ignorada.
+	 */
 	public synchronized void ocultarCombate(int numero, String decisaoId, boolean emResultado,
 			String assinaturaResultado) {
 		if (numero > ultimoNumeroCombateVisto) {
@@ -159,24 +190,29 @@ public final class CoordenadorFluxoJogo {
 		}
 	}
 
+	/** Assinatura estável do resultado de combate para correlacionar supressões. */
 	public static String assinaturaResultadoCombate(int numero, String agressor, String defensor,
 			String desfecho) {
 		return "encerrado:" + numero + ":" + (agressor == null ? "" : agressor) + ":"
 				+ (defensor == null ? "" : defensor) + ":" + (desfecho == null ? "" : desfecho);
 	}
 
+	/** Etapa atual registrada pela última avaliação. */
 	public synchronized EtapaFluxo etapaAtual() {
 		return etapaAtual;
 	}
 
+	/** Identificador da decisão mercante atualmente dispensada. */
 	public synchronized String decisaoMercanteIgnorada() {
 		return decisaoMercanteIgnorada;
 	}
 
+	/** Identificador da decisão de combate atualmente dispensada. */
 	public synchronized String decisaoCombateIgnorada() {
 		return decisaoCombateIgnorada;
 	}
 
+	/** Identificador do último resumo de turno marcado como mostrado. */
 	public synchronized String resumoMostrado() {
 		return ultimoResumoMostradoId;
 	}

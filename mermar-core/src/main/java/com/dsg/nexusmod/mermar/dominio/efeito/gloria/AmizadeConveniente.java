@@ -7,9 +7,26 @@ import com.dsg.nexusmod.mermar.dominio.efeito.ContextoEfeitoGloria;
 import com.dsg.nexusmod.mermar.dominio.efeito.ResultadoEfeitoGloria;
 import com.dsg.nexusmod.mermar.dominio.json.ObjetoJson;
 
+/**
+ * Carta GLÓRIA {@code AMIZADE_CONVENIENTE}.
+ *
+ * <p>Executa um teste de Influência ({@code CARTA_GLORIA}) e converte eventual
+ * falha em sucesso por meio de {@code forcarSucessoUltimoTeste}, sem descartar
+ * cargas nem alterar outros estados. Estratégia sem estado.</p>
+ */
 public enum AmizadeConveniente implements EfeitoGloria {
 	INSTANCIA;
 
+	/**
+	 * Executa o teste de Influência garantindo sucesso.
+	 *
+	 * @param contexto  contrato de estado da partida
+	 * @param jogadorId jogador que ativou a carta
+	 * @param sequencia sequência da resolução
+	 * @param gloria    carta de glória avaliada
+	 * @return resultado sem escolha pendente com {@code teste} e
+	 *         {@code convertido=true} quando a falha foi convertida
+	 */
 	@Override
 	public ResultadoEfeitoGloria aplicar(ContextoEfeitoGloria contexto, String jogadorId, long sequencia,
 			Gloria gloria) {

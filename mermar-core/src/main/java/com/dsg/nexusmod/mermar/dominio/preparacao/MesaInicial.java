@@ -26,6 +26,17 @@ public final class MesaInicial {
 	private final Map<String, Ficha> mercadorPorZona = new LinkedHashMap<>();
 	private final List<Carta> missoesReveladas = new ArrayList<>();
 
+	/**
+	 * Distribui a mesa inicial retirando do topo dos baralhos: uma demanda e uma
+	 * modificação por porto, um mercador por zona e as primeiras missões
+	 * reveladas; a ordem de consumo de {@link Baralhos} é preservada.
+	 *
+	 * @param baralhos montes da preparação, obrigatório
+	 * @param portos portos que receberão demanda e modificação
+	 * @param zonas zonas que receberão mercador
+	 * @param quantidadeMissoesReveladas missões a revelar inicialmente
+	 * @throws NullPointerException se baralhos, portos ou zonas forem nulos
+	 */
 	public MesaInicial(Baralhos baralhos, List<String> portos, List<String> zonas, int quantidadeMissoesReveladas) {
 		Objects.requireNonNull(baralhos, "baralhos são obrigatórios");
 		Objects.requireNonNull(portos, "portos são obrigatórios");
@@ -42,18 +53,38 @@ public final class MesaInicial {
 		}
 	}
 
+	/**
+	 * Cópia imutável da demanda (ficha) por porto.
+	 *
+	 * @return mapa ordenado não modificável porto → demanda
+	 */
 	public Map<String, Ficha> demandaPorPorto() {
 		return copiaOrdenada(demandaPorPorto);
 	}
 
+	/**
+	 * Cópia imutável da modificação (carta) por porto.
+	 *
+	 * @return mapa ordenado não modificável porto → modificação
+	 */
 	public Map<String, Carta> modificacaoPorPorto() {
 		return copiaOrdenada(modificacaoPorPorto);
 	}
 
+	/**
+	 * Cópia imutável do mercador (ficha) por zona.
+	 *
+	 * @return mapa ordenado não modificável zona → mercador
+	 */
 	public Map<String, Ficha> mercadorPorZona() {
 		return copiaOrdenada(mercadorPorZona);
 	}
 
+	/**
+	 * Cópia imutável das missões reveladas na mesa.
+	 *
+	 * @return lista imutável de missões reveladas
+	 */
 	public List<Carta> missoesReveladas() {
 		return List.copyOf(missoesReveladas);
 	}
@@ -70,11 +101,17 @@ public final class MesaInicial {
 		if (nova.isPresent()) {
 			demandaPorPorto.put(portoId, nova.get());
 		} else if (antiga != null) {
+			// Reserva vazia: a demanda antiga vai para descarte e o porto fica sem demanda.
 			demandaPorPorto.remove(portoId);
 		}
 		return nova;
 	}
 
+	/**
+	 * Remove a modificação atribuída ao porto.
+	 *
+	 * @param portoId identificador do porto (ignorado se nulo)
+	 */
 	public void removerModificacaoDoPorto(String portoId) {
 		if (portoId != null) {
 			modificacaoPorPorto.remove(portoId);

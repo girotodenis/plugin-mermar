@@ -13,9 +13,30 @@ import com.dsg.nexusmod.mermar.dominio.efeito.ContextoEfeitoGloria;
 import com.dsg.nexusmod.mermar.dominio.efeito.ResultadoEfeitoGloria;
 import com.dsg.nexusmod.mermar.dominio.json.ObjetoJson;
 
+/**
+ * Carta GLÓRIA {@code INTERROGAR}.
+ *
+ * <p>Exige preparação com baralho de rumor. Compra uma carta de rumor: se o
+ * jogador não possuir rumor secreto atual, adiciona o novo rumor; caso
+ * contrário, abre escolha pendente entre o rumor atual e o novo. O rumor não
+ * conservado é descartado na continuação. Estratégia sem estado.</p>
+ */
 public enum Interrogar implements EfeitoGloria {
 	INSTANCIA;
 
+	/**
+	 * Compra uma carta de rumor e obtém o rumor ou solicita escolha.
+	 *
+	 * @param contexto  contrato de estado da partida
+	 * @param jogadorId jogador que ativou a carta
+	 * @param sequencia sequência da resolução
+	 * @param gloria    carta de glória avaliada
+	 * @return resultado com {@code escolhaPendente=true} quando há rumor atual
+	 *         para comparar; senão, resultado com {@code rumor}
+	 * @throws com.dsg.nexusmod.mermar.dominio.RegraJogoException com
+	 *         {@code COMANDO_INVALIDO} sem preparação ou
+	 *         {@code CONTEUDO_INSUFICIENTE} sem cartas de rumor
+	 */
 	@Override
 	public ResultadoEfeitoGloria aplicar(ContextoEfeitoGloria contexto, String jogadorId, long sequencia,
 			Gloria gloria) {
@@ -42,6 +63,16 @@ public enum Interrogar implements EfeitoGloria {
 		return new ResultadoEfeitoGloria(true, "Escolha pendente: " + descricao, ObjetoJson.empty());
 	}
 
+	/**
+	 * Conserva o rumor escolhido ({@code atual} ou {@code novo}) e descarta o outro.
+	 *
+	 * @param contexto  contrato de estado da partida
+	 * @param jogadorId jogador que resolve a escolha
+	 * @param gloria    carta de glória em resolução
+	 * @param opcao     id do rumor a conservar
+	 * @param dados     rumores atual e novo da decisão
+	 * @return detalhe textual do rumor conservado
+	 */
 	@Override
 	public String aplicarEscolha(ContextoEfeitoGloria contexto, String jogadorId, Gloria gloria, String opcao,
 			DadosEscolhaGloria dados) {

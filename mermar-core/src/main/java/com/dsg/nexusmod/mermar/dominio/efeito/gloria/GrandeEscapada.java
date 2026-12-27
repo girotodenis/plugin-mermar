@@ -8,9 +8,27 @@ import com.dsg.nexusmod.mermar.dominio.efeito.ContextoEfeitoGloria;
 import com.dsg.nexusmod.mermar.dominio.efeito.ResultadoEfeitoGloria;
 import com.dsg.nexusmod.mermar.dominio.json.ObjetoJson;
 
+/**
+ * Carta GLÓRIA {@code GRANDE_ESCAPADA}.
+ *
+ * <p>Encerra o ataque mercante em curso, descartando as cartas de carga do
+ * ataque; se não houver ataque ativo, prepara a fuga. A limpeza do ataque é
+ * feita pelo contexto ({@code encerrarAtaqueMercante}). Estratégia sem
+ * estado.</p>
+ */
 public enum GrandeEscapada implements EfeitoGloria {
 	INSTANCIA;
 
+	/**
+	 * Tenta encerrar o ataque mercante ativo ou sinaliza fuga preparada.
+	 *
+	 * @param contexto  contrato de estado da partida
+	 * @param jogadorId jogador que ativou a carta
+	 * @param sequencia sequência da resolução
+	 * @param gloria    carta de glória avaliada
+	 * @return resultado sem escolha pendente com {@code ataqueEncerrado} e
+	 *         {@code cartasDescartadas} (quando encerrado) ou {@code fuga=true}
+	 */
 	@Override
 	public ResultadoEfeitoGloria aplicar(ContextoEfeitoGloria contexto, String jogadorId, long sequencia,
 			Gloria gloria) {

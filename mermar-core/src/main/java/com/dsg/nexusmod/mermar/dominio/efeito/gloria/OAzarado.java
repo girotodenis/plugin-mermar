@@ -12,9 +12,30 @@ import com.dsg.nexusmod.mermar.dominio.efeito.ContextoEfeitoGloria;
 import com.dsg.nexusmod.mermar.dominio.efeito.ResultadoEfeitoGloria;
 import com.dsg.nexusmod.mermar.dominio.json.ObjetoJson;
 
+/**
+ * Carta GLÓRIA {@code O_AZARADO}.
+ *
+ * <p>Escolhe o primeiro outro jogador que possua especialista, sorteia um
+ * especialista do alvo e testa a Liderança do alvo ({@code CARTA_GLORIA}). Em
+ * sucesso o alvo resiste; em falha perde o especialista sorteado. Estratégia
+ * sem estado.</p>
+ */
 public enum OAzarado implements EfeitoGloria {
 	INSTANCIA;
 
+	/**
+	 * Sorteia e eventualmente remove um especialista do alvo após o teste de
+	 * Liderança.
+	 *
+	 * @param contexto  contrato de estado da partida
+	 * @param jogadorId jogador que ativou a carta
+	 * @param sequencia sequência da resolução
+	 * @param gloria    carta de glória avaliada
+	 * @return resultado sem escolha pendente com {@code alvo}, {@code especialista},
+	 *         {@code teste} e {@code descartado}
+	 * @throws com.dsg.nexusmod.mermar.dominio.RegraJogoException com código
+	 *         {@code ALVO_INVALIDO} se não houver outro jogador com especialista
+	 */
 	@Override
 	public ResultadoEfeitoGloria aplicar(ContextoEfeitoGloria contexto, String jogadorId, long sequencia,
 			Gloria gloria) {

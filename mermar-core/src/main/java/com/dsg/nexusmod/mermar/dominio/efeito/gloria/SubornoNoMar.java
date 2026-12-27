@@ -8,9 +8,27 @@ import com.dsg.nexusmod.mermar.dominio.efeito.ContextoEfeitoGloria;
 import com.dsg.nexusmod.mermar.dominio.efeito.ResultadoEfeitoGloria;
 import com.dsg.nexusmod.mermar.dominio.json.ObjetoJson;
 
+/**
+ * Carta GLÓRIA {@code SUBORNO_NO_MAR}.
+ *
+ * <p>Paga 5 ouros do jogador para evitar a batalha corrente. Exige saldo
+ * suficiente no ouro do jogador. Estratégia sem estado.</p>
+ */
 public enum SubornoNoMar implements EfeitoGloria {
 	INSTANCIA;
 
+	/**
+	 * Debita 5 ouros do jogador.
+	 *
+	 * @param contexto  contrato de estado da partida
+	 * @param jogadorId jogador que ativou a carta
+	 * @param sequencia sequência da resolução
+	 * @param gloria    carta de glória avaliada
+	 * @return resultado sem escolha pendente com {@code custo=5} e
+	 *         {@code batalhaEvitada=true}
+	 * @throws com.dsg.nexusmod.mermar.dominio.RegraJogoException com
+	 *         {@code OURO_INSUFICIENTE} se o jogador tiver menos de 5 ouros
+	 */
 	@Override
 	public ResultadoEfeitoGloria aplicar(ContextoEfeitoGloria contexto, String jogadorId, long sequencia,
 			Gloria gloria) {

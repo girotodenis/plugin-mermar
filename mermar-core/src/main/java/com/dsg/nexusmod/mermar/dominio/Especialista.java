@@ -44,11 +44,13 @@ public record Especialista(String jogadorId, Carta carta, DetalhesCarta detalhes
 		return detalhes.efeito().codigo();
 	}
 
+	/** Valor do metadado com trim, ou string vazia quando ausente. */
 	public String metadado(String nome) {
 		String valor = detalhes.metadado(nome);
 		return valor == null ? "" : valor.trim();
 	}
 
+	/** Lista de códigos de pendência de confirmação (metadado {@code confirmacao-pendente}, separado por vírgula). */
 	public List<String> pendencias() {
 		String valor = metadado("confirmacao-pendente");
 		if (valor.isEmpty()) {
@@ -60,6 +62,7 @@ public record Especialista(String jogadorId, Carta carta, DetalhesCarta detalhes
 				.toList();
 	}
 
+	/** Indica se o especialista declara a pendência de confirmação informada. */
 	public boolean possuiPendencia(String codigo) {
 		return codigo != null && pendencias().contains(codigo);
 	}
@@ -72,14 +75,17 @@ public record Especialista(String jogadorId, Carta carta, DetalhesCarta detalhes
 		return efeitoProvisorioAplicavel(detalhes);
 	}
 
+	/** Motivo textual pelo qual os dados ainda são provisórios, ou vazio quando aplicáveis. */
 	public String motivoPlaceholder() {
 		return motivoPlaceholder(detalhes);
 	}
 
+	/** Indica se os detalhes permitem aplicar o efeito provisório (sem motivo de pendência). */
 	public static boolean efeitoProvisorioAplicavel(DetalhesCarta detalhes) {
 		return motivoPlaceholder(detalhes).isEmpty();
 	}
 
+	/** Primeiro requisito ausente (tipo, porto ou código de efeito), ou vazio quando completos. */
 	public static String motivoPlaceholder(DetalhesCarta detalhes) {
 		if (detalhes == null || detalhes.especialista() == null) {
 			return "tipo de especialista ausente";
@@ -104,6 +110,7 @@ public record Especialista(String jogadorId, Carta carta, DetalhesCarta detalhes
 		}
 	}
 
+	/** Serializa o especialista com dados de exposição pública e estado de confirmação. */
 	public ObjetoJson paraJson() {
 		ObjetoJson.Builder builder = ObjetoJson.builder()
 				.put("jogador", jogadorId)

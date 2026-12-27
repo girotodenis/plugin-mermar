@@ -12,11 +12,35 @@ import com.dsg.nexusmod.mermar.dominio.efeito.ContextoEfeitoGloria;
 import com.dsg.nexusmod.mermar.dominio.efeito.ResultadoEfeitoGloria;
 import com.dsg.nexusmod.mermar.dominio.json.ObjetoJson;
 
+/**
+ * Carta GLÓRIA {@code PERDOAR}.
+ *
+ * <p>Remove níveis de recompensa do jogador pagando 3 ouros do saldo em porto
+ * por nível removido ({@code CUSTO_PERDAO_POR_NIVEL}). Exige tabuleiro, ao
+ * menos uma nação com recompensa e saldo mínimo de 3 ouros. Uma única nação
+ * elegível aplica direto; várias abrem escolha pendente por nome de nação; a
+ * remoção paga até {@code min(nivel, disponivel / 3)} níveis. A carta de evento
+ * {@code CLEMENCIA} oferece perdão com custo próprio (5 ouros, 1 recompensa) e
+ * é regra separada. Estratégia sem estado.</p>
+ */
 public enum Perdoar implements EfeitoGloria {
 	INSTANCIA;
 
 	private static final int CUSTO_PERDAO_POR_NIVEL = 3;
 
+	/**
+	 * Valida pré-condições e inicia a remoção de recompensas.
+	 *
+	 * @param contexto  contrato de estado da partida
+	 * @param jogadorId jogador que ativou a carta
+	 * @param sequencia sequência da resolução
+	 * @param gloria    carta de glória avaliada
+	 * @return resultado com {@code escolhaPendente=true} quando há mais de uma
+	 *         nação; caso contrário, o resultado da remoção
+	 * @throws com.dsg.nexusmod.mermar.dominio.RegraJogoException com
+	 *         {@code COMANDO_INVALIDO} sem tabuleiro, {@code RECOMPENSA_INVALIDA}
+	 *         sem recompensas ou {@code OURO_INSUFICIENTE} com saldo abaixo de 3
+	 */
 	@Override
 	public ResultadoEfeitoGloria aplicar(ContextoEfeitoGloria contexto, String jogadorId, long sequencia,
 			Gloria gloria) {
@@ -48,6 +72,16 @@ public enum Perdoar implements EfeitoGloria {
 		return new ResultadoEfeitoGloria(true, "Escolha pendente: " + descricao, ObjetoJson.empty());
 	}
 
+	/**
+	 * Aplica o perdão à nação escolhida (nome de {@code Nacao}).
+	 *
+	 * @param contexto  contrato de estado da partida
+	 * @param jogadorId jogador que resolve a escolha
+	 * @param gloria    carta de glória em resolução
+	 * @param opcao     nome da nação escolhida
+	 * @param dados     dados auxiliares da escolha
+	 * @return detalhe textual da remoção ou mensagem de nação inválida
+	 */
 	@Override
 	public String aplicarEscolha(ContextoEfeitoGloria contexto, String jogadorId, Gloria gloria, String opcao,
 			DadosEscolhaGloria dados) {

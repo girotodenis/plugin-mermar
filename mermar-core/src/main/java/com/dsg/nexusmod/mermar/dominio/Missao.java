@@ -19,8 +19,16 @@ import com.dsg.nexusmod.mermar.dominio.json.ObjetoJson;
  */
 public final class Missao {
 
+	/** Ciclo de vida da missão no tabuleiro. */
 	public enum Status {
-		DISPONIVEL, REIVINDICADA, CONCLUIDA, DESCARTADA
+		/** Pode ser reivindicada por qualquer jogador. */
+		DISPONIVEL,
+		/** Reivindicada por um jogador específico. */
+		REIVINDICADA,
+		/** Missão concluída com sucesso. */
+		CONCLUIDA,
+		/** Missão descartada/removida. */
+		DESCARTADA
 	}
 
 	private final Carta carta;
@@ -54,14 +62,17 @@ public final class Missao {
 		return jogadorId;
 	}
 
+	/** Indica se a missão está disponível para reivindicação. */
 	public boolean disponivel() {
 		return status == Status.DISPONIVEL;
 	}
 
+	/** Indica se a missão está reivindicada pelo jogador informado. */
 	public boolean reivindicadaPor(String jogador) {
 		return status == Status.REIVINDICADA && jogadorId.equals(jogador);
 	}
 
+	/** Indica se a carta ou seus detalhes ainda estão marcados como placeholder. */
 	public boolean placeholder() {
 		return carta.placeholder() || detalhes.placeholder();
 	}
@@ -99,11 +110,13 @@ public final class Missao {
 		return "";
 	}
 
+	/** Valor do metadado com trim, ou string vazia quando ausente. */
 	public String metadado(String nome) {
 		String valor = detalhes.metadado(nome);
 		return valor == null ? "" : valor.trim();
 	}
 
+	/** Interpreta um metadado como inteiro, devolvendo o padrão se ausente ou inválido. */
 	public int parametroInteiro(String nome, int padrao) {
 		String valor = metadado(nome);
 		if (valor.isEmpty()) {
@@ -131,19 +144,30 @@ public final class Missao {
 		return codigo != null && pendencias().contains(codigo);
 	}
 
+	/** Porto onde a missão pode ser reivindicada. */
 	public String portoReivindicacao() {
 		return detalhes.local();
 	}
 
+	/** Perícia exigida para tentar a missão (pode ser {@code null}). */
 	public Pericia requisito() {
 		return detalhes.pericia();
 	}
 
+	/**
+	 * Um jogador pode tentar a missão no máximo uma vez por turno; a falha é
+	 * registrada por jogador e turno.
+	 *
+	 * @param jogador jogador que deseja tentar
+	 * @param turnoAtual número do turno corrente
+	 * @return {@code true} se ainda não houve falha do jogador neste turno
+	 */
 	public boolean podeTentar(String jogador, int turnoAtual) {
 		Integer falha = falhaNoTurno.get(jogador);
 		return falha == null || falha != turnoAtual;
 	}
 
+	/** Registra a falha do jogador no turno informado. */
 	public void registrarFalha(String jogador, int turnoAtual) {
 		if (jogador == null || jogador.isBlank()) {
 			throw new IllegalArgumentException("jogador da tentativa é obrigatório");
@@ -151,6 +175,11 @@ public final class Missao {
 		falhaNoTurno.put(jogador, turnoAtual);
 	}
 
+	/**
+	 * Reivindica a missão para o jogador informado.
+	 *
+	 * @throws IllegalStateException quando a missão não está disponível
+	 */
 	public void reivindicar(String jogador) {
 		if (!disponivel()) {
 			throw new IllegalStateException("Missão não está disponível: " + id());
@@ -159,21 +188,25 @@ public final class Missao {
 		jogadorId = jogador == null ? "" : jogador;
 	}
 
+	/** Devolve a missão ao estado disponível, limpando o jogador. */
 	public void liberar() {
 		status = Status.DISPONIVEL;
 		jogadorId = "";
 	}
 
+	/** Marca a missão como concluída. */
 	public void concluir() {
 		status = Status.CONCLUIDA;
 		jogadorId = "";
 	}
 
+	/** Marca a missão como descartada. */
 	public void descartar() {
 		status = Status.DESCARTADA;
 		jogadorId = "";
 	}
 
+	/** Local de conclusão declarado; na falta dele, usa o local de reivindicação. */
 	public Optional<String> localConclusao() {
 		if (!detalhes.localConclusao().isEmpty()) {
 			return Optional.of(detalhes.localConclusao());
@@ -181,6 +214,7 @@ public final class Missao {
 		return detalhes.local().isEmpty() ? Optional.empty() : Optional.of(detalhes.local());
 	}
 
+	/** Serializa a missão com status, jogador, requisitos e estado de placeholder. */
 	public ObjetoJson paraJson() {
 		ObjetoJson.Builder builder = ObjetoJson.builder()
 				.put("id", id())

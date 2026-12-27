@@ -19,8 +19,14 @@ public final class Saque {
 
 	public static final int LIMITE_MAO_GLORIA = 4;
 
+	/** Natureza do alvo derrotado, que define as regras de espólio aplicáveis. */
 	public enum TipoAlvo {
-		JOGADOR, EMBARCACAO_NAVAL, NPC_PIRATA
+		/** Outro jogador (saque após vitória por abordagem). */
+		JOGADOR,
+		/** Embarcação naval (espólio limitado). */
+		EMBARCACAO_NAVAL,
+		/** NPC pirata (sem ouro ou carga). */
+		NPC_PIRATA
 	}
 
 	/** Escolha do vencedor sobre o que transferir do alvo derrotado. */
@@ -37,10 +43,12 @@ public final class Saque {
 			especialistas = List.copyOf(especialistas == null ? List.of() : especialistas);
 		}
 
+		/** Escolha vazia (nada saqueado). */
 		public static Escolha nenhuma() {
 			return new Escolha(0, List.of(), List.of(), false, List.of(), List.of(), false);
 		}
 
+		/** Escolha que apenas captura o navio (sem itens). */
 		public static Escolha apenasNavio() {
 			return new Escolha(0, List.of(), List.of(), false, List.of(), List.of(), true);
 		}
@@ -77,15 +85,18 @@ public final class Saque {
 			}
 		}
 
+		/** Saque só é permitido quando a vitória foi por abordagem e o navio não afundou. */
 		public boolean permiteSaque() {
 			return porAbordagem && !navioAfundado;
 		}
 
+		/** Indica se há algo disponível para saquear (ouro, itens ou captura). */
 		public boolean possuiItens() {
 			return ouroDisponivel > 0 || !cargas.isEmpty() || !cartasGloria.isEmpty() || rumor != null
 					|| !armas.isEmpty() || !especialistas.isEmpty() || podeCapturarNavio;
 		}
 
+		/** Serializa o espólio disponível (inclui atributos do navio quando houver). */
 		public ObjetoJson paraJson() {
 			ObjetoJson.Builder danosJson = ObjetoJson.builder();
 			for (Map.Entry<LocalImpacto, Integer> entrada : danosNavio.entrySet()) {
@@ -143,6 +154,7 @@ public final class Saque {
 			descartados = List.copyOf(descartados == null ? List.of() : descartados);
 		}
 
+		/** Serializa o resultado aplicado do saque. */
 		public ObjetoJson paraJson() {
 			ObjetoJson.Builder builder = ObjetoJson.builder()
 					.put("vencedor", vencedorId)
@@ -170,10 +182,12 @@ public final class Saque {
 		return false;
 	}
 
+	/** Saque permitido apenas por vitória de abordagem com navio não afundado. */
 	public static boolean saquePermitidoPorAbordagem(boolean vitoriaPorAbordagem, boolean navioAfundado) {
 		return vitoriaPorAbordagem && !navioAfundado;
 	}
 
+	/** NPC pirata nunca possui ouro nem carga para saque (regra fixa). */
 	public static boolean npcPirataPossuiOuroOuCarga() {
 		return false;
 	}

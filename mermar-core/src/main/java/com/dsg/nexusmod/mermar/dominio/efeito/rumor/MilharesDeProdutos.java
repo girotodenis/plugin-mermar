@@ -4,6 +4,11 @@ import com.dsg.nexusmod.mermar.dominio.Rumor;
 import com.dsg.nexusmod.mermar.dominio.efeito.ContextoEfeitoRumor;
 import com.dsg.nexusmod.mermar.dominio.efeito.ResultadoEfeitoRumor;
 
+/**
+ * Rumor "Milhares de produtos": registra efeito de turno no porto do local do
+ * rumor; na próxima compra nesse porto, a oferta apresenta {@code quantidade}
+ * (padrão 5) cartas de carga fora de demanda (ignorando a demanda do porto).
+ */
 public enum MilharesDeProdutos implements EfeitoRumor {
 	INSTANCIA;
 

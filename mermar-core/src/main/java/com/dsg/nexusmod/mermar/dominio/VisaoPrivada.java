@@ -21,18 +21,26 @@ public record VisaoPrivada(String jogadorId, ObjetoJson conteudo) {
 		}
 	}
 
+	/** Conteúdo privado serializável (cópia defensiva). */
 	public ObjetoJson paraJson() {
 		return conteudo;
 	}
 
+	/** Alias de {@link #paraJson()} para adaptadores de transporte. */
 	public ObjetoJson paraDocumento() {
 		return conteudo;
 	}
 
+	/** Indica se a visão pertence ao solicitante informado. */
 	public boolean autorizadaPara(String solicitanteId) {
 		return jogadorId.equals(solicitanteId);
 	}
 
+	/**
+	 * Devolve o conteúdo somente ao próprio jogador.
+	 *
+	 * @throws IllegalArgumentException quando o solicitante é outro jogador
+	 */
 	public ObjetoJson paraJogador(String solicitanteId) {
 		if (!autorizadaPara(solicitanteId)) {
 			throw new IllegalArgumentException("visão privada pertence a outro jogador");

@@ -19,9 +19,20 @@ import com.dsg.nexusmod.mermar.dominio.Pericias;
 @FunctionalInterface
 public interface FonteCatalogo {
 
-	/** Carrega o catálogo, entregando avisos de carga ao consumidor informado. */
+	/**
+	 * Carrega o catálogo, entregando avisos de carga ao consumidor informado.
+	 *
+	 * @param avisos consumidor dos avisos de carga; a implementação pode receber
+	 *               {@code null} e deve tolerá-lo
+	 * @return catálogo imutável pronto para uso
+	 */
 	Catalogo carregar(Consumer<String> avisos);
 
+	/**
+	 * Carrega o catálogo descartando avisos de carga.
+	 *
+	 * @return catálogo imutável pronto para uso
+	 */
 	default Catalogo carregar() {
 		return carregar(aviso -> {
 		});
@@ -34,6 +45,9 @@ public interface FonteCatalogo {
 	 * oficiais continuam pendentes de conferência e não são afirmados por este
 	 * perfil. O fluxo padrão de partida usa {@link #carregar()} e nunca aplica
 	 * este perfil silenciosamente.
+	 *
+	 * @param avisos consumidor dos avisos de carga; {@code null} descarta avisos
+	 * @return catálogo com o perfil provisório aplicado aos capitães placeholder
 	 */
 	default Catalogo carregarProvisorio(Consumer<String> avisos) {
 		Consumer<String> log = avisos == null ? aviso -> {
@@ -41,6 +55,8 @@ public interface FonteCatalogo {
 		Catalogo base = carregar(log);
 		List<Capitao> capitaes = new ArrayList<>(base.capitaes().size());
 		for (Capitao capitao : base.capitaes()) {
+			// Perícias provisórias só valem para placeholder sem qualquer perícia
+			// conhecida; capitães reais e placeholders já preenchidos são preservados.
 			if (capitao.placeholder() && capitao.pericias().equals(Pericias.desconhecidas())) {
 				capitaes.add(new Capitao(capitao.id(), capitao.nome(), capitao.nacionalidade(),
 						capitao.portoOrigem(), new Pericias(2, 2, 2, 2), capitao.habilidadeEspecial(), true,
@@ -57,6 +73,11 @@ public interface FonteCatalogo {
 				dados.mercadoriaPorFicha(), dados.mapa()));
 	}
 
+	/**
+	 * Variante de {@link #carregarProvisorio(Consumer)} que descarta avisos.
+	 *
+	 * @return catálogo com o perfil provisório aplicado
+	 */
 	default Catalogo carregarProvisorio() {
 		return carregarProvisorio(aviso -> {
 		});

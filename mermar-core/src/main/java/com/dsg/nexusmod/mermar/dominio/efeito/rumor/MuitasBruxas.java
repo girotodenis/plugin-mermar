@@ -8,6 +8,17 @@ import com.dsg.nexusmod.mermar.dominio.decisao.DadosEscolhaRumor;
 import com.dsg.nexusmod.mermar.dominio.efeito.ContextoEfeitoRumor;
 import com.dsg.nexusmod.mermar.dominio.efeito.ResultadoEfeitoRumor;
 
+/**
+ * Rumor "Muitas bruxas": escolha entre manter a carta visível (efeito passivo
+ * que dispensa teste/custo em recrutamento, especialista e rumor em qualquer
+ * porto) e descartá-la por 10 ouros.
+ *
+ * <p>O fluxo de resolução trata este código como caso especial e adia a
+ * decisão de manter/descartar a carta para a continuação; por isso a estratégia
+ * informa o destino via {@code atualizarDestinoCartaRumor} e descarta a carta
+ * apenas na opção 1. Na opção 2, além de manter a carta visível (uma vez), tenta
+ * obter outro rumor do baralho.</p>
+ */
 public enum MuitasBruxas implements EfeitoRumor {
 	INSTANCIA;
 
@@ -31,6 +42,7 @@ public enum MuitasBruxas implements EfeitoRumor {
 			contexto.atualizarDestinoCartaRumor(jogadorId, false, true);
 			return "Muitas bruxas: opção 1 (10 ouros)";
 		}
+		// Opção 2: mantém a carta visível (apenas uma vez por jogador) e obtém outro rumor do baralho.
 		if (!contexto.possuiEfeitoRumorVisivel(jogadorId, EfeitoCarta.MUITAS_BRUXAS)) {
 			contexto.adicionarRumorVisivel(jogadorId, rumor);
 			contexto.registrarMensagemPrivada(jogadorId,

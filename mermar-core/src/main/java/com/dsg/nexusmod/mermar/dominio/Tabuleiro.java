@@ -65,6 +65,16 @@ public final class Tabuleiro {
 	private final Set<String> demandasReveladas = new LinkedHashSet<>();
 	private final Set<String> modificacoesReveladas = new LinkedHashSet<>();
 
+	/**
+	 * Constrói o tabuleiro a partir da preparação: escolhe topologia oficial (se
+	 * o catálogo do mapa estiver conferido e simétrico) ou placeholder em anel,
+	 * associa portos/demandas/modificações e inicializa reservas, glória e
+	 * recompensas.
+	 *
+	 * @param preparacao estado da preparação já validado
+	 * @throws IllegalArgumentException quando a quantidade de zonas não é 17
+	 * @throws IllegalStateException quando o mapa oficial diverge da preparação
+	 */
 	public Tabuleiro(Preparacao preparacao) {
 		Objects.requireNonNull(preparacao, "preparação é obrigatória");
 		List<String> zonasInformadas = preparacao.zonas();
@@ -329,6 +339,7 @@ public final class Tabuleiro {
 		return mapa;
 	}
 
+	/** Serializa a visão pública do tabuleiro via projeções registradas. */
 	public synchronized ObjetoJson visaoPublicaJson() {
 		return Projecoes.atual().tabuleiroPublico(acessoVisao());
 	}
@@ -343,23 +354,27 @@ public final class Tabuleiro {
 		this.missoesReveladas = missoes == null ? List.of() : List.copyOf(missoes);
 	}
 
+	/** Marca a demanda do porto como revelada e devolve a ficha correspondente. */
 	public synchronized Ficha revelarDemanda(String portoId) {
 		Porto porto = exigirPorto(portoId);
 		demandasReveladas.add(porto.id());
 		return porto.demanda();
 	}
 
+	/** Marca a modificação do porto como revelada e devolve a carta correspondente. */
 	public synchronized Carta revelarModificacao(String portoId) {
 		Porto porto = exigirPorto(portoId);
 		modificacoesReveladas.add(porto.id());
 		return porto.modificacao();
 	}
 
+	/** Indica se a demanda do porto já foi revelada aos jogadores. */
 	public synchronized boolean demandaRevelada(String portoId) {
 		exigirPorto(portoId);
 		return demandasReveladas.contains(portoId);
 	}
 
+	/** Indica se a modificação do porto já foi revelada aos jogadores. */
 	public synchronized boolean modificacaoRevelada(String portoId) {
 		exigirPorto(portoId);
 		return modificacoesReveladas.contains(portoId);
@@ -377,10 +392,12 @@ public final class Tabuleiro {
 		portoPorZona.put(antigo.zonaId(), novo);
 	}
 
+	/** Ficha de demanda atualmente associada ao porto. */
 	public synchronized Ficha demandaDe(String portoId) {
 		return exigirPorto(portoId).demanda();
 	}
 
+	/** Tipo de modificação disponível no porto, ou {@code null} se houver apenas carta sem classificação. */
 	public synchronized TipoModificacao tipoModificacaoDisponivel(String portoId) {
 		return exigirPorto(portoId).tipoModificacao();
 	}
@@ -399,6 +416,7 @@ public final class Tabuleiro {
 		modificacoesReveladas.remove(portoId);
 	}
 
+	/** Ids dos portos sem modificação disponível, na ordem do tabuleiro. */
 	public synchronized List<String> portosSemModificacao() {
 		List<String> ids = new ArrayList<>();
 		for (Porto porto : portoPorId.values()) {
@@ -409,6 +427,12 @@ public final class Tabuleiro {
 		return List.copyOf(ids);
 	}
 
+	/**
+	 * Soma pontos de glória pública ao jogador (sem limite superior).
+	 *
+	 * @return novo total de glória do jogador
+	 * @throws RegraJogoException quando o jogador não pertence ao tabuleiro
+	 */
 	public synchronized int adicionarGloria(String jogadorId, int pontos) {
 		if (jogadorId == null || !gloriaPorJogador.containsKey(jogadorId)) {
 			throw new RegraJogoException(RegraJogoException.JOGADOR_DESCONHECIDO,
@@ -428,30 +452,37 @@ public final class Tabuleiro {
 		return porto;
 	}
 
+	/** Zonas do tabuleiro na ordem canônica (imutável). */
 	public List<ZonaMaritima> zonas() {
 		return zonas;
 	}
 
+	/** Portos do tabuleiro (cópia imutável). */
 	public synchronized List<Porto> portos() {
 		return List.copyOf(portoPorId.values());
 	}
 
+	/** Zona pelo id, ou {@code null}. */
 	public ZonaMaritima zona(String zonaId) {
 		return zonaId == null ? null : zonaPorId.get(zonaId);
 	}
 
+	/** Porto pelo id, ou {@code null}. */
 	public synchronized Porto porto(String portoId) {
 		return portoId == null ? null : portoPorId.get(portoId);
 	}
 
+	/** Porto localizado na zona informada, ou {@code null}. */
 	public synchronized Porto portoDaZona(String zonaId) {
 		return zonaId == null ? null : portoPorZona.get(zonaId);
 	}
 
+	/** Fichas de mercador por zona (cópia imutável). */
 	public synchronized Map<String, Ficha> mercadorPorZona() {
 		return Collections.unmodifiableMap(new LinkedHashMap<>(mercadorPorZona));
 	}
 
+	/** Ficha de mercador na zona, ou {@code null}. */
 	public synchronized Ficha mercadorDaZona(String zonaId) {
 		return zonaId == null ? null : mercadorPorZona.get(zonaId);
 	}
@@ -494,6 +525,7 @@ public final class Tabuleiro {
 		}
 	}
 
+	/** Quantidade de fichas de mercador atualmente na trilha (reveladas). */
 	public synchronized int fichasNaTrilhaMercadores() {
 		return mercadoresNaTrilha.size();
 	}
@@ -504,6 +536,7 @@ public final class Tabuleiro {
 	 * volta viradas para baixo.
 	 */
 	public synchronized boolean reporMercadores() {
+		// Limiar de reposição da trilha: 8 ou mais fichas.
 		if (mercadoresNaTrilha.size() < 8) {
 			return false;
 		}
@@ -548,6 +581,7 @@ public final class Tabuleiro {
 		return porto == null ? Nacao.DESCONHECIDA : porto.nacao();
 	}
 
+	/** Sobrescreve a nacionalidade conhecida da zona (mapa placeholder). */
 	public synchronized void definirNacaoZona(String zonaId, Nacao nacao) {
 		if (zonaId == null || zonaPorId.get(zonaId) == null) {
 			throw new RegraJogoException(RegraJogoException.COMANDO_INVALIDO,
@@ -559,11 +593,13 @@ public final class Tabuleiro {
 		nacaoPorZona.put(zonaId, nacao);
 	}
 
+	/** Sobrescreve a nacionalidade do porto (mapa placeholder). */
 	public synchronized void definirNacaoPorto(String portoId, Nacao nacao) {
 		Porto porto = exigirPorto(portoId);
 		substituirPorto(porto, porto.comNacao(Objects.requireNonNull(nacao, "nação do porto é obrigatória")));
 	}
 
+	/** Sobrescreve o nome exibível do porto (normalizado com trim). */
 	public synchronized void definirNomePorto(String portoId, String nome) {
 		Porto porto = exigirPorto(portoId);
 		if (nome == null || nome.isBlank()) {
@@ -572,16 +608,19 @@ public final class Tabuleiro {
 		substituirPorto(porto, porto.comNome(nome.trim()));
 	}
 
+	/** Reservas de cartas/fichas por categoria (cópia imutável). */
 	public synchronized Map<String, Integer> reservas() {
 		return Collections.unmodifiableMap(new LinkedHashMap<>(reservas));
 	}
 
+	/** Atualiza uma reserva conhecida (valor saturado em 0; chave desconhecida é ignorada). */
 	public synchronized void definirReserva(String chave, int valor) {
 		if (chave != null && reservas.containsKey(chave)) {
 			reservas.put(chave, Math.max(0, valor));
 		}
 	}
 
+	/** Glória pública por jogador (cópia imutável). */
 	public synchronized Map<String, Integer> gloriaPorJogador() {
 		return Collections.unmodifiableMap(new LinkedHashMap<>(gloriaPorJogador));
 	}
@@ -613,6 +652,11 @@ public final class Tabuleiro {
 		}
 	}
 
+	/**
+	 * Soma pontos de recompensa, saturando no máximo 5 por nação.
+	 *
+	 * @return o novo nível de recompensa contra a nação
+	 */
 	public synchronized int adicionarRecompensa(String jogadorId, Nacao nacao, int pontos) {
 		if (jogadorId == null || !recompensasPorJogador.containsKey(jogadorId)) {
 			throw new RegraJogoException(RegraJogoException.JOGADOR_DESCONHECIDO,
@@ -632,6 +676,12 @@ public final class Tabuleiro {
 		return novo;
 	}
 
+	/**
+	 * Remove pontos de recompensa, saturando em zero (recompensa zerada é
+	 * removida da trilha).
+	 *
+	 * @return o novo nível de recompensa contra a nação
+	 */
 	public synchronized int removerRecompensa(String jogadorId, Nacao nacao, int pontos) {
 		if (jogadorId == null || !recompensasPorJogador.containsKey(jogadorId)) {
 			throw new RegraJogoException(RegraJogoException.JOGADOR_DESCONHECIDO,
@@ -651,6 +701,7 @@ public final class Tabuleiro {
 		return novo;
 	}
 
+	/** Soma dos níveis de recompensa do jogador em todas as nações. */
 	public synchronized int recompensaTotal(String jogadorId) {
 		Map<Nacao, Integer> trilha = recompensasPorJogador.get(jogadorId);
 		if (trilha == null) {
@@ -665,10 +716,12 @@ public final class Tabuleiro {
 		return total;
 	}
 
+	/** Jogador com qualquer recompensa é considerado pirata pelas nações. */
 	public synchronized boolean ehPirata(String jogadorId) {
 		return recompensaTotal(jogadorId) > 0;
 	}
 
+	/** Trilha de recompensas do jogador por nação (cópia imutável). */
 	public synchronized Map<Nacao, Integer> recompensasDe(String jogadorId) {
 		Map<Nacao, Integer> trilha = recompensasPorJogador.get(jogadorId);
 		return trilha == null ? Map.of() : Collections.unmodifiableMap(new LinkedHashMap<>(trilha));
@@ -683,6 +736,7 @@ public final class Tabuleiro {
 		recompensasPorJogador.get(jogadorId).clear();
 	}
 
+	/** Indica se o tabuleiro ainda usa a topologia placeholder em anel. */
 	public boolean placeholder() {
 		return placeholder;
 	}
@@ -692,6 +746,7 @@ public final class Tabuleiro {
 		return mapaCatalogo;
 	}
 
+	/** Aviso textual exibido quando o mapa é placeholder (vazio no mapa oficial). */
 	public String avisoMapa() {
 		return placeholder ? AVISO_MAPA_PLACEHOLDER : "";
 	}
@@ -708,26 +763,32 @@ public final class Tabuleiro {
 			this.tabuleiro = tabuleiro;
 		}
 
+		/** Zonas do tabuleiro (somente leitura). */
 		public List<ZonaMaritima> zonas() {
 			return tabuleiro.zonas();
 		}
 
+		/** Portos do tabuleiro (somente leitura). */
 		public List<Porto> portos() {
 			return tabuleiro.portos();
 		}
 
+		/** Catálogo estruturado do mapa. */
 		public MapaCatalogo mapaCatalogo() {
 			return tabuleiro.mapaCatalogo();
 		}
 
+		/** Nacionalidade conhecida da zona. */
 		public Nacao nacaoDaZona(String zonaId) {
 			return tabuleiro.nacaoDaZona(zonaId);
 		}
 
+		/** Indica se a demanda do porto está pública. */
 		public boolean demandaRevelada(String portoId) {
 			return tabuleiro.demandaRevelada(portoId);
 		}
 
+		/** Indica se a modificação do porto está pública. */
 		public boolean modificacaoRevelada(String portoId) {
 			return tabuleiro.modificacaoRevelada(portoId);
 		}
@@ -741,52 +802,63 @@ public final class Tabuleiro {
 			return ficha == null ? "" : tabuleiro.catalogo.mercadoriaDaFicha(ficha.id()).orElse("");
 		}
 
+		/** Fichas de mercador por zona. */
 		public Map<String, Ficha> mercadorPorZona() {
 			return tabuleiro.mercadorPorZona();
 		}
 
+		/** Nacionalidade revelada do mercador na zona, ou {@code null}. */
 		public Nacao nacionalidadeMercadorRevelada(String zonaId) {
 			synchronized (tabuleiro) {
 				return tabuleiro.mercadoresReveladosPorZona.get(zonaId);
 			}
 		}
 
+		/** Mercadores já revelados na trilha. */
 		public List<MercadorTrilha> mercadoresNaTrilha() {
 			synchronized (tabuleiro) {
 				return List.copyOf(tabuleiro.mercadoresNaTrilha);
 			}
 		}
 
+		/** Missões públicas reveladas no tabuleiro. */
 		public List<Carta> missoesReveladas() {
 			synchronized (tabuleiro) {
 				return tabuleiro.missoesReveladas;
 			}
 		}
 
+		/** Glória pública por jogador. */
 		public Map<String, Integer> gloriaPorJogador() {
 			return tabuleiro.gloriaPorJogador();
 		}
 
+		/** Recompensas por nação do jogador. */
 		public Map<Nacao, Integer> recompensasDe(String jogadorId) {
 			return tabuleiro.recompensasDe(jogadorId);
 		}
 
+		/** Reservas de cartas/fichas. */
 		public Map<String, Integer> reservas() {
 			return tabuleiro.reservas();
 		}
 
+		/** Indica se o tabuleiro está em modo placeholder. */
 		public boolean placeholder() {
 			return tabuleiro.placeholder();
 		}
 
+		/** Aviso de mapa placeholder. */
 		public String avisoMapa() {
 			return tabuleiro.avisoMapa();
 		}
 
+		/** Indica se a trilha de recompensas ainda depende de dados placeholder. */
 		public boolean trilhaRecompensasPlaceholder() {
 			return tabuleiro.trilhaRecompensasPlaceholder;
 		}
 
+		/** Fichas de recompensa catalogadas. */
 		public List<Ficha> fichasRecompensa() {
 			return tabuleiro.fichasRecompensa;
 		}

@@ -14,6 +14,15 @@ import com.dsg.nexusmod.mermar.dominio.decisao.DadosEscolhaRumor;
 import com.dsg.nexusmod.mermar.dominio.efeito.ContextoEfeitoRumor;
 import com.dsg.nexusmod.mermar.dominio.efeito.ResultadoEfeitoRumor;
 
+/**
+ * Rumor "Filha tagarela": desenha até {@code quantidade} (padrão 3) cartas de
+ * rumor do baralho e abre escolha entre elas; as não escolhidas são descartadas
+ * e a escolhida é entregue via {@link RumorApoio#entregarRumorDeEfeito}.
+ *
+ * <p>Regra especial: se entre as cartas desenhadas estiver o NAVIO_FANTASMA,
+ * ela é a única opção oferecida, forçando a escolha; as demais são descartadas
+ * na continuação da escolha.</p>
+ */
 public enum FilhaTagarela implements EfeitoRumor {
 	INSTANCIA;
 
@@ -35,6 +44,7 @@ public enum FilhaTagarela implements EfeitoRumor {
 		}
 		final List<Carta> desenhadas = List.copyOf(cartas);
 		Carta fantasma = cartaFantasma(desenhadas);
+		// Havendo Navio fantasma entre as cartas, só ele pode ser escolhido.
 		List<Carta> opcoesCartas = fantasma == null ? desenhadas : List.of(fantasma);
 		List<String> opcoes = opcoesCartas.stream().map(Carta::id).toList();
 		String descricao = "Rumor " + rumor.id() + " (Filha tagarela): escolher rumor";
@@ -54,6 +64,7 @@ public enum FilhaTagarela implements EfeitoRumor {
 			porId.put(carta.id(), carta);
 		}
 		Carta escolhida = porId.get(opcao);
+		// Todas as cartas desenhadas que não foram escolhidas (inclusive as ocultadas pelo Navio fantasma) são descartadas.
 		for (Carta carta : desenhadas) {
 			if (escolhida == null || !carta.id().equals(escolhida.id())) {
 				contexto.descartarCartaRumor(carta);

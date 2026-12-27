@@ -1,6 +1,12 @@
 package com.dsg.nexusmod.mermar.aplicacao.porta;
 
-/** Falha de transporte/ciclo de vida da porta de partida (não é rejeição de regra). */
+/**
+ * Falha de transporte/ciclo de vida da porta de partida (não é rejeição de
+ * regra). Rejeições de regra trafegam como {@code RegraJogoException} ou
+ * {@link ErroJogo}; esta exceção cobre porta fechada, falta de conexão,
+ * timeout, protocolo inválido e identidade inválida. Código nulo/vazio é
+ * normalizado para {@link #SEM_CONEXAO}.
+ */
 public final class FalhaPortaException extends RuntimeException {
 
 	private static final long serialVersionUID = 1L;
@@ -23,6 +29,7 @@ public final class FalhaPortaException extends RuntimeException {
 		this.codigo = codigo == null || codigo.isBlank() ? SEM_CONEXAO : codigo;
 	}
 
+	/** Código estável da falha de porta (ex.: {@link #FECHADA}). */
 	public String codigo() {
 		return codigo;
 	}

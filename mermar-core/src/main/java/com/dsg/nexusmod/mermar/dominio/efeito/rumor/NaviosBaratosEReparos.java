@@ -4,6 +4,12 @@ import com.dsg.nexusmod.mermar.dominio.Rumor;
 import com.dsg.nexusmod.mermar.dominio.efeito.ContextoEfeitoRumor;
 import com.dsg.nexusmod.mermar.dominio.efeito.ResultadoEfeitoRumor;
 
+/**
+ * Rumor "Navios baratos e reparos": registra efeito de turno no porto do local
+ * do rumor; nesta rodada nesse porto, reparo completo custa {@code custo-reparo}
+ * (padrão 2) ouros, fragata ou galeão custam {@code custo-navio} (padrão 25) e
+ * modificação custa {@code custo-modificacao} (padrão 1) ouro.
+ */
 public enum NaviosBaratosEReparos implements EfeitoRumor {
 	INSTANCIA;
 

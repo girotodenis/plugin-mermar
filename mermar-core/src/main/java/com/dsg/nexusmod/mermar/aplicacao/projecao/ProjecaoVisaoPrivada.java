@@ -32,7 +32,15 @@ import com.dsg.nexusmod.mermar.dominio.json.ObjetoJson;
 import com.dsg.nexusmod.mermar.dominio.json.ValorJson;
 import com.dsg.nexusmod.mermar.dominio.valor.JogadorId;
 
-/** Projeta a visão privada do jogador preservando chaves, ordem e sigilo. */
+/**
+ * Projeta a visão privada do jogador preservando chaves, ordem e sigilo.
+ * Contém apenas dados do próprio jogador (recursos, porão, mão, rumores
+ * secretos, missão, decisões e pendências); blocos de outros jogadores nunca
+ * são incluídos. Chaves ausentes no estado privado recebem defaults estáveis
+ * ({@code carga}/{@code cartas}/{@code modificacoes}/{@code armasEspeciais}
+ * vazios, {@code missao}/{@code rumor} nulos, danos zerados) para manter o
+ * contrato do JSON.
+ */
 public final class ProjecaoVisaoPrivada {
 
 	/** Sobrecarga tipada (D-022); delega à fachada String. */
@@ -41,6 +49,14 @@ public final class ProjecaoVisaoPrivada {
 		return visaoPrivada(acesso, jogadorId.value());
 	}
 
+	/**
+	 * Monta a visão privada do jogador informado.
+	 *
+	 * @param acesso visão somente-leitura da partida
+	 * @param jogadorId destinatário autorizado
+	 * @return visão privada contendo apenas dados do destinatário
+	 * @throws NullPointerException se {@code acesso} for {@code null}
+	 */
 	public VisaoPrivada visaoPrivada(Partida.AcessoVisao acesso, String jogadorId) {
 		Objects.requireNonNull(acesso, "acesso à visão da partida é obrigatório");
 		ObjetoJson estadoPrivado = acesso.estadoPrivado(jogadorId);
@@ -69,6 +85,7 @@ public final class ProjecaoVisaoPrivada {
 					.build());
 		}
 		DecisaoPendente decisaoAtual = acesso.decisaoPendente();
+		// Só o próprio responsável recebe o conteúdo da decisão neste bloco privado.
 		if (decisaoAtual != null && decisaoAtual.jogadorId().equals(jogadorId)) {
 			builder.put("decisaoPendente", decisaoAtual.paraJson());
 		}
@@ -123,6 +140,8 @@ public final class ProjecaoVisaoPrivada {
 
 	private ObjetoJson montarRecursos(Partida.AcessoVisao acesso, String jogadorId,
 			ObjetoJson preparacaoPrivada, ObjetoJson estadoPrivado) {
+		// Ordem de precedência: campos da preparação privada, depois estadoPrivado
+		// (sobrescrevendo os mesmos nomes), depois derivações/defaults.
 		Map<String, ValorJson> valores = new LinkedHashMap<>();
 		for (String chave : List.of("capitao", "navio", "posicao", "locaisImpacto", "tripulacao", "ouro",
 				"cartasGloria")) {
@@ -136,6 +155,7 @@ public final class ProjecaoVisaoPrivada {
 		}
 		valores.putIfAbsent("carga", ListaJson.empty());
 		if (!valores.containsKey("cartas")) {
+			// Alias: "cartas" espelha "cartasGloria" quando o estado não traz "cartas".
 			ValorJson cartasGloria = valores.get("cartasGloria");
 			valores.put("cartas", cartasGloria == null ? ListaJson.empty() : cartasGloria);
 		}
@@ -145,6 +165,7 @@ public final class ProjecaoVisaoPrivada {
 		} else {
 			valores.putIfAbsent("missao", NuloJson.INSTANCE);
 		}
+		// "rumor" mantém o primeiro rumor secreto (compatibilidade) e "rumores" lista todos.
 		List<Rumor> rumoresSecretosJogador = acesso.rumoresSecretos(jogadorId);
 		Rumor rumor = rumoresSecretosJogador.isEmpty() ? null : rumoresSecretosJogador.get(0);
 		if (rumor != null) {
@@ -183,6 +204,7 @@ public final class ProjecaoVisaoPrivada {
 			valores.put("resolucaoGloria", resolucaoGloria.paraJson());
 		}
 		if (!valores.containsKey("tripulacaoAtual")) {
+			// Alias "tripulacaoAtual" espelha "tripulacao" para consumidores mais antigos.
 			ValorJson tripulacao = valores.get("tripulacao");
 			valores.put("tripulacaoAtual", tripulacao == null ? new NumeroJson(BigDecimal.ZERO) : tripulacao);
 		}
@@ -224,6 +246,7 @@ public final class ProjecaoVisaoPrivada {
 				.put("capitao", sucessao.capitaoId() == null ? "" : sucessao.capitaoId())
 				.put("portoOrigem", sucessao.portoOrigem() == null ? "" : sucessao.portoOrigem())
 				.put("navio", sucessao.navioEscolhido() == null ? "" : sucessao.navioEscolhido().name());
+		// No modo de lote, a escolha de sucessor expõe apenas os capitães disponíveis ao jogador.
 		if (acesso.modoCapitaes() == ModoCapitaes.LOTE_ESCOLHA && sucessao.escolhaPendente()) {
 			sucessaoBuilder
 					.put("lote", acesso.capitaesDisponiveisSucessaoJson(jogadorId))

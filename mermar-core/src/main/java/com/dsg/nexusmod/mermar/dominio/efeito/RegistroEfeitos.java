@@ -107,11 +107,22 @@ import com.dsg.nexusmod.mermar.dominio.efeito.rumor.VisitaAoMarques;
  * estratégias {@link EfeitoGloria}; o registro EVENTO aponta para estratégias
  * {@link EfeitoEvento}; o registro MISSAO aponta para estratégias
  * {@link EfeitoMissao}.
+ *
+ * <p>Os mapas são imutáveis e populados apenas na construção da instância
+ * {@link #PADRAO} (enumerações singleton sem estado). O despacho pelo código do
+ * efeito substitui switches manuais: código ausente significa efeito não
+ * implementado/bloqueado. A camada de efeitos não importa {@code Partida} para
+ * consultar o registro.</p>
  */
 public final class RegistroEfeitos {
 
+	/** Instância única usada pelo domínio para consultar estratégias por código. */
 	public static final RegistroEfeitos PADRAO = new RegistroEfeitos();
 
+	/**
+	 * Marcador comum de estratégias registradas por família (permite identificar
+	 * no registro os tipos que representam efeitos de cartas).
+	 */
 	public interface EstrategiaEfeito {
 	}
 
@@ -241,22 +252,51 @@ public final class RegistroEfeitos {
 		return Map.entry(codigo, estrategia);
 	}
 
+	/**
+	 * Registro de estratégias de RUMOR por código de efeito.
+	 *
+	 * @return registro imutável de estratégias {@link EfeitoRumor}
+	 */
 	public Registro<EfeitoRumor> rumor() {
 		return rumor;
 	}
 
+	/**
+	 * Registro de estratégias de GLORIA por código de efeito.
+	 *
+	 * @return registro imutável de estratégias {@link EfeitoGloria}
+	 */
 	public Registro<EfeitoGloria> gloria() {
 		return gloria;
 	}
 
+	/**
+	 * Registro de estratégias de EVENTO por código de efeito.
+	 *
+	 * @return registro imutável de estratégias {@link EfeitoEvento}
+	 */
 	public Registro<EfeitoEvento> evento() {
 		return evento;
 	}
 
+	/**
+	 * Registro de estratégias de MISSAO por código de efeito.
+	 *
+	 * @return registro imutável de estratégias {@link EfeitoMissao}
+	 */
 	public Registro<EfeitoMissao> missao() {
 		return missao;
 	}
 
+	/**
+	 * Indica se um código de efeito está implementado para o tipo de carta
+	 * informado. Tipos sem família de efeitos (CARGA, MODIFICACAO,
+	 * ARMA_ESPECIAL) e tipo nulo retornam {@code false}.
+	 *
+	 * @param tipo família da carta
+	 * @param codigo código do efeito
+	 * @return {@code true} se houver estratégia registrada para o par
+	 */
 	public boolean contem(TipoCarta tipo, String codigo) {
 		if (tipo == null) {
 			return false;
@@ -270,6 +310,11 @@ public final class RegistroEfeitos {
 		};
 	}
 
+	/**
+	 * Mapa imutável de estratégias de uma família, indexado pelo código de efeito.
+	 *
+	 * @param <E> contrato de estratégia da família
+	 */
 	public static final class Registro<E> {
 
 		private final Map<String, E> estrategias;
@@ -278,18 +323,47 @@ public final class RegistroEfeitos {
 			this.estrategias = Map.copyOf(estrategias);
 		}
 
+		/**
+		 * Indica se existe estratégia registrada para o código.
+		 *
+		 * @param codigo código de efeito, pode ser nulo
+		 * @return {@code true} quando o código está registrado
+		 */
 		public boolean contem(String codigo) {
 			return codigo != null && estrategias.containsKey(codigo);
 		}
 
+		/**
+		 * Obtém a estratégia registrada para o código.
+		 *
+		 * @param codigo código de efeito, pode ser nulo
+		 * @return estratégia correspondente, ou vazio quando o código é nulo ou
+		 * desconhecido
+		 */
 		public Optional<E> obter(String codigo) {
 			return codigo == null ? Optional.empty() : Optional.ofNullable(estrategias.get(codigo));
 		}
 
+		/**
+		 * Obtém a estratégia registrada para o código apenas se ela implementar o
+		 * tipo informado (consulta de capacidades opcionais, como
+		 * {@link EfeitoCombate} e {@link EfeitoAtaqueMercante}).
+		 *
+		 * @param codigo código de efeito
+		 * @param tipo tipo/capacidade esperada
+		 * @param <T> capacidade consultada
+		 * @return estratégia convertida para a capacidade, ou vazio se ausente ou
+		 * de tipo diferente
+		 */
 		public <T> Optional<T> obter(String codigo, Class<T> tipo) {
 			return obter(codigo).filter(tipo::isInstance).map(tipo::cast);
 		}
 
+		/**
+		 * Códigos de efeito registrados nesta família.
+		 *
+		 * @return visão imutável dos códigos registrados
+		 */
 		public Set<String> codigos() {
 			return estrategias.keySet();
 		}

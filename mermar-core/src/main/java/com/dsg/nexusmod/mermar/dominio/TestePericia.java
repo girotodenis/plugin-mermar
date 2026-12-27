@@ -18,16 +18,27 @@ import com.dsg.nexusmod.mermar.dominio.json.ValorJson;
 public record TestePericia(String id, String jogadorId, Pericia pericia, int valorPericia,
 		List<Modificador> modificadores, Criterio criterio, String contexto, int quantidadeDados, Rolagem rolagem) {
 
+	/** Critério de leitura do resultado do teste. */
 	public enum Criterio {
-		SUCESSO, QUANTIDADE_SUCESSOS, DESEMPATE
+		/** Basta pelo menos um sucesso. */
+		SUCESSO,
+		/** Conta a quantidade de sucessos. */
+		QUANTIDADE_SUCESSOS,
+		/** Compara sucessos e, em empate, a soma das faces numéricas. */
+		DESEMPATE
 	}
 
+	/**
+	 * Modificador aplicado ao teste (positivo ou negativo), com descrição
+	 * opcional normalizada (padrão {@code "modificador"}).
+	 */
 	public record Modificador(String descricao, int valor) {
 
 		public Modificador {
 			descricao = descricao == null || descricao.isBlank() ? "modificador" : descricao.trim();
 		}
 
+		/** Serializa o modificador em JSON. */
 		public ObjetoJson paraJson() {
 			return ObjetoJson.builder()
 					.put("descricao", descricao)
@@ -60,6 +71,7 @@ public record TestePericia(String id, String jogadorId, Pericia pericia, int val
 		}
 	}
 
+	/** Quantidade de dados = valor da perícia + soma dos modificadores, nunca negativa. */
 	public static int calcularQuantidadeDados(int valorPericia, List<Modificador> modificadores) {
 		int total = valorPericia;
 		if (modificadores != null) {
@@ -72,6 +84,7 @@ public record TestePericia(String id, String jogadorId, Pericia pericia, int val
 		return Math.max(0, total);
 	}
 
+	/** Calcula a quantidade de dados, rola-os e monta o teste auditável. */
 	public static TestePericia executar(String id, String jogadorId, Pericia pericia, int valorPericia,
 			List<Modificador> modificadores, Criterio criterio, String contexto, Dado dado) {
 		Objects.requireNonNull(dado, "dado é obrigatório");
@@ -81,6 +94,7 @@ public record TestePericia(String id, String jogadorId, Pericia pericia, int val
 				rolagem);
 	}
 
+	/** Soma dos valores de todos os modificadores. */
 	public int totalModificadores() {
 		int total = 0;
 		for (Modificador modificador : modificadores) {
@@ -91,14 +105,17 @@ public record TestePericia(String id, String jogadorId, Pericia pericia, int val
 		return total;
 	}
 
+	/** Indica se a rolagem obteve ao menos um sucesso. */
 	public boolean sucesso() {
 		return rolagem.sucesso();
 	}
 
+	/** Quantidade de sucessos obtidos. */
 	public int sucessos() {
 		return rolagem.sucessos();
 	}
 
+	/** Soma das faces numéricas, usada no desempate. */
 	public int somaNumerica() {
 		return rolagem.somaNumerica();
 	}
@@ -122,6 +139,7 @@ public record TestePericia(String id, String jogadorId, Pericia pericia, int val
 		return Integer.compare(primeiro.somaNumerica(), segundo.somaNumerica());
 	}
 
+	/** Serializa o teste completo (resultados, faces, modificadores e méritos). */
 	public ObjetoJson paraJson() {
 		List<ValorJson> modsJson = new ArrayList<>(modificadores.size());
 		for (Modificador modificador : modificadores) {

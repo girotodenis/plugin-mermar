@@ -56,7 +56,15 @@ public final class CarregadorCartasXml {
 
 	private static final String ARQUIVO_CARTAS = "cartas.xml";
 
-	/** Cartas carregadas e índices derivados por família. */
+	/**
+	 * Cartas carregadas e índices derivados por família.
+	 *
+	 * @param cartas              todas as cartas carregadas (com placeholders)
+	 * @param quantidades         quantidade oficial declarada por família
+	 * @param mercadoriaPorCarta  mercadoria (maiúscula) por id de carta de carga
+	 * @param modificacaoPorCarta tipo de modificação por id de carta de
+	 *                            modificação
+	 */
 	public record Resultado(List<Carta> cartas, Map<TipoCarta, Integer> quantidades,
 			Map<String, String> mercadoriaPorCarta, Map<String, TipoModificacao> modificacaoPorCarta) {
 		public Resultado {
@@ -70,6 +78,18 @@ public final class CarregadorCartasXml {
 	private CarregadorCartasXml() {
 	}
 
+	/**
+	 * Carrega {@code cartas.xml} por família ({@code <familia tipo=...>}),
+	 * montando detalhes, eventos e índices de mercadoria/modificação. Cada
+	 * família rejeita repetição, valida a quantidade oficial e completa itens
+	 * faltantes com placeholders identificados e avisados ao consumidor.
+	 *
+	 * @param classLoader ClassLoader de origem do recurso
+	 * @param log         consumidor de avisos de placeholders
+	 * @return cartas e índices derivados
+	 * @throws IllegalStateException em XML, id, família, quantidade ou enum
+	 *                               inválidos
+	 */
 	public static Resultado carregar(ClassLoader classLoader, Consumer<String> log) {
 		Element raiz = raiz(classLoader, ARQUIVO_CARTAS);
 		Map<TipoCarta, Integer> quantidades = new EnumMap<>(TipoCarta.class);
@@ -86,6 +106,7 @@ public final class CarregadorCartasXml {
 		Set<String> ids = new HashSet<>();
 		for (Element familia : filhos(raiz, "familia")) {
 			TipoCarta tipo = TipoCarta.valueOf(atributo(familia, "tipo"));
+			// Uma família por tipo de carta, na ordem do arquivo.
 			if (quantidades.containsKey(tipo)) {
 				throw new IllegalStateException("Família de carta duplicada em " + ARQUIVO_CARTAS + ": " + tipo);
 			}
@@ -102,6 +123,8 @@ public final class CarregadorCartasXml {
 				if (tipo == TipoCarta.CARGA) {
 					String mercadoria = textoFilhoOpcional(item, "mercadoria");
 					if (!mercadoria.isEmpty()) {
+						// Normaliza para maiúsculas: usado como chave de comparação
+						// com as mercadorias das fichas de demanda.
 						mercadoriaPorCarta.put(id, mercadoria.toUpperCase(Locale.ROOT));
 					}
 				}
@@ -130,6 +153,16 @@ public final class CarregadorCartasXml {
 		return todas;
 	}
 
+	/**
+	 * Lê o bloco opcional {@code <detalhes>} da carta. Ausência devolve
+	 * {@link DetalhesCarta#pendente()}; repetição é erro. Atributos opcionais
+	 * têm defaults neutros/zero e apenas impactos positivos entram no mapa.
+	 *
+	 * @param item elemento da carta
+	 * @return detalhes da carta
+	 * @throws IllegalStateException se houver detalhes repetidos ou valor/enum
+	 *                               inválido
+	 */
 	private static DetalhesCarta carregarDetalhesCarta(Element item) {
 		List<Element> encontrados = filhos(item, "detalhes");
 		if (encontrados.isEmpty()) {
@@ -146,6 +179,7 @@ public final class CarregadorCartasXml {
 		for (LocalImpacto local : LocalImpacto.values()) {
 			int valor = inteiroAtributoOpcional(detalhes,
 					"impacto-" + local.name().toLowerCase(Locale.ROOT), 0, contexto);
+			// Impactos ausentes/zerados/negativos não compõem o mapa de impactos.
 			if (valor > 0) {
 				impactos.put(local, valor);
 			}
@@ -176,6 +210,17 @@ public final class CarregadorCartasXml {
 				nome);
 	}
 
+	/**
+	 * Lê os dados de evento da carta ({@code <detalhes>}): momento, flag manter,
+	 * ativações NPC, entrada de NPC e parâmetros. Retorna
+	 * {@link EventoDetalhes#vazio()} quando nenhum dado de evento foi declarado.
+	 *
+	 * @param item     elemento da carta (usado como fallback do id do NPC)
+	 * @param detalhes elemento {@code <detalhes>}
+	 * @param contexto descrição para mensagens de erro
+	 * @return detalhes de evento ou vazio
+	 * @throws IllegalStateException em elemento repetido ou enum/número inválido
+	 */
 	private static EventoDetalhes carregarEventoDetalhes(Element item, Element detalhes, String contexto) {
 		MomentoEvento momento = null;
 		String textoMomento = atributoOpcional(detalhes, "momento");
@@ -185,6 +230,7 @@ public final class CarregadorCartasXml {
 		boolean manter = booleanoAtributoOpcional(detalhes, "manter", false);
 		List<AtivacaoNpc> ativacoes = new ArrayList<>();
 		for (Element ativacao : filhos(detalhes, "ativacao")) {
+			// categoria tem precedência sobre tipo como nome da categoria NPC.
 			String textoTipo = atributoOpcional(ativacao, "tipo");
 			String textoCategoria = atributoOpcional(ativacao, "categoria");
 			String tipo = textoCategoria.isEmpty() ? textoTipo : textoCategoria;
@@ -209,6 +255,7 @@ public final class CarregadorCartasXml {
 		}
 		if (!npcs.isEmpty()) {
 			Element npc = npcs.get(0);
+			// NPC sem id explícito assume o id da carta; sem nome, "NPC <id>".
 			String id = atributoOpcional(npc, "id");
 			if (id.isEmpty()) {
 				id = atributo(item, "id");
@@ -232,8 +279,10 @@ public final class CarregadorCartasXml {
 			if (!textoEmbarcacao.isEmpty()) {
 				embarcacao = TipoNavio.valueOf(textoEmbarcacao.toUpperCase(Locale.ROOT));
 			} else if (categoria == CategoriaNpc.NAVAL) {
+				// NPC naval sem embarcação explícita assume fragata.
 				embarcacao = TipoNavio.FRAGATA;
 			}
+			// Zona do NPC herda o local da carta quando ausente.
 			String zona = atributoOpcional(npc, "zona");
 			if (zona.isEmpty()) {
 				zona = atributoOpcional(detalhes, "local");
@@ -253,6 +302,15 @@ public final class CarregadorCartasXml {
 		return evento.temDados() ? evento : EventoDetalhes.vazio();
 	}
 
+	/**
+	 * Lê o atributo opcional {@code janelas} como lista separada por vírgulas de
+	 * {@link ContextoUso}, sem diferenciar caixa; partes em branco são ignoradas.
+	 *
+	 * @param elemento elemento XML
+	 * @param contexto descrição para mensagens de erro
+	 * @return conjunto de janelas de uso ou vazio
+	 * @throws IllegalStateException se alguma janela não for um {@link ContextoUso}
+	 */
 	private static Set<ContextoUso> janelasAtributo(Element elemento, String contexto) {
 		String valor = atributoOpcional(elemento, "janelas");
 		if (valor.isEmpty()) {

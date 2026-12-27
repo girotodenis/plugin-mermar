@@ -4,6 +4,11 @@ import com.dsg.nexusmod.mermar.dominio.Rumor;
 import com.dsg.nexusmod.mermar.dominio.efeito.ContextoEfeitoRumor;
 import com.dsg.nexusmod.mermar.dominio.efeito.ResultadoEfeitoRumor;
 
+/**
+ * Rumor "Grande suprimento": registra efeito de turno no porto do local do
+ * rumor; compras normais de carga neste turno custam {@code custo-por-carta}
+ * (padrão 1) ouro por carta.
+ */
 public enum GrandeSuprimento implements EfeitoRumor {
 	INSTANCIA;
 

@@ -11,6 +11,9 @@ import java.util.List;
 public record DecisaoApresentacao(String id, String jogador, String descricao, List<String> opcoes,
 		List<Integer> dadosSelecionaveis) {
 
+	/**
+	 * Normaliza campos nulos para vazio e copia defensivamente as listas.
+	 */
 	public DecisaoApresentacao {
 		id = id == null ? "" : id;
 		jogador = jogador == null ? "" : jogador;
@@ -19,6 +22,15 @@ public record DecisaoApresentacao(String id, String jogador, String descricao, L
 		dadosSelecionaveis = dadosSelecionaveis == null ? List.of() : List.copyOf(dadosSelecionaveis);
 	}
 
+	/**
+	 * Extrai uma decisão do documento neutro. Lê {@code id}, {@code jogador} e
+	 * {@code descricao} como textos, {@code opcoes} como lista de textos não em
+	 * branco e {@code dadosSelecionaveis} apenas com itens numéricos convertidos
+	 * para inteiro; campos ausentes ou de tipo divergente resultam em vazio.
+	 *
+	 * @param decisao objeto neutro da decisão (pode ser {@code null})
+	 * @return decisão convertida ou {@code null} quando o objeto é nulo/vazio
+	 */
 	public static DecisaoApresentacao de(ObjetoApresentacao decisao) {
 		if (decisao == null || decisao.isEmpty()) {
 			return null;
@@ -40,6 +52,12 @@ public record DecisaoApresentacao(String id, String jogador, String descricao, L
 				opcoes, dados);
 	}
 
+	/**
+	 * Converte os dados selecionáveis inteiros para {@link BigDecimal},
+	 * ignorando nulos e preservando a ordem original.
+	 *
+	 * @return lista imutável de dados selecionáveis
+	 */
 	public List<BigDecimal> dadosComoDecimal() {
 		List<BigDecimal> valores = new ArrayList<>(dadosSelecionaveis.size());
 		for (Integer indice : dadosSelecionaveis) {

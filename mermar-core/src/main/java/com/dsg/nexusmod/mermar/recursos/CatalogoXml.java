@@ -15,14 +15,34 @@ public final class CatalogoXml {
 	private CatalogoXml() {
 	}
 
+	/**
+	 * Carrega o catálogo oficial usando o ClassLoader de {@link Catalogo}.
+	 *
+	 * @return catálogo carregado
+	 */
 	public static Catalogo carregar() {
 		return carregar(Catalogo.class.getClassLoader());
 	}
 
+	/**
+	 * Carrega o catálogo oficial sem coletar avisos.
+	 *
+	 * @param classLoader ClassLoader usado para localizar
+	 *                    {@code mermar/catalogos/*.xml}
+	 * @return catálogo carregado
+	 */
 	public static Catalogo carregar(ClassLoader classLoader) {
 		return new FonteCatalogoXml(classLoader).carregar();
 	}
 
+	/**
+	 * Carrega o catálogo oficial entregando os avisos de carga ao consumidor
+	 * informado.
+	 *
+	 * @param classLoader ClassLoader de origem dos XMLs
+	 * @param avisos      consumidor de avisos (pode ser {@code null})
+	 * @return catálogo carregado
+	 */
 	public static Catalogo carregar(ClassLoader classLoader, Consumer<String> avisos) {
 		return new FonteCatalogoXml(classLoader).carregar(avisos);
 	}
@@ -39,10 +59,24 @@ public final class CatalogoXml {
 		return carregarProvisorio(Catalogo.class.getClassLoader());
 	}
 
+	/**
+	 * Carrega o catálogo no perfil provisório explícito sem coletar avisos.
+	 *
+	 * @param classLoader ClassLoader de origem dos XMLs
+	 * @return catálogo com o perfil provisório aplicado
+	 */
 	public static Catalogo carregarProvisorio(ClassLoader classLoader) {
 		return new FonteCatalogoXml(classLoader).carregarProvisorio();
 	}
 
+	/**
+	 * Carrega o catálogo no perfil provisório explícito entregando os avisos ao
+	 * consumidor informado.
+	 *
+	 * @param classLoader ClassLoader de origem dos XMLs
+	 * @param avisos      consumidor de avisos (pode ser {@code null})
+	 * @return catálogo com o perfil provisório aplicado
+	 */
 	public static Catalogo carregarProvisorio(ClassLoader classLoader, Consumer<String> avisos) {
 		return new FonteCatalogoXml(classLoader).carregarProvisorio(avisos);
 	}

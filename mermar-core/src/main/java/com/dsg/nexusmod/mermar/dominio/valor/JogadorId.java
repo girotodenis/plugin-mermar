@@ -15,10 +15,18 @@ public record JogadorId(String value) {
 		}
 	}
 
+	/**
+	 * Fábrica equivalente a {@code new JogadorId(value)}.
+	 *
+	 * @param value texto do identificador, não nulo e não em branco
+	 * @return identificador tipado com o texto informado
+	 * @throws IllegalArgumentException se {@code value} for nulo ou em branco
+	 */
 	public static JogadorId de(String value) {
 		return new JogadorId(value);
 	}
 
+	/** Devolve o texto original do identificador, sem normalização. */
 	@Override
 	public String toString() {
 		return value;

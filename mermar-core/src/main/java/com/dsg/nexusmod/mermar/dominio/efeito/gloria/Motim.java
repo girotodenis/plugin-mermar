@@ -9,9 +9,27 @@ import com.dsg.nexusmod.mermar.dominio.efeito.ContextoEfeitoGloria;
 import com.dsg.nexusmod.mermar.dominio.efeito.ResultadoEfeitoGloria;
 import com.dsg.nexusmod.mermar.dominio.json.ObjetoJson;
 
+/**
+ * Carta GLÓRIA {@code MOTIM}.
+ *
+ * <p>Teste de Liderança ({@code CARTA_GLORIA}). Em sucesso não há pagamento. Em
+ * falha, com 10 ouros ou mais, paga 10 ouros; sem saldo suficiente, o capitão é
+ * derrotado (podendo consumir a proteção de {@code SOBREVIVENTE} no fluxo
+ * externo). Estratégia sem estado.</p>
+ */
 public enum Motim implements EfeitoGloria {
 	INSTANCIA;
 
+	/**
+	 * Executa o teste de Liderança e aplica pagamento ou derrota do capitão.
+	 *
+	 * @param contexto  contrato de estado da partida
+	 * @param jogadorId jogador que ativou a carta
+	 * @param sequencia sequência da resolução
+	 * @param gloria    carta de glória avaliada
+	 * @return resultado sem escolha pendente com {@code teste} e {@code ouroPago}
+	 *         ou {@code capitaoMorto=true}
+	 */
 	@Override
 	public ResultadoEfeitoGloria aplicar(ContextoEfeitoGloria contexto, String jogadorId, long sequencia,
 			Gloria gloria) {

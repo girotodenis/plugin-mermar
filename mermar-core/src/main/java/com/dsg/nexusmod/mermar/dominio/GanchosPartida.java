@@ -17,6 +17,7 @@ import java.util.Optional;
  */
 public interface GanchosPartida {
 
+	/** Implementação neutra: todos os ganchos retornam valores padrão/sem efeito. */
 	GanchosPartida NENHUM = new GanchosPartida() {
 	};
 

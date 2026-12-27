@@ -2,7 +2,10 @@ package com.dsg.nexusmod.mermar.aplicacao.porta;
 
 import java.util.Objects;
 
-/** Erro tipado de protocolo/regra entregue por uma porta de partida. */
+/**
+ * Erro tipado de protocolo/regra entregue por uma porta de partida. Código
+ * nulo/vazio vira {@code "ERRO"}; mensagem nula vira texto vazio.
+ */
 public record ErroJogo(String codigo, String mensagem) {
 
 	public ErroJogo {
@@ -10,6 +13,11 @@ public record ErroJogo(String codigo, String mensagem) {
 		mensagem = mensagem == null ? "" : mensagem;
 	}
 
+	/**
+	 * Converte uma exceção em erro neutro: preserva código/mensagem de
+	 * {@code RegraJogoException} e, para as demais, usa {@code "ERRO"} e a
+	 * mensagem ou o nome simples da classe.
+	 */
 	public static ErroJogo de(Throwable erro) {
 		Objects.requireNonNull(erro, "erro é obrigatório");
 		if (erro instanceof com.dsg.nexusmod.mermar.dominio.RegraJogoException regra) {

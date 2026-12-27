@@ -8,8 +8,15 @@ import java.util.Set;
 import com.dsg.nexusmod.mermar.dominio.HabilidadeCapitao;
 
 /**
- * Registro das estratégias de habilidade de capitão por código. "Estar no
- * registro" define os 16 códigos com efeito provisório implementado.
+ * Registro das estratégias de habilidade de capitão por código.
+ *
+ * <p>"Estar no registro" define os 16 códigos com efeito provisório
+ * implementado ({@code HabilidadeCapitao.EfeitoProvisorio}); os códigos são
+ * normalizados (trim + maiúsculas, {@code Locale.ROOT}) e consultas
+ * nulas/em branco retornam ausência sem exceção. O mapa é imutável e cada
+ * código pode expor uma ou mais capacidades consultadas com
+ * {@link #capacidade(String, Class)}. Estratégias são singletons sem
+ * estado.</p>
  */
 public final class RegistroHabilidadesCapitao {
 
@@ -54,14 +61,30 @@ public final class RegistroHabilidadesCapitao {
 		return Map.entry(codigo, estrategia);
 	}
 
+	/**
+	 * Indica se o código está registrado.
+	 *
+	 * @param codigo código da habilidade (caixa e espaços são normalizados)
+	 * @return {@code true} quando há estratégia registrada
+	 */
 	public boolean contem(String codigo) {
 		return normalizar(codigo).map(estrategias::containsKey).orElse(false);
 	}
 
+	/**
+	 * Obtém a estratégia registrada para o código.
+	 *
+	 * @param codigo código da habilidade (caixa e espaços são normalizados)
+	 * @return estratégia registrada ou vazio
+	 */
 	public Optional<EstrategiaHabilidadeCapitao> obter(String codigo) {
 		return normalizar(codigo).map(estrategias::get);
 	}
 
+	/**
+	 * Normaliza o código para busca: nulo/em branco vira vazio; caso contrário
+	 * aplica trim e maiúsculas com {@code Locale.ROOT}.
+	 */
 	private static Optional<String> normalizar(String codigo) {
 		if (codigo == null || codigo.isBlank()) {
 			return Optional.empty();
@@ -69,10 +92,24 @@ public final class RegistroHabilidadesCapitao {
 		return Optional.of(codigo.trim().toUpperCase(Locale.ROOT));
 	}
 
+	/**
+	 * Obtém a estratégia do código já convertida para a interface de capacidade
+	 * informada.
+	 *
+	 * @param codigo código da habilidade
+	 * @param tipo interface de capacidade desejada
+	 * @param <T> tipo da capacidade
+	 * @return capacidade presente quando a estratégia implementa {@code tipo}
+	 */
 	public <T> Optional<T> capacidade(String codigo, Class<T> tipo) {
 		return obter(codigo).filter(tipo::isInstance).map(tipo::cast);
 	}
 
+	/**
+	 * Códigos registrados (visão imutável do mapa interno).
+	 *
+	 * @return conjunto de códigos de habilidade
+	 */
 	public Set<String> codigos() {
 		return estrategias.keySet();
 	}

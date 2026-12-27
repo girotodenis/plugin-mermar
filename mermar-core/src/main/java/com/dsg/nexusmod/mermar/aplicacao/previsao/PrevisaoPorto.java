@@ -16,6 +16,11 @@ public final class PrevisaoPorto {
 	private PrevisaoPorto() {
 	}
 
+	/**
+	 * Condição base de qualquer operação de porto. Ordem: estado ausente →
+	 * sem conexão → partida encerrada → identidade ausente → decisão pendente →
+	 * fora do turno → fora do porto.
+	 */
 	public static Disponibilidade operacao(ContextoOperacaoPorto contexto) {
 		if (contexto == null) {
 			return Disponibilidade.bloqueado("SEM_ESTADO", "Aguardando o estado da partida.");
@@ -44,6 +49,10 @@ public final class PrevisaoPorto {
 		return Disponibilidade.ok();
 	}
 
+	/**
+	 * Prevê venda: além da condição base, bloqueia vendas em porto com demanda
+	 * trocada, compra em andamento ou venda já realizada nesta ação de porto.
+	 */
 	public static Disponibilidade venda(ContextoOperacaoPorto contexto) {
 		Disponibilidade base = operacao(contexto);
 		if (!base.disponivel()) {
@@ -64,6 +73,7 @@ public final class PrevisaoPorto {
 		return Disponibilidade.ok();
 	}
 
+	/** Prevê consulta da oferta de compra (bloqueia se já usada ou já consultada). */
 	public static Disponibilidade consultaCompra(ContextoOperacaoPorto contexto) {
 		Disponibilidade base = operacao(contexto);
 		if (!base.disponivel()) {
@@ -79,6 +89,7 @@ public final class PrevisaoPorto {
 		return Disponibilidade.ok();
 	}
 
+	/** Prevê confirmação da compra (exige oferta consultada e compra não usada). */
 	public static Disponibilidade confirmarCompra(ContextoOperacaoPorto contexto) {
 		Disponibilidade base = operacao(contexto);
 		if (!base.disponivel()) {
@@ -95,6 +106,11 @@ public final class PrevisaoPorto {
 		return Disponibilidade.ok();
 	}
 
+	/**
+	 * Prevê ajuste de quantidade selecionada de um grupo na oferta: exige
+	 * oferta em andamento, não ultrapassa a quantidade ofertada e respeita o
+	 * espaço livre no porão ao adicionar (delta positivo).
+	 */
 	public static Disponibilidade adicionarCargaCompra(ContextoOperacaoPorto contexto, boolean compraEmAndamento,
 			int quantidadeNaOferta, int quantidadeSelecionadaNoGrupo, int totalSelecionado, int delta) {
 		Disponibilidade base = operacao(contexto);
@@ -124,24 +140,29 @@ public final class PrevisaoPorto {
 		return idsCarga.stream().anyMatch(id -> id != null && !id.isBlank());
 	}
 
+	/** Preço unitário de compra (quantidade selecionada mínima de 1 para cálculo). */
 	public static int precoCompraUnitario(InterpretacaoPrecoCompra interpretacao, int quantidadeNaOferta,
 			int quantidadeSelecionada) {
 		return RegrasComercioPorto.precoUnitarioCompra(interpretacao, quantidadeNaOferta,
 				Math.max(1, quantidadeSelecionada));
 	}
 
+	/** Preço unitário de venda conforme demanda do porto. */
 	public static int precoVendaUnitario(boolean emDemanda) {
 		return RegrasComercioPorto.precoVendaBase(emDemanda);
 	}
 
+	/** Custo total de compra; quantidades/preços negativos viram zero. */
 	public static int custoCompra(int quantidadeSelecionada, int precoUnitario) {
 		return Math.max(0, quantidadeSelecionada) * Math.max(0, precoUnitario);
 	}
 
+	/** Total de venda; quantidade negativa vira zero. */
 	public static int totalVenda(int quantidade, boolean emDemanda) {
 		return Math.max(0, quantidade) * precoVendaUnitario(emDemanda);
 	}
 
+	/** Prevê venda pelo menu: bloqueia se já vendido no turno ou porão vazio. */
 	public static Disponibilidade venderNoMenu(boolean jaVendeuNoTurno, boolean temMercadoria) {
 		if (jaVendeuNoTurno) {
 			return Disponibilidade.bloqueado("ATIVIDADE_REPETIDA",

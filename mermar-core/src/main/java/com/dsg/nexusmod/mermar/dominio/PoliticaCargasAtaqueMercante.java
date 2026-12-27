@@ -9,7 +9,9 @@ import java.util.List;
  * (ordem das cartas) permanece até a confirmação da escolha manual.
  */
 public enum PoliticaCargasAtaqueMercante {
+	/** Mantém automaticamente as primeiras cargas na ordem da carta. */
 	MANTER_PRIMEIRAS_NA_ORDEM(false),
+	/** Exige seleção manual das cargas a manter (regra pendente de confirmação). */
 	ESCOLHA_MANUAL(true);
 
 	public static final PoliticaCargasAtaqueMercante PADRAO = MANTER_PRIMEIRAS_NA_ORDEM;
@@ -20,10 +22,19 @@ public enum PoliticaCargasAtaqueMercante {
 		this.exigeEscolhaManual = exigeEscolhaManual;
 	}
 
+	/** Indica se a política exige que o jogador escolha manualmente as cargas. */
 	public boolean exigeEscolhaManual() {
 		return exigeEscolhaManual;
 	}
 
+	/**
+	 * Calcula os índices das cargas mantidas: {@code limite = min(total, espaço livre)}.
+	 * Na escolha manual, a seleção deve conter exatamente {@code limite} índices
+	 * válidos e distintos; sem seleção, a decisão permanece pendente.
+	 *
+	 * @throws IllegalStateException quando falta a escolha manual (IM-18)
+	 * @throws IllegalArgumentException quando a seleção contém índice inválido ou repetido
+	 */
 	public List<Integer> indicesMantidos(int total, int espacoLivre, List<Integer> escolhaManual) {
 		int limite = Math.max(0, Math.min(total, espacoLivre));
 		if (!exigeEscolhaManual) {

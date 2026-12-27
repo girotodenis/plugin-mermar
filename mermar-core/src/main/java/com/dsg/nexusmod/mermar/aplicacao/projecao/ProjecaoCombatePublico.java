@@ -17,12 +17,19 @@ import com.dsg.nexusmod.mermar.dominio.json.ListaJson;
 import com.dsg.nexusmod.mermar.dominio.json.ObjetoJson;
 import com.dsg.nexusmod.mermar.dominio.json.ValorJson;
 
-/** Projeta a visão pública do combate naval sem expor dados privados. */
+/**
+ * Projeta a visão pública do combate naval sem expor dados privados: estado do
+ * combate, participantes com atributos públicos/atuais, impactos e papel do
+ * visualizador ({@code AGRESSOR}, {@code DEFENSOR}, {@code CONTROLADOR_NPC} ou
+ * {@code ESPECTADOR}). O número do combate e a fase acompanham a resposta para
+ * o coordenador de fluxo correlacionar telas.
+ */
 final class ProjecaoCombatePublico {
 
 	private ProjecaoCombatePublico() {
 	}
 
+	/** Serializa o combate para o visualizador; vazio quando não há combate. */
 	static ObjetoJson combatePublicoJson(Partida.AcessoVisao acesso, String visualizadorId) {
 		Combate combate = acesso.combateNaval();
 		if (combate == null) {
@@ -43,6 +50,7 @@ final class ProjecaoCombatePublico {
 		} else if (visualizadorId != null && visualizadorId.equals(combate.defensorId())) {
 			papel = "DEFENSOR";
 		} else if (visualizadorId != null) {
+			// Controle de NPC em combate também habilita a tela e identifica o participante controlado.
 			for (String participante : List.of(combate.agressorId(), combate.defensorId())) {
 				if (visualizadorId.equals(acesso.controladorDeNpc(participante))) {
 					papel = "CONTROLADOR_NPC";
@@ -61,6 +69,7 @@ final class ProjecaoCombatePublico {
 		}
 		String zonaNome = acesso.nomeZona(zonaId);
 		builder.put("zonaId", zonaId);
+		// Fallback de nome para manter a tela de combate renderizável sem mapa carregado.
 		builder.put("zonaNome", zonaNome == null || zonaNome.isBlank() ? "Mar das Antilhas" : zonaNome);
 		builder.put("participantes", ListaJson.of(
 				participanteCombateJson(acesso, combate.agressorId(), "AGRESSOR"),

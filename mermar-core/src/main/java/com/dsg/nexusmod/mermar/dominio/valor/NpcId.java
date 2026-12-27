@@ -15,10 +15,18 @@ public record NpcId(String value) {
 		}
 	}
 
+	/**
+	 * Fábrica equivalente a {@code new NpcId(value)}.
+	 *
+	 * @param value texto do identificador, não nulo e não em branco
+	 * @return identificador tipado com o texto informado
+	 * @throws IllegalArgumentException se {@code value} for nulo ou em branco
+	 */
 	public static NpcId de(String value) {
 		return new NpcId(value);
 	}
 
+	/** Devolve o texto original do identificador, sem normalização. */
 	@Override
 	public String toString() {
 		return value;
