@@ -125,6 +125,7 @@ final class TelaAtaqueMercante extends JPanel implements Notificavel {
 	private String nacionalidadeMercador = "";
 	private String fichaMercador = "";
 	private List<CartaAtaque> cartas = List.of();
+	private List<String> iconesIgnorados = List.of();
 	private int sucessosRestantes;
 	private int falhasRestantes;
 	private String capitaoId = "";
@@ -592,6 +593,33 @@ final class TelaAtaqueMercante extends JPanel implements Notificavel {
 		}
 		sucessosRestantes = inteiro(ataque, "sucessosRestantes");
 		falhasRestantes = inteiro(ataque, "falhasRestantes");
+		lerIconesIgnorados();
+	}
+
+	private void lerIconesIgnorados() {
+		List<String> lidos = new ArrayList<>();
+		ObjetoApresentacao cancelados = ataque.getObject("impactosCancelados")
+				.orElse(ObjetoApresentacao.empty());
+		for (String chave : cancelados.keys()) {
+			int quantidade = inteiro(cancelados, chave);
+			if (quantidade <= 0) {
+				continue;
+			}
+			String rotulo = rotuloLocal(chave);
+			lidos.add(quantidade > 1 ? rotulo + " x" + quantidade : rotulo);
+		}
+		int fugas = inteiro(ataque, "fugasCanceladas");
+		if (fugas > 0) {
+			lidos.add(fugas > 1 ? "Fuga x" + fugas : "Fuga");
+		}
+		iconesIgnorados = List.copyOf(lidos);
+	}
+
+	String textoIconesIgnorados() {
+		if (iconesIgnorados.isEmpty()) {
+			return "";
+		}
+		return "Ícones ignorados: " + String.join(", ", iconesIgnorados);
 	}
 
 	private String nomeZona(String id) {
@@ -1037,7 +1065,7 @@ final class TelaAtaqueMercante extends JPanel implements Notificavel {
 			String nome = tituloOpcao(opcao);
 			if (separador >= 0) {
 				String alvo = opcao.substring(separador + 1);
-				return nome + " — cancelar "
+				return nome + " — ignorar "
 						+ ("FUGA".equals(alvo) ? "fuga" : "impacto em " + rotuloLocal(alvo));
 			}
 			return nome + " — repete os dados de Navegação selecionados";
@@ -2008,6 +2036,7 @@ final class TelaAtaqueMercante extends JPanel implements Notificavel {
 			g2.setFont(EstiloComercioPorto.fonteSans(Font.PLAIN, 11f));
 			g2.setColor(new Color(0xE8DDC4));
 			pintarTextoQuebrado(g2, textoRisco(), 20, 242, largura - 40, 16);
+			pintarIconesIgnorados(g2, largura);
 
 			if (!decisaoDescricao.isBlank()) {
 				g2.setFont(EstiloComercioPorto.fonteSans(Font.ITALIC, 10f));
@@ -2016,6 +2045,22 @@ final class TelaAtaqueMercante extends JPanel implements Notificavel {
 						largura - 40, 14);
 			}
 			g2.dispose();
+		}
+
+		private void pintarIconesIgnorados(Graphics2D g2, int largura) {
+			String texto = textoIconesIgnorados();
+			if (texto.isBlank()) {
+				return;
+			}
+			Font fonte = EstiloComercioPorto.fonteSans(Font.BOLD, 11f);
+			g2.setFont(fonte);
+			g2.setColor(new Color(0xE0A09A));
+			String exibido = EstiloComercioPorto.textoQueCabe(g2, texto, fonte, largura - 40);
+			int y = 278;
+			g2.drawString(exibido, 20, y);
+			int fim = 20 + g2.getFontMetrics().stringWidth(exibido);
+			g2.setStroke(new BasicStroke(1.2f));
+			g2.drawLine(20, y - 4, fim, y - 4);
 		}
 
 		private void pintarCartaOculta(Graphics2D g2, int x, int y, int largura, int altura) {

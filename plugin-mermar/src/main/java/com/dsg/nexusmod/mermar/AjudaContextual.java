@@ -321,6 +321,12 @@ final class AjudaContextual {
 
 	private static String regraDecisao(String decisaoId) {
 		String id = decisaoId == null ? "" : decisaoId.toUpperCase(java.util.Locale.ROOT);
+		if (id.startsWith("COMBATE_INICIO_")) {
+			return """
+					• Início do combate naval: cartas como Neblina oferecem escolher a ação de combate que você quer proteger na primeira rodada.
+					• Enquanto a proteção estiver ativa, armas de longo alcance contra você são bloqueadas; a carta é consumida ao confirmar a ação.
+					• A tela dedicada de combate mostra a proteção ativa no cabeçalho e no registro do combate.""";
+		}
 		if (id.startsWith("COMBATE_")) {
 			return """
 					• Combate naval: escolha uma das opções legais da rodada/fase (atirar, abordar, fugir, puas, ganchos, habilidade, local do impacto, arma especial etc.).
@@ -548,6 +554,7 @@ final class AjudaContextual {
 				"Resolva a decisão de combate na coluna de opções (ou no menu DECISÃO PENDENTE). Escolha a opção legal da fase/rodada e, quando houver, os dados a repetir. Enquanto a decisão for do adversário, a tela apenas aguarda.",
 				"""
 				• O combate naval ocorre em rodadas com fases (declaração, ganchos, impactos etc.); cada participante escolhe as ações legais quando for sua vez.
+				• No início do combate, antes da primeira rodada, cartas como Neblina oferecem escolher a ação de combate a proteger; enquanto ativa, armas de longo alcance contra você são bloqueadas.
 				• Se tiver Rerrolar navegação, escolha a carta e o teste próprio ou do adversário; selecione os dados e confirme. Sem seleção, todos são repetidos.
 				• Rerrolar canhão repete todo o teste de quem escolheu atirar.
 				• O resultado dos testes é aplicado aos locais de impacto (casco, mastros, canhões, carga e tripulação).
@@ -561,6 +568,7 @@ final class AjudaContextual {
 				• O ataque mercante começa após um Rastrear bem-sucedido contra a ficha de mercador.
 				• Se tiver Rerrolar navegação, selecione a carta e os dados a repetir antes de usar armas ou alterar a carga. Sem seleção, todos os dados são repetidos.
 				• Antes de aplicar os ícones, cartas disponíveis podem cancelar um impacto ou uma fuga: selecione a carta e o ícone, ou continue sem usá-la.
+				• Neblina permite ignorar qualquer ícone disponível (impacto por local ou fuga), que aparece riscado no resumo do ataque.
 				• Resolva as decisões na ordem (atacar/desistir, arma especial, operações de carga) até o desfecho.
 				• Vitória ou desistência voltam ao tabuleiro; derrota mantém o relatório inline até você confirmar.""");
 	}

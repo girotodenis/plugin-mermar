@@ -368,12 +368,13 @@ class GloriaCartasTest {
 	}
 
 	@Test
-	void carta12NeblinaPreparaEfeitoDeCombate() {
-		Partida partida = partidaOficial();
-		partida.rodada();
-		partida.definirContextoUso(ContextoUso.COMBATE_NAVAL);
-		Partida.ResultadoComando usou = usar(partida, "CARTA-GLORIA-12");
-		assertTrue(usou.resultado().getBoolean("neblinaAtiva").orElse(false));
+	void carta12NeblinaDeclaraCapacidadeDeInicioDeCombate() {
+		Gloria gloria = new Gloria(cartaOficial("CARTA-GLORIA-12"));
+		assertTrue(com.dsg.nexusmod.mermar.dominio.efeito.RegistroEfeitos.PADRAO.gloria()
+				.obter(gloria.efeitoCodigo(),
+						com.dsg.nexusmod.mermar.dominio.efeito.EfeitoInicioCombate.class)
+				.map(com.dsg.nexusmod.mermar.dominio.efeito.EfeitoInicioCombate::bloqueiaArmasLongoAlcance)
+				.orElse(false));
 	}
 
 	@Test
@@ -605,12 +606,14 @@ class GloriaCartasTest {
 	}
 
 	@Test
-	void carta36NeblinaPreparaEfeitoDeAtaqueMercante() {
-		Partida partida = partidaOficial();
-		partida.rodada();
-		partida.definirContextoUso(ContextoUso.ATAQUE_MERCANTE);
-		Partida.ResultadoComando usou = usar(partida, "CARTA-GLORIA-36");
-		assertTrue(usou.resultado().getBoolean("neblinaAtiva").orElse(false));
+	void carta36NeblinaDeclaraCapacidadeDeIconeLivreNoMercante() {
+		Gloria gloria = new Gloria(cartaOficial("CARTA-GLORIA-36"));
+		assertTrue(com.dsg.nexusmod.mermar.dominio.efeito.RegistroEfeitos.PADRAO.gloria()
+				.obter(gloria.efeitoCodigo(),
+						com.dsg.nexusmod.mermar.dominio.efeito.EfeitoAtaqueMercante.class)
+				.map(capacidade -> capacidade.tipoCancelamento()
+						== com.dsg.nexusmod.mermar.dominio.efeito.EfeitoAtaqueMercante.TipoCancelamento.ICONE_LIVRE)
+				.orElse(false));
 	}
 
 	@Test

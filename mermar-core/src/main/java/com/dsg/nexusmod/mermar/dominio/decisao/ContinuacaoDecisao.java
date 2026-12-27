@@ -37,6 +37,7 @@ public sealed interface ContinuacaoDecisao
 		ContinuacaoDecisao.ContinuacaoMercanteGloriaNavegacao, ContinuacaoDecisao.ContinuacaoMercanteArma,
 		ContinuacaoDecisao.ContinuacaoMercanteCarga, ContinuacaoDecisao.ContinuacaoMercanteGloriaIcones,
 		ContinuacaoDecisao.ContinuacaoMercanteManterCarga,
+		ContinuacaoDecisao.ContinuacaoCombateInicioGloria,
 		ContinuacaoDecisao.ContinuacaoCombateDeclaracao, ContinuacaoDecisao.ContinuacaoCombatePuas,
 		ContinuacaoDecisao.ContinuacaoCombateGloriaNavegacao, ContinuacaoDecisao.ContinuacaoCombateGloriaDados,
 		ContinuacaoDecisao.ContinuacaoCombateEspecialistaNavegacao,
@@ -280,6 +281,22 @@ public sealed interface ContinuacaoDecisao
 
 	/** Continua a decisão de manter a carga no ataque ao mercante identificado. */
 	record ContinuacaoMercanteManterCarga(long identidadeAtaque) implements ContinuacaoDecisao {
+	}
+
+	/**
+	 * Continua a escolha de início do combate naval de uma carta de glória
+	 * (ex.: Neblina): a opção escolhida é a ação de combate protegida ou
+	 * {@code NAO_USAR}.
+	 */
+	record ContinuacaoCombateInicioGloria(String jogadorId, String cartaId, String codigoEfeito,
+			String nomeCarta) implements ContinuacaoDecisao {
+
+		public ContinuacaoCombateInicioGloria {
+			Objects.requireNonNull(jogadorId, "jogador é obrigatório");
+			Objects.requireNonNull(cartaId, "carta é obrigatória");
+			Objects.requireNonNull(codigoEfeito, "código do efeito é obrigatório");
+			nomeCarta = Objects.requireNonNullElse(nomeCarta, "");
+		}
 	}
 
 	/** Continua a declaração de ação de combate naval do declarante. */

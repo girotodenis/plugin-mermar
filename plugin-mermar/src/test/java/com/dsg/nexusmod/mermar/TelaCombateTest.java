@@ -155,6 +155,25 @@ class TelaCombateTest {
 				.put("visaoPrivada", payload.get("visaoPrivada")).build();
 	}
 
+	private static JsonObject comProtecoesInicio(JsonObject payload, String jogador, String carta,
+			String acao) {
+		JsonObject publica = payload.getObject("visaoPublica").orElseThrow();
+		JsonObject combate = publica.getObject("combate").orElseThrow();
+		JsonObject.Builder novoCombate = JsonObject.builder();
+		for (String chave : combate.keys()) {
+			novoCombate.put(chave, combate.get(chave));
+		}
+		novoCombate.put("protecoesInicioCombate", JsonArray.of(JsonObject.builder()
+				.put("jogador", jogador).put("carta", carta).put("acao", acao).build()));
+		JsonObject.Builder novaPublica = JsonObject.builder();
+		for (String chave : publica.keys()) {
+			novaPublica.put(chave, publica.get(chave));
+		}
+		novaPublica.put("combate", novoCombate.build());
+		return JsonObject.builder().put("visaoPublica", novaPublica.build())
+				.put("visaoPrivada", payload.get("visaoPrivada")).build();
+	}
+
 	private static JsonObject comEventos(JsonObject payload, JsonObject... eventos) {
 		JsonObject publica = payload.getObject("visaoPublica").orElseThrow();
 		JsonObject.Builder novaPublica = JsonObject.builder();
@@ -349,6 +368,29 @@ class TelaCombateTest {
 				.put("visaoPublica", publica)
 				.put("visaoPrivada", privada)
 				.build();
+	}
+
+	@Test
+	void decisaoDeInicioDeCombateMostraAcaoProtegidaEStatusDaNeblina() throws Exception {
+		List<EventoJogo> enviados = Collections.synchronizedList(new ArrayList<>());
+		TelaCombate tela = tela(enviados, new ArrayList<>());
+		JsonObject base = payload("AGRESSOR", true, false, "COMBATE_INICIO_GLORIA_1",
+				List.of("ATIRAR", "ABORDAR", "FUGIR", Partida.OPCAO_NAO_USAR), List.of(), "J1", "", null);
+		tela.iniciar(ModelosTeste.visao(comProtecoesInicio(base, "J2", "Neblina", "ATIRAR")));
+
+		assertEquals("COMBATE_INICIO_GLORIA_1", tela.decisaoIdAtual());
+		assertTrue(tela.opcoes().containsAll(List.of("ATIRAR", "ABORDAR", "FUGIR",
+				Partida.OPCAO_NAO_USAR)));
+		assertTrue(tela.statusProtecaoInicio().contains("Neblina: proteção ativa"));
+		assertTrue(tela.statusRodape().contains("Neblina: proteção ativa"));
+		tela.selecionarOpcao("ABORDAR");
+		assertTrue(tela.botaoPrincipal().getText().contains("PROTEGER ABORDAR"));
+		tela.confirmar();
+		esperar(() -> !enviados.isEmpty());
+		EventoJogo comando = enviados.get(0);
+		assertEquals("COMBATE_INICIO_GLORIA_1", comando.getString("decisaoId").orElse(""));
+		assertEquals("ABORDAR", comando.getString("opcao").orElse(""));
+		pintar(tela, 1080, 757);
 	}
 
 	@Test

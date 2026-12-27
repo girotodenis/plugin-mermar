@@ -1,5 +1,7 @@
 package com.dsg.nexusmod.mermar.dominio.efeito;
 
+import java.util.Set;
+
 import com.dsg.nexusmod.mermar.dominio.ContextoUso;
 import com.dsg.nexusmod.mermar.dominio.LocalImpacto;
 
@@ -40,6 +42,15 @@ public interface EfeitoInicioCombate {
 	 * @return {@code true} quando a carta pode ser usada nesse início de combate
 	 */
 	boolean atuaEm(Momento momento, ContextoUso contexto);
+
+	/**
+	 * Proteções declaradas por esta capacidade no início do combate.
+	 *
+	 * @return conjunto de proteções concedidas (vazio por padrão)
+	 */
+	default Set<Protecao> protecoes() {
+		return Set.of();
+	}
 
 	/**
 	 * Indica se a proteção concedida por esta capacidade bloqueia armas de longo

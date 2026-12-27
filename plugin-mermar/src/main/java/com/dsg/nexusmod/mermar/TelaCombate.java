@@ -130,6 +130,10 @@ final class TelaCombate extends JPanel implements Notificavel {
 	private Map<String, String> declaracoes = Map.of();
 	private List<ObjetoApresentacao> impactos = List.of();
 	private List<String> eventos = List.of();
+	private List<ProtecaoInicio> protecoesInicio = List.of();
+
+	record ProtecaoInicio(String jogador, String carta, String acao) {
+	}
 	private String meuId = "";
 	private String decisaoId = "";
 	private String decisaoDescricao = "";
@@ -567,12 +571,44 @@ final class TelaCombate extends JPanel implements Notificavel {
 		testeDefensor = combate.getObject("testeDefensor").orElse(null);
 		ultimaRodada = combate.getObject("ultimaRodada").orElse(null);
 		impactosPendentes = inteiro(combate, "impactosPendentes", 0);
+		lerProtecoesInicio();
 		lerParticipantes();
 		lerDeclaracoes();
 		lerImpactos();
 		lerEventos();
 		corAgressor = ArtesMermar.corJogador(publica, agressorId);
 		corDefensor = ArtesMermar.corJogador(publica, defensorId);
+	}
+
+	private void lerProtecoesInicio() {
+		List<ProtecaoInicio> lidas = new ArrayList<>();
+		for (ValorApresentacao valor : combate.getArray("protecoesInicioCombate")
+				.orElse(ListaApresentacao.empty()).values()) {
+			if (valor instanceof ObjetoApresentacao objeto) {
+				String jogador = objeto.getString("jogador").orElse("");
+				String carta = objeto.getString("carta").orElse("");
+				String acao = objeto.getString("acao").orElse("");
+				if (!carta.isBlank() || !acao.isBlank()) {
+					lidas.add(new ProtecaoInicio(jogador, carta, acao));
+				}
+			}
+		}
+		protecoesInicio = List.copyOf(lidas);
+	}
+
+	private String textoProtecaoInicio() {
+		if (protecoesInicio.isEmpty()) {
+			return "";
+		}
+		List<String> partes = new ArrayList<>();
+		for (ProtecaoInicio protecao : protecoesInicio) {
+			String nome = protecao.carta().isBlank() ? "Proteção" : protecao.carta();
+			String alvo = protecao.jogador().isBlank() ? ""
+					: " de " + nomeParticipante(protecao.jogador());
+			String acao = protecao.acao().isBlank() ? "" : " (" + protecao.acao() + ")";
+			partes.add(nome + ": proteção ativa" + alvo + acao);
+		}
+		return String.join("; ", partes);
 	}
 
 	private void lerParticipantes() {
@@ -828,6 +864,7 @@ final class TelaCombate extends JPanel implements Notificavel {
 		String chave = acao == null ? "" : acao.trim().toUpperCase(Locale.ROOT);
 		return switch (chave) {
 		case "COMBATE_INICIO" -> "Combate iniciado";
+		case "COMBATE_INICIO_GLORIA" -> "Carta de glória no início do combate";
 		case "COMBATE_DECLARACAO" -> "Ações declaradas";
 		case "COMBATE_GANCHOS" -> "Uso de ganchos";
 		case "COMBATE_ARMA_ESPECIAL" -> "Uso de arma especial";
@@ -1230,6 +1267,9 @@ final class TelaCombate extends JPanel implements Notificavel {
 		if (opcao == null || opcao.isBlank()) {
 			return "";
 		}
+		if (decisaoId.startsWith("COMBATE_INICIO_") && isAcaoCombate(opcao)) {
+			return "PROTEGER " + opcao;
+		}
 		if ("ATIRAR".equals(opcao)) {
 			return "ATIRAR";
 		}
@@ -1276,6 +1316,9 @@ final class TelaCombate extends JPanel implements Notificavel {
 	private String subtituloOpcao(String opcao) {
 		if (opcao == null || opcao.isBlank()) {
 			return "";
+		}
+		if (decisaoId.startsWith("COMBATE_INICIO_") && isAcaoCombate(opcao)) {
+			return "Neblina protege esta ação na 1ª rodada (armas de longo alcance bloqueadas)";
 		}
 		if ("ATIRAR".equals(opcao)) {
 			return "Causa impactos pelos sucessos de Navegação; o alvo rola a localização";
@@ -1324,6 +1367,10 @@ final class TelaCombate extends JPanel implements Notificavel {
 	private static boolean ehLocalImpacto(String opcao) {
 		return "CASCO".equals(opcao) || "CARGA".equals(opcao) || "MASTROS".equals(opcao)
 				|| "TRIPULACAO".equals(opcao) || "CANHOES".equals(opcao);
+	}
+
+	private static boolean isAcaoCombate(String opcao) {
+		return "ATIRAR".equals(opcao) || "ABORDAR".equals(opcao) || "FUGIR".equals(opcao);
 	}
 
 	private boolean ehArmaEspecial(String opcao) {
@@ -1462,12 +1509,19 @@ final class TelaCombate extends JPanel implements Notificavel {
 	}
 
 	String statusRodape() {
+		String protecao = textoProtecaoInicio();
+		String sufixoProtecao = protecao.isBlank() ? "" : " — " + protecao;
 		if (encerrado) {
 			return "Combate naval encerrado — " + desfechoRotulo().toLowerCase(Locale.ROOT)
-					+ ". Volte ao tabuleiro para continuar.";
+					+ ". Volte ao tabuleiro para continuar." + sufixoProtecao;
 		}
 		return "Combate naval — rodada " + rodada + " — " + faseRotulo().toLowerCase(Locale.ROOT)
-				+ (minhaDecisao() ? " — resolva sua decisão." : " — aguardando adversário.");
+				+ (minhaDecisao() ? " — resolva sua decisão." : " — aguardando adversário.")
+				+ sufixoProtecao;
+	}
+
+	String statusProtecaoInicio() {
+		return textoProtecaoInicio();
 	}
 
 	// ---- Acesso para testes ----
@@ -1559,6 +1613,10 @@ final class TelaCombate extends JPanel implements Notificavel {
 					: !aguardandoJogador.isBlank()
 							? "AGUARDANDO " + nomeParticipante(aguardandoJogador).toUpperCase(Locale.ROOT)
 							: "EM ANDAMENTO";
+		}
+		String protecao = textoProtecaoInicio();
+		if (!protecao.isBlank()) {
+			status = status + " • " + protecao;
 		}
 		EstiloComercioPorto.textoCentralizado(g2,
 				EstiloComercioPorto.textoQueCabe(g2, status, fonteStatus, Math.max(160, largura - 80)),

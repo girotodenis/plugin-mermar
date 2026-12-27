@@ -20,7 +20,9 @@ public interface EfeitoAtaqueMercante {
 		/** Cancela ícones de impacto (dano por local do navio). */
 		IMPACTO,
 		/** Cancela ícones de fuga da carga durante o ataque mercante. */
-		FUGA
+		FUGA,
+		/** Permite ignorar qualquer ícone disponível (impacto por local ou fuga). */
+		ICONE_LIVRE
 	}
 
 	/**

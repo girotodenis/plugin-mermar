@@ -35,6 +35,7 @@ import com.dsg.nexusmod.mermar.dominio.decisao.ValidadorDecisao;
 import com.dsg.nexusmod.mermar.dominio.efeito.ContextoEfeitoGloria;
 import com.dsg.nexusmod.mermar.dominio.efeito.EfeitoAtaqueMercante;
 import com.dsg.nexusmod.mermar.dominio.efeito.EfeitoCombate;
+import com.dsg.nexusmod.mermar.dominio.efeito.EfeitoInicioCombate;
 import com.dsg.nexusmod.mermar.dominio.efeito.EfeitoMissao;
 import com.dsg.nexusmod.mermar.dominio.efeito.RegistroEfeitos;
 import com.dsg.nexusmod.mermar.dominio.efeito.ResultadoEfeito;
@@ -2722,15 +2723,14 @@ public final class Partida {
 					.obter(gloria.efeitoCodigo(), EfeitoAtaqueMercante.class);
 			if (capacidade.isPresent()) {
 				switch (capacidade.get().tipoCancelamento()) {
-					case IMPACTO -> {
-						for (LocalImpacto local : LocalImpacto.values()) {
-							if (disponiveis.getOrDefault(local, 0)
-									> ataque.impactosCancelados.getOrDefault(local, 0)) {
-								opcoes.add(carta.id() + "@" + local.name());
-							}
+					case IMPACTO -> adicionarOpcoesIconeImpacto(opcoes, carta, disponiveis, ataque);
+					case FUGA -> {
+						if (fugas > 0) {
+							opcoes.add(carta.id() + "@FUGA");
 						}
 					}
-					case FUGA -> {
+					case ICONE_LIVRE -> {
+						adicionarOpcoesIconeImpacto(opcoes, carta, disponiveis, ataque);
 						if (fugas > 0) {
 							opcoes.add(carta.id() + "@FUGA");
 						}
@@ -2751,6 +2751,15 @@ public final class Partida {
 				new ValidadorDecisao.ValidadorMercanteGloriaIcones(ataque.jogadorId, opcoes),
 				AposResolver.AVANCAR_TURNO_SE_SEM_ACOES);
 		return true;
+	}
+
+	private static void adicionarOpcoesIconeImpacto(List<String> opcoes, Carta carta,
+			Map<LocalImpacto, Integer> disponiveis, AtaqueMercante ataque) {
+		for (LocalImpacto local : LocalImpacto.values()) {
+			if (disponiveis.getOrDefault(local, 0) > ataque.impactosCancelados.getOrDefault(local, 0)) {
+				opcoes.add(carta.id() + "@" + local.name());
+			}
+		}
 	}
 
 	private void resolverAtaqueMercante(AtaqueMercante ataque) {
@@ -2922,6 +2931,10 @@ public final class Partida {
 			}
 			detalhe.append("; impactos aplicados: ").append(String.join(", ", partes));
 		}
+		List<String> iconesIgnorados = iconesIgnoradosDoAtaque(ataque);
+		if (!iconesIgnorados.isEmpty()) {
+			detalhe.append("; ícones ignorados: ").append(String.join(", ", iconesIgnorados));
+		}
 		if (!ataque.operacoesCarga.isEmpty()) {
 			detalhe.append("; operações de carga: ").append(String.join(", ", ataque.operacoesCarga));
 		}
@@ -2967,6 +2980,19 @@ public final class Partida {
 		}
 		repararCanhaoAlanMacCall(jogadorId);
 		versao++;
+	}
+
+	private static List<String> iconesIgnoradosDoAtaque(AtaqueMercante ataque) {
+		List<String> ignorados = new ArrayList<>();
+		for (Map.Entry<LocalImpacto, Integer> entrada : ataque.impactosCancelados.entrySet()) {
+			for (int i = 0; i < entrada.getValue(); i++) {
+				ignorados.add(entrada.getKey().name());
+			}
+		}
+		for (int i = 0; i < ataque.fugasCanceladas; i++) {
+			ignorados.add("FUGA");
+		}
+		return ignorados;
 	}
 
 	private static List<LocalImpacto> ordemDanosAtaque() {
@@ -3059,6 +3085,7 @@ public final class Partida {
 		String estadoFicha = "Ficha de Mercador devolvida virada para baixo à trilha";
 		return ObjetoJson.builder()
 				.put("jogador", jogadorId)
+				.put("iconesIgnorados", ListaJson.ofStrings(iconesIgnoradosDoAtaque(ataque)))
 				.put("zona", ataque.zonaId)
 				.put("ficha", ataque.ficha.id())
 				.put("nacionalidade", ataque.nacionalidade.name())
@@ -7525,6 +7552,8 @@ public final class Partida {
 				executarMercanteGloriaIcones(escolha, opcao);
 			case ContinuacaoDecisao.ContinuacaoMercanteManterCarga escolha ->
 				executarMercanteManterCarga(escolha, opcao);
+			case ContinuacaoDecisao.ContinuacaoCombateInicioGloria escolha ->
+				executarCombateInicioGloria(escolha, opcao);
 			case ContinuacaoDecisao.ContinuacaoCombateDeclaracao escolha ->
 				executarCombateDeclaracao(escolha, opcao);
 			case ContinuacaoDecisao.ContinuacaoCombatePuas escolha -> executarCombatePuas(escolha, opcao);
@@ -9157,7 +9186,7 @@ public final class Partida {
 		}
 		Combate combate = prepararCombateNaval(agressorId, defensorId);
 		aoTerminarCombate = null;
-		continuarCombate();
+		iniciarFasePreRodadaCombate(combate);
 		return combate;
 	}
 
@@ -9264,7 +9293,6 @@ public final class Partida {
 		combates.add(combate);
 		maquinaCombateNaval.iniciar(combate);
 		contextoUso = ContextoUso.COMBATE_NAVAL;
-		aplicarArmasDeLongoAlcance(combate);
 		garantirControladorNpcEmCombate(combate);
 		registrarEventoCombate(agressorId, "COMBATE_INICIO",
 				"Combate naval entre " + agressorId + " (agressor) e " + defensorId + " (defensor)");
@@ -9273,10 +9301,115 @@ public final class Partida {
 	}
 
 	/**
+	 * Abre a janela de início de combate (cartas com capacidade de início de
+	 * combate, ex.: Neblina) antes de aplicar armas de longo alcance e iniciar a
+	 * declaração da primeira rodada.
+	 */
+	private void iniciarFasePreRodadaCombate(Combate combate) {
+		if (abrirDecisaoInicioCombateNaval(combate)) {
+			return;
+		}
+		aplicarArmasDeLongoAlcance(combate);
+		continuarCombate();
+	}
+
+	private boolean abrirDecisaoInicioCombateNaval(Combate combate) {
+		if (preparacao == null || combate == null || combate.encerrado() || combate.rodada() != 1) {
+			return false;
+		}
+		for (String participante : List.of(combate.agressorId(), combate.defensorId())) {
+			if (!jogadores.contains(participante)
+					|| estadoCombateNaval.inicioCombateDecidido(participante)) {
+				continue;
+			}
+			if (preparacao.cartasGloria(participante).size() > limiteMaoGloria(participante)) {
+				estadoCombateNaval.marcarInicioCombateDecidido(participante);
+				continue;
+			}
+			for (Carta carta : preparacao.cartasGloria(participante)) {
+				Gloria gloria = new Gloria(carta);
+				if (!gloria.efeitoProvisorioAplicavel()
+						|| !gloria.podeSerUsadaEm(ContextoUso.COMBATE_NAVAL)) {
+					continue;
+				}
+				Optional<EfeitoInicioCombate> capacidade = RegistroEfeitos.PADRAO.gloria()
+						.obter(gloria.efeitoCodigo(), EfeitoInicioCombate.class);
+				if (capacidade.isEmpty() || !capacidade.get()
+						.atuaEm(EfeitoInicioCombate.Momento.ANTES_PRIMEIRA_RODADA_NAVAL,
+								ContextoUso.COMBATE_NAVAL)) {
+					continue;
+				}
+				List<String> opcoes = new ArrayList<>();
+				for (Combate.Acao acao : Combate.Acao.values()) {
+					opcoes.add(acao.name());
+				}
+				opcoes.add(OPCAO_NAO_USAR);
+				String nome = gloria.detalhes().nome().isBlank() ? "Carta de glória"
+						: gloria.detalhes().nome();
+				String id = "COMBATE_INICIO_GLORIA_" + (proximoIdDecisao++);
+				String descricao = "Usar " + nome
+						+ ": escolha a ação de combate para proteger na primeira rodada "
+						+ "(impede armas de longo alcance contra você)";
+				abrirDecisaoTipada(id, participante, descricao, opcoes, List.of(),
+						new ContinuacaoDecisao.ContinuacaoCombateInicioGloria(participante, carta.id(),
+								gloria.efeitoCodigo(), nome),
+						ValidadorDecisao.EXIGIR_OPCAO, AposResolver.NENHUM);
+				return true;
+			}
+			estadoCombateNaval.marcarInicioCombateDecidido(participante);
+		}
+		return false;
+	}
+
+	private void executarCombateInicioGloria(
+			ContinuacaoDecisao.ContinuacaoCombateInicioGloria escolha, String opcao) {
+		String jogadorId = escolha.jogadorId();
+		if (!OPCAO_NAO_USAR.equals(opcao)) {
+			Carta carta = preparacao.cartasGloria(jogadorId).stream()
+					.filter(candidata -> candidata.id().equals(escolha.cartaId()))
+					.findFirst().orElseThrow(() -> ErroDominio.de(CodigoErro.CARTA_NAO_POSSIDA,
+							"Carta de glória não pertence ao jogador: " + escolha.cartaId())
+							.comContexto("carta", escolha.cartaId())
+							.paraRegraJogoException());
+			Gloria gloria = new Gloria(carta);
+			String detalhe = RegistroEfeitos.PADRAO.gloria().obter(escolha.codigoEfeito())
+					.map(efeito -> efeito.aplicarEscolha(new ContextoEfeitoPartida(this), jogadorId,
+							gloria, opcao, DadosEscolhaGloria.vazios()))
+					.orElse("Carta de glória: proteção de início de combate registrada");
+			preparacao.removerCartaGloria(jogadorId, escolha.cartaId())
+					.ifPresent(descartada -> descartarCartaGloria(jogadorId, descartada));
+			ObjetoJson extra = ObjetoJson.builder()
+					.put("acaoProtegida", opcao)
+					.put("nomeCarta", escolha.nomeCarta())
+					.build();
+			registrarResolucaoGloria(jogadorId, gloria, new ResultadoEfeitoGloria(false, detalhe, extra));
+			estadoRumores.registrarUsoGloria(new UsoGloria(jogadorId, carta, escolha.codigoEfeito(),
+					detalhe, extra));
+			registrarEventoCombate(jogadorId, "COMBATE_INICIO_GLORIA", detalhe);
+			registrarMensagemPrivada(jogadorId, detalhe);
+		}
+		estadoCombateNaval.marcarInicioCombateDecidido(jogadorId);
+		continuarAposInicioCombateNaval();
+	}
+
+	private void continuarAposInicioCombateNaval() {
+		Combate combate = combateNaval();
+		if (combate == null) {
+			return;
+		}
+		if (abrirDecisaoInicioCombateNaval(combate)) {
+			return;
+		}
+		aplicarArmasDeLongoAlcance(combate);
+		continuarCombate();
+	}
+
+	/**
 	 * Resolve Armas de longo alcance antes da primeira rodada naval: cada
 	 * participante com a modificação rola 1 dado por Canhão e enfileira 1 impacto
 	 * por sucesso no oponente. Tiro de Corrente e Tiros de Estilhaços não são
-	 * aplicáveis a esses impactos (resolvidos antes da rodada de armas).
+	 * aplicáveis a esses impactos (resolvidos antes da rodada de armas). A
+	 * proteção de início de combate ativa contra o alvo bloqueia o disparo.
 	 */
 	private void aplicarArmasDeLongoAlcance(Combate combate) {
 		for (String participante : List.of(combate.agressorId(), combate.defensorId())) {
@@ -9291,6 +9424,18 @@ public final class Partida {
 			}
 			DisparoAntesPrimeiraRodadaModificacao efeito = capacidade.get();
 			String oponente = combate.oponenteDe(participante);
+			Optional<EstadoCombateNaval.ProtecaoInicioCombate> protecao = estadoCombateNaval
+					.protecaoInicioCombateDe(oponente)
+					.filter(EstadoCombateNaval.ProtecaoInicioCombate::bloqueiaArmasLongoAlcance);
+			if (protecao.isPresent()) {
+				String detalhe = protecao.get().nomeCarta() + ": proteção ativa — armas de longo alcance de "
+						+ participante + " bloqueadas contra " + oponente
+						+ " (ação protegida " + protecao.get().acao() + ")";
+				registrarEventoCombate(participante, "COMBATE_MODIFICACAO", detalhe);
+				registrarMensagemPrivada(participante, detalhe);
+				registrarMensagemPrivada(oponente, detalhe);
+				continue;
+			}
 			int dados = efeito.dadosDisparo(canhoesAtuaisParticipante(participante));
 			if (dados <= 0) {
 				continue;
@@ -9313,9 +9458,9 @@ public final class Partida {
 		if (decisaoEmAberto != null) {
 			return;
 		}
-		prepararCombateNaval(agressorId, defensorId);
+		Combate combate = prepararCombateNaval(agressorId, defensorId);
 		aoTerminarCombate = aoTerminar;
-		continuarCombate();
+		iniciarFasePreRodadaCombate(combate);
 	}
 
 	private void validarParticipanteCombate(String participanteId) {
@@ -9780,6 +9925,7 @@ public final class Partida {
 		}
 		contextoUso = ContextoUso.FORA_COMBATE;
 		estadoCombateTripulacao.limparAtual();
+		estadoCombateNaval.limparProtecoesInicioCombate();
 		maquinaCombateNaval.encerrarEtapa();
 		Runnable continuacao = aoTerminarCombate;
 		aoTerminarCombate = null;
@@ -12903,6 +13049,12 @@ public final class Partida {
 			partida.estadoRumores.registrarUsoGloria(new UsoGloria(jogadorId, carta, efeito, detalhe, extra));
 		}
 
+		public void registrarProtecaoInicioCombate(String jogadorId, String nomeCarta, String acao,
+				boolean bloqueiaArmasLongoAlcance) {
+			partida.estadoCombateNaval.registrarProtecaoInicioCombate(jogadorId, nomeCarta, acao,
+					bloqueiaArmasLongoAlcance);
+		}
+
 		public Optional<Carta> ultimaCartaGloriaDeOutroJogador(String jogadorId) {
 			return partida.estadoRumores.ultimoUsoDeOutroJogador(jogadorId)
 					.map(UsoGloria::carta);
@@ -13325,6 +13477,12 @@ public final class Partida {
 		public Combate combateNaval() {
 			synchronized (partida) {
 				return partida.combateNaval();
+			}
+		}
+
+		public List<EstadoCombateNaval.ProtecaoInicioCombate> protecoesInicioCombate() {
+			synchronized (partida) {
+				return List.copyOf(partida.estadoCombateNaval.protecoesInicioCombate().values());
 			}
 		}
 

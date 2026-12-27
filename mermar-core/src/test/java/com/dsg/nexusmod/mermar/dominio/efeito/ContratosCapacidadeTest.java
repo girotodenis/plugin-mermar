@@ -28,7 +28,7 @@ class ContratosCapacidadeTest {
 	void registroDeGloriaResolveCapacidadesExistentesEDeclaraAusentesComoVazio() {
 		var gloria = RegistroEfeitos.PADRAO.gloria();
 		assertTrue(gloria.obter(EfeitoCarta.TIRO_FROUXO, EfeitoAtaqueMercante.class).isPresent());
-		assertTrue(gloria.obter(EfeitoCarta.NEBLINA, EfeitoInicioCombate.class).isEmpty());
+		assertTrue(gloria.obter(EfeitoCarta.NEBLINA, EfeitoInicioCombate.class).isPresent());
 		assertTrue(gloria.obter(EfeitoCarta.PRESA_FACIL, EfeitoMitigacaoAtaqueMercante.class).isEmpty());
 		assertTrue(gloria.obter(EfeitoCarta.CONTRABANDO, EfeitoVenda.class).isEmpty());
 		assertTrue(gloria.obter(EfeitoCarta.DIARIO_DO_CAPITAO, EfeitoPosBatalha.class).isEmpty());

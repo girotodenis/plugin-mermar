@@ -36,7 +36,41 @@ public final class EstadoCombateNaval {
 	private final List<ArmaOportunidadeCombate> armasOportunidades = new ArrayList<>();
 	private final List<String> ganchosOportunidades = new ArrayList<>();
 	private final List<String> gloriaNavegacaoOportunidades = new ArrayList<>();
+	private final Map<String, ProtecaoInicioCombate> protecoesInicioCombate = new LinkedHashMap<>();
+	private final Set<String> inicioCombateDecididos = new LinkedHashSet<>();
 	private boolean posCombateProcessado;
+
+	/** Proteção de início de combate concedida a um jogador (carta, ação e bloqueio). */
+	public record ProtecaoInicioCombate(String jogadorId, String nomeCarta, String acao,
+			boolean bloqueiaArmasLongoAlcance) {
+	}
+
+	public Map<String, ProtecaoInicioCombate> protecoesInicioCombate() {
+		return java.util.Collections.unmodifiableMap(new LinkedHashMap<>(protecoesInicioCombate));
+	}
+
+	public java.util.Optional<ProtecaoInicioCombate> protecaoInicioCombateDe(String jogadorId) {
+		return java.util.Optional.ofNullable(protecoesInicioCombate.get(jogadorId));
+	}
+
+	public void registrarProtecaoInicioCombate(String jogadorId, String nomeCarta, String acao,
+			boolean bloqueiaArmasLongoAlcance) {
+		protecoesInicioCombate.put(jogadorId,
+				new ProtecaoInicioCombate(jogadorId, nomeCarta, acao, bloqueiaArmasLongoAlcance));
+	}
+
+	public boolean inicioCombateDecidido(String jogadorId) {
+		return inicioCombateDecididos.contains(jogadorId);
+	}
+
+	public void marcarInicioCombateDecidido(String jogadorId) {
+		inicioCombateDecididos.add(jogadorId);
+	}
+
+	public void limparProtecoesInicioCombate() {
+		protecoesInicioCombate.clear();
+		inicioCombateDecididos.clear();
+	}
 
 	public Combate combateAtual() {
 		return combateAtual;

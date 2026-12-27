@@ -80,6 +80,18 @@ final class ProjecaoCombatePublico {
 		}
 		builder.put("impactos", ListaJson.of(impactos.toArray(ValorJson[]::new)));
 		builder.put("impactosPendentes", BigDecimal.valueOf(acesso.impactosPendentesCombate()));
+		List<ValorJson> protecoes = new ArrayList<>();
+		for (com.dsg.nexusmod.mermar.dominio.combate.EstadoCombateNaval.ProtecaoInicioCombate protecao
+				: acesso.protecoesInicioCombate()) {
+			protecoes.add(ObjetoJson.builder()
+					.put("jogador", protecao.jogadorId())
+					.put("carta", protecao.nomeCarta())
+					.put("acao", protecao.acao())
+					.build());
+		}
+		if (!protecoes.isEmpty()) {
+			builder.put("protecoesInicioCombate", ListaJson.of(protecoes.toArray(ValorJson[]::new)));
+		}
 		return builder.build();
 	}
 

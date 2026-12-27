@@ -15,20 +15,23 @@ Regras:
 
 ## Estado atual
 
-- **Etapa atual:** Onda 1 concluída (F0.1–F0.5 + T01–T04). **Próxima
-  tarefa: T05 — `NEBLINA`** ([CARTA-GLORIA-12](./carta-gloria-12-neblina.md),
-  [CARTA-GLORIA-36](./carta-gloria-36-neblina.md)).
-- **Última atualização:** 2026-12-27 (T04 concluída no commit `a329266`).
-- **Progresso:** 4 de 51 tarefas concluídas (7 de 72 cartas: MODIFICACAO-13..16,
-  GLORIA-58, 59, 63); 47 tarefas e 65 cartas restantes. Fundação F0 completa
-  (F0.1–F0.5).
+- **Etapa atual:** Onda 2 em andamento (T05 concluída). **Próxima
+  tarefa: T06 — `PRESA_FACIL`** ([CARTA-GLORIA-16](./carta-gloria-16-presa-facil.md),
+  [CARTA-GLORIA-20](./carta-gloria-20-presa-facil.md)).
+- **Última atualização:** 2026-12-27 (T05 concluída no commit local desta
+  entrega, `T05: ...`).
+- **Progresso:** 5 de 51 tarefas concluídas (9 de 72 cartas: MODIFICACAO-13..16,
+  GLORIA-12, 36, 58, 59, 63); 46 tarefas e 63 cartas restantes. Fundação F0
+  completa (F0.1–F0.5).
 - **Política de commits (observada nas entregas):** commit local por subtarefa
   concluída, com mensagem descritiva (`Tnn:`/`F0.n:`) e trailer
   `Co-authored-by: Copilot <223556219+Copilot@users.noreply.github.com>`.
   Atualizar o status em `00-orquestracao.md` no mesmo commit da tarefa.
 - **Linha de base (F0.1, 2026-12-27):** `mvn -B -pl mermar-core test` e
   `mvn -B -pl plugin-mermar -am test` verdes, sem falhas pré-existentes.
-- **Working tree:** limpo em `a329266` antes da criação deste arquivo.
+- **Working tree (após T05):** código/testes/docs de T05 commitados; continuam
+  não commitadas alterações prévias fora do escopo (remoções em
+  `docs/plano/efeitos/*`) — não incluir nos commits de subtarefa.
 
 ## Status das tarefas
 
@@ -55,8 +58,8 @@ Regras:
 
 | Ordem | Efeito | Cartas | Prio | Depende de | Estado | Evidência / Pendência |
 |---:|---|---|---:|---|---|---|
-| T05 | `NEBLINA` | G-12, G-36 | P0 | T02, G1 | ☐ pendente | Próxima tarefa; sem pendência G0 |
-| T06 | `PRESA_FACIL` | G-16, G-20 | P0 | G1, T05 (janela de ícones) | ☐ pendente | Aguarda T05 |
+| T05 | `NEBLINA` | G-12, G-36 | P0 | T02, G1 | ✅ concluída | commit local `T05: ...`; `Neblina` (`EfeitoInicioCombate` + `EfeitoAtaqueMercante.ICONE_LIVRE`), decisão `COMBATE_INICIO_GLORIA_n`, bloqueio de `ARMAS_DE_LONGO_ALCANCE`, janela de ícones livres, `NeblinaTest`; core 771 + plugin 410 verdes |
+| T06 | `PRESA_FACIL` | G-16, G-20 | P0 | G1, T05 (janela de ícones) | ☐ pendente | Próxima tarefa; dependências entregues (T05); sem G0 registrado no catálogo (carta §6 sugere validar com o manual) |
 | T07 | `TIRO_FROUXO` | G-31 | P1 | T01, G1 | ☐ pendente | Dependências entregues (T01) |
 | T08 | `EVITAR_ABORDAGEM` | G-32 | P1 | G1, fluxo de abordagem (T01/combate) | ☐ pendente | — |
 | T09 | `RAJADA_DE_VENTO` | G-34 | P1 | T03, G1 | ☐ pendente | Dependências entregues (T03) |
@@ -151,6 +154,7 @@ Regras:
 | D-02 | 2026-12-27 | `CANHOES_GIRATORIOS`: antes do Combate de Tripulação no mar, 2 dados, 1 impacto em TRIPULACAO independente dos sucessos e de quem iniciou a abordagem; fora de ataque mercante | Manual do jogo | T01; estado do efeito em domínio via hook de abordagem |
 | D-03 | 2026-12-27 | `ARMAS_DE_LONGO_ALCANCE`: antes da 1ª rodada naval, 1 dado por Canhão, 1 impacto por sucesso; Tiro de Corrente e Tiros de Estilhaços banidos contra o portador; fora de ataque mercante | Manual do jogo | T02; impactos antecipados enfileirados pela máquina de combate naval |
 | D-04 | 2026-12-27 | Commit local ao concluir cada subtarefa (`Tnn:`/`F0.n:`), incluindo atualização de status na orquestração | Padrão observado nas entregas F0.2–T04 | Todas as tarefas |
+| D-05 | 2026-12-27 | `NEBLINA`: escolher a ação de combate protegida antes da 1ª rodada e bloquear `ARMAS_DE_LONGO_ALCANCE` contra o protegido enquanto o combate durar (o disparo de longo alcance só ocorre antes da 1ª rodada); no ataque mercante, ignorar livremente qualquer ícone disponível (impacto por local ou fuga) na janela `MERCANTE_GLORIA_ICONES` | Texto do catálogo e cartas 12/36 (§1 e §2); base implementada sem estender a armas especiais/Puas | T05; hook reutilizado por T26 (imunidade) e pela janela de ícones de T06 |
 
 ## Decisões em aberto
 
@@ -195,6 +199,33 @@ Regras:
   `CatalogoSessao04Test` atualizados.
 - **Pendências de catálogo resolvidas** (ver tabela G0) refletidas nos arquivos
   das cartas correspondentes.
+- **Capacidades novas entregues por T05 (reutilizáveis):**
+  `EfeitoInicioCombate.Protecao`/`protecoes()` + `bloqueiaArmasLongoAlcance()`;
+  `EfeitoAtaqueMercante.TipoCancelamento.ICONE_LIVRE` (a janela
+  `MERCANTE_GLORIA_ICONES` lista `carta@LOCAL` para todo impacto disponível e
+  `carta@FUGA` quando há fuga); `EstadoCombateNaval.ProtecaoInicioCombate`
+  (mapa por jogador, limpo em `MaquinaCombateNaval.iniciar` e
+  `finalizarCombateAtual`); `ContinuacaoDecisao.ContinuacaoCombateInicioGloria`
+  (prefixo de decisão `COMBATE_INICIO_GLORIA_n`); projeção pública do combate
+  expõe `protecoesInicioCombate` (jogador, carta, ação);
+  `ContextoEfeitoGloria.registrarProtecaoInicioCombate(...)`.
+- **Fluxo de início de combate naval terceirizado:** `iniciarCombateNaval` e
+  `abrirCombateNaval` chamam `iniciarFasePreRodadaCombate`, que abre as decisões
+  `EfeitoInicioCombate` (momento `ANTES_PRIMEIRA_RODADA_NAVAL`) antes de
+  `aplicarArmasDeLongoAlcance` e `continuarCombate`. Cartas futuras de início de
+  combate se registram só pela capacidade.
+- **Rótulo de opções `carta@alvo` no mercante:** `TelaAtaqueMercante` passou a
+  exibir "ignorar impacto em …/ignorar fuga" (antes "cancelar …") e
+  `RotulosMapa` resolve `CARTA-GLORIA-xx@ALVO` para `<NOME> — IGNORAR …`/
+  `<NOME> — PROTEGER <AÇÃO>`.
+- **Flake de rede observado (não relacionado a T05):**
+  `AdaptadorPartidaRemotaTest.resultadosLocalERemotoSaoEquivalentesEServidorMantemAutoridade`
+  falhou uma vez em `mvn -B -pl plugin-mermar -am test` (visão remota defasada,
+  `versao` 8 vs 10, comparação com espera assíncrona de 3000ms); passou 5/5 em
+  execuções isoladas e na reexecução completa do reactor (7 módulos SUCCESS).
+- **Texto do `TelaCombate` para a decisão de início de combate** menciona
+  "Neblina protege esta ação…" na dica da opção; hoje o hook `COMBATE_INICIO_*`
+  só é usado por Neblina. Revisar se outra carta adotar o mesmo hook.
 
 ## Bloqueios e perguntas abertas
 
@@ -222,6 +253,13 @@ Regras:
 - **[G0 MISSÃO — 2026-12-27]** pendências `confirmacao-pendente` das cartas
   01, 03..25: fechar dentro de cada subtarefa T35–T51 (ou registrar bloqueio
   específico).
+- **[OBSERVAÇÃO T05 — 2026-12-27] (não bloqueia)** A carta §6 das cartas 12/36
+  pede confirmar se armas especiais/Puas contam como "armas de longo alcance".
+  Não há `confirmacao-pendente` registrada no catálogo; a base implementada em
+  T05 bloqueia somente `ARMAS_DE_LONGO_ALCANCE` (modificação MOD-15/16). Se o
+  usuário confirmar que Puas/armas especiais também são bloqueadas, abrir
+  subtarefa corretiva sobre o hook `aplicarArmasDeLongoAlcance`/usos
+  equivalentes; afeta também T26 (imunidade de Observador a Neblina).
 
 Formato ao registrar:
 
@@ -230,42 +268,46 @@ Formato ao registrar:
 
 ## Handoff para a próxima subtarefa
 
-- **Próxima tarefa: T05 — `NEBLINA`** ([CARTA-GLORIA-12](./carta-gloria-12-neblina.md),
-  [CARTA-GLORIA-36](./carta-gloria-36-neblina.md)), Onda 2, P0.
-- **Dependências:** T02 ✅ (hook `prepararCombateNaval`/
-  `enfileirarImpactosAntecipados`); G1 inexistente (assumido atendido por F0,
-  ver A-01). **Sem pendência G0 para T05.**
+- **Próxima tarefa: T06 — `PRESA_FACIL`** ([CARTA-GLORIA-16](./carta-gloria-16-presa-facil.md),
+  [CARTA-GLORIA-20](./carta-gloria-20-presa-facil.md)), Onda 2, P0.
+- **Dependências:** T05 ✅ (janela `MERCANTE_GLORIA_ICONES` com
+  `EfeitoAtaqueMercante.TipoCancelamento.ICONE_LIVRE`, `carta@LOCAL`/`carta@FUGA`
+  e resumo `ícones ignorados`); G1 inexistente (assumido atendido por F0, ver
+  A-01). **Sem pendência G0 registrada no catálogo**; a carta §6 pede definir se
+  o jogador escolhe os impactos ou se a ordem é automática — validar no manual
+  (`docs/manual_de_regras_merchants_marauders.md`) antes de codificar; se o
+  manual não fechar, devolver como decisão/observação no relatório.
 - **Ler primeiro:** [README.md](./README.md) (Arquitetura transversal),
-  [00-orquestracao.md](./00-orquestracao.md) (§T05 e §7 regras),
-  [carta-gloria-12-neblina.md](./carta-gloria-12-neblina.md),
-  [carta-gloria-36-neblina.md](./carta-gloria-36-neblina.md),
-  `docs/relatorio-cartas-efeitos-nao-implementados.md` (só a linha/ seção
-  NEBLINA).
-- **Código inicial:** `mermar-core/.../dominio/efeito/gloria/Neblina.java`
-  (esqueleto atual só devolve `neblinaAtiva=true`),
-  `dominio/efeito/EfeitoInicioCombate.java` (contrato pronto),
-  `dominio/efeito/EfeitoMitigacaoAtaqueMercante.java`,
-  `dominio/efeito/modificacao/ArmasDeLongoAlcance.java`,
-  `dominio/combate/MaquinaCombateNaval.java` (rodada/impactos antecipados),
-  `dominio/combate/EstadoCombateNaval.java`,
-  `dominio/combate/AtaqueMercante.java`,
-  `dominio/Partida.java` (fluxo de combate e ataque mercante),
-  plugin: `TelaCombate.java`, `TelaAtaqueMercante.java`,
-  `AjudaContextual.java`, `RotulosMapa.java`.
+  [00-orquestracao.md](./00-orquestracao.md) (§T06 e §7 regras),
+  [carta-gloria-16-presa-facil.md](./carta-gloria-16-presa-facil.md),
+  [carta-gloria-20-presa-facil.md](./carta-gloria-20-presa-facil.md),
+  `docs/relatorio-cartas-efeitos-nao-implementados.md` (só a linha/seção
+  PRESA_FACIL), `docs/manual_de_regras_merchants_marauders.md` (trecho da carta
+  Presa fácil / ataque mercante).
+- **Código inicial:** `dominio/efeito/gloria/PresaFacil.java` (stub: rola
+  `min(5, recompensas)` e devolve `dadosRolados`/`sucessos`/`impactosIgnorados`
+  sem estado), `dominio/efeito/EfeitoMitigacaoAtaqueMercante.java` (contrato
+  `limiteDados()`/`dadosMitigacao()`, já pronto desde F0.4),
+  `dominio/efeito/EfeitoAtaqueMercante.java` (`ICONE_LIVRE` de T05),
+  `dominio/combate/AtaqueMercante.java`, `dominio/Partida.java`
+  (`abrirJanelaGloriaIconesMercante`/`resolverAtaqueMercante`, resumo
+  `ícones ignorados`), `aplicacao/projecao/ProjecaoAtaqueMercante.java`,
+  plugin: `TelaAtaqueMercante.java`, `AjudaContextual.java`, `RotulosMapa.java`.
 - **Escopo esperado (da carta):**
-  1. Estado por combate/jogador da ação escolhida na 1ª rodada (substituir a
-     flag morta; limpar em `finalizarCombateAtual`/fim do ataque).
-  2. `Neblina` implementa `EfeitoInicioCombate` (momento
-     `ANTES_PRIMEIRA_RODADA_NAVAL`, proteção `ARMAS_LONGO_ALCANCE` e
-     `ACAO_COMBATE`) e bloqueia armas de longo alcance contra o portador.
-  3. No ataque mercante, janela de ícones livres (`carta@LOCAL`/`carta@FUGA`)
-     via `EfeitoMitigacaoAtaqueMercante`/`EfeitoIconeMercante` (avaliar nome),
-     marcando o ícone ignorado no resumo.
-  4. UI (`TelaCombate`/`TelaAtaqueMercante`), ajuda e textos de resolução.
+  1. `PresaFacil` declara a capacidade de mitigação (`EfeitoMitigacaoAtaqueMercante`,
+     limite 5) e o cancelamento real por sucessos em `AtaqueMercante`
+     (`impactosCancelados`), com rolagem registrada em extra/evento/privado;
+     substituir o retorno inerte `impactosIgnorados` por cancelamento efetivo.
+  2. Decisão tipada (`ContinuacaoDecisao`) na janela de ícones do mercante:
+     mostrar dados/sucessos, escolher os ícones de impacto e consumir a carta ao
+     confirmar; não reutilizar ícone já cancelado por outra carta
+     (`TiroFrouxo`/ícones livres de Neblina), sem dupla mitigação.
+  3. Sem recompensas/sem sucessos: rola 0 ou ignora 0 e o ataque segue normal.
+  4. UI (`TelaAtaqueMercante`), textos de resolução e `AjudaContextual`.
 - **Validação:** `mvn -B -pl mermar-core test` e
   `mvn -B -pl plugin-mermar -am test`; critérios de aceite na seção 5 das
-  cartas 12/36.
-- **Ao concluir:** marcar `☐` → `✅` em `00-orquestracao.md` (T05) e anexar
+  cartas 16/20.
+- **Ao concluir:** marcar `☐` → `✅` em `00-orquestracao.md` (T06) e anexar
   entrada em "Registro de execução" abaixo, com commit local.
 
 ## Registro de execução
@@ -429,3 +471,50 @@ Entradas append-only, uma por subtarefa, no formato abaixo.
 - Pendências/riscos: nenhuma; T04 não depende de T03 (sobra de texto do
   planejamento).
 - Próximo passo: T05 — `NEBLINA` (ver "Handoff para a próxima subtarefa").
+
+### [2026-12-27] T05 — NEBLINA
+
+- Objetivo: implementar `NEBLINA` (cartas 12/36): escolher a ação de combate
+  protegida antes da 1ª rodada e bloquear armas de longo alcance contra o
+  portador; no ataque mercante, ignorar livremente qualquer ícone disponível.
+- Alterações (arquivos):
+  - core: `dominio/efeito/gloria/Neblina.java` (implementa
+    `EfeitoInicioCombate` + `EfeitoAtaqueMercante` com `ICONE_LIVRE`),
+    `dominio/efeito/EfeitoInicioCombate.java` (`protecoes()`),
+    `dominio/efeito/EfeitoAtaqueMercante.java` (`ICONE_LIVRE`),
+    `dominio/efeito/ContextoEfeitoGloria.java` e
+    `dominio/efeito/contexto/ContextoEfeitoPartida.java`
+    (`registrarProtecaoInicioCombate`),
+    `dominio/combate/EstadoCombateNaval.java` (`ProtecaoInicioCombate`, decisão
+    por jogador, limpeza), `dominio/combate/MaquinaCombateNaval.java` (limpeza
+    no `iniciar`), `dominio/decisao/ContinuacaoDecisao.java`
+    (`ContinuacaoCombateInicioGloria`), `dominio/Partida.java`
+    (`iniciarFasePreRodadaCombate`/`abrirDecisaoInicioCombateNaval`/
+    `executarCombateInicioGloria`, bloqueio em `aplicarArmasDeLongoAlcance`,
+    `ICONE_LIVRE` na janela de ícones, resumo `ícones ignorados`, limpeza em
+    `finalizarCombateAtual`), `aplicacao/projecao/ProjecaoCombatePublico.java`
+    (`protecoesInicioCombate`).
+  - plugin: `TelaCombate.java` (opção "PROTEGER …", status da proteção,
+    evento `COMBATE_INICIO_GLORIA`), `TelaAtaqueMercante.java` (resumo de ícones
+    ignorados riscado; rótulo "ignorar …"), `RotulosMapa.java`
+    (`CARTA-GLORIA-xx@ALVO` → nome da carta), `AjudaContextual.java` (tópico
+    `COMBATE_INICIO_*`, combate e ataque mercante).
+  - testes: `NeblinaTest.java` (novo; capacidades, bloqueio com cartas 12/36,
+    recusa, limpeza ao final, ataque mercante com ícone livre), estendidos
+    `GloriaCartasTest`, `ContratosCapacidadeTest`, `TelaCombateTest`,
+    `TelaAtaqueMercanteTest`, `AjudaContextualTest`.
+- Comandos/testes e resultado: `mvn -B -pl mermar-core test` → 771 testes,
+  0 falhas; `mvn -B -pl plugin-mermar -am test` → 7 módulos SUCCESS (core 771,
+  contrato 13, provedor 65 com 1 skip, rede-adapter 55, plugin 410), 0 falhas.
+  `FronteiraDominioTest`/`FronteiraEfeitoTest` verdes.
+- Decisões tomadas: D-05 — escolha da ação protegida + bloqueio de
+  `ARMAS_DE_LONGO_ALCANCE` durante o combate (limpo ao final); no mercante,
+  `ICONE_LIVRE` (impacto por local ou fuga). Nenhuma pendência G0 aberta.
+- Pendências/riscos: (a) dúvida das cartas sobre armas especiais/Puas contarem
+  como longo alcance permanece não confirmada (observação registrada; base
+  bloqueia só `ARMAS_DE_LONGO_ALCANCE`); (b) `AdaptadorPartidaRemotaTest`
+  falhou uma vez por defasagem assíncrona de visão remota e passou 5/5 isolado
+  e no reactor completo (flake de rede, não relacionado); (c) dica de opção do
+  `TelaCombate` menciona "Neblina protege…" para o hook genérico
+  `COMBATE_INICIO_*` (revisar se outra carta usar o hook).
+- Próximo passo: T06 — `PRESA_FACIL` (ver "Handoff para a próxima subtarefa").

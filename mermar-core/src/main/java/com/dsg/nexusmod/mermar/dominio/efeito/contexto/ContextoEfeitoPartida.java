@@ -91,6 +91,12 @@ public final class ContextoEfeitoPartida
 	}
 
 	@Override
+	public void registrarProtecaoInicioCombate(String jogadorId, String nomeCarta, String acao,
+			boolean bloqueiaArmasLongoAlcance) {
+		acesso.registrarProtecaoInicioCombate(jogadorId, nomeCarta, acao, bloqueiaArmasLongoAlcance);
+	}
+
+	@Override
 	public void solicitarEscolhaRumor(String jogadorId, Rumor rumor, String descricao, List<String> opcoes,
 			DadosEscolhaRumor dados) {
 		acesso.solicitarEscolhaRumor(jogadorId, rumor, descricao, opcoes, dados);

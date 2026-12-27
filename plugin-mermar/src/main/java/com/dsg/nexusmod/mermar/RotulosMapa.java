@@ -4,6 +4,7 @@ import java.util.Locale;
 
 import com.dsg.nexusmod.mermar.dominio.Catalogo;
 import com.dsg.nexusmod.mermar.dominio.MapaCatalogo;
+import com.dsg.nexusmod.mermar.dominio.TipoCarta;
 import com.dsg.nexusmod.mermar.dominio.ZonaMapa;
 
 /**
@@ -68,6 +69,25 @@ final class RotulosMapa {
 		if (!nome.isBlank()) {
 			return nome;
 		}
+		if (limpo.startsWith("CARTA-GLORIA-")) {
+			int separador = limpo.indexOf('@');
+			String id = separador < 0 ? limpo : limpo.substring(0, separador);
+			String nomeCarta = nomeCartaGloria(catalogo, id);
+			if (!nomeCarta.isBlank()) {
+				String base = nomeCarta.toUpperCase(Locale.ROOT);
+				if (separador < 0) {
+					return base;
+				}
+				String alvo = limpo.substring(separador + 1).trim().toUpperCase(Locale.ROOT);
+				if ("FUGA".equals(alvo)) {
+					return base + " — IGNORAR FUGA";
+				}
+				if ("ATIRAR".equals(alvo) || "ABORDAR".equals(alvo) || "FUGIR".equals(alvo)) {
+					return base + " — PROTEGER " + alvo;
+				}
+				return base + " — IGNORAR IMPACTO EM " + rotuloLocal(alvo);
+			}
+		}
 		if (limpo.startsWith("ESPECIALISTA@")) {
 			return "MESTRE EM VELEJAR (RERROLAR)";
 		}
@@ -104,6 +124,31 @@ final class RotulosMapa {
 
 	private static MapaCatalogo mapa(Catalogo catalogo) {
 		return catalogo == null ? null : catalogo.mapa();
+	}
+
+	private static String nomeCartaGloria(Catalogo catalogo, String id) {
+		if (catalogo == null || id == null || id.isBlank()) {
+			return "";
+		}
+		return catalogo.cartas(TipoCarta.GLORIA).stream()
+				.filter(carta -> carta.id().equalsIgnoreCase(id.trim()))
+				.map(carta -> limparNome(carta.detalhes().nome()))
+				.filter(nome -> !nome.isBlank())
+				.findFirst().orElse("");
+	}
+
+	private static String rotuloLocal(String alvo) {
+		if (alvo == null) {
+			return "";
+		}
+		return switch (alvo.trim().toUpperCase(Locale.ROOT)) {
+		case "CASCO" -> "CASCO";
+		case "MASTROS" -> "MASTROS";
+		case "TRIPULACAO" -> "TRIPULAÇÃO";
+		case "CANHOES" -> "CANHÕES";
+		case "CARGA" -> "CARGA";
+		default -> alvo;
+		};
 	}
 
 	private static String limparNome(String nome) {

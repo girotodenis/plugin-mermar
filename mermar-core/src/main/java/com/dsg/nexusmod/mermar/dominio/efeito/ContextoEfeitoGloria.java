@@ -245,6 +245,18 @@ public interface ContextoEfeitoGloria {
 	Navio navioDoJogador(String jogadorId);
 
 	/**
+	 * Registra a proteção de início de combate escolhida pelo jogador.
+	 *
+	 * @param jogadorId                  jogador protegido
+	 * @param nomeCarta                  nome da carta que concede a proteção
+	 * @param acao                       ação de combate protegida na primeira rodada
+	 * @param bloqueiaArmasLongoAlcance  se a proteção bloqueia armas de longo alcance
+	 */
+	default void registrarProtecaoInicioCombate(String jogadorId, String nomeCarta, String acao,
+			boolean bloqueiaArmasLongoAlcance) {
+	}
+
+	/**
 	 * Abre uma decisão pendente de glória sem dados selecionáveis; a continuação
 	 * chega em {@code EfeitoGloria.aplicarEscolha}.
 	 */

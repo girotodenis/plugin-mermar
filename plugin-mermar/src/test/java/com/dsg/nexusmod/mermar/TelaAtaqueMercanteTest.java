@@ -50,6 +50,17 @@ class TelaAtaqueMercanteTest {
 				.build();
 	}
 
+	private static JsonObject ataqueComIgnorados() {
+		JsonObject base = ataqueJson();
+		JsonObject.Builder novo = JsonObject.builder();
+		for (String chave : base.keys()) {
+			novo.put(chave, base.get(chave));
+		}
+		novo.put("impactosCancelados", JsonObject.builder().put("MASTROS", BigDecimal.ONE).build())
+				.put("fugasCanceladas", BigDecimal.ONE);
+		return novo.build();
+	}
+
 	private static JsonObject payload(String decisaoId, List<String> opcoes, JsonObject ataque) {
 		JsonObject.Builder publica = JsonObject.builder()
 				.put("estado", "EM_ANDAMENTO")
@@ -270,6 +281,27 @@ class TelaAtaqueMercanteTest {
 		EventoJogo comando = aguardarComando(enviados,
 				enviado -> "CARTA-GLORIA-14@CASCO".equals(enviado.getString("opcao").orElse("")));
 		assertEquals("MERCANTE_GLORIA_ICONES_2", comando.getString("decisaoId").orElse(""));
+	}
+
+	@Test
+	void janelaDeNeblinaListaTodosOsIconesEMostraIgnoradosNoResumo() {
+		List<EventoJogo> enviados = new CopyOnWriteArrayList<>();
+		TelaAtaqueMercante tela = new TelaAtaqueMercante(CatalogoXml.carregar(), enviados::add, null, () -> { });
+		tela.iniciar(ModelosTeste.visao(payload("MERCANTE_GLORIA_ICONES_2",
+				List.of(Partida.OPCAO_NAO_USAR, "CARTA-GLORIA-12@MASTROS", "CARTA-GLORIA-12@CASCO",
+						"CARTA-GLORIA-12@FUGA"),
+				ataqueComIgnorados())));
+		assertEquals("Ícones ignorados: Mastros, Fuga", tela.textoIconesIgnorados());
+		tela.selecionarOpcao("CARTA-GLORIA-12@FUGA");
+		assertEquals("USAR CARTA DE GLÓRIA", tela.botaoPrincipal().getText());
+		tela.botaoPrincipal().doClick();
+		EventoJogo comando = aguardarComando(enviados,
+				enviado -> "CARTA-GLORIA-12@FUGA".equals(enviado.getString("opcao").orElse("")));
+		assertEquals("MERCANTE_GLORIA_ICONES_2", comando.getString("decisaoId").orElse(""));
+		assertTrue(RotulosMapa.rotuloOpcaoDecisao(CatalogoXml.carregar(), "CARTA-GLORIA-12@MASTROS")
+				.contains("NEBLINA"));
+		assertFalse(RotulosMapa.rotuloOpcaoDecisao(CatalogoXml.carregar(), "CARTA-GLORIA-36@FUGA")
+				.contains("CARTA-GLORIA"));
 	}
 
 	@Test
