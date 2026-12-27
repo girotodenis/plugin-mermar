@@ -14,12 +14,12 @@ Regras:
 
 ## Estado atual
 
-- **Fase atual:** Fase 12 concluída; próxima é a Fase 13 (Estado agrupado e entidades).
+- **Fase atual:** Fase 13 concluída; próxima é a Fase 14 (Preparação decomposta).
 - **Política de commits (instrução do usuário, 2026-12-26):** a partir da
   conclusão da Fase 4, o orquestrador faz **commit local** ao concluir cada
   fase (mensagem descritiva + trailer `Co-authored-by`). Fases 1–3 estavam
   sem commit e serão incluídas no primeiro commit (Fase 4).
-- **Última atualização:** 2026-12-26 (Fase 12 concluída, validada e commitada).
+- **Última atualização:** 2026-12-26 (Fase 13 concluída, validada e commitada).
 - **Resumo executivo:** plano fragmentado em `docs/plano/efeitos` (Parte I:
   efeitos de cartas, fases 1–7; Parte II: melhorias arquiteturais, fases 8–17).
   **Parte I concluída (Fases 1–7):** inventário consolidado; camada
@@ -32,8 +32,9 @@ Regras:
   rede 55; 0 falhas). 8 especialistas GLORIA fora do registro. Parte II:
   Fases 8–11 concluídas (decisões tipadas, combate encapsulado, comandos
   tipados/handlers e projeções de visão/snapshot em `aplicacao.projecao` com
-  fachadas compatíveis; VOs em `dominio.valor` aplicados nas APIs novas);
-  próxima é a Fase 13 (estado agrupado e entidades).
+  fachadas compatíveis; VOs em `dominio.valor` aplicados nas APIs novas;
+  estado agrupado em `dominio.estado` com `Partida` raiz); próxima é a Fase 14
+  (Preparação decomposta).
 - **Linha de base de testes (2026-12-26, commit de código `09134b8`):**
   `mvn -B -pl mermar-core test` → BUILD SUCCESS, 618 testes, 0 falhas;
   `mvn -B -pl plugin-mermar -am test` → reator SUCCESS (plugin 390 testes,
@@ -56,7 +57,7 @@ Regras:
 | 10 — Comandos tipados e handlers | `10-fase-10-comandos-tipados-e-handlers.md` | concluída | 2026-12-26 | 2026-12-26 | suíte raiz `mvn -B test` verde; core 649, plugin 390 | D-020; codec e handlers tipados; fachadas JSON preservadas; commit local D-013 |
 | 11 — Projeções de visão/snapshot | `11-fase-11-projecoes-de-visao-e-snapshot.md` | concluída | 2026-12-26 | 2026-12-26 | suíte raiz reexecutada verde (core 660, rede 55, plugin 390) | A-008/D-021: `aplicacao.projecao` + SPI/fachadas; JSON idêntico; commit local |
 | 12 — Value Objects e IDs tipados | `12-fase-12-value-objects-e-ids-tipados.md` | concluída | 2026-12-26 | 2026-12-26 | core 683 + rede 55 + plugin 390 verdes (repetição após flaky `MenuAcoesFlutuanteTest`) | A-009/D-022: `dominio.valor` (11 VOs) + overloads/adaptadores nas APIs novas; JSON idêntico; D-023 (sem expansão); commit local |
-| 13 — Estado agrupado e entidades | `13-fase-13-estado-agrupado-e-entidades.md` | pendente | — | — | — | manter raiz/agregado |
+| 13 — Estado agrupado e entidades | `13-fase-13-estado-agrupado-e-entidades.md` | concluída | 2026-12-26 | 2026-12-26 | core 691 + rede 55 + plugin 390 verdes (repetição após flakies pré-existentes) | `dominio.estado` (Guerras, Rumores, EfeitosPersistentes, MissoesAtivas, Eventos, Npcs, Frota, EstadoEmbarcacao); `Partida` delega sob lock; commit local |
 | 14 — Preparação decomposta | `14-fase-14-preparacao-decomposta.md` | pendente | — | — | — | baralhos/draft/mesa |
 | 15 — Catálogo porta e carregadores | `15-fase-15-catalogo-porta-e-carregadores.md` | pendente | — | — | — | adapter XML por arquivo |
 | 16 — Extensibilidade dos demais conceitos | `16-fase-16-extensibilidade-dos-demais-conceitos.md` | pendente | — | — | — | habilidades/especialistas/zonas/NPC/modificações |
@@ -179,33 +180,25 @@ Formato ao registrar:
 
 ## Handoff para a próxima subtarefa
 
-- Próxima: **Fase 13.1 — Mapa de estado por subdomínio** (somente leitura;
-  não alterar código). Inventariar campos/mapas de `Partida` por área
-  (ouro/glória, rumores, missões, eventos/NPCs, guerras, tabuleiro/frota,
-  combate, decisões), invariantes e operações exercidas pelo agregado, e
-  propor a ordem dos grupos a extrair na 13.2/13.3.
-- A Fase 12 está concluída, validada e commitada:
-  - `dominio.valor` (11 VOs): `JogadorId`, `PartidaId`, `CartaId`, `PortoId`,
-    `ZonaId`, `CapitaoId`, `NpcId`, `DecisaoId`, `EventoId`, `Ouro`,
-    `PontosRecompensa`.
-  - VOs aplicados nas APIs novas via acessores/overloads (`ComandoJogo` +
-    `CamposComando`, `CodecComandoJogo`, `IntencaoJogo`/`ServicoPartida`,
-    contextos `ContextoEfeito*`, `ProjetorVisoes`/projeções), mantendo
-    adaptadores `String`/`*Texto`/`*Numero` e JSON idêntico.
-  - D-022 (escopo incremental) e D-023 (sem expansão nesta fase; reavaliar em
-    13 se objetos internos justificarem).
-- A Fase 11 (D-021) permanece: projeções em `aplicacao.projecao` com SPI
-  `dominio.projecao.ProjetorVisoes`/`Projecoes` (`ServiceLoader`); fachadas
-  antigas mantidas.
-- Regras não negociáveis da Fase 13: `Partida` continua raiz do agregado e
-  fronteira transacional; snapshot/visões e JSON idênticos; nada de coleções
-  mutáveis expostas; `FronteiraDominioTest` e `FronteiraEfeitoTest` verdes.
-- Validação da Fase 12: `mvn -B -pl mermar-core test` (683/0/0); `mvn -B -pl
-  plugin-mermar -am test` → reator SUCCESS (core 683, rede 55, plugin 390; a
-  primeira execução falhou só no flaky pré-existente `MenuAcoesFlutuanteTest`);
-  `git diff --check` OK. Testes de referência da Fase 13: `PartidaTest`,
-  `PartidaVisaoTest`, `TabuleiroTest`, `MovimentoTest`, `SaqueSucessaoTest`,
-  `SucessaoLoteTest`, `Combate*Test`, `ComercioPortoTest`.
+- Próxima: **Fase 14.1 — Inventário de responsabilidades de `Preparacao`**
+  (somente leitura; não alterar código). Mapear operações/métodos públicos
+  usados por `Partida`, `Sala`, `ServicoPartida`, `CartasCatalogo`, plugin,
+  rede e testes; mapear invariantes e onde validam.
+- Fase 13 concluída e validada: `dominio.estado` com `EstadoGuerras`,
+  `EstadoRumores`, `EfeitosPersistentes`, `MissoesAtivas`, `EstadoEventos`,
+  `EstadoNpcs`, `Frota`, `EstadoEmbarcacao`; `Partida` delega sob
+  `synchronized` e não expõe coleções mutáveis; snapshot/visões/JSON
+  idênticos.
+- Restrição conhecida para a Fase 14: `Preparacao` mantém fachadas e JSON de
+  preparação (projeção em `aplicacao.projecao.ProjecaoVisaoPreparacao`),
+  `synchronized` e API pública consumida por plugin/rede; não alterar JSON,
+  regras de draft/sorteio/distribuição nem assinaturas públicas existentes.
+- Validação da Fase 13: `mvn -B -pl mermar-core test` (691/0/0); `mvn -B -pl
+  plugin-mermar -am test` → SUCCESS (core 691, rede 55, plugin 390) após
+  repetição por flakies pré-existentes (`MenuAcoesFlutuanteTest`,
+  `AdaptadorPartidaRemotaTest`); `git diff --check` OK. Focos da Fase 14:
+  `PreparacaoTest`, `PreparacaoDraftTest`, `NaviosIniciaisTest`,
+  `Catalogo*Test`, `PartidaTest`.
 
 ## Registro de execução
 
@@ -1614,3 +1607,38 @@ Entradas append-only, uma por subtarefa, no formato abaixo.
   manter String/adaptador ou ajustar invariante.
 - Próximo passo: Fase 12.3 — aplicar os VOs nas bordas/APIs novas mantendo
   adaptadores String e JSON inalterado.
+
+### [2026-12-26] Fase 13.1 — Mapa de estado por subdomínio
+
+- Objetivo: inventariar o estado de `Partida` e propor grupos/ordem de
+  extração para 13.2/13.3 (somente leitura).
+- Alterações (arquivos): somente `memoria.md`.
+- Inventário (resumo): campos de estado concentram-se em `Partida.java:575–668`
+  (~60 campos/mapas): identidade/jogadores/preparação/diário; eventos e
+  mensagens privadas; ouro/glória/pontuação (ouro enterrado/cavernas,
+  declarações, compras, registros, perdões, porto do ouro); rumores e efeitos
+  persistentes (secretos/visíveis, efeitos de turno, resoluções, usos,
+  proteções/bônus, especialistas); missões (lista + contadores/prazos/portos/
+  origem/benefícios); eventos/NPCs (listas de rodada/ativos/resoluções,
+  agendamentos, encontros, controles, demandas, nações, guerras); tabuleiro/
+  frota (`posicoesNavios`, `Tabuleiro`); combate já encapsulado
+  (`EstadoCombateNaval`/`MaquinaCombateNaval`/`EstadoCombateTripulacao`/
+  `MaquinaCombateTripulacao`/`ataqueMercante`); decisões/ações pendentes
+  (`SolicitacaoDecisao`, `AcaoPorto`, `RecrutamentoPendente`, saques/sucessões);
+  turno/configuração (`Rodada`, `Turno`, seleção de evento, política, meta,
+  `modoTeste`, aleatoriedade, dado, ganchos); testes/sequenciamento.
+- Proposta de extração: começar por `EstadoGuerras`, depois `EstadoRumores`
+  (rumores/efeitos persistentes), `MissoesAtivas`, `EstadoEventos`/NPCs;
+  `Frota`/transições de navio-tripulação-carga na 13.3; manter fora
+  `modoTeste`, preparação, combate já encapsulado, decisões com contratos
+  existentes e campos de turno/sequenciamento.
+- Riscos: snapshot/visões idênticos (D-021), atomicidade `synchronized`,
+  não expor coleções mutáveis, ordem de validação/mensagens, transições
+  compostas (saque, dano/reparo, captura, troca de navio, sucessão),
+  `FronteiraDominioTest`.
+- Testes de referência: `PartidaTest`, `PartidaVisaoTest`, `TabuleiroTest`,
+  `MovimentoTest`, `SaqueSucessaoTest`, `SucessaoLoteTest`, `Combate*Test`,
+  `ComercioPortoTest`, `FronteiraDominioTest`.
+- Comandos/testes e resultado: nenhum (inventário somente-leitura).
+- Próximo passo: Fase 13.2a — extrair `EstadoGuerras` e `EstadoRumores`
+  (`dominio.estado`), com `Partida` delegando leitura/escrita.
