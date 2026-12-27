@@ -39,6 +39,7 @@ public sealed interface ContinuacaoDecisao
 		ContinuacaoDecisao.ContinuacaoMercanteManterCarga,
 		ContinuacaoDecisao.ContinuacaoCombateDeclaracao, ContinuacaoDecisao.ContinuacaoCombatePuas,
 		ContinuacaoDecisao.ContinuacaoCombateGloriaNavegacao, ContinuacaoDecisao.ContinuacaoCombateGloriaDados,
+		ContinuacaoDecisao.ContinuacaoCombateEspecialistaNavegacao,
 		ContinuacaoDecisao.ContinuacaoCombateGanchos, ContinuacaoDecisao.ContinuacaoCombateEvitarImpacto,
 		ContinuacaoDecisao.ContinuacaoCombateArmaEspecial, ContinuacaoDecisao.ContinuacaoCombateLocalImpacto,
 		ContinuacaoDecisao.ContinuacaoCombateCascoReforcado,
@@ -80,6 +81,21 @@ public sealed interface ContinuacaoDecisao
 			Objects.requireNonNull(jogadorId, "jogador é obrigatório");
 			Objects.requireNonNull(gloria, "glória é obrigatória");
 			dados = Objects.requireNonNullElse(dados, DadosEscolhaGloria.vazios());
+		}
+	}
+
+	/**
+	 * Continua a rerrolagem de Navegação do especialista Mestre em velejar no
+	 * combate naval (escolha dos dados e confirmação de uso).
+	 */
+	record ContinuacaoCombateEspecialistaNavegacao(String jogadorId, String alvo, TestePericia original,
+			List<Integer> indices) implements ContinuacaoDecisao {
+
+		public ContinuacaoCombateEspecialistaNavegacao {
+			Objects.requireNonNull(jogadorId, "jogador é obrigatório");
+			Objects.requireNonNull(alvo, "alvo é obrigatório");
+			Objects.requireNonNull(original, "teste é obrigatório");
+			indices = List.copyOf(Objects.requireNonNullElse(indices, List.of()));
 		}
 	}
 

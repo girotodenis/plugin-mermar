@@ -11,9 +11,8 @@ import com.dsg.nexusmod.mermar.dominio.TipoEspecialista;
  * partida. Tipos sem regra própria no domínio (apenas dados de catálogo) não
  * são registrados.
  *
- * <p>O mapa imutável contém somente {@code MESTRE_CARPINTEIRO} e
- * {@code COMISSARIO_DE_BORDO}; consultas com tipo nulo retornam ausência sem
- * exceção.</p>
+ * <p>O mapa imutável contém apenas os tipos com estratégia registrada;
+ * consultas com tipo nulo retornam ausência sem exceção.</p>
  */
 public final class RegistroEspecialistas {
 
@@ -22,7 +21,8 @@ public final class RegistroEspecialistas {
 	private final Map<TipoEspecialista, EstrategiaEspecialista> estrategias = Map.of(
 			TipoEspecialista.MESTRE_CARPINTEIRO, MestreCarpinteiro.INSTANCIA,
 			TipoEspecialista.COMISSARIO_DE_BORDO, ComissarioDeBordo.INSTANCIA,
-			TipoEspecialista.DONALDO_DOZE_BOLSOS, DonaldoDozeBolsosEspecialista.INSTANCIA);
+			TipoEspecialista.DONALDO_DOZE_BOLSOS, DonaldoDozeBolsosEspecialista.INSTANCIA,
+			TipoEspecialista.MESTRE_EM_VELEJAR, MestreEmVelejar.INSTANCIA);
 
 	private RegistroEspecialistas() {
 	}

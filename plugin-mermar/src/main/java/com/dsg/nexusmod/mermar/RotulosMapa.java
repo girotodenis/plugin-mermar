@@ -68,6 +68,12 @@ final class RotulosMapa {
 		if (!nome.isBlank()) {
 			return nome;
 		}
+		if (limpo.startsWith("ESPECIALISTA@")) {
+			return "MESTRE EM VELEJAR (RERROLAR)";
+		}
+		if ("ESPECIALISTA_NAVEGACAO".equals(limpo)) {
+			return "MESTRE EM VELEJAR";
+		}
 		String chave = limpo.startsWith("OPCAO_") ? limpo.substring("OPCAO_".length()) : limpo;
 		return chave.replace('_', ' ').trim().replace("NAO", "NÃO").toUpperCase(Locale.ROOT);
 	}

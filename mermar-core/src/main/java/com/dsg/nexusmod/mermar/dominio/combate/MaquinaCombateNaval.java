@@ -40,6 +40,7 @@ public final class MaquinaCombateNaval {
 		estado.puasUsadasNoCombate().clear();
 		estado.ganchosUsadosNoCombate().clear();
 		estado.usosHabilidadesNoCombate().clear();
+		estado.especialistasNavegacaoUsados().clear();
 		estado.habilidadesDecididasNaRodada().clear();
 		estado.definirImpactosRodadaAgressor(0);
 		estado.definirImpactosRodadaDefensor(0);
@@ -101,7 +102,8 @@ public final class MaquinaCombateNaval {
 					estado.gloriaNavegacaoOportunidades().clear();
 					for (String participante : List.of(combate.agressorId(), combate.defensorId())) {
 						if (ambiente.ehJogador(participante)
-								&& !ambiente.cartasGloriaRerrolarNavegacao(participante).isEmpty()) {
+								&& (!ambiente.cartasGloriaRerrolarNavegacao(participante).isEmpty()
+										|| ambiente.podeRerrolarNavegacaoEspecialista(participante))) {
 							estado.gloriaNavegacaoOportunidades().add(participante);
 						}
 					}
@@ -217,6 +219,11 @@ public final class MaquinaCombateNaval {
 
 	public void reenfileirarGloriaNavegacao(String jogadorId) {
 		estado.gloriaNavegacaoOportunidades().add(0, jogadorId);
+	}
+
+	/** Marca o uso do especialista de rerrolagem de Navegação nesta batalha. */
+	public void marcarEspecialistaNavegacaoUsado(String jogadorId) {
+		estado.especialistasNavegacaoUsados().add(jogadorId);
 	}
 
 	public void marcarGanchoUsado(String participante, String armaId) {
@@ -348,6 +355,16 @@ public final class MaquinaCombateNaval {
 				if (combate.testeDefensor().quantidadeDados() > 0
 						&& (!exigeAtirar || combate.acaoDe(combate.defensorId()) == Combate.Acao.ATIRAR)) {
 					opcoes.add(carta + "@DEFENSOR");
+				}
+			}
+			if (ambiente.podeRerrolarNavegacaoEspecialista(jogadorId)) {
+				String opcao = com.dsg.nexusmod.mermar.dominio.efeito.especialista
+						.EfeitoCombateEspecialista.OPCAO_RERROLAR_NAVEGACAO;
+				if (combate.testeAgressor().quantidadeDados() > 0) {
+					opcoes.add(opcao + "@AGRESSOR");
+				}
+				if (combate.testeDefensor().quantidadeDados() > 0) {
+					opcoes.add(opcao + "@DEFENSOR");
 				}
 			}
 			if (opcoes.size() == 1) {

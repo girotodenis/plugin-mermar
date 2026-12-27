@@ -1260,6 +1260,10 @@ final class TelaCombate extends JPanel implements Notificavel {
 		if (opcao.startsWith("CARTA-GLORIA-") && opcao.contains("@")) {
 			return "RERROLAR: " + nomeParticipante(opcao.endsWith("@AGRESSOR") ? agressorId : defensorId);
 		}
+		if (opcao.startsWith("ESPECIALISTA@")) {
+			return "MESTRE EM VELEJAR: RERROLAR "
+					+ nomeParticipante(opcao.endsWith("@AGRESSOR") ? agressorId : defensorId);
+		}
 		if (ehLocalImpacto(opcao)) {
 			return "ATINGIR " + rotuloLocal(opcao).toUpperCase(Locale.ROOT);
 		}

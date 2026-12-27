@@ -771,6 +771,9 @@ final class TelaAtaqueMercante extends JPanel implements Notificavel {
 		if (Partida.OPCAO_NAO_USAR.equals(opcao)) {
 			return "CONTINUAR SEM USAR CARTA";
 		}
+		if (Partida.OPCAO_ESPECIALISTA_NAVEGACAO.equals(opcao)) {
+			return "USAR MESTRE EM VELEJAR";
+		}
 		if (opcao.startsWith("CARTA-GLORIA-")) {
 			return "USAR CARTA DE GLÓRIA";
 		}
@@ -981,6 +984,9 @@ final class TelaAtaqueMercante extends JPanel implements Notificavel {
 		if (Partida.OPCAO_NAO_USAR.equals(opcao)) {
 			return "CONTINUAR SEM USAR";
 		}
+		if (Partida.OPCAO_ESPECIALISTA_NAVEGACAO.equals(opcao)) {
+			return "MESTRE EM VELEJAR";
+		}
 		if (opcao.startsWith("CARTA-GLORIA-")) {
 			int separador = opcao.indexOf('@');
 			String id = separador < 0 ? opcao : opcao.substring(0, separador);
@@ -1022,6 +1028,9 @@ final class TelaAtaqueMercante extends JPanel implements Notificavel {
 		}
 		if (Partida.OPCAO_NAO_USAR.equals(opcao)) {
 			return "Continua o ataque sem usar carta";
+		}
+		if (Partida.OPCAO_ESPECIALISTA_NAVEGACAO.equals(opcao)) {
+			return "Repete os dados de Navegação selecionados (1 uso por batalha)";
 		}
 		if (opcao.startsWith("CARTA-GLORIA-")) {
 			int separador = opcao.indexOf('@');

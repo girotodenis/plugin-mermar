@@ -169,6 +169,8 @@ public final class Partida {
 	public static final String CONTEXTO_COMBATE_NAVAL = Combate.CONTEXTO_NAVEGACAO;
 	public static final String CONTEXTO_COMBATE_TRIPULACAO = Combate.CONTEXTO_TRIPULACAO;
 	public static final String OPCAO_USAR_PUAS = "USAR_PUAS";
+	/** Opção da janela de Navegação do ataque mercante para usar Mestre em velejar. */
+	public static final String OPCAO_ESPECIALISTA_NAVEGACAO = "ESPECIALISTA_NAVEGACAO";
 	public static final String OPCAO_USAR_CASCO_REFORCADO = "USAR_CASCO_REFORCADO";
 	public static final String OPCAO_USAR_GANCHOS = "USAR_GANCHOS";
 	public static final String OPCAO_USAR_HABILIDADE = "USAR_HABILIDADE";
@@ -1964,6 +1966,7 @@ public final class Partida {
 		final Map<LocalImpacto, Integer> impactosCancelados = new EnumMap<>(LocalImpacto.class);
 		int fugasCanceladas;
 		boolean janelaGloriaIconesConcluida;
+		boolean especialistaNavegacaoUsado;
 		ResolucaoAtaqueMercante resolucao;
 		List<String> escolhaCargasMantidas;
 
@@ -2428,11 +2431,16 @@ public final class Partida {
 			return;
 		}
 		List<String> cartas = cartasGloriaRerrolarNavegacao(ataque.jogadorId, ContextoUso.ATAQUE_MERCANTE);
-		if (cartas.isEmpty() || ataque.teste.quantidadeDados() == 0) {
+		boolean especialista = !ataque.especialistaNavegacaoUsado
+				&& possuiEspecialistaRerrolarNavegacao(ataque.jogadorId, ContextoUso.ATAQUE_MERCANTE);
+		if ((cartas.isEmpty() && !especialista) || ataque.teste.quantidadeDados() == 0) {
 			continuarConversaoArmasAtaqueMercante(ataque);
 			return;
 		}
 		List<String> opcoes = new ArrayList<>(cartas);
+		if (especialista) {
+			opcoes.add(OPCAO_ESPECIALISTA_NAVEGACAO);
+		}
 		opcoes.add(OPCAO_NAO_USAR);
 		List<Integer> indices = java.util.stream.IntStream.range(0, ataque.teste.quantidadeDados())
 				.boxed().toList();
@@ -2464,6 +2472,32 @@ public final class Partida {
 							&& gloria.podeSerUsadaEm(contexto);
 				})
 				.map(Carta::id).toList();
+	}
+
+	/**
+	 * Indica se o jogador possui um especialista com capacidade de rerrolar dados
+	 * de Navegação no contexto informado (ex.: Mestre em velejar).
+	 */
+	private boolean possuiEspecialistaRerrolarNavegacao(String jogadorId, ContextoUso contexto) {
+		if (preparacao == null) {
+			return false;
+		}
+		for (Especialista especialista : especialistasDe(jogadorId)) {
+			if (!especialista.efeitoProvisorioAplicavel()) {
+				continue;
+			}
+			Optional<EfeitoCombateEspecialista> capacidade = RegistroEspecialistas.PADRAO
+					.capacidade(especialista.tipo(), EfeitoCombateEspecialista.class);
+			if (capacidade.isPresent() && capacidade.get().podeRerrolarEm(contexto)) {
+				return true;
+			}
+		}
+		return false;
+	}
+
+	private boolean podeRerrolarNavegacaoEspecialistaCombate(String jogadorId) {
+		return !estadoCombateNaval.especialistasNavegacaoUsados().contains(jogadorId)
+				&& possuiEspecialistaRerrolarNavegacao(jogadorId, ContextoUso.COMBATE_NAVAL);
 	}
 
 	private void registrarRerrolagemGloria(String jogadorId, Carta carta, TestePericia teste,
@@ -7498,6 +7532,8 @@ public final class Partida {
 				executarCombateGloriaNavegacao(escolha, opcao);
 			case ContinuacaoDecisao.ContinuacaoCombateGloriaDados escolha ->
 				executarCombateGloriaDados(escolha, opcao, dados);
+			case ContinuacaoDecisao.ContinuacaoCombateEspecialistaNavegacao escolha ->
+				executarCombateEspecialistaNavegacao(escolha, opcao, dados);
 			case ContinuacaoDecisao.ContinuacaoCombateGanchos escolha ->
 				executarCombateGanchos(escolha, opcao, dados);
 			case ContinuacaoDecisao.ContinuacaoCombateEvitarImpacto escolha ->
@@ -7713,6 +7749,29 @@ public final class Partida {
 		if (ataque == null) {
 			return;
 		}
+		if (OPCAO_ESPECIALISTA_NAVEGACAO.equals(opcao)) {
+			if (ataque.especialistaNavegacaoUsado
+					|| !possuiEspecialistaRerrolarNavegacao(ataque.jogadorId,
+							ContextoUso.ATAQUE_MERCANTE)) {
+				continuarConversaoArmasAtaqueMercante(ataque);
+				return;
+			}
+			List<Integer> escolhidos = dados.isEmpty() ? escolha.indices() : dados;
+			TestePericia repetido = repetirTesteComNovoId(
+					ArmasEspeciais.repetirDados(ataque.teste, escolhidos, dado));
+			ataque.teste = repetido;
+			testesPericia.add(repetido);
+			ataque.sucessosRestantes = repetido.sucessos();
+			ataque.falhasRestantes = Math.max(0, repetido.quantidadeDados() - repetido.sucessos());
+			ataque.especialistaNavegacaoUsado = true;
+			String detalhe = "Mestre em velejar: dados de Navegação repetidos no ataque mercante ("
+					+ escolhidos.size() + "/" + ataque.teste.quantidadeDados() + "; "
+					+ repetido.sucessos() + " sucesso(s))";
+			registrarEventoPublico(ataque.jogadorId, "ESPECIALISTA", detalhe);
+			registrarMensagemPrivada(ataque.jogadorId, detalhe);
+			abrirJanelaGloriaNavegacaoMercante(ataque);
+			return;
+		}
 		if (!OPCAO_NAO_USAR.equals(opcao)) {
 			Carta carta = preparacao.removerCartaGloria(ataque.jogadorId, opcao).orElseThrow(
 					() -> ErroDominio.de(CodigoErro.CARTA_NAO_POSSIDA,
@@ -7871,11 +7930,55 @@ public final class Partida {
 		String jogadorId = escolha.jogadorId();
 		if (OPCAO_NAO_USAR.equals(opcao)) {
 			continuarCombate();
-		} else {
-			int separador = opcao.indexOf('@');
-			abrirEscolhaDadosGloriaNaval(jogadorId, opcao.substring(0, separador),
-					opcao.substring(separador + 1));
+			return;
 		}
+		int separador = opcao.indexOf('@');
+		String chave = opcao.substring(0, separador);
+		String alvo = opcao.substring(separador + 1);
+		if (EfeitoCombateEspecialista.OPCAO_RERROLAR_NAVEGACAO.equals(chave)) {
+			abrirEscolhaDadosEspecialistaNaval(jogadorId, alvo);
+		} else {
+			abrirEscolhaDadosGloriaNaval(jogadorId, chave, alvo);
+		}
+	}
+
+	private void abrirEscolhaDadosEspecialistaNaval(String jogadorId, String alvo) {
+		TestePericia original = "AGRESSOR".equals(alvo) ? combateNaval().testeAgressor()
+				: combateNaval().testeDefensor();
+		List<Integer> indices = java.util.stream.IntStream.range(0, original.quantidadeDados()).boxed()
+				.toList();
+		String id = "COMBATE_ESPECIALISTA_DADOS_" + alvo + "_" + (proximoIdDecisao++);
+		abrirDecisaoTipada(id, jogadorId,
+				"Mestre em velejar (1 uso por batalha): selecione dados do teste de Navegação de "
+						+ original.jogadorId() + " (nenhum selecionado = todos).",
+				List.of(OPCAO_NAO_USAR, ACAO_USAR_CARTA_GLORIA), indices,
+				new ContinuacaoDecisao.ContinuacaoCombateEspecialistaNavegacao(jogadorId, alvo, original,
+						indices),
+				new ValidadorDecisao.ValidadorCombateParticipante(jogadorId, false), AposResolver.NENHUM);
+	}
+
+	private void executarCombateEspecialistaNavegacao(
+			ContinuacaoDecisao.ContinuacaoCombateEspecialistaNavegacao escolha, String opcao,
+			List<Integer> dados) {
+		String jogadorId = escolha.jogadorId();
+		if (ACAO_USAR_CARTA_GLORIA.equals(opcao) && podeRerrolarNavegacaoEspecialistaCombate(jogadorId)) {
+			TestePericia original = escolha.original();
+			List<Integer> escolhidos = dados.isEmpty() ? escolha.indices() : dados;
+			TestePericia repetido = repetirTesteComNovoId(
+					ArmasEspeciais.repetirDados(original, escolhidos, dado));
+			testesPericia.add(repetido);
+			if ("AGRESSOR".equals(escolha.alvo())) {
+				combateNaval().registrarTestes(repetido, combateNaval().testeDefensor());
+			} else {
+				combateNaval().registrarTestes(combateNaval().testeAgressor(), repetido);
+			}
+			maquinaCombateNaval.marcarEspecialistaNavegacaoUsado(jogadorId);
+			String detalhe = "Mestre em velejar: dados de Navegação repetidos (" + escolhidos.size()
+					+ "/" + original.quantidadeDados() + "; " + repetido.sucessos() + " sucesso(s))";
+			registrarEventoCombate(jogadorId, "COMBATE_ESPECIALISTA", detalhe);
+			registrarMensagemPrivada(jogadorId, detalhe);
+		}
+		continuarCombate();
 	}
 
 	private void executarCombateGloriaDados(ContinuacaoDecisao.ContinuacaoCombateGloriaDados escolha,
@@ -8094,6 +8197,7 @@ public final class Partida {
 						"Opção inválida para rerrolagem de navegação: " + opcaoEscolhida);
 			}
 			if (!OPCAO_NAO_USAR.equals(opcaoEscolhida)
+					&& !OPCAO_ESPECIALISTA_NAVEGACAO.equals(opcaoEscolhida)
 					&& preparacao.cartasGloria(validador.jogadorId()).stream()
 							.noneMatch(carta -> carta.id().equals(opcaoEscolhida))) {
 				throw ErroDominio.de(CodigoErro.CARTA_NAO_POSSIDA,
@@ -12105,6 +12209,11 @@ public final class Partida {
 		@Override
 		public List<String> cartasGloriaRerrolarNavegacao(String jogadorId) {
 			return partida.cartasGloriaRerrolarNavegacao(jogadorId, ContextoUso.COMBATE_NAVAL);
+		}
+
+		@Override
+		public boolean podeRerrolarNavegacaoEspecialista(String jogadorId) {
+			return partida.podeRerrolarNavegacaoEspecialistaCombate(jogadorId);
 		}
 
 		@Override

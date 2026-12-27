@@ -28,6 +28,7 @@ public final class EstadoCombateNaval {
 	private final Set<String> puasUsadasNoCombate = new LinkedHashSet<>();
 	private final Set<String> ganchosUsadosNoCombate = new LinkedHashSet<>();
 	private final Map<String, Integer> usosHabilidadesNoCombate = new LinkedHashMap<>();
+	private final Set<String> especialistasNavegacaoUsados = new LinkedHashSet<>();
 	private final Set<String> habilidadesDecididasNaRodada = new LinkedHashSet<>();
 	private int impactosRodadaAgressor;
 	private int impactosRodadaDefensor;
@@ -99,6 +100,11 @@ public final class EstadoCombateNaval {
 
 	public Set<String> habilidadesDecididasNaRodada() {
 		return habilidadesDecididasNaRodada;
+	}
+
+	/** Jogadores que já usaram o especialista de rerrolagem de Navegação nesta batalha. */
+	public Set<String> especialistasNavegacaoUsados() {
+		return especialistasNavegacaoUsados;
 	}
 
 	public int impactosRodadaAgressor() {

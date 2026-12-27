@@ -27,7 +27,8 @@ class RegistroEspecialistasTest {
 	private static final Set<TipoEspecialista> TIPOS_COM_COMPORTAMENTO = Set.of(
 			TipoEspecialista.MESTRE_CARPINTEIRO,
 			TipoEspecialista.COMISSARIO_DE_BORDO,
-			TipoEspecialista.DONALDO_DOZE_BOLSOS);
+			TipoEspecialista.DONALDO_DOZE_BOLSOS,
+			TipoEspecialista.MESTRE_EM_VELEJAR);
 
 	@Test
 	void registroContemSomenteTiposComComportamentoConcreto() {
@@ -51,6 +52,10 @@ class RegistroEspecialistasTest {
 				ImunidadeMalandragemEspecialista.class).isEmpty());
 		assertTrue(registro.capacidade(TipoEspecialista.COMISSARIO_DE_BORDO,
 				ReparoFimDeTurnoEspecialista.class).isEmpty());
+		assertTrue(registro.capacidade(TipoEspecialista.MESTRE_EM_VELEJAR,
+				EfeitoCombateEspecialista.class).isPresent());
+		assertTrue(registro.capacidade(TipoEspecialista.MESTRE_CARPINTEIRO,
+				EfeitoCombateEspecialista.class).isEmpty());
 		assertTrue(registro.capacidade(null, ReparoFimDeTurnoEspecialista.class).isEmpty());
 	}
 

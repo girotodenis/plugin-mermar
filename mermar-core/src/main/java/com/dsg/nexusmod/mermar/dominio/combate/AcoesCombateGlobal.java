@@ -23,6 +23,11 @@ public interface AcoesCombateGlobal {
 
 	List<String> cartasGloriaRerrolarNavegacao(String jogadorId);
 
+	/** Indica se o jogador pode rerrolar Navegação com especialista nesta batalha. */
+	default boolean podeRerrolarNavegacaoEspecialista(String jogadorId) {
+		return false;
+	}
+
 	boolean cartaGloriaExigeAtirar(String jogadorId, String cartaId);
 
 	boolean cascoReforcadoAtivo(String participanteId);
