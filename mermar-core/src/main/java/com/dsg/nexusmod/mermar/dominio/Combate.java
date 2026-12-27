@@ -132,7 +132,17 @@ public final class Combate {
 
 	public record ResultadoRodadaNaval(int rodada, Acao acaoAgressor, Acao acaoDefensor, TestePericia testeAgressor,
 			TestePericia testeDefensor, DesfechoDisputa disputa, int impactosAgressor, int impactosDefensor,
-			boolean abordagem, boolean fugaDupla, boolean fugaBemSucedida, boolean fugaBloqueada) {
+			boolean abordagem, boolean fugaDupla, boolean fugaBemSucedida, boolean fugaBloqueada,
+			int ajusteSucessosAgressor, int ajusteSucessosDefensor) {
+
+		/** Construtor sem ajuste de sucessos (cartas de disputa). */
+		public ResultadoRodadaNaval(int rodada, Acao acaoAgressor, Acao acaoDefensor,
+				TestePericia testeAgressor, TestePericia testeDefensor, DesfechoDisputa disputa,
+				int impactosAgressor, int impactosDefensor, boolean abordagem, boolean fugaDupla,
+				boolean fugaBemSucedida, boolean fugaBloqueada) {
+			this(rodada, acaoAgressor, acaoDefensor, testeAgressor, testeDefensor, disputa, impactosAgressor,
+					impactosDefensor, abordagem, fugaDupla, fugaBemSucedida, fugaBloqueada, 0, 0);
+		}
 
 		/** Indica se o vencedor da disputa escolheu abordar. */
 		public boolean vencedorEscolheuAbordar() {
@@ -153,10 +163,14 @@ public final class Combate {
 					.put("fugaBloqueada", fugaBloqueada)
 					.put("disputa", disputa == null ? ObjetoJson.empty() : disputa.paraJson());
 			if (testeAgressor != null) {
-				builder.put("testeAgressor", testeAgressor.paraJson());
+				builder.put("testeAgressor", testePericiaJsonAjustado(testeAgressor, ajusteSucessosAgressor));
 			}
 			if (testeDefensor != null) {
-				builder.put("testeDefensor", testeDefensor.paraJson());
+				builder.put("testeDefensor", testePericiaJsonAjustado(testeDefensor, ajusteSucessosDefensor));
+			}
+			if (ajusteSucessosAgressor != 0 || ajusteSucessosDefensor != 0) {
+				builder.put("ajusteSucessosAgressor", BigDecimal.valueOf(ajusteSucessosAgressor));
+				builder.put("ajusteSucessosDefensor", BigDecimal.valueOf(ajusteSucessosDefensor));
 			}
 			return builder.build();
 		}
@@ -170,6 +184,8 @@ public final class Combate {
 	private final Map<String, Acao> declaracoes = new LinkedHashMap<>();
 	private TestePericia testeAgressor;
 	private TestePericia testeDefensor;
+	private int ajusteSucessosAgressor;
+	private int ajusteSucessosDefensor;
 	private DesfechoDisputa ultimaDisputa;
 	private ResultadoRodadaNaval ultimaRodada;
 	private final List<ResultadoRodadaNaval> rodadas = new ArrayList<>();
@@ -411,8 +427,73 @@ public final class Combate {
 
 	/** Armazena os testes de navegação da rodada corrente. */
 	public void registrarTestes(TestePericia agressor, TestePericia defensor) {
+		if (this.testeAgressor != agressor || this.testeDefensor != defensor) {
+			ajusteSucessosAgressor = 0;
+			ajusteSucessosDefensor = 0;
+		}
 		this.testeAgressor = agressor;
 		this.testeDefensor = defensor;
+	}
+
+	/**
+	 * Ajusta os sucessos do teste de Navegação de um participante na disputa
+	 * corrente (ex.: Rajada de vento adiciona 1 sucesso próprio ou remove 1 do
+	 * oponente). O total nunca fica negativo.
+	 *
+	 * @param participanteId participante do combate
+	 * @param delta          ajuste aplicado aos sucessos (+1 ou -1)
+	 */
+	public void ajustarSucessos(String participanteId, int delta) {
+		if (delta == 0) {
+			return;
+		}
+		if (agressorId.equals(participanteId)) {
+			int base = testeAgressor == null ? 0 : testeAgressor.sucessos();
+			ajusteSucessosAgressor = Math.max(-base, ajusteSucessosAgressor + delta);
+			return;
+		}
+		if (defensorId.equals(participanteId)) {
+			int base = testeDefensor == null ? 0 : testeDefensor.sucessos();
+			ajusteSucessosDefensor = Math.max(-base, ajusteSucessosDefensor + delta);
+			return;
+		}
+		throw new IllegalArgumentException("Participante não pertence ao combate: " + participanteId);
+	}
+
+	/**
+	 * Sucessos do teste de Navegação do participante já considerando os ajustes
+	 * de cartas da rodada corrente.
+	 *
+	 * @param participanteId participante do combate
+	 * @return sucessos ajustados (nunca negativos)
+	 */
+	public int sucessosAjustados(String participanteId) {
+		if (agressorId.equals(participanteId)) {
+			return Math.max(0, (testeAgressor == null ? 0 : testeAgressor.sucessos()) + ajusteSucessosAgressor);
+		}
+		if (defensorId.equals(participanteId)) {
+			return Math.max(0, (testeDefensor == null ? 0 : testeDefensor.sucessos()) + ajusteSucessosDefensor);
+		}
+		throw new IllegalArgumentException("Participante não pertence ao combate: " + participanteId);
+	}
+
+	private static ObjetoJson testePericiaJsonAjustado(TestePericia teste, int ajusteSucessos) {
+		if (teste == null) {
+			return ObjetoJson.empty();
+		}
+		if (ajusteSucessos == 0) {
+			return teste.paraJson();
+		}
+		ObjetoJson base = teste.paraJson();
+		ObjetoJson.Builder builder = ObjetoJson.builder();
+		for (String chave : base.keys()) {
+			builder.put(chave, base.get(chave));
+		}
+		int sucessos = Math.max(0, teste.sucessos() + ajusteSucessos);
+		builder.put("sucessos", BigDecimal.valueOf(sucessos))
+				.put("sucesso", sucessos > 0)
+				.put("ajusteSucessos", BigDecimal.valueOf(ajusteSucessos));
+		return builder.build();
 	}
 
 	/** Registra o resultado resolvido da rodada (última rodada, disputa e histórico). */
@@ -432,6 +513,8 @@ public final class Combate {
 		declaracoes.clear();
 		testeAgressor = null;
 		testeDefensor = null;
+		ajusteSucessosAgressor = 0;
+		ajusteSucessosDefensor = 0;
 		ultimaDisputa = null;
 	}
 
@@ -494,10 +577,20 @@ public final class Combate {
 	 */
 	public static DesfechoDisputa compararTestes(TestePericia agressor, TestePericia defensor,
 			String agressorId, String defensorId) {
+		return compararTestes(agressor, defensor, agressorId, defensorId, 0, 0);
+	}
+
+	/**
+	 * Compara os testes de navegação com ajustes de sucessos opcionais (ex.:
+	 * Rajada de vento). O desempate pela soma das faces numéricas permanece o das
+	 * rolagens originais.
+	 */
+	public static DesfechoDisputa compararTestes(TestePericia agressor, TestePericia defensor,
+			String agressorId, String defensorId, int ajusteSucessosAgressor, int ajusteSucessosDefensor) {
 		Objects.requireNonNull(agressor, "teste do agressor é obrigatório");
 		Objects.requireNonNull(defensor, "teste do defensor é obrigatório");
-		int sucessosAgressor = agressor.sucessos();
-		int sucessosDefensor = defensor.sucessos();
+		int sucessosAgressor = Math.max(0, agressor.sucessos() + ajusteSucessosAgressor);
+		int sucessosDefensor = Math.max(0, defensor.sucessos() + ajusteSucessosDefensor);
 		if (sucessosAgressor == 0 && sucessosDefensor == 0) {
 			return new DesfechoDisputa(null, null, true, sucessosAgressor, sucessosDefensor);
 		}
@@ -569,23 +662,45 @@ public final class Combate {
 	public static ResultadoRodadaNaval resolverRodadaComTestes(int rodada, CombatenteNaval agressor,
 			CombatenteNaval defensor, Acao acaoAgressor, Acao acaoDefensor, TestePericia testeAgressor,
 			TestePericia testeDefensor) {
-		DesfechoDisputa disputa = compararTestes(testeAgressor, testeDefensor, agressor.id(), defensor.id());
+		return resolverRodadaComTestes(rodada, agressor, defensor, acaoAgressor, acaoDefensor, testeAgressor,
+				testeDefensor, 0, 0);
+	}
+
+	/**
+	 * Resolve a rodada a partir de testes já obtidos, com ajustes opcionais de
+	 * sucessos (ex.: Rajada de vento). Os ajustes afetam a disputa, os impactos de
+	 * tiro e as bandeiras de fuga, sem alterar as faces roladas nem duplicar
+	 * efeitos da rodada.
+	 */
+	public static ResultadoRodadaNaval resolverRodadaComTestes(int rodada, CombatenteNaval agressor,
+			CombatenteNaval defensor, Acao acaoAgressor, Acao acaoDefensor, TestePericia testeAgressor,
+			TestePericia testeDefensor, int ajusteSucessosAgressor, int ajusteSucessosDefensor) {
+		DesfechoDisputa disputa = compararTestes(testeAgressor, testeDefensor, agressor.id(), defensor.id(),
+				ajusteSucessosAgressor, ajusteSucessosDefensor);
+		int sucessosAgressor = Math.max(0, testeAgressor.sucessos() + ajusteSucessosAgressor);
+		int sucessosDefensor = Math.max(0, testeDefensor.sucessos() + ajusteSucessosDefensor);
 		boolean agressorVenceu = agressor.id().equals(disputa.vencedorId());
 		boolean defensorVenceu = defensor.id().equals(disputa.vencedorId());
-		int impactosAgressor = impactosDeTiro(acaoAgressor, agressor.canhoes(), testeAgressor.sucessos(),
+		int impactosAgressor = impactosDeTiro(acaoAgressor, agressor.canhoes(), sucessosAgressor,
 				agressorVenceu);
-		int impactosDefensor = impactosDeTiro(acaoDefensor, defensor.canhoes(), testeDefensor.sucessos(),
+		int impactosDefensor = impactosDeTiro(acaoDefensor, defensor.canhoes(), sucessosDefensor,
 				defensorVenceu);
 		Acao acaoVencedor = agressorVenceu ? acaoAgressor : defensorVenceu ? acaoDefensor : null;
-		TestePericia testeOponente = agressorVenceu ? testeDefensor : defensorVenceu ? testeAgressor : null;
+		Integer sucessosOponente = null;
+		if (agressorVenceu) {
+			sucessosOponente = Integer.valueOf(sucessosDefensor);
+		} else if (defensorVenceu) {
+			sucessosOponente = Integer.valueOf(sucessosAgressor);
+		}
 		boolean fugaDupla = acaoAgressor == Acao.FUGIR && acaoDefensor == Acao.FUGIR;
 		boolean abordagem = acaoVencedor == Acao.ABORDAR;
 		boolean fugaBemSucedida = !fugaDupla && acaoVencedor == Acao.FUGIR
-				&& testeOponente != null && testeOponente.sucessos() == 0;
+				&& sucessosOponente != null && sucessosOponente == 0;
 		boolean fugaBloqueada = !fugaDupla && acaoVencedor == Acao.FUGIR
-				&& testeOponente != null && testeOponente.sucessos() > 0;
+				&& sucessosOponente != null && sucessosOponente > 0;
 		return new ResultadoRodadaNaval(rodada, acaoAgressor, acaoDefensor, testeAgressor, testeDefensor, disputa,
-				impactosAgressor, impactosDefensor, abordagem, fugaDupla, fugaBemSucedida, fugaBloqueada);
+				impactosAgressor, impactosDefensor, abordagem, fugaDupla, fugaBemSucedida, fugaBloqueada,
+				ajusteSucessosAgressor, ajusteSucessosDefensor);
 	}
 
 	/** Resolve a rodada corrente usando os estados atuais e ids/contexto padrão. */
@@ -615,8 +730,10 @@ public final class Combate {
 			CombatenteNaval agressorEstado, CombatenteNaval defensorEstado) {
 		TestePericia testeA = agressor == null ? testeAgressor : agressor;
 		TestePericia testeD = defensor == null ? testeDefensor : defensor;
+		int ajusteA = testeA == testeAgressor ? ajusteSucessosAgressor : 0;
+		int ajusteD = testeD == testeDefensor ? ajusteSucessosDefensor : 0;
 		ResultadoRodadaNaval resultado = resolverRodadaComTestes(rodada, agressorEstado, defensorEstado,
-				declaracoes.get(agressorId), declaracoes.get(defensorId), testeA, testeD);
+				declaracoes.get(agressorId), declaracoes.get(defensorId), testeA, testeD, ajusteA, ajusteD);
 		registrarTestes(testeA, testeD);
 		registrarResultadoRodada(resultado);
 		return resultado;
@@ -648,10 +765,10 @@ public final class Combate {
 		}
 		builder.put("declaracoes", declaracoesJson.build());
 		if (testeAgressor != null) {
-			builder.put("testeAgressor", testeAgressor.paraJson());
+			builder.put("testeAgressor", testePericiaJsonAjustado(testeAgressor, ajusteSucessosAgressor));
 		}
 		if (testeDefensor != null) {
-			builder.put("testeDefensor", testeDefensor.paraJson());
+			builder.put("testeDefensor", testePericiaJsonAjustado(testeDefensor, ajusteSucessosDefensor));
 		}
 		if (ultimaRodada != null) {
 			builder.put("ultimaRodada", ultimaRodada.paraJson());

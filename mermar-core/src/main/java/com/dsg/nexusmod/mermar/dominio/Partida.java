@@ -33,6 +33,7 @@ import com.dsg.nexusmod.mermar.dominio.decisao.DadosEscolhaRumor;
 import com.dsg.nexusmod.mermar.dominio.decisao.SolicitacaoDecisao;
 import com.dsg.nexusmod.mermar.dominio.decisao.ValidadorDecisao;
 import com.dsg.nexusmod.mermar.dominio.efeito.ContextoEfeitoGloria;
+import com.dsg.nexusmod.mermar.dominio.efeito.EfeitoAjusteSucessosNavegacao;
 import com.dsg.nexusmod.mermar.dominio.efeito.EfeitoAtaqueMercante;
 import com.dsg.nexusmod.mermar.dominio.efeito.EfeitoCombate;
 import com.dsg.nexusmod.mermar.dominio.efeito.EfeitoEvitarAbordagem;
@@ -171,6 +172,8 @@ public final class Partida {
 	public static final String DECISAO_COMBATE_REACAO_IMPACTO = "COMBATE_REACAO_IMPACTO_";
 	/** Prefixo da decisão reativa de glória à abordagem bem-sucedida no combate naval. */
 	public static final String DECISAO_COMBATE_EVITAR_ABORDAGEM = "COMBATE_EVITAR_ABORDAGEM_";
+	/** Prefixo da decisão reativa de glória após disputa de Navegação com fuga. */
+	public static final String DECISAO_COMBATE_AJUSTE_SUCESSOS = "COMBATE_AJUSTE_SUCESSOS_";
 	/** Sufixo de opção da decisão de cancelar a abordagem bem-sucedida. */
 	public static final String OPCAO_TIPO_CANCELAR_ABORDAGEM = "CANCELAR_ABORDAGEM";
 	public static final String CONTEXTO_ATAQUE_MERCANTE = "ATAQUE_MERCANTE";
@@ -7764,6 +7767,8 @@ public final class Partida {
 				executarCombateReacaoImpacto(escolha, opcao);
 			case ContinuacaoDecisao.ContinuacaoCombateEvitarAbordagem escolha ->
 				executarCombateEvitarAbordagem(escolha, opcao);
+			case ContinuacaoDecisao.ContinuacaoCombateAjusteSucessosNavegacao escolha ->
+				executarCombateAjusteSucessosNavegacao(escolha, opcao);
 		}
 	}
 
@@ -8514,6 +8519,95 @@ public final class Partida {
 					gloria.efeitoCodigo(), detalhe, extra));
 			registrarEventoCombate(escolha.alvoId(), "COMBATE_ABORDAGEM_CANCELADA", detalhe);
 			registrarMensagemPrivada(escolha.alvoId(), detalhe);
+		}
+		continuarCombate();
+	}
+
+	/**
+	 * Executa o ajuste de sucessos escolhido na disputa de Navegação com fuga:
+	 * valida a carta e a capacidade {@link EfeitoAjusteSucessosNavegacao}, aplica
+	 * o ajuste na máquina antes da resolução (adiciona 1 sucesso próprio ou
+	 * remove 1 do oponente), consome a carta e registra resolução, evento público
+	 * e mensagem privada com os sucessos antes/depois. A resolução da rodada
+	 * ocorre uma única vez com os sucessos ajustados.
+	 */
+	private void executarCombateAjusteSucessosNavegacao(
+			ContinuacaoDecisao.ContinuacaoCombateAjusteSucessosNavegacao escolha, String opcao) {
+		if (opcao != null && !opcao.isBlank() && !OPCAO_NAO_USAR.equals(opcao)) {
+			String[] partes = opcao.split("@", 2);
+			if (partes.length != 2) {
+				throw new RegraJogoException(RegraJogoException.DECISAO_INVALIDA,
+						"Opção de ajuste de sucessos inválida: " + opcao);
+			}
+			String cartaId = partes[0];
+			EfeitoAjusteSucessosNavegacao.TipoAjuste tipo;
+			try {
+				tipo = EfeitoAjusteSucessosNavegacao.TipoAjuste.valueOf(partes[1]);
+			} catch (IllegalArgumentException e) {
+				throw new RegraJogoException(RegraJogoException.DECISAO_INVALIDA,
+						"Tipo de ajuste de sucessos inválido: " + partes[1]);
+			}
+			String jogadorId = escolha.jogadorId();
+			String oponenteId = escolha.oponenteId();
+			Carta carta = preparacao == null ? null
+					: preparacao.cartasGloria(jogadorId).stream()
+							.filter(item -> item.id().equals(cartaId)).findFirst().orElse(null);
+			if (carta == null) {
+				throw ErroDominio.de(CodigoErro.CARTA_NAO_POSSIDA,
+						"Carta de glória não pertence ao jogador: " + cartaId)
+						.comContexto("carta", cartaId)
+						.paraRegraJogoException();
+			}
+			Gloria gloria = new Gloria(carta);
+			Optional<EfeitoAjusteSucessosNavegacao> capacidade = RegistroEfeitos.PADRAO.gloria()
+					.obter(gloria.efeitoCodigo(), EfeitoAjusteSucessosNavegacao.class);
+			if (capacidade.isEmpty()
+					|| !capacidade.get().podeAjustarEm(ContextoUso.COMBATE_NAVAL)
+					|| !capacidade.get().tiposAjuste().contains(tipo)) {
+				throw new RegraJogoException(RegraJogoException.DECISAO_INVALIDA,
+						"Carta não pode ajustar os sucessos desta disputa: " + cartaId);
+			}
+			Combate combate = combateNaval();
+			if (combate == null || (combate.acaoDe(combate.agressorId()) != Combate.Acao.FUGIR
+					&& combate.acaoDe(combate.defensorId()) != Combate.Acao.FUGIR)) {
+				throw new RegraJogoException(RegraJogoException.DECISAO_INVALIDA,
+						"A carta só pode ser usada após disputa de Navegação em que alguém fugiu");
+			}
+			int propriosAntes = combate.sucessosAjustados(jogadorId);
+			int oponenteAntes = combate.sucessosAjustados(oponenteId);
+			boolean adicionarProprio = tipo == EfeitoAjusteSucessosNavegacao.TipoAjuste.ADICIONAR_SUCESSO_PROPRIO;
+			if (!adicionarProprio && oponenteAntes <= 0) {
+				throw new RegraJogoException(RegraJogoException.DECISAO_INVALIDA,
+						"O oponente não possui sucessos para remover");
+			}
+			maquinaCombateNaval.ajustarSucessosNavegacao(adicionarProprio ? jogadorId : oponenteId,
+					adicionarProprio ? 1 : -1);
+			int propriosDepois = combate.sucessosAjustados(jogadorId);
+			int oponenteDepois = combate.sucessosAjustados(oponenteId);
+			preparacao.removerCartaGloria(jogadorId, cartaId)
+					.ifPresent(descartada -> descartarCartaGloria(jogadorId, descartada));
+			String nome = nomeCartaGloria(gloria);
+			String acao = adicionarProprio ? "1 sucesso próprio adicionado"
+					: "1 sucesso do oponente removido";
+			String detalhe = nome + ": " + acao + " na disputa de Navegação (sucessos: você "
+					+ propriosAntes + "→" + propriosDepois + ", oponente " + oponenteAntes + "→"
+					+ oponenteDepois + ")";
+			ObjetoJson extra = ObjetoJson.builder()
+					.put("nomeCarta", nome)
+					.put("opcao", tipo.name())
+					.put("jogador", jogadorId)
+					.put("oponente", oponenteId)
+					.put("sucessosPropiosAntes", BigDecimal.valueOf(propriosAntes))
+					.put("sucessosPropiosDepois", BigDecimal.valueOf(propriosDepois))
+					.put("sucessosOponenteAntes", BigDecimal.valueOf(oponenteAntes))
+					.put("sucessosOponenteDepois", BigDecimal.valueOf(oponenteDepois))
+					.build();
+			registrarResolucaoGloria(jogadorId, gloria,
+					new ResultadoEfeitoGloria(false, detalhe, extra));
+			estadoRumores.registrarUsoGloria(new UsoGloria(jogadorId, carta, gloria.efeitoCodigo(),
+					detalhe, extra));
+			registrarEventoCombate(jogadorId, "COMBATE_AJUSTE_SUCESSOS_GLORIA", detalhe);
+			registrarMensagemPrivada(jogadorId, detalhe);
 		}
 		continuarCombate();
 	}
@@ -9920,6 +10014,8 @@ public final class Partida {
 			case PassoCombate.PedidoDecisaoHabilidadeMudarLocal pedido -> abrirJanelaHabilidadeMudarLocal(pedido);
 			case PassoCombate.PedidoDecisaoReacaoImpacto pedido -> abrirJanelaReacaoImpacto(pedido);
 			case PassoCombate.PedidoDecisaoEvitarAbordagem pedido -> abrirJanelaEvitarAbordagem(pedido);
+			case PassoCombate.PedidoDecisaoAjusteSucessosNavegacao pedido ->
+				abrirJanelaAjusteSucessosNavegacao(pedido);
 		}
 	}
 
@@ -10179,6 +10275,82 @@ public final class Partida {
 				new ContinuacaoDecisao.ContinuacaoCombateEvitarAbordagem(pedido.abordadorId(), alvoId,
 						pedido.abordadorUsouGanchos()),
 				ValidadorDecisao.EXIGIR_OPCAO, AposResolver.NENHUM);
+	}
+
+	private void abrirJanelaAjusteSucessosNavegacao(
+			PassoCombate.PedidoDecisaoAjusteSucessosNavegacao pedido) {
+		String jogadorId = pedido.jogadorId();
+		String oponenteId = pedido.oponenteId();
+		int sucessosProprios = combateNaval().sucessosAjustados(jogadorId);
+		int sucessosOponente = combateNaval().sucessosAjustados(oponenteId);
+		List<String> opcoes = new ArrayList<>();
+		List<String> nomes = new ArrayList<>();
+		for (String cartaId : pedido.cartas()) {
+			Carta carta = preparacao == null ? null
+					: preparacao.cartasGloria(jogadorId).stream()
+							.filter(item -> item.id().equals(cartaId)).findFirst().orElse(null);
+			if (carta == null) {
+				continue;
+			}
+			Gloria gloria = new Gloria(carta);
+			Optional<EfeitoAjusteSucessosNavegacao> capacidade = RegistroEfeitos.PADRAO.gloria()
+					.obter(gloria.efeitoCodigo(), EfeitoAjusteSucessosNavegacao.class);
+			if (capacidade.isEmpty()
+					|| !capacidade.get().podeAjustarEm(ContextoUso.COMBATE_NAVAL)) {
+				continue;
+			}
+			String nome = nomeCartaGloria(gloria);
+			for (EfeitoAjusteSucessosNavegacao.TipoAjuste tipo : capacidade.get().tiposAjuste()) {
+				if (tipo == EfeitoAjusteSucessosNavegacao.TipoAjuste.REMOVER_SUCESSO_OPONENTE
+						&& sucessosOponente <= 0) {
+					continue;
+				}
+				opcoes.add(cartaId + "@" + tipo.name());
+				if (!nomes.contains(nome)) {
+					nomes.add(nome);
+				}
+			}
+		}
+		if (opcoes.isEmpty()) {
+			continuarCombate();
+			return;
+		}
+		opcoes.add(OPCAO_NAO_USAR);
+		String descricao = String.join(", ", nomes)
+				+ ": sucessos da disputa de Navegação — você (" + jogadorId + "): " + sucessosProprios
+				+ "; oponente (" + oponenteId + "): " + sucessosOponente
+				+ ". Adicionar 1 sucesso próprio ou remover 1 do oponente? "
+				+ "A carta é consumida ao confirmar e o desfecho da rodada é reavaliado.";
+		String idDecisao = DECISAO_COMBATE_AJUSTE_SUCESSOS + (proximoIdDecisao++);
+		abrirDecisaoTipada(idDecisao, jogadorId, descricao, opcoes, List.of(),
+				new ContinuacaoDecisao.ContinuacaoCombateAjusteSucessosNavegacao(jogadorId, oponenteId),
+				ValidadorDecisao.EXIGIR_OPCAO, AposResolver.NENHUM);
+	}
+
+	/**
+	 * Lista cartas em mão do jogador cuja capacidade
+	 * {@link EfeitoAjusteSucessosNavegacao} ajusta os sucessos após a disputa de
+	 * Navegação com fuga no combate naval.
+	 */
+	private List<String> cartasGloriaAjustarSucessosNavegacao(String jogadorId) {
+		if (preparacao == null || jogadorId == null || !jogadores.contains(jogadorId)
+				|| preparacao.cartasGloria(jogadorId).size() > limiteMaoGloria(jogadorId)) {
+			return List.of();
+		}
+		List<String> cartas = new ArrayList<>();
+		for (Carta carta : preparacao.cartasGloria(jogadorId)) {
+			Gloria gloria = new Gloria(carta);
+			if (!gloria.efeitoProvisorioAplicavel()
+					|| !gloria.podeSerUsadaEm(ContextoUso.COMBATE_NAVAL)) {
+				continue;
+			}
+			Optional<EfeitoAjusteSucessosNavegacao> capacidade = RegistroEfeitos.PADRAO.gloria()
+					.obter(gloria.efeitoCodigo(), EfeitoAjusteSucessosNavegacao.class);
+			if (capacidade.isPresent() && capacidade.get().podeAjustarEm(ContextoUso.COMBATE_NAVAL)) {
+				cartas.add(carta.id());
+			}
+		}
+		return cartas;
 	}
 
 	private record EvitarAbordagemDisponivel(Carta carta, Gloria gloria, EfeitoEvitarAbordagem capacidade) {
@@ -10518,6 +10690,7 @@ public final class Partida {
 		estadoCombateNaval.limparProtecoesInicioCombate();
 		estadoCombateNaval.limparGanchosDaRodada();
 		estadoCombateNaval.limparDecisaoAbordagem();
+		estadoCombateNaval.limparAjusteSucessosOportunidades();
 		maquinaCombateNaval.encerrarEtapa();
 		Runnable continuacao = aoTerminarCombate;
 		aoTerminarCombate = null;
@@ -12947,6 +13120,11 @@ public final class Partida {
 		@Override
 		public List<String> cartasGloriaRerrolarNavegacao(String jogadorId) {
 			return partida.cartasGloriaRerrolarNavegacao(jogadorId, ContextoUso.COMBATE_NAVAL);
+		}
+
+		@Override
+		public List<String> cartasGloriaAjustarSucessosNavegacao(String jogadorId) {
+			return partida.cartasGloriaAjustarSucessosNavegacao(jogadorId);
 		}
 
 		@Override

@@ -50,6 +50,7 @@ public final class MaquinaCombateNaval {
 		estado.armasOportunidades().clear();
 		estado.ganchosOportunidades().clear();
 		estado.gloriaNavegacaoOportunidades().clear();
+		estado.limparAjusteSucessosOportunidades();
 		estado.limparProtecoesInicioCombate();
 		estado.definirEtapaCombate(EtapaCombate.DECLARACAO);
 		estado.definirAposFilaImpactos(null);
@@ -121,6 +122,14 @@ public final class MaquinaCombateNaval {
 				}
 				case GANCHOS -> {
 					Optional<PassoCombate> passo = processarProximoGancho();
+					if (passo.isPresent()) {
+						return passo;
+					}
+					prepararOportunidadesAjusteSucessosNavegacao();
+					estado.definirEtapaCombate(EtapaCombate.AJUSTE_SUCESSOS_NAVEGACAO);
+				}
+				case AJUSTE_SUCESSOS_NAVEGACAO -> {
+					Optional<PassoCombate> passo = processarAjusteSucessosNavegacao();
 					if (passo.isPresent()) {
 						return passo;
 					}
@@ -224,6 +233,19 @@ public final class MaquinaCombateNaval {
 		estado.definirIndiceImpactoAtual(0);
 		estado.definirAposFilaImpactos(EtapaCombate.PUAS);
 		estado.definirEtapaCombate(EtapaCombate.IMPACTOS);
+	}
+
+	/**
+	 * Ajusta os sucessos do teste de Navegação de um participante na disputa
+	 * corrente (ex.: Rajada de vento adiciona 1 sucesso próprio ou remove 1 do
+	 * oponente) antes da resolução da rodada.
+	 */
+	public void ajustarSucessosNavegacao(String participanteId, int delta) {
+		Combate combate = estado.combateAtual();
+		if (combate == null) {
+			throw new IllegalStateException("Nenhum combate naval ativo");
+		}
+		combate.ajustarSucessos(participanteId, delta);
 	}
 
 	public void reenfileirarGloriaNavegacao(String jogadorId) {
@@ -389,6 +411,42 @@ public final class MaquinaCombateNaval {
 				continue;
 			}
 			return Optional.of(new PassoCombate.PedidoDecisaoGloriaNavegacao(jogadorId, opcoes));
+		}
+		return Optional.empty();
+	}
+
+	/**
+	 * Prepara a fila de jogadores que podem ajustar sucessos da disputa de
+	 * Navegação nesta rodada: apenas quando alguém declarou fuga e o jogador
+	 * possui carta em mão com a capacidade correspondente.
+	 */
+	private void prepararOportunidadesAjusteSucessosNavegacao() {
+		Combate combate = estado.combateAtual();
+		estado.limparAjusteSucessosOportunidades();
+		if (combate.acaoDe(combate.agressorId()) != Combate.Acao.FUGIR
+				&& combate.acaoDe(combate.defensorId()) != Combate.Acao.FUGIR) {
+			return;
+		}
+		for (String participante : List.of(combate.agressorId(), combate.defensorId())) {
+			if (!ambiente.ehJogador(participante)) {
+				continue;
+			}
+			if (!ambiente.cartasGloriaAjustarSucessosNavegacao(participante).isEmpty()) {
+				estado.ajusteSucessosOportunidades().add(participante);
+			}
+		}
+	}
+
+	private Optional<PassoCombate> processarAjusteSucessosNavegacao() {
+		Combate combate = estado.combateAtual();
+		while (!estado.ajusteSucessosOportunidades().isEmpty()) {
+			String jogadorId = estado.ajusteSucessosOportunidades().remove(0);
+			List<String> cartas = ambiente.cartasGloriaAjustarSucessosNavegacao(jogadorId);
+			if (cartas.isEmpty()) {
+				continue;
+			}
+			return Optional.of(new PassoCombate.PedidoDecisaoAjusteSucessosNavegacao(jogadorId,
+					combate.oponenteDe(jogadorId), cartas));
 		}
 		return Optional.empty();
 	}
@@ -687,6 +745,7 @@ public final class MaquinaCombateNaval {
 		estado.puasOportunidades().clear();
 		estado.armasOportunidades().clear();
 		estado.ganchosOportunidades().clear();
+		estado.limparAjusteSucessosOportunidades();
 		estado.limparGanchosDaRodada();
 		estado.limparDecisaoAbordagem();
 		estado.impactosPendentesCombate().clear();

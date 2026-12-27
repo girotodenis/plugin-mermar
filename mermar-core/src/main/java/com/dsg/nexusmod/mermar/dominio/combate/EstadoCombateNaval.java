@@ -37,6 +37,7 @@ public final class EstadoCombateNaval {
 	private final List<ArmaOportunidadeCombate> armasOportunidades = new ArrayList<>();
 	private final List<String> ganchosOportunidades = new ArrayList<>();
 	private final List<String> gloriaNavegacaoOportunidades = new ArrayList<>();
+	private final List<String> ajusteSucessosOportunidades = new ArrayList<>();
 	private final Map<String, ProtecaoInicioCombate> protecoesInicioCombate = new LinkedHashMap<>();
 	private final Set<String> inicioCombateDecididos = new LinkedHashSet<>();
 	private boolean posCombateProcessado;
@@ -216,6 +217,15 @@ public final class EstadoCombateNaval {
 
 	public List<String> gloriaNavegacaoOportunidades() {
 		return gloriaNavegacaoOportunidades;
+	}
+
+	/** Jogadores que ainda podem ajustar sucessos após a disputa de Navegação. */
+	public List<String> ajusteSucessosOportunidades() {
+		return ajusteSucessosOportunidades;
+	}
+
+	public void limparAjusteSucessosOportunidades() {
+		ajusteSucessosOportunidades.clear();
 	}
 
 	public boolean posCombateProcessado() {

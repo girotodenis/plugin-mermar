@@ -866,6 +866,7 @@ final class TelaCombate extends JPanel implements Notificavel {
 		case "COMBATE_INICIO" -> "Combate iniciado";
 		case "COMBATE_INICIO_GLORIA" -> "Carta de glória no início do combate";
 		case "COMBATE_REACAO_GLORIA" -> "Carta de glória em reação ao impacto";
+		case "COMBATE_AJUSTE_SUCESSOS_GLORIA" -> "Carta de glória na disputa de Navegação";
 		case "COMBATE_ABORDAGEM_CANCELADA" -> "Abordagem cancelada";
 		case "COMBATE_ABORDAGEM_GANCHOS" -> "Abordagem protegida por Ganchos";
 		case "COMBATE_DECLARACAO" -> "Ações declaradas";
@@ -1279,6 +1280,16 @@ final class TelaCombate extends JPanel implements Notificavel {
 		if (decisaoEvitarAbordagem() && opcao.startsWith("CARTA-GLORIA-")) {
 			return "USAR " + nomeCartaGloriaDecisao(opcao).toUpperCase(Locale.ROOT);
 		}
+		if (decisaoAjusteSucessos() && opcao.startsWith("CARTA-GLORIA-")) {
+			String nome = nomeCartaGloriaDecisao(opcao).toUpperCase(Locale.ROOT);
+			if (opcao.endsWith("@ADICIONAR_SUCESSO_PROPRIO")) {
+				return "USAR " + nome + " — +1 SUCESSO PRÓPRIO";
+			}
+			if (opcao.endsWith("@REMOVER_SUCESSO_OPONENTE")) {
+				return "USAR " + nome + " — −1 SUCESSO DO OPONENTE";
+			}
+			return "USAR " + nome;
+		}
 		if ("ATIRAR".equals(opcao)) {
 			return "ATIRAR";
 		}
@@ -1341,6 +1352,15 @@ final class TelaCombate extends JPanel implements Notificavel {
 		if (decisaoEvitarAbordagem() && Partida.OPCAO_NAO_USAR.equals(opcao)) {
 			return "Aceita a abordagem e inicia o combate de tripulação";
 		}
+		if (decisaoAjusteSucessos() && opcao.endsWith("@ADICIONAR_SUCESSO_PROPRIO")) {
+			return "Adiciona 1 sucesso ao seu teste de Navegação na disputa";
+		}
+		if (decisaoAjusteSucessos() && opcao.endsWith("@REMOVER_SUCESSO_OPONENTE")) {
+			return "Remove 1 sucesso do teste de Navegação do oponente";
+		}
+		if (decisaoAjusteSucessos() && Partida.OPCAO_NAO_USAR.equals(opcao)) {
+			return "Mantém o resultado original da disputa de Navegação";
+		}
 		if ("ATIRAR".equals(opcao)) {
 			return "Causa impactos pelos sucessos de Navegação; o alvo rola a localização";
 		}
@@ -1400,6 +1420,10 @@ final class TelaCombate extends JPanel implements Notificavel {
 
 	private boolean decisaoEvitarAbordagem() {
 		return decisaoId.startsWith(Partida.DECISAO_COMBATE_EVITAR_ABORDAGEM);
+	}
+
+	private boolean decisaoAjusteSucessos() {
+		return decisaoId.startsWith(Partida.DECISAO_COMBATE_AJUSTE_SUCESSOS);
 	}
 
 	private String nomeCartaGloriaDecisao(String opcao) {

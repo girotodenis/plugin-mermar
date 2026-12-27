@@ -339,6 +339,12 @@ final class AjudaContextual {
 					• A reação é oferecida ao alvo da abordagem; se o abordador usou Ganchos na tentativa, a opção não é oferecida e o combate de tripulação ocorre normalmente.
 					• Confirmar o uso consome a carta e registra a abordagem cancelada no registro do combate; recusar inicia o combate de tripulação.""";
 		}
+		if (id.startsWith("COMBATE_AJUSTE_SUCESSOS_")) {
+			return """
+					• Reação de carta à disputa de Navegação: Rajada de vento é oferecida ao dono da carta quando alguém declarou fugir na rodada.
+					• Escolha adicionar 1 sucesso próprio ou remover 1 sucesso do oponente; a disputa é reavaliada e o desfecho (fuga bem-sucedida/bloqueada ou disputa normal) pode mudar.
+					• Confirmar o uso consome a carta e registra os sucessos antes/depois no registro do combate; recusar mantém o resultado original.""";
+		}
 		if (id.startsWith("COMBATE_")) {
 			return """
 					• Combate naval: escolha uma das opções legais da rodada/fase (atirar, abordar, fugir, puas, ganchos, habilidade, local do impacto, arma especial etc.).
@@ -575,6 +581,7 @@ final class AjudaContextual {
 				• No início do combate, antes da primeira rodada, cartas como Neblina oferecem escolher a ação de combate a proteger; enquanto ativa, armas de longo alcance contra você são bloqueadas.
 				• Ao receber impacto de canhão, Tiro frouxo oferece cancelar o impacto e aplicá-lo ao atacante no mesmo local; o atacante com Canhões giratórios impede a reação.
 				• Se o oponente obtiver sucesso em abordar, Evitar abordagem oferece cancelar a abordagem e manter o combate naval; se o abordador usou Ganchos, a carta não é oferecida e o combate de tripulação ocorre.
+				• Depois da disputa de Navegação em que alguém declarou fugir, Rajada de vento oferece adicionar 1 sucesso próprio ou remover 1 do oponente, reavaliando fuga bem-sucedida/bloqueada; a carta é consumida ao confirmar.
 				• Se tiver Rerrolar navegação, escolha a carta e o teste próprio ou do adversário; selecione os dados e confirme. Sem seleção, todos são repetidos.
 				• Rerrolar canhão repete todo o teste de quem escolheu atirar.
 				• O resultado dos testes é aplicado aos locais de impacto (casco, mastros, canhões, carga e tripulação).
@@ -592,6 +599,7 @@ final class AjudaContextual {
 				• Presa fácil rola 1 dado por recompensa existente (até 5) e permite ignorar um ícone de impacto por sucesso; a janela mostra os dados e sucessos e você escolhe os ícones. Sem recompensas ou sucessos, o ataque segue normal.
 				• Tiro frouxo cancela um ícone de impacto na janela de ícones do ataque mercante.
 				• Evitar abordagem cancela um ícone de fuga na janela de ícones do ataque mercante.
+				• Rajada de vento cancela um ícone de fuga na janela de ícones do ataque mercante.
 				• Resolva as decisões na ordem (atacar/desistir, arma especial, operações de carga) até o desfecho.
 				• Vitória ou desistência voltam ao tabuleiro; derrota mantém o relatório inline até você confirmar.""");
 	}

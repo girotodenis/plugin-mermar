@@ -96,6 +96,12 @@ final class RotulosMapa {
 				if ("CANCELAR".equals(alvo)) {
 					return base + " — CANCELAR IMPACTO";
 				}
+				if ("ADICIONAR_SUCESSO_PROPRIO".equals(alvo)) {
+					return base + " — +1 SUCESSO PRÓPRIO";
+				}
+				if ("REMOVER_SUCESSO_OPONENTE".equals(alvo)) {
+					return base + " — REMOVER 1 SUCESSO DO OPONENTE";
+				}
 				if (alvo.contains(",")) {
 					return base + " — IGNORAR IMPACTOS EM " + rotuloLocais(alvo);
 				}

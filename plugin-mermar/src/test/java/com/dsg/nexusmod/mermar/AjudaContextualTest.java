@@ -105,6 +105,29 @@ class AjudaContextualTest {
 	}
 
 	@Test
+	void decisaoDeRajadaDeVentoExplicaSucessosEFuga() {
+		AjudaContextual.Contexto c = new AjudaContextual.Contexto(false, false, false,
+				AjudaContextual.Tela.TABULEIRO, null, true,
+				com.dsg.nexusmod.mermar.dominio.Partida.DECISAO_COMBATE_AJUSTE_SUCESSOS + "1",
+				"Rajada de vento: sucessos da disputa de Navegação — você (J2): 2; oponente (J1): 1.",
+				false, "", true, true, 3, AjudaContextual.EstadoPorto.mar("Z01"), "J2");
+		AjudaContextual.Conteudo conteudo = AjudaContextual.para(c);
+		assertTrue(conteudo.regra().contains("Rajada de vento"), conteudo.regra());
+		assertTrue(conteudo.regra().contains("sucesso"), conteudo.regra());
+		assertTrue(conteudo.regra().contains("fuga"), conteudo.regra());
+
+		AjudaContextual.Conteudo combate = AjudaContextual.para(contexto(AjudaContextual.Tela.COMBATE,
+				AjudaContextual.EstadoPreparacao.nenhuma(), AjudaContextual.EstadoPorto.mar("Z01")));
+		assertTrue(combate.regra().contains("Rajada de vento"), combate.regra());
+
+		AjudaContextual.Conteudo mercante = AjudaContextual.para(contexto(
+				AjudaContextual.Tela.ATAQUE_MERCANTE, AjudaContextual.EstadoPreparacao.nenhuma(),
+				AjudaContextual.EstadoPorto.mar("Z01")));
+		assertTrue(mercante.regra().contains("Rajada de vento"), mercante.regra());
+		assertTrue(mercante.regra().contains("ícone de fuga"), mercante.regra());
+	}
+
+	@Test
 	void decisaoReativaDeGloriaExplicaDialogoERecusa() {
 		AjudaContextual.Contexto c = new AjudaContextual.Contexto(false, false, false,
 				AjudaContextual.Tela.TABULEIRO, null, true, "GLORIA_REATIVA_3",

@@ -46,7 +46,8 @@ public sealed interface ContinuacaoDecisao
 		ContinuacaoDecisao.ContinuacaoCombateCascoReforcado,
 		ContinuacaoDecisao.ContinuacaoCombateHabilidadeMudarLocal,
 		ContinuacaoDecisao.ContinuacaoCombateReacaoImpacto,
-		ContinuacaoDecisao.ContinuacaoCombateEvitarAbordagem {
+		ContinuacaoDecisao.ContinuacaoCombateEvitarAbordagem,
+		ContinuacaoDecisao.ContinuacaoCombateAjusteSucessosNavegacao {
 
 	/** Sem continuação após a resolução da decisão. */
 	record Nenhuma() implements ContinuacaoDecisao {
@@ -440,6 +441,21 @@ public sealed interface ContinuacaoDecisao
 		public ContinuacaoCombateEvitarAbordagem {
 			Objects.requireNonNull(abordadorId, "abordador é obrigatório");
 			Objects.requireNonNull(alvoId, "alvo é obrigatório");
+		}
+	}
+
+	/**
+	 * Continua a decisão de ajuste de sucessos após a disputa de Navegação em que
+	 * alguém declarou fuga. A opção escolhida é a carta no formato
+	 * {@code CARTA@ADICIONAR_SUCESSO_PROPRIO} ou
+	 * {@code CARTA@REMOVER_SUCESSO_OPONENTE}, além de {@code NAO_USAR}.
+	 */
+	record ContinuacaoCombateAjusteSucessosNavegacao(String jogadorId, String oponenteId)
+			implements ContinuacaoDecisao {
+
+		public ContinuacaoCombateAjusteSucessosNavegacao {
+			Objects.requireNonNull(jogadorId, "jogador é obrigatório");
+			Objects.requireNonNull(oponenteId, "oponente é obrigatório");
 		}
 	}
 

@@ -23,6 +23,14 @@ public interface AcoesCombateGlobal {
 
 	List<String> cartasGloriaRerrolarNavegacao(String jogadorId);
 
+	/**
+	 * Lista as cartas em mão do jogador com capacidade de ajustar os sucessos da
+	 * disputa de Navegação (ex.: Rajada de vento).
+	 */
+	default List<String> cartasGloriaAjustarSucessosNavegacao(String jogadorId) {
+		return List.of();
+	}
+
 	/** Indica se o jogador pode rerrolar Navegação com especialista nesta batalha. */
 	default boolean podeRerrolarNavegacaoEspecialista(String jogadorId) {
 		return false;

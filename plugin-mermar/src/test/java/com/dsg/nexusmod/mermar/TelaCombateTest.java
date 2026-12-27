@@ -492,6 +492,63 @@ class TelaCombateTest {
 	}
 
 	@Test
+	void decisaoDeRajadaDeVentoExibeSucessosOpcoesERegistro() throws Exception {
+		List<EventoJogo> enviados = Collections.synchronizedList(new ArrayList<>());
+		TelaCombate tela = tela(enviados, new ArrayList<>());
+		String adicionar = "CARTA-GLORIA-34@ADICIONAR_SUCESSO_PROPRIO";
+		String remover = "CARTA-GLORIA-34@REMOVER_SUCESSO_OPONENTE";
+		JsonObject base = comDescricaoDecisao(payload("DEFENSOR", true, false,
+				Partida.DECISAO_COMBATE_AJUSTE_SUCESSOS + "1",
+				List.of(adicionar, remover, Partida.OPCAO_NAO_USAR),
+				List.of(), "J2", "", testeComDados()),
+				"Rajada de vento: sucessos da disputa de Navegação — você (J2): 2; oponente (J1): 1. "
+						+ "Adicionar 1 sucesso próprio ou remover 1 do oponente?");
+		JsonObject comRegistro = comEventos(base,
+				evento("COMBATE_INICIO", "Combate naval entre J1 (agressor) e J2 (defensor)"),
+				evento("COMBATE_AJUSTE_SUCESSOS_GLORIA",
+						"Rajada de vento: 1 sucesso do oponente removido na disputa de Navegação "
+								+ "(sucessos: você 2→2, oponente 1→0)"));
+		tela.iniciar(ModelosTeste.visao(comRegistro));
+
+		assertEquals(Partida.DECISAO_COMBATE_AJUSTE_SUCESSOS + "1", tela.decisaoIdAtual());
+		assertTrue(tela.opcoes().containsAll(List.of(adicionar, remover, Partida.OPCAO_NAO_USAR)),
+				tela.opcoes().toString());
+		assertTrue(tela.textoDecisao().contains("Rajada de vento"), tela.textoDecisao());
+		assertTrue(tela.textoDecisao().contains("você (J2): 2"), tela.textoDecisao());
+		assertTrue(tela.textoDecisao().contains("oponente (J1): 1"), tela.textoDecisao());
+		tela.selecionarOpcao(remover);
+		assertTrue(tela.botaoPrincipal().getText().contains("RAJADA DE VENTO"),
+				tela.botaoPrincipal().getText());
+		assertTrue(tela.botaoPrincipal().getText().contains("OPONENTE"),
+				tela.botaoPrincipal().getText());
+		tela.confirmar();
+		esperar(() -> !enviados.isEmpty());
+		EventoJogo comando = enviados.get(0);
+		assertEquals(Partida.DECISAO_COMBATE_AJUSTE_SUCESSOS + "1",
+				comando.getString("decisaoId").orElse(""));
+		assertEquals(remover, comando.getString("opcao").orElse(""));
+		assertTrue(tela.eventosRegistro().stream()
+				.anyMatch(texto -> texto.contains("Rajada de vento") && texto.contains("1→0")),
+				tela.eventosRegistro().toString());
+		pintar(tela, 1080, 757);
+	}
+
+	@Test
+	void rotulosDeOpcoesDaRajadaDeVentoUsamNomeDaCarta() {
+		Catalogo catalogo = CatalogoXml.carregar();
+		String adicionar = RotulosMapa.rotuloOpcaoDecisao(catalogo,
+				"CARTA-GLORIA-34@ADICIONAR_SUCESSO_PROPRIO");
+		String remover = RotulosMapa.rotuloOpcaoDecisao(catalogo,
+				"CARTA-GLORIA-34@REMOVER_SUCESSO_OPONENTE");
+		assertTrue(adicionar.contains("RAJADA DE VENTO"), adicionar);
+		assertTrue(adicionar.contains("+1 SUCESSO PRÓPRIO"), adicionar);
+		assertTrue(remover.contains("RAJADA DE VENTO"), remover);
+		assertTrue(remover.contains("REMOVER 1 SUCESSO DO OPONENTE"), remover);
+		assertFalse(adicionar.contains("CARTA-GLORIA"), adicionar);
+		assertFalse(remover.contains("CARTA-GLORIA"), remover);
+	}
+
+	@Test
 	void decisaoDeLocalUsaRotuloDoLocalEAtualizaAoProximoPasso() throws Exception {
 		List<EventoJogo> enviados = Collections.synchronizedList(new ArrayList<>());
 		TelaCombate tela = tela(enviados, new ArrayList<>());

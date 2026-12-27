@@ -67,4 +67,14 @@ public sealed interface PassoCombate {
 	record PedidoDecisaoEvitarAbordagem(String abordadorId, String alvoId, boolean abordadorUsouGanchos)
 			implements PassoCombate {
 	}
+
+	/**
+	 * Pedido de decisão de ajuste de sucessos após a disputa de Navegação em que
+	 * alguém declarou fuga (ex.: Rajada de vento). O anfitrião consulta as cartas
+	 * informadas, monta as opções {@code CARTA@TIPO} e {@code NAO_USAR},
+	 * revalida a carta e aplica o ajuste antes da resolução da rodada.
+	 */
+	record PedidoDecisaoAjusteSucessosNavegacao(String jogadorId, String oponenteId, List<String> cartas)
+			implements PassoCombate {
+	}
 }

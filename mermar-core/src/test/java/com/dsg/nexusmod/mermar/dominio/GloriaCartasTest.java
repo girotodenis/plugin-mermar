@@ -598,12 +598,17 @@ class GloriaCartasTest {
 	}
 
 	@Test
-	void carta34RajadaDeVentoAdicionaSucesso() {
+	void carta34RajadaDeVentoRejeitaUsoDiretoNoCombate() {
 		Partida partida = partidaOficial();
 		partida.rodada();
 		partida.definirContextoUso(ContextoUso.COMBATE_NAVAL);
-		Partida.ResultadoComando usou = usar(partida, "CARTA-GLORIA-34");
-		assertEquals(1, usou.resultado().getNumber("sucessoAdicionado").orElseThrow().intValue());
+		adicionarCarta(partida, "CARTA-GLORIA-34");
+		RegraJogoException erro = assertThrows(RegraJogoException.class,
+				() -> enviar(partida, J1, usarCarta("CARTA-GLORIA-34")));
+		assertEquals(RegraJogoException.JANELA_INVALIDA, erro.codigo());
+		assertTrue(partida.preparacao().cartasGloria(J1).stream()
+				.anyMatch(carta -> carta.id().equals("CARTA-GLORIA-34")),
+				"carta não é consumida na rejeição");
 	}
 
 	@Test
