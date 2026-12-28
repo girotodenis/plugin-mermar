@@ -144,6 +144,7 @@ final class AjudaContextual {
 			• Rastrear: só no mar e custa 1 ação; escolha outro jogador no mar da zona, um NPC da zona ou a ficha de mercador presente. O resultado depende do teste de Rastrear; cada alvo só pode ser rastreado uma vez por turno. Sucesso contra mercador abre o ataque mercante.
 			• Exploração hábil: depois de falhar em um teste de Rastrear, a carta permite considerar que a rolagem teve 1 sucesso, consumindo a carta e seguindo o encontro; recusar mantém a carta e a falha.
 			• Grande escapada: ao ser encontrado por um Rastrear (de jogador ou NPC hostil), a carta permite fugir antes do combate; no ataque mercante, descarta as cartas compradas e encerra o ataque.
+			• Suborno no mar: antes de combater um NPC hostil (encontro por movimento, início de turno ou Rastrear), a carta permite pagar 5 ouros para evitar a batalha; confirmar descarta a carta e cancela o combate sem recompensa nem glória extra, com o NPC permanecendo na zona; recusar mantém a carta e o combate ocorre.
 			• Investigar rumor (mar): só na zona do rumor ativo quando o rumor pede RASTREAR.
 			• Com Clemência ativa, use o ícone junto à recompensa de nível 1 para confirmar o pagamento de 5 ouros e obter perdão de uma nação.
 			• Passar encerra seu turno e só fica disponível após usar todas as 3 ações (0 restantes), exceto no modo teste. As demais ações (usar carta de glória, enterrar ouro, declarar vitória, aposentar) ficam na aba Turno.""";
@@ -416,6 +417,12 @@ final class AjudaContextual {
 					• O diálogo mostra quem encontrou o jogador e a opção de fugir antes do combate; confirmar consome a carta, evita o combate e o rastreador perde o encontro, com o jogador permanecendo na zona (a fuga não gera recompensa).
 					• Recusar mantém a carta na mão e o combate ocorre normalmente; a ação de Rastrear já gasta permanece gasta. A decisão não avança sozinha.""";
 		}
+		if (id.startsWith(com.dsg.nexusmod.mermar.dominio.Partida.DECISAO_GLORIA_SUBORNO)) {
+			return """
+					• Suborno no mar: antes de combater um NPC hostil (encontro por movimento, início de turno ou Rastrear), o dono da carta pode pagar 5 ouros para evitar a batalha.
+					• Confirmar debita 5 ouros, descarta a carta e cancela o combate sem recompensa nem glória extra; o NPC permanece na zona.
+					• Sem 5 ouros a opção da carta aparece indisponível com o motivo. Recusar mantém a carta na mão e o combate ocorre normalmente. Ataque mercante não é NPC e não dispara a oferta.""";
+		}
 		if (id.startsWith("MERCANTE_")) {
 			return """
 					• Ataque mercante: o encontro acontece após um Rastrear bem-sucedido contra a ficha de mercador.
@@ -681,6 +688,7 @@ final class AjudaContextual {
 				• Vítima de influência: quando outro jogador derrota um navio naval NPC, o dono da carta pode atribuir +1 nível de recompensa da nação da embarcação ao vencedor; recusar mantém a carta e confirmar consome a carta.
 				• Exploração hábil: depois de falhar em um teste de Rastrear contra um alvo, a carta permite considerar a rolagem com 1 sucesso e seguir o encontro; recusar mantém a carta e a falha.
 				• Grande escapada: ao ser encontrado por Rastrear (de jogador ou NPC hostil), a carta permite fugir antes do combate, consumindo a carta e mantendo o jogador na zona; recusar mantém a carta e o combate.
+				• Suborno no mar: no encontro com NPC hostil (por movimento, início de turno ou Rastrear), antes de abrir o combate a carta permite pagar 5 ouros para evitar a batalha, consumindo a carta e mantendo o NPC na zona; recusar mantém a carta e o combate ocorre.
 				• Se o oponente obtiver sucesso em abordar, Evitar abordagem oferece cancelar a abordagem e manter o combate naval; se o abordador usou Ganchos, a carta não é oferecida e o combate de tripulação ocorre.
 				• Depois da disputa de Navegação em que alguém declarou fugir, Rajada de vento oferece adicionar 1 sucesso próprio ou remover 1 do oponente, reavaliando fuga bem-sucedida/bloqueada; a carta é consumida ao confirmar.
 				• Se tiver Rerrolar navegação, escolha a carta e o teste próprio ou do adversário; selecione os dados e confirme. Sem seleção, todos são repetidos.
@@ -815,6 +823,7 @@ final class AjudaContextual {
 			• Se o teste de Rastrear falhar contra um mercador, uma tela de feedback mostra a perícia testada, os dados rolados e a falha; clique em Prosseguir para continuar.
 			• Exploração hábil: depois de falhar em um teste de Rastrear, a carta permite considerar que a rolagem teve 1 sucesso, consumindo a carta e seguindo o encontro; recusar mantém a carta e a falha.
 			• Grande escapada: ao ser encontrado por um Rastrear (de jogador ou NPC hostil), a carta permite fugir antes do combate; no ataque mercante, descarta as cartas compradas e encerra o ataque.
+			• Suborno no mar: antes de combater um NPC hostil (encontro por movimento, início de turno ou Rastrear), a carta permite pagar 5 ouros para evitar a batalha; o NPC permanece na zona e a carta é descartada. O ataque mercante não é NPC e não dispara a oferta.
 			• Você não pode rastrear o mesmo alvo duas vezes no mesmo turno; pode rastrear outros alvos na mesma zona ou se mover e rastrear se ainda tiver ações.""";
 
 	private static Conteudo rastrearMenu() {
@@ -836,6 +845,7 @@ final class AjudaContextual {
 				"Clique no NPC para tentar rastreá-lo na sua Zona Marítima; o rastreamento gasta 1 ação e, se bem-sucedido, inicia uma batalha.",
 				REGRA_RASTREAR + "\n" + """
 						• NPCs hostis irão imediatamente "rastrear" um jogador alvo se o jogador se mover para uma Zona Marítima de um NPC hostil (inclusive do porto para o mar) ou iniciar o turno na mesma Zona Marítima que um NPC hostil.
+						• Suborno no mar: antes de combater um NPC hostil (encontro por movimento, início de turno ou Rastrear), o dono da carta pode pagar 5 ouros para evitar a batalha; o NPC permanece na zona e a carta é descartada. O ataque mercante não é NPC e não dispara a oferta.
 						• Se o NPC tiver sucesso em seu teste de Rastrear, uma batalha se inicia; se o NPC sobreviver, todo dano sofrido será reparado para sua próxima batalha.""");
 	}
 

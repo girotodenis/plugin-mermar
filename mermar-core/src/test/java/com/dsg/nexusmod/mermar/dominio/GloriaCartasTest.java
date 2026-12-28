@@ -724,13 +724,25 @@ class GloriaCartasTest {
 	}
 
 	@Test
-	void carta42SubornoNoMarPagaCincoOuros() {
+	void carta42SubornoNoMarRejeitaUsoDiretoForaDaJanela() {
 		Partida partida = partidaOficial();
 		partida.rodada();
 		definirOuro(partida, J1, 10);
-		Partida.ResultadoComando usou = usar(partida, "CARTA-GLORIA-42");
-		assertTrue(usou.resultado().getBoolean("batalhaEvitada").orElse(false));
-		assertEquals(5, partida.ouro(J1));
+		adicionarCarta(partida, "CARTA-GLORIA-42");
+
+		RegraJogoException semJanela = assertThrows(RegraJogoException.class,
+				() -> enviar(partida, J1, usarCarta("CARTA-GLORIA-42")));
+		assertEquals(RegraJogoException.JANELA_INVALIDA, semJanela.codigo());
+		assertTrue(semJanela.getMessage().contains("Suborno no mar"), semJanela.getMessage());
+
+		partida.definirContextoUso(ContextoUso.COMBATE_NAVAL);
+		RegraJogoException emCombate = assertThrows(RegraJogoException.class,
+				() -> enviar(partida, J1, usarCarta("CARTA-GLORIA-42")));
+		assertEquals(RegraJogoException.JANELA_INVALIDA, emCombate.codigo());
+		assertTrue(emCombate.getMessage().contains("antes do combate"), emCombate.getMessage());
+		assertEquals(10, partida.ouro(J1), "uso direto rejeitado não gasta ouro");
+		assertTrue(partida.preparacao().cartasGloria(J1).stream()
+				.anyMatch(carta -> carta.id().equals("CARTA-GLORIA-42")), "carta deve permanecer na mão");
 	}
 
 	@Test

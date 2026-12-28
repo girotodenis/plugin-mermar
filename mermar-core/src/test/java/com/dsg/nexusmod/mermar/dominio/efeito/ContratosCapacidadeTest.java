@@ -45,6 +45,8 @@ class ContratosCapacidadeTest {
 				EfeitoPosBatalha.Momento.AO_RECEBER_CARTA), diario.momentosDisponiveis());
 		assertTrue(gloria.obter(EfeitoCarta.DIARIO_DO_CAPITAO, EfeitoMovimentoNavalGloria.class).isPresent());
 		assertTrue(gloria.obter(EfeitoCarta.ESCOLTA, EfeitoEscoltaGloria.class).isPresent());
+		assertTrue(gloria.obter(EfeitoCarta.SUBORNO_NO_MAR, EfeitoSubornoNpc.class).isPresent());
+		assertEquals(5, EfeitoSubornoNpc.CUSTO);
 		assertTrue(gloria.obter(EfeitoCarta.VITIMA_DE_INFLUENCIA,
 				EfeitoRecompensaVitoriaGloria.class).isPresent());
 		EfeitoReacaoTeste reacaoExploracao = gloria

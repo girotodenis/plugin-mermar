@@ -749,4 +749,37 @@ class AjudaContextualTest {
 		assertTrue(encontro.regra().contains("não gera recompensa"), encontro.regra());
 		assertTrue(encontro.regra().contains("Recusar mantém a carta"), encontro.regra());
 	}
+
+	@Test
+	void ajudaExplicaSubornoNoMarNoMarRastreioEDecisao() {
+		AjudaContextual.Conteudo tabuleiro = AjudaContextual.para(contexto(AjudaContextual.Tela.TABULEIRO,
+				AjudaContextual.EstadoPreparacao.nenhuma(), AjudaContextual.EstadoPorto.mar("Z01")));
+		assertTrue(tabuleiro.regra().contains("Suborno no mar"), tabuleiro.regra());
+		assertTrue(tabuleiro.regra().contains("5 ouros"), tabuleiro.regra());
+		assertTrue(tabuleiro.regra().contains("NPC hostil"), tabuleiro.regra());
+		assertTrue(tabuleiro.regra().contains("permanecendo na zona"), tabuleiro.regra());
+
+		AjudaContextual.Conteudo rastrear = AjudaContextual.paraFocoMenu(
+				new AjudaContextual.FocoMenu(AjudaContextual.TopicoMenu.RASTREAR, "RASTREAR", "", true),
+				contexto(AjudaContextual.Tela.TABULEIRO, AjudaContextual.EstadoPreparacao.nenhuma(),
+						AjudaContextual.EstadoPorto.mar("Z01")));
+		assertTrue(rastrear.regra().contains("Suborno no mar"), rastrear.regra());
+		assertTrue(rastrear.regra().contains("5 ouros"), rastrear.regra());
+		assertTrue(rastrear.regra().contains("não é NPC"), rastrear.regra());
+
+		AjudaContextual.Contexto decisao = new AjudaContextual.Contexto(false, false, false,
+				AjudaContextual.Tela.TABULEIRO, null, true,
+				com.dsg.nexusmod.mermar.dominio.Partida.DECISAO_GLORIA_SUBORNO + "1",
+				"Suborno no mar: pagar 5 ouros para evitar a batalha contra o NPC hostil NPC-PI?",
+				false, "", true, true, 2, AjudaContextual.EstadoPorto.mar("Z01"), "J1");
+		AjudaContextual.Conteudo conteudo = AjudaContextual.para(decisao);
+		assertTrue(conteudo.regra().contains("Suborno no mar"), conteudo.regra());
+		assertTrue(conteudo.regra().contains("5 ouros"), conteudo.regra());
+		assertTrue(conteudo.regra().contains("NPC hostil"), conteudo.regra());
+		assertTrue(conteudo.regra().contains("recompensa"), conteudo.regra());
+		assertTrue(conteudo.regra().contains("glória extra"), conteudo.regra());
+		assertTrue(conteudo.regra().contains("permanece na zona"), conteudo.regra());
+		assertTrue(conteudo.regra().contains("Recusar mantém a carta"), conteudo.regra());
+		assertTrue(conteudo.regra().contains("indisponível"), conteudo.regra());
+	}
 }

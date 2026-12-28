@@ -52,6 +52,7 @@ import com.dsg.nexusmod.mermar.dominio.efeito.EfeitoReacaoTeste;
 import com.dsg.nexusmod.mermar.dominio.efeito.EfeitoRecompensaVitoriaGloria;
 import com.dsg.nexusmod.mermar.dominio.efeito.EfeitoReparoGloria;
 import com.dsg.nexusmod.mermar.dominio.efeito.EfeitoRecargaRapida;
+import com.dsg.nexusmod.mermar.dominio.efeito.EfeitoSubornoNpc;
 import com.dsg.nexusmod.mermar.dominio.efeito.RegistroEfeitos;
 import com.dsg.nexusmod.mermar.dominio.efeito.ResultadoEfeito;
 import com.dsg.nexusmod.mermar.dominio.efeito.ResultadoEfeitoGloria;
@@ -196,6 +197,8 @@ public final class Partida {
 	public static final String DECISAO_GLORIA_REACAO_RASTREIO = "GLORIA_REATIVA_RASTREIO_";
 	/** Decisão reativa de carta de glória para fugir antes do combate ao ser encontrado por Rastrear. */
 	public static final String DECISAO_GLORIA_FUGA_ENCONTRO = "GLORIA_FUGA_ENCONTRO_";
+	/** Prefixo da decisão de oferta do Suborno no mar antes do combate contra NPC hostil. */
+	public static final String DECISAO_GLORIA_SUBORNO = "GLORIA_SUBORNO_NPC_";
 	/** Decisão de carta de glória para encerrar o ataque mercante ativo descartando as cartas compradas. */
 	public static final String DECISAO_MERCANTE_FUGA_GLORIA = "MERCANTE_FUGA_GLORIA_";
 	/** Prefixo da decisão de cancelamento de impacto por especialista no combate naval. */
@@ -2051,6 +2054,12 @@ public final class Partida {
 	private record FugaEncontro(Carta carta, Gloria gloria, EfeitoFugaEncontro estrategia) {
 	}
 
+	private record SubornoNpc(Carta carta, Gloria gloria, EfeitoSubornoNpc estrategia) {
+	}
+
+	private record OfertaSuborno(List<String> opcoes, Map<String, String> indisponiveis, String descricao) {
+	}
+
 	private record DadoConvertido(int indice, FaceDado original, FaceDado nova) {
 	}
 
@@ -2367,6 +2376,17 @@ public final class Partida {
 				return new ResultadoAcao(detalhe, extraBuilder.build(), false);
 			}
 		}
+		if (sucesso && alvoValidado != null && alvoValidado.tipo() == TipoAlvoRastreio.NPC
+				&& (combateNaval() == null || combateNaval().encerrado())) {
+			SubornoNpc suborno = localizarSubornoNpc(jogadorId);
+			if (suborno != null) {
+				abrirDecisaoGloriaSubornoRastreio(jogadorId, alvoValidado, teste, suborno);
+				extraBuilder.put("escolhaPendente", true)
+						.put("subornoGloria", suborno.gloria().efeitoCodigo())
+						.put("cartaSuborno", suborno.carta().id());
+				return new ResultadoAcao(detalhe, extraBuilder.build(), false);
+			}
+		}
 		ObjetoJson extra = extraBuilder.build();
 		if (sucesso) {
 			iniciarEncontroRastreio(jogadorId, alvoValidado, teste);
@@ -2424,6 +2444,58 @@ public final class Partida {
 						alvoValidado == null ? null : alvoValidado.tipo().name(),
 						alvoValidado == null ? null : alvoValidado.identificador(), teste),
 				ValidadorDecisao.EXIGIR_OPCAO, AposResolver.AVANCAR_TURNO_SE_SEM_ACOES);
+	}
+
+	private SubornoNpc localizarSubornoNpc(String jogadorId) {
+		if (preparacao == null || jogadorId == null || !jogadores.contains(jogadorId)) {
+			return null;
+		}
+		List<Carta> mao = preparacao.cartasGloria(jogadorId);
+		if (mao.size() > limiteMaoGloria(jogadorId)) {
+			return null;
+		}
+		for (Carta carta : mao) {
+			Gloria gloria = new Gloria(carta);
+			if (!gloria.efeitoProvisorioAplicavel()) {
+				continue;
+			}
+			Optional<EfeitoSubornoNpc> capacidade = RegistroEfeitos.PADRAO.gloria()
+					.obter(gloria.efeitoCodigo(), EfeitoSubornoNpc.class);
+			if (capacidade.isEmpty()) {
+				continue;
+			}
+			return new SubornoNpc(carta, gloria, capacidade.get());
+		}
+		return null;
+	}
+
+	private OfertaSuborno montarOfertaSuborno(SubornoNpc suborno, String jogadorId, String npcId) {
+		String motivo = suborno.estrategia().motivoIndisponivel(new ContextoEfeitoPartida(this),
+				jogadorId, suborno.gloria());
+		List<String> opcoes = new ArrayList<>();
+		opcoes.add(OPCAO_NAO_USAR);
+		Map<String, String> indisponiveis = new LinkedHashMap<>();
+		if (motivo == null || motivo.isBlank()) {
+			opcoes.add(suborno.carta().id());
+		} else {
+			String opcaoIndisponivel = EfeitoSubornoNpc.opcaoIndisponivel(suborno.carta().id());
+			opcoes.add(opcaoIndisponivel);
+			indisponiveis.put(opcaoIndisponivel, motivo);
+		}
+		String descricao = suborno.estrategia().descricaoOferta(suborno.gloria(), npcId, motivo);
+		return new OfertaSuborno(List.copyOf(opcoes), Collections.unmodifiableMap(indisponiveis),
+				descricao);
+	}
+
+	private void abrirDecisaoGloriaSubornoRastreio(String jogadorId, AlvoRastreio alvoValidado,
+			TestePericia teste, SubornoNpc suborno) {
+		OfertaSuborno oferta = montarOfertaSuborno(suborno, jogadorId, alvoValidado.identificador());
+		String idDecisao = DECISAO_GLORIA_SUBORNO + (proximoIdDecisao++);
+		abrirDecisaoTipada(idDecisao, jogadorId, oferta.descricao(), oferta.opcoes(), List.of(),
+				new ContinuacaoDecisao.ContinuacaoGloriaSubornoRastreio(jogadorId,
+						alvoValidado.tipo().name(), alvoValidado.identificador(), teste,
+						suborno.carta().id(), suborno.gloria()),
+				ValidadorDecisao.EXIGIR_OPCAO, AposResolver.NENHUM, oferta.indisponiveis());
 	}
 
 	private boolean espiarDispensadoZona(String jogadorId, AlvoRastreio alvo) {
@@ -8883,6 +8955,10 @@ public final class Partida {
 				executarGloriaFugaRastreio(escolha, opcao);
 			case ContinuacaoDecisao.ContinuacaoGloriaFugaNpc escolha ->
 				executarGloriaFugaNpc(escolha, opcao);
+			case ContinuacaoDecisao.ContinuacaoGloriaSubornoNpc escolha ->
+				executarGloriaSubornoNpc(escolha, opcao);
+			case ContinuacaoDecisao.ContinuacaoGloriaSubornoRastreio escolha ->
+				executarGloriaSubornoRastreio(escolha, opcao);
 			case ContinuacaoDecisao.ContinuacaoMercanteFugaGloria escolha ->
 				executarMercanteFugaGloria(escolha, opcao);
 		}
@@ -9385,7 +9461,7 @@ public final class Partida {
 				.put("zona", posicao == null ? "" : posicao.zonaId())
 				.put("permaneceNaZona", true)
 				.build();
-		consumirGloriaEmFuga(jogadorId, escolha.cartaId(), gloria, detalhe, extra);
+		consumirGloriaEmCombateEvitado(jogadorId, escolha.cartaId(), gloria, detalhe, extra);
 	}
 
 	private void executarGloriaFugaNpc(ContinuacaoDecisao.ContinuacaoGloriaFugaNpc escolha, String opcao) {
@@ -9395,7 +9471,9 @@ public final class Partida {
 		String opcaoNormalizada = opcao == null ? "" : opcao.trim();
 		if (opcaoNormalizada.isEmpty() || OPCAO_NAO_USAR.equals(opcaoNormalizada)) {
 			registrarMensagemPrivada(jogadorId, nome + ": oferta recusada; carta mantida na mão");
-			iniciarEncontroNpc(jogadorId, escolha.npcId(), escolha.ordem());
+			if (!oferecerSubornoEncontroNpc(jogadorId, escolha.npcId(), escolha.ordem())) {
+				iniciarEncontroNpc(jogadorId, escolha.npcId(), escolha.ordem());
+			}
 			return;
 		}
 		if (!escolha.cartaId().equals(opcaoNormalizada)) {
@@ -9424,12 +9502,12 @@ public final class Partida {
 				.put("zona", posicao == null ? "" : posicao.zonaId())
 				.put("permaneceNaZona", true)
 				.build();
-		consumirGloriaEmFuga(jogadorId, escolha.cartaId(), gloria, detalhe, extra);
+		consumirGloriaEmCombateEvitado(jogadorId, escolha.cartaId(), gloria, detalhe, extra);
 		processarProximosEncontrosNpc();
 		avancarTurnoSeSemAcoes();
 	}
 
-	private void consumirGloriaEmFuga(String jogadorId, String cartaId, Gloria gloria, String detalhe,
+	private void consumirGloriaEmCombateEvitado(String jogadorId, String cartaId, Gloria gloria, String detalhe,
 			ObjetoJson extra) {
 		preparacao.removerCartaGloria(jogadorId, cartaId)
 				.ifPresent(descartada -> descartarCartaGloria(jogadorId, descartada));
@@ -9438,6 +9516,93 @@ public final class Partida {
 				detalhe, extra));
 		registrarEventoPublico(jogadorId, ACAO_USAR_CARTA_GLORIA, detalhe);
 		versao++;
+	}
+
+	private void executarGloriaSubornoNpc(ContinuacaoDecisao.ContinuacaoGloriaSubornoNpc escolha, String opcao) {
+		String opcaoNormalizada = opcao == null ? "" : opcao.trim();
+		if (!pagarSubornoNpc(escolha.jogadorId(), escolha.npcId(), escolha.cartaId(), escolha.gloria(),
+				opcaoNormalizada)) {
+			iniciarEncontroNpc(escolha.jogadorId(), escolha.npcId(), escolha.ordem());
+			return;
+		}
+		processarProximosEncontrosNpc();
+		avancarTurnoSeSemAcoes();
+	}
+
+	private void executarGloriaSubornoRastreio(ContinuacaoDecisao.ContinuacaoGloriaSubornoRastreio escolha,
+			String opcao) {
+		String opcaoNormalizada = opcao == null ? "" : opcao.trim();
+		if (!pagarSubornoNpc(escolha.jogadorId(), escolha.alvoValidadoIdentificador(), escolha.cartaId(),
+				escolha.gloria(), opcaoNormalizada)) {
+			AlvoRastreio alvoValidado = alvoRastreioDe(escolha.alvoValidadoTipo(),
+					escolha.alvoValidadoIdentificador());
+			iniciarEncontroRastreio(escolha.jogadorId(), alvoValidado, escolha.testeOriginal());
+			return;
+		}
+		avancarTurnoSeSemAcoes();
+	}
+
+	/**
+	 * Resolve a opção do suborno: recusa, opção indisponível ou falta de saldo
+	 * mantêm a carta e o fluxo de combate; a confirmação revalida o saldo,
+	 * debita 5 ouros, descarta a carta e registra o evento sem mover o NPC.
+	 */
+	private boolean pagarSubornoNpc(String jogadorId, String npcId, String cartaId, Gloria gloria,
+			String opcaoNormalizada) {
+		String nome = nomeCartaGloria(gloria);
+		if (opcaoNormalizada.isEmpty() || OPCAO_NAO_USAR.equals(opcaoNormalizada)) {
+			registrarMensagemPrivada(jogadorId, nome + ": oferta recusada; carta mantida na mão");
+			return false;
+		}
+		if (!cartaId.equals(opcaoNormalizada)) {
+			if (!opcaoNormalizada.startsWith(cartaId + EfeitoSubornoNpc.SEPARADOR_OPCAO)) {
+				throw new RegraJogoException(RegraJogoException.DECISAO_INVALIDA,
+						"Opção inválida para " + nome + ": " + opcaoNormalizada);
+			}
+			EfeitoSubornoNpc estrategia = RegistroEfeitos.PADRAO.gloria()
+					.obter(gloria.efeitoCodigo(), EfeitoSubornoNpc.class).orElse(null);
+			String motivo = estrategia == null ? ""
+					: estrategia.motivoIndisponivel(new ContextoEfeitoPartida(this), jogadorId, gloria);
+			String texto = motivo == null || motivo.isBlank() ? "requisitos não atendidos" : motivo;
+			registrarMensagemPrivada(jogadorId, nome + " indisponível: " + texto
+					+ "; carta mantida na mão");
+			return false;
+		}
+		if (preparacao == null || preparacao.cartasGloria(jogadorId).stream()
+				.noneMatch(carta -> carta.id().equals(cartaId))) {
+			throw new RegraJogoException(RegraJogoException.CARTA_NAO_POSSIDA,
+					"Carta de glória não pertence ao jogador: " + cartaId);
+		}
+		EfeitoSubornoNpc estrategia = RegistroEfeitos.PADRAO.gloria()
+				.obter(gloria.efeitoCodigo(), EfeitoSubornoNpc.class)
+				.orElseThrow(() -> new RegraJogoException(RegraJogoException.EFEITO_NAO_IMPLEMENTADO,
+						"Efeito de suborno contra NPC não disponível: " + gloria.efeitoCodigo()));
+		ContextoEfeitoPartida contexto = new ContextoEfeitoPartida(this);
+		Optional<EfeitoSubornoNpc.Impedimento> bloqueio = estrategia.impedimento(contexto, jogadorId,
+				gloria);
+		if (bloqueio.isPresent()) {
+			registrarMensagemPrivada(jogadorId, nome + " indisponível: " + bloqueio.get().motivo()
+					+ "; carta mantida na mão");
+			return false;
+		}
+		EfeitoSubornoNpc.Aplicacao aplicado = estrategia.ativar(contexto, jogadorId, gloria);
+		String detalhe = estrategia.detalheSuborno(gloria, jogadorId, npcId);
+		String zona = npcPorId(npcId).map(Npc::zonaId)
+				.orElseGet(() -> frota.posicao(jogadorId) == null ? ""
+						: frota.posicao(jogadorId).zonaId());
+		ObjetoJson extra = ObjetoJson.builder()
+				.put("carta", cartaId)
+				.put("efeito", gloria.efeitoCodigo())
+				.put("suborno", true)
+				.put("combateEvitado", true)
+				.put("npc", npcId)
+				.put("zona", zona)
+				.put("custo", BigDecimal.valueOf(aplicado.custo()))
+				.put("ouro", BigDecimal.valueOf(ouroDe(jogadorId)))
+				.put("permaneceNaZona", true)
+				.build();
+		consumirGloriaEmCombateEvitado(jogadorId, cartaId, gloria, detalhe, extra);
+		return true;
 	}
 
 	private AtaqueMercante ataqueMercantePorIdentidade(long identidade) {
@@ -11432,10 +11597,34 @@ public final class Partida {
 			if (oferecerFugaEncontroNpc(encontro)) {
 				return true;
 			}
+			if (oferecerSubornoEncontroNpc(encontro)) {
+				return true;
+			}
 			if (iniciarEncontroNpc(encontro)) {
 				return true;
 			}
 		}
+	}
+
+	private boolean oferecerSubornoEncontroNpc(EncontroNpcPendente encontro) {
+		return oferecerSubornoEncontroNpc(encontro.jogadorId(), encontro.npcId(), encontro.ordem());
+	}
+
+	private boolean oferecerSubornoEncontroNpc(String jogadorId, String npcId, int ordem) {
+		if (combateNaval() != null && !combateNaval().encerrado()) {
+			return false;
+		}
+		SubornoNpc suborno = localizarSubornoNpc(jogadorId);
+		if (suborno == null) {
+			return false;
+		}
+		OfertaSuborno oferta = montarOfertaSuborno(suborno, jogadorId, npcId);
+		String idDecisao = DECISAO_GLORIA_SUBORNO + (proximoIdDecisao++);
+		abrirDecisaoTipada(idDecisao, jogadorId, oferta.descricao(), oferta.opcoes(), List.of(),
+				new ContinuacaoDecisao.ContinuacaoGloriaSubornoNpc(jogadorId, npcId, ordem,
+						suborno.carta().id(), suborno.gloria()),
+				ValidadorDecisao.EXIGIR_OPCAO, AposResolver.NENHUM, oferta.indisponiveis());
+		return true;
 	}
 
 	private boolean oferecerFugaEncontroNpc(EncontroNpcPendente encontro) {

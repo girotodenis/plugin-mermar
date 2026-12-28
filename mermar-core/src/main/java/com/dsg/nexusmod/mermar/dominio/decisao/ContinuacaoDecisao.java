@@ -67,7 +67,9 @@ public sealed interface ContinuacaoDecisao
 		ContinuacaoDecisao.ContinuacaoGloriaVitimaInfluencia,
 		ContinuacaoDecisao.ContinuacaoGloriaReacaoRastreio,
 		ContinuacaoDecisao.ContinuacaoGloriaFugaRastreio,
-		ContinuacaoDecisao.ContinuacaoGloriaFugaNpc {
+		ContinuacaoDecisao.ContinuacaoGloriaFugaNpc,
+		ContinuacaoDecisao.ContinuacaoGloriaSubornoNpc,
+		ContinuacaoDecisao.ContinuacaoGloriaSubornoRastreio {
 
 	/**
 	 * Continua a janela de reparo de uma carta de glória (ex.: Salve o que
@@ -223,6 +225,41 @@ public sealed interface ContinuacaoDecisao
 			Objects.requireNonNull(npcId, "npc é obrigatório");
 			Objects.requireNonNull(cartaId, "carta é obrigatória");
 			Objects.requireNonNull(gloria, "glória é obrigatória");
+		}
+	}
+
+	/**
+	 * Continua a oferta de suborno de uma carta de glória antes do combate
+	 * contra um NPC hostil encontrado (ex.: Suborno no mar): recusar ou não ter
+	 * saldo mantém a carta e inicia o encontro; confirmar debita 5 ouros,
+	 * consome a carta e evita o combate, mantendo o NPC na zona.
+	 */
+	record ContinuacaoGloriaSubornoNpc(String jogadorId, String npcId, int ordem, String cartaId,
+			Gloria gloria) implements ContinuacaoDecisao {
+
+		public ContinuacaoGloriaSubornoNpc {
+			Objects.requireNonNull(jogadorId, "jogador é obrigatório");
+			Objects.requireNonNull(npcId, "npc é obrigatório");
+			Objects.requireNonNull(cartaId, "carta é obrigatória");
+			Objects.requireNonNull(gloria, "glória é obrigatória");
+		}
+	}
+
+	/**
+	 * Continua a oferta de suborno de uma carta de glória quando o dono rastreou
+	 * um NPC hostil (ex.: Suborno no mar): recusar mantém a carta e segue o
+	 * encontro; confirmar debita 5 ouros, consome a carta e evita o combate,
+	 * mantendo o NPC na zona.
+	 */
+	record ContinuacaoGloriaSubornoRastreio(String jogadorId, String alvoValidadoTipo,
+			String alvoValidadoIdentificador, TestePericia testeOriginal, String cartaId, Gloria gloria)
+			implements ContinuacaoDecisao {
+
+		public ContinuacaoGloriaSubornoRastreio {
+			Objects.requireNonNull(jogadorId, "jogador é obrigatório");
+			Objects.requireNonNull(cartaId, "carta é obrigatória");
+			Objects.requireNonNull(gloria, "glória é obrigatória");
+			Objects.requireNonNull(testeOriginal, "teste é obrigatório");
 		}
 	}
 

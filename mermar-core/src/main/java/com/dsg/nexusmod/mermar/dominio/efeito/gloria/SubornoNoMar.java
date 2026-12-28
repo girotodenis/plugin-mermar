@@ -1,44 +1,61 @@
 package com.dsg.nexusmod.mermar.dominio.efeito.gloria;
 
-import java.math.BigDecimal;
+import java.util.Optional;
 
 import com.dsg.nexusmod.mermar.dominio.Gloria;
 import com.dsg.nexusmod.mermar.dominio.RegraJogoException;
 import com.dsg.nexusmod.mermar.dominio.efeito.ContextoEfeitoGloria;
+import com.dsg.nexusmod.mermar.dominio.efeito.EfeitoSubornoNpc;
 import com.dsg.nexusmod.mermar.dominio.efeito.ResultadoEfeitoGloria;
-import com.dsg.nexusmod.mermar.dominio.json.ObjetoJson;
 
 /**
- * Carta GLÓRIA {@code SUBORNO_NO_MAR}.
+ * Carta GLÓRIA {@code SUBORNO_NO_MAR} (CARTA-GLORIA-42).
  *
- * <p>Paga 5 ouros do jogador para evitar a batalha corrente. Exige saldo
- * suficiente no ouro do jogador. Estratégia sem estado.</p>
+ * <p>Antes de combater um NPC hostil (encontro por movimento, início de turno
+ * ou Rastrear), o dono da carta pode pagar 5 ouros para evitar a batalha: o
+ * NPC permanece na zona, a carta é descartada e não há recompensa nem glória
+ * extra. Exige saldo de 5 ouros; sem saldo a opção é oferecida desabilitada
+ * com o motivo. Uso direto da carta é rejeitado: a oferta acontece pela
+ * decisão tipada do encontro com NPC. Estratégia sem estado.</p>
  */
-public enum SubornoNoMar implements EfeitoGloria {
+public enum SubornoNoMar implements EfeitoGloria, EfeitoSubornoNpc {
 	INSTANCIA;
 
 	/**
-	 * Debita 5 ouros do jogador.
-	 *
-	 * @param contexto  contrato de estado da partida
-	 * @param jogadorId jogador que ativou a carta
-	 * @param sequencia sequência da resolução
-	 * @param gloria    carta de glória avaliada
-	 * @return resultado sem escolha pendente com {@code custo=5} e
-	 *         {@code batalhaEvitada=true}
-	 * @throws com.dsg.nexusmod.mermar.dominio.RegraJogoException com
-	 *         {@code OURO_INSUFICIENTE} se o jogador tiver menos de 5 ouros
+	 * Rejeita o uso direto da carta fora da janela de oferecimento antes do
+	 * combate contra NPC.
 	 */
 	@Override
 	public ResultadoEfeitoGloria aplicar(ContextoEfeitoGloria contexto, String jogadorId, long sequencia,
 			Gloria gloria) {
-		int ouro = contexto.ouroDe(jogadorId);
-		if (ouro < 5) {
-			throw contexto.rejeitar(jogadorId, sequencia, RegraJogoException.OURO_INSUFICIENTE,
-					"Suborno no mar exige 5 ouros");
+		throw contexto.rejeitar(jogadorId, sequencia, RegraJogoException.JANELA_INVALIDA,
+				nomeCarta(gloria) + " é oferecida antes do combate contra um NPC hostil;"
+						+ " responda à decisão pendente");
+	}
+
+	/**
+	 * Exige 5 ouros do dono da carta para pagar o suborno.
+	 */
+	@Override
+	public Optional<Impedimento> impedimento(ContextoEfeitoGloria contexto, String jogadorId, Gloria gloria) {
+		if (contexto.ouroDe(jogadorId) < CUSTO) {
+			return Optional.of(new Impedimento(RegraJogoException.OURO_INSUFICIENTE,
+					nomeCarta(gloria) + " exige " + CUSTO + " ouros para evitar a batalha"));
 		}
-		contexto.definirOuro(jogadorId, ouro - 5);
-		return new ResultadoEfeitoGloria(false, "Suborno no mar: pagou 5 ouros para evitar a batalha",
-				ObjetoJson.builder().put("custo", BigDecimal.valueOf(5)).put("batalhaEvitada", true).build());
+		return Optional.empty();
+	}
+
+	/**
+	 * Debita os 5 ouros depois de revalidar o saldo; o NPC não é movido nem
+	 * removido.
+	 */
+	@Override
+	public Aplicacao ativar(ContextoEfeitoGloria contexto, String jogadorId, Gloria gloria) {
+		Optional<Impedimento> bloqueio = impedimento(contexto, jogadorId, gloria);
+		if (bloqueio.isPresent()) {
+			throw new RegraJogoException(bloqueio.get().codigo(), bloqueio.get().motivo());
+		}
+		contexto.definirOuro(jogadorId, contexto.ouroDe(jogadorId) - CUSTO);
+		return new Aplicacao(CUSTO);
 	}
 }

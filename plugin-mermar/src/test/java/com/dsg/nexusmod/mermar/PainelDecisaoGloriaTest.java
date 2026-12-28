@@ -456,4 +456,47 @@ class PainelDecisaoGloriaTest {
 		assertEquals("CARTA-GLORIA-43", enviados.get(0).getString("opcao").orElse(""));
 		assertTrue(enviados.get(0).getArray("dados").isEmpty());
 	}
+
+	@Test
+	void decisaoDeSubornoNoMarExibeCustoMotivoEOpcaoIndisponivel() {
+		List<EventoJogo> enviados = new ArrayList<>();
+		PainelDecisaoGloria painel = new PainelDecisaoGloria(CatalogoXml.carregar(), enviados::add,
+				() -> { });
+		String descricao = "Suborno no mar: pagar 5 ouros para evitar a batalha contra o NPC hostil NPC-PI? "
+				+ "Confirmar debita 5 ouros, descarta a carta e cancela o combate sem recompensa nem glória extra; "
+				+ "o NPC permanece na zona. Recusar mantém a carta e o combate ocorre normalmente.";
+		painel.atualizar(decisaoComDescricao(Partida.DECISAO_GLORIA_SUBORNO + "1", descricao,
+				List.of(Partida.OPCAO_NAO_USAR, "CARTA-GLORIA-42"), List.of()));
+
+		assertEquals(Partida.DECISAO_GLORIA_SUBORNO + "1", painel.decisaoId());
+		assertTrue(painel.descricao().contains("pagar 5 ouros"), painel.descricao());
+		assertTrue(painel.descricao().contains("NPC hostil NPC-PI"), painel.descricao());
+		assertTrue(painel.descricao().contains("glória extra"), painel.descricao());
+		assertTrue(painel.descricao().contains("permanece na zona"), painel.descricao());
+		@SuppressWarnings("unchecked")
+		JComboBox<String> opcoes = (JComboBox<String>) combo(painel);
+		assertEquals("NÃO USAR", opcoes.getItemAt(0));
+		assertEquals("SUBORNO NO MAR", opcoes.getItemAt(1));
+		assertFalse(opcoes.getItemAt(1).contains("CARTA-GLORIA"), opcoes.getItemAt(1));
+		opcoes.setSelectedIndex(1);
+		botao(painel, "confirmarDecisaoGloria").doClick();
+
+		assertEquals(1, enviados.size());
+		assertEquals(Partida.ACAO_RESOLVER_DECISAO, enviados.get(0).getString("acao").orElse(""));
+		assertEquals(Partida.DECISAO_GLORIA_SUBORNO + "1",
+				enviados.get(0).getString("decisaoId").orElse(""));
+		assertEquals("CARTA-GLORIA-42", enviados.get(0).getString("opcao").orElse(""));
+
+		String indisponivel = "Suborno no mar indisponível: Suborno no mar exige 5 ouros para evitar a batalha. "
+				+ "Recusar mantém a carta na mão e o combate contra o NPC NPC-PI ocorre normalmente.";
+		painel.atualizar(decisaoComDescricao(Partida.DECISAO_GLORIA_SUBORNO + "2", indisponivel,
+				List.of(Partida.OPCAO_NAO_USAR, "CARTA-GLORIA-42@INDISPONIVEL"), List.of()));
+
+		assertTrue(painel.descricao().contains("indisponível"), painel.descricao());
+		assertTrue(painel.descricao().contains("exige 5 ouros"), painel.descricao());
+		@SuppressWarnings("unchecked")
+		JComboBox<String> opcoesIndisponiveis = (JComboBox<String>) combo(painel);
+		assertEquals("NÃO USAR", opcoesIndisponiveis.getItemAt(0));
+		assertEquals("SUBORNO NO MAR — INDISPONÍVEL", opcoesIndisponiveis.getItemAt(1));
+	}
 }
