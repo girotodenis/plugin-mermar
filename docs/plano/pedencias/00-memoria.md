@@ -15,15 +15,16 @@ Regras:
 
 ## Estado atual
 
-- **Etapa atual:** **Onda 4 em andamento** (T22–T24 concluídas). **Próxima
-  tarefa: T25 — `ELE_FOI_POR_ALI`** ([CARTA-GLORIA-52](./carta-gloria-52-ele-foi-por-ali.md))
-  — Onda 4, P1, sem pendência de catálogo no catálogo.
-- **Última atualização:** 2026-12-27 (T24 concluída no commit `T24: ...`; G0 T24
-  no commit `G0 T24: ...`).
-- **Progresso:** 24 de 51 tarefas concluídas (41 de 72 cartas: MODIFICACAO-13..16,
+- **Etapa atual:** **Onda 4 em andamento** (T22–T25 concluídas). **Próxima
+  tarefa: T26 — `OBSERVADOR`** ([CARTA-GLORIA-67](./carta-gloria-67-observador-kofi-brunsveldt.md),
+  [CARTA-GLORIA-68](./carta-gloria-68-observador-julien-dubois.md)) — Onda 4, P0;
+  **bloqueada por G0** `frequencia-repeticao,alcance-imunidade` (pendência já
+  registrada na tabela G0; pergunta ao usuário).
+- **Última atualização:** 2026-12-27 (T25 concluída no commit `T25: ...`).
+- **Progresso:** 25 de 51 tarefas concluídas (42 de 72 cartas: MODIFICACAO-13..16,
   GLORIA-06, 12, 13, 16, 17, 18, 19, 20, 21, 27, 28, 30, 31, 32, 33, 34, 35, 36,
-  39, 41, 42, 43, 45, 46, 47, 49, 57, 58, 59, 60, 61, 63, 64, 65, 66, 69, 70); 27
-  tarefas e 31 cartas restantes. Fundação F0 completa (F0.1–F0.5).
+  39, 41, 42, 43, 45, 46, 47, 49, 52, 57, 58, 59, 60, 61, 63, 64, 65, 66, 69, 70);
+  26 tarefas e 30 cartas restantes. Fundação F0 completa (F0.1–F0.5).
 - **Política de commits (observada nas entregas):** commit local por subtarefa
   concluída, com mensagem descritiva (`Tnn:`/`F0.n:`) e trailer
   `Co-authored-by: Copilot <223556219+Copilot@users.noreply.github.com>`.
@@ -89,7 +90,7 @@ Regras:
 | T22 | `EXPLORACAO_HABIL` | G-06, G-47 | P1 | G1 (reação a teste) | ✅ concluída | commit desta entrega (`T22: ...`); `EfeitoReacaoTeste`, `ExploracaoHabil` reescrita, janela `GLORIA_REATIVA_RASTREIO_n`; `ExploracaoHabilTest` |
 | T23 | `GRANDE_ESCAPADA` | G-43 | P1 | T22, T05/T06 (merchant) | ✅ concluída | commit desta entrega (`T23: ...`); `EfeitoFugaEncontro`, `EfeitoFugaAtaqueMercante`, `GrandeEscapada` reescrita, janelas `GLORIA_FUGA_ENCONTRO_n`/`MERCANTE_FUGA_GLORIA_n`; `GrandeEscapadaTest` |
 | T24 | `SUBORNO_NO_MAR` | G-42 | P0 | G1, fluxo de encontro NPC | ✅ concluída | commit desta entrega (`T24: ...`); `EfeitoSubornoNpc`, `SubornoNoMar` reescrito, janelas `GLORIA_SUBORNO_NPC_n`; `SubornoNoMarTest` |
-| T25 | `ELE_FOI_POR_ALI` | G-52 | P1 | T24 (hook pré-combate NPC) | ☐ pendente | Dependência T24 concluída |
+| T25 | `ELE_FOI_POR_ALI` | G-52 | P1 | T24 (hook pré-combate NPC) | ✅ concluída | commit desta entrega (`T25: ...`); `EfeitoEvitarEncontroNpc`, `EleFoiPorAli` reescrito, janelas `GLORIA_ELE_FOI_POR_ALI_n`; `EleFoiPorAliTest` |
 | T26 | `OBSERVADOR` | G-67, G-68 | P0 | T22, T05, T20 | ☐ pendente | ⛔ G0: `frequencia-repeticao,alcance-imunidade`; aguarda T22/T05/T20 |
 | T27 | `ACABAR_COM_O_RUM` | G-44 | P1 | G1 (hook de teste fora de combate) | ☐ pendente | — |
 
@@ -188,6 +189,7 @@ Regras:
 | D-30 | 2026-12-27 | `GRANDE_ESCAPADA`: fuga de Rastrear oferecida ao **jogador encontrado** (por jogador ou NPC hostil) na janela `GLORIA_FUGA_ENCONTRO_n`, evitando o combate e fazendo o rastreador perder o encontro sem recompensa; no ataque mercante, janela `MERCANTE_FUGA_GLORIA_n` antes da resolução descarta todas as cartas compradas e encerra o ataque mantendo os efeitos já disparados; uso direto rejeitado (`JANELA_INVALIDA`) | D-29 e padrões das janelas GLORIA de T17–T22 | T23; reutilizado por T24/T25 (evitar batalha contra NPC) |
 | D-31 | 2026-12-27 | `SUBORNO_NO_MAR`: o **dono da carta** paga os 5 ouros; a batalha contra o NPC é **cancelada sem recompensa/glória extra** (o NPC permanece na zona e a carta é descartada); o gatilho é **qualquer NPC hostil** (naval hostil ou pirata) que iniciaria combate no encontro por movimento, rastreio ou início de turno; ataque mercante não é NPC | Resposta do usuário à pendência G0 `participante-pagador,consequencias` em 2026-12-27 (o manual em `docs/` não descreve a carta) | T24; catálogo (42) e carta atualizados; base reutilizada por T25 (`ELE_FOI_POR_ALI`) |
 | D-32 | 2026-12-27 | `SUBORNO_NO_MAR`: oferta antes do combate com NPC hostil nos gatilhos de encontro por movimento, início de turno e Rastrear NPC (janelas `GLORIA_SUBORNO_NPC_n`); sem 5 ouros a opção é oferecida desabilitada com motivo (`opcoesIndisponiveis`); chamadas públicas diretas de início de combate não interceptam a oferta; recusar `GRANDE_ESCAPADA` em encontro NPC passa pela oferta de suborno antes do combate | D-31 e padrões das janelas de decisão GLORIA (T20/T23) | T24; hook reutilizado por T25 |
+| D-33 | 2026-12-27 | `ELE_FOI_POR_ALI`: age no **NPC do encontro** (não no primeiro NPC), com opções `NAO_USAR`/`EVITAR`/`MOVER@<zona>`; sem zona adjacente válida, apenas evita a batalha; mover para qualquer zona adjacente do mapa (inclusive com porto/jogador, como no Diário do capitão); o encontro pendente é consumido da fila (sem loop no mesmo passo) e a oferta é encadeada após recusa de `GRANDE_ESCAPADA` e `SUBORNO_NO_MAR`; sem acoplamento especial com a missão Caçado; uso direto rejeitado (`JANELA_INVALIDA`) | Texto do catálogo (52), questões da carta §6 e padrões de T19/T23/T24 | T25 |
 
 ## Decisões em aberto
 
@@ -567,33 +569,34 @@ Formato ao registrar:
 
 ## Handoff para a próxima subtarefa
 
-- **Próxima tarefa: T25 — `ELE_FOI_POR_ALI`** ([CARTA-GLORIA-52](./carta-gloria-52-ele-foi-por-ali.md)),
-  Onda 4, P1, sem pendência de catálogo.
-- **Dependências:** G1 inexistente (assumido atendido por F0, ver A-01); hook
-  pré-combate NPC de T24 (`Partida.oferecerSubornoEncontroNpc`,
-  `ContinuacaoGloriaSubornoNpc`, `localizarSubornoNpc`) e o modelo de fuga de
-  encontro de T23 (`EfeitoFugaEncontro`, `consumirGloriaEmCombateEvitado`);
-  movimento de NPC naval por carta de glória de T19 (`moverNpc`,
-  `ZonaMaritima.adjacentes()`).
-- **Ler primeiro:** [README.md](./README.md),
-  [00-orquestracao.md](./00-orquestracao.md) (§T25 e §7),
-  [carta-gloria-52-ele-foi-por-ali.md](./carta-gloria-52-ele-foi-por-ali.md),
+- **Próxima tarefa: T26 — `OBSERVADOR`** ([CARTA-GLORIA-67](./carta-gloria-67-observador-kofi-brunsveldt.md),
+  [CARTA-GLORIA-68](./carta-gloria-68-observador-julien-dubois.md)), Onda 4, P0 —
+  **⛔ bloqueada por G0** `frequencia-repeticao,alcance-imunidade` (pendência já
+  registrada na tabela G0; pergunta ao usuário, ver "Bloqueios e perguntas
+  abertas").
+- **Dependências:** G1 inexistente (assumido atendido por F0, ver A-01); reação a
+  teste de Rastrear de T22 (`EfeitoReacaoTeste`, janela
+  `GLORIA_REATIVA_RASTREIO_n`, `Partida.localizarReacaoRastreio`), proteção de
+  Neblina de T05 (`EfeitoInicioCombate`/`Protecao.ICONE_LIVRE`/`ACAO_COMBATE`,
+  `Partida.abrirDecisaoInicioCombateNaval`) e Escolta de T20
+  (`EfeitoEscoltaGloria`, `Partida.abrirDecisaoInicioCombateEscolta`).
+- **Ler primeiro (após a resolução do G0):** [README.md](./README.md),
+  [00-orquestracao.md](./00-orquestracao.md) (§T26 e §7),
+  [carta-gloria-67-observador-kofi-brunsveldt.md](./carta-gloria-67-observador-kofi-brunsveldt.md),
+  [carta-gloria-68-observador-julien-dubois.md](./carta-gloria-68-observador-julien-dubois.md),
   `docs/relatorio-cartas-efeitos-nao-implementados.md` (só a linha/seção
-  ELE_FOI_POR_ALI).
-- **Código inicial:** `dominio/efeito/gloria/EleFoiPorAli.java` (hoje move o
-  primeiro NPC para a primeira zona adjacente), `dominio/Partida.java`
-  (`oferecerSubornoEncontroNpc`, `iniciarEncontroNpc`, `moverNpc`),
-  `dominio/decisao/ContinuacaoDecisao.java`, plugin:
-  `PainelDecisaoGloria.java`, `PainelEscolhaNpc.java`, `MermarTelaController.java`,
-  `RotulosMapa.java`, `AjudaContextual.java`, `CartasJogadorPanel.java`.
-- **Escopo esperado (da carta):** depois de encontrar um NPC, evitar a batalha e,
-  opcionalmente, mover esse NPC (o do encontro, não o primeiro qualquer) a uma
-  zona marítima adjacente escolhida; decisão tipada, consumo da carta, registro
-  de evento/projeção e UI/ajuda; recusa mantém a carta e o combate; critérios da
-  seção 5 da carta 52.
+  OBSERVADOR).
+- **Código inicial:** `dominio/efeito/especialista/` (registro de especialistas),
+  `dominio/efeito/EfeitoReacaoTeste.java`, `dominio/efeito/Neblina.java`,
+  `dominio/Partida.java` (reação a Rastrear, imunidades
+  `ImunidadeEfeitoEspecialista`/`jogadorImuneAEfeito`), plugin:
+  `AjudaContextual.java`, `CartasJogadorPanel.java`.
+- **Escopo esperado (da carta):** repetir 1 dado em Rastrear e imunidade a
+  Neblina e Escolta, conforme frequência/alcance confirmados no G0; cartas 67 e
+  68; testes da seção 5.
 - **Validação:** `mvn -B -pl mermar-core test` e
   `mvn -B -pl plugin-mermar -am test`.
-- **Ao concluir:** marcar `☐` → `✅` em `00-orquestracao.md` (T25) e anexar
+- **Ao concluir:** marcar `☐` → `✅` em `00-orquestracao.md` (T26) e anexar
   entrada em "Registro de execução" abaixo, com commit local.
 
 ## Registro de execução
@@ -1638,3 +1641,31 @@ Entradas append-only, uma por subtarefa, no formato abaixo.
 - Pendências/riscos: chamadas públicas diretas `iniciarCombateNaval(jogador, NPC)`
   não passam pela oferta — limitação registrada em D-32.
 - Próximo passo: T25 — `ELE_FOI_POR_ALI` (Onda 4).
+
+### [2026-12-27] T25 — ELE_FOI_POR_ALI
+
+- Objetivo: implementar a carta CARTA-GLORIA-52 — depois de encontrar um NPC,
+  evitar a batalha e, opcionalmente, mover esse NPC a uma zona marítima
+  adjacente escolhida.
+- Alterações (arquivos):
+  - core: `dominio/efeito/EfeitoEvitarEncontroNpc.java` (novo),
+    `dominio/efeito/gloria/EleFoiPorAli.java` (reescrito; age no NPC do
+    encontro; uso direto rejeitado), `dominio/decisao/ContinuacaoDecisao.java`
+    (`ContinuacaoGloriaEleFoiPorAliNpc`/`ContinuacaoGloriaEleFoiPorAliRastreio`),
+    `dominio/Partida.java` (`DECISAO_GLORIA_ELE_FOI_POR_ALI`, oferta em
+    `processarProximosEncontrosNpc` e `concluirRastreio`, encadeada após recusa
+    de `GRANDE_ESCAPADA`/`SUBORNO_NO_MAR`).
+  - plugin: `MermarTelaController.java`, `RotulosMapa.java`,
+    `AjudaContextual.java`.
+  - testes: `EleFoiPorAliTest.java` (novo, 11 testes); atualizados
+    `GloriaCartasTest`, `ContratosCapacidadeTest`, `PainelDecisaoGloriaTest`,
+    `AjudaContextualTest`, `TabuleiroPanelVisaoTest`.
+- Comandos/testes e resultado: `mvn -B -pl mermar-core test` → 956 testes,
+  0 falhas; `mvn -B -pl plugin-mermar -am test` → core 956, rede-adapter 55,
+  plugin 472, 0 falhas.
+- Decisões tomadas: D-33 (NPC do encontro, destinos = qualquer zona adjacente,
+  sem adjacente apenas evita, fila do encontro consumida, encadeamento com
+  T23/T24, sem acoplamento com Caçado).
+- Pendências/riscos: nenhuma bloqueante; T26 bloqueada por G0 já registrado.
+- Próximo passo: resolver G0 de T26 — `OBSERVADOR`
+  (`frequencia-repeticao,alcance-imunidade`).

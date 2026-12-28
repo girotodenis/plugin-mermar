@@ -69,7 +69,9 @@ public sealed interface ContinuacaoDecisao
 		ContinuacaoDecisao.ContinuacaoGloriaFugaRastreio,
 		ContinuacaoDecisao.ContinuacaoGloriaFugaNpc,
 		ContinuacaoDecisao.ContinuacaoGloriaSubornoNpc,
-		ContinuacaoDecisao.ContinuacaoGloriaSubornoRastreio {
+		ContinuacaoDecisao.ContinuacaoGloriaSubornoRastreio,
+		ContinuacaoDecisao.ContinuacaoGloriaEleFoiPorAliNpc,
+		ContinuacaoDecisao.ContinuacaoGloriaEleFoiPorAliRastreio {
 
 	/**
 	 * Continua a janela de reparo de uma carta de glória (ex.: Salve o que
@@ -256,6 +258,42 @@ public sealed interface ContinuacaoDecisao
 			implements ContinuacaoDecisao {
 
 		public ContinuacaoGloriaSubornoRastreio {
+			Objects.requireNonNull(jogadorId, "jogador é obrigatório");
+			Objects.requireNonNull(cartaId, "carta é obrigatória");
+			Objects.requireNonNull(gloria, "glória é obrigatória");
+			Objects.requireNonNull(testeOriginal, "teste é obrigatório");
+		}
+	}
+
+	/**
+	 * Continua a oferta de evitação de batalha (e movimento opcional do NPC) de
+	 * uma carta de glória antes do combate contra um NPC encontrado (ex.: Ele foi
+	 * por ali): recusar mantém a carta e inicia o encontro; confirmar evita a
+	 * batalha, consome a carta e move o NPC apenas quando uma zona adjacente é
+	 * escolhida.
+	 */
+	record ContinuacaoGloriaEleFoiPorAliNpc(String jogadorId, String npcId, int ordem, String cartaId,
+			Gloria gloria) implements ContinuacaoDecisao {
+
+		public ContinuacaoGloriaEleFoiPorAliNpc {
+			Objects.requireNonNull(jogadorId, "jogador é obrigatório");
+			Objects.requireNonNull(npcId, "npc é obrigatório");
+			Objects.requireNonNull(cartaId, "carta é obrigatória");
+			Objects.requireNonNull(gloria, "glória é obrigatória");
+		}
+	}
+
+	/**
+	 * Continua a oferta de evitação de batalha (e movimento opcional do NPC) de
+	 * uma carta de glória quando o dono rastreou um NPC (ex.: Ele foi por ali):
+	 * recusar mantém a carta e segue o encontro; confirmar evita a batalha,
+	 * consome a carta e move o NPC apenas quando uma zona adjacente é escolhida.
+	 */
+	record ContinuacaoGloriaEleFoiPorAliRastreio(String jogadorId, String alvoValidadoTipo,
+			String alvoValidadoIdentificador, TestePericia testeOriginal, String cartaId, Gloria gloria)
+			implements ContinuacaoDecisao {
+
+		public ContinuacaoGloriaEleFoiPorAliRastreio {
 			Objects.requireNonNull(jogadorId, "jogador é obrigatório");
 			Objects.requireNonNull(cartaId, "carta é obrigatória");
 			Objects.requireNonNull(gloria, "glória é obrigatória");

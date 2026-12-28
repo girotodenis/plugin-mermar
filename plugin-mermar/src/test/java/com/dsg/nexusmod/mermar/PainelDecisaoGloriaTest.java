@@ -499,4 +499,40 @@ class PainelDecisaoGloriaTest {
 		assertEquals("NÃO USAR", opcoesIndisponiveis.getItemAt(0));
 		assertEquals("SUBORNO NO MAR — INDISPONÍVEL", opcoesIndisponiveis.getItemAt(1));
 	}
+
+	@Test
+	void decisaoDeEleFoiPorAliExibeOpcoesZonasAdjacentesEEnviaDestino() {
+		List<EventoJogo> enviados = new ArrayList<>();
+		PainelDecisaoGloria painel = new PainelDecisaoGloria(CatalogoXml.carregar(), enviados::add,
+				() -> { });
+		String descricao = "Ele foi por ali: ao encontrar o NPC Capitão Pirata (NPC-PI) na zona Nassau; "
+				+ "a batalha será evitada se você confirmar. Escolha \"EVITAR\" para evitar a batalha mantendo "
+				+ "o NPC na zona, ou escolha uma zona marítima adjacente para movê-lo: Havana, Tortuga. "
+				+ "Confirmar descarta a carta; recusar mantém a carta e o combate contra o NPC ocorre normalmente.";
+		painel.atualizar(decisaoComDescricao(Partida.DECISAO_GLORIA_ELE_FOI_POR_ALI + "1", descricao,
+				List.of(Partida.OPCAO_NAO_USAR, "CARTA-GLORIA-52@EVITAR",
+						"CARTA-GLORIA-52@MOVER@Z02", "CARTA-GLORIA-52@MOVER@Z04"),
+				List.of()));
+
+		assertEquals(Partida.DECISAO_GLORIA_ELE_FOI_POR_ALI + "1", painel.decisaoId());
+		assertTrue(painel.descricao().contains("Ele foi por ali"), painel.descricao());
+		assertTrue(painel.descricao().contains("Capitão Pirata (NPC-PI)"), painel.descricao());
+		assertTrue(painel.descricao().contains("Nassau"), painel.descricao());
+		assertTrue(painel.descricao().contains("Havana, Tortuga"), painel.descricao());
+		@SuppressWarnings("unchecked")
+		JComboBox<String> opcoes = (JComboBox<String>) combo(painel);
+		assertEquals("NÃO USAR", opcoes.getItemAt(0));
+		assertEquals("ELE FOI POR ALI — EVITAR BATALHA (NPC PERMANECE)", opcoes.getItemAt(1));
+		assertEquals("ELE FOI POR ALI — MOVER NPC PARA HAVANA", opcoes.getItemAt(2));
+		assertEquals("ELE FOI POR ALI — MOVER NPC PARA TORTUGA", opcoes.getItemAt(3));
+		assertFalse(opcoes.getItemAt(2).contains("CARTA-GLORIA"), opcoes.getItemAt(2));
+		opcoes.setSelectedIndex(2);
+		botao(painel, "confirmarDecisaoGloria").doClick();
+
+		assertEquals(1, enviados.size());
+		assertEquals(Partida.ACAO_RESOLVER_DECISAO, enviados.get(0).getString("acao").orElse(""));
+		assertEquals(Partida.DECISAO_GLORIA_ELE_FOI_POR_ALI + "1",
+				enviados.get(0).getString("decisaoId").orElse(""));
+		assertEquals("CARTA-GLORIA-52@MOVER@Z02", enviados.get(0).getString("opcao").orElse(""));
+	}
 }

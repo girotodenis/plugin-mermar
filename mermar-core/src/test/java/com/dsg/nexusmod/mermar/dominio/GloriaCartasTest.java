@@ -875,14 +875,17 @@ class GloriaCartasTest {
 	}
 
 	@Test
-	void carta52EleFoiPorAliMoveNpc() {
+	void carta52EleFoiPorAliRejeitaUsoDiretoForaDaJanela() {
 		Partida partida = partidaOficial();
 		partida.rodada();
 		inserirNpcNaval(partida, "Z02");
-		Partida.ResultadoComando usou = usar(partida, "CARTA-GLORIA-52");
-		assertEquals("NPC-NAV", usou.resultado().getString("npc").orElse(""));
-		assertEquals(usou.resultado().getString("destino").orElse(""),
-				partida.npcPorId("NPC-NAV").orElseThrow().zonaId());
+		RegraJogoException erro = assertThrows(RegraJogoException.class,
+				() -> usar(partida, "CARTA-GLORIA-52"));
+		assertEquals(RegraJogoException.JANELA_INVALIDA, erro.codigo());
+		assertTrue(erro.getMessage().contains("Ele foi por ali"), erro.getMessage());
+		assertEquals("Z02", partida.npcPorId("NPC-NAV").orElseThrow().zonaId());
+		assertTrue(partida.preparacao().cartasGloria(J1).stream()
+				.anyMatch(carta -> carta.id().equals("CARTA-GLORIA-52")));
 	}
 
 	@Test

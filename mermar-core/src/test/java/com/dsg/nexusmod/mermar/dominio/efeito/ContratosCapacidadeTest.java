@@ -47,6 +47,7 @@ class ContratosCapacidadeTest {
 		assertTrue(gloria.obter(EfeitoCarta.ESCOLTA, EfeitoEscoltaGloria.class).isPresent());
 		assertTrue(gloria.obter(EfeitoCarta.SUBORNO_NO_MAR, EfeitoSubornoNpc.class).isPresent());
 		assertEquals(5, EfeitoSubornoNpc.CUSTO);
+		assertTrue(gloria.obter(EfeitoCarta.ELE_FOI_POR_ALI, EfeitoEvitarEncontroNpc.class).isPresent());
 		assertTrue(gloria.obter(EfeitoCarta.VITIMA_DE_INFLUENCIA,
 				EfeitoRecompensaVitoriaGloria.class).isPresent());
 		EfeitoReacaoTeste reacaoExploracao = gloria

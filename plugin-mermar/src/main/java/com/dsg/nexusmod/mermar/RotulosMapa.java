@@ -90,7 +90,17 @@ final class RotulosMapa {
 				if (separador < 0) {
 					return base;
 				}
-				String alvo = limpo.substring(separador + 1).trim().toUpperCase(Locale.ROOT);
+				String sufixo = limpo.substring(separador + 1).trim();
+				if (sufixo.startsWith("MOVER@")) {
+					String destino = sufixo.substring("MOVER@".length()).trim();
+					String nomeDestino = nomeZonaDaOpcao(catalogo, destino);
+					return base + " — MOVER NPC PARA "
+							+ (nomeDestino.isBlank() ? destino : nomeDestino).toUpperCase(Locale.ROOT);
+				}
+				String alvo = sufixo.toUpperCase(Locale.ROOT);
+				if ("EVITAR".equals(alvo)) {
+					return base + " — EVITAR BATALHA (NPC PERMANECE)";
+				}
 				if ("CANCELAR_ABORDAGEM".equals(alvo)) {
 					return base + " — CANCELAR ABORDAGEM";
 				}

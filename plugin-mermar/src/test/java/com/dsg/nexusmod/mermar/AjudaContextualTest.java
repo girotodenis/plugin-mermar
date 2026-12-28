@@ -782,4 +782,32 @@ class AjudaContextualTest {
 		assertTrue(conteudo.regra().contains("Recusar mantém a carta"), conteudo.regra());
 		assertTrue(conteudo.regra().contains("indisponível"), conteudo.regra());
 	}
+
+	@Test
+	void ajudaExplicaEleFoiPorAliNoMarRastreioEDecisao() {
+		AjudaContextual.Conteudo tabuleiro = AjudaContextual.para(contexto(AjudaContextual.Tela.TABULEIRO,
+				AjudaContextual.EstadoPreparacao.nenhuma(), AjudaContextual.EstadoPorto.mar("Z01")));
+		assertTrue(tabuleiro.regra().contains("Ele foi por ali"), tabuleiro.regra());
+		assertTrue(tabuleiro.regra().contains("zona marítima adjacente"), tabuleiro.regra());
+		assertTrue(tabuleiro.regra().contains("evitar a batalha"), tabuleiro.regra());
+
+		AjudaContextual.Conteudo rastrear = AjudaContextual.paraFocoMenu(
+				new AjudaContextual.FocoMenu(AjudaContextual.TopicoMenu.RASTREAR, "RASTREAR", "", true),
+				contexto(AjudaContextual.Tela.TABULEIRO, AjudaContextual.EstadoPreparacao.nenhuma(),
+						AjudaContextual.EstadoPorto.mar("Z01")));
+		assertTrue(rastrear.regra().contains("Ele foi por ali"), rastrear.regra());
+		assertTrue(rastrear.regra().contains("zona marítima adjacente"), rastrear.regra());
+
+		AjudaContextual.Contexto decisao = new AjudaContextual.Contexto(false, false, false,
+				AjudaContextual.Tela.TABULEIRO, null, true,
+				com.dsg.nexusmod.mermar.dominio.Partida.DECISAO_GLORIA_ELE_FOI_POR_ALI + "1",
+				"Ele foi por ali: ao encontrar o NPC Capitão Pirata (NPC-PI) na zona Nassau.",
+				false, "", true, true, 2, AjudaContextual.EstadoPorto.mar("Z01"), "J1");
+		AjudaContextual.Conteudo conteudo = AjudaContextual.para(decisao);
+		assertTrue(conteudo.regra().contains("Ele foi por ali"), conteudo.regra());
+		assertTrue(conteudo.regra().contains("NPC encontrado"), conteudo.regra());
+		assertTrue(conteudo.regra().contains("zonas adjacentes"), conteudo.regra());
+		assertTrue(conteudo.regra().contains("EVITAR"), conteudo.regra());
+		assertTrue(conteudo.regra().contains("Recusar mantém a carta"), conteudo.regra());
+	}
 }

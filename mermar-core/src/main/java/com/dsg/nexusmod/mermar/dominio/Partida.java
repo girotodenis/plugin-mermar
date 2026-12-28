@@ -40,6 +40,7 @@ import com.dsg.nexusmod.mermar.dominio.efeito.EfeitoCombate;
 import com.dsg.nexusmod.mermar.dominio.efeito.EfeitoCompraRumorGloria;
 import com.dsg.nexusmod.mermar.dominio.efeito.EfeitoEscoltaGloria;
 import com.dsg.nexusmod.mermar.dominio.efeito.EfeitoEvitarAbordagem;
+import com.dsg.nexusmod.mermar.dominio.efeito.EfeitoEvitarEncontroNpc;
 import com.dsg.nexusmod.mermar.dominio.efeito.EfeitoFugaAtaqueMercante;
 import com.dsg.nexusmod.mermar.dominio.efeito.EfeitoFugaEncontro;
 import com.dsg.nexusmod.mermar.dominio.efeito.EfeitoInicioCombate;
@@ -199,6 +200,8 @@ public final class Partida {
 	public static final String DECISAO_GLORIA_FUGA_ENCONTRO = "GLORIA_FUGA_ENCONTRO_";
 	/** Prefixo da decisão de oferta do Suborno no mar antes do combate contra NPC hostil. */
 	public static final String DECISAO_GLORIA_SUBORNO = "GLORIA_SUBORNO_NPC_";
+	/** Prefixo da decisão de oferta de Ele foi por ali antes do combate contra NPC encontrado. */
+	public static final String DECISAO_GLORIA_ELE_FOI_POR_ALI = "GLORIA_ELE_FOI_POR_ALI_NPC_";
 	/** Decisão de carta de glória para encerrar o ataque mercante ativo descartando as cartas compradas. */
 	public static final String DECISAO_MERCANTE_FUGA_GLORIA = "MERCANTE_FUGA_GLORIA_";
 	/** Prefixo da decisão de cancelamento de impacto por especialista no combate naval. */
@@ -2060,6 +2063,9 @@ public final class Partida {
 	private record OfertaSuborno(List<String> opcoes, Map<String, String> indisponiveis, String descricao) {
 	}
 
+	private record EleFoiPorAliNpc(Carta carta, Gloria gloria, EfeitoEvitarEncontroNpc estrategia) {
+	}
+
 	private record DadoConvertido(int indice, FaceDado original, FaceDado nova) {
 	}
 
@@ -2386,6 +2392,13 @@ public final class Partida {
 						.put("cartaSuborno", suborno.carta().id());
 				return new ResultadoAcao(detalhe, extraBuilder.build(), false);
 			}
+			EleFoiPorAliNpc eleFoi = localizarEleFoiPorAliNpc(jogadorId);
+			if (eleFoi != null && abrirDecisaoEleFoiPorAliRastreio(jogadorId, alvoValidado, teste, eleFoi)) {
+				extraBuilder.put("escolhaPendente", true)
+						.put("eleFoiPorAliGloria", eleFoi.gloria().efeitoCodigo())
+						.put("cartaEleFoiPorAli", eleFoi.carta().id());
+				return new ResultadoAcao(detalhe, extraBuilder.build(), false);
+			}
 		}
 		ObjetoJson extra = extraBuilder.build();
 		if (sucesso) {
@@ -2496,6 +2509,74 @@ public final class Partida {
 						alvoValidado.tipo().name(), alvoValidado.identificador(), teste,
 						suborno.carta().id(), suborno.gloria()),
 				ValidadorDecisao.EXIGIR_OPCAO, AposResolver.NENHUM, oferta.indisponiveis());
+	}
+
+	private EleFoiPorAliNpc localizarEleFoiPorAliNpc(String jogadorId) {
+		if (preparacao == null || jogadorId == null || !jogadores.contains(jogadorId)) {
+			return null;
+		}
+		List<Carta> mao = preparacao.cartasGloria(jogadorId);
+		if (mao.size() > limiteMaoGloria(jogadorId)) {
+			return null;
+		}
+		for (Carta carta : mao) {
+			Gloria gloria = new Gloria(carta);
+			if (!gloria.efeitoProvisorioAplicavel()) {
+				continue;
+			}
+			Optional<EfeitoEvitarEncontroNpc> capacidade = RegistroEfeitos.PADRAO.gloria()
+					.obter(gloria.efeitoCodigo(), EfeitoEvitarEncontroNpc.class);
+			if (capacidade.isEmpty()) {
+				continue;
+			}
+			return new EleFoiPorAliNpc(carta, gloria, capacidade.get());
+		}
+		return null;
+	}
+
+	private List<String> opcoesEleFoiPorAli(String cartaId, EfeitoEvitarEncontroNpc.Alvo alvo) {
+		List<String> opcoes = new ArrayList<>();
+		opcoes.add(OPCAO_NAO_USAR);
+		opcoes.add(EfeitoEvitarEncontroNpc.opcaoEvitar(cartaId));
+		for (String destino : alvo.destinos()) {
+			opcoes.add(EfeitoEvitarEncontroNpc.opcaoMover(cartaId, destino));
+		}
+		return List.copyOf(opcoes);
+	}
+
+	private boolean abrirDecisaoEleFoiPorAliEncontroNpc(String jogadorId, String npcId, int ordem,
+			EleFoiPorAliNpc eleFoi) {
+		Optional<EfeitoEvitarEncontroNpc.Alvo> alvo = eleFoi.estrategia().alvo(new ContextoEfeitoPartida(this),
+				jogadorId, eleFoi.gloria(), npcId);
+		if (alvo.isEmpty()) {
+			return false;
+		}
+		String idDecisao = DECISAO_GLORIA_ELE_FOI_POR_ALI + (proximoIdDecisao++);
+		String descricao = eleFoi.estrategia().descricaoOferta(eleFoi.gloria(), alvo.get());
+		abrirDecisaoTipada(idDecisao, jogadorId, descricao,
+				opcoesEleFoiPorAli(eleFoi.carta().id(), alvo.get()), List.of(),
+				new ContinuacaoDecisao.ContinuacaoGloriaEleFoiPorAliNpc(jogadorId, npcId, ordem,
+						eleFoi.carta().id(), eleFoi.gloria()),
+				ValidadorDecisao.EXIGIR_OPCAO, AposResolver.NENHUM);
+		return true;
+	}
+
+	private boolean abrirDecisaoEleFoiPorAliRastreio(String jogadorId, AlvoRastreio alvoValidado,
+			TestePericia teste, EleFoiPorAliNpc eleFoi) {
+		String npcId = alvoValidado.identificador();
+		Optional<EfeitoEvitarEncontroNpc.Alvo> alvo = eleFoi.estrategia().alvo(new ContextoEfeitoPartida(this),
+				jogadorId, eleFoi.gloria(), npcId);
+		if (alvo.isEmpty()) {
+			return false;
+		}
+		String idDecisao = DECISAO_GLORIA_ELE_FOI_POR_ALI + (proximoIdDecisao++);
+		String descricao = eleFoi.estrategia().descricaoOferta(eleFoi.gloria(), alvo.get());
+		abrirDecisaoTipada(idDecisao, jogadorId, descricao,
+				opcoesEleFoiPorAli(eleFoi.carta().id(), alvo.get()), List.of(),
+				new ContinuacaoDecisao.ContinuacaoGloriaEleFoiPorAliRastreio(jogadorId,
+						alvoValidado.tipo().name(), npcId, teste, eleFoi.carta().id(), eleFoi.gloria()),
+				ValidadorDecisao.EXIGIR_OPCAO, AposResolver.NENHUM);
+		return true;
 	}
 
 	private boolean espiarDispensadoZona(String jogadorId, AlvoRastreio alvo) {
@@ -8959,6 +9040,10 @@ public final class Partida {
 				executarGloriaSubornoNpc(escolha, opcao);
 			case ContinuacaoDecisao.ContinuacaoGloriaSubornoRastreio escolha ->
 				executarGloriaSubornoRastreio(escolha, opcao);
+			case ContinuacaoDecisao.ContinuacaoGloriaEleFoiPorAliNpc escolha ->
+				executarGloriaEleFoiPorAliNpc(escolha, opcao);
+			case ContinuacaoDecisao.ContinuacaoGloriaEleFoiPorAliRastreio escolha ->
+				executarGloriaEleFoiPorAliRastreio(escolha, opcao);
 			case ContinuacaoDecisao.ContinuacaoMercanteFugaGloria escolha ->
 				executarMercanteFugaGloria(escolha, opcao);
 		}
@@ -9471,9 +9556,7 @@ public final class Partida {
 		String opcaoNormalizada = opcao == null ? "" : opcao.trim();
 		if (opcaoNormalizada.isEmpty() || OPCAO_NAO_USAR.equals(opcaoNormalizada)) {
 			registrarMensagemPrivada(jogadorId, nome + ": oferta recusada; carta mantida na mão");
-			if (!oferecerSubornoEncontroNpc(jogadorId, escolha.npcId(), escolha.ordem())) {
-				iniciarEncontroNpc(jogadorId, escolha.npcId(), escolha.ordem());
-			}
+			continuarOfertasEncontroNpc(jogadorId, escolha.npcId(), escolha.ordem());
 			return;
 		}
 		if (!escolha.cartaId().equals(opcaoNormalizada)) {
@@ -9522,7 +9605,9 @@ public final class Partida {
 		String opcaoNormalizada = opcao == null ? "" : opcao.trim();
 		if (!pagarSubornoNpc(escolha.jogadorId(), escolha.npcId(), escolha.cartaId(), escolha.gloria(),
 				opcaoNormalizada)) {
-			iniciarEncontroNpc(escolha.jogadorId(), escolha.npcId(), escolha.ordem());
+			if (!oferecerEleFoiPorAliEncontroNpc(escolha.jogadorId(), escolha.npcId(), escolha.ordem())) {
+				iniciarEncontroNpc(escolha.jogadorId(), escolha.npcId(), escolha.ordem());
+			}
 			return;
 		}
 		processarProximosEncontrosNpc();
@@ -9536,10 +9621,94 @@ public final class Partida {
 				escolha.gloria(), opcaoNormalizada)) {
 			AlvoRastreio alvoValidado = alvoRastreioDe(escolha.alvoValidadoTipo(),
 					escolha.alvoValidadoIdentificador());
-			iniciarEncontroRastreio(escolha.jogadorId(), alvoValidado, escolha.testeOriginal());
+			EleFoiPorAliNpc eleFoi = localizarEleFoiPorAliNpc(escolha.jogadorId());
+			if (eleFoi == null || !abrirDecisaoEleFoiPorAliRastreio(escolha.jogadorId(), alvoValidado,
+					escolha.testeOriginal(), eleFoi)) {
+				iniciarEncontroRastreio(escolha.jogadorId(), alvoValidado, escolha.testeOriginal());
+			}
 			return;
 		}
 		avancarTurnoSeSemAcoes();
+	}
+
+	private void executarGloriaEleFoiPorAliNpc(ContinuacaoDecisao.ContinuacaoGloriaEleFoiPorAliNpc escolha,
+			String opcao) {
+		String jogadorId = escolha.jogadorId();
+		String opcaoNormalizada = opcao == null ? "" : opcao.trim();
+		if (opcaoNormalizada.isEmpty() || OPCAO_NAO_USAR.equals(opcaoNormalizada)) {
+			registrarMensagemPrivada(jogadorId, nomeCartaGloria(escolha.gloria())
+					+ ": oferta recusada; carta mantida na mão");
+			iniciarEncontroNpc(jogadorId, escolha.npcId(), escolha.ordem());
+			return;
+		}
+		aplicarEleFoiPorAli(jogadorId, escolha.npcId(), escolha.cartaId(), escolha.gloria(), opcaoNormalizada);
+		processarProximosEncontrosNpc();
+		avancarTurnoSeSemAcoes();
+	}
+
+	private void executarGloriaEleFoiPorAliRastreio(
+			ContinuacaoDecisao.ContinuacaoGloriaEleFoiPorAliRastreio escolha, String opcao) {
+		String jogadorId = escolha.jogadorId();
+		String opcaoNormalizada = opcao == null ? "" : opcao.trim();
+		if (opcaoNormalizada.isEmpty() || OPCAO_NAO_USAR.equals(opcaoNormalizada)) {
+			registrarMensagemPrivada(jogadorId, nomeCartaGloria(escolha.gloria())
+					+ ": oferta recusada; carta mantida na mão");
+			AlvoRastreio alvoValidado = alvoRastreioDe(escolha.alvoValidadoTipo(),
+					escolha.alvoValidadoIdentificador());
+			iniciarEncontroRastreio(jogadorId, alvoValidado, escolha.testeOriginal());
+			return;
+		}
+		aplicarEleFoiPorAli(jogadorId, escolha.alvoValidadoIdentificador(), escolha.cartaId(),
+				escolha.gloria(), opcaoNormalizada);
+		avancarTurnoSeSemAcoes();
+	}
+
+	/**
+	 * Resolve a confirmação de Ele foi por ali: valida a opção (evitar mantendo o
+	 * NPC na zona ou mover para a zona adjacente escolhida), revalida a posse da
+	 * carta, aplica a evitação via capacidade, consome a carta e registra evento
+	 * público, mensagem privada, resolução/uso e projeção privada.
+	 */
+	private void aplicarEleFoiPorAli(String jogadorId, String npcId, String cartaId, Gloria gloria,
+			String opcaoNormalizada) {
+		String nome = nomeCartaGloria(gloria);
+		String opcaoEvitar = EfeitoEvitarEncontroNpc.opcaoEvitar(cartaId);
+		String prefixoMover = cartaId + EfeitoEvitarEncontroNpc.SEPARADOR_OPCAO
+				+ EfeitoEvitarEncontroNpc.PREFIXO_MOVER;
+		String destino;
+		if (opcaoEvitar.equals(opcaoNormalizada)) {
+			destino = "";
+		} else if (opcaoNormalizada.startsWith(prefixoMover)) {
+			destino = opcaoNormalizada.substring(prefixoMover.length()).trim();
+		} else {
+			throw new RegraJogoException(RegraJogoException.DECISAO_INVALIDA,
+					"Opção inválida para " + nome + ": " + opcaoNormalizada);
+		}
+		if (preparacao == null || preparacao.cartasGloria(jogadorId).stream()
+				.noneMatch(carta -> carta.id().equals(cartaId))) {
+			throw new RegraJogoException(RegraJogoException.CARTA_NAO_POSSIDA,
+					"Carta de glória não pertence ao jogador: " + cartaId);
+		}
+		EfeitoEvitarEncontroNpc estrategia = RegistroEfeitos.PADRAO.gloria()
+				.obter(gloria.efeitoCodigo(), EfeitoEvitarEncontroNpc.class)
+				.orElseThrow(() -> new RegraJogoException(RegraJogoException.EFEITO_NAO_IMPLEMENTADO,
+						"Efeito de evitar encontro com NPC não disponível: " + gloria.efeitoCodigo()));
+		EfeitoEvitarEncontroNpc.Evitacao aplicado = estrategia.evitar(new ContextoEfeitoPartida(this),
+				jogadorId, gloria, npcId, destino);
+		ObjetoJson extra = ObjetoJson.builder()
+				.put("carta", cartaId)
+				.put("efeito", gloria.efeitoCodigo())
+				.put("combateEvitado", true)
+				.put("npc", aplicado.npcId())
+				.put("origem", aplicado.origem())
+				.put("origemNome", aplicado.origemNome())
+				.put("destino", aplicado.destino())
+				.put("destinoNome", aplicado.destinoNome())
+				.put("movido", aplicado.movido())
+				.put("permaneceNaZona", !aplicado.movido())
+				.put("zona", aplicado.movido() ? aplicado.destino() : aplicado.origem())
+				.build();
+		consumirGloriaEmCombateEvitado(jogadorId, cartaId, gloria, aplicado.detalhe(), extra);
 	}
 
 	/**
@@ -11600,10 +11769,38 @@ public final class Partida {
 			if (oferecerSubornoEncontroNpc(encontro)) {
 				return true;
 			}
+			if (oferecerEleFoiPorAliEncontroNpc(encontro)) {
+				return true;
+			}
 			if (iniciarEncontroNpc(encontro)) {
 				return true;
 			}
 		}
+	}
+
+	private void continuarOfertasEncontroNpc(String jogadorId, String npcId, int ordem) {
+		if (oferecerSubornoEncontroNpc(jogadorId, npcId, ordem)) {
+			return;
+		}
+		if (oferecerEleFoiPorAliEncontroNpc(jogadorId, npcId, ordem)) {
+			return;
+		}
+		iniciarEncontroNpc(jogadorId, npcId, ordem);
+	}
+
+	private boolean oferecerEleFoiPorAliEncontroNpc(EncontroNpcPendente encontro) {
+		return oferecerEleFoiPorAliEncontroNpc(encontro.jogadorId(), encontro.npcId(), encontro.ordem());
+	}
+
+	private boolean oferecerEleFoiPorAliEncontroNpc(String jogadorId, String npcId, int ordem) {
+		if (combateNaval() != null && !combateNaval().encerrado()) {
+			return false;
+		}
+		EleFoiPorAliNpc eleFoi = localizarEleFoiPorAliNpc(jogadorId);
+		if (eleFoi == null) {
+			return false;
+		}
+		return abrirDecisaoEleFoiPorAliEncontroNpc(jogadorId, npcId, ordem, eleFoi);
 	}
 
 	private boolean oferecerSubornoEncontroNpc(EncontroNpcPendente encontro) {

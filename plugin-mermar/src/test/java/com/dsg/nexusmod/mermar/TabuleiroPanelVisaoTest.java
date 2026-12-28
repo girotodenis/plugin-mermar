@@ -629,4 +629,36 @@ class TabuleiroPanelVisaoTest {
 		assertTrue(panel.avisoMapa().contains("MAPA PLACEHOLDER"));
 		panel.liberarRecursos();
 	}
+
+	@Test
+	void tabuleiroExibeNpcNaPosicaoAtualizadaAposMudancaDeZona() {
+		JsonObject antes = JsonObject.builder()
+				.put("mapaPlaceholder", false)
+				.put("avisoMapa", "")
+				.put("navios", JsonArray.of())
+				.put("npcs", JsonArray.of(
+						npcPublico("NPC-PI", "Capitão Pirata", "PIRATA", "DESCONHECIDA", "ESCUNA", "Chalupa",
+								"Z01")))
+				.build();
+		JsonObject depois = JsonObject.builder()
+				.put("mapaPlaceholder", false)
+				.put("avisoMapa", "")
+				.put("navios", JsonArray.of())
+				.put("npcs", JsonArray.of(
+						npcPublico("NPC-PI", "Capitão Pirata", "PIRATA", "DESCONHECIDA", "ESCUNA", "Chalupa",
+								"Z02")))
+				.build();
+		TabuleiroPanel panel = new TabuleiroPanel();
+		panel.setSize(900, 600);
+
+		panel.atualizarVisaoPublica(ModelosTeste.objeto(antes), "J1");
+		assertEquals(1, panel.npcsRenderizados().size());
+		assertEquals("Z01", panel.npcsRenderizados().get(0).zona());
+
+		panel.atualizarVisaoPublica(ModelosTeste.objeto(depois), "J1");
+		assertEquals(1, panel.npcsRenderizados().size());
+		assertEquals("Z02", panel.npcsRenderizados().get(0).zona(),
+				"o tabuleiro deve refletir a nova zona do NPC após a decisão de Ele foi por ali");
+		panel.liberarRecursos();
+	}
 }
