@@ -683,17 +683,21 @@ class GloriaCartasTest {
 	}
 
 	@Test
-	void carta41DiarioDoCapitaoMoveNavioNaval() {
+	void carta41DiarioDoCapitaoRejeitaUsoDiretoForaDaJanela() {
 		Partida partida = partidaOficial();
 		partida.rodada();
 		inserirNpcNaval(partida, "Z02");
 		partida.definirContextoUso(ContextoUso.COMBATE_TRIPULACAO);
+		adicionarCarta(partida, "CARTA-GLORIA-41");
 
-		Partida.ResultadoComando usou = usar(partida, "CARTA-GLORIA-41");
+		RegraJogoException erro = assertThrows(RegraJogoException.class,
+				() -> enviar(partida, J1, usarCarta("CARTA-GLORIA-41")));
 
-		assertEquals("NPC-NAV", usou.resultado().getString("npc").orElse(""));
-		assertEquals(usou.resultado().getString("destino").orElse(""),
-				partida.npcPorId("NPC-NAV").orElseThrow().zonaId());
+		assertEquals(RegraJogoException.JANELA_INVALIDA, erro.codigo());
+		assertTrue(erro.getMessage().contains("Diário do capitão"), erro.getMessage());
+		assertEquals("Z02", partida.npcPorId("NPC-NAV").orElseThrow().zonaId());
+		assertTrue(partida.preparacao().cartasGloria(J1).stream()
+				.anyMatch(carta -> carta.id().equals("CARTA-GLORIA-41")), "carta deve permanecer na mão");
 	}
 
 	@Test
@@ -731,17 +735,21 @@ class GloriaCartasTest {
 	}
 
 	@Test
-	void carta45DiarioDoCapitaoMoveNavioNaval() {
+	void carta45DiarioDoCapitaoRejeitaUsoDiretoForaDaJanela() {
 		Partida partida = partidaOficial();
 		partida.rodada();
 		inserirNpcNaval(partida, "Z02");
 		partida.definirContextoUso(ContextoUso.ATAQUE_MERCANTE);
+		adicionarCarta(partida, "CARTA-GLORIA-45");
 
-		Partida.ResultadoComando usou = usar(partida, "CARTA-GLORIA-45");
+		RegraJogoException erro = assertThrows(RegraJogoException.class,
+				() -> enviar(partida, J1, usarCarta("CARTA-GLORIA-45")));
 
-		assertEquals("NPC-NAV", usou.resultado().getString("npc").orElse(""));
-		assertEquals(usou.resultado().getString("destino").orElse(""),
-				partida.npcPorId("NPC-NAV").orElseThrow().zonaId());
+		assertEquals(RegraJogoException.JANELA_INVALIDA, erro.codigo());
+		assertTrue(erro.getMessage().contains("Diário do capitão"), erro.getMessage());
+		assertEquals("Z02", partida.npcPorId("NPC-NAV").orElseThrow().zonaId());
+		assertTrue(partida.preparacao().cartasGloria(J1).stream()
+				.anyMatch(carta -> carta.id().equals("CARTA-GLORIA-45")), "carta deve permanecer na mão");
 	}
 
 	@Test

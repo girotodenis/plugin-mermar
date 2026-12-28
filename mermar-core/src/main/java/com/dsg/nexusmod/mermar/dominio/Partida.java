@@ -42,6 +42,7 @@ import com.dsg.nexusmod.mermar.dominio.efeito.EfeitoEvitarAbordagem;
 import com.dsg.nexusmod.mermar.dominio.efeito.EfeitoInicioCombate;
 import com.dsg.nexusmod.mermar.dominio.efeito.EfeitoMissao;
 import com.dsg.nexusmod.mermar.dominio.efeito.EfeitoMitigacaoAtaqueMercante;
+import com.dsg.nexusmod.mermar.dominio.efeito.EfeitoMovimentoNavalGloria;
 import com.dsg.nexusmod.mermar.dominio.efeito.EfeitoPosBatalha;
 import com.dsg.nexusmod.mermar.dominio.efeito.EfeitoReacaoImpacto;
 import com.dsg.nexusmod.mermar.dominio.efeito.EfeitoReparoGloria;
@@ -181,6 +182,8 @@ public final class Partida {
 	public static final String DECISAO_GLORIA_REPARO = "GLORIA_REPARO_";
 	/** Prefixo da decisão de compra/escolha de rumor de carta de glória (ex.: Interrogar). */
 	public static final String DECISAO_GLORIA_INTERROGAR = "GLORIA_INTERROGAR_";
+	/** Prefixo da decisão de escolha de direção do Diário do capitão. */
+	public static final String DECISAO_GLORIA_DIARIO = "GLORIA_ESCOLHA_NPC_DIARIO_";
 	/** Prefixo da decisão de cancelamento de impacto por especialista no combate naval. */
 	public static final String DECISAO_COMBATE_ESPECIALISTA_IMPACTO = "COMBATE_ESPECIALISTA_IMPACTO_";
 	/** Prefixo da decisão de repetição de localização de impacto por especialista no combate naval. */
@@ -7330,18 +7333,29 @@ public final class Partida {
 			}
 			Optional<EfeitoCompraRumorGloria> compra = RegistroEfeitos.PADRAO.gloria()
 					.obter(gloria.efeitoCodigo(), EfeitoCompraRumorGloria.class);
-			if (compra.isEmpty()) {
-				continue;
+			if (compra.isPresent()) {
+				EfeitoCompraRumorGloria.Impedimento impedimento = compra.get().impedimento(contexto, jogadorId,
+						gloria);
+				if (impedimento != null) {
+					registrarMensagemPrivada(jogadorId, nomeCartaGloria(gloria) + " indisponível: "
+							+ impedimento.mensagem() + "; carta mantida na mão");
+					continue;
+				}
+				abrirDecisaoInterrogar(jogadorId, carta.id(), gloria, compra.get(), aposResolver, contexto);
+				return true;
 			}
-			EfeitoCompraRumorGloria.Impedimento impedimento = compra.get().impedimento(contexto, jogadorId,
-					gloria);
-			if (impedimento != null) {
-				registrarMensagemPrivada(jogadorId, nomeCartaGloria(gloria) + " indisponível: "
-						+ impedimento.mensagem() + "; carta mantida na mão");
-				continue;
+			Optional<EfeitoMovimentoNavalGloria> movimento = RegistroEfeitos.PADRAO.gloria()
+					.obter(gloria.efeitoCodigo(), EfeitoMovimentoNavalGloria.class);
+			if (movimento.isPresent()) {
+				EfeitoMovimentoNavalGloria.Alvo alvo = movimento.get().alvo(contexto, jogadorId, gloria)
+						.orElse(null);
+				if (alvo == null) {
+					continue;
+				}
+				abrirDecisaoGloriaEscolhaNpc(jogadorId, carta.id(), gloria, movimento.get(), alvo,
+						aposResolver);
+				return true;
 			}
-			abrirDecisaoInterrogar(jogadorId, carta.id(), gloria, compra.get(), aposResolver, contexto);
-			return true;
 		}
 		return false;
 	}
@@ -7441,6 +7455,73 @@ public final class Partida {
 				gloria.efeitoCodigo(), detalhe, false));
 		estadoRumores.registrarUsoGloria(new UsoGloria(jogadorId, gloria.carta(), gloria.efeitoCodigo(),
 				detalhe, extra));
+		registrarEventoPublico(jogadorId, ACAO_USAR_CARTA_GLORIA, detalhe);
+		registrarMensagemPrivada(jogadorId, detalhe);
+		versao++;
+	}
+
+	private void abrirDecisaoGloriaEscolhaNpc(String jogadorId, String cartaId, Gloria gloria,
+			EfeitoMovimentoNavalGloria movimento, EfeitoMovimentoNavalGloria.Alvo alvo,
+			AposResolver aposResolver) {
+		String idDecisao = DECISAO_GLORIA_DIARIO + (proximoIdDecisao++);
+		List<String> opcoes = new ArrayList<>();
+		opcoes.add(OPCAO_NAO_USAR);
+		opcoes.addAll(alvo.destinos());
+		String descricao = movimento.descricaoOferta(gloria, alvo);
+		abrirDecisaoTipada(idDecisao, jogadorId, descricao, opcoes, List.of(),
+				new ContinuacaoDecisao.ContinuacaoGloriaEscolhaNpc(jogadorId, cartaId, gloria,
+						alvo.npcId(), alvo.destinos(), aposResolver),
+				ValidadorDecisao.NENHUM, aposResolver);
+	}
+
+	private void executarGloriaEscolhaNpc(ContinuacaoDecisao.ContinuacaoGloriaEscolhaNpc escolha,
+			String opcao) {
+		String jogadorId = escolha.jogadorId();
+		Gloria gloria = escolha.gloria();
+		String opcaoNormalizada = opcao == null ? "" : opcao.trim();
+		if (opcaoNormalizada.isEmpty() || OPCAO_NAO_USAR.equals(opcaoNormalizada)) {
+			registrarMensagemPrivada(jogadorId,
+					nomeCartaGloria(gloria) + ": oferta recusada; carta mantida na mão");
+			return;
+		}
+		if (!escolha.destinos().contains(opcaoNormalizada)) {
+			throw new RegraJogoException(RegraJogoException.DECISAO_INVALIDA,
+					"Direção inválida para " + nomeCartaGloria(gloria) + ": " + opcaoNormalizada);
+		}
+		EfeitoMovimentoNavalGloria movimento = RegistroEfeitos.PADRAO.gloria()
+				.obter(gloria.efeitoCodigo(), EfeitoMovimentoNavalGloria.class)
+				.orElseThrow(() -> new RegraJogoException(RegraJogoException.EFEITO_NAO_IMPLEMENTADO,
+						"Efeito de movimento naval não disponível: " + gloria.efeitoCodigo()));
+		ContextoEfeitoPartida contexto = new ContextoEfeitoPartida(this);
+		EfeitoMovimentoNavalGloria.Movimento aplicado = movimento.mover(contexto, jogadorId, gloria,
+				escolha.npcId(), opcaoNormalizada);
+		finalizarGloriaEscolhaNpc(escolha, aplicado);
+	}
+
+	private void finalizarGloriaEscolhaNpc(ContinuacaoDecisao.ContinuacaoGloriaEscolhaNpc escolha,
+			EfeitoMovimentoNavalGloria.Movimento movimento) {
+		String jogadorId = escolha.jogadorId();
+		Gloria gloria = escolha.gloria();
+		String nome = nomeCartaGloria(gloria);
+		String detalhe = movimento.detalhe().isBlank() ? nome + ": navio naval movido 1 zona"
+				: movimento.detalhe();
+		ObjetoJson extra = ObjetoJson.builder()
+				.put("carta", escolha.cartaId())
+				.put("efeito", gloria.efeitoCodigo())
+				.put("npc", movimento.npcId())
+				.put("origem", movimento.origem())
+				.put("destino", movimento.destino())
+				.put("origemNome", movimento.origemNome())
+				.put("destinoNome", movimento.destinoNome())
+				.build();
+		if (preparacao != null) {
+			preparacao.removerCartaGloria(jogadorId, escolha.cartaId())
+					.ifPresent(descartada -> descartarCartaGloria(jogadorId, descartada));
+		}
+		estadoRumores.definirResolucaoGloria(jogadorId,
+				new ResolucaoGloria(escolha.cartaId(), nome, gloria.efeitoCodigo(), detalhe, false));
+		estadoRumores.registrarUsoGloria(new UsoGloria(jogadorId, gloria.carta(),
+				gloria.efeitoCodigo(), detalhe, extra));
 		registrarEventoPublico(jogadorId, ACAO_USAR_CARTA_GLORIA, detalhe);
 		registrarMensagemPrivada(jogadorId, detalhe);
 		versao++;
@@ -8345,6 +8426,8 @@ public final class Partida {
 				executarGloriaInterrogar(escolha, opcao);
 			case ContinuacaoDecisao.ContinuacaoGloriaInterrogarEscolha escolha ->
 				executarGloriaInterrogarEscolha(escolha, opcao);
+			case ContinuacaoDecisao.ContinuacaoGloriaEscolhaNpc escolha ->
+				executarGloriaEscolhaNpc(escolha, opcao);
 		}
 	}
 
@@ -12201,7 +12284,8 @@ public final class Partida {
 		ContinuacaoDecisao continuacao = decisaoEmAberto.continuacao();
 		return continuacao instanceof ContinuacaoDecisao.ContinuacaoGloriaReparo
 				|| continuacao instanceof ContinuacaoDecisao.ContinuacaoGloriaInterrogar
-				|| continuacao instanceof ContinuacaoDecisao.ContinuacaoGloriaInterrogarEscolha;
+				|| continuacao instanceof ContinuacaoDecisao.ContinuacaoGloriaInterrogarEscolha
+				|| continuacao instanceof ContinuacaoDecisao.ContinuacaoGloriaEscolhaNpc;
 	}
 
 	private void registrarEventoCombate(String atorId, String acao, String detalhe) {

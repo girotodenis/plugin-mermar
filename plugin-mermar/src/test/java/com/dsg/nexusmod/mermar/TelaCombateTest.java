@@ -1133,4 +1133,25 @@ class TelaCombateTest {
 		pintar(tela, 1180, 760);
 	}
 
+	@Test
+	void combateEncerradoExibeDiarioDoCapitaoNoPosBatalha() {
+		TelaCombate tela = tela(new ArrayList<>(), new ArrayList<>());
+		JsonObject base = payload("AGRESSOR", false, true, null, List.of(), List.of(), "J1", "", null);
+		JsonObject com = comEventos(base,
+				evento("COMBATE_INICIO", "Combate naval entre J1 (agressor) e J2 (defensor)"),
+				evento("COMBATE_FIM", "Navio defensor afundou (vencedor: J1)"),
+				evento(Partida.ACAO_USAR_CARTA_GLORIA,
+						"Diário do capitão: o navio naval de Capitão Naval moveu de Tortuga para Havana"));
+
+		tela.iniciar(ModelosTeste.visao(com));
+
+		assertEquals(1, tela.posBatalhaRegistro().size());
+		String texto = tela.posBatalhaRegistro().get(0);
+		assertTrue(texto.contains("Diário do capitão"), texto);
+		assertTrue(texto.contains("Capitão Naval"), texto);
+		assertTrue(texto.contains("Tortuga"), texto);
+		assertTrue(texto.contains("Havana"), texto);
+		pintar(tela, 1180, 760);
+	}
+
 }

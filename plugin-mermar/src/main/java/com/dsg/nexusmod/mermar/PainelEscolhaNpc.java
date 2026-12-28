@@ -232,6 +232,10 @@ final class PainelEscolhaNpc extends JPanel implements Notificavel {
 		return decisaoId;
 	}
 
+	String descricao() {
+		return descricao.getText();
+	}
+
 	boolean aguardando() {
 		return aguardando;
 	}

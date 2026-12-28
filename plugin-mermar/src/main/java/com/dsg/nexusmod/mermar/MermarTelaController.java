@@ -318,7 +318,8 @@ public class MermarTelaController implements ControllerContent<JPanel> {
 		String id = decisao.id();
 		boolean reparoGloria = id.startsWith(Partida.DECISAO_GLORIA_REPARO);
 		boolean interrogarGloria = id.startsWith(Partida.DECISAO_GLORIA_INTERROGAR);
-		boolean posBatalhaGloria = reparoGloria || interrogarGloria;
+		boolean diarioGloria = id.startsWith(Partida.DECISAO_GLORIA_DIARIO);
+		boolean posBatalhaGloria = reparoGloria || interrogarGloria || diarioGloria;
 		if (posBatalhaGloria) {
 			if (telaCombate != null || telaAtaque != null) {
 				return;

@@ -109,6 +109,33 @@ class AjudaContextualTest {
 	}
 
 	@Test
+	void ajudaDeCombateAtaqueEDecisaoExplicaDiarioDoCapitao() {
+		AjudaContextual.Conteudo combate = AjudaContextual.para(contexto(AjudaContextual.Tela.COMBATE,
+				AjudaContextual.EstadoPreparacao.nenhuma(), AjudaContextual.EstadoPorto.mar("Z01")));
+		assertTrue(combate.regra().contains("Diário do capitão"), combate.regra());
+		assertTrue(combate.regra().contains("navio naval"), combate.regra());
+		assertTrue(combate.regra().contains("1 zona"), combate.regra());
+
+		AjudaContextual.Conteudo mercante = AjudaContextual.para(contexto(
+				AjudaContextual.Tela.ATAQUE_MERCANTE, AjudaContextual.EstadoPreparacao.nenhuma(),
+				AjudaContextual.EstadoPorto.mar("Z01")));
+		assertTrue(mercante.regra().contains("Diário do capitão"), mercante.regra());
+		assertTrue(mercante.regra().contains("navio naval"), mercante.regra());
+
+		AjudaContextual.Contexto decisao = new AjudaContextual.Contexto(false, false, false,
+				AjudaContextual.Tela.TABULEIRO, null, true,
+				com.dsg.nexusmod.mermar.dominio.Partida.DECISAO_GLORIA_DIARIO + "1",
+				"Diário do capitão: o navio naval mais próximo é Capitão Naval (na zona Tortuga).",
+				false, "", true, true, 3, AjudaContextual.EstadoPorto.mar("Z01"), "J1");
+		AjudaContextual.Conteudo conteudo = AjudaContextual.para(decisao);
+		assertTrue(conteudo.regra().contains("Diário do capitão"), conteudo.regra());
+		assertTrue(conteudo.regra().contains("navio naval mais próximo"), conteudo.regra());
+		assertTrue(conteudo.regra().contains("1 zona"), conteudo.regra());
+		assertTrue(conteudo.regra().contains("consome a carta"), conteudo.regra());
+		assertTrue(conteudo.regra().contains("Recusar mantém a carta"), conteudo.regra());
+	}
+
+	@Test
 	void decisaoDeMitigacaoDoAtaqueMercanteExplicaPresaFacil() {
 		AjudaContextual.Contexto c = new AjudaContextual.Contexto(false, false, false,
 				AjudaContextual.Tela.TABULEIRO, null, true,

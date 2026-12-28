@@ -407,6 +407,12 @@ final class AjudaContextual {
 					• Você atingiu o limite de rumores: escolha entre manter o rumor atual ou trocar pelo novo.
 					• O rumor descartado volta para o baralho de rumores; a decisão não avança sozinha.""";
 		}
+		if (id.startsWith(com.dsg.nexusmod.mermar.dominio.Partida.DECISAO_GLORIA_DIARIO)) {
+			return """
+					• Diário do capitão: depois de ataque mercante ou batalha de abordagem, e também ao ser recebida, a carta move o navio naval mais próximo exatamente 1 zona na direção escolhida.
+					• O diálogo mostra o navio naval mais próximo, a zona atual e as zonas adjacentes; escolha a direção (zona de destino) ou recuse para manter a carta.
+					• Recusar mantém a carta na mão; confirmar move o navio naval 1 zona, consome a carta e registra o resultado. A decisão não avança sozinha.""";
+		}
 		if (id.startsWith("GLORIA_REATIVA_") || id.startsWith("GLORIA_ESCOLHA_NPC_")) {
 			return """
 					• Reação de carta fora do combate: a janela de decisão abre automaticamente quando o gatilho ocorre (ex.: falha de Rastrear, pós-venda, saída do porto).
@@ -638,6 +644,7 @@ final class AjudaContextual {
 				• Médico do navio: ao fim da batalha (inclusive ataque mercante e combate de tripulação), testa Liderança e recupera 1 tripulação por sucesso, limitado à tripulação máxima do navio; é imune à Praga (não sofre o impacto nem o bloqueio de porto).
 				• Salve o que puder: após vencer a batalha naval, oferece reparar até 3 pontos de dano distribuídos entre casco, carga, mastros, canhões e tripulação; recusar mantém a carta e confirmar o reparo consome a carta.
 				• Interrogar: após vencer um combate de tripulação (ou ao receber a carta), oferece comprar um rumor por 2 ouros e, se já tiver rumor, escolher qual conservar; recusar mantém a carta.
+				• Diário do capitão: depois de ataque mercante ou batalha de abordagem (ou ao receber a carta), oferece mover o navio naval mais próximo 1 zona na direção escolhida; recusar mantém a carta e confirmar consome a carta.
 				• Se o oponente obtiver sucesso em abordar, Evitar abordagem oferece cancelar a abordagem e manter o combate naval; se o abordador usou Ganchos, a carta não é oferecida e o combate de tripulação ocorre.
 				• Depois da disputa de Navegação em que alguém declarou fugir, Rajada de vento oferece adicionar 1 sucesso próprio ou remover 1 do oponente, reavaliando fuga bem-sucedida/bloqueada; a carta é consumida ao confirmar.
 				• Se tiver Rerrolar navegação, escolha a carta e o teste próprio ou do adversário; selecione os dados e confirme. Sem seleção, todos são repetidos.
@@ -665,6 +672,7 @@ final class AjudaContextual {
 				• Médico do navio: ao fim do ataque mercante, testa Liderança e recupera 1 tripulação por sucesso, limitado à tripulação máxima do navio; é imune à Praga.
 				• Salve o que puder: após vencer o ataque mercante, oferece reparar até 3 pontos de dano distribuídos entre casco, carga, mastros, canhões e tripulação; recusar mantém a carta.
 				• Interrogar: após vencer o ataque mercante, oferece comprar um rumor por 2 ouros e, se já tiver rumor, escolher qual conservar; recusar mantém a carta.
+				• Diário do capitão: depois do ataque mercante (ou ao receber a carta), oferece mover o navio naval mais próximo 1 zona na direção escolhida; recusar mantém a carta e confirmar consome a carta.
 				• Rerrolar canhão cancela um ícone de impacto na janela de ícones do ataque mercante.
 				• Rerrolar combate de tripulação cancela 1 impacto de tripulação na janela de ícones do ataque mercante (a carta é consumida e o resumo de dano é atualizado).
 				• Evitar abordagem cancela um ícone de fuga na janela de ícones do ataque mercante.

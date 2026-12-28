@@ -310,4 +310,54 @@ class PainelDecisaoGloriaTest {
 		assertEquals("Z03", enviados.get(0).getString("opcao").orElse(""));
 		assertEquals(1, enviados.get(0).getArray("dados").orElseThrow().size());
 	}
+
+	private static ModeloPartida decisaoComDescricao(String id, String descricao, List<String> opcoes,
+			List<Integer> dados) {
+		JsonObject decisao = JsonObject.builder()
+				.put("id", id)
+				.put("jogador", "J1")
+				.put("descricao", descricao)
+				.putStrings("opcoes", opcoes)
+				.put("dadosSelecionaveis", JsonArray.of(dados.stream()
+						.map(indice -> (JsonValue) new JsonNumber(BigDecimal.valueOf(indice)))
+						.toArray(JsonValue[]::new)))
+				.build();
+		return ModelosTeste.visao(JsonObject.builder()
+				.put("visaoPrivada", JsonObject.builder()
+						.put("jogador", "J1")
+						.put("decisaoPendente", decisao)
+						.build())
+				.build());
+	}
+
+	@Test
+	void escolhaDoDiarioDoCapitaoExibeNavioZonasAdjacentesEEnviaDestino() {
+		List<EventoJogo> enviados = new ArrayList<>();
+		PainelEscolhaNpc painel = new PainelEscolhaNpc(CatalogoXml.carregar(), enviados::add, () -> { });
+		String descricao = "Diário do capitão: o navio naval mais próximo é Capitão Naval (na zona Tortuga). "
+				+ "Escolha a zona adjacente para mover 1 zona: Nassau, Havana. "
+				+ "A carta será consumida ao confirmar; recuse para manter a carta.";
+		painel.atualizar(decisaoComDescricao(Partida.DECISAO_GLORIA_DIARIO + "1", descricao,
+				List.of(Partida.OPCAO_NAO_USAR, "Z01", "Z02"), List.of()));
+
+		assertEquals(Partida.DECISAO_GLORIA_DIARIO + "1", painel.decisaoId());
+		assertTrue(painel.descricao().contains("Diário do capitão"), painel.descricao());
+		assertTrue(painel.descricao().contains("Capitão Naval"), painel.descricao());
+		assertTrue(painel.descricao().contains("Tortuga"), painel.descricao());
+		assertEquals(List.of(Partida.OPCAO_NAO_USAR, "Z01", "Z02"), painel.alvosDisponiveis());
+		JComboBox<?> alvos = combo(painel);
+		assertEquals("NÃO USAR", alvos.getItemAt(0));
+		assertEquals("Nassau", alvos.getItemAt(1));
+		assertEquals("Havana", alvos.getItemAt(2));
+		alvos.setSelectedIndex(2);
+
+		assertTrue(painel.confirmar());
+
+		assertEquals(1, enviados.size());
+		assertEquals(Partida.ACAO_RESOLVER_DECISAO, enviados.get(0).getString("acao").orElse(""));
+		assertEquals(Partida.DECISAO_GLORIA_DIARIO + "1",
+				enviados.get(0).getString("decisaoId").orElse(""));
+		assertEquals("Z02", enviados.get(0).getString("opcao").orElse(""));
+		assertTrue(enviados.get(0).getArray("dados").isEmpty());
+	}
 }

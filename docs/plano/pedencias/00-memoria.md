@@ -15,16 +15,16 @@ Regras:
 
 ## Estado atual
 
-- **Etapa atual:** **Onda 3 em andamento** (T16–T18 concluídas). **Próxima
-  tarefa: T19 — `DIARIO_DO_CAPITAO`** ([CARTA-GLORIA-41](./carta-gloria-41-diario-do-capitao.md),
-  [CARTA-GLORIA-45](./carta-gloria-45-diario-do-capitao.md)) — Onda 3, P1,
-  depende dos hooks pós-batalha/ataque e da seleção de NPC naval.
-- **Última atualização:** 2026-12-27 (T18 concluída no commit `T18: ...`; T17 no
-  commit `T17: ...`; T16 no commit `T16: ...`).
-- **Progresso:** 18 de 51 tarefas concluídas (32 de 72 cartas: MODIFICACAO-13..16,
-  GLORIA-12, 16, 17, 18, 20, 21, 27, 28, 30, 31, 32, 33, 34, 35, 36, 46, 49, 57,
-  58, 59, 60, 61, 63, 64, 65, 66, 69, 70); 33 tarefas e 40 cartas restantes.
-  Fundação F0 completa (F0.1–F0.5).
+- **Etapa atual:** **Onda 3 em andamento** (T16–T19 concluídas). **Próxima
+  tarefa: T20 — `ESCOLTA`** ([CARTA-GLORIA-13](./carta-gloria-13-escolta.md),
+  [CARTA-GLORIA-19](./carta-gloria-19-escolta.md)) — Onda 3, P1; **bloqueada por
+  G0** `controle-naval,resultados,saque,significado-ocupado` (pendência de
+  catálogo das duas cartas; pergunta ao usuário).
+- **Última atualização:** 2026-12-27 (T19 concluída no commit `T19: ...`).
+- **Progresso:** 19 de 51 tarefas concluídas (34 de 72 cartas: MODIFICACAO-13..16,
+  GLORIA-12, 16, 17, 18, 20, 21, 27, 28, 30, 31, 32, 33, 34, 35, 36, 41, 45, 46,
+  49, 57, 58, 59, 60, 61, 63, 64, 65, 66, 69, 70); 32 tarefas e 38 cartas
+  restantes. Fundação F0 completa (F0.1–F0.5).
 - **Política de commits (observada nas entregas):** commit local por subtarefa
   concluída, com mensagem descritiva (`Tnn:`/`F0.n:`) e trailer
   `Co-authored-by: Copilot <223556219+Copilot@users.noreply.github.com>`.
@@ -79,7 +79,7 @@ Regras:
 | T16 | `MEDICO_DO_NAVIO` | G-57, G-60 | P0 | G1, hook pós-batalha | ✅ concluída | commit desta entrega (`T16: ...`); `MedicoDoNavio` (pós-batalha + imunidade a Praga), `aplicarEspecialistasPosBatalha`, `portaBloqueadaPorPragaPara`; `MedicoDoNavioTest` |
 | T17 | `SALVE_O_QUE_PUDER` | G-46 | P2 | T16 (hook pós-batalha) | ✅ concluída | commit desta entrega (`T17: ...`); `EfeitoReparoGloria`, `ContinuacaoGloriaReparo`, oferta pós-vitória e ao receber a carta; `SalveOQuePuderTest` |
 | T18 | `INTERROGAR` | G-49 | P2 | T16 (hook pós-batalha) | ✅ concluída | commit desta entrega (`T18: ...`); `EfeitoCompraRumorGloria`, `Interrogar` reescrito, janelas `GLORIA_INTERROGAR_n`/`_ESCOLHA_n`; `InterrogarTest` |
-| T19 | `DIARIO_DO_CAPITAO` | G-41, G-45 | P1 | G1 (seleção de NPC), hooks pós-batalha/ataque | ☐ pendente | — |
+| T19 | `DIARIO_DO_CAPITAO` | G-41, G-45 | P1 | G1 (seleção de NPC), hooks pós-batalha/ataque | ✅ concluída | commit desta entrega (`T19: ...`); `EfeitoMovimentoNavalGloria`, `DiarioDoCapitao` reescrito, janela `GLORIA_ESCOLHA_NPC_DIARIO_n`; `DiarioDoCapitaoTest` |
 | T20 | `ESCOLTA` | G-13, G-19 | P1 | G1, combate naval/encontro NPC | ☐ pendente | — |
 | T21 | `VITIMA_DE_INFLUENCIA` | G-39 | P1 | G1, hook pós-derrota/ataque | ☐ pendente | — |
 
@@ -176,6 +176,7 @@ Regras:
 | D-21 | 2026-12-27 | `MEDICO_DO_NAVIO`: passivo automático, sem decisão tipada (`ContinuacaoDecisao`) nem estado temporário; imunidade a Praga reutiliza o helper único `Partida.jogadorImuneAEfeito` (helper duplicado e o hook `eventosImunizados()` do contrato foram removidos em subtarefa corretiva) | §7 (sem estado morto, sem lógica de carta espalhada em `Partida`) e revisão do orquestrador | T16 |
 | D-22 | 2026-12-27 | `SALVE_O_QUE_PUDER`: distribui de **1 a 3** pontos (cada escolha repara 1 ponto e abre nova decisão encadeada; `CONCLUIR` encerra e consome a carta após ≥1 reparo; `NAO_USAR` mantém a carta); `TRIPULACAO` recupera 1 tripulante por ponto até o máximo do navio; oferta só em vitória (naval ou de tripulação) e em ataque mercante bem-sucedido, e ao receber a carta em compra/saque/recolha/draft/`adicionarCartaGloria`; com mão acima do limite a oferta é suprimida (prevalece o descarte obrigatório) e com outra decisão aberta a oferta não é criada; uso direto rejeitado (`JANELA_INVALIDA`); o diálogo de reparo não abre sobre `TelaCombate`/`TelaAtaqueMercante`, e sim ao voltar ao tabuleiro | Questões da carta §6 (46) e padrões das janelas GLORIA já existentes | T17; modelo replicável para as demais cartas GLORIA com janela "ao receber a carta" |
 | D-23 | 2026-12-27 | `INTERROGAR`: "comprar um rumor" = custo normal de **2 ouros** (`RegrasRumor.CUSTO_RUMOR`), sem teste de Influência; o rumor não conservado vai para o **descarte** (como já fazia a carta); rumor especial que não ocupa limite (`permiteOutroRumor`, ex.: Navio Fantasma) não abre escolha; oferta em pós-vitória de combate de tripulação, pós-vitória de ataque mercante e ao receber a carta, sempre via `EfeitoPosBatalha.Momento`; uso direto rejeitado (`JANELA_INVALIDA`) | Texto do catálogo (49), manual em `docs/` e comportamento anterior da carta | T18; `ContinuacaoGloriaInterrogar`/`ContinuacaoGloriaInterrogarEscolha` e `EfeitoCompraRumorGloria` reutilizáveis por outras cartas de rumor |
+| D-24 | 2026-12-27 | `DIARIO_DO_CAPITAO`: "navio naval mais próximo" = menor distância em zonas no grafo de adjacências (BFS) a partir da zona do jogador, desempate pelo menor `Npc.id()`; qualquer zona adjacente do mapa é destino válido (inclusive com jogador/porto); janelas `APOS_ATAQUE_MERCANTE`, `APOS_COMBATE_TRIPULACAO` (batalha de abordagem) e `AO_RECEBER_CARTA`; sem NPC naval a oferta não é criada; uso direto rejeitado (`JANELA_INVALIDA`) | Questões da carta §6 (41/45) e padrões de T17/T18 | T19; `EfeitoMovimentoNavalGloria` reutilizável por outras cartas de movimento de NPC |
 
 ## Decisões em aberto
 
@@ -467,6 +468,16 @@ Regras:
   Interrogar para adiar a retomada de `aoTerminarCombate`. `ContextoEfeitoGloria`
   ganhou `rumoresSecretos`, `limiteRumores`, `adicionarRumorVisivel` e
   `cartasRestantes(TipoCarta)`.
+- **Movimento de navio naval por carta de glória (T19):** `EfeitoMovimentoNavalGloria`
+  (`Alvo(npcId, capitao, zonaId, zonaNome, destinos, nomes)`, `Movimento(...)`,
+  `alvo`, `mover`, `descricaoOferta`), implementado por `DiarioDoCapitao` (BFS em
+  `ZonaMaritima.adjacentes()` a partir da zona do jogador; desempate por
+  `Npc.id()`; só `CategoriaNpc.NAVAL`); janela
+  `Partida.DECISAO_GLORIA_DIARIO` (`GLORIA_ESCOLHA_NPC_DIARIO_n`,
+  `ContinuacaoGloriaEscolhaNpc(jogadorId, cartaId, gloria, npcId, destinos,
+  aposResolver)`), aberta por `oferecerGloriaPosBatalha` (que tenta, na ordem,
+  `EfeitoReparoGloria`, `EfeitoCompraRumorGloria` e `EfeitoMovimentoNavalGloria`);
+  `PainelEscolhaNpc` mostra a descrição com NPC e nomes das zonas.
 
 ## Bloqueios e perguntas abertas
 
@@ -1292,3 +1303,34 @@ Entradas append-only, uma por subtarefa, no formato abaixo.
   rejeição de uso direto).
 - Pendências/riscos: nenhuma bloqueante; Onda 3 em andamento.
 - Próximo passo: T19 — `DIARIO_DO_CAPITAO` (Onda 3).
+
+### [2026-12-27] T19 — DIARIO_DO_CAPITAO
+
+- Objetivo: implementar a carta CARTA-GLORIA-41/45 — depois de ataque mercante
+  ou batalha de abordagem (e ao receber a carta), mover o navio naval mais
+  próximo 1 zona na direção escolhida.
+- Alterações (arquivos):
+  - core: `dominio/efeito/EfeitoMovimentoNavalGloria.java` (novo),
+    `dominio/efeito/gloria/DiarioDoCapitao.java` (reescrito: `EfeitoPosBatalha` +
+    `EfeitoMovimentoNavalGloria`, uso direto rejeitado com `JANELA_INVALIDA`),
+    `dominio/decisao/ContinuacaoDecisao.java` (`ContinuacaoGloriaEscolhaNpc`),
+    `dominio/Partida.java` (`DECISAO_GLORIA_DIARIO`,
+    `abrirDecisaoGloriaEscolhaNpc`, `executarGloriaEscolhaNpc`,
+    `finalizarGloriaEscolhaNpc`, `oferecerGloriaPosBatalha` tentando também
+    `EfeitoMovimentoNavalGloria`, `decisaoPosBatalhaGloriaPendente`).
+  - plugin: `PainelEscolhaNpc.java`, `MermarTelaController.java`,
+    `AjudaContextual.java`.
+  - testes: `DiarioDoCapitaoTest.java` (novo); atualizados
+    `EscolhasEfeitoTipadasTest`, `GloriaCartasTest`, `ContratosCapacidadeTest`,
+    `PainelDecisaoGloriaTest`, `AjudaContextualTest`, `TelaCombateTest`,
+    `TelaAtaqueMercanteTest`.
+- Comandos/testes e resultado: `mvn -B -pl mermar-core test` → 889 testes,
+  0 falhas; `mvn -B -pl plugin-mermar -am test` → depois de 2 flukes conhecidos
+  (`MenuAcoesFlutuanteTest`, `AdaptadorPartidaRemotaTest`), core 889,
+  rede-adapter 55, plugin 454, 0 falhas.
+- Decisões tomadas: D-24 ("mais próximo" por BFS nas adjacências com desempate
+  por `Npc.id()`, destino = qualquer zona adjacente, janelas pós-ataque mercante/
+  combate de tripulação/ao receber, sem NPC naval não há oferta).
+- Pendências/riscos: nenhuma bloqueante; T20 bloqueada por G0 de catálogo.
+- Próximo passo: resolver G0 de T20 — `ESCOLTA`
+  (`controle-naval,resultados,saque,significado-ocupado`).

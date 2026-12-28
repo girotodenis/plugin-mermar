@@ -135,6 +135,28 @@ class EscolhasEfeitoTipadasTest {
 	}
 
 	@Test
+	void diarioDoCapitaoEscolheDirecaoPelaContinuacaoTipada() {
+		Partida partida = partidaOficial();
+		partida.rodada();
+		partida.registrarMovimento(J1, "Z01", "");
+		partida.inserirNpc(new Npc("NPC-NAV", "Capitão Naval", CategoriaNpc.NAVAL, Nacao.ESPANHA,
+				TipoNavio.FRAGATA, new Pericias(2, 2, 2, 0), "Z04", false));
+		partida.acessoEfeitos().adicionarCartaGloria(J1, cartaOficial("CARTA-GLORIA-41"));
+
+		Partida.DecisaoPendente decisao = partida.decisaoPendente();
+		assertNotNull(decisao);
+		assertTrue(decisao.id().startsWith(Partida.DECISAO_GLORIA_DIARIO), decisao.id());
+		assertTrue(decisao.opcoes().contains("Z02"), decisao.opcoes().toString());
+
+		resolverDecisao(partida, "Z02");
+
+		assertNull(partida.decisaoPendente());
+		assertEquals("Z02", partida.npcPorId("NPC-NAV").orElseThrow().zonaId());
+		assertTrue(partida.visaoPrivadaPara(J1).paraJson().toString()
+				.contains("Diário do capitão: o navio naval de Capitão Naval moveu de Tortuga para Havana"));
+	}
+
+	@Test
 	void aprendizAdeptoRepetePerdoarComEscolhaPendenteEResolvePorContinuacaoTipada() {
 		Partida partida = partidaOficial();
 		partida.rodada();

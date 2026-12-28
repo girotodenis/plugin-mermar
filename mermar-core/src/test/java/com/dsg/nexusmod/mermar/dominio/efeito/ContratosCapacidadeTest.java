@@ -38,7 +38,12 @@ class ContratosCapacidadeTest {
 		assertEquals(3, mitigacaoPresa.dadosMitigacao(3));
 		assertEquals(5, mitigacaoPresa.dadosMitigacao(7));
 		assertTrue(gloria.obter(EfeitoCarta.CONTRABANDO, EfeitoVenda.class).isEmpty());
-		assertTrue(gloria.obter(EfeitoCarta.DIARIO_DO_CAPITAO, EfeitoPosBatalha.class).isEmpty());
+		EfeitoPosBatalha diario = gloria
+				.obter(EfeitoCarta.DIARIO_DO_CAPITAO, EfeitoPosBatalha.class).orElseThrow();
+		assertEquals(Set.of(EfeitoPosBatalha.Momento.APOS_ATAQUE_MERCANTE,
+				EfeitoPosBatalha.Momento.APOS_COMBATE_TRIPULACAO,
+				EfeitoPosBatalha.Momento.AO_RECEBER_CARTA), diario.momentosDisponiveis());
+		assertTrue(gloria.obter(EfeitoCarta.DIARIO_DO_CAPITAO, EfeitoMovimentoNavalGloria.class).isPresent());
 		assertTrue(gloria.obter(EfeitoCarta.EXPLORACAO_HABIL, EfeitoReacaoTeste.class).isEmpty());
 		EfeitoReacaoImpacto reacaoTiroFrouxo = gloria
 				.obter(EfeitoCarta.TIRO_FROUXO, EfeitoReacaoImpacto.class).orElseThrow();

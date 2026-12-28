@@ -57,7 +57,8 @@ public sealed interface ContinuacaoDecisao
 		ContinuacaoDecisao.ContinuacaoCombateAjusteSucessosNavegacao,
 		ContinuacaoDecisao.ContinuacaoGloriaReparo,
 		ContinuacaoDecisao.ContinuacaoGloriaInterrogar,
-		ContinuacaoDecisao.ContinuacaoGloriaInterrogarEscolha {
+		ContinuacaoDecisao.ContinuacaoGloriaInterrogarEscolha,
+		ContinuacaoDecisao.ContinuacaoGloriaEscolhaNpc {
 
 	/**
 	 * Continua a janela de reparo de uma carta de glória (ex.: Salve o que
@@ -114,6 +115,24 @@ public sealed interface ContinuacaoDecisao
 			Objects.requireNonNull(gloria, "glória é obrigatória");
 			atuais = List.copyOf(Objects.requireNonNullElse(atuais, List.of()));
 			Objects.requireNonNull(novo, "rumor novo é obrigatório");
+			aposResolver = Objects.requireNonNullElse(aposResolver, AposResolver.NENHUM);
+		}
+	}
+
+	/**
+	 * Continua a oferta de movimento de um navio naval por uma carta de glória
+	 * (ex.: Diário do capitão): recusar mantém a carta; confirmar move o NPC
+	 * informado exatamente uma zona para um dos destinos adjacentes.
+	 */
+	record ContinuacaoGloriaEscolhaNpc(String jogadorId, String cartaId, Gloria gloria, String npcId,
+			List<String> destinos, AposResolver aposResolver) implements ContinuacaoDecisao {
+
+		public ContinuacaoGloriaEscolhaNpc {
+			Objects.requireNonNull(jogadorId, "jogador é obrigatório");
+			Objects.requireNonNull(cartaId, "carta é obrigatória");
+			Objects.requireNonNull(gloria, "glória é obrigatória");
+			Objects.requireNonNull(npcId, "npc é obrigatório");
+			destinos = List.copyOf(Objects.requireNonNullElse(destinos, List.of()));
 			aposResolver = Objects.requireNonNullElse(aposResolver, AposResolver.NENHUM);
 		}
 	}
