@@ -24,7 +24,8 @@ public final class RegistroEspecialistas {
 			TipoEspecialista.DONALDO_DOZE_BOLSOS, DonaldoDozeBolsosEspecialista.INSTANCIA,
 			TipoEspecialista.MESTRE_EM_VELEJAR, MestreEmVelejar.INSTANCIA,
 			TipoEspecialista.MESTRE_DAS_ARMAS, MestreDasArmas.INSTANCIA,
-			TipoEspecialista.MESTRE_ATIRADOR, MestreAtirador.INSTANCIA);
+			TipoEspecialista.MESTRE_ATIRADOR, MestreAtirador.INSTANCIA,
+			TipoEspecialista.CAPITAO_ATIRADOR, CapitaoAtirador.INSTANCIA);
 
 	private RegistroEspecialistas() {
 	}

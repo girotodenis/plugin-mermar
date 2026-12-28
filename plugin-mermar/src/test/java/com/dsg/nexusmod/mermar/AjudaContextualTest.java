@@ -221,6 +221,34 @@ class AjudaContextualTest {
 	}
 
 	@Test
+	void decisaoDeCapitaoAtiradorExplicaRepeticaoPorAcertoEPuas() {
+		AjudaContextual.Contexto c = new AjudaContextual.Contexto(false, false, false,
+				AjudaContextual.Tela.TABULEIRO, null, true,
+				com.dsg.nexusmod.mermar.dominio.Partida.DECISAO_COMBATE_ESPECIALISTA_LOCAL + "1",
+				"Capitão atirador: acerto com canhões de J1 em J2 — repetir 1 dado de "
+						+ "localização de impacto? Dado atual: Mastros.",
+				false, "", true, true, 3, AjudaContextual.EstadoPorto.mar("Z01"), "J1");
+		AjudaContextual.Conteudo conteudo = AjudaContextual.para(c);
+		assertTrue(conteudo.regra().contains("Capitão atirador"), conteudo.regra());
+		assertTrue(conteudo.regra().contains("1 repetição por acerto"), conteudo.regra());
+		assertTrue(conteudo.regra().contains("Puas"), conteudo.regra());
+		assertTrue(conteudo.regra().contains("o alvo escolhe o local"), conteudo.regra());
+		assertTrue(conteudo.regra().contains("Canhões giratórios"), conteudo.regra());
+
+		AjudaContextual.Conteudo combate = AjudaContextual.para(contexto(AjudaContextual.Tela.COMBATE,
+				AjudaContextual.EstadoPreparacao.nenhuma(), AjudaContextual.EstadoPorto.mar("Z01")));
+		assertTrue(combate.regra().contains("Capitão atirador"), combate.regra());
+		assertTrue(combate.regra().contains("Puas"), combate.regra());
+		assertTrue(combate.regra().contains("Recarga rápida"), combate.regra());
+
+		AjudaContextual.Conteudo mercante = AjudaContextual.para(contexto(
+				AjudaContextual.Tela.ATAQUE_MERCANTE, AjudaContextual.EstadoPreparacao.nenhuma(),
+				AjudaContextual.EstadoPorto.mar("Z01")));
+		assertTrue(mercante.regra().contains("Capitão atirador não se aplica ao ataque mercante"),
+				mercante.regra());
+	}
+
+	@Test
 	void decisaoReativaDeGloriaExplicaDialogoERecusa() {
 		AjudaContextual.Contexto c = new AjudaContextual.Contexto(false, false, false,
 				AjudaContextual.Tela.TABULEIRO, null, true, "GLORIA_REATIVA_3",

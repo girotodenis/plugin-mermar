@@ -74,6 +74,7 @@ import com.dsg.nexusmod.mermar.dominio.EfeitoCarta;
 import com.dsg.nexusmod.mermar.dominio.Partida;
 import com.dsg.nexusmod.mermar.dominio.TipoCarta;
 import com.dsg.nexusmod.mermar.dominio.efeito.especialista.EfeitoCombateTripulacaoEspecialista;
+import com.dsg.nexusmod.mermar.dominio.efeito.especialista.EfeitoLocalImpactoEspecialista;
 import com.dsg.nexusmod.mermar.recursos.CatalogoXml;
 
 /**
@@ -1407,6 +1408,10 @@ final class TelaCombate extends JPanel implements Notificavel {
 		if (Partida.OPCAO_USAR_ESPECIALISTA_IMPACTO.equals(opcao)) {
 			return "USAR MESTRE ATIRADOR";
 		}
+		if (decisaoRepeticaoLocalImpacto()
+				&& EfeitoLocalImpactoEspecialista.OPCAO_REPETIR_LOCALIZACAO.equals(opcao)) {
+			return "REPETIR LOCALIZAÇÃO (CAPITÃO ATIRADOR)";
+		}
 		if (Partida.OPCAO_NAO_USAR.equals(opcao)) {
 			return "NÃO USAR";
 		}
@@ -1453,6 +1458,13 @@ final class TelaCombate extends JPanel implements Notificavel {
 		}
 		if (decisaoRecargaRapida() && Partida.OPCAO_NAO_USAR.equals(opcao)) {
 			return "Segue sem usar a recarga rápida";
+		}
+		if (decisaoRepeticaoLocalImpacto()
+				&& EfeitoLocalImpactoEspecialista.OPCAO_REPETIR_LOCALIZACAO.equals(opcao)) {
+			return "Repete 1 dado de localização de impacto; a nova localização substitui a sorteada";
+		}
+		if (decisaoRepeticaoLocalImpacto() && Partida.OPCAO_NAO_USAR.equals(opcao)) {
+			return "Mantém a localização sorteada";
 		}
 		if (decisaoEvitarAbordagem() && opcao.startsWith("CARTA-GLORIA-")) {
 			return "Cancela a abordagem bem-sucedida; o combate naval continua";
@@ -1559,6 +1571,10 @@ final class TelaCombate extends JPanel implements Notificavel {
 
 	private boolean decisaoRecargaRapida() {
 		return decisaoId.startsWith(Partida.DECISAO_COMBATE_RECARGA_RAPIDA);
+	}
+
+	private boolean decisaoRepeticaoLocalImpacto() {
+		return decisaoId.startsWith(Partida.DECISAO_COMBATE_ESPECIALISTA_LOCAL);
 	}
 
 	private boolean decisaoEvitarAbordagem() {

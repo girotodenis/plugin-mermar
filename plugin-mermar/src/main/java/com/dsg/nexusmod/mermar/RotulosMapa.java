@@ -137,6 +137,9 @@ final class RotulosMapa {
 		if ("USAR_ESPECIALISTA_IMPACTO".equals(limpo)) {
 			return "USAR MESTRE ATIRADOR";
 		}
+		if ("REPETIR_LOCALIZACAO".equals(limpo)) {
+			return "CAPITÃO ATIRADOR — REPETIR LOCALIZAÇÃO";
+		}
 		String chave = limpo.startsWith("OPCAO_") ? limpo.substring("OPCAO_".length()) : limpo;
 		return chave.replace('_', ' ').trim().replace("NAO", "NÃO").toUpperCase(Locale.ROOT);
 	}

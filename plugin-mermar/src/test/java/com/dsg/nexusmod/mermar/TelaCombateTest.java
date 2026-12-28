@@ -29,6 +29,7 @@ import com.dsg.nexusmod.json.JsonValue;
 import com.dsg.nexusmod.mermar.dominio.Catalogo;
 import com.dsg.nexusmod.mermar.dominio.Partida;
 import com.dsg.nexusmod.mermar.dominio.efeito.especialista.EfeitoCombateTripulacaoEspecialista;
+import com.dsg.nexusmod.mermar.dominio.efeito.especialista.EfeitoLocalImpactoEspecialista;
 import com.dsg.nexusmod.mermar.recursos.CatalogoXml;
 
 class TelaCombateTest {
@@ -741,6 +742,62 @@ class TelaCombateTest {
 		EventoJogo comando = enviados.get(0);
 		assertEquals("COMBATE_LOCAL_4", comando.getString("decisaoId").orElse(""));
 		assertEquals("MASTROS", comando.getString("opcao").orElse(""));
+	}
+
+	@Test
+	void decisaoDeRepeticaoDeLocalizacaoDoCapitaoAtiradorExibeDadoAtualOpcaoENovaLocalizacao()
+			throws Exception {
+		List<EventoJogo> enviados = Collections.synchronizedList(new ArrayList<>());
+		TelaCombate tela = tela(enviados, new ArrayList<>());
+		String opcao = EfeitoLocalImpactoEspecialista.OPCAO_REPETIR_LOCALIZACAO;
+		String descricao = "Capitão atirador: acerto com canhões de J1 em J2 — repetir 1 dado de "
+				+ "localização de impacto? Dado atual: Mastros. 1 repetição por acerto; a nova "
+				+ "localização substitui a sorteada.";
+		JsonObject base = comDescricaoDecisao(payload("AGRESSOR", true, false,
+				Partida.DECISAO_COMBATE_ESPECIALISTA_LOCAL + "1",
+				List.of(opcao, Partida.OPCAO_NAO_USAR), List.of(), "J1", "", null), descricao);
+		JsonObject comRegistro = comEventos(base,
+				evento("COMBATE_INICIO", "Combate naval entre J1 (agressor) e J2 (defensor)"),
+				evento("COMBATE_ESPECIALISTA",
+						"Capitão atirador: impacto de J1 em J2 (acerto com canhões) — "
+								+ "localização repetida: Mastros → Canhões"));
+		JsonObject comImpactos = comImpactos(comRegistro,
+				JsonObject.builder().put("ordem", BigDecimal.ONE)
+						.put("origem", "J1").put("alvo", "J2")
+						.put("localFinal", "CANHOES").build());
+		tela.iniciar(ModelosTeste.visao(comImpactos));
+
+		assertEquals(Partida.DECISAO_COMBATE_ESPECIALISTA_LOCAL + "1", tela.decisaoIdAtual());
+		assertEquals(List.of(opcao, Partida.OPCAO_NAO_USAR), tela.opcoes());
+		assertTrue(tela.textoDecisao().contains("Capitão atirador"), tela.textoDecisao());
+		assertTrue(tela.textoDecisao().contains("Dado atual: Mastros"), tela.textoDecisao());
+		tela.selecionarOpcao(opcao);
+		assertTrue(tela.botaoPrincipal().getText().contains("REPETIR LOCALIZAÇÃO"),
+				tela.botaoPrincipal().getText());
+		assertTrue(tela.botaoPrincipal().getText().contains("CAPITÃO ATIRADOR"),
+				tela.botaoPrincipal().getText());
+		assertTrue(tela.eventosRegistro().stream()
+				.anyMatch(texto -> texto.contains("Capitão atirador")
+						&& texto.contains("localização repetida")
+						&& texto.contains("Mastros → Canhões")),
+				tela.eventosRegistro().toString());
+		tela.confirmar();
+		esperar(() -> !enviados.isEmpty());
+		EventoJogo comando = enviados.get(0);
+		assertEquals(Partida.DECISAO_COMBATE_ESPECIALISTA_LOCAL + "1",
+				comando.getString("decisaoId").orElse(""));
+		assertEquals(opcao, comando.getString("opcao").orElse(""));
+		pintar(tela, 1080, 757);
+	}
+
+	@Test
+	void rotuloDaOpcaoDeRepeticaoDeLocalizacaoUsaNomeDoEspecialista() {
+		Catalogo catalogo = CatalogoXml.carregar();
+		String rotulo = RotulosMapa.rotuloOpcaoDecisao(catalogo,
+				EfeitoLocalImpactoEspecialista.OPCAO_REPETIR_LOCALIZACAO);
+		assertTrue(rotulo.contains("CAPITÃO ATIRADOR"), rotulo);
+		assertTrue(rotulo.contains("REPETIR LOCALIZAÇÃO"), rotulo);
+		assertFalse(rotulo.contains("REPETIR_LOCALIZACAO"), rotulo);
 	}
 
 	@Test

@@ -30,7 +30,8 @@ class RegistroEspecialistasTest {
 			TipoEspecialista.DONALDO_DOZE_BOLSOS,
 			TipoEspecialista.MESTRE_EM_VELEJAR,
 			TipoEspecialista.MESTRE_DAS_ARMAS,
-			TipoEspecialista.MESTRE_ATIRADOR);
+			TipoEspecialista.MESTRE_ATIRADOR,
+			TipoEspecialista.CAPITAO_ATIRADOR);
 
 	@Test
 	void registroContemSomenteTiposComComportamentoConcreto() {
@@ -72,6 +73,12 @@ class RegistroEspecialistasTest {
 				EfeitoMitigacaoImpactoEspecialista.class).isEmpty());
 		assertTrue(registro.capacidade(TipoEspecialista.MESTRE_ATIRADOR,
 				EfeitoCombateTripulacaoEspecialista.class).isEmpty());
+		assertTrue(registro.capacidade(TipoEspecialista.CAPITAO_ATIRADOR,
+				EfeitoLocalImpactoEspecialista.class).isPresent());
+		assertTrue(registro.capacidade(TipoEspecialista.CAPITAO_ATIRADOR,
+				EfeitoMitigacaoImpactoEspecialista.class).isEmpty());
+		assertTrue(registro.capacidade(TipoEspecialista.MESTRE_ATIRADOR,
+				EfeitoLocalImpactoEspecialista.class).isEmpty());
 		assertTrue(registro.capacidade(TipoEspecialista.MESTRE_CARPINTEIRO,
 				EfeitoCombateEspecialista.class).isEmpty());
 		assertTrue(registro.capacidade(null, ReparoFimDeTurnoEspecialista.class).isEmpty());

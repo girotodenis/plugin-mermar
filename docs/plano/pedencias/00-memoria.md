@@ -15,15 +15,15 @@ Regras:
 
 ## Estado atual
 
-- **Etapa atual:** Onda 2 em andamento (T05–T14 concluídas). **Próxima
-  tarefa: T15 — `CAPITAO_ATIRADOR`** ([CARTA-GLORIA-69](./carta-gloria-69-capitao-atirador-raul-de-torres.md),
-  [CARTA-GLORIA-70](./carta-gloria-70-capitao-atirador-john-mitchell.md)) — G0
-  `cada-vez-multiplos-impactos` resolvida (D-17).
-- **Última atualização:** 2026-12-27 (T14 concluída no commit `0c871d7`; G0
-  `cada-vez-multiplos-impactos` resolvida em seguida).
-- **Progresso:** 14 de 51 tarefas concluídas (26 de 72 cartas: MODIFICACAO-13..16,
+- **Etapa atual:** **Onda 2 concluída** (T05–T15). **Próxima tarefa: T16 —
+  `MEDICO_DO_NAVIO`** ([CARTA-GLORIA-57](./carta-gloria-57-medico-adrien-van-obdam.md),
+  [CARTA-GLORIA-60](./carta-gloria-60-medico-david-byfield.md)) — Onda 3, P0;
+  sem pendência G0 registrada.
+- **Última atualização:** 2026-12-27 (T15 concluída no commit local desta
+  entrega, `T15: ...`).
+- **Progresso:** 15 de 51 tarefas concluídas (28 de 72 cartas: MODIFICACAO-13..16,
   GLORIA-12, 16, 17, 18, 20, 21, 27, 28, 30, 31, 32, 33, 34, 35, 36, 58, 59, 61,
-  63, 64, 65, 66); 37 tarefas e 46 cartas restantes. Fundação F0 completa
+  63, 64, 65, 66, 69, 70); 36 tarefas e 44 cartas restantes. Fundação F0 completa
   (F0.1–F0.5).
 - **Política de commits (observada nas entregas):** commit local por subtarefa
   concluída, com mensagem descritiva (`Tnn:`/`F0.n:`) e trailer
@@ -70,7 +70,7 @@ Regras:
 | T12 | `RERROLAR_COMBATE_DE_TRIPULACAO` | G-17, G-18, G-21 | P1 | G1, máquina de combate de tripulação | ✅ concluída | commit `342c3ec`; `RerrolarCombateDeTripulacao` (`EfeitoCombate` de Liderança com dados selecionáveis + `EfeitoAtaqueMercante` restrito a `TRIPULACAO`), máquina de tripulação resumível, janelas `COMBATE_TRIPULACAO_GLORIA_n`/`_DADOS_n`, `RerrolarCombateDeTripulacaoTest`; core 826 + plugin 429 verdes |
 | T13 | `MESTRE_DAS_ARMAS` | G-61, G-64 | P0 | T12 | ✅ concluída | commit `33bcf33`; `MestreDasArmas` (`EfeitoCombateTripulacaoEspecialista` + imunidade a `RERROLAR_COMBATE_DE_TRIPULACAO`), opção `ESPECIALISTA_LIDERANCA@<índice>` (1 dado próprio por rodada), `MestreDasArmasTest`; core 831 + plugin 431 verdes |
 | T14 | `RECARGA_RAPIDA` | G-28, G-30 | P1 | T01, T07 | ✅ concluída | commit `0c871d7`; `RecargaRapida` (`EfeitoRecargaRapida`, limite 5), `RecargaPendente` + janela `COMBATE_RECARGA_RAPIDA_n`, gatilho de ATIRAR/Armas de longo alcance/Canhões giratórios, sem encadeamento, `RecargaRapidaTest`; core 839 + plugin 434 verdes |
-| T15 | `CAPITAO_ATIRADOR` | G-69, G-70 | P0 | T14, T07 | ☐ pendente | Próxima tarefa; G0 resolvida (D-17) |
+| T15 | `CAPITAO_ATIRADOR` | G-69, G-70 | P0 | T14, T07 | ✅ concluída | commit local `T15: ...`; `CapitaoAtirador` (`EfeitoLocalImpactoEspecialista`), repetição por acerto (`acertoId`), janela `COMBATE_ESPECIALISTA_LOCAL_n`, `CapitaoAtiradorTest`; core 850 + plugin 437 verdes |
 
 ### Onda 3 — Pós-batalha, especialistas e recompensas
 
@@ -169,6 +169,7 @@ Regras:
 | D-15 | 2026-12-27 | `RECARGA_RAPIDA`: rola 1 dado por impacto de canhão recém-causado, até o limite de 5 dados; cada sucesso gera novo impacto com nova localização; impactos gerados **não** encadeiam nova recarga; o impacto de `CANHOES_GIRATORIOS` (em TRIPULACAO, antes do combate de tripulação) também dispara a recarga | Resposta do usuário à pendência G0 `limites,encadeamento` em 2026-12-27 | T14; catálogo e cartas 28/30 atualizados |
 | D-16 | 2026-12-27 | `RECARGA_RAPIDA`: ataque mercante **não suportado** (não há impactos de canhão causados pelo jogador; uso rejeitado com mensagem explícita); impactos de Puas não disparam a recarga (não são de canhão); a janela de recarga é oferecida na etapa `IMPACTOS` antes de aplicar a fila (após o disparo resolver) | Texto do catálogo/§1 das cartas 28/30 e decisão D-15 | T14 |
 | D-17 | 2026-12-27 | `CAPITAO_ATIRADOR`: repetição de 1 dado de localização de impacto **por acerto** (cada disparo que causa impacto(s) permite repetir 1 dado); escopo canhões (ATIRAR e Armas de longo alcance) + Puas | Resposta do usuário à pendência G0 `cada-vez-multiplos-impactos` em 2026-12-27 | T15; catálogo e cartas 69/70 atualizados |
+| D-18 | 2026-12-27 | `CAPITAO_ATIRADOR`: repetição via janela `COMBATE_ESPECIALISTA_LOCAL_n` antes de aplicar o impacto; recusa não consome o acerto (próximo impacto do mesmo disparo reoferece); impactos de Recarga rápida e Canhões giratórios não têm `acertoId` elegível; restrito a `COMBATE_NAVAL` | Texto do catálogo/§1/§5 das cartas 69/70 e D-17 | T15 |
 
 ## Decisões em aberto
 
@@ -390,6 +391,15 @@ Regras:
   aplicação de Canhões giratórios de `iniciarCombateTripulacaoPorAbordagem`
   para `processarAbordagem` (com verificação de afundamento antes do combate de
   tripulação).
+- **Capitão atirador (T15):** `EfeitoLocalImpactoEspecialista`
+  (`OPCAO_REPETIR_LOCALIZACAO`, `podeRepetirLocalImpactoEm(contexto)`,
+  `aceitaPuas()`, `rotuloRepeticaoLocal()`); `ImpactoPendente` ganhou `acertoId`,
+  `rolagemSubstituida`/`rolagemEfetiva()`, `repeticaoLocalDecidida`;
+  `EstadoCombateNaval.acertosComRepeticaoLocalUsada`/`proximoAcertoId` (limpos
+  por rodada/combate); `MaquinaCombateNaval.abrirJanelaRepeticaoLocalImpactoEspecialista`/
+  `podeRepetirLocalizacaoImpacto`/`repetirLocalizacaoImpacto` (antes da escolha
+  de local do alvo); evento `COMBATE_ESPECIALISTA` e mensagem privada registram
+  original → nova.
 
 ## Bloqueios e perguntas abertas
 
@@ -438,44 +448,36 @@ Formato ao registrar:
 
 ## Handoff para a próxima subtarefa
 
-- **Próxima tarefa: T15 — `CAPITAO_ATIRADOR`** ([CARTA-GLORIA-69](./carta-gloria-69-capitao-atirador-raul-de-torres.md),
-  [CARTA-GLORIA-70](./carta-gloria-70-capitao-atirador-john-mitchell.md)), Onda 2,
-  P0. **G0 `cada-vez-multiplos-impactos` resolvida (D-17): repetição por acerto
-  (1 dado de localização por disparo que causa impacto), em canhões (ATIRAR e
-  Armas de longo alcance) + Puas.**
-- **Dependências:** T14 ✅ (fila de impactos com recarga, `ImpactoPendente`,
-  `CANHOES_GIRATORIOS` separado na abordagem), T07 ✅ (`ImpactoPendente`,
-  `origemPuas`, `reageAPuas`, `PassoCombate.PedidoDecisaoReacaoImpacto`); G1
-  inexistente (assumido atendido por F0, ver A-01).
+- **Próxima tarefa: T16 — `MEDICO_DO_NAVIO`** ([CARTA-GLORIA-57](./carta-gloria-57-medico-adrien-van-obdam.md),
+  [CARTA-GLORIA-60](./carta-gloria-60-medico-david-byfield.md)), Onda 3, P0.
+- **Dependências:** G1 inexistente (assumido atendido por F0, ver A-01); hook
+  pós-batalha (`EfeitoPosBatalha`/`EfeitoPosBatalhaEspecialista` de F0.4);
+  sem pendência G0 registrada no catálogo (carta §6 a validar e registrar no
+  relatório).
 - **Ler primeiro:** [README.md](./README.md) (Arquitetura transversal),
-  [00-orquestracao.md](./00-orquestracao.md) (§T15, §7 e §10),
-  [carta-gloria-69-capitao-atirador-raul-de-torres.md](./carta-gloria-69-capitao-atirador-raul-de-torres.md),
-  [carta-gloria-70-capitao-atirador-john-mitchell.md](./carta-gloria-70-capitao-atirador-john-mitchell.md),
+  [00-orquestracao.md](./00-orquestracao.md) (§T16 e §7 regras),
+  [carta-gloria-57-medico-adrien-van-obdam.md](./carta-gloria-57-medico-adrien-van-obdam.md),
+  [carta-gloria-60-medico-david-byfield.md](./carta-gloria-60-medico-david-byfield.md),
   `docs/relatorio-cartas-efeitos-nao-implementados.md` (só a linha/seção
-  CAPITAO_ATIRADOR).
+  MEDICO_DO_NAVIO).
 - **Código inicial:** `dominio/efeito/especialista/RegistroEspecialistas.java`
-  (sem estratégia para `CAPITAO_ATIRADOR`),
-  `dominio/combate/{MaquinaCombateNaval,EstadoCombateNaval,ImpactoPendente,PassoCombate}.java`
-  (`PedidoDecisaoLocalImpacto`, `abrirJanelaLocalImpacto`, `origemPuas`),
-  `dominio/Partida.java` (`abrirJanelaLocalImpacto`, `executarCombateLocalImpacto`,
-  `jogadorImuneAEfeito`, fluxo de impactos; T11/T13 como padrão de especialista),
-  `dominio/decisao/ContinuacaoDecisao.java`, `dominio/efeito/especialista/`
-  (onde criar a capacidade de localização), plugin: `TelaCombate.java`,
-  `TelaAtaqueMercante.java`, `AjudaContextual.java`, `RotulosMapa.java`,
-  `CartasJogadorPanel.java`/`CartasCatalogoPanel.java`.
+  (sem estratégia para `MEDICO_DO_NAVIO`),
+  `dominio/efeito/especialista/{EfeitoPosBatalhaEspecialista,ImunidadeEfeitoEspecialista,MestreAtirador,MestreDasArmas}.java`,
+  `dominio/efeito/EfeitoPosBatalha.java`, `dominio/Partida.java` (fim de combate
+  naval/ataque mercante, pós-batalha, impostos de Praga), plugin:
+  `TelaCombate.java`, `TelaRelatorioMissao.java`/relatórios, `AjudaContextual.java`,
+  `RotulosMapa.java`, `CartasJogadorPanel.java`.
 - **Escopo esperado (da carta):**
-  1. Nova capacidade de especialista para `CAPITAO_ATIRADOR`: ao acertar com
-     canhões (incluindo Puas, conforme texto do catálogo), repetir 1 dado de
-     localização de impacto, aplicando a nova localização; usar decisão tipada
-     (`ContinuacaoDecisao`) e o `PedidoDecisaoLocalImpacto`/janela de local.
-  2. Aplicar a decisão G0/D-17: 1 repetição por acerto (disparo que causa
-     impacto), em canhões e Puas.
-  3. Registrar uso/evento/histórico, atualizar UI/ajuda e cartão; cobrir as duas
-     cópias (69 e 70).
+  1. `MedicoDoNavio` registrado: após batalha/ataque mercante, teste de
+     Liderança para recuperar tripulação (conforme texto do catálogo/cartas) e
+     imunidade a Praga via `ImunidadeEfeitoEspecialista`.
+  2. Decisão tipada (`ContinuacaoDecisao`) e registro/evento/textos; cobrir as
+     duas cópias (57 e 60).
+  3. Atualizar UI/ajuda/cartão do especialista.
 - **Validação:** `mvn -B -pl mermar-core test` e
   `mvn -B -pl plugin-mermar -am test`; critérios de aceite na seção 5 das cartas
-  69/70.
-- **Ao concluir:** marcar `☐` → `✅` em `00-orquestracao.md` (T15) e anexar
+  57/60.
+- **Ao concluir:** marcar `☐` → `✅` em `00-orquestracao.md` (T16) e anexar
   entrada em "Registro de execução" abaixo, com commit local.
 
 ## Registro de execução
@@ -1045,3 +1047,41 @@ Entradas append-only, uma por subtarefa, no formato abaixo.
   público pré-existente mantido).
 - Próximo passo: aguardar resposta do usuário para T15 (ver "Handoff para a
   próxima subtarefa" e "Bloqueios e perguntas abertas").
+
+### [2026-12-27] T15 — CAPITAO_ATIRADOR
+
+- Objetivo: implementar `CAPITAO_ATIRADOR` (CARTA-GLORIA-69/70) conforme a
+  decisão G0/D-17: ao acertar com canhões ou Puas, repetir 1 dado de localização
+  de impacto por acerto.
+- Pré-requisito (commit `bea7379`): G0 `cada-vez-multiplos-impactos` resolvida
+  com o usuário (D-17); catálogo (69/70), cartas e orquestração atualizados.
+- Alterações (arquivos):
+  - core: `dominio/efeito/especialista/EfeitoLocalImpactoEspecialista.java`
+    (novo), `dominio/efeito/especialista/CapitaoAtirador.java` (novo),
+    `RegistroEspecialistas.java`, `dominio/combate/ImpactoPendente.java`
+    (`acertoId`, `rolagemSubstituida`/`rolagemEfetiva`, `repeticaoLocalDecidida`),
+    `EstadoCombateNaval.java` (`acertosComRepeticaoLocalUsada`/`proximoAcertoId`
+    + limpezas), `MaquinaCombateNaval.java` (acertoId por disparo em
+    `rolarLocalizacoesPendentes`/`usarPuas`/`enfileirarImpactosAntecipados`;
+    `abrirJanelaRepeticaoLocalImpactoEspecialista`, `repetirLocalizacaoImpacto`,
+    `podeRepetirLocalizacaoImpacto`), `PassoCombate.java`
+    (`PedidoDecisaoRepeticaoLocalImpactoEspecialista`), `AcoesCombateGlobal.java`,
+    `ContinuacaoDecisao.java` (`ContinuacaoCombateRepeticaoLocalImpacto`),
+    `dominio/Partida.java` (`DECISAO_COMBATE_ESPECIALISTA_LOCAL`,
+    `abrirJanelaRepeticaoLocalImpactoEspecialista`,
+    `executarCombateRepeticaoLocalImpacto`, `repeticaoLocalImpactoEspecialistaDe`,
+    `ImpactoCombate` usando `rolagemEfetiva`).
+  - plugin: `TelaCombate.java`, `RotulosMapa.java`, `AjudaContextual.java`,
+    `CartasJogadorPanel.java` ("Capitão atirador").
+  - testes: `CapitaoAtiradorTest.java` (novo, 11 testes), estendidos
+    `RegistroEspecialistasTest`, `TelaCombateTest`, `AjudaContextualTest`.
+- Comandos/testes e resultado: `mvn -B -pl mermar-core test` → 850 testes,
+  0 falhas; `mvn -B -pl plugin-mermar -am test` → 1 flake conhecido
+  (`AdaptadorPartidaRemotaTest`) e reexecução verde (core 850, contrato 13,
+  provedor 65 com 1 skip, rede-adapter 55, plugin 437).
+- Decisões tomadas: D-18 — janela antes de aplicar o impacto; recusa não consome
+  o acerto; Recarga rápida/Canhões giratórios não geram acerto elegível; restrito
+  a `COMBATE_NAVAL`.
+- Pendências/riscos: nenhuma bloqueante; Onda 2 concluída (fechamento com
+  `mvn -B test` na raiz em seguida).
+- Próximo passo: T16 — `MEDICO_DO_NAVIO` (Onda 3).

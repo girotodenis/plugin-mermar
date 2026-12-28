@@ -42,6 +42,16 @@ public sealed interface PassoCombate {
 	}
 
 	/**
+	 * Pedido de decisão de repetição do dado de localização de impacto pelo
+	 * especialista do atacante (ex.: Capitão atirador) após um acerto com
+	 * canhão, Armas de longo alcance ou Puas. O anfitrião abre a decisão quando a
+	 * capacidade está presente e o acerto ainda não consumiu a repetição.
+	 */
+	record PedidoDecisaoRepeticaoLocalImpactoEspecialista(int indiceImpacto, ImpactoPendente impacto)
+			implements PassoCombate {
+	}
+
+	/**
 	 * Pedido de decisão de recarga rápida após impactos de canhão recém-causados
 	 * por um participante (ex.: Recarga rápida). O anfitrião consulta as cartas
 	 * em mão elegíveis e só abre a decisão quando houver alguma recarga possível;

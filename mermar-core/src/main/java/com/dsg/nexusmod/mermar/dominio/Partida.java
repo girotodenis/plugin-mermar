@@ -176,6 +176,8 @@ public final class Partida {
 	public static final String DECISAO_COMBATE_RECARGA_RAPIDA = "COMBATE_RECARGA_RAPIDA_";
 	/** Prefixo da decisão de cancelamento de impacto por especialista no combate naval. */
 	public static final String DECISAO_COMBATE_ESPECIALISTA_IMPACTO = "COMBATE_ESPECIALISTA_IMPACTO_";
+	/** Prefixo da decisão de repetição de localização de impacto por especialista no combate naval. */
+	public static final String DECISAO_COMBATE_ESPECIALISTA_LOCAL = "COMBATE_ESPECIALISTA_LOCAL_";
 	/** Prefixo da decisão de cancelamento de impacto por especialista no ataque mercante. */
 	public static final String DECISAO_MERCANTE_ESPECIALISTA_IMPACTO = "MERCANTE_ESPECIALISTA_IMPACTO_";
 	/** Opção para confirmar o cancelamento de impacto pelo especialista. */
@@ -2617,6 +2619,37 @@ public final class Partida {
 			}
 		}
 		return Optional.empty();
+	}
+
+	/**
+	 * Localiza a capacidade de repetição de localização de impacto do jogador
+	 * (ex.: Capitão atirador) considerando o contexto e se o acerto foi por Puas.
+	 */
+	private Optional<EfeitoLocalImpactoEspecialista> repeticaoLocalImpactoEspecialistaDe(String jogadorId,
+			boolean origemPuas) {
+		if (jogadorId == null || preparacao == null) {
+			return Optional.empty();
+		}
+		for (Especialista especialista : especialistasDe(jogadorId)) {
+			if (!especialista.efeitoProvisorioAplicavel()) {
+				continue;
+			}
+			Optional<EfeitoLocalImpactoEspecialista> capacidade = RegistroEspecialistas.PADRAO
+					.capacidade(especialista.tipo(), EfeitoLocalImpactoEspecialista.class);
+			if (capacidade.isPresent()
+					&& capacidade.get().podeRepetirLocalImpactoEm(ContextoUso.COMBATE_NAVAL)
+					&& (!origemPuas || capacidade.get().aceitaPuas())) {
+				return capacidade;
+			}
+		}
+		return Optional.empty();
+	}
+
+	private static String descreverRolagemLocal(LocalizacaoDano.RolagemLocal rolagem) {
+		if (rolagem == null) {
+			return "";
+		}
+		return rolagem.escolhaDoAlvo() ? "Caveira (escolha do alvo)" : rotuloLocalImpacto(rolagem.local());
 	}
 
 	/** Texto das imunidades de efeito declaradas pelos especialistas do jogador. */
@@ -7970,6 +8003,8 @@ public final class Partida {
 				executarCombateArmaEspecial(escolha, opcao);
 			case ContinuacaoDecisao.ContinuacaoCombateLocalImpacto escolha ->
 				executarCombateLocalImpacto(escolha, opcao);
+			case ContinuacaoDecisao.ContinuacaoCombateRepeticaoLocalImpacto escolha ->
+				executarCombateRepeticaoLocalImpacto(escolha, opcao);
 			case ContinuacaoDecisao.ContinuacaoCombateCascoReforcado escolha ->
 				executarCombateCascoReforcado(escolha, opcao);
 			case ContinuacaoDecisao.ContinuacaoCombateHabilidadeMudarLocal escolha ->
@@ -8893,6 +8928,43 @@ public final class Partida {
 	private void executarCombateLocalImpacto(ContinuacaoDecisao.ContinuacaoCombateLocalImpacto escolha,
 			String opcao) {
 		maquinaCombateNaval.escolherLocalImpacto(escolha.indiceImpacto(), LocalImpacto.valueOf(opcao));
+		continuarCombate();
+	}
+
+	/**
+	 * Executa a decisão de repetição do dado de localização de impacto pelo
+	 * especialista do atacante (ex.: Capitão atirador): valida a capacidade e o
+	 * uso por acerto, repete a rolagem na máquina e registra evento público e
+	 * mensagem privada com a localização original e a nova. A recusa mantém a
+	 * localização sorteada.
+	 */
+	private void executarCombateRepeticaoLocalImpacto(
+			ContinuacaoDecisao.ContinuacaoCombateRepeticaoLocalImpacto escolha, String opcao) {
+		if (opcao == null || opcao.isBlank() || OPCAO_NAO_USAR.equals(opcao)) {
+			continuarCombate();
+			return;
+		}
+		if (!EfeitoLocalImpactoEspecialista.OPCAO_REPETIR_LOCALIZACAO.equals(opcao)) {
+			throw new RegraJogoException(RegraJogoException.DECISAO_INVALIDA,
+					"Opção de repetição de localização inválida: " + opcao);
+		}
+		Optional<EfeitoLocalImpactoEspecialista> capacidade = repeticaoLocalImpactoEspecialistaDe(
+				escolha.origemId(), escolha.origemPuas());
+		if (capacidade.isEmpty()
+				|| !maquinaCombateNaval.podeRepetirLocalizacaoImpacto(escolha.indiceImpacto())) {
+			throw new RegraJogoException(RegraJogoException.DECISAO_INVALIDA,
+					escolha.nomeEspecialista() + " não pode repetir a localização deste impacto");
+		}
+		String nome = capacidade.get().rotuloRepeticaoLocal();
+		LocalizacaoDano.RolagemLocal nova = maquinaCombateNaval
+				.repetirLocalizacaoImpacto(escolha.indiceImpacto());
+		String detalhe = nome + ": impacto de " + escolha.origemId() + " em " + escolha.alvoId()
+				+ " (" + (escolha.origemPuas() ? "disparo das Puas" : "acerto com canhões")
+				+ ") — localização repetida: " + descreverRolagemLocal(escolha.rolagemOriginal())
+				+ " → " + descreverRolagemLocal(nova)
+				+ (nova.escolhaDoAlvo() ? " (o alvo escolhe o local)" : "");
+		registrarEventoCombate(escolha.origemId(), "COMBATE_ESPECIALISTA", detalhe);
+		registrarMensagemPrivada(escolha.origemId(), detalhe);
 		continuarCombate();
 	}
 
@@ -10714,6 +10786,8 @@ public final class Partida {
 			case PassoCombate.PedidoDecisaoEvitarImpacto pedido -> abrirJanelaEvitarImpacto(pedido);
 			case PassoCombate.PedidoDecisaoArmaEspecial pedido -> abrirJanelaArmaEspecial(pedido);
 			case PassoCombate.PedidoDecisaoLocalImpacto pedido -> abrirJanelaLocalImpacto(pedido);
+			case PassoCombate.PedidoDecisaoRepeticaoLocalImpactoEspecialista pedido ->
+				abrirJanelaRepeticaoLocalImpactoEspecialista(pedido);
 			case PassoCombate.PedidoDecisaoCascoReforcado pedido -> abrirJanelaCascoReforcado(pedido);
 			case PassoCombate.PedidoDecisaoHabilidadeMudarLocal pedido -> abrirJanelaHabilidadeMudarLocal(pedido);
 			case PassoCombate.PedidoDecisaoMitigacaoImpactoEspecialista pedido ->
@@ -10976,6 +11050,37 @@ public final class Partida {
 				opcoes, List.of(),
 				new ContinuacaoDecisao.ContinuacaoCombateLocalImpacto(pedido.indiceImpacto()),
 				new ValidadorDecisao.ValidadorCombateParticipante(imp.alvoId, false),
+				AposResolver.NENHUM);
+	}
+
+	/**
+	 * Abre a decisão de repetição do dado de localização de impacto do
+	 * especialista do atacante (ex.: Capitão atirador). A máquina só pede quando
+	 * a capacidade está presente e o acerto ainda não usou a repetição.
+	 */
+	private void abrirJanelaRepeticaoLocalImpactoEspecialista(
+			PassoCombate.PedidoDecisaoRepeticaoLocalImpactoEspecialista pedido) {
+		ImpactoPendente imp = pedido.impacto();
+		Optional<EfeitoLocalImpactoEspecialista> capacidade = repeticaoLocalImpactoEspecialistaDe(
+				imp.origemId, imp.origemPuas);
+		if (capacidade.isEmpty()) {
+			continuarCombate();
+			return;
+		}
+		String nome = capacidade.get().rotuloRepeticaoLocal();
+		LocalizacaoDano.RolagemLocal atual = imp.rolagemEfetiva();
+		String tipoDisparo = imp.origemPuas ? "disparo das Puas" : "acerto com canhões";
+		String descricao = nome + ": " + tipoDisparo + " de " + imp.origemId + " em " + imp.alvoId
+				+ " — repetir 1 dado de localização de impacto? Dado atual: "
+				+ descreverRolagemLocal(atual)
+				+ ". 1 repetição por acerto; a nova localização substitui a sorteada.";
+		List<String> opcoes = List.of(EfeitoLocalImpactoEspecialista.OPCAO_REPETIR_LOCALIZACAO,
+				OPCAO_NAO_USAR);
+		String idDecisao = DECISAO_COMBATE_ESPECIALISTA_LOCAL + (proximoIdDecisao++);
+		abrirDecisaoTipada(idDecisao, imp.origemId, descricao, opcoes, List.of(),
+				new ContinuacaoDecisao.ContinuacaoCombateRepeticaoLocalImpacto(pedido.indiceImpacto(),
+						imp.origemId, imp.alvoId, imp.origemPuas, atual, nome),
+				new ValidadorDecisao.ValidadorCombateParticipante(imp.origemId, false),
 				AposResolver.NENHUM);
 	}
 
@@ -11650,6 +11755,7 @@ public final class Partida {
 		estadoCombateNaval.limparDecisaoAbordagem();
 		estadoCombateNaval.limparAjusteSucessosOportunidades();
 		estadoCombateNaval.limparEspecialistasImpactoUsados();
+		estadoCombateNaval.limparRepeticoesLocais();
 		maquinaCombateNaval.encerrarEtapa();
 		Runnable continuacao = aoTerminarCombate;
 		aoTerminarCombate = null;
@@ -14099,6 +14205,11 @@ public final class Partida {
 		}
 
 		@Override
+		public boolean podeRepetirLocalImpactoEspecialista(String origemId, boolean origemPuas) {
+			return partida.repeticaoLocalImpactoEspecialistaDe(origemId, origemPuas).isPresent();
+		}
+
+		@Override
 		public boolean cartaGloriaExigeAtirar(String jogadorId, String cartaId) {
 			return partida.preparacao.cartasGloria(jogadorId).stream()
 					.filter(item -> item.id().equals(cartaId))
@@ -14189,9 +14300,10 @@ public final class Partida {
 			boolean refletido = impacto.refletidoAoAtacante;
 			String origem = refletido ? impacto.alvoId : impacto.origemId;
 			String alvo = refletido ? impacto.origemId : impacto.alvoId;
+			LocalizacaoDano.RolagemLocal efetiva = impacto.rolagemEfetiva();
 			partida.estadoCombateNaval.impactosCombateAtual().add(new ImpactoCombate(impacto.ordem,
-					origem, alvo, impacto.rolagem.face(), impacto.rolagem.local(),
-					localFinal, impacto.rolagem.escolhaDoAlvo(), redirecionadoCasco, anulado, absorvido,
+					origem, alvo, efetiva.face(), efetiva.local(),
+					localFinal, efetiva.escolhaDoAlvo(), redirecionadoCasco, anulado, absorvido,
 					impacto.armaEspecial,
 					impacto.localAlteradoPorHabilidade
 							? HabilidadeCapitao.MUDAR_LOCAL_IMPACTO_UMA_VEZ_POR_BATALHA

@@ -11,6 +11,7 @@ import com.dsg.nexusmod.mermar.dominio.Ficha;
 import com.dsg.nexusmod.mermar.dominio.Gloria;
 import com.dsg.nexusmod.mermar.dominio.HabilidadeCapitao;
 import com.dsg.nexusmod.mermar.dominio.LocalImpacto;
+import com.dsg.nexusmod.mermar.dominio.LocalizacaoDano;
 import com.dsg.nexusmod.mermar.dominio.Nacao;
 import com.dsg.nexusmod.mermar.dominio.Rodada;
 import com.dsg.nexusmod.mermar.dominio.Rumor;
@@ -46,6 +47,7 @@ public sealed interface ContinuacaoDecisao
 		ContinuacaoDecisao.ContinuacaoCombateEspecialistaNavegacao,
 		ContinuacaoDecisao.ContinuacaoCombateGanchos, ContinuacaoDecisao.ContinuacaoCombateEvitarImpacto,
 		ContinuacaoDecisao.ContinuacaoCombateArmaEspecial, ContinuacaoDecisao.ContinuacaoCombateLocalImpacto,
+		ContinuacaoDecisao.ContinuacaoCombateRepeticaoLocalImpacto,
 		ContinuacaoDecisao.ContinuacaoCombateCascoReforcado,
 		ContinuacaoDecisao.ContinuacaoCombateHabilidadeMudarLocal,
 		ContinuacaoDecisao.ContinuacaoCombateReacaoImpacto,
@@ -439,6 +441,27 @@ public sealed interface ContinuacaoDecisao
 			if (indiceImpacto < 0) {
 				throw new IllegalArgumentException("Índice de impacto inválido: " + indiceImpacto);
 			}
+		}
+	}
+
+	/**
+	 * Continua a decisão de repetição do dado de localização de impacto pelo
+	 * especialista do atacante (ex.: Capitão atirador). A opção escolhida é
+	 * {@code REPETIR_LOCALIZACAO} ou {@code NAO_USAR}; a rolagem original é
+	 * mantida para registrar a mudança de localização no histórico.
+	 */
+	record ContinuacaoCombateRepeticaoLocalImpacto(int indiceImpacto, String origemId, String alvoId,
+			boolean origemPuas, LocalizacaoDano.RolagemLocal rolagemOriginal, String nomeEspecialista)
+			implements ContinuacaoDecisao {
+
+		public ContinuacaoCombateRepeticaoLocalImpacto {
+			if (indiceImpacto < 0) {
+				throw new IllegalArgumentException("Índice de impacto inválido: " + indiceImpacto);
+			}
+			Objects.requireNonNull(origemId, "origem é obrigatória");
+			Objects.requireNonNull(alvoId, "alvo é obrigatório");
+			Objects.requireNonNull(rolagemOriginal, "rolagem original é obrigatória");
+			nomeEspecialista = Objects.requireNonNullElse(nomeEspecialista, "");
 		}
 	}
 

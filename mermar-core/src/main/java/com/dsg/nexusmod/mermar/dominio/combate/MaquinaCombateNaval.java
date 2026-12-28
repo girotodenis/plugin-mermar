@@ -45,6 +45,7 @@ public final class MaquinaCombateNaval {
 		estado.usosHabilidadesNoCombate().clear();
 		estado.especialistasNavegacaoUsados().clear();
 		estado.limparEspecialistasImpactoUsados();
+		estado.reiniciarAcertosLocais();
 		estado.habilidadesDecididasNaRodada().clear();
 		estado.definirImpactosRodadaAgressor(0);
 		estado.definirImpactosRodadaDefensor(0);
@@ -235,8 +236,9 @@ public final class MaquinaCombateNaval {
 		ambiente.registrarEventoCombate(donoId, "COMBATE_PUAS",
 				"Puas de " + donoId + " acionadas contra " + alvoId);
 		estado.impactosPendentesCombate().clear();
+		int acertoId = ambiente.ehJogador(donoId) ? estado.novoAcertoId() : 0;
 		estado.impactosPendentesCombate().add(new ImpactoPendente(1, donoId, alvoId,
-				LocalizacaoDano.rolar(ambiente.dado(), 1), true));
+				LocalizacaoDano.rolar(ambiente.dado(), 1), true, acertoId));
 		estado.definirIndiceImpactoAtual(0);
 		estado.definirAposFilaImpactos(EtapaCombate.PUAS);
 		estado.definirEtapaCombate(EtapaCombate.IMPACTOS);
@@ -584,13 +586,17 @@ public final class MaquinaCombateNaval {
 		String agressor = combate.agressorId();
 		String defensor = combate.defensorId();
 		int ordem = 1;
+		int acertoAgressor = estado.impactosRodadaAgressor() > 0 && ambiente.ehJogador(agressor)
+				? estado.novoAcertoId() : 0;
+		int acertoDefensor = estado.impactosRodadaDefensor() > 0 && ambiente.ehJogador(defensor)
+				? estado.novoAcertoId() : 0;
 		for (int i = 0; i < estado.impactosRodadaAgressor(); i++) {
 			estado.impactosPendentesCombate().add(new ImpactoPendente(ordem++, agressor, defensor,
-					LocalizacaoDano.rolar(ambiente.dado(), ordem - 1)));
+					LocalizacaoDano.rolar(ambiente.dado(), ordem - 1), false, acertoAgressor));
 		}
 		for (int i = 0; i < estado.impactosRodadaDefensor(); i++) {
 			estado.impactosPendentesCombate().add(new ImpactoPendente(ordem++, defensor, agressor,
-					LocalizacaoDano.rolar(ambiente.dado(), ordem - 1)));
+					LocalizacaoDano.rolar(ambiente.dado(), ordem - 1), false, acertoDefensor));
 		}
 		estado.impactosPendentesCombate()
 				.sort((a, b) -> Boolean.compare(a.rolagem.escolhaDoAlvo(), b.rolagem.escolhaDoAlvo()));
@@ -790,9 +796,10 @@ public final class MaquinaCombateNaval {
 			return;
 		}
 		int ordem = estado.impactosPendentesCombate().size() + 1;
+		int acertoId = ambiente.ehJogador(origemId) ? estado.novoAcertoId() : 0;
 		for (int i = 0; i < quantidade; i++) {
 			estado.impactosPendentesCombate().add(new ImpactoPendente(ordem, origemId, alvoId,
-					LocalizacaoDano.rolar(ambiente.dado(), ordem)));
+					LocalizacaoDano.rolar(ambiente.dado(), ordem), false, acertoId));
 			ordem++;
 		}
 		estado.impactosPendentesCombate()
@@ -871,6 +878,7 @@ public final class MaquinaCombateNaval {
 		estado.limparGanchosDaRodada();
 		estado.limparDecisaoAbordagem();
 		estado.limparRecargasPendentes();
+		estado.limparRepeticoesLocais();
 		estado.impactosPendentesCombate().clear();
 		estado.locaisDestruidosNaRodada().clear();
 		estado.definirIndiceImpactoAtual(0);
@@ -889,10 +897,14 @@ public final class MaquinaCombateNaval {
 	private Optional<PassoCombate> processarFilaImpactos() {
 		while (estado.indiceImpactoAtual() < estado.impactosPendentesCombate().size()) {
 			ImpactoPendente imp = estado.impactosPendentesCombate().get(estado.indiceImpactoAtual());
+			Optional<PassoCombate> passo = abrirJanelaRepeticaoLocalImpactoEspecialista(imp);
+			if (passo.isPresent()) {
+				return passo;
+			}
 			if (imp.precisaEscolha()) {
 				return Optional.of(new PassoCombate.PedidoDecisaoLocalImpacto(estado.indiceImpactoAtual(), imp));
 			}
-			Optional<PassoCombate> passo = abrirJanelaMudarLocalImpacto(imp);
+			passo = abrirJanelaMudarLocalImpacto(imp);
 			if (passo.isPresent()) {
 				return passo;
 			}
@@ -941,6 +953,58 @@ public final class MaquinaCombateNaval {
 	/** Indica se o impacto pendente no índice informado foi gerado por Puas. */
 	public boolean impactoEhDePuas(int indiceImpacto) {
 		return estado.impactosPendentesCombate().get(indiceImpacto).origemPuas;
+	}
+
+	/**
+	 * Oferece ao atacante com especialista de localização (ex.: Capitão atirador)
+	 * repetir 1 dado de localização do acerto antes de aplicar o impacto. O uso
+	 * é por acerto (disparo que causa impacto(s)): depois de usado, os demais
+	 * impactos do mesmo disparo não recebem nova oferta. Impactos gerados pela
+	 * Recarga rápida e por Canhões giratórios não possuem acerto elegível.
+	 */
+	private Optional<PassoCombate> abrirJanelaRepeticaoLocalImpactoEspecialista(ImpactoPendente imp) {
+		if (imp.repeticaoLocalDecidida || imp.acertoId <= 0 || imp.redirecionadoPorArma
+				|| !ambiente.ehJogador(imp.origemId)) {
+			return Optional.empty();
+		}
+		if (estado.repeticaoLocalUsada(imp.acertoId)
+				|| !ambiente.podeRepetirLocalImpactoEspecialista(imp.origemId, imp.origemPuas)) {
+			return Optional.empty();
+		}
+		imp.repeticaoLocalDecidida = true;
+		return Optional.of(new PassoCombate.PedidoDecisaoRepeticaoLocalImpactoEspecialista(
+				estado.indiceImpactoAtual(), imp));
+	}
+
+	/** Indica se o impacto no índice informado ainda pode ter a localização repetida. */
+	public boolean podeRepetirLocalizacaoImpacto(int indiceImpacto) {
+		if (indiceImpacto < 0 || indiceImpacto >= estado.impactosPendentesCombate().size()) {
+			return false;
+		}
+		ImpactoPendente imp = estado.impactosPendentesCombate().get(indiceImpacto);
+		return imp.acertoId > 0 && imp.rolagemSubstituida == null
+				&& !estado.repeticaoLocalUsada(imp.acertoId);
+	}
+
+	/**
+	 * Repete o dado de localização do impacto no índice informado, substituindo a
+	 * localização sorteada e consumindo a repetição do acerto.
+	 *
+	 * @param indiceImpacto índice do impacto na fila
+	 * @return a nova rolagem de localização
+	 */
+	public LocalizacaoDano.RolagemLocal repetirLocalizacaoImpacto(int indiceImpacto) {
+		if (!podeRepetirLocalizacaoImpacto(indiceImpacto)) {
+			throw new IllegalStateException(
+					"Repetição de localização indisponível para o impacto " + indiceImpacto);
+		}
+		ImpactoPendente imp = estado.impactosPendentesCombate().get(indiceImpacto);
+		LocalizacaoDano.RolagemLocal nova = LocalizacaoDano.rolar(ambiente.dado(), imp.rolagem.ordem());
+		imp.rolagemSubstituida = nova;
+		imp.localEscolhido = null;
+		imp.repeticaoLocalDecidida = true;
+		estado.marcarRepeticaoLocalUsada(imp.acertoId);
+		return nova;
 	}
 
 	/**
@@ -1028,7 +1092,7 @@ public final class MaquinaCombateNaval {
 	 * impacto recebido (não se aplica a ataques mercantes, fora do combate).
 	 */
 	private Optional<PassoCombate> abrirJanelaMudarLocalImpacto(ImpactoPendente imp) {
-		if (imp.habilidadeDecidida || imp.rolagem.escolhaDoAlvo() || imp.redirecionadoPorArma) {
+		if (imp.habilidadeDecidida || imp.rolagemEfetiva().escolhaDoAlvo() || imp.redirecionadoPorArma) {
 			return Optional.empty();
 		}
 		if (!ambiente.ehJogador(imp.alvoId)) {

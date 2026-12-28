@@ -31,6 +31,8 @@ public final class EstadoCombateNaval {
 	private final Map<String, Integer> usosHabilidadesNoCombate = new LinkedHashMap<>();
 	private final Set<String> especialistasNavegacaoUsados = new LinkedHashSet<>();
 	private final Set<String> especialistasImpactoUsados = new LinkedHashSet<>();
+	private final Set<Integer> acertosComRepeticaoLocalUsada = new LinkedHashSet<>();
+	private int proximoAcertoId = 1;
 	private final Set<String> habilidadesDecididasNaRodada = new LinkedHashSet<>();
 	private int impactosRodadaAgressor;
 	private int impactosRodadaDefensor;
@@ -215,6 +217,34 @@ public final class EstadoCombateNaval {
 
 	public void limparEspecialistasImpactoUsados() {
 		especialistasImpactoUsados.clear();
+	}
+
+	/** Gera o identificador de um novo acerto/disparo elegível à repetição de localização. */
+	public int novoAcertoId() {
+		return proximoAcertoId++;
+	}
+
+	/** Indica se a repetição de localização do acerto já foi usada. */
+	public boolean repeticaoLocalUsada(int acertoId) {
+		return acertoId > 0 && acertosComRepeticaoLocalUsada.contains(acertoId);
+	}
+
+	/** Marca o uso da repetição de localização para o acerto informado. */
+	public void marcarRepeticaoLocalUsada(int acertoId) {
+		if (acertoId > 0) {
+			acertosComRepeticaoLocalUsada.add(acertoId);
+		}
+	}
+
+	/** Limpa os usos de repetição de localização (a cada rodada/combate). */
+	public void limparRepeticoesLocais() {
+		acertosComRepeticaoLocalUsada.clear();
+	}
+
+	/** Reinicia os identificadores e usos de repetição de localização no início do combate. */
+	public void reiniciarAcertosLocais() {
+		acertosComRepeticaoLocalUsada.clear();
+		proximoAcertoId = 1;
 	}
 
 	public int impactosRodadaAgressor() {

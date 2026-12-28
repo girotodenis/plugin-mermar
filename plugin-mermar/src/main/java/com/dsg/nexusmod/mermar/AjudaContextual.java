@@ -346,6 +346,12 @@ final class AjudaContextual {
 					• A decisão mostra o uso restante e avisa que o portador é imune a Rerrolar canhão e Tiro frouxo.
 					• Confirmar o uso marca o recurso como usado na batalha; recusar mantém o impacto no seu navio. O uso é restaurado em uma nova batalha.""";
 		}
+		if (id.startsWith("COMBATE_ESPECIALISTA_LOCAL_")) {
+			return """
+					• Capitão atirador: ao acertar com canhões (ATIRAR e Armas de longo alcance) ou com Puas, o dono do especialista pode repetir 1 dado de localização de impacto por acerto.
+					• A decisão mostra o dado atual; a nova localização substitui a sorteada e é aplicada ao impacto (se o novo dado der sucesso/caveira, o alvo escolhe o local na janela de local).
+					• O limite é 1 repetição por acerto (disparo que causa impacto(s)), não por impacto nem por batalha; recusar mantém a localização sorteada. Impactos da Recarga rápida e de Canhões giratórios não geram nova repetição.""";
+		}
 		if (id.startsWith("MERCANTE_ESPECIALISTA_IMPACTO_")) {
 			return """
 					• Mestre atirador no ataque mercante: uma vez por ataque mercante, cancela 1 impacto nos próprios canhões (CANHOES) antes de aplicar o dano.
@@ -615,6 +621,7 @@ final class AjudaContextual {
 				• Após causar impactos de canhão, Recarga rápida oferece rolar 1 dado por impacto recém-causado (até 5 dados); cada sucesso gera um novo impacto no oponente com nova localização (rolada ou escolhida pelo alvo), sem dano direto no casco.
 				• Os impactos gerados pela Recarga rápida não encadeiam nova recarga; o impacto de Canhões giratórios antes do combate de tripulação também dispara a recarga, e a carta é descartada ao confirmar.
 				• Mestre atirador cancela 1 impacto nos próprios canhões uma vez por batalha (inclusive ataque mercante) e é imune a Rerrolar canhão e Tiro frouxo; o uso é restaurado em uma nova batalha.
+				• Capitão atirador: ao acertar com canhões (ATIRAR e Armas de longo alcance) ou com Puas, o dono pode repetir 1 dado de localização de impacto por acerto (1 por disparo que causa impacto(s)), não por impacto nem por batalha; a nova localização substitui a sorteada e, se o novo dado der sucesso/caveira, o alvo escolhe o local. Impactos da Recarga rápida e de Canhões giratórios não geram repetição.
 				• Se o oponente obtiver sucesso em abordar, Evitar abordagem oferece cancelar a abordagem e manter o combate naval; se o abordador usou Ganchos, a carta não é oferecida e o combate de tripulação ocorre.
 				• Depois da disputa de Navegação em que alguém declarou fugir, Rajada de vento oferece adicionar 1 sucesso próprio ou remover 1 do oponente, reavaliando fuga bem-sucedida/bloqueada; a carta é consumida ao confirmar.
 				• Se tiver Rerrolar navegação, escolha a carta e o teste próprio ou do adversário; selecione os dados e confirme. Sem seleção, todos são repetidos.
@@ -638,6 +645,7 @@ final class AjudaContextual {
 				• Tiro frouxo cancela um ícone de impacto na janela de ícones do ataque mercante.
 				• Recarga rápida não se aplica ao ataque mercante: ela exige impactos de canhão causados pelo jogador no combate naval; usar a carta aqui é recusado.
 				• Mestre atirador cancela 1 impacto nos canhões uma vez por ataque mercante (e é imune a Rerrolar canhão e Tiro frouxo no combate naval).
+				• Capitão atirador não se aplica ao ataque mercante: o ataque não possui dado de localização de impacto; o efeito vale para os acertos com canhões e Puas no combate naval.
 				• Rerrolar canhão cancela um ícone de impacto na janela de ícones do ataque mercante.
 				• Rerrolar combate de tripulação cancela 1 impacto de tripulação na janela de ícones do ataque mercante (a carta é consumida e o resumo de dano é atualizado).
 				• Evitar abordagem cancela um ícone de fuga na janela de ícones do ataque mercante.

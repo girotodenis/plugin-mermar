@@ -45,6 +45,18 @@ public interface AcoesCombateGlobal {
 		return false;
 	}
 
+	/**
+	 * Indica se a origem do impacto possui especialista que pode repetir o dado
+	 * de localização deste acerto (ex.: Capitão atirador em canhões e Puas).
+	 *
+	 * @param origemId   participante que causou o impacto
+	 * @param origemPuas {@code true} quando o impacto foi gerado por Puas
+	 * @return {@code true} quando a repetição de localização é permitida
+	 */
+	default boolean podeRepetirLocalImpactoEspecialista(String origemId, boolean origemPuas) {
+		return false;
+	}
+
 	boolean cartaGloriaExigeAtirar(String jogadorId, String cartaId);
 
 	/**

@@ -1402,7 +1402,8 @@ final class CartasJogadorPanel extends JPanel {
 				if (valor instanceof ObjetoApresentacao objeto) {
 					String titulo = tituloCarta(objeto);
 					String texto = objeto.getString("texto").orElse("");
-					String efeito = CartasCatalogo.humanizarCodigo(objeto.getString("efeitoCodigo").orElse(""));
+					String efeito = rotuloEfeitoEspecialista(
+							objeto.getString("tipo").orElse(objeto.getString("efeitoCodigo").orElse("")));
 					String selo = efeito.isBlank() ? "Especialista" : "Especialista · " + efeito;
 					itensCartas.add(new PainelLista.ItemCarta(titulo, resumir(texto, 140), selo,
 							titulo + (texto.isBlank() ? "" : " — " + resumir(texto, 90)) + " (" + selo + ")"));
@@ -2591,5 +2592,13 @@ final class CartasJogadorPanel extends JPanel {
 	private static String resumir(String texto, int limite) {
 		String limpo = texto == null ? "" : texto.replace('\n', ' ').trim();
 		return limpo.length() <= limite ? limpo : limpo.substring(0, limite) + "...";
+	}
+
+	private static String rotuloEfeitoEspecialista(String codigo) {
+		String chave = codigo == null ? "" : codigo.trim();
+		if ("CAPITAO_ATIRADOR".equals(chave)) {
+			return "Capitão atirador";
+		}
+		return CartasCatalogo.humanizarCodigo(chave);
 	}
 }
