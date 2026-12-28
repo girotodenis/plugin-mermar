@@ -107,6 +107,23 @@ class SalaPanelPublicacaoTest {
 	}
 
 	@Test
+	void secoesCriarEEntrarTemLarguraFixa() {
+		SessaoRede sessao = new SessaoRede(new ConfiguracaoRede(0, 2, 5, false, 2000, 10_000, 30_000),
+				Runnable::run);
+		try {
+			SalaPanel panel = new SalaPanel(controladorSala(sessao));
+			Container criar = secao(panel, "Criar sala (anfitrião)");
+			Container entrar = secao(panel, "Entrar em sala (convidado)");
+			assertEquals(SalaPanel.LARGURA_CARTAO, criar.getPreferredSize().width);
+			assertEquals(SalaPanel.LARGURA_CARTAO, criar.getMaximumSize().width);
+			assertEquals(SalaPanel.LARGURA_CARTAO, entrar.getPreferredSize().width);
+			assertEquals(SalaPanel.LARGURA_CARTAO, entrar.getMaximumSize().width);
+		} finally {
+			sessao.close();
+		}
+	}
+
+	@Test
 	void colarConvitePreencheHostPortaESenha() {
 		SessaoRede sessao = new SessaoRede(new ConfiguracaoRede(0, 2, 5, false, 2000, 10_000, 30_000), Runnable::run);
 		try {

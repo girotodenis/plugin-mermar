@@ -5,7 +5,10 @@ import java.awt.Color;
 import java.awt.Component;
 import java.awt.Dimension;
 import java.awt.Font;
+import java.awt.Graphics;
+import java.awt.Graphics2D;
 import java.awt.GridLayout;
+import java.awt.Insets;
 import java.awt.Toolkit;
 import java.awt.datatransfer.DataFlavor;
 import java.awt.datatransfer.StringSelection;
@@ -19,6 +22,8 @@ import javax.swing.BorderFactory;
 import javax.swing.Box;
 import javax.swing.BoxLayout;
 import javax.swing.DefaultListModel;
+import javax.swing.SwingConstants;
+import javax.swing.border.TitledBorder;
 import javax.swing.JButton;
 import javax.swing.JLabel;
 import javax.swing.JList;
@@ -54,6 +59,7 @@ import com.dsg.nexusmod.mermar.dominio.SalaSnapshot;
 final class SalaPanel extends JPanel implements Notificavel {
 
 	private static final long serialVersionUID = 1L;
+	static final int LARGURA_CARTAO = 560;
 
 	@FunctionalInterface
 	private interface AcaoRede {
@@ -75,25 +81,25 @@ final class SalaPanel extends JPanel implements Notificavel {
 	private final JPasswordField senhaCriarField = new JPasswordField();
 	private final JPasswordField senhaEntrarField = new JPasswordField();
 
-	private final JButton criarButton = new JButton("Criar sala e aguardar");
-	private final JButton entrarButton = new JButton("Entrar na sala");
-	private final JButton publicarButton = new JButton("Publicar para internet");
-	private final JButton copiarConviteButton = new JButton("Copiar convite");
-	private final JButton colarConviteButton = new JButton("Colar convite");
+	private final JButton criarButton = new EstiloComercioPorto.BotaoPorto("Criar sala e aguardar", true);
+	private final JButton entrarButton = new EstiloComercioPorto.BotaoPorto("Entrar na sala", true);
+	private final JButton publicarButton = new EstiloComercioPorto.BotaoPorto("Publicar para internet", false);
+	private final JButton copiarConviteButton = new EstiloComercioPorto.BotaoPorto("Copiar convite", false);
+	private final JButton colarConviteButton = new EstiloComercioPorto.BotaoPorto("Colar convite", false);
 	private final JTextField enderecoPublicoField = new JTextField();
 	private final JPanel publicacaoPanel = new JPanel();
 	private final JLabel avisoPublicacao = new JLabel(
 			"<html><small>Aviso: o endereço público fica acessível na internet (tráfego cifrado HTTPS/WSS "
 					+ "pelo zrok). Mantenha o app e a publicação ativos; qualquer pessoa com o endereço "
 					+ "(e a senha) pode tentar entrar.</small></html>");
-	private final JButton prontoButton = new JButton("Estou pronto");
-	private final JButton iniciarButton = new JButton("Iniciar partida");
-	private final JButton reconectarButton = new JButton("Reconectar");
-	private final JButton sairButton = new JButton("Sair da sala");
+	private final JButton prontoButton = new EstiloComercioPorto.BotaoPorto("Estou pronto", true);
+	private final JButton iniciarButton = new EstiloComercioPorto.BotaoPorto("Iniciar partida", true);
+	private final JButton reconectarButton = new EstiloComercioPorto.BotaoPorto("Reconectar", false);
+	private final JButton sairButton = new EstiloComercioPorto.BotaoPorto("Sair da sala", false);
 
 	private final DefaultListModel<SalaSnapshot.Participante> modeloParticipantes = new DefaultListModel<>();
 	private final JList<SalaSnapshot.Participante> listaParticipantes = new JList<>(modeloParticipantes);
-	private final JPanel lobbyPanel = new JPanel();
+	private final JPanel lobbyPanel = new CartaoSala("Sala");
 	private final JLabel tituloLobbyLabel = new JLabel("Sala");
 	private final JLabel limiteLabel = new JLabel();
 	private final JLabel enderecoLabel = new JLabel();
@@ -104,8 +110,8 @@ final class SalaPanel extends JPanel implements Notificavel {
 	private final JTextArea preparacaoPublicaArea = new JTextArea(3, 26);
 
 	private final Color corNormal;
-	private final Color corErro = new Color(0xD9534F);
-	private final Color corOk = new Color(0x4DA36A);
+	private final Color corErro = EstiloComercioPorto.VERMELHO_ERRO;
+	private final Color corOk = EstiloComercioPorto.VERDE_OK;
 	private transient Notificador notificador = new Notificador();
 
 	private transient Assinatura assinatura;
@@ -132,33 +138,40 @@ final class SalaPanel extends JPanel implements Notificavel {
 		portaField.setText(String.valueOf(configuracao.portaPadrao()));
 		portaEntrarField.setText(String.valueOf(configuracao.portaPadrao()));
 
+		setOpaque(true);
 		setLayout(new BoxLayout(this, BoxLayout.Y_AXIS));
-		setBorder(BorderFactory.createEmptyBorder(8, 8, 8, 8));
+		setBorder(BorderFactory.createEmptyBorder(14, 14, 14, 14));
 
-		JLabel titulo = new JLabel("Sala em rede");
-		titulo.setFont(titulo.getFont().deriveFont(Font.BOLD, titulo.getFont().getSize2D() + 2f));
-		titulo.setAlignmentX(Component.LEFT_ALIGNMENT);
+		JLabel titulo = new JLabel("Sala em rede", SwingConstants.CENTER);
+		titulo.setFont(EstiloComercioPorto.fonte(Font.BOLD, 23f));
+		titulo.setForeground(EstiloComercioPorto.OURO_CLARO);
+		titulo.setAlignmentX(Component.CENTER_ALIGNMENT);
 		add(titulo);
 		add(Box.createVerticalStrut(4));
-		JLabel avisoIntervalo = new JLabel("Intervalo de jogadores provisório (seção 19 das regras)");
-		avisoIntervalo.setFont(avisoIntervalo.getFont().deriveFont(avisoIntervalo.getFont().getSize2D() - 2f));
-		avisoIntervalo.setAlignmentX(Component.LEFT_ALIGNMENT);
+		JLabel avisoIntervalo = new JLabel("Intervalo de jogadores provisório (seção 19 das regras)",
+				SwingConstants.CENTER);
+		avisoIntervalo.setFont(EstiloComercioPorto.fonteSans(Font.BOLD, 11f));
+		avisoIntervalo.setForeground(EstiloComercioPorto.CREME);
+		avisoIntervalo.setAlignmentX(Component.CENTER_ALIGNMENT);
 		add(avisoIntervalo);
-		add(Box.createVerticalStrut(8));
+		add(Box.createVerticalStrut(12));
 
 		add(criarSecaoCriar());
-		add(Box.createVerticalStrut(6));
+		add(Box.createVerticalStrut(10));
 		add(criarSecaoEntrar());
-		add(Box.createVerticalStrut(6));
+		add(Box.createVerticalStrut(10));
 		add(criarSecaoLobby());
-		add(Box.createVerticalStrut(6));
+		add(Box.createVerticalStrut(8));
 
 		statusArea.setEditable(false);
 		statusArea.setLineWrap(true);
 		statusArea.setWrapStyleWord(true);
 		statusArea.setOpaque(false);
 		statusArea.setBorder(null);
-		statusArea.setAlignmentX(Component.LEFT_ALIGNMENT);
+		statusArea.setFont(EstiloComercioPorto.fonteSans(Font.PLAIN, 12f));
+		statusArea.setForeground(EstiloComercioPorto.CREME);
+		statusArea.setAlignmentX(Component.CENTER_ALIGNMENT);
+		statusArea.setMaximumSize(new Dimension(LARGURA_CARTAO, 84));
 		corNormal = statusArea.getForeground();
 		add(statusArea);
 		add(Box.createVerticalGlue());
@@ -183,18 +196,16 @@ final class SalaPanel extends JPanel implements Notificavel {
 	}
 
 	private JPanel criarSecaoCriar() {
-		JPanel secao = new JPanel();
-		secao.setLayout(new BoxLayout(secao, BoxLayout.Y_AXIS));
-		secao.setBorder(BorderFactory.createTitledBorder("Criar sala (anfitrião)"));
-		secao.setAlignmentX(Component.LEFT_ALIGNMENT);
+		CartaoSala secao = new CartaoSala("Criar sala (anfitrião)");
 		adicionarCampo(secao, "Nome da sala", nomeSalaField);
 		adicionarCampo(secao, "Seu nome de capitão", nomeAnfitriaoField);
 		adicionarCampo(secao, "Porta", portaField);
 		adicionarCampo(secao, "Senha da sala (opcional)", senhaCriarField);
 		criarButton.setAlignmentX(Component.LEFT_ALIGNMENT);
 		secao.add(criarButton);
-		secao.add(Box.createVerticalStrut(4));
+		secao.add(Box.createVerticalStrut(6));
 
+		publicacaoPanel.setOpaque(false);
 		publicacaoPanel.setLayout(new BoxLayout(publicacaoPanel, BoxLayout.Y_AXIS));
 		publicacaoPanel.setAlignmentX(Component.LEFT_ALIGNMENT);
 		publicarButton.setAlignmentX(Component.LEFT_ALIGNMENT);
@@ -205,6 +216,8 @@ final class SalaPanel extends JPanel implements Notificavel {
 		copiarConviteButton.setAlignmentX(Component.LEFT_ALIGNMENT);
 		publicacaoPanel.add(copiarConviteButton);
 		publicacaoPanel.add(Box.createVerticalStrut(4));
+		avisoPublicacao.setFont(EstiloComercioPorto.fonteSans(Font.PLAIN, 10.5f));
+		avisoPublicacao.setForeground(EstiloComercioPorto.CREME);
 		avisoPublicacao.setAlignmentX(Component.LEFT_ALIGNMENT);
 		publicacaoPanel.add(avisoPublicacao);
 		publicacaoPanel.setVisible(false);
@@ -213,39 +226,44 @@ final class SalaPanel extends JPanel implements Notificavel {
 	}
 
 	private JPanel criarSecaoEntrar() {
-		JPanel secao = new JPanel();
-		secao.setLayout(new BoxLayout(secao, BoxLayout.Y_AXIS));
-		secao.setBorder(BorderFactory.createTitledBorder("Entrar em sala (convidado)"));
-		secao.setAlignmentX(Component.LEFT_ALIGNMENT);
+		CartaoSala secao = new CartaoSala("Entrar em sala (convidado)");
 		adicionarCampo(secao, "IP/endereço do anfitrião", hostField);
 		adicionarCampo(secao, "Porta", portaEntrarField);
 		adicionarCampo(secao, "Seu nome de capitão", nomeConvidadoField);
 		adicionarCampo(secao, "Senha da sala (opcional)", senhaEntrarField);
 		colarConviteButton.setAlignmentX(Component.LEFT_ALIGNMENT);
 		secao.add(colarConviteButton);
-		secao.add(Box.createVerticalStrut(4));
+		secao.add(Box.createVerticalStrut(6));
 		entrarButton.setAlignmentX(Component.LEFT_ALIGNMENT);
 		secao.add(entrarButton);
 		return secao;
 	}
 
 	private JPanel criarSecaoLobby() {
-		lobbyPanel.setLayout(new BoxLayout(lobbyPanel, BoxLayout.Y_AXIS));
-		lobbyPanel.setBorder(BorderFactory.createTitledBorder("Sala"));
-		lobbyPanel.setAlignmentX(Component.LEFT_ALIGNMENT);
-
-		tituloLobbyLabel.setAlignmentX(Component.LEFT_ALIGNMENT);
-		limiteLabel.setAlignmentX(Component.LEFT_ALIGNMENT);
-		enderecoLabel.setAlignmentX(Component.LEFT_ALIGNMENT);
-		decisaoLabel.setAlignmentX(Component.LEFT_ALIGNMENT);
+		tituloLobbyLabel.setFont(EstiloComercioPorto.fonte(Font.BOLD, 15f));
+		tituloLobbyLabel.setForeground(EstiloComercioPorto.OURO_CLARO);
+		for (JLabel label : List.of(tituloLobbyLabel, limiteLabel, enderecoLabel, decisaoLabel)) {
+			label.setAlignmentX(Component.LEFT_ALIGNMENT);
+			if (label != tituloLobbyLabel) {
+				label.setFont(EstiloComercioPorto.fonteSans(Font.BOLD, 12f));
+				label.setForeground(EstiloComercioPorto.CREME);
+			}
+		}
 		lobbyPanel.add(tituloLobbyLabel);
 		lobbyPanel.add(limiteLabel);
 		lobbyPanel.add(enderecoLabel);
 
+		listaParticipantes.setBackground(EstiloComercioPorto.CARTAO_ESCURO);
+		listaParticipantes.setForeground(EstiloComercioPorto.CREME);
+		listaParticipantes.setSelectionBackground(EstiloComercioPorto.OURO_ESCURO);
+		listaParticipantes.setSelectionForeground(EstiloComercioPorto.OURO_CLARO);
 		JScrollPane rolagem = new JScrollPane(listaParticipantes);
 		rolagem.setPreferredSize(new Dimension(300, 130));
 		rolagem.setMaximumSize(new Dimension(Integer.MAX_VALUE, 150));
 		rolagem.setAlignmentX(Component.LEFT_ALIGNMENT);
+		rolagem.setOpaque(false);
+		rolagem.getViewport().setOpaque(false);
+		rolagem.setBorder(BorderFactory.createLineBorder(EstiloComercioPorto.OURO_ESCURO, 1));
 		lobbyPanel.add(rolagem);
 		lobbyPanel.add(Box.createVerticalStrut(4));
 		lobbyPanel.add(decisaoLabel);
@@ -254,6 +272,7 @@ final class SalaPanel extends JPanel implements Notificavel {
 		lobbyPanel.add(Box.createVerticalStrut(4));
 
 		JPanel botoes = new JPanel(new GridLayout(0, 2, 4, 4));
+		botoes.setOpaque(false);
 		botoes.setAlignmentX(Component.LEFT_ALIGNMENT);
 		botoes.add(prontoButton);
 		botoes.add(iniciarButton);
@@ -264,8 +283,12 @@ final class SalaPanel extends JPanel implements Notificavel {
 	}
 
 	private JPanel criarSecaoPreparacao() {
+		preparacaoPanel.setOpaque(false);
 		preparacaoPanel.setLayout(new BoxLayout(preparacaoPanel, BoxLayout.Y_AXIS));
-		preparacaoPanel.setBorder(BorderFactory.createTitledBorder("Preparação"));
+		TitledBorder borda = BorderFactory.createTitledBorder(null, "Preparação", TitledBorder.LEFT,
+				TitledBorder.TOP, EstiloComercioPorto.fonte(Font.BOLD, 12f), EstiloComercioPorto.OURO_CLARO);
+		borda.setBorder(BorderFactory.createEmptyBorder(4, 8, 8, 8));
+		preparacaoPanel.setBorder(borda);
 		preparacaoPanel.setAlignmentX(Component.LEFT_ALIGNMENT);
 		for (JTextArea area : List.of(preparacaoPrivadaArea, preparacaoPublicaArea)) {
 			area.setEditable(false);
@@ -273,8 +296,9 @@ final class SalaPanel extends JPanel implements Notificavel {
 			area.setWrapStyleWord(true);
 			area.setOpaque(false);
 			area.setBorder(null);
+			area.setForeground(EstiloComercioPorto.CREME);
 			area.setAlignmentX(Component.LEFT_ALIGNMENT);
-			area.setFont(area.getFont().deriveFont(area.getFont().getSize2D() - 1f));
+			area.setFont(EstiloComercioPorto.fonteSans(Font.PLAIN, 11.5f));
 			preparacaoPanel.add(area);
 		}
 		preparacaoPanel.setVisible(false);
@@ -284,8 +308,17 @@ final class SalaPanel extends JPanel implements Notificavel {
 	private void adicionarCampo(JPanel pai, String rotulo, JTextField campo) {
 		JLabel label = new JLabel(rotulo);
 		label.setAlignmentX(Component.LEFT_ALIGNMENT);
+		label.setFont(EstiloComercioPorto.fonteSans(Font.BOLD, 12f));
+		label.setForeground(EstiloComercioPorto.CREME);
 		campo.setAlignmentX(Component.LEFT_ALIGNMENT);
-		campo.setMaximumSize(new Dimension(Integer.MAX_VALUE, 28));
+		campo.setFont(EstiloComercioPorto.fonteSans(Font.PLAIN, 12f));
+		campo.setForeground(EstiloComercioPorto.CREME);
+		campo.setCaretColor(EstiloComercioPorto.OURO_CLARO);
+		campo.setBackground(new Color(0x0E171C));
+		campo.setBorder(BorderFactory.createCompoundBorder(
+				BorderFactory.createLineBorder(EstiloComercioPorto.OURO_ESCURO, 1, true),
+				BorderFactory.createEmptyBorder(4, 8, 4, 8)));
+		campo.setMaximumSize(new Dimension(Integer.MAX_VALUE, 30));
 		pai.add(label);
 		pai.add(campo);
 		pai.add(Box.createVerticalStrut(4));
@@ -1031,5 +1064,91 @@ final class SalaPanel extends JPanel implements Notificavel {
 
 	private void mostrarErro(String texto) {
 		atualizarStatus(texto, corErro);
+	}
+
+	@Override
+	protected void paintComponent(Graphics g) {
+		Graphics2D g2 = EstiloComercioPorto.preparar(g);
+		try {
+			if (getWidth() > 0 && getHeight() > 0) {
+				EstiloComercioPorto.pintarFundoMadeira(g2, getWidth(), getHeight());
+			}
+		} finally {
+			g2.dispose();
+		}
+	}
+
+	static final class CartaoSala extends JPanel {
+
+		private static final long serialVersionUID = 1L;
+
+		CartaoSala(String titulo) {
+			setOpaque(false);
+			setLayout(new BoxLayout(this, BoxLayout.Y_AXIS));
+			setAlignmentX(Component.CENTER_ALIGNMENT);
+			setBorder(new BordaSecao(titulo));
+		}
+
+		@Override
+		public Dimension getPreferredSize() {
+			Dimension dimensao = super.getPreferredSize();
+			dimensao.width = LARGURA_CARTAO;
+			return dimensao;
+		}
+
+		@Override
+		public Dimension getMaximumSize() {
+			return new Dimension(LARGURA_CARTAO, getPreferredSize().height);
+		}
+
+		@Override
+		public Dimension getMinimumSize() {
+			return new Dimension(LARGURA_CARTAO, 0);
+		}
+
+		@Override
+		protected void paintComponent(Graphics g) {
+			Graphics2D g2 = EstiloComercioPorto.preparar(g);
+			try {
+				if (getWidth() > 0 && getHeight() > 0) {
+					EstiloComercioPorto.pintarCartaoEscuro(g2, getWidth(), getHeight(), false);
+				}
+			} finally {
+				g2.dispose();
+			}
+		}
+	}
+
+	private static final class BordaSecao extends TitledBorder {
+
+		private static final long serialVersionUID = 1L;
+
+		BordaSecao(String titulo) {
+			super(null, titulo, TitledBorder.LEFT, TitledBorder.TOP,
+					EstiloComercioPorto.fonte(Font.BOLD, 14f), EstiloComercioPorto.OURO_CLARO);
+		}
+
+		@Override
+		public Insets getBorderInsets(Component c) {
+			return new Insets(32, 16, 14, 16);
+		}
+
+		@Override
+		public Insets getBorderInsets(Component c, Insets insets) {
+			insets.set(32, 16, 14, 16);
+			return insets;
+		}
+
+		@Override
+		public void paintBorder(Component c, Graphics g, int x, int y, int largura, int altura) {
+			Graphics2D g2 = EstiloComercioPorto.preparar(g);
+			try {
+				g2.setFont(getTitleFont());
+				g2.setColor(getTitleColor());
+				g2.drawString(getTitle(), x + 16, y + 23);
+			} finally {
+				g2.dispose();
+			}
+		}
 	}
 }
