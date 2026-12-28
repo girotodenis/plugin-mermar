@@ -157,7 +157,7 @@ class CatalogoSessao04Test {
 		}
 		long pendentes = missoes.stream()
 				.filter(missao -> missao.detalhes().metadado("confirmacao-pendente") != null).count();
-		assertEquals(21, pendentes, "21 missões têm pendência individual no backlog §7.4");
+		assertEquals(20, pendentes, "20 missões têm pendência individual no backlog §7.4");
 		assertEquals(25, missoes.stream().filter(missao -> new Missao(missao).efeitoProvisorioAplicavel()).count(),
 				"25 missões possuem dados estruturados no catálogo consolidado");
 		assertNull(carta(catalogo, TipoCarta.MISSAO, "CARTA-MISSAO-02").detalhes()

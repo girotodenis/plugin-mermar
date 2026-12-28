@@ -11,7 +11,7 @@
 | Prioridade | **P2** |
 | Janelas de uso | `—` |
 | Cartas gêmeas (mesmo plano) | — |
-| Pendências de catálogo | `identificar-alerta-pirata,movimento-controle,expressao-reivindicacao` |
+| Pendências de catálogo | ~~`identificar-alerta-pirata,movimento-controle,expressao-reivindicacao`~~ — ✅ resolvida em 2026-12-27 (D-54): "Alerta Pirata" = **qualquer NPC pirata em jogo** (o primeiro na ordem); move para a zona do jogador apenas se estiver na **mesma zona ou adjacente**; **decisão no início do combate** (lutar com o NPC pirata ou com o próprio navio; se o NPC for derrotado, o combate continua com o navio próprio); reivindicação exige **ao menos uma recompensa**, sem teste |
 
 ## Texto da carta e lacuna atual
 - **Texto do catálogo:** Reunir poder — derrotar embarcação naval com direito a saque; pode usar o navio Alerta Pirata no combate e continuar com o próprio navio se ele for derrotado.
@@ -62,7 +62,11 @@
 | UI | Opção/participante | Alerta Pirata e resultado visíveis. |
 
 ## 6. Dependências, riscos e decisões de catálogo
-- Pendências `identificar-alerta-pirata,movimento-controle,expressao-reivindicacao`: confirmar no manual antes de fixar identificação/controle.
+- ~~Pendências `identificar-alerta-pirata,movimento-controle,expressao-reivindicacao`: confirmar no manual antes de fixar identificação/controle.~~ ✅ **G0 resolvida em 2026-12-27 (D-54)** (o `docs/missoes.md` §10 não fecha a regra; decisão do usuário):
+  - **"Alerta Pirata":** **qualquer NPC pirata em jogo** — o primeiro ativo na ordem dos NPCs (não é um NPC fixo do rumor "O estoque pirata").
+  - **Movimento:** o NPC pirata é movido para a zona marítima do jogador **somente se já estiver nessa zona ou em zona adjacente**; caso contrário a opção não é oferecida.
+  - **Controle:** **decisão tipada no início do combate naval** do dono da missão (`ContinuacaoDecisao`), escolhendo lutar com o NPC pirata (atributos/perícias dele; quem controla o NPC é o jogador dono da missão) ou com o próprio navio; se o NPC pirata for derrotado, o **combate continua com o navio próprio** na mesma batalha.
+  - **Reivindicação:** exige **ao menos uma recompensa**, de qualquer nação, **sem teste de perícia** (mantém o catálogo atual).
 - Cuidar para não confundir o Alerta Pirata com NPC pirata genérico nem duplicar participante no combate.
 
 ## 7. Checklist de conclusão

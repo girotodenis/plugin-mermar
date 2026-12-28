@@ -17,7 +17,8 @@ Regras:
 
 - **Etapa atual:** **Ondas 1–5 concluídas** (T28–T34 na Onda 5) e **Onda 6 em
   andamento** (T35 e T36 concluídas). **Próxima tarefa: T37 — `REUNIR_PODER`**
-  (ver `00-orquestracao.md` §Onda 6). **Atenção:** o worktree contém mudanças do
+  (ver `00-orquestracao.md` §Onda 6) — **G0 já resolvida (D-54)**, pronta para
+  delegar. **Atenção:** o worktree contém mudanças do
   usuário em paralelo (refatoração de rede/zrok) que deixam
   `MermarEstadoJogoTest` com 2 erros; não são do plano e não devem ser tocadas
   pelos executores.
@@ -26,8 +27,8 @@ Regras:
   nulo"; verde 6/6 no HEAD sem o WIP). O usuário decidiu em 2026-12-27 **seguir
   para a Onda 6** e fechar a Onda 5 com essa ressalva, rodando o `mvn -B test`
   da raiz quando o WIP deixar de quebrar a suíte.
-- **Última atualização:** 2026-12-27 (T36 concluída no commit `T36: ...`; G0 T36
-  no commit `e5c45b47`).
+- **Última atualização:** 2026-12-27 (T36 concluída no commit `af250cad`; G0 T37
+  no commit `G0 T37: ...`).
 - **Progresso:** 35 de 51 tarefas concluídas (56 de 72 cartas; inclui
   MISSAO-01; MODIFICACAO-13..16,
   GLORIA-02, 04, 05, 06, 09, 11, 12, 13, 15, 16, 17, 18, 19, 20, 21, 27, 28, 30,
@@ -121,7 +122,7 @@ Regras:
 |---:|---|---|---:|---|---|---|
 | T35 | `CACADO` | M-01 | P2 | T25 (hook NPC/colocação/encontro) | ✅ concluída | commit desta entrega (`T35: ...`); G0 D-50; NPC dedicado `CACADO-PIRATA` (escuna 2/2/2/2) no início do próximo turno, prioridade de caça para qualquer NPC pirata, limpeza ao encerrar; `MissaoEfeitosTest` |
 | T36 | `SIGA_O_CAMINHO` | M-14 | P2 | T22/T24, combate/NPC | ✅ concluída | commit desta entrega (`T36: ...`); G0 D-52/D-53; `aoConcluirRastreioPirata`, espanhol movido à zona do pirata e confronto pela fila de encontros NPC; `MissaoEfeitosTest` |
-| T37 | `REUNIR_PODER` | M-10 | P2 | combate naval/participante | ☐ pendente | G0: confirmação da carta |
+| T37 | `REUNIR_PODER` | M-10 | P2 | combate naval/participante | ☐ pendente | ✅ G0 resolvida (D-54) — pronta para delegar |
 | T38 | `CARTA_HOLANDESA_DE_CORSO` | M-03 | P2 | T25/T35 (hook NPC) | ☐ pendente | G0: confirmação da carta; cria hook comum de corso |
 | T39 | `CARTA_FRANCESA_DE_CORSO` | M-07 | P2 | T38 (hook comum) | ☐ pendente | G0: confirmação da carta; aguarda T38 |
 | T40 | `CARTA_ESPANHOLA_DE_CORSO` | M-11 | P2 | T38 (hook comum) | ☐ pendente | G0: confirmação da carta; aguarda T38 |
@@ -166,7 +167,8 @@ Regras:
 | `pagamento-12-ouros,empate-sem-vencedor` | M-17 | T43 | ☐ aberta |
 | `npc-criado,se-ja-em-jogo,momento-colocacao` | M-01 | T35 | ✅ resolvida em 2026-12-27 (usuário): NPC pirata **dedicado** da missão (`CACADO-PIRATA`, escuna, perícias 2/2/2/2); **não cria** outro se já houver pirata na zona; colocado no **início do próximo turno**; prioridade de caça vale para **qualquer NPC pirata** (D-50) |
 | `quem-luta-sem-navio-espanhol,criacao-controle-batalha` | M-14 | T36 | ✅ resolvida em 2026-12-27 (usuário): **encontro NPC padrão** (pirata controla o próprio navio; combate aberto na sequência do Rastrear); **sem navio espanhol em jogo nada mais acontece** (só os 10 ouros e a conclusão); **qualquer NPC naval espanhol ativo** é movido para a zona do pirata e ali permanece se sobreviver (D-52) |
-| `confirmacao-pendente` de MISSÃO | M-03..25 | T37–T51 | ☐ aberta (fechar dentro de cada subtarefa ou registrar bloqueio) |
+| `identificar-alerta-pirata,movimento-controle,expressao-reivindicacao` | M-10 | T37 | ✅ resolvida em 2026-12-27 (usuário): "Alerta Pirata" = **qualquer NPC pirata em jogo** (o primeiro na ordem); movido para a zona do jogador só se estiver na **mesma zona ou adjacente**; **decisão no início do combate** (NPC pirata ou navio próprio; se o NPC for derrotado o combate continua com o navio próprio); reivindicação = **ao menos uma recompensa**, sem teste (D-54) |
+| `confirmacao-pendente` de MISSÃO | M-03..25 | T38–T51 | ☐ aberta (fechar dentro de cada subtarefa ou registrar bloqueio) |
 
 ## Decisões tomadas
 
@@ -225,6 +227,7 @@ Regras:
 | D-51 | 2026-12-27 | `CACADO`: implementação — a estratégia usa os novos hooks de ciclo de vida da missão (`EfeitoMissao.aoReivindicar`/`aoIniciarTurno`/`aoEncerrarMissao`/`camposReivindicacaoMissao`) e o estado `EfeitosPersistentes.NpcMissao` (agendado → colocado/ignorado → removido), espelhado em `ContextoEfeitoMissao.NpcMissao`; a prioridade de caça é um **critério preposto** ao vetor de `Partida.prioridadeAlvo` para NPCs `PIRATA` (`EfeitoMissao.prioridadeEncontroPirata`); enquanto positiva, `PirataNpc.elegivel` libera o dono da missão como alvo mesmo marcado como pirata (Caçado exige recompensa); NPC e estado são removidos em conclusão, falha, descarte, troca de missão e morte do capitão; o evento público de entrada do NPC de missão usa o nome do capitão (sem id técnico) | D-50 e §7 (estratégia sem estado, hooks no contrato, sem `if` de carta em `Partida`) | T35; hooks reutilizáveis por outras missões que criam NPC/prioridade |
 | D-52 | 2026-12-27 | `SIGA_O_CAMINHO`: (1) a batalha entre o pirata encontrado e o navio espanhol é criada como **encontro NPC padrão** (mesma fila `EncontroNpc`/`processarProximosEncontrosNpc` usada quando um NPC rastreia um jogador, com as ofertas de reação das cartas de glória) e o **pirata controla o próprio navio**; (2) **sem navio naval espanhol em jogo nada mais acontece** — só os 10 ouros e a conclusão da missão; (3) **qualquer NPC naval espanhol ativo** (o primeiro na ordem dos NPCs) é **movido para a zona do pirata** para o confronto e, se sobreviver, **permanece nessa zona** | Resposta do usuário à pendência G0 `quem-luta-sem-navio-espanhol,criacao-controle-batalha` em 2026-12-27 e texto-fonte `docs/missoes.md` §14 (que explicitamente não fecha a regra) | T36; catálogo (carta 14) e carta atualizados |
 | D-53 | 2026-12-27 | `SIGA_O_CAMINHO`: implementação — novo hook `EfeitoMissao.aoConcluirRastreioPirata` com record `DesfechoRastreioPirata(detalhe, jogadorEncontradoId, npcId)` e `ContextoEfeitoMissao.moverNpc`; em `Partida.concluirRastreio`, quando há confronto, o pirata entra na fila de encontros NPC (`EncontroNpc` com contexto `MISSAO_RASTREIO_PIRATA`) e o fluxo padrão é processado; **esse confronto substitui o encontro do rastreador com o alvo** (confirmado pelo usuário em 2026-12-27) para não abrir dois combates na mesma ação; desfecho exposto no resultado do Rastrear (`navioEspanholConfronto/Aviso/Nome/Zona`, `efeitoEncerradoTexto`), em mensagem privada e evento público `MISSAO`; sem navio espanhol o efeito adicional nada faz e o fluxo do Rastrear segue inalterado | D-52 e §7 (hook no contrato, sem `if` de carta em `Partida`) | T36 |
+| D-54 | 2026-12-27 | `REUNIR_PODER`: (1) o "Alerta Pirata" da carta é **qualquer NPC pirata ativo** (o primeiro na ordem dos NPCs), não um NPC fixo; (2) ele é movido para a zona marítima do jogador **somente se já estiver nessa zona ou em zona adjacente**; (3) o uso é decidido em **decisão tipada no início do combate naval** do dono da missão (lutar com o NPC pirata, com atributos dele e controlado pelo dono da missão, ou com o navio próprio) e, se o NPC pirata for derrotado, o **combate continua com o navio próprio** na mesma batalha; (4) a reivindicação exige **ao menos uma recompensa** (qualquer nação), **sem teste de perícia** | Resposta do usuário à pendência G0 `identificar-alerta-pirata,movimento-controle,expressao-reivindicacao` em 2026-12-27 e texto-fonte `docs/missoes.md` §10 (que não fecha a regra) | T37; catálogo (carta 10) e carta atualizados |
 
 ## Decisões em aberto
 
@@ -232,7 +235,7 @@ Regras:
 |---|---|---|---|
 | A-01 | `G1` é citado por quase todas as tarefas em "Depende de", mas não está definido na orquestração (só G0 e F0 existem). Presumido atendido por F0; confirmar com o usuário se representa outro portão | antes de concluir o planejamento da Onda 2 | aberta |
 | A-02 | Pendências G0 **abertas**: apenas `pagamento-12-ouros,empate-sem-vencedor` (M-17, T43). Todas as demais (`um-ou-todos-impactos-tripulacao`, `limites,encadeamento`, `cada-vez-multiplos-impactos`, `identidade-adrien-van-obdam`, `controle-naval,resultados,saque,significado-ocupado`, regra da carta 39, `recompensa,efeitos-ja-disparados`, `participante-pagador,consequencias`, `bens-navio-perdido`, `momento-uso,porto-inicial,descarte-carta`, `sem-ouro,atividades-pendentes`, `momento-perda,venda-na-falha`, `bonus-por-venda-ou-carga`, `frequencia-repeticao,alcance-imunidade`, `limiar,impossibilidade-pagamento`, `npc-criado,se-ja-em-jogo,momento-colocacao`) foram resolvidas com o usuário em 2026-12-27 (D-12, D-15, D-17, D-19, D-25, D-27, D-29, D-31, D-37, D-39, D-41, D-44, D-46, D-34, D-48, D-50) | antes de delegar a tarefa bloqueada correspondente | aberta (só a de T43) |
-| A-03 | Pendências `confirmacao-pendente` das cartas de MISSÃO (M-01 e M-14 já resolvidas em 2026-12-27 — D-50, D-52) | dentro de cada subtarefa T35–T51 | abertas (M-01 e M-14 fechadas) |
+| A-03 | Pendências `confirmacao-pendente` das cartas de MISSÃO (M-01, M-10 e M-14 já resolvidas em 2026-12-27 — D-50, D-54, D-52) | dentro de cada subtarefa T35–T51 | abertas (M-01, M-10 e M-14 fechadas) |
 
 ## Descobertas
 
@@ -657,8 +660,14 @@ Regras:
   **qualquer_em_jogo_move** (qualquer NPC naval espanhol ativo é movido para a
   zona do pirata e ali permanece se sobreviver) (ver D-52). Catálogo (carta
   14), carta e orquestração atualizados.
+- **[G0 T37 — 2026-12-27] ✅ resolvida**
+  `identificar-alerta-pirata,movimento-controle,expressao-reivindicacao`
+  (pendência da CARTA-MISSAO-10): pergunta enviada ao usuário — respostas:
+  **qualquer_npc_pirata**, **mesma_ou_adjacente**, **decisao_inicio_combate** e
+  **ao_menos_uma_recompensa** (ver D-54). Catálogo (carta 10), carta e
+  orquestração atualizados.
 - **[G0 MISSÃO — 2026-12-27]** pendências `confirmacao-pendente` das cartas
-  03..25: fechar dentro de cada subtarefa T37–T51 (ou registrar bloqueio
+  03..25: fechar dentro de cada subtarefa T38–T51 (ou registrar bloqueio
   específico).
 - **[OBSERVAÇÃO T05 — 2026-12-27] (não bloqueia)** A carta §6 das cartas 12/36
   pede confirmar se armas especiais/Puas contam como "armas de longo alcance".
@@ -679,8 +688,13 @@ Formato ao registrar:
   `00-orquestracao.md` §Onda 6 e a carta
   [carta-missao-10-reunir-poder.md](./carta-missao-10-reunir-poder.md)).
   - **Dependências:** combate naval/participante — já entregue.
-  - **G0:** a carta tem `confirmacao-pendente` no catálogo — perguntar ao
-    usuário (`ask_user`) **antes** de delegar, como nas tarefas anteriores.
+  - **G0 já resolvida — D-54 (obrigatória):** "Alerta Pirata" = **qualquer NPC
+    pirata em jogo** (o primeiro na ordem), movido para a zona do jogador
+    **somente se estiver na mesma zona ou adjacente**; **decisão tipada no
+    início do combate naval** do dono da missão (lutar com o NPC pirata, com os
+    atributos dele e controlado pelo dono, ou com o navio próprio) e, se o NPC
+    pirata for derrotado, o **combate continua com o navio próprio** na mesma
+    batalha; reivindicação exige **ao menos uma recompensa**, sem teste.
   - Hooks de missão/NPC disponíveis: `EfeitoMissao.aoReivindicar`,
     `aoIniciarTurno`, `aoEncerrarMissao`, `camposReivindicacaoMissao`,
     `aoConcluirRastreioPirata`, `prioridadeEncontroPirata`,
@@ -2379,3 +2393,28 @@ Entradas append-only, uma por subtarefa, no formato abaixo.
 - Pendências/riscos: nenhuma; sem navio espanhol o efeito adicional nada faz e o
   fluxo do Rastrear permanece inalterado.
 - Próximo passo: T37 — `REUNIR_PODER` (resolver a G0 da carta antes de delegar).
+
+### [2026-12-27] G0 T37 — `identificar-alerta-pirata,movimento-controle,expressao-reivindicacao`
+
+- Objetivo: resolver a pendência de catálogo da CARTA-MISSAO-10 (Reunir poder)
+  antes de delegar T37.
+- Alterações (arquivos):
+  `mermar-core/src/main/resources/mermar/catalogos/cartas.xml` (meta
+  `confirmacao-pendente` da carta 10 virou
+  `confirmacao-resolvida="identificar-alerta-pirata=qualquer_npc_pirata;movimento=mesma_ou_adjacente;controle=decisao_inicio_combate;expressao-reivindicacao=ao_menos_uma_recompensa"`),
+  [carta-missao-10-reunir-poder.md](./carta-missao-10-reunir-poder.md)
+  (§Pendências e §6), `00-orquestracao.md` (nova linha na tabela G0; linha
+  "Demais MISSÃO" passou a citar T38–T51), `00-memoria.md` (G0, D-54, A-03,
+  bloqueios, estado atual, handoff), `CatalogoSessao04Test` (20 missões com
+  pendência individual).
+- Pergunta ao usuário (`ask_user`, 4 campos): quem é o "Alerta Pirata", condição
+  de movimento, forma de controle e expressão da reivindicação. Respostas:
+  **qualquer_npc_pirata**, **mesma_ou_adjacente**, **decisao_inicio_combate**,
+  **ao_menos_uma_recompensa** (ver D-54).
+- Texto-fonte `docs/missoes.md` §10 usado como referência (ele declara que a
+  regra não está fechada).
+- Comandos/testes e resultado: `mvn -B -pl mermar-core test` (verificado no
+  commit desta entrada).
+- Decisões tomadas: D-54.
+- Pendências/riscos: nenhuma; T37 desbloqueada.
+- Próximo passo: delegar T37 — `REUNIR_PODER`.
