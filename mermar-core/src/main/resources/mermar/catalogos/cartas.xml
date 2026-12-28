@@ -929,7 +929,7 @@
 			<efeito-resolvido>false</efeito-resolvido>
 			<detalhes placeholder="false" local="P12" especialista="OBSERVADOR" efeito="OBSERVADOR" efeito-confirmado="true" janelas="FORA_COMBATE">
 				<meta nome="personagem" valor="Kofi Brunsveldt" />
-				<meta nome="confirmacao-pendente" valor="frequencia-repeticao,alcance-imunidade" />
+				<meta nome="confirmacao-resolvida" valor="frequencia-repeticao=por_teste;alcance-imunidade=qualquer_origem;escopo=efeito_inteiro" />
 			</detalhes>
 		</item>
 		<item id="CARTA-GLORIA-68" data-placeholder="false" fonte="gloria.md (transcrição provisória; conferência e direitos pendentes)">
@@ -938,7 +938,7 @@
 			<efeito-resolvido>false</efeito-resolvido>
 			<detalhes placeholder="false" local="P06" especialista="OBSERVADOR" efeito="OBSERVADOR" efeito-confirmado="true" janelas="FORA_COMBATE">
 				<meta nome="personagem" valor="Julien Dubois" />
-				<meta nome="confirmacao-pendente" valor="frequencia-repeticao,alcance-imunidade" />
+				<meta nome="confirmacao-resolvida" valor="frequencia-repeticao=por_teste;alcance-imunidade=qualquer_origem;escopo=efeito_inteiro" />
 			</detalhes>
 		</item>
 		<item id="CARTA-GLORIA-69" data-placeholder="false" fonte="gloria.md (transcrição provisória; conferência e direitos pendentes)">

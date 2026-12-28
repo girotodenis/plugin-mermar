@@ -18,13 +18,9 @@ Regras:
 - **Etapa atual:** **Onda 4 em andamento** (T22–T25 concluídas). **Próxima
   tarefa: T26 — `OBSERVADOR`** ([CARTA-GLORIA-67](./carta-gloria-67-observador-kofi-brunsveldt.md),
   [CARTA-GLORIA-68](./carta-gloria-68-observador-julien-dubois.md)) — Onda 4, P0;
-  **bloqueada por G0** `frequencia-repeticao,alcance-imunidade` (pendência já
-  registrada na tabela G0; pergunta ao usuário).
-- **Última atualização:** 2026-12-27 (T25 concluída no commit `T25: ...`).
-- **Progresso:** 25 de 51 tarefas concluídas (42 de 72 cartas: MODIFICACAO-13..16,
-  GLORIA-06, 12, 13, 16, 17, 18, 19, 20, 21, 27, 28, 30, 31, 32, 33, 34, 35, 36,
-  39, 41, 42, 43, 45, 46, 47, 49, 52, 57, 58, 59, 60, 61, 63, 64, 65, 66, 69, 70);
-  26 tarefas e 30 cartas restantes. Fundação F0 completa (F0.1–F0.5).
+  G0 `frequencia-repeticao,alcance-imunidade` ✅ resolvida em 2026-12-27 (D-34).
+- **Última atualização:** 2026-12-27 (G0 T26 no commit `G0 T26: ...`; T25 no
+  commit `T25: ...`).
 - **Política de commits (observada nas entregas):** commit local por subtarefa
   concluída, com mensagem descritiva (`Tnn:`/`F0.n:`) e trailer
   `Co-authored-by: Copilot <223556219+Copilot@users.noreply.github.com>`.
@@ -147,7 +143,7 @@ Regras:
 | `recompensa,efeitos-ja-disparados` | G-43 | T23 | ✅ resolvida em 2026-12-27 (usuário): a fuga não gera recompensa; os efeitos já disparados são mantidos (descarta cartas compradas e encerra o ataque); o rastreador perde o encontro e o jogador permanece na zona (D-29) |
 | `participante-pagador,consequencias` | G-42 | T24 | ✅ resolvida em 2026-12-27 (usuário): o dono da carta paga os 5 ouros; a batalha é cancelada sem recompensa/glória extra (NPC permanece na zona, carta descartada); gatilho = qualquer NPC hostil (D-31) |
 | `bonus-por-venda-ou-carga` (e `negacao-duvidosa`) | G-55, G-56 | T33 | ☐ aberta |
-| `frequencia-repeticao,alcance-imunidade` | G-67, G-68 | T26 | ☐ aberta |
+| `frequencia-repeticao,alcance-imunidade` | G-67, G-68 | T26 | ✅ resolvida em 2026-12-27 (usuário): 1 dado por teste de Rastrear; imunidade de qualquer origem (cartas de glória, eventos/NPC e modificações) bloqueando o efeito por inteiro de Neblina e Escolta (D-34) |
 | `cada-vez-multiplos-impactos` | G-69, G-70 | T15 | ✅ resolvida em 2026-12-27 (usuário): por acerto (1 dado por disparo que causa impacto); canhões + Puas; catálogo/cartas 69/70 atualizados |
 | `limiar,impossibilidade-pagamento` | G-05, G-09 | T34 | ☐ aberta |
 | `pagamento-12-ouros,empate-sem-vencedor` | M-17 | T43 | ☐ aberta |
@@ -190,6 +186,7 @@ Regras:
 | D-31 | 2026-12-27 | `SUBORNO_NO_MAR`: o **dono da carta** paga os 5 ouros; a batalha contra o NPC é **cancelada sem recompensa/glória extra** (o NPC permanece na zona e a carta é descartada); o gatilho é **qualquer NPC hostil** (naval hostil ou pirata) que iniciaria combate no encontro por movimento, rastreio ou início de turno; ataque mercante não é NPC | Resposta do usuário à pendência G0 `participante-pagador,consequencias` em 2026-12-27 (o manual em `docs/` não descreve a carta) | T24; catálogo (42) e carta atualizados; base reutilizada por T25 (`ELE_FOI_POR_ALI`) |
 | D-32 | 2026-12-27 | `SUBORNO_NO_MAR`: oferta antes do combate com NPC hostil nos gatilhos de encontro por movimento, início de turno e Rastrear NPC (janelas `GLORIA_SUBORNO_NPC_n`); sem 5 ouros a opção é oferecida desabilitada com motivo (`opcoesIndisponiveis`); chamadas públicas diretas de início de combate não interceptam a oferta; recusar `GRANDE_ESCAPADA` em encontro NPC passa pela oferta de suborno antes do combate | D-31 e padrões das janelas de decisão GLORIA (T20/T23) | T24; hook reutilizado por T25 |
 | D-33 | 2026-12-27 | `ELE_FOI_POR_ALI`: age no **NPC do encontro** (não no primeiro NPC), com opções `NAO_USAR`/`EVITAR`/`MOVER@<zona>`; sem zona adjacente válida, apenas evita a batalha; mover para qualquer zona adjacente do mapa (inclusive com porto/jogador, como no Diário do capitão); o encontro pendente é consumido da fila (sem loop no mesmo passo) e a oferta é encadeada após recusa de `GRANDE_ESCAPADA` e `SUBORNO_NO_MAR`; sem acoplamento especial com a missão Caçado; uso direto rejeitado (`JANELA_INVALIDA`) | Texto do catálogo (52), questões da carta §6 e padrões de T19/T23/T24 | T25 |
+| D-34 | 2026-12-27 | `OBSERVADOR`: repetição de **1 dado por teste de Rastrear** (sem limite por turno); imunidade a Neblina e Escolta **de qualquer origem** (cartas de glória, eventos/NPC e modificações), bloqueando o **efeito por inteiro** (Neblina não protege a ação; Escolta não evita/luta contra o jogador) | Respostas do usuário à pendência G0 `frequencia-repeticao,alcance-imunidade` em 2026-12-27 (o manual em `docs/` não traz texto das cartas de especialista) | T26; catálogo (67/68) e cartas atualizados |
 
 ## Decisões em aberto
 
@@ -542,9 +539,11 @@ Regras:
   os 5 ouros; a batalha é **cancelada sem recompensa/glória extra** (o NPC
   permanece na zona e a carta é descartada) e o gatilho é **qualquer NPC
   hostil** (ver D-31). Catálogo (carta 42), carta e orquestração atualizados.
-- **[G0 T26 — 2026-12-27]** `frequencia-repeticao,alcance-imunidade` em aberto:
-  frequência do dado repetido em Rastrear e alcance da imunidade a
-  Neblina/Escolta. Afeta T26.
+- **[G0 T26 — 2026-12-27] ✅ resolvida** `frequencia-repeticao,alcance-imunidade`:
+  pergunta enviada ao usuário — respostas: **1 dado por teste de Rastrear**,
+  imunidade **de qualquer origem** (cartas de glória, eventos/NPC e
+  modificações) e bloqueio do **efeito por inteiro** de Neblina e Escolta (ver
+  D-34). Catálogo (cartas 67 e 68), cartas e orquestração atualizados.
 - **[G0 T33 — 2026-12-27]** `bonus-por-venda-ou-carga` em aberto: bônus de +2
   ouros do Comissário por venda ou por carga? Afeta T33.
 - **[G0 T34 — 2026-12-27]** `limiar,impossibilidade-pagamento` em aberto:
@@ -571,33 +570,38 @@ Formato ao registrar:
 
 - **Próxima tarefa: T26 — `OBSERVADOR`** ([CARTA-GLORIA-67](./carta-gloria-67-observador-kofi-brunsveldt.md),
   [CARTA-GLORIA-68](./carta-gloria-68-observador-julien-dubois.md)), Onda 4, P0 —
-  **⛔ bloqueada por G0** `frequencia-repeticao,alcance-imunidade` (pendência já
-  registrada na tabela G0; pergunta ao usuário, ver "Bloqueios e perguntas
-  abertas").
+  G0 `frequencia-repeticao,alcance-imunidade` ✅ resolvida em 2026-12-27 (D-34:
+  repetição de **1 dado por teste de Rastrear**; imunidade **de qualquer origem**
+  a Neblina e Escolta, bloqueando o **efeito por inteiro**).
 - **Dependências:** G1 inexistente (assumido atendido por F0, ver A-01); reação a
   teste de Rastrear de T22 (`EfeitoReacaoTeste`, janela
-  `GLORIA_REATIVA_RASTREIO_n`, `Partida.localizarReacaoRastreio`), proteção de
+  `GLORIA_REATIVA_RASTREIO_n`, `Partida.localizarReacaoRastreio`, ordem de oferta
+  — a repetição do dado deve vir **antes** de `EXPLORACAO_HABIL`), proteção de
   Neblina de T05 (`EfeitoInicioCombate`/`Protecao.ICONE_LIVRE`/`ACAO_COMBATE`,
   `Partida.abrirDecisaoInicioCombateNaval`) e Escolta de T20
   (`EfeitoEscoltaGloria`, `Partida.abrirDecisaoInicioCombateEscolta`).
-- **Ler primeiro (após a resolução do G0):** [README.md](./README.md),
+- **Ler primeiro:** [README.md](./README.md),
   [00-orquestracao.md](./00-orquestracao.md) (§T26 e §7),
   [carta-gloria-67-observador-kofi-brunsveldt.md](./carta-gloria-67-observador-kofi-brunsveldt.md),
   [carta-gloria-68-observador-julien-dubois.md](./carta-gloria-68-observador-julien-dubois.md),
   `docs/relatorio-cartas-efeitos-nao-implementados.md` (só a linha/seção
   OBSERVADOR).
-- **Código inicial:** `dominio/efeito/especialista/` (registro de especialistas),
-  `dominio/efeito/EfeitoReacaoTeste.java`, `dominio/efeito/Neblina.java`,
-  `dominio/Partida.java` (reação a Rastrear, imunidades
-  `ImunidadeEfeitoEspecialista`/`jogadorImuneAEfeito`), plugin:
-  `AjudaContextual.java`, `CartasJogadorPanel.java`.
-- **Escopo esperado (da carta):** repetir 1 dado em Rastrear e imunidade a
-  Neblina e Escolta, conforme frequência/alcance confirmados no G0; cartas 67 e
-  68; testes da seção 5.
+- **Código inicial:** `dominio/efeito/especialista/` (`RegistroEspecialistas`,
+  `EstrategiaEspecialista`, `ImunidadeEfeitoEspecialista`,
+  `MestreAtirador`/`MestreDasArmas` como modelos), `dominio/efeito/EfeitoReacaoTeste.java`,
+  `dominio/efeito/gloria/Neblina.java`, `dominio/efeito/gloria/Escolta.java`,
+  `dominio/Partida.java` (`localizarReacaoRastreio`, `jogadorImuneAEfeito`,
+  `abrirDecisaoInicioCombateNaval`, `abrirDecisaoInicioCombateEscolta`),
+  plugin: `AjudaContextual.java`, `CartasJogadorPanel.java`.
+- **Escopo esperado (da carta):** `Observador` registrado em
+  `RegistroEspecialistas`: repetir 1 dado ao Rastrear (1 por teste) e imunidade
+  a Neblina e Escolta de qualquer origem, bloqueando o efeito por inteiro;
+  cobrir as cartas 67 e 68 e os testes da seção 5.
 - **Validação:** `mvn -B -pl mermar-core test` e
   `mvn -B -pl plugin-mermar -am test`.
 - **Ao concluir:** marcar `☐` → `✅` em `00-orquestracao.md` (T26) e anexar
-  entrada em "Registro de execução" abaixo, com commit local.
+  entrada em "Registro de execução" abaixo, com commit local; em seguida fechar
+  a Onda 4 com `mvn -B test` na raiz.
 
 ## Registro de execução
 
@@ -1669,3 +1673,24 @@ Entradas append-only, uma por subtarefa, no formato abaixo.
 - Pendências/riscos: nenhuma bloqueante; T26 bloqueada por G0 já registrado.
 - Próximo passo: resolver G0 de T26 — `OBSERVADOR`
   (`frequencia-repeticao,alcance-imunidade`).
+
+### [2026-12-27] G0 T26 — `frequencia-repeticao,alcance-imunidade`
+
+- Objetivo: resolver a pendência de catálogo das cartas CARTA-GLORIA-67/68
+  (especialista Observador), registrada na tabela G0 da orquestração, antes de
+  delegar T26.
+- Alterações (arquivos): `mermar-core/src/main/resources/mermar/catalogos/cartas.xml`
+  (meta `confirmacao-pendente` das cartas 67 e 68 virou
+  `confirmacao-resolvida="frequencia-repeticao=por_teste;alcance-imunidade=qualquer_origem;escopo=efeito_inteiro"`),
+  cartas 67/68 (§Pendências, §6), `00-orquestracao.md` (linha da tabela G0),
+  `00-memoria.md` (G0, D-34, bloqueios, estado atual, handoff).
+- Pergunta ao usuário (`ask_user`, 3 campos): frequência da repetição, alcance
+  da imunidade e o que ela bloqueia. Respostas: **por_teste** (1 dado por teste
+  de Rastrear), **qualquer_origem** (cartas de glória, eventos/NPC e
+  modificações) e **efeito_inteiro** (Neblina não protege a ação; Escolta não
+  evita/luta contra o jogador).
+- Comandos/testes e resultado: `mvn -B -pl mermar-core test` → 956 testes,
+  0 falhas.
+- Decisões tomadas: D-34.
+- Pendências/riscos: nenhuma; T26 desbloqueada.
+- Próximo passo: delegar T26 — `OBSERVADOR`.

@@ -11,7 +11,7 @@
 | Prioridade | **P0** |
 | Janelas de uso | `FORA_COMBATE` |
 | Cartas gêmeas (mesmo plano) | [CARTA-GLORIA-67](./carta-gloria-67-observador-kofi-brunsveldt.md) |
-| Pendências de catálogo | `frequencia-repeticao,alcance-imunidade` |
+| Pendências de catálogo | ✅ `frequencia-repeticao,alcance-imunidade` resolvidas em 2026-12-27: **1 dado por teste de Rastrear**; imunidade **de qualquer origem** (cartas de glória, eventos/NPC e modificações) bloqueando o **efeito por inteiro** de Neblina e Escolta (ver D-34) |
 
 ## Texto da carta e lacuna atual
 - **Texto do catálogo:** Observador: Julien Dubois — cópia de Observador.
@@ -62,7 +62,7 @@
 | UI | Resultado de Rastrear e aviso | Opção de repetição e imunidade visíveis. |
 
 ## 6. Dependências, riscos e decisões de catálogo
-- Pendências `frequencia-repeticao,alcance-imunidade`: confirmar se é 1 dado por Rastrear/turno e se a imunidade cobre cartas de glória, eventos e NPCs.
+- ✅ `frequencia-repeticao,alcance-imunidade` resolvidas em 2026-12-27 (usuário): repetição de **1 dado por teste de Rastrear**; imunidade **de qualquer origem** (cartas de glória, eventos/NPC e modificações), bloqueando o **efeito por inteiro** de Neblina e Escolta (ver D-34).
 - Interage com Exploração hábil e outras reações de Rastrear; definir ordem de oferta.
 
 ## 7. Checklist de conclusão
