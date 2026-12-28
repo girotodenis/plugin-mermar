@@ -11,7 +11,7 @@
 | Prioridade | **P0** |
 | Janelas de uso | `COMBATE_NAVAL,ATAQUE_MERCANTE` |
 | Cartas gêmeas (mesmo plano) | [CARTA-GLORIA-69](./carta-gloria-69-capitao-atirador-raul-de-torres.md) |
-| Pendências de catálogo | `cada-vez-multiplos-impactos` |
+| Pendências de catálogo | nenhuma (G0 `cada-vez-multiplos-impactos` resolvida em 2026-12-27: repetição **por acerto** — 1 dado por disparo que causa impacto; escopo canhões + Puas) |
 
 ## Texto da carta e lacuna atual
 - **Texto do catálogo:** Capitão atirador: John Mitchell — cópia de Capitão atirador.
@@ -21,7 +21,7 @@
 
 ## 1. Solução proposta
 - Adicionar capacidade de especialista de localização de impacto (`EfeitoLocalImpactoEspecialista`) para `CAPITAO_ATIRADOR`: ao acertar com canhões (incluindo Puas), repetir 1 dado de localização de impacto.
-- Integrar no `PassoCombate.PedidoDecisaoLocalImpacto`/`abrirJanelaLocalImpacto`: quando o jogador obtém sucesso com canhão, oferecer repetir o dado de localização (uma vez por acerto/impacto conforme pendência `cada-vez-multiplos-impactos`).
+- Integrar no `PassoCombate.PedidoDecisaoLocalImpacto`/`abrirJanelaLocalImpacto`: quando o jogador obtém sucesso com canhão, oferecer repetir o dado de localização (conforme G0/D-17: 1 repetição por acerto — por disparo que causa impacto — em canhões e Puas).
 - Implementar também nos disparos de Puas (`PUAS`) e no ataque mercante se aplicável; controlar uso por impacto/batalha conforme decisão.
 - Registrar no histórico e expor no cartão do especialista/ajuda.
 
@@ -62,7 +62,7 @@
 | UI | Decisão de localização | Dado atual, opção de repetir e nova localização visíveis. |
 
 ## 6. Dependências, riscos e decisões de catálogo
-- Pendência `cada-vez-multiplos-impactos`: confirmar se repete 1 dado por acerto, por impacto ou por batalha e se vale para Puas/armas especiais.
+- Pendência `cada-vez-multiplos-impactos` resolvida (2026-12-27): a repetição é **por acerto** (1 dado por disparo que causa impacto), com escopo canhões (ATIRAR e Armas de longo alcance) + Puas.
 - Interage com canhões giratórios e com a rolagem de localização existente; evitar duas rolagens simultâneas.
 
 ## 7. Checklist de conclusão

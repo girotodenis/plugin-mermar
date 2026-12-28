@@ -945,7 +945,7 @@
 			<efeito-resolvido>false</efeito-resolvido>
 			<detalhes placeholder="false" local="P10" especialista="CAPITAO_ATIRADOR" efeito="CAPITAO_ATIRADOR" efeito-confirmado="true" janelas="COMBATE_NAVAL,ATAQUE_MERCANTE">
 				<meta nome="personagem" valor="Raúl de Torres" />
-				<meta nome="confirmacao-pendente" valor="cada-vez-multiplos-impactos" />
+				<meta nome="confirmacao-resolvida" valor="cada-vez-multiplos-impactos=por_acerto;canhoes_e_puas" />
 			</detalhes>
 		</item>
 		<item id="CARTA-GLORIA-70" data-placeholder="false" fonte="gloria.md (transcrição provisória; conferência e direitos pendentes)">
@@ -954,7 +954,7 @@
 			<efeito-resolvido>false</efeito-resolvido>
 			<detalhes placeholder="false" local="P14" especialista="CAPITAO_ATIRADOR" efeito="CAPITAO_ATIRADOR" efeito-confirmado="true" janelas="COMBATE_NAVAL,ATAQUE_MERCANTE">
 				<meta nome="personagem" valor="John Mitchell" />
-				<meta nome="confirmacao-pendente" valor="cada-vez-multiplos-impactos" />
+				<meta nome="confirmacao-resolvida" valor="cada-vez-multiplos-impactos=por_acerto;canhoes_e_puas" />
 			</detalhes>
 		</item>
 	</familia>

@@ -17,11 +17,10 @@ Regras:
 
 - **Etapa atual:** Onda 2 em andamento (T05–T14 concluídas). **Próxima
   tarefa: T15 — `CAPITAO_ATIRADOR`** ([CARTA-GLORIA-69](./carta-gloria-69-capitao-atirador-raul-de-torres.md),
-  [CARTA-GLORIA-70](./carta-gloria-70-capitao-atirador-john-mitchell.md)) — ⛔
-  **bloqueada por G0 `cada-vez-multiplos-impactos`** (pergunta ao usuário em
-  2026-12-27).
-- **Última atualização:** 2026-12-27 (T14 concluída no commit local desta
-  entrega, `T14: ...`).
+  [CARTA-GLORIA-70](./carta-gloria-70-capitao-atirador-john-mitchell.md)) — G0
+  `cada-vez-multiplos-impactos` resolvida (D-17).
+- **Última atualização:** 2026-12-27 (T14 concluída no commit `0c871d7`; G0
+  `cada-vez-multiplos-impactos` resolvida em seguida).
 - **Progresso:** 14 de 51 tarefas concluídas (26 de 72 cartas: MODIFICACAO-13..16,
   GLORIA-12, 16, 17, 18, 20, 21, 27, 28, 30, 31, 32, 33, 34, 35, 36, 58, 59, 61,
   63, 64, 65, 66); 37 tarefas e 46 cartas restantes. Fundação F0 completa
@@ -70,8 +69,8 @@ Regras:
 | T11 | `MESTRE_ATIRADOR` | G-65, G-66 | P0 | T07, T10 | ✅ concluída | commit `f8fae92`; `MestreAtirador` (`EfeitoMitigacaoImpactoEspecialista` + `ImunidadeEfeitoEspecialista`), janelas `COMBATE_ESPECIALISTA_IMPACTO_n`/`MERCANTE_ESPECIALISTA_IMPACTO_n`, imunidades a Rerrolar canhão e Tiro frouxo, `MestreAtiradorTest`; core 818 + plugin 425 verdes |
 | T12 | `RERROLAR_COMBATE_DE_TRIPULACAO` | G-17, G-18, G-21 | P1 | G1, máquina de combate de tripulação | ✅ concluída | commit `342c3ec`; `RerrolarCombateDeTripulacao` (`EfeitoCombate` de Liderança com dados selecionáveis + `EfeitoAtaqueMercante` restrito a `TRIPULACAO`), máquina de tripulação resumível, janelas `COMBATE_TRIPULACAO_GLORIA_n`/`_DADOS_n`, `RerrolarCombateDeTripulacaoTest`; core 826 + plugin 429 verdes |
 | T13 | `MESTRE_DAS_ARMAS` | G-61, G-64 | P0 | T12 | ✅ concluída | commit `33bcf33`; `MestreDasArmas` (`EfeitoCombateTripulacaoEspecialista` + imunidade a `RERROLAR_COMBATE_DE_TRIPULACAO`), opção `ESPECIALISTA_LIDERANCA@<índice>` (1 dado próprio por rodada), `MestreDasArmasTest`; core 831 + plugin 431 verdes |
-| T14 | `RECARGA_RAPIDA` | G-28, G-30 | P1 | T01, T07 | ✅ concluída | commit local `T14: ...`; `RecargaRapida` (`EfeitoRecargaRapida`, limite 5), `RecargaPendente` + janela `COMBATE_RECARGA_RAPIDA_n`, gatilho de ATIRAR/Armas de longo alcance/Canhões giratórios, sem encadeamento, `RecargaRapidaTest`; core 839 + plugin 434 verdes |
-| T15 | `CAPITAO_ATIRADOR` | G-69, G-70 | P0 | T14, T07 | ☐ bloqueada | ⛔ G0: `cada-vez-multiplos-impactos` (pergunta ao usuário em 2026-12-27); dependências T14/T07 entregues |
+| T14 | `RECARGA_RAPIDA` | G-28, G-30 | P1 | T01, T07 | ✅ concluída | commit `0c871d7`; `RecargaRapida` (`EfeitoRecargaRapida`, limite 5), `RecargaPendente` + janela `COMBATE_RECARGA_RAPIDA_n`, gatilho de ATIRAR/Armas de longo alcance/Canhões giratórios, sem encadeamento, `RecargaRapidaTest`; core 839 + plugin 434 verdes |
+| T15 | `CAPITAO_ATIRADOR` | G-69, G-70 | P0 | T14, T07 | ☐ pendente | Próxima tarefa; G0 resolvida (D-17) |
 
 ### Onda 3 — Pós-batalha, especialistas e recompensas
 
@@ -144,7 +143,7 @@ Regras:
 | `limites,encadeamento` | G-28, G-30 | T14 | ✅ resolvida em 2026-12-27 (usuário): 1 dado por impacto recém-causado (limite 5); novos impactos não encadeiam; Canhões giratórios também disparam; catálogo/cartas 28/30 atualizados |
 | `bonus-por-venda-ou-carga` (e `negacao-duvidosa`, identidade) | G-55, G-56 | T33 | ☐ aberta |
 | `frequencia-repeticao,alcance-imunidade` | G-67, G-68 | T26 | ☐ aberta |
-| `cada-vez-multiplos-impactos` | G-69, G-70 | T15 | ☐ aberta |
+| `cada-vez-multiplos-impactos` | G-69, G-70 | T15 | ✅ resolvida em 2026-12-27 (usuário): por acerto (1 dado por disparo que causa impacto); canhões + Puas; catálogo/cartas 69/70 atualizados |
 | `limiar,impossibilidade-pagamento` | G-05, G-09 | T34 | ☐ aberta |
 | `pagamento-12-ouros,empate-sem-vencedor` | M-17 | T43 | ☐ aberta |
 | `confirmacao-pendente` de MISSÃO | M-01, M-03..25 | T35–T51 | ☐ aberta (fechar dentro de cada subtarefa ou registrar bloqueio) |
@@ -169,13 +168,14 @@ Regras:
 | D-14 | 2026-12-27 | `MESTRE_DAS_ARMAS`: repete 1 dado próprio já rolado do teste de Liderança por rodada (opção `ESPECIALISTA_LIDERANCA@<índice>`, uso em `EstadoCombateTripulacao`, limpo a cada rodada/combate); imunidade a `RERROLAR_COMBATE_DE_TRIPULACAO` vale contra o forçar do oponente (hoje o único mecanismo de forçar é a carta de jogador; NPC não possui) | Texto do catálogo, §1/§5/§6 das cartas 61/64 | T13 |
 | D-15 | 2026-12-27 | `RECARGA_RAPIDA`: rola 1 dado por impacto de canhão recém-causado, até o limite de 5 dados; cada sucesso gera novo impacto com nova localização; impactos gerados **não** encadeiam nova recarga; o impacto de `CANHOES_GIRATORIOS` (em TRIPULACAO, antes do combate de tripulação) também dispara a recarga | Resposta do usuário à pendência G0 `limites,encadeamento` em 2026-12-27 | T14; catálogo e cartas 28/30 atualizados |
 | D-16 | 2026-12-27 | `RECARGA_RAPIDA`: ataque mercante **não suportado** (não há impactos de canhão causados pelo jogador; uso rejeitado com mensagem explícita); impactos de Puas não disparam a recarga (não são de canhão); a janela de recarga é oferecida na etapa `IMPACTOS` antes de aplicar a fila (após o disparo resolver) | Texto do catálogo/§1 das cartas 28/30 e decisão D-15 | T14 |
+| D-17 | 2026-12-27 | `CAPITAO_ATIRADOR`: repetição de 1 dado de localização de impacto **por acerto** (cada disparo que causa impacto(s) permite repetir 1 dado); escopo canhões (ATIRAR e Armas de longo alcance) + Puas | Resposta do usuário à pendência G0 `cada-vez-multiplos-impactos` em 2026-12-27 | T15; catálogo e cartas 69/70 atualizados |
 
 ## Decisões em aberto
 
 | ID | Pergunta | Quando decidir | Estado |
 |---|---|---|---|
 | A-01 | `G1` é citado por quase todas as tarefas em "Depende de", mas não está definido na orquestração (só G0 e F0 existem). Presumido atendido por F0; confirmar com o usuário se representa outro portão | antes de concluir o planejamento da Onda 2 | aberta |
-| A-02 | As pendências G0 da tabela acima (`um-ou-todos-impactos-tripulacao`, `limites,encadeamento`, `bonus-por-venda-ou-carga`, `frequencia-repeticao,alcance-imunidade`, `cada-vez-multiplos-impactos`, `limiar,impossibilidade-pagamento`, `pagamento-12-ouros,empate-sem-vencedor`) | antes de delegar a tarefa bloqueada correspondente | abertas |
+| A-02 | As pendências G0 ainda abertas (`bonus-por-venda-ou-carga`, `frequencia-repeticao,alcance-imunidade`, `limiar,impossibilidade-pagamento`, `pagamento-12-ouros,empate-sem-vencedor`; as de T12/T14/T15 — `um-ou-todos-impactos-tripulacao`, `limites,encadeamento`, `cada-vez-multiplos-impactos` — foram resolvidas com o usuário em 2026-12-27: D-12, D-15, D-17) | antes de delegar a tarefa bloqueada correspondente | abertas (só as restantes) |
 | A-03 | Pendências `confirmacao-pendente` das cartas de MISSÃO | dentro de cada subtarefa T35–T51 | abertas |
 
 ## Descobertas
@@ -407,9 +407,10 @@ Regras:
   (limite de 5 dados), novos impactos **não** encadeiam nova recarga e o impacto
   de Canhões giratórios também dispara a recarga (ver D-15). Catálogo (28/30),
   cartas e orquestração atualizados.
-- **[G0 T15 — 2026-12-27]** `cada-vez-multiplos-impactos` em aberto: repetição
-  de localização por acerto, por impacto ou por batalha? Inclui Puas? Afeta T15.
-  **Pergunta enviada ao usuário em 2026-12-27; T15 bloqueada até a resposta.**
+- **[G0 T15 — 2026-12-27] ✅ resolvida** `cada-vez-multiplos-impactos`: pergunta
+  enviada ao usuário — resposta: repetição **por acerto** (1 dado por disparo que
+  causa impacto), escopo canhões (ATIRAR/Armas de longo alcance) + Puas (ver
+  D-17). Catálogo (69/70), cartas e orquestração atualizados.
 - **[G0 T26 — 2026-12-27]** `frequencia-repeticao,alcance-imunidade` em aberto:
   frequência do dado repetido em Rastrear e alcance da imunidade a
   Neblina/Escolta. Afeta T26.
@@ -439,10 +440,9 @@ Formato ao registrar:
 
 - **Próxima tarefa: T15 — `CAPITAO_ATIRADOR`** ([CARTA-GLORIA-69](./carta-gloria-69-capitao-atirador-raul-de-torres.md),
   [CARTA-GLORIA-70](./carta-gloria-70-capitao-atirador-john-mitchell.md)), Onda 2,
-  P0 — **⛔ bloqueada por G0 `cada-vez-multiplos-impactos`** (pergunta ao usuário
-  em 2026-12-27): a repetição de 1 dado de localização de impacto é por acerto,
-  por impacto ou por batalha, e se inclui Puas/armas especiais. Não delegar até a
-  resposta.
+  P0. **G0 `cada-vez-multiplos-impactos` resolvida (D-17): repetição por acerto
+  (1 dado de localização por disparo que causa impacto), em canhões (ATIRAR e
+  Armas de longo alcance) + Puas.**
 - **Dependências:** T14 ✅ (fila de impactos com recarga, `ImpactoPendente`,
   `CANHOES_GIRATORIOS` separado na abordagem), T07 ✅ (`ImpactoPendente`,
   `origemPuas`, `reageAPuas`, `PassoCombate.PedidoDecisaoReacaoImpacto`); G1
@@ -468,8 +468,8 @@ Formato ao registrar:
      canhões (incluindo Puas, conforme texto do catálogo), repetir 1 dado de
      localização de impacto, aplicando a nova localização; usar decisão tipada
      (`ContinuacaoDecisao`) e o `PedidoDecisaoLocalImpacto`/janela de local.
-  2. Aplicar a decisão G0 sobre frequência (por acerto/impacto/batalha) e
-     Puas/armas especiais.
+  2. Aplicar a decisão G0/D-17: 1 repetição por acerto (disparo que causa
+     impacto), em canhões e Puas.
   3. Registrar uso/evento/histórico, atualizar UI/ajuda e cartão; cobrir as duas
      cópias (69 e 70).
 - **Validação:** `mvn -B -pl mermar-core test` e

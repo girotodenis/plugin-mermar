@@ -31,7 +31,7 @@ Resolver e registrar no arquivo da carta/catálogo **antes** de iniciar a tarefa
 | `limites,encadeamento` | `CARTA-GLORIA-28,30` | T14 | Definir limite de novos impactos e se impactos gerados podem encadear. ✅ Resolvida em 2026-12-27 (usuário): 1 dado por impacto recém-causado (limite 5 dados); impactos gerados não encadeiam; Canhões giratórios também disparam a recarga. |
 | `bonus-por-venda-ou-carga` (e `negacao-duvidosa`, identidade) | `CARTA-GLORIA-55,56` | T33 | Definir se o bônus de +2 ouros do Comissário é por venda ou por carga. |
 | `frequencia-repeticao,alcance-imunidade` | `CARTA-GLORIA-67,68` | T26 | Definir frequência do dado repetido em Rastrear e alcance da imunidade a Neblina/Escolta. |
-| `cada-vez-multiplos-impactos` | `CARTA-GLORIA-69,70` | T15 | Definir se a repetição de localização é por acerto, por impacto ou por batalha e se inclui Puas. |
+| `cada-vez-multiplos-impactos` | `CARTA-GLORIA-69,70` | T15 | Definir se a repetição de localização é por acerto, por impacto ou por batalha e se inclui Puas. ✅ Resolvida em 2026-12-27 (usuário): por acerto (1 dado por disparo que causa impacto); escopo canhões + Puas. |
 | `limiar,impossibilidade-pagamento` | `CARTA-GLORIA-05,09` | T34 | Confirmar limiar de 12 ouros e consequência de não conseguir pagar 5. |
 | `pagamento-12-ouros,empate-sem-vencedor` | `CARTA-MISSAO-17` | T43 | Confirmar se os 12 ouros são exibidos ou debitados e o que ocorre no empate. |
 | Demais `confirmacao-pendente` de MISSÃO | cartas 01,03..25 | T35–T51 | Fechar a pendência da carta dentro da própria subtarefa (ou registrar bloqueio, se indispensável). |
