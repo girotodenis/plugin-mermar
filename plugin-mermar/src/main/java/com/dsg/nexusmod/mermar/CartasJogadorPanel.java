@@ -1406,8 +1406,13 @@ final class CartasJogadorPanel extends JPanel {
 					String efeito = rotuloEfeitoEspecialista(
 							objeto.getString("tipo").orElse(objeto.getString("efeitoCodigo").orElse("")));
 					String selo = efeito.isBlank() ? "Especialista" : "Especialista · " + efeito;
+					String regra = regraEspecialista(objeto);
+					String descricao = titulo + (texto.isBlank() ? "" : " — " + resumir(texto, 90));
+					if (!regra.isBlank()) {
+						descricao += "\n" + regra;
+					}
 					itensCartas.add(new PainelLista.ItemCarta(titulo, resumir(texto, 140), selo,
-							titulo + (texto.isBlank() ? "" : " — " + resumir(texto, 90)) + " (" + selo + ")"));
+							descricao + " (" + selo + ")"));
 				}
 			}
 			String rodapeCartas = "Limite normal de cartas de glória na mão: " + limite + ".";
@@ -2679,6 +2684,11 @@ final class CartasJogadorPanel extends JPanel {
 		return limpo.length() <= limite ? limpo : limpo.substring(0, limite) + "...";
 	}
 
+	private static String regraEspecialista(ObjetoApresentacao objeto) {
+		String tipo = objeto.getString("tipo").orElse(objeto.getString("efeitoCodigo").orElse(""));
+		return CartasCatalogo.passivoEspecialista(tipo);
+	}
+
 	private static String rotuloEfeitoEspecialista(String codigo) {
 		String chave = codigo == null ? "" : codigo.trim();
 		if ("CAPITAO_ATIRADOR".equals(chave)) {
@@ -2689,6 +2699,9 @@ final class CartasJogadorPanel extends JPanel {
 		}
 		if ("OBSERVADOR".equals(chave)) {
 			return "Observador";
+		}
+		if ("COMISSARIO_DE_BORDO".equals(chave)) {
+			return "Comissário de bordo";
 		}
 		return CartasCatalogo.humanizarCodigo(chave);
 	}

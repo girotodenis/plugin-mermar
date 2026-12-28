@@ -2181,6 +2181,11 @@ public final class Partida {
 	private record OfertaVenda(Carta carta, Gloria gloria, EfeitoVenda estrategia) {
 	}
 
+	private record BonusEspecialistaVenda(int valor, String rotulo, String tipo) {
+
+		private static final BonusEspecialistaVenda NENHUM = new BonusEspecialistaVenda(0, "", "");
+	}
+
 	private record ReacaoEspecialistaRastreio(Especialista especialista,
 			EfeitoReacaoTesteEspecialista estrategia) {
 	}
@@ -3101,13 +3106,25 @@ public final class Partida {
 		for (Especialista especialista : especialistasDe(jogadorId)) {
 			Optional<ImunidadeEfeitoEspecialista> imunidade = RegistroEspecialistas.PADRAO
 					.capacidade(especialista.tipo(), ImunidadeEfeitoEspecialista.class);
-			if (imunidade.isEmpty()) {
-				continue;
+			if (imunidade.isPresent()) {
+				for (String codigo : imunidade.get().efeitosImunizados()) {
+					String nome = nomeEfeitoImunizado(codigo);
+					if (!nomes.contains(nome)) {
+						nomes.add(nome);
+					}
+				}
 			}
-			for (String codigo : imunidade.get().efeitosImunizados()) {
-				String nome = nomeEfeitoImunizado(codigo);
-				if (!nomes.contains(nome)) {
-					nomes.add(nome);
+			if (RegistroEspecialistas.PADRAO
+					.capacidade(especialista.tipo(), ImunidadeGloriaCargaOuroEspecialista.class)
+					.isPresent()) {
+				for (String codigo : RegistroEfeitos.PADRAO.gloria().codigos()) {
+					if (!ImunidadeGloriaCargaOuroEspecialista.efeitoNegativoCargaOuro(codigo)) {
+						continue;
+					}
+					String nome = nomeEfeitoImunizado(codigo);
+					if (!nomes.contains(nome)) {
+						nomes.add(nome);
+					}
 				}
 			}
 		}
@@ -3123,7 +3140,8 @@ public final class Partida {
 				return imunidade.get().rotuloImunidade();
 			}
 		}
-		return "";
+		return ImunidadeGloriaCargaOuroEspecialista.rotuloImunidadeJogador(especialistasDe(jogadorId),
+				codigoEfeito);
 	}
 
 	private static String nomeEfeitoImunizado(String codigo) {
@@ -3144,6 +3162,9 @@ public final class Partida {
 		}
 		if (EfeitoCarta.PRAGA.equals(codigo)) {
 			return "Praga";
+		}
+		if (EfeitoCarta.MALANDRAGEM.equals(codigo)) {
+			return "Malandragem";
 		}
 		return codigo == null ? "" : codigo;
 	}
@@ -4524,6 +4545,10 @@ public final class Partida {
 			}
 		}
 		definirCarga(jogadorId, restantes);
+		BonusEspecialistaVenda bonusVendaEspecialista = bonusEspecialistaVenda(jogadorId);
+		if (bonusVendaEspecialista.valor() > 0) {
+			total += bonusVendaEspecialista.valor();
+		}
 		ReacaoTeste ofertaReacaoDonaldo = null;
 		if (temDonaldo) {
 			testeDonaldo = executarTestePericia(jogadorId, Pericia.INFLUENCIA, "RUMOR:" + donaldoId);
@@ -4624,6 +4649,10 @@ public final class Partida {
 		if (bonusMissaoVenda > 0) {
 			extraBuilder.put("bonusMissao", BigDecimal.valueOf(bonusMissaoVenda));
 		}
+		if (bonusVendaEspecialista.valor() > 0) {
+			extraBuilder.put("bonusComissario", BigDecimal.valueOf(bonusVendaEspecialista.valor()))
+					.put("especialistaVenda", bonusVendaEspecialista.tipo());
+		}
 		if (ofertaVenda != null) {
 			extraBuilder.put("escolhaPendente", true)
 					.put("ofertaVenda", ofertaVenda.gloria().efeitoCodigo())
@@ -4660,6 +4689,10 @@ public final class Partida {
 		if (bonusMissaoVenda > 0) {
 			detalhe += " — bônus de missão: +" + bonusMissaoVenda + " ouros";
 		}
+		if (bonusVendaEspecialista.valor() > 0) {
+			detalhe += " — bônus do " + bonusVendaEspecialista.rotulo() + ": +"
+					+ bonusVendaEspecialista.valor() + " ouros";
+		}
 		if (ofertaVenda != null) {
 			detalhe += " — " + ofertaVenda.estrategia().nomeCarta(ofertaVenda.gloria())
 					+ ": venda concluída; aguardando decisão de uso da carta";
@@ -4686,6 +4719,31 @@ public final class Partida {
 			detalhe += " — Donaldo Doze Bolsos: oferta de reação à falha no teste de Influência";
 		}
 		return new ResultadoAcao(detalhe, extra, false);
+	}
+
+	/**
+	 * Bônus de venda oferecido pelos especialistas do jogador, aplicado uma vez
+	 * por operação de venda. Entre especialistas com o mesmo passivo (ou cópias
+	 * do mesmo tipo), vale o maior bônus sem acumular.
+	 */
+	private BonusEspecialistaVenda bonusEspecialistaVenda(String jogadorId) {
+		BonusEspecialistaVenda melhor = BonusEspecialistaVenda.NENHUM;
+		for (Especialista especialista : especialistasDe(jogadorId)) {
+			if (!especialista.efeitoProvisorioAplicavel()) {
+				continue;
+			}
+			Optional<EfeitoVendaEspecialista> capacidade = RegistroEspecialistas.PADRAO
+					.capacidade(especialista.tipo(), EfeitoVendaEspecialista.class);
+			if (capacidade.isEmpty()) {
+				continue;
+			}
+			int bonus = capacidade.get().bonusVenda(contextoEspecialista, jogadorId, especialista);
+			if (bonus > melhor.valor()) {
+				melhor = new BonusEspecialistaVenda(bonus, capacidade.get().rotuloVenda(),
+						especialista.tipo().name());
+			}
+		}
+		return melhor;
 	}
 
 	private OfertaVenda localizarOfertaVenda(String jogadorId) {

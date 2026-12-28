@@ -58,8 +58,16 @@ class RegistroEspecialistasTest {
 				ReparoFimDeTurnoEspecialista.class).isPresent());
 		assertTrue(registro.capacidade(TipoEspecialista.COMISSARIO_DE_BORDO,
 				ImunidadeMalandragemEspecialista.class).isPresent());
+		assertTrue(registro.capacidade(TipoEspecialista.COMISSARIO_DE_BORDO,
+				EfeitoVendaEspecialista.class).isPresent());
+		assertTrue(registro.capacidade(TipoEspecialista.COMISSARIO_DE_BORDO,
+				ImunidadeGloriaCargaOuroEspecialista.class).isPresent());
 		assertTrue(registro.capacidade(TipoEspecialista.MESTRE_CARPINTEIRO,
 				ImunidadeMalandragemEspecialista.class).isEmpty());
+		assertTrue(registro.capacidade(TipoEspecialista.MESTRE_CARPINTEIRO,
+				EfeitoVendaEspecialista.class).isEmpty());
+		assertTrue(registro.capacidade(TipoEspecialista.MESTRE_CARPINTEIRO,
+				ImunidadeGloriaCargaOuroEspecialista.class).isEmpty());
 		assertTrue(registro.capacidade(TipoEspecialista.COMISSARIO_DE_BORDO,
 				ReparoFimDeTurnoEspecialista.class).isEmpty());
 		assertTrue(registro.capacidade(TipoEspecialista.MESTRE_EM_VELEJAR,
@@ -181,6 +189,23 @@ class RegistroEspecialistasTest {
 		assertEquals("Médico do navio", MedicoDoNavio.INSTANCIA.rotuloImunidade());
 		assertEquals(LocalImpacto.TRIPULACAO, MedicoDoNavio.INSTANCIA.localRecuperado());
 		assertEquals(TipoEspecialista.MEDICO_DO_NAVIO, MedicoDoNavio.tipo());
+	}
+
+	@Test
+	void comissarioConcedeBonusPorVendaEImunidadeGenerica() {
+		for (String cartaId : List.of("CARTA-GLORIA-55", "CARTA-GLORIA-56")) {
+			Especialista comissario = especialistaOficial(cartaId);
+			assertEquals(TipoEspecialista.COMISSARIO_DE_BORDO, comissario.tipo());
+			assertEquals(2, ComissarioDeBordo.INSTANCIA.bonusVenda(null, "J1", comissario), cartaId);
+		}
+		assertEquals(0, ComissarioDeBordo.INSTANCIA.bonusVenda(null, "J1", null));
+		assertEquals("Comissário de bordo", ComissarioDeBordo.INSTANCIA.rotuloVenda());
+		assertEquals("Comissário de bordo", ComissarioDeBordo.INSTANCIA.rotuloImunidade());
+		assertEquals(TipoEspecialista.COMISSARIO_DE_BORDO, ComissarioDeBordo.tipo());
+		assertTrue(RegistroEspecialistas.PADRAO
+				.capacidade(TipoEspecialista.COMISSARIO_DE_BORDO,
+						ImunidadeGloriaCargaOuroEspecialista.class)
+				.isPresent());
 	}
 
 	private static Especialista especialistaOficial(String id) {

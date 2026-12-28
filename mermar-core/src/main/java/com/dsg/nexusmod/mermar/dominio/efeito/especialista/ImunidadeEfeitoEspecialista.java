@@ -13,8 +13,10 @@ import com.dsg.nexusmod.mermar.dominio.efeito.EfeitoImunidade;
  * Escolta; Mestre atirador imune a Rerrolar canhão e Tiro frouxo).
  *
  * <p>Complementa {@link ImunidadeMalandragemEspecialista} generalizando os
- * códigos imunizados. As estratégias consultam esta capacidade antes de aplicar
- * o efeito ao alvo.</p>
+ * códigos imunizados e considera também a imunidade genérica a cartas de glória
+ * que afetam negativamente carga ou ouro
+ * ({@link ImunidadeGloriaCargaOuroEspecialista}). As estratégias consultam esta
+ * capacidade antes de aplicar o efeito ao alvo.</p>
  */
 public interface ImunidadeEfeitoEspecialista extends EstrategiaEspecialista {
 
@@ -47,6 +49,9 @@ public interface ImunidadeEfeitoEspecialista extends EstrategiaEspecialista {
 	static boolean algumaImuneA(Collection<? extends EstrategiaEspecialista> estrategias, String codigoEfeito) {
 		if (estrategias == null || codigoEfeito == null) {
 			return false;
+		}
+		if (ImunidadeGloriaCargaOuroEspecialista.algumaImuneA(estrategias, codigoEfeito)) {
+			return true;
 		}
 		for (EstrategiaEspecialista estrategia : estrategias) {
 			if (estrategia instanceof EfeitoImunidade imunidade && imunidade.imuneA(codigoEfeito)) {
@@ -107,6 +112,6 @@ public interface ImunidadeEfeitoEspecialista extends EstrategiaEspecialista {
 				return imunidade.get().rotuloImunidade();
 			}
 		}
-		return "";
+		return ImunidadeGloriaCargaOuroEspecialista.rotuloImunidadeJogador(especialistas, codigoEfeito);
 	}
 }

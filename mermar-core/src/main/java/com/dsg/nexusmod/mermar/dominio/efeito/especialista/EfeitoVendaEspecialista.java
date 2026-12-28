@@ -20,4 +20,13 @@ public interface EfeitoVendaEspecialista extends EstrategiaEspecialista {
 	 * @return bônus em ouros (0 quando não se aplica)
 	 */
 	int bonusVenda(ContextoEspecialista contexto, String jogadorId, Especialista especialista);
+
+	/**
+	 * Rótulo legível do especialista exibido no detalhe da venda.
+	 *
+	 * @return rótulo do especialista
+	 */
+	default String rotuloVenda() {
+		return "Especialista";
+	}
 }

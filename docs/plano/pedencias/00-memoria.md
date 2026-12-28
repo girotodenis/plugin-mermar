@@ -15,12 +15,18 @@ Regras:
 
 ## Estado atual
 
-- **Etapa atual:** **Onda 5 em andamento** (T28–T32 concluídas). **Próxima
-  tarefa: T33 — `COMISSARIO_DE_BORDO`** ([CARTA-GLORIA-55](./carta-gloria-55-comissario-luis-moreno.md),
-  [CARTA-GLORIA-56](./carta-gloria-56-comissario-adrien-van-obdam.md)) — Onda 5,
-  P2; G0 `bonus-por-venda-ou-carga` ✅ resolvida em 2026-12-27 (D-46).
-- **Última atualização:** 2026-12-27 (G0 T33 no commit `G0 T33: ...`; T32 no
-  commit `T32: ...`).
+- **Etapa atual:** **Onda 5 em andamento** (T28–T33 concluídas; falta T34).
+  **Próxima tarefa: T34 — `MOTIM`** ([CARTA-GLORIA-05](./carta-gloria-05-motim.md),
+  [CARTA-GLORIA-09](./carta-gloria-09-motim.md)) — Onda 5, P2; **bloqueada por
+  G0** `limiar,impossibilidade-pagamento` (pendência já registrada na tabela G0;
+  pergunta ao usuário).
+- **Última atualização:** 2026-12-27 (T33 concluída no commit `T33: ...`; G0 T33
+  no commit `G0 T33: ...`).
+- **Progresso:** 33 de 51 tarefas concluídas (53 de 72 cartas: MODIFICACAO-13..16,
+  GLORIA-02, 04, 06, 11, 12, 13, 15, 16, 17, 18, 19, 20, 21, 27, 28, 30, 31, 32,
+  33, 34, 35, 36, 37, 39, 40, 41, 42, 43, 44, 45, 46, 47, 49, 52, 55, 56, 57, 58,
+  59, 60, 61, 63, 64, 65, 66, 67, 68, 69, 70); 18 tarefas e 19 cartas restantes.
+  Fundação F0 completa (F0.1–F0.5).
 - **Política de commits (observada nas entregas):** commit local por subtarefa
   concluída, com mensagem descritiva (`Tnn:`/`F0.n:`) e trailer
   `Co-authored-by: Copilot <223556219+Copilot@users.noreply.github.com>`.
@@ -99,8 +105,8 @@ Regras:
 | T30 | `TRAIDO` | G-11 | P2 | G1, fluxo de ação de porto | ✅ concluída | commit desta entrega (`T30: ...`); `EfeitoReacaoAcaoPorto`, `Traido` reescrito, janela de reação na ação de porto; `TraidoTest` |
 | T31 | `BRINDEM_RAPAZES` | G-15 | P2 | T30 (hook de ação de porto) | ✅ concluída | commit desta entrega (`T31: ...`); `BrindemRapazes` em `EfeitoReacaoAcaoPorto` (T30); `BrindemRapazesTest` |
 | T32 | `CONTRABANDO` | G-04 | P2 | G1, fluxo de venda | ✅ concluída | commit desta entrega (`T32: ...`); `EfeitoVenda` como capacidade de venda, `Contrabando` reescrito, janela `DECISAO_GLORIA_CONTRABANDO_VENDA`; `ContrabandoTest` |
-| T33 | `COMISSARIO_DE_BORDO` | G-55, G-56 | P2 | T32 (capacidade de venda) | ☐ pendente | ⛔ G0: `bonus-por-venda-ou-carga`; dependência T32 concluída |
-| T34 | `MOTIM` | G-05, G-09 | P2 | T32, ganho em venda/ataque | ☐ pendente | ⛔ G0: `limiar,impossibilidade-pagamento`; aguarda T32 |
+| T33 | `COMISSARIO_DE_BORDO` | G-55, G-56 | P2 | T32 (capacidade de venda) | ✅ concluída | commit desta entrega (`T33: ...`); `EfeitoVendaEspecialista` (+2 ouros por venda) e imunidade genérica `EfeitoGloriaNegativoCargaOuro`/`ImunidadeGloriaCargaOuroEspecialista`; `ComissarioDeBordoTest` |
+| T34 | `MOTIM` | G-05, G-09 | P2 | T32, ganho em venda/ataque | ☐ pendente | ⛔ G0: `limiar,impossibilidade-pagamento`; dependência T32 concluída |
 
 ### Onda 6 — Missões: NPCs, combate e pilotagem
 
@@ -203,6 +209,7 @@ Regras:
 | D-44 | 2026-12-27 | `CONTRABANDO`: na falha do teste de Influência a **venda prossegue** (sem o bônus de +2 por sucesso) e, **depois de concluir a venda**, o jogador **perde o ouro ganho na venda de uma das cartas vendidas** (redação do usuário; a carta perdida é sorteada entre as cartas efetivamente vendidas) | Resposta do usuário à pendência G0 `momento-perda,venda-na-falha` em 2026-12-27 e texto-fonte `docs/gloria.md` §G04 | T32; catálogo (carta 04) e carta atualizados |
 | D-45 | 2026-12-27 | `CONTRABANDO`: `EfeitoVenda` passa a ser a capacidade comum de efeito de venda; a oferta ocorre **após a venda concluída** (valores por carga capturados na continuação imutável) e o candidato à carta é localizado antes das premiações da venda; sucesso = +2 ouros por sucesso por carga vendida; falha = total reduzido pelo valor de uma das cargas vendidas | D-44 e fluxo de venda existente | T32; base reutilizada por T33 (`COMISSARIO_DE_BORDO`) e outras cartas de venda |
 | D-46 | 2026-12-27 | `COMISSARIO_DE_BORDO`: recebe **+2 ouros por venda** (cada operação de venda, não por carga) e é **imune a todas as cartas de glória que afetam negativamente sua carga ou seu ouro** — não apenas Malandragem; a regra deve ser genérica (mecanismo que reconhece o efeito negativo), com Malandragem como caso concreto atual | Resposta do usuário às pendências G0 `bonus-por-venda-ou-carga`, `negacao-duvidosa` e `imunidade-malandragem` em 2026-12-27 e texto-fonte `docs/gloria.md` §G55/G56 | T33; catálogo (55/56) e cartas atualizados |
+| D-47 | 2026-12-27 | `COMISSARIO_DE_BORDO`: a imunidade foi modelada de forma **genérica** — `EfeitoGloriaNegativoCargaOuro` (marca no próprio efeito de glória) + `ImunidadeGloriaCargaOuroEspecialista` (capacidade do especialista), consultada por `Partida.jogadorImuneAEfeito`/`rotuloEspecialistaImune`; `Malandragem` é o caso concreto atual e `ImunidadeMalandragemEspecialista` foi mantida por compatibilidade; vários especialistas com passivo de venda aplicam o maior bônus sem acumular | D-46 e §7 (regra declarada no efeito, sem listas de códigos no agregado) | T33 |
 
 ## Decisões em aberto
 
@@ -624,37 +631,35 @@ Formato ao registrar:
 
 ## Handoff para a próxima subtarefa
 
-- **Próxima tarefa: T33 — `COMISSARIO_DE_BORDO`** ([CARTA-GLORIA-55](./carta-gloria-55-comissario-luis-moreno.md),
-  [CARTA-GLORIA-56](./carta-gloria-56-comissario-adrien-van-obdam.md)), Onda 5, P2 —
-  G0 `bonus-por-venda-ou-carga` ✅ resolvida em 2026-12-27 (D-46: **+2 ouros por
-  venda**; imunidade a **todas as cartas de glória que afetam negativamente carga
-  ou ouro**).
-- **Dependências:** G1 inexistente (assumido atendido por F0, ver A-01); capacidade
-  de venda de T32 (`EfeitoVenda`), fluxo de venda
-  (`Partida.executarVendaPorto`), imunidade existente
-  (`ImunidadeMalandragemEspecialista` / `ImunidadeEfeitoEspecialista`,
-  `Partida.jogadorImuneAEfeito`), `RegistroEspecialistas`.
-- **Ler primeiro:** [README.md](./README.md),
-  [00-orquestracao.md](./00-orquestracao.md) (§T33 e §7),
-  [carta-gloria-55-comissario-luis-moreno.md](./carta-gloria-55-comissario-luis-moreno.md),
-  [carta-gloria-56-comissario-adrien-van-obdam.md](./carta-gloria-56-comissario-adrien-van-obdam.md),
-  `docs/gloria.md` (seções "Comissário de bordo — G55 e G56" e "Malandragem — G23", somente leitura),
-  `docs/relatorio-cartas-efeitos-nao-implementados.md` (só a linha/seção
-  COMISSARIO_DE_BORDO).
-- **Código inicial:** `dominio/efeito/especialista/ComissarioDeBordo.java`,
-  `RegistroEspecialistas.java`, `dominio/efeito/EfeitoVenda.java`,
-  `dominio/Partida.java` (`executarVendaPorto`, imunidades),
-  `dominio/efeito/gloria/Malandragem.java`, plugin: `TelaVendaMercadoria.java`,
+- **Próxima tarefa: T34 — `MOTIM`** ([CARTA-GLORIA-05](./carta-gloria-05-motim.md),
+  [CARTA-GLORIA-09](./carta-gloria-09-motim.md)), Onda 5, P2 — **⛔ bloqueada por
+  G0** `limiar,impossibilidade-pagamento` (pendência já registrada na tabela G0;
+  pergunta ao usuário, ver "Bloqueios e perguntas abertas").
+- **Dependências:** G1 inexistente (assumido atendido por F0, ver A-01); ganho em
+  venda/ataque mercante (`Partida.executarVendaPorto`,
+  `Partida.resolverAtaqueMercante`), ouro, teste de Liderança, fluxo de
+  morte/sucessão (`processarMorteJogador`) e janelas de decisão GLORIA
+  (`ContinuacaoDecisao` selada).
+- **Ler primeiro (após a resolução do G0):** [README.md](./README.md),
+  [00-orquestracao.md](./00-orquestracao.md) (§T34 e §7),
+  [carta-gloria-05-motim.md](./carta-gloria-05-motim.md),
+  [carta-gloria-09-motim.md](./carta-gloria-09-motim.md),
+  `docs/gloria.md` (seção "Motim — G05 e G09", somente leitura),
+  `docs/relatorio-cartas-efeitos-nao-implementados.md` (só a linha/seção MOTIM).
+- **Código inicial:** `dominio/efeito/gloria/Motim.java`,
+  `dominio/Partida.java` (venda, ataque mercante, ouro, Liderança, morte),
+  `dominio/decisao/ContinuacaoDecisao.java`, plugin:
+  `PainelDecisaoGloria.java`, `MermarTelaController.java`, `RotulosMapa.java`,
   `AjudaContextual.java`, `CartasJogadorPanel.java`.
-- **Escopo esperado (da carta):** bônus de **+2 ouros por venda** com o Comissário
-  a bordo, mantendo/ampliando a imunidade: imune a **todas as cartas de glória
-  que afetam negativamente sua carga ou seu ouro** (Malandragem é o caso concreto
-  atual; a regra deve ser genérica para futuras cartas); cobrir as duas cópias
-  (55 e 56).
+- **Escopo esperado (da carta):** gatilho após receber >= 12 ouros por venda ou
+  ataque mercante; escolher pagar 5 ouros ou testar Liderança; consequências
+  conforme a decisão do G0; decisão tipada, consumo da carta, textos/eventos/
+  projeção e UI/ajuda; cobrir as duas cópias (05 e 09).
 - **Validação:** `mvn -B -pl mermar-core test` e
   `mvn -B -pl plugin-mermar -am test`.
-- **Ao concluir:** marcar `☐` → `✅` em `00-orquestracao.md` (T33) e anexar
-  entrada em "Registro de execução" abaixo, com commit local.
+- **Ao concluir:** marcar `☐` → `✅` em `00-orquestracao.md` (T34) e anexar
+  entrada em "Registro de execução" abaixo, com commit local; em seguida rodar
+  `mvn -B test` na raiz para fechar a Onda 5.
 
 ## Registro de execução
 
@@ -2094,3 +2099,36 @@ Entradas append-only, uma por subtarefa, no formato abaixo.
 - Decisões tomadas: D-46.
 - Pendências/riscos: nenhuma; T33 desbloqueada.
 - Próximo passo: delegar T33 — `COMISSARIO_DE_BORDO`.
+
+### [2026-12-27] T33 — COMISSARIO_DE_BORDO
+
+- Objetivo: implementar o especialista CARTA-GLORIA-55/56 conforme a D-46 — +2
+  ouros por venda e imunidade a todas as cartas de glória que afetam
+  negativamente carga ou ouro.
+- Pré-requisito (commit `6d4dd00c`): G0 `bonus-por-venda-ou-carga`,
+  `negacao-duvidosa` e `imunidade-malandragem` resolvidas com o usuário (D-46).
+- Alterações (arquivos):
+  - core: `dominio/efeito/EfeitoGloriaNegativoCargaOuro.java` (novo),
+    `dominio/efeito/especialista/ImunidadeGloriaCargaOuroEspecialista.java`
+    (novo), `dominio/efeito/especialista/ComissarioDeBordo.java` (implementa
+    `EfeitoVendaEspecialista` e a imunidade genérica),
+    `EfeitoVendaEspecialista.java`, `ImunidadeEfeitoEspecialista.java`,
+    `ImunidadeMalandragemEspecialista.java`, `dominio/efeito/gloria/Malandragem.java`
+    (declara `EfeitoGloriaNegativoCargaOuro`), `dominio/Partida.java` (bônus por
+    venda sem acúmulo, imunidade genérica em `jogadorImuneAEfeito`/
+    `rotuloEspecialistaImune`).
+  - plugin: `TelaVendaMercadoria.java` (linha de bônus e total),
+    `CartasCatalogo.java`, `CartasJogadorPanel.java`, `AjudaContextual.java`.
+  - testes: `ComissarioDeBordoTest.java` (novo); atualizados
+    `RegistroEspecialistasTest`, `ContratosCapacidadeTest`,
+    `TelaVendaMercadoriaTest`, `AjudaContextualTest`, `CartasCatalogoPanelTest`.
+- Comandos/testes e resultado: `mvn -B -pl mermar-core test` → 1016 testes,
+  0 falhas; `mvn -B -pl plugin-mermar -am test` → após 5 execuções (flake de
+  timing em `MenuAcoesFlutuanteTest`, verde isolado 65/65), 2 execuções
+  consecutivas verdes: core 1016, rede-adapter 55, plugin 495.
+- Decisões tomadas: D-47 (imunidade genérica via marca no efeito + capacidade do
+  especialista; `ImunidadeMalandragemEspecialista` mantida por compatibilidade;
+  vários especialistas de venda aplicam o maior bônus sem acumular).
+- Pendências/riscos: nenhuma bloqueante; T34 bloqueada por G0 já registrado.
+- Próximo passo: resolver G0 de T34 — `MOTIM`
+  (`limiar,impossibilidade-pagamento`).

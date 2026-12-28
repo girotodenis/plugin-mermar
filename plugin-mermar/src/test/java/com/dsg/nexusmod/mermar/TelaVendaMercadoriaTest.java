@@ -39,6 +39,12 @@ class TelaVendaMercadoriaTest {
 
 	private static JsonObject payload(String jogadorAtivo, int ouro, List<JsonObject> carga,
 			boolean vendasBloqueadas, List<String> demandasAtivas, List<JsonObject> cartasGloria) {
+		return payload(jogadorAtivo, ouro, carga, vendasBloqueadas, demandasAtivas, cartasGloria, List.of());
+	}
+
+	private static JsonObject payload(String jogadorAtivo, int ouro, List<JsonObject> carga,
+			boolean vendasBloqueadas, List<String> demandasAtivas, List<JsonObject> cartasGloria,
+			List<JsonObject> especialistas) {
 		JsonObject.Builder porto = JsonObject.builder()
 				.put("porto", "P02")
 				.put("compraEmAndamento", false)
@@ -78,6 +84,7 @@ class TelaVendaMercadoriaTest {
 						.put("danos", JsonObject.builder().put("carga", BigDecimal.ZERO).build())
 						.put("carga", JsonArray.of(carga.toArray(JsonValue[]::new)))
 						.put("cartasGloria", JsonArray.of(cartasGloria.toArray(JsonValue[]::new)))
+						.put("especialistas", JsonArray.of(especialistas.toArray(JsonValue[]::new)))
 						.build())
 				.put("porto", porto.build())
 				.build();
@@ -131,6 +138,8 @@ class TelaVendaMercadoriaTest {
 		assertEquals(3, tela.grupos().size());
 		assertFalse(tela.contrabandoDisponivel());
 		assertTrue(tela.resumoContrabando().isBlank());
+		assertFalse(tela.comissarioDisponivel());
+		assertTrue(tela.resumoComissario().isBlank());
 		TelaVendaMercadoria.GrupoVenda rum = grupo(tela, "Rum");
 		TelaVendaMercadoria.GrupoVenda tabaco = grupo(tela, "Tabaco");
 		assertTrue(rum.emDemanda());
@@ -192,6 +201,50 @@ class TelaVendaMercadoriaTest {
 		assertTrue(tela.textoFeedback().contains("Contrabando"), tela.textoFeedback());
 		assertTrue(tela.textoFeedback().contains("2 sucesso(s)"), tela.textoFeedback());
 		assertTrue(tela.textoFeedback().contains("+8 ouros"), tela.textoFeedback());
+	}
+
+	@Test
+	void comissarioADisponivelMostraBonusPorVendaESomaNoTotal() {
+		List<EventoJogo> enviados = new CopyOnWriteArrayList<>();
+		JsonObject comissario = JsonObject.builder()
+				.put("id", "CARTA-GLORIA-55")
+				.put("nome", "Comissário: Luis Moreno")
+				.put("tipo", "COMISSARIO_DE_BORDO")
+				.put("efeitoCodigo", "COMISSARIO_DE_BORDO")
+				.build();
+		TelaVendaMercadoria tela = new TelaVendaMercadoria(CatalogoXml.carregar(), enviados::add, null,
+				() -> {
+				});
+		tela.iniciar(ModelosTeste.visao(payload("J1", 100,
+				List.of(cargaItem("CARGA-1", "RUM"), cargaItem("CARGA-2", "RUM")), false, List.of(),
+				List.of(), List.of(comissario))));
+
+		assertTrue(tela.comissarioDisponivel());
+		String resumoComissario = tela.resumoComissario();
+		assertTrue(resumoComissario.contains("Comissário de bordo"), resumoComissario);
+		assertTrue(resumoComissario.contains("+2 Ouros"), resumoComissario);
+		assertEquals(0, tela.bonusComissario(), "sem carga selecionada o bônus ainda não é somado");
+
+		TelaVendaMercadoria.GrupoVenda rum = grupo(tela, "Rum");
+		tela.alterarQuantidade(rum, 2);
+		assertEquals(2, tela.bonusComissario(), "bônus por venda, não por carga");
+		assertTrue(tela.resumoValores().contains("Total a Receber: +14 Ouro"), tela.resumoValores());
+		assertTrue(tela.resumoValores().contains("Novo Saldo: 114 Ouro"), tela.resumoValores());
+
+		JsonObject venda = JsonObject.builder()
+				.put("aplicado", true)
+				.put("duplicado", false)
+				.put("resultado", JsonObject.builder()
+						.put("atividade", AcaoPorto.ATIVIDADE_VENDER)
+						.put("detalhe", "Vendeu 2 carga(s) no porto P02 (14 ouros) — bônus do "
+								+ "Comissário de bordo: +2 ouros")
+						.build())
+				.build();
+		tela.aoReceberResultado(ModelosTeste.resultado(
+				new Envelope(TipoMensagem.RESULTADO_COMANDO, "P1", "J1", 1, venda)));
+
+		assertTrue(tela.textoFeedback().contains("Comissário de bordo"), tela.textoFeedback());
+		assertTrue(tela.textoFeedback().contains("+2 ouros"), tela.textoFeedback());
 	}
 
 	@Test

@@ -123,6 +123,7 @@ final class AjudaContextual {
 			• Vender ao menos uma carga em demanda troca a demanda do porto e bloqueia novas vendas na mesma ação de porto.
 			• Vender 3 ou mais cargas em demanda no mesmo turno concede 1 glória e 1 carta de glória.
 			• As cargas vendidas saem do porão; bônus de rumor, missão e habilidade podem alterar o total.
+			• Comissário de bordo: com o especialista a bordo, cada venda no porto recebe +2 ouros extras (uma vez por venda, não por carga); o portador é imune a cartas de glória que afetam negativamente sua carga ou ouro (como Malandragem).
 			• Acabar com o rum: depois de falhar em teste de Liderança ou Influência fora de combate (como o teste de Influência de Donaldo Doze Bolsos na venda), a carta pode transformar o teste em sucesso; descartar uma carga de rum mantém a carta na mão e, sem isso, a carta é descartada.
 			• Contrabando: ao vender mercadorias, o dono da carta pode testar Influência; cada sucesso soma 2 ouros por carga vendida. Em falha, a venda prossegue sem bônus e o jogador perde o ouro ganho na venda de uma das cartas vendidas (sorteada entre elas); recusar mantém a carta na mão.""";
 

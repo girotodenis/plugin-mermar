@@ -4,11 +4,13 @@
  * <p>{@link com.dsg.nexusmod.mermar.dominio.efeito.especialista.RegistroEspecialistas}
  * associa apenas o {@code TipoEspecialista} dos especialistas com comportamento
  * concreto no domínio: {@code MESTRE_CARPINTEIRO} (reparo de um impacto ao fim
- * do turno) e {@code COMISSARIO_DE_BORDO} (imunidade a ser alvo de
+ * do turno) e {@code COMISSARIO_DE_BORDO} (bônus de venda no porto e imunidade
+ * genérica a cartas de glória que afetam negativamente sua carga ou ouro, como
  * Malandragem). Tipos presentes somente no catálogo não são registrados.</p>
  *
  * <p>As capacidades são interfaces de marca ou contratos mínimos
- * ({@code ReparoFimDeTurnoEspecialista} e
+ * ({@code ReparoFimDeTurnoEspecialista}, {@code EfeitoVendaEspecialista},
+ * {@code ImunidadeGloriaCargaOuroEspecialista} e
  * {@code ImunidadeMalandragemEspecialista}) consultadas pelo agregado via
  * {@code RegistroEspecialistas.PADRAO.capacidade(tipo, Capacidade.class)}. As
  * estratégias são enums sem estado; dano do navio, eventos, mensagens e versão

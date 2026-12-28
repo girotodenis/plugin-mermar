@@ -238,6 +238,10 @@ final class CartasCatalogo {
 		adicionarEfeito(detalhes, atributos);
 		if (detalhes.especialista() != null) {
 			adicionar(atributos, "Especialista", rotuloEspecialista(detalhes.especialista()));
+			String passivo = passivoEspecialista(detalhes.especialista());
+			if (!passivo.isBlank()) {
+				adicionar(atributos, "Passivo", passivo);
+			}
 			adicionar(atributos, "Situação",
 					Especialista.efeitoProvisorioAplicavel(detalhes)
 							? "Especialista provisório (contratável)"
@@ -568,6 +572,30 @@ final class CartasCatalogo {
 			case CONTAGEM_DE_BONUS -> "Contagem de bônus";
 			case PROGRESSO_EM_PORTOS -> "Progresso em portos";
 		};
+	}
+
+	static String passivoEspecialista(TipoEspecialista especialista) {
+		if (especialista == null) {
+			return "";
+		}
+		return switch (especialista) {
+			case COMISSARIO_DE_BORDO -> "Recebe +"
+					+ com.dsg.nexusmod.mermar.dominio.efeito.especialista.ComissarioDeBordo.BONUS_POR_VENDA
+					+ " ouros extras por venda no porto (uma vez por venda) e é imune a cartas de "
+					+ "glória que afetam negativamente sua carga ou ouro (como Malandragem).";
+			default -> "";
+		};
+	}
+
+	static String passivoEspecialista(String codigo) {
+		if (codigo == null || codigo.isBlank()) {
+			return "";
+		}
+		try {
+			return passivoEspecialista(TipoEspecialista.valueOf(codigo.trim().toUpperCase(Locale.ROOT)));
+		} catch (IllegalArgumentException e) {
+			return "";
+		}
 	}
 
 	private static String rotuloEspecialista(TipoEspecialista especialista) {

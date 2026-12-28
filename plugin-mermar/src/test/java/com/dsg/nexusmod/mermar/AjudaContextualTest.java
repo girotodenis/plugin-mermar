@@ -532,6 +532,10 @@ class AjudaContextualTest {
 		assertTrue(conteudo.oQueFazer().contains("Vender selecionadas"));
 		assertTrue(conteudo.regra().contains("6 ouros"));
 		assertTrue(conteudo.regra().contains("troca a demanda"));
+		assertTrue(conteudo.regra().contains("Comissário de bordo"), conteudo.regra());
+		assertTrue(conteudo.regra().contains("+2 ouros extras"), conteudo.regra());
+		assertTrue(conteudo.regra().contains("Malandragem"), conteudo.regra());
+		assertTrue(conteudo.regra().contains("carga ou ouro"), conteudo.regra());
 	}
 
 	@Test

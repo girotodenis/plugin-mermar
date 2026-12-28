@@ -140,6 +140,12 @@ class CartasCatalogoPanelTest {
 		assertTrue(valor(especialista.atributos(), "Local").contains("(P11)"));
 		assertEquals("Fora de combate", valor(especialista.atributos(), "Janelas"));
 		assertEquals("Luis Moreno", valor(especialista.atributos(), "Personagem"));
+		String passivo = valor(especialista.atributos(), "Passivo");
+		assertTrue(passivo.contains("+2 ouros extras por venda"), passivo);
+		assertTrue(passivo.contains("Malandragem"), passivo);
+		assertTrue(passivo.contains("carga ou ouro"), passivo);
+		CartasCatalogo.Dados adrienComissario = painel.dado("CARTA-GLORIA-56");
+		assertTrue(valor(adrienComissario.atributos(), "Passivo").contains("+2 ouros extras por venda"));
 
 		assertEquals("CARTA-GLORIA-01 · Glória", efeito.subtitulo());
 		assertEquals("Aprendiz adepto", valor(efeito.atributos(), "Efeito"));

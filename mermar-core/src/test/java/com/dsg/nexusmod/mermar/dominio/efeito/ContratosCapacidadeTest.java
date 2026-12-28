@@ -16,6 +16,7 @@ import com.dsg.nexusmod.mermar.dominio.Pericia;
 import com.dsg.nexusmod.mermar.dominio.TipoEspecialista;
 import com.dsg.nexusmod.mermar.dominio.TipoModificacao;
 import com.dsg.nexusmod.mermar.dominio.efeito.especialista.EfeitoPosBatalhaEspecialista;
+import com.dsg.nexusmod.mermar.dominio.efeito.especialista.EfeitoVendaEspecialista;
 import com.dsg.nexusmod.mermar.dominio.efeito.especialista.ImunidadeEfeitoEspecialista;
 import com.dsg.nexusmod.mermar.dominio.efeito.especialista.ImunidadeMalandragemEspecialista;
 import com.dsg.nexusmod.mermar.dominio.efeito.especialista.RegistroEspecialistas;
@@ -88,6 +89,14 @@ class ContratosCapacidadeTest {
 				.capacidade(TipoEspecialista.COMISSARIO_DE_BORDO, ImunidadeMalandragemEspecialista.class)
 				.isPresent());
 		assertTrue(RegistroEspecialistas.PADRAO
+				.capacidade(TipoEspecialista.COMISSARIO_DE_BORDO, EfeitoVendaEspecialista.class)
+				.isPresent());
+		assertTrue(RegistroEspecialistas.PADRAO
+				.capacidade(TipoEspecialista.COMISSARIO_DE_BORDO,
+						com.dsg.nexusmod.mermar.dominio.efeito.especialista
+								.ImunidadeGloriaCargaOuroEspecialista.class)
+				.isPresent());
+		assertTrue(RegistroEspecialistas.PADRAO
 				.capacidade(TipoEspecialista.MEDICO_DO_NAVIO, EfeitoPosBatalhaEspecialista.class).isPresent());
 		assertTrue(RegistroEspecialistas.PADRAO
 				.capacidade(TipoEspecialista.MEDICO_DO_NAVIO, ImunidadeEfeitoEspecialista.class).isPresent());
@@ -121,6 +130,10 @@ class ContratosCapacidadeTest {
 				.contains(EfeitoVenda.NOME_CARTA_PADRAO));
 		assertEquals(0, dadosVenda.cargasVendidas());
 		assertEquals(0, dadosVenda.totalOuros());
+
+		com.dsg.nexusmod.mermar.dominio.efeito.especialista.EfeitoVendaEspecialista vendaEspecialista =
+				(contexto, jogadorId, especialista) -> 0;
+		assertEquals("Especialista", vendaEspecialista.rotuloVenda());
 
 		EfeitoReacaoTeste reacaoTeste = () -> Set.of(Pericia.RASTREAR);
 		assertTrue(reacaoTeste.somenteEmFalha());

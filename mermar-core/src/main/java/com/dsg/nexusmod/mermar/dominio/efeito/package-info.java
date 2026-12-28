@@ -25,8 +25,9 @@
  *   {@link com.dsg.nexusmod.mermar.dominio.efeito.ResultadoEfeitoGloria} ou
  *   {@link com.dsg.nexusmod.mermar.dominio.efeito.ResultadoEfeito}) e podem
  *   declarar capacidades opcionais por meio de
- *   {@link com.dsg.nexusmod.mermar.dominio.efeito.EfeitoCombate} e
- *   {@link com.dsg.nexusmod.mermar.dominio.efeito.EfeitoAtaqueMercante}.</li>
+ *   {@link com.dsg.nexusmod.mermar.dominio.efeito.EfeitoCombate},
+ *   {@link com.dsg.nexusmod.mermar.dominio.efeito.EfeitoAtaqueMercante} e
+ *   {@link com.dsg.nexusmod.mermar.dominio.efeito.EfeitoGloriaNegativoCargaOuro}.</li>
  * </ul>
  *
  * <h2>Regras de negócio e restrições técnicas</h2>

@@ -4,13 +4,16 @@ import java.math.BigDecimal;
 import java.util.ArrayList;
 import java.util.List;
 
+import com.dsg.nexusmod.mermar.dominio.EfeitoCarta;
 import com.dsg.nexusmod.mermar.dominio.Especialista;
 import com.dsg.nexusmod.mermar.dominio.Gloria;
 import com.dsg.nexusmod.mermar.dominio.PosicaoNavio;
 import com.dsg.nexusmod.mermar.dominio.RegraJogoException;
 import com.dsg.nexusmod.mermar.dominio.decisao.DadosEscolhaGloria;
 import com.dsg.nexusmod.mermar.dominio.efeito.ContextoEfeitoGloria;
+import com.dsg.nexusmod.mermar.dominio.efeito.EfeitoGloriaNegativoCargaOuro;
 import com.dsg.nexusmod.mermar.dominio.efeito.ResultadoEfeitoGloria;
+import com.dsg.nexusmod.mermar.dominio.efeito.especialista.ImunidadeGloriaCargaOuroEspecialista;
 import com.dsg.nexusmod.mermar.dominio.efeito.especialista.ImunidadeMalandragemEspecialista;
 import com.dsg.nexusmod.mermar.dominio.efeito.especialista.RegistroEspecialistas;
 import com.dsg.nexusmod.mermar.dominio.json.ObjetoJson;
@@ -19,14 +22,16 @@ import com.dsg.nexusmod.mermar.dominio.json.ObjetoJson;
  * Carta GLÓRIA {@code MALANDRAGEM}.
  *
  * <p>Exige que o jogador esteja em um porto. Rouba 5 ouros de outro jogador com
- * ao menos 5 ouros que não esteja protegido por especialista com a capacidade
- * {@code ImunidadeMalandragemEspecialista} (comissário de bordo). Sem alvos
- * elegíveis, rejeita; um alvo aplica direto; vários alvos abrem escolha
- * pendente. A transferência registra evento público {@code MALANDRAGEM},
- * mensagem privada ao alvo e incrementa a versão do estado. Estratégia sem
- * estado.</p>
+ * ao menos 5 ouros que não esteja protegido por especialista imune a cartas de
+ * glória que afetam negativamente carga ou ouro ({@code Malandragem} declara
+ * {@link EfeitoGloriaNegativoCargaOuro}; ex.: comissário de bordo com
+ * {@link ImunidadeGloriaCargaOuroEspecialista} e a compatibilidade histórica
+ * {@link ImunidadeMalandragemEspecialista}). Sem alvos elegíveis, rejeita; um
+ * alvo aplica direto; vários alvos abrem escolha pendente. A transferência
+ * registra evento público {@code MALANDRAGEM}, mensagem privada ao alvo e
+ * incrementa a versão do estado. Estratégia sem estado.</p>
  */
-public enum Malandragem implements EfeitoGloria {
+public enum Malandragem implements EfeitoGloria, EfeitoGloriaNegativoCargaOuro {
 	INSTANCIA;
 
 	private static final int OURO_MALANDRAGEM = 5;
@@ -64,7 +69,8 @@ public enum Malandragem implements EfeitoGloria {
 		}
 		if (alvos.isEmpty()) {
 			throw contexto.rejeitar(jogadorId, sequencia, RegraJogoException.ALVO_INVALIDO,
-					"Malandragem sem alvo elegível (5 ouros e sem comissário de bordo)");
+					"Malandragem sem alvo elegível (5 ouros e sem comissário de bordo ou outro "
+							+ "especialista imune a cartas de glória que afetam carga ou ouro)");
 		}
 		if (alvos.size() == 1) {
 			return aplicarAlvo(contexto, jogadorId, alvos.get(0));
@@ -92,7 +98,11 @@ public enum Malandragem implements EfeitoGloria {
 	}
 
 	private static boolean protegidoContraMalandragem(ContextoEfeitoGloria contexto, String jogadorId) {
-		for (Especialista especialista : contexto.especialistasDe(jogadorId)) {
+		List<Especialista> especialistas = contexto.especialistasDe(jogadorId);
+		if (ImunidadeGloriaCargaOuroEspecialista.jogadorImuneA(especialistas, EfeitoCarta.MALANDRAGEM)) {
+			return true;
+		}
+		for (Especialista especialista : especialistas) {
 			if (RegistroEspecialistas.PADRAO
 					.capacidade(especialista.tipo(), ImunidadeMalandragemEspecialista.class).isPresent()) {
 				return true;
