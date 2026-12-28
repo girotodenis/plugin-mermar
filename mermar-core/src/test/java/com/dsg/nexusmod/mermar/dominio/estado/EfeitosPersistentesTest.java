@@ -36,4 +36,17 @@ class EfeitosPersistentesTest {
 		efeitos.removerAcumularOuroQualquerPorto("J1");
 		assertFalse(efeitos.possuiAcumularOuroQualquerPorto("J1"));
 	}
+
+	@Test
+	void retornoPortoOrigemESconsumidoUmaVez() {
+		EfeitosPersistentes efeitos = new EfeitosPersistentes();
+		efeitos.registrarRetornoPortoOrigem("J1", "P02");
+
+		assertTrue(efeitos.possuiRetornoPortoOrigem("J1"));
+		assertEquals("P02", efeitos.retornoPortoOrigem("J1").orElseThrow().portoOrigem());
+		assertTrue(efeitos.removerRetornoPortoOrigem("J1"));
+		assertFalse(efeitos.possuiRetornoPortoOrigem("J1"));
+		assertFalse(efeitos.removerRetornoPortoOrigem("J1"));
+		assertTrue(efeitos.retornoPortoOrigem("J1").isEmpty());
+	}
 }

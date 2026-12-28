@@ -359,7 +359,8 @@ final class TelaAtaqueMercante extends JPanel implements Notificavel {
 				lidos.clear();
 				aposAtaque = true;
 			} else if (aposAtaque && ("ESPECIALISTA".equals(acao)
-					|| Partida.ACAO_USAR_CARTA_GLORIA.equals(acao))) {
+					|| Partida.ACAO_USAR_CARTA_GLORIA.equals(acao)
+					|| "SUCESSAO".equals(acao))) {
 				String detalhe = evento.getString("detalhe").orElse("");
 				if (!detalhe.isBlank()) {
 					lidos.add(detalhe);
@@ -367,6 +368,21 @@ final class TelaAtaqueMercante extends JPanel implements Notificavel {
 			}
 		}
 		posBatalha = List.copyOf(lidos);
+	}
+
+	private String linhaRetornoSobrevivente(ObjetoApresentacao retorno) {
+		String porto = retorno.getString("portoOrigem").orElse("");
+		String portoNome = retorno.getString("portoOrigemNome").orElse("");
+		if (portoNome.isBlank() && !porto.isBlank()) {
+			portoNome = RotulosMapa.nomeZona(catalogo, porto, porto);
+		}
+		StringBuilder linha = new StringBuilder(
+				"Sobrevivente: capitão conservado; retorno no próximo turno");
+		if (!portoNome.isBlank()) {
+			linha.append(" no porto de origem (").append(portoNome).append(')');
+		}
+		linha.append(" — escolha escuna ou caravela");
+		return linha.toString();
 	}
 
 	private ObjetoApresentacao lerRelatorioDerrota() {
@@ -395,6 +411,13 @@ final class TelaAtaqueMercante extends JPanel implements Notificavel {
 		motivoDerrota = lerMotivoDerrota(relatorio);
 		danosDerrota = lerDanosDerrota(relatorio);
 		perdasDerrota = lerPerdasDerrota(relatorio);
+		ObjetoApresentacao retorno = privada.getObject("retornoPortoOrigem").orElse(null);
+		if (retorno != null && !retorno.isEmpty()
+				&& perdasDerrota.stream().noneMatch(linha -> linha.contains("Sobrevivente"))) {
+			List<String> comRetorno = new ArrayList<>(perdasDerrota);
+			comRetorno.add(linhaRetornoSobrevivente(retorno));
+			perdasDerrota = List.copyOf(comRetorno);
+		}
 		estadoFichaDerrota = lerEstadoFichaDerrota(relatorio);
 		opcoes = List.of();
 		opcaoSelecionada = "";
@@ -550,7 +573,20 @@ final class TelaAtaqueMercante extends JPanel implements Notificavel {
 		}
 		boolean capitaoMorto = perdas.getBoolean("capitaoMorto")
 				.orElse(relatorio.getBoolean("capitaoMorto").orElse(false));
-		if (capitaoMorto) {
+		boolean capitaoConservado = perdas.getBoolean("capitaoConservado")
+				.orElse(relatorio.getBoolean("capitaoConservado").orElse(false));
+		if (capitaoConservado) {
+			String porto = perdas.getString("retornoPortoOrigem")
+					.or(() -> relatorio.getString("retornoPortoOrigem")).orElse("");
+			String portoNome = porto.isBlank() ? "" : RotulosMapa.nomeZona(catalogo, porto, porto);
+			StringBuilder linha = new StringBuilder(
+					"Sobrevivente: capitão conservado; retorno no próximo turno");
+			if (!portoNome.isBlank()) {
+				linha.append(" no porto de origem (").append(portoNome).append(')');
+			}
+			linha.append(" — escolha escuna ou caravela");
+			linhas.add(linha.toString());
+		} else if (capitaoMorto) {
 			linhas.add("Capitão morto — sucessão será tratada no novo turno");
 		}
 		if (linhas.isEmpty()) {

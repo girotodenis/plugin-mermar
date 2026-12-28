@@ -330,6 +330,12 @@ final class AjudaContextual {
 
 	private static String regraDecisao(String decisaoId) {
 		String id = decisaoId == null ? "" : decisaoId.toUpperCase(java.util.Locale.ROOT);
+		if (id.startsWith(com.dsg.nexusmod.mermar.dominio.Partida.DECISAO_RETORNO_SOBREVIVENTE)) {
+			return """
+					• Sobrevivente: o capitão foi conservado após a derrota e retorna no início do próximo turno no porto de origem do capitão.
+					• Escolha a embarcação de retorno: Escuna ou Caravela. O jogador volta atracado no porto de origem e perde ouro, cargas, modificações, armas especiais e especialistas do navio perdido.
+					• O jogador mantém cartas de glória, rumores, missão e recompensas, sem receber novas cartas de glória por essa morte.""";
+		}
 		if (id.startsWith("COMBATE_INICIO_")) {
 			return """
 					• Início do combate naval: cartas como Neblina oferecem escolher a ação de combate que você quer proteger na primeira rodada.
@@ -725,6 +731,7 @@ final class AjudaContextual {
 				• No combate de tripulação, após rolar Liderança, Rerrolar combate de tripulação permite repetir qualquer quantidade de dados do próprio teste ou do oponente, recalculando os sucessos e o resultado da rodada; a carta é consumida ao confirmar.
 				• Mestre das armas: no combate de tripulação, não pode ser forçado a repetir Liderança (imunidade a Rerrolar combate de tripulação) e pode repetir 1 dado próprio em cada rodada (1 uso por rodada, restaurado na rodada seguinte).
 				• O resultado dos testes é aplicado aos locais de impacto (casco, mastros, canhões, carga e tripulação).
+				• Sobrevivente: ao sofrer a derrota, o capitão é conservado; perde ouro, cargas, modificações, armas especiais e especialistas do navio perdido, mantém cartas de glória, rumores, missão e recompensas e retorna no próximo turno no porto de origem com escuna ou caravela.
 				• Ao encerrar, a tela mostra vitória, derrota, fuga, abordagem ou empate e o seu resultado.""");
 	}
 
@@ -753,6 +760,7 @@ final class AjudaContextual {
 				• Evitar abordagem cancela um ícone de fuga na janela de ícones do ataque mercante.
 				• Rajada de vento cancela um ícone de fuga na janela de ícones do ataque mercante.
 				• Resolva as decisões na ordem (atacar/desistir, arma especial, operações de carga) até o desfecho.
+				• Sobrevivente: se o navio for perdido, o capitão é conservado e retorna no próximo turno no porto de origem com escuna ou caravela, mantendo cartas de glória, rumores, missão e recompensas.
 				• Vitória ou desistência voltam ao tabuleiro; derrota mantém o relatório inline até você confirmar.""");
 	}
 
@@ -761,6 +769,7 @@ final class AjudaContextual {
 				"Leia o resumo do início do seu turno e clique em \"OK / VOLTAR AO TABULEIRO\" para começar a agir. Confirmar não consome ação.",
 				"""
 				• O resumo mostra eventos da mesa, ações públicas dos outros jogadores e o status do seu navio.
+				• Sobrevivente: após uma derrota com a carta ativa, o resumo destaca o retorno do capitão ao porto de origem com a embarcação escolhida (escuna ou caravela).
 				• Confirmar o resumo não custa ação e não substitui a resolução de uma decisão pendente.""");
 	}
 

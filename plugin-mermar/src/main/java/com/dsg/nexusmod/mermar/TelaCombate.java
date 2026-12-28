@@ -724,7 +724,8 @@ final class TelaCombate extends JPanel implements Notificavel {
 			ObjetoApresentacao evento = todos.get(i);
 			String acao = evento.getString("acao").orElse("");
 			boolean especialista = "ESPECIALISTA".equals(acao);
-			boolean posBatalhaEvento = especialista || Partida.ACAO_USAR_CARTA_GLORIA.equals(acao);
+			boolean posBatalhaEvento = especialista || Partida.ACAO_USAR_CARTA_GLORIA.equals(acao)
+					|| "SUCESSAO".equals(acao);
 			if (!acao.startsWith("COMBATE_") && !"HABILIDADE_CAPITAO".equals(acao) && !posBatalhaEvento) {
 				continue;
 			}
@@ -736,8 +737,33 @@ final class TelaCombate extends JPanel implements Notificavel {
 				posBatalhaLidos.add(amigavel);
 			}
 		}
+		ObjetoApresentacao retorno = privada.getObject("retornoPortoOrigem").orElse(null);
+		if (retorno != null && !retorno.isEmpty()
+				&& posBatalhaLidos.stream().noneMatch(linha -> linha.contains("Sobrevivente"))) {
+			String linha = linhaRetornoSobrevivente(retorno);
+			if (!linha.isBlank()) {
+				posBatalhaLidos.add(linha);
+			}
+		}
 		eventos = List.copyOf(lidos);
 		posBatalha = List.copyOf(posBatalhaLidos);
+	}
+
+	private String linhaRetornoSobrevivente(ObjetoApresentacao retorno) {
+		String porto = retorno.getString("portoOrigem").orElse("");
+		String portoNome = retorno.getString("portoOrigemNome").orElse("");
+		if (portoNome.isBlank() && !porto.isBlank()) {
+			portoNome = RotulosMapa.nomeZona(catalogo, porto, porto);
+		}
+		boolean escolha = retorno.getBoolean("escolhaPendente").orElse(false);
+		StringBuilder linha = new StringBuilder(
+				"Sobrevivente: capitão conservado; retorno no próximo turno");
+		if (!portoNome.isBlank()) {
+			linha.append(" no porto de origem (").append(portoNome).append(')');
+		}
+		linha.append(escolha ? " — escolha escuna ou caravela"
+				: " com escolha de escuna ou caravela");
+		return linha.toString();
 	}
 
 	private static final Pattern HABILIDADE_COM_TESTE = Pattern.compile(

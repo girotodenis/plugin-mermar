@@ -106,6 +106,38 @@ class TelaResumoInicioTurnoTest {
 				itemMesa("DEMANDA", "Demanda trocada no porto Havana: agora Tecidos"));
 	}
 
+	private static JsonObject comRetornoPortoOrigem(JsonObject payload, String portoOrigem,
+			String portoOrigemNome, String navio, String navioRotulo, boolean escolhaPendente,
+			boolean noResumo) {
+		JsonObject privada = payload.getObject("visaoPrivada").orElseThrow();
+		JsonObject retorno = JsonObject.builder()
+				.put("portoOrigem", portoOrigem)
+				.put("portoOrigemNome", portoOrigemNome)
+				.put("navio", navio)
+				.put("navioRotulo", navioRotulo)
+				.put("escolhaPendente", escolhaPendente)
+				.build();
+		JsonObject.Builder novaPrivada = JsonObject.builder();
+		for (String chave : privada.keys()) {
+			if (noResumo && "resumoTurno".equals(chave)) {
+				JsonObject resumo = privada.getObject(chave).orElseThrow();
+				JsonObject.Builder novoResumo = JsonObject.builder();
+				for (String chaveResumo : resumo.keys()) {
+					novoResumo.put(chaveResumo, resumo.get(chaveResumo));
+				}
+				novoResumo.put("retornoPortoOrigem", retorno);
+				novaPrivada.put(chave, novoResumo.build());
+			} else {
+				novaPrivada.put(chave, privada.get(chave));
+			}
+		}
+		if (!noResumo) {
+			novaPrivada.put("retornoPortoOrigem", retorno);
+		}
+		return JsonObject.builder().put("visaoPublica", payload.get("visaoPublica"))
+				.put("visaoPrivada", novaPrivada.build()).build();
+	}
+
 	private static JsonArray outrosPadrao() {
 		return JsonArray.of(grupo("J2", "Van der Meer", "HOLANDA", JsonArray.of(
 				acao("MOVER", "Aportou em Curaçao"),
@@ -212,6 +244,34 @@ class TelaResumoInicioTurnoTest {
 				.actionPerformed(new ActionEvent(outra, 0, "esc"));
 		assertEquals(1, confirmacoesEsc.size());
 		assertTrue(outra.confirmado());
+	}
+
+	@Test
+	void statusExibeRetornoPendenteDoSobreviventeComPortoEEscolha() {
+		List<Boolean> confirmacoes = new ArrayList<>();
+		TelaResumoInicioTurno tela = tela(confirmacoes);
+		JsonObject base = payload(mesaPadrao(), outrosPadrao());
+		tela.iniciar(ModelosTeste.visao(comRetornoPortoOrigem(base, "P02", "", "", "", true, false)));
+
+		String status = tela.textoStatus();
+		assertTrue(status.contains("Sobrevivente: retorno pendente no porto de origem (Havana)"),
+				status);
+		assertTrue(status.contains("escolha escuna ou caravela"), status);
+		pintar(tela);
+	}
+
+	@Test
+	void statusExibeRetornoDoSobreviventeComNavioEscolhido() {
+		List<Boolean> confirmacoes = new ArrayList<>();
+		TelaResumoInicioTurno tela = tela(confirmacoes);
+		JsonObject base = payload(mesaPadrao(), outrosPadrao());
+		tela.iniciar(ModelosTeste.visao(comRetornoPortoOrigem(base, "P02", "", "CARAVELA", "",
+				false, true)));
+
+		String status = tela.textoStatus();
+		assertTrue(status.contains("Sobrevivente: retorno no porto de origem (Havana) com Caravela"),
+				status);
+		pintar(tela);
 	}
 
 }

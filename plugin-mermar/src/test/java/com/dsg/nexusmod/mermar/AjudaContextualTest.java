@@ -863,4 +863,35 @@ class AjudaContextualTest {
 		assertTrue(conteudo.regra().contains("EVITAR"), conteudo.regra());
 		assertTrue(conteudo.regra().contains("Recusar mantém a carta"), conteudo.regra());
 	}
+
+	@Test
+	void ajudaExplicaSobreviventeNaDecisaoETelasDeResultado() {
+		AjudaContextual.Conteudo combate = AjudaContextual.para(contexto(AjudaContextual.Tela.COMBATE,
+				AjudaContextual.EstadoPreparacao.nenhuma(), AjudaContextual.EstadoPorto.mar("Z01")));
+		assertTrue(combate.regra().contains("Sobrevivente"), combate.regra());
+		assertTrue(combate.regra().contains("escuna ou caravela"), combate.regra());
+
+		AjudaContextual.Conteudo mercante = AjudaContextual.para(contexto(
+				AjudaContextual.Tela.ATAQUE_MERCANTE, AjudaContextual.EstadoPreparacao.nenhuma(),
+				AjudaContextual.EstadoPorto.mar("Z01")));
+		assertTrue(mercante.regra().contains("Sobrevivente"), mercante.regra());
+		assertTrue(mercante.regra().contains("porto de origem"), mercante.regra());
+
+		AjudaContextual.Conteudo resumo = AjudaContextual.para(contexto(AjudaContextual.Tela.RESUMO_TURNO,
+				AjudaContextual.EstadoPreparacao.nenhuma(), AjudaContextual.EstadoPorto.mar("Z01")));
+		assertTrue(resumo.regra().contains("Sobrevivente"), resumo.regra());
+		assertTrue(resumo.regra().contains("porto de origem"), resumo.regra());
+
+		AjudaContextual.Contexto decisao = new AjudaContextual.Contexto(false, false, false,
+				AjudaContextual.Tela.TABULEIRO, null, true,
+				com.dsg.nexusmod.mermar.dominio.Partida.DECISAO_RETORNO_SOBREVIVENTE + "1",
+				"Sobrevivente: escolha a embarcação para retornar no porto de origem (Havana)",
+				false, "", true, true, 3, AjudaContextual.EstadoPorto.mar("Z01"), "J1");
+		AjudaContextual.Conteudo conteudo = AjudaContextual.para(decisao);
+		assertTrue(conteudo.regra().contains("Sobrevivente"), conteudo.regra());
+		assertTrue(conteudo.regra().contains("Escuna ou Caravela"), conteudo.regra());
+		assertTrue(conteudo.regra().contains("ouro, cargas, modificações"), conteudo.regra());
+		assertTrue(conteudo.regra().contains("cartas de glória, rumores, missão e recompensas"),
+				conteudo.regra());
+	}
 }

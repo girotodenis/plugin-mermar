@@ -58,6 +58,7 @@ import com.dsg.nexusmod.mermar.apresentacao.evento.EventoJogo;
 import com.dsg.nexusmod.mermar.dominio.ArmasEspeciais;
 import com.dsg.nexusmod.mermar.dominio.Carta;
 import com.dsg.nexusmod.mermar.dominio.Catalogo;
+import com.dsg.nexusmod.mermar.dominio.EfeitoCarta;
 import com.dsg.nexusmod.mermar.dominio.LocalImpacto;
 import com.dsg.nexusmod.mermar.dominio.MapaCatalogo;
 import com.dsg.nexusmod.mermar.dominio.Partida;
@@ -2445,13 +2446,30 @@ final class CartasJogadorPanel extends JPanel {
 			String titulo = tituloCarta(objeto);
 			String texto = objeto.getString("texto").orElse("");
 			String selo = situacaoCartaGloria(objeto).replaceFirst("^\\s*—\\s*", "");
-			return new PainelLista.ItemCarta(titulo, resumir(texto, 140), selo, descreverCarta(valor));
+			String descricao = descreverCarta(valor);
+			String regra = regraSobrevivente(objeto);
+			if (!regra.isBlank()) {
+				descricao = descricao.isBlank() ? regra : descricao + "\n" + regra;
+			}
+			return new PainelLista.ItemCarta(titulo, resumir(texto, 140), selo, descricao);
 		}
 		if (valor instanceof TextoApresentacao texto) {
 			return new PainelLista.ItemCarta(texto.value(), "", "", texto.value());
 		}
 		String texto = String.valueOf(valor.toJavaObject());
 		return new PainelLista.ItemCarta(texto, "", "", texto);
+	}
+
+	private static String regraSobrevivente(ObjetoApresentacao objeto) {
+		String efeito = objeto.getObject("detalhes")
+				.flatMap(detalhes -> detalhes.getString("efeitoCodigo"))
+				.orElse(objeto.getString("efeitoCodigo").orElse(""));
+		if (!EfeitoCarta.SOBREVIVENTE.equals(efeito)) {
+			return "";
+		}
+		return "Ao usar: capitão conservado; perde ouro, cargas, modificações/armas especiais e especialistas; "
+				+ "mantém cartas de glória, rumores, missão e recompensas. Retorno no início do próximo turno "
+				+ "no porto de origem, escolhendo escuna ou caravela.";
 	}
 
 	private static String rotuloModificacao(ValorApresentacao valor) {

@@ -84,7 +84,21 @@ public sealed interface ContinuacaoDecisao
 		ContinuacaoDecisao.ContinuacaoGloriaReacaoMissaoConcluir,
 		ContinuacaoDecisao.ContinuacaoGloriaReacaoMissaoSequencia,
 		ContinuacaoDecisao.ContinuacaoGloriaReacaoVendaDonaldo,
-		ContinuacaoDecisao.ContinuacaoGloriaReacaoMovimento {
+		ContinuacaoDecisao.ContinuacaoGloriaReacaoMovimento,
+		ContinuacaoDecisao.ContinuacaoRetornoSobrevivente {
+
+	/**
+	 * Continua a decisão de retorno de {@code SOBREVIVENTE} no início do turno
+	 * seguinte à derrota: a opção escolhida (escuna ou caravela) define a
+	 * embarcação com que o capitão conservado retorna ao porto de origem.
+	 */
+	record ContinuacaoRetornoSobrevivente(String jogadorId, String portoOrigem) implements ContinuacaoDecisao {
+
+		public ContinuacaoRetornoSobrevivente {
+			Objects.requireNonNull(jogadorId, "jogador é obrigatório");
+			portoOrigem = portoOrigem == null ? "" : portoOrigem.trim();
+		}
+	}
 
 	/**
 	 * Continua a janela de reparo de uma carta de glória (ex.: Salve o que

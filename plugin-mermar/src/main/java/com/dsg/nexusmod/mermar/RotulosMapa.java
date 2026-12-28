@@ -190,6 +190,12 @@ final class RotulosMapa {
 		if (List.of("CASCO", "CARGA", "MASTROS", "CANHOES", "TRIPULACAO").contains(local)) {
 			return rotuloLocal(local);
 		}
+		if ("ESCUNA".equals(local)) {
+			return "Escuna";
+		}
+		if ("CARAVELA".equals(local)) {
+			return "Caravela";
+		}
 		String chave = limpo.startsWith("OPCAO_") ? limpo.substring("OPCAO_".length()) : limpo;
 		return chave.replace('_', ' ').trim().replace("NAO", "NÃO").toUpperCase(Locale.ROOT);
 	}

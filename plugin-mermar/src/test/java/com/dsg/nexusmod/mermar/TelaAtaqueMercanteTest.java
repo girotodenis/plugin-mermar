@@ -181,6 +181,34 @@ class TelaAtaqueMercanteTest {
 		return total.build();
 	}
 
+	private static JsonObject comSobreviventeNoRelatorio(JsonObject payload, String portoOrigem) {
+		JsonObject relatorioOriginal = relatorioDerrotaJson();
+		JsonObject perdasOriginais = relatorioOriginal.getObject("perdas").orElseThrow();
+		JsonObject.Builder perdas = JsonObject.builder();
+		for (String chave : perdasOriginais.keys()) {
+			perdas.put(chave, perdasOriginais.get(chave));
+		}
+		perdas.put("capitaoConservado", true).put("retornoPortoOrigem", portoOrigem);
+		JsonObject.Builder relatorio = JsonObject.builder();
+		for (String chave : relatorioOriginal.keys()) {
+			relatorio.put(chave, relatorioOriginal.get(chave));
+		}
+		relatorio.put("perdas", perdas.build());
+
+		JsonObject privada = payload.getObject("visaoPrivada").orElse(JsonObject.empty());
+		JsonObject.Builder novaPrivada = JsonObject.builder();
+		for (String chave : privada.keys()) {
+			novaPrivada.put(chave, privada.get(chave));
+		}
+		novaPrivada.put("relatorioAtaqueMercante", relatorio.build());
+		JsonObject.Builder total = JsonObject.builder();
+		for (String chave : payload.keys()) {
+			total.put(chave, payload.get(chave));
+		}
+		total.put("visaoPrivada", novaPrivada.build());
+		return total.build();
+	}
+
 	private static JsonObject comDadosSelecionaveis(JsonObject original, int... indices) {
 		JsonObject privada = original.getObject("visaoPrivada").orElseThrow();
 		JsonObject decisao = privada.getObject("decisaoPendente").orElseThrow();
@@ -955,6 +983,24 @@ class TelaAtaqueMercanteTest {
 		assertTrue(tela.textoRelatorioDerrota().contains(
 				"Pós-batalha: Grande escapada: ataque mercante encerrado; 3 carta(s) descartada(s)"),
 				tela.textoRelatorioDerrota());
+	}
+
+	@Test
+	void derrotaComSobreviventeExibeRetornoPortoEEscolhaDeNavio() {
+		TelaAtaqueMercante tela = new TelaAtaqueMercante(CatalogoXml.carregar(), comando -> {
+		}, null, () -> {
+		});
+		tela.iniciar(ModelosTeste.visao(payload("MERCANTE_CARGA_2",
+				List.of(Partida.OPCAO_PARAR), ataqueJson())));
+		JsonObject derrota = comSobreviventeNoRelatorio(payload(null, List.of(), null), "P02");
+		tela.atualizar(ModelosTeste.visao(new Envelope(TipoMensagem.ESTADO_PARTIDA, "P1", "J1", 2,
+				derrota)));
+
+		assertTrue(tela.emResultadoDerrota());
+		String relatorio = tela.textoRelatorioDerrota();
+		assertTrue(relatorio.contains("Sobrevivente: capitão conservado"), relatorio);
+		assertTrue(relatorio.contains("Havana"), relatorio);
+		assertTrue(relatorio.contains("escuna ou caravela"), relatorio);
 	}
 
 }

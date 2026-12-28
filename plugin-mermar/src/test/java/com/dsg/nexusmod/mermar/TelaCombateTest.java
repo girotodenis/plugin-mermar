@@ -1280,4 +1280,24 @@ class TelaCombateTest {
 		pintar(tela, 1180, 760);
 	}
 
+	@Test
+	void combateEncerradoExibeRetornoSobreviventeNoPosBatalha() {
+		TelaCombate tela = tela(new ArrayList<>(), new ArrayList<>());
+		JsonObject base = payload("AGRESSOR", false, true, null, List.of(), List.of(), "J1", "", null);
+		JsonObject com = comEventos(base,
+				evento("COMBATE_INICIO", "Combate naval entre J1 (agressor) e J2 (defensor)"),
+				evento("COMBATE_FIM", "Navio defensor afundou (vencedor: J2)"),
+				evento("SUCESSAO", "Sobrevivente: capitão de J1 conservado após a derrota; retorno no "
+						+ "próximo turno no porto de origem (Havana) com escolha de escuna ou caravela"));
+
+		tela.iniciar(ModelosTeste.visao(com));
+
+		assertEquals(1, tela.posBatalhaRegistro().size());
+		String texto = tela.posBatalhaRegistro().get(0);
+		assertTrue(texto.contains("Sobrevivente"), texto);
+		assertTrue(texto.contains("Havana"), texto);
+		assertTrue(texto.contains("escuna ou caravela"), texto);
+		pintar(tela, 1180, 760);
+	}
+
 }

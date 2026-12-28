@@ -17,6 +17,7 @@ import com.dsg.nexusmod.mermar.dominio.ModoCapitaes;
 import com.dsg.nexusmod.mermar.dominio.Partida;
 import com.dsg.nexusmod.mermar.dominio.Partida.AcessoVisao.AcaoPortoVisao;
 import com.dsg.nexusmod.mermar.dominio.Partida.AcessoVisao.PontuacaoVisao;
+import com.dsg.nexusmod.mermar.dominio.Partida.AcessoVisao.RetornoPortoOrigemVisao;
 import com.dsg.nexusmod.mermar.dominio.Partida.AcessoVisao.SucessaoVisao;
 import com.dsg.nexusmod.mermar.dominio.Partida.DecisaoPendente;
 import com.dsg.nexusmod.mermar.dominio.Partida.MensagemPrivada;
@@ -107,6 +108,9 @@ public final class ProjecaoVisaoPrivada {
 		acesso.sucessaoPendente(jogadorId)
 				.ifPresent(sucessao -> builder.put("sucessaoPendente",
 						sucessaoPendenteJson(acesso, jogadorId, sucessao)));
+		acesso.retornoPortoOrigem(jogadorId)
+				.ifPresent(retorno -> builder.put("retornoPortoOrigem",
+						retornoPortoOrigemJson(retorno)));
 		acesso.feedbackEventoPara(jogadorId)
 				.ifPresent(feedback -> builder.put("feedbackEvento", feedback));
 		if (!preparacaoPrivada.isEmpty()) {
@@ -268,6 +272,16 @@ public final class ProjecaoVisaoPrivada {
 			builder.put("oferta", acesso.ofertaJson(porto.oferta()));
 		}
 		return builder.build();
+	}
+
+	private ObjetoJson retornoPortoOrigemJson(RetornoPortoOrigemVisao retorno) {
+		String porto = retorno.portoOrigem() == null ? "" : retorno.portoOrigem();
+		return ObjetoJson.builder()
+				.put("jogador", retorno.jogadorId())
+				.put("portoOrigem", porto)
+				.put("navio", "")
+				.put("escolhaPendente", true)
+				.build();
 	}
 
 	private ObjetoJson sucessaoPendenteJson(Partida.AcessoVisao acesso, String jogadorId,

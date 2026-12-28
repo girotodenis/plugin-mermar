@@ -101,6 +101,9 @@ final class TelaResumoInicioTurno extends JPanel {
 	private boolean mesaAtualizada;
 	private List<GrupoOutro> gruposOutros = List.of();
 	private List<String> linhasStatus = List.of();
+	private String retornoPorto = "";
+	private String retornoNavio = "";
+	private boolean retornoEscolhaPendente;
 	private boolean confirmado;
 	private boolean iniciado;
 	private transient Assinatura assinatura;
@@ -190,9 +193,42 @@ final class TelaResumoInicioTurno extends JPanel {
 			lerMesa(resumo.getArray("mesa").orElse(ListaApresentacao.empty()));
 			lerOutrosJogadores(resumo.getArray("outrosJogadores").orElse(ListaApresentacao.empty()));
 		}
+		lerRetornoSobrevivente(resumo);
 		atualizarCabecalho();
 		atualizarStatus();
 		revalidar();
+	}
+
+	private void lerRetornoSobrevivente(ObjetoApresentacao resumo) {
+		retornoPorto = "";
+		retornoNavio = "";
+		retornoEscolhaPendente = false;
+		ObjetoApresentacao retorno = resumo.getObject("retornoPortoOrigem")
+				.or(() -> privada.getObject("retornoPortoOrigem")).orElse(null);
+		if (retorno == null || retorno.isEmpty()) {
+			return;
+		}
+		String porto = retorno.getString("portoOrigem").orElse("");
+		String portoNome = retorno.getString("portoOrigemNome").orElse("");
+		if (!portoNome.isBlank()) {
+			portoNome = portoNome.replaceAll("\\s+", " ").trim();
+		} else if (!porto.isBlank()) {
+			portoNome = rotuloPorto(porto);
+		}
+		retornoPorto = portoNome;
+		String navioRotulo = retorno.getString("navioRotulo").orElse("");
+		if (navioRotulo.isBlank()) {
+			String navio = retorno.getString("navio").orElse("");
+			if ("ESCUNA".equalsIgnoreCase(navio)) {
+				navioRotulo = "Escuna";
+			} else if ("CARAVELA".equalsIgnoreCase(navio)) {
+				navioRotulo = "Caravela";
+			} else {
+				navioRotulo = navio;
+			}
+		}
+		retornoNavio = navioRotulo;
+		retornoEscolhaPendente = retorno.getBoolean("escolhaPendente").orElse(false);
 	}
 
 	private void lerMesa(ListaApresentacao mesa) {
@@ -469,6 +505,11 @@ final class TelaResumoInicioTurno extends JPanel {
 				.map(BigDecimal::intValue).orElse(10);
 		linhas.add("Pontos de Glória: " + gloria + " / " + meta);
 
+		String retorno = linhaRetornoSobrevivente();
+		if (!retorno.isBlank()) {
+			linhas.add(retorno);
+		}
+
 		ObjetoApresentacao missao = recursos.getObject("missao").orElse(null);
 		if (missao != null && !missao.isEmpty()) {
 			String nomeMissao = missao.getString("nome").orElse("");
@@ -499,6 +540,29 @@ final class TelaResumoInicioTurno extends JPanel {
 			linhas.add("Recompensas ativas: " + recompensas);
 		}
 		linhasStatus = List.copyOf(linhas);
+	}
+
+	private String linhaRetornoSobrevivente() {
+		if (!retornoEscolhaPendente && retornoPorto.isBlank() && retornoNavio.isBlank()) {
+			return "";
+		}
+		StringBuilder linha = new StringBuilder("Sobrevivente: ");
+		if (retornoEscolhaPendente) {
+			linha.append("retorno pendente");
+			if (!retornoPorto.isBlank()) {
+				linha.append(" no porto de origem (").append(retornoPorto).append(')');
+			}
+			linha.append(" — escolha escuna ou caravela");
+			return linha.toString();
+		}
+		linha.append("retorno");
+		if (!retornoPorto.isBlank()) {
+			linha.append(" no porto de origem (").append(retornoPorto).append(')');
+		}
+		if (!retornoNavio.isBlank()) {
+			linha.append(" com ").append(retornoNavio);
+		}
+		return linha.toString();
 	}
 
 	private boolean decisaoPendentePresente() {

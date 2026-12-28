@@ -156,6 +156,8 @@ public final class Partida {
 	public static final String ACAO_ESCOLHER_SUCESSOR = "ESCOLHER_SUCESSOR";
 	public static final String ACAO_ESCOLHER_CAPITAO_DRAFT = Preparacao.ACAO_ESCOLHER_CAPITAO_DRAFT;
 	public static final String ID_DECISAO_SUCESSAO_LOTE = "SUCESSAO_ESCOLHER_CAPITAO";
+	/** Prefixo da decisão tipada de retorno de {@code SOBREVIVENTE}. */
+	public static final String DECISAO_RETORNO_SOBREVIVENTE = "RETORNO_SOBREVIVENTE";
 	public static final String ACAO_DECLARAR_VITORIA = "DECLARAR_VITORIA";
 	public static final String ACAO_DECLARAR_META = ACAO_DECLARAR_VITORIA;
 	public static final String ACAO_APLICAR_SAQUE = "APLICAR_SAQUE";
@@ -384,14 +386,17 @@ public final class Partida {
 		private final int turnoDoJogador;
 		private final ListaJson mesa;
 		private final ListaJson outrosJogadores;
+		private final ObjetoJson retornoPortoOrigem;
 		private boolean lido;
 
-		ResumoInicioTurno(String id, int rodada, int turnoDoJogador, ListaJson mesa, ListaJson outrosJogadores) {
+		ResumoInicioTurno(String id, int rodada, int turnoDoJogador, ListaJson mesa,
+				ListaJson outrosJogadores, ObjetoJson retornoPortoOrigem) {
 			this.id = id;
 			this.rodada = rodada;
 			this.turnoDoJogador = turnoDoJogador;
 			this.mesa = mesa == null ? ListaJson.empty() : mesa;
 			this.outrosJogadores = outrosJogadores == null ? ListaJson.empty() : outrosJogadores;
+			this.retornoPortoOrigem = retornoPortoOrigem == null ? null : retornoPortoOrigem.copia();
 		}
 
 		public String id() {
@@ -422,15 +427,23 @@ public final class Partida {
 			return outrosJogadores;
 		}
 
+		/** Resumo do retorno de {@code SOBREVIVENTE} neste turno, se houver. */
+		public Optional<ObjetoJson> retornoPortoOrigem() {
+			return Optional.ofNullable(retornoPortoOrigem);
+		}
+
 		public ObjetoJson paraJson() {
-			return ObjetoJson.builder()
+			ObjetoJson.Builder builder = ObjetoJson.builder()
 					.put("id", id)
 					.put("rodada", BigDecimal.valueOf(rodada))
 					.put("turnoDoJogador", BigDecimal.valueOf(turnoDoJogador))
 					.put("lido", lido)
 					.put("mesa", mesa)
-					.put("outrosJogadores", outrosJogadores)
-					.build();
+					.put("outrosJogadores", outrosJogadores);
+			if (retornoPortoOrigem != null) {
+				builder.put("retornoPortoOrigem", retornoPortoOrigem);
+			}
+			return builder.build();
 		}
 	}
 
@@ -829,6 +842,7 @@ public final class Partida {
 	private final List<DeclaracaoRegistrada> declaracoesVitoria = new ArrayList<>();
 	private final Map<String, Integer> turnosJogados = new LinkedHashMap<>();
 	private final Map<String, ResumoInicioTurno> resumoTurnoPorJogador = new LinkedHashMap<>();
+	private final Map<String, ObjetoJson> retornoSobreviventeResumoPorJogador = new LinkedHashMap<>();
 	private FeedbackEvento feedbackEventoPendente;
 	private final List<FeedbackEvento> feedbackEventoFila = new ArrayList<>();
 	private boolean turnoPendenteAvanco;
@@ -2240,6 +2254,10 @@ public final class Partida {
 			if (jogadorId.equals(alvo)) {
 				throw registrarRejeicao(jogadorId, sequencia, RegraJogoException.ALVO_INVALIDO,
 						"Não é possível rastrear o próprio navio");
+			}
+			if (efeitosPersistentes.possuiRetornoPortoOrigem(alvo)) {
+				throw registrarRejeicao(jogadorId, sequencia, RegraJogoException.ALVO_INVALIDO,
+						"Jogador " + alvo + " está retornando ao porto de origem e não pode ser rastreado");
 			}
 			PosicaoNavio alvoPosicao = frota.posicao(alvo);
 			if (alvoPosicao == null || alvoPosicao.emPorto() || !alvoPosicao.zonaId().equals(zonaAtual)) {
@@ -3918,6 +3936,9 @@ public final class Partida {
 		}
 		int recompensaNivel = tabuleiro == null ? 0
 				: tabuleiro.recompensa(jogadorId, ataque.nacionalidade);
+		String retornoPorto = efeitosPersistentes.retornoPortoOrigem(jogadorId)
+				.map(EfeitosPersistentes.RetornoPortoOrigem::portoOrigem).orElse("");
+		boolean capitaoConservado = !capitaesMortos.contains(jogadorId) && !retornoPorto.isBlank();
 		ObjetoJson perdas = ObjetoJson.builder()
 				.put("cargasPerdidas", BigDecimal.valueOf(cargasPerdidas.size()))
 				.put("cartasCargaPerdidas", ListaJson.of(cargasPerdidasJson.toArray(ValorJson[]::new)))
@@ -3928,6 +3949,8 @@ public final class Partida {
 				.put("hostilidade", recompensaNivel > 0)
 				.put("embarcacaoAfundada", cascoDestruido)
 				.put("capitaoMorto", capitaesMortos.contains(jogadorId))
+				.put("capitaoConservado", capitaoConservado)
+				.put("retornoPortoOrigem", retornoPorto)
 				.build();
 		String estadoFicha = "Ficha de Mercador devolvida virada para baixo à trilha";
 		return ObjetoJson.builder()
@@ -9014,9 +9037,10 @@ public final class Partida {
 		finalizarAcaoPortoAtual();
 		String encerrandoId = turnoAtual == null ? null : turnoAtual.jogadorId();
 		if (turnoAtual != null) {
-			// Fim de turno não roda para capitão morto ou em sucessão pendente.
+			// Fim de turno não roda para capitão morto, em sucessão pendente ou em retorno.
 			if (encerrandoId != null && !capitaesMortos.contains(encerrandoId)
-					&& !sucessoesPendentes.containsKey(encerrandoId)) {
+					&& !sucessoesPendentes.containsKey(encerrandoId)
+					&& !efeitosPersistentes.possuiRetornoPortoOrigem(encerrandoId)) {
 				aplicarFimDeTurno(encerrandoId);
 			}
 			turnoAtual.encerrar();
@@ -9067,6 +9091,12 @@ public final class Partida {
 			turnoAtual = null;
 			return;
 		}
+		if (efeitosPersistentes.possuiRetornoPortoOrigem(jogadorId)) {
+			turnoAtual = null;
+			abrirDecisaoRetornoSobrevivente(jogadorId);
+			versao++;
+			return;
+		}
 		turnoAtual = new Turno(jogadorId);
 		turnosJogados.merge(jogadorId, 1, Integer::sum);
 		aplicarInicioDeTurno(jogadorId);
@@ -9104,7 +9134,9 @@ public final class Partida {
 				eventoAtivoTexto, detalheResolvido, nomesPublicos());
 		ListaJson outros = ResumoEventosPublicos.agruparOutrosJogadores(periodo, jogadorId,
 				this::nomeCapitao, this::nacaoCapitao, nomesPublicos());
-		ResumoInicioTurno resumo = new ResumoInicioTurno(id, numeroRodada, turnoDoJogador, mesa, outros);
+		ObjetoJson retorno = retornoSobreviventeResumoPorJogador.remove(jogadorId);
+		ResumoInicioTurno resumo = new ResumoInicioTurno(id, numeroRodada, turnoDoJogador, mesa, outros,
+				retorno);
 		marcoEventosPorJogador.put(jogadorId, fim);
 		resumoTurnoPorJogador.put(jogadorId, resumo);
 	}
@@ -9405,7 +9437,8 @@ public final class Partida {
 			return;
 		}
 		String ativo = turnoAtual.jogadorId();
-		if (!capitaesMortos.contains(ativo)) {
+		if (!capitaesMortos.contains(ativo)
+				&& !efeitosPersistentes.possuiRetornoPortoOrigem(ativo)) {
 			return;
 		}
 		encerrandoPorMorte = true;
@@ -9811,6 +9844,8 @@ public final class Partida {
 				executarGloriaEleFoiPorAliRastreio(escolha, opcao);
 			case ContinuacaoDecisao.ContinuacaoMercanteFugaGloria escolha ->
 				executarMercanteFugaGloria(escolha, opcao);
+			case ContinuacaoDecisao.ContinuacaoRetornoSobrevivente escolha ->
+				executarRetornoSobrevivente(escolha, opcao);
 		}
 	}
 
@@ -14549,13 +14584,7 @@ public final class Partida {
 			return;
 		}
 		if (efeitosPersistentes.removerSobreviventeProtegido(jogadorId)) {
-			int tripulacao = Math.max(1, tripulacaoAtualDe(jogadorId));
-			definirTripulacaoSincronizada(jogadorId, tripulacao);
-			registrarEventoPublico(jogadorId, "GLORIA",
-					"Sobrevivente: capitão conservado após a derrota");
-			registrarMensagemPrivada(jogadorId,
-					"Sobrevivente: capitão conservado após a derrota com tripulação mínima " + tripulacao);
-			versao++;
+			sobreviverADerrota(jogadorId, vencedorId);
 			return;
 		}
 		if (vencedorId != null && !vencedorId.equals(jogadorId) && jogadores.contains(vencedorId)) {
@@ -14611,6 +14640,240 @@ public final class Partida {
 					"Capitão de " + jogadorId + " morreu; novo capitão " + sucessor.get().id()
 							+ " assumirá no próximo turno");
 		}
+		versao++;
+	}
+
+	/**
+	 * Aplica a proteção de {@code SOBREVIVENTE} na derrota: o capitão é
+	 * conservado, perde ouro, cargas, modificações, armas especiais e
+	 * especialistas do navio perdido, mantém cartas de glória, rumores, missão e
+	 * recompensas, e o retorno ao porto de origem com escuna/caravela fica
+	 * agendado para o início do próximo turno. O derrotador ainda recebe o prêmio
+	 * aplicável da derrota.
+	 */
+	private void sobreviverADerrota(String jogadorId, String vencedorId) {
+		Capitao capitao = preparacao == null ? null : preparacao.capitao(jogadorId);
+		String portoOrigem = capitao == null ? "" : capitao.portoOrigem();
+		if (portoOrigem == null) {
+			portoOrigem = "";
+		}
+		if (vencedorId != null && !vencedorId.equals(jogadorId) && jogadores.contains(vencedorId)) {
+			concluirMissoesPorDerrotaEmbarcacao(vencedorId);
+			if (capitao != null && capitao.nacionalidade() == Nacao.FRANCA && !ehPirata(jogadorId)) {
+				concederBonusMercadoresFranceses(vencedorId, "derrota de jogador francês");
+			}
+			concederPremioDerrotaJogadorPirata(vencedorId, jogadorId);
+		}
+		int ouroPerdido = ouroDe(jogadorId);
+		List<Carga> cargasPerdidas = new ArrayList<>(cargaDe(jogadorId));
+		List<TipoModificacao> modificacoesPerdidas = new ArrayList<>(modificacoesDe(jogadorId));
+		List<String> armasPerdidas = new ArrayList<>(armasDe(jogadorId));
+		List<Especialista> especialistasPerdidos = new ArrayList<>(
+				estadoRumores.especialistas(jogadorId));
+		int cartasGloriaMantidas = preparacao == null ? 0 : preparacao.cartasGloria(jogadorId).size();
+		int rumoresMantidos = rumoresSecretos(jogadorId).size()
+				+ estadoRumores.rumoresVisiveis(jogadorId).size();
+		boolean missaoMantida = missaoAtivaDoJogador(jogadorId) != null;
+		int recompensasMantidas = tabuleiro == null ? 0 : tabuleiro.recompensaTotal(jogadorId);
+
+		aplicarPerdaDeBensSobrevivente(jogadorId, cargasPerdidas);
+		efeitosPersistentes.registrarRetornoPortoOrigem(jogadorId, portoOrigem);
+
+		String portoNome = nomePorto(portoOrigem);
+		List<String> perdidos = new ArrayList<>();
+		if (ouroPerdido > 0) {
+			perdidos.add(ouroPerdido + " ouro(s)");
+		}
+		if (!cargasPerdidas.isEmpty()) {
+			perdidos.add(cargasPerdidas.size() + " carga(s)");
+		}
+		if (!modificacoesPerdidas.isEmpty()) {
+			perdidos.add(modificacoesPerdidas.size() + " modificação(ões)");
+		}
+		if (!armasPerdidas.isEmpty()) {
+			perdidos.add(armasPerdidas.size() + " arma(s) especial(is)");
+		}
+		if (!especialistasPerdidos.isEmpty()) {
+			perdidos.add(especialistasPerdidos.size() + " especialista(s)");
+		}
+		List<String> mantidos = new ArrayList<>();
+		if (cartasGloriaMantidas > 0) {
+			mantidos.add(cartasGloriaMantidas + " carta(s) de glória");
+		}
+		if (rumoresMantidos > 0) {
+			mantidos.add(rumoresMantidos + " rumor(es)");
+		}
+		if (missaoMantida) {
+			mantidos.add("missão");
+		}
+		if (recompensasMantidas > 0) {
+			mantidos.add("recompensas");
+		}
+		String textoPerdidos = perdidos.isEmpty() ? "nenhum bem do navio" : String.join(", ", perdidos);
+		String textoMantidos = mantidos.isEmpty() ? "nenhum item opcional" : String.join(", ", mantidos);
+		String local = portoNome.isBlank() ? "porto de origem" : "porto de origem (" + portoNome + ")";
+		String detalhePublico = "Sobrevivente: capitão de " + jogadorId
+				+ " conservado após a derrota; retorna no próximo turno no " + local
+				+ " com escolha de escuna ou caravela. Perdeu: " + textoPerdidos
+				+ ". Manteve: " + textoMantidos + ".";
+		StringBuilder detalhePrivado = new StringBuilder(detalhePublico)
+				.append(" Sem novas cartas de glória por esta morte.");
+		if (!cargasPerdidas.isEmpty()) {
+			detalhePrivado.append(" Cargas perdidas: ")
+					.append(cargasPerdidas.stream().map(Carga::id).toList()).append('.');
+		}
+		if (!modificacoesPerdidas.isEmpty()) {
+			detalhePrivado.append(" Modificações perdidas: ")
+					.append(modificacoesPerdidas.stream().map(Enum::name).toList()).append('.');
+		}
+		if (!armasPerdidas.isEmpty()) {
+			detalhePrivado.append(" Armas especiais perdidas: ").append(armasPerdidas).append('.');
+		}
+		if (!especialistasPerdidos.isEmpty()) {
+			detalhePrivado.append(" Especialistas perdidos: ")
+					.append(especialistasPerdidos.stream().map(Especialista::id).toList()).append('.');
+		}
+		registrarEventoPublico(jogadorId, "SUCESSAO", detalhePublico);
+		registrarMensagemPrivada(jogadorId, detalhePrivado.toString());
+		registrarResolucaoGloriaSobrevivente(jogadorId, detalhePrivado.toString());
+		versao++;
+	}
+
+	private void aplicarPerdaDeBensSobrevivente(String jogadorId, List<Carga> cargasPerdidas) {
+		List<TipoModificacao> modificacoes = new ArrayList<>(modificacoesDe(jogadorId));
+		definirOuro(jogadorId, 0);
+		definirCarga(jogadorId, List.of());
+		if (preparacao != null) {
+			for (Carga carga : cargasPerdidas) {
+				preparacao.descartarCartaCarga(cartaCargaPorId(carga.id()));
+			}
+			preparacao.definirOuroInicial(jogadorId, 0);
+		}
+		if (tabuleiro != null && !modificacoes.isEmpty()) {
+			redistribuirModificacoesJogador(jogadorId, modificacoes);
+			redistribuirModificacoesPendentes();
+		} else {
+			definirModificacoes(jogadorId, List.of());
+		}
+		definirArmas(jogadorId, List.of());
+		estadoRumores.removerEspecialistas(jogadorId);
+		Map<String, ValorJson> estado = new LinkedHashMap<>();
+		estado.put("ouro", new NumeroJson(BigDecimal.ZERO));
+		estado.put("tripulacaoAtual", new NumeroJson(BigDecimal.ZERO));
+		estado.put("danos", EstadoEmbarcacao.danosZeradosJson());
+		estado.put("carga", ListaJson.empty());
+		estado.put("armasEspeciais", ListaJson.empty());
+		estado.put("modificacoes", ListaJson.empty());
+		salvarEstado(jogadorId, estado);
+	}
+
+	private void registrarResolucaoGloriaSobrevivente(String jogadorId, String detalhe) {
+		Carta carta = cartaSobrevivente();
+		String cartaId = carta == null ? "CARTA-GLORIA-02" : carta.id();
+		String nome = carta == null ? "Sobrevivente" : carta.detalhes().nome();
+		estadoRumores.definirResolucaoGloria(jogadorId,
+				new ResolucaoGloria(cartaId, nome, EfeitoCarta.SOBREVIVENTE, detalhe, false));
+		versao++;
+	}
+
+	private Carta cartaSobrevivente() {
+		if (preparacao == null) {
+			return null;
+		}
+		for (Carta carta : preparacao.catalogo().cartas(TipoCarta.GLORIA)) {
+			if (EfeitoCarta.SOBREVIVENTE.equals(carta.detalhes().efeito().codigo())) {
+				return carta;
+			}
+		}
+		return null;
+	}
+
+	private void abrirDecisaoRetornoSobrevivente(String jogadorId) {
+		EfeitosPersistentes.RetornoPortoOrigem retorno = efeitosPersistentes
+				.retornoPortoOrigem(jogadorId).orElse(null);
+		if (retorno == null) {
+			return;
+		}
+		String portoNome = nomePorto(retorno.portoOrigem());
+		String descricao = "Sobrevivente: escolha a embarcação para retornar no porto de origem"
+				+ (portoNome.isBlank() ? "" : " (" + portoNome + ")");
+		List<String> opcoes = List.of(TipoNavio.ESCUNA.name(), TipoNavio.CARAVELA.name());
+		String idDecisao = DECISAO_RETORNO_SOBREVIVENTE + "_" + (proximoIdDecisao++);
+		abrirDecisaoTipada(idDecisao, jogadorId, descricao, opcoes, List.of(),
+				new ContinuacaoDecisao.ContinuacaoRetornoSobrevivente(jogadorId, retorno.portoOrigem()),
+				ValidadorDecisao.EXIGIR_OPCAO, AposResolver.NENHUM);
+	}
+
+	private void executarRetornoSobrevivente(ContinuacaoDecisao.ContinuacaoRetornoSobrevivente escolha,
+			String opcao) {
+		String jogadorId = escolha.jogadorId();
+		TipoNavio tipo = tipoNavioInicial(opcao);
+		if (tipo == null) {
+			throw new RegraJogoException(RegraJogoException.DECISAO_INVALIDA,
+					"Escolha de embarcação inválida para o retorno do Sobrevivente: " + opcao);
+		}
+		EfeitosPersistentes.RetornoPortoOrigem retorno = efeitosPersistentes
+				.retornoPortoOrigem(jogadorId).orElse(null);
+		if (retorno == null) {
+			return;
+		}
+		String portoOrigem = retorno.portoOrigem().isBlank() ? escolha.portoOrigem() : retorno.portoOrigem();
+		efeitosPersistentes.removerRetornoPortoOrigem(jogadorId);
+		aplicarRetornoSobrevivente(jogadorId, tipo, portoOrigem);
+		iniciarTurno(jogadorId);
+	}
+
+	private static TipoNavio tipoNavioInicial(String opcao) {
+		if (opcao == null) {
+			return null;
+		}
+		String limpo = opcao.trim();
+		for (TipoNavio tipo : List.of(TipoNavio.ESCUNA, TipoNavio.CARAVELA)) {
+			if (tipo.name().equalsIgnoreCase(limpo) || tipo.rotulo().equalsIgnoreCase(limpo)) {
+				return tipo;
+			}
+		}
+		return null;
+	}
+
+	private void aplicarRetornoSobrevivente(String jogadorId, TipoNavio tipo, String portoOrigem) {
+		Navio navio = preparacao == null
+				? NaviosIniciais.criar("NAVIO-" + jogadorId, tipo)
+				: NaviosIniciais.criar("NAVIO-" + jogadorId, tipo, preparacao.catalogo());
+		if (preparacao != null) {
+			preparacao.substituirNavio(jogadorId, navio);
+			preparacao.definirOuroInicial(jogadorId, 0);
+		}
+		Map<String, ValorJson> estado = new LinkedHashMap<>();
+		estado.put("ouro", new NumeroJson(BigDecimal.ZERO));
+		estado.put("tripulacaoAtual", new NumeroJson(BigDecimal.valueOf(navio.tripulacao())));
+		estado.put("danos", EstadoEmbarcacao.danosZeradosJson());
+		estado.put("carga", ListaJson.empty());
+		estado.put("armasEspeciais", ListaJson.empty());
+		estado.put("modificacoes", ListaJson.empty());
+		salvarEstado(jogadorId, estado);
+		String zona = zonaDoPorto(portoOrigem);
+		if (!portoOrigem.isBlank() && !zona.isBlank()) {
+			frota.moverParaPorto(jogadorId, zona, portoOrigem);
+			revelarModificacaoDoPorto(portoOrigem);
+		} else {
+			frota.moverPara(jogadorId, posicaoInicialDe(jogadorId));
+		}
+		aplicarEfeitosIniciaisDeHabilidade();
+		String portoNome = nomePorto(portoOrigem);
+		String detalhe = "Sobrevivente: retorno no porto de origem"
+				+ (portoNome.isBlank() ? "" : " (" + portoNome + ")")
+				+ " com " + tipo.rotulo();
+		registrarEventoPublico(jogadorId, "SUCESSAO", detalhe);
+		registrarMensagemPrivada(jogadorId, detalhe);
+		registrarResolucaoGloriaSobrevivente(jogadorId, detalhe);
+		retornoSobreviventeResumoPorJogador.put(jogadorId, ObjetoJson.builder()
+				.put("portoOrigem", portoOrigem)
+				.put("portoOrigemNome", portoNome)
+				.put("navio", tipo.name())
+				.put("navioRotulo", tipo.rotulo())
+				.put("escolhaPendente", false)
+				.build());
 		versao++;
 	}
 
@@ -18302,6 +18565,15 @@ public final class Partida {
 			}
 		}
 
+		/** Retorno pendente de {@code SOBREVIVENTE} do jogador, se houver. */
+		public Optional<RetornoPortoOrigemVisao> retornoPortoOrigem(String jogadorId) {
+			synchronized (partida) {
+				return partida.efeitosPersistentes.retornoPortoOrigem(jogadorId)
+						.map(retorno -> new RetornoPortoOrigemVisao(retorno.jogadorId(),
+								retorno.portoOrigem()));
+			}
+		}
+
 		public ModoCapitaes modoCapitaes() {
 			synchronized (partida) {
 				return partida.preparacao == null ? null : partida.preparacao.modo();
@@ -18430,6 +18702,9 @@ public final class Partida {
 
 		public record SucessaoVisao(Sucessao.Motivo motivo, boolean escolhaPendente, String capitaoId,
 				String portoOrigem, TipoNavio navioEscolhido) {
+		}
+
+		public record RetornoPortoOrigemVisao(String jogadorId, String portoOrigem) {
 		}
 
 		public record PontuacaoVisao(int ouroEnterrado, int pontosSecretos, int pontuacaoTotal) {

@@ -242,6 +242,152 @@ class GloriaCartasTest {
 	}
 
 	@Test
+	void carta02SobreviventeRetornaNoPortoDeOrigemComEscolhaDeNavio() {
+		Partida partida = partidaOficial();
+		partida.rodada();
+		String portoOrigem = partida.preparacao().capitao(J1).portoOrigem();
+		String zonaOrigem = partida.preparacao().zonaDoPorto(portoOrigem);
+		definirTripulacao(partida, J1, 0);
+		usar(partida, "CARTA-GLORIA-02");
+
+		Tripulacao tripulacao = partida.iniciarCombateTripulacaoEntreJogadores(J2, J1);
+		assertEquals(J2, tripulacao.vencedorId());
+		assertFalse(partida.capitaoMorto(J1));
+		assertEquals(J2, partida.jogadorAtivo(), "turno de J1 encerra com o retorno pendente");
+		ObjetoJson pendente = partida.visaoPrivadaPara(J1).paraJson()
+				.getObject("retornoPortoOrigem").orElseThrow();
+		assertEquals(portoOrigem, pendente.getString("portoOrigem").orElse(""));
+		assertTrue(pendente.getBoolean("escolhaPendente").orElse(false));
+
+		assertTrue(enviar(partida, J2, passar()).aplicado());
+		Partida.DecisaoPendente decisao = partida.decisaoPendente();
+		assertNotNull(decisao, "retorno abre decisão no início do próximo turno");
+		assertTrue(decisao.id().startsWith(Partida.DECISAO_RETORNO_SOBREVIVENTE));
+		assertEquals(J1, decisao.jogadorId());
+		assertEquals(List.of(TipoNavio.ESCUNA.name(), TipoNavio.CARAVELA.name()), decisao.opcoes());
+		assertEquals("", partida.jogadorAtivo(), "turno bloqueado até a escolha do navio");
+
+		assertTrue(resolverDecisao(partida, TipoNavio.CARAVELA.name()).aplicado());
+		assertNull(partida.decisaoPendente());
+		assertEquals(J1, partida.jogadorAtivo());
+		assertEquals(TipoNavio.CARAVELA, partida.preparacao().navio(J1).tipo());
+		PosicaoNavio posicao = partida.posicaoNavio(J1);
+		assertTrue(posicao.emPorto(), "retorno posiciona o jogador no porto de origem");
+		assertEquals(zonaOrigem, posicao.zonaId());
+		assertEquals(portoOrigem, posicao.portoId());
+		assertTrue(partida.preparacao().cartasGloria(J1).stream()
+				.noneMatch(carta -> "CARTA-GLORIA-02".equals(carta.id())),
+				"carta de Sobrevivente é consumida");
+		assertTrue(partida.visaoPrivadaPara(J1).paraJson().getObject("retornoPortoOrigem").isEmpty(),
+				"estado temporário é limpo ao aplicar o retorno");
+		ObjetoJson resumo = partida.visaoPrivadaPara(J1).paraJson()
+				.getObject("resumoTurno").orElseThrow();
+		ObjetoJson retorno = resumo.getObject("retornoPortoOrigem").orElseThrow();
+		assertEquals(portoOrigem, retorno.getString("portoOrigem").orElse(""));
+		assertEquals(TipoNavio.CARAVELA.name(), retorno.getString("navio").orElse(""));
+		assertFalse(retorno.getBoolean("escolhaPendente").orElse(true));
+		assertTrue(partida.acessoVisao().resolucaoGloria(J1).detalhe().contains("retorno no porto de origem"));
+	}
+
+	@Test
+	void carta02SobreviventeAplicaBensDoNavioPerdidoEPremiaDerrotador() {
+		Partida partida = partidaOficial();
+		partida.rodada();
+		String cargaId = CATALOGO.cartas(TipoCarta.CARGA).get(0).id();
+		adicionarEstado(partida, J1, ObjetoJson.builder()
+				.put("ouro", BigDecimal.valueOf(10))
+				.put("carga", ListaJson.ofStrings(List.of(cargaId)))
+				.put("modificacoes", ListaJson.ofStrings(List.of(TipoModificacao.PORAO_ESTENDIDO.name())))
+				.put("armasEspeciais", ListaJson.ofStrings(List.of("ARMA-01")))
+				.build());
+		Carta especialistaCarta = CATALOGO.cartas(TipoCarta.GLORIA).stream()
+				.filter(carta -> carta.detalhes().especialista() != null).findFirst().orElseThrow();
+		partida.acessoEfeitos().definirEspecialistas(J1,
+				List.of(new Especialista(J1, especialistaCarta, especialistaCarta.detalhes())));
+		Carta missaoCarta = CATALOGO.cartas(TipoCarta.MISSAO).get(0);
+		partida.definirModoTeste(true);
+		assertTrue(enviar(partida, J1, ObjetoJson.builder()
+				.put("acao", Partida.ACAO_ADICIONAR_CARTA_TESTE)
+				.put("tipo", TipoCarta.MISSAO.name())
+				.put("carta", missaoCarta.id())
+				.build()).aplicado());
+		partida.definirModoTeste(false);
+		Carta rumorCarta = CATALOGO.cartas(TipoCarta.RUMOR).get(0);
+		partida.acessoEfeitos().adicionarRumorSecreto(J1, new Rumor(rumorCarta));
+		partida.preparacao().adicionarCartaGloria(J1, cartaOficial("CARTA-GLORIA-03"));
+		Nacao nacaoJ2 = partida.preparacao().capitao(J2).nacionalidade();
+		Nacao nacaoRecompensa = nacaoJ2 == Nacao.FRANCA ? Nacao.INGLATERRA : Nacao.FRANCA;
+		partida.adicionarRecompensa(J1, nacaoRecompensa, 1, "teste");
+		int ouroJ2Antes = partida.ouro(J2);
+		definirTripulacao(partida, J1, 0);
+		usar(partida, "CARTA-GLORIA-02");
+
+		Tripulacao tripulacao = partida.iniciarCombateTripulacaoEntreJogadores(J2, J1);
+
+		assertEquals(J2, tripulacao.vencedorId());
+		assertFalse(partida.capitaoMorto(J1));
+		assertEquals(0, partida.ouro(J1));
+		assertTrue(partida.carga(J1).isEmpty());
+		assertTrue(partida.modificacoes(J1).isEmpty());
+		assertTrue(partida.armasEspeciais(J1).isEmpty());
+		assertTrue(partida.especialistasDe(J1).isEmpty());
+		assertTrue(partida.preparacao().cartasGloria(J1).stream()
+				.anyMatch(carta -> "CARTA-GLORIA-03".equals(carta.id())),
+				"cartas de glória são mantidas");
+		assertTrue(partida.preparacao().cartasGloria(J1).stream()
+				.noneMatch(carta -> "CARTA-GLORIA-02".equals(carta.id())),
+				"não recebe novas cartas de glória pela morte");
+		assertTrue(partida.rumoresSecretosDe(J1).stream()
+				.anyMatch(rumor -> rumor.carta().id().equals(rumorCarta.id())),
+				"rumores são mantidos");
+		assertTrue(partida.missaoDoJogador(J1).isPresent(), "missão é mantida");
+		assertEquals(1, partida.tabuleiro().recompensa(J1, nacaoRecompensa),
+				"recompensas são mantidas");
+		assertTrue(partida.ouro(J2) >= ouroJ2Antes + 5,
+				"derrotador recebe o prêmio aplicável pela derrota do pirata");
+	}
+
+	@Test
+	void carta02SobreviventeRejeitaUsoDiretoForaDaJanela() {
+		Partida partida = partidaOficial();
+		partida.rodada();
+		partida.definirContextoUso(ContextoUso.COMBATE_NAVAL);
+		adicionarCarta(partida, "CARTA-GLORIA-02");
+		RegraJogoException erro = assertThrows(RegraJogoException.class,
+				() -> enviar(partida, J1, usarCarta("CARTA-GLORIA-02")));
+		assertEquals(RegraJogoException.JANELA_INVALIDA, erro.codigo());
+		assertTrue(erro.getMessage().contains("CARTA-GLORIA-02")
+				|| erro.getMessage().contains("Sobrevivente"), erro.getMessage());
+		assertTrue(partida.preparacao().cartasGloria(J1).stream()
+				.anyMatch(carta -> "CARTA-GLORIA-02".equals(carta.id())),
+				"uso direto rejeitado não consome a carta");
+	}
+
+	@Test
+	void derrotaSemSobreviventeMantemFluxoNormalDeMorte() {
+		Partida partida = partidaOficial();
+		partida.rodada();
+		definirTripulacao(partida, J1, 0);
+
+		Tripulacao tripulacao = partida.iniciarCombateTripulacaoEntreJogadores(J2, J1);
+
+		assertEquals(J2, tripulacao.vencedorId());
+		assertTrue(partida.capitaoMorto(J1));
+		assertTrue(partida.visaoPrivadaPara(J1).paraJson().getObject("retornoPortoOrigem").isEmpty());
+	}
+
+	private static Partida.ResultadoComando resolverDecisao(Partida partida, String opcao) {
+		Partida.DecisaoPendente decisao = partida.decisaoPendente();
+		assertNotNull(decisao, "esperava decisão pendente");
+		assertTrue(decisao.opcoes().contains(opcao), "opção indisponível: " + opcao);
+		return enviar(partida, decisao.jogadorId(), ObjetoJson.builder()
+				.put("acao", Partida.ACAO_RESOLVER_DECISAO)
+				.put("decisaoId", decisao.id())
+				.put("opcao", opcao)
+				.build());
+	}
+
+	@Test
 	void carta03AcumularEmQualquerPortoPermiteEnterrarOuro() {
 		Partida partida = partidaOficial();
 		partida.rodada();
