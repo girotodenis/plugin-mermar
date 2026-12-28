@@ -457,7 +457,7 @@
 			<texto>Motim — após receber ao menos 12 ouros por venda ou ataque mercante, escolher pagar 5 ouros ou testar Liderança.</texto>
 			<efeito-resolvido>false</efeito-resolvido>
 			<detalhes placeholder="false" efeito="MOTIM" efeito-confirmado="true" janelas="FORA_COMBATE">
-				<meta nome="confirmacao-pendente" valor="limiar,impossibilidade-pagamento" />
+				<meta nome="confirmacao-resolvida" valor="limiar=ouro_base;impossibilidade-pagamento=morre" />
 			</detalhes>
 		</item>
 		<item id="CARTA-GLORIA-06" data-placeholder="false" fonte="gloria.md (transcrição provisória; conferência e direitos pendentes)">
@@ -488,7 +488,7 @@
 			<texto>Motim — cópia de Motim: após receber ao menos 12 ouros por venda ou ataque mercante, escolher pagar 5 ou testar Liderança.</texto>
 			<efeito-resolvido>false</efeito-resolvido>
 			<detalhes placeholder="false" efeito="MOTIM" efeito-confirmado="true" janelas="FORA_COMBATE">
-				<meta nome="confirmacao-pendente" valor="limiar,impossibilidade-pagamento" />
+				<meta nome="confirmacao-resolvida" valor="limiar=ouro_base;impossibilidade-pagamento=morre" />
 			</detalhes>
 		</item>
 		<item id="CARTA-GLORIA-10" data-placeholder="false" fonte="gloria.md (transcrição provisória; conferência e direitos pendentes)">

@@ -17,16 +17,10 @@ Regras:
 
 - **Etapa atual:** **Onda 5 em andamento** (T28–T33 concluídas; falta T34).
   **Próxima tarefa: T34 — `MOTIM`** ([CARTA-GLORIA-05](./carta-gloria-05-motim.md),
-  [CARTA-GLORIA-09](./carta-gloria-09-motim.md)) — Onda 5, P2; **bloqueada por
-  G0** `limiar,impossibilidade-pagamento` (pendência já registrada na tabela G0;
-  pergunta ao usuário).
-- **Última atualização:** 2026-12-27 (T33 concluída no commit `T33: ...`; G0 T33
-  no commit `G0 T33: ...`).
-- **Progresso:** 33 de 51 tarefas concluídas (53 de 72 cartas: MODIFICACAO-13..16,
-  GLORIA-02, 04, 06, 11, 12, 13, 15, 16, 17, 18, 19, 20, 21, 27, 28, 30, 31, 32,
-  33, 34, 35, 36, 37, 39, 40, 41, 42, 43, 44, 45, 46, 47, 49, 52, 55, 56, 57, 58,
-  59, 60, 61, 63, 64, 65, 66, 67, 68, 69, 70); 18 tarefas e 19 cartas restantes.
-  Fundação F0 completa (F0.1–F0.5).
+  [CARTA-GLORIA-09](./carta-gloria-09-motim.md)) — Onda 5, P2; G0
+  `limiar,impossibilidade-pagamento` ✅ resolvida em 2026-12-27 (D-48).
+- **Última atualização:** 2026-12-27 (G0 T34 no commit `G0 T34: ...`; T33 no
+  commit `T33: ...`).
 - **Política de commits (observada nas entregas):** commit local por subtarefa
   concluída, com mensagem descritiva (`Tnn:`/`F0.n:`) e trailer
   `Co-authored-by: Copilot <223556219+Copilot@users.noreply.github.com>`.
@@ -155,7 +149,7 @@ Regras:
 | `bonus-por-venda-ou-carga` (e `negacao-duvidosa`, `imunidade-malandragem`) | G-55, G-56 | T33 | ✅ resolvida em 2026-12-27 (usuário): +2 ouros **por venda**; imunidade a **todas as cartas de glória que afetam negativamente carga ou ouro** (D-46) |
 | `frequencia-repeticao,alcance-imunidade` | G-67, G-68 | T26 | ✅ resolvida em 2026-12-27 (usuário): 1 dado por teste de Rastrear; imunidade de qualquer origem (cartas de glória, eventos/NPC e modificações) bloqueando o efeito por inteiro de Neblina e Escolta (D-34) |
 | `cada-vez-multiplos-impactos` | G-69, G-70 | T15 | ✅ resolvida em 2026-12-27 (usuário): por acerto (1 dado por disparo que causa impacto); canhões + Puas; catálogo/cartas 69/70 atualizados |
-| `limiar,impossibilidade-pagamento` | G-05, G-09 | T34 | ☐ aberta |
+| `limiar,impossibilidade-pagamento` | G-05, G-09 | T34 | ✅ resolvida em 2026-12-27 (usuário): limiar de 12 ouros conta só o **ouro base** da venda/saque; sem ouro para pagar o **capitão morre** (D-48) |
 | `pagamento-12-ouros,empate-sem-vencedor` | M-17 | T43 | ☐ aberta |
 | `confirmacao-pendente` de MISSÃO | M-01, M-03..25 | T35–T51 | ☐ aberta (fechar dentro de cada subtarefa ou registrar bloqueio) |
 
@@ -210,6 +204,7 @@ Regras:
 | D-45 | 2026-12-27 | `CONTRABANDO`: `EfeitoVenda` passa a ser a capacidade comum de efeito de venda; a oferta ocorre **após a venda concluída** (valores por carga capturados na continuação imutável) e o candidato à carta é localizado antes das premiações da venda; sucesso = +2 ouros por sucesso por carga vendida; falha = total reduzido pelo valor de uma das cargas vendidas | D-44 e fluxo de venda existente | T32; base reutilizada por T33 (`COMISSARIO_DE_BORDO`) e outras cartas de venda |
 | D-46 | 2026-12-27 | `COMISSARIO_DE_BORDO`: recebe **+2 ouros por venda** (cada operação de venda, não por carga) e é **imune a todas as cartas de glória que afetam negativamente sua carga ou seu ouro** — não apenas Malandragem; a regra deve ser genérica (mecanismo que reconhece o efeito negativo), com Malandragem como caso concreto atual | Resposta do usuário às pendências G0 `bonus-por-venda-ou-carga`, `negacao-duvidosa` e `imunidade-malandragem` em 2026-12-27 e texto-fonte `docs/gloria.md` §G55/G56 | T33; catálogo (55/56) e cartas atualizados |
 | D-47 | 2026-12-27 | `COMISSARIO_DE_BORDO`: a imunidade foi modelada de forma **genérica** — `EfeitoGloriaNegativoCargaOuro` (marca no próprio efeito de glória) + `ImunidadeGloriaCargaOuroEspecialista` (capacidade do especialista), consultada por `Partida.jogadorImuneAEfeito`/`rotuloEspecialistaImune`; `Malandragem` é o caso concreto atual e `ImunidadeMalandragemEspecialista` foi mantida por compatibilidade; vários especialistas com passivo de venda aplicam o maior bônus sem acumular | D-46 e §7 (regra declarada no efeito, sem listas de códigos no agregado) | T33 |
+| D-48 | 2026-12-27 | `MOTIM`: o limiar de **12 ouros** considera **somente o ouro base** recebido na venda ou no saque do ataque mercante (sem bônus de cartas como Contrabando/Comissário nem bônus de missão); na impossibilidade de pagar (5 ouros na escolha ou 10 ouros na falha do teste) o **capitão morre** | Resposta do usuário às pendências G0 `limiar,impossibilidade-pagamento` em 2026-12-27 e texto-fonte `docs/gloria.md` §G05 | T34; catálogo (05/09) e cartas atualizados |
 
 ## Decisões em aberto
 
@@ -611,6 +606,11 @@ Regras:
   Catálogo (cartas 55 e 56), cartas e orquestração atualizados.
 - **[G0 T34 — 2026-12-27]** `limiar,impossibilidade-pagamento` em aberto:
   confirmar limiar de 12 ouros e consequência de não conseguir pagar 5. Afeta T34.
+- **[G0 T34 — 2026-12-27] ✅ resolvida** `limiar,impossibilidade-pagamento`
+  (pendências das CARTA-GLORIA-05/09): pergunta enviada ao usuário — respostas:
+  **ouro_base** (só o ouro base da venda/saque entra no limiar de 12) e **morre**
+  (sem ouro para pagar 5 ou 10, o capitão morre) (ver D-48). Catálogo (cartas 05
+  e 09), cartas e orquestração atualizados.
 - **[G0 T43 — 2026-12-27]** `pagamento-12-ouros,empate-sem-vencedor` em aberto:
   os 12 ouros são exibidos ou debitados? O que ocorre no empate? Afeta T43.
 - **[G0 MISSÃO — 2026-12-27]** pendências `confirmacao-pendente` das cartas
@@ -632,29 +632,32 @@ Formato ao registrar:
 ## Handoff para a próxima subtarefa
 
 - **Próxima tarefa: T34 — `MOTIM`** ([CARTA-GLORIA-05](./carta-gloria-05-motim.md),
-  [CARTA-GLORIA-09](./carta-gloria-09-motim.md)), Onda 5, P2 — **⛔ bloqueada por
-  G0** `limiar,impossibilidade-pagamento` (pendência já registrada na tabela G0;
-  pergunta ao usuário, ver "Bloqueios e perguntas abertas").
+  [CARTA-GLORIA-09](./carta-gloria-09-motim.md)), Onda 5, P2 — última tarefa da
+  onda. G0 `limiar,impossibilidade-pagamento` ✅ resolvida em 2026-12-27 (D-48:
+  o limiar de 12 ouros conta **somente o ouro base** da venda/saque; sem ouro
+  para pagar, o **capitão morre**).
 - **Dependências:** G1 inexistente (assumido atendido por F0, ver A-01); ganho em
   venda/ataque mercante (`Partida.executarVendaPorto`,
   `Partida.resolverAtaqueMercante`), ouro, teste de Liderança, fluxo de
   morte/sucessão (`processarMorteJogador`) e janelas de decisão GLORIA
   (`ContinuacaoDecisao` selada).
-- **Ler primeiro (após a resolução do G0):** [README.md](./README.md),
+- **Ler primeiro:** [README.md](./README.md),
   [00-orquestracao.md](./00-orquestracao.md) (§T34 e §7),
   [carta-gloria-05-motim.md](./carta-gloria-05-motim.md),
   [carta-gloria-09-motim.md](./carta-gloria-09-motim.md),
   `docs/gloria.md` (seção "Motim — G05 e G09", somente leitura),
   `docs/relatorio-cartas-efeitos-nao-implementados.md` (só a linha/seção MOTIM).
-- **Código inicial:** `dominio/efeito/gloria/Motim.java`,
-  `dominio/Partida.java` (venda, ataque mercante, ouro, Liderança, morte),
-  `dominio/decisao/ContinuacaoDecisao.java`, plugin:
-  `PainelDecisaoGloria.java`, `MermarTelaController.java`, `RotulosMapa.java`,
-  `AjudaContextual.java`, `CartasJogadorPanel.java`.
-- **Escopo esperado (da carta):** gatilho após receber >= 12 ouros por venda ou
-  ataque mercante; escolher pagar 5 ouros ou testar Liderança; consequências
-  conforme a decisão do G0; decisão tipada, consumo da carta, textos/eventos/
-  projeção e UI/ajuda; cobrir as duas cópias (05 e 09).
+- **Código inicial:** `dominio/efeito/gloria/Motim.java` (hoje testa Liderança
+  imediatamente e, na falha, cobra 10 ou mata), `dominio/Partida.java` (venda,
+  ataque mercante, ouro, Liderança, morte), `dominio/decisao/ContinuacaoDecisao.java`,
+  plugin: `PainelDecisaoGloria.java`, `MermarTelaController.java`,
+  `RotulosMapa.java`, `AjudaContextual.java`, `CartasJogadorPanel.java`.
+- **Escopo esperado (da carta + `docs/gloria.md` §G05/G09):** gatilho após
+  receber >= 12 ouros (só ouro base) por venda ou ataque mercante; o jogador
+  escolhe **pagar 5 ouros** ou **testar Liderança**; sucesso no teste não paga;
+  na falha paga **10 ouros** ou **morre**; corrigir o valor de 10 da escolha para
+  5; decisão tipada, consumo da carta, textos/eventos/projeção e UI/ajuda; cobrir
+  as duas cópias (05 e 09).
 - **Validação:** `mvn -B -pl mermar-core test` e
   `mvn -B -pl plugin-mermar -am test`.
 - **Ao concluir:** marcar `☐` → `✅` em `00-orquestracao.md` (T34) e anexar
@@ -2132,3 +2135,24 @@ Entradas append-only, uma por subtarefa, no formato abaixo.
 - Pendências/riscos: nenhuma bloqueante; T34 bloqueada por G0 já registrado.
 - Próximo passo: resolver G0 de T34 — `MOTIM`
   (`limiar,impossibilidade-pagamento`).
+
+### [2026-12-27] G0 T34 — `limiar,impossibilidade-pagamento`
+
+- Objetivo: resolver as pendências de catálogo das CARTA-GLORIA-05/09 (Motim)
+  antes de delegar T34.
+- Alterações (arquivos): `mermar-core/src/main/resources/mermar/catalogos/cartas.xml`
+  (meta `confirmacao-pendente` das cartas 05 e 09 virou
+  `confirmacao-resolvida="limiar=ouro_base;impossibilidade-pagamento=morre"`),
+  cartas 05/09 (§Pendências), `00-orquestracao.md` (linha da tabela G0),
+  `00-memoria.md` (G0, D-48, bloqueios, estado atual, handoff).
+- Pergunta ao usuário (`ask_user`, 2 campos): quais valores contam para o limiar
+  e o que acontece sem ouro para pagar. Respostas: **ouro_base** (somente o ouro
+  base da venda/do saque do ataque mercante) e **morre** (sem ouro para pagar 5
+  ou 10, o capitão morre).
+- Texto-fonte `docs/gloria.md` §G05/G09 confirmou: escolha entre pagar 5 ou
+  testar Liderança; sucesso não paga; falha paga 10 ou morre.
+- Comandos/testes e resultado: `mvn -B -pl mermar-core test` → 1016 testes,
+  0 falhas.
+- Decisões tomadas: D-48.
+- Pendências/riscos: nenhuma; T34 desbloqueada.
+- Próximo passo: delegar T34 — `MOTIM`.

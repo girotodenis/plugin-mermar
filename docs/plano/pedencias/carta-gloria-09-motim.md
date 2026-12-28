@@ -11,7 +11,7 @@
 | Prioridade | **P2** |
 | Janelas de uso | `FORA_COMBATE` |
 | Cartas gêmeas (mesmo plano) | [CARTA-GLORIA-05](./carta-gloria-05-motim.md) |
-| Pendências de catálogo | `limiar,impossibilidade-pagamento` |
+| Pendências de catálogo | ✅ `limiar,impossibilidade-pagamento` resolvidas em 2026-12-27: o limiar de 12 ouros conta **somente o ouro base** da venda/do saque do ataque mercante (sem bônus de cartas/missão); **sem ouro para pagar (5 ou 10), o capitão morre** (ver D-48) |
 
 ## Texto da carta e lacuna atual
 - **Texto do catálogo:** Motim — cópia de Motim: após receber ao menos 12 ouros por venda ou ataque mercante, escolher pagar 5 ou testar Liderança.
