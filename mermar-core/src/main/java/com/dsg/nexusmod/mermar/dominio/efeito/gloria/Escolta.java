@@ -7,6 +7,7 @@ import java.util.Optional;
 
 import com.dsg.nexusmod.mermar.dominio.CategoriaNpc;
 import com.dsg.nexusmod.mermar.dominio.ContextoUso;
+import com.dsg.nexusmod.mermar.dominio.EfeitoCarta;
 import com.dsg.nexusmod.mermar.dominio.Gloria;
 import com.dsg.nexusmod.mermar.dominio.LocalImpacto;
 import com.dsg.nexusmod.mermar.dominio.Npc;
@@ -15,6 +16,7 @@ import com.dsg.nexusmod.mermar.dominio.RegraJogoException;
 import com.dsg.nexusmod.mermar.dominio.efeito.ContextoEfeitoGloria;
 import com.dsg.nexusmod.mermar.dominio.efeito.EfeitoEscoltaGloria;
 import com.dsg.nexusmod.mermar.dominio.efeito.ResultadoEfeitoGloria;
+import com.dsg.nexusmod.mermar.dominio.efeito.especialista.ImunidadeEfeitoEspecialista;
 
 /**
  * Carta GLÓRIA {@code ESCOLTA} (CARTA-GLORIA-13 e 19).
@@ -51,6 +53,16 @@ public enum Escolta implements EfeitoGloria, EfeitoEscoltaGloria {
 	@Override
 	public Optional<Impedimento> impedimento(ContextoEfeitoGloria contexto, String jogadorId, Gloria gloria) {
 		String nome = nomeCarta(gloria);
+		String oponente = contexto.oponenteCombate(jogadorId);
+		if (oponente != null && contexto.jogadores().contains(oponente)
+				&& ImunidadeEfeitoEspecialista.jogadorImuneA(contexto.especialistasDe(oponente),
+						EfeitoCarta.ESCOLTA)) {
+			String rotulo = ImunidadeEfeitoEspecialista.rotuloImunidadeJogador(
+					contexto.especialistasDe(oponente), EfeitoCarta.ESCOLTA);
+			return Optional.of(new Impedimento(RegraJogoException.ALVO_INVALIDO,
+					nome + " bloqueada: " + oponente + " é imune a Escolta"
+							+ (rotulo.isBlank() ? "" : " (" + rotulo + ")")));
+		}
 		if (contexto.ehPirata(jogadorId)) {
 			return Optional.of(new Impedimento(RegraJogoException.RECOMPENSA_INVALIDA,
 					nome + " exige não possuir recompensas"));

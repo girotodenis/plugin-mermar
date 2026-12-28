@@ -15,12 +15,15 @@ Regras:
 
 ## Estado atual
 
-- **Etapa atual:** **Onda 4 em andamento** (T22–T25 concluídas). **Próxima
-  tarefa: T26 — `OBSERVADOR`** ([CARTA-GLORIA-67](./carta-gloria-67-observador-kofi-brunsveldt.md),
-  [CARTA-GLORIA-68](./carta-gloria-68-observador-julien-dubois.md)) — Onda 4, P0;
-  G0 `frequencia-repeticao,alcance-imunidade` ✅ resolvida em 2026-12-27 (D-34).
-- **Última atualização:** 2026-12-27 (G0 T26 no commit `G0 T26: ...`; T25 no
-  commit `T25: ...`).
+- **Etapa atual:** **Onda 4 em andamento** (T22–T26 concluídas; falta T27).
+  **Próxima tarefa: T27 — `ACABAR_COM_O_RUM`**
+  ([CARTA-GLORIA-44](./carta-gloria-44-acabar-com-o-rum.md)) — Onda 4, P1.
+- **Última atualização:** 2026-12-27 (T26 concluída no commit `T26: ...`; G0 T26
+  no commit `G0 T26: ...`).
+- **Progresso:** 26 de 51 tarefas concluídas (44 de 72 cartas: MODIFICACAO-13..16,
+  GLORIA-06, 12, 13, 16, 17, 18, 19, 20, 21, 27, 28, 30, 31, 32, 33, 34, 35, 36,
+  39, 41, 42, 43, 45, 46, 47, 49, 52, 57, 58, 59, 60, 61, 63, 64, 65, 66, 67, 68,
+  69, 70); 25 tarefas e 28 cartas restantes. Fundação F0 completa (F0.1–F0.5).
 - **Política de commits (observada nas entregas):** commit local por subtarefa
   concluída, com mensagem descritiva (`Tnn:`/`F0.n:`) e trailer
   `Co-authored-by: Copilot <223556219+Copilot@users.noreply.github.com>`.
@@ -87,7 +90,7 @@ Regras:
 | T23 | `GRANDE_ESCAPADA` | G-43 | P1 | T22, T05/T06 (merchant) | ✅ concluída | commit desta entrega (`T23: ...`); `EfeitoFugaEncontro`, `EfeitoFugaAtaqueMercante`, `GrandeEscapada` reescrita, janelas `GLORIA_FUGA_ENCONTRO_n`/`MERCANTE_FUGA_GLORIA_n`; `GrandeEscapadaTest` |
 | T24 | `SUBORNO_NO_MAR` | G-42 | P0 | G1, fluxo de encontro NPC | ✅ concluída | commit desta entrega (`T24: ...`); `EfeitoSubornoNpc`, `SubornoNoMar` reescrito, janelas `GLORIA_SUBORNO_NPC_n`; `SubornoNoMarTest` |
 | T25 | `ELE_FOI_POR_ALI` | G-52 | P1 | T24 (hook pré-combate NPC) | ✅ concluída | commit desta entrega (`T25: ...`); `EfeitoEvitarEncontroNpc`, `EleFoiPorAli` reescrito, janelas `GLORIA_ELE_FOI_POR_ALI_n`; `EleFoiPorAliTest` |
-| T26 | `OBSERVADOR` | G-67, G-68 | P0 | T22, T05, T20 | ☐ pendente | ⛔ G0: `frequencia-repeticao,alcance-imunidade`; aguarda T22/T05/T20 |
+| T26 | `OBSERVADOR` | G-67, G-68 | P0 | T22, T05, T20 | ✅ concluída | commit desta entrega (`T26: ...`); `Observador` registrado (reação a Rastrear + imunidade a Neblina/Escolta), janela `ESPECIALISTA_REATIVA_RASTREIO_n`; `ObservadorTest` |
 | T27 | `ACABAR_COM_O_RUM` | G-44 | P1 | G1 (hook de teste fora de combate) | ☐ pendente | — |
 
 ### Onda 5 — Sucessão, porto e venda
@@ -187,6 +190,7 @@ Regras:
 | D-32 | 2026-12-27 | `SUBORNO_NO_MAR`: oferta antes do combate com NPC hostil nos gatilhos de encontro por movimento, início de turno e Rastrear NPC (janelas `GLORIA_SUBORNO_NPC_n`); sem 5 ouros a opção é oferecida desabilitada com motivo (`opcoesIndisponiveis`); chamadas públicas diretas de início de combate não interceptam a oferta; recusar `GRANDE_ESCAPADA` em encontro NPC passa pela oferta de suborno antes do combate | D-31 e padrões das janelas de decisão GLORIA (T20/T23) | T24; hook reutilizado por T25 |
 | D-33 | 2026-12-27 | `ELE_FOI_POR_ALI`: age no **NPC do encontro** (não no primeiro NPC), com opções `NAO_USAR`/`EVITAR`/`MOVER@<zona>`; sem zona adjacente válida, apenas evita a batalha; mover para qualquer zona adjacente do mapa (inclusive com porto/jogador, como no Diário do capitão); o encontro pendente é consumido da fila (sem loop no mesmo passo) e a oferta é encadeada após recusa de `GRANDE_ESCAPADA` e `SUBORNO_NO_MAR`; sem acoplamento especial com a missão Caçado; uso direto rejeitado (`JANELA_INVALIDA`) | Texto do catálogo (52), questões da carta §6 e padrões de T19/T23/T24 | T25 |
 | D-34 | 2026-12-27 | `OBSERVADOR`: repetição de **1 dado por teste de Rastrear** (sem limite por turno); imunidade a Neblina e Escolta **de qualquer origem** (cartas de glória, eventos/NPC e modificações), bloqueando o **efeito por inteiro** (Neblina não protege a ação; Escolta não evita/luta contra o jogador) | Respostas do usuário à pendência G0 `frequencia-repeticao,alcance-imunidade` em 2026-12-27 (o manual em `docs/` não traz texto das cartas de especialista) | T26; catálogo (67/68) e cartas atualizados |
+| D-35 | 2026-12-27 | `OBSERVADOR`: repetição modelada com opções por índice de dado (`ESPECIALISTA_RASTREAR@<rótulo>@<índice>`) na janela `ESPECIALISTA_REATIVA_RASTREIO_n`, oferecida **antes** de `EXPLORACAO_HABIL` e uma única vez por teste (sem flag por turno); imunidade a Neblina/Escolta aplicada nas origens existentes (cartas de glória), bloqueando o efeito por inteiro quando o alvo/oponente é imune (dono do Observador ainda usa Neblina/Escolta contra terceiros) | D-34 e ordem de oferta pedida na carta §6 (67/68) | T26; futuras origens evento/NPC/modificação devem consultar `ImunidadeEfeitoEspecialista.jogadorImuneA` |
 
 ## Decisões em aberto
 
@@ -198,6 +202,15 @@ Regras:
 
 ## Descobertas
 
+- **Documentos-fonte das cartas no working tree (2026-12-27):** apareceram como
+  **untracked** (adicionados pelo usuário, não commitados pelo orquestrador)
+  `docs/gloria.md`, `docs/missoes.md`, `docs/eventos.md`, `docs/rumores.md`,
+  `docs/capitaes.md`, `docs/carga.md`, `docs/navios.md`,
+  `docs/zonas-e-vizinhos.md`. `docs/gloria.md` traz o texto de cada carta de
+  glória com as observações "Pendente:"; confirmou as pendências já resolvidas
+  com o usuário (ex.: Observador — "confirmar a frequência da repetição e o
+  alcance da imunidade"). São **somente leitura** para os executores; nunca
+  editar nem commitar `docs/**` fora de `docs/plano/pedencias`.
 - **G1 não definido:** a orquestração só define G0 (catálogo) e F0 (fundação),
   mas as colunas "Depende de" de quase todas as tarefas citam `G1`. Foi tratado
   como "fundação F0 concluída" (F0.1–F0.5 já estão ✅), sem portão adicional.
@@ -568,40 +581,34 @@ Formato ao registrar:
 
 ## Handoff para a próxima subtarefa
 
-- **Próxima tarefa: T26 — `OBSERVADOR`** ([CARTA-GLORIA-67](./carta-gloria-67-observador-kofi-brunsveldt.md),
-  [CARTA-GLORIA-68](./carta-gloria-68-observador-julien-dubois.md)), Onda 4, P0 —
-  G0 `frequencia-repeticao,alcance-imunidade` ✅ resolvida em 2026-12-27 (D-34:
-  repetição de **1 dado por teste de Rastrear**; imunidade **de qualquer origem**
-  a Neblina e Escolta, bloqueando o **efeito por inteiro**).
-- **Dependências:** G1 inexistente (assumido atendido por F0, ver A-01); reação a
-  teste de Rastrear de T22 (`EfeitoReacaoTeste`, janela
-  `GLORIA_REATIVA_RASTREIO_n`, `Partida.localizarReacaoRastreio`, ordem de oferta
-  — a repetição do dado deve vir **antes** de `EXPLORACAO_HABIL`), proteção de
-  Neblina de T05 (`EfeitoInicioCombate`/`Protecao.ICONE_LIVRE`/`ACAO_COMBATE`,
-  `Partida.abrirDecisaoInicioCombateNaval`) e Escolta de T20
-  (`EfeitoEscoltaGloria`, `Partida.abrirDecisaoInicioCombateEscolta`).
+- **Próxima tarefa: T27 — `ACABAR_COM_O_RUM`** ([CARTA-GLORIA-44](./carta-gloria-44-acabar-com-o-rum.md)),
+  Onda 4, P1 — última tarefa da onda.
+- **Dependências:** G1 inexistente (assumido atendido por F0, ver A-01); hook de
+  reação a teste fora de combate (T22 `EfeitoReacaoTeste` + janela
+  `GLORIA_REATIVA_RASTREIO_n` e a reação a testes de Liderança/Influência em
+  ações de porto/eventos); `forcarSucessoUltimoTeste` foi preservado em T22
+  justamente para `ACABAR_COM_O_RUM` (ver D-28). Conferir no catálogo se a carta
+  44 tem `confirmacao-pendente` antes de delegar.
 - **Ler primeiro:** [README.md](./README.md),
-  [00-orquestracao.md](./00-orquestracao.md) (§T26 e §7),
-  [carta-gloria-67-observador-kofi-brunsveldt.md](./carta-gloria-67-observador-kofi-brunsveldt.md),
-  [carta-gloria-68-observador-julien-dubois.md](./carta-gloria-68-observador-julien-dubois.md),
+  [00-orquestracao.md](./00-orquestracao.md) (§T27 e §7),
+  [carta-gloria-44-acabar-com-o-rum.md](./carta-gloria-44-acabar-com-o-rum.md),
+  `docs/gloria.md` (seção da carta 44, somente leitura),
   `docs/relatorio-cartas-efeitos-nao-implementados.md` (só a linha/seção
-  OBSERVADOR).
-- **Código inicial:** `dominio/efeito/especialista/` (`RegistroEspecialistas`,
-  `EstrategiaEspecialista`, `ImunidadeEfeitoEspecialista`,
-  `MestreAtirador`/`MestreDasArmas` como modelos), `dominio/efeito/EfeitoReacaoTeste.java`,
-  `dominio/efeito/gloria/Neblina.java`, `dominio/efeito/gloria/Escolta.java`,
-  `dominio/Partida.java` (`localizarReacaoRastreio`, `jogadorImuneAEfeito`,
-  `abrirDecisaoInicioCombateNaval`, `abrirDecisaoInicioCombateEscolta`),
-  plugin: `AjudaContextual.java`, `CartasJogadorPanel.java`.
-- **Escopo esperado (da carta):** `Observador` registrado em
-  `RegistroEspecialistas`: repetir 1 dado ao Rastrear (1 por teste) e imunidade
-  a Neblina e Escolta de qualquer origem, bloqueando o efeito por inteiro;
-  cobrir as cartas 67 e 68 e os testes da seção 5.
+  ACABAR_COM_O_RUM).
+- **Código inicial:** `dominio/efeito/gloria/AcabarComORum.java`,
+  `dominio/efeito/EfeitoReacaoTeste.java`, `dominio/efeito/gloria/ExploracaoHabil.java`
+  (modelo de reação a teste), `dominio/Partida.java` (testes de perícia fora de
+  combate, janelas de decisão GLORIA), `dominio/decisao/ContinuacaoDecisao.java`,
+  plugin: `PainelDecisaoGloria.java`, `MermarTelaController.java`,
+  `RotulosMapa.java`, `AjudaContextual.java`, `CartasJogadorPanel.java`.
+- **Escopo esperado (da carta):** converter falha de Liderança/Influência fora de
+  combate em sucesso; descartar RUM mantém a carta; decisão tipada, consumo da
+  carta, textos/eventos/projeção e UI/ajuda; critérios da seção 5 da carta 44.
 - **Validação:** `mvn -B -pl mermar-core test` e
   `mvn -B -pl plugin-mermar -am test`.
-- **Ao concluir:** marcar `☐` → `✅` em `00-orquestracao.md` (T26) e anexar
-  entrada em "Registro de execução" abaixo, com commit local; em seguida fechar
-  a Onda 4 com `mvn -B test` na raiz.
+- **Ao concluir:** marcar `☐` → `✅` em `00-orquestracao.md` (T27) e anexar
+  entrada em "Registro de execução" abaixo, com commit local; em seguida rodar
+  `mvn -B test` na raiz para fechar a Onda 4.
 
 ## Registro de execução
 
@@ -1694,3 +1701,39 @@ Entradas append-only, uma por subtarefa, no formato abaixo.
 - Decisões tomadas: D-34.
 - Pendências/riscos: nenhuma; T26 desbloqueada.
 - Próximo passo: delegar T26 — `OBSERVADOR`.
+
+### [2026-12-27] T26 — OBSERVADOR
+
+- Objetivo: implementar o especialista `OBSERVADOR` (CARTA-GLORIA-67/68) conforme
+  a D-34 — repetir 1 dado ao Rastrear (1 por teste) e imunidade a Neblina e
+  Escolta de qualquer origem, bloqueando o efeito por inteiro.
+- Pré-requisito (commit `b9417ab`): G0 `frequencia-repeticao,alcance-imunidade`
+  resolvida com o usuário (D-34).
+- Alterações (arquivos):
+  - core: `dominio/efeito/especialista/Observador.java` (novo),
+    `dominio/efeito/especialista/EfeitoReacaoTesteEspecialista.java`
+    (`periciasReagidas`, `dadosRepetidos`, `rotuloReacao`, `descricaoOferta`,
+    `opcoesRepetirDado`/`ehOpcaoRepetirDado`/`indiceOpcaoRepetirDado`,
+    `detalheReacao`), `ImunidadeEfeitoEspecialista.java`
+    (`jogadorImuneA`, `rotuloImunidadeJogador`), `RegistroEspecialistas.java`,
+    `dominio/efeito/gloria/Neblina.java` e `Escolta.java` (imunidade do
+    oponente), `dominio/decisao/ContinuacaoDecisao.java`
+    (`ContinuacaoEspecialistaReacaoRastreio`), `dominio/Partida.java`
+    (`DECISAO_ESPECIALISTA_REACAO_RASTREIO`, `localizarReacaoEspecialistaRastreio`,
+    `abrirDecisaoEspecialistaReacaoRastreio`, `executarEspecialistaReacaoRastreio`,
+    `continuarFluxoAposTesteRastreio`, `nomeTipoEspecialista`; ordem: especialista
+    antes de `GLORIA_REATIVA_RASTREIO_n`).
+  - plugin: `MermarTelaController.java`, `RotulosMapa.java`,
+    `AjudaContextual.java`, `CartasJogadorPanel.java` ("Observador").
+  - testes: `ObservadorTest.java` (novo); atualizados
+    `RegistroEspecialistasTest`, `ContratosCapacidadeTest`, `AjudaContextualTest`,
+    `CartasCatalogoPanelTest`, `PainelDecisaoGloriaTest`.
+- Comandos/testes e resultado: `mvn -B -pl mermar-core test` → 966 testes,
+  0 falhas; `mvn -B -pl plugin-mermar -am test` → core 966, rede-adapter 55,
+  plugin 475, 0 falhas.
+- Decisões tomadas: D-35 (opções por índice de dado, oferta antes de Exploração
+  hábil e uma vez por teste, imunidade nas origens existentes).
+- Pendências/riscos: novas origens de Neblina/Escolta (evento/NPC/modificação)
+  devem consultar `ImunidadeEfeitoEspecialista.jogadorImuneA`; Onda 4 quase
+  fechada (falta T27).
+- Próximo passo: T27 — `ACABAR_COM_O_RUM` (Onda 4).

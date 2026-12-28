@@ -1,8 +1,10 @@
 package com.dsg.nexusmod.mermar.dominio.efeito.especialista;
 
 import java.util.Collection;
+import java.util.Optional;
 import java.util.Set;
 
+import com.dsg.nexusmod.mermar.dominio.Especialista;
 import com.dsg.nexusmod.mermar.dominio.efeito.EfeitoImunidade;
 
 /**
@@ -56,5 +58,55 @@ public interface ImunidadeEfeitoEspecialista extends EstrategiaEspecialista {
 			}
 		}
 		return false;
+	}
+
+	/**
+	 * Indica se algum dos especialistas informados torna o jogador imune ao
+	 * código de efeito, consultando o registro de especialistas.
+	 *
+	 * @param especialistas especialistas do jogador
+	 * @param codigoEfeito  código do efeito avaliado
+	 * @return {@code true} quando há imunidade ao efeito
+	 */
+	static boolean jogadorImuneA(Collection<Especialista> especialistas, String codigoEfeito) {
+		if (especialistas == null || codigoEfeito == null) {
+			return false;
+		}
+		for (Especialista especialista : especialistas) {
+			if (especialista == null) {
+				continue;
+			}
+			Optional<EstrategiaEspecialista> estrategia = RegistroEspecialistas.PADRAO
+					.obter(especialista.tipo());
+			if (estrategia.isPresent() && algumaImuneA(Set.of(estrategia.get()), codigoEfeito)) {
+				return true;
+			}
+		}
+		return false;
+	}
+
+	/**
+	 * Rótulo legível do especialista que concede a imunidade ao efeito, ou
+	 * string vazia quando nenhum especialista a concede.
+	 *
+	 * @param especialistas especialistas do jogador
+	 * @param codigoEfeito  código do efeito avaliado
+	 * @return rótulo legível do especialista imune
+	 */
+	static String rotuloImunidadeJogador(Collection<Especialista> especialistas, String codigoEfeito) {
+		if (especialistas == null || codigoEfeito == null) {
+			return "";
+		}
+		for (Especialista especialista : especialistas) {
+			if (especialista == null) {
+				continue;
+			}
+			Optional<ImunidadeEfeitoEspecialista> imunidade = RegistroEspecialistas.PADRAO
+					.capacidade(especialista.tipo(), ImunidadeEfeitoEspecialista.class);
+			if (imunidade.isPresent() && imunidade.get().efeitosImunizados().contains(codigoEfeito)) {
+				return imunidade.get().rotuloImunidade();
+			}
+		}
+		return "";
 	}
 }

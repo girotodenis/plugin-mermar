@@ -12,6 +12,7 @@ import com.dsg.nexusmod.mermar.dominio.ZonaMapa;
 import com.dsg.nexusmod.mermar.dominio.efeito.EfeitoReacaoTeste;
 import com.dsg.nexusmod.mermar.dominio.efeito.EfeitoRecompensaVitoriaGloria;
 import com.dsg.nexusmod.mermar.dominio.efeito.especialista.EfeitoCombateTripulacaoEspecialista;
+import com.dsg.nexusmod.mermar.dominio.efeito.especialista.EfeitoReacaoTesteEspecialista;
 
 /**
  * Resolve os rótulos exibidos no mapa: códigos de zona/porto viram o nome da
@@ -151,6 +152,13 @@ final class RotulosMapa {
 				}
 				return base + " — IGNORAR IMPACTO EM " + rotuloLocal(alvo);
 			}
+		}
+		if (EfeitoReacaoTesteEspecialista.ehOpcaoRepetirDado(limpo)) {
+			String rotulo = EfeitoReacaoTesteEspecialista.rotuloOpcaoRepetirDado(limpo);
+			int indice = EfeitoReacaoTesteEspecialista.indiceOpcaoRepetirDado(limpo);
+			String base = "REPETIR 1 DADO"
+					+ (rotulo.isBlank() ? "" : " (" + rotulo.toUpperCase(Locale.ROOT) + ")");
+			return base + (indice >= 0 ? " — DADO " + (indice + 1) : "");
 		}
 		if (limpo.startsWith(EfeitoCombateTripulacaoEspecialista.OPCAO_RERROLAR_LIDERANCA + "@")) {
 			int indice = indiceDadoEspecialista(limpo);

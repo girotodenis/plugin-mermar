@@ -86,6 +86,12 @@ class ContratosCapacidadeTest {
 				.capacidade(TipoEspecialista.MEDICO_DO_NAVIO, EfeitoPosBatalhaEspecialista.class).isPresent());
 		assertTrue(RegistroEspecialistas.PADRAO
 				.capacidade(TipoEspecialista.MEDICO_DO_NAVIO, ImunidadeEfeitoEspecialista.class).isPresent());
+		assertTrue(RegistroEspecialistas.PADRAO
+				.capacidade(TipoEspecialista.OBSERVADOR,
+						com.dsg.nexusmod.mermar.dominio.efeito.especialista.EfeitoReacaoTesteEspecialista.class)
+				.isPresent());
+		assertTrue(RegistroEspecialistas.PADRAO
+				.capacidade(TipoEspecialista.OBSERVADOR, ImunidadeEfeitoEspecialista.class).isPresent());
 	}
 
 	@Test

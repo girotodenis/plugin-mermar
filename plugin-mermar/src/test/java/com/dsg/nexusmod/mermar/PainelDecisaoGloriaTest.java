@@ -25,6 +25,7 @@ import com.dsg.nexusmod.mermar.apresentacao.ModeloPartida;
 import com.dsg.nexusmod.mermar.apresentacao.evento.EventoJogo;
 import com.dsg.nexusmod.mermar.dominio.LocalImpacto;
 import com.dsg.nexusmod.mermar.dominio.Partida;
+import com.dsg.nexusmod.mermar.dominio.efeito.especialista.EfeitoReacaoTesteEspecialista;
 import com.dsg.nexusmod.mermar.recursos.CatalogoXml;
 
 class PainelDecisaoGloriaTest {
@@ -391,6 +392,38 @@ class PainelDecisaoGloriaTest {
 		assertEquals(Partida.DECISAO_GLORIA_REACAO_RASTREIO + "1",
 				enviados.get(0).getString("decisaoId").orElse(""));
 		assertEquals("USAR", enviados.get(0).getString("opcao").orElse(""));
+		assertTrue(enviados.get(0).getArray("dados").isEmpty());
+	}
+
+	@Test
+	void decisaoDeObservadorExibeRepetirUmDadoPorEspecialistaEEnviaEscolha() {
+		List<EventoJogo> enviados = new ArrayList<>();
+		PainelDecisaoGloria painel = new PainelDecisaoGloria(CatalogoXml.carregar(), enviados::add, () -> { });
+		String descricao = "Observador: repetir 1 dado do teste de Rastrear (rolagem: 1, 1; 0 sucesso(s), "
+				+ "resultado FALHA). Escolha \"Repetir 1 dado (Observador)\" e o dado a repetir "
+				+ "(2 dado(s) no teste; 1 dado por teste); o teste existente é recalculado.";
+		String opcao0 = EfeitoReacaoTesteEspecialista.opcaoRepetirDado("Observador", 0);
+		String opcao1 = EfeitoReacaoTesteEspecialista.opcaoRepetirDado("Observador", 1);
+		painel.atualizar(decisaoComDescricao(Partida.DECISAO_ESPECIALISTA_REACAO_RASTREIO + "1", descricao,
+				List.of(opcao0, opcao1, Partida.OPCAO_NAO_USAR), List.of()));
+
+		assertEquals(Partida.DECISAO_ESPECIALISTA_REACAO_RASTREIO + "1", painel.decisaoId());
+		assertTrue(painel.descricao().contains("Observador"), painel.descricao());
+		assertTrue(painel.descricao().contains("1 dado por teste"), painel.descricao());
+		@SuppressWarnings("unchecked")
+		JComboBox<String> opcoes = (JComboBox<String>) combo(painel);
+		assertEquals("REPETIR 1 DADO (OBSERVADOR) — DADO 1", opcoes.getItemAt(0));
+		assertEquals("REPETIR 1 DADO (OBSERVADOR) — DADO 2", opcoes.getItemAt(1));
+		assertEquals("NÃO USAR", opcoes.getItemAt(2));
+		opcoes.setSelectedIndex(1);
+		assertTrue(botao(painel, "confirmarDecisaoGloria").isEnabled());
+		botao(painel, "confirmarDecisaoGloria").doClick();
+
+		assertEquals(1, enviados.size());
+		assertEquals(Partida.ACAO_RESOLVER_DECISAO, enviados.get(0).getString("acao").orElse(""));
+		assertEquals(Partida.DECISAO_ESPECIALISTA_REACAO_RASTREIO + "1",
+				enviados.get(0).getString("decisaoId").orElse(""));
+		assertEquals(opcao1, enviados.get(0).getString("opcao").orElse(""));
 		assertTrue(enviados.get(0).getArray("dados").isEmpty());
 	}
 

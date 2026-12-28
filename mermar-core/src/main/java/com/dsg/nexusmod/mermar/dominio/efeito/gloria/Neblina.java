@@ -6,6 +6,7 @@ import java.util.Set;
 
 import com.dsg.nexusmod.mermar.dominio.Combate;
 import com.dsg.nexusmod.mermar.dominio.ContextoUso;
+import com.dsg.nexusmod.mermar.dominio.EfeitoCarta;
 import com.dsg.nexusmod.mermar.dominio.Gloria;
 import com.dsg.nexusmod.mermar.dominio.RegraJogoException;
 import com.dsg.nexusmod.mermar.dominio.decisao.DadosEscolhaGloria;
@@ -13,6 +14,7 @@ import com.dsg.nexusmod.mermar.dominio.efeito.ContextoEfeitoGloria;
 import com.dsg.nexusmod.mermar.dominio.efeito.EfeitoAtaqueMercante;
 import com.dsg.nexusmod.mermar.dominio.efeito.EfeitoInicioCombate;
 import com.dsg.nexusmod.mermar.dominio.efeito.ResultadoEfeitoGloria;
+import com.dsg.nexusmod.mermar.dominio.efeito.especialista.ImunidadeEfeitoEspecialista;
 import com.dsg.nexusmod.mermar.dominio.json.ObjetoJson;
 
 /**
@@ -64,6 +66,10 @@ public enum Neblina implements EfeitoGloria, EfeitoInicioCombate, EfeitoAtaqueMe
 			Gloria gloria) {
 		ContextoUso uso = contexto.contextoUso();
 		if (uso == ContextoUso.COMBATE_NAVAL) {
+			String impedimento = impedimentoImunidade(contexto, jogadorId);
+			if (!impedimento.isEmpty()) {
+				throw contexto.rejeitar(jogadorId, sequencia, RegraJogoException.ALVO_INVALIDO, impedimento);
+			}
 			List<String> opcoes = new ArrayList<>();
 			for (Combate.Acao acao : Combate.Acao.values()) {
 				opcoes.add(acao.name());
@@ -94,11 +100,33 @@ public enum Neblina implements EfeitoGloria, EfeitoInicioCombate, EfeitoAtaqueMe
 	@Override
 	public String aplicarEscolha(ContextoEfeitoGloria contexto, String jogadorId, Gloria gloria, String opcao,
 			DadosEscolhaGloria dados) {
+		String impedimento = impedimentoImunidade(contexto, jogadorId);
+		if (!impedimento.isEmpty()) {
+			throw new RegraJogoException(RegraJogoException.ALVO_INVALIDO, impedimento);
+		}
 		Combate.Acao acao = Combate.Acao.interpretar(opcao).orElseThrow(() -> new RegraJogoException(
 				RegraJogoException.DECISAO_INVALIDA, "Ação de combate inválida para Neblina: " + opcao));
 		String nome = nomeCarta(gloria);
 		contexto.registrarProtecaoInicioCombate(jogadorId, nome, acao.name(), bloqueiaArmasLongoAlcance());
 		return protecaoAtivaDetalhe(nome, acao);
+	}
+
+	/**
+	 * Motivo legível de bloqueio quando o oponente do combatente é imune a
+	 * Neblina (ex.: Observador). Fora de combate contra jogador, retorna vazio.
+	 */
+	private static String impedimentoImunidade(ContextoEfeitoGloria contexto, String jogadorId) {
+		String oponente = contexto.oponenteCombate(jogadorId);
+		if (oponente == null || !contexto.jogadores().contains(oponente)) {
+			return "";
+		}
+		if (!ImunidadeEfeitoEspecialista.jogadorImuneA(contexto.especialistasDe(oponente), EfeitoCarta.NEBLINA)) {
+			return "";
+		}
+		String rotulo = ImunidadeEfeitoEspecialista.rotuloImunidadeJogador(contexto.especialistasDe(oponente),
+				EfeitoCarta.NEBLINA);
+		return "Neblina bloqueada: " + oponente + " é imune a Neblina"
+				+ (rotulo.isBlank() ? "" : " (" + rotulo + ")");
 	}
 
 	private static String descricaoEscolha(Gloria gloria) {

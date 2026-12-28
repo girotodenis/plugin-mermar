@@ -143,6 +143,7 @@ final class AjudaContextual {
 			• Desatracar: estando atracado, sai para o mar da mesma zona e custa 1 ação. Para ir a outra zona, primeiro Desatraque e depois use Mover.
 			• Rastrear: só no mar e custa 1 ação; escolha outro jogador no mar da zona, um NPC da zona ou a ficha de mercador presente. O resultado depende do teste de Rastrear; cada alvo só pode ser rastreado uma vez por turno. Sucesso contra mercador abre o ataque mercante.
 			• Exploração hábil: depois de falhar em um teste de Rastrear, a carta permite considerar que a rolagem teve 1 sucesso, consumindo a carta e seguindo o encontro; recusar mantém a carta e a falha.
+			• Observador: ao Rastrear, o portador pode repetir 1 dado do teste (1 dado por teste), oferecido antes de Exploração hábil; é imune a Neblina e Escolta de qualquer origem, com o efeito bloqueado por inteiro.
 			• Grande escapada: ao ser encontrado por um Rastrear (de jogador ou NPC hostil), a carta permite fugir antes do combate; no ataque mercante, descarta as cartas compradas e encerra o ataque.
 			• Suborno no mar: antes de combater um NPC hostil (encontro por movimento, início de turno ou Rastrear), a carta permite pagar 5 ouros para evitar a batalha; confirmar descarta a carta e cancela o combate sem recompensa nem glória extra, com o NPC permanecendo na zona; recusar mantém a carta e o combate ocorre.
 			• Ele foi por ali: ao encontrar um NPC (encontro por movimento, início de turno ou Rastrear), a carta permite evitar a batalha e, opcionalmente, mover esse NPC a uma zona marítima adjacente escolhida; confirmar descarta a carta, e recusar mantém a carta e o combate ocorre.
@@ -330,6 +331,7 @@ final class AjudaContextual {
 			return """
 					• Início do combate naval: cartas como Neblina oferecem escolher a ação de combate que você quer proteger na primeira rodada.
 					• Enquanto a proteção estiver ativa, armas de longo alcance contra você são bloqueadas; a carta é consumida ao confirmar a ação.
+					• Se o oponente for imune à carta (ex.: Observador é imune a Neblina e Escolta), a carta não é oferecida e o bloqueio é registrado com motivo legível.
 					• A tela dedicada de combate mostra a proteção ativa no cabeçalho e no registro do combate.""";
 		}
 		if (id.startsWith("COMBATE_REACAO_IMPACTO_")) {
@@ -373,6 +375,7 @@ final class AjudaContextual {
 			return """
 					• Escolta: no início do combate contra outro jogador, o navio naval presente na sua zona luta no lugar do jogador (com os valores do navio naval; o jogador não sofre dano); contra NPC pirata, evita a batalha e o encontro é cancelado.
 					• Requisitos: pagar 5 ouros, não possuir recompensas e ter um navio naval na mesma zona do jogador. Quando indisponível, a opção da carta aparece desabilitada com o motivo.
+					• Se o oponente for imune a Escolta (ex.: Observador), a carta é bloqueada por inteiro e a opção aparece indisponível com o motivo legível.
 					• Confirmar debita 5 ouros, consome a carta e registra o resultado; recusar mantém a carta na mão e o combate segue normalmente.""";
 		}
 		if (id.startsWith("COMBATE_AJUSTE_SUCESSOS_")) {
@@ -452,6 +455,12 @@ final class AjudaContextual {
 					• Vítima de influência: quando outro jogador derrota um navio naval NPC ou conclui um ataque mercante com sucesso, o dono da carta pode atribuir +1 nível de recompensa ao vencedor na nação da embarcação derrotada.
 					• O diálogo mostra o vencedor, a origem do gatilho, a nação e o nível resultante da recompensa; confirme a atribuição para consumir a carta ou recuse para manter a carta.
 					• Confirmar consome a carta e registra o evento público, a resolução e a mensagem privada; o limite de 5 níveis por nação é respeitado e não há oferta se o dono da carta for o vencedor.""";
+		}
+		if (id.startsWith(com.dsg.nexusmod.mermar.dominio.Partida.DECISAO_ESPECIALISTA_REACAO_RASTREIO)) {
+			return """
+					• Observador: depois do teste de Rastrear, o dono do especialista pode repetir 1 dado do teste (1 dado por teste, sem limite por turno).
+					• A decisão mostra a rolagem atual e os dados disponíveis; escolher \"Repetir 1 dado (Observador)\" rola novamente apenas 1 dado e recalcula o sucesso do teste existente.
+					• A oferta ocorre antes de Exploração hábil, que converte o resultado final; recusar mantém o resultado original e não consome carta nem ação adicional.""";
 		}
 		if (id.startsWith(com.dsg.nexusmod.mermar.dominio.Partida.DECISAO_GLORIA_REACAO_RASTREIO)) {
 			return """
@@ -687,6 +696,7 @@ final class AjudaContextual {
 				• Após causar impactos de canhão, Recarga rápida oferece rolar 1 dado por impacto recém-causado (até 5 dados); cada sucesso gera um novo impacto no oponente com nova localização (rolada ou escolhida pelo alvo), sem dano direto no casco.
 				• Os impactos gerados pela Recarga rápida não encadeiam nova recarga; o impacto de Canhões giratórios antes do combate de tripulação também dispara a recarga, e a carta é descartada ao confirmar.
 				• Mestre atirador cancela 1 impacto nos próprios canhões uma vez por batalha (inclusive ataque mercante) e é imune a Rerrolar canhão e Tiro frouxo; o uso é restaurado em uma nova batalha.
+				• Observador: o portador é imune a Neblina e Escolta de qualquer origem; Neblina e Escolta contra ele são bloqueadas por inteiro com motivo legível.
 				• Capitão atirador: ao acertar com canhões (ATIRAR e Armas de longo alcance) ou com Puas, o dono pode repetir 1 dado de localização de impacto por acerto (1 por disparo que causa impacto(s)), não por impacto nem por batalha; a nova localização substitui a sorteada e, se o novo dado der sucesso/caveira, o alvo escolhe o local. Impactos da Recarga rápida e de Canhões giratórios não geram repetição.
 				• Médico do navio: ao fim da batalha (inclusive ataque mercante e combate de tripulação), testa Liderança e recupera 1 tripulação por sucesso, limitado à tripulação máxima do navio; é imune à Praga (não sofre o impacto nem o bloqueio de porto).
 				• Salve o que puder: após vencer a batalha naval, oferece reparar até 3 pontos de dano distribuídos entre casco, carga, mastros, canhões e tripulação; recusar mantém a carta e confirmar o reparo consome a carta.
@@ -830,6 +840,7 @@ final class AjudaContextual {
 			• Faça um teste da perícia Rastrear do seu Capitão. Se bem-sucedido, você encontra a embarcação que tentava rastrear e inicia uma batalha; contra um mercador, abre o Ataque Mercante.
 			• Se o teste de Rastrear falhar contra um mercador, uma tela de feedback mostra a perícia testada, os dados rolados e a falha; clique em Prosseguir para continuar.
 			• Exploração hábil: depois de falhar em um teste de Rastrear, a carta permite considerar que a rolagem teve 1 sucesso, consumindo a carta e seguindo o encontro; recusar mantém a carta e a falha.
+			• Observador: ao Rastrear, o portador pode repetir 1 dado do teste (1 dado por teste), oferecido antes de Exploração hábil; o teste existente é recalculado e a escolha é privada do dono do especialista.
 			• Grande escapada: ao ser encontrado por um Rastrear (de jogador ou NPC hostil), a carta permite fugir antes do combate; no ataque mercante, descarta as cartas compradas e encerra o ataque.
 			• Suborno no mar: antes de combater um NPC hostil (encontro por movimento, início de turno ou Rastrear), a carta permite pagar 5 ouros para evitar a batalha; o NPC permanece na zona e a carta é descartada. O ataque mercante não é NPC e não dispara a oferta.
 			• Ele foi por ali: ao encontrar um NPC (encontro por movimento, início de turno ou Rastrear), a carta permite evitar a batalha e, opcionalmente, mover esse NPC a uma zona marítima adjacente escolhida; confirmar descarta a carta e recusar mantém a carta e o combate.

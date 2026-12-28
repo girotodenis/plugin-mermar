@@ -153,6 +153,20 @@ class CartasCatalogoPanelTest {
 	}
 
 	@Test
+	void cartoesDeObservadorTrazemEspecialistaETextoDoEfeito() {
+		CartasCatalogoPanel painel = new CartasCatalogoPanel(CatalogoXml.carregar(), TipoCarta.GLORIA);
+		for (String cartaId : List.of("CARTA-GLORIA-67", "CARTA-GLORIA-68")) {
+			CartasCatalogo.Dados observador = painel.dado(cartaId);
+			assertEquals("Observador", valor(observador.atributos(), "Especialista"), cartaId);
+			assertTrue(observador.texto().contains("Observador"), cartaId);
+		}
+		CartasCatalogo.Dados copia = painel.dado("CARTA-GLORIA-67");
+		assertTrue(copia.texto().contains("Rastrear"), copia.texto());
+		assertTrue(copia.texto().contains("Neblina"), copia.texto());
+		assertTrue(copia.texto().contains("Escolta"), copia.texto());
+	}
+
+	@Test
 	void cartaoDeMissaoTrazLocalConclusaoPericiaRecompensa() {
 		CartasCatalogoPanel painel = new CartasCatalogoPanel(CatalogoXml.carregar(), TipoCarta.MISSAO);
 		CartasCatalogo.Dados missao = painel.dado("CARTA-MISSAO-01");

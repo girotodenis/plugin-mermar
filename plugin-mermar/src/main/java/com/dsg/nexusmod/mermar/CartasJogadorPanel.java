@@ -2602,6 +2602,9 @@ final class CartasJogadorPanel extends JPanel {
 		if ("MEDICO_DO_NAVIO".equals(chave)) {
 			return "Médico do navio";
 		}
+		if ("OBSERVADOR".equals(chave)) {
+			return "Observador";
+		}
 		return CartasCatalogo.humanizarCodigo(chave);
 	}
 }

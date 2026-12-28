@@ -16,6 +16,7 @@ import com.dsg.nexusmod.mermar.dominio.Nacao;
 import com.dsg.nexusmod.mermar.dominio.Rodada;
 import com.dsg.nexusmod.mermar.dominio.Rumor;
 import com.dsg.nexusmod.mermar.dominio.TestePericia;
+import com.dsg.nexusmod.mermar.dominio.TipoEspecialista;
 import com.dsg.nexusmod.mermar.dominio.efeito.EfeitoEscoltaGloria;
 import com.dsg.nexusmod.mermar.dominio.efeito.EfeitoPosBatalha;
 import com.dsg.nexusmod.mermar.dominio.efeito.EfeitoRecompensaVitoriaGloria;
@@ -66,6 +67,7 @@ public sealed interface ContinuacaoDecisao
 		ContinuacaoDecisao.ContinuacaoGloriaEscolhaNpc,
 		ContinuacaoDecisao.ContinuacaoGloriaVitimaInfluencia,
 		ContinuacaoDecisao.ContinuacaoGloriaReacaoRastreio,
+		ContinuacaoDecisao.ContinuacaoEspecialistaReacaoRastreio,
 		ContinuacaoDecisao.ContinuacaoGloriaFugaRastreio,
 		ContinuacaoDecisao.ContinuacaoGloriaFugaNpc,
 		ContinuacaoDecisao.ContinuacaoGloriaSubornoNpc,
@@ -191,6 +193,23 @@ public sealed interface ContinuacaoDecisao
 			Objects.requireNonNull(cartaId, "carta é obrigatória");
 			Objects.requireNonNull(gloria, "glória é obrigatória");
 			Objects.requireNonNull(testeOriginal, "teste é obrigatório");
+		}
+	}
+
+	/**
+	 * Continua a oferta de reação de especialista a um teste de Rastrear (ex.:
+	 * Observador repetindo 1 dado): recusar mantém o resultado do teste;
+	 * escolher um dado o repete sobre o teste existente, recalcula o sucesso e
+	 * segue o fluxo de Rastrear (antes de Exploração hábil).
+	 */
+	record ContinuacaoEspecialistaReacaoRastreio(String jogadorId, String alvo, String alvoValidadoTipo,
+			String alvoValidadoIdentificador, TestePericia testeOriginal, TipoEspecialista tipoEspecialista)
+			implements ContinuacaoDecisao {
+
+		public ContinuacaoEspecialistaReacaoRastreio {
+			Objects.requireNonNull(jogadorId, "jogador é obrigatório");
+			Objects.requireNonNull(testeOriginal, "teste é obrigatório");
+			Objects.requireNonNull(tipoEspecialista, "especialista é obrigatório");
 		}
 	}
 

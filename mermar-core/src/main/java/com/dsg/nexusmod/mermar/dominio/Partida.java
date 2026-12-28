@@ -196,6 +196,8 @@ public final class Partida {
 
 	/** Decisão reativa de carta de glória após falha em teste de Rastrear (ex.: Exploração hábil). */
 	public static final String DECISAO_GLORIA_REACAO_RASTREIO = "GLORIA_REATIVA_RASTREIO_";
+	/** Decisão reativa de especialista a um teste de Rastrear (ex.: Observador). */
+	public static final String DECISAO_ESPECIALISTA_REACAO_RASTREIO = "ESPECIALISTA_REATIVA_RASTREIO_";
 	/** Decisão reativa de carta de glória para fugir antes do combate ao ser encontrado por Rastrear. */
 	public static final String DECISAO_GLORIA_FUGA_ENCONTRO = "GLORIA_FUGA_ENCONTRO_";
 	/** Prefixo da decisão de oferta do Suborno no mar antes do combate contra NPC hostil. */
@@ -2054,6 +2056,10 @@ public final class Partida {
 	private record ReacaoRastreio(Carta carta, Gloria gloria, EfeitoReacaoTeste estrategia) {
 	}
 
+	private record ReacaoEspecialistaRastreio(Especialista especialista,
+			EfeitoReacaoTesteEspecialista estrategia) {
+	}
+
 	private record FugaEncontro(Carta carta, Gloria gloria, EfeitoFugaEncontro estrategia) {
 	}
 
@@ -2273,6 +2279,22 @@ public final class Partida {
 		turnoAtual.consumirAcao();
 		turnoAtual.registrarAlvoRastreado(alvo);
 		turnoAtual.registrarAlvoRastreado(chaveAlvo);
+		ReacaoEspecialistaRastreio reacaoEspecialista = localizarReacaoEspecialistaRastreio(jogadorId, teste, null);
+		if (reacaoEspecialista != null) {
+			abrirDecisaoEspecialistaReacaoRastreio(jogadorId, alvo, alvoValidado, teste, reacaoEspecialista);
+			String detalhe = detalheTesteRastreio(alvo, teste);
+			ObjetoJson extra = extraBaseRastreio(alvo, alvoValidado, teste)
+					.put("escolhaPendente", true)
+					.put("reacaoEspecialista", reacaoEspecialista.especialista().tipo().name())
+					.put("nomeEspecialista", reacaoEspecialista.estrategia().rotuloReacao())
+					.build();
+			return new ResultadoAcao(detalhe, extra, false);
+		}
+		return continuarFluxoAposTesteRastreio(jogadorId, alvo, alvoValidado, teste);
+	}
+
+	private ResultadoAcao continuarFluxoAposTesteRastreio(String jogadorId, String alvo, AlvoRastreio alvoValidado,
+			TestePericia teste) {
 		Optional<HabilidadeCapitao> habilidade = habilidadeRepetirSucessosRastrear(jogadorId, alvoValidado, teste);
 		if (habilidade.isPresent()) {
 			String detalhe = detalheTesteRastreio(alvo, teste);
@@ -2980,6 +3002,15 @@ public final class Partida {
 		}
 		if (EfeitoCarta.RERROLAR_COMBATE_DE_TRIPULACAO.equals(codigo)) {
 			return "Rerrolar combate de tripulação";
+		}
+		if (EfeitoCarta.NEBLINA.equals(codigo)) {
+			return "Neblina";
+		}
+		if (EfeitoCarta.ESCOLTA.equals(codigo)) {
+			return "Escolta";
+		}
+		if (EfeitoCarta.PRAGA.equals(codigo)) {
+			return "Praga";
 		}
 		return codigo == null ? "" : codigo;
 	}
@@ -7594,6 +7625,111 @@ public final class Partida {
 	}
 
 	/**
+	 * Procura entre os especialistas do jogador a primeira capacidade de reação
+	 * ao teste de perícia informado (ex.: Observador em Rastrear). O tipo
+	 * opcional restringe a procura ao especialista que abriu a decisão.
+	 */
+	private ReacaoEspecialistaRastreio localizarReacaoEspecialistaRastreio(String jogadorId,
+			TestePericia teste, TipoEspecialista tipoFiltro) {
+		if (preparacao == null || teste == null || !jogadores.contains(jogadorId)
+				|| teste.quantidadeDados() <= 0) {
+			return null;
+		}
+		for (Especialista especialista : especialistasDe(jogadorId)) {
+			if (!especialista.efeitoProvisorioAplicavel()) {
+				continue;
+			}
+			if (tipoFiltro != null && especialista.tipo() != tipoFiltro) {
+				continue;
+			}
+			Optional<EfeitoReacaoTesteEspecialista> capacidade = RegistroEspecialistas.PADRAO
+					.capacidade(especialista.tipo(), EfeitoReacaoTesteEspecialista.class);
+			if (capacidade.isEmpty() || !capacidade.get().periciasReagidas().contains(teste.pericia())) {
+				continue;
+			}
+			if (capacidade.get().dadosRepetidos(contextoEspecialista, jogadorId, especialista) > 0) {
+				return new ReacaoEspecialistaRastreio(especialista, capacidade.get());
+			}
+		}
+		return null;
+	}
+
+	private void abrirDecisaoEspecialistaReacaoRastreio(String jogadorId, String alvo,
+			AlvoRastreio alvoValidado, TestePericia teste, ReacaoEspecialistaRastreio reacao) {
+		String idDecisao = DECISAO_ESPECIALISTA_REACAO_RASTREIO + (proximoIdDecisao++);
+		List<String> opcoes = new ArrayList<>();
+		for (int i = 0; i < teste.quantidadeDados(); i++) {
+			opcoes.add(EfeitoReacaoTesteEspecialista.opcaoRepetirDado(reacao.estrategia().rotuloReacao(), i));
+		}
+		opcoes.add(EfeitoReacaoTesteEspecialista.OPCAO_NAO_USAR);
+		String descricao = reacao.estrategia().descricaoOferta(teste);
+		abrirDecisaoTipada(idDecisao, jogadorId, descricao, opcoes, List.of(),
+				new ContinuacaoDecisao.ContinuacaoEspecialistaReacaoRastreio(jogadorId, alvo,
+						alvoValidado == null ? null : alvoValidado.tipo().name(),
+						alvoValidado == null ? null : alvoValidado.identificador(), teste,
+						reacao.especialista().tipo()),
+				ValidadorDecisao.EXIGIR_OPCAO, AposResolver.AVANCAR_TURNO_SE_SEM_ACOES);
+	}
+
+	private void executarEspecialistaReacaoRastreio(
+			ContinuacaoDecisao.ContinuacaoEspecialistaReacaoRastreio escolha, String opcao) {
+		String jogadorId = escolha.jogadorId();
+		TestePericia original = escolha.testeOriginal();
+		AlvoRastreio alvoValidado = alvoRastreioDe(escolha.alvoValidadoTipo(),
+				escolha.alvoValidadoIdentificador());
+		ReacaoEspecialistaRastreio atual = localizarReacaoEspecialistaRastreio(jogadorId, original,
+				escolha.tipoEspecialista());
+		if (atual == null) {
+			throw new RegraJogoException(RegraJogoException.DECISAO_INVALIDA,
+					"Especialista " + nomeTipoEspecialista(escolha.tipoEspecialista())
+							+ " não está mais disponível para reagir ao teste de Rastrear");
+		}
+		String rotulo = atual.estrategia().rotuloReacao();
+		String opcaoNormalizada = opcao == null ? "" : opcao.trim();
+		if (opcaoNormalizada.isEmpty()
+				|| EfeitoReacaoTesteEspecialista.OPCAO_NAO_USAR.equals(opcaoNormalizada)) {
+			registrarMensagemPrivada(jogadorId, rotulo
+					+ ": oferta recusada; resultado do teste de Rastrear mantido");
+			continuarFluxoAposTesteRastreio(jogadorId, escolha.alvo(), alvoValidado, original);
+			return;
+		}
+		if (!EfeitoReacaoTesteEspecialista.ehOpcaoRepetirDado(opcaoNormalizada)) {
+			throw new RegraJogoException(RegraJogoException.DECISAO_INVALIDA,
+					"Opção inválida para " + rotulo + ": " + opcaoNormalizada);
+		}
+		int indice = EfeitoReacaoTesteEspecialista.indiceOpcaoRepetirDado(opcaoNormalizada);
+		if (indice < 0 || indice >= original.quantidadeDados()) {
+			throw new RegraJogoException(RegraJogoException.DECISAO_INVALIDA,
+					"Índice de dado inválido para repetição de " + rotulo + ": " + indice);
+		}
+		TestePericia repetido = ArmasEspeciais.repetirDados(original, List.of(indice), dado);
+		substituirTestePericia(original, repetido);
+		String detalhe = atual.estrategia().detalheReacao(original, repetido, indice);
+		registrarEventoPublico(jogadorId, "ESPECIALISTA", detalhe);
+		registrarEventoPublico(jogadorId, ACAO_RASTREAR, detalheTesteRastreio(escolha.alvo(), repetido));
+		registrarMensagemPrivada(jogadorId, detalhe);
+		versao++;
+		continuarFluxoAposTesteRastreio(jogadorId, escolha.alvo(), alvoValidado, repetido);
+	}
+
+	private static String nomeTipoEspecialista(TipoEspecialista tipo) {
+		if (tipo == null) {
+			return "Especialista";
+		}
+		return switch (tipo) {
+			case OBSERVADOR -> "Observador";
+			case MESTRE_ATIRADOR -> "Mestre atirador";
+			case MESTRE_DAS_ARMAS -> "Mestre das armas";
+			case MESTRE_EM_VELEJAR -> "Mestre em velejar";
+			case MESTRE_CARPINTEIRO -> "Mestre carpinteiro";
+			case MEDICO_DO_NAVIO -> "Médico do navio";
+			case COMISSARIO_DE_BORDO -> "Comissário de bordo";
+			case CAPITAO_ATIRADOR -> "Capitão atirador";
+			case DONALDO_DOZE_BOLSOS -> "Donaldo Doze Bolsos";
+		};
+	}
+
+	/**
 	 * Procura na mão do jogador a primeira carta cujo efeito declara reação a
 	 * testes de Rastrear. A ordem da mão é preservada para tornar a oferta
 	 * determinística; apenas uma reação é oferecida por teste.
@@ -9032,6 +9168,8 @@ public final class Partida {
 				executarGloriaVitimaInfluencia(escolha, opcao);
 			case ContinuacaoDecisao.ContinuacaoGloriaReacaoRastreio escolha ->
 				executarGloriaReacaoRastreio(escolha, opcao);
+			case ContinuacaoDecisao.ContinuacaoEspecialistaReacaoRastreio escolha ->
+				executarEspecialistaReacaoRastreio(escolha, opcao);
 			case ContinuacaoDecisao.ContinuacaoGloriaFugaRastreio escolha ->
 				executarGloriaFugaRastreio(escolha, opcao);
 			case ContinuacaoDecisao.ContinuacaoGloriaFugaNpc escolha ->
@@ -12118,6 +12256,12 @@ public final class Partida {
 			}
 			ContextoEfeitoPartida contexto = new ContextoEfeitoPartida(this);
 			String motivo = estrategia.motivoIndisponivel(contexto, participante, gloriaEscolta);
+			if (jogadores.contains(oponente) && jogadorImuneAEfeito(oponente, EfeitoCarta.ESCOLTA)) {
+				String rotuloImune = rotuloEspecialistaImune(oponente, EfeitoCarta.ESCOLTA);
+				registrarMensagemPrivada(oponente, "Imune por "
+						+ (rotuloImune.isBlank() ? "especialista" : rotuloImune)
+						+ ": Escolta de " + participante + " bloqueada");
+			}
 			List<EfeitoEscoltaGloria.Navio> navios = estrategia.naviosPresentes(contexto, participante);
 			List<String> opcoes = new ArrayList<>();
 			opcoes.add(EfeitoEscoltaGloria.OPCAO_NAO_USAR);
@@ -12244,6 +12388,19 @@ public final class Partida {
 								ContextoUso.COMBATE_NAVAL)) {
 					continue;
 				}
+				String oponente = combate.oponenteDe(participante);
+				if (jogadores.contains(oponente)
+						&& jogadorImuneAEfeito(oponente, gloria.efeitoCodigo())) {
+					String nomeBloqueado = nomeCartaGloria(gloria);
+					String rotuloImune = rotuloEspecialistaImune(oponente, gloria.efeitoCodigo());
+					registrarMensagemPrivada(participante, nomeBloqueado + ": bloqueada — " + oponente
+							+ " é imune a " + nomeBloqueado
+							+ (rotuloImune.isBlank() ? "" : " (" + rotuloImune + ")"));
+					registrarMensagemPrivada(oponente, "Imune por "
+							+ (rotuloImune.isBlank() ? "especialista" : rotuloImune)
+							+ ": " + nomeBloqueado + " de " + participante + " bloqueada");
+					continue;
+				}
 				List<String> opcoes = new ArrayList<>();
 				for (Combate.Acao acao : Combate.Acao.values()) {
 					opcoes.add(acao.name());
@@ -12270,6 +12427,15 @@ public final class Partida {
 			ContinuacaoDecisao.ContinuacaoCombateInicioGloria escolha, String opcao) {
 		String jogadorId = escolha.jogadorId();
 		if (!OPCAO_NAO_USAR.equals(opcao)) {
+			String oponente = combateNaval() == null ? null : combateNaval().oponenteDe(jogadorId);
+			if (oponente != null && jogadores.contains(oponente)
+					&& jogadorImuneAEfeito(oponente, escolha.codigoEfeito())) {
+				String rotuloImune = rotuloEspecialistaImune(oponente, escolha.codigoEfeito());
+				throw new RegraJogoException(RegraJogoException.DECISAO_INVALIDA,
+						escolha.nomeCarta() + " bloqueada: " + oponente + " é imune a "
+								+ escolha.nomeCarta()
+								+ (rotuloImune.isBlank() ? "" : " (" + rotuloImune + ")"));
+			}
 			Carta carta = preparacao.cartasGloria(jogadorId).stream()
 					.filter(candidata -> candidata.id().equals(escolha.cartaId()))
 					.findFirst().orElseThrow(() -> ErroDominio.de(CodigoErro.CARTA_NAO_POSSIDA,

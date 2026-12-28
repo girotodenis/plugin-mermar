@@ -401,6 +401,33 @@ class AjudaContextualTest {
 	}
 
 	@Test
+	void decisaoDeObservadorExplicaRepeticaoDeDadoNoRastrearEImunidades() {
+		AjudaContextual.Contexto decisao = new AjudaContextual.Contexto(false, false, false,
+				AjudaContextual.Tela.TABULEIRO, null, true,
+				com.dsg.nexusmod.mermar.dominio.Partida.DECISAO_ESPECIALISTA_REACAO_RASTREIO + "1",
+				"Observador: repetir 1 dado do teste de Rastrear?", false, "", true, true, 2,
+				AjudaContextual.EstadoPorto.mar("Z01"), "J1");
+		AjudaContextual.Conteudo conteudo = AjudaContextual.para(decisao);
+		assertTrue(conteudo.regra().contains("Observador"), conteudo.regra());
+		assertTrue(conteudo.regra().contains("1 dado por teste"), conteudo.regra());
+		assertTrue(conteudo.regra().contains("Rastrear"), conteudo.regra());
+		assertTrue(conteudo.regra().contains("Exploração hábil"), conteudo.regra());
+		assertTrue(conteudo.regra().contains("recusar"), conteudo.regra());
+
+		AjudaContextual.Conteudo combate = AjudaContextual.para(contexto(AjudaContextual.Tela.COMBATE,
+				AjudaContextual.EstadoPreparacao.nenhuma(), AjudaContextual.EstadoPorto.mar("Z01")));
+		assertTrue(combate.regra().contains("Observador"), combate.regra());
+		assertTrue(combate.regra().contains("Neblina e Escolta"), combate.regra());
+
+		AjudaContextual.Conteudo rastrear = AjudaContextual.paraFocoMenu(
+				new AjudaContextual.FocoMenu(AjudaContextual.TopicoMenu.RASTREAR, "RASTREAR", "", true),
+				contexto(AjudaContextual.Tela.TABULEIRO, AjudaContextual.EstadoPreparacao.nenhuma(),
+						AjudaContextual.EstadoPorto.mar("Z01")));
+		assertTrue(rastrear.regra().contains("Observador"), rastrear.regra());
+		assertTrue(rastrear.regra().contains("1 dado por teste"), rastrear.regra());
+	}
+
+	@Test
 	void decisaoReativaDeGloriaExplicaDialogoERecusa() {
 		AjudaContextual.Contexto c = new AjudaContextual.Contexto(false, false, false,
 				AjudaContextual.Tela.TABULEIRO, null, true, "GLORIA_REATIVA_3",
