@@ -11,7 +11,7 @@
 | Prioridade | **P2** |
 | Janelas de uso | `FORA_COMBATE` |
 | Cartas gêmeas (mesmo plano) | [CARTA-GLORIA-56](./carta-gloria-56-comissario-adrien-van-obdam.md) |
-| Pendências de catálogo | `negacao-duvidosa,bonus-por-venda-ou-carga,imunidade-malandragem` |
+| Pendências de catálogo | `negacao-duvidosa,bonus-por-venda-ou-carga,imunidade-malandragem` — ✅ resolvidas em 2026-12-27: os **+2 ouros são por venda** e o Comissário é **imune a todas as cartas de glória que afetam negativamente carga ou ouro** (ver D-46) |
 
 ## Texto da carta e lacuna atual
 - **Texto do catálogo:** Comissário: Luis Moreno — comissário de bordo: recebe 2 ouros extras ao vender mercadorias.

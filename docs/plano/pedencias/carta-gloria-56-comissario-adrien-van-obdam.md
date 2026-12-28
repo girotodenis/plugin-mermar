@@ -11,7 +11,7 @@
 | Prioridade | **P2** |
 | Janelas de uso | `FORA_COMBATE` |
 | Cartas gêmeas (mesmo plano) | [CARTA-GLORIA-55](./carta-gloria-55-comissario-luis-moreno.md) |
-| Pendências de catálogo | `negacao-duvidosa,bonus-por-venda-ou-carga,imunidade-malandragem`; `identidade-adrien-van-obdam` — ✅ resolvida em 2026-12-27: dois especialistas distintos com o mesmo nome (ver D-19) |
+| Pendências de catálogo | `negacao-duvidosa,bonus-por-venda-ou-carga,imunidade-malandragem` — ✅ resolvidas em 2026-12-27: os **+2 ouros são por venda** e o Comissário é **imune a todas as cartas de glória que afetam negativamente carga ou ouro** (ver D-46); `identidade-adrien-van-obdam` — ✅ resolvida em 2026-12-27: dois especialistas distintos com o mesmo nome (ver D-19) |
 
 ## Texto da carta e lacuna atual
 - **Texto do catálogo:** Comissário: Adrien van Obdam — comissário de bordo: recebe 2 ouros extras ao vender mercadorias; nome também aparece no médico G57.

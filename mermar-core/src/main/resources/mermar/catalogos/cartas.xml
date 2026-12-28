@@ -829,7 +829,7 @@
 			<efeito-resolvido>false</efeito-resolvido>
 			<detalhes placeholder="false" local="P11" especialista="COMISSARIO_DE_BORDO" efeito="COMISSARIO_DE_BORDO" efeito-confirmado="true" janelas="FORA_COMBATE">
 				<meta nome="personagem" valor="Luis Moreno" />
-				<meta nome="confirmacao-pendente" valor="negacao-duvidosa,bonus-por-venda-ou-carga,imunidade-malandragem" />
+				<meta nome="confirmacao-resolvida" valor="bonus-por-venda-ou-carga=por_venda;imunidade=cartas_que_afetam_carga_ou_ouro" />
 			</detalhes>
 		</item>
 		<item id="CARTA-GLORIA-56" data-placeholder="false" fonte="gloria.md (transcrição provisória; conferência e direitos pendentes)">
@@ -838,8 +838,7 @@
 			<efeito-resolvido>false</efeito-resolvido>
 			<detalhes placeholder="false" local="P13" especialista="COMISSARIO_DE_BORDO" efeito="COMISSARIO_DE_BORDO" efeito-confirmado="true" janelas="FORA_COMBATE">
 				<meta nome="personagem" valor="Adrien van Obdam" />
-				<meta nome="confirmacao-pendente" valor="negacao-duvidosa,bonus-por-venda-ou-carga,imunidade-malandragem" />
-				<meta nome="confirmacao-resolvida" valor="identidade-adrien-van-obdam=distintos" />
+				<meta nome="confirmacao-resolvida" valor="identidade-adrien-van-obdam=distintos;bonus-por-venda-ou-carga=por_venda;imunidade=cartas_que_afetam_carga_ou_ouro" />
 			</detalhes>
 		</item>
 		<item id="CARTA-GLORIA-57" data-placeholder="false" fonte="gloria.md (transcrição provisória; conferência e direitos pendentes)">

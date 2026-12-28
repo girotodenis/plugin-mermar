@@ -117,9 +117,17 @@ class CatalogoSessao04Test {
 				"identidade resolvida: dois especialistas distintos com o mesmo nome");
 		assertTrue(adrienMedico.detalhes().metadado("confirmacao-resolvida").contains("identidade-adrien-van-obdam=distintos"),
 				"identidade resolvida: dois especialistas distintos com o mesmo nome");
-		assertFalse(adrienComissario.detalhes().metadado("confirmacao-pendente").contains("identidade-adrien-van-obdam"));
+		assertNull(adrienComissario.detalhes().metadado("confirmacao-pendente"),
+				"pendências do comissário resolvidas e removidas do catálogo");
 		assertNull(adrienMedico.detalhes().metadado("confirmacao-pendente"),
 				"pendência de identidade resolvida e removida do catálogo");
+		for (Carta comissario : List.of(luisMoreno, adrienComissario)) {
+			String resolvida = comissario.detalhes().metadado("confirmacao-resolvida");
+			assertTrue(resolvida.contains("bonus-por-venda-ou-carga=por_venda"),
+					"bônus de +2 ouros por venda: " + comissario.id());
+			assertTrue(resolvida.contains("imunidade=cartas_que_afetam_carga_ou_ouro"),
+					"imunidade às cartas de glória que afetam carga ou ouro: " + comissario.id());
+		}
 
 		Carta andrewCobb = carta(catalogo, TipoCarta.GLORIA, "CARTA-GLORIA-63");
 		assertEquals(TipoEspecialista.MESTRE_CARPINTEIRO, andrewCobb.detalhes().especialista());
