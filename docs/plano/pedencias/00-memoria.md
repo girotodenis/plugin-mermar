@@ -17,11 +17,11 @@ Regras:
 
 - **Etapa atual:** Onda 2 em andamento (T05–T13 concluídas). **Próxima
   tarefa: T14 — `RECARGA_RAPIDA`** ([CARTA-GLORIA-28](./carta-gloria-28-recarga-rapida.md),
-  [CARTA-GLORIA-30](./carta-gloria-30-recarga-rapida.md)) — ⛔ **bloqueada por G0
-  `limites,encadeamento`** (pergunta ao usuário em 2026-12-27). T15 também tem
-  G0 aberta (`cada-vez-multiplos-impactos`).
-- **Última atualização:** 2026-12-27 (T13 concluída no commit local desta
-  entrega, `T13: ...`).
+  [CARTA-GLORIA-30](./carta-gloria-30-recarga-rapida.md)) — G0
+  `limites,encadeamento` resolvida (D-15). T15 segue com G0 aberta
+  (`cada-vez-multiplos-impactos`).
+- **Última atualização:** 2026-12-27 (T13 concluída no commit `33bcf33`; G0
+  `limites,encadeamento` resolvida em seguida).
 - **Progresso:** 13 de 51 tarefas concluídas (24 de 72 cartas: MODIFICACAO-13..16,
   GLORIA-12, 16, 17, 18, 20, 21, 27, 31, 32, 33, 34, 35, 36, 58, 59, 61, 63, 64,
   65, 66); 38 tarefas e 48 cartas restantes. Fundação F0 completa (F0.1–F0.5).
@@ -68,8 +68,8 @@ Regras:
 | T10 | `RERROLAR_CANHAO` | G-27, G-33, G-35 | P1 | T03, T07 | ✅ concluída | commit `2f048de`; `RerrolarCanhao` (`permiteForcarOponente`), forçar teste do oponente ao atirar, imunidade preparada (`ImunidadeEfeitoEspecialista.algumaImuneA`), `RerrolarCanhaoTest`; core 806 + plugin 422 verdes |
 | T11 | `MESTRE_ATIRADOR` | G-65, G-66 | P0 | T07, T10 | ✅ concluída | commit `f8fae92`; `MestreAtirador` (`EfeitoMitigacaoImpactoEspecialista` + `ImunidadeEfeitoEspecialista`), janelas `COMBATE_ESPECIALISTA_IMPACTO_n`/`MERCANTE_ESPECIALISTA_IMPACTO_n`, imunidades a Rerrolar canhão e Tiro frouxo, `MestreAtiradorTest`; core 818 + plugin 425 verdes |
 | T12 | `RERROLAR_COMBATE_DE_TRIPULACAO` | G-17, G-18, G-21 | P1 | G1, máquina de combate de tripulação | ✅ concluída | commit `342c3ec`; `RerrolarCombateDeTripulacao` (`EfeitoCombate` de Liderança com dados selecionáveis + `EfeitoAtaqueMercante` restrito a `TRIPULACAO`), máquina de tripulação resumível, janelas `COMBATE_TRIPULACAO_GLORIA_n`/`_DADOS_n`, `RerrolarCombateDeTripulacaoTest`; core 826 + plugin 429 verdes |
-| T13 | `MESTRE_DAS_ARMAS` | G-61, G-64 | P0 | T12 | ✅ concluída | commit local `T13: ...`; `MestreDasArmas` (`EfeitoCombateTripulacaoEspecialista` + imunidade a `RERROLAR_COMBATE_DE_TRIPULACAO`), opção `ESPECIALISTA_LIDERANCA@<índice>` (1 dado próprio por rodada), `MestreDasArmasTest`; core 831 + plugin 431 verdes |
-| T14 | `RECARGA_RAPIDA` | G-28, G-30 | P1 | T01, T07 | ☐ bloqueada | ⛔ G0: `limites,encadeamento` (pergunta ao usuário em 2026-12-27); dependências T01/T07 entregues |
+| T13 | `MESTRE_DAS_ARMAS` | G-61, G-64 | P0 | T12 | ✅ concluída | commit `33bcf33`; `MestreDasArmas` (`EfeitoCombateTripulacaoEspecialista` + imunidade a `RERROLAR_COMBATE_DE_TRIPULACAO`), opção `ESPECIALISTA_LIDERANCA@<índice>` (1 dado próprio por rodada), `MestreDasArmasTest`; core 831 + plugin 431 verdes |
+| T14 | `RECARGA_RAPIDA` | G-28, G-30 | P1 | T01, T07 | ☐ pendente | Próxima tarefa; G0 resolvida (D-15) |
 | T15 | `CAPITAO_ATIRADOR` | G-69, G-70 | P0 | T14, T07 | ☐ pendente | ⛔ G0: `cada-vez-multiplos-impactos`; aguarda T14/T07 |
 
 ### Onda 3 — Pós-batalha, especialistas e recompensas
@@ -140,7 +140,7 @@ Regras:
 | `efeito-impresso-repeticao-navegacao` | G-63 | T04 | ✅ resolvida (manual, §Especialistas: Andrew Cobb é Carpinteiro; reparo de fim de turno) |
 | `teste-gatilho,restricoes,classificacao-individual,excecoes-locais,direitos` | MOD-13..16 | T01, T02 | ✅ resolvida (manual: Canhões giratórios e Armas de longo alcance descritos na orquestração) |
 | `um-ou-todos-impactos-tripulacao` | G-17, G-18, G-21 | T12 | ✅ resolvida em 2026-12-27 (usuário): cancela **1** impacto de tripulação por uso; catálogo/cartas 17, 18 e 21 atualizados |
-| `limites,encadeamento` | G-28, G-30 | T14 | ☐ aberta |
+| `limites,encadeamento` | G-28, G-30 | T14 | ✅ resolvida em 2026-12-27 (usuário): 1 dado por impacto recém-causado (limite 5); novos impactos não encadeiam; Canhões giratórios também disparam; catálogo/cartas 28/30 atualizados |
 | `bonus-por-venda-ou-carga` (e `negacao-duvidosa`, identidade) | G-55, G-56 | T33 | ☐ aberta |
 | `frequencia-repeticao,alcance-imunidade` | G-67, G-68 | T26 | ☐ aberta |
 | `cada-vez-multiplos-impactos` | G-69, G-70 | T15 | ☐ aberta |
@@ -166,6 +166,7 @@ Regras:
 | D-12 | 2026-12-27 | `RERROLAR_COMBATE_DE_TRIPULACAO`: no ataque mercante, o cancelamento atinge **1** impacto de tripulação por uso | Resposta do usuário à pendência G0 `um-ou-todos-impactos-tripulacao` em 2026-12-27 (texto do catálogo no singular) | T12; catálogo e cartas 17/18/21 atualizados |
 | D-13 | 2026-12-27 | `RERROLAR_COMBATE_DE_TRIPULACAO`: repetição de qualquer subconjunto de dados de Liderança (próprios ou do oponente) sobre o teste existente da rodada; uso direto rejeitado (`JANELA_INVALIDA`); no mercante cancela 1 impacto `TRIPULACAO` (D-12) | Texto do catálogo, §1/§5 das cartas 17/18/21 e padrões de T07/T10/T11 | T12 |
 | D-14 | 2026-12-27 | `MESTRE_DAS_ARMAS`: repete 1 dado próprio já rolado do teste de Liderança por rodada (opção `ESPECIALISTA_LIDERANCA@<índice>`, uso em `EstadoCombateTripulacao`, limpo a cada rodada/combate); imunidade a `RERROLAR_COMBATE_DE_TRIPULACAO` vale contra o forçar do oponente (hoje o único mecanismo de forçar é a carta de jogador; NPC não possui) | Texto do catálogo, §1/§5/§6 das cartas 61/64 | T13 |
+| D-15 | 2026-12-27 | `RECARGA_RAPIDA`: rola 1 dado por impacto de canhão recém-causado, até o limite de 5 dados; cada sucesso gera novo impacto com nova localização; impactos gerados **não** encadeiam nova recarga; o impacto de `CANHOES_GIRATORIOS` (em TRIPULACAO, antes do combate de tripulação) também dispara a recarga | Resposta do usuário à pendência G0 `limites,encadeamento` em 2026-12-27 | T14; catálogo e cartas 28/30 atualizados |
 
 ## Decisões em aberto
 
@@ -385,9 +386,11 @@ Regras:
   pergunta enviada ao usuário (um ou todos os impactos de tripulação no ataque
   mercante) — resposta: **um** impacto por uso (ver D-12). Catálogo (cartas 17,
   18, 21), cartas e orquestração atualizados.
-- **[G0 T14 — 2026-12-27]** `limites,encadeamento` em aberto: limite de novos
-  impactos de `RECARGA_RAPIDA` e se impactos gerados podem encadear. Afeta T14.
-  **Pergunta enviada ao usuário em 2026-12-27; T14 bloqueada até a resposta.**
+- **[G0 T14 — 2026-12-27] ✅ resolvida** `limites,encadeamento`: pergunta
+  enviada ao usuário — resposta: rola 1 dado por impacto de canhão recém-causado
+  (limite de 5 dados), novos impactos **não** encadeiam nova recarga e o impacto
+  de Canhões giratórios também dispara a recarga (ver D-15). Catálogo (28/30),
+  cartas e orquestração atualizados.
 - **[G0 T15 — 2026-12-27]** `cada-vez-multiplos-impactos` em aberto: repetição
   de localização por acerto, por impacto ou por batalha? Inclui Puas? Afeta T15.
 - **[G0 T26 — 2026-12-27]** `frequencia-repeticao,alcance-imunidade` em aberto:
@@ -418,11 +421,11 @@ Formato ao registrar:
 ## Handoff para a próxima subtarefa
 
 - **Próxima tarefa: T14 — `RECARGA_RAPIDA`** ([CARTA-GLORIA-28](./carta-gloria-28-recarga-rapida.md),
-  [CARTA-GLORIA-30](./carta-gloria-30-recarga-rapida.md)), Onda 2, P1 — **⛔
-  bloqueada por G0 `limites,encadeamento`** (pergunta ao usuário em 2026-12-27):
-  quantos dados/novos impactos a recarga gera, se os impactos gerados podem
-  encadear nova recarga e como tratar `CANHOES_GIRATORIOS`. Não delegar até a
-  resposta.
+  [CARTA-GLORIA-30](./carta-gloria-30-recarga-rapida.md)), Onda 2, P1. **G0
+  `limites,encadeamento` resolvida (D-15): rola 1 dado por impacto de canhão
+  recém-causado (limite de 5 dados); cada sucesso gera novo impacto com nova
+  localização; impactos gerados NÃO encadeiam nova recarga; o impacto de
+  `CANHOES_GIRATORIOS` também dispara a recarga.**
 - **Dependências:** T01 ✅ (`CanhoesGiratorios`), T07 ✅ (`EfeitoReacaoImpacto`,
   fila de impactos no combate naval), T05/T06 (padrão de janela no mercante);
   G1 inexistente (assumido atendido por F0, ver A-01).
@@ -443,7 +446,8 @@ Formato ao registrar:
   1. Após causar impactos de canhão, rolar os dados conforme a decisão G0 e
      gerar novos impactos com nova localização via máquina de combate
      (`PedidoDecisaoLocalImpacto`), sem dano direto em CASCO.
-  2. Aplicar a decisão G0 sobre encadeamento/limite e `CANHOES_GIRATORIOS`.
+  2. Aplicar a decisão G0/D-15 sobre encadeamento/limite e `CANHOES_GIRATORIOS`
+     (limite 5 dados; sem encadeamento; Canhões giratórios também disparam).
   3. Decidir e documentar o comportamento no ataque mercante conforme o texto
      (se não suportado, exibir indisponibilidade explícita e registrar em teste).
   4. Consumir a carta, registrar rolagem/sucessos/impactos no histórico e

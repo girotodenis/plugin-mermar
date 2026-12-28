@@ -629,7 +629,7 @@
 			<texto>Recarga rápida — após causar impactos de canhão, rolar um dado por impacto recém-causado para novo impacto com nova localização; prevê canhões giratórios.</texto>
 			<efeito-resolvido>false</efeito-resolvido>
 			<detalhes placeholder="false" efeito="RECARGA_RAPIDA" efeito-confirmado="true" janelas="COMBATE_NAVAL,ATAQUE_MERCANTE">
-				<meta nome="confirmacao-pendente" valor="limites,encadeamento" />
+				<meta nome="confirmacao-resolvida" valor="limites,encadeamento=min5_por_impacto;nao_encadeia;canhoes_giratorios_dispara" />
 			</detalhes>
 		</item>
 		<item id="CARTA-GLORIA-29" data-placeholder="false" fonte="gloria.md (transcrição provisória; conferência e direitos pendentes)">
@@ -644,7 +644,7 @@
 			<texto>Recarga rápida — cópia de Recarga rápida.</texto>
 			<efeito-resolvido>false</efeito-resolvido>
 			<detalhes placeholder="false" efeito="RECARGA_RAPIDA" efeito-confirmado="true" janelas="COMBATE_NAVAL,ATAQUE_MERCANTE">
-				<meta nome="confirmacao-pendente" valor="limites,encadeamento" />
+				<meta nome="confirmacao-resolvida" valor="limites,encadeamento=min5_por_impacto;nao_encadeia;canhoes_giratorios_dispara" />
 			</detalhes>
 		</item>
 		<item id="CARTA-GLORIA-31" data-placeholder="false" fonte="gloria.md (transcrição provisória; conferência e direitos pendentes)">

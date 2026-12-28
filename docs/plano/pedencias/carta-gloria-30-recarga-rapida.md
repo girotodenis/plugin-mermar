@@ -11,7 +11,7 @@
 | Prioridade | **P1** |
 | Janelas de uso | `COMBATE_NAVAL,ATAQUE_MERCANTE` |
 | Cartas gêmeas (mesmo plano) | [CARTA-GLORIA-28](./carta-gloria-28-recarga-rapida.md) |
-| Pendências de catálogo | `limites,encadeamento` |
+| Pendências de catálogo | nenhuma (G0 `limites,encadeamento` resolvida em 2026-12-27: rola 1 dado por impacto recém-causado, limite de 5 dados; impactos gerados **não** encadeiam nova recarga; o impacto de Canhões giratórios também dispara a recarga) |
 
 ## Texto da carta e lacuna atual
 - **Texto do catálogo:** Recarga rápida — cópia de Recarga rápida.
@@ -62,7 +62,7 @@
 | UI | Resolução na tela de combate | Dados, sucessos, nova localização e resumo visíveis. |
 
 ## 6. Dependências, riscos e decisões de catálogo
-- Pendências `limites,encadeamento` precisam de confirmação do manual; não permitir recarga infinita.
+- Pendência `limites,encadeamento` resolvida (2026-12-27): rola 1 dado por impacto recém-causado (limite 5 dados); impactos gerados **não** encadeiam nova recarga; o impacto de Canhões giratórios também dispara a recarga.
 - Depende de `CANHOES_GIRATORIOS` (MODIFICACAO 13/14) para a exceção; usar aleatoriedade injetada.
 
 ## 7. Checklist de conclusão
