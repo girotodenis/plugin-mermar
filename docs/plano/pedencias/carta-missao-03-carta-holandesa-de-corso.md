@@ -11,7 +11,7 @@
 | Prioridade | **P2** |
 | Janelas de uso | `—` |
 | Cartas gêmeas (mesmo plano) | — |
-| Pendências de catálogo | `alcance-navios-da-holanda,bonus-com-saque` |
+| Pendências de catálogo | ~~`alcance-navios-da-holanda,bonus-com-saque`~~ — ✅ resolvida em 2026-12-27 (D-56): "navios holandeses ignoram o jogador" = **NPCs navais da nação corsária** deixam de rastrear e de gerar encontro/combate com o jogador; **outras nações o tratam como pirata** (NPCs navais das outras nações passam a persegui-lo); o **+3 ouros** é ouro fixo no resumo do ataque mercante, uma vez por ataque, fora do saque |
 
 ## Texto da carta e lacuna atual
 - **Texto do catálogo:** Carta holandesa de corso — enquanto ativa, navios holandeses ignoram o jogador e ataques a não holandeses recebem +3 ouros; após derrotar navio, descartar a carta completa.
@@ -62,7 +62,10 @@
 | Domínio | Concluir/falhar ou receber recompensa corsária | Efeito desligado e missão tratada conforme regra. |
 
 ## 6. Dependências, riscos e decisões de catálogo
-- Pendências `alcance-navios-da-holanda,bonus-com-saque`: definir 'ignorar' (não rastrear, não atacar, não ser atacado) e se o +3 vale com saque.
+- ~~Pendências `alcance-navios-da-holanda,bonus-com-saque`: definir 'ignorar' (não rastrear, não atacar, não ser atacado) e se o +3 vale com saque.~~ ✅ **G0 resolvida em 2026-12-27 (D-56)** (decisão do usuário):
+  - **Alcance de "navios holandeses":** **NPCs navais da nação corsária** (aqui HOLANDA) deixam de **rastrear** e de **gerar encontro/combate** com o jogador enquanto a missão estiver ativa, registrando o evento "ignora você"; não há mudança para mercadores.
+  - **"Considerado holandês / outras nações o tratam como pirata":** implementar a parte de **"outras nações o tratam como pirata"** — enquanto a missão estiver ativa, NPCs navais das **outras nações** passam a perseguir/caçar o jogador como pirata (alvo elegível mesmo sem recompensa). Não implementar outras regras de nacionalidade (porto, prêmios, recompensas).
+  - **Bônus de +3 ouros:** **ouro fixo** somado ao resumo do ataque mercante bem-sucedido contra nação ≠ corsária, **uma vez por ataque**, sem multiplicar por carga e **sem entrar no saque** (não vale para o saque de combate naval).
 - Pode interagir com NPCs hostis/guerra e com missão Caçado; evitar que o NPC seja removido indevidamente.
 
 ## 7. Checklist de conclusão

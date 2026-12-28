@@ -986,7 +986,7 @@
 			<efeito-resolvido>false</efeito-resolvido>
 			<detalhes placeholder="false" local="P13" pericia="INFLUENCIA" conclusao="DERROTAR_EMBARCACAO" efeito="CARTA_HOLANDESA_DE_CORSO" efeito-confirmado="true">
 				<meta nome="requisito" valor="influencia+recompensa-nao-holanda" />
-				<meta nome="confirmacao-pendente" valor="alcance-navios-da-holanda,bonus-com-saque" />
+				<meta nome="confirmacao-resolvida" valor="alcance-navios-da-holanda=npc_naval_ignora;bonus-com-saque=ouro_fixo_no_ataque;considerado-holandes=tratado_como_pirata" />
 				<meta nome="bonus-ouro" valor="3" />
 			</detalhes>
 		</item>
