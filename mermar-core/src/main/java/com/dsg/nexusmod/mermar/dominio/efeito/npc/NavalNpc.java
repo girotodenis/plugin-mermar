@@ -24,9 +24,12 @@ import com.dsg.nexusmod.mermar.dominio.TipoNavio;
  * Trinidad (Z16), ou em Tortuga (Z04) sendo pirata, com tabuleiro e sem
  * recompensa francesa, para NPC francês; fora isso é elegível com recompensa
  * da própria nação, de outras nações ou capitão em guerra com a nação do
- * NPC.</li>
+ * NPC, ou quando uma missão de corso do jogador o trata como pirata. Um NPC
+ * naval da nação corsária ignora o jogador (não elegível) enquanto a missão
+ * de corso correspondente estiver ativa.</li>
  * <li>Prioridade: vetor {@code [recompensa própria, outras recompensas, guerra
- * (1/0)]}, comparado em ordem decrescente pelo agregado.</li>
+ * (1/0), tratado como pirata por missão (1/0)]}, comparado em ordem decrescente
+ * pelo agregado.</li>
  * <li>Rastreio: valor máximo entre a perícia Rastrear do NPC e a recompensa do
  * alvo contra a nação do NPC (com tabuleiro); bloqueado com dois ou mais
  * Man-o-War na zona; exige dois sucessos em Nassau oficial (Z01) ou com Cores
@@ -45,9 +48,10 @@ public enum NavalNpc implements ComportamentoAlvoNpc, EncontroRastreioNpc, Embar
 	INSTANCIA;
 
 	/**
-	 * Elegibilidade do jogador como alvo: exige não ser invisível à Marinha e
-	 * ter recompensa contra a nação do NPC, recompensa contra outras nações ou
-	 * capitão em guerra com a nação do NPC.
+	 * Elegibilidade do jogador como alvo: exige não ser ignorado por uma missão
+	 * de corso da nação do NPC nem invisível à Marinha, e ter recompensa contra
+	 * a nação do NPC, recompensa contra outras nações, capitão em guerra com a
+	 * nação do NPC ou ser tratado como pirata por missão de corso ativa.
 	 *
 	 * @param contexto operações de NPC no agregado
 	 * @param npc NPC naval
@@ -56,12 +60,16 @@ public enum NavalNpc implements ComportamentoAlvoNpc, EncontroRastreioNpc, Embar
 	 */
 	@Override
 	public boolean elegivel(ContextoNpc contexto, Npc npc, String jogadorId) {
+		if (contexto.npcNavalIgnoraJogador(jogadorId, npc.nacao())) {
+			return false;
+		}
 		if (invisivelParaMarinha(contexto, npc, jogadorId)) {
 			return false;
 		}
 		int propria = contexto.recompensa(jogadorId, npc.nacao());
 		int outras = contexto.recompensasDeOutrasNacoes(jogadorId, npc.nacao());
-		return propria > 0 || outras > 0 || contexto.capitaoEmGuerraCom(jogadorId, npc.nacao());
+		return propria > 0 || outras > 0 || contexto.capitaoEmGuerraCom(jogadorId, npc.nacao())
+				|| contexto.jogadorTratadoComoPirataPelaMissao(jogadorId, npc.nacao());
 	}
 
 	/**
@@ -80,19 +88,20 @@ public enum NavalNpc implements ComportamentoAlvoNpc, EncontroRastreioNpc, Embar
 
 	/**
 	 * Vetor de prioridade {@code [recompensa própria, recompensas de outras
-	 * nações, guerra (1/0)]}.
+	 * nações, guerra (1/0), tratado como pirata por missão (1/0)]}.
 	 *
 	 * @param contexto operações de NPC no agregado
 	 * @param npc NPC naval
 	 * @param jogadorId jogador candidato
-	 * @return vetor de três critérios
+	 * @return vetor de quatro critérios
 	 */
 	@Override
 	public int[] prioridade(ContextoNpc contexto, Npc npc, String jogadorId) {
 		int propria = contexto.recompensa(jogadorId, npc.nacao());
 		int outras = contexto.recompensasDeOutrasNacoes(jogadorId, npc.nacao());
 		int guerra = contexto.capitaoEmGuerraCom(jogadorId, npc.nacao()) ? 1 : 0;
-		return new int[] { propria, outras, guerra };
+		int pirataMissao = contexto.jogadorTratadoComoPirataPelaMissao(jogadorId, npc.nacao()) ? 1 : 0;
+		return new int[] { propria, outras, guerra, pirataMissao };
 	}
 
 	/**

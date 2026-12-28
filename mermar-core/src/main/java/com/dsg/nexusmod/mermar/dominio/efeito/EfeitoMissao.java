@@ -519,6 +519,52 @@ public interface EfeitoMissao extends RegistroEfeitos.EstrategiaEfeito {
 	}
 
 	/**
+	 * Indica se um NPC naval da nação informada ignora o jogador enquanto a
+	 * missão está ativa (ex.: carta de corso: navios da nação corsária não o
+	 * rastreiam nem geram encontro/combate com o dono da missão).
+	 *
+	 * @param contexto  contexto de efeitos da partida
+	 * @param jogadorId jogador dono da missão
+	 * @param missao    missão ativa
+	 * @param nacaoNpc  nação do NPC naval
+	 * @return {@code true} quando o NPC ignora o jogador
+	 */
+	default boolean npcNavalIgnoraJogador(ContextoEfeitoMissao contexto, String jogadorId, Missao missao,
+			Nacao nacaoNpc) {
+		return false;
+	}
+
+	/**
+	 * Texto exibido quando um NPC naval da nação informada ignora o jogador
+	 * (deve citar o nome da carta, nunca o código do efeito).
+	 *
+	 * @param contexto  contexto de efeitos da partida
+	 * @param jogadorId jogador dono da missão
+	 * @param missao    missão ativa
+	 * @param nacaoNpc  nação do NPC naval
+	 * @return texto do evento/mensagem, ou string vazia quando não se aplica
+	 */
+	default String textoNpcNavalIgnoraJogador(ContextoEfeitoMissao contexto, String jogadorId, Missao missao,
+			Nacao nacaoNpc) {
+		return "";
+	}
+
+	/**
+	 * Indica se NPCs navais da nação informada tratam o jogador como pirata
+	 * (alvo elegível mesmo sem recompensa) enquanto a missão está ativa.
+	 *
+	 * @param contexto  contexto de efeitos da partida
+	 * @param jogadorId jogador dono da missão
+	 * @param missao    missão ativa
+	 * @param nacaoNpc  nação do NPC naval
+	 * @return {@code true} quando o NPC deve tratar o jogador como pirata
+	 */
+	default boolean npcNavalTrataJogadorComoPirata(ContextoEfeitoMissao contexto, String jogadorId,
+			Missao missao, Nacao nacaoNpc) {
+		return false;
+	}
+
+	/**
 	 * Gancho chamado quando o jogador entra em uma zona marítima durante a
 	 * missão (ex.: Magia negra: teste de Liderança ao entrar em cada zona).
 	 *

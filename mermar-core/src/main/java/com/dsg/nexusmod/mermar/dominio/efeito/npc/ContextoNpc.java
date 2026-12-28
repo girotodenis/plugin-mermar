@@ -73,6 +73,28 @@ public interface ContextoNpc {
 	int prioridadeEncontroPirata(String jogadorId);
 
 	/**
+	 * Indica se NPCs navais da nação informada ignoram o jogador (não o rastreiam
+	 * nem geram encontro/combate com ele) por efeito de uma missão ativa do
+	 * jogador (ex.: carta de corso).
+	 *
+	 * @param jogadorId id do jogador
+	 * @param nacaoNpc nação do NPC naval
+	 * @return {@code true} quando o NPC deve ignorar o jogador
+	 */
+	boolean npcNavalIgnoraJogador(String jogadorId, Nacao nacaoNpc);
+
+	/**
+	 * Indica se NPCs navais da nação informada tratam o jogador como pirata
+	 * (alvo elegível mesmo sem recompensa) por efeito de uma missão ativa do
+	 * jogador (ex.: carta de corso).
+	 *
+	 * @param jogadorId id do jogador
+	 * @param nacaoNpc nação do NPC naval
+	 * @return {@code true} quando o NPC deve tratar o jogador como pirata
+	 */
+	boolean jogadorTratadoComoPirataPelaMissao(String jogadorId, Nacao nacaoNpc);
+
+	/**
 	 * Indica se o jogador está na zona informada (considerando zona oficial).
 	 *
 	 * @param jogadorId id do jogador

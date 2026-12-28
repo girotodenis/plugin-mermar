@@ -16,9 +16,8 @@ Regras:
 ## Estado atual
 
 - **Etapa atual:** **Ondas 1–5 concluídas** (T28–T34 na Onda 5) e **Onda 6 em
-  andamento** (T35–T37 concluídas). **Próxima tarefa: T38 —
-  `CARTA_HOLANDESA_DE_CORSO`** (ver `00-orquestracao.md` §Onda 6) — **G0 já
-  resolvida (D-56)**, pronta para delegar. **Atenção:** o worktree contém mudanças do
+  andamento** (T35–T38 concluídas). **Próxima tarefa: T39 —
+  `CARTA_FRANCESA_DE_CORSO`** (ver `00-orquestracao.md` §Onda 6). **Atenção:** o worktree contém mudanças do
   usuário em paralelo (refatoração de rede/zrok) que deixam
   `MermarEstadoJogoTest` com 2 erros; não são do plano e não devem ser tocadas
   pelos executores.
@@ -27,8 +26,8 @@ Regras:
   nulo"; verde 6/6 no HEAD sem o WIP). O usuário decidiu em 2026-12-27 **seguir
   para a Onda 6** e fechar a Onda 5 com essa ressalva, rodando o `mvn -B test`
   da raiz quando o WIP deixar de quebrar a suíte.
-- **Última atualização:** 2026-12-27 (T37 concluída no commit `8f84d7ee`; G0 T38
-  no commit `G0 T38: ...`).
+- **Última atualização:** 2026-12-27 (T38 concluída no commit `T38: ...`; G0 T38
+  no commit `7d08095d`).
 - **Progresso:** 35 de 51 tarefas concluídas (56 de 72 cartas; inclui
   MISSAO-01; MODIFICACAO-13..16,
   GLORIA-02, 04, 05, 06, 09, 11, 12, 13, 15, 16, 17, 18, 19, 20, 21, 27, 28, 30,
@@ -123,7 +122,7 @@ Regras:
 | T35 | `CACADO` | M-01 | P2 | T25 (hook NPC/colocação/encontro) | ✅ concluída | commit desta entrega (`T35: ...`); G0 D-50; NPC dedicado `CACADO-PIRATA` (escuna 2/2/2/2) no início do próximo turno, prioridade de caça para qualquer NPC pirata, limpeza ao encerrar; `MissaoEfeitosTest` |
 | T36 | `SIGA_O_CAMINHO` | M-14 | P2 | T22/T24, combate/NPC | ✅ concluída | commit desta entrega (`T36: ...`); G0 D-52/D-53; `aoConcluirRastreioPirata`, espanhol movido à zona do pirata e confronto pela fila de encontros NPC; `MissaoEfeitosTest` |
 | T37 | `REUNIR_PODER` | M-10 | P2 | combate naval/participante | ✅ concluída | commit desta entrega (`T37: ...`); G0 D-54; `EfeitoCombateNavioMissao`, janela `COMBATE_NAVIO_MISSAO_n`, navio pirata no lugar do próprio (e retomada se derrotado); `ReunirPoderTest` |
-| T38 | `CARTA_HOLANDESA_DE_CORSO` | M-03 | P2 | T25/T35 (hook NPC) | ☐ pendente | ✅ G0 resolvida (D-56) — pronta para delegar; cria o hook comum de corso |
+| T38 | `CARTA_HOLANDESA_DE_CORSO` | M-03 | P2 | T25/T35 (hook NPC) | ✅ concluída | commit desta entrega (`T38: ...`); hook comum de corso em `EfeitoMissao` implementado em `CartaCorsaria`; `NavalNpc` ignora/trata como pirata; +3 fixo fora do saque; `MissaoEfeitosTest` |
 | T39 | `CARTA_FRANCESA_DE_CORSO` | M-07 | P2 | T38 (hook comum) | ☐ pendente | G0: confirmação da carta; aguarda T38 |
 | T40 | `CARTA_ESPANHOLA_DE_CORSO` | M-11 | P2 | T38 (hook comum) | ☐ pendente | G0: confirmação da carta; aguarda T38 |
 | T41 | `CARTA_INGLESA_DE_CORSO` | M-15 | P2 | T38 (hook comum) | ☐ pendente | G0: confirmação da carta; aguarda T38 |
@@ -231,6 +230,7 @@ Regras:
 | D-54 | 2026-12-27 | `REUNIR_PODER`: (1) o "Alerta Pirata" da carta é **qualquer NPC pirata ativo** (o primeiro na ordem dos NPCs), não um NPC fixo; (2) ele é movido para a zona marítima do jogador **somente se já estiver nessa zona ou em zona adjacente**; (3) o uso é decidido em **decisão tipada no início do combate naval** do dono da missão (lutar com o NPC pirata, com atributos dele e controlado pelo dono da missão, ou com o navio próprio) e, se o NPC pirata for derrotado, o **combate continua com o navio próprio** na mesma batalha; (4) a reivindicação exige **ao menos uma recompensa** (qualquer nação), **sem teste de perícia** | Resposta do usuário à pendência G0 `identificar-alerta-pirata,movimento-controle,expressao-reivindicacao` em 2026-12-27 e texto-fonte `docs/missoes.md` §10 (que não fecha a regra) | T37; catálogo (carta 10) e carta atualizados |
 | D-55 | 2026-12-27 | `REUNIR_PODER`: o adversário do combate **nunca** é oferecido como Alerta Pirata; o NPC escolhido é **movido para a zona do jogador** (já estava na mesma zona ou adjacente) e seus atributos substituem o navio próprio (como na escolta, via `EstadoCombateNaval.naviosMissao`/`navioAlternativoAtivoDe`); se **derrotado** (casco afundado, tripulação derrotada em abordagem ou derrota no fim do combate) o NPC é **removido sem saque nem prêmio de NPC hostil** e o combate continua com o navio próprio na mesma batalha, sem morte do jogador; se **sobreviver**, permanece na zona e recupera os danos como qualquer NPC de combate (`restaurarDanosNpcSobrevivente`); jogador já escoltado por navio naval (Escolta) não recebe a oferta; decisão de uso ofertada uma vez por participante e por combate (`naviosMissaoDecididos`), limpa em `limparNaviosMissao`/início de novo combate | D-54 e padrão da Escolta (T20, D-25/D-26) | T37 |
 | D-56 | 2026-12-27 | `CARTA_HOLANDESA_DE_CORSO` (e demais cartas de corso por reutilização do hook): (1) "navios holandeses ignoram o jogador" = **NPCs navais da nação corsária** deixam de **rastrear** e de **gerar encontro/combate** com o jogador enquanto a missão estiver ativa, registrando o evento "ignora você" (mercadores não mudam); (2) "outras nações o tratam como pirata" = NPCs navais das **outras nações** passam a perseguir/caçar o jogador como pirata (alvo elegível mesmo sem recompensa), sem outras regras de nacionalidade (porto, prêmios, recompensas); (3) o **+3 ouros** do bônus é **ouro fixo** no resumo do ataque mercante bem-sucedido contra nação ≠ corsária, **uma vez por ataque**, sem multiplicar por carga e **fora do saque** (não vale para saque de combate naval) | Resposta do usuário à pendência G0 `alcance-navios-da-holanda,bonus-com-saque` em 2026-12-27 e texto-fonte `docs/missoes.md` §3 | T38; catálogo (carta 03) e carta atualizados; base reutilizada por T39–T41 |
+| D-57 | 2026-12-27 | `CARTA_HOLANDESA_DE_CORSO`: implementação do hook comum — três métodos novos em `EfeitoMissao` (`npcNavalIgnoraJogador`, `textoNpcNavalIgnoraJogador`, `npcNavalTrataJogadorComoPirata`) implementados em `CartaCorsaria` por nação; `ContextoNpc` ganha `npcNavalIgnoraJogador`/`jogadorTratadoComoPirataPelaMissao`; `NavalNpc.elegivel` retorna `false` quando o NPC é da nação corsária e trata o dono da missão como pirata nas outras nações (4º critério `pirataMissao` no vetor de prioridade); `Partida.verificarRastreioNpcs` registra evento público + mensagem privada `Navio <NAÇÃO> ignora você (<nome da carta>)` e não inicia encontro; o bônus `bonus-ouro` continua como ouro fixo no resumo do ataque mercante (fora do saque); `CartaCorsaria` expõe `efeitoAtivoTexto`/`efeitoEncerradoTexto` e detalhes de reivindicação | D-56 e §7 (capacidade no contrato da missão, sem `if` de carta em `Partida`) | T38; base reutilizada por T39–T41 |
 
 ## Decisões em aberto
 
@@ -541,6 +541,14 @@ Regras:
   `EfeitoReparoGloria`, `EfeitoCompraRumorGloria` e `EfeitoMovimentoNavalGloria`);
   `PainelEscolhaNpc` mostra a descrição com NPC e nomes das zonas.
 
+- **Observação (T38 — 2026-12-27) (não bloqueia):** o requisito de reivindicação
+  `influencia+recompensa-nao-holanda` (cartas de corso 03/07/11/15) **não** é
+  validado hoje: `Partida` só chama `EfeitoMissao.validarReivindicacao`, e apenas
+  `FraudeSuja`, `CargaPreciosa` e `ReunirPoder` o implementam. É um gap
+  pré-existente e geral (vale para as demais missões com `requisito`), fora do
+  escopo/critérios de T38. Se o usuário quiser, abrir subtarefa corretiva para
+  validar requisitos de recompensa nas cartas de corso (e nas demais missões).
+
 ## Bloqueios e perguntas abertas
 
 - **[A-01 — 2026-12-27]** `G1` referenciado nas dependências não definido na
@@ -694,18 +702,13 @@ Formato ao registrar:
 
 ## Handoff para a próxima subtarefa
 
-- **Próxima tarefa: T38 — `CARTA_HOLANDESA_DE_CORSO` (CARTA-MISSAO-03), Onda 6**
+- **Próxima tarefa: T39 — `CARTA_FRANCESA_DE_CORSO` (CARTA-MISSAO-07), Onda 6**
   (ver `00-orquestracao.md` §Onda 6 e a carta
-  [carta-missao-03-carta-holandesa-de-corso.md](./carta-missao-03-carta-holandesa-de-corso.md)).
-  - **Dependências:** T25 (hook de NPC) e T35 (hooks de missão/NPC) —
-    concluídas. T38 cria o **hook comum de corso** reutilizado por T39–T41.
-  - **G0 já resolvida — D-56 (obrigatória):** NPCs navais da nação corsária
-    (HOLANDA) **não rastreiam** e **não geram encontro/combate** com o jogador
-    enquanto a missão estiver ativa (evento "ignora você"); NPCs navais das
-    **outras nações** passam a perseguir o jogador **como pirata** (alvo
-    elegível mesmo sem recompensa); o **+3 ouros** é **ouro fixo** no resumo do
-    ataque mercante bem-sucedido contra nação ≠ corsária, uma vez por ataque,
-    fora do saque.
+  [carta-missao-07-carta-francesa-de-corso.md](./carta-missao-07-carta-francesa-de-corso.md)).
+  - **Dependência:** T38 (hook comum de corso) — concluída. T39 só adiciona
+    cobertura FRANCA, catálogo e testes (mesma regra da D-56/D-57).
+  - **G0:** conferir no catálogo a `confirmacao-pendente` da carta 07 e, se
+    houver, perguntar ao usuário (`ask_user`) **antes** de delegar.
   - Hooks de missão/NPC disponíveis: `EfeitoMissao.aoReivindicar`,
     `aoIniciarTurno`, `aoEncerrarMissao`, `camposReivindicacaoMissao`,
     `aoConcluirRastreioPirata`, `prioridadeEncontroPirata`,
@@ -2498,3 +2501,37 @@ Entradas append-only, uma por subtarefa, no formato abaixo.
   escopo além da pendência registrada (que só citava o alcance dos navios
   holandeses e o bônus) — vale também para T39–T41 por reutilizarem o hook.
 - Próximo passo: delegar T38 — `CARTA_HOLANDESA_DE_CORSO`.
+
+### [2026-12-27] T38 — CARTA_HOLANDESA_DE_CORSO
+
+- Objetivo: implementar a CARTA-MISSAO-03 conforme a D-56 e criar o **hook
+  comum de corso** reutilizável por T39–T41 — navios da nação corsária ignoram
+  o jogador; outras nações o tratam como pirata; +3 ouros fixo no ataque
+  mercante contra outra nação; falha por recompensa da nação corsária.
+- Pré-requisito (commit `7d08095d`): G0
+  `alcance-navios-da-holanda,bonus-com-saque` resolvida (D-56).
+- Alterações (arquivos):
+  - core: `dominio/efeito/EfeitoMissao.java` (`npcNavalIgnoraJogador`,
+    `textoNpcNavalIgnoraJogador`, `npcNavalTrataJogadorComoPirata`),
+    `dominio/efeito/missao/CartaCorsaria.java` (implementa os hooks por nação;
+    `efeitoAtivoTexto`, `efeitoEncerradoTexto`, detalhes de reivindicação),
+    `dominio/efeito/npc/ContextoNpc.java` (+`npcNavalIgnoraJogador`,
+    `jogadorTratadoComoPirataPelaMissao`),
+    `dominio/efeito/npc/NavalNpc.java` (elegibilidade e 4º critério do vetor de
+    prioridade), `dominio/Partida.java` (`verificarRastreioNpcs` registra
+    `Navio <NAÇÃO> ignora você (<nome da carta>)` e não inicia encontro;
+    delegações no adaptador `ContextoNpc`).
+  - plugin: `AjudaContextual.java`.
+  - testes: `MissaoEfeitosTest` (+7 cenários), `AjudaContextualTest` (+1).
+- Comandos/testes e resultado: `mvn -B -pl mermar-core test` → 1050 testes,
+  0 falhas; dirigidos do plugin (`AjudaContextualTest`,
+  `TelaRelatorioMissaoTest`, `TelaResolucaoMissaoTest`, `TelaAtaqueMercanteTest`,
+  `CartasJogadorPanelTest`) → 92 testes, 0 falhas. A suíte completa do plugin
+  segue com os 2 erros de `MermarEstadoJogoTest` do WIP do usuário.
+- Decisões tomadas: D-57 (implementação; hooks, elegibilidade/prioridade e
+  evento).
+- Pendências/riscos: descoberta registrada em "Descobertas" — o requisito
+  `influencia+recompensa-nao-holanda` das cartas de corso não é validado hoje
+  (`validarReivindicacao` só existe em 3 missões); gap pré-existente e geral,
+  fora do escopo de T38.
+- Próximo passo: T39 — `CARTA_FRANCESA_DE_CORSO` (reutiliza o hook comum).

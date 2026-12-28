@@ -6803,6 +6803,30 @@ public final class Partida {
 				: estrategia.prioridadeEncontroPirata(new ContextoEfeitoPartida(this), jogadorId, missao);
 	}
 
+	private boolean npcNavalIgnoraJogadorPelaMissao(String jogadorId, Nacao nacaoNpc) {
+		Missao missao = missaoAtivaDoJogador(jogadorId);
+		EfeitoMissao estrategia = registroMissao(missao);
+		return estrategia != null && estrategia.npcNavalIgnoraJogador(new ContextoEfeitoPartida(this),
+				jogadorId, missao, nacaoNpc);
+	}
+
+	private boolean jogadorTratadoComoPirataPelaMissao(String jogadorId, Nacao nacaoNpc) {
+		Missao missao = missaoAtivaDoJogador(jogadorId);
+		EfeitoMissao estrategia = registroMissao(missao);
+		return estrategia != null && estrategia.npcNavalTrataJogadorComoPirata(new ContextoEfeitoPartida(this),
+				jogadorId, missao, nacaoNpc);
+	}
+
+	private String textoNpcNavalIgnoraJogadorPelaMissao(String jogadorId, Nacao nacaoNpc) {
+		Missao missao = missaoAtivaDoJogador(jogadorId);
+		EfeitoMissao estrategia = registroMissao(missao);
+		if (estrategia == null) {
+			return "";
+		}
+		return estrategia.textoNpcNavalIgnoraJogador(new ContextoEfeitoPartida(this), jogadorId, missao,
+				nacaoNpc);
+	}
+
 	private TestePericia executarTestePericia(String jogadorId, Pericia pericia, String contexto) {
 		return executarTestePericiaCriterio(jogadorId, pericia, contexto, TestePericia.Criterio.SUCESSO);
 	}
@@ -13037,6 +13061,15 @@ public final class Partida {
 			if (!npc.zonaId().equals(posicao.zonaId())) {
 				continue;
 			}
+			if (npc.categoria() == CategoriaNpc.NAVAL
+					&& npcNavalIgnoraJogadorPelaMissao(jogadorId, npc.nacao())) {
+				String texto = textoNpcNavalIgnoraJogadorPelaMissao(jogadorId, npc.nacao());
+				if (!texto.isBlank()) {
+					registrarEventoPublico(jogadorId, "MISSAO", texto);
+					registrarMensagemPrivada(jogadorId, texto);
+				}
+				continue;
+			}
 			EncontroRastreioNpc encontro = capacidadeNpc(npc, EncontroRastreioNpc.class).orElse(null);
 			if (!alvoElegivel(npc, jogadorId) || encontro == null
 					|| !encontro.podeRastrear(contextoNpc, npc, jogadorId)) {
@@ -18543,6 +18576,16 @@ public final class Partida {
 		@Override
 		public int prioridadeEncontroPirata(String jogadorId) {
 			return partida.prioridadeEncontroPirataMissao(jogadorId);
+		}
+
+		@Override
+		public boolean npcNavalIgnoraJogador(String jogadorId, Nacao nacaoNpc) {
+			return partida.npcNavalIgnoraJogadorPelaMissao(jogadorId, nacaoNpc);
+		}
+
+		@Override
+		public boolean jogadorTratadoComoPirataPelaMissao(String jogadorId, Nacao nacaoNpc) {
+			return partida.jogadorTratadoComoPirataPelaMissao(jogadorId, nacaoNpc);
 		}
 
 		@Override

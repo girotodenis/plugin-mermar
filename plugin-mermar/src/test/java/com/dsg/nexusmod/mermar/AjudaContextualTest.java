@@ -66,6 +66,24 @@ class AjudaContextualTest {
 	}
 
 	@Test
+	void ajudaDeMissaoExplicaCartasDeCorso() {
+		AjudaContextual.Conteudo relatorio = AjudaContextual.para(contexto(
+				AjudaContextual.Tela.RELATORIO_MISSAO, AjudaContextual.EstadoPreparacao.nenhuma(),
+				AjudaContextual.EstadoPorto.mar("Z13")));
+		assertTrue(relatorio.regra().contains("Cartas de corso"), relatorio.regra());
+		assertTrue(relatorio.regra().contains("ignoram você"), relatorio.regra());
+		assertTrue(relatorio.regra().contains("+3 ouros"), relatorio.regra());
+		assertTrue(relatorio.regra().contains("recompensa da nação corsária"), relatorio.regra());
+
+		AjudaContextual.Conteudo menu = AjudaContextual.paraFocoMenu(
+				new AjudaContextual.FocoMenu(AjudaContextual.TopicoMenu.MISSAO, "MISSÃO", "", true),
+				contexto(AjudaContextual.Tela.TABULEIRO, AjudaContextual.EstadoPreparacao.nenhuma(),
+						AjudaContextual.EstadoPorto.mar("Z13")));
+		assertTrue(menu.regra().contains("Cartas de corso"), menu.regra());
+		assertTrue(menu.regra().contains("ignoram você"), menu.regra());
+	}
+
+	@Test
 	void ajudaDeMissaoExplicaSigaOCaminhoENavioEspanhol() {
 		AjudaContextual.Conteudo relatorio = AjudaContextual.para(contexto(
 				AjudaContextual.Tela.RELATORIO_MISSAO, AjudaContextual.EstadoPreparacao.nenhuma(),
