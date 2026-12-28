@@ -17,14 +17,10 @@ Regras:
 
 - **Etapa atual:** **Onda 5 em andamento** (T28 e T29 concluídas). **Próxima
   tarefa: T30 — `TRAIDO`** ([CARTA-GLORIA-11](./carta-gloria-11-traido.md)) —
-  Onda 5, P2.
-- **Última atualização:** 2026-12-27 (T29 concluída no commit `T29: ...`; G0 T29
-  no commit `G0 T29: ...`).
-- **Progresso:** 29 de 51 tarefas concluídas (48 de 72 cartas: MODIFICACAO-13..16,
-  GLORIA-02, 06, 12, 13, 16, 17, 18, 19, 20, 21, 27, 28, 30, 31, 32, 33, 34, 35,
-  36, 37, 39, 40, 41, 42, 43, 44, 45, 46, 47, 49, 52, 57, 58, 59, 60, 61, 63, 64,
-  65, 66, 67, 68, 69, 70); 22 tarefas e 24 cartas restantes. Fundação F0 completa
-  (F0.1–F0.5).
+  Onda 5, P2; G0 `sem-ouro,atividades-pendentes` ✅ resolvida em 2026-12-27
+  (D-41).
+- **Última atualização:** 2026-12-27 (G0 T30 no commit `G0 T30: ...`; T29 no
+  commit `T29: ...`).
 - **Política de commits (observada nas entregas):** commit local por subtarefa
   concluída, com mensagem descritiva (`Tnn:`/`F0.n:`) e trailer
   `Co-authored-by: Copilot <223556219+Copilot@users.noreply.github.com>`.
@@ -148,6 +144,7 @@ Regras:
 | `participante-pagador,consequencias` | G-42 | T24 | ✅ resolvida em 2026-12-27 (usuário): o dono da carta paga os 5 ouros; a batalha é cancelada sem recompensa/glória extra (NPC permanece na zona, carta descartada); gatilho = qualquer NPC hostil (D-31) |
 | `bens-navio-perdido` | G-02 | T28 | ✅ resolvida em 2026-12-27 (usuário): perde ouro, cargas, modificações/armas especiais e especialistas do navio perdido (mantém glória, rumores, missão e recompensas); escolha de escuna/caravela pelo jogador no início do próximo turno (D-37) |
 | `momento-uso,porto-inicial,descarte-carta` | G-37, G-40 | T29 | ✅ resolvida em 2026-12-27 (usuário): decisão logo após a derrota (adversário não reivindicou o navio); novo capitão na mesma zona do combate; carta descartada ao usar (D-39) |
+| `sem-ouro,atividades-pendentes` | G-11 | T30 | ✅ resolvida em 2026-12-27 (usuário): sem 5 ouros o pirata é obrigado a escapar; escapar encerra o turno do pirata (D-41) |
 | `bonus-por-venda-ou-carga` (e `negacao-duvidosa`) | G-55, G-56 | T33 | ☐ aberta |
 | `frequencia-repeticao,alcance-imunidade` | G-67, G-68 | T26 | ✅ resolvida em 2026-12-27 (usuário): 1 dado por teste de Rastrear; imunidade de qualquer origem (cartas de glória, eventos/NPC e modificações) bloqueando o efeito por inteiro de Neblina e Escolta (D-34) |
 | `cada-vez-multiplos-impactos` | G-69, G-70 | T15 | ✅ resolvida em 2026-12-27 (usuário): por acerto (1 dado por disparo que causa impacto); canhões + Puas; catálogo/cartas 69/70 atualizados |
@@ -199,6 +196,7 @@ Regras:
 | D-38 | 2026-12-27 | `SOBREVIVENTE`: a carta é ativada fora de combate (registra a proteção) e consumida na derrota; o retorno é decidido no início do próximo turno (janela `RETORNO_SOBREVIVENTE_n` com `ESCUNA`/`CARAVELA`); jogador com retorno pendente não pode ser rastreado (`ALVO_INVALIDO`); `Motim` também consome a proteção e agenda o retorno | D-37 e fluxo de sucessão existente | T28 |
 | D-39 | 2026-12-27 | `NAVIO_COM_UMA_HISTORIA`: oferecida em **decisão logo após perder o combate de tripulação** quando o adversário **não reivindicou o navio**; o novo capitão começa **na mesma zona do combate** com esse navio, mantendo o dano e recuperando a tripulação; a carta é **descartada** ao usar | Resposta do usuário à pendência G0 `momento-uso,porto-inicial,descarte-carta` em 2026-12-27 e texto-fonte `docs/gloria.md` §G37/G40 | T29; catálogo (37/40) e cartas atualizados |
 | D-40 | 2026-12-27 | `NAVIO_COM_UMA_HISTORIA`: a oferta é adiada enquanto há saque pendente que pode capturar o navio (em captura o estado é cancelado) e liberada no início do turno do derrotado se o saque seguir pendente; a carta é excluída da lista de saque do vencedor e só é descartada na recusa pelo fluxo normal de sucessão; navio com casco destruído não é preservável | D-39 e fluxo de saque/sucessão existente | T29 |
+| D-41 | 2026-12-27 | `TRAIDO`: na falha do teste de Liderança, sem 5 ouros o pirata **é obrigado a escapar**; "escapar pelo restante do turno" **encerra o turno** do pirata (consome as ações restantes) | Resposta do usuário à pendência G0 `sem-ouro,atividades-pendentes` em 2026-12-27 e texto-fonte `docs/gloria.md` §G11 | T30; catálogo (carta 11) e carta atualizados |
 
 ## Decisões em aberto
 
@@ -578,6 +576,12 @@ Regras:
   **zona_do_combate** (novo capitão começa na mesma zona) e **descarta** (a
   carta é descartada ao usar) (ver D-39). Catálogo (37/40), cartas e
   orquestração atualizados.
+- **[G0 T30 — 2026-12-27] ✅ resolvida** `sem-ouro,atividades-pendentes`
+  (pendência de catálogo da CARTA-GLORIA-11, não prevista na tabela G0 original):
+  pergunta enviada ao usuário — respostas: **escapa** (sem 5 ouros o pirata é
+  obrigado a escapar) e **encerra_turno** (escapar consome as ações restantes e
+  encerra o turno do pirata) (ver D-41). Catálogo (carta 11), carta e
+  orquestração atualizados.
 - **[G0 T33 — 2026-12-27]** `bonus-por-venda-ou-carga` em aberto: bônus de +2
   ouros do Comissário por venda ou por carga? Afeta T33.
 - **[G0 T34 — 2026-12-27]** `limiar,impossibilidade-pagamento` em aberto:
@@ -603,24 +607,29 @@ Formato ao registrar:
 ## Handoff para a próxima subtarefa
 
 - **Próxima tarefa: T30 — `TRAIDO`** ([CARTA-GLORIA-11](./carta-gloria-11-traido.md)),
-  Onda 5, P2.
+  Onda 5, P2 — G0 `sem-ouro,atividades-pendentes` ✅ resolvida em 2026-12-27
+  (D-41: sem 5 ouros o pirata é obrigado a escapar; escapar encerra o turno do
+  pirata, consumindo as ações restantes).
 - **Dependências:** G1 inexistente (assumido atendido por F0, ver A-01); fluxo de
-  ação de porto (`Partida`, ações de porto e turno), pagamento de ouro, janelas
-  de decisão GLORIA (`ContinuacaoDecisao` selada). Conferir no catálogo se a
-  carta 11 tem `confirmacao-pendente` antes de delegar; `docs/gloria.md` traz o
-  texto e as observações "Pendente:".
+  ação de porto (`Partida.executarAcaoPorto` e abertura da ação de porto),
+  pagamento de ouro, turno/ações restantes, janelas de decisão GLORIA
+  (`ContinuacaoDecisao` selada).
 - **Ler primeiro:** [README.md](./README.md),
   [00-orquestracao.md](./00-orquestracao.md) (§T30 e §7),
   [carta-gloria-11-traido.md](./carta-gloria-11-traido.md),
   `docs/gloria.md` (seção "Traído — G11", somente leitura),
   `docs/relatorio-cartas-efeitos-nao-implementados.md` (só a linha/seção
   TRAIDO).
-- **Código inicial:** `dominio/efeito/gloria/Traido.java`,
-  `dominio/Partida.java` (ação de porto, turno, ouro), `dominio/decisao/ContinuacaoDecisao.java`,
-  plugin: `PainelDecisaoGloria.java`, `MermarTelaController.java`,
-  `RotulosMapa.java`, `AjudaContextual.java`, `CartasJogadorPanel.java`.
-- **Escopo esperado (da carta):** reação a pirata que escolhe ação de porto;
-  pagar 5 ouros e continuar ou escapar pelo restante do turno; decisão tipada,
+- **Código inicial:** `dominio/efeito/gloria/Traido.java` (hoje exige capitão
+  pirata, testa Liderança e na falha paga 5 ou encerra o turno),
+  `dominio/Partida.java` (ação de porto, turno, ouro),
+  `dominio/decisao/ContinuacaoDecisao.java`, plugin:
+  `PainelDecisaoGloria.java`, `MermarTelaController.java`, `RotulosMapa.java`,
+  `AjudaContextual.java`, `CartasJogadorPanel.java`, telas de ação de porto.
+- **Escopo esperado (da carta):** reação ao jogador pirata que escolhe ação de
+  porto: teste de Liderança; na falha, escolher entre pagar 5 ouros e continuar
+  ou escapar (encerrando o turno); sem 5 ouros a opção de pagar fica
+  indisponível com motivo e o pirata é obrigado a escapar; decisão tipada,
   consumo da carta, textos/eventos/projeção e UI/ajuda; critérios da seção 5.
 - **Validação:** `mvn -B -pl mermar-core test` e
   `mvn -B -pl plugin-mermar -am test`.
@@ -1907,3 +1916,21 @@ Entradas append-only, uma por subtarefa, no formato abaixo.
   de saque do vencedor, casco destruído não preservável).
 - Pendências/riscos: nenhuma bloqueante.
 - Próximo passo: T30 — `TRAIDO` (Onda 5).
+
+### [2026-12-27] G0 T30 — `sem-ouro,atividades-pendentes`
+
+- Objetivo: resolver a pendência de catálogo da CARTA-GLORIA-11 (Traído), que
+  não constava da tabela G0 da orquestração, antes de delegar T30.
+- Alterações (arquivos): `mermar-core/src/main/resources/mermar/catalogos/cartas.xml`
+  (meta `confirmacao-pendente` da carta 11 virou
+  `confirmacao-resolvida="sem-ouro=escapa;atividades-pendentes=encerra_turno"`),
+  carta 11 (§Pendências), `00-orquestracao.md` (nova linha na tabela G0),
+  `00-memoria.md` (G0, D-41, bloqueios, estado atual, handoff).
+- Pergunta ao usuário (`ask_user`, 2 campos): efeito sem 5 ouros e tratamento das
+  atividades pendentes. Respostas: **escapa** (obrigado a escapar) e
+  **encerra_turno** (escapar consome as ações restantes e encerra o turno).
+- Comandos/testes e resultado: `mvn -B -pl mermar-core test` → 987 testes,
+  0 falhas.
+- Decisões tomadas: D-41.
+- Pendências/riscos: nenhuma; T30 desbloqueada.
+- Próximo passo: delegar T30 — `TRAIDO`.

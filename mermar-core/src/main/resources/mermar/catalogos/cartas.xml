@@ -503,7 +503,7 @@
 			<texto>Traído — após jogador pirata escolher ação de porto, testar Liderança; em falha, pagar 5 ouros e continuar ou tentar escapar pelo restante do turno.</texto>
 			<efeito-resolvido>false</efeito-resolvido>
 			<detalhes placeholder="false" efeito="TRAIDO" efeito-confirmado="true" janelas="FORA_COMBATE">
-				<meta nome="confirmacao-pendente" valor="sem-ouro,atividades-pendentes" />
+				<meta nome="confirmacao-resolvida" valor="sem-ouro=escapa;atividades-pendentes=encerra_turno" />
 			</detalhes>
 		</item>
 		<item id="CARTA-GLORIA-12" data-placeholder="false" fonte="gloria.md (transcrição provisória; conferência e direitos pendentes)">

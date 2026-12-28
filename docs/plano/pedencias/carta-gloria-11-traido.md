@@ -11,7 +11,7 @@
 | Prioridade | **P2** |
 | Janelas de uso | `FORA_COMBATE` |
 | Cartas gêmeas (mesmo plano) | — |
-| Pendências de catálogo | `sem-ouro,atividades-pendentes` |
+| Pendências de catálogo | ✅ `sem-ouro,atividades-pendentes` resolvidas em 2026-12-27: sem 5 ouros o pirata **é obrigado a escapar**; "escapar pelo restante do turno" **encerra o turno** do pirata, consumindo as ações restantes (ver D-41) |
 
 ## Texto da carta e lacuna atual
 - **Texto do catálogo:** Traído — após jogador pirata escolher ação de porto, testar Liderança; em falha, pagar 5 ouros e continuar ou tentar escapar pelo restante do turno.
