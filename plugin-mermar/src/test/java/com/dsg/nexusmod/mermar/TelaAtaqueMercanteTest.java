@@ -883,4 +883,78 @@ class TelaAtaqueMercanteTest {
 				tela.posBatalhaRegistro().toString());
 	}
 
+	@Test
+	void decisaoDeGrandeEscapadaNoMercanteMostraDescarteEncerramentoEEnviaUso() {
+		List<EventoJogo> enviados = new CopyOnWriteArrayList<>();
+		TelaAtaqueMercante tela = new TelaAtaqueMercante(CatalogoXml.carregar(), enviados::add, null, () -> { });
+		String descricao = "Grande escapada: descartar todas as 2 carta(s) comprada(s) no ataque mercante e "
+				+ "encerrar o ataque? Confirme para consumir a carta, descartar as cartas compradas e encerrar "
+				+ "o ataque sem resolver o saque; recuse para continuar o ataque. Os efeitos já disparados são "
+				+ "mantidos.";
+		JsonObject base = comDescricaoDecisao(payload(Partida.DECISAO_MERCANTE_FUGA_GLORIA + "1",
+				List.of(Partida.OPCAO_NAO_USAR, "CARTA-GLORIA-43"), ataqueJson()), descricao);
+		tela.iniciar(ModelosTeste.visao(base));
+
+		assertEquals(Partida.DECISAO_MERCANTE_FUGA_GLORIA + "1", tela.decisaoIdAtual());
+		assertEquals(Partida.OPCAO_NAO_USAR, tela.opcaoSelecionada(), "padrão é continuar sem usar");
+		assertEquals("CONTINUAR SEM USAR CARTA", tela.botaoPrincipal().getText());
+		tela.selecionarOpcao("CARTA-GLORIA-43");
+		assertEquals("USAR CARTA DE GLÓRIA", tela.botaoPrincipal().getText());
+		tela.setSize(1180, 760);
+		tela.doLayout();
+		BufferedImage imagem = new BufferedImage(1180, 760, BufferedImage.TYPE_INT_ARGB);
+		Graphics2D g = imagem.createGraphics();
+		try {
+			tela.paint(g);
+		} finally {
+			g.dispose();
+		}
+		tela.botaoPrincipal().doClick();
+		EventoJogo comando = aguardarComando(enviados,
+				enviado -> "CARTA-GLORIA-43".equals(enviado.getString("opcao").orElse("")));
+		assertEquals(Partida.DECISAO_MERCANTE_FUGA_GLORIA + "1",
+				comando.getString("decisaoId").orElse(""));
+		assertEquals(Partida.ACAO_RESOLVER_DECISAO, comando.getString("acao").orElse(""));
+		String rotulo = RotulosMapa.rotuloOpcaoDecisao(CatalogoXml.carregar(), "CARTA-GLORIA-43");
+		assertTrue(rotulo.contains("GRANDE ESCAPADA"), rotulo);
+		assertFalse(rotulo.contains("CARTA-GLORIA"), rotulo);
+	}
+
+	@Test
+	void resumoDeEncerramentoDaGrandeEscapadaFicaVisivelNoAtaque() {
+		TelaAtaqueMercante tela = new TelaAtaqueMercante(CatalogoXml.carregar(), comando -> {
+		}, null, () -> { });
+		tela.iniciar(ModelosTeste.visao(payload(Partida.DECISAO_MERCANTE_FUGA_GLORIA + "1",
+				List.of(Partida.OPCAO_NAO_USAR, "CARTA-GLORIA-43"), ataqueJson())));
+		JsonObject base = comRelatorioDeDerrota(payload(null, List.of(), null));
+		JsonObject publica = base.getObject("visaoPublica").orElseThrow();
+		JsonObject.Builder novaPublica = JsonObject.builder();
+		for (String chave : publica.keys()) {
+			novaPublica.put(chave, publica.get(chave));
+		}
+		novaPublica.put("eventos", JsonArray.of(
+				JsonObject.builder().put("acao", "ATAQUE_MERCANTE")
+						.put("detalhe", "Ataque mercante em Z01: ataque iniciado").build(),
+				JsonObject.builder().put("acao", Partida.ACAO_USAR_CARTA_GLORIA)
+						.put("detalhe",
+								"Grande escapada: ataque mercante encerrado; 3 carta(s) descartada(s)")
+						.build()));
+		JsonObject comEventos = JsonObject.builder()
+				.put("visaoPublica", novaPublica.build())
+				.put("visaoPrivada", base.get("visaoPrivada"))
+				.build();
+
+		tela.atualizar(ModelosTeste.visao(new Envelope(TipoMensagem.ESTADO_PARTIDA, "P1", "J1", 2,
+				comEventos)));
+
+		assertEquals(1, tela.posBatalhaRegistro().size());
+		String resumo = tela.posBatalhaRegistro().get(0);
+		assertTrue(resumo.contains("Grande escapada"), resumo);
+		assertTrue(resumo.contains("ataque mercante encerrado"), resumo);
+		assertTrue(resumo.contains("3 carta(s) descartada(s)"), resumo);
+		assertTrue(tela.textoRelatorioDerrota().contains(
+				"Pós-batalha: Grande escapada: ataque mercante encerrado; 3 carta(s) descartada(s)"),
+				tela.textoRelatorioDerrota());
+	}
+
 }

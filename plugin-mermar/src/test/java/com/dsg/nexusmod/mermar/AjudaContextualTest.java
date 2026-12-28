@@ -708,4 +708,45 @@ class AjudaContextualTest {
 		assertTrue(conteudo.regra().contains("Recusar mantém a carta") || conteudo.regra().contains("recuse"),
 				conteudo.regra());
 	}
+
+	@Test
+	void ajudaExplicaGrandeEscapadaNoRastreioENoAtaqueMercante() {
+		AjudaContextual.Conteudo tabuleiro = AjudaContextual.para(contexto(AjudaContextual.Tela.TABULEIRO,
+				AjudaContextual.EstadoPreparacao.nenhuma(), AjudaContextual.EstadoPorto.mar("Z01")));
+		assertTrue(tabuleiro.regra().contains("Grande escapada"), tabuleiro.regra());
+		assertTrue(tabuleiro.regra().contains("fugir antes do combate"), tabuleiro.regra());
+
+		AjudaContextual.Conteudo mercante = AjudaContextual.para(contexto(
+				AjudaContextual.Tela.ATAQUE_MERCANTE, AjudaContextual.EstadoPreparacao.nenhuma(),
+				AjudaContextual.EstadoPorto.mar("Z01")));
+		assertTrue(mercante.regra().contains("Grande escapada"), mercante.regra());
+		assertTrue(mercante.regra().contains("descarta todas as cartas compradas"), mercante.regra());
+		assertTrue(mercante.regra().contains("encerra o ataque"), mercante.regra());
+
+		AjudaContextual.Contexto decisaoAtaque = new AjudaContextual.Contexto(false, false, false,
+				AjudaContextual.Tela.TABULEIRO, null, true,
+				com.dsg.nexusmod.mermar.dominio.Partida.DECISAO_MERCANTE_FUGA_GLORIA + "1",
+				"Grande escapada: descartar as cartas compradas e encerrar o ataque?",
+				false, "", true, true, 3, AjudaContextual.EstadoPorto.mar("Z01"), "J1");
+		AjudaContextual.Conteudo ataque = AjudaContextual.para(decisaoAtaque);
+		assertTrue(ataque.regra().contains("Grande escapada"), ataque.regra());
+		assertTrue(ataque.regra().contains("cartas compradas"), ataque.regra());
+		assertTrue(ataque.regra().contains("encerra o ataque"), ataque.regra());
+		assertTrue(ataque.regra().contains("efeitos já disparados"), ataque.regra());
+		assertTrue(ataque.regra().contains("Recusar mantém a carta"), ataque.regra());
+
+		AjudaContextual.Contexto decisaoEncontro = new AjudaContextual.Contexto(false, false, false,
+				AjudaContextual.Tela.TABULEIRO, null, true,
+				com.dsg.nexusmod.mermar.dominio.Partida.DECISAO_GLORIA_FUGA_ENCONTRO + "1",
+				"Grande escapada: você foi encontrado por Rastrear. Fugir antes do combate?",
+				false, "", true, true, 2, AjudaContextual.EstadoPorto.mar("Z01"), "J2");
+		AjudaContextual.Conteudo encontro = AjudaContextual.para(decisaoEncontro);
+		assertTrue(encontro.regra().contains("Grande escapada"), encontro.regra());
+		assertTrue(encontro.regra().contains("Rastrear"), encontro.regra());
+		assertTrue(encontro.regra().contains("fugir antes do combate"), encontro.regra());
+		assertTrue(encontro.regra().contains("rastreador perde o encontro"), encontro.regra());
+		assertTrue(encontro.regra().contains("permanecendo na zona"), encontro.regra());
+		assertTrue(encontro.regra().contains("não gera recompensa"), encontro.regra());
+		assertTrue(encontro.regra().contains("Recusar mantém a carta"), encontro.regra());
+	}
 }

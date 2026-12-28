@@ -830,4 +830,29 @@ class CombateNavalTest {
 		}
 		return mapa;
 	}
+
+	@Test
+	void rastreioEncontraJogadorComGrandeEscapadaEFugaEvitaCombateNaval() {
+		Partida partida = FixtureFase09.partida(Dado.comSorteio(() -> FaceDado.SUCESSO_1));
+		partida.registrarMovimento("J1", "Z01", "");
+		partida.registrarMovimento("J2", "Z01", "");
+		Carta carta = CatalogoXml.carregar().cartas(TipoCarta.GLORIA).stream()
+				.filter(c -> c.id().equals("CARTA-GLORIA-43")).findFirst().orElseThrow();
+		partida.preparacao().adicionarCartaGloria("J2", carta);
+		ObjetoJson rastrear = ObjetoJson.builder().put("acao", Partida.ACAO_RASTREAR).put("alvo", "J2").build();
+		assertTrue(partida.aplicarComando("J1", partida.ultimaSequencia("J1") + 1, rastrear).aplicado());
+		Partida.DecisaoPendente decisao = partida.decisaoPendente();
+		assertNotNull(decisao);
+		assertTrue(decisao.id().startsWith(Partida.DECISAO_GLORIA_FUGA_ENCONTRO), decisao.id());
+		assertTrue(partida.combateAtual().isEmpty());
+
+		assertTrue(partida.aplicarComando("J2", partida.ultimaSequencia("J2") + 1,
+				ObjetoJson.builder().put("acao", Partida.ACAO_RESOLVER_DECISAO)
+						.put("decisaoId", decisao.id()).put("opcao", "CARTA-GLORIA-43").build()).aplicado());
+
+		assertTrue(partida.combateAtual().isEmpty(), "a fuga evita o combate naval");
+		assertFalse(partida.eventos().stream()
+				.anyMatch(evento -> "COMBATE_INICIO".equals(evento.acao())),
+				"nenhum combate naval deve ser iniciado");
+	}
 }

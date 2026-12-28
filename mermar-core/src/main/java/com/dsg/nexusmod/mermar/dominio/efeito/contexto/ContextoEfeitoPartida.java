@@ -363,8 +363,8 @@ public final class ContextoEfeitoPartida
 	}
 
 	@Override
-	public OptionalInt encerrarAtaqueMercante() {
-		return acesso.encerrarAtaqueMercante();
+	public OptionalInt encerrarAtaqueMercante(String jogadorId) {
+		return acesso.encerrarAtaqueMercante(jogadorId);
 	}
 
 	@Override

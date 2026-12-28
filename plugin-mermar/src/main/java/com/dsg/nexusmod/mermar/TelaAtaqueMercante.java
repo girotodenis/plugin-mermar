@@ -1055,7 +1055,8 @@ final class TelaAtaqueMercante extends JPanel implements Notificavel {
 	}
 
 	private String faseCombate() {
-		if (decisaoId.startsWith("MERCANTE_GLORIA_")) {
+		if (decisaoId.startsWith("MERCANTE_GLORIA_")
+				|| decisaoId.startsWith(Partida.DECISAO_MERCANTE_FUGA_GLORIA)) {
 			return "CARTA DE GLÓRIA";
 		}
 		if (decisaoId.startsWith(Partida.DECISAO_MERCANTE_ESPECIALISTA_IMPACTO)) {
@@ -1147,6 +1148,9 @@ final class TelaAtaqueMercante extends JPanel implements Notificavel {
 			return "Cancela 1 impacto nos canhões (1 uso por ataque mercante)";
 		}
 		if (opcao.startsWith("CARTA-GLORIA-")) {
+			if (decisaoId.startsWith(Partida.DECISAO_MERCANTE_FUGA_GLORIA)) {
+				return "Descarta as cartas compradas e encerra o ataque mercante";
+			}
 			int separador = opcao.indexOf('@');
 			String nome = tituloOpcao(opcao);
 			if (separador >= 0) {

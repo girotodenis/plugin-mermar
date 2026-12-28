@@ -40,6 +40,8 @@ import com.dsg.nexusmod.mermar.dominio.efeito.EfeitoCombate;
 import com.dsg.nexusmod.mermar.dominio.efeito.EfeitoCompraRumorGloria;
 import com.dsg.nexusmod.mermar.dominio.efeito.EfeitoEscoltaGloria;
 import com.dsg.nexusmod.mermar.dominio.efeito.EfeitoEvitarAbordagem;
+import com.dsg.nexusmod.mermar.dominio.efeito.EfeitoFugaAtaqueMercante;
+import com.dsg.nexusmod.mermar.dominio.efeito.EfeitoFugaEncontro;
 import com.dsg.nexusmod.mermar.dominio.efeito.EfeitoInicioCombate;
 import com.dsg.nexusmod.mermar.dominio.efeito.EfeitoMissao;
 import com.dsg.nexusmod.mermar.dominio.efeito.EfeitoMitigacaoAtaqueMercante;
@@ -192,6 +194,10 @@ public final class Partida {
 
 	/** Decisão reativa de carta de glória após falha em teste de Rastrear (ex.: Exploração hábil). */
 	public static final String DECISAO_GLORIA_REACAO_RASTREIO = "GLORIA_REATIVA_RASTREIO_";
+	/** Decisão reativa de carta de glória para fugir antes do combate ao ser encontrado por Rastrear. */
+	public static final String DECISAO_GLORIA_FUGA_ENCONTRO = "GLORIA_FUGA_ENCONTRO_";
+	/** Decisão de carta de glória para encerrar o ataque mercante ativo descartando as cartas compradas. */
+	public static final String DECISAO_MERCANTE_FUGA_GLORIA = "MERCANTE_FUGA_GLORIA_";
 	/** Prefixo da decisão de cancelamento de impacto por especialista no combate naval. */
 	public static final String DECISAO_COMBATE_ESPECIALISTA_IMPACTO = "COMBATE_ESPECIALISTA_IMPACTO_";
 	/** Prefixo da decisão de repetição de localização de impacto por especialista no combate naval. */
@@ -2042,6 +2048,9 @@ public final class Partida {
 	private record ReacaoRastreio(Carta carta, Gloria gloria, EfeitoReacaoTeste estrategia) {
 	}
 
+	private record FugaEncontro(Carta carta, Gloria gloria, EfeitoFugaEncontro estrategia) {
+	}
+
 	private record DadoConvertido(int indice, FaceDado original, FaceDado nova) {
 	}
 
@@ -2077,6 +2086,7 @@ public final class Partida {
 		final Map<LocalImpacto, Integer> impactosCancelados = new EnumMap<>(LocalImpacto.class);
 		int fugasCanceladas;
 		boolean janelaGloriaIconesConcluida;
+		boolean fugaGloriaAvaliada;
 		boolean mitigacaoGloriaConcluida;
 		boolean especialistaNavegacaoUsado;
 		boolean especialistaImpactoDecidido;
@@ -2346,22 +2356,74 @@ public final class Partida {
 		if (sucesso && alvoValidado != null && alvoValidado.tipo() == TipoAlvoRastreio.MERCADOR) {
 			return iniciarEncontroMercador(jogadorId, alvoValidado, teste, detalhe, extraBuilder);
 		}
-		ObjetoJson extra = extraBuilder.build();
-		if (sucesso) {
-			Optional<JanelaSuspensao> suspensao = alvoValidado != null
-					&& (alvoValidado.tipo() == TipoAlvoRastreio.JOGADOR || alvoValidado.tipo() == TipoAlvoRastreio.NPC)
-							? ganchos.aoRastrearAlvo(this, jogadorId, teste, alvoValidado.identificador(),
-									alvoValidado.tipo() == TipoAlvoRastreio.NPC)
-							: ganchos.aoRastrear(this, jogadorId, teste);
-			if (suspensao.isPresent()) {
-				abrirSuspensaoDeGancho(suspensao.get(), AposResolver.AVANCAR_TURNO_SE_SEM_ACOES);
-			} else if ((combateNaval() == null || combateNaval().encerrado()) && alvoValidado != null
-					&& (alvoValidado.tipo() == TipoAlvoRastreio.JOGADOR
-							|| alvoValidado.tipo() == TipoAlvoRastreio.NPC)) {
-				abrirCombateInterno(jogadorId, alvoValidado.identificador(), this::avancarTurnoSeSemAcoes);
+		if (sucesso && alvoValidado != null && alvoValidado.tipo() == TipoAlvoRastreio.JOGADOR
+				&& (combateNaval() == null || combateNaval().encerrado())) {
+			FugaEncontro fuga = localizarFugaEncontro(alvoValidado.identificador());
+			if (fuga != null) {
+				abrirDecisaoGloriaFugaRastreio(jogadorId, alvo, alvoValidado, teste, fuga);
+				extraBuilder.put("escolhaPendente", true)
+						.put("fugaGloria", fuga.gloria().efeitoCodigo())
+						.put("cartaFuga", fuga.carta().id());
+				return new ResultadoAcao(detalhe, extraBuilder.build(), false);
 			}
 		}
+		ObjetoJson extra = extraBuilder.build();
+		if (sucesso) {
+			iniciarEncontroRastreio(jogadorId, alvoValidado, teste);
+		}
 		return new ResultadoAcao(detalhe, extra, false);
+	}
+
+	private void iniciarEncontroRastreio(String jogadorId, AlvoRastreio alvoValidado, TestePericia teste) {
+		Optional<JanelaSuspensao> suspensao = alvoValidado != null
+				&& (alvoValidado.tipo() == TipoAlvoRastreio.JOGADOR || alvoValidado.tipo() == TipoAlvoRastreio.NPC)
+						? ganchos.aoRastrearAlvo(this, jogadorId, teste, alvoValidado.identificador(),
+								alvoValidado.tipo() == TipoAlvoRastreio.NPC)
+						: ganchos.aoRastrear(this, jogadorId, teste);
+		if (suspensao.isPresent()) {
+			abrirSuspensaoDeGancho(suspensao.get(), AposResolver.AVANCAR_TURNO_SE_SEM_ACOES);
+		} else if ((combateNaval() == null || combateNaval().encerrado()) && alvoValidado != null
+				&& (alvoValidado.tipo() == TipoAlvoRastreio.JOGADOR
+						|| alvoValidado.tipo() == TipoAlvoRastreio.NPC)) {
+			abrirCombateInterno(jogadorId, alvoValidado.identificador(), this::avancarTurnoSeSemAcoes);
+		}
+	}
+
+	private FugaEncontro localizarFugaEncontro(String jogadorId) {
+		if (preparacao == null || jogadorId == null || !jogadores.contains(jogadorId)) {
+			return null;
+		}
+		List<Carta> mao = preparacao.cartasGloria(jogadorId);
+		if (mao.size() > limiteMaoGloria(jogadorId)) {
+			return null;
+		}
+		for (Carta carta : mao) {
+			Gloria gloria = new Gloria(carta);
+			if (!gloria.efeitoProvisorioAplicavel()) {
+				continue;
+			}
+			Optional<EfeitoFugaEncontro> capacidade = RegistroEfeitos.PADRAO.gloria()
+					.obter(gloria.efeitoCodigo(), EfeitoFugaEncontro.class);
+			if (capacidade.isEmpty()) {
+				continue;
+			}
+			return new FugaEncontro(carta, gloria, capacidade.get());
+		}
+		return null;
+	}
+
+	private void abrirDecisaoGloriaFugaRastreio(String rastreadorId, String alvo, AlvoRastreio alvoValidado,
+			TestePericia teste, FugaEncontro fuga) {
+		String jogadorEncontrado = alvoValidado.identificador();
+		String idDecisao = DECISAO_GLORIA_FUGA_ENCONTRO + (proximoIdDecisao++);
+		List<String> opcoes = List.of(OPCAO_NAO_USAR, fuga.carta().id());
+		String descricao = fuga.estrategia().descricaoOferta(fuga.gloria(), rastreadorId, false);
+		abrirDecisaoTipada(idDecisao, jogadorEncontrado, descricao, opcoes, List.of(),
+				new ContinuacaoDecisao.ContinuacaoGloriaFugaRastreio(jogadorEncontrado, rastreadorId,
+						fuga.carta().id(), fuga.gloria(), alvo,
+						alvoValidado == null ? null : alvoValidado.tipo().name(),
+						alvoValidado == null ? null : alvoValidado.identificador(), teste),
+				ValidadorDecisao.EXIGIR_OPCAO, AposResolver.AVANCAR_TURNO_SE_SEM_ACOES);
 	}
 
 	private boolean espiarDispensadoZona(String jogadorId, AlvoRastreio alvo) {
@@ -3243,8 +3305,42 @@ public final class Partida {
 		return true;
 	}
 
+	private boolean abrirJanelaFugaGloriaAtaqueMercante(AtaqueMercante ataque) {
+		if (ataque.fugaGloriaAvaliada) {
+			return false;
+		}
+		ataque.fugaGloriaAvaliada = true;
+		if (preparacao == null
+				|| preparacao.cartasGloria(ataque.jogadorId).size() > limiteMaoGloria(ataque.jogadorId)) {
+			return false;
+		}
+		for (Carta carta : preparacao.cartasGloria(ataque.jogadorId)) {
+			Gloria gloria = new Gloria(carta);
+			if (!gloria.efeitoProvisorioAplicavel() || !gloria.podeSerUsadaEm(ContextoUso.ATAQUE_MERCANTE)) {
+				continue;
+			}
+			Optional<EfeitoFugaAtaqueMercante> capacidade = RegistroEfeitos.PADRAO.gloria()
+					.obter(gloria.efeitoCodigo(), EfeitoFugaAtaqueMercante.class);
+			if (capacidade.isEmpty()) {
+				continue;
+			}
+			List<String> opcoes = List.of(OPCAO_NAO_USAR, carta.id());
+			String descricao = capacidade.get().descricaoOferta(gloria, ataque.cartas.size());
+			abrirDecisaoTipada(DECISAO_MERCANTE_FUGA_GLORIA + (proximoIdDecisao++), ataque.jogadorId,
+					descricao, opcoes, List.of(),
+					new ContinuacaoDecisao.ContinuacaoMercanteFugaGloria(ataque.identidade, ataque.jogadorId,
+							carta.id(), gloria),
+					ValidadorDecisao.EXIGIR_OPCAO, AposResolver.AVANCAR_TURNO_SE_SEM_ACOES);
+			return true;
+		}
+		return false;
+	}
+
 	private void resolverAtaqueMercante(AtaqueMercante ataque) {
 		if (ataque != ataqueMercante) {
+			return;
+		}
+		if (abrirJanelaFugaGloriaAtaqueMercante(ataque)) {
 			return;
 		}
 		String jogadorId = ataque.jogadorId;
@@ -7259,7 +7355,7 @@ public final class Partida {
 			extra.put("escolhaPendente", true);
 		}
 		extra.put("ouro", BigDecimal.valueOf(ouroDe(jogadorId)));
-		String detalhe = "Usou a carta de glória " + cartaId + " (" + codigo + "): " + resultado.detalhe();
+		String detalhe = "Usou a carta de glória " + nomeCartaGloria(gloria) + ": " + resultado.detalhe();
 		return new ResultadoAcao(detalhe, extra.build(), false);
 	}
 
@@ -7989,15 +8085,14 @@ public final class Partida {
 		estadoRumores.definirResolucaoGloria(jogadorId, new ResolucaoGloria(gloria.id(),
 				gloria.detalhes().nome(), gloria.efeitoCodigo(), resultado.detalhe(),
 				resultado.escolhaPendente()));
-		registrarMensagemPrivada(jogadorId, "Carta de glória " + gloria.id() + " ("
-				+ gloria.efeitoCodigo() + "): " + resultado.detalhe());
+		registrarMensagemPrivada(jogadorId, "Carta de glória " + nomeCartaGloria(gloria) + ": "
+				+ resultado.detalhe());
 	}
 
 	private void atualizarResolucaoGloria(String jogadorId, Gloria gloria, String detalhe) {
 		estadoRumores.definirResolucaoGloria(jogadorId, new ResolucaoGloria(gloria.id(),
 				gloria.detalhes().nome(), gloria.efeitoCodigo(), detalhe, false));
-		registrarMensagemPrivada(jogadorId, "Carta de glória " + gloria.id() + " ("
-				+ gloria.efeitoCodigo() + "): " + detalhe);
+		registrarMensagemPrivada(jogadorId, "Carta de glória " + nomeCartaGloria(gloria) + ": " + detalhe);
 		versao++;
 	}
 
@@ -8784,6 +8879,12 @@ public final class Partida {
 				executarGloriaVitimaInfluencia(escolha, opcao);
 			case ContinuacaoDecisao.ContinuacaoGloriaReacaoRastreio escolha ->
 				executarGloriaReacaoRastreio(escolha, opcao);
+			case ContinuacaoDecisao.ContinuacaoGloriaFugaRastreio escolha ->
+				executarGloriaFugaRastreio(escolha, opcao);
+			case ContinuacaoDecisao.ContinuacaoGloriaFugaNpc escolha ->
+				executarGloriaFugaNpc(escolha, opcao);
+			case ContinuacaoDecisao.ContinuacaoMercanteFugaGloria escolha ->
+				executarMercanteFugaGloria(escolha, opcao);
 		}
 	}
 
@@ -9202,6 +9303,141 @@ public final class Partida {
 		}
 		ataque.escolhaCargasMantidas = List.of(opcao.substring(OPCAO_MANTER_CARGAS.length()).split(","));
 		resolverAtaqueMercante(ataque);
+	}
+
+	private void executarMercanteFugaGloria(ContinuacaoDecisao.ContinuacaoMercanteFugaGloria escolha,
+			String opcao) {
+		AtaqueMercante ataque = ataqueMercantePorIdentidade(escolha.identidadeAtaque());
+		if (ataque == null) {
+			return;
+		}
+		String jogadorId = escolha.jogadorId();
+		Gloria gloria = escolha.gloria();
+		String nome = nomeCartaGloria(gloria);
+		String opcaoNormalizada = opcao == null ? "" : opcao.trim();
+		if (opcaoNormalizada.isEmpty() || OPCAO_NAO_USAR.equals(opcaoNormalizada)) {
+			registrarMensagemPrivada(jogadorId, nome + ": oferta recusada; carta mantida na mão");
+			resolverAtaqueMercante(ataque);
+			return;
+		}
+		if (!escolha.cartaId().equals(opcaoNormalizada)) {
+			throw new RegraJogoException(RegraJogoException.DECISAO_INVALIDA,
+					"Opção inválida para " + nome + ": " + opcaoNormalizada);
+		}
+		if (preparacao == null || preparacao.cartasGloria(jogadorId).stream()
+				.noneMatch(carta -> carta.id().equals(escolha.cartaId()))) {
+			throw new RegraJogoException(RegraJogoException.CARTA_NAO_POSSIDA,
+					"Carta de glória não pertence ao jogador: " + escolha.cartaId());
+		}
+		EfeitoFugaAtaqueMercante estrategia = RegistroEfeitos.PADRAO.gloria()
+				.obter(gloria.efeitoCodigo(), EfeitoFugaAtaqueMercante.class)
+				.orElseThrow(() -> new RegraJogoException(RegraJogoException.EFEITO_NAO_IMPLEMENTADO,
+						"Efeito de fuga do ataque mercante não disponível: " + gloria.efeitoCodigo()));
+		ResultadoEfeitoGloria resultado = estrategia
+				.aplicarFuga(new ContextoEfeitoPartida(this), jogadorId, gloria)
+				.orElseThrow(() -> new RegraJogoException(RegraJogoException.DECISAO_INVALIDA,
+						"Ataque mercante não está mais ativo para " + nome));
+		preparacao.removerCartaGloria(jogadorId, escolha.cartaId())
+				.ifPresent(descartada -> descartarCartaGloria(jogadorId, descartada));
+		registrarResolucaoGloria(jogadorId, gloria, resultado);
+		estadoRumores.registrarUsoGloria(new UsoGloria(jogadorId, gloria.carta(), gloria.efeitoCodigo(),
+				resultado.detalhe(), resultado.extra()));
+		registrarEventoPublico(jogadorId, ACAO_USAR_CARTA_GLORIA, resultado.detalhe());
+		versao++;
+	}
+
+	private void executarGloriaFugaRastreio(ContinuacaoDecisao.ContinuacaoGloriaFugaRastreio escolha,
+			String opcao) {
+		String jogadorId = escolha.jogadorId();
+		Gloria gloria = escolha.gloria();
+		String nome = nomeCartaGloria(gloria);
+		String opcaoNormalizada = opcao == null ? "" : opcao.trim();
+		AlvoRastreio alvoValidado = alvoRastreioDe(escolha.alvoValidadoTipo(),
+				escolha.alvoValidadoIdentificador());
+		if (opcaoNormalizada.isEmpty() || OPCAO_NAO_USAR.equals(opcaoNormalizada)) {
+			registrarMensagemPrivada(jogadorId, nome + ": oferta recusada; carta mantida na mão");
+			iniciarEncontroRastreio(escolha.rastreadorId(), alvoValidado, escolha.testeOriginal());
+			return;
+		}
+		if (!escolha.cartaId().equals(opcaoNormalizada)) {
+			throw new RegraJogoException(RegraJogoException.DECISAO_INVALIDA,
+					"Opção inválida para " + nome + ": " + opcaoNormalizada);
+		}
+		if (preparacao == null || preparacao.cartasGloria(jogadorId).stream()
+				.noneMatch(carta -> carta.id().equals(escolha.cartaId()))) {
+			throw new RegraJogoException(RegraJogoException.CARTA_NAO_POSSIDA,
+					"Carta de glória não pertence ao jogador: " + escolha.cartaId());
+		}
+		EfeitoFugaEncontro estrategia = RegistroEfeitos.PADRAO.gloria()
+				.obter(gloria.efeitoCodigo(), EfeitoFugaEncontro.class)
+				.orElseThrow(() -> new RegraJogoException(RegraJogoException.EFEITO_NAO_IMPLEMENTADO,
+						"Efeito de fuga de encontro não disponível: " + gloria.efeitoCodigo()));
+		String detalhe = estrategia.detalheFuga(gloria, jogadorId, escolha.rastreadorId(), false);
+		PosicaoNavio posicao = frota.posicao(jogadorId);
+		ObjetoJson extra = ObjetoJson.builder()
+				.put("carta", escolha.cartaId())
+				.put("efeito", gloria.efeitoCodigo())
+				.put("fugaEncontro", true)
+				.put("combateEvitado", true)
+				.put("alvo", jogadorId)
+				.put("rastreador", escolha.rastreadorId())
+				.put("rastreadorNpc", false)
+				.put("zona", posicao == null ? "" : posicao.zonaId())
+				.put("permaneceNaZona", true)
+				.build();
+		consumirGloriaEmFuga(jogadorId, escolha.cartaId(), gloria, detalhe, extra);
+	}
+
+	private void executarGloriaFugaNpc(ContinuacaoDecisao.ContinuacaoGloriaFugaNpc escolha, String opcao) {
+		String jogadorId = escolha.jogadorId();
+		Gloria gloria = escolha.gloria();
+		String nome = nomeCartaGloria(gloria);
+		String opcaoNormalizada = opcao == null ? "" : opcao.trim();
+		if (opcaoNormalizada.isEmpty() || OPCAO_NAO_USAR.equals(opcaoNormalizada)) {
+			registrarMensagemPrivada(jogadorId, nome + ": oferta recusada; carta mantida na mão");
+			iniciarEncontroNpc(jogadorId, escolha.npcId(), escolha.ordem());
+			return;
+		}
+		if (!escolha.cartaId().equals(opcaoNormalizada)) {
+			throw new RegraJogoException(RegraJogoException.DECISAO_INVALIDA,
+					"Opção inválida para " + nome + ": " + opcaoNormalizada);
+		}
+		if (preparacao == null || preparacao.cartasGloria(jogadorId).stream()
+				.noneMatch(carta -> carta.id().equals(escolha.cartaId()))) {
+			throw new RegraJogoException(RegraJogoException.CARTA_NAO_POSSIDA,
+					"Carta de glória não pertence ao jogador: " + escolha.cartaId());
+		}
+		EfeitoFugaEncontro estrategia = RegistroEfeitos.PADRAO.gloria()
+				.obter(gloria.efeitoCodigo(), EfeitoFugaEncontro.class)
+				.orElseThrow(() -> new RegraJogoException(RegraJogoException.EFEITO_NAO_IMPLEMENTADO,
+						"Efeito de fuga de encontro não disponível: " + gloria.efeitoCodigo()));
+		String detalhe = estrategia.detalheFuga(gloria, jogadorId, escolha.npcId(), true);
+		PosicaoNavio posicao = frota.posicao(jogadorId);
+		ObjetoJson extra = ObjetoJson.builder()
+				.put("carta", escolha.cartaId())
+				.put("efeito", gloria.efeitoCodigo())
+				.put("fugaEncontro", true)
+				.put("combateEvitado", true)
+				.put("alvo", jogadorId)
+				.put("rastreador", escolha.npcId())
+				.put("rastreadorNpc", true)
+				.put("zona", posicao == null ? "" : posicao.zonaId())
+				.put("permaneceNaZona", true)
+				.build();
+		consumirGloriaEmFuga(jogadorId, escolha.cartaId(), gloria, detalhe, extra);
+		processarProximosEncontrosNpc();
+		avancarTurnoSeSemAcoes();
+	}
+
+	private void consumirGloriaEmFuga(String jogadorId, String cartaId, Gloria gloria, String detalhe,
+			ObjetoJson extra) {
+		preparacao.removerCartaGloria(jogadorId, cartaId)
+				.ifPresent(descartada -> descartarCartaGloria(jogadorId, descartada));
+		registrarResolucaoGloria(jogadorId, gloria, new ResultadoEfeitoGloria(false, detalhe, extra));
+		estadoRumores.registrarUsoGloria(new UsoGloria(jogadorId, gloria.carta(), gloria.efeitoCodigo(),
+				detalhe, extra));
+		registrarEventoPublico(jogadorId, ACAO_USAR_CARTA_GLORIA, detalhe);
+		versao++;
 	}
 
 	private AtaqueMercante ataqueMercantePorIdentidade(long identidade) {
@@ -11193,20 +11429,51 @@ public final class Partida {
 			if (encontro == null) {
 				return false;
 			}
-			Optional<JanelaSuspensao> janela = ganchos.aoEncontrarNpc(this, encontro.jogadorId(),
-					encontro.npcId(), encontro.ordem());
-			if (janela.isPresent()) {
-				abrirSuspensaoDeGancho(janela.get(), AposResolver.PROCESSAR_PROXIMOS_ENCONTROS_NPC);
+			if (oferecerFugaEncontroNpc(encontro)) {
 				return true;
 			}
-			if (combateNaval() == null || combateNaval().encerrado()) {
-				abrirCombateInterno(encontro.npcId(), encontro.jogadorId(), () -> {
-					processarProximosEncontrosNpc();
-					avancarTurnoSeSemAcoes();
-				});
+			if (iniciarEncontroNpc(encontro)) {
 				return true;
 			}
 		}
+	}
+
+	private boolean oferecerFugaEncontroNpc(EncontroNpcPendente encontro) {
+		if (combateNaval() != null && !combateNaval().encerrado()) {
+			return false;
+		}
+		FugaEncontro fuga = localizarFugaEncontro(encontro.jogadorId());
+		if (fuga == null) {
+			return false;
+		}
+		String idDecisao = DECISAO_GLORIA_FUGA_ENCONTRO + (proximoIdDecisao++);
+		List<String> opcoes = List.of(OPCAO_NAO_USAR, fuga.carta().id());
+		String descricao = fuga.estrategia().descricaoOferta(fuga.gloria(), encontro.npcId(), true);
+		abrirDecisaoTipada(idDecisao, encontro.jogadorId(), descricao, opcoes, List.of(),
+				new ContinuacaoDecisao.ContinuacaoGloriaFugaNpc(encontro.jogadorId(), encontro.npcId(),
+						encontro.ordem(), fuga.carta().id(), fuga.gloria()),
+				ValidadorDecisao.EXIGIR_OPCAO, AposResolver.NENHUM);
+		return true;
+	}
+
+	private boolean iniciarEncontroNpc(EncontroNpcPendente encontro) {
+		return iniciarEncontroNpc(encontro.jogadorId(), encontro.npcId(), encontro.ordem());
+	}
+
+	private boolean iniciarEncontroNpc(String jogadorId, String npcId, int ordem) {
+		Optional<JanelaSuspensao> janela = ganchos.aoEncontrarNpc(this, jogadorId, npcId, ordem);
+		if (janela.isPresent()) {
+			abrirSuspensaoDeGancho(janela.get(), AposResolver.PROCESSAR_PROXIMOS_ENCONTROS_NPC);
+			return true;
+		}
+		if (combateNaval() == null || combateNaval().encerrado()) {
+			abrirCombateInterno(npcId, jogadorId, () -> {
+				processarProximosEncontrosNpc();
+				avancarTurnoSeSemAcoes();
+			});
+			return true;
+		}
+		return false;
 	}
 
 	/** Histórico/ordem dos encontros com NPCs registrados para o jogador. */
@@ -16062,8 +16329,9 @@ public final class Partida {
 			return partida.maquinaCombateNaval.cancelarImpactoPendenteForaTripulacao(jogadorId);
 		}
 
-		public OptionalInt encerrarAtaqueMercante() {
-			if (partida.ataqueMercante == null) {
+		public OptionalInt encerrarAtaqueMercante(String jogadorId) {
+			if (partida.ataqueMercante == null
+					|| !partida.ataqueMercante.jogadorId.equals(jogadorId)) {
 				return OptionalInt.empty();
 			}
 			int descartadas = partida.ataqueMercante.cartas.size();

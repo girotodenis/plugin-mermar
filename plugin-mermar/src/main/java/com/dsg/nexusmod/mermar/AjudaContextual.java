@@ -143,6 +143,7 @@ final class AjudaContextual {
 			• Desatracar: estando atracado, sai para o mar da mesma zona e custa 1 ação. Para ir a outra zona, primeiro Desatraque e depois use Mover.
 			• Rastrear: só no mar e custa 1 ação; escolha outro jogador no mar da zona, um NPC da zona ou a ficha de mercador presente. O resultado depende do teste de Rastrear; cada alvo só pode ser rastreado uma vez por turno. Sucesso contra mercador abre o ataque mercante.
 			• Exploração hábil: depois de falhar em um teste de Rastrear, a carta permite considerar que a rolagem teve 1 sucesso, consumindo a carta e seguindo o encontro; recusar mantém a carta e a falha.
+			• Grande escapada: ao ser encontrado por um Rastrear (de jogador ou NPC hostil), a carta permite fugir antes do combate; no ataque mercante, descarta as cartas compradas e encerra o ataque.
 			• Investigar rumor (mar): só na zona do rumor ativo quando o rumor pede RASTREAR.
 			• Com Clemência ativa, use o ícone junto à recompensa de nível 1 para confirmar o pagamento de 5 ouros e obter perdão de uma nação.
 			• Passar encerra seu turno e só fica disponível após usar todas as 3 ações (0 restantes), exceto no modo teste. As demais ações (usar carta de glória, enterrar ouro, declarar vitória, aposentar) ficam na aba Turno.""";
@@ -402,6 +403,18 @@ final class AjudaContextual {
 					• Mitigação de glória no ataque mercante: Presa fácil rola 1 dado por recompensa existente, até o máximo de 5.
 					• O jogador escolhe os ícones de impacto a ignorar (um por sucesso) e confirma para consumir a carta; sem sucessos, o ataque segue normal.
 					• Um ícone já cancelado por outra carta da janela não pode ser ignorado novamente.""";
+		}
+		if (id.startsWith(com.dsg.nexusmod.mermar.dominio.Partida.DECISAO_MERCANTE_FUGA_GLORIA)) {
+			return """
+					• Grande escapada no ataque mercante: descarta todas as cartas compradas no ataque e encerra o ataque sem resolver saque ou impactos.
+					• A decisão mostra quantas cartas serão descartadas; confirmar consome a carta, descarta as cartas compradas e encerra o ataque mantendo os efeitos já disparados (recompensa e teste de Navegação).
+					• Recusar mantém a carta na mão e o ataque continua normalmente. A fuga não gera recompensa.""";
+		}
+		if (id.startsWith(com.dsg.nexusmod.mermar.dominio.Partida.DECISAO_GLORIA_FUGA_ENCONTRO)) {
+			return """
+					• Grande escapada: ao ser encontrado por Rastrear (por outro jogador ou por NPC hostil), o dono da carta pode fugir antes do combate.
+					• O diálogo mostra quem encontrou o jogador e a opção de fugir antes do combate; confirmar consome a carta, evita o combate e o rastreador perde o encontro, com o jogador permanecendo na zona (a fuga não gera recompensa).
+					• Recusar mantém a carta na mão e o combate ocorre normalmente; a ação de Rastrear já gasta permanece gasta. A decisão não avança sozinha.""";
 		}
 		if (id.startsWith("MERCANTE_")) {
 			return """
@@ -667,6 +680,7 @@ final class AjudaContextual {
 				• Diário do capitão: depois de ataque mercante ou batalha de abordagem (ou ao receber a carta), oferece mover o navio naval mais próximo 1 zona na direção escolhida; recusar mantém a carta e confirmar consome a carta.
 				• Vítima de influência: quando outro jogador derrota um navio naval NPC, o dono da carta pode atribuir +1 nível de recompensa da nação da embarcação ao vencedor; recusar mantém a carta e confirmar consome a carta.
 				• Exploração hábil: depois de falhar em um teste de Rastrear contra um alvo, a carta permite considerar a rolagem com 1 sucesso e seguir o encontro; recusar mantém a carta e a falha.
+				• Grande escapada: ao ser encontrado por Rastrear (de jogador ou NPC hostil), a carta permite fugir antes do combate, consumindo a carta e mantendo o jogador na zona; recusar mantém a carta e o combate.
 				• Se o oponente obtiver sucesso em abordar, Evitar abordagem oferece cancelar a abordagem e manter o combate naval; se o abordador usou Ganchos, a carta não é oferecida e o combate de tripulação ocorre.
 				• Depois da disputa de Navegação em que alguém declarou fugir, Rajada de vento oferece adicionar 1 sucesso próprio ou remover 1 do oponente, reavaliando fuga bem-sucedida/bloqueada; a carta é consumida ao confirmar.
 				• Se tiver Rerrolar navegação, escolha a carta e o teste próprio ou do adversário; selecione os dados e confirme. Sem seleção, todos são repetidos.
@@ -697,6 +711,7 @@ final class AjudaContextual {
 				• Diário do capitão: depois do ataque mercante (ou ao receber a carta), oferece mover o navio naval mais próximo 1 zona na direção escolhida; recusar mantém a carta e confirmar consome a carta.
 				• Vítima de influência: quando outro jogador conclui um ataque mercante com sucesso, o dono da carta pode atribuir +1 nível de recompensa da nação da embarcação ao vencedor; recusar mantém a carta e confirmar consome a carta.
 				• Exploração hábil: ao falhar em um Rastrear contra o mercador, a carta permite considerar a rolagem com 1 sucesso e abrir o ataque mercante; recusar mantém a carta e a falha.
+				• Grande escapada: no ataque mercante, descarta todas as cartas compradas e encerra o ataque sem resolver saque ou impactos; confirmar consome a carta e recusar mantém a carta e o ataque.
 				• Rerrolar canhão cancela um ícone de impacto na janela de ícones do ataque mercante.
 				• Rerrolar combate de tripulação cancela 1 impacto de tripulação na janela de ícones do ataque mercante (a carta é consumida e o resumo de dano é atualizado).
 				• Evitar abordagem cancela um ícone de fuga na janela de ícones do ataque mercante.
@@ -799,6 +814,7 @@ final class AjudaContextual {
 			• Faça um teste da perícia Rastrear do seu Capitão. Se bem-sucedido, você encontra a embarcação que tentava rastrear e inicia uma batalha; contra um mercador, abre o Ataque Mercante.
 			• Se o teste de Rastrear falhar contra um mercador, uma tela de feedback mostra a perícia testada, os dados rolados e a falha; clique em Prosseguir para continuar.
 			• Exploração hábil: depois de falhar em um teste de Rastrear, a carta permite considerar que a rolagem teve 1 sucesso, consumindo a carta e seguindo o encontro; recusar mantém a carta e a falha.
+			• Grande escapada: ao ser encontrado por um Rastrear (de jogador ou NPC hostil), a carta permite fugir antes do combate; no ataque mercante, descarta as cartas compradas e encerra o ataque.
 			• Você não pode rastrear o mesmo alvo duas vezes no mesmo turno; pode rastrear outros alvos na mesma zona ou se mover e rastrear se ainda tiver ações.""";
 
 	private static Conteudo rastrearMenu() {

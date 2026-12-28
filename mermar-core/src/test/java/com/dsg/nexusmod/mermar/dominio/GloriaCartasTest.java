@@ -734,12 +734,22 @@ class GloriaCartasTest {
 	}
 
 	@Test
-	void carta43GrandeEscapadaPreparaFuga() {
+	void carta43GrandeEscapadaRejeitaUsoDiretoForaDaJanela() {
 		Partida partida = partidaOficial();
 		partida.rodada();
+		adicionarCarta(partida, "CARTA-GLORIA-43");
+
+		RegraJogoException semJanela = assertThrows(RegraJogoException.class,
+				() -> enviar(partida, J1, usarCarta("CARTA-GLORIA-43")));
+		assertEquals(RegraJogoException.JANELA_INVALIDA, semJanela.codigo());
+
 		partida.definirContextoUso(ContextoUso.ATAQUE_MERCANTE);
-		Partida.ResultadoComando usou = usar(partida, "CARTA-GLORIA-43");
-		assertTrue(usou.resultado().getBoolean("fuga").orElse(false));
+		RegraJogoException semAtaque = assertThrows(RegraJogoException.class,
+				() -> enviar(partida, J1, usarCarta("CARTA-GLORIA-43")));
+		assertEquals(RegraJogoException.JANELA_INVALIDA, semAtaque.codigo());
+		assertTrue(semAtaque.getMessage().contains("Grande escapada"), semAtaque.getMessage());
+		assertTrue(partida.preparacao().cartasGloria(J1).stream()
+				.anyMatch(carta -> carta.id().equals("CARTA-GLORIA-43")), "carta deve permanecer na mão");
 	}
 
 	@Test

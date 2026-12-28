@@ -332,7 +332,8 @@ public class MermarTelaController implements ControllerContent<JPanel> {
 				|| telaResolucaoMissao != null) {
 			return;
 		}
-		boolean reativa = posBatalhaGloria || id.startsWith("GLORIA_REATIVA_")
+		boolean reativa = posBatalhaGloria || id.startsWith(Partida.DECISAO_GLORIA_FUGA_ENCONTRO)
+				|| id.startsWith("GLORIA_REATIVA_")
 				|| id.startsWith("GLORIA_EFEITO_") || id.startsWith("GLORIA_ESCOLHA_NPC_");
 		if (!reativa || id.equals(decisaoReativaApresentada)) {
 			return;

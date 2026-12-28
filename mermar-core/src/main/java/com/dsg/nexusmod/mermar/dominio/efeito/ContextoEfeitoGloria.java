@@ -236,10 +236,14 @@ public interface ContextoEfeitoGloria {
 	int cancelarImpactoPendenteForaTripulacao(String jogadorId);
 
 	/**
-	 * Encerra o ataque mercante em andamento e retorna o resultado da aritmética
-	 * de danos, quando aplicável.
+	 * Encerra o ataque mercante em andamento do jogador, descartando todas as
+	 * cartas compradas na fase de ataque.
+	 *
+	 * @param jogadorId jogador dono do ataque mercante ativo
+	 * @return quantidade de cartas descartadas, ou vazio quando o jogador não
+	 *         possui ataque mercante ativo
 	 */
-	OptionalInt encerrarAtaqueMercante();
+	OptionalInt encerrarAtaqueMercante(String jogadorId);
 
 	/** Indica se a partida tem tabuleiro/mapa carregado. */
 	boolean possuiTabuleiro();

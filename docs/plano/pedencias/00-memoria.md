@@ -15,12 +15,16 @@ Regras:
 
 ## Estado atual
 
-- **Etapa atual:** **Onda 4 em andamento** (T22 concluída). **Próxima tarefa:
-  T23 — `GRANDE_ESCAPADA`** ([CARTA-GLORIA-43](./carta-gloria-43-grande-escapada.md))
-  — Onda 4, P1; G0 `recompensa,efeitos-ja-disparados` ✅ resolvida em 2026-12-27
-  (D-29).
-- **Última atualização:** 2026-12-27 (G0 T23 no commit `G0 T23: ...`; T22 no
-  commit `T22: ...`).
+- **Etapa atual:** **Onda 4 em andamento** (T22 e T23 concluídas). **Próxima
+  tarefa: T24 — `SUBORNO_NO_MAR`** ([CARTA-GLORIA-42](./carta-gloria-42-suborno-no-mar.md))
+  — Onda 4, P0; **bloqueada por G0** `participante-pagador,consequencias`
+  (pendência de catálogo da carta 42; pergunta ao usuário).
+- **Última atualização:** 2026-12-27 (T23 concluída no commit `T23: ...`; G0 T23
+  no commit `G0 T23: ...`).
+- **Progresso:** 23 de 51 tarefas concluídas (40 de 72 cartas: MODIFICACAO-13..16,
+  GLORIA-06, 12, 13, 16, 17, 18, 19, 20, 21, 27, 28, 30, 31, 32, 33, 34, 35, 36,
+  39, 41, 43, 45, 46, 47, 49, 57, 58, 59, 60, 61, 63, 64, 65, 66, 69, 70); 28
+  tarefas e 32 cartas restantes. Fundação F0 completa (F0.1–F0.5).
 - **Política de commits (observada nas entregas):** commit local por subtarefa
   concluída, com mensagem descritiva (`Tnn:`/`F0.n:`) e trailer
   `Co-authored-by: Copilot <223556219+Copilot@users.noreply.github.com>`.
@@ -84,7 +88,7 @@ Regras:
 | Ordem | Efeito | Cartas | Prio | Depende de | Estado | Evidência / Pendência |
 |---:|---|---|---:|---|---|---|
 | T22 | `EXPLORACAO_HABIL` | G-06, G-47 | P1 | G1 (reação a teste) | ✅ concluída | commit desta entrega (`T22: ...`); `EfeitoReacaoTeste`, `ExploracaoHabil` reescrita, janela `GLORIA_REATIVA_RASTREIO_n`; `ExploracaoHabilTest` |
-| T23 | `GRANDE_ESCAPADA` | G-43 | P1 | T22, T05/T06 (merchant) | ☐ pendente | ⛔ G0: `recompensa,efeitos-ja-disparados` (pendência de catálogo da carta 43, fora da tabela G0 original); dependências T22/T05/T06 concluídas |
+| T23 | `GRANDE_ESCAPADA` | G-43 | P1 | T22, T05/T06 (merchant) | ✅ concluída | commit desta entrega (`T23: ...`); `EfeitoFugaEncontro`, `EfeitoFugaAtaqueMercante`, `GrandeEscapada` reescrita, janelas `GLORIA_FUGA_ENCONTRO_n`/`MERCANTE_FUGA_GLORIA_n`; `GrandeEscapadaTest` |
 | T24 | `SUBORNO_NO_MAR` | G-42 | P0 | G1, fluxo de encontro NPC | ☐ pendente | — |
 | T25 | `ELE_FOI_POR_ALI` | G-52 | P1 | T24 (hook pré-combate NPC) | ☐ pendente | Aguarda T24 |
 | T26 | `OBSERVADOR` | G-67, G-68 | P0 | T22, T05, T20 | ☐ pendente | ⛔ G0: `frequencia-repeticao,alcance-imunidade`; aguarda T22/T05/T20 |
@@ -181,6 +185,7 @@ Regras:
 | D-27 | 2026-12-27 | `VITIMA_DE_INFLUENCIA`: o gatilho é a derrota de um **navio naval NPC** ou a conclusão de um **ataque mercante** por outro jogador; a recompensa adicional vai para o **jogador vencedor** (quem derrotou o navio naval NPC/concluiu o ataque) e a **nação** é a da **embarcação derrotada**; +1 nível na trilha de recompensa, respeitando os limites | Questão de regra em aberto da carta §6 (39) — texto do catálogo resumido e manual em `docs/` sem a carta | T21; catálogo/carta com `confirmacao-resolvida` |
 | D-28 | 2026-12-27 | `EXPLORACAO_HABIL`: reação genérica a teste (`EfeitoReacaoTeste`); só reage a falha de `RASTREAR`; converte o primeiro dado em sucesso sem nova rolagem; apenas uma reação é oferecida por teste (primeira carta elegível na ordem da mão) e a recusa mantém a carta e a falha; `forcarSucessoUltimoTeste` preservado só em `ACABAR_COM_O_RUM` e `AMIZADE_CONVENIENTE` | Texto do catálogo (06/47) e fluxo de Rastrear existente | T22; hook reutilizado por T26 (Observador, que deve ser oferecido antes) e T23 |
 | D-29 | 2026-12-27 | `GRANDE_ESCAPADA`: a fuga **não gera recompensa**; no ataque mercante os **efeitos já disparados são mantidos** (descartam-se as cartas compradas e encerra-se o ataque); ao fugir de um Rastrear, o **rastreador perde o encontro** (a ação já gasta permanece gasta) e o jogador permanece na zona; vale também quando quem encontra é NPC hostil | Resposta do usuário à pendência G0 `recompensa,efeitos-ja-disparados` em 2026-12-27 (o manual em `docs/` não descreve a carta) | T23; catálogo (43) e carta atualizados |
+| D-30 | 2026-12-27 | `GRANDE_ESCAPADA`: fuga de Rastrear oferecida ao **jogador encontrado** (por jogador ou NPC hostil) na janela `GLORIA_FUGA_ENCONTRO_n`, evitando o combate e fazendo o rastreador perder o encontro sem recompensa; no ataque mercante, janela `MERCANTE_FUGA_GLORIA_n` antes da resolução descarta todas as cartas compradas e encerra o ataque mantendo os efeitos já disparados; uso direto rejeitado (`JANELA_INVALIDA`) | D-29 e padrões das janelas GLORIA de T17–T22 | T23; reutilizado por T24/T25 (evitar batalha contra NPC) |
 
 ## Decisões em aberto
 
@@ -527,6 +532,10 @@ Regras:
   recompensa**, os **efeitos já disparados são mantidos** (descarta as cartas
   compradas e encerra o ataque mercante) e o **rastreador perde o encontro**
   (ver D-29). Catálogo (carta 43), carta e orquestração atualizados.
+- **[G0 T24 — 2026-12-27]** `participante-pagador,consequencias` em aberto
+  (pendência de catálogo da CARTA-GLORIA-42, não prevista na tabela G0
+  original): definir quem paga os 5 ouros e quais as consequências de evitar a
+  batalha contra o NPC. Afeta T24.
 - **[G0 T26 — 2026-12-27]** `frequencia-repeticao,alcance-imunidade` em aberto:
   frequência do dado repetido em Rastrear e alcance da imunidade a
   Neblina/Escolta. Afeta T26.
@@ -554,34 +563,33 @@ Formato ao registrar:
 
 ## Handoff para a próxima subtarefa
 
-- **Próxima tarefa: T23 — `GRANDE_ESCAPADA`** ([CARTA-GLORIA-43](./carta-gloria-43-grande-escapada.md)),
-  Onda 4, P1 — G0 `recompensa,efeitos-ja-disparados` ✅ resolvida em 2026-12-27
-  (D-29: sem recompensa pela fuga; efeitos já disparados mantidos — descarta as
-  cartas compradas e encerra o ataque mercante; o rastreador perde o encontro e
-  o jogador permanece na zona).
-- **Dependências:** G1 inexistente (assumido atendido por F0, ver A-01); hook de
-  Rastrear de T22 (`Partida.executarRastreio`/`concluirRastreio`,
-  `EfeitoReacaoTeste`, janela `GLORIA_REATIVA_RASTREIO_n`) e o fluxo de ataque
-  mercante com as cartas de T05/T06 (`resolverAtaqueMercante`,
-  `encerrarAtaqueMercante`, `ataque.cartas`).
-- **Ler primeiro:** [README.md](./README.md),
-  [00-orquestracao.md](./00-orquestracao.md) (§T23 e §7),
-  [carta-gloria-43-grande-escapada.md](./carta-gloria-43-grande-escapada.md),
+- **Próxima tarefa: T24 — `SUBORNO_NO_MAR`** ([CARTA-GLORIA-42](./carta-gloria-42-suborno-no-mar.md)),
+  Onda 4, P0 — **⛔ bloqueada por G0** `participante-pagador,consequencias`
+  (pendência de catálogo da carta 42, fora da tabela G0 original; pergunta ao
+  usuário, ver "Bloqueios e perguntas abertas").
+- **Dependências:** G1 inexistente (assumido atendido por F0, ver A-01); fluxo de
+  encontro NPC (`Partida.iniciarEncontroNpc`, `EncontroNpcPendente`,
+  `estadoNpcs`), ganchos pré-combate e capacidades de fuga/evitação de T23
+  (`EfeitoFugaEncontro`, janela `GLORIA_FUGA_ENCONTRO_n`), decisões tipadas
+  GLORIA (`ContinuacaoDecisao` selada).
+- **Ler primeiro (após a resolução do G0):** [README.md](./README.md),
+  [00-orquestracao.md](./00-orquestracao.md) (§T24 e §7),
+  [carta-gloria-42-suborno-no-mar.md](./carta-gloria-42-suborno-no-mar.md),
   `docs/relatorio-cartas-efeitos-nao-implementados.md` (só a linha/seção
-  GRANDE_ESCAPADA).
-- **Código inicial:** `dominio/efeito/gloria/GrandeEscapada.java` (hoje só
-  devolve `fuga=true` ou descarta as cartas do ataque), `dominio/efeito/EfeitoReacaoTeste.java`,
-  `dominio/Partida.java` (fluxo de Rastrear e de ataque mercante),
-  `dominio/decisao/ContinuacaoDecisao.java`, plugin: `PainelDecisaoGloria.java`,
-  `MermarTelaController.java`, `RotulosMapa.java`, `AjudaContextual.java`,
-  `TelaAtaqueMercante.java`, `TelaCombate.java`.
-- **Escopo esperado (da carta):** ao ser encontrado por Rastrear, fugir antes do
-  combate; no ataque mercante, descartar todas as cartas compradas e encerrar o
-  ataque; decisão tipada, carta consumida ao usar, textos/eventos/projeção e
-  UI/ajuda; critérios da seção 5 da carta 43.
+  SUBORNO_NO_MAR).
+- **Código inicial:** `dominio/efeito/gloria/SubornoNoMar.java` (hoje debita 5
+  ouros e devolve `batalhaEvitada=true` sem consumidor), `dominio/Partida.java`
+  (encontros NPC, início de combate), `dominio/decisao/ContinuacaoDecisao.java`,
+  plugin: `PainelDecisaoGloria.java`, `MermarTelaController.java`,
+  `RotulosMapa.java`, `AjudaContextual.java`, `TelaCombate.java`,
+  `CartasJogadorPanel.java`.
+- **Escopo esperado (da carta):** antes de combater um NPC, pagar 5 ouros para
+  evitar a batalha; decisão tipada, debitar e evitar de fato o combate, consumir
+  a carta, registrar evento/projeção; recusa segue o fluxo normal; ataque
+  mercante não é NPC.
 - **Validação:** `mvn -B -pl mermar-core test` e
-  `mvn -B -pl plugin-mermar -am test`.
-- **Ao concluir:** marcar `☐` → `✅` em `00-orquestracao.md` (T23) e anexar
+  `mvn -B -pl plugin-mermar -am test`; critérios de aceite da seção 5 da carta 42.
+- **Ao concluir:** marcar `☐` → `✅` em `00-orquestracao.md` (T24) e anexar
   entrada em "Registro de execução" abaixo, com commit local.
 
 ## Registro de execução
@@ -1537,3 +1545,41 @@ Entradas append-only, uma por subtarefa, no formato abaixo.
 - Decisões tomadas: D-29.
 - Pendências/riscos: nenhuma; T23 desbloqueada.
 - Próximo passo: delegar T23 — `GRANDE_ESCAPADA`.
+
+### [2026-12-27] T23 — GRANDE_ESCAPADA
+
+- Objetivo: implementar a carta CARTA-GLORIA-43 conforme a D-29 — ao ser
+  encontrado por Rastrear, fugir antes do combate; no ataque mercante, descartar
+  todas as cartas compradas e encerrar o ataque.
+- Pré-requisito (commit `493684c`): G0 `recompensa,efeitos-ja-disparados`
+  resolvida com o usuário (D-29).
+- Alterações (arquivos):
+  - core: `dominio/efeito/EfeitoFugaEncontro.java` e
+    `dominio/efeito/EfeitoFugaAtaqueMercante.java` (novos),
+    `dominio/efeito/gloria/GrandeEscapada.java` (reescrita; uso direto rejeitado),
+    `dominio/efeito/ContextoEfeitoGloria.java` e
+    `contexto/ContextoEfeitoPartida.java` (`encerrarAtaqueMercante`),
+    `dominio/decisao/ContinuacaoDecisao.java`
+    (`ContinuacaoGloriaFugaRastreio`, `ContinuacaoGloriaFugaNpc`,
+    `ContinuacaoMercanteFugaGloria`), `dominio/Partida.java`
+    (`DECISAO_GLORIA_FUGA_ENCONTRO`, `DECISAO_MERCANTE_FUGA_GLORIA`,
+    `localizarFugaEncontro`, `abrirDecisaoGloriaFugaRastreio`,
+    `executarGloriaFugaRastreio`/`executarGloriaFugaNpc`,
+    `consumirGloriaEmFuga`, `oferecerFugaEncontroNpc`,
+    `abrirJanelaFugaGloriaAtaqueMercante`, `executarMercanteFugaGloria`,
+    `iniciarEncontroRastreio`).
+  - plugin: `TelaAtaqueMercante.java`, `MermarTelaController.java`,
+    `AjudaContextual.java`.
+  - testes: `GrandeEscapadaTest.java` (novo); atualizados `GloriaCartasTest`,
+    `RastreioMercanteTest`, `CombateNavalTest`, `TelaAtaqueMercanteTest`,
+    `PainelDecisaoGloriaTest`, `AjudaContextualTest`.
+- Comandos/testes e resultado: `mvn -B -pl mermar-core test` → 934 testes,
+  0 falhas; `mvn -B -pl plugin-mermar -am test` → após 1 flake conhecido
+  (`AdaptadorPartidaRemotaTest`), core 934, rede-adapter 55, plugin 467,
+  0 falhas.
+- Decisões tomadas: D-30 (fuga de Rastreio oferecida ao jogador encontrado;
+  janela própria no ataque mercante antes da resolução; uso direto rejeitado).
+- Pendências/riscos: alvo NPC não possui dono de carta — a fuga só se aplica ao
+  jogador encontrado; T24 bloqueada por G0 de catálogo.
+- Próximo passo: resolver G0 de T24 — `SUBORNO_NO_MAR`
+  (`participante-pagador,consequencias`).

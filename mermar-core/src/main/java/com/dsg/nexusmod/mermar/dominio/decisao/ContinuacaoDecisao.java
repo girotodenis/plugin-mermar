@@ -42,6 +42,7 @@ public sealed interface ContinuacaoDecisao
 		ContinuacaoDecisao.ContinuacaoMercanteCarga, ContinuacaoDecisao.ContinuacaoMercanteGloriaIcones,
 		ContinuacaoDecisao.ContinuacaoMercanteMitigacaoGloria, ContinuacaoDecisao.ContinuacaoMercanteManterCarga,
 		ContinuacaoDecisao.ContinuacaoMercanteMitigacaoImpactoEspecialista,
+		ContinuacaoDecisao.ContinuacaoMercanteFugaGloria,
 		ContinuacaoDecisao.ContinuacaoCombateInicioGloria,
 		ContinuacaoDecisao.ContinuacaoCombateEscolta,
 		ContinuacaoDecisao.ContinuacaoCombateDeclaracao, ContinuacaoDecisao.ContinuacaoCombatePuas,
@@ -64,7 +65,9 @@ public sealed interface ContinuacaoDecisao
 		ContinuacaoDecisao.ContinuacaoGloriaInterrogarEscolha,
 		ContinuacaoDecisao.ContinuacaoGloriaEscolhaNpc,
 		ContinuacaoDecisao.ContinuacaoGloriaVitimaInfluencia,
-		ContinuacaoDecisao.ContinuacaoGloriaReacaoRastreio {
+		ContinuacaoDecisao.ContinuacaoGloriaReacaoRastreio,
+		ContinuacaoDecisao.ContinuacaoGloriaFugaRastreio,
+		ContinuacaoDecisao.ContinuacaoGloriaFugaNpc {
 
 	/**
 	 * Continua a janela de reparo de uma carta de glória (ex.: Salve o que
@@ -184,6 +187,57 @@ public sealed interface ContinuacaoDecisao
 			Objects.requireNonNull(cartaId, "carta é obrigatória");
 			Objects.requireNonNull(gloria, "glória é obrigatória");
 			Objects.requireNonNull(testeOriginal, "teste é obrigatório");
+		}
+	}
+
+	/**
+	 * Continua a oferta de fuga de uma carta de glória quando o jogador é
+	 * encontrado por Rastrear de outro jogador (ex.: Grande escapada): recusar
+	 * mantém a carta e inicia o encontro; confirmar consome a carta e evita o
+	 * combate, mantendo o jogador na zona.
+	 */
+	record ContinuacaoGloriaFugaRastreio(String jogadorId, String rastreadorId, String cartaId, Gloria gloria,
+			String alvo, String alvoValidadoTipo, String alvoValidadoIdentificador, TestePericia testeOriginal)
+			implements ContinuacaoDecisao {
+
+		public ContinuacaoGloriaFugaRastreio {
+			Objects.requireNonNull(jogadorId, "jogador é obrigatório");
+			Objects.requireNonNull(rastreadorId, "rastreador é obrigatório");
+			Objects.requireNonNull(cartaId, "carta é obrigatória");
+			Objects.requireNonNull(gloria, "glória é obrigatória");
+			Objects.requireNonNull(testeOriginal, "teste é obrigatório");
+		}
+	}
+
+	/**
+	 * Continua a oferta de fuga de uma carta de glória quando o jogador é
+	 * encontrado por Rastrear de um NPC hostil (ex.: Grande escapada): recusar
+	 * mantém a carta e inicia o encontro; confirmar consome a carta, evita o
+	 * combate e mantém o jogador na zona.
+	 */
+	record ContinuacaoGloriaFugaNpc(String jogadorId, String npcId, int ordem, String cartaId, Gloria gloria)
+			implements ContinuacaoDecisao {
+
+		public ContinuacaoGloriaFugaNpc {
+			Objects.requireNonNull(jogadorId, "jogador é obrigatório");
+			Objects.requireNonNull(npcId, "npc é obrigatório");
+			Objects.requireNonNull(cartaId, "carta é obrigatória");
+			Objects.requireNonNull(gloria, "glória é obrigatória");
+		}
+	}
+
+	/**
+	 * Continua a oferta de fuga de uma carta de glória no ataque mercante (ex.:
+	 * Grande escapada): recusar mantém a carta e o ataque; confirmar consome a
+	 * carta, descarta todas as cartas compradas e encerra o ataque.
+	 */
+	record ContinuacaoMercanteFugaGloria(long identidadeAtaque, String jogadorId, String cartaId, Gloria gloria)
+			implements ContinuacaoDecisao {
+
+		public ContinuacaoMercanteFugaGloria {
+			Objects.requireNonNull(jogadorId, "jogador é obrigatório");
+			Objects.requireNonNull(cartaId, "carta é obrigatória");
+			Objects.requireNonNull(gloria, "glória é obrigatória");
 		}
 	}
 

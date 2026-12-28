@@ -425,4 +425,35 @@ class PainelDecisaoGloriaTest {
 		assertEquals("ATRIBUIR", enviados.get(0).getString("opcao").orElse(""));
 		assertTrue(enviados.get(0).getArray("dados").isEmpty());
 	}
+
+	@Test
+	void decisaoDeFugaDeEncontroComGrandeEscapadaExibeOpcaoENomeDaCarta() {
+		List<EventoJogo> enviados = new ArrayList<>();
+		PainelDecisaoGloria painel = new PainelDecisaoGloria(CatalogoXml.carregar(), enviados::add,
+				() -> { });
+		String descricao = "Grande escapada: você foi encontrado por Rastrear por o jogador J1. "
+				+ "Fugir antes do combate? Confirme para consumir a carta, evitar o combate e permanecer na zona; "
+				+ "recuse para manter a carta e o combate ocorrer.";
+		painel.atualizar(decisaoComDescricao(Partida.DECISAO_GLORIA_FUGA_ENCONTRO + "1", descricao,
+				List.of(Partida.OPCAO_NAO_USAR, "CARTA-GLORIA-43"), List.of()));
+
+		assertEquals(Partida.DECISAO_GLORIA_FUGA_ENCONTRO + "1", painel.decisaoId());
+		assertTrue(painel.descricao().contains("Grande escapada"), painel.descricao());
+		assertTrue(painel.descricao().contains("Fugir antes do combate"), painel.descricao());
+		@SuppressWarnings("unchecked")
+		JComboBox<String> opcoes = (JComboBox<String>) combo(painel);
+		assertEquals("NÃO USAR", opcoes.getItemAt(0));
+		assertEquals("GRANDE ESCAPADA", opcoes.getItemAt(1));
+		assertFalse(opcoes.getItemAt(1).contains("CARTA-GLORIA"), opcoes.getItemAt(1));
+		opcoes.setSelectedIndex(1);
+		assertTrue(botao(painel, "confirmarDecisaoGloria").isEnabled());
+		botao(painel, "confirmarDecisaoGloria").doClick();
+
+		assertEquals(1, enviados.size());
+		assertEquals(Partida.ACAO_RESOLVER_DECISAO, enviados.get(0).getString("acao").orElse(""));
+		assertEquals(Partida.DECISAO_GLORIA_FUGA_ENCONTRO + "1",
+				enviados.get(0).getString("decisaoId").orElse(""));
+		assertEquals("CARTA-GLORIA-43", enviados.get(0).getString("opcao").orElse(""));
+		assertTrue(enviados.get(0).getArray("dados").isEmpty());
+	}
 }

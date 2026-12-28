@@ -738,4 +738,39 @@ class RastreioMercanteTest {
 		assertEquals(1, partida.tabuleiro().fichasNaTrilhaMercadores());
 		assertEquals(2, partida.acoesRestantes());
 	}
+
+	@Test
+	void ataqueMercanteComGrandeEscapadaDescartaCartasCompradasEEncerraAtaque() {
+		Partida partida = FixtureFase09.partida(Dado.comSorteio(() -> FaceDado.SUCESSO_1));
+		Carta carta = CatalogoXml.carregar().cartas(TipoCarta.GLORIA).stream()
+				.filter(c -> c.id().equals("CARTA-GLORIA-43")).findFirst().orElseThrow();
+		partida.preparacao().adicionarCartaGloria("J1", carta);
+		partida.registrarMovimento("J1", "Z01", "");
+		assertTrue(enviar(partida, "J1", rastrear("MERCADOR-Z01")).aplicado());
+		if (partida.decisaoPendente().id().startsWith("MERCANTE_NACIONALIDADE_")) {
+			resolver(partida, partida.decisaoPendente().opcoes().get(0));
+		}
+		resolver(partida, Partida.OPCAO_ATACAR_MERCANTE);
+		Partida.DecisaoPendente carga = partida.decisaoPendente();
+		assertNotNull(carga);
+		assertTrue(carga.id().startsWith("MERCANTE_CARGA_"), carga.id());
+		resolver(partida, Partida.OPCAO_PARAR);
+		Partida.DecisaoPendente fuga = partida.decisaoPendente();
+		assertNotNull(fuga);
+		assertTrue(fuga.id().startsWith(Partida.DECISAO_MERCANTE_FUGA_GLORIA), fuga.id());
+		int descarteAntes = partida.preparacao().cargaNoDescarte();
+
+		resolver(partida, "CARTA-GLORIA-43");
+
+		assertNull(partida.decisaoPendente());
+		assertTrue(partida.visaoPublicaPara("J1").paraJson().getObject("ataqueMercante").isEmpty());
+		assertEquals(descarteAntes + 3, partida.preparacao().cargaNoDescarte());
+		assertTrue(partida.eventos().stream()
+				.anyMatch(evento -> Partida.ACAO_USAR_CARTA_GLORIA.equals(evento.acao())
+						&& evento.detalhePublico().contains("ataque mercante encerrado")
+						&& evento.detalhePublico().contains("3 carta(s) descartada(s)")),
+				"evento público registra descarte e encerramento");
+		assertTrue(partida.preparacao().cartasGloria("J1").stream()
+				.noneMatch(c -> c.id().equals("CARTA-GLORIA-43")), "usar consome a carta");
+	}
 }
