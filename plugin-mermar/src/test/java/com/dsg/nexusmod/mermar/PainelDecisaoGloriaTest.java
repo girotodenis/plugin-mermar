@@ -655,4 +655,36 @@ class PainelDecisaoGloriaTest {
 		assertEquals("PAGAR 5 OUROS — INDISPONÍVEL", opcoes.getItemAt(0));
 		assertEquals("ESCAPAR (ENCERRA O TURNO)", opcoes.getItemAt(1));
 	}
+
+	@Test
+	void decisaoDeBrindemRapazesExibeAlvoEEnviaUso() {
+		List<EventoJogo> enviados = new ArrayList<>();
+		PainelDecisaoGloria painel = new PainelDecisaoGloria(CatalogoXml.carregar(), enviados::add,
+				() -> { });
+		String descricao = "Brindem rapazes: J1 acabou de escolher uma ação de porto em Havana. Usar a "
+				+ "carta escolhe J1 como alvo e descarta a carta; J1 testa Liderança e, em falha, sua "
+				+ "tripulação vai a zero e ele perde uma carta de glória aleatória. Recusar mantém a carta "
+				+ "na mão.";
+		painel.atualizar(decisaoComDescricao(Partida.DECISAO_GLORIA_REACAO_ACAO_PORTO + "3",
+				descricao, List.of("NAO_USAR", "USAR"), List.of()));
+
+		assertEquals(Partida.DECISAO_GLORIA_REACAO_ACAO_PORTO + "3", painel.decisaoId());
+		assertTrue(painel.descricao().contains("Brindem rapazes"), painel.descricao());
+		assertTrue(painel.descricao().contains("J1"), painel.descricao());
+		assertTrue(painel.descricao().contains("Liderança"), painel.descricao());
+		assertTrue(painel.descricao().contains("tripulação vai a zero"), painel.descricao());
+		assertTrue(painel.descricao().contains("carta de glória"), painel.descricao());
+		@SuppressWarnings("unchecked")
+		JComboBox<String> opcoes = (JComboBox<String>) combo(painel);
+		assertEquals("NÃO USAR", opcoes.getItemAt(0));
+		assertEquals("USAR CARTA", opcoes.getItemAt(1));
+		opcoes.setSelectedIndex(1);
+		botao(painel, "confirmarDecisaoGloria").doClick();
+
+		assertEquals(1, enviados.size());
+		assertEquals(Partida.ACAO_RESOLVER_DECISAO, enviados.get(0).getString("acao").orElse(""));
+		assertEquals(Partida.DECISAO_GLORIA_REACAO_ACAO_PORTO + "3",
+				enviados.get(0).getString("decisaoId").orElse(""));
+		assertEquals("USAR", enviados.get(0).getString("opcao").orElse(""));
+	}
 }

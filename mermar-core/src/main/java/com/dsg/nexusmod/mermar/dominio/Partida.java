@@ -199,7 +199,7 @@ public final class Partida {
 	public static final String DECISAO_GLORIA_DIARIO = "GLORIA_ESCOLHA_NPC_DIARIO_";
 	/** Prefixo da decisão de atribuição de recompensa da Vítima de influência. */
 	public static final String DECISAO_GLORIA_VITIMA = "GLORIA_VITIMA_INFLUENCIA_";
-	/** Prefixo da decisão reativa quando outro jogador escolhe uma ação de porto (ex.: Traído). */
+	/** Prefixo da decisão reativa quando outro jogador escolhe uma ação de porto (ex.: Traído, Brindem rapazes). */
 	public static final String DECISAO_GLORIA_REACAO_ACAO_PORTO = "GLORIA_REACAO_ACAO_PORTO_";
 	/** Prefixo da decisão do alvo de uma reação à ação de porto (ex.: Traído: pagar ou escapar). */
 	public static final String DECISAO_GLORIA_REACAO_ACAO_PORTO_ESCOLHA =

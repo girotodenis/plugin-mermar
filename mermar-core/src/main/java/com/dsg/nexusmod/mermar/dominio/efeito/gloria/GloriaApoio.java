@@ -32,21 +32,6 @@ final class GloriaApoio {
 	}
 
 	/**
-	 * Retorna o primeiro jogador que não seja o informado, independentemente da
-	 * posição do navio.
-	 *
-	 * @return id do jogador encontrado ou {@code null} se não houver outro
-	 */
-	static String outroJogador(ContextoEfeitoGloria contexto, String jogadorId) {
-		for (String outro : contexto.jogadores()) {
-			if (!outro.equals(jogadorId)) {
-				return outro;
-			}
-		}
-		return null;
-	}
-
-	/**
 	 * Soma os níveis de recompensa do jogador em todas as nações conhecidas,
 	 * ignorando {@code Nacao.DESCONHECIDA}.
 	 */

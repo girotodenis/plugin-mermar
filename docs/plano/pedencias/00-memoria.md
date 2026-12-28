@@ -15,15 +15,14 @@ Regras:
 
 ## Estado atual
 
-- **Etapa atual:** **Onda 5 em andamento** (T28–T30 concluídas). **Próxima
-  tarefa: T31 — `BRINDEM_RAPAZES`** ([CARTA-GLORIA-15](./carta-gloria-15-brindem-rapazes.md))
+- **Etapa atual:** **Onda 5 em andamento** (T28–T31 concluídas). **Próxima
+  tarefa: T32 — `CONTRABANDO`** ([CARTA-GLORIA-04](./carta-gloria-04-contrabando.md))
   — Onda 5, P2.
-- **Última atualização:** 2026-12-27 (T30 concluída no commit `T30: ...`; G0 T30
-  no commit `G0 T30: ...`).
-- **Progresso:** 30 de 51 tarefas concluídas (49 de 72 cartas: MODIFICACAO-13..16,
-  GLORIA-02, 06, 11, 12, 13, 16, 17, 18, 19, 20, 21, 27, 28, 30, 31, 32, 33, 34,
-  35, 36, 37, 39, 40, 41, 42, 43, 44, 45, 46, 47, 49, 52, 57, 58, 59, 60, 61, 63,
-  64, 65, 66, 67, 68, 69, 70); 21 tarefas e 23 cartas restantes. Fundação F0
+- **Última atualização:** 2026-12-27 (T31 concluída no commit `T31: ...`).
+- **Progresso:** 31 de 51 tarefas concluídas (50 de 72 cartas: MODIFICACAO-13..16,
+  GLORIA-02, 06, 11, 12, 13, 15, 16, 17, 18, 19, 20, 21, 27, 28, 30, 31, 32, 33,
+  34, 35, 36, 37, 39, 40, 41, 42, 43, 44, 45, 46, 47, 49, 52, 57, 58, 59, 60, 61,
+  63, 64, 65, 66, 67, 68, 69, 70); 20 tarefas e 22 cartas restantes. Fundação F0
   completa (F0.1–F0.5).
 - **Política de commits (observada nas entregas):** commit local por subtarefa
   concluída, com mensagem descritiva (`Tnn:`/`F0.n:`) e trailer
@@ -101,8 +100,8 @@ Regras:
 | T28 | `SOBREVIVENTE` | G-02 | P1 | G1, fluxo de morte/sucessão existente | ✅ concluída | commit desta entrega (`T28: ...`); `RetornoPortoOrigem` em `EfeitosPersistentes`, janela `RETORNO_SOBREVIVENTE_n` (`ESCUNA`/`CARAVELA`), projeção privada e telas |
 | T29 | `NAVIO_COM_UMA_HISTORIA` | G-37, G-40 | P0 | T28 (fluxo de sucessão) | ✅ concluída | commit desta entrega (`T29: ...`); `EfeitoPreservacaoNavio`, `NavioPreservado`, janela `GLORIA_NAVIO_HISTORIA_n`; `GloriaCartasTest` e testes de tela |
 | T30 | `TRAIDO` | G-11 | P2 | G1, fluxo de ação de porto | ✅ concluída | commit desta entrega (`T30: ...`); `EfeitoReacaoAcaoPorto`, `Traido` reescrito, janela de reação na ação de porto; `TraidoTest` |
-| T31 | `BRINDEM_RAPAZES` | G-15 | P2 | T30 (hook de ação de porto) | ☐ pendente | Aguarda T30 |
-| T32 | `CONTRABANDO` | G-04 | P2 | G1, fluxo de venda | ☐ pendente | — |
+| T31 | `BRINDEM_RAPAZES` | G-15 | P2 | T30 (hook de ação de porto) | ✅ concluída | commit desta entrega (`T31: ...`); `BrindemRapazes` em `EfeitoReacaoAcaoPorto` (T30); `BrindemRapazesTest` |
+| T32 | `CONTRABANDO` | G-04 | P2 | G1, fluxo de venda | ☐ pendente | Verificar pendência de catálogo antes de delegar |
 | T33 | `COMISSARIO_DE_BORDO` | G-55, G-56 | P2 | T32 (capacidade de venda) | ☐ pendente | ⛔ G0: `bonus-por-venda-ou-carga`; aguarda T32 |
 | T34 | `MOTIM` | G-05, G-09 | P2 | T32, ganho em venda/ataque | ☐ pendente | ⛔ G0: `limiar,impossibilidade-pagamento`; aguarda T32 |
 
@@ -202,6 +201,7 @@ Regras:
 | D-40 | 2026-12-27 | `NAVIO_COM_UMA_HISTORIA`: a oferta é adiada enquanto há saque pendente que pode capturar o navio (em captura o estado é cancelado) e liberada no início do turno do derrotado se o saque seguir pendente; a carta é excluída da lista de saque do vencedor e só é descartada na recusa pelo fluxo normal de sucessão; navio com casco destruído não é preservável | D-39 e fluxo de saque/sucessão existente | T29 |
 | D-41 | 2026-12-27 | `TRAIDO`: na falha do teste de Liderança, sem 5 ouros o pirata **é obrigado a escapar**; "escapar pelo restante do turno" **encerra o turno** do pirata (consome as ações restantes) | Resposta do usuário à pendência G0 `sem-ouro,atividades-pendentes` em 2026-12-27 e texto-fonte `docs/gloria.md` §G11 | T30; catálogo (carta 11) e carta atualizados |
 | D-42 | 2026-12-27 | `TRAIDO`: reação oferecida no início de `executarAcaoPorto` de jogador pirata (capacidade `EfeitoReacaoAcaoPorto`), consumindo a carta; na falha do teste de Liderança o pirata escolhe `PAGAR_5_OUROS` (retoma a atividade escolhida) ou `ESCAPAR` (consome as ações restantes e encerra o turno); com mais de um dono da carta apenas o primeiro elegível na ordem de jogadores recebe a oferta por ação de porto | D-41 e fluxo de ação de porto existente | T30; hook reutilizável por T31 (`BRINDEM_RAPAZES`) e T46 |
+| D-43 | 2026-12-27 | `BRINDEM_RAPAZES`: a oferta acontece quando **outro jogador** acabou de escolher ação de porto (no fluxo por turnos o alvo é o ator corrente, sem histórico de porto); a carta perdida é sorteada com `ContextoEfeitoGloria.proximoInt` e descartada pelo fluxo comum; alvo sem cartas de glória só tem a tripulação zerada; herda de D-42 que apenas o primeiro elegível na ordem de jogadores recebe a oferta por ação de porto | Texto do catálogo (15), `docs/gloria.md` §G15 e fluxo de ação de porto de T30 | T31 |
 
 ## Decisões em aberto
 
@@ -611,33 +611,32 @@ Formato ao registrar:
 
 ## Handoff para a próxima subtarefa
 
-- **Próxima tarefa: T31 — `BRINDEM_RAPAZES`** ([CARTA-GLORIA-15](./carta-gloria-15-brindem-rapazes.md)),
+- **Próxima tarefa: T32 — `CONTRABANDO`** ([CARTA-GLORIA-04](./carta-gloria-04-contrabando.md)),
   Onda 5, P2.
-- **Dependências:** G1 inexistente (assumido atendido por F0, ver A-01); hook de
-  reação a ação de porto de T30 (`EfeitoReacaoAcaoPorto`,
-  `Partida.executarAcaoPorto`), teste de Liderança, glória/descarte de carta.
-  Conferir no catálogo se a carta 15 tem `confirmacao-pendente` antes de
-  delegar; `docs/gloria.md` traz o texto e as observações "Pendente:".
+- **Dependências:** G1 inexistente (assumido atendido por F0, ver A-01); fluxo de
+  venda no porto (`Partida.executarVendaPorto`), capacidade de venda de
+  especialista (`EfeitoVenda`/`ComissarioDeBordo`) e cargas. Conferir no
+  catálogo se a carta 04 tem `confirmacao-pendente` antes de delegar;
+  `docs/gloria.md` traz o texto e as observações "Pendente:".
 - **Ler primeiro:** [README.md](./README.md),
-  [00-orquestracao.md](./00-orquestracao.md) (§T31 e §7),
-  [carta-gloria-15-brindem-rapazes.md](./carta-gloria-15-brindem-rapazes.md),
-  `docs/gloria.md` (seção "Brindem rapazes — G15", somente leitura),
+  [00-orquestracao.md](./00-orquestracao.md) (§T32 e §7),
+  [carta-gloria-04-contrabando.md](./carta-gloria-04-contrabando.md),
+  `docs/gloria.md` (seção "Contrabando — G04", somente leitura),
   `docs/relatorio-cartas-efeitos-nao-implementados.md` (só a linha/seção
-  BRINDEM_RAPAZES).
-- **Código inicial:** `dominio/efeito/gloria/BrindemRapazes.java`,
-  `dominio/efeito/EfeitoReacaoAcaoPorto.java`, `dominio/Partida.java`
-  (`executarAcaoPorto`, teste de Liderança, glória/descarte),
-  `dominio/decisao/ContinuacaoDecisao.java`, plugin:
-  `PainelDecisaoGloria.java`, `PainelAcaoPortoModal.java`,
-  `MermarTelaController.java`, `RotulosMapa.java`, `AjudaContextual.java`.
-- **Escopo esperado (da carta):** escolher quem acabou de escolher ação de
-  porto; teste de Liderança; falha zera a tripulação e descarta a glória; decisão
+  CONTRABANDO).
+- **Código inicial:** `dominio/efeito/gloria/Contrabando.java`,
+  `dominio/efeito/EfeitoVenda.java`, `dominio/Partida.java`
+  (`executarVendaPorto`), `dominio/decisao/ContinuacaoDecisao.java`, plugin:
+  `TelaVendaMercadoria.java`, `AjudaContextual.java`, `CartasJogadorPanel.java`.
+- **Escopo esperado (da carta):** criar capacidade de efeito de venda; testar
+  Influência ao vender; bônus de +2 por sucesso e perda de carga; decisão
   tipada, consumo da carta, textos/eventos/projeção e UI/ajuda; critérios da
   seção 5.
 - **Validação:** `mvn -B -pl mermar-core test` e
   `mvn -B -pl plugin-mermar -am test`.
-- **Ao concluir:** marcar `☐` → `✅` em `00-orquestracao.md` (T31) e anexar
-  entrada em "Registro de execução" abaixo, com commit local.
+- **Ao concluir:** marcar `☐` → `✅` em `00-orquestracao.md` (T32) e anexar
+  entrada em "Registro de execução" abaixo, com commit local; em seguida rodar
+  `mvn -B test` na raiz para fechar a Onda 5.
 
 ## Registro de execução
 
@@ -1970,3 +1969,27 @@ Entradas append-only, uma por subtarefa, no formato abaixo.
 - Pendências/riscos: com mais de um dono de `TRAIDO`, só o primeiro recebe a
   oferta por ação de porto (limitação do modelo de decisão única).
 - Próximo passo: T31 — `BRINDEM_RAPAZES` (Onda 5).
+
+### [2026-12-27] T31 — BRINDEM_RAPAZES
+
+- Objetivo: implementar a carta CARTA-GLORIA-15 — escolher jogador que acabou de
+  selecionar ação de porto; em falha de Liderança, sua tripulação vai a zero e
+  ele perde uma carta de glória aleatória.
+- Alterações (arquivos):
+  - core: `dominio/efeito/gloria/BrindemRapazes.java` (passou a implementar
+    `EfeitoReacaoAcaoPorto`; uso direto rejeitado), `dominio/efeito/EfeitoReacaoAcaoPorto.java`
+    (Javadoc), `dominio/efeito/gloria/GloriaApoio.java` (removido helper morto
+    `outroJogador`), `dominio/Partida.java` (Javadoc do prefixo).
+  - plugin: `AjudaContextual.java`, `CartasJogadorPanel.java`.
+  - testes: `BrindemRapazesTest.java` (novo, 8 testes); atualizados
+    `GloriaCartasTest` (carta 15 rejeita uso direto), `ContratosCapacidadeTest`,
+    `AjudaContextualTest`, `PainelDecisaoGloriaTest`.
+- Comandos/testes e resultado: `mvn -B -pl mermar-core test` → 1005 testes,
+  0 falhas; `mvn -B -pl plugin-mermar -am test` → core 1005, rede-adapter 55,
+  plugin 491, 0 falhas.
+- Decisões tomadas: D-43 (alvo = outro jogador que acabou de escolher ação de
+  porto; sorteio da carta perdida via `proximoInt`; alvo sem cartas só zera a
+  tripulação).
+- Pendências/riscos: herda de D-42 a limitação de apenas um dono elegível por
+  ação de porto.
+- Próximo passo: T32 — `CONTRABANDO` (Onda 5).

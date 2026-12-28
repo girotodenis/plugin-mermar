@@ -2456,6 +2456,10 @@ final class CartasJogadorPanel extends JPanel {
 			if (!regraTraido.isBlank()) {
 				regra = regra.isBlank() ? regraTraido : regra + "\n" + regraTraido;
 			}
+			String regraBrindem = regraBrindemRapazes(objeto);
+			if (!regraBrindem.isBlank()) {
+				regra = regra.isBlank() ? regraBrindem : regra + "\n" + regraBrindem;
+			}
 			if (!regra.isBlank()) {
 				descricao = descricao.isBlank() ? regra : descricao + "\n" + regra;
 			}
@@ -2503,6 +2507,19 @@ final class CartasJogadorPanel extends JPanel {
 				+ "Liderança; em sucesso a ação continua, em falha ele escolhe pagar 5 ouros e continuar ou "
 				+ "escapar pelo restante do turno (sem 5 ouros, escapar é obrigatório e encerra o turno "
 				+ "consumindo as ações restantes); recusar mantém a carta na mão.";
+	}
+
+	private static String regraBrindemRapazes(ObjetoApresentacao objeto) {
+		String efeito = objeto.getObject("detalhes")
+				.flatMap(detalhes -> detalhes.getString("efeitoCodigo"))
+				.orElse(objeto.getString("efeitoCodigo").orElse(""));
+		if (!EfeitoCarta.BRINDEM_RAPAZES.equals(efeito)) {
+			return "";
+		}
+		return "Reação: quando outro jogador acabou de escolher uma ação de porto, usar a carta escolhe esse "
+				+ "jogador como alvo e o obriga a testar Liderança; em sucesso nada acontece, em falha a "
+				+ "tripulação do alvo vai a zero e ele perde uma carta de glória aleatória; recusar mantém a "
+				+ "carta na mão.";
 	}
 
 	private static String rotuloModificacao(ValorApresentacao valor) {

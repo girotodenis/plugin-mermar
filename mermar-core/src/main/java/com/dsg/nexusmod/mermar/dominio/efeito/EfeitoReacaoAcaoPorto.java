@@ -16,10 +16,11 @@ import com.dsg.nexusmod.mermar.dominio.json.ObjetoJson;
  * <p>O fluxo de abertura da ação de porto consulta o registro de GLÓRIA por
  * esta interface, oferece a decisão tipada ao dono da carta e, ao confirmar,
  * consome a carta e aplica a reação. A reação pode abrir uma escolha para o
- * jogador alvo (ex.: pagar 5 ouros e continuar ou escapar pelo restante do
- * turno), devolvida em {@link Resultado#escolha()}. A oferta, o consumo da
- * carta, a decisão e o encerramento do turno permanecem no orquestrador;
- * estratégias são sem estado.</p>
+ * jogador alvo (ex.: Traído: pagar 5 ouros e continuar ou escapar pelo restante
+ * do turno), devolvida em {@link Resultado#escolha()}, ou resolver o efeito
+ * imediatamente (ex.: Brindem rapazes testa Liderança e pune o alvo em falha).
+ * A oferta, o consumo da carta, a decisão e o encerramento do turno permanecem
+ * no orquestrador; estratégias são sem estado.</p>
  */
 public interface EfeitoReacaoAcaoPorto {
 

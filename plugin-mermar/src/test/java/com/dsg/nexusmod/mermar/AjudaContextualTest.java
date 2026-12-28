@@ -1,6 +1,7 @@
 package com.dsg.nexusmod.mermar;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.util.List;
@@ -946,5 +947,27 @@ class AjudaContextualTest {
 		assertTrue(porto.regra().contains("Traído"), porto.regra());
 		assertTrue(porto.regra().contains("Liderança"), porto.regra());
 		assertTrue(porto.regra().contains("5 ouros"), porto.regra());
+	}
+
+	@Test
+	void ajudaExplicaBrindemRapazesNaDecisaoENoPorto() {
+		AjudaContextual.Contexto decisao = new AjudaContextual.Contexto(false, false, false,
+				AjudaContextual.Tela.TABULEIRO, null, true,
+				com.dsg.nexusmod.mermar.dominio.Partida.DECISAO_GLORIA_REACAO_ACAO_PORTO + "2",
+				"Brindem rapazes: J1 acabou de escolher uma ação de porto em Havana; usar a carta o escolhe como alvo.",
+				false, "", true, true, 3, AjudaContextual.EstadoPorto.atracado("Z01", "P01"), "J1");
+		AjudaContextual.Conteudo conteudo = AjudaContextual.para(decisao);
+		assertTrue(conteudo.regra().contains("Brindem rapazes"), conteudo.regra());
+		assertTrue(conteudo.regra().contains("Liderança"), conteudo.regra());
+		assertTrue(conteudo.regra().contains("tripulação do alvo vai a zero"), conteudo.regra());
+		assertTrue(conteudo.regra().contains("carta de glória aleatória"), conteudo.regra());
+		assertFalse(conteudo.regra().contains("Traído"), conteudo.regra());
+
+		AjudaContextual.Conteudo porto = AjudaContextual.para(contexto(AjudaContextual.Tela.TABULEIRO,
+				AjudaContextual.EstadoPreparacao.nenhuma(),
+				AjudaContextual.EstadoPorto.atracado("Z01", "P01")));
+		assertTrue(porto.regra().contains("Brindem rapazes"), porto.regra());
+		assertTrue(porto.regra().contains("Liderança"), porto.regra());
+		assertTrue(porto.regra().contains("carta de glória aleatória"), porto.regra());
 	}
 }

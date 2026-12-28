@@ -136,6 +136,7 @@ final class AjudaContextual {
 			• Atividades: Vender (se houver venda, deve ser a primeira), Comprar (consulte a oferta secreta), Estaleiro, Recrutar (teste de Liderança), Obter rumor (2 ouros + Influência), Investigar rumor (no local do rumor), Especialista (Liderança) e Enterrar ouro (porto de origem ou habilidade). As missões ficam no menu de primeiro nível Missão e a investigação do rumor ativo no menu de primeiro nível Rumor.
 			• Acabar com o rum: em falha de teste de Liderança ou Influência fora de combate (recrutar, contratar especialista, obter/investigar rumor), a carta pode transformar o teste em sucesso; descartar uma carga de rum mantém a carta na mão e, sem isso, a carta é descartada.
 			• Traído: depois que um jogador pirata escolhe uma ação de porto, o dono da carta pode obrigá-lo a testar Liderança; em falha, o pirata pode pagar 5 ouros e continuar ou escapar pelo restante do turno (sem 5 ouros, pagar fica indisponível com motivo e escapar é obrigatório, consumindo as ações restantes e encerrando o turno).
+			• Brindem rapazes: depois que outro jogador escolhe uma ação de porto, o dono da carta pode escolhê-lo como alvo; o alvo testa Liderança e, em falha, sua tripulação vai a zero e ele perde uma carta de glória aleatória (recusar mantém a carta na mão).
 			• Sair do porto com Desatracar encerra a ação de porto; Rastrear não funciona enquanto estiver atracado.
 			• Com Clemência ativa, use o ícone junto à recompensa de nível 1 para confirmar o pagamento de 5 ouros e obter perdão de uma nação.
 			• Passar encerra o turno e só fica disponível após usar todas as 3 ações (0 restantes), exceto no modo teste. Com uma ação de porto aberta, use Passar depois de zerar as ações para encerrar o turno.""";
@@ -326,10 +327,11 @@ final class AjudaContextual {
 			oQueFazer.append(' ').append(c.decisaoDescricao());
 		}
 		oQueFazer.append("\nAbra a aba Decisão (ou o item DECISÃO PENDENTE no menu do navio), escolha uma opção e clique em \"Responder decisão\".");
-		return new Conteudo("Decisão pendente", oQueFazer.toString(), regraDecisao(c.decisaoId()));
+		return new Conteudo("Decisão pendente", oQueFazer.toString(), regraDecisao(c));
 	}
 
-	private static String regraDecisao(String decisaoId) {
+	private static String regraDecisao(Contexto c) {
+		String decisaoId = c == null ? "" : c.decisaoId();
 		String id = decisaoId == null ? "" : decisaoId.toUpperCase(java.util.Locale.ROOT);
 		if (id.startsWith(com.dsg.nexusmod.mermar.dominio.Partida.DECISAO_RETORNO_SOBREVIVENTE)) {
 			return """
@@ -485,6 +487,13 @@ final class AjudaContextual {
 					• Confirmar transforma o teste existente em sucesso sem nova rolagem, descarta a carta e segue o encontro do alvo (NPC, jogador ou mercador); recusar mantém a carta e a falha original. A decisão não avança sozinha.""";
 		}
 		if (id.startsWith(com.dsg.nexusmod.mermar.dominio.Partida.DECISAO_GLORIA_REACAO_ACAO_PORTO)) {
+			String descricao = c == null ? "" : c.decisaoDescricao().toLowerCase(java.util.Locale.ROOT);
+			if (descricao.contains("brindem rapazes")) {
+				return """
+						• Brindem rapazes: depois que outro jogador escolhe uma ação de porto, o dono da carta pode escolhê-lo como alvo.
+						• Usar a carta descarta-a e obriga o alvo a testar Liderança; em sucesso nada acontece, em falha a tripulação do alvo vai a zero e ele perde uma carta de glória aleatória.
+						• Recusar a oferta mantém a carta na mão e a ação de porto continua normalmente.""";
+			}
 			return """
 					• Traído: depois que um jogador pirata escolhe uma ação de porto, o dono da carta pode reagir para obrigá-lo a testar Liderança.
 					• Usar a carta descarta-a; em sucesso o pirata continua a ação de porto normalmente; em falha ele escolhe "Pagar 5 ouros e continuar" ou "Escapar pelo restante do turno".
@@ -926,7 +935,8 @@ final class AjudaContextual {
 				• Atividades: Vender Mercadorias (deve ser a 1ª atividade portuária), Comprar Mercadorias, Visitar o Estaleiro, Recrutar, Obter um Rumor e Enterrar Ouro (apenas no Porto de Origem). As ações de missão ficam no menu de primeiro nível Missão e a investigação do rumor ativo no menu de primeiro nível Rumor.
 				• Se você deseja "Vender Mercadorias", esta deve ser sua primeira atividade. As outras atividades podem ser feitas na ordem que desejar; uma atividade só pode ser feita uma única vez e precisa ser completada antes que outra possa ser feita.
 				• Desatracar encerra a ação de porto; Rastrear não funciona enquanto estiver atracado.
-				• Traído: depois que um jogador pirata escolhe uma ação de porto, o dono da carta pode obrigá-lo a testar Liderança; em falha, o pirata pode pagar 5 ouros e continuar ou escapar pelo restante do turno (sem 5 ouros, pagar fica indisponível com motivo e escapar é obrigatório, consumindo as ações restantes e encerrando o turno).""");
+				• Traído: depois que um jogador pirata escolhe uma ação de porto, o dono da carta pode obrigá-lo a testar Liderança; em falha, o pirata pode pagar 5 ouros e continuar ou escapar pelo restante do turno (sem 5 ouros, pagar fica indisponível com motivo e escapar é obrigatório, consumindo as ações restantes e encerrando o turno).
+				• Brindem rapazes: depois que outro jogador escolhe uma ação de porto, o dono da carta pode escolhê-lo como alvo; o alvo testa Liderança e, em falha, sua tripulação vai a zero e ele perde uma carta de glória aleatória (recusar mantém a carta na mão).""");
 	}
 
 	private static Conteudo passarMenu() {
@@ -942,14 +952,14 @@ final class AjudaContextual {
 		String descricao = c.decisaoDescricao().isBlank() ? "" : " " + c.decisaoDescricao();
 		return new Conteudo("Decisão pendente",
 				"Passe o mouse em Decisão pendente e escolha uma opção no submenu (ou use a aba Decisão) para responder." + descricao,
-				regraDecisao(c.decisaoId()));
+				regraDecisao(c));
 	}
 
 	private static Conteudo decisaoOpcaoMenu(FocoMenu foco, Contexto c) {
 		String rotulo = foco.rotulo().isBlank() ? "opção escolhida" : foco.rotulo();
 		return new Conteudo("Decisão — " + rotulo,
 				"Clique em \"" + rotulo + "\" para responder a decisão pendente.",
-				regraDecisao(c.decisaoId()));
+				regraDecisao(c));
 	}
 
 	private static Conteudo focoObterRumor() {

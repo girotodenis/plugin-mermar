@@ -569,18 +569,17 @@ class GloriaCartasTest {
 	}
 
 	@Test
-	void carta15BrindenRapazesZeraTripulacaoEDescartaCartaDoAlvo() {
+	void carta15BrindemRapazesRejeitaUsoDiretoForaDaAcaoDePorto() {
 		Partida partida = partidaOficial(Dado.comSorteio(() -> FaceDado.UM));
 		partida.rodada();
-		Carta cartaJ2 = partida.preparacao().comprarCarta(TipoCarta.GLORIA).orElseThrow();
-		partida.preparacao().adicionarCartaGloria(J2, cartaJ2);
-		int cartasJ2 = partida.preparacao().cartasGloria(J2).size();
+		adicionarCarta(partida, "CARTA-GLORIA-15");
 
-		Partida.ResultadoComando usou = usar(partida, "CARTA-GLORIA-15");
+		RegraJogoException erro = assertThrows(RegraJogoException.class,
+				() -> enviar(partida, J1, usarCarta("CARTA-GLORIA-15")));
 
-		assertTrue(usou.resultado().getBoolean("tripulacaoZerada").orElse(false));
-		assertEquals(0, partida.tripulacaoAtual(J2));
-		assertEquals(cartasJ2 - 1, partida.preparacao().cartasGloria(J2).size());
+		assertEquals(RegraJogoException.JANELA_INVALIDA, erro.codigo());
+		assertTrue(partida.preparacao().cartasGloria(J1).stream()
+				.anyMatch(carta -> carta.id().equals("CARTA-GLORIA-15")), "carta mantida na mão");
 	}
 
 	@Test
