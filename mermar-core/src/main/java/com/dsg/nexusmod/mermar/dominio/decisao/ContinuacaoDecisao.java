@@ -17,6 +17,8 @@ import com.dsg.nexusmod.mermar.dominio.Rodada;
 import com.dsg.nexusmod.mermar.dominio.Rumor;
 import com.dsg.nexusmod.mermar.dominio.TestePericia;
 import com.dsg.nexusmod.mermar.dominio.efeito.EfeitoEscoltaGloria;
+import com.dsg.nexusmod.mermar.dominio.efeito.EfeitoPosBatalha;
+import com.dsg.nexusmod.mermar.dominio.efeito.EfeitoRecompensaVitoriaGloria;
 
 /**
  * Continuação tipada de uma decisão pendente. As variantes de efeito e de
@@ -60,7 +62,8 @@ public sealed interface ContinuacaoDecisao
 		ContinuacaoDecisao.ContinuacaoGloriaReparo,
 		ContinuacaoDecisao.ContinuacaoGloriaInterrogar,
 		ContinuacaoDecisao.ContinuacaoGloriaInterrogarEscolha,
-		ContinuacaoDecisao.ContinuacaoGloriaEscolhaNpc {
+		ContinuacaoDecisao.ContinuacaoGloriaEscolhaNpc,
+		ContinuacaoDecisao.ContinuacaoGloriaVitimaInfluencia {
 
 	/**
 	 * Continua a janela de reparo de uma carta de glória (ex.: Salve o que
@@ -135,6 +138,30 @@ public sealed interface ContinuacaoDecisao
 			Objects.requireNonNull(gloria, "glória é obrigatória");
 			Objects.requireNonNull(npcId, "npc é obrigatório");
 			destinos = List.copyOf(Objects.requireNonNullElse(destinos, List.of()));
+			aposResolver = Objects.requireNonNullElse(aposResolver, AposResolver.NENHUM);
+		}
+	}
+
+	/**
+	 * Continua a oferta de Vítima de influência quando outro jogador derrota um
+	 * navio naval NPC ou conclui um ataque mercante: recusar mantém a carta;
+	 * confirmar atribui +1 nível de recompensa da nação da embarcação ao
+	 * vencedor e consome a carta. Os momentos pós-batalha guardam as ofertas
+	 * adiadas do próprio vencedor para depois da resolução.
+	 */
+	record ContinuacaoGloriaVitimaInfluencia(String jogadorId, String cartaId, Gloria gloria,
+			String vencedorId, Nacao nacao, EfeitoRecompensaVitoriaGloria.Origem origem,
+			List<EfeitoPosBatalha.Momento> momentosVencedor, AposResolver aposResolver)
+			implements ContinuacaoDecisao {
+
+		public ContinuacaoGloriaVitimaInfluencia {
+			Objects.requireNonNull(jogadorId, "jogador é obrigatório");
+			Objects.requireNonNull(cartaId, "carta é obrigatória");
+			Objects.requireNonNull(gloria, "glória é obrigatória");
+			Objects.requireNonNull(vencedorId, "vencedor é obrigatório");
+			Objects.requireNonNull(nacao, "nação é obrigatória");
+			Objects.requireNonNull(origem, "origem é obrigatória");
+			momentosVencedor = List.copyOf(Objects.requireNonNullElse(momentosVencedor, List.of()));
 			aposResolver = Objects.requireNonNullElse(aposResolver, AposResolver.NENHUM);
 		}
 	}

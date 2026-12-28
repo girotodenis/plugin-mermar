@@ -1258,4 +1258,26 @@ class TelaCombateTest {
 		pintar(tela, 1180, 760);
 	}
 
+	@Test
+	void combateEncerradoExibeVitimaDeInfluenciaNoPosBatalha() {
+		TelaCombate tela = tela(new ArrayList<>(), new ArrayList<>());
+		JsonObject base = payload("AGRESSOR", false, true, null, List.of(), List.of(), "J1", "", null);
+		JsonObject com = comEventos(base,
+				evento("COMBATE_INICIO", "Combate naval entre J1 (agressor) e NPC-NAV (defensor)"),
+				evento("COMBATE_FIM", "Navio defensor afundou (vencedor: J1)"),
+				evento(Partida.ACAO_USAR_CARTA_GLORIA,
+						"Vítima de influência: J1 recebeu +1 nível de recompensa da nação ESPANHA "
+								+ "por navio naval NPC (nível 2)"));
+
+		tela.iniciar(ModelosTeste.visao(com));
+
+		assertEquals(1, tela.posBatalhaRegistro().size());
+		String texto = tela.posBatalhaRegistro().get(0);
+		assertTrue(texto.contains("Vítima de influência"), texto);
+		assertTrue(texto.contains("recebeu +1 nível de recompensa"), texto);
+		assertTrue(texto.contains("ESPANHA"), texto);
+		assertTrue(texto.contains("navio naval NPC"), texto);
+		pintar(tela, 1180, 760);
+	}
+
 }

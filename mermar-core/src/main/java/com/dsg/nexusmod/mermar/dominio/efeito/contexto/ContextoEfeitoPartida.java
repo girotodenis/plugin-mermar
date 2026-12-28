@@ -639,6 +639,11 @@ public final class ContextoEfeitoPartida
 	}
 
 	@Override
+	public int limiteRecompensaPorNacao() {
+		return Partida.LIMITE_RECOMPENSA_POR_NACAO;
+	}
+
+	@Override
 	public void reduzirAcoesNoTurno(String jogadorId, int quantidade) {
 		acesso.reduzirAcoesNoTurno(jogadorId, quantidade);
 	}

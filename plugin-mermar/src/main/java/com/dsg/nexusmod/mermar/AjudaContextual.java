@@ -419,6 +419,12 @@ final class AjudaContextual {
 					• O diálogo mostra o navio naval mais próximo, a zona atual e as zonas adjacentes; escolha a direção (zona de destino) ou recuse para manter a carta.
 					• Recusar mantém a carta na mão; confirmar move o navio naval 1 zona, consome a carta e registra o resultado. A decisão não avança sozinha.""";
 		}
+		if (id.startsWith(com.dsg.nexusmod.mermar.dominio.Partida.DECISAO_GLORIA_VITIMA)) {
+			return """
+					• Vítima de influência: quando outro jogador derrota um navio naval NPC ou conclui um ataque mercante com sucesso, o dono da carta pode atribuir +1 nível de recompensa ao vencedor na nação da embarcação derrotada.
+					• O diálogo mostra o vencedor, a origem do gatilho, a nação e o nível resultante da recompensa; confirme a atribuição para consumir a carta ou recuse para manter a carta.
+					• Confirmar consome a carta e registra o evento público, a resolução e a mensagem privada; o limite de 5 níveis por nação é respeitado e não há oferta se o dono da carta for o vencedor.""";
+		}
 		if (id.startsWith("GLORIA_REATIVA_") || id.startsWith("GLORIA_ESCOLHA_NPC_")) {
 			return """
 					• Reação de carta fora do combate: a janela de decisão abre automaticamente quando o gatilho ocorre (ex.: falha de Rastrear, pós-venda, saída do porto).
@@ -652,6 +658,7 @@ final class AjudaContextual {
 				• Salve o que puder: após vencer a batalha naval, oferece reparar até 3 pontos de dano distribuídos entre casco, carga, mastros, canhões e tripulação; recusar mantém a carta e confirmar o reparo consome a carta.
 				• Interrogar: após vencer um combate de tripulação (ou ao receber a carta), oferece comprar um rumor por 2 ouros e, se já tiver rumor, escolher qual conservar; recusar mantém a carta.
 				• Diário do capitão: depois de ataque mercante ou batalha de abordagem (ou ao receber a carta), oferece mover o navio naval mais próximo 1 zona na direção escolhida; recusar mantém a carta e confirmar consome a carta.
+				• Vítima de influência: quando outro jogador derrota um navio naval NPC, o dono da carta pode atribuir +1 nível de recompensa da nação da embarcação ao vencedor; recusar mantém a carta e confirmar consome a carta.
 				• Se o oponente obtiver sucesso em abordar, Evitar abordagem oferece cancelar a abordagem e manter o combate naval; se o abordador usou Ganchos, a carta não é oferecida e o combate de tripulação ocorre.
 				• Depois da disputa de Navegação em que alguém declarou fugir, Rajada de vento oferece adicionar 1 sucesso próprio ou remover 1 do oponente, reavaliando fuga bem-sucedida/bloqueada; a carta é consumida ao confirmar.
 				• Se tiver Rerrolar navegação, escolha a carta e o teste próprio ou do adversário; selecione os dados e confirme. Sem seleção, todos são repetidos.
@@ -680,6 +687,7 @@ final class AjudaContextual {
 				• Salve o que puder: após vencer o ataque mercante, oferece reparar até 3 pontos de dano distribuídos entre casco, carga, mastros, canhões e tripulação; recusar mantém a carta.
 				• Interrogar: após vencer o ataque mercante, oferece comprar um rumor por 2 ouros e, se já tiver rumor, escolher qual conservar; recusar mantém a carta.
 				• Diário do capitão: depois do ataque mercante (ou ao receber a carta), oferece mover o navio naval mais próximo 1 zona na direção escolhida; recusar mantém a carta e confirmar consome a carta.
+				• Vítima de influência: quando outro jogador conclui um ataque mercante com sucesso, o dono da carta pode atribuir +1 nível de recompensa da nação da embarcação ao vencedor; recusar mantém a carta e confirmar consome a carta.
 				• Rerrolar canhão cancela um ícone de impacto na janela de ícones do ataque mercante.
 				• Rerrolar combate de tripulação cancela 1 impacto de tripulação na janela de ícones do ataque mercante (a carta é consumida e o resumo de dano é atualizado).
 				• Evitar abordagem cancela um ícone de fuga na janela de ícones do ataque mercante.

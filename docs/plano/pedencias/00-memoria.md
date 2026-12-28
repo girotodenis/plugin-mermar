@@ -15,12 +15,15 @@ Regras:
 
 ## Estado atual
 
-- **Etapa atual:** **Onda 3 em andamento** (T16–T20 concluídas; falta T21).
-  **Próxima tarefa: T21 — `VITIMA_DE_INFLUENCIA`**
-  ([CARTA-GLORIA-39](./carta-gloria-39-vitima-de-influencia.md)) — Onda 3, P1;
-  regra da carta §6 ✅ resolvida em 2026-12-27 (D-27).
-- **Última atualização:** 2026-12-27 (G0 T21 no commit `G0 T21: ...`; T20 no
-  commit `T20: ...`).
+- **Etapa atual:** **Onda 3 concluída** (T16–T21). **Próxima tarefa: T22 —
+  `EXPLORACAO_HABIL`** ([CARTA-GLORIA-06](./carta-gloria-06-exploracao-habil.md),
+  [CARTA-GLORIA-47](./carta-gloria-47-exploracao-habil.md)) — Onda 4, P1.
+- **Última atualização:** 2026-12-27 (T21 concluída no commit `T21: ...`; G0 T21
+  no commit `G0 T21: ...`).
+- **Progresso:** 21 de 51 tarefas concluídas (37 de 72 cartas: MODIFICACAO-13..16,
+  GLORIA-12, 13, 16, 17, 18, 19, 20, 21, 27, 28, 30, 31, 32, 33, 34, 35, 36, 39,
+  41, 45, 46, 49, 57, 58, 59, 60, 61, 63, 64, 65, 66, 69, 70); 30 tarefas e 35
+  cartas restantes. Fundação F0 completa (F0.1–F0.5).
 - **Política de commits (observada nas entregas):** commit local por subtarefa
   concluída, com mensagem descritiva (`Tnn:`/`F0.n:`) e trailer
   `Co-authored-by: Copilot <223556219+Copilot@users.noreply.github.com>`.
@@ -77,7 +80,7 @@ Regras:
 | T18 | `INTERROGAR` | G-49 | P2 | T16 (hook pós-batalha) | ✅ concluída | commit desta entrega (`T18: ...`); `EfeitoCompraRumorGloria`, `Interrogar` reescrito, janelas `GLORIA_INTERROGAR_n`/`_ESCOLHA_n`; `InterrogarTest` |
 | T19 | `DIARIO_DO_CAPITAO` | G-41, G-45 | P1 | G1 (seleção de NPC), hooks pós-batalha/ataque | ✅ concluída | commit desta entrega (`T19: ...`); `EfeitoMovimentoNavalGloria`, `DiarioDoCapitao` reescrito, janela `GLORIA_ESCOLHA_NPC_DIARIO_n`; `DiarioDoCapitaoTest` |
 | T20 | `ESCOLTA` | G-13, G-19 | P1 | G1, combate naval/encontro NPC | ✅ concluída | commit desta entrega (`T20: ...`); `EfeitoEscoltaGloria`, `Escolta` reescrita, janela `COMBATE_ESCOLTA_n`, escolta no combate naval e projeção pública; `EscoltaTest`, `ProjecaoCombateEscoltaTest` |
-| T21 | `VITIMA_DE_INFLUENCIA` | G-39 | P1 | G1, hook pós-derrota/ataque | ☐ pendente | — |
+| T21 | `VITIMA_DE_INFLUENCIA` | G-39 | P1 | G1, hook pós-derrota/ataque | ✅ concluída | commit desta entrega (`T21: ...`); `EfeitoRecompensaVitoriaGloria`, `VitimaDeInfluencia` reescrita, janela `GLORIA_VITIMA_INFLUENCIA_n`; `VitimaDeInfluenciaTest` |
 
 ### Onda 4 — Rastreio, encontros e reações
 
@@ -545,35 +548,36 @@ Formato ao registrar:
 
 ## Handoff para a próxima subtarefa
 
-- **Próxima tarefa: T21 — `VITIMA_DE_INFLUENCIA`** ([CARTA-GLORIA-39](./carta-gloria-39-vitima-de-influencia.md)),
-  Onda 3, P1.
-- **Dependências:** G1 inexistente (assumido atendido por F0, ver A-01); hook de
-  derrota de navio naval/ataque mercante (`Partida.processarDerrotaNpc`,
-  `maquinaCombateNaval.encerrarCombate`, `resolverAtaqueMercante`), trilha de
-  recompensa (`adicionarRecompensa`), janelas de decisão GLORIA dos modelos
-  T17–T20 (`abrirDecisaoTipada` + `ContinuacaoDecisao` selada). Sem
-  `confirmacao-pendente` no catálogo; a regra da carta §6 já foi esclarecida
-  pelo usuário em 2026-12-27 (D-27: gatilho = derrota de navio naval NPC ou
-  ataque mercante concluído; **alvo** = o jogador vencedor; **nação** = a da
-  embarcação derrotada), com `confirmacao-resolvida` no catálogo (carta 39).
+- **Próxima tarefa: T22 — `EXPLORACAO_HABIL`** ([CARTA-GLORIA-06](./carta-gloria-06-exploracao-habil.md),
+  [CARTA-GLORIA-47](./carta-gloria-47-exploracao-habil.md)), Onda 4
+  (Rastreio, encontros e reações), P1.
+- **Dependências:** G1 inexistente (assumido atendido por F0, ver A-01);
+  contrato `EfeitoReacaoTeste` (F0.4) e os hooks de reação a teste de Rastrear já
+  usados por outras cartas GLORIA; janelas de decisão GLORIA (`abrirDecisaoTipada`
+  + `ContinuacaoDecisao` selada, modelos em T17–T21). Verificar no catálogo se as
+  cartas 06/47 têm `confirmacao-pendente` antes de delegar.
 - **Ler primeiro:** [README.md](./README.md) (Arquitetura transversal),
-  [00-orquestracao.md](./00-orquestracao.md) (§T21 e §7 regras),
-  [carta-gloria-39-vitima-de-influencia.md](./carta-gloria-39-vitima-de-influencia.md),
+  [00-orquestracao.md](./00-orquestracao.md) (§T22 e §7 regras),
+  [carta-gloria-06-exploracao-habil.md](./carta-gloria-06-exploracao-habil.md),
+  [carta-gloria-47-exploracao-habil.md](./carta-gloria-47-exploracao-habil.md),
   `docs/relatorio-cartas-efeitos-nao-implementados.md` (só a linha/seção
-  VITIMA_DE_INFLUENCIA).
-- **Código inicial:** `dominio/efeito/gloria/VitimaDeInfluencia.java` (hoje
-  adiciona 1 recompensa ao primeiro outro jogador no mar, com fallback de
-  nação), `dominio/efeito/gloria/GloriaApoio.java`, `dominio/Partida.java`
-  (derrota de NPC naval, ataque mercante, `adicionarRecompensa`, janelas
-  GLORIA), `dominio/decisao/ContinuacaoDecisao.java`, plugin:
-  `PainelDecisaoGloria.java`, `MermarTelaController.java`, `RotulosMapa.java`,
-  `AjudaContextual.java`, `TelaCombate.java`, `TelaAtaqueMercante.java`,
-  `CartasJogadorPanel.java`.
+  EXPLORACAO_HABIL).
+- **Código inicial:** `dominio/efeito/gloria/ExploracaoHabil.java`,
+  `dominio/efeito/EfeitoReacaoTeste.java`,
+  `dominio/efeito/gloria/RerrolarNavegacao.java`/`ExploracaoHabil` (fluxo de
+  reação a teste de Rastrear), `dominio/Partida.java` (teste de Rastrear,
+  encontros por Rastrear, janelas GLORIA reativas), `dominio/decisao/ContinuacaoDecisao.java`,
+  plugin: `PainelDecisaoGloria.java`, `MermarTelaController.java`,
+  `RotulosMapa.java`, `AjudaContextual.java`, `CartasJogadorPanel.java`.
+- **Escopo esperado (da carta):** reação à falha de Rastrear: considerar a
+  rolagem com 1 sucesso e seguir o encontro; decisão tipada, carta consumida ao
+  usar (recusa mantém), textos/eventos/projeção e UI/ajuda; cobrir as duas cópias
+  (06 e 47) e os testes da seção 5.
 - **Validação:** `mvn -B -pl mermar-core test` e
-  `mvn -B -pl plugin-mermar -am test`; critérios de aceite na seção 5 da carta 39.
-- **Ao concluir:** marcar `☐` → `✅` em `00-orquestracao.md` (T21) e anexar
-  entrada em "Registro de execução" abaixo, com commit local; em seguida rodar
-  `mvn -B test` na raiz para fechar a Onda 3.
+  `mvn -B -pl plugin-mermar -am test`; critérios de aceite na seção 5 das cartas
+  06/47.
+- **Ao concluir:** marcar `☐` → `✅` em `00-orquestracao.md` (T22) e anexar
+  entrada em "Registro de execução" abaixo, com commit local.
 
 ## Registro de execução
 
@@ -1426,3 +1430,40 @@ Entradas append-only, uma por subtarefa, no formato abaixo.
 - Decisões tomadas: D-27.
 - Pendências/riscos: nenhuma; T21 desbloqueada.
 - Próximo passo: delegar T21 — `VITIMA_DE_INFLUENCIA`.
+
+### [2026-12-27] T21 — VITIMA_DE_INFLUENCIA
+
+- Objetivo: implementar a carta CARTA-GLORIA-39 conforme a D-27 — após outro
+  jogador derrotar um navio naval NPC ou concluir um ataque mercante, atribuir ao
+  vencedor +1 nível de recompensa da nação da embarcação derrotada.
+- Pré-requisito (commit `c0cb046`): regra da carta §6 resolvida com o usuário
+  (D-27).
+- Alterações (arquivos):
+  - core: `dominio/efeito/EfeitoRecompensaVitoriaGloria.java` (novo),
+    `dominio/efeito/gloria/VitimaDeInfluencia.java` (reescrita; uso direto
+    rejeitado com `JANELA_INVALIDA`), `dominio/efeito/ContextoEfeitoGloria.java`
+    e `contexto/ContextoEfeitoPartida.java` (recompensa/limite),
+    `dominio/decisao/ContinuacaoDecisao.java`
+    (`ContinuacaoGloriaVitimaInfluencia`), `dominio/Partida.java`
+    (`DECISAO_GLORIA_VITIMA`, `oferecerGloriaVitoriaAlheia`,
+    `abrirDecisaoGloriaVitimaInfluencia`, `executarGloriaVitimaInfluencia`,
+    `finalizarGloriaVitimaInfluencia`,
+    `oferecerGloriaPosBatalhaVencedorAposVitima`, chamadas em
+    `processarDerrotaNpc` — só `CategoriaNpc.NAVAL` com nação conhecida — e em
+    `resolverAtaqueMercante` com sucesso, usando a nação do mercador;
+    `decisaoPosBatalhaGloriaPendente` inclui a nova continuação).
+  - plugin: `PainelDecisaoGloria.java`, `MermarTelaController.java`,
+    `RotulosMapa.java`, `AjudaContextual.java`.
+  - testes: `VitimaDeInfluenciaTest.java` (novo, 13 testes); atualizados
+    `GloriaCartasTest`, `ContratosCapacidadeTest`, `PainelDecisaoGloriaTest`,
+    `AjudaContextualTest`, `TelaCombateTest`, `TelaAtaqueMercanteTest`.
+- Comandos/testes e resultado: `mvn -B -pl mermar-core test` → 915 testes,
+  0 falhas; `mvn -B -pl plugin-mermar -am test` → core 915, rede-adapter 55,
+  plugin 461, 0 falhas.
+- Decisões tomadas: D-27 (gatilho, alvo e nação); encadeamento das ofertas
+  pós-batalha do vencedor após a decisão da Vítima de influência.
+- Pendências/riscos: quando dois jogadores têm a carta, só o primeiro (ordem de
+  `jogadores`) recebe a oferta — limitação do modelo de decisão única por vez
+  (`decisaoEmAberto`), igual às demais cartas GLORIA. Não bloqueia.
+- Próximo passo: T22 — `EXPLORACAO_HABIL` (Onda 4); fechar a Onda 3 com
+  `mvn -B test` na raiz.

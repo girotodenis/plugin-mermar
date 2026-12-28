@@ -360,4 +360,36 @@ class PainelDecisaoGloriaTest {
 		assertEquals("Z02", enviados.get(0).getString("opcao").orElse(""));
 		assertTrue(enviados.get(0).getArray("dados").isEmpty());
 	}
+
+	@Test
+	void decisaoDeVitimaDeInfluenciaExibeVencedorNacaoResultadoEEnviaAtribuicao() {
+		List<EventoJogo> enviados = new ArrayList<>();
+		PainelDecisaoGloria painel = new PainelDecisaoGloria(CatalogoXml.carregar(), enviados::add,
+				() -> { });
+		String descricao = "Vítima de influência: J1 venceu um navio naval NPC; atribuir +1 nível de recompensa "
+				+ "da nação ESPANHA a J1 (nível 1 → 2)? Confirme a atribuição para consumir a carta; recuse para "
+				+ "manter a carta.";
+		painel.atualizar(decisaoComDescricao(Partida.DECISAO_GLORIA_VITIMA + "1", descricao,
+				List.of(Partida.OPCAO_NAO_USAR, "ATRIBUIR"), List.of()));
+
+		assertEquals(Partida.DECISAO_GLORIA_VITIMA + "1", painel.decisaoId());
+		assertTrue(painel.descricao().contains("Vítima de influência"), painel.descricao());
+		assertTrue(painel.descricao().contains("J1"), painel.descricao());
+		assertTrue(painel.descricao().contains("ESPANHA"), painel.descricao());
+		assertTrue(painel.descricao().contains("nível 1 → 2"), painel.descricao());
+		@SuppressWarnings("unchecked")
+		JComboBox<String> opcoes = (JComboBox<String>) combo(painel);
+		assertEquals("NÃO USAR", opcoes.getItemAt(0));
+		assertEquals("ATRIBUIR +1 RECOMPENSA", opcoes.getItemAt(1));
+		opcoes.setSelectedIndex(1);
+		assertTrue(botao(painel, "confirmarDecisaoGloria").isEnabled());
+		botao(painel, "confirmarDecisaoGloria").doClick();
+
+		assertEquals(1, enviados.size());
+		assertEquals(Partida.ACAO_RESOLVER_DECISAO, enviados.get(0).getString("acao").orElse(""));
+		assertEquals(Partida.DECISAO_GLORIA_VITIMA + "1",
+				enviados.get(0).getString("decisaoId").orElse(""));
+		assertEquals("ATRIBUIR", enviados.get(0).getString("opcao").orElse(""));
+		assertTrue(enviados.get(0).getArray("dados").isEmpty());
+	}
 }

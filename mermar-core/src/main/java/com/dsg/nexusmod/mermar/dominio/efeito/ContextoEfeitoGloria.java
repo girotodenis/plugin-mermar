@@ -70,6 +70,9 @@ public interface ContextoEfeitoGloria {
 	/** Nível atual de recompensa do jogador com a nação. */
 	int recompensaDe(String jogadorId, Nacao nacao);
 
+	/** Limite máximo de níveis de recompensa por nação na trilha. */
+	int limiteRecompensaPorNacao();
+
 	/** Adiciona pontos de recompensa do jogador com a nação, registrando o motivo. */
 	int adicionarRecompensa(String jogadorId, Nacao nacao, int pontos, String motivo);
 

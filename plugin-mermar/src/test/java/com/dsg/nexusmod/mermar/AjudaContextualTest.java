@@ -653,4 +653,36 @@ class AjudaContextualTest {
 		assertTrue(mercante.regra().contains("Rerrolar combate de tripulação"), mercante.regra());
 		assertTrue(mercante.regra().contains("impacto de tripulação"), mercante.regra());
 	}
+
+	@Test
+	void ajudaDeCombateAtaqueEDecisaoExplicaVitimaDeInfluencia() {
+		AjudaContextual.Conteudo combate = AjudaContextual.para(contexto(AjudaContextual.Tela.COMBATE,
+				AjudaContextual.EstadoPreparacao.nenhuma(), AjudaContextual.EstadoPorto.mar("Z01")));
+		assertTrue(combate.regra().contains("Vítima de influência"), combate.regra());
+		assertTrue(combate.regra().contains("navio naval NPC"), combate.regra());
+		assertTrue(combate.regra().contains("+1 nível de recompensa"), combate.regra());
+
+		AjudaContextual.Conteudo mercante = AjudaContextual.para(contexto(
+				AjudaContextual.Tela.ATAQUE_MERCANTE, AjudaContextual.EstadoPreparacao.nenhuma(),
+				AjudaContextual.EstadoPorto.mar("Z01")));
+		assertTrue(mercante.regra().contains("Vítima de influência"), mercante.regra());
+		assertTrue(mercante.regra().contains("ataque mercante"), mercante.regra());
+		assertTrue(mercante.regra().contains("+1 nível de recompensa"), mercante.regra());
+
+		AjudaContextual.Contexto decisao = new AjudaContextual.Contexto(false, false, false,
+				AjudaContextual.Tela.TABULEIRO, null, true,
+				com.dsg.nexusmod.mermar.dominio.Partida.DECISAO_GLORIA_VITIMA + "1",
+				"Vítima de influência: J1 venceu um navio naval NPC; atribuir +1 nível de recompensa da nação "
+						+ "ESPANHA a J1 (nível 1 → 2)?",
+				false, "", true, true, 3, AjudaContextual.EstadoPorto.mar("Z01"), "J2");
+		AjudaContextual.Conteudo conteudo = AjudaContextual.para(decisao);
+		assertTrue(conteudo.regra().contains("Vítima de influência"), conteudo.regra());
+		assertTrue(conteudo.regra().contains("navio naval NPC"), conteudo.regra());
+		assertTrue(conteudo.regra().contains("ataque mercante"), conteudo.regra());
+		assertTrue(conteudo.regra().contains("nação da embarcação"), conteudo.regra());
+		assertTrue(conteudo.regra().contains("confirme a atribuição"), conteudo.regra());
+		assertTrue(conteudo.regra().contains("limite de 5"), conteudo.regra());
+		assertTrue(conteudo.regra().contains("Recusar mantém a carta") || conteudo.regra().contains("recuse"),
+				conteudo.regra());
+	}
 }

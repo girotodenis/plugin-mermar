@@ -9,6 +9,7 @@ import com.dsg.nexusmod.mermar.dominio.Catalogo;
 import com.dsg.nexusmod.mermar.dominio.MapaCatalogo;
 import com.dsg.nexusmod.mermar.dominio.TipoCarta;
 import com.dsg.nexusmod.mermar.dominio.ZonaMapa;
+import com.dsg.nexusmod.mermar.dominio.efeito.EfeitoRecompensaVitoriaGloria;
 import com.dsg.nexusmod.mermar.dominio.efeito.especialista.EfeitoCombateTripulacaoEspecialista;
 
 /**
@@ -152,6 +153,9 @@ final class RotulosMapa {
 		}
 		if ("USAR_ESPECIALISTA_IMPACTO".equals(limpo)) {
 			return "USAR MESTRE ATIRADOR";
+		}
+		if (EfeitoRecompensaVitoriaGloria.OPCAO_ATRIBUIR.equals(limpo)) {
+			return "ATRIBUIR +1 RECOMPENSA";
 		}
 		if ("REPETIR_LOCALIZACAO".equals(limpo)) {
 			return "CAPITÃO ATIRADOR — REPETIR LOCALIZAÇÃO";

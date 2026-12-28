@@ -846,4 +846,41 @@ class TelaAtaqueMercanteTest {
 				tela.posBatalhaRegistro().toString());
 	}
 
+	@Test
+	void ataqueExibeBlocoDePosBatalhaDaVitimaDeInfluencia() {
+		TelaAtaqueMercante tela = new TelaAtaqueMercante(CatalogoXml.carregar(), comando -> {
+		}, null, () -> { });
+		tela.iniciar(ModelosTeste.visao(payload("MERCANTE_CARGA_2", List.of(Partida.OPCAO_PARAR), ataqueJson())));
+		JsonObject base = payload(null, List.of(), null);
+		JsonObject publica = base.getObject("visaoPublica").orElseThrow();
+		JsonObject.Builder novaPublica = JsonObject.builder();
+		for (String chave : publica.keys()) {
+			novaPublica.put(chave, publica.get(chave));
+		}
+		novaPublica.put("eventos", JsonArray.of(
+				JsonObject.builder().put("acao", "ATAQUE_MERCANTE")
+						.put("detalhe", "Ataque mercante em Z01: SAQUE com sucesso, 8 ouros")
+						.build(),
+				JsonObject.builder().put("acao", Partida.ACAO_USAR_CARTA_GLORIA)
+						.put("detalhe",
+								"Vítima de influência: J1 recebeu +1 nível de recompensa da nação INGLATERRA "
+										+ "por ataque mercante (nível 2)")
+						.build()));
+		JsonObject comEventos = JsonObject.builder()
+				.put("visaoPublica", novaPublica.build())
+				.put("visaoPrivada", base.get("visaoPrivada"))
+				.build();
+
+		tela.atualizar(ModelosTeste.visao(new Envelope(TipoMensagem.ESTADO_PARTIDA, "P1", "J1", 2,
+				comEventos)));
+
+		assertEquals(1, tela.posBatalhaRegistro().size());
+		assertTrue(tela.posBatalhaRegistro().get(0).contains("Vítima de influência"),
+				tela.posBatalhaRegistro().toString());
+		assertTrue(tela.posBatalhaRegistro().get(0).contains("INGLATERRA"),
+				tela.posBatalhaRegistro().toString());
+		assertTrue(tela.posBatalhaRegistro().get(0).contains("ataque mercante"),
+				tela.posBatalhaRegistro().toString());
+	}
+
 }

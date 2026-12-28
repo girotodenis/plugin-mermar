@@ -3,6 +3,7 @@ package com.dsg.nexusmod.mermar.dominio;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -671,13 +672,20 @@ class GloriaCartasTest {
 	}
 
 	@Test
-	void carta39VitimaDeInfluenciaAtribuiRecompensaAoAlvo() {
+	void carta39VitimaDeInfluenciaRejeitaUsoDiretoForaDoGatilho() {
 		Partida partida = partidaOficial();
 		partida.rodada();
 		posicionarNoMar(partida, J2, "Z01");
-		Partida.ResultadoComando usou = usar(partida, "CARTA-GLORIA-39");
-		assertEquals(J2, usou.resultado().getString("alvo").orElse(""));
-		assertTrue(usou.resultado().getNumber("recompensaNivel").orElseThrow().intValue() >= 1);
+		adicionarCarta(partida, "CARTA-GLORIA-39");
+
+		RegraJogoException erro = assertThrows(RegraJogoException.class,
+				() -> enviar(partida, J1, usarCarta("CARTA-GLORIA-39")));
+
+		assertEquals(RegraJogoException.JANELA_INVALIDA, erro.codigo());
+		assertTrue(erro.getMessage().contains("Vítima de influência"), erro.getMessage());
+		assertTrue(partida.preparacao().cartasGloria(J1).stream()
+				.anyMatch(carta -> carta.id().equals("CARTA-GLORIA-39")), "carta deve permanecer na mão");
+		assertNull(partida.decisaoPendente());
 	}
 
 	@Test

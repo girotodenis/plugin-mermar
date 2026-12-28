@@ -46,6 +46,7 @@ import com.dsg.nexusmod.mermar.dominio.efeito.EfeitoMitigacaoAtaqueMercante;
 import com.dsg.nexusmod.mermar.dominio.efeito.EfeitoMovimentoNavalGloria;
 import com.dsg.nexusmod.mermar.dominio.efeito.EfeitoPosBatalha;
 import com.dsg.nexusmod.mermar.dominio.efeito.EfeitoReacaoImpacto;
+import com.dsg.nexusmod.mermar.dominio.efeito.EfeitoRecompensaVitoriaGloria;
 import com.dsg.nexusmod.mermar.dominio.efeito.EfeitoReparoGloria;
 import com.dsg.nexusmod.mermar.dominio.efeito.EfeitoRecargaRapida;
 import com.dsg.nexusmod.mermar.dominio.efeito.RegistroEfeitos;
@@ -185,6 +186,8 @@ public final class Partida {
 	public static final String DECISAO_GLORIA_INTERROGAR = "GLORIA_INTERROGAR_";
 	/** Prefixo da decisão de escolha de direção do Diário do capitão. */
 	public static final String DECISAO_GLORIA_DIARIO = "GLORIA_ESCOLHA_NPC_DIARIO_";
+	/** Prefixo da decisão de atribuição de recompensa da Vítima de influência. */
+	public static final String DECISAO_GLORIA_VITIMA = "GLORIA_VITIMA_INFLUENCIA_";
 	/** Prefixo da decisão de cancelamento de impacto por especialista no combate naval. */
 	public static final String DECISAO_COMBATE_ESPECIALISTA_IMPACTO = "COMBATE_ESPECIALISTA_IMPACTO_";
 	/** Prefixo da decisão de repetição de localização de impacto por especialista no combate naval. */
@@ -3443,6 +3446,9 @@ public final class Partida {
 		repararCanhaoAlanMacCall(jogadorId);
 		aplicarEspecialistasPosBatalha(jogadorId);
 		if (sucesso) {
+			oferecerGloriaVitoriaAlheia(jogadorId, ataque.nacionalidade,
+					EfeitoRecompensaVitoriaGloria.Origem.ATAQUE_MERCANTE,
+					List.of(EfeitoPosBatalha.Momento.APOS_ATAQUE_MERCANTE));
 			oferecerGloriaPosBatalha(jogadorId, EfeitoPosBatalha.Momento.APOS_ATAQUE_MERCANTE, null);
 		}
 		versao++;
@@ -7386,6 +7392,132 @@ public final class Partida {
 		return false;
 	}
 
+	private boolean oferecerGloriaVitoriaAlheia(String vencedorId, Nacao nacao,
+			EfeitoRecompensaVitoriaGloria.Origem origem,
+			List<EfeitoPosBatalha.Momento> momentosVencedor) {
+		if (preparacao == null || encerrada || vencedorId == null || nacao == null
+				|| nacao == Nacao.DESCONHECIDA || origem == null || decisaoEmAberto != null
+				|| !jogadores.contains(vencedorId)) {
+			return false;
+		}
+		ContextoEfeitoPartida contexto = new ContextoEfeitoPartida(this);
+		for (String donoId : jogadores) {
+			if (donoId.equals(vencedorId) || capitaesMortos.contains(donoId)) {
+				continue;
+			}
+			if (preparacao.cartasGloria(donoId).size() > limiteMaoGloria(donoId)) {
+				continue;
+			}
+			for (Carta carta : new ArrayList<>(preparacao.cartasGloria(donoId))) {
+				Gloria gloria = new Gloria(carta);
+				if (!gloria.efeitoProvisorioAplicavel()) {
+					continue;
+				}
+				Optional<EfeitoRecompensaVitoriaGloria> capacidade = RegistroEfeitos.PADRAO.gloria()
+						.obter(gloria.efeitoCodigo(), EfeitoRecompensaVitoriaGloria.class);
+				if (capacidade.isEmpty()) {
+					continue;
+				}
+				EfeitoRecompensaVitoriaGloria.Alvo alvo = capacidade.get().alvo(contexto, donoId, gloria,
+						vencedorId, nacao, origem).orElse(null);
+				if (alvo == null) {
+					continue;
+				}
+				boolean aguardarRetomadaCombate = aoTerminarCombate != null
+						&& (origem == EfeitoRecompensaVitoriaGloria.Origem.NAVIO_NAVAL_NPC
+								|| (combateNaval() != null && combateNaval().encerrado()));
+				AposResolver aposResolver = aguardarRetomadaCombate ? AposResolver.NENHUM
+						: AposResolver.AVANCAR_TURNO_SE_SEM_ACOES;
+				abrirDecisaoGloriaVitimaInfluencia(donoId, carta.id(), gloria, capacidade.get(), alvo,
+						momentosVencedor, aposResolver, contexto);
+				return true;
+			}
+		}
+		return false;
+	}
+
+	private void abrirDecisaoGloriaVitimaInfluencia(String donoId, String cartaId, Gloria gloria,
+			EfeitoRecompensaVitoriaGloria capacidade, EfeitoRecompensaVitoriaGloria.Alvo alvo,
+			List<EfeitoPosBatalha.Momento> momentosVencedor, AposResolver aposResolver,
+			ContextoEfeitoPartida contexto) {
+		String idDecisao = DECISAO_GLORIA_VITIMA + (proximoIdDecisao++);
+		String descricao = capacidade.descricaoOferta(contexto, donoId, gloria, alvo);
+		List<String> opcoes = List.of(EfeitoRecompensaVitoriaGloria.OPCAO_NAO_USAR,
+				EfeitoRecompensaVitoriaGloria.OPCAO_ATRIBUIR);
+		abrirDecisaoTipada(idDecisao, donoId, descricao, opcoes, List.of(),
+				new ContinuacaoDecisao.ContinuacaoGloriaVitimaInfluencia(donoId, cartaId, gloria,
+						alvo.vencedorId(), alvo.nacao(), alvo.origem(), momentosVencedor, aposResolver),
+				ValidadorDecisao.NENHUM, aposResolver);
+	}
+
+	private void executarGloriaVitimaInfluencia(
+			ContinuacaoDecisao.ContinuacaoGloriaVitimaInfluencia escolha, String opcao) {
+		String donoId = escolha.jogadorId();
+		Gloria gloria = escolha.gloria();
+		String nome = nomeCartaGloria(gloria);
+		String opcaoNormalizada = opcao == null ? "" : opcao.trim();
+		if (opcaoNormalizada.isEmpty()
+				|| EfeitoRecompensaVitoriaGloria.OPCAO_NAO_USAR.equals(opcaoNormalizada)) {
+			registrarMensagemPrivada(donoId, nome + ": oferta recusada; carta mantida na mão");
+			oferecerGloriaPosBatalhaVencedorAposVitima(escolha);
+			return;
+		}
+		if (!EfeitoRecompensaVitoriaGloria.OPCAO_ATRIBUIR.equals(opcaoNormalizada)) {
+			throw new RegraJogoException(RegraJogoException.DECISAO_INVALIDA,
+					"Opção inválida para " + nome + ": " + opcaoNormalizada);
+		}
+		EfeitoRecompensaVitoriaGloria estrategia = RegistroEfeitos.PADRAO.gloria()
+				.obter(gloria.efeitoCodigo(), EfeitoRecompensaVitoriaGloria.class)
+				.orElseThrow(() -> new RegraJogoException(RegraJogoException.EFEITO_NAO_IMPLEMENTADO,
+						"Efeito de recompensa por vitória alheia não disponível: " + gloria.efeitoCodigo()));
+		ContextoEfeitoPartida contexto = new ContextoEfeitoPartida(this);
+		EfeitoRecompensaVitoriaGloria.Alvo alvo = new EfeitoRecompensaVitoriaGloria.Alvo(escolha.vencedorId(),
+				escolha.nacao(), escolha.origem());
+		EfeitoRecompensaVitoriaGloria.Aplicacao aplicacao = estrategia.atribuir(contexto, donoId, gloria, alvo);
+		finalizarGloriaVitimaInfluencia(escolha, aplicacao);
+		oferecerGloriaPosBatalhaVencedorAposVitima(escolha);
+	}
+
+	private void finalizarGloriaVitimaInfluencia(
+			ContinuacaoDecisao.ContinuacaoGloriaVitimaInfluencia escolha,
+			EfeitoRecompensaVitoriaGloria.Aplicacao aplicacao) {
+		String donoId = escolha.jogadorId();
+		Gloria gloria = escolha.gloria();
+		String nome = nomeCartaGloria(gloria);
+		String detalhe = aplicacao.detalhe().isBlank()
+				? nome + ": recompensa atribuída a " + aplicacao.vencedorId()
+				: aplicacao.detalhe();
+		ObjetoJson extra = ObjetoJson.builder()
+				.put("carta", escolha.cartaId())
+				.put("efeito", gloria.efeitoCodigo())
+				.put("alvo", aplicacao.vencedorId())
+				.put("vencedor", aplicacao.vencedorId())
+				.put("nacao", aplicacao.nacao().name())
+				.put("origem", escolha.origem().name())
+				.put("recompensaNivel", BigDecimal.valueOf(aplicacao.nivel()))
+				.build();
+		if (preparacao != null) {
+			preparacao.removerCartaGloria(donoId, escolha.cartaId())
+					.ifPresent(descartada -> descartarCartaGloria(donoId, descartada));
+		}
+		estadoRumores.definirResolucaoGloria(donoId, new ResolucaoGloria(escolha.cartaId(), nome,
+				gloria.efeitoCodigo(), detalhe, false));
+		estadoRumores.registrarUsoGloria(new UsoGloria(donoId, gloria.carta(), gloria.efeitoCodigo(), detalhe,
+				extra));
+		registrarEventoPublico(donoId, ACAO_USAR_CARTA_GLORIA, detalhe);
+		registrarMensagemPrivada(donoId, detalhe);
+		versao++;
+	}
+
+	private void oferecerGloriaPosBatalhaVencedorAposVitima(
+			ContinuacaoDecisao.ContinuacaoGloriaVitimaInfluencia escolha) {
+		for (EfeitoPosBatalha.Momento momento : escolha.momentosVencedor()) {
+			if (oferecerGloriaPosBatalha(escolha.vencedorId(), momento, null)) {
+				return;
+			}
+		}
+	}
+
 	private void abrirDecisaoInterrogar(String jogadorId, String cartaId, Gloria gloria,
 			EfeitoCompraRumorGloria compra, AposResolver aposResolver, ContextoEfeitoPartida contexto) {
 		String idDecisao = DECISAO_GLORIA_INTERROGAR + (proximoIdDecisao++);
@@ -8464,6 +8596,8 @@ public final class Partida {
 				executarGloriaInterrogarEscolha(escolha, opcao);
 			case ContinuacaoDecisao.ContinuacaoGloriaEscolhaNpc escolha ->
 				executarGloriaEscolhaNpc(escolha, opcao);
+			case ContinuacaoDecisao.ContinuacaoGloriaVitimaInfluencia escolha ->
+				executarGloriaVitimaInfluencia(escolha, opcao);
 		}
 	}
 
@@ -12514,7 +12648,8 @@ public final class Partida {
 		return continuacao instanceof ContinuacaoDecisao.ContinuacaoGloriaReparo
 				|| continuacao instanceof ContinuacaoDecisao.ContinuacaoGloriaInterrogar
 				|| continuacao instanceof ContinuacaoDecisao.ContinuacaoGloriaInterrogarEscolha
-				|| continuacao instanceof ContinuacaoDecisao.ContinuacaoGloriaEscolhaNpc;
+				|| continuacao instanceof ContinuacaoDecisao.ContinuacaoGloriaEscolhaNpc
+				|| continuacao instanceof ContinuacaoDecisao.ContinuacaoGloriaVitimaInfluencia;
 	}
 
 	private void registrarEventoCombate(String atorId, String acao, String detalhe) {
@@ -12595,6 +12730,10 @@ public final class Partida {
 		if (desfecho == Combate.Desfecho.VITORIA_TRIPULACAO
 				|| desfecho == Combate.Desfecho.VITORIA_NAVAL) {
 			boolean porAbordagem = desfecho == Combate.Desfecho.VITORIA_TRIPULACAO;
+			List<EfeitoPosBatalha.Momento> momentosVencedor = porAbordagem
+					? List.of(EfeitoPosBatalha.Momento.APOS_COMBATE_TRIPULACAO,
+							EfeitoPosBatalha.Momento.APOS_COMBATE_NAVAL)
+					: List.of(EfeitoPosBatalha.Momento.APOS_COMBATE_NAVAL);
 			if (vencedor != null && jogadores.contains(vencedor) && !participanteAfundado(vencedor)) {
 				concederGloriaCombate(vencedor);
 			}
@@ -12604,7 +12743,7 @@ public final class Partida {
 					if (escoltaPerdedor.isPresent()) {
 						Npc escolta = npcPorId(escoltaPerdedor.get()).orElse(null);
 						if (escolta != null) {
-							processarDerrotaNpc(vencedor, escolta, porAbordagem);
+							processarDerrotaNpc(vencedor, escolta, porAbordagem, momentosVencedor);
 						}
 					} else {
 						processarMorteJogador(perdedor, vencedor, porAbordagem,
@@ -12613,7 +12752,7 @@ public final class Partida {
 				} else {
 					Npc npc = npcPorId(perdedor).orElse(null);
 					if (npc != null) {
-						processarDerrotaNpc(vencedor, npc, porAbordagem);
+						processarDerrotaNpc(vencedor, npc, porAbordagem, momentosVencedor);
 					}
 				}
 			}
@@ -12668,7 +12807,8 @@ public final class Partida {
 			} else {
 				Npc npc = npcPorId(perdedor).orElse(null);
 				if (npc != null) {
-					processarDerrotaNpc(vencedor, npc, true);
+					processarDerrotaNpc(vencedor, npc, true,
+							List.of(EfeitoPosBatalha.Momento.APOS_COMBATE_TRIPULACAO));
 					removerNpcDerrotado(npc.id());
 				}
 			}
@@ -12715,13 +12855,19 @@ public final class Partida {
 		concederGloriaPublica(jogadorId, MotivoGloria.COMBATE_VENCIDO);
 	}
 
-	private void processarDerrotaNpc(String vencedorId, Npc npc, boolean porAbordagem) {
+	private void processarDerrotaNpc(String vencedorId, Npc npc, boolean porAbordagem,
+			List<EfeitoPosBatalha.Momento> momentosVencedor) {
 		if (npc == null || vencedorId == null || !jogadores.contains(vencedorId)) {
 			return;
 		}
 		concluirMissoesPorDerrotaEmbarcacao(vencedorId);
 		capacidadeNpc(npc, DerrotaNpc.class)
 				.ifPresent(capacidade -> capacidade.aoDerrotar(contextoNpc, vencedorId, npc));
+		if (npc.categoria() == CategoriaNpc.NAVAL && npc.nacao() != null
+				&& npc.nacao() != Nacao.DESCONHECIDA) {
+			oferecerGloriaVitoriaAlheia(vencedorId, npc.nacao(),
+					EfeitoRecompensaVitoriaGloria.Origem.NAVIO_NAVAL_NPC, momentosVencedor);
+		}
 		if (!porAbordagem) {
 			return;
 		}
