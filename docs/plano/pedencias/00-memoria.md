@@ -16,9 +16,9 @@ Regras:
 ## Estado atual
 
 - **Etapa atual:** **Ondas 1–5 concluídas** (T28–T34 na Onda 5) e **Onda 6 em
-  andamento** (T35–T38 concluídas). **Próxima tarefa: T39 —
-  `CARTA_FRANCESA_DE_CORSO`** (ver `00-orquestracao.md` §Onda 6) — **G0 já
-  resolvida por analogia à D-56**, pronta para delegar. **Atenção:** o worktree contém mudanças do
+  andamento** (T35–T39 concluídas). **Próxima tarefa: T40 —
+  `CARTA_ESPANHOLA_DE_CORSO`** (ver `00-orquestracao.md` §Onda 6) — G0 já
+  resolvida por analogia à D-56. **Atenção:** o worktree contém mudanças do
   usuário em paralelo (refatoração de rede/zrok) que deixam
   `MermarEstadoJogoTest` com 2 erros; não são do plano e não devem ser tocadas
   pelos executores.
@@ -27,8 +27,8 @@ Regras:
   nulo"; verde 6/6 no HEAD sem o WIP). O usuário decidiu em 2026-12-27 **seguir
   para a Onda 6** e fechar a Onda 5 com essa ressalva, rodando o `mvn -B test`
   da raiz quando o WIP deixar de quebrar a suíte.
-- **Última atualização:** 2026-12-27 (T38 concluída no commit `0e70133e`; G0 das
-  cartas de corso 07/11/15 por analogia à D-56 no commit `G0 T39–T41: ...`).
+- **Última atualização:** 2026-12-27 (T39 concluída no commit `T39: ...`; G0 das
+  cartas de corso 07/11/15 no commit `e7e71fa5`).
 - **Progresso:** 35 de 51 tarefas concluídas (56 de 72 cartas; inclui
   MISSAO-01; MODIFICACAO-13..16,
   GLORIA-02, 04, 05, 06, 09, 11, 12, 13, 15, 16, 17, 18, 19, 20, 21, 27, 28, 30,
@@ -124,7 +124,7 @@ Regras:
 | T36 | `SIGA_O_CAMINHO` | M-14 | P2 | T22/T24, combate/NPC | ✅ concluída | commit desta entrega (`T36: ...`); G0 D-52/D-53; `aoConcluirRastreioPirata`, espanhol movido à zona do pirata e confronto pela fila de encontros NPC; `MissaoEfeitosTest` |
 | T37 | `REUNIR_PODER` | M-10 | P2 | combate naval/participante | ✅ concluída | commit desta entrega (`T37: ...`); G0 D-54; `EfeitoCombateNavioMissao`, janela `COMBATE_NAVIO_MISSAO_n`, navio pirata no lugar do próprio (e retomada se derrotado); `ReunirPoderTest` |
 | T38 | `CARTA_HOLANDESA_DE_CORSO` | M-03 | P2 | T25/T35 (hook NPC) | ✅ concluída | commit desta entrega (`T38: ...`); hook comum de corso em `EfeitoMissao` implementado em `CartaCorsaria`; `NavalNpc` ignora/trata como pirata; +3 fixo fora do saque; `MissaoEfeitosTest` |
-| T39 | `CARTA_FRANCESA_DE_CORSO` | M-07 | P2 | T38 (hook comum) | ☐ pendente | ✅ G0 resolvida por analogia à D-56 — pronta para delegar (T38 concluída) |
+| T39 | `CARTA_FRANCESA_DE_CORSO` | M-07 | P2 | T38 (hook comum) | ✅ concluída | commit desta entrega (`T39: ...`); hook de T38 reutilizado (`CartaCorsaria.FRANCA`); `MissaoEfeitosTest` (+7 FRANCA) e telas |
 | T40 | `CARTA_ESPANHOLA_DE_CORSO` | M-11 | P2 | T38 (hook comum) | ☐ pendente | ✅ G0 resolvida por analogia à D-56; aguarda T39 (sequência de coursos) |
 | T41 | `CARTA_INGLESA_DE_CORSO` | M-15 | P2 | T38 (hook comum) | ☐ pendente | ✅ G0 resolvida por analogia à D-56; aguarda T40 (sequência de coursos) |
 | T42 | `MAGIA_NEGRA` | M-06 | P2 | G1 (hook de movimento) | ☐ pendente | G0: confirmação da carta |
@@ -710,15 +710,13 @@ Formato ao registrar:
 
 ## Handoff para a próxima subtarefa
 
-- **Próxima tarefa: T39 — `CARTA_FRANCESA_DE_CORSO` (CARTA-MISSAO-07), Onda 6**
+- **Próxima tarefa: T40 — `CARTA_ESPANHOLA_DE_CORSO` (CARTA-MISSAO-11), Onda 6**
   (ver `00-orquestracao.md` §Onda 6 e a carta
-  [carta-missao-07-carta-francesa-de-corso.md](./carta-missao-07-carta-francesa-de-corso.md)).
-  - **Dependência:** T38 (hook comum de corso) — concluída. T39 só adiciona
-    cobertura FRANCA, catálogo e testes (mesma regra da D-56/D-57).
-  - **G0 já resolvida (D-56 por analogia):** `CartaCorsaria` já implementa o
-    hook por nação; a tarefa é garantir cobertura de FRANCA (carta 07 já tem
-    `bonus-ouro=3`), testes e textos. O mesmo vale para T40 (ESPANHA) e T41
-    (INGLATERRA).
+  [carta-missao-11-carta-espanhola-de-corso.md](./carta-missao-11-carta-espanhola-de-corso.md)).
+  - **Dependências:** T38 (hook comum) e T39 (cobertura FRANCA) — concluídas.
+    T40 só adiciona cobertura ESPANHA (carta 11, `CartaCorsaria.ESPANHA`),
+    testes e textos, como em T39.
+  - **G0 já resolvida (D-56 por analogia).** O mesmo vale para T41 (INGLATERRA).
   - Hooks de missão/NPC disponíveis: `EfeitoMissao.aoReivindicar`,
     `aoIniciarTurno`, `aoEncerrarMissao`, `camposReivindicacaoMissao`,
     `aoConcluirRastreioPirata`, `prioridadeEncontroPirata`,
@@ -2566,3 +2564,20 @@ Entradas append-only, uma por subtarefa, no formato abaixo.
 - Decisões tomadas: reutilização da D-56.
 - Pendências/riscos: nenhuma; T39, T40 e T41 desbloqueadas.
 - Próximo passo: delegar T39 — `CARTA_FRANCESA_DE_CORSO`.
+
+### [2026-12-27] T39 — CARTA_FRANCESA_DE_CORSO
+
+- Objetivo: garantir a cobertura da CARTA-MISSAO-07 (francesa) reutilizando o
+  hook comum de corso criado em T38.
+- Alterações (arquivos): nenhuma lógica de produção nova —
+  `CARTA_FRANCESA_DE_CORSO` já registrado para `CartaCorsaria.FRANCA`; catálogo
+  da carta 07 conferido (P06, INFLUENCIA, DERROTAR_EMBARCACAO, `bonus-ouro=3`,
+  `confirmacao-resolvida`). Alterados: `MissaoEfeitosTest` (+7 cenários FRANCA e
+  conclusão ampliada), `AjudaContextual` (nomes das quatro cartas de corso),
+  `AjudaContextualTest`, `TelaResolucaoMissaoTest`.
+- Comandos/testes e resultado: `mvn -B -pl mermar-core test` → 1057 testes,
+  0 falhas; dirigidos do plugin → 93 testes, 0 falhas. A suíte completa do
+  plugin segue com os 2 erros de `MermarEstadoJogoTest` do WIP do usuário.
+- Decisões tomadas: nenhuma nova (D-56 por analogia).
+- Pendências/riscos: nenhuma.
+- Próximo passo: T40 — `CARTA_ESPANHOLA_DE_CORSO`.

@@ -1008,7 +1008,7 @@ final class AjudaContextual {
 				• Caçado: o dono da missão passa ao topo da prioridade de caça de NPCs piratas e um navio pirata dedicado surge na sua zona no início do próximo turno (sem duplicar se já houver um pirata na zona).
 				• Siga o caminho: conclui no Rastrear bem-sucedido de um jogador pirata (10 ouros); se houver navio naval espanhol ativo, o primeiro é movido para a zona do pirata e enfrenta-o pelo encontro NPC (o pirata controla o próprio navio), permanecendo na zona se sobreviver; sem navio espanhol em jogo, nada mais acontece.
 				• Reunir poder: exige ao menos uma recompensa de qualquer nação para reivindicar (sem teste de perícia) e conclui ao derrotar uma embarcação naval; no início do combate naval, o primeiro NPC pirata ativo na mesma zona ou em zona adjacente é oferecido como navio Alerta Pirata (se ele for derrotado, o combate continua com o seu navio).
-				• Cartas de corso: com a missão ativa, navios navais da nação corsária ignoram você e não geram combate, outras nações o perseguem como pirata e ataques mercantes a outras nações recebem +3 ouros fixos por ataque (fora do saque); recompensa da nação corsária encerra a missão.
+				• Cartas de corso (holandesa, francesa, espanhola e inglesa): com a missão ativa, navios navais da nação corsária ignoram você e não geram combate, outras nações o perseguem como pirata e ataques mercantes a outras nações recebem +3 ouros fixos por ataque (fora do saque); recompensa da nação corsária encerra a missão.
 				• Quando a precondição da missão não estiver satisfeita, o item aparece desabilitado e o motivo é mostrado aqui e no tooltip.""");
 	}
 

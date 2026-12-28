@@ -71,6 +71,7 @@ class AjudaContextualTest {
 				AjudaContextual.Tela.RELATORIO_MISSAO, AjudaContextual.EstadoPreparacao.nenhuma(),
 				AjudaContextual.EstadoPorto.mar("Z13")));
 		assertTrue(relatorio.regra().contains("Cartas de corso"), relatorio.regra());
+		assertTrue(relatorio.regra().contains("francesa"), relatorio.regra());
 		assertTrue(relatorio.regra().contains("ignoram você"), relatorio.regra());
 		assertTrue(relatorio.regra().contains("+3 ouros"), relatorio.regra());
 		assertTrue(relatorio.regra().contains("recompensa da nação corsária"), relatorio.regra());
@@ -80,6 +81,7 @@ class AjudaContextualTest {
 				contexto(AjudaContextual.Tela.TABULEIRO, AjudaContextual.EstadoPreparacao.nenhuma(),
 						AjudaContextual.EstadoPorto.mar("Z13")));
 		assertTrue(menu.regra().contains("Cartas de corso"), menu.regra());
+		assertTrue(menu.regra().contains("francesa"), menu.regra());
 		assertTrue(menu.regra().contains("ignoram você"), menu.regra());
 	}
 
