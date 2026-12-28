@@ -133,6 +133,7 @@ final class TelaCombate extends JPanel implements Notificavel {
 	private Map<String, String> declaracoes = Map.of();
 	private List<ObjetoApresentacao> impactos = List.of();
 	private List<String> eventos = List.of();
+	private List<String> posBatalha = List.of();
 	private List<ProtecaoInicio> protecoesInicio = List.of();
 
 	record ProtecaoInicio(String jogador, String carta, String acao) {
@@ -712,17 +713,24 @@ final class TelaCombate extends JPanel implements Notificavel {
 			}
 		}
 		List<String> lidos = new ArrayList<>();
+		List<String> posBatalhaLidos = new ArrayList<>();
 		for (int i = inicio; i < todos.size(); i++) {
 			ObjetoApresentacao evento = todos.get(i);
 			String acao = evento.getString("acao").orElse("");
-			if (!acao.startsWith("COMBATE_") && !"HABILIDADE_CAPITAO".equals(acao)) {
+			boolean especialista = "ESPECIALISTA".equals(acao);
+			if (!acao.startsWith("COMBATE_") && !"HABILIDADE_CAPITAO".equals(acao) && !especialista) {
 				continue;
 			}
 			String detalhe = evento.getString("detalhe").filter(texto -> !texto.isBlank())
 					.orElseGet(() -> rotuloEventoCombate(acao));
-			lidos.add(textoEventoAmigavel(detalhe));
+			String amigavel = textoEventoAmigavel(detalhe);
+			lidos.add(amigavel);
+			if (especialista) {
+				posBatalhaLidos.add(amigavel);
+			}
 		}
 		eventos = List.copyOf(lidos);
+		posBatalha = List.copyOf(posBatalhaLidos);
 	}
 
 	private static final Pattern HABILIDADE_COM_TESTE = Pattern.compile(
@@ -879,6 +887,7 @@ final class TelaCombate extends JPanel implements Notificavel {
 		case "COMBATE_ARMA_ESPECIAL" -> "Uso de arma especial";
 		case "COMBATE_CASCO_REFORCADO" -> "Uso de casco reforçado";
 		case "COMBATE_ESPECIALISTA" -> "Especialista em combate";
+		case "ESPECIALISTA" -> "Especialista pós-batalha";
 		case "COMBATE_TRIPULACAO_ESPECIALISTA" -> "Especialista no combate de tripulação";
 		case "COMBATE_TRIPULACAO_RERROLAGEM" -> "Rerrolagem de Liderança";
 		case "COMBATE_TRIPULACAO_FIM" -> "Combate de tripulação";
@@ -906,6 +915,10 @@ final class TelaCombate extends JPanel implements Notificavel {
 
 	List<String> eventosRegistro() {
 		return eventos;
+	}
+
+	List<String> posBatalhaRegistro() {
+		return posBatalha;
 	}
 
 	private void atualizarOpcoes() {
@@ -2764,6 +2777,23 @@ final class TelaCombate extends JPanel implements Notificavel {
 				for (String linha : linhas.subList(0, Math.min(3, linhas.size()))) {
 					EstiloComercioPorto.textoCentralizado(g2, linha, centro, y);
 					y += 17;
+				}
+			}
+			if (!posBatalha.isEmpty() && y < cardH - 62) {
+				g2.setFont(EstiloComercioPorto.fonteSans(Font.BOLD, 12f));
+				g2.setColor(EstiloComercioPorto.OURO_CLARO);
+				EstiloComercioPorto.textoCentralizado(g2, "PÓS-BATALHA", centro, y);
+				y += 18;
+				g2.setFont(EstiloComercioPorto.fonteSans(Font.PLAIN, 11.5f));
+				g2.setColor(EstiloComercioPorto.CREME);
+				for (String linha : posBatalha) {
+					for (String parte : quebrarTexto(g2, linha, cardW - 80)) {
+						if (y > cardH - 62) {
+							break;
+						}
+						EstiloComercioPorto.textoCentralizado(g2, parte, centro, y);
+						y += 16;
+					}
 				}
 			}
 			String resultado = resultadoParaMim();

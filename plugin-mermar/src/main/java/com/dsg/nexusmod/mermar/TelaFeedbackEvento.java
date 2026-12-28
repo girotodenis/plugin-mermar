@@ -192,6 +192,16 @@ final class TelaFeedbackEvento extends JPanel {
 		return texto.toString();
 	}
 
+	private static String rotuloPericia(String pericia) {
+		return switch (pericia == null ? "" : pericia.trim().toUpperCase(Locale.ROOT)) {
+			case "NAVEGACAO" -> "Navegação";
+			case "RASTREAR" -> "Rastrear";
+			case "LIDERANCA" -> "Liderança";
+			case "INFLUENCIA" -> "Influência";
+			default -> pericia == null ? "" : pericia.trim();
+		};
+	}
+
 	private static String rotuloLocal(String local) {
 		if (local == null || local.isBlank()) {
 			return "?";
@@ -246,7 +256,7 @@ final class TelaFeedbackEvento extends JPanel {
 				g2.setColor(new Color(0xD8C9A8));
 				String cabecalho = "Jogador: " + (jogadorAfetado.isBlank() ? "?" : jogadorAfetado)
 						+ (intensidade > 0 ? "  •  Intensidade: " + intensidade : "")
-						+ (pericia.isBlank() ? "" : "  •  Teste: " + pericia);
+						+ (pericia.isBlank() ? "" : "  •  Teste: " + rotuloPericia(pericia));
 				g2.drawString(cabecalho, textoX, textoY);
 				textoY += 30;
 
@@ -267,7 +277,7 @@ final class TelaFeedbackEvento extends JPanel {
 							sucessos++;
 						}
 					}
-					g2.drawString("Rolagem de " + pericia + ": " + sucessos + " sucesso(s) em "
+					g2.drawString("Rolagem de " + rotuloPericia(pericia) + ": " + sucessos + " sucesso(s) em "
 							+ dados.size() + " dado(s)", textoX, textoY);
 					textoY += 18;
 					int lado = 52;

@@ -15,6 +15,7 @@ import com.dsg.nexusmod.mermar.dominio.Pericia;
 import com.dsg.nexusmod.mermar.dominio.TipoEspecialista;
 import com.dsg.nexusmod.mermar.dominio.TipoModificacao;
 import com.dsg.nexusmod.mermar.dominio.efeito.especialista.EfeitoPosBatalhaEspecialista;
+import com.dsg.nexusmod.mermar.dominio.efeito.especialista.ImunidadeEfeitoEspecialista;
 import com.dsg.nexusmod.mermar.dominio.efeito.especialista.ImunidadeMalandragemEspecialista;
 import com.dsg.nexusmod.mermar.dominio.efeito.especialista.RegistroEspecialistas;
 import com.dsg.nexusmod.mermar.dominio.efeito.missao.OPerito;
@@ -68,7 +69,9 @@ class ContratosCapacidadeTest {
 				.capacidade(TipoEspecialista.COMISSARIO_DE_BORDO, ImunidadeMalandragemEspecialista.class)
 				.isPresent());
 		assertTrue(RegistroEspecialistas.PADRAO
-				.capacidade(TipoEspecialista.MEDICO_DO_NAVIO, EfeitoPosBatalhaEspecialista.class).isEmpty());
+				.capacidade(TipoEspecialista.MEDICO_DO_NAVIO, EfeitoPosBatalhaEspecialista.class).isPresent());
+		assertTrue(RegistroEspecialistas.PADRAO
+				.capacidade(TipoEspecialista.MEDICO_DO_NAVIO, ImunidadeEfeitoEspecialista.class).isPresent());
 	}
 
 	@Test

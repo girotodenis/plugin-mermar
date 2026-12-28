@@ -141,6 +141,89 @@ class TelaFeedbackEventoTest {
 	}
 
 	@Test
+	void feedbackDePosBatalhaDoMedicoExibeTesteERecuperacao() {
+		List<Boolean> confirmacoes = new ArrayList<>();
+		TelaFeedbackEvento tela = new TelaFeedbackEvento(() -> confirmacoes.add(true));
+		JsonObject dado = JsonObject.builder()
+				.put("face", "SUCESSO_1").put("sucesso", true).put("valorNumerico", BigDecimal.ZERO)
+				.build();
+		JsonObject teste = JsonObject.builder()
+				.put("id", "T7").put("pericia", "LIDERANCA")
+				.put("dados", JsonArray.of(dado, dado))
+				.build();
+		JsonObject feedback = JsonObject.builder()
+				.put("id", "FB7")
+				.put("tipo", "ESPECIALISTA_POS_BATALHA")
+				.put("titulo", "Médico do navio — pós-batalha")
+				.put("descricao", "Médico do navio: teste de Liderança com 2 sucesso(s); recuperou 1 "
+						+ "tripulação(ões) (tripulação 2/3 → 3/3)")
+				.put("jogadorAfetado", "J1")
+				.put("pericia", "LIDERANCA")
+				.put("resultado", "Recuperou 1 tripulação(ões)")
+				.put("intensidade", BigDecimal.ZERO)
+				.put("escapou", true)
+				.put("locaisDano", JsonArray.empty())
+				.put("confirmado", false)
+				.put("teste", teste)
+				.build();
+		JsonObject payload = JsonObject.builder()
+				.put("visaoPublica", JsonObject.builder()
+						.put("estado", "EM_ANDAMENTO")
+						.put("jogadorAtivo", "J1")
+						.build())
+				.put("visaoPrivada", JsonObject.builder()
+						.put("jogador", "J1")
+						.put("feedbackEvento", feedback)
+						.build())
+				.build();
+
+		tela.iniciar(ModelosTeste.visao(payload));
+
+		assertTrue(tela.resumoTexto().contains("Médico do navio"), tela.resumoTexto());
+		assertTrue(tela.resumoTexto().contains("Liderança"), tela.resumoTexto());
+		assertTrue(tela.resumoTexto().contains("Recuperou 1 tripulação"), tela.resumoTexto());
+		assertEquals("OK", tela.botaoConfirmar().getText());
+		pintar(tela);
+		tela.botaoConfirmar().doClick();
+		assertEquals(1, confirmacoes.size());
+	}
+
+	@Test
+	void feedbackDeImunidadeDaPragaExibeProtecaoDoMedico() {
+		TelaFeedbackEvento tela = new TelaFeedbackEvento(() -> { });
+		JsonObject feedback = JsonObject.builder()
+				.put("id", "FB8")
+				.put("tipo", "PRAGA")
+				.put("titulo", "Praga")
+				.put("descricao", "Praga: Médico do navio protegeu a tripulação de J1 no porto bloqueado Porto Teste.")
+				.put("jogadorAfetado", "J1")
+				.put("pericia", "")
+				.put("resultado", "IMUNE à Praga — nenhum impacto em tripulação")
+				.put("intensidade", BigDecimal.ZERO)
+				.put("escapou", true)
+				.put("locaisDano", JsonArray.empty())
+				.put("confirmado", false)
+				.build();
+		JsonObject payload = JsonObject.builder()
+				.put("visaoPublica", JsonObject.builder()
+						.put("estado", "EM_ANDAMENTO")
+						.put("jogadorAtivo", "J1")
+						.build())
+				.put("visaoPrivada", JsonObject.builder()
+						.put("jogador", "J1")
+						.put("feedbackEvento", feedback)
+						.build())
+				.build();
+
+		tela.iniciar(ModelosTeste.visao(payload));
+
+		assertTrue(tela.resumoTexto().contains("Praga"), tela.resumoTexto());
+		assertTrue(tela.resumoTexto().contains("Médico do navio"), tela.resumoTexto());
+		assertTrue(tela.resumoTexto().contains("IMUNE à Praga"), tela.resumoTexto());
+		pintar(tela);
+	}
+
+	@Test
 	void feedbackDeFalhaDeRastreioInformaFalhaEDadosComBotaoProsseguir() {
 		List<Boolean> confirmacoes = new ArrayList<>();
 		TelaFeedbackEvento tela = new TelaFeedbackEvento(() -> confirmacoes.add(true));

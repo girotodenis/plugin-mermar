@@ -1,6 +1,7 @@
 package com.dsg.nexusmod.mermar.dominio.efeito.especialista;
 
 import com.dsg.nexusmod.mermar.dominio.LocalImpacto;
+import com.dsg.nexusmod.mermar.dominio.TestePericia;
 
 /**
  * Operações mínimas dos passivos de especialista sobre o estado da partida.
@@ -45,6 +46,41 @@ public interface ContextoEspecialista {
 	 * @param detalhe texto da mensagem
 	 */
 	void registrarMensagemPrivada(String jogadorId, String detalhe);
+
+	/**
+	 * Tripulação atual do navio do jogador.
+	 *
+	 * @param jogadorId id do jogador
+	 * @return tripulação atual (0 quando ausente)
+	 */
+	int tripulacaoAtual(String jogadorId);
+
+	/**
+	 * Capacidade máxima de tripulação do navio do jogador.
+	 *
+	 * @param jogadorId id do jogador
+	 * @return tripulação máxima do navio (0 quando não há navio)
+	 */
+	int tripulacaoMaxima(String jogadorId);
+
+	/**
+	 * Recupera tripulantes até a capacidade máxima do navio do jogador,
+	 * sincronizando o dano de tripulação.
+	 *
+	 * @param jogadorId id do jogador
+	 * @param quantidade tripulantes a recuperar
+	 * @return quantidade efetivamente recuperada
+	 */
+	int recuperarTripulacao(String jogadorId, int quantidade);
+
+	/**
+	 * Executa e registra um teste de Liderança do jogador no contexto informado.
+	 *
+	 * @param jogadorId id do jogador
+	 * @param contexto contexto do teste para auditoria
+	 * @return teste de Liderança executado
+	 */
+	TestePericia executarTesteLideranca(String jogadorId, String contexto);
 
 	/**
 	 * Incrementa a versão da partida para invalidar visões em cache.

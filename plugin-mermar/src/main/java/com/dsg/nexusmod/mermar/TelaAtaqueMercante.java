@@ -151,6 +151,7 @@ final class TelaAtaqueMercante extends JPanel implements Notificavel {
 	private List<DanoRelatorio> danosDerrota = List.of();
 	private List<String> perdasDerrota = List.of();
 	private String estadoFichaDerrota = "";
+	private List<String> posBatalha = List.of();
 
 	private final JLabel feedbackLabel = new JLabel(" ", SwingConstants.LEFT);
 	private final EstiloComercioPorto.BotaoPorto botaoPrincipal = new EstiloComercioPorto.BotaoPorto(
@@ -297,6 +298,7 @@ final class TelaAtaqueMercante extends JPanel implements Notificavel {
 		privada = payload.getObject("visaoPrivada").orElse(ObjetoApresentacao.empty());
 		recursos = privada.getObject("recursos").orElse(ObjetoApresentacao.empty());
 		meuId = privada.getString("jogador").orElse("");
+		lerPosBatalha();
 		decision = payload.getObject("decisaoPendente")
 				.or(() -> privada.getObject("decisaoPendente")).orElse(null);
 		lerMitigacaoMercante();
@@ -343,6 +345,27 @@ final class TelaAtaqueMercante extends JPanel implements Notificavel {
 		painelRecompensa.repaint();
 		revalidate();
 		repaint();
+	}
+
+	private void lerPosBatalha() {
+		List<String> lidos = new ArrayList<>();
+		boolean aposAtaque = false;
+		for (ValorApresentacao valor : publica.getArray("eventos").orElse(ListaApresentacao.empty()).values()) {
+			if (!(valor instanceof ObjetoApresentacao evento)) {
+				continue;
+			}
+			String acao = evento.getString("acao").orElse("");
+			if ("ATAQUE_MERCANTE".equals(acao)) {
+				lidos.clear();
+				aposAtaque = true;
+			} else if (aposAtaque && "ESPECIALISTA".equals(acao)) {
+				String detalhe = evento.getString("detalhe").orElse("");
+				if (!detalhe.isBlank()) {
+					lidos.add(detalhe);
+				}
+			}
+		}
+		posBatalha = List.copyOf(lidos);
 	}
 
 	private ObjetoApresentacao lerRelatorioDerrota() {
@@ -1613,7 +1636,14 @@ final class TelaAtaqueMercante extends JPanel implements Notificavel {
 			texto.append("\n").append(linha);
 		}
 		texto.append("\nFicha: ").append(estadoFichaDerrota);
+		for (String linha : posBatalha) {
+			texto.append("\nPós-batalha: ").append(linha);
+		}
 		return texto.toString();
+	}
+
+	List<String> posBatalhaRegistro() {
+		return posBatalha;
 	}
 
 	JButton botaoPrincipal() {
@@ -1690,7 +1720,16 @@ final class TelaAtaqueMercante extends JPanel implements Notificavel {
 				y = desenharTituloSecao(g2, "ESTADO DA FICHA", x, y);
 				g2.setFont(EstiloComercioPorto.fonteSans(Font.PLAIN, 11.5f));
 				g2.setColor(EstiloComercioPorto.OURO_CLARO);
-				desenharTextoQuebrado(g2, estadoFichaDerrota, x + 12, y, cardL - 58, 17);
+				y = desenharTextoQuebrado(g2, estadoFichaDerrota, x + 12, y, cardL - 58, 17);
+				if (!posBatalha.isEmpty()) {
+					y += 8;
+					y = desenharTituloSecao(g2, "PÓS-BATALHA", x, y);
+					g2.setFont(EstiloComercioPorto.fonteSans(Font.PLAIN, 11.5f));
+					g2.setColor(EstiloComercioPorto.CREME);
+					for (String linha : posBatalha) {
+						y = desenharTextoQuebrado(g2, linha, x + 12, y, cardL - 58, 17) + 3;
+					}
+				}
 			} finally {
 				g2.dispose();
 			}

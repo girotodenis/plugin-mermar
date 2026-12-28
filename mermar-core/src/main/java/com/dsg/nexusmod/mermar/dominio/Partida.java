@@ -1488,6 +1488,14 @@ public final class Partida {
 		}
 		frota.moverPara(jogadorId, destino);
 		if (destino.emPorto()) {
+			if (portaBloqueadaPorPraga(destino.portoId())
+					&& jogadorImuneAEfeito(jogadorId, EfeitoCarta.PRAGA)) {
+				String rotulo = rotuloEspecialistaImune(jogadorId, EfeitoCarta.PRAGA);
+				String detalhePraga = "Praga: " + rotulo + " permitiu a entrada no porto "
+						+ nomePorto(destino.portoId()) + " (imunidade)";
+				registrarEventoPublico(jogadorId, "EVENTO", detalhePraga);
+				registrarMensagemPrivada(jogadorId, detalhePraga);
+			}
 			revelarModificacaoDoPorto(destino.portoId());
 		}
 		TestePericia testeZonaBridgetown = null;
@@ -1642,7 +1650,7 @@ public final class Partida {
 				throw new RegraJogoException(RegraJogoException.MOVIMENTO_INVALIDO,
 						"Entrada em porto só é permitida na própria zona " + origem.zonaId());
 			}
-			if (portaBloqueadaPorPraga(porto.id())) {
+			if (portaBloqueadaPorPragaPara(jogadorId, porto.id())) {
 				throw new RegraJogoException(RegraJogoException.PORTO_BLOQUEADO,
 						"Entrada bloqueada no porto " + porto.nome() + ": efeito de Praga ativo");
 			}
@@ -1690,6 +1698,10 @@ public final class Partida {
 		Nacao nacionalidade = capitao.nacionalidade();
 		return nacionalidade != null && nacionalidade != Nacao.DESCONHECIDA
 				&& emGuerra(nacionalidade, porto.nacao());
+	}
+
+	private boolean portaBloqueadaPorPragaPara(String jogadorId, String portoId) {
+		return portaBloqueadaPorPraga(portoId) && !jogadorImuneAEfeito(jogadorId, EfeitoCarta.PRAGA);
 	}
 
 	private boolean portaBloqueadaPorPraga(String portoId) {
@@ -3393,6 +3405,7 @@ public final class Partida {
 					detalhe.toString()));
 		}
 		repararCanhaoAlanMacCall(jogadorId);
+		aplicarEspecialistasPosBatalha(jogadorId);
 		versao++;
 	}
 
@@ -5658,6 +5671,21 @@ public final class Partida {
 	private void aplicarUmPontoDanoTripulacaoJogador(String jogadorId) {
 		salvarEstadoEmbarcacao(jogadorId, estadoEmbarcacao(jogadorId)
 				.comPerdaDeTripulacao(1, navioDoJogador(jogadorId)));
+	}
+
+	private int recuperarTripulacaoJogador(String jogadorId, int quantidade) {
+		if (quantidade <= 0) {
+			return 0;
+		}
+		Navio navio = navioDoJogador(jogadorId);
+		int maxima = navio == null ? 0 : navio.tripulacao();
+		int antes = tripulacaoAtualDe(jogadorId);
+		int depois = Math.min(maxima, antes + quantidade);
+		int recuperados = Math.max(0, depois - antes);
+		if (recuperados > 0) {
+			definirTripulacaoSincronizada(jogadorId, depois);
+		}
+		return recuperados;
 	}
 
 	private String mercadoriaDaCargaId(String id) {
@@ -9877,7 +9905,19 @@ public final class Partida {
 			}
 			if (EfeitoCarta.PRAGA.equals(evento.efeitoCodigo()) && posicao.emPorto()
 					&& portaBloqueadaPorPraga(posicao.portoId())) {
-				if (tripulacaoAtualDe(jogadorId) <= 0) {
+				if (jogadorImuneAEfeito(jogadorId, EfeitoCarta.PRAGA)) {
+					String rotulo = rotuloEspecialistaImune(jogadorId, EfeitoCarta.PRAGA);
+					String portoNome = nomePorto(posicao.portoId());
+					String detalhe = "Praga: " + rotulo + " manteve a tripulação protegida no porto bloqueado "
+							+ portoNome + " (imunidade)";
+					registrarEventoPublico(jogadorId, "EVENTO", detalhe);
+					registrarMensagemPrivada(jogadorId, detalhe);
+					registrarFeedbackEvento(new FeedbackEvento("FB" + (++proximoIdFeedback), "PRAGA", "Praga",
+							"Praga: " + rotulo + " protegeu a tripulação de " + jogadorId
+									+ " no porto bloqueado " + portoNome + ".",
+							jogadorId, "", null, 0, true, List.of(), List.of(),
+							"IMUNE à Praga — nenhum impacto em tripulação", List.of(jogadorId)));
+				} else if (tripulacaoAtualDe(jogadorId) <= 0) {
 					registrarEventoPublico(jogadorId, "EVENTO",
 							"Praga: tripulação já destruída no porto bloqueado " + posicao.portoId()
 									+ "; impacto sem redução adicional");
@@ -9987,6 +10027,50 @@ public final class Partida {
 				return;
 			}
 		}
+	}
+
+	/**
+	 * Aciona os especialistas com passivo pós-batalha dos participantes que
+	 * sobreviveram ao combate/ataque mercante. Sem estado temporário: o teste e a
+	 * recuperação ocorrem imediatamente ao fim da batalha.
+	 */
+	private void aplicarEspecialistasPosBatalha(String... participantes) {
+		if (preparacao == null || participantes == null || encerrada) {
+			return;
+		}
+		Set<String> considerados = new LinkedHashSet<>();
+		for (String participante : participantes) {
+			if (participante == null || !jogadores.contains(participante)
+					|| !considerados.add(participante) || capitaesMortos.contains(participante)) {
+				continue;
+			}
+			for (Especialista especialista : new ArrayList<>(especialistasDe(participante))) {
+				Optional<EfeitoPosBatalhaEspecialista> capacidade = RegistroEspecialistas.PADRAO
+						.capacidade(especialista.tipo(), EfeitoPosBatalhaEspecialista.class);
+				if (capacidade.isEmpty()
+						|| !capacidade.get().disponivelNoPosBatalha(contextoEspecialista, participante,
+								especialista)) {
+					continue;
+				}
+				ResultadoPosBatalhaEspecialista resultado = capacidade.get()
+						.aplicarNoPosBatalha(contextoEspecialista, participante, especialista);
+				if (resultado != null) {
+					registrarFeedbackPosBatalha(participante, resultado);
+				}
+			}
+		}
+	}
+
+	private void registrarFeedbackPosBatalha(String jogadorId, ResultadoPosBatalhaEspecialista resultado) {
+		TestePericia teste = resultado.teste();
+		String textoResultado = resultado.recuperados() > 0
+				? "Recuperou " + resultado.recuperados() + " tripulação(ões)"
+				: "Nenhuma tripulação recuperada";
+		boolean sucesso = resultado.recuperados() > 0 || (teste != null && teste.sucesso());
+		registrarFeedbackEvento(new FeedbackEvento("FB" + (++proximoIdFeedback),
+				"ESPECIALISTA_POS_BATALHA", resultado.nomeEspecialista() + " — pós-batalha",
+				resultado.detalhe(), jogadorId, teste == null ? "" : teste.pericia().name(), teste, 0,
+				sucesso, List.of(), List.of(), textoResultado, List.of(jogadorId)));
 	}
 
 	private void finalizarRodadaAtual() {
@@ -11613,6 +11697,7 @@ public final class Partida {
 								+ tripulacao.desfecho().name()
 								+ (tripulacao.vencedorId() == null ? ""
 										: " (vencedor " + tripulacao.vencedorId() + ")"));
+				aplicarEspecialistasPosBatalha(fluxo.primeiroId(), fluxo.segundoId());
 				estadoCombateTripulacao.limparAtual();
 				contextoUso = fluxo.contextoAnterior();
 				encerrarTurnoSeJogadorMorto();
@@ -11625,6 +11710,7 @@ public final class Partida {
 				registrarEventoCombate(fluxo.primeiroId(), "COMBATE_TRIPULACAO_FIM",
 						"Combate de tripulação entre " + fluxo.primeiroId() + " e " + fluxo.segundoId()
 								+ ": " + tripulacao.desfecho().name());
+				aplicarEspecialistasPosBatalha(fluxo.primeiroId(), fluxo.segundoId());
 				estadoCombateTripulacao.limparAtual();
 				contextoUso = fluxo.contextoAnterior();
 				encerrarTurnoSeJogadorMorto();
@@ -11725,7 +11811,8 @@ public final class Partida {
 		if (combateNaval() == null) {
 			return;
 		}
-		if (maquinaCombateNaval.iniciarPosCombate()) {
+		boolean posCombate = maquinaCombateNaval.iniciarPosCombate();
+		if (posCombate) {
 			finalizarConsequenciasCombate();
 		}
 		for (String participante : List.of(combateNaval().agressorId(), combateNaval().defensorId())) {
@@ -11746,6 +11833,9 @@ public final class Partida {
 			if (jogadores.contains(participante)) {
 				repararCanhaoAlanMacCall(participante);
 			}
+		}
+		if (posCombate) {
+			aplicarEspecialistasPosBatalha(combateNaval().agressorId(), combateNaval().defensorId());
 		}
 		contextoUso = ContextoUso.FORA_COMBATE;
 		estadoCombateTripulacao.limparAtual();
@@ -14442,6 +14532,28 @@ public final class Partida {
 		@Override
 		public void aplicarDano(String jogadorId, LocalImpacto local, int delta) {
 			partida.aplicarDano(jogadorId, local, delta);
+		}
+
+		@Override
+		public int tripulacaoAtual(String jogadorId) {
+			return partida.tripulacaoAtualDe(jogadorId);
+		}
+
+		@Override
+		public int tripulacaoMaxima(String jogadorId) {
+			Navio navio = partida.navioDoJogador(jogadorId);
+			return navio == null ? 0 : navio.tripulacao();
+		}
+
+		@Override
+		public int recuperarTripulacao(String jogadorId, int quantidade) {
+			return partida.recuperarTripulacaoJogador(jogadorId, quantidade);
+		}
+
+		@Override
+		public TestePericia executarTesteLideranca(String jogadorId, String contexto) {
+			return partida.executarTestePericiaCriterio(jogadorId, Pericia.LIDERANCA, contexto,
+					TestePericia.Criterio.QUANTIDADE_SUCESSOS);
 		}
 
 		@Override

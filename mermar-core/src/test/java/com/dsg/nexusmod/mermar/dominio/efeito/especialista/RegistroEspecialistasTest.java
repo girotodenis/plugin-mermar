@@ -2,6 +2,7 @@ package com.dsg.nexusmod.mermar.dominio.efeito.especialista;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.util.ArrayList;
@@ -14,10 +15,14 @@ import org.junit.jupiter.api.Test;
 
 import com.dsg.nexusmod.mermar.dominio.Carta;
 import com.dsg.nexusmod.mermar.dominio.ContextoUso;
+import com.dsg.nexusmod.mermar.dominio.Dado;
 import com.dsg.nexusmod.mermar.dominio.DetalhesCarta;
 import com.dsg.nexusmod.mermar.dominio.EfeitoCarta;
 import com.dsg.nexusmod.mermar.dominio.Especialista;
+import com.dsg.nexusmod.mermar.dominio.FaceDado;
 import com.dsg.nexusmod.mermar.dominio.LocalImpacto;
+import com.dsg.nexusmod.mermar.dominio.Pericia;
+import com.dsg.nexusmod.mermar.dominio.TestePericia;
 import com.dsg.nexusmod.mermar.dominio.TipoCarta;
 import com.dsg.nexusmod.mermar.dominio.TipoEspecialista;
 import com.dsg.nexusmod.mermar.recursos.CatalogoXml;
@@ -31,7 +36,8 @@ class RegistroEspecialistasTest {
 			TipoEspecialista.MESTRE_EM_VELEJAR,
 			TipoEspecialista.MESTRE_DAS_ARMAS,
 			TipoEspecialista.MESTRE_ATIRADOR,
-			TipoEspecialista.CAPITAO_ATIRADOR);
+			TipoEspecialista.CAPITAO_ATIRADOR,
+			TipoEspecialista.MEDICO_DO_NAVIO);
 
 	@Test
 	void registroContemSomenteTiposComComportamentoConcreto() {
@@ -77,6 +83,12 @@ class RegistroEspecialistasTest {
 				EfeitoLocalImpactoEspecialista.class).isPresent());
 		assertTrue(registro.capacidade(TipoEspecialista.CAPITAO_ATIRADOR,
 				EfeitoMitigacaoImpactoEspecialista.class).isEmpty());
+		assertTrue(registro.capacidade(TipoEspecialista.MEDICO_DO_NAVIO,
+				EfeitoPosBatalhaEspecialista.class).isPresent());
+		assertTrue(registro.capacidade(TipoEspecialista.MEDICO_DO_NAVIO,
+				ImunidadeEfeitoEspecialista.class).isPresent());
+		assertTrue(registro.capacidade(TipoEspecialista.MEDICO_DO_NAVIO,
+				EfeitoCombateEspecialista.class).isEmpty());
 		assertTrue(registro.capacidade(TipoEspecialista.MESTRE_ATIRADOR,
 				EfeitoLocalImpactoEspecialista.class).isEmpty());
 		assertTrue(registro.capacidade(TipoEspecialista.MESTRE_CARPINTEIRO,
@@ -137,6 +149,33 @@ class RegistroEspecialistasTest {
 		assertTrue(contexto.mensagens.isEmpty());
 	}
 
+	@Test
+	void medicoDoNavioTestaLiderancaERecuperaTripulacaoLimitadaAoMaximo() {
+		Especialista medico = especialistaOficial("CARTA-GLORIA-57");
+		ContextoFalso contexto = new ContextoFalso();
+		contexto.tripulacaoAtual = 1;
+		contexto.tripulacaoMaxima = 3;
+
+		ResultadoPosBatalhaEspecialista resultado = MedicoDoNavio.INSTANCIA
+				.aplicarNoPosBatalha(contexto, "J1", medico);
+
+		assertNotNull(resultado);
+		assertEquals("Médico do navio", resultado.nomeEspecialista());
+		assertNotNull(resultado.teste());
+		assertEquals(Pericia.LIDERANCA, resultado.teste().pericia());
+		assertEquals(1, resultado.teste().sucessos());
+		assertEquals(1, resultado.recuperados());
+		assertEquals(2, contexto.tripulacaoAtual);
+		assertEquals(1, contexto.testes.size());
+		assertEquals(1, contexto.versao);
+		assertEquals(List.of("ESPECIALISTA", resultado.detalhe()), contexto.eventos.get(0));
+		assertEquals(List.of(resultado.detalhe()), contexto.mensagens);
+		assertEquals(Set.of(EfeitoCarta.PRAGA), MedicoDoNavio.INSTANCIA.efeitosImunizados());
+		assertEquals("Médico do navio", MedicoDoNavio.INSTANCIA.rotuloImunidade());
+		assertEquals(LocalImpacto.TRIPULACAO, MedicoDoNavio.INSTANCIA.localRecuperado());
+		assertEquals(TipoEspecialista.MEDICO_DO_NAVIO, MedicoDoNavio.tipo());
+	}
+
 	private static Especialista especialistaOficial(String id) {
 		Carta carta = CatalogoXml.carregar().cartas(TipoCarta.GLORIA).stream()
 				.filter(candidata -> candidata.id().equals(id))
@@ -150,6 +189,9 @@ class RegistroEspecialistasTest {
 		private final Map<LocalImpacto, Integer> danos = new EnumMap<>(LocalImpacto.class);
 		private final List<List<String>> eventos = new ArrayList<>();
 		private final List<String> mensagens = new ArrayList<>();
+		private final List<TestePericia> testes = new ArrayList<>();
+		private int tripulacaoAtual;
+		private int tripulacaoMaxima;
 		private int versao;
 
 		@Override
@@ -160,6 +202,33 @@ class RegistroEspecialistasTest {
 		@Override
 		public void aplicarDano(String jogadorId, LocalImpacto local, int delta) {
 			danos.put(local, danos.getOrDefault(local, 0) + delta);
+		}
+
+		@Override
+		public int tripulacaoAtual(String jogadorId) {
+			return tripulacaoAtual;
+		}
+
+		@Override
+		public int tripulacaoMaxima(String jogadorId) {
+			return tripulacaoMaxima;
+		}
+
+		@Override
+		public int recuperarTripulacao(String jogadorId, int quantidade) {
+			int antes = tripulacaoAtual(jogadorId);
+			int depois = Math.min(tripulacaoMaxima, antes + Math.max(0, quantidade));
+			tripulacaoAtual = depois;
+			return Math.max(0, depois - antes);
+		}
+
+		@Override
+		public TestePericia executarTesteLideranca(String jogadorId, String contexto) {
+			TestePericia teste = TestePericia.executar("T-FAKE", jogadorId, Pericia.LIDERANCA, 2,
+					List.of(), TestePericia.Criterio.QUANTIDADE_SUCESSOS, contexto,
+					Dado.comResultadosFixos(FaceDado.SUCESSO_1, FaceDado.UM));
+			testes.add(teste);
+			return teste;
 		}
 
 		@Override

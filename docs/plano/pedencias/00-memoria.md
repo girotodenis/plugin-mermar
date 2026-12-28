@@ -15,16 +15,15 @@ Regras:
 
 ## Estado atual
 
-- **Etapa atual:** **Onda 2 concluída** (T05–T15). **Próxima tarefa: T16 —
-  `MEDICO_DO_NAVIO`** ([CARTA-GLORIA-57](./carta-gloria-57-medico-adrien-van-obdam.md),
-  [CARTA-GLORIA-60](./carta-gloria-60-medico-david-byfield.md)) — Onda 3, P0;
-  pendência G0 `identidade-adrien-van-obdam` ✅ resolvida em 2026-12-27 (D-19).
-- **Última atualização:** 2026-12-27 (G0 T16 `identidade-adrien-van-obdam`
-  resolvida no commit `G0 T16: ...`; T15 no commit `T15: ...`).
-- **Progresso:** 15 de 51 tarefas concluídas (28 de 72 cartas: MODIFICACAO-13..16,
-  GLORIA-12, 16, 17, 18, 20, 21, 27, 28, 30, 31, 32, 33, 34, 35, 36, 58, 59, 61,
-  63, 64, 65, 66, 69, 70); 36 tarefas e 44 cartas restantes. Fundação F0 completa
-  (F0.1–F0.5).
+- **Etapa atual:** **Onda 3 em andamento** (T16 concluída). **Próxima tarefa:
+  T17 — `SALVE_O_QUE_PUDER`** ([CARTA-GLORIA-46](./carta-gloria-46-salve-o-que-puder.md))
+  — Onda 3, P2, depende do hook pós-batalha entregue em T16.
+- **Última atualização:** 2026-12-27 (T16 concluída no commit `T16: ...`;
+  G0 T16 `identidade-adrien-van-obdam` no commit `G0 T16: ...`).
+- **Progresso:** 16 de 51 tarefas concluídas (30 de 72 cartas: MODIFICACAO-13..16,
+  GLORIA-12, 16, 17, 18, 20, 21, 27, 28, 30, 31, 32, 33, 34, 35, 36, 57, 58, 59,
+  60, 61, 63, 64, 65, 66, 69, 70); 35 tarefas e 42 cartas restantes. Fundação F0
+  completa (F0.1–F0.5).
 - **Política de commits (observada nas entregas):** commit local por subtarefa
   concluída, com mensagem descritiva (`Tnn:`/`F0.n:`) e trailer
   `Co-authored-by: Copilot <223556219+Copilot@users.noreply.github.com>`.
@@ -76,9 +75,9 @@ Regras:
 
 | Ordem | Efeito | Cartas | Prio | Depende de | Estado | Evidência / Pendência |
 |---:|---|---|---:|---|---|---|
-| T16 | `MEDICO_DO_NAVIO` | G-57, G-60 | P0 | G1, hook pós-batalha | ☐ pendente | — |
-| T17 | `SALVE_O_QUE_PUDER` | G-46 | P2 | T16 (hook pós-batalha) | ☐ pendente | Aguarda T16 |
-| T18 | `INTERROGAR` | G-49 | P2 | T16 (hook pós-batalha) | ☐ pendente | Aguarda T16 |
+| T16 | `MEDICO_DO_NAVIO` | G-57, G-60 | P0 | G1, hook pós-batalha | ✅ concluída | commit desta entrega (`T16: ...`); `MedicoDoNavio` (pós-batalha + imunidade a Praga), `aplicarEspecialistasPosBatalha`, `portaBloqueadaPorPragaPara`; `MedicoDoNavioTest` |
+| T17 | `SALVE_O_QUE_PUDER` | G-46 | P2 | T16 (hook pós-batalha) | ☐ pendente | Dependência T16 concluída |
+| T18 | `INTERROGAR` | G-49 | P2 | T16 (hook pós-batalha) | ☐ pendente | Dependência T16 concluída |
 | T19 | `DIARIO_DO_CAPITAO` | G-41, G-45 | P1 | G1 (seleção de NPC), hooks pós-batalha/ataque | ☐ pendente | — |
 | T20 | `ESCOLTA` | G-13, G-19 | P1 | G1, combate naval/encontro NPC | ☐ pendente | — |
 | T21 | `VITIMA_DE_INFLUENCIA` | G-39 | P1 | G1, hook pós-derrota/ataque | ☐ pendente | — |
@@ -172,6 +171,8 @@ Regras:
 | D-17 | 2026-12-27 | `CAPITAO_ATIRADOR`: repetição de 1 dado de localização de impacto **por acerto** (cada disparo que causa impacto(s) permite repetir 1 dado); escopo canhões (ATIRAR e Armas de longo alcance) + Puas | Resposta do usuário à pendência G0 `cada-vez-multiplos-impactos` em 2026-12-27 | T15; catálogo e cartas 69/70 atualizados |
 | D-18 | 2026-12-27 | `CAPITAO_ATIRADOR`: repetição via janela `COMBATE_ESPECIALISTA_LOCAL_n` antes de aplicar o impacto; recusa não consome o acerto (próximo impacto do mesmo disparo reoferece); impactos de Recarga rápida e Canhões giratórios não têm `acertoId` elegível; restrito a `COMBATE_NAVAL` | Texto do catálogo/§1/§5 das cartas 69/70 e D-17 | T15 |
 | D-19 | 2026-12-27 | `identidade-adrien-van-obdam`: "Adrien van Obdam" em CARTA-GLORIA-56 (Comissário, P13) e CARTA-GLORIA-57 (Médico, P12) são **dois especialistas distintos** com o mesmo nome; ambas as cartas permanecem inalteradas | Resposta do usuário à pendência G0 do mesmo nome em 2026-12-27 (catálogo não traz texto de cartas; manual sem dados de especialistas) | T16 e T33; catálogo (56/57) e cartas atualizados |
+| D-20 | 2026-12-27 | `MEDICO_DO_NAVIO`: o teste de Liderança do pós-batalha ocorre **após qualquer batalha resolvida** (vitória, derrota/empate ou fuga) em que o jogador e o especialista sigam ativos, inclusive ataque mercante; "a bordo" = especialista contratado (sem flag temporária); recupera 1 tripulação por sucesso, até 5 sucessos, limitado à tripulação máxima do navio; imunidade a Praga = isento do impacto em tripulação e do bloqueio de entrada em porto bloqueado, mantendo fichas sorteadas e bloqueio públicos | Questões da carta §6 (57/60), texto do catálogo ("após batalha, inclusive ataque mercante") e manual em `docs/` (sem texto de cartas) | T16; regra da imunidade reutilizada por qualquer outro especialista com `ImunidadeEfeitoEspecialista` |
+| D-21 | 2026-12-27 | `MEDICO_DO_NAVIO`: passivo automático, sem decisão tipada (`ContinuacaoDecisao`) nem estado temporário; imunidade a Praga reutiliza o helper único `Partida.jogadorImuneAEfeito` (helper duplicado e o hook `eventosImunizados()` do contrato foram removidos em subtarefa corretiva) | §7 (sem estado morto, sem lógica de carta espalhada em `Partida`) e revisão do orquestrador | T16 |
 
 ## Decisões em aberto
 
@@ -407,6 +408,31 @@ Regras:
   uso. `CatalogoSessao04Test` afirmava a pendência `identidade-adrien-van-obdam`
   nas cartas 56/57 e passou a exigir `confirmacao-resolvida=...` e a ausência no
   `confirmacao-pendente`.
+- **Médico do navio (T16) — hook pós-batalha reutilizável:** `EfeitoPosBatalhaEspecialista`
+  (`disponivelNoPosBatalha`, `localRecuperado`, `limiteRecuperacaoPorBatalha`,
+  `rotuloPosBatalha`, `aplicarNoPosBatalha`) devolve `ResultadoPosBatalhaEspecialista`
+  (nome, teste, recuperados, detalhe); `ContextoEspecialista` ganhou
+  `tripulacaoAtual`/`tripulacaoMaxima`/`recuperarTripulacao`/`executarTesteLideranca`
+  (implementados no adaptador interno de `Partida`, com `TestePericia.Criterio.QUANTIDADE_SUCESSOS`
+  e contexto `MedicoDoNavio.CONTEXTO_POS_BATALHA`). Gatilho único
+  `Partida.aplicarEspecialistasPosBatalha(...)` (ignora ids fora de `jogadores`,
+  capitães mortos e participantes repetidos) chamado em `finalizarCombateAtual`
+  (só quando `maquinaCombateNaval.iniciarPosCombate()` é verdadeiro),
+  `concluirFluxoTripulacao` (AVULSO/ENTRE_JOGADORES; abordagem é coberta pelo fim
+  do combate naval) e no fim de `resolverAtaqueMercante`. Sem estado temporário:
+  nada a limpar. Feedback `ESPECIALISTA_POS_BATALHA` (privado) e evento público
+  `ESPECIALISTA`.
+- **Imunidade a Praga (T16):** avaliada por jogador no impacto de início de turno
+  (`aplicarInicioDeTurno`) e na entrada de porto (`portaBloqueadaPorPragaPara`),
+  via `jogadorImuneAEfeito(jogadorId, EfeitoCarta.PRAGA)` (helper pré-existente de
+  T10, único agora); `moverPara` registra evento privado/público de imunidade.
+  Feedback `PRAGA` (privado) mostra "IMUNE à Praga — nenhum impacto em tripulação".
+  Fichas sorteadas e bloqueio público dos portos (`portaBloqueadaPorPraga`) não
+  mudam.
+- **Pós-batalha no plugin:** `TelaCombate` (bloco "PÓS-BATALHA" a partir de eventos
+  `ESPECIALISTA` após o último `COMBATE_*`) e `TelaAtaqueMercante` (linhas
+  "Pós-batalha:" no relatório) expõem `posBatalhaRegistro()` para testes;
+  `TelaFeedbackEvento.rotuloPericia` humaniza a perícia.
 
 ## Bloqueios e perguntas abertas
 
@@ -461,38 +487,35 @@ Formato ao registrar:
 
 ## Handoff para a próxima subtarefa
 
-- **Próxima tarefa: T16 — `MEDICO_DO_NAVIO`** ([CARTA-GLORIA-57](./carta-gloria-57-medico-adrien-van-obdam.md),
-  [CARTA-GLORIA-60](./carta-gloria-60-medico-david-byfield.md)), Onda 3, P0.
-- **Dependências:** G1 inexistente (assumido atendido por F0, ver A-01); hook
-  pós-batalha (`EfeitoPosBatalha`/`EfeitoPosBatalhaEspecialista` de F0.4);
-  pendência G0 `identidade-adrien-van-obdam` ✅ resolvida em 2026-12-27 (D-19:
-  Comissário em P13 e Médico em P12 são especialistas distintos; carta 57 sem
-  `confirmacao-pendente`). Decisões da carta §6 (tipos de batalha, médico a
-  bordo, alcance da imunidade a Praga) a registrar no relatório de entrega.
+- **Próxima tarefa: T17 — `SALVE_O_QUE_PUDER`** ([CARTA-GLORIA-46](./carta-gloria-46-salve-o-que-puder.md)),
+  Onda 3, P2.
+- **Dependências:** G1 inexistente (assumido atendido por F0, ver A-01);
+  hook pós-batalha de T16 (commit `T16: ...`: `Partida.aplicarEspecialistasPosBatalha`
+  chamado em `finalizarCombateAtual`, no fim do combate de tripulação e no fim de
+  `resolverAtaqueMercante`); sem pendência G0 no catálogo (as questões da carta
+  §6 — distribuir menos de 3 pontos? — decidir de forma conservadora e registrar
+  no relatório).
 - **Ler primeiro:** [README.md](./README.md) (Arquitetura transversal),
-  [00-orquestracao.md](./00-orquestracao.md) (§T16 e §7 regras),
-  [carta-gloria-57-medico-adrien-van-obdam.md](./carta-gloria-57-medico-adrien-van-obdam.md),
-  [carta-gloria-60-medico-david-byfield.md](./carta-gloria-60-medico-david-byfield.md),
+  [00-orquestracao.md](./00-orquestracao.md) (§T17 e §7 regras),
+  [carta-gloria-46-salve-o-que-puder.md](./carta-gloria-46-salve-o-que-puder.md),
   `docs/relatorio-cartas-efeitos-nao-implementados.md` (só a linha/seção
-  MEDICO_DO_NAVIO).
-- **Código inicial:** `dominio/efeito/especialista/RegistroEspecialistas.java`
-  (sem estratégia para `MEDICO_DO_NAVIO`),
-  `dominio/efeito/especialista/{EfeitoPosBatalhaEspecialista,ImunidadeEfeitoEspecialista,MestreAtirador,MestreDasArmas}.java`,
-  `dominio/efeito/EfeitoPosBatalha.java`, `dominio/Partida.java` (fim de combate
-  naval/ataque mercante, pós-batalha, impostos de Praga), plugin:
-  `TelaCombate.java`, `TelaRelatorioMissao.java`/relatórios, `AjudaContextual.java`,
-  `RotulosMapa.java`, `CartasJogadorPanel.java`.
-- **Escopo esperado (da carta):**
-  1. `MedicoDoNavio` registrado: após batalha/ataque mercante, teste de
-     Liderança para recuperar tripulação (conforme texto do catálogo/cartas) e
-     imunidade a Praga via `ImunidadeEfeitoEspecialista`.
-  2. Decisão tipada (`ContinuacaoDecisao`) e registro/evento/textos; cobrir as
-     duas cópias (57 e 60).
-  3. Atualizar UI/ajuda/cartão do especialista.
+  SALVE_O_QUE_PUDER).
+- **Código inicial:** `dominio/efeito/gloria/SalveOQuePuder.java` (reparo em
+  ordem fixa via `repararDanosJogador`), `dominio/efeito/EfeitoPosBatalha.java`,
+  `dominio/Partida.java` (`finalizarCombateAtual`, `resolverAtaqueMercante`,
+  `repararDanosJogador`, janelas `DECISAO_*` e `ContinuacaoDecisao`),
+  `dominio/decisao/ContinuacaoDecisao.java`, plugin: `TelaCombate.java`,
+  `TelaAtaqueMercante.java`, `Painel/DialogoDecisaoGloria.java`,
+  `RotulosMapa.java`, `AjudaContextual.java`, `CartasJogadorPanel.java`.
+- **Escopo esperado (da carta):** reparo escolhido de até 3 pontos entre
+  `CASCO`, `CARGA`, `MASTROS`, `CANHOES` e `TRIPULACAO`; oferta apenas após
+  **vitória** em batalha naval ou ataque mercante (não em derrota/empate) e
+  janela "ao adquirir a carta"; decisão tipada com continuação em
+  `ContinuacaoDecisao`; carta descartada ao usar; UI/ajuda/cartão e testes da
+  seção 5.
 - **Validação:** `mvn -B -pl mermar-core test` e
-  `mvn -B -pl plugin-mermar -am test`; critérios de aceite na seção 5 das cartas
-  57/60.
-- **Ao concluir:** marcar `☐` → `✅` em `00-orquestracao.md` (T16) e anexar
+  `mvn -B -pl plugin-mermar -am test`; critérios de aceite na seção 5 da carta 46.
+- **Ao concluir:** marcar `☐` → `✅` em `00-orquestracao.md` (T17) e anexar
   entrada em "Registro de execução" abaixo, com commit local.
 
 ## Registro de execução
@@ -1127,3 +1150,46 @@ Entradas append-only, uma por subtarefa, no formato abaixo.
 - Decisões tomadas: D-19.
 - Pendências/riscos: nenhuma; T16 desbloqueada.
 - Próximo passo: delegar T16 — `MEDICO_DO_NAVIO`.
+
+### [2026-12-27] T16 — MEDICO_DO_NAVIO
+
+- Objetivo: implementar o especialista `MEDICO_DO_NAVIO` (CARTA-GLORIA-57/60):
+  após batalha (inclusive ataque mercante), testar Liderança e recuperar 1
+  tripulação por sucesso, limitado à tripulação máxima do navio; imunidade a
+  Praga.
+- Pré-requisito (commit `c957e4a`): G0 `identidade-adrien-van-obdam` resolvida
+  com o usuário (D-19); pendência removida do catálogo (56/57).
+- Alterações (arquivos):
+  - core: `dominio/efeito/especialista/MedicoDoNavio.java` (novo),
+    `ResultadoPosBatalhaEspecialista.java` (novo),
+    `EfeitoPosBatalhaEspecialista.java` (`disponivelNoPosBatalha`,
+    `localRecuperado`, `limiteRecuperacaoPorBatalha`, `rotuloPosBatalha`,
+    `aplicarNoPosBatalha`), `ContextoEspecialista.java`
+    (`tripulacaoAtual`/`tripulacaoMaxima`/`recuperarTripulacao`/`executarTesteLideranca`),
+    `RegistroEspecialistas.java`, `dominio/Partida.java`
+    (`aplicarEspecialistasPosBatalha` no fim de `finalizarCombateAtual`, do
+    combate de tripulação e de `resolverAtaqueMercante`;
+    `recuperarTripulacaoJogador`; `portaBloqueadaPorPragaPara`/imunidade no
+    impacto de Praga em `aplicarInicioDeTurno` e em `moverPara`; adaptador de
+    `ContextoEspecialista`; feedback `ESPECIALISTA_POS_BATALHA` e `PRAGA`),
+    `dominio/efeito/evento/Praga.java` (documentação da imunidade por jogador).
+  - plugin: `TelaCombate.java` (bloco PÓS-BATALHA), `TelaAtaqueMercante.java`
+    (linhas de pós-batalha no relatório), `TelaFeedbackEvento.java`
+    (`rotuloPericia`), `AjudaContextual.java`, `CartasJogadorPanel.java`
+    ("Médico do navio").
+  - testes: `MedicoDoNavioTest.java` (novo); estendidos
+    `RegistroEspecialistasTest`, `ContratosCapacidadeTest`, `TelaCombateTest`,
+    `TelaAtaqueMercanteTest`, `TelaFeedbackEventoTest`, `AjudaContextualTest`.
+- Subtarefa corretiva (mesmo commit): removido o helper duplicado
+  `Partida.jogadorImuneAoEfeito` (a imunidade usa o único
+  `jogadorImuneAEfeito`, que valida `jogadores.contains` e aceita
+  `ImunidadeEfeitoEspecialista` e `EfeitoImunidade`) e o hook morto
+  `EfeitoPosBatalhaEspecialista.eventosImunizados()`, que duplicava
+  `ImunidadeEfeitoEspecialista.efeitosImunizados()`.
+- Comandos/testes e resultado: `mvn -B -pl mermar-core test` → 858 testes,
+  0 falhas; `mvn -B -pl plugin-mermar -am test` → core 858, rede-adapter 55,
+  plugin 442, 0 falhas.
+- Decisões tomadas: D-20 (regra do pós-batalha e alcance da imunidade a Praga) e
+  D-21 (passivo automático, sem decisão tipada; helper de imunidade único).
+- Pendências/riscos: nenhuma bloqueante; Onda 3 em andamento.
+- Próximo passo: T17 — `SALVE_O_QUE_PUDER` (Onda 3).

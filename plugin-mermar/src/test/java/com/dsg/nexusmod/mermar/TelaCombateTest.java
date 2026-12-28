@@ -801,6 +801,33 @@ class TelaCombateTest {
 	}
 
 	@Test
+	void combateEncerradoExibeResultadoDoPosBatalhaDoMedico() {
+		TelaCombate tela = tela(new ArrayList<>(), new ArrayList<>());
+		JsonObject base = payload("AGRESSOR", false, true, null, List.of(), List.of(), "J1", "", null);
+		JsonObject com = comEventos(base,
+				evento("COMBATE_INICIO", "Combate naval entre J1 (agressor) e J2 (defensor)"),
+				evento("COMBATE_FIM", "Navio defensor afundou (vencedor: J1)"),
+				evento("ESPECIALISTA",
+						"Médico do navio: teste de Liderança com 2 sucesso(s); recuperou 1 tripulação(ões) "
+								+ "(tripulação 2/3 → 3/3)"));
+
+		tela.iniciar(ModelosTeste.visao(com));
+
+		assertEquals(1, tela.posBatalhaRegistro().size());
+		assertTrue(tela.posBatalhaRegistro().get(0).contains("Médico do navio"),
+				tela.posBatalhaRegistro().toString());
+		assertTrue(tela.posBatalhaRegistro().get(0).contains("Liderança"),
+				tela.posBatalhaRegistro().toString());
+		assertTrue(tela.posBatalhaRegistro().get(0).contains("recuperou 1 tripulação"),
+				tela.posBatalhaRegistro().toString());
+		assertTrue(tela.eventosRegistro().stream()
+				.anyMatch(texto -> texto.contains("Médico do navio")
+						&& texto.contains("recuperou 1 tripulação")),
+				tela.eventosRegistro().toString());
+		pintar(tela, 1180, 760);
+	}
+
+	@Test
 	void combateEncerradoMostraResultadoEVoltaAoTabuleiro() {
 		List<Boolean> voltou = new ArrayList<>();
 		TelaCombate tela = tela(new ArrayList<>(), voltou);

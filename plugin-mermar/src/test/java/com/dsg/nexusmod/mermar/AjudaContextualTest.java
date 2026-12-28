@@ -249,6 +249,28 @@ class AjudaContextualTest {
 	}
 
 	@Test
+	void ajudaDeCombateEAtaqueMercanteExplicaMedicoDoNavioEImunidadeAPraga() {
+		AjudaContextual.Conteudo combate = AjudaContextual.para(contexto(AjudaContextual.Tela.COMBATE,
+				AjudaContextual.EstadoPreparacao.nenhuma(), AjudaContextual.EstadoPorto.mar("Z01")));
+		assertTrue(combate.regra().contains("Médico do navio"), combate.regra());
+		assertTrue(combate.regra().contains("Liderança"), combate.regra());
+		assertTrue(combate.regra().contains("imune à Praga"), combate.regra());
+
+		AjudaContextual.Conteudo mercante = AjudaContextual.para(contexto(
+				AjudaContextual.Tela.ATAQUE_MERCANTE, AjudaContextual.EstadoPreparacao.nenhuma(),
+				AjudaContextual.EstadoPorto.mar("Z01")));
+		assertTrue(mercante.regra().contains("Médico do navio"), mercante.regra());
+		assertTrue(mercante.regra().contains("ataque mercante"), mercante.regra());
+		assertTrue(mercante.regra().contains("imune à Praga"), mercante.regra());
+
+		AjudaContextual.Conteudo feedback = AjudaContextual.para(contexto(
+				AjudaContextual.Tela.FEEDBACK_EVENTO, AjudaContextual.EstadoPreparacao.nenhuma(),
+				AjudaContextual.EstadoPorto.mar("Z01")));
+		assertTrue(feedback.regra().contains("Médico do navio"), feedback.regra());
+		assertTrue(feedback.regra().contains("Praga"), feedback.regra());
+	}
+
+	@Test
 	void decisaoReativaDeGloriaExplicaDialogoERecusa() {
 		AjudaContextual.Contexto c = new AjudaContextual.Contexto(false, false, false,
 				AjudaContextual.Tela.TABULEIRO, null, true, "GLORIA_REATIVA_3",

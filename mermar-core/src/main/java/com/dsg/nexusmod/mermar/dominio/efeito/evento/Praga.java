@@ -15,7 +15,10 @@ import com.dsg.nexusmod.mermar.dominio.efeito.ResultadoEfeito;
  * correspondentes às fichas sorteadas ficam inacessíveis até o fim da rodada,
  * quando as fichas retornam à reserva (fluxo externo). Sem preparação,
  * quantidade não positiva ou fichas insuficientes, retorna não aplicado.
- * Estratégia sem estado.</p>
+ * A imunidade de especialista a {@code PRAGA} (ex.: Médico do navio) é
+ * avaliada por jogador pelo agregado no cálculo do impacto, sem alterar as
+ * fichas sorteadas nem o bloqueio público dos portos. Estratégia sem
+ * estado.</p>
  */
 public enum Praga implements EfeitoEvento {
 	INSTANCIA;

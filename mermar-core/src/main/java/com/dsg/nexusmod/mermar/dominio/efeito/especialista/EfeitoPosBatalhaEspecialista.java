@@ -1,7 +1,5 @@
 package com.dsg.nexusmod.mermar.dominio.efeito.especialista;
 
-import java.util.Set;
-
 import com.dsg.nexusmod.mermar.dominio.Especialista;
 import com.dsg.nexusmod.mermar.dominio.LocalImpacto;
 
@@ -47,12 +45,23 @@ public interface EfeitoPosBatalhaEspecialista extends EstrategiaEspecialista {
 	}
 
 	/**
-	 * Códigos de evento ({@code EfeitoCarta}) contra os quais o especialista
-	 * torna o jogador imune (ex.: {@code PRAGA} para o Médico).
+	 * Rótulo legível do especialista exibido nos resultados e mensagens.
 	 *
-	 * @return códigos imunizados
+	 * @return rótulo do especialista
 	 */
-	default Set<String> eventosImunizados() {
-		return Set.of();
+	default String rotuloPosBatalha() {
+		return "Especialista";
 	}
+
+	/**
+	 * Executa o passivo pós-batalha do especialista, incluindo teste, recuperação
+	 * e registros de evento/mensagem quando aplicável.
+	 *
+	 * @param contexto operações de especialista no agregado
+	 * @param jogadorId jogador dono do especialista
+	 * @param especialista especialista contratado
+	 * @return resultado do passivo, ou {@code null} quando não aplicável
+	 */
+	ResultadoPosBatalhaEspecialista aplicarNoPosBatalha(ContextoEspecialista contexto, String jogadorId,
+			Especialista especialista);
 }
