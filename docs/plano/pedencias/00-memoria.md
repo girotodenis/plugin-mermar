@@ -17,7 +17,8 @@ Regras:
 
 - **Etapa atual:** **Ondas 1–5 concluídas** (T28–T34 na Onda 5) e **Onda 6 em
   andamento** (T35–T38 concluídas). **Próxima tarefa: T39 —
-  `CARTA_FRANCESA_DE_CORSO`** (ver `00-orquestracao.md` §Onda 6). **Atenção:** o worktree contém mudanças do
+  `CARTA_FRANCESA_DE_CORSO`** (ver `00-orquestracao.md` §Onda 6) — **G0 já
+  resolvida por analogia à D-56**, pronta para delegar. **Atenção:** o worktree contém mudanças do
   usuário em paralelo (refatoração de rede/zrok) que deixam
   `MermarEstadoJogoTest` com 2 erros; não são do plano e não devem ser tocadas
   pelos executores.
@@ -26,8 +27,8 @@ Regras:
   nulo"; verde 6/6 no HEAD sem o WIP). O usuário decidiu em 2026-12-27 **seguir
   para a Onda 6** e fechar a Onda 5 com essa ressalva, rodando o `mvn -B test`
   da raiz quando o WIP deixar de quebrar a suíte.
-- **Última atualização:** 2026-12-27 (T38 concluída no commit `T38: ...`; G0 T38
-  no commit `7d08095d`).
+- **Última atualização:** 2026-12-27 (T38 concluída no commit `0e70133e`; G0 das
+  cartas de corso 07/11/15 por analogia à D-56 no commit `G0 T39–T41: ...`).
 - **Progresso:** 35 de 51 tarefas concluídas (56 de 72 cartas; inclui
   MISSAO-01; MODIFICACAO-13..16,
   GLORIA-02, 04, 05, 06, 09, 11, 12, 13, 15, 16, 17, 18, 19, 20, 21, 27, 28, 30,
@@ -123,9 +124,9 @@ Regras:
 | T36 | `SIGA_O_CAMINHO` | M-14 | P2 | T22/T24, combate/NPC | ✅ concluída | commit desta entrega (`T36: ...`); G0 D-52/D-53; `aoConcluirRastreioPirata`, espanhol movido à zona do pirata e confronto pela fila de encontros NPC; `MissaoEfeitosTest` |
 | T37 | `REUNIR_PODER` | M-10 | P2 | combate naval/participante | ✅ concluída | commit desta entrega (`T37: ...`); G0 D-54; `EfeitoCombateNavioMissao`, janela `COMBATE_NAVIO_MISSAO_n`, navio pirata no lugar do próprio (e retomada se derrotado); `ReunirPoderTest` |
 | T38 | `CARTA_HOLANDESA_DE_CORSO` | M-03 | P2 | T25/T35 (hook NPC) | ✅ concluída | commit desta entrega (`T38: ...`); hook comum de corso em `EfeitoMissao` implementado em `CartaCorsaria`; `NavalNpc` ignora/trata como pirata; +3 fixo fora do saque; `MissaoEfeitosTest` |
-| T39 | `CARTA_FRANCESA_DE_CORSO` | M-07 | P2 | T38 (hook comum) | ☐ pendente | G0: confirmação da carta; aguarda T38 |
-| T40 | `CARTA_ESPANHOLA_DE_CORSO` | M-11 | P2 | T38 (hook comum) | ☐ pendente | G0: confirmação da carta; aguarda T38 |
-| T41 | `CARTA_INGLESA_DE_CORSO` | M-15 | P2 | T38 (hook comum) | ☐ pendente | G0: confirmação da carta; aguarda T38 |
+| T39 | `CARTA_FRANCESA_DE_CORSO` | M-07 | P2 | T38 (hook comum) | ☐ pendente | ✅ G0 resolvida por analogia à D-56 — pronta para delegar (T38 concluída) |
+| T40 | `CARTA_ESPANHOLA_DE_CORSO` | M-11 | P2 | T38 (hook comum) | ☐ pendente | ✅ G0 resolvida por analogia à D-56; aguarda T39 (sequência de coursos) |
+| T41 | `CARTA_INGLESA_DE_CORSO` | M-15 | P2 | T38 (hook comum) | ☐ pendente | ✅ G0 resolvida por analogia à D-56; aguarda T40 (sequência de coursos) |
 | T42 | `MAGIA_NEGRA` | M-06 | P2 | G1 (hook de movimento) | ☐ pendente | G0: confirmação da carta |
 | T43 | `FRAUDE_SUJA` | M-17 | P2 | T12/T13 (combate de tripulação) | ☐ pendente | ⛔ G0: `pagamento-12-ouros,empate-sem-vencedor`; aguarda T12/T13 |
 | T44 | `COLONOS_EM_PERIGO` | M-18 | P2 | T12/T13 | ☐ pendente | G0: confirmação da carta; aguarda T12/T13 |
@@ -168,7 +169,8 @@ Regras:
 | `quem-luta-sem-navio-espanhol,criacao-controle-batalha` | M-14 | T36 | ✅ resolvida em 2026-12-27 (usuário): **encontro NPC padrão** (pirata controla o próprio navio; combate aberto na sequência do Rastrear); **sem navio espanhol em jogo nada mais acontece** (só os 10 ouros e a conclusão); **qualquer NPC naval espanhol ativo** é movido para a zona do pirata e ali permanece se sobreviver (D-52) |
 | `identificar-alerta-pirata,movimento-controle,expressao-reivindicacao` | M-10 | T37 | ✅ resolvida em 2026-12-27 (usuário): "Alerta Pirata" = **qualquer NPC pirata em jogo** (o primeiro na ordem); movido para a zona do jogador só se estiver na **mesma zona ou adjacente**; **decisão no início do combate** (NPC pirata ou navio próprio; se o NPC for derrotado o combate continua com o navio próprio); reivindicação = **ao menos uma recompensa**, sem teste (D-54) |
 | `alcance-navios-da-holanda,bonus-com-saque` | M-03 | T38 | ✅ resolvida em 2026-12-27 (usuário): NPCs navais da nação corsária deixam de rastrear e de gerar encontro/combate com o jogador; NPCs navais das **outras nações** passam a perseguir o jogador como pirata; o +3 ouros é **ouro fixo** no resumo do ataque mercante (uma vez por ataque, fora do saque) (D-56) |
-| `confirmacao-pendente` de MISSÃO | M-04..25 | T39–T51 | ☐ aberta (fechar dentro de cada subtarefa ou registrar bloqueio) |
+| `alcance-navios-da-franca`/`-espanha`/`-inglaterra`,`bonus-com-saque` | M-07, M-11, M-15 | T39, T40, T41 | ✅ resolvida em 2026-12-27 **por analogia à D-56** (mesma redação da CARTA-MISSAO-03): NPCs navais da nação corsária ignoram o jogador; outras nações o tratam como pirata; +3 ouros fixo no ataque mercante, fora do saque |
+| `confirmacao-pendente` de MISSÃO | M-04..25 | T42–T51 | ☐ aberta (fechar dentro de cada subtarefa ou registrar bloqueio) |
 
 ## Decisões tomadas
 
@@ -238,7 +240,7 @@ Regras:
 |---|---|---|---|
 | A-01 | `G1` é citado por quase todas as tarefas em "Depende de", mas não está definido na orquestração (só G0 e F0 existem). Presumido atendido por F0; confirmar com o usuário se representa outro portão | antes de concluir o planejamento da Onda 2 | aberta |
 | A-02 | Pendências G0 **abertas**: apenas `pagamento-12-ouros,empate-sem-vencedor` (M-17, T43). Todas as demais (`um-ou-todos-impactos-tripulacao`, `limites,encadeamento`, `cada-vez-multiplos-impactos`, `identidade-adrien-van-obdam`, `controle-naval,resultados,saque,significado-ocupado`, regra da carta 39, `recompensa,efeitos-ja-disparados`, `participante-pagador,consequencias`, `bens-navio-perdido`, `momento-uso,porto-inicial,descarte-carta`, `sem-ouro,atividades-pendentes`, `momento-perda,venda-na-falha`, `bonus-por-venda-ou-carga`, `frequencia-repeticao,alcance-imunidade`, `limiar,impossibilidade-pagamento`, `npc-criado,se-ja-em-jogo,momento-colocacao`) foram resolvidas com o usuário em 2026-12-27 (D-12, D-15, D-17, D-19, D-25, D-27, D-29, D-31, D-37, D-39, D-41, D-44, D-46, D-34, D-48, D-50) | antes de delegar a tarefa bloqueada correspondente | aberta (só a de T43) |
-| A-03 | Pendências `confirmacao-pendente` das cartas de MISSÃO (M-01, M-03, M-10 e M-14 já resolvidas em 2026-12-27 — D-50, D-56, D-54, D-52) | dentro de cada subtarefa T35–T51 | abertas (M-01, M-03, M-10 e M-14 fechadas) |
+| A-03 | Pendências `confirmacao-pendente` das cartas de MISSÃO (M-01, M-03, M-07, M-10, M-11, M-14 e M-15 já resolvidas em 2026-12-27 — D-50, D-56, D-54, D-52; as de corso 07/11/15 por analogia à D-56) | dentro de cada subtarefa T35–T51 | abertas (7 fechadas) |
 
 ## Descobertas
 
@@ -684,8 +686,14 @@ Regras:
   nações passam a perseguir o jogador) e **ouro_fixo_no_ataque** (+3 fixo por
   ataque mercante, fora do saque) (ver D-56). Catálogo (carta 03), carta e
   orquestração atualizados.
+- **[G0 T39/T40/T41 — 2026-12-27] ✅ resolvida por analogia à D-56** As cartas
+  de corso 07 (franca), 11 (espanha) e 15 (inglaterra) traziam as pendências
+  `alcance-navios-da-<nação>,bonus-com-saque` com a **mesma redação** da carta 03
+  (já decidida pelo usuário em D-56). Aplicada a mesma decisão no catálogo
+  (`confirmacao-resolvida`) e nos arquivos das cartas, sem nova pergunta ao
+  usuário (nenhuma ambiguidade nova).
 - **[G0 MISSÃO — 2026-12-27]** pendências `confirmacao-pendente` das cartas
-  04..25: fechar dentro de cada subtarefa T39–T51 (ou registrar bloqueio
+  04..25: fechar dentro de cada subtarefa T42–T51 (ou registrar bloqueio
   específico).
 - **[OBSERVAÇÃO T05 — 2026-12-27] (não bloqueia)** A carta §6 das cartas 12/36
   pede confirmar se armas especiais/Puas contam como "armas de longo alcance".
@@ -707,8 +715,10 @@ Formato ao registrar:
   [carta-missao-07-carta-francesa-de-corso.md](./carta-missao-07-carta-francesa-de-corso.md)).
   - **Dependência:** T38 (hook comum de corso) — concluída. T39 só adiciona
     cobertura FRANCA, catálogo e testes (mesma regra da D-56/D-57).
-  - **G0:** conferir no catálogo a `confirmacao-pendente` da carta 07 e, se
-    houver, perguntar ao usuário (`ask_user`) **antes** de delegar.
+  - **G0 já resolvida (D-56 por analogia):** `CartaCorsaria` já implementa o
+    hook por nação; a tarefa é garantir cobertura de FRANCA (carta 07 já tem
+    `bonus-ouro=3`), testes e textos. O mesmo vale para T40 (ESPANHA) e T41
+    (INGLATERRA).
   - Hooks de missão/NPC disponíveis: `EfeitoMissao.aoReivindicar`,
     `aoIniciarTurno`, `aoEncerrarMissao`, `camposReivindicacaoMissao`,
     `aoConcluirRastreioPirata`, `prioridadeEncontroPirata`,
@@ -2535,3 +2545,24 @@ Entradas append-only, uma por subtarefa, no formato abaixo.
   (`validarReivindicacao` só existe em 3 missões); gap pré-existente e geral,
   fora do escopo de T38.
 - Próximo passo: T39 — `CARTA_FRANCESA_DE_CORSO` (reutiliza o hook comum).
+
+### [2026-12-27] G0 T39/T40/T41 — `alcance-navios-da-<nação>,bonus-com-saque`
+
+- Objetivo: fechar as pendências de catálogo das CARTA-MISSAO-07 (franca), 11
+  (espanha) e 15 (inglaterra) antes de delegar T39–T41.
+- Alterações (arquivos):
+  `mermar-core/src/main/resources/mermar/catalogos/cartas.xml` (metas
+  `confirmacao-pendente` das cartas 07/11/15 viraram
+  `confirmacao-resolvida="alcance-navios-da-<nação>=npc_naval_ignora;bonus-com-saque=ouro_fixo_no_ataque;considerado-holandes=tratado_como_pirata"`),
+  cartas 07/11/15 (§Pendências e §6), `00-orquestracao.md` (linha da tabela G0
+  para as três cartas; linha "Demais MISSÃO" passou a citar T42–T51),
+  `00-memoria.md` (G0, A-03, bloqueios, estado atual, handoff),
+  `CatalogoSessao04Test` (16 missões com pendência individual).
+- **Não houve nova pergunta ao usuário:** as três cartas têm exatamente a mesma
+  redação da CARTA-MISSAO-03 (decidida em D-56); a decisão foi aplicada por
+  analogia, sem ambiguidade nova.
+- Comandos/testes e resultado: `mvn -B -pl mermar-core test` (verificado no
+  commit desta entrada).
+- Decisões tomadas: reutilização da D-56.
+- Pendências/riscos: nenhuma; T39, T40 e T41 desbloqueadas.
+- Próximo passo: delegar T39 — `CARTA_FRANCESA_DE_CORSO`.

@@ -11,7 +11,7 @@
 | Prioridade | **P2** |
 | Janelas de uso | `—` |
 | Cartas gêmeas (mesmo plano) | — |
-| Pendências de catálogo | `alcance-navios-da-espanha,bonus-com-saque` |
+| Pendências de catálogo | ~~`alcance-navios-da-espanha,bonus-com-saque`~~ — ✅ resolvida em 2026-12-27 **por analogia à D-56** (mesma redação da carta holandesa): NPCs navais da nação corsária ignoram o jogador; outras nações o tratam como pirata; **+3 ouros** fixo no resumo do ataque mercante, fora do saque |
 
 ## Texto da carta e lacuna atual
 - **Texto do catálogo:** Carta espanhola de corso — enquanto ativa, navios espanhóis ignoram o jogador e ataques a não espanhóis recebem +3 ouros; após derrotar navio, descartar a carta completa.
@@ -62,7 +62,7 @@
 | Domínio | Concluir/falhar ou receber recompensa corsária | Efeito desligado e missão tratada conforme regra. |
 
 ## 6. Dependências, riscos e decisões de catálogo
-- Pendências `alcance-navios-da-espanha,bonus-com-saque`: definir 'ignorar' (não rastrear, não atacar, não ser atacado) e se o +3 vale com saque.
+- ~~Pendências `alcance-navios-da-espanha,bonus-com-saque`: definir 'ignorar' (não rastrear, não atacar, não ser atacado) e se o +3 vale com saque.~~ ✅ **G0 resolvida em 2026-12-27 por analogia à D-56** (a carta tem a mesma redação da CARTA-MISSAO-03, decidida pelo usuário): **NPCs navais da nação corsária (Espanha)** deixam de rastrear e de gerar encontro/combate com o jogador dono da missão (evento "ignora você"); NPCs navais das **outras nações** passam a persegui-lo **como pirata**; o **+3 ouros** é **ouro fixo** no resumo do ataque mercante bem-sucedido contra nação ≠ Espanha, uma vez por ataque, **fora do saque**.
 - Pode interagir com NPCs hostis/guerra e com missão Caçado; evitar que o NPC seja removido indevidamente.
 
 ## 7. Checklist de conclusão

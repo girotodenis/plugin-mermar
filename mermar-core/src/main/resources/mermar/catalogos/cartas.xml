@@ -1026,7 +1026,7 @@
 			<efeito-resolvido>false</efeito-resolvido>
 			<detalhes placeholder="false" local="P06" pericia="INFLUENCIA" conclusao="DERROTAR_EMBARCACAO" efeito="CARTA_FRANCESA_DE_CORSO" efeito-confirmado="true">
 				<meta nome="requisito" valor="influencia+recompensa-nao-franca" />
-				<meta nome="confirmacao-pendente" valor="alcance-navios-da-franca,bonus-com-saque" />
+				<meta nome="confirmacao-resolvida" valor="alcance-navios-da-franca=npc_naval_ignora;bonus-com-saque=ouro_fixo_no_ataque;considerado-holandes=tratado_como_pirata" />
 				<meta nome="bonus-ouro" valor="3" />
 			</detalhes>
 		</item>
@@ -1065,7 +1065,7 @@
 			<efeito-resolvido>false</efeito-resolvido>
 			<detalhes placeholder="false" local="P10" pericia="INFLUENCIA" conclusao="DERROTAR_EMBARCACAO" efeito="CARTA_ESPANHOLA_DE_CORSO" efeito-confirmado="true">
 				<meta nome="requisito" valor="influencia+recompensa-nao-espanhola" />
-				<meta nome="confirmacao-pendente" valor="alcance-navios-da-espanha,bonus-com-saque" />
+				<meta nome="confirmacao-resolvida" valor="alcance-navios-da-espanha=npc_naval_ignora;bonus-com-saque=ouro_fixo_no_ataque;considerado-holandes=tratado_como_pirata" />
 				<meta nome="bonus-ouro" valor="3" />
 			</detalhes>
 		</item>
@@ -1102,7 +1102,7 @@
 			<efeito-resolvido>false</efeito-resolvido>
 			<detalhes placeholder="false" local="P14" pericia="INFLUENCIA" conclusao="DERROTAR_EMBARCACAO" efeito="CARTA_INGLESA_DE_CORSO" efeito-confirmado="true">
 				<meta nome="requisito" valor="influencia+recompensa-nao-inglesa" />
-				<meta nome="confirmacao-pendente" valor="alcance-navios-da-inglaterra,bonus-com-saque" />
+				<meta nome="confirmacao-resolvida" valor="alcance-navios-da-inglaterra=npc_naval_ignora;bonus-com-saque=ouro_fixo_no_ataque;considerado-holandes=tratado_como_pirata" />
 				<meta nome="bonus-ouro" valor="3" />
 			</detalhes>
 		</item>
