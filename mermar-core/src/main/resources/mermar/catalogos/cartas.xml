@@ -709,6 +709,7 @@
 			<texto>Vítima de influência — após outro jogador derrotar navio naval ou concluir ataque mercante, atribuir ao alvo recompensa adicional associada à embarcação derrotada.</texto>
 			<efeito-resolvido>false</efeito-resolvido>
 			<detalhes placeholder="false" efeito="VITIMA_DE_INFLUENCIA" efeito-confirmado="true" janelas="FORA_COMBATE">
+				<meta nome="confirmacao-resolvida" valor="alvo=vencedor;nacao=embarcacao;gatilho=navio_naval_npc_e_ataque_mercante" />
 			</detalhes>
 		</item>
 		<item id="CARTA-GLORIA-40" data-placeholder="false" fonte="gloria.md (transcrição provisória; conferência e direitos pendentes)">

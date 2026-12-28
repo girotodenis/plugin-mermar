@@ -17,13 +17,10 @@ Regras:
 
 - **Etapa atual:** **Onda 3 em andamento** (T16–T20 concluídas; falta T21).
   **Próxima tarefa: T21 — `VITIMA_DE_INFLUENCIA`**
-  ([CARTA-GLORIA-39](./carta-gloria-39-vitima-de-influencia.md)) — Onda 3, P1.
-- **Última atualização:** 2026-12-27 (T20 concluída no commit `T20: ...`; G0 T20
-  no commit `G0 T20: ...`).
-- **Progresso:** 20 de 51 tarefas concluídas (36 de 72 cartas: MODIFICACAO-13..16,
-  GLORIA-12, 13, 16, 17, 18, 19, 20, 21, 27, 28, 30, 31, 32, 33, 34, 35, 36, 41,
-  45, 46, 49, 57, 58, 59, 60, 61, 63, 64, 65, 66, 69, 70); 31 tarefas e 36 cartas
-  restantes. Fundação F0 completa (F0.1–F0.5).
+  ([CARTA-GLORIA-39](./carta-gloria-39-vitima-de-influencia.md)) — Onda 3, P1;
+  regra da carta §6 ✅ resolvida em 2026-12-27 (D-27).
+- **Última atualização:** 2026-12-27 (G0 T21 no commit `G0 T21: ...`; T20 no
+  commit `T20: ...`).
 - **Política de commits (observada nas entregas):** commit local por subtarefa
   concluída, com mensagem descritiva (`Tnn:`/`F0.n:`) e trailer
   `Co-authored-by: Copilot <223556219+Copilot@users.noreply.github.com>`.
@@ -142,6 +139,7 @@ Regras:
 | `limites,encadeamento` | G-28, G-30 | T14 | ✅ resolvida em 2026-12-27 (usuário): 1 dado por impacto recém-causado (limite 5); novos impactos não encadeiam; Canhões giratórios também disparam; catálogo/cartas 28/30 atualizados |
 | `identidade-adrien-van-obdam` | G-56, G-57 | T16, T33 | ✅ resolvida em 2026-12-27 (usuário): dois especialistas distintos com o mesmo nome (Comissário em P13 e Médico em P12); cartas 56 e 57 mantidas; pendência removida do catálogo (D-19) |
 | `controle-naval,resultados,saque,significado-ocupado` | G-13, G-19 | T20 | ✅ resolvida em 2026-12-27 (usuário): navio naval **substitui** o jogador no combate (valores do NPC), basta estar **presente na zona** (sem estado "ocupado") e o **jogador recebe o saque/prêmio normal**; catálogo (13/19) e cartas atualizados (D-25) |
+| Regra da carta 39 (`alvo`, `nação`, `gatilho`) | G-39 | T21 | ✅ resolvida em 2026-12-27 (usuário): alvo = jogador vencedor; nação = da embarcação derrotada; gatilho = derrota de navio naval NPC ou ataque mercante concluído (D-27) |
 | `bonus-por-venda-ou-carga` (e `negacao-duvidosa`) | G-55, G-56 | T33 | ☐ aberta |
 | `frequencia-repeticao,alcance-imunidade` | G-67, G-68 | T26 | ☐ aberta |
 | `cada-vez-multiplos-impactos` | G-69, G-70 | T15 | ✅ resolvida em 2026-12-27 (usuário): por acerto (1 dado por disparo que causa impacto); canhões + Puas; catálogo/cartas 69/70 atualizados |
@@ -179,6 +177,7 @@ Regras:
 | D-24 | 2026-12-27 | `DIARIO_DO_CAPITAO`: "navio naval mais próximo" = menor distância em zonas no grafo de adjacências (BFS) a partir da zona do jogador, desempate pelo menor `Npc.id()`; qualquer zona adjacente do mapa é destino válido (inclusive com jogador/porto); janelas `APOS_ATAQUE_MERCANTE`, `APOS_COMBATE_TRIPULACAO` (batalha de abordagem) e `AO_RECEBER_CARTA`; sem NPC naval a oferta não é criada; uso direto rejeitado (`JANELA_INVALIDA`) | Questões da carta §6 (41/45) e padrões de T17/T18 | T19; `EfeitoMovimentoNavalGloria` reutilizável por outras cartas de movimento de NPC |
 | D-25 | 2026-12-27 | `ESCOLTA`: o navio naval **substitui** o jogador no combate (o combate naval é resolvido com os valores do NPC naval; o jogador não sofre dano); basta o navio naval estar **presente na mesma zona** (não há estado "ocupado"); o **jogador recebe o saque/prêmio normal** do derrotado (prêmio de pirata NPC conforme o manual; espólio do capitão derrotado) | Resposta do usuário à pendência G0 `controle-naval,resultados,saque,significado-ocupado` em 2026-12-27 (o manual em `docs/` não descreve a carta) | T20; catálogo (13/19) e cartas atualizados |
 | D-26 | 2026-12-27 | `ESCOLTA`: oferta na fase pré-rodada do combate naval (`COMBATE_ESCOLTA_n`, antes de Neblina e das Armas de longo alcance), com opção da carta desabilitada e motivo via `DecisaoPendente.opcoesIndisponiveis`; contra jogador o NPC luta no lugar (atributos, dano, tripulação, liderança e mastros redirecionados; jogador não morre nem sofre dano); contra NPC pirata o combate é encerrado sem vencedor (`EVITAR`) sem rodadas; `finalizarEscoltasCombate` limpa o estado, remove o NPC derrotado e restaura os danos do sobrevivente; o jogador recebe prêmio/saque normal; a projeção pública do combate mostra o navio naval durante a escolta | D-25 e padrões das janelas de início de combate (T05/T10/T11); carta §2/§5 | T20; `EstadoCombateNaval.escoltas` e `ProjecaoCombatePublico` (corretiva) |
+| D-27 | 2026-12-27 | `VITIMA_DE_INFLUENCIA`: o gatilho é a derrota de um **navio naval NPC** ou a conclusão de um **ataque mercante** por outro jogador; a recompensa adicional vai para o **jogador vencedor** (quem derrotou o navio naval NPC/concluiu o ataque) e a **nação** é a da **embarcação derrotada**; +1 nível na trilha de recompensa, respeitando os limites | Questão de regra em aberto da carta §6 (39) — texto do catálogo resumido e manual em `docs/` sem a carta | T21; catálogo/carta com `confirmacao-resolvida` |
 
 ## Decisões em aberto
 
@@ -513,6 +512,12 @@ Regras:
   basta estar **presente na mesma zona** (sem estado "ocupado") e o **jogador
   recebe o saque/prêmio normal** (ver D-25). Catálogo (cartas 13 e 19), cartas e
   orquestração atualizados; pendência saiu do `confirmacao-pendente`.
+- **[G0 T21 — 2026-12-27] ✅ resolvida** regra da carta 39 (`alvo`, `nação`,
+  `gatilho`): pergunta enviada ao usuário — respostas: **alvo** = o jogador
+  vencedor (quem derrotou o navio naval NPC ou concluiu o ataque mercante),
+  **nação** = a da embarcação derrotada, **gatilho** = derrota de navio naval
+  NPC ou ataque mercante concluído (ver D-27). Catálogo (carta 39), carta e
+  orquestração atualizados.
 - **[G0 T26 — 2026-12-27]** `frequencia-repeticao,alcance-imunidade` em aberto:
   frequência do dado repetido em Rastrear e alcance da imunidade a
   Neblina/Escolta. Afeta T26.
@@ -547,9 +552,10 @@ Formato ao registrar:
   `maquinaCombateNaval.encerrarCombate`, `resolverAtaqueMercante`), trilha de
   recompensa (`adicionarRecompensa`), janelas de decisão GLORIA dos modelos
   T17–T20 (`abrirDecisaoTipada` + `ContinuacaoDecisao` selada). Sem
-  `confirmacao-pendente` no catálogo, mas a carta §6 pede esclarecer "navio
-  naval" e a nação associada à embarcação derrotada: **pergunta de regra em
-  aberto** (seção 10) — ver "Bloqueios e perguntas abertas".
+  `confirmacao-pendente` no catálogo; a regra da carta §6 já foi esclarecida
+  pelo usuário em 2026-12-27 (D-27: gatilho = derrota de navio naval NPC ou
+  ataque mercante concluído; **alvo** = o jogador vencedor; **nação** = a da
+  embarcação derrotada), com `confirmacao-resolvida` no catálogo (carta 39).
 - **Ler primeiro:** [README.md](./README.md) (Arquitetura transversal),
   [00-orquestracao.md](./00-orquestracao.md) (§T21 e §7 regras),
   [carta-gloria-39-vitima-de-influencia.md](./carta-gloria-39-vitima-de-influencia.md),
@@ -1400,3 +1406,23 @@ Entradas append-only, uma por subtarefa, no formato abaixo.
 - Pendências/riscos: nenhuma bloqueante; Onda 3 quase fechada (falta T21).
 - Próximo passo: T21 — `VITIMA_DE_INFLUENCIA` (Onda 3; verificar decisão de
   regra em aberto da carta §6 antes de delegar).
+
+### [2026-12-27] G0 T21 — regra da carta 39 (`alvo`, `nação`, `gatilho`)
+
+- Objetivo: esclarecer a regra de `VITIMA_DE_INFLUENCIA` (CARTA-GLORIA-39) antes
+  de delegar T21, já que a carta §6 apontava o texto resumido do catálogo.
+- Alterações (arquivos): `mermar-core/src/main/resources/mermar/catalogos/cartas.xml`
+  (`<meta nome="confirmacao-resolvida" valor="alvo=vencedor;nacao=embarcacao;gatilho=navio_naval_npc_e_ataque_mercante" />`
+  na CARTA-GLORIA-39), carta 39 (§Pendências e §6), `00-orquestracao.md` (nova
+  linha na tabela G0), `00-memoria.md` (G0, D-27, bloqueios, estado atual,
+  handoff).
+- Pergunta ao usuário (`ask_user`, 3 campos): quem recebe a recompensa, qual
+  nação concede e quais eventos disparam. Respostas: **vencedor** (quem derrotou
+  o navio naval/concluiu o ataque mercante), **embarcacao** (nação da
+  embarcação derrotada) e **naval_npc_e_mercante** (derrota de navio naval NPC
+  ou ataque mercante concluído).
+- Comandos/testes e resultado: `mvn -B -pl mermar-core test` → 902 testes,
+  0 falhas.
+- Decisões tomadas: D-27.
+- Pendências/riscos: nenhuma; T21 desbloqueada.
+- Próximo passo: delegar T21 — `VITIMA_DE_INFLUENCIA`.

@@ -11,7 +11,7 @@
 | Prioridade | **P1** |
 | Janelas de uso | `FORA_COMBATE` |
 | Cartas gêmeas (mesmo plano) | — |
-| Pendências de catálogo | `nenhuma registrada no catálogo` |
+| Pendências de catálogo | `nenhuma registrada no catálogo`; regra da carta §6 esclarecida em 2026-12-27: **alvo** = o jogador que venceu; **nação** = a da embarcação derrotada; **gatilho** = derrota de navio naval NPC ou ataque mercante concluído (ver D-27) |
 
 ## Texto da carta e lacuna atual
 - **Texto do catálogo:** Vítima de influência — após outro jogador derrotar navio naval ou concluir ataque mercante, atribuir ao alvo recompensa adicional associada à embarcação derrotada.
@@ -62,7 +62,7 @@
 | UI | Seleção de alvo | Lista, nação e resultado visíveis. |
 
 ## 6. Dependências, riscos e decisões de catálogo
-- Esclarecer 'navio naval' (NPC naval vs jogador) e como associar a recompensa à embarcação derrotada; o texto do catálogo está resumido.
+- ✅ Esclarecido em 2026-12-27 (usuário): "navio naval" = navio naval **NPC**; a recompensa vai para o **jogador vencedor** (quem derrotou o navio naval NPC ou concluiu o ataque mercante) e a **nação** é a da **embarcação derrotada**; o gatilho é a derrota de navio naval NPC ou o ataque mercante concluído (ver D-27).
 - Respeitar limites da trilha de recompensa e não disparar quando o próprio dono for o alvo/vencedor.
 
 ## 7. Checklist de conclusão
