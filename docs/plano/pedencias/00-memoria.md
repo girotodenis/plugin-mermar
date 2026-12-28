@@ -17,14 +17,10 @@ Regras:
 
 - **Etapa atual:** **Onda 4 em andamento** (T22 e T23 concluídas). **Próxima
   tarefa: T24 — `SUBORNO_NO_MAR`** ([CARTA-GLORIA-42](./carta-gloria-42-suborno-no-mar.md))
-  — Onda 4, P0; **bloqueada por G0** `participante-pagador,consequencias`
-  (pendência de catálogo da carta 42; pergunta ao usuário).
-- **Última atualização:** 2026-12-27 (T23 concluída no commit `T23: ...`; G0 T23
-  no commit `G0 T23: ...`).
-- **Progresso:** 23 de 51 tarefas concluídas (40 de 72 cartas: MODIFICACAO-13..16,
-  GLORIA-06, 12, 13, 16, 17, 18, 19, 20, 21, 27, 28, 30, 31, 32, 33, 34, 35, 36,
-  39, 41, 43, 45, 46, 47, 49, 57, 58, 59, 60, 61, 63, 64, 65, 66, 69, 70); 28
-  tarefas e 32 cartas restantes. Fundação F0 completa (F0.1–F0.5).
+  — Onda 4, P0; G0 `participante-pagador,consequencias` ✅ resolvida em
+  2026-12-27 (D-31).
+- **Última atualização:** 2026-12-27 (G0 T24 no commit `G0 T24: ...`; T23 no
+  commit `T23: ...`).
 - **Política de commits (observada nas entregas):** commit local por subtarefa
   concluída, com mensagem descritiva (`Tnn:`/`F0.n:`) e trailer
   `Co-authored-by: Copilot <223556219+Copilot@users.noreply.github.com>`.
@@ -145,6 +141,7 @@ Regras:
 | `controle-naval,resultados,saque,significado-ocupado` | G-13, G-19 | T20 | ✅ resolvida em 2026-12-27 (usuário): navio naval **substitui** o jogador no combate (valores do NPC), basta estar **presente na zona** (sem estado "ocupado") e o **jogador recebe o saque/prêmio normal**; catálogo (13/19) e cartas atualizados (D-25) |
 | Regra da carta 39 (`alvo`, `nação`, `gatilho`) | G-39 | T21 | ✅ resolvida em 2026-12-27 (usuário): alvo = jogador vencedor; nação = da embarcação derrotada; gatilho = derrota de navio naval NPC ou ataque mercante concluído (D-27) |
 | `recompensa,efeitos-ja-disparados` | G-43 | T23 | ✅ resolvida em 2026-12-27 (usuário): a fuga não gera recompensa; os efeitos já disparados são mantidos (descarta cartas compradas e encerra o ataque); o rastreador perde o encontro e o jogador permanece na zona (D-29) |
+| `participante-pagador,consequencias` | G-42 | T24 | ✅ resolvida em 2026-12-27 (usuário): o dono da carta paga os 5 ouros; a batalha é cancelada sem recompensa/glória extra (NPC permanece na zona, carta descartada); gatilho = qualquer NPC hostil (D-31) |
 | `bonus-por-venda-ou-carga` (e `negacao-duvidosa`) | G-55, G-56 | T33 | ☐ aberta |
 | `frequencia-repeticao,alcance-imunidade` | G-67, G-68 | T26 | ☐ aberta |
 | `cada-vez-multiplos-impactos` | G-69, G-70 | T15 | ✅ resolvida em 2026-12-27 (usuário): por acerto (1 dado por disparo que causa impacto); canhões + Puas; catálogo/cartas 69/70 atualizados |
@@ -186,6 +183,7 @@ Regras:
 | D-28 | 2026-12-27 | `EXPLORACAO_HABIL`: reação genérica a teste (`EfeitoReacaoTeste`); só reage a falha de `RASTREAR`; converte o primeiro dado em sucesso sem nova rolagem; apenas uma reação é oferecida por teste (primeira carta elegível na ordem da mão) e a recusa mantém a carta e a falha; `forcarSucessoUltimoTeste` preservado só em `ACABAR_COM_O_RUM` e `AMIZADE_CONVENIENTE` | Texto do catálogo (06/47) e fluxo de Rastrear existente | T22; hook reutilizado por T26 (Observador, que deve ser oferecido antes) e T23 |
 | D-29 | 2026-12-27 | `GRANDE_ESCAPADA`: a fuga **não gera recompensa**; no ataque mercante os **efeitos já disparados são mantidos** (descartam-se as cartas compradas e encerra-se o ataque); ao fugir de um Rastrear, o **rastreador perde o encontro** (a ação já gasta permanece gasta) e o jogador permanece na zona; vale também quando quem encontra é NPC hostil | Resposta do usuário à pendência G0 `recompensa,efeitos-ja-disparados` em 2026-12-27 (o manual em `docs/` não descreve a carta) | T23; catálogo (43) e carta atualizados |
 | D-30 | 2026-12-27 | `GRANDE_ESCAPADA`: fuga de Rastrear oferecida ao **jogador encontrado** (por jogador ou NPC hostil) na janela `GLORIA_FUGA_ENCONTRO_n`, evitando o combate e fazendo o rastreador perder o encontro sem recompensa; no ataque mercante, janela `MERCANTE_FUGA_GLORIA_n` antes da resolução descarta todas as cartas compradas e encerra o ataque mantendo os efeitos já disparados; uso direto rejeitado (`JANELA_INVALIDA`) | D-29 e padrões das janelas GLORIA de T17–T22 | T23; reutilizado por T24/T25 (evitar batalha contra NPC) |
+| D-31 | 2026-12-27 | `SUBORNO_NO_MAR`: o **dono da carta** paga os 5 ouros; a batalha contra o NPC é **cancelada sem recompensa/glória extra** (o NPC permanece na zona e a carta é descartada); o gatilho é **qualquer NPC hostil** (naval hostil ou pirata) que iniciaria combate no encontro por movimento, rastreio ou início de turno; ataque mercante não é NPC | Resposta do usuário à pendência G0 `participante-pagador,consequencias` em 2026-12-27 (o manual em `docs/` não descreve a carta) | T24; catálogo (42) e carta atualizados; base reutilizada por T25 (`ELE_FOI_POR_ALI`) |
 
 ## Decisões em aberto
 
@@ -532,10 +530,12 @@ Regras:
   recompensa**, os **efeitos já disparados são mantidos** (descarta as cartas
   compradas e encerra o ataque mercante) e o **rastreador perde o encontro**
   (ver D-29). Catálogo (carta 43), carta e orquestração atualizados.
-- **[G0 T24 — 2026-12-27]** `participante-pagador,consequencias` em aberto
+- **[G0 T24 — 2026-12-27] ✅ resolvida** `participante-pagador,consequencias`
   (pendência de catálogo da CARTA-GLORIA-42, não prevista na tabela G0
-  original): definir quem paga os 5 ouros e quais as consequências de evitar a
-  batalha contra o NPC. Afeta T24.
+  original): pergunta enviada ao usuário — respostas: **o dono da carta** paga
+  os 5 ouros; a batalha é **cancelada sem recompensa/glória extra** (o NPC
+  permanece na zona e a carta é descartada) e o gatilho é **qualquer NPC
+  hostil** (ver D-31). Catálogo (carta 42), carta e orquestração atualizados.
 - **[G0 T26 — 2026-12-27]** `frequencia-repeticao,alcance-imunidade` em aberto:
   frequência do dado repetido em Rastrear e alcance da imunidade a
   Neblina/Escolta. Afeta T26.
@@ -564,15 +564,16 @@ Formato ao registrar:
 ## Handoff para a próxima subtarefa
 
 - **Próxima tarefa: T24 — `SUBORNO_NO_MAR`** ([CARTA-GLORIA-42](./carta-gloria-42-suborno-no-mar.md)),
-  Onda 4, P0 — **⛔ bloqueada por G0** `participante-pagador,consequencias`
-  (pendência de catálogo da carta 42, fora da tabela G0 original; pergunta ao
-  usuário, ver "Bloqueios e perguntas abertas").
+  Onda 4, P0 — G0 `participante-pagador,consequencias` ✅ resolvida em 2026-12-27
+  (D-31: o dono da carta paga os 5 ouros; a batalha é cancelada sem
+  recompensa/glória extra, o NPC permanece na zona e a carta é descartada;
+  gatilho = qualquer NPC hostil que iniciaria combate).
 - **Dependências:** G1 inexistente (assumido atendido por F0, ver A-01); fluxo de
   encontro NPC (`Partida.iniciarEncontroNpc`, `EncontroNpcPendente`,
-  `estadoNpcs`), ganchos pré-combate e capacidades de fuga/evitação de T23
+  `estadoNpcs`), ganchos pré-combate e capacidades de evitação de T23
   (`EfeitoFugaEncontro`, janela `GLORIA_FUGA_ENCONTRO_n`), decisões tipadas
   GLORIA (`ContinuacaoDecisao` selada).
-- **Ler primeiro (após a resolução do G0):** [README.md](./README.md),
+- **Ler primeiro:** [README.md](./README.md),
   [00-orquestracao.md](./00-orquestracao.md) (§T24 e §7),
   [carta-gloria-42-suborno-no-mar.md](./carta-gloria-42-suborno-no-mar.md),
   `docs/relatorio-cartas-efeitos-nao-implementados.md` (só a linha/seção
@@ -583,9 +584,10 @@ Formato ao registrar:
   plugin: `PainelDecisaoGloria.java`, `MermarTelaController.java`,
   `RotulosMapa.java`, `AjudaContextual.java`, `TelaCombate.java`,
   `CartasJogadorPanel.java`.
-- **Escopo esperado (da carta):** antes de combater um NPC, pagar 5 ouros para
-  evitar a batalha; decisão tipada, debitar e evitar de fato o combate, consumir
-  a carta, registrar evento/projeção; recusa segue o fluxo normal; ataque
+- **Escopo esperado (da carta):** antes de combater um NPC hostil, pagar 5
+  ouros para evitar a batalha; decisão tipada, debitar e evitar de fato o
+  combate (NPC permanece na zona, sem recompensa/glória extra), consumir a
+  carta, registrar evento/projeção; recusa segue o fluxo normal; ataque
   mercante não é NPC.
 - **Validação:** `mvn -B -pl mermar-core test` e
   `mvn -B -pl plugin-mermar -am test`; critérios de aceite da seção 5 da carta 42.
@@ -1583,3 +1585,22 @@ Entradas append-only, uma por subtarefa, no formato abaixo.
   jogador encontrado; T24 bloqueada por G0 de catálogo.
 - Próximo passo: resolver G0 de T24 — `SUBORNO_NO_MAR`
   (`participante-pagador,consequencias`).
+
+### [2026-12-27] G0 T24 — `participante-pagador,consequencias`
+
+- Objetivo: resolver a pendência de catálogo da CARTA-GLORIA-42 (Suborno no mar),
+  que não constava da tabela G0 da orquestração, antes de delegar T24.
+- Alterações (arquivos): `mermar-core/src/main/resources/mermar/catalogos/cartas.xml`
+  (meta `confirmacao-pendente` da carta 42 virou
+  `confirmacao-resolvida="participante-pagador=dono_carta;consequencias=cancela_sem_extra;gatilho=qualquer_npc_hostil"`),
+  carta 42 (§Pendências, §1), `00-orquestracao.md` (nova linha na tabela G0),
+  `00-memoria.md` (G0, D-31, bloqueios, estado atual, handoff).
+- Pergunta ao usuário (`ask_user`, 3 campos): quem paga, quais as consequências e
+  quais NPCs disparam. Respostas: **dono_carta**, **cancela_sem_extra** (a
+  batalha é cancelada, o NPC permanece na zona, sem recompensa/glória extra, e a
+  carta é descartada) e **qualquer_npc_hostil**.
+- Comandos/testes e resultado: `mvn -B -pl mermar-core test` → 934 testes,
+  0 falhas.
+- Decisões tomadas: D-31.
+- Pendências/riscos: nenhuma; T24 desbloqueada.
+- Próximo passo: delegar T24 — `SUBORNO_NO_MAR`.

@@ -11,7 +11,7 @@
 | Prioridade | **P0** |
 | Janelas de uso | `FORA_COMBATE,COMBATE_NAVAL` |
 | Cartas gêmeas (mesmo plano) | — |
-| Pendências de catálogo | `participante-pagador,consequencias` |
+| Pendências de catálogo | ✅ `participante-pagador,consequencias` resolvidas em 2026-12-27: **o dono da carta** paga os 5 ouros; a batalha é **cancelada sem recompensa/glória extra** (o NPC permanece na zona e a carta é descartada); o gatilho é **qualquer NPC hostil** que iniciaria combate com o jogador (ver D-31) |
 
 ## Texto da carta e lacuna atual
 - **Texto do catálogo:** Suborno no mar — antes de combater um NPC, pagar 5 ouros para evitar a batalha.
@@ -23,7 +23,7 @@
 - Adicionar gancho pré-combate em `Partida` quando um NPC (naval/pirata) for encontrado/rastreado e o combate for iniciado: oferecer ao dono da carta a decisão 'Pagar 5 ouros para evitar a batalha' antes de `iniciarCombate`/`iniciarCombateNaval`.
 - Consumir de fato `batalhaEvitada`: ao confirmar e debitar 5 ouros, encerrar/interromper o encontro sem combate (NPC permanece na zona, jogador não entra em combate), registrar evento e consumir a carta; recusando, seguir o fluxo normal.
 - Remover o campo `batalhaEvitada` sem consumidor do resultado de `SubornoNoMar` ou transformá-lo em estado/decisão real; usar `abrirDecisaoTipada` + `ContinuacaoDecisao` e validar saldo em `ContextoEfeitoGloria`.
-- Limitar o gatilho a encontros com NPCs; ataque mercante entre jogador e mercador não é NPC.
+- Limitar o gatilho a encontros com NPCs hostis (naval hostil ou pirata), no encontro por movimento, rastreio ou início de turno; ataque mercante entre jogador e mercador não é NPC (D-31: o dono da carta paga os 5 ouros e a batalha é cancelada sem recompensa/glória extra, com o NPC permanecendo na zona).
 
 ## 2. Como o usuário percebe a mudança
 1. Quando um NPC hostil é encontrado (por movimento, início de turno ou rastreio), antes da tela de combate abre a decisão 'Suborno no mar: pagar 5 ouros para evitar a batalha?'.

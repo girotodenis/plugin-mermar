@@ -732,7 +732,7 @@
 			<texto>Suborno no mar — antes de combater um NPC, pagar 5 ouros para evitar a batalha.</texto>
 			<efeito-resolvido>false</efeito-resolvido>
 			<detalhes placeholder="false" efeito="SUBORNO_NO_MAR" efeito-confirmado="true" janelas="FORA_COMBATE,COMBATE_NAVAL">
-				<meta nome="confirmacao-pendente" valor="participante-pagador,consequencias" />
+				<meta nome="confirmacao-resolvida" valor="participante-pagador=dono_carta;consequencias=cancela_sem_extra;gatilho=qualquer_npc_hostil" />
 			</detalhes>
 		</item>
 		<item id="CARTA-GLORIA-43" data-placeholder="false" fonte="gloria.md (transcrição provisória; conferência e direitos pendentes)">
