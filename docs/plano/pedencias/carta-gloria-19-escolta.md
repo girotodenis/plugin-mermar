@@ -11,7 +11,7 @@
 | Prioridade | **P1** |
 | Janelas de uso | `FORA_COMBATE,COMBATE_NAVAL` |
 | Cartas gêmeas (mesmo plano) | [CARTA-GLORIA-13](./carta-gloria-13-escolta.md) |
-| Pendências de catálogo | `controle-naval,resultados,saque,significado-ocupado` |
+| Pendências de catálogo | ✅ `controle-naval,resultados,saque,significado-ocupado` resolvidas em 2026-12-27: o navio naval luta **no lugar do jogador** (combate resolvido com os valores do NPC), basta estar **presente na zona** (sem estado "ocupado") e o **jogador recebe o saque/prêmio normal** (ver D-25) |
 
 ## Texto da carta e lacuna atual
 - **Texto do catálogo:** Escolta — cópia de Escolta: usar navio naval para lutar ou evitar batalha.
@@ -21,7 +21,7 @@
 
 ## 1. Solução proposta
 - Integrar Escolta ao combate/encontro: ao iniciar combate naval contra jogador ou contra NPC pirata, oferecer a carta se houver NPC naval na zona, jogador sem recompensa e 5 ouros; pagar 5 e escolher o navio naval.
-- Implementar os dois resultados do texto: usar o navio naval como combatente aliado contra o outro jogador, ou evitar a batalha contra NPC pirata; definir pela pendência `controle-naval,resultados,saque,significado-ocupado` quem controla o navio, o que acontece com ele e como tratá-lo como 'ocupado'.
+- Implementar os dois resultados do texto: usar o navio naval como combatente aliado contra o outro jogador, ou evitar a batalha contra NPC pirata; conforme D-25, o combate é resolvido com os valores do navio naval no lugar do jogador, sem estado 'ocupado' e com o saque/prêmio indo para o jogador.
 - Registrar no estado do combate o aliado/efeito de evitação e limpar ao final; não mover o NPC antes do combate se a regra exigir presença na zona.
 - Usar `abrirDecisaoTipada`/`ContinuacaoDecisao` para seleção de navio/ação; validar custo/recompensa e registrar evento.
 
@@ -62,7 +62,7 @@
 | UI | Seleção de navio/ação | Opções e motivos visíveis em TelaCombate/diálogo. |
 
 ## 6. Dependências, riscos e decisões de catálogo
-- Pendências `controle-naval,resultados,saque,significado-ocupado`: confirmar no manual antes de implementar saque/controle do aliado.
+- ✅ `controle-naval,resultados,saque,significado-ocupado` resolvidas em 2026-12-27 (usuário): o navio naval **substitui** o jogador no combate (valores do NPC; o jogador não sofre dano), basta estar **presente na mesma zona** (não há estado "ocupado") e o **jogador recebe o saque/prêmio normal** do derrotado (ver D-25).
 - Pode interagir com NPCs hostis, guerra e eventos; garantir que o navio não seja duplicado.
 
 ## 7. Checklist de conclusão

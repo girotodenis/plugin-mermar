@@ -142,6 +142,7 @@ Regras:
 | `um-ou-todos-impactos-tripulacao` | G-17, G-18, G-21 | T12 | ✅ resolvida em 2026-12-27 (usuário): cancela **1** impacto de tripulação por uso; catálogo/cartas 17, 18 e 21 atualizados |
 | `limites,encadeamento` | G-28, G-30 | T14 | ✅ resolvida em 2026-12-27 (usuário): 1 dado por impacto recém-causado (limite 5); novos impactos não encadeiam; Canhões giratórios também disparam; catálogo/cartas 28/30 atualizados |
 | `identidade-adrien-van-obdam` | G-56, G-57 | T16, T33 | ✅ resolvida em 2026-12-27 (usuário): dois especialistas distintos com o mesmo nome (Comissário em P13 e Médico em P12); cartas 56 e 57 mantidas; pendência removida do catálogo (D-19) |
+| `controle-naval,resultados,saque,significado-ocupado` | G-13, G-19 | T20 | ✅ resolvida em 2026-12-27 (usuário): navio naval **substitui** o jogador no combate (valores do NPC), basta estar **presente na zona** (sem estado "ocupado") e o **jogador recebe o saque/prêmio normal**; catálogo (13/19) e cartas atualizados (D-25) |
 | `bonus-por-venda-ou-carga` (e `negacao-duvidosa`) | G-55, G-56 | T33 | ☐ aberta |
 | `frequencia-repeticao,alcance-imunidade` | G-67, G-68 | T26 | ☐ aberta |
 | `cada-vez-multiplos-impactos` | G-69, G-70 | T15 | ✅ resolvida em 2026-12-27 (usuário): por acerto (1 dado por disparo que causa impacto); canhões + Puas; catálogo/cartas 69/70 atualizados |
@@ -177,6 +178,7 @@ Regras:
 | D-22 | 2026-12-27 | `SALVE_O_QUE_PUDER`: distribui de **1 a 3** pontos (cada escolha repara 1 ponto e abre nova decisão encadeada; `CONCLUIR` encerra e consome a carta após ≥1 reparo; `NAO_USAR` mantém a carta); `TRIPULACAO` recupera 1 tripulante por ponto até o máximo do navio; oferta só em vitória (naval ou de tripulação) e em ataque mercante bem-sucedido, e ao receber a carta em compra/saque/recolha/draft/`adicionarCartaGloria`; com mão acima do limite a oferta é suprimida (prevalece o descarte obrigatório) e com outra decisão aberta a oferta não é criada; uso direto rejeitado (`JANELA_INVALIDA`); o diálogo de reparo não abre sobre `TelaCombate`/`TelaAtaqueMercante`, e sim ao voltar ao tabuleiro | Questões da carta §6 (46) e padrões das janelas GLORIA já existentes | T17; modelo replicável para as demais cartas GLORIA com janela "ao receber a carta" |
 | D-23 | 2026-12-27 | `INTERROGAR`: "comprar um rumor" = custo normal de **2 ouros** (`RegrasRumor.CUSTO_RUMOR`), sem teste de Influência; o rumor não conservado vai para o **descarte** (como já fazia a carta); rumor especial que não ocupa limite (`permiteOutroRumor`, ex.: Navio Fantasma) não abre escolha; oferta em pós-vitória de combate de tripulação, pós-vitória de ataque mercante e ao receber a carta, sempre via `EfeitoPosBatalha.Momento`; uso direto rejeitado (`JANELA_INVALIDA`) | Texto do catálogo (49), manual em `docs/` e comportamento anterior da carta | T18; `ContinuacaoGloriaInterrogar`/`ContinuacaoGloriaInterrogarEscolha` e `EfeitoCompraRumorGloria` reutilizáveis por outras cartas de rumor |
 | D-24 | 2026-12-27 | `DIARIO_DO_CAPITAO`: "navio naval mais próximo" = menor distância em zonas no grafo de adjacências (BFS) a partir da zona do jogador, desempate pelo menor `Npc.id()`; qualquer zona adjacente do mapa é destino válido (inclusive com jogador/porto); janelas `APOS_ATAQUE_MERCANTE`, `APOS_COMBATE_TRIPULACAO` (batalha de abordagem) e `AO_RECEBER_CARTA`; sem NPC naval a oferta não é criada; uso direto rejeitado (`JANELA_INVALIDA`) | Questões da carta §6 (41/45) e padrões de T17/T18 | T19; `EfeitoMovimentoNavalGloria` reutilizável por outras cartas de movimento de NPC |
+| D-25 | 2026-12-27 | `ESCOLTA`: o navio naval **substitui** o jogador no combate (o combate naval é resolvido com os valores do NPC naval; o jogador não sofre dano); basta o navio naval estar **presente na mesma zona** (não há estado "ocupado"); o **jogador recebe o saque/prêmio normal** do derrotado (prêmio de pirata NPC conforme o manual; espólio do capitão derrotado) | Resposta do usuário à pendência G0 `controle-naval,resultados,saque,significado-ocupado` em 2026-12-27 (o manual em `docs/` não descreve a carta) | T20; catálogo (13/19) e cartas atualizados |
 
 ## Decisões em aberto
 
@@ -505,6 +507,12 @@ Regras:
   especialistas distintos** com o mesmo nome; ambas as cartas permanecem (ver
   D-19). Catálogo (56/57), cartas e orquestração atualizados; pendência saiu do
   `confirmacao-pendente`.
+- **[G0 T20 — 2026-12-27] ✅ resolvida** `controle-naval,resultados,saque,significado-ocupado`:
+  pergunta enviada ao usuário (o manual não descreve a carta Escolta) —
+  respostas: o navio naval **substitui** o jogador no combate (valores do NPC),
+  basta estar **presente na mesma zona** (sem estado "ocupado") e o **jogador
+  recebe o saque/prêmio normal** (ver D-25). Catálogo (cartas 13 e 19), cartas e
+  orquestração atualizados; pendência saiu do `confirmacao-pendente`.
 - **[G0 T26 — 2026-12-27]** `frequencia-repeticao,alcance-imunidade` em aberto:
   frequência do dado repetido em Rastrear e alcance da imunidade a
   Neblina/Escolta. Afeta T26.
@@ -1334,3 +1342,24 @@ Entradas append-only, uma por subtarefa, no formato abaixo.
 - Pendências/riscos: nenhuma bloqueante; T20 bloqueada por G0 de catálogo.
 - Próximo passo: resolver G0 de T20 — `ESCOLTA`
   (`controle-naval,resultados,saque,significado-ocupado`).
+
+### [2026-12-27] G0 T20 — `controle-naval,resultados,saque,significado-ocupado`
+
+- Objetivo: resolver a pendência de catálogo das cartas CARTA-GLORIA-13/19
+  (Escolta), que não constava da tabela G0 da orquestração, antes de delegar T20.
+- Alterações (arquivos): `mermar-core/src/main/resources/mermar/catalogos/cartas.xml`
+  (meta `confirmacao-pendente` das cartas 13 e 19 virou
+  `confirmacao-resolvida="controle-naval=substitui;saque=jogador;significado-ocupado=presente"`),
+  cartas 13/19 (`Pendências de catálogo`, §1 e §6), `00-orquestracao.md` (nova
+  linha na tabela G0), `00-memoria.md` (G0, D-25, bloqueios, estado atual,
+  handoff).
+- Pergunta ao usuário (`ask_user`, 3 campos): como o navio naval luta por você;
+  o que é "ocupado"; e o saque/resultado. Respostas: **substitui** (combate
+  resolvido com os valores do navio naval no lugar do jogador, sem dano ao
+  jogador), **presente** (basta estar na mesma zona; sem estado "ocupado") e
+  **jogador** (o jogador recebe o saque/prêmio normal do derrotado).
+- Comandos/testes e resultado: `mvn -B -pl mermar-core test` → 889 testes,
+  0 falhas.
+- Decisões tomadas: D-25.
+- Pendências/riscos: nenhuma; T20 desbloqueada.
+- Próximo passo: delegar T20 — `ESCOLTA`.

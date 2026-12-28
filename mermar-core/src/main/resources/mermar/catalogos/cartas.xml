@@ -518,7 +518,7 @@
 			<texto>Escolta — pagar 5 ouros, não ter recompensa e usar navio naval presente para lutar por você contra jogador ou evitar batalha contra NPC pirata.</texto>
 			<efeito-resolvido>false</efeito-resolvido>
 			<detalhes placeholder="false" efeito="ESCOLTA" efeito-confirmado="true" janelas="FORA_COMBATE,COMBATE_NAVAL">
-				<meta nome="confirmacao-pendente" valor="controle-naval,resultados,saque,significado-ocupado" />
+				<meta nome="confirmacao-resolvida" valor="controle-naval=substitui;saque=jogador;significado-ocupado=presente" />
 			</detalhes>
 		</item>
 		<item id="CARTA-GLORIA-14" data-placeholder="false" fonte="gloria.md (transcrição provisória; conferência e direitos pendentes)">
@@ -563,7 +563,7 @@
 			<texto>Escolta — cópia de Escolta: usar navio naval para lutar ou evitar batalha.</texto>
 			<efeito-resolvido>false</efeito-resolvido>
 			<detalhes placeholder="false" efeito="ESCOLTA" efeito-confirmado="true" janelas="FORA_COMBATE,COMBATE_NAVAL">
-				<meta nome="confirmacao-pendente" valor="controle-naval,resultados,saque,significado-ocupado" />
+				<meta nome="confirmacao-resolvida" valor="controle-naval=substitui;saque=jogador;significado-ocupado=presente" />
 			</detalhes>
 		</item>
 		<item id="CARTA-GLORIA-20" data-placeholder="false" fonte="gloria.md (transcrição provisória; conferência e direitos pendentes)">
