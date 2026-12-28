@@ -11,7 +11,7 @@
 | Prioridade | **P0** |
 | Janelas de uso | `FORA_COMBATE,COMBATE_TRIPULACAO` |
 | Cartas gêmeas (mesmo plano) | [CARTA-GLORIA-40](./carta-gloria-40-navio-com-uma-historia.md) |
-| Pendências de catálogo | `momento-uso,porto-inicial,descarte-carta` |
+| Pendências de catálogo | ✅ `momento-uso,porto-inicial,descarte-carta` resolvidas em 2026-12-27: **decisão logo após a derrota** no combate de tripulação sem reivindicação do navio; o novo capitão começa **na mesma zona do combate**; a carta é **descartada** ao usar (ver D-39) |
 
 ## Texto da carta e lacuna atual
 - **Texto do catálogo:** Navio com uma história — ao perder combate de tripulação sem que o adversário reivindique o navio, permitir que o novo capitão inicie com essa embarcação, mantendo dano e recuperando tripulação.

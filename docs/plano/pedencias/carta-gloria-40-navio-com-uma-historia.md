@@ -11,7 +11,7 @@
 | Prioridade | **P0** |
 | Janelas de uso | `FORA_COMBATE,COMBATE_TRIPULACAO` |
 | Cartas gêmeas (mesmo plano) | [CARTA-GLORIA-37](./carta-gloria-37-navio-com-uma-historia.md) |
-| Pendências de catálogo | `momento-uso,porto-inicial,descarte-carta` |
+| Pendências de catálogo | ✅ `momento-uso,porto-inicial,descarte-carta` resolvidas em 2026-12-27: **decisão logo após a derrota** no combate de tripulação sem reivindicação do navio; o novo capitão começa **na mesma zona do combate**; a carta é **descartada** ao usar (ver D-39) |
 
 ## Texto da carta e lacuna atual
 - **Texto do catálogo:** Navio com uma história — cópia de Navio com uma história.

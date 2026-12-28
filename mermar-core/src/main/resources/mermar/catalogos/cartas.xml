@@ -694,7 +694,7 @@
 			<texto>Navio com uma história — ao perder combate de tripulação sem que o adversário reivindique o navio, permitir que o novo capitão inicie com essa embarcação, mantendo dano e recuperando tripulação.</texto>
 			<efeito-resolvido>false</efeito-resolvido>
 			<detalhes placeholder="false" efeito="NAVIO_COM_UMA_HISTORIA" efeito-confirmado="true" janelas="FORA_COMBATE,COMBATE_TRIPULACAO">
-				<meta nome="confirmacao-pendente" valor="momento-uso,porto-inicial,descarte-carta" />
+				<meta nome="confirmacao-resolvida" valor="momento-uso=decisao_pos_derrota;porto-inicial=zona_do_combate;descarte-carta=descarta" />
 			</detalhes>
 		</item>
 		<item id="CARTA-GLORIA-38" data-placeholder="false" fonte="gloria.md (transcrição provisória; conferência e direitos pendentes)">
@@ -717,7 +717,7 @@
 			<texto>Navio com uma história — cópia de Navio com uma história.</texto>
 			<efeito-resolvido>false</efeito-resolvido>
 			<detalhes placeholder="false" efeito="NAVIO_COM_UMA_HISTORIA" efeito-confirmado="true" janelas="FORA_COMBATE,COMBATE_TRIPULACAO">
-				<meta nome="confirmacao-pendente" valor="momento-uso,porto-inicial,descarte-carta" />
+				<meta nome="confirmacao-resolvida" valor="momento-uso=decisao_pos_derrota;porto-inicial=zona_do_combate;descarte-carta=descarta" />
 			</detalhes>
 		</item>
 		<item id="CARTA-GLORIA-41" data-placeholder="false" fonte="gloria.md (transcrição provisória; conferência e direitos pendentes)">
