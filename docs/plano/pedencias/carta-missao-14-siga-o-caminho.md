@@ -11,7 +11,7 @@
 | Prioridade | **P2** |
 | Janelas de uso | `—` |
 | Cartas gêmeas (mesmo plano) | — |
-| Pendências de catálogo | `quem-luta-sem-navio-espanhol,criacao-controle-batalha` |
+| Pendências de catálogo | ~~`quem-luta-sem-navio-espanhol,criacao-controle-batalha`~~ — ✅ resolvida em 2026-12-27 (D-52): **encontro NPC padrão** (fila de encontros, pirata controla o próprio navio); **sem navio espanhol em jogo nada mais acontece** (só os 10 ouros e a conclusão); **qualquer NPC naval espanhol ativo** é movido para a zona do pirata e ali permanece se sobreviver |
 
 ## Texto da carta e lacuna atual
 - **Texto do catálogo:** Siga o caminho — encontrar por Rastrear um jogador pirata escolhido e receber 10 ouros; o pirata enfrenta o navio naval espanhol se presente.
@@ -62,7 +62,10 @@
 | UI | Resultado do rastreio | Conclusão, ouro e aviso/batalha visíveis. |
 
 ## 6. Dependências, riscos e decisões de catálogo
-- Pendências `quem-luta-sem-navio-espanhol,criacao-controle-batalha`: confirmar controlador e resultado da batalha.
+- ~~Pendências `quem-luta-sem-navio-espanhol,criacao-controle-batalha`: confirmar controlador e resultado da batalha.~~ ✅ **G0 resolvida em 2026-12-27 (D-52)** (o `docs/missoes.md` §14 não fecha a regra; decisão do usuário):
+  - **Criação e controle da batalha:** **encontro NPC padrão** — o confronto entra na mesma fila de encontros usada quando um NPC rastreia um jogador (`EncontroNpc` → ofertas de reação das cartas de glória (Grande escapada / Suborno no mar / Ele foi por ali) → `iniciarEncontroNpc`), com o **pirata controlando o próprio navio**; o combate abre na sequência da ação de Rastrear que concluiu a missão.
+  - **Sem navio espanhol em jogo:** **nada mais acontece** — o jogador recebe os 10 ouros e a missão conclui; nenhum outro combate é inventado.
+  - **Alcance do navio espanhol:** **qualquer NPC naval espanhol ativo** (o primeiro na ordem dos NPCs) é **movido para a zona do pirata** para o confronto e, se sobreviver, **permanece nessa zona** (texto-fonte: "permanece na zona onde encontrou o pirata").
 - Pode criar combate NPC x jogador fora do turno; cuidar de ações/prioridade e evitar loop.
 
 ## 7. Checklist de conclusão

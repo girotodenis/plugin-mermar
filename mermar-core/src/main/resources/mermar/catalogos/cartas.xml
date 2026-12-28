@@ -1093,7 +1093,7 @@
 			<efeito-resolvido>false</efeito-resolvido>
 			<detalhes placeholder="false" local="P08" conclusao="RASTREAR_NO_MAR" recompensa-ouro="10" efeito="SIGA_O_CAMINHO" efeito-confirmado="true">
 				<meta nome="requisito" valor="sem-recompensa-espanhola" />
-				<meta nome="confirmacao-pendente" valor="quem-luta-sem-navio-espanhol,criacao-controle-batalha" />
+				<meta nome="confirmacao-resolvida" valor="criacao-controle-batalha=encontro_npc_padrao;quem-luta-sem-navio-espanhol=so_ouro;alcance-navio-espanhol=qualquer_em_jogo_move" />
 			</detalhes>
 		</item>
 		<item id="CARTA-MISSAO-15" data-placeholder="false" fonte="missoes.md (transcrição provisória; conferência e direitos pendentes)">

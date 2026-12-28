@@ -17,7 +17,8 @@ Regras:
 
 - **Etapa atual:** **Ondas 1–5 concluídas** (T28–T34 na Onda 5) e **Onda 6 em
   andamento** (T35 concluída). **Próxima tarefa: T36 — `SIGA_O_CAMINHO`**
-  (ver `00-orquestracao.md` §Onda 6). **Atenção:** o worktree contém mudanças do
+  (ver `00-orquestracao.md` §Onda 6) — **G0 já resolvida (D-52)**, pronta para
+  delegar. **Atenção:** o worktree contém mudanças do
   usuário em paralelo (refatoração de rede/zrok) que deixam
   `MermarEstadoJogoTest` com 2 erros; não são do plano e não devem ser tocadas
   pelos executores.
@@ -26,8 +27,8 @@ Regras:
   nulo"; verde 6/6 no HEAD sem o WIP). O usuário decidiu em 2026-12-27 **seguir
   para a Onda 6** e fechar a Onda 5 com essa ressalva, rodando o `mvn -B test`
   da raiz quando o WIP deixar de quebrar a suíte.
-- **Última atualização:** 2026-12-27 (T35 concluída no commit `T35: ...`; G0 T35
-  no commit `dcaac167`).
+- **Última atualização:** 2026-12-27 (T35 concluída no commit `8123bf98`; G0 T36
+  no commit `G0 T36: ...`).
 - **Progresso:** 35 de 51 tarefas concluídas (56 de 72 cartas; inclui
   MISSAO-01; MODIFICACAO-13..16,
   GLORIA-02, 04, 05, 06, 09, 11, 12, 13, 15, 16, 17, 18, 19, 20, 21, 27, 28, 30,
@@ -120,7 +121,7 @@ Regras:
 | Ordem | Efeito | Cartas | Prio | Depende de | Estado | Evidência / Pendência |
 |---:|---|---|---:|---|---|---|
 | T35 | `CACADO` | M-01 | P2 | T25 (hook NPC/colocação/encontro) | ✅ concluída | commit desta entrega (`T35: ...`); G0 D-50; NPC dedicado `CACADO-PIRATA` (escuna 2/2/2/2) no início do próximo turno, prioridade de caça para qualquer NPC pirata, limpeza ao encerrar; `MissaoEfeitosTest` |
-| T36 | `SIGA_O_CAMINHO` | M-14 | P2 | T22/T24, combate/NPC | ☐ pendente | G0: confirmação da carta; aguarda T22/T24 |
+| T36 | `SIGA_O_CAMINHO` | M-14 | P2 | T22/T24, combate/NPC | ☐ pendente | ✅ G0 resolvida (D-52); dependências T22/T24 concluídas — pronta para delegar |
 | T37 | `REUNIR_PODER` | M-10 | P2 | combate naval/participante | ☐ pendente | G0: confirmação da carta |
 | T38 | `CARTA_HOLANDESA_DE_CORSO` | M-03 | P2 | T25/T35 (hook NPC) | ☐ pendente | G0: confirmação da carta; cria hook comum de corso |
 | T39 | `CARTA_FRANCESA_DE_CORSO` | M-07 | P2 | T38 (hook comum) | ☐ pendente | G0: confirmação da carta; aguarda T38 |
@@ -165,7 +166,8 @@ Regras:
 | `limiar,impossibilidade-pagamento` | G-05, G-09 | T34 | ✅ resolvida em 2026-12-27 (usuário): limiar de 12 ouros conta só o **ouro base** da venda/saque; sem ouro para pagar o **capitão morre** (D-48) |
 | `pagamento-12-ouros,empate-sem-vencedor` | M-17 | T43 | ☐ aberta |
 | `npc-criado,se-ja-em-jogo,momento-colocacao` | M-01 | T35 | ✅ resolvida em 2026-12-27 (usuário): NPC pirata **dedicado** da missão (`CACADO-PIRATA`, escuna, perícias 2/2/2/2); **não cria** outro se já houver pirata na zona; colocado no **início do próximo turno**; prioridade de caça vale para **qualquer NPC pirata** (D-50) |
-| `confirmacao-pendente` de MISSÃO | M-03..25 | T36–T51 | ☐ aberta (fechar dentro de cada subtarefa ou registrar bloqueio) |
+| `quem-luta-sem-navio-espanhol,criacao-controle-batalha` | M-14 | T36 | ✅ resolvida em 2026-12-27 (usuário): **encontro NPC padrão** (pirata controla o próprio navio; combate aberto na sequência do Rastrear); **sem navio espanhol em jogo nada mais acontece** (só os 10 ouros e a conclusão); **qualquer NPC naval espanhol ativo** é movido para a zona do pirata e ali permanece se sobreviver (D-52) |
+| `confirmacao-pendente` de MISSÃO | M-03..25 | T37–T51 | ☐ aberta (fechar dentro de cada subtarefa ou registrar bloqueio) |
 
 ## Decisões tomadas
 
@@ -222,6 +224,7 @@ Regras:
 | D-49 | 2026-12-27 | `MOTIM`: o ouro base da venda é o preço base do porto (com ajustes de zona Havana/Nassau), excluindo bônus de rumor/missão/Comissário/açúcar/Donaldo/Contrabando e a substituição de preço do `O_PERITO`; no ataque mercante é o `ouroSaque`, excluindo bônus de missão e de zona; quando Contrabando e Motim estão na mão, Contrabando é oferecido primeiro e Motim é reoferecido depois (a continuação do Contrabando passou a carregar `ouroBaseVenda`) | D-48 e ordem de ofertas das cartas de venda (T32) | T34 |
 | D-50 | 2026-12-27 | `CACADO`: (1) **NPC criado** = NPC pirata **dedicado da missão** (id próprio, ex. `CACADO-PIRATA`), **escuna**, perícias `2/2/2/2` (mesmo perfil do `ALERTA-PIRATA`), sem reutilizar os NPCs do catálogo de eventos (N04–N09); (2) **se já existe NPC pirata** na zona marítima do jogador, **não cria** outro — mantém o existente e aplica apenas a prioridade de caça; (3) **momento da colocação** = **início do próximo turno** do jogador após a reivindicação (na zona marítima atual dele); (4) a **prioridade de caça** (jogador no topo) vale para **qualquer NPC pirata ativo** enquanto a missão estiver ativa, não só para o NPC criado | Resposta do usuário à pendência G0 `npc-criado,se-ja-em-jogo,momento-colocacao` em 2026-12-27 e texto-fonte `docs/missoes.md` §1 (o manual em `docs/` não descreve a carta) | T35; catálogo (carta 01) e carta atualizados; base reutilizável por outras missões que criam NPC |
 | D-51 | 2026-12-27 | `CACADO`: implementação — a estratégia usa os novos hooks de ciclo de vida da missão (`EfeitoMissao.aoReivindicar`/`aoIniciarTurno`/`aoEncerrarMissao`/`camposReivindicacaoMissao`) e o estado `EfeitosPersistentes.NpcMissao` (agendado → colocado/ignorado → removido), espelhado em `ContextoEfeitoMissao.NpcMissao`; a prioridade de caça é um **critério preposto** ao vetor de `Partida.prioridadeAlvo` para NPCs `PIRATA` (`EfeitoMissao.prioridadeEncontroPirata`); enquanto positiva, `PirataNpc.elegivel` libera o dono da missão como alvo mesmo marcado como pirata (Caçado exige recompensa); NPC e estado são removidos em conclusão, falha, descarte, troca de missão e morte do capitão; o evento público de entrada do NPC de missão usa o nome do capitão (sem id técnico) | D-50 e §7 (estratégia sem estado, hooks no contrato, sem `if` de carta em `Partida`) | T35; hooks reutilizáveis por outras missões que criam NPC/prioridade |
+| D-52 | 2026-12-27 | `SIGA_O_CAMINHO`: (1) a batalha entre o pirata encontrado e o navio espanhol é criada como **encontro NPC padrão** (mesma fila `EncontroNpc`/`processarProximosEncontrosNpc` usada quando um NPC rastreia um jogador, com as ofertas de reação das cartas de glória) e o **pirata controla o próprio navio**; (2) **sem navio naval espanhol em jogo nada mais acontece** — só os 10 ouros e a conclusão da missão; (3) **qualquer NPC naval espanhol ativo** (o primeiro na ordem dos NPCs) é **movido para a zona do pirata** para o confronto e, se sobreviver, **permanece nessa zona** | Resposta do usuário à pendência G0 `quem-luta-sem-navio-espanhol,criacao-controle-batalha` em 2026-12-27 e texto-fonte `docs/missoes.md` §14 (que explicitamente não fecha a regra) | T36; catálogo (carta 14) e carta atualizados |
 
 ## Decisões em aberto
 
@@ -229,7 +232,7 @@ Regras:
 |---|---|---|---|
 | A-01 | `G1` é citado por quase todas as tarefas em "Depende de", mas não está definido na orquestração (só G0 e F0 existem). Presumido atendido por F0; confirmar com o usuário se representa outro portão | antes de concluir o planejamento da Onda 2 | aberta |
 | A-02 | Pendências G0 **abertas**: apenas `pagamento-12-ouros,empate-sem-vencedor` (M-17, T43). Todas as demais (`um-ou-todos-impactos-tripulacao`, `limites,encadeamento`, `cada-vez-multiplos-impactos`, `identidade-adrien-van-obdam`, `controle-naval,resultados,saque,significado-ocupado`, regra da carta 39, `recompensa,efeitos-ja-disparados`, `participante-pagador,consequencias`, `bens-navio-perdido`, `momento-uso,porto-inicial,descarte-carta`, `sem-ouro,atividades-pendentes`, `momento-perda,venda-na-falha`, `bonus-por-venda-ou-carga`, `frequencia-repeticao,alcance-imunidade`, `limiar,impossibilidade-pagamento`, `npc-criado,se-ja-em-jogo,momento-colocacao`) foram resolvidas com o usuário em 2026-12-27 (D-12, D-15, D-17, D-19, D-25, D-27, D-29, D-31, D-37, D-39, D-41, D-44, D-46, D-34, D-48, D-50) | antes de delegar a tarefa bloqueada correspondente | aberta (só a de T43) |
-| A-03 | Pendências `confirmacao-pendente` das cartas de MISSÃO (M-01 já resolvida em 2026-12-27 — D-50) | dentro de cada subtarefa T35–T51 | abertas (M-01 fechada) |
+| A-03 | Pendências `confirmacao-pendente` das cartas de MISSÃO (M-01 e M-14 já resolvidas em 2026-12-27 — D-50, D-52) | dentro de cada subtarefa T35–T51 | abertas (M-01 e M-14 fechadas) |
 
 ## Descobertas
 
@@ -646,8 +649,16 @@ Regras:
   e testes direcionados do plugin verdes (94). O usuário decidiu **seguir para a
   Onda 6** e rodar o `mvn -B test` da raiz quando o WIP deixar de quebrar a
   suíte — repetir o portão nesse momento.
+- **[G0 T36 — 2026-12-27] ✅ resolvida**
+  `quem-luta-sem-navio-espanhol,criacao-controle-batalha` (pendência da
+  CARTA-MISSAO-14): pergunta enviada ao usuário — respostas:
+  **encontro_npc_padrao** (fila de encontros NPC; o pirata controla o próprio
+  navio), **so_ouro** (sem navio espanhol em jogo nada mais acontece) e
+  **qualquer_em_jogo_move** (qualquer NPC naval espanhol ativo é movido para a
+  zona do pirata e ali permanece se sobreviver) (ver D-52). Catálogo (carta
+  14), carta e orquestração atualizados.
 - **[G0 MISSÃO — 2026-12-27]** pendências `confirmacao-pendente` das cartas
-  03..25: fechar dentro de cada subtarefa T36–T51 (ou registrar bloqueio
+  03..25: fechar dentro de cada subtarefa T37–T51 (ou registrar bloqueio
   específico).
 - **[OBSERVAÇÃO T05 — 2026-12-27] (não bloqueia)** A carta §6 das cartas 12/36
   pede confirmar se armas especiais/Puas contam como "armas de longo alcance".
@@ -669,9 +680,13 @@ Formato ao registrar:
   [carta-missao-14-siga-o-caminho.md](./carta-missao-14-siga-o-caminho.md)).
   - **Dependências:** T22 (rastreio) e T24 (suborno/negociação com NPC) —
     concluídas.
-  - **G0:** a carta tem `confirmacao-pendente` no catálogo
-    (`aplicacao-rastrear-por-recompensa`) — perguntar ao usuário (`ask_user`)
-    **antes** de delegar, como nas tarefas anteriores da Onda 6.
+  - **G0 já resolvida — D-52 (obrigatória):** a batalha pirata × navio espanhol
+    é um **encontro NPC padrão** (fila `EncontroNpc` → ofertas de reação das
+    cartas de glória → `iniciarEncontroNpc`), com o **pirata controlando o
+    próprio navio**, aberto na sequência do Rastrear que concluiu a missão;
+    **sem navio espanhol em jogo nada mais acontece** (só os 10 ouros e a
+    conclusão); **qualquer NPC naval espanhol ativo** (o primeiro na ordem dos
+    NPCs) é **movido para a zona do pirata** e ali permanece se sobreviver.
   - Hooks de NPC/missão disponíveis desde T35: `EfeitoMissao.aoReivindicar`,
     `aoIniciarTurno`, `aoEncerrarMissao`, `camposReivindicacaoMissao`,
     `prioridadeEncontroPirata` (já consumido por `Partida.prioridadeAlvo`),
@@ -2311,3 +2326,27 @@ Entradas append-only, uma por subtarefa, no formato abaixo.
   de estado em `dominio.efeito`); aceito como decisão de projeto.
 - Próximo passo: T36 — `SIGA_O_CAMINHO` (resolver a G0 da carta antes de
   delegar).
+
+### [2026-12-27] G0 T36 — `quem-luta-sem-navio-espanhol,criacao-controle-batalha`
+
+- Objetivo: resolver a pendência de catálogo da CARTA-MISSAO-14 (Siga o caminho)
+  antes de delegar T36.
+- Alterações (arquivos):
+  `mermar-core/src/main/resources/mermar/catalogos/cartas.xml` (meta
+  `confirmacao-pendente` da carta 14 virou
+  `confirmacao-resolvida="criacao-controle-batalha=encontro_npc_padrao;quem-luta-sem-navio-espanhol=so_ouro;alcance-navio-espanhol=qualquer_em_jogo_move"`),
+  [carta-missao-14-siga-o-caminho.md](./carta-missao-14-siga-o-caminho.md)
+  (§Pendências e §6), `00-orquestracao.md` (nova linha na tabela G0; linha
+  "Demais MISSÃO" passou a citar T37–T51), `00-memoria.md` (G0, D-52, A-03,
+  bloqueios, estado atual, handoff), `CatalogoSessao04Test` (21 missões com
+  pendência individual).
+- Pergunta ao usuário (`ask_user`, 3 campos): como a batalha é criada/controlada,
+  quem luta sem navio espanhol e qual navio espanhol é convocado. Respostas:
+  **encontro_npc_padrao**, **so_ouro** e **qualquer_em_jogo_move** (ver D-52).
+- Texto-fonte `docs/missoes.md` §14 usado como referência (ele próprio declara
+  que a tradução não fecha a regra).
+- Comandos/testes e resultado: `mvn -B -pl mermar-core test` (verificado no
+  commit desta entrada).
+- Decisões tomadas: D-52.
+- Pendências/riscos: nenhuma; T36 desbloqueada.
+- Próximo passo: delegar T36 — `SIGA_O_CAMINHO`.
