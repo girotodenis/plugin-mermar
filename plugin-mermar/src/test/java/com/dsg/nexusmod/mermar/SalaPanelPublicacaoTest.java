@@ -75,16 +75,11 @@ class SalaPanelPublicacaoTest {
 	}
 
 	@Test
-	void criarSalaComSenhaPublicarCopiarColarEPararPelaInterface() throws Exception {
+	void hospedarEmRedeLocalSemPluginZrokInformaComoPublicar() throws Exception {
 		int porta = portaDisponivel();
 		ConfiguracaoRede configuracao = new ConfiguracaoRede(porta, 2, 2, false, 2000, 10_000, 30_000);
-		ConfiguracaoPublicacao publicacao = new ConfiguracaoPublicacao(true, "", 2000, "");
-		ProcessoFalso processo = new ProcessoFalso(new EntradaBloqueante(
-				"{\"level\":\"INFO\",\"msg\":\"access your zrok share at the following endpoints: "
-						+ "\\n https://sala-ui.shares.zrok.io\"}\n"));
-		TunelPublico tunel = new TunelPublico(argumentos -> processo, cfg -> Path.of("/fake/zrok2"),
-				portaJogo -> new GatewayFalso(18094), zrokHabilitado());
-		ProvedorRedeTcp provedor = provedor(publicacao, tunel);
+		ProvedorRedeTcp provedor = provedor(new ConfiguracaoPublicacao(false, "", 2000, ""),
+				new TunelPublico());
 		SessaoRede sessao = new SessaoRede(provedor, configuracao, new BarramentoRede(Runnable::run),
 				CatalogoXml.carregar(), limite -> 0);
 		SalaPanel panel = new SalaPanel(controladorSala(sessao));
@@ -99,30 +94,9 @@ class SalaPanelPublicacaoTest {
 			campo(criar, "Senha da sala (opcional)").setText("segredo");
 			botao(panel, "Criar sala e aguardar").doClick();
 			aguardar(() -> sessao.anfitriao() && panel.publicacaoVisivel()
-					&& botaoOuNulo(panel, "Publicar para internet") != null
-					&& botao(panel, "Publicar para internet").isEnabled(), 5000);
-
+					&& botaoOuNulo(panel, "Instalar plugin-zrok") != null
+					&& !botao(panel, "Instalar plugin-zrok").isEnabled(), 5000);
 			assertTrue(panel.enderecoPublicoExibido().isEmpty());
-			botao(panel, "Publicar para internet").doClick();
-			aguardar(() -> "https://sala-ui.shares.zrok.io".equals(panel.enderecoPublicoExibido())
-					&& botaoOuNulo(panel, "Parar publicação") != null, 3000);
-			assertEquals("Parar publicação", botao(panel, "Parar publicação").getText());
-
-			String convite = panel.textoConviteAtual();
-			assertNotNull(convite);
-			assertTrue(convite.contains("https://sala-ui.shares.zrok.io"));
-			assertTrue(convite.contains("Senha: segredo"));
-
-			assertTrue(panel.aplicarConvite(convite));
-			assertEquals("https://sala-ui.shares.zrok.io", panel.campoHostEntrar());
-			assertEquals("443", panel.campoPortaEntrar());
-			assertEquals("segredo", panel.campoSenhaEntrar());
-
-			botao(panel, "Parar publicação").doClick();
-			aguardar(() -> panel.enderecoPublicoExibido().isEmpty()
-					&& "Publicar para internet".equals(botao(panel, "Publicar para internet").getText()), 3000);
-			aguardar(processo::foiDestruido, 2000);
-
 			botao(panel, "Sair da sala").doClick();
 			aguardar(() -> !panel.publicacaoVisivel(), 3000);
 		} finally {
@@ -152,7 +126,7 @@ class SalaPanelPublicacaoTest {
 	}
 
 	@Test
-	void publicacaoOcultaQuandoConfiguracaoDesabilitada() throws Exception {
+	void publicacaoMostraInstalacaoQuandoPluginZrokNaoDisponivel() throws Exception {
 		int porta = portaDisponivel();
 		ConfiguracaoRede configuracao = new ConfiguracaoRede(porta, 2, 2, false, 2000, 10_000, 30_000);
 		ConfiguracaoPublicacao desabilitada = new ConfiguracaoPublicacao(false, "", 1000, "");
@@ -163,7 +137,9 @@ class SalaPanelPublicacaoTest {
 			sessao.hospedar("Sala Teste", "Ana", porta);
 			SalaPanel panel = new SalaPanel(controladorSala(sessao));
 			panel.iniciar();
-			assertFalse(panel.publicacaoVisivel());
+			assertTrue(panel.publicacaoVisivel());
+			JButton instalar = botao(panel, "Instalar plugin-zrok");
+			assertFalse(instalar.isEnabled());
 			panel.parar();
 		} finally {
 			sessao.close();

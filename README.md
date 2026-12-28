@@ -31,10 +31,11 @@ NexusMod, sem engine externa) e a comunicação usa exclusivamente
   O JAR `mermar-core` não declara dependências de runtime além do JDK.
 - Para partidas em rede local: todos os jogadores na mesma rede e a porta TCP
   do anfitrião liberada no firewall (padrão `45213`).
-- Para partidas pela internet: o anfitrião usa **Publicar para internet** na
-  tela **Sala em rede** (binário `zrok2` Linux x86_64 embutido; em outras
-  plataformas, um `zrok2` no `PATH` ou configurado em
-  `mermar.rede.zrok.binario`). O anfitrião habilita o zrok uma única vez com o
+- Para partidas pela internet: instale o plugin opcional
+  [`plugin-zrok`](https://girotodenis.github.io/plugin-zrok/) e use
+  **Publicar para internet** na tela **Sala em rede**. Sem o plugin-zrok, o
+  Mermar continua funcionando normalmente em rede local e informa que o plugin
+  é necessário para a publicação pública. O anfitrião habilita o zrok uma única vez com o
   token gratuito da conta zrok.io (`~/.zrok2/environment.json`); os convidados
   não precisam do `zrok2` nem de conta — recebem uma URL pública HTTPS/WSS e
   podem usar qualquer SO suportado pelo NexusMod. A senha de sala é opcional.

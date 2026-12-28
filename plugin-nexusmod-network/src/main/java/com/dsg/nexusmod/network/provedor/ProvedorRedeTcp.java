@@ -57,9 +57,6 @@ public final class ProvedorRedeTcp implements ProvedorRede {
 	@Override
 	public Set<CapacidadeRede> capacidades() {
 		EnumSet<CapacidadeRede> capacidades = EnumSet.of(CapacidadeRede.SALA_LOCAL);
-		if (config.publicacao().habilitada()) {
-			capacidades.add(CapacidadeRede.PUBLICACAO_INTERNET);
-		}
 		return Set.copyOf(capacidades);
 	}
 

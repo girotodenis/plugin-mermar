@@ -82,6 +82,10 @@ final class SalaPanel extends JPanel implements Notificavel {
 	private final JButton colarConviteButton = new JButton("Colar convite");
 	private final JTextField enderecoPublicoField = new JTextField();
 	private final JPanel publicacaoPanel = new JPanel();
+	private final JLabel avisoPublicacao = new JLabel(
+			"<html><small>Aviso: o endereço público fica acessível na internet (tráfego cifrado HTTPS/WSS "
+					+ "pelo zrok). Mantenha o app e a publicação ativos; qualquer pessoa com o endereço "
+					+ "(e a senha) pode tentar entrar.</small></html>");
 	private final JButton prontoButton = new JButton("Estou pronto");
 	private final JButton iniciarButton = new JButton("Iniciar partida");
 	private final JButton reconectarButton = new JButton("Reconectar");
@@ -201,10 +205,6 @@ final class SalaPanel extends JPanel implements Notificavel {
 		copiarConviteButton.setAlignmentX(Component.LEFT_ALIGNMENT);
 		publicacaoPanel.add(copiarConviteButton);
 		publicacaoPanel.add(Box.createVerticalStrut(4));
-		JLabel avisoPublicacao = new JLabel(
-				"<html><small>Aviso: o endereço público fica acessível na internet (tráfego cifrado HTTPS/WSS "
-						+ "pelo zrok). Mantenha o app e a publicação ativos; qualquer pessoa com o endereço "
-						+ "(e a senha) pode tentar entrar.</small></html>");
 		avisoPublicacao.setAlignmentX(Component.LEFT_ALIGNMENT);
 		publicacaoPanel.add(avisoPublicacao);
 		publicacaoPanel.setVisible(false);
@@ -668,15 +668,26 @@ final class SalaPanel extends JPanel implements Notificavel {
 
 	private void atualizarPublicacaoUi() {
 		ControladorSala.ConexaoApresentacao conexao = controlador.conexao();
-		boolean podePublicar = controlador.anfitriao() && conexao.servidorAtivo()
-				&& conexao.publicacaoHabilitada();
-		publicacaoPanel.setVisible(podePublicar);
-		if (!podePublicar) {
+		boolean anfitriaoAtivo = controlador.anfitriao() && conexao.servidorAtivo();
+		publicacaoPanel.setVisible(anfitriaoAtivo);
+		if (!anfitriaoAtivo) {
 			enderecoPublicoField.setText("");
 			publicarButton.setText("Publicar para internet");
 			copiarConviteButton.setEnabled(false);
 			return;
 		}
+		if (!conexao.publicacaoHabilitada()) {
+			enderecoPublicoField.setText("");
+			publicarButton.setText("Instalar plugin-zrok");
+			publicarButton.setEnabled(false);
+			copiarConviteButton.setEnabled(false);
+			avisoPublicacao.setText("Para publicar para internet, instale o plugin-zrok.");
+			return;
+		}
+		avisoPublicacao.setText(
+				"<html><small>Aviso: o endereço público fica acessível na internet (tráfego cifrado HTTPS/WSS "
+						+ "pelo zrok). Mantenha o app e a publicação ativos; qualquer pessoa com o endereço "
+						+ "(e a senha) pode tentar entrar.</small></html>");
 		String endereco = conexao.enderecoPublico();
 		enderecoPublicoField.setText(endereco == null ? "" : endereco);
 		copiarConviteButton.setEnabled(endereco != null && !operacaoEmAndamento);
@@ -918,7 +929,11 @@ final class SalaPanel extends JPanel implements Notificavel {
 	}
 
 	private void limparSala() {
-		controlador.pararPublicacao();
+		try {
+			controlador.pararPublicacao();
+		} catch (Exception e) {
+			mostrarErro("Falha ao parar publicação: " + detalheErro(e));
+		}
 		senhaSalaAtual = null;
 		ultimaSala = null;
 		partidaIniciada = false;

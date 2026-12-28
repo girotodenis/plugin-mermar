@@ -122,6 +122,9 @@ final class MermarEstadoJogo {
 
 	private void definirServicos(PluginServices services) {
 		this.services = services;
+		if (services != null) {
+			controladorSala.definirPublicadorZrok(new PublicadorZrokRpc(services.events()));
+		}
 	}
 
 	long iniciadoEmEpochMs() {

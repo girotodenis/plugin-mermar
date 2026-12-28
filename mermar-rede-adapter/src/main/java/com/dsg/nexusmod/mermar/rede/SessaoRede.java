@@ -292,6 +292,11 @@ public final class SessaoRede implements AutoCloseable {
 		return servidorAtual == null ? null : servidorAtual.enderecoPublico();
 	}
 
+	public Integer portaServidorLocal() {
+		ServidorPartida servidorAtual = servidor;
+		return servidorAtual == null ? null : servidorAtual.portaLocal();
+	}
+
 	public EstadoPublicacao estadoPublicacao() {
 		ServidorPartida servidorAtual = servidor;
 		if (servidorAtual == null) {

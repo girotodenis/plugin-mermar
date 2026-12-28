@@ -135,6 +135,10 @@
 										<exclude>META-INF/extensions.idx</exclude>
 										<exclude>com/dsg/nexusmod/network/provedor/PluginRede*.class</exclude>
 										<exclude>com/dsg/nexusmod/network/provedor/RedeExtension*.class</exclude>
+										<exclude>com/dsg/nexusmod/network/provedor/BinarioZrok*.class</exclude>
+										<exclude>com/dsg/nexusmod/network/provedor/ConfiguracaoPublicacao*.class</exclude>
+										<exclude>com/dsg/nexusmod/network/provedor/TunelPublico*.class</exclude>
+										<exclude>nexusmod-network/zrok/**</exclude>
 									</excludes>
 								</filter>
 							</filters>
