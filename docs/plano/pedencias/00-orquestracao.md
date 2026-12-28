@@ -43,7 +43,8 @@ Resolver e registrar no arquivo da carta/catálogo **antes** de iniciar a tarefa
 | `cada-vez-multiplos-impactos` | `CARTA-GLORIA-69,70` | T15 | Definir se a repetição de localização é por acerto, por impacto ou por batalha e se inclui Puas. ✅ Resolvida em 2026-12-27 (usuário): por acerto (1 dado por disparo que causa impacto); escopo canhões + Puas. |
 | `limiar,impossibilidade-pagamento` | `CARTA-GLORIA-05,09` | T34 | Confirmar limiar de 12 ouros e consequência de não conseguir pagar 5. ✅ Resolvida em 2026-12-27 (usuário): o limiar conta **somente o ouro base** da venda/do saque do ataque mercante; **sem ouro para pagar, o capitão morre**; `confirmacao-pendente` virou `confirmacao-resolvida` nas cartas 05 e 09. |
 | `pagamento-12-ouros,empate-sem-vencedor` | `CARTA-MISSAO-17` | T43 | Confirmar se os 12 ouros são exibidos ou debitados e o que ocorre no empate. |
-| Demais `confirmacao-pendente` de MISSÃO | cartas 01,03..25 | T35–T51 | Fechar a pendência da carta dentro da própria subtarefa (ou registrar bloqueio, se indispensável). |
+| `npc-criado,se-ja-em-jogo,momento-colocacao` | `CARTA-MISSAO-01` | T35 | Confirmar qual NPC pirata a missão cria, o que fazer se já houver um na zona e o momento da colocação. ✅ Resolvida em 2026-12-27 (usuário): NPC pirata **dedicado da missão** (`CACADO-PIRATA`, escuna, perícias 2/2/2/2); **não cria** outro se já houver pirata na zona do jogador; colocado no **início do próximo turno** do jogador; a prioridade de caça vale para **qualquer NPC pirata** enquanto a missão estiver ativa; `confirmacao-pendente` virou `confirmacao-resolvida` na carta 01 (D-50). |
+| Demais `confirmacao-pendente` de MISSÃO | cartas 03..25 | T36–T51 | Fechar a pendência da carta dentro da própria subtarefa (ou registrar bloqueio, se indispensável). |
 
 ### F0 — Fundação transversal (sem cartas isoladas)
 

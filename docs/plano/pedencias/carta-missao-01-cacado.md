@@ -11,7 +11,7 @@
 | Prioridade | **P2** |
 | Janelas de uso | `—` |
 | Cartas gêmeas (mesmo plano) | — |
-| Pendências de catálogo | `npc-criado,se-ja-em-jogo,momento-colocacao` |
+| Pendências de catálogo | ~~`npc-criado,se-ja-em-jogo,momento-colocacao`~~ — ✅ resolvida em 2026-12-27 (D-50): NPC **dedicado da missão** (`CACADO-PIRATA`, escuna, perícias 2/2/2/2); **não cria** outro se já houver NPC pirata na zona; colocado no **início do próximo turno** do jogador; a prioridade de caça vale para **qualquer NPC pirata** enquanto a missão estiver ativa |
 
 ## Texto da carta e lacuna atual
 - **Texto do catálogo:** Caçado — transportar passageiro de Tortuga a Trinidad; enquanto ativa, prioridade de caça pirata e novo NPC pirata na zona.
@@ -62,7 +62,11 @@
 | UI | Relatório/tabuleiro | Efeito ativo e NPC visíveis ao jogador. |
 
 ## 6. Dependências, riscos e decisões de catálogo
-- Pendências `npc-criado,se-ja-em-jogo,momento-colocacao`: confirmar no manual antes de fixar criação/colocação.
+- ~~Pendências `npc-criado,se-ja-em-jogo,momento-colocacao`: confirmar no manual antes de fixar criação/colocação.~~ ✅ **G0 resolvida em 2026-12-27 (D-50)**, o manual não detalha a carta:
+  - **NPC criado:** NPC pirata **dedicado da missão** (id próprio, ex. `CACADO-PIRATA`), **escuna**, perícias `2/2/2/2` (mesmo perfil do `ALERTA-PIRATA` do rumor "O estoque pirata"); não reutiliza NPCs do catálogo de eventos (N04–N09).
+  - **Se já em jogo:** **não cria** outro NPC — se já existir NPC pirata na zona marítima do jogador, mantém o existente e aplica apenas a prioridade de caça.
+  - **Momento da colocação:** no **início do próximo turno** do jogador após a reivindicação (na zona marítima atual dele).
+  - **Alcance da prioridade de caça:** **qualquer NPC pirata ativo** (não só o criado pela missão), enquanto a missão estiver ativa.
 - Evitar NPC duplicado em reivindicações/tentativas e interação com outros NPCs/eventos.
 
 ## 7. Checklist de conclusão

@@ -157,7 +157,7 @@ class CatalogoSessao04Test {
 		}
 		long pendentes = missoes.stream()
 				.filter(missao -> missao.detalhes().metadado("confirmacao-pendente") != null).count();
-		assertEquals(23, pendentes, "23 missões têm pendência individual no backlog §7.4");
+		assertEquals(22, pendentes, "22 missões têm pendência individual no backlog §7.4");
 		assertEquals(25, missoes.stream().filter(missao -> new Missao(missao).efeitoProvisorioAplicavel()).count(),
 				"25 missões possuem dados estruturados no catálogo consolidado");
 		assertNull(carta(catalogo, TipoCarta.MISSAO, "CARTA-MISSAO-02").detalhes()
@@ -174,7 +174,10 @@ class CatalogoSessao04Test {
 		assertEquals(Pericia.INFLUENCIA, cacado.detalhes().pericia());
 		assertEquals(TipoConclusaoMissao.TRANSPORTE_ENTRE_PORTOS, cacado.detalhes().conclusaoMissao());
 		assertEquals(15, cacado.detalhes().recompensaOuro());
-		assertTrue(cacado.detalhes().metadado("confirmacao-pendente").contains("npc-criado"));
+		assertNull(cacado.detalhes().metadado("confirmacao-pendente"),
+				"pendência de Caçado resolvida em D-50");
+		assertTrue(cacado.detalhes().metadado("confirmacao-resolvida").contains("npc-criado=npc_dedicado_escuna"),
+				"decisão G0 registrada no catálogo");
 		Missao missao = new Missao(cacado);
 		assertFalse(missao.placeholder());
 		assertTrue(missao.efeitoProvisorioAplicavel());

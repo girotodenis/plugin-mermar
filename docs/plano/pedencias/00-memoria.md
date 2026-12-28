@@ -15,13 +15,19 @@ Regras:
 
 ## Estado atual
 
-- **Etapa atual:** **Onda 5 concluída** (T28–T34). **Próxima tarefa: T35 —
-  `CACADO`** (Onda 6 — Missões: NPCs, combate e pilotagem; ver `00-orquestracao.md`
-  §Onda 6). **Atenção:** o worktree contém mudanças do usuário em paralelo
+- **Etapa atual:** **Ondas 1–5 concluídas** (T28–T34 na Onda 5). **Próxima
+  tarefa: T35 — `CACADO`** (Onda 6 — Missões: NPCs, combate e pilotagem; ver
+  `00-orquestracao.md` §Onda 6) — **G0 já resolvida (D-50)**, pronta para
+  delegar. **Atenção:** o worktree contém mudanças do usuário em paralelo
   (refatoração de rede/zrok) que deixam `MermarEstadoJogoTest` com 2 erros; não
   são do plano e não devem ser tocadas pelos executores.
-- **Última atualização:** 2026-12-27 (T34 concluída no commit `T34: ...`; G0 T34
-  no commit `G0 T34: ...`).
+- **Fechamento da Onda 5:** `mvn -B test` na raiz está **bloqueado** pelo WIP de
+  rede/zrok do usuário (`MermarEstadoJogoTest`: 2 erros "events não pode ser
+  nulo"; verde 6/6 no HEAD sem o WIP). O usuário decidiu em 2026-12-27 **seguir
+  para a Onda 6** e fechar a Onda 5 com essa ressalva, rodando o `mvn -B test`
+  da raiz quando o WIP deixar de quebrar a suíte.
+- **Última atualização:** 2026-12-27 (T34 concluída no commit `6c2986b4`; G0 T35
+  resolvida no commit `G0 T35: ...`).
 - **Progresso:** 34 de 51 tarefas concluídas (55 de 72 cartas: MODIFICACAO-13..16,
   GLORIA-02, 04, 05, 06, 09, 11, 12, 13, 15, 16, 17, 18, 19, 20, 21, 27, 28, 30,
   31, 32, 33, 34, 35, 36, 37, 39, 40, 41, 42, 43, 44, 45, 46, 47, 49, 52, 55, 56,
@@ -58,7 +64,7 @@ Regras:
 | T03 | `MESTRE_EM_VELEJAR` | G-58, G-59 | P0 | G1 | ✅ concluída | commit `c1dcb9a`; `EfeitoCombateEspecialista` + `MestreEmVelejar`, janela de Navegação, `MestreEmVelejarTest` |
 | T04 | `MESTRE_CARPINTEIRO_ANDREW_COBB` | G-63 | P0 | G0 (Andrew Cobb), G1; se Mestre em velejar: T03 | ✅ concluída | commit `a329266`; G0 decidida pelo manual (Carpinteiro); `CatalogoSessao04Test`, `RegistroEspecialistasTest` |
 
-### Onda 2 — Combate naval, ataque mercante e tripulação (em andamento)
+### Onda 2 — Combate naval, ataque mercante e tripulação (concluída)
 
 | Ordem | Efeito | Cartas | Prio | Depende de | Estado | Evidência / Pendência |
 |---:|---|---|---:|---|---|---|
@@ -112,7 +118,7 @@ Regras:
 
 | Ordem | Efeito | Cartas | Prio | Depende de | Estado | Evidência / Pendência |
 |---:|---|---|---:|---|---|---|
-| T35 | `CACADO` | M-01 | P2 | T25 (hook NPC/colocação/encontro) | ☐ pendente | G0: confirmação da carta (fechar na subtarefa); aguarda T25 |
+| T35 | `CACADO` | M-01 | P2 | T25 (hook NPC/colocação/encontro) | ☐ pendente | ✅ G0 resolvida (D-50); dependência T25 concluída — pronta para delegar |
 | T36 | `SIGA_O_CAMINHO` | M-14 | P2 | T22/T24, combate/NPC | ☐ pendente | G0: confirmação da carta; aguarda T22/T24 |
 | T37 | `REUNIR_PODER` | M-10 | P2 | combate naval/participante | ☐ pendente | G0: confirmação da carta |
 | T38 | `CARTA_HOLANDESA_DE_CORSO` | M-03 | P2 | T25/T35 (hook NPC) | ☐ pendente | G0: confirmação da carta; cria hook comum de corso |
@@ -157,7 +163,8 @@ Regras:
 | `cada-vez-multiplos-impactos` | G-69, G-70 | T15 | ✅ resolvida em 2026-12-27 (usuário): por acerto (1 dado por disparo que causa impacto); canhões + Puas; catálogo/cartas 69/70 atualizados |
 | `limiar,impossibilidade-pagamento` | G-05, G-09 | T34 | ✅ resolvida em 2026-12-27 (usuário): limiar de 12 ouros conta só o **ouro base** da venda/saque; sem ouro para pagar o **capitão morre** (D-48) |
 | `pagamento-12-ouros,empate-sem-vencedor` | M-17 | T43 | ☐ aberta |
-| `confirmacao-pendente` de MISSÃO | M-01, M-03..25 | T35–T51 | ☐ aberta (fechar dentro de cada subtarefa ou registrar bloqueio) |
+| `npc-criado,se-ja-em-jogo,momento-colocacao` | M-01 | T35 | ✅ resolvida em 2026-12-27 (usuário): NPC pirata **dedicado** da missão (`CACADO-PIRATA`, escuna, perícias 2/2/2/2); **não cria** outro se já houver pirata na zona; colocado no **início do próximo turno**; prioridade de caça vale para **qualquer NPC pirata** (D-50) |
+| `confirmacao-pendente` de MISSÃO | M-03..25 | T36–T51 | ☐ aberta (fechar dentro de cada subtarefa ou registrar bloqueio) |
 
 ## Decisões tomadas
 
@@ -212,14 +219,15 @@ Regras:
 | D-47 | 2026-12-27 | `COMISSARIO_DE_BORDO`: a imunidade foi modelada de forma **genérica** — `EfeitoGloriaNegativoCargaOuro` (marca no próprio efeito de glória) + `ImunidadeGloriaCargaOuroEspecialista` (capacidade do especialista), consultada por `Partida.jogadorImuneAEfeito`/`rotuloEspecialistaImune`; `Malandragem` é o caso concreto atual e `ImunidadeMalandragemEspecialista` foi mantida por compatibilidade; vários especialistas com passivo de venda aplicam o maior bônus sem acumular | D-46 e §7 (regra declarada no efeito, sem listas de códigos no agregado) | T33 |
 | D-48 | 2026-12-27 | `MOTIM`: o limiar de **12 ouros** considera **somente o ouro base** recebido na venda ou no saque do ataque mercante (sem bônus de cartas como Contrabando/Comissário nem bônus de missão); na impossibilidade de pagar (5 ouros na escolha ou 10 ouros na falha do teste) o **capitão morre** | Resposta do usuário às pendências G0 `limiar,impossibilidade-pagamento` em 2026-12-27 e texto-fonte `docs/gloria.md` §G05 | T34; catálogo (05/09) e cartas atualizados |
 | D-49 | 2026-12-27 | `MOTIM`: o ouro base da venda é o preço base do porto (com ajustes de zona Havana/Nassau), excluindo bônus de rumor/missão/Comissário/açúcar/Donaldo/Contrabando e a substituição de preço do `O_PERITO`; no ataque mercante é o `ouroSaque`, excluindo bônus de missão e de zona; quando Contrabando e Motim estão na mão, Contrabando é oferecido primeiro e Motim é reoferecido depois (a continuação do Contrabando passou a carregar `ouroBaseVenda`) | D-48 e ordem de ofertas das cartas de venda (T32) | T34 |
+| D-50 | 2026-12-27 | `CACADO`: (1) **NPC criado** = NPC pirata **dedicado da missão** (id próprio, ex. `CACADO-PIRATA`), **escuna**, perícias `2/2/2/2` (mesmo perfil do `ALERTA-PIRATA`), sem reutilizar os NPCs do catálogo de eventos (N04–N09); (2) **se já existe NPC pirata** na zona marítima do jogador, **não cria** outro — mantém o existente e aplica apenas a prioridade de caça; (3) **momento da colocação** = **início do próximo turno** do jogador após a reivindicação (na zona marítima atual dele); (4) a **prioridade de caça** (jogador no topo) vale para **qualquer NPC pirata ativo** enquanto a missão estiver ativa, não só para o NPC criado | Resposta do usuário à pendência G0 `npc-criado,se-ja-em-jogo,momento-colocacao` em 2026-12-27 e texto-fonte `docs/missoes.md` §1 (o manual em `docs/` não descreve a carta) | T35; catálogo (carta 01) e carta atualizados; base reutilizável por outras missões que criam NPC |
 
 ## Decisões em aberto
 
 | ID | Pergunta | Quando decidir | Estado |
 |---|---|---|---|
 | A-01 | `G1` é citado por quase todas as tarefas em "Depende de", mas não está definido na orquestração (só G0 e F0 existem). Presumido atendido por F0; confirmar com o usuário se representa outro portão | antes de concluir o planejamento da Onda 2 | aberta |
-| A-02 | As pendências G0 ainda abertas (`bonus-por-venda-ou-carga`, `frequencia-repeticao,alcance-imunidade`, `limiar,impossibilidade-pagamento`, `pagamento-12-ouros,empate-sem-vencedor`; as de T12/T14/T15 — `um-ou-todos-impactos-tripulacao`, `limites,encadeamento`, `cada-vez-multiplos-impactos` — foram resolvidas com o usuário em 2026-12-27: D-12, D-15, D-17) | antes de delegar a tarefa bloqueada correspondente | abertas (só as restantes) |
-| A-03 | Pendências `confirmacao-pendente` das cartas de MISSÃO | dentro de cada subtarefa T35–T51 | abertas |
+| A-02 | Pendências G0 **abertas**: apenas `pagamento-12-ouros,empate-sem-vencedor` (M-17, T43). Todas as demais (`um-ou-todos-impactos-tripulacao`, `limites,encadeamento`, `cada-vez-multiplos-impactos`, `identidade-adrien-van-obdam`, `controle-naval,resultados,saque,significado-ocupado`, regra da carta 39, `recompensa,efeitos-ja-disparados`, `participante-pagador,consequencias`, `bens-navio-perdido`, `momento-uso,porto-inicial,descarte-carta`, `sem-ouro,atividades-pendentes`, `momento-perda,venda-na-falha`, `bonus-por-venda-ou-carga`, `frequencia-repeticao,alcance-imunidade`, `limiar,impossibilidade-pagamento`, `npc-criado,se-ja-em-jogo,momento-colocacao`) foram resolvidas com o usuário em 2026-12-27 (D-12, D-15, D-17, D-19, D-25, D-27, D-29, D-31, D-37, D-39, D-41, D-44, D-46, D-34, D-48, D-50) | antes de delegar a tarefa bloqueada correspondente | aberta (só a de T43) |
+| A-03 | Pendências `confirmacao-pendente` das cartas de MISSÃO (M-01 já resolvida em 2026-12-27 — D-50) | dentro de cada subtarefa T35–T51 | abertas (M-01 fechada) |
 
 ## Descobertas
 
@@ -620,8 +628,24 @@ Regras:
   e 09), cartas e orquestração atualizados.
 - **[G0 T43 — 2026-12-27]** `pagamento-12-ouros,empate-sem-vencedor` em aberto:
   os 12 ouros são exibidos ou debitados? O que ocorre no empate? Afeta T43.
+- **[G0 T35 — 2026-12-27] ✅ resolvida** `npc-criado,se-ja-em-jogo,momento-colocacao`
+  (pendência da CARTA-MISSAO-01, listada na tabela G0 como "Demais MISSÃO"):
+  pergunta enviada ao usuário — respostas: **dedicado_escuna** (NPC pirata
+  dedicado da missão, escuna, perícias 2/2/2/2), **nao_cria** (se já existe NPC
+  pirata na zona do jogador, mantém o existente e só aplica a prioridade de
+  caça), **inicio_turno** (colocação no início do próximo turno do jogador) e
+  **todos_piratas** (a prioridade de caça vale para qualquer NPC pirata ativo,
+  ver D-50). Catálogo (carta 01), carta e orquestração atualizados.
+- **[FECHAMENTO ONDA 5 — 2026-12-27] ⚠ parcial (ressalva do WIP)** O
+  `mvn -B test` na raiz não pôde ser usado como portão de fechamento porque o
+  WIP de rede/zrok do usuário (não commitado) quebra `MermarEstadoJogoTest` com 2
+  erros ("events não pode ser nulo"); no HEAD limpo (`542a2dcd`) o mesmo teste
+  passa 6/6. Validação usada: `mvn -B -pl mermar-core test` verde (1026 testes)
+  e testes direcionados do plugin verdes (94). O usuário decidiu **seguir para a
+  Onda 6** e rodar o `mvn -B test` da raiz quando o WIP deixar de quebrar a
+  suíte — repetir o portão nesse momento.
 - **[G0 MISSÃO — 2026-12-27]** pendências `confirmacao-pendente` das cartas
-  01, 03..25: fechar dentro de cada subtarefa T35–T51 (ou registrar bloqueio
+  03..25: fechar dentro de cada subtarefa T36–T51 (ou registrar bloqueio
   específico).
 - **[OBSERVAÇÃO T05 — 2026-12-27] (não bloqueia)** A carta §6 das cartas 12/36
   pede confirmar se armas especiais/Puas contam como "armas de longo alcance".
@@ -638,9 +662,21 @@ Formato ao registrar:
 
 ## Handoff para a próxima subtarefa
 
-- **Próxima tarefa: T35 — primeira tarefa da Onda 6 (Missões: NPCs, combate e
-  pilotagem)** — ver a tabela da Onda 6 em `00-orquestracao.md` para o efeito e
-  as cartas exatas da tarefa e conferir a dependência declarada na linha.
+- **Próxima tarefa: T35 — `CACADO` (CARTA-MISSAO-01), primeira da Onda 6**
+  (ver `00-orquestracao.md` §Onda 6 e a carta
+  [carta-missao-01-cacado.md](./carta-missao-01-cacado.md)).
+  - **Dependência T25 concluída.**
+  - **G0 já resolvida — D-50 (obrigatória):** NPC pirata **dedicado** da missão
+    (`CACADO-PIRATA`), **escuna**, perícias `2/2/2/2`; **não cria** outro NPC se
+    já houver pirata na zona marítima do jogador; colocado no **início do
+    próximo turno** do jogador após a reivindicação (na zona atual dele); a
+    prioridade de caça (jogador no topo) vale para **qualquer NPC pirata ativo**
+    enquanto a missão estiver ativa.
+  - Hooks existentes a usar: `EfeitoMissao.prioridadeEncontroPirata` (já
+    declarado, ainda **não consumido** por ninguém), `ComportamentoAlvoNpc`
+    (vetor de prioridade do `PirataNpc` = `[ouro, carga, 0]`) e
+    `Partida.alvosEmPrioridade`; `OEstoquePirata` é o precedente de criação de
+    NPC por efeito (`ContextoEfeito*.inserirNpc`).
 - **Atenção ao worktree:** o usuário está trabalhando em paralelo na refatoração
   de rede/zrok (`MermarEstadoJogo`, `PublicadorZrokRpc`, `ControladorSala`,
   `SalaPanel`, `SessaoRede`, `plugin-nexusmod-network`, remoção de binários
@@ -2190,3 +2226,50 @@ Entradas append-only, uma por subtarefa, no formato abaixo.
   raiz fica condicionado a esse WIP.
 - Próximo passo: Onda 6 (missões) — aguardando decisão do usuário sobre o WIP de
   rede antes de rodar `mvn -B test` na raiz.
+
+### [2026-12-27] Fechamento da Onda 5 — com ressalva (WIP do usuário)
+
+- Objetivo: fechar a Onda 5 (T28–T34) com `mvn -B test` na raiz.
+- Situação: `mvn -B -pl plugin-mermar -am test` continua acusando **2 erros em
+  `MermarEstadoJogoTest`** (`events não pode ser nulo`) causados pelo WIP de
+  rede/zrok do usuário, não commitado no worktree (`MermarEstadoJogo`,
+  `PublicadorZrokRpc` novo, `ControladorSala`, `SalaPanel`, `SessaoRede`,
+  `plugin-nexusmod-network`, remoção de binários/testes do zrok, `README.md`,
+  `docs/arquitetura-api-rede.md`). No HEAD limpo (`542a2dcd`) o mesmo teste passa
+  6/6 — não é regressão do plano.
+- Decisão do usuário (`ask_user`): **seguir para a Onda 6** (T35) e fechar a
+  Onda 5 com a ressalva registrada, rodando o `mvn -B test` da raiz assim que o
+  WIP deixar de quebrar a suíte.
+- Validação usada como evidência da Onda 5: `mvn -B -pl mermar-core test` verde
+  (1026 testes, 0 falhas, T34) e testes direcionados do plugin verdes (94).
+- Pendências/riscos: repetir o portão `mvn -B test` na raiz antes de qualquer
+  commit de fechamento de onda posterior; o WIP do usuário **não** pode ser
+  editado nem commitado pelos executores.
+- Próximo passo: delegar T35 — `CACADO` (G0 resolvida em D-50).
+
+### [2026-12-27] G0 T35 — `npc-criado,se-ja-em-jogo,momento-colocacao`
+
+- Objetivo: resolver a pendência de catálogo da CARTA-MISSAO-01 (Caçado) antes
+  de delegar T35 — a tabela G0 a listava dentro de "Demais `confirmacao-pendente`
+  de MISSÃO".
+- Alterações (arquivos):
+  `mermar-core/src/main/resources/mermar/catalogos/cartas.xml` (meta
+  `confirmacao-pendente` da carta 01 virou
+  `confirmacao-resolvida="npc-criado=npc_dedicado_escuna;se-ja-em-jogo=nao_cria;momento-colocacao=inicio_turno;prioridade-alcance=todos_piratas"`),
+  [carta-missao-01-cacado.md](./carta-missao-01-cacado.md) (§Pendências e §6),
+  `00-orquestracao.md` (nova linha na tabela G0; linha "Demais MISSÃO" passou a
+  citar cartas 03..25 / T36–T51), `00-memoria.md` (G0, D-50, A-02, A-03,
+  bloqueios, estado atual, handoff).
+- Pergunta ao usuário (`ask_user`, 4 campos): qual NPC a missão cria, o que
+  fazer se já existir pirata na zona, o momento da colocação e o alcance da
+  prioridade. Respostas: **dedicado_escuna** (NPC pirata dedicado da missão,
+  escuna, perícias 2/2/2/2), **nao_cria** (mantém o pirata existente e aplica só
+  a prioridade), **inicio_turno** (início do próximo turno do jogador) e
+  **todos_piratas** (qualquer NPC pirata ativo).
+- Texto-fonte `docs/missoes.md` §1 usado como referência; o manual
+  (`docs/manual_de_regras_merchants_marauders.md`) não descreve a carta.
+- Comandos/testes e resultado: `mvn -B -pl mermar-core test` (verificado no
+  commit desta entrada).
+- Decisões tomadas: D-50.
+- Pendências/riscos: nenhuma; T35 desbloqueada.
+- Próximo passo: delegar T35 — `CACADO`.

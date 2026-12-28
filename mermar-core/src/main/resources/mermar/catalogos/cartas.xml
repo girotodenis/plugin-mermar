@@ -967,7 +967,7 @@
 			<efeito-resolvido>false</efeito-resolvido>
 			<detalhes placeholder="false" local="P04" local-conclusao="P16" pericia="INFLUENCIA" conclusao="TRANSPORTE_ENTRE_PORTOS" recompensa-ouro="15" efeito="CACADO" efeito-confirmado="true">
 				<meta nome="requisito" valor="influencia+ao-menos-uma-recompensa" />
-				<meta nome="confirmacao-pendente" valor="npc-criado,se-ja-em-jogo,momento-colocacao" />
+				<meta nome="confirmacao-resolvida" valor="npc-criado=npc_dedicado_escuna;se-ja-em-jogo=nao_cria;momento-colocacao=inicio_turno;prioridade-alcance=todos_piratas" />
 			</detalhes>
 		</item>
 		<item id="CARTA-MISSAO-02" data-placeholder="false" fonte="missoes.md (transcrição provisória; conferência e direitos pendentes)">
