@@ -745,19 +745,22 @@ class GloriaCartasTest {
 	}
 
 	@Test
-	void carta46SalveOQuePuderReparaAteTresDanos() {
+	void carta46SalveOQuePuderRejeitaUsoDiretoForaDaJanela() {
 		Partida partida = partidaOficial();
 		partida.rodada();
 		definirDanos(partida, J1, LocalImpacto.CASCO, 2);
 		definirDanos(partida, J1, LocalImpacto.CARGA, 2);
 		partida.definirContextoUso(ContextoUso.COMBATE_NAVAL);
+		adicionarCarta(partida, "CARTA-GLORIA-46");
 		int totalAntes = partida.dano(J1, LocalImpacto.CASCO) + partida.dano(J1, LocalImpacto.CARGA);
 
-		Partida.ResultadoComando usou = usar(partida, "CARTA-GLORIA-46");
+		RegraJogoException erro = assertThrows(RegraJogoException.class,
+				() -> enviar(partida, J1, usarCarta("CARTA-GLORIA-46")));
 
-		int totalDepois = partida.dano(J1, LocalImpacto.CASCO) + partida.dano(J1, LocalImpacto.CARGA);
-		assertEquals(3, usou.resultado().getNumber("danosReparados").orElseThrow().intValue());
-		assertEquals(totalAntes - 3, totalDepois);
+		assertEquals(RegraJogoException.JANELA_INVALIDA, erro.codigo());
+		assertEquals(totalAntes, partida.dano(J1, LocalImpacto.CASCO) + partida.dano(J1, LocalImpacto.CARGA));
+		assertTrue(partida.preparacao().cartasGloria(J1).stream()
+				.anyMatch(carta -> carta.id().equals("CARTA-GLORIA-46")), "carta deve permanecer na mão");
 	}
 
 	@Test

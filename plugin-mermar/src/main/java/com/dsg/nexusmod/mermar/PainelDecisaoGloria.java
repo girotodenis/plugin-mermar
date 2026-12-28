@@ -4,23 +4,31 @@ import java.awt.BorderLayout;
 import java.awt.FlowLayout;
 import java.awt.Font;
 import java.io.IOException;
+import java.math.BigDecimal;
 import java.util.ArrayList;
+import java.util.EnumMap;
 import java.util.List;
+import java.util.Locale;
+import java.util.Map;
 
 import javax.swing.BorderFactory;
+import javax.swing.BoxLayout;
 import javax.swing.JCheckBox;
 import javax.swing.JComboBox;
 import javax.swing.JLabel;
 import javax.swing.JPanel;
+import javax.swing.JProgressBar;
 import javax.swing.JScrollPane;
 import javax.swing.JTextArea;
 
 import com.dsg.nexusmod.mermar.apresentacao.DecisaoApresentacao;
 import com.dsg.nexusmod.mermar.apresentacao.ModeloPartida;
 import com.dsg.nexusmod.mermar.apresentacao.ModeloResultado;
+import com.dsg.nexusmod.mermar.apresentacao.ObjetoApresentacao;
 import com.dsg.nexusmod.mermar.apresentacao.evento.EventoJogo;
 import com.dsg.nexusmod.mermar.aplicacao.porta.ErroJogo;
 import com.dsg.nexusmod.mermar.dominio.Catalogo;
+import com.dsg.nexusmod.mermar.dominio.LocalImpacto;
 import com.dsg.nexusmod.mermar.dominio.Partida;
 
 /**
@@ -31,6 +39,9 @@ import com.dsg.nexusmod.mermar.dominio.Partida;
 final class PainelDecisaoGloria extends JPanel implements Notificavel {
 
 	private static final long serialVersionUID = 1L;
+	private static final LocalImpacto[] LOCAIS_REPARO = { LocalImpacto.CASCO, LocalImpacto.MASTROS,
+			LocalImpacto.CARGA, LocalImpacto.TRIPULACAO, LocalImpacto.CANHOES };
+	private static final String[] ROTULOS_REPARO = { "Casco", "Mastros", "Carga", "Tripulação", "Canhões" };
 
 	@FunctionalInterface
 	interface Enviador {
@@ -46,6 +57,9 @@ final class PainelDecisaoGloria extends JPanel implements Notificavel {
 	private final List<String> valoresOpcoes = new ArrayList<>();
 	private final JPanel dadosPainel = new JPanel(new FlowLayout(FlowLayout.LEFT, 10, 0));
 	private final List<JCheckBox> caixasDados = new ArrayList<>();
+	private final JPanel reparoPainel = new JPanel();
+	private final Map<LocalImpacto, JProgressBar> barrasReparo = new EnumMap<>(LocalImpacto.class);
+	private final Map<LocalImpacto, JLabel> textosReparo = new EnumMap<>(LocalImpacto.class);
 	private final JLabel feedback = new JLabel(" ");
 	private final EstiloComercioPorto.BotaoPorto confirmar = new EstiloComercioPorto.BotaoPorto(
 			"CONFIRMAR", true);
@@ -70,7 +84,12 @@ final class PainelDecisaoGloria extends JPanel implements Notificavel {
 		escolha.setOpaque(false);
 		escolha.add(opcoes, BorderLayout.NORTH);
 		dadosPainel.setOpaque(false);
-		escolha.add(dadosPainel, BorderLayout.CENTER);
+		configurarReparos();
+		JPanel centroEscolha = new JPanel(new BorderLayout(4, 4));
+		centroEscolha.setOpaque(false);
+		centroEscolha.add(reparoPainel, BorderLayout.NORTH);
+		centroEscolha.add(dadosPainel, BorderLayout.CENTER);
+		escolha.add(centroEscolha, BorderLayout.CENTER);
 		JPanel rodape = new JPanel(new BorderLayout(8, 0));
 		rodape.setOpaque(false);
 		feedback.setForeground(EstiloComercioPorto.CREME);
@@ -134,7 +153,112 @@ final class PainelDecisaoGloria extends JPanel implements Notificavel {
 			opcoes.setSelectedIndex(selecionada);
 		}
 		atualizarDados(decisao.dadosSelecionaveis(), mesmaDecisao);
+		atualizarReparos(estado, decisao.id().startsWith(Partida.DECISAO_GLORIA_REPARO));
 		atualizarControles();
+	}
+
+	private void configurarReparos() {
+		reparoPainel.setLayout(new BoxLayout(reparoPainel, BoxLayout.Y_AXIS));
+		reparoPainel.setOpaque(false);
+		reparoPainel.setVisible(false);
+		for (int i = 0; i < LOCAIS_REPARO.length; i++) {
+			LocalImpacto local = LOCAIS_REPARO[i];
+			JLabel texto = new JLabel(ROTULOS_REPARO[i]);
+			texto.setName("reparoLocal_" + local.name());
+			texto.setForeground(EstiloComercioPorto.CREME);
+			JProgressBar barra = new JProgressBar(0, 1);
+			barra.setName("barraReparo_" + local.name());
+			barra.setStringPainted(true);
+			barra.setString(ROTULOS_REPARO[i]);
+			barra.setForeground(EstiloComercioPorto.VERDE_OK);
+			JPanel linha = new JPanel(new BorderLayout(8, 0));
+			linha.setOpaque(false);
+			linha.add(texto, BorderLayout.WEST);
+			linha.add(barra, BorderLayout.CENTER);
+			reparoPainel.add(linha);
+			barrasReparo.put(local, barra);
+			textosReparo.put(local, texto);
+		}
+	}
+
+	private void atualizarReparos(ModeloPartida estado, boolean visivel) {
+		reparoPainel.setVisible(visivel);
+		if (!visivel || estado == null) {
+			return;
+		}
+		ObjetoApresentacao privada = estado.privada();
+		ObjetoApresentacao recursos = privada.getObject("recursos").orElse(ObjetoApresentacao.empty());
+		ObjetoApresentacao danos = recursos.getObject("danos").orElse(ObjetoApresentacao.empty());
+		ObjetoApresentacao navio = recursos.getObject("navio").orElse(ObjetoApresentacao.empty());
+		ObjetoApresentacao locais = recursos.getObject("locaisImpacto")
+				.or(() -> navio.getObject("locaisImpacto")).orElse(ObjetoApresentacao.empty());
+		int tripulacaoAtual = recursos.getNumber("tripulacaoAtual").map(BigDecimal::intValue).orElse(-1);
+		for (int i = 0; i < LOCAIS_REPARO.length; i++) {
+			LocalImpacto local = LOCAIS_REPARO[i];
+			int maximo = maximoLocal(local, locais, navio);
+			int dano = danoLocal(danos, local);
+			int atual = local == LocalImpacto.TRIPULACAO && tripulacaoAtual >= 0
+					? Math.min(maximo, Math.max(0, tripulacaoAtual))
+					: Math.max(0, maximo - dano);
+			int faltando = Math.max(0, maximo - atual);
+			JProgressBar barra = barrasReparo.get(local);
+			if (barra != null) {
+				barra.setMaximum(Math.max(1, maximo));
+				barra.setValue(Math.min(atual, Math.max(1, maximo)));
+				barra.setString(ROTULOS_REPARO[i] + ": " + atual + "/" + maximo
+						+ (faltando > 0 ? " (dano " + faltando + ")" : ""));
+			}
+			JLabel texto = textosReparo.get(local);
+			if (texto != null) {
+				texto.setText(ROTULOS_REPARO[i]
+						+ (faltando > 0 ? " — dano " + faltando : " — sem dano"));
+			}
+		}
+		reparoPainel.revalidate();
+		reparoPainel.repaint();
+	}
+
+	private static int maximoLocal(LocalImpacto local, ObjetoApresentacao locais, ObjetoApresentacao navio) {
+		String chave = local.name().toLowerCase(Locale.ROOT);
+		if (locais != null && locais.contains(chave)) {
+			return inteiro(locais, chave);
+		}
+		if (navio == null || navio.isEmpty()) {
+			return 0;
+		}
+		return switch (local) {
+		case CASCO, MASTROS -> inteiro(navio, "rigidez");
+		case CARGA -> inteiro(navio, "carga");
+		case TRIPULACAO -> inteiro(navio, "tripulacao");
+		case CANHOES -> inteiro(navio, "canhoes");
+		};
+	}
+
+	private static int danoLocal(ObjetoApresentacao danos, LocalImpacto local) {
+		if (danos == null) {
+			return 0;
+		}
+		String chave = local.name().toLowerCase(Locale.ROOT);
+		var valor = danos.getNumber(chave);
+		if (valor.isEmpty()) {
+			valor = danos.getNumber(local.name());
+		}
+		return valor.map(BigDecimal::intValue).orElse(0);
+	}
+
+	private static int inteiro(ObjetoApresentacao objeto, String chave) {
+		if (objeto == null) {
+			return 0;
+		}
+		return objeto.getNumber(chave).map(BigDecimal::intValue).orElse(0);
+	}
+
+	boolean reparoVisivel() {
+		return reparoPainel.isVisible();
+	}
+
+	JProgressBar barraReparo(LocalImpacto local) {
+		return barrasReparo.get(local);
 	}
 
 	private void atualizarDados(List<Integer> dados, boolean preservarSelecao) {
@@ -168,6 +292,7 @@ final class PainelDecisaoGloria extends JPanel implements Notificavel {
 		opcoes.removeAllItems();
 		dadosPainel.removeAll();
 		caixasDados.clear();
+		reparoPainel.setVisible(false);
 		descricao.setText("");
 		atualizarControles();
 	}

@@ -1,6 +1,7 @@
 package com.dsg.nexusmod.mermar;
 
 import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 
@@ -139,6 +140,10 @@ final class RotulosMapa {
 		}
 		if ("REPETIR_LOCALIZACAO".equals(limpo)) {
 			return "CAPITÃO ATIRADOR — REPETIR LOCALIZAÇÃO";
+		}
+		String local = limpo.toUpperCase(Locale.ROOT);
+		if (List.of("CASCO", "CARGA", "MASTROS", "CANHOES", "TRIPULACAO").contains(local)) {
+			return rotuloLocal(local);
 		}
 		String chave = limpo.startsWith("OPCAO_") ? limpo.substring("OPCAO_".length()) : limpo;
 		return chave.replace('_', ' ').trim().replace("NAO", "NÃO").toUpperCase(Locale.ROOT);

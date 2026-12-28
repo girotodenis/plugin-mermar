@@ -718,14 +718,15 @@ final class TelaCombate extends JPanel implements Notificavel {
 			ObjetoApresentacao evento = todos.get(i);
 			String acao = evento.getString("acao").orElse("");
 			boolean especialista = "ESPECIALISTA".equals(acao);
-			if (!acao.startsWith("COMBATE_") && !"HABILIDADE_CAPITAO".equals(acao) && !especialista) {
+			boolean posBatalhaEvento = especialista || Partida.ACAO_USAR_CARTA_GLORIA.equals(acao);
+			if (!acao.startsWith("COMBATE_") && !"HABILIDADE_CAPITAO".equals(acao) && !posBatalhaEvento) {
 				continue;
 			}
 			String detalhe = evento.getString("detalhe").filter(texto -> !texto.isBlank())
 					.orElseGet(() -> rotuloEventoCombate(acao));
 			String amigavel = textoEventoAmigavel(detalhe);
 			lidos.add(amigavel);
-			if (especialista) {
+			if (posBatalhaEvento) {
 				posBatalhaLidos.add(amigavel);
 			}
 		}
@@ -888,6 +889,7 @@ final class TelaCombate extends JPanel implements Notificavel {
 		case "COMBATE_CASCO_REFORCADO" -> "Uso de casco reforçado";
 		case "COMBATE_ESPECIALISTA" -> "Especialista em combate";
 		case "ESPECIALISTA" -> "Especialista pós-batalha";
+		case "USAR_CARTA_GLORIA" -> "Carta de glória pós-batalha";
 		case "COMBATE_TRIPULACAO_ESPECIALISTA" -> "Especialista no combate de tripulação";
 		case "COMBATE_TRIPULACAO_RERROLAGEM" -> "Rerrolagem de Liderança";
 		case "COMBATE_TRIPULACAO_FIM" -> "Combate de tripulação";

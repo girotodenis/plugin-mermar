@@ -49,6 +49,37 @@ class AjudaContextualTest {
 		assertTrue(conteudo.regra().contains("armas de longo alcance"));
 	}
 
+
+	@Test
+	void ajudaDeCombateAtaqueEDecisaoExplicaSalveOQuePuder() {
+		AjudaContextual.Conteudo combate = AjudaContextual.para(contexto(AjudaContextual.Tela.COMBATE,
+				AjudaContextual.EstadoPreparacao.nenhuma(), AjudaContextual.EstadoPorto.mar("Z01")));
+		assertTrue(combate.regra().contains("Salve o que puder"), combate.regra());
+		assertTrue(combate.regra().contains("3 pontos"), combate.regra());
+		assertTrue(combate.regra().contains("canhões"), combate.regra());
+		assertTrue(combate.regra().contains("tripulação"), combate.regra());
+
+		AjudaContextual.Conteudo mercante = AjudaContextual.para(contexto(
+				AjudaContextual.Tela.ATAQUE_MERCANTE, AjudaContextual.EstadoPreparacao.nenhuma(),
+				AjudaContextual.EstadoPorto.mar("Z01")));
+		assertTrue(mercante.regra().contains("Salve o que puder"), mercante.regra());
+		assertTrue(mercante.regra().contains("3 pontos"), mercante.regra());
+
+		AjudaContextual.Contexto decisao = new AjudaContextual.Contexto(false, false, false,
+				AjudaContextual.Tela.TABULEIRO, null, true,
+				com.dsg.nexusmod.mermar.dominio.Partida.DECISAO_GLORIA_REPARO + "1",
+				"Salve o que puder: distribua até 3 pontos de reparo", false, "", true, true, 3,
+				AjudaContextual.EstadoPorto.mar("Z01"), "J1");
+		AjudaContextual.Conteudo conteudo = AjudaContextual.para(decisao);
+		assertTrue(conteudo.regra().contains("Salve o que puder"), conteudo.regra());
+		assertTrue(conteudo.regra().contains("até 3 pontos"), conteudo.regra());
+		assertTrue(conteudo.regra().contains("casco"), conteudo.regra());
+		assertTrue(conteudo.regra().contains("canhões"), conteudo.regra());
+		assertTrue(conteudo.regra().contains("tripulação"), conteudo.regra());
+		assertTrue(conteudo.regra().contains("Recusar mantém a carta"), conteudo.regra());
+		assertTrue(conteudo.regra().contains("consome"), conteudo.regra());
+	}
+
 	@Test
 	void decisaoDeMitigacaoDoAtaqueMercanteExplicaPresaFacil() {
 		AjudaContextual.Contexto c = new AjudaContextual.Contexto(false, false, false,

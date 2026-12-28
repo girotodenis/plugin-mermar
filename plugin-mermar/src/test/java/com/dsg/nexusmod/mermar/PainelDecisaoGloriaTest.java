@@ -13,6 +13,7 @@ import java.util.List;
 import javax.swing.JButton;
 import javax.swing.JCheckBox;
 import javax.swing.JComboBox;
+import javax.swing.JProgressBar;
 
 import org.junit.jupiter.api.Test;
 
@@ -22,6 +23,7 @@ import com.dsg.nexusmod.json.JsonObject;
 import com.dsg.nexusmod.json.JsonValue;
 import com.dsg.nexusmod.mermar.apresentacao.ModeloPartida;
 import com.dsg.nexusmod.mermar.apresentacao.evento.EventoJogo;
+import com.dsg.nexusmod.mermar.dominio.LocalImpacto;
 import com.dsg.nexusmod.mermar.dominio.Partida;
 import com.dsg.nexusmod.mermar.recursos.CatalogoXml;
 
@@ -128,6 +130,91 @@ class PainelDecisaoGloriaTest {
 				.build()));
 		assertEquals("", painel.decisaoId());
 		assertFalse(botao(painel, "confirmarDecisaoGloria").isEnabled());
+	}
+
+
+	private static ModeloPartida decisaoReparo(String id, List<String> opcoes, JsonObject danos,
+			int tripulacaoAtual, int canhoesAtuais) {
+		JsonObject decisao = JsonObject.builder()
+				.put("id", id)
+				.put("jogador", "J1")
+				.put("descricao", "Salve o que puder: distribua até 3 pontos de reparo")
+				.putStrings("opcoes", opcoes)
+				.build();
+		JsonObject navio = JsonObject.builder()
+				.put("rigidez", BigDecimal.valueOf(4))
+				.put("carga", BigDecimal.valueOf(4))
+				.put("tripulacao", BigDecimal.valueOf(3))
+				.put("canhoes", BigDecimal.valueOf(canhoesAtuais))
+				.build();
+		JsonObject recursos = JsonObject.builder()
+				.put("navio", navio)
+				.put("tripulacaoAtual", BigDecimal.valueOf(tripulacaoAtual))
+				.put("danos", danos)
+				.build();
+		return ModelosTeste.visao(JsonObject.builder()
+				.put("visaoPrivada", JsonObject.builder()
+						.put("jogador", "J1")
+						.put("recursos", recursos)
+						.put("decisaoPendente", decisao)
+						.build())
+				.build());
+	}
+
+	@Test
+	void selecaoDeReparosExibeLocaisPontosEBarrasAtualizadas() {
+		PainelDecisaoGloria painel = new PainelDecisaoGloria(CatalogoXml.carregar(), evento -> { },
+				() -> { });
+		JsonObject danos = JsonObject.builder()
+				.put("casco", BigDecimal.ONE)
+				.put("canhoes", BigDecimal.ONE)
+				.put("tripulacao", BigDecimal.ONE)
+				.build();
+		List<String> opcoes = List.of(Partida.OPCAO_NAO_USAR, "CASCO", "CANHOES", "TRIPULACAO");
+		painel.atualizar(decisaoReparo(Partida.DECISAO_GLORIA_REPARO + "1", opcoes, danos, 2, 2));
+
+		assertTrue(painel.reparoVisivel());
+		JProgressBar casco = painel.barraReparo(LocalImpacto.CASCO);
+		assertEquals(4, casco.getMaximum());
+		assertEquals(3, casco.getValue());
+		assertTrue(casco.getString().contains("3/4"), casco.getString());
+		assertTrue(casco.getString().contains("dano 1"), casco.getString());
+		JProgressBar canhoes = painel.barraReparo(LocalImpacto.CANHOES);
+		assertEquals(2, canhoes.getMaximum());
+		assertEquals(1, canhoes.getValue());
+		JProgressBar tripulacao = painel.barraReparo(LocalImpacto.TRIPULACAO);
+		assertEquals(3, tripulacao.getMaximum());
+		assertEquals(2, tripulacao.getValue());
+		assertTrue(tripulacao.getString().contains("2/3"), tripulacao.getString());
+
+		@SuppressWarnings("unchecked")
+		JComboBox<String> combo = (JComboBox<String>) combo(painel);
+		assertEquals("NÃO USAR", combo.getItemAt(0));
+		assertEquals("CASCO", combo.getItemAt(1));
+		assertEquals("CANHÕES", combo.getItemAt(2));
+		assertEquals("TRIPULAÇÃO", combo.getItemAt(3));
+
+		JsonObject reparado = JsonObject.builder()
+				.put("casco", BigDecimal.ZERO)
+				.put("canhoes", BigDecimal.ONE)
+				.put("tripulacao", BigDecimal.ONE)
+				.build();
+		painel.atualizar(decisaoReparo(Partida.DECISAO_GLORIA_REPARO + "2", opcoes, reparado, 3, 2));
+		assertEquals(4, painel.barraReparo(LocalImpacto.CASCO).getValue());
+		assertTrue(painel.barraReparo(LocalImpacto.CASCO).getString().contains("4/4"),
+				painel.barraReparo(LocalImpacto.CASCO).getString());
+		assertEquals(3, painel.barraReparo(LocalImpacto.TRIPULACAO).getValue());
+		assertTrue(painel.reparoVisivel());
+
+		painel.atualizar(ModelosTeste.visao(JsonObject.builder()
+				.put("visaoPrivada", JsonObject.builder().put("jogador", "J1")
+						.put("decisaoPendente", JsonObject.builder()
+								.put("id", "GLORIA_REATIVA_1").put("jogador", "J1")
+								.put("descricao", "Escolha uma opção")
+								.putStrings("opcoes", List.of("NAO_USAR")).build())
+						.build())
+				.build()));
+		assertFalse(painel.reparoVisivel());
 	}
 
 	@Test

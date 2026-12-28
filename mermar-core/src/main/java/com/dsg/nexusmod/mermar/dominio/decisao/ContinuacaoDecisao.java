@@ -54,7 +54,33 @@ public sealed interface ContinuacaoDecisao
 		ContinuacaoDecisao.ContinuacaoCombateRecargaRapida,
 		ContinuacaoDecisao.ContinuacaoCombateMitigacaoImpactoEspecialista,
 		ContinuacaoDecisao.ContinuacaoCombateEvitarAbordagem,
-		ContinuacaoDecisao.ContinuacaoCombateAjusteSucessosNavegacao {
+		ContinuacaoDecisao.ContinuacaoCombateAjusteSucessosNavegacao,
+		ContinuacaoDecisao.ContinuacaoGloriaReparo {
+
+	/**
+	 * Continua a janela de reparo de uma carta de glória (ex.: Salve o que
+	 * puder) distribuindo até o limite de pontos entre os locais danificados.
+	 * Cada passo é uma nova decisão encadeada; a carta só é consumida no
+	 * encerramento.
+	 */
+	record ContinuacaoGloriaReparo(String jogadorId, String cartaId, Gloria gloria,
+			int restantes, int reparados, List<String> locaisReparados, AposResolver aposResolver)
+			implements ContinuacaoDecisao {
+
+		public ContinuacaoGloriaReparo {
+			Objects.requireNonNull(jogadorId, "jogador é obrigatório");
+			Objects.requireNonNull(cartaId, "carta é obrigatória");
+			Objects.requireNonNull(gloria, "glória é obrigatória");
+			if (restantes < 0) {
+				throw new IllegalArgumentException("Pontos restantes inválidos: " + restantes);
+			}
+			if (reparados < 0) {
+				throw new IllegalArgumentException("Pontos reparados inválidos: " + reparados);
+			}
+			locaisReparados = List.copyOf(Objects.requireNonNullElse(locaisReparados, List.of()));
+			aposResolver = Objects.requireNonNullElse(aposResolver, AposResolver.NENHUM);
+		}
+	}
 
 	/** Sem continuação após a resolução da decisão. */
 	record Nenhuma() implements ContinuacaoDecisao {

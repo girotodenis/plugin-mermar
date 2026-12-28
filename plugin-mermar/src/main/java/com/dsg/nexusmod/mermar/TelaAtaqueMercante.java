@@ -358,7 +358,8 @@ final class TelaAtaqueMercante extends JPanel implements Notificavel {
 			if ("ATAQUE_MERCANTE".equals(acao)) {
 				lidos.clear();
 				aposAtaque = true;
-			} else if (aposAtaque && "ESPECIALISTA".equals(acao)) {
+			} else if (aposAtaque && ("ESPECIALISTA".equals(acao)
+					|| Partida.ACAO_USAR_CARTA_GLORIA.equals(acao))) {
 				String detalhe = evento.getString("detalhe").orElse("");
 				if (!detalhe.isBlank()) {
 					lidos.add(detalhe);

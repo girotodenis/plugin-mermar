@@ -310,20 +310,25 @@ public class MermarTelaController implements ControllerContent<JPanel> {
 		if (payload == null) {
 			return;
 		}
-		if (telaResolucaoGloria != null || telaCombate != null || telaAtaque != null
-				|| telaSelecaoCapitaes != null || telaSelecaoEvento != null || telaDraft != null
-				|| telaFeedbackEvento != null || telaResumoInicioTurno != null || telaComercio != null
-				|| telaRelatorio != null || telaRecrutamento != null || telaResolucaoRumor != null
-				|| telaResolucaoMissao != null) {
-			return;
-		}
 		DecisaoApresentacao decisao = payload.decisaoPendente();
 		if (decisao == null || decisao.id().isBlank()) {
 			decisaoReativaApresentada = "";
 			return;
 		}
 		String id = decisao.id();
-		boolean reativa = id.startsWith("GLORIA_REATIVA_") || id.startsWith("GLORIA_EFEITO_")
+		boolean reparoGloria = id.startsWith(Partida.DECISAO_GLORIA_REPARO);
+		if (reparoGloria) {
+			if (telaCombate != null || telaAtaque != null) {
+				return;
+			}
+		} else if (telaResolucaoGloria != null || telaCombate != null || telaAtaque != null
+				|| telaSelecaoCapitaes != null || telaSelecaoEvento != null || telaDraft != null
+				|| telaFeedbackEvento != null || telaResumoInicioTurno != null || telaComercio != null
+				|| telaRelatorio != null || telaRecrutamento != null || telaResolucaoRumor != null
+				|| telaResolucaoMissao != null) {
+			return;
+		}
+		boolean reativa = reparoGloria || id.startsWith("GLORIA_REATIVA_") || id.startsWith("GLORIA_EFEITO_")
 				|| id.startsWith("GLORIA_ESCOLHA_NPC_");
 		if (!reativa || id.equals(decisaoReativaApresentada)) {
 			return;
@@ -802,6 +807,7 @@ public class MermarTelaController implements ControllerContent<JPanel> {
 			if (fluxoJogo.deveApresentarResumo(visao)) {
 				abrirTelaResumoInicioTurno(ultimo);
 			}
+			apresentarDecisaoReativa(ultimo);
 		}
 	}
 
@@ -1619,6 +1625,7 @@ public class MermarTelaController implements ControllerContent<JPanel> {
 		panel.revalidate();
 		panel.repaint();
 		definirTelaAjuda(AjudaContextual.Tela.TABULEIRO);
+		apresentarDecisaoReativa(estado.ultimoEstadoPartida());
 	}
 
 	private void fecharTelasDedicadas() {

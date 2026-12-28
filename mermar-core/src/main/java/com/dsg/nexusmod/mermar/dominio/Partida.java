@@ -41,7 +41,9 @@ import com.dsg.nexusmod.mermar.dominio.efeito.EfeitoEvitarAbordagem;
 import com.dsg.nexusmod.mermar.dominio.efeito.EfeitoInicioCombate;
 import com.dsg.nexusmod.mermar.dominio.efeito.EfeitoMissao;
 import com.dsg.nexusmod.mermar.dominio.efeito.EfeitoMitigacaoAtaqueMercante;
+import com.dsg.nexusmod.mermar.dominio.efeito.EfeitoPosBatalha;
 import com.dsg.nexusmod.mermar.dominio.efeito.EfeitoReacaoImpacto;
+import com.dsg.nexusmod.mermar.dominio.efeito.EfeitoReparoGloria;
 import com.dsg.nexusmod.mermar.dominio.efeito.EfeitoRecargaRapida;
 import com.dsg.nexusmod.mermar.dominio.efeito.RegistroEfeitos;
 import com.dsg.nexusmod.mermar.dominio.efeito.ResultadoEfeito;
@@ -174,6 +176,8 @@ public final class Partida {
 	public static final String DECISAO_COMBATE_REACAO_IMPACTO = "COMBATE_REACAO_IMPACTO_";
 	/** Prefixo da decisão de recarga rápida após impactos de canhão recém-causados. */
 	public static final String DECISAO_COMBATE_RECARGA_RAPIDA = "COMBATE_RECARGA_RAPIDA_";
+	/** Prefixo da decisão de distribuição de reparos de carta de glória (ex.: Salve o que puder). */
+	public static final String DECISAO_GLORIA_REPARO = "GLORIA_REPARO_";
 	/** Prefixo da decisão de cancelamento de impacto por especialista no combate naval. */
 	public static final String DECISAO_COMBATE_ESPECIALISTA_IMPACTO = "COMBATE_ESPECIALISTA_IMPACTO_";
 	/** Prefixo da decisão de repetição de localização de impacto por especialista no combate naval. */
@@ -3406,6 +3410,9 @@ public final class Partida {
 		}
 		repararCanhaoAlanMacCall(jogadorId);
 		aplicarEspecialistasPosBatalha(jogadorId);
+		if (sucesso) {
+			oferecerGloriaPosBatalha(jogadorId, EfeitoPosBatalha.Momento.APOS_ATAQUE_MERCANTE, null);
+		}
 		versao++;
 	}
 
@@ -5274,6 +5281,10 @@ public final class Partida {
 				carta.isPresent()));
 		registrarMensagemPrivada(jogadorId, "Glória +1 (" + motivo.name() + ")"
 				+ (carta.isPresent() ? " e carta de glória" : " (sem cartas de glória disponíveis)"));
+		if (carta.isPresent() && preparacao != null
+				&& preparacao.cartasGloria(jogadorId).size() <= limiteMaoGloria(jogadorId)) {
+			oferecerGloriaPosBatalha(jogadorId, EfeitoPosBatalha.Momento.AO_RECEBER_CARTA, carta.get());
+		}
 		versao++;
 		return true;
 	}
@@ -5339,6 +5350,8 @@ public final class Partida {
 		registrarMensagemPrivada(jogadorId, detalhe);
 		if (preparacao.cartasGloria(jogadorId).size() > limiteMaoGloria(jogadorId)) {
 			abrirDescarteObrigatorioGloria(jogadorId);
+		} else {
+			oferecerGloriaPosBatalha(jogadorId, EfeitoPosBatalha.Momento.AO_RECEBER_CARTA, carta);
 		}
 		versao++;
 	}
@@ -7271,6 +7284,168 @@ public final class Partida {
 				ValidadorDecisao.NENHUM, aposResolver);
 	}
 
+	private boolean oferecerGloriaPosBatalha(String jogadorId, EfeitoPosBatalha.Momento momento,
+			Carta cartaEspecifica) {
+		if (preparacao == null || encerrada || jogadorId == null || !jogadores.contains(jogadorId)
+				|| capitaesMortos.contains(jogadorId) || decisaoEmAberto != null) {
+			return false;
+		}
+		if (preparacao.cartasGloria(jogadorId).size() > limiteMaoGloria(jogadorId)) {
+			return false;
+		}
+		List<Carta> mao = preparacao.cartasGloria(jogadorId);
+		List<Carta> candidatas = cartaEspecifica == null ? new ArrayList<>(mao)
+				: mao.stream().filter(carta -> carta.id().equals(cartaEspecifica.id())).findFirst()
+						.map(List::of).orElse(List.of());
+		ContextoEfeitoPartida contexto = new ContextoEfeitoPartida(this);
+		for (Carta carta : candidatas) {
+			Gloria gloria = new Gloria(carta);
+			if (!gloria.efeitoProvisorioAplicavel()) {
+				continue;
+			}
+			Optional<EfeitoPosBatalha> posBatalha = RegistroEfeitos.PADRAO.gloria()
+					.obter(gloria.efeitoCodigo(), EfeitoPosBatalha.class);
+			if (posBatalha.isEmpty() || !posBatalha.get().momentosDisponiveis().contains(momento)) {
+				continue;
+			}
+			Optional<EfeitoReparoGloria> reparo = RegistroEfeitos.PADRAO.gloria()
+					.obter(gloria.efeitoCodigo(), EfeitoReparoGloria.class);
+			if (reparo.isEmpty()) {
+				continue;
+			}
+			Map<LocalImpacto, Integer> danos = reparo.get().danosReparaveis(contexto, jogadorId);
+			int limite = reparo.get().limiteReparos(gloria);
+			if (danos.isEmpty() || limite <= 0) {
+				continue;
+			}
+			boolean aguardarRetomadaCombate = aoTerminarCombate != null
+					&& (momento == EfeitoPosBatalha.Momento.APOS_COMBATE_NAVAL
+							|| (combateNaval() != null && combateNaval().encerrado()));
+			AposResolver aposResolver = aguardarRetomadaCombate ? AposResolver.NENHUM
+					: AposResolver.AVANCAR_TURNO_SE_SEM_ACOES;
+			abrirDecisaoReparoGloria(jogadorId, carta.id(), gloria, reparo.get(), limite, 0,
+					List.of(), aposResolver, contexto);
+			return true;
+		}
+		return false;
+	}
+
+	private void abrirDecisaoReparoGloria(String jogadorId, String cartaId, Gloria gloria,
+			EfeitoReparoGloria reparo, int restantes, int reparados, List<String> locaisReparados,
+			AposResolver aposResolver, ContextoEfeitoPartida contexto) {
+		String idDecisao = DECISAO_GLORIA_REPARO + (proximoIdDecisao++);
+		Map<LocalImpacto, Integer> danos = reparo.danosReparaveis(contexto, jogadorId);
+		List<String> opcoes = new ArrayList<>();
+		if (reparados == 0) {
+			opcoes.add(EfeitoReparoGloria.OPCAO_NAO_USAR);
+		} else {
+			opcoes.add(EfeitoReparoGloria.OPCAO_CONCLUIR);
+		}
+		for (LocalImpacto local : danos.keySet()) {
+			opcoes.add(local.name());
+		}
+		String descricao = reparo.descricaoDecisao(nomeCartaGloria(gloria), danos, restantes, reparados);
+		abrirDecisaoTipada(idDecisao, jogadorId, descricao, opcoes, List.of(),
+				new ContinuacaoDecisao.ContinuacaoGloriaReparo(jogadorId, cartaId, gloria, restantes,
+						reparados, locaisReparados, aposResolver),
+				ValidadorDecisao.NENHUM, aposResolver);
+	}
+
+	private void executarGloriaReparo(ContinuacaoDecisao.ContinuacaoGloriaReparo escolha, String opcao) {
+		String jogadorId = escolha.jogadorId();
+		Gloria gloria = escolha.gloria();
+		EfeitoReparoGloria reparo = RegistroEfeitos.PADRAO.gloria()
+				.obter(gloria.efeitoCodigo(), EfeitoReparoGloria.class)
+				.orElseThrow(() -> new RegraJogoException(RegraJogoException.EFEITO_NAO_IMPLEMENTADO,
+						"Efeito de reparo não disponível: " + gloria.efeitoCodigo()));
+		String opcaoNormalizada = opcao == null ? "" : opcao.trim();
+		if (opcaoNormalizada.isEmpty() || EfeitoReparoGloria.OPCAO_NAO_USAR.equals(opcaoNormalizada)) {
+			if (escolha.reparados() == 0) {
+				registrarMensagemPrivada(jogadorId, nomeCartaGloria(gloria)
+						+ ": oferta recusada; carta mantida na mão");
+				return;
+			}
+			finalizarGloriaReparo(escolha);
+			return;
+		}
+		if (EfeitoReparoGloria.OPCAO_CONCLUIR.equals(opcaoNormalizada)) {
+			if (escolha.reparados() == 0) {
+				registrarMensagemPrivada(jogadorId, nomeCartaGloria(gloria)
+						+ ": reparo encerrado sem uso; carta mantida na mão");
+				return;
+			}
+			finalizarGloriaReparo(escolha);
+			return;
+		}
+		LocalImpacto local;
+		try {
+			local = LocalImpacto.valueOf(opcaoNormalizada.toUpperCase(Locale.ROOT));
+		} catch (IllegalArgumentException e) {
+			throw new RegraJogoException(RegraJogoException.DECISAO_INVALIDA,
+					"Local de reparo inválido: " + opcaoNormalizada);
+		}
+		ContextoEfeitoPartida contexto = new ContextoEfeitoPartida(this);
+		if (escolha.restantes() <= 0 || !reparo.repararUmPonto(contexto, jogadorId, local)) {
+			throw new RegraJogoException(RegraJogoException.DECISAO_INVALIDA,
+					"Sem dano reparável em " + local.name());
+		}
+		int reparados = escolha.reparados() + 1;
+		int restantes = escolha.restantes() - 1;
+		List<String> locais = new ArrayList<>(escolha.locaisReparados());
+		locais.add(local.name());
+		if (restantes > 0 && !reparo.danosReparaveis(contexto, jogadorId).isEmpty()) {
+			abrirDecisaoReparoGloria(jogadorId, escolha.cartaId(), gloria, reparo,
+					restantes, reparados, locais, escolha.aposResolver(), contexto);
+			return;
+		}
+		finalizarGloriaReparo(new ContinuacaoDecisao.ContinuacaoGloriaReparo(jogadorId,
+				escolha.cartaId(), gloria, restantes, reparados, locais, escolha.aposResolver()));
+	}
+
+	private void finalizarGloriaReparo(ContinuacaoDecisao.ContinuacaoGloriaReparo escolha) {
+		String jogadorId = escolha.jogadorId();
+		Gloria gloria = escolha.gloria();
+		int reparados = escolha.reparados();
+		if (reparados <= 0) {
+			return;
+		}
+		Map<String, Integer> contagem = new LinkedHashMap<>();
+		for (String local : escolha.locaisReparados()) {
+			contagem.merge(local, 1, Integer::sum);
+		}
+		List<String> partes = new ArrayList<>();
+		for (Map.Entry<String, Integer> entrada : contagem.entrySet()) {
+			partes.add(entrada.getKey() + " " + entrada.getValue());
+		}
+		String nome = nomeCartaGloria(gloria);
+		String detalhe = nome + ": reparou " + reparados + " ponto(s) de dano"
+				+ (partes.isEmpty() ? "" : " (" + String.join(", ", partes) + ")");
+		ObjetoJson.Builder extraBuilder = ObjetoJson.builder()
+				.put("carta", escolha.cartaId())
+				.put("efeito", gloria.efeitoCodigo())
+				.put("danosReparados", BigDecimal.valueOf(reparados))
+				.put("locaisReparados", ListaJson.ofStrings(escolha.locaisReparados()));
+		if (!contagem.isEmpty()) {
+			ObjetoJson.Builder reparos = ObjetoJson.builder();
+			for (Map.Entry<String, Integer> entrada : contagem.entrySet()) {
+				reparos.put(entrada.getKey().toLowerCase(Locale.ROOT), BigDecimal.valueOf(entrada.getValue()));
+			}
+			extraBuilder.put("reparosPorLocal", reparos.build());
+		}
+		ObjetoJson extra = extraBuilder.build();
+		if (preparacao != null) {
+			preparacao.removerCartaGloria(jogadorId, escolha.cartaId())
+					.ifPresent(descartada -> descartarCartaGloria(jogadorId, descartada));
+		}
+		estadoRumores.definirResolucaoGloria(jogadorId, new ResolucaoGloria(escolha.cartaId(), nome,
+				gloria.efeitoCodigo(), detalhe, false));
+		estadoRumores.registrarUsoGloria(new UsoGloria(jogadorId, gloria.carta(), gloria.efeitoCodigo(), detalhe,
+				extra));
+		registrarEventoPublico(jogadorId, ACAO_USAR_CARTA_GLORIA, detalhe);
+		registrarMensagemPrivada(jogadorId, detalhe);
+		versao++;
+	}
+
 	private void registrarResolucaoGloria(String jogadorId, Gloria gloria, ResultadoEfeitoGloria resultado) {
 		estadoRumores.definirResolucaoGloria(jogadorId, new ResolucaoGloria(gloria.id(),
 				gloria.detalhes().nome(), gloria.efeitoCodigo(), resultado.detalhe(),
@@ -7683,6 +7858,7 @@ public final class Partida {
 				.or(() -> preparacao.removerCartaGloriaDoDescarte(carta.id()))
 				.orElse(carta);
 		preparacao.adicionarCartaGloria(jogadorId, origem);
+		oferecerGloriaPosBatalha(jogadorId, EfeitoPosBatalha.Momento.AO_RECEBER_CARTA, origem);
 		return "Carta de glória adicionada ao inventário de " + jogadorId + " (modo teste): " + origem.id();
 	}
 
@@ -8047,6 +8223,8 @@ public final class Partida {
 				executarCombateEvitarAbordagem(escolha, opcao);
 			case ContinuacaoDecisao.ContinuacaoCombateAjusteSucessosNavegacao escolha ->
 				executarCombateAjusteSucessosNavegacao(escolha, opcao);
+			case ContinuacaoDecisao.ContinuacaoGloriaReparo escolha ->
+				executarGloriaReparo(escolha, opcao);
 		}
 	}
 
@@ -9584,6 +9762,14 @@ public final class Partida {
 	private void executarAposResolver(AposResolver aposResolver) {
 		if (aposResolver == null || encerrada || decisaoEmAberto != null) {
 			return;
+		}
+		Runnable retomadaCombate = aoTerminarCombate;
+		if (retomadaCombate != null && (combateNaval() == null || combateNaval().encerrado())) {
+			aoTerminarCombate = null;
+			retomadaCombate.run();
+			if (encerrada || decisaoEmAberto != null) {
+				return;
+			}
 		}
 		switch (aposResolver) {
 			case AposResolver.Nenhum ignored -> {
@@ -11847,10 +12033,24 @@ public final class Partida {
 		estadoCombateNaval.limparEspecialistasImpactoUsados();
 		estadoCombateNaval.limparRepeticoesLocais();
 		maquinaCombateNaval.encerrarEtapa();
+		if (posCombate) {
+			Combate.Desfecho desfecho = combateNaval().desfecho();
+			String vencedor = combateNaval().vencedorId();
+			if ((desfecho == Combate.Desfecho.VITORIA_NAVAL
+					|| desfecho == Combate.Desfecho.VITORIA_TRIPULACAO)
+					&& vencedor != null && jogadores.contains(vencedor)
+					&& !capitaesMortos.contains(vencedor) && !participanteAfundado(vencedor)) {
+				oferecerGloriaPosBatalha(vencedor, EfeitoPosBatalha.Momento.APOS_COMBATE_NAVAL, null);
+			}
+		}
+		boolean reparoPendente = decisaoEmAberto != null
+				&& decisaoEmAberto.continuacao() instanceof ContinuacaoDecisao.ContinuacaoGloriaReparo;
 		Runnable continuacao = aoTerminarCombate;
-		aoTerminarCombate = null;
+		if (!reparoPendente) {
+			aoTerminarCombate = null;
+		}
 		versao++;
-		if (continuacao != null) {
+		if (!reparoPendente && continuacao != null) {
 			continuacao.run();
 		}
 		encerrarTurnoSeJogadorMorto();
@@ -12894,6 +13094,10 @@ public final class Partida {
 			for (String id : escolha.cartas()) {
 				preparacao.adicionarCartaGloria(vencedorId, cartasDisponiveis.get(id));
 				cartasRecebidas.add(id);
+			}
+			for (String id : cartasRecebidas) {
+				oferecerGloriaPosBatalha(vencedorId, EfeitoPosBatalha.Momento.AO_RECEBER_CARTA,
+						cartasDisponiveis.get(id));
 			}
 		}
 		String rumorRecebido = null;
@@ -14906,6 +15110,7 @@ public final class Partida {
 		public void adicionarCartaGloria(String jogadorId, Carta carta) {
 			if (partida.preparacao != null) {
 				partida.preparacao.adicionarCartaGloria(jogadorId, carta);
+				partida.oferecerGloriaPosBatalha(jogadorId, EfeitoPosBatalha.Momento.AO_RECEBER_CARTA, carta);
 			}
 		}
 

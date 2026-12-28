@@ -744,4 +744,37 @@ class TelaAtaqueMercanteTest {
 			assertFalse(rotulo.contains("CARTA-GLORIA"), rotulo);
 		}
 	}
+	@Test
+	void derrotaExibeBlocoDePosBatalhaDoSalveOQuePuder() {
+		TelaAtaqueMercante tela = new TelaAtaqueMercante(CatalogoXml.carregar(), comando -> {
+		}, null, () -> { });
+		tela.iniciar(ModelosTeste.visao(payload("MERCANTE_CARGA_2", List.of(Partida.OPCAO_PARAR), ataqueJson())));
+		JsonObject base = comRelatorioDeDerrota(payload(null, List.of(), null));
+		JsonObject publica = base.getObject("visaoPublica").orElseThrow();
+		JsonObject.Builder novaPublica = JsonObject.builder();
+		for (String chave : publica.keys()) {
+			novaPublica.put(chave, publica.get(chave));
+		}
+		novaPublica.put("eventos", JsonArray.of(
+				JsonObject.builder().put("acao", "ATAQUE_MERCANTE")
+						.put("detalhe", "Ataque mercante em Z01: ataque sem saque").build(),
+				JsonObject.builder().put("acao", Partida.ACAO_USAR_CARTA_GLORIA)
+						.put("detalhe",
+								"Salve o que puder: reparou 3 ponto(s) de dano (CASCO 1, CANHOES 1, TRIPULACAO 1)")
+						.build()));
+		JsonObject comEventos = JsonObject.builder()
+				.put("visaoPublica", novaPublica.build())
+				.put("visaoPrivada", base.get("visaoPrivada"))
+				.build();
+
+		tela.atualizar(ModelosTeste.visao(new Envelope(TipoMensagem.ESTADO_PARTIDA, "P1", "J1", 2,
+				comEventos)));
+
+		assertEquals(1, tela.posBatalhaRegistro().size());
+		assertTrue(tela.posBatalhaRegistro().get(0).contains("Salve o que puder"),
+				tela.posBatalhaRegistro().toString());
+		assertTrue(tela.posBatalhaRegistro().get(0).contains("reparou 3 ponto(s)"),
+				tela.posBatalhaRegistro().toString());
+	}
+
 }

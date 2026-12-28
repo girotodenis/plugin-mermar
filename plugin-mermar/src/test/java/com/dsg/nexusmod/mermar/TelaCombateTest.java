@@ -1092,4 +1092,26 @@ class TelaCombateTest {
 		assertTrue(tela.botaoPrincipal().getText().contains("REPETIR MEU TESTE"),
 				tela.botaoPrincipal().getText());
 	}
+	@Test
+	void combateEncerradoExibeReparoDoSalveOQuePuderNoPosBatalha() {
+		TelaCombate tela = tela(new ArrayList<>(), new ArrayList<>());
+		JsonObject base = payload("AGRESSOR", false, true, null, List.of(), List.of(), "J1", "", null);
+		JsonObject com = comEventos(base,
+				evento("COMBATE_INICIO", "Combate naval entre J1 (agressor) e J2 (defensor)"),
+				evento("COMBATE_FIM", "Navio defensor afundou (vencedor: J1)"),
+				evento(Partida.ACAO_USAR_CARTA_GLORIA,
+						"Salve o que puder: reparou 3 ponto(s) de dano (CASCO 1, CANHOES 1, TRIPULACAO 1)"));
+
+		tela.iniciar(ModelosTeste.visao(com));
+
+		assertEquals(1, tela.posBatalhaRegistro().size());
+		String texto = tela.posBatalhaRegistro().get(0);
+		assertTrue(texto.contains("Salve o que puder"), texto);
+		assertTrue(texto.contains("reparou 3 ponto(s)"), texto);
+		assertTrue(texto.contains("Casco"), texto);
+		assertTrue(texto.contains("Canhões"), texto);
+		assertTrue(texto.contains("Tripulação"), texto);
+		pintar(tela, 1180, 760);
+	}
+
 }
