@@ -15,15 +15,15 @@ Regras:
 
 ## Estado atual
 
-- **Etapa atual:** **Onda 3 concluída** (T16–T21). **Próxima tarefa: T22 —
-  `EXPLORACAO_HABIL`** ([CARTA-GLORIA-06](./carta-gloria-06-exploracao-habil.md),
-  [CARTA-GLORIA-47](./carta-gloria-47-exploracao-habil.md)) — Onda 4, P1.
-- **Última atualização:** 2026-12-27 (T21 concluída no commit `T21: ...`; G0 T21
-  no commit `G0 T21: ...`).
-- **Progresso:** 21 de 51 tarefas concluídas (37 de 72 cartas: MODIFICACAO-13..16,
-  GLORIA-12, 13, 16, 17, 18, 19, 20, 21, 27, 28, 30, 31, 32, 33, 34, 35, 36, 39,
-  41, 45, 46, 49, 57, 58, 59, 60, 61, 63, 64, 65, 66, 69, 70); 30 tarefas e 35
-  cartas restantes. Fundação F0 completa (F0.1–F0.5).
+- **Etapa atual:** **Onda 4 em andamento** (T22 concluída). **Próxima tarefa:
+  T23 — `GRANDE_ESCAPADA`** ([CARTA-GLORIA-43](./carta-gloria-43-grande-escapada.md))
+  — Onda 4, P1; **bloqueada por G0** `recompensa,efeitos-ja-disparados`
+  (pendência de catálogo da carta 43; pergunta ao usuário).
+- **Última atualização:** 2026-12-27 (T22 concluída no commit `T22: ...`).
+- **Progresso:** 22 de 51 tarefas concluídas (39 de 72 cartas: MODIFICACAO-13..16,
+  GLORIA-06, 12, 13, 16, 17, 18, 19, 20, 21, 27, 28, 30, 31, 32, 33, 34, 35, 36,
+  39, 41, 45, 46, 47, 49, 57, 58, 59, 60, 61, 63, 64, 65, 66, 69, 70); 29 tarefas
+  e 33 cartas restantes. Fundação F0 completa (F0.1–F0.5).
 - **Política de commits (observada nas entregas):** commit local por subtarefa
   concluída, com mensagem descritiva (`Tnn:`/`F0.n:`) e trailer
   `Co-authored-by: Copilot <223556219+Copilot@users.noreply.github.com>`.
@@ -86,8 +86,8 @@ Regras:
 
 | Ordem | Efeito | Cartas | Prio | Depende de | Estado | Evidência / Pendência |
 |---:|---|---|---:|---|---|---|
-| T22 | `EXPLORACAO_HABIL` | G-06, G-47 | P1 | G1 (reação a teste) | ☐ pendente | — |
-| T23 | `GRANDE_ESCAPADA` | G-43 | P1 | T22, T05/T06 (merchant) | ☐ pendente | Aguarda T22/T05/T06 |
+| T22 | `EXPLORACAO_HABIL` | G-06, G-47 | P1 | G1 (reação a teste) | ✅ concluída | commit desta entrega (`T22: ...`); `EfeitoReacaoTeste`, `ExploracaoHabil` reescrita, janela `GLORIA_REATIVA_RASTREIO_n`; `ExploracaoHabilTest` |
+| T23 | `GRANDE_ESCAPADA` | G-43 | P1 | T22, T05/T06 (merchant) | ☐ pendente | ⛔ G0: `recompensa,efeitos-ja-disparados` (pendência de catálogo da carta 43, fora da tabela G0 original); dependências T22/T05/T06 concluídas |
 | T24 | `SUBORNO_NO_MAR` | G-42 | P0 | G1, fluxo de encontro NPC | ☐ pendente | — |
 | T25 | `ELE_FOI_POR_ALI` | G-52 | P1 | T24 (hook pré-combate NPC) | ☐ pendente | Aguarda T24 |
 | T26 | `OBSERVADOR` | G-67, G-68 | P0 | T22, T05, T20 | ☐ pendente | ⛔ G0: `frequencia-repeticao,alcance-imunidade`; aguarda T22/T05/T20 |
@@ -521,6 +521,10 @@ Regras:
   **nação** = a da embarcação derrotada, **gatilho** = derrota de navio naval
   NPC ou ataque mercante concluído (ver D-27). Catálogo (carta 39), carta e
   orquestração atualizados.
+- **[G0 T23 — 2026-12-27]** `recompensa,efeitos-ja-disparados` em aberto
+  (pendência de catálogo da CARTA-GLORIA-43, não prevista na tabela G0
+  original): definir o que ocorre com a recompensa do dono da carta e com
+  efeitos já disparados ao usar Grande escapada. Afeta T23.
 - **[G0 T26 — 2026-12-27]** `frequencia-repeticao,alcance-imunidade` em aberto:
   frequência do dado repetido em Rastrear e alcance da imunidade a
   Neblina/Escolta. Afeta T26.
@@ -548,35 +552,33 @@ Formato ao registrar:
 
 ## Handoff para a próxima subtarefa
 
-- **Próxima tarefa: T22 — `EXPLORACAO_HABIL`** ([CARTA-GLORIA-06](./carta-gloria-06-exploracao-habil.md),
-  [CARTA-GLORIA-47](./carta-gloria-47-exploracao-habil.md)), Onda 4
-  (Rastreio, encontros e reações), P1.
-- **Dependências:** G1 inexistente (assumido atendido por F0, ver A-01);
-  contrato `EfeitoReacaoTeste` (F0.4) e os hooks de reação a teste de Rastrear já
-  usados por outras cartas GLORIA; janelas de decisão GLORIA (`abrirDecisaoTipada`
-  + `ContinuacaoDecisao` selada, modelos em T17–T21). Verificar no catálogo se as
-  cartas 06/47 têm `confirmacao-pendente` antes de delegar.
-- **Ler primeiro:** [README.md](./README.md) (Arquitetura transversal),
-  [00-orquestracao.md](./00-orquestracao.md) (§T22 e §7 regras),
-  [carta-gloria-06-exploracao-habil.md](./carta-gloria-06-exploracao-habil.md),
-  [carta-gloria-47-exploracao-habil.md](./carta-gloria-47-exploracao-habil.md),
+- **Próxima tarefa: T23 — `GRANDE_ESCAPADA`** ([CARTA-GLORIA-43](./carta-gloria-43-grande-escapada.md)),
+  Onda 4, P1 — **⛔ bloqueada por G0** `recompensa,efeitos-ja-disparados`
+  (pendência de catálogo da carta 43, fora da tabela G0 original; pergunta ao
+  usuário, ver "Bloqueios e perguntas abertas").
+- **Dependências:** G1 inexistente (assumido atendido por F0, ver A-01); hook de
+  Rastrear de T22 (`Partida.executarRastreio`/`concluirRastreio`,
+  `EfeitoReacaoTeste`, janela `GLORIA_REATIVA_RASTREIO_n`) e o fluxo de ataque
+  mercante com as cartas de T05/T06 (`resolverAtaqueMercante`,
+  `encerrarAtaqueMercante`, `ataque.cartas`).
+- **Ler primeiro (após a resolução do G0):** [README.md](./README.md),
+  [00-orquestracao.md](./00-orquestracao.md) (§T23 e §7),
+  [carta-gloria-43-grande-escapada.md](./carta-gloria-43-grande-escapada.md),
   `docs/relatorio-cartas-efeitos-nao-implementados.md` (só a linha/seção
-  EXPLORACAO_HABIL).
-- **Código inicial:** `dominio/efeito/gloria/ExploracaoHabil.java`,
-  `dominio/efeito/EfeitoReacaoTeste.java`,
-  `dominio/efeito/gloria/RerrolarNavegacao.java`/`ExploracaoHabil` (fluxo de
-  reação a teste de Rastrear), `dominio/Partida.java` (teste de Rastrear,
-  encontros por Rastrear, janelas GLORIA reativas), `dominio/decisao/ContinuacaoDecisao.java`,
-  plugin: `PainelDecisaoGloria.java`, `MermarTelaController.java`,
-  `RotulosMapa.java`, `AjudaContextual.java`, `CartasJogadorPanel.java`.
-- **Escopo esperado (da carta):** reação à falha de Rastrear: considerar a
-  rolagem com 1 sucesso e seguir o encontro; decisão tipada, carta consumida ao
-  usar (recusa mantém), textos/eventos/projeção e UI/ajuda; cobrir as duas cópias
-  (06 e 47) e os testes da seção 5.
+  GRANDE_ESCAPADA).
+- **Código inicial:** `dominio/efeito/gloria/GrandeEscapada.java` (hoje só
+  devolve `fuga=true` ou descarta as cartas do ataque), `dominio/efeito/EfeitoReacaoTeste.java`,
+  `dominio/Partida.java` (fluxo de Rastrear e de ataque mercante),
+  `dominio/decisao/ContinuacaoDecisao.java`, plugin: `PainelDecisaoGloria.java`,
+  `MermarTelaController.java`, `RotulosMapa.java`, `AjudaContextual.java`,
+  `TelaAtaqueMercante.java`, `TelaCombate.java`.
+- **Escopo esperado (da carta):** ao ser encontrado por Rastrear, fugir antes do
+  combate; no ataque mercante, descartar todas as cartas compradas e encerrar o
+  ataque; decisão tipada, carta consumida ao usar, textos/eventos/projeção e
+  UI/ajuda; critérios da seção 5 da carta 43.
 - **Validação:** `mvn -B -pl mermar-core test` e
-  `mvn -B -pl plugin-mermar -am test`; critérios de aceite na seção 5 das cartas
-  06/47.
-- **Ao concluir:** marcar `☐` → `✅` em `00-orquestracao.md` (T22) e anexar
+  `mvn -B -pl plugin-mermar -am test`.
+- **Ao concluir:** marcar `☐` → `✅` em `00-orquestracao.md` (T23) e anexar
   entrada em "Registro de execução" abaixo, com commit local.
 
 ## Registro de execução
@@ -1479,3 +1481,36 @@ Entradas append-only, uma por subtarefa, no formato abaixo.
   49, 57, 60) e 3 decisões de catálogo/regra resolvidas com o usuário (D-19, D-25,
   D-27).
 - Próximo passo: Onda 4 — T22 `EXPLORACAO_HABIL`.
+
+### [2026-12-27] T22 — EXPLORACAO_HABIL
+
+- Objetivo: implementar a carta CARTA-GLORIA-06/47 — depois de falhar em um
+  teste de Rastrear, considerar que a rolagem teve 1 sucesso.
+- Alterações (arquivos):
+  - core: `dominio/efeito/EfeitoReacaoTeste.java` (perícias reagidas,
+    `somenteEmFalha`, `aplicarReacao`, `descricaoOferta`, `OPCAO_NAO_USAR`/
+    `OPCAO_USAR`, `Reacao`), `dominio/efeito/gloria/ExploracaoHabil.java`
+    (reescrita: reage só a `RASTREAR` em falha, converte o primeiro dado em
+    sucesso sem nova rolagem, rejeita uso direto com `JANELA_INVALIDA`),
+    `dominio/decisao/ContinuacaoDecisao.java`
+    (`ContinuacaoGloriaReacaoRastreio`), `dominio/Partida.java`
+    (`DECISAO_GLORIA_REACAO_RASTREIO`, `localizarReacaoRastreio`,
+    `abrirDecisaoGloriaReacaoRastreio`, `executarGloriaReacaoRastreio`,
+    `substituirTestePericia`, `alteracoesDados`, `extraReacaoRastreio`; oferta
+    em `executarRastreio` quando o teste falha).
+  - plugin: `RotulosMapa.java`, `AjudaContextual.java`.
+  - testes: `ExploracaoHabilTest.java` (novo); atualizados `GloriaCartasTest`,
+    `RastreioMercanteTest`, `ContratosCapacidadeTest`, `PainelDecisaoGloriaTest`,
+    `AjudaContextualTest`.
+- Comandos/testes e resultado: `mvn -B -pl mermar-core test` → 922 testes,
+  0 falhas; `mvn -B -pl plugin-mermar -am test` → core 922, rede-adapter 55,
+  plugin 463, 0 falhas.
+- Decisões tomadas: D-28 (reação genérica a teste; apenas uma reação oferecida
+  por teste falho, escolhendo a primeira carta elegível na ordem da mão;
+  conversão do primeiro dado em sucesso sem rolagem nova; `forcarSucessoUltimoTeste`
+  mantido só para `ACABAR_COM_O_RUM` e `AMIZADE_CONVENIENTE`).
+- Pendências/riscos: quando T26 (`OBSERVADOR`) for implementado, oferecê-lo antes
+  de `EXPLORACAO_HABIL` (a repetição do dado deve preceder a conversão); T23
+  bloqueada por G0 de catálogo.
+- Próximo passo: resolver G0 de T23 — `GRANDE_ESCAPADA`
+  (`recompensa,efeitos-ja-disparados`).

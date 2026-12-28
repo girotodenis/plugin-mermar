@@ -11,6 +11,7 @@ import java.util.List;
 
 import org.junit.jupiter.api.Test;
 
+import com.dsg.nexusmod.mermar.dominio.efeito.EfeitoReacaoTeste;
 import com.dsg.nexusmod.mermar.dominio.json.ListaJson;
 import com.dsg.nexusmod.mermar.dominio.json.ObjetoJson;
 import com.dsg.nexusmod.mermar.dominio.json.ValorJson;
@@ -173,6 +174,44 @@ class RastreioMercanteTest {
 		assertTrue(outroAlvo.aplicado(), "outro alvo pode ser rastreado no mesmo turno");
 		assertEquals(1, partida.acoesRestantes());
 		assertEquals("JOGADOR", outroAlvo.resultado().getString("tipoAlvo").orElse(""));
+	}
+
+	@Test
+	void falhaDeRastreioContraMercadorComExploracaoHabilConverteEAbreEncontro() {
+		Catalogo oficial = CatalogoXml.carregar();
+		for (String cartaId : List.of("CARTA-GLORIA-06", "CARTA-GLORIA-47")) {
+			Partida partida = FixtureFase09.partida(Dado.comSorteio(() -> FaceDado.UM),
+					FixtureFase09.CargaTeste.simples(4), FixtureFase09.CargaTeste.simples(4),
+					FixtureFase09.CargaTeste.simples(4));
+			partida.registrarMovimento("J1", "Z01", "");
+			Carta carta = oficial.cartas(TipoCarta.GLORIA).stream()
+					.filter(candidata -> candidata.id().equals(cartaId)).findFirst().orElseThrow();
+			partida.preparacao().adicionarCartaGloria("J1", carta);
+
+			Partida.ResultadoComando rastreio = enviar(partida, "J1", rastrear("MERCADOR-Z01"));
+
+			assertTrue(rastreio.aplicado());
+			Partida.DecisaoPendente decisao = partida.decisaoPendente();
+			assertNotNull(decisao);
+			assertTrue(decisao.id().startsWith(Partida.DECISAO_GLORIA_REACAO_RASTREIO), decisao.id());
+			assertEquals("J1", decisao.jogadorId());
+			assertNull(partida.feedbackPendentePara("J1"),
+					"a oferta de reação antecede o feedback de falha");
+			assertNotNull(partida.tabuleiro().mercadorDaZona("Z01"), "mercador ainda não foi revelado");
+			assertEquals(0, partida.tabuleiro().fichasNaTrilhaMercadores());
+
+			resolver(partida, EfeitoReacaoTeste.OPCAO_USAR);
+
+			assertNull(partida.feedbackPendentePara("J1"),
+					"falha convertida não deve abrir o feedback de falha");
+			assertNull(partida.tabuleiro().mercadorDaZona("Z01"));
+			assertEquals(1, partida.tabuleiro().fichasNaTrilhaMercadores());
+			Partida.DecisaoPendente encontro = partida.decisaoPendente();
+			assertNotNull(encontro, "sucesso convertido deve abrir o encontro do mercador");
+			assertTrue(encontro.id().startsWith("MERCANTE_"), encontro.id());
+			assertFalse(partida.preparacao().cartasGloria("J1").stream()
+					.anyMatch(candidata -> candidata.id().equals(cartaId)), "usar descarta a carta");
+		}
 	}
 
 	@Test

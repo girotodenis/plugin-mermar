@@ -63,7 +63,8 @@ public sealed interface ContinuacaoDecisao
 		ContinuacaoDecisao.ContinuacaoGloriaInterrogar,
 		ContinuacaoDecisao.ContinuacaoGloriaInterrogarEscolha,
 		ContinuacaoDecisao.ContinuacaoGloriaEscolhaNpc,
-		ContinuacaoDecisao.ContinuacaoGloriaVitimaInfluencia {
+		ContinuacaoDecisao.ContinuacaoGloriaVitimaInfluencia,
+		ContinuacaoDecisao.ContinuacaoGloriaReacaoRastreio {
 
 	/**
 	 * Continua a janela de reparo de uma carta de glória (ex.: Salve o que
@@ -163,6 +164,26 @@ public sealed interface ContinuacaoDecisao
 			Objects.requireNonNull(origem, "origem é obrigatória");
 			momentosVencedor = List.copyOf(Objects.requireNonNullElse(momentosVencedor, List.of()));
 			aposResolver = Objects.requireNonNullElse(aposResolver, AposResolver.NENHUM);
+		}
+	}
+
+	/**
+	 * Continua a reação de uma carta de glória a um teste de Rastrear falho
+	 * (ex.: Exploração hábil): recusar mantém a carta e a falha original;
+	 * confirmar aplica a reação sobre o teste existente (sem nova rolagem),
+	 * consome a carta e retoma o fluxo de conclusão do rastreio com o alvo
+	 * validado. Os campos de alvo podem ser nulos quando o rastreio não tinha
+	 * alvo.
+	 */
+	record ContinuacaoGloriaReacaoRastreio(String jogadorId, String cartaId, Gloria gloria, String alvo,
+			String alvoValidadoTipo, String alvoValidadoIdentificador, TestePericia testeOriginal)
+			implements ContinuacaoDecisao {
+
+		public ContinuacaoGloriaReacaoRastreio {
+			Objects.requireNonNull(jogadorId, "jogador é obrigatório");
+			Objects.requireNonNull(cartaId, "carta é obrigatória");
+			Objects.requireNonNull(gloria, "glória é obrigatória");
+			Objects.requireNonNull(testeOriginal, "teste é obrigatório");
 		}
 	}
 

@@ -142,6 +142,7 @@ final class AjudaContextual {
 			• Atracar: entra no porto da sua zona atual e custa 1 ação. Só funciona se a zona tiver porto e o porto aceitar seu navio: o porto de origem do capitão e Port Royal sempre aceitam; recompensa ativa ou guerra contra a nação do porto bloqueiam a entrada, salvo habilidade.
 			• Desatracar: estando atracado, sai para o mar da mesma zona e custa 1 ação. Para ir a outra zona, primeiro Desatraque e depois use Mover.
 			• Rastrear: só no mar e custa 1 ação; escolha outro jogador no mar da zona, um NPC da zona ou a ficha de mercador presente. O resultado depende do teste de Rastrear; cada alvo só pode ser rastreado uma vez por turno. Sucesso contra mercador abre o ataque mercante.
+			• Exploração hábil: depois de falhar em um teste de Rastrear, a carta permite considerar que a rolagem teve 1 sucesso, consumindo a carta e seguindo o encontro; recusar mantém a carta e a falha.
 			• Investigar rumor (mar): só na zona do rumor ativo quando o rumor pede RASTREAR.
 			• Com Clemência ativa, use o ícone junto à recompensa de nível 1 para confirmar o pagamento de 5 ouros e obter perdão de uma nação.
 			• Passar encerra seu turno e só fica disponível após usar todas as 3 ações (0 restantes), exceto no modo teste. As demais ações (usar carta de glória, enterrar ouro, declarar vitória, aposentar) ficam na aba Turno.""";
@@ -425,6 +426,12 @@ final class AjudaContextual {
 					• O diálogo mostra o vencedor, a origem do gatilho, a nação e o nível resultante da recompensa; confirme a atribuição para consumir a carta ou recuse para manter a carta.
 					• Confirmar consome a carta e registra o evento público, a resolução e a mensagem privada; o limite de 5 níveis por nação é respeitado e não há oferta se o dono da carta for o vencedor.""";
 		}
+		if (id.startsWith(com.dsg.nexusmod.mermar.dominio.Partida.DECISAO_GLORIA_REACAO_RASTREIO)) {
+			return """
+					• Exploração hábil: depois de falhar em um teste de Rastrear, a carta permite considerar que a rolagem teve 1 sucesso.
+					• O diálogo mostra a rolagem atual, a opção de usar a carta e a prévia do resultado atualizado (SUCESSO com 1 sucesso).
+					• Confirmar transforma o teste existente em sucesso sem nova rolagem, descarta a carta e segue o encontro do alvo (NPC, jogador ou mercador); recusar mantém a carta e a falha original. A decisão não avança sozinha.""";
+		}
 		if (id.startsWith("GLORIA_REATIVA_") || id.startsWith("GLORIA_ESCOLHA_NPC_")) {
 			return """
 					• Reação de carta fora do combate: a janela de decisão abre automaticamente quando o gatilho ocorre (ex.: falha de Rastrear, pós-venda, saída do porto).
@@ -659,6 +666,7 @@ final class AjudaContextual {
 				• Interrogar: após vencer um combate de tripulação (ou ao receber a carta), oferece comprar um rumor por 2 ouros e, se já tiver rumor, escolher qual conservar; recusar mantém a carta.
 				• Diário do capitão: depois de ataque mercante ou batalha de abordagem (ou ao receber a carta), oferece mover o navio naval mais próximo 1 zona na direção escolhida; recusar mantém a carta e confirmar consome a carta.
 				• Vítima de influência: quando outro jogador derrota um navio naval NPC, o dono da carta pode atribuir +1 nível de recompensa da nação da embarcação ao vencedor; recusar mantém a carta e confirmar consome a carta.
+				• Exploração hábil: depois de falhar em um teste de Rastrear contra um alvo, a carta permite considerar a rolagem com 1 sucesso e seguir o encontro; recusar mantém a carta e a falha.
 				• Se o oponente obtiver sucesso em abordar, Evitar abordagem oferece cancelar a abordagem e manter o combate naval; se o abordador usou Ganchos, a carta não é oferecida e o combate de tripulação ocorre.
 				• Depois da disputa de Navegação em que alguém declarou fugir, Rajada de vento oferece adicionar 1 sucesso próprio ou remover 1 do oponente, reavaliando fuga bem-sucedida/bloqueada; a carta é consumida ao confirmar.
 				• Se tiver Rerrolar navegação, escolha a carta e o teste próprio ou do adversário; selecione os dados e confirme. Sem seleção, todos são repetidos.
@@ -688,6 +696,7 @@ final class AjudaContextual {
 				• Interrogar: após vencer o ataque mercante, oferece comprar um rumor por 2 ouros e, se já tiver rumor, escolher qual conservar; recusar mantém a carta.
 				• Diário do capitão: depois do ataque mercante (ou ao receber a carta), oferece mover o navio naval mais próximo 1 zona na direção escolhida; recusar mantém a carta e confirmar consome a carta.
 				• Vítima de influência: quando outro jogador conclui um ataque mercante com sucesso, o dono da carta pode atribuir +1 nível de recompensa da nação da embarcação ao vencedor; recusar mantém a carta e confirmar consome a carta.
+				• Exploração hábil: ao falhar em um Rastrear contra o mercador, a carta permite considerar a rolagem com 1 sucesso e abrir o ataque mercante; recusar mantém a carta e a falha.
 				• Rerrolar canhão cancela um ícone de impacto na janela de ícones do ataque mercante.
 				• Rerrolar combate de tripulação cancela 1 impacto de tripulação na janela de ícones do ataque mercante (a carta é consumida e o resumo de dano é atualizado).
 				• Evitar abordagem cancela um ícone de fuga na janela de ícones do ataque mercante.
@@ -789,6 +798,7 @@ final class AjudaContextual {
 			• Escolha a ação "Rastrear" para tentar encontrar e atacar uma embarcação em sua Zona Marítima: um Capitão de jogador na mesma zona (que não esteja no porto), um NPC na mesma zona ou um Mercador na mesma zona (Ficha de Mercador).
 			• Faça um teste da perícia Rastrear do seu Capitão. Se bem-sucedido, você encontra a embarcação que tentava rastrear e inicia uma batalha; contra um mercador, abre o Ataque Mercante.
 			• Se o teste de Rastrear falhar contra um mercador, uma tela de feedback mostra a perícia testada, os dados rolados e a falha; clique em Prosseguir para continuar.
+			• Exploração hábil: depois de falhar em um teste de Rastrear, a carta permite considerar que a rolagem teve 1 sucesso, consumindo a carta e seguindo o encontro; recusar mantém a carta e a falha.
 			• Você não pode rastrear o mesmo alvo duas vezes no mesmo turno; pode rastrear outros alvos na mesma zona ou se mover e rastrear se ainda tiver ações.""";
 
 	private static Conteudo rastrearMenu() {

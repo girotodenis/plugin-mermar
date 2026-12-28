@@ -362,6 +362,39 @@ class PainelDecisaoGloriaTest {
 	}
 
 	@Test
+	void decisaoDeExploracaoHabilExibeRolagemOpcaoUsarEResultadoAtualizado() {
+		List<EventoJogo> enviados = new ArrayList<>();
+		PainelDecisaoGloria painel = new PainelDecisaoGloria(CatalogoXml.carregar(), enviados::add,
+				() -> { });
+		String descricao = "Exploração hábil: o teste de Rastrear falhou (rolagem: 1, 1; 0 sucesso(s), "
+				+ "resultado FALHA). Usar a carta considera a rolagem com 1 sucesso (resultado SUCESSO) e segue "
+				+ "o encontro. Confirme para transformar a falha em sucesso e consumir a carta; recuse para "
+				+ "manter a carta e a falha.";
+		painel.atualizar(decisaoComDescricao(Partida.DECISAO_GLORIA_REACAO_RASTREIO + "1", descricao,
+				List.of(Partida.OPCAO_NAO_USAR, "USAR"), List.of()));
+
+		assertEquals(Partida.DECISAO_GLORIA_REACAO_RASTREIO + "1", painel.decisaoId());
+		assertTrue(painel.descricao().contains("Exploração hábil"), painel.descricao());
+		assertTrue(painel.descricao().contains("rolagem: 1, 1"), painel.descricao());
+		assertTrue(painel.descricao().contains("resultado FALHA"), painel.descricao());
+		assertTrue(painel.descricao().contains("resultado SUCESSO"), painel.descricao());
+		@SuppressWarnings("unchecked")
+		JComboBox<String> opcoes = (JComboBox<String>) combo(painel);
+		assertEquals("NÃO USAR", opcoes.getItemAt(0));
+		assertEquals("USAR CARTA", opcoes.getItemAt(1));
+		opcoes.setSelectedIndex(1);
+		assertTrue(botao(painel, "confirmarDecisaoGloria").isEnabled());
+		botao(painel, "confirmarDecisaoGloria").doClick();
+
+		assertEquals(1, enviados.size());
+		assertEquals(Partida.ACAO_RESOLVER_DECISAO, enviados.get(0).getString("acao").orElse(""));
+		assertEquals(Partida.DECISAO_GLORIA_REACAO_RASTREIO + "1",
+				enviados.get(0).getString("decisaoId").orElse(""));
+		assertEquals("USAR", enviados.get(0).getString("opcao").orElse(""));
+		assertTrue(enviados.get(0).getArray("dados").isEmpty());
+	}
+
+	@Test
 	void decisaoDeVitimaDeInfluenciaExibeVencedorNacaoResultadoEEnviaAtribuicao() {
 		List<EventoJogo> enviados = new ArrayList<>();
 		PainelDecisaoGloria painel = new PainelDecisaoGloria(CatalogoXml.carregar(), enviados::add,

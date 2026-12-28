@@ -46,6 +46,7 @@ import com.dsg.nexusmod.mermar.dominio.efeito.EfeitoMitigacaoAtaqueMercante;
 import com.dsg.nexusmod.mermar.dominio.efeito.EfeitoMovimentoNavalGloria;
 import com.dsg.nexusmod.mermar.dominio.efeito.EfeitoPosBatalha;
 import com.dsg.nexusmod.mermar.dominio.efeito.EfeitoReacaoImpacto;
+import com.dsg.nexusmod.mermar.dominio.efeito.EfeitoReacaoTeste;
 import com.dsg.nexusmod.mermar.dominio.efeito.EfeitoRecompensaVitoriaGloria;
 import com.dsg.nexusmod.mermar.dominio.efeito.EfeitoReparoGloria;
 import com.dsg.nexusmod.mermar.dominio.efeito.EfeitoRecargaRapida;
@@ -188,6 +189,9 @@ public final class Partida {
 	public static final String DECISAO_GLORIA_DIARIO = "GLORIA_ESCOLHA_NPC_DIARIO_";
 	/** Prefixo da decisão de atribuição de recompensa da Vítima de influência. */
 	public static final String DECISAO_GLORIA_VITIMA = "GLORIA_VITIMA_INFLUENCIA_";
+
+	/** Decisão reativa de carta de glória após falha em teste de Rastrear (ex.: Exploração hábil). */
+	public static final String DECISAO_GLORIA_REACAO_RASTREIO = "GLORIA_REATIVA_RASTREIO_";
 	/** Prefixo da decisão de cancelamento de impacto por especialista no combate naval. */
 	public static final String DECISAO_COMBATE_ESPECIALISTA_IMPACTO = "COMBATE_ESPECIALISTA_IMPACTO_";
 	/** Prefixo da decisão de repetição de localização de impacto por especialista no combate naval. */
@@ -2035,6 +2039,12 @@ public final class Partida {
 	private record AlvoRastreio(TipoAlvoRastreio tipo, String identificador) {
 	}
 
+	private record ReacaoRastreio(Carta carta, Gloria gloria, EfeitoReacaoTeste estrategia) {
+	}
+
+	private record DadoConvertido(int indice, FaceDado original, FaceDado nova) {
+	}
+
 	private record ResolucaoAtaqueMercante(Map<LocalImpacto, Integer> impactos, int fuga, int ouroSaque,
 			int manobrabilidade, List<String> locaisDestruidos, boolean mercadorEscapou, boolean sucesso) {
 	}
@@ -2263,6 +2273,18 @@ public final class Partida {
 							testeOriginal, indiceSucessos),
 					AposResolver.AVANCAR_TURNO_SE_SEM_ACOES);
 			return new ResultadoAcao(detalhe, extraBuilder.build(), false);
+		}
+		if (!teste.sucesso() && !espiarDispensadoZona(jogadorId, alvoValidado)) {
+			ReacaoRastreio reacao = localizarReacaoRastreio(jogadorId, teste);
+			if (reacao != null) {
+				abrirDecisaoGloriaReacaoRastreio(jogadorId, alvo, alvoValidado, teste, reacao);
+				String detalhe = detalheTesteRastreio(alvo, teste);
+				ObjetoJson extra = extraBaseRastreio(alvo, alvoValidado, teste)
+						.put("escolhaPendente", true)
+						.put("reacaoGloria", reacao.gloria().efeitoCodigo())
+						.build();
+				return new ResultadoAcao(detalhe, extra, false);
+			}
 		}
 		return concluirRastreio(jogadorId, alvo, alvoValidado, teste);
 	}
@@ -7322,6 +7344,168 @@ public final class Partida {
 				ValidadorDecisao.NENHUM, aposResolver);
 	}
 
+	/**
+	 * Procura na mão do jogador a primeira carta cujo efeito declara reação a
+	 * testes de Rastrear. A ordem da mão é preservada para tornar a oferta
+	 * determinística; apenas uma reação é oferecida por teste.
+	 */
+	private ReacaoRastreio localizarReacaoRastreio(String jogadorId, TestePericia teste) {
+		if (preparacao == null || teste == null || !jogadores.contains(jogadorId)) {
+			return null;
+		}
+		List<Carta> mao = preparacao.cartasGloria(jogadorId);
+		if (mao.size() > limiteMaoGloria(jogadorId)) {
+			return null;
+		}
+		for (Carta carta : mao) {
+			Gloria gloria = new Gloria(carta);
+			if (!gloria.efeitoProvisorioAplicavel()) {
+				continue;
+			}
+			Optional<EfeitoReacaoTeste> capacidade = RegistroEfeitos.PADRAO.gloria()
+					.obter(gloria.efeitoCodigo(), EfeitoReacaoTeste.class);
+			if (capacidade.isEmpty()) {
+				continue;
+			}
+			EfeitoReacaoTeste estrategia = capacidade.get();
+			if (!estrategia.periciasReagidas().contains(teste.pericia())) {
+				continue;
+			}
+			if (estrategia.somenteEmFalha() && teste.sucesso()) {
+				continue;
+			}
+			return new ReacaoRastreio(carta, gloria, estrategia);
+		}
+		return null;
+	}
+
+	private void abrirDecisaoGloriaReacaoRastreio(String jogadorId, String alvo, AlvoRastreio alvoValidado,
+			TestePericia teste, ReacaoRastreio reacao) {
+		String idDecisao = DECISAO_GLORIA_REACAO_RASTREIO + (proximoIdDecisao++);
+		String descricao = reacao.estrategia().descricaoOferta(reacao.gloria(), teste);
+		abrirDecisaoTipada(idDecisao, jogadorId, descricao,
+				List.of(EfeitoReacaoTeste.OPCAO_NAO_USAR, EfeitoReacaoTeste.OPCAO_USAR), List.of(),
+				new ContinuacaoDecisao.ContinuacaoGloriaReacaoRastreio(jogadorId, reacao.carta().id(),
+						reacao.gloria(), alvo,
+						alvoValidado == null ? null : alvoValidado.tipo().name(),
+						alvoValidado == null ? null : alvoValidado.identificador(), teste),
+				ValidadorDecisao.NENHUM, AposResolver.AVANCAR_TURNO_SE_SEM_ACOES);
+	}
+
+	private void executarGloriaReacaoRastreio(
+			ContinuacaoDecisao.ContinuacaoGloriaReacaoRastreio escolha, String opcao) {
+		String jogadorId = escolha.jogadorId();
+		Gloria gloria = escolha.gloria();
+		String nome = nomeCartaGloria(gloria);
+		AlvoRastreio alvoValidado = alvoRastreioDe(escolha.alvoValidadoTipo(),
+				escolha.alvoValidadoIdentificador());
+		String opcaoNormalizada = opcao == null ? "" : opcao.trim();
+		if (opcaoNormalizada.isEmpty() || EfeitoReacaoTeste.OPCAO_NAO_USAR.equals(opcaoNormalizada)) {
+			registrarMensagemPrivada(jogadorId, nome + ": oferta recusada; carta mantida na mão");
+			concluirRastreio(jogadorId, escolha.alvo(), alvoValidado, escolha.testeOriginal());
+			return;
+		}
+		if (!EfeitoReacaoTeste.OPCAO_USAR.equals(opcaoNormalizada)) {
+			throw new RegraJogoException(RegraJogoException.DECISAO_INVALIDA,
+					"Opção inválida para " + nome + ": " + opcaoNormalizada);
+		}
+		if (preparacao == null || preparacao.cartasGloria(jogadorId).stream()
+				.noneMatch(carta -> carta.id().equals(escolha.cartaId()))) {
+			throw new RegraJogoException(RegraJogoException.DECISAO_INVALIDA,
+					"A carta " + escolha.cartaId() + " não está mais na mão de " + jogadorId);
+		}
+		EfeitoReacaoTeste estrategia = RegistroEfeitos.PADRAO.gloria()
+				.obter(gloria.efeitoCodigo(), EfeitoReacaoTeste.class)
+				.orElseThrow(() -> new RegraJogoException(RegraJogoException.EFEITO_NAO_IMPLEMENTADO,
+						"Efeito de reação a teste não disponível: " + gloria.efeitoCodigo()));
+		TestePericia original = escolha.testeOriginal();
+		if (estrategia.somenteEmFalha() && original.sucesso()) {
+			throw new RegraJogoException(RegraJogoException.DECISAO_INVALIDA,
+					nome + " só pode reagir a testes que falharam");
+		}
+		EfeitoReacaoTeste.Reacao reacao = estrategia.aplicarReacao(new ContextoEfeitoPartida(this),
+				jogadorId, gloria, original);
+		TestePericia convertido = reacao.teste();
+		if (convertido == null || !convertido.sucesso()) {
+			throw new RegraJogoException(RegraJogoException.DECISAO_INVALIDA,
+					nome + ": reação não resultou em sucesso no teste de " + original.pericia().name());
+		}
+		substituirTestePericia(original, convertido);
+		List<DadoConvertido> alteracoes = alteracoesDados(original, convertido);
+		String detalhe = reacao.detalhe().isBlank()
+				? nome + ": teste de " + original.pericia().name() + " convertido em sucesso"
+				: reacao.detalhe();
+		ObjetoJson extra = extraReacaoRastreio(escolha, gloria, original, convertido, alteracoes);
+		preparacao.removerCartaGloria(jogadorId, escolha.cartaId())
+				.ifPresent(descartada -> descartarCartaGloria(jogadorId, descartada));
+		estadoRumores.definirResolucaoGloria(jogadorId,
+				new ResolucaoGloria(escolha.cartaId(), nome, gloria.efeitoCodigo(), detalhe, false));
+		estadoRumores.registrarUsoGloria(new UsoGloria(jogadorId, gloria.carta(), gloria.efeitoCodigo(),
+				detalhe, extra));
+		registrarEventoPublico(jogadorId, ACAO_USAR_CARTA_GLORIA, detalhe);
+		registrarMensagemPrivada(jogadorId, detalhe);
+		registrarEventoPublico(jogadorId, ACAO_RASTREAR, detalheTesteRastreio(escolha.alvo(), convertido));
+		concluirRastreio(jogadorId, escolha.alvo(), alvoValidado, convertido);
+		versao++;
+	}
+
+	private void substituirTestePericia(TestePericia original, TestePericia ajustado) {
+		for (int i = testesPericia.size() - 1; i >= 0; i--) {
+			if (testesPericia.get(i).id().equals(original.id())) {
+				testesPericia.set(i, ajustado);
+				return;
+			}
+		}
+		testesPericia.add(ajustado);
+	}
+
+	private List<DadoConvertido> alteracoesDados(TestePericia original, TestePericia ajustado) {
+		List<FaceDado> antes = original.rolagem().dados();
+		List<FaceDado> depois = ajustado.rolagem().dados();
+		List<DadoConvertido> alteracoes = new ArrayList<>();
+		int total = Math.max(antes.size(), depois.size());
+		for (int i = 0; i < total; i++) {
+			FaceDado faceAntes = i < antes.size() ? antes.get(i) : null;
+			FaceDado faceDepois = i < depois.size() ? depois.get(i) : null;
+			if (!Objects.equals(faceAntes, faceDepois)) {
+				alteracoes.add(new DadoConvertido(i, faceAntes, faceDepois));
+			}
+		}
+		return alteracoes;
+	}
+
+	private ObjetoJson extraReacaoRastreio(ContinuacaoDecisao.ContinuacaoGloriaReacaoRastreio escolha,
+			Gloria gloria, TestePericia original, TestePericia convertido, List<DadoConvertido> alteracoes) {
+		ObjetoJson.Builder extra = ObjetoJson.builder()
+				.put("carta", escolha.cartaId())
+				.put("efeito", gloria.efeitoCodigo())
+				.put("testeOriginal", original.paraJson())
+				.put("teste", convertido.paraJson())
+				.put("convertido", true)
+				.put("sucesso", convertido.sucesso())
+				.put("sucessosOriginais", BigDecimal.valueOf(original.sucessos()))
+				.put("sucessos", BigDecimal.valueOf(convertido.sucessos()));
+		if (escolha.alvo() != null) {
+			extra.put("alvo", escolha.alvo());
+		}
+		if (escolha.alvoValidadoTipo() != null) {
+			extra.put("tipoAlvo", escolha.alvoValidadoTipo());
+		}
+		if (!alteracoes.isEmpty()) {
+			List<ValorJson> dados = new ArrayList<>();
+			for (DadoConvertido alteracao : alteracoes) {
+				dados.add(ObjetoJson.builder()
+						.put("indice", BigDecimal.valueOf(alteracao.indice()))
+						.put("faceOriginal", alteracao.original() == null ? "nenhum" : alteracao.original().name())
+						.put("faceConvertida", alteracao.nova() == null ? "nenhum" : alteracao.nova().name())
+						.build());
+			}
+			extra.put("dadosConvertidos", ListaJson.of(dados.toArray(ValorJson[]::new)))
+					.put("dadoConvertido", BigDecimal.valueOf(alteracoes.get(0).indice()));
+		}
+		return extra.build();
+	}
+
 	private boolean oferecerGloriaPosBatalha(String jogadorId, EfeitoPosBatalha.Momento momento,
 			Carta cartaEspecifica) {
 		if (preparacao == null || encerrada || jogadorId == null || !jogadores.contains(jogadorId)
@@ -8598,6 +8782,8 @@ public final class Partida {
 				executarGloriaEscolhaNpc(escolha, opcao);
 			case ContinuacaoDecisao.ContinuacaoGloriaVitimaInfluencia escolha ->
 				executarGloriaVitimaInfluencia(escolha, opcao);
+			case ContinuacaoDecisao.ContinuacaoGloriaReacaoRastreio escolha ->
+				executarGloriaReacaoRastreio(escolha, opcao);
 		}
 	}
 

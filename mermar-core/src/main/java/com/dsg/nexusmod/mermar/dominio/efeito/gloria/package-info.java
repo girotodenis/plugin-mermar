@@ -31,10 +31,11 @@
  *   <li>Testes de perícia usados por cartas de glória registram contexto
  *       {@code CARTA_GLORIA}; testes de resistência do alvo registram
  *       {@code CARTA_GLORIA_RESISTENCIA}.</li>
- *   <li>Cartas que convertem falha em sucesso (
- *       {@code ACABAR_COM_O_RUM}, {@code AMIZADE_CONVENIENTE},
- *       {@code EXPLORACAO_HABIL}) reescrevem o último teste via
- *       {@code forcarSucessoUltimoTeste}.</li>
+ *   <li>Cartas que convertem falha em sucesso em uso direto (
+ *       {@code ACABAR_COM_O_RUM}, {@code AMIZADE_CONVENIENTE}) reescrevem o
+ *       último teste via {@code forcarSucessoUltimoTeste}; {@code EXPLORACAO_HABIL}
+ *       reage a uma falha de Rastrear pela capacidade
+ *       {@code EfeitoReacaoTeste}, sem nova rolagem.</li>
  *   <li>Cartas de especialista não são efeitos de glória executáveis: são
  *       contratadas em ação de porto, e {@code APRENDIZ_ADEPTO} rejeita repetir
  *       carta de especialista ou a própria {@code APRENDIZ_ADEPTO}.</li>

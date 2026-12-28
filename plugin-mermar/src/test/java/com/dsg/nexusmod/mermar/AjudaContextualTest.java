@@ -378,6 +378,29 @@ class AjudaContextualTest {
 	}
 
 	@Test
+	void decisaoDeReacaoDeRastreioExplicaExploracaoHabilEConsumo() {
+		AjudaContextual.Contexto decisao = new AjudaContextual.Contexto(false, false, false,
+				AjudaContextual.Tela.TABULEIRO, null, true,
+				com.dsg.nexusmod.mermar.dominio.Partida.DECISAO_GLORIA_REACAO_RASTREIO + "1",
+				"Exploração hábil: o teste de Rastrear falhou; considerar a rolagem com 1 sucesso?",
+				false, "", true, true, 2, AjudaContextual.EstadoPorto.mar("Z01"), "J1");
+		AjudaContextual.Conteudo conteudo = AjudaContextual.para(decisao);
+		assertTrue(conteudo.regra().contains("Exploração hábil"), conteudo.regra());
+		assertTrue(conteudo.regra().contains("Rastrear"), conteudo.regra());
+		assertTrue(conteudo.regra().contains("1 sucesso"), conteudo.regra());
+		assertTrue(conteudo.regra().contains("sem nova rolagem"), conteudo.regra());
+		assertTrue(conteudo.regra().contains("recusar mantém a carta"), conteudo.regra());
+		assertTrue(conteudo.regra().contains("descarta a carta"), conteudo.regra());
+
+		AjudaContextual.Conteudo rastrear = AjudaContextual.paraFocoMenu(
+				new AjudaContextual.FocoMenu(AjudaContextual.TopicoMenu.RASTREAR, "RASTREAR", "", true),
+				contexto(AjudaContextual.Tela.TABULEIRO, AjudaContextual.EstadoPreparacao.nenhuma(),
+						AjudaContextual.EstadoPorto.mar("Z01")));
+		assertTrue(rastrear.regra().contains("Exploração hábil"), rastrear.regra());
+		assertTrue(rastrear.regra().contains("1 sucesso"), rastrear.regra());
+	}
+
+	@Test
 	void decisaoReativaDeGloriaExplicaDialogoERecusa() {
 		AjudaContextual.Contexto c = new AjudaContextual.Contexto(false, false, false,
 				AjudaContextual.Tela.TABULEIRO, null, true, "GLORIA_REATIVA_3",

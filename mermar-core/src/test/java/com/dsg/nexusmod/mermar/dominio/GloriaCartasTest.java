@@ -290,12 +290,21 @@ class GloriaCartasTest {
 	}
 
 	@Test
-	void carta06ExploracaoHabilConverteFalhaEmSucesso() {
+	void carta06ExploracaoHabilRejeitaUsoDiretoForaDaJanela() {
 		Partida partida = partidaOficial(Dado.comSorteio(() -> FaceDado.UM));
 		partida.rodada();
-		Partida.ResultadoComando usou = usar(partida, "CARTA-GLORIA-06");
-		assertTrue(usou.resultado().getBoolean("convertido").orElse(false));
-		assertTrue(usou.resultado().getObject("teste").orElseThrow().getBoolean("sucesso").orElse(false));
+		adicionarCarta(partida, "CARTA-GLORIA-06");
+		int testesAntes = partida.testesPericia().size();
+
+		RegraJogoException erro = assertThrows(RegraJogoException.class,
+				() -> enviar(partida, J1, usarCarta("CARTA-GLORIA-06")));
+
+		assertEquals(RegraJogoException.JANELA_INVALIDA, erro.codigo());
+		assertTrue(erro.getMessage().contains("Exploração hábil"), erro.getMessage());
+		assertTrue(erro.getMessage().contains("Rastrear"), erro.getMessage());
+		assertEquals(testesAntes, partida.testesPericia().size(), "não deve criar novo teste");
+		assertTrue(partida.preparacao().cartasGloria(J1).stream()
+				.anyMatch(carta -> carta.id().equals("CARTA-GLORIA-06")), "carta deve permanecer na mão");
 	}
 
 	@Test
@@ -786,12 +795,20 @@ class GloriaCartasTest {
 	}
 
 	@Test
-	void carta47ExploracaoHabilMantemSucesso() {
-		Partida partida = partidaOficial();
+	void carta47ExploracaoHabilRejeitaUsoDiretoForaDaJanela() {
+		Partida partida = partidaOficial(Dado.comSorteio(() -> FaceDado.UM));
 		partida.rodada();
-		Partida.ResultadoComando usou = usar(partida, "CARTA-GLORIA-47");
-		assertFalse(usou.resultado().getBoolean("convertido").orElse(true));
-		assertTrue(usou.resultado().getObject("teste").orElseThrow().getBoolean("sucesso").orElse(false));
+		adicionarCarta(partida, "CARTA-GLORIA-47");
+		int testesAntes = partida.testesPericia().size();
+
+		RegraJogoException erro = assertThrows(RegraJogoException.class,
+				() -> enviar(partida, J1, usarCarta("CARTA-GLORIA-47")));
+
+		assertEquals(RegraJogoException.JANELA_INVALIDA, erro.codigo());
+		assertTrue(erro.getMessage().contains("Exploração hábil"), erro.getMessage());
+		assertEquals(testesAntes, partida.testesPericia().size(), "não deve criar novo teste");
+		assertTrue(partida.preparacao().cartasGloria(J1).stream()
+				.anyMatch(carta -> carta.id().equals("CARTA-GLORIA-47")), "carta deve permanecer na mão");
 	}
 
 	@Test
