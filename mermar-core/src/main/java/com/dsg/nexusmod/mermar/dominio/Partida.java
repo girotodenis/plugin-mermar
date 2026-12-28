@@ -198,6 +198,8 @@ public final class Partida {
 	public static final String DECISAO_GLORIA_REACAO_RASTREIO = "GLORIA_REATIVA_RASTREIO_";
 	/** Decisão reativa de especialista a um teste de Rastrear (ex.: Observador). */
 	public static final String DECISAO_ESPECIALISTA_REACAO_RASTREIO = "ESPECIALISTA_REATIVA_RASTREIO_";
+	/** Decisão reativa de carta de glória a um teste de perícia fora de combate (ex.: Acabar com o rum). */
+	public static final String DECISAO_GLORIA_REACAO_TESTE = "GLORIA_REACAO_TESTE_";
 	/** Decisão reativa de carta de glória para fugir antes do combate ao ser encontrado por Rastrear. */
 	public static final String DECISAO_GLORIA_FUGA_ENCONTRO = "GLORIA_FUGA_ENCONTRO_";
 	/** Prefixo da decisão de oferta do Suborno no mar antes do combate contra NPC hostil. */
@@ -1477,6 +1479,11 @@ public final class Partida {
 		} catch (RegraJogoException e) {
 			throw registrarRejeicao(jogadorId, sequencia, e.codigo(), e.getMessage());
 		}
+		return iniciarMovimento(jogadorId, origem, destino, exigeTesteAporte);
+	}
+
+	private ResultadoAcao iniciarMovimento(String jogadorId, PosicaoNavio origem, PosicaoNavio destino,
+			boolean exigeTesteAporte) {
 		TestePericia testeNavioFantasma = null;
 		if (!destino.emPorto()) {
 			Rumor navioFantasma = rumorVisivelPorEfeito(jogadorId, EfeitoCarta.NAVIO_FANTASMA);
@@ -1486,24 +1493,57 @@ public final class Partida {
 				consumirRumorVisivel(jogadorId, EfeitoCarta.NAVIO_FANTASMA);
 				testeNavioFantasma = executarTestePericia(jogadorId, Pericia.LIDERANCA,
 						"RUMOR:" + navioFantasma.id());
-				registrarEventoPublico(jogadorId, "RUMOR",
-						"Navio fantasma: teste de Liderança na tentativa de mover para " + destino.zonaId()
-								+ " (" + (testeNavioFantasma.sucesso() ? "SUCESSO" : "FALHA") + ")");
+				if (testeNavioFantasma.sucesso()) {
+					registrarEventoPublico(jogadorId, "RUMOR",
+							"Navio fantasma: teste de Liderança na tentativa de mover para "
+									+ destino.zonaId() + " (SUCESSO)");
+				}
 				if (!testeNavioFantasma.sucesso()) {
-					turnoAtual.consumirAcao();
-					String detalheFalha = "Navio fantasma: falha no teste de Liderança; movimento para "
-							+ destino.zonaId() + " bloqueado";
-					ObjetoJson extraFalha = ObjetoJson.builder()
-							.put("origem", origem.paraJson())
-							.put("destino", destino.paraJson())
-							.put("efeitoRumor", EfeitoCarta.NAVIO_FANTASMA)
-							.put("teste", testeNavioFantasma.paraJson())
-							.put("sucesso", false)
-							.build();
-					return new ResultadoAcao(detalheFalha, extraFalha, false);
+					ReacaoTeste reacao = localizarReacaoTeste(jogadorId, testeNavioFantasma);
+					if (reacao != null) {
+						abrirDecisaoReacaoTeste(jogadorId, reacao,
+								new ContinuacaoDecisao.ContinuacaoGloriaReacaoMovimento(jogadorId,
+										reacao.carta().id(), reacao.gloria(), origem, destino,
+										exigeTesteAporte, false, null, "", testeNavioFantasma));
+						ObjetoJson extra = ObjetoJson.builder()
+								.put("origem", origem.paraJson())
+								.put("destino", destino.paraJson())
+								.put("efeitoRumor", EfeitoCarta.NAVIO_FANTASMA)
+								.put("teste", testeNavioFantasma.paraJson())
+								.put("escolhaPendente", true)
+								.put("reacaoGloria", reacao.gloria().efeitoCodigo())
+								.build();
+						return new ResultadoAcao("Navio fantasma: oferta de reação à falha no teste de "
+								+ "Liderança", extra, false);
+					}
+					return falharMovimentoNavioFantasma(jogadorId, origem, destino, testeNavioFantasma);
 				}
 			}
 		}
+		return continuarMovimentoAposNavioFantasma(jogadorId, origem, destino, exigeTesteAporte,
+				testeNavioFantasma);
+	}
+
+	private ResultadoAcao falharMovimentoNavioFantasma(String jogadorId, PosicaoNavio origem,
+			PosicaoNavio destino, TestePericia teste) {
+		turnoAtual.consumirAcao();
+		registrarEventoPublico(jogadorId, "RUMOR",
+				"Navio fantasma: teste de Liderança na tentativa de mover para " + destino.zonaId()
+						+ " (FALHA)");
+		String detalheFalha = "Navio fantasma: falha no teste de Liderança; movimento para "
+				+ destino.zonaId() + " bloqueado";
+		ObjetoJson extraFalha = ObjetoJson.builder()
+				.put("origem", origem.paraJson())
+				.put("destino", destino.paraJson())
+				.put("efeitoRumor", EfeitoCarta.NAVIO_FANTASMA)
+				.put("teste", teste.paraJson())
+				.put("sucesso", false)
+				.build();
+		return new ResultadoAcao(detalheFalha, extraFalha, false);
+	}
+
+	private ResultadoAcao continuarMovimentoAposNavioFantasma(String jogadorId, PosicaoNavio origem,
+			PosicaoNavio destino, boolean exigeTesteAporte, TestePericia testeNavioFantasma) {
 		TestePericia testeAporte = null;
 		String habilidadeAporte = "";
 		if (exigeTesteAporte) {
@@ -1514,28 +1554,58 @@ public final class Partida {
 			testeAporte = executarTestePericia(jogadorId, pericia, CONTEXTO_APORTAR);
 			habilidadeAporte = habilidade.codigo();
 			if (!testeAporte.sucesso()) {
-				turnoAtual.consumirAcao();
-				turnoAtual.registrarFalhaAportar();
-				String detalheFalha = "Habilidade do capitão " + habilidade.codigo() + ": teste de "
-						+ pericia + " falhou ao tentar aportar em " + portoId + " ("
-						+ testeAporte.sucessos() + " sucesso(s)); tentativa de Aportar encerrada neste turno";
-				registrarEventoPublico(jogadorId, "HABILIDADE_CAPITAO", detalheFalha);
-				registrarMensagemPrivada(jogadorId, detalheFalha);
-				ObjetoJson extraFalha = ObjetoJson.builder()
-						.put("origem", origem.paraJson())
-						.put("destino", destino.paraJson())
-						.put("aporte", true)
-						.put("sucesso", false)
-						.put("teste", testeAporte.paraJson())
-						.put("habilidade", habilidade.codigo())
-						.build();
-				return new ResultadoAcao(detalheFalha, extraFalha, false);
+				ReacaoTeste reacao = localizarReacaoTeste(jogadorId, testeAporte);
+				if (reacao != null) {
+					abrirDecisaoReacaoTeste(jogadorId, reacao,
+							new ContinuacaoDecisao.ContinuacaoGloriaReacaoMovimento(jogadorId,
+									reacao.carta().id(), reacao.gloria(), origem, destino, true, true,
+									testeNavioFantasma, habilidadeAporte, testeAporte));
+					ObjetoJson extra = ObjetoJson.builder()
+							.put("origem", origem.paraJson())
+							.put("destino", destino.paraJson())
+							.put("aporte", true)
+							.put("teste", testeAporte.paraJson())
+							.put("habilidade", habilidadeAporte)
+							.put("escolhaPendente", true)
+							.put("reacaoGloria", reacao.gloria().efeitoCodigo())
+							.build();
+					return new ResultadoAcao("Aporte: oferta de reação à falha no teste de "
+							+ nomePericiaTeste(testeAporte), extra, false);
+				}
+				return falharMovimentoAporte(jogadorId, origem, destino, habilidadeAporte, pericia,
+						testeAporte);
 			}
 			String detalheSucesso = "Habilidade do capitão " + habilidade.codigo() + ": teste de "
-					+ pericia + " aprovado para aportar em " + portoId;
+					+ pericia + " aprovado para aportar em " + destino.portoId();
 			registrarEventoPublico(jogadorId, "HABILIDADE_CAPITAO", detalheSucesso);
 			registrarMensagemPrivada(jogadorId, detalheSucesso);
 		}
+		return finalizarMovimento(jogadorId, origem, destino, testeNavioFantasma, testeAporte,
+				habilidadeAporte);
+	}
+
+	private ResultadoAcao falharMovimentoAporte(String jogadorId, PosicaoNavio origem, PosicaoNavio destino,
+			String habilidadeAporte, Pericia pericia, TestePericia teste) {
+		turnoAtual.consumirAcao();
+		turnoAtual.registrarFalhaAportar();
+		String detalheFalha = "Habilidade do capitão " + habilidadeAporte + ": teste de "
+				+ pericia + " falhou ao tentar aportar em " + destino.portoId() + " ("
+				+ teste.sucessos() + " sucesso(s)); tentativa de Aportar encerrada neste turno";
+		registrarEventoPublico(jogadorId, "HABILIDADE_CAPITAO", detalheFalha);
+		registrarMensagemPrivada(jogadorId, detalheFalha);
+		ObjetoJson extraFalha = ObjetoJson.builder()
+				.put("origem", origem.paraJson())
+				.put("destino", destino.paraJson())
+				.put("aporte", true)
+				.put("sucesso", false)
+				.put("teste", teste.paraJson())
+				.put("habilidade", habilidadeAporte)
+				.build();
+		return new ResultadoAcao(detalheFalha, extraFalha, false);
+	}
+
+	private ResultadoAcao finalizarMovimento(String jogadorId, PosicaoNavio origem, PosicaoNavio destino,
+			TestePericia testeNavioFantasma, TestePericia testeAporte, String habilidadeAporte) {
 		int cargaDescartada = 0;
 		if (origem.emPorto() && !destino.emPorto()) {
 			cargaDescartada = descartarExcedenteDeCarga(jogadorId);
@@ -2054,6 +2124,9 @@ public final class Partida {
 	}
 
 	private record ReacaoRastreio(Carta carta, Gloria gloria, EfeitoReacaoTeste estrategia) {
+	}
+
+	private record ReacaoTeste(Carta carta, Gloria gloria, EfeitoReacaoTeste estrategia) {
 	}
 
 	private record ReacaoEspecialistaRastreio(Especialista especialista,
@@ -4306,11 +4379,20 @@ public final class Partida {
 			bonusContrabando = 2 * sucessosContrabando * vendidas.size();
 			total += bonusContrabando;
 		}
+		ReacaoTeste ofertaReacaoDonaldo = null;
 		if (temDonaldo) {
 			testeDonaldo = executarTestePericia(jogadorId, Pericia.INFLUENCIA, "RUMOR:" + donaldoId);
 			if (testeDonaldo.sucesso()) {
 				bonusDonaldo = Math.max(0, testeDonaldo.sucessos());
 				total += bonusDonaldo;
+			} else {
+				ofertaReacaoDonaldo = localizarReacaoTeste(jogadorId, testeDonaldo);
+				if (ofertaReacaoDonaldo != null) {
+					abrirDecisaoReacaoTeste(jogadorId, ofertaReacaoDonaldo,
+							new ContinuacaoDecisao.ContinuacaoGloriaReacaoVendaDonaldo(jogadorId,
+									ofertaReacaoDonaldo.carta().id(), ofertaReacaoDonaldo.gloria(),
+									donaldoId, testeDonaldo));
+				}
 			}
 		}
 		int ouroDepois = ouroDe(jogadorId) + total;
@@ -4319,7 +4401,7 @@ public final class Partida {
 			preparacao.descartarCartaCarga(cartaCargaPorId(carga.id()));
 			removerOrigemCarga(jogadorId, carga.id());
 		}
-		if (testeDonaldo != null && !testeDonaldo.sucesso()) {
+		if (ofertaReacaoDonaldo == null && testeDonaldo != null && !testeDonaldo.sucesso()) {
 			List<Carga> cargasRestantes = cargaDe(jogadorId);
 			if (cargasRestantes.size() == 1) {
 				Carga perdida = cargasRestantes.get(0);
@@ -4400,6 +4482,10 @@ public final class Partida {
 		if (donaldoEscolhaPendente) {
 			extraBuilder.put("escolhaPendente", true).putStrings("opcoes", donaldoOpcoes);
 		}
+		if (ofertaReacaoDonaldo != null) {
+			extraBuilder.put("escolhaPendente", true)
+					.put("reacaoGloria", ofertaReacaoDonaldo.gloria().efeitoCodigo());
+		}
 		ObjetoJson extra = extraPorto(extraBuilder.build());
 		String detalhe = "Vendeu " + vendidas.size() + " carga(s) no porto " + portoId + " (" + total
 				+ " ouros)";
@@ -4429,6 +4515,9 @@ public final class Partida {
 		}
 		if (gloriaGanha) {
 			detalhe += " — glória +1 e carta de glória (venda em demanda)";
+		}
+		if (ofertaReacaoDonaldo != null) {
+			detalhe += " — Donaldo Doze Bolsos: oferta de reação à falha no teste de Influência";
 		}
 		return new ResultadoAcao(detalhe, extra, false);
 	}
@@ -5362,16 +5451,38 @@ public final class Partida {
 		if (abandonado || muitasBruxas) {
 			sucesso = true;
 		} else {
-			Capitao capitao = preparacao.capitao(jogadorId);
-			int valorPericia = capitao == null ? 0 : capitao.valor(Pericia.LIDERANCA);
-			List<TestePericia.Modificador> modificadores = ganchos.modificadoresTeste(this, jogadorId,
-					Pericia.LIDERANCA, AcaoPorto.ATIVIDADE_RECRUTAR);
-			String idTeste = "T" + (proximoTesteId++);
-			teste = TestePericia.executar(idTeste, jogadorId, Pericia.LIDERANCA, valorPericia,
-					modificadores, TestePericia.Criterio.SUCESSO, AcaoPorto.ATIVIDADE_RECRUTAR, dado);
-			testesPericia.add(teste);
+			teste = executarTestePericia(jogadorId, Pericia.LIDERANCA, AcaoPorto.ATIVIDADE_RECRUTAR);
 			sucesso = teste.sucesso();
 		}
+		ReacaoTeste reacao = localizarReacaoTeste(jogadorId, teste);
+		if (reacao != null) {
+			abrirDecisaoReacaoTeste(jogadorId, reacao,
+					new ContinuacaoDecisao.ContinuacaoGloriaReacaoRecrutamento(jogadorId,
+							reacao.carta().id(), reacao.gloria(), posicao.portoId(), solicitados, false,
+							teste));
+			ObjetoJson.Builder extraBuilder = ObjetoJson.builder()
+					.put("atividade", AcaoPorto.ATIVIDADE_RECRUTAR)
+					.put("teste", teste.paraJson())
+					.put("escolhaPendente", true)
+					.put("reacaoGloria", reacao.gloria().efeitoCodigo())
+					.put("ouro", BigDecimal.valueOf(ouroDe(jogadorId)));
+			return new ResultadoAcao("Recrutar em " + posicao.portoId()
+					+ ": oferta de reação ao teste de Liderança", extraPorto(extraBuilder.build()), false);
+		}
+		return finalizarRecrutamento(jogadorId, posicao.portoId(), solicitados, teste);
+	}
+
+	private ResultadoAcao finalizarRecrutamento(String jogadorId, String portoId, int solicitados,
+			TestePericia teste) {
+		PosicaoNavio posicao = PosicaoNavio.emPorto(zonaDoPorto(portoId), portoId);
+		boolean gratuitoZona = recrutamentoGratuitoZona(jogadorId, posicao);
+		Navio navio = preparacao.navio(jogadorId);
+		int capacidade = navio == null ? 0 : navio.tripulacao();
+		int atual = tripulacaoAtualDe(jogadorId);
+		int faltantes = PoliticaTripulantesPerdidos.PADRAO.vagasDisponiveis(capacidade, atual);
+		boolean abandonado = portoEhDoEfeitoVisivel(jogadorId, EfeitoCarta.ABANDONADO, portoId);
+		boolean muitasBruxas = possuiEfeitoRumorVisivel(jogadorId, EfeitoCarta.MUITAS_BRUXAS);
+		boolean sucesso = teste == null || teste.sucesso();
 		int contratados = 0;
 		int custo = 0;
 		int disponivel = saldoDisponivelNoPorto(jogadorId);
@@ -5448,17 +5559,39 @@ public final class Partida {
 		if (abandonado || muitasBruxas) {
 			sucesso = true;
 		} else {
-			Capitao capitao = preparacao.capitao(jogadorId);
-			int valorPericia = capitao == null ? 0 : capitao.valor(Pericia.LIDERANCA);
-			List<TestePericia.Modificador> modificadores = ganchos.modificadoresTeste(this, jogadorId,
-					Pericia.LIDERANCA, AcaoPorto.ATIVIDADE_RECRUTAR);
-			String idTeste = "T" + (proximoTesteId++);
-			teste = TestePericia.executar(idTeste, jogadorId, Pericia.LIDERANCA, valorPericia,
-					modificadores, TestePericia.Criterio.SUCESSO, AcaoPorto.ATIVIDADE_RECRUTAR, dado);
-			testesPericia.add(teste);
+			teste = executarTestePericia(jogadorId, Pericia.LIDERANCA, AcaoPorto.ATIVIDADE_RECRUTAR);
 			sucesso = teste.sucesso();
 		}
-		recrutamentoPendente = new RecrutamentoPendente(jogadorId, posicao.portoId(), teste, sucesso,
+		ReacaoTeste reacao = localizarReacaoTeste(jogadorId, teste);
+		if (reacao != null) {
+			abrirDecisaoReacaoTeste(jogadorId, reacao,
+					new ContinuacaoDecisao.ContinuacaoGloriaReacaoRecrutamento(jogadorId,
+							reacao.carta().id(), reacao.gloria(), posicao.portoId(), 0, true, teste));
+			ObjetoJson.Builder extraBuilder = ObjetoJson.builder()
+					.put("atividade", AcaoPorto.ATIVIDADE_RECRUTAR)
+					.put("operacao", AcaoPorto.RECRUTAMENTO_TESTAR)
+					.put("teste", teste.paraJson())
+					.put("escolhaPendente", true)
+					.put("reacaoGloria", reacao.gloria().efeitoCodigo())
+					.put("ouro", BigDecimal.valueOf(ouroDe(jogadorId)));
+			return new ResultadoAcao("Teste de recrutamento em " + posicao.portoId()
+					+ ": oferta de reação ao teste de Liderança", extraPorto(extraBuilder.build()), false);
+		}
+		return finalizarTestarRecrutamento(jogadorId, posicao.portoId(), teste);
+	}
+
+	private ResultadoAcao finalizarTestarRecrutamento(String jogadorId, String portoId,
+			TestePericia teste) {
+		PosicaoNavio posicao = PosicaoNavio.emPorto(zonaDoPorto(portoId), portoId);
+		boolean gratuitoZona = recrutamentoGratuitoZona(jogadorId, posicao);
+		Navio navio = preparacao.navio(jogadorId);
+		int capacidade = navio == null ? 0 : navio.tripulacao();
+		int atual = tripulacaoAtualDe(jogadorId);
+		int faltantes = PoliticaTripulantesPerdidos.PADRAO.vagasDisponiveis(capacidade, atual);
+		boolean abandonado = portoEhDoEfeitoVisivel(jogadorId, EfeitoCarta.ABANDONADO, portoId);
+		boolean muitasBruxas = possuiEfeitoRumorVisivel(jogadorId, EfeitoCarta.MUITAS_BRUXAS);
+		boolean sucesso = teste == null || teste.sucesso();
+		recrutamentoPendente = new RecrutamentoPendente(jogadorId, portoId, teste, sucesso,
 				abandonado, muitasBruxas, capacidade, atual, faltantes);
 		ObjetoJson.Builder extraBuilder = ObjetoJson.builder()
 				.put("atividade", AcaoPorto.ATIVIDADE_RECRUTAR)
@@ -5471,7 +5604,7 @@ public final class Partida {
 						: RegrasEstaleiro.CUSTO_RECRUTAMENTO_POR_TRIPULANTE))
 				.put("ouro", BigDecimal.valueOf(ouroDe(jogadorId)));
 		if (gratuitoZona) {
-			extraBuilder.put("efeitoZona", zonaDoPorto(posicao.portoId()));
+			extraBuilder.put("efeitoZona", zonaDoPorto(portoId));
 		}
 		if (teste != null) {
 			extraBuilder.put("teste", teste.paraJson());
@@ -5482,7 +5615,7 @@ public final class Partida {
 			extraBuilder.put("efeitoRumor", EfeitoCarta.MUITAS_BRUXAS);
 		}
 		ObjetoJson extra = extraPorto(extraBuilder.build());
-		String detalhe = "Teste de recrutamento em " + posicao.portoId() + ": "
+		String detalhe = "Teste de recrutamento em " + portoId + ": "
 				+ (abandonado ? "ABANDONADO (sem teste)"
 						: muitasBruxas ? "MUITAS BRUXAS (sem teste)"
 								: "LIDERANCA " + (sucesso ? "SUCESSO" : "FALHA"))
@@ -6341,21 +6474,45 @@ public final class Partida {
 		TestePericia teste = null;
 		if (missao.requisito() != null && !visitaMarques) {
 			teste = executarTestePericia(jogadorId, missao.requisito(), AcaoPorto.ATIVIDADE_MISSAO);
-			if (!teste.sucesso()) {
-				missao.registrarFalha(jogadorId, turnoDoJogador);
-				acaoPortoAtual.registrar(AcaoPorto.ATIVIDADE_MISSAO);
+			ReacaoTeste reacao = localizarReacaoTeste(jogadorId, teste);
+			if (reacao != null) {
+				abrirDecisaoReacaoTeste(jogadorId, reacao,
+						new ContinuacaoDecisao.ContinuacaoGloriaReacaoMissaoReivindicar(jogadorId,
+								reacao.carta().id(), reacao.gloria(), missao.id(), teste));
 				ObjetoJson extra = extraPorto(ObjetoJson.builder()
 						.put("atividade", AcaoPorto.ATIVIDADE_MISSAO)
 						.put("operacao", "REIVINDICAR")
 						.put("missao", missao.id())
-						.put("sucesso", false)
 						.put("teste", teste.paraJson())
-						.put("missaoMantidaDisponivel", true)
+						.put("escolhaPendente", true)
+						.put("reacaoGloria", reacao.gloria().efeitoCodigo())
 						.build());
 				return new ResultadoAcao("Tentativa de reivindicar a missão " + missao.id()
-						+ " frustrada; missão continua disponível", extra, false);
+						+ ": oferta de reação ao teste de " + nomePericiaTeste(teste), extra, false);
 			}
 		}
+		return finalizarReivindicacaoMissao(jogadorId, missao, teste, visitaMarques);
+	}
+
+	private ResultadoAcao finalizarReivindicacaoMissao(String jogadorId, Missao missao, TestePericia teste,
+			boolean visitaMarques) {
+		int turnoDoJogador = turnosJogados.getOrDefault(jogadorId, 0);
+		if (teste != null && !teste.sucesso()) {
+			missao.registrarFalha(jogadorId, turnoDoJogador);
+			acaoPortoAtual.registrar(AcaoPorto.ATIVIDADE_MISSAO);
+			ObjetoJson extra = extraPorto(ObjetoJson.builder()
+					.put("atividade", AcaoPorto.ATIVIDADE_MISSAO)
+					.put("operacao", "REIVINDICAR")
+					.put("missao", missao.id())
+					.put("sucesso", false)
+					.put("teste", teste.paraJson())
+					.put("missaoMantidaDisponivel", true)
+					.build());
+			return new ResultadoAcao("Tentativa de reivindicar a missão " + missao.id()
+					+ " frustrada; missão continua disponível", extra, false);
+		}
+		EfeitoMissao estrategia = registroMissao(missao);
+		ContextoEfeitoPartida contexto = estrategia == null ? null : new ContextoEfeitoPartida(this);
 		acaoPortoAtual.registrar(AcaoPorto.ATIVIDADE_MISSAO);
 		int seguroPago = estrategia == null ? 0
 				: estrategia.pagarSeguroReivindicacao(contexto, jogadorId, missao);
@@ -6520,6 +6677,11 @@ public final class Partida {
 	}
 
 	private ResultadoAcao concluirSequenciaTestes(String jogadorId, Missao missao, EfeitoMissao estrategia) {
+		List<EfeitoMissao.TesteSequenciaConclusao> definicoes = definicoesSequenciaTestes(estrategia);
+		return continuarSequenciaTestes(jogadorId, missao, definicoes, 0, new ArrayList<>());
+	}
+
+	private static List<EfeitoMissao.TesteSequenciaConclusao> definicoesSequenciaTestes(EfeitoMissao estrategia) {
 		List<EfeitoMissao.TesteSequenciaConclusao> definicoes = estrategia == null
 				? List.of()
 				: estrategia.testesSequenciaConclusao();
@@ -6528,11 +6690,39 @@ public final class Partida {
 					new EfeitoMissao.TesteSequenciaConclusao(Pericia.RASTREAR, "testeRastrear"),
 					new EfeitoMissao.TesteSequenciaConclusao(Pericia.INFLUENCIA, "testeInfluencia"));
 		}
-		List<TestePericia> testes = new ArrayList<>();
-		for (EfeitoMissao.TesteSequenciaConclusao definicao : definicoes) {
-			testes.add(executarTestePericia(jogadorId, definicao.pericia(),
-					"MISSAO:" + missao.id() + ":" + definicao.pericia().name()));
+		return definicoes;
+	}
+
+	private ResultadoAcao continuarSequenciaTestes(String jogadorId, Missao missao,
+			List<EfeitoMissao.TesteSequenciaConclusao> definicoes, int indice, List<TestePericia> testes) {
+		if (indice < definicoes.size()) {
+			EfeitoMissao.TesteSequenciaConclusao definicao = definicoes.get(indice);
+			TestePericia teste = executarTestePericia(jogadorId, definicao.pericia(),
+					"MISSAO:" + missao.id() + ":" + definicao.pericia().name());
+			ReacaoTeste reacao = localizarReacaoTeste(jogadorId, teste);
+			if (reacao != null) {
+				abrirDecisaoReacaoTeste(jogadorId, reacao,
+						new ContinuacaoDecisao.ContinuacaoGloriaReacaoMissaoSequencia(jogadorId,
+								reacao.carta().id(), reacao.gloria(), missao.id(), indice, testes, teste));
+				ObjetoJson.Builder extraBuilder = ObjetoJson.builder()
+						.put("atividade", AcaoPorto.ATIVIDADE_MISSAO)
+						.put("operacao", "CONCLUIR")
+						.put("missao", missao.id())
+						.put("teste", teste.paraJson())
+						.put("escolhaPendente", true)
+						.put("reacaoGloria", reacao.gloria().efeitoCodigo());
+				return new ResultadoAcao("Missão " + missao.id() + ": oferta de reação ao teste de "
+						+ nomePericiaTeste(teste) + " na sequência de conclusão",
+						extraPorto(extraBuilder.build()), false);
+			}
+			testes.add(teste);
+			return continuarSequenciaTestes(jogadorId, missao, definicoes, indice + 1, testes);
 		}
+		return finalizarSequenciaTestes(jogadorId, missao, definicoes, testes);
+	}
+
+	private ResultadoAcao finalizarSequenciaTestes(String jogadorId, Missao missao,
+			List<EfeitoMissao.TesteSequenciaConclusao> definicoes, List<TestePericia> testes) {
 		acaoPortoAtual.registrar(AcaoPorto.ATIVIDADE_MISSAO);
 		ObjetoJson.Builder extraBuilder = ObjetoJson.builder()
 				.put("atividade", AcaoPorto.ATIVIDADE_MISSAO)
@@ -6561,7 +6751,6 @@ public final class Partida {
 
 	private ResultadoAcao concluirMissaoForaDoPorto(String jogadorId, long sequencia, Missao missao,
 			PosicaoNavio posicao, EfeitoMissao estrategia) {
-		ContextoEfeitoPartida contexto = new ContextoEfeitoPartida(this);
 		exigirAtividadeNaoUsada(jogadorId, sequencia, AcaoPorto.ATIVIDADE_MISSAO);
 		Pericia pericia = missao.requisito() == null ? Pericia.INFLUENCIA : missao.requisito();
 		String testeNome = missao.metadado("teste-conclusao");
@@ -6573,6 +6762,31 @@ public final class Partida {
 			}
 		}
 		TestePericia teste = executarTestePericia(jogadorId, pericia, "MISSAO:" + missao.id());
+		ReacaoTeste reacao = localizarReacaoTeste(jogadorId, teste);
+		if (reacao != null) {
+			abrirDecisaoReacaoTeste(jogadorId, reacao,
+					new ContinuacaoDecisao.ContinuacaoGloriaReacaoMissaoConcluir(jogadorId,
+							reacao.carta().id(), reacao.gloria(), missao.id(), pericia,
+							posicao.zonaId(), teste));
+			ObjetoJson.Builder extraBuilder = ObjetoJson.builder()
+					.put("atividade", AcaoPorto.ATIVIDADE_MISSAO)
+					.put("operacao", "CONCLUIR")
+					.put("missao", missao.id())
+					.put("teste", teste.paraJson())
+					.put("foraDoPorto", true)
+					.put("escolhaPendente", true)
+					.put("reacaoGloria", reacao.gloria().efeitoCodigo());
+			return new ResultadoAcao("Missão " + missao.id()
+					+ ": oferta de reação ao teste de " + nomePericiaTeste(teste),
+					extraPorto(extraBuilder.build()), false);
+		}
+		return finalizarConclusaoMissaoForaDoPorto(jogadorId, missao, estrategia, pericia,
+				posicao.zonaId(), teste);
+	}
+
+	private ResultadoAcao finalizarConclusaoMissaoForaDoPorto(String jogadorId, Missao missao,
+			EfeitoMissao estrategia, Pericia pericia, String zonaId, TestePericia teste) {
+		ContextoEfeitoPartida contexto = new ContextoEfeitoPartida(this);
 		acaoPortoAtual.registrar(AcaoPorto.ATIVIDADE_MISSAO);
 		Nacao nacaoRecompensa = estrategia.aposTesteConclusaoForaDoPorto(contexto, jogadorId, missao);
 		ObjetoJson.Builder extraBuilder = ObjetoJson.builder()
@@ -6604,7 +6818,7 @@ public final class Partida {
 					.put("ouro", BigDecimal.valueOf(ouroDe(jogadorId)));
 			detalhe = "Missão " + missao.id() + " fracassou no teste de " + pericia;
 		}
-		frota.moverParaMar(jogadorId, posicao.zonaId());
+		frota.moverParaMar(jogadorId, zonaId);
 		ObjetoJson extra = extraPorto(extraBuilder.build());
 		finalizarAcaoPortoAtual();
 		return new ResultadoAcao(detalhe, extra, false);
@@ -6796,8 +7010,31 @@ public final class Partida {
 			return new ResultadoAcao("Atividade de porto: rumor",
 					extraPorto(extraBuilder.build()), false);
 		}
+		return finalizarObterRumorPortoComReacao(jogadorId, abandonado, visitaMarques, muitasBruxas, teste,
+				custo, false);
+	}
+
+	private ResultadoAcao finalizarObterRumorPortoComReacao(String jogadorId, boolean abandonado,
+			boolean visitaMarques, boolean muitasBruxas, TestePericia teste, int custo,
+			boolean habilidadeAplicada) {
+		ReacaoTeste reacao = localizarReacaoTeste(jogadorId, teste);
+		if (reacao != null) {
+			abrirDecisaoReacaoTeste(jogadorId, reacao,
+					new ContinuacaoDecisao.ContinuacaoGloriaReacaoRumorPorto(jogadorId, reacao.carta().id(),
+							reacao.gloria(), abandonado, visitaMarques, muitasBruxas, teste, custo,
+							habilidadeAplicada));
+			ObjetoJson.Builder extraBuilder = ObjetoJson.builder()
+					.put("atividade", AcaoPorto.ATIVIDADE_RUMOR)
+					.put("operacao", "OBTER")
+					.put("teste", teste.paraJson())
+					.put("escolhaPendente", true)
+					.put("reacaoGloria", reacao.gloria().efeitoCodigo())
+					.put("ouro", BigDecimal.valueOf(ouroDe(jogadorId)));
+			return new ResultadoAcao("Atividade de porto: rumor",
+					extraPorto(extraBuilder.build()), false);
+		}
 		return finalizarObterRumorPorto(jogadorId, abandonado, visitaMarques, muitasBruxas, teste, custo,
-				false);
+				habilidadeAplicada);
 	}
 
 	private ResultadoAcao finalizarObterRumorPorto(String jogadorId, boolean abandonado,
@@ -6900,6 +7137,31 @@ public final class Partida {
 		acaoPortoAtual.registrar(AcaoPorto.ATIVIDADE_INVESTIGAR_RUMOR);
 		TestePericia teste = executarTestePericia(jogadorId, rumor.pericia(),
 				AcaoPorto.ATIVIDADE_INVESTIGAR_RUMOR);
+		ReacaoTeste reacao = localizarReacaoTeste(jogadorId, teste);
+		if (reacao != null) {
+			abrirDecisaoReacaoTeste(jogadorId, reacao,
+					new ContinuacaoDecisao.ContinuacaoGloriaReacaoInvestigarRumor(jogadorId,
+							reacao.carta().id(), reacao.gloria(), rumor, false, teste));
+			return resultadoInvestigacaoReacaoPendente(jogadorId, reacao, teste);
+		}
+		return finalizarInvestigacaoRumor(jogadorId, rumor, teste, false);
+	}
+
+	private ResultadoAcao resultadoInvestigacaoReacaoPendente(String jogadorId, ReacaoTeste reacao,
+			TestePericia teste) {
+		ObjetoJson.Builder extraBuilder = ObjetoJson.builder()
+				.put("atividade", AcaoPorto.ATIVIDADE_INVESTIGAR_RUMOR)
+				.put("operacao", "INVESTIGAR")
+				.put("teste", teste.paraJson())
+				.put("escolhaPendente", true)
+				.put("reacaoGloria", reacao.gloria().efeitoCodigo())
+				.put("ouro", BigDecimal.valueOf(ouroDe(jogadorId)));
+		return new ResultadoAcao("Investigação de rumor: oferta de reação ao teste de "
+				+ nomePericiaTeste(teste), extraPorto(extraBuilder.build()), false);
+	}
+
+	private ResultadoAcao finalizarInvestigacaoRumor(String jogadorId, Rumor rumor, TestePericia teste,
+			boolean noMar) {
 		ResultadoInvestigacao resolucao = resolverInvestigacaoRumor(jogadorId, rumor, teste);
 		ObjetoJson.Builder extraBuilder = ObjetoJson.builder()
 				.put("atividade", AcaoPorto.ATIVIDADE_INVESTIGAR_RUMOR)
@@ -6909,7 +7171,7 @@ public final class Partida {
 				.put("cartaRevelada", resolucao.cartaRevelada())
 				.put("ouro", BigDecimal.valueOf(ouroDe(jogadorId)));
 		preencherResolucaoRumor(extraBuilder, resolucao);
-		ObjetoJson extra = extraPorto(extraBuilder.build());
+		ObjetoJson extra = noMar ? extraBuilder.build() : extraPorto(extraBuilder.build());
 		return new ResultadoAcao(resolucao.detalhePublico(), extra, false);
 	}
 
@@ -6944,17 +7206,22 @@ public final class Partida {
 		}
 		TestePericia teste = executarTestePericia(jogadorId, rumor.pericia(), AcaoPorto.ATIVIDADE_INVESTIGAR_RUMOR);
 		turnoAtual.consumirAcao();
-		ResultadoInvestigacao resolucao = resolverInvestigacaoRumor(jogadorId, rumor, teste);
-		ObjetoJson.Builder extraBuilder = ObjetoJson.builder()
-				.put("atividade", AcaoPorto.ATIVIDADE_INVESTIGAR_RUMOR)
-				.put("operacao", "INVESTIGAR")
-				.put("sucesso", resolucao.verdadeiro())
-				.put("teste", teste.paraJson())
-				.put("cartaRevelada", resolucao.cartaRevelada())
-				.put("ouro", BigDecimal.valueOf(ouroDe(jogadorId)));
-		preencherResolucaoRumor(extraBuilder, resolucao);
-		ObjetoJson extra = extraBuilder.build();
-		return new ResultadoAcao(resolucao.detalhePublico(), extra, false);
+		ReacaoTeste reacao = localizarReacaoTeste(jogadorId, teste);
+		if (reacao != null) {
+			abrirDecisaoReacaoTeste(jogadorId, reacao,
+					new ContinuacaoDecisao.ContinuacaoGloriaReacaoInvestigarRumor(jogadorId,
+							reacao.carta().id(), reacao.gloria(), rumor, true, teste));
+			ObjetoJson.Builder extraBuilder = ObjetoJson.builder()
+					.put("atividade", AcaoPorto.ATIVIDADE_INVESTIGAR_RUMOR)
+					.put("operacao", "INVESTIGAR")
+					.put("teste", teste.paraJson())
+					.put("escolhaPendente", true)
+					.put("reacaoGloria", reacao.gloria().efeitoCodigo())
+					.put("ouro", BigDecimal.valueOf(ouroDe(jogadorId)));
+			return new ResultadoAcao("Investigação de rumor: oferta de reação ao teste de "
+					+ nomePericiaTeste(teste), extraBuilder.build(), false);
+		}
+		return finalizarInvestigacaoRumor(jogadorId, rumor, teste, true);
 	}
 
 	private static void preencherResolucaoRumor(ObjetoJson.Builder builder, ResultadoInvestigacao resolucao) {
@@ -7410,6 +7677,28 @@ public final class Partida {
 		}
 		TestePericia teste = executarTestePericia(jogadorId, Pericia.LIDERANCA,
 				AcaoPorto.ATIVIDADE_ESPECIALISTA);
+		ReacaoTeste reacao = localizarReacaoTeste(jogadorId, teste);
+		if (reacao != null) {
+			abrirDecisaoReacaoTeste(jogadorId, reacao,
+					new ContinuacaoDecisao.ContinuacaoGloriaReacaoEspecialista(jogadorId,
+							reacao.carta().id(), reacao.gloria(), cartaIdFinal, teste));
+			return new ResultadoAcao("Falha no teste de Liderança para contratar " + cartaIdFinal
+					+ ": oferta de reação ao teste",
+					extraPorto(ObjetoJson.builder()
+							.put("atividade", AcaoPorto.ATIVIDADE_ESPECIALISTA)
+							.put("carta", cartaIdFinal)
+							.put("teste", teste.paraJson())
+							.put("escolhaPendente", true)
+							.put("reacaoGloria", reacao.gloria().efeitoCodigo())
+							.put("ouro", BigDecimal.valueOf(ouroDe(jogadorId)))
+							.build()),
+					false);
+		}
+		return finalizarContratacaoEspecialista(jogadorId, carta, teste);
+	}
+
+	private ResultadoAcao finalizarContratacaoEspecialista(String jogadorId, Carta carta, TestePericia teste) {
+		final String cartaIdFinal = carta.id();
 		if (teste.sucesso()) {
 			Especialista contratado = contratarEspecialista(jogadorId, carta);
 			registrarMensagemPrivada(jogadorId, "Especialista contratado sem custo: " + cartaIdFinal);
@@ -7832,6 +8121,326 @@ public final class Partida {
 		registrarEventoPublico(jogadorId, ACAO_RASTREAR, detalheTesteRastreio(escolha.alvo(), convertido));
 		concluirRastreio(jogadorId, escolha.alvo(), alvoValidado, convertido);
 		versao++;
+	}
+
+	private ReacaoTeste localizarReacaoTeste(String jogadorId, TestePericia teste) {
+		if (preparacao == null || teste == null || teste.sucesso() || !jogadores.contains(jogadorId)
+				|| decisaoEmAberto != null) {
+			return null;
+		}
+		List<Carta> mao = preparacao.cartasGloria(jogadorId);
+		if (mao.size() > limiteMaoGloria(jogadorId)) {
+			return null;
+		}
+		for (Carta carta : mao) {
+			Gloria gloria = new Gloria(carta);
+			if (!gloria.efeitoProvisorioAplicavel()) {
+				continue;
+			}
+			Optional<EfeitoReacaoTeste> capacidade = RegistroEfeitos.PADRAO.gloria()
+					.obter(gloria.efeitoCodigo(), EfeitoReacaoTeste.class);
+			if (capacidade.isEmpty()) {
+				continue;
+			}
+			EfeitoReacaoTeste estrategia = capacidade.get();
+			if (!estrategia.periciasReagidas().contains(teste.pericia())) {
+				continue;
+			}
+			if (estrategia.somenteEmFalha() && teste.sucesso()) {
+				continue;
+			}
+			return new ReacaoTeste(carta, gloria, estrategia);
+		}
+		return null;
+	}
+
+	private void abrirDecisaoReacaoTeste(String jogadorId, ReacaoTeste reacao, ContinuacaoDecisao continuacao) {
+		ContextoEfeitoPartida contexto = new ContextoEfeitoPartida(this);
+		TestePericia testeOriginal = extrairTesteOriginal(continuacao);
+		String descricao = reacao.estrategia().descricaoOferta(contexto, jogadorId, reacao.gloria(),
+				testeOriginal);
+		List<String> opcoes = reacao.estrategia().opcoesReacao(contexto, jogadorId, reacao.gloria(),
+				testeOriginal);
+		if (opcoes == null || opcoes.isEmpty()) {
+			opcoes = List.of(EfeitoReacaoTeste.OPCAO_NAO_USAR, EfeitoReacaoTeste.OPCAO_USAR);
+		}
+		String idDecisao = DECISAO_GLORIA_REACAO_TESTE + (proximoIdDecisao++);
+		abrirDecisaoTipada(idDecisao, jogadorId, descricao, opcoes, List.of(), continuacao,
+				ValidadorDecisao.NENHUM, AposResolver.AVANCAR_TURNO_SE_SEM_ACOES);
+	}
+
+	private static TestePericia extrairTesteOriginal(ContinuacaoDecisao continuacao) {
+		if (continuacao instanceof ContinuacaoDecisao.ContinuacaoGloriaReacaoRumorPorto escolha) {
+			return escolha.testeOriginal();
+		}
+		if (continuacao instanceof ContinuacaoDecisao.ContinuacaoGloriaReacaoInvestigarRumor escolha) {
+			return escolha.testeOriginal();
+		}
+		if (continuacao instanceof ContinuacaoDecisao.ContinuacaoGloriaReacaoRecrutamento escolha) {
+			return escolha.testeOriginal();
+		}
+		if (continuacao instanceof ContinuacaoDecisao.ContinuacaoGloriaReacaoEspecialista escolha) {
+			return escolha.testeOriginal();
+		}
+		if (continuacao instanceof ContinuacaoDecisao.ContinuacaoGloriaReacaoMissaoReivindicar escolha) {
+			return escolha.testeOriginal();
+		}
+		if (continuacao instanceof ContinuacaoDecisao.ContinuacaoGloriaReacaoMissaoConcluir escolha) {
+			return escolha.testeOriginal();
+		}
+		if (continuacao instanceof ContinuacaoDecisao.ContinuacaoGloriaReacaoMissaoSequencia escolha) {
+			return escolha.testeOriginal();
+		}
+		if (continuacao instanceof ContinuacaoDecisao.ContinuacaoGloriaReacaoVendaDonaldo escolha) {
+			return escolha.testeOriginal();
+		}
+		if (continuacao instanceof ContinuacaoDecisao.ContinuacaoGloriaReacaoMovimento escolha) {
+			return escolha.testeOriginal();
+		}
+		return null;
+	}
+
+	private TestePericia resolverReacaoTeste(String jogadorId, String cartaId, Gloria gloria,
+			TestePericia original, String opcao) {
+		ContextoEfeitoPartida contexto = new ContextoEfeitoPartida(this);
+		String nome = nomeCartaGloria(gloria);
+		String opcaoNormalizada = opcao == null ? "" : opcao.trim();
+		if (opcaoNormalizada.isEmpty() || EfeitoReacaoTeste.OPCAO_NAO_USAR.equals(opcaoNormalizada)) {
+			registrarMensagemPrivada(jogadorId, nome + ": oferta recusada; resultado do teste de "
+					+ nomePericiaTeste(original) + " mantido; carta mantida na mão");
+			return original;
+		}
+		EfeitoReacaoTeste estrategia = RegistroEfeitos.PADRAO.gloria()
+				.obter(gloria.efeitoCodigo(), EfeitoReacaoTeste.class)
+				.orElseThrow(() -> new RegraJogoException(RegraJogoException.EFEITO_NAO_IMPLEMENTADO,
+						"Efeito de reação a teste não disponível: " + gloria.efeitoCodigo()));
+		if (preparacao == null || preparacao.cartasGloria(jogadorId).stream()
+				.noneMatch(carta -> carta.id().equals(cartaId))) {
+			throw new RegraJogoException(RegraJogoException.CARTA_NAO_POSSIDA,
+					"A carta " + cartaId + " não está mais na mão de " + jogadorId);
+		}
+		List<String> opcoes = estrategia.opcoesReacao(contexto, jogadorId, gloria, original);
+		if (opcoes == null || !opcoes.contains(opcaoNormalizada)) {
+			throw new RegraJogoException(RegraJogoException.DECISAO_INVALIDA,
+					"Opção inválida para " + nome + ": " + opcaoNormalizada);
+		}
+		if (estrategia.somenteEmFalha() && original.sucesso()) {
+			throw new RegraJogoException(RegraJogoException.DECISAO_INVALIDA,
+					nome + " só pode reagir a testes que falharam");
+		}
+		EfeitoReacaoTeste.Reacao reacao = estrategia.aplicarReacao(contexto, jogadorId, gloria, original,
+				opcaoNormalizada);
+		TestePericia convertido = reacao.teste();
+		if (convertido == null || !convertido.sucesso()) {
+			throw new RegraJogoException(RegraJogoException.DECISAO_INVALIDA,
+					nome + ": reação não resultou em sucesso no teste de " + nomePericiaTeste(original));
+		}
+		substituirTestePericia(original, convertido);
+		if (!reacao.manterCarta()) {
+			preparacao.removerCartaGloria(jogadorId, cartaId)
+					.ifPresent(descartada -> descartarCartaGloria(jogadorId, descartada));
+		}
+		List<DadoConvertido> alteracoes = alteracoesDados(original, convertido);
+		String detalhePublico = reacao.detalhe().isBlank()
+				? nome + ": teste de " + nomePericiaTeste(original) + " convertido em sucesso"
+				: reacao.detalhe();
+		String detalhePrivado = detalhePublico;
+		if (!reacao.cargaDescartada().isBlank()) {
+			detalhePrivado += " (carga de RUM descartada: " + reacao.cargaDescartada() + ")";
+		}
+		ObjetoJson extra = extraReacaoTeste(cartaId, gloria, original, convertido, alteracoes, reacao);
+		estadoRumores.definirResolucaoGloria(jogadorId,
+				new ResolucaoGloria(cartaId, nome, gloria.efeitoCodigo(), detalhePrivado, false));
+		estadoRumores.registrarUsoGloria(new UsoGloria(jogadorId, gloria.carta(), gloria.efeitoCodigo(),
+				detalhePrivado, extra));
+		registrarEventoPublico(jogadorId, ACAO_USAR_CARTA_GLORIA, detalhePublico);
+		registrarMensagemPrivada(jogadorId, detalhePrivado);
+		versao++;
+		return convertido;
+	}
+
+	private static String nomePericiaTeste(TestePericia teste) {
+		if (teste == null || teste.pericia() == null) {
+			return "perícia";
+		}
+		return switch (teste.pericia()) {
+			case LIDERANCA -> "Liderança";
+			case INFLUENCIA -> "Influência";
+			case NAVEGACAO -> "Navegação";
+			case RASTREAR -> "Rastrear";
+		};
+	}
+
+	private ObjetoJson extraReacaoTeste(String cartaId, Gloria gloria, TestePericia original,
+			TestePericia convertido, List<DadoConvertido> alteracoes, EfeitoReacaoTeste.Reacao reacao) {
+		ObjetoJson.Builder extra = ObjetoJson.builder()
+				.put("carta", cartaId)
+				.put("efeito", gloria.efeitoCodigo())
+				.put("pericia", original.pericia().name())
+				.put("contexto", original.contexto())
+				.put("testeOriginal", original.paraJson())
+				.put("teste", convertido.paraJson())
+				.put("convertido", true)
+				.put("sucesso", convertido.sucesso())
+				.put("sucessosOriginais", BigDecimal.valueOf(original.sucessos()))
+				.put("sucessos", BigDecimal.valueOf(convertido.sucessos()))
+				.put("manterCarta", reacao.manterCarta());
+		if (!reacao.cargaDescartada().isBlank()) {
+			extra.put("cargaDescartada", reacao.cargaDescartada());
+		}
+		if (!alteracoes.isEmpty()) {
+			List<ValorJson> dados = new ArrayList<>();
+			for (DadoConvertido alteracao : alteracoes) {
+				dados.add(ObjetoJson.builder()
+						.put("indice", BigDecimal.valueOf(alteracao.indice()))
+						.put("faceOriginal", alteracao.original() == null ? "nenhum" : alteracao.original().name())
+						.put("faceConvertida", alteracao.nova() == null ? "nenhum" : alteracao.nova().name())
+						.build());
+			}
+			extra.put("dadosConvertidos", ListaJson.of(dados.toArray(ValorJson[]::new)))
+					.put("dadoConvertido", BigDecimal.valueOf(alteracoes.get(0).indice()));
+		}
+		return extra.build();
+	}
+
+	private void executarGloriaReacaoRumorPorto(
+			ContinuacaoDecisao.ContinuacaoGloriaReacaoRumorPorto escolha, String opcao) {
+		TestePericia finalTest = resolverReacaoTeste(escolha.jogadorId(), escolha.cartaId(), escolha.gloria(),
+				escolha.testeOriginal(), opcao);
+		finalizarObterRumorPorto(escolha.jogadorId(), escolha.abandonado(), escolha.visitaMarques(),
+				escolha.muitasBruxas(), finalTest, escolha.custo(), escolha.habilidadeAplicada());
+	}
+
+	private void executarGloriaReacaoInvestigarRumor(
+			ContinuacaoDecisao.ContinuacaoGloriaReacaoInvestigarRumor escolha, String opcao) {
+		TestePericia finalTest = resolverReacaoTeste(escolha.jogadorId(), escolha.cartaId(), escolha.gloria(),
+				escolha.testeOriginal(), opcao);
+		finalizarInvestigacaoRumor(escolha.jogadorId(), escolha.rumor(), finalTest, escolha.noMar());
+	}
+
+	private void executarGloriaReacaoRecrutamento(
+			ContinuacaoDecisao.ContinuacaoGloriaReacaoRecrutamento escolha, String opcao) {
+		TestePericia finalTest = resolverReacaoTeste(escolha.jogadorId(), escolha.cartaId(), escolha.gloria(),
+				escolha.testeOriginal(), opcao);
+		if (escolha.testarApenas()) {
+			finalizarTestarRecrutamento(escolha.jogadorId(), escolha.portoId(), finalTest);
+		} else {
+			finalizarRecrutamento(escolha.jogadorId(), escolha.portoId(), escolha.solicitados(), finalTest);
+		}
+	}
+
+	private void executarGloriaReacaoEspecialista(
+			ContinuacaoDecisao.ContinuacaoGloriaReacaoEspecialista escolha, String opcao) {
+		TestePericia finalTest = resolverReacaoTeste(escolha.jogadorId(), escolha.cartaId(), escolha.gloria(),
+				escolha.testeOriginal(), opcao);
+		Carta carta = cartaPorId(TipoCarta.GLORIA, escolha.especialistaCartaId());
+		finalizarContratacaoEspecialista(escolha.jogadorId(), carta, finalTest);
+	}
+
+	private void executarGloriaReacaoMissaoReivindicar(
+			ContinuacaoDecisao.ContinuacaoGloriaReacaoMissaoReivindicar escolha, String opcao) {
+		Missao missao = localizarMissao(escolha.missaoId());
+		if (missao == null) {
+			throw new RegraJogoException(RegraJogoException.DECISAO_INVALIDA,
+					"A missão " + escolha.missaoId() + " não está mais disponível para reivindicação");
+		}
+		TestePericia finalTest = resolverReacaoTeste(escolha.jogadorId(), escolha.cartaId(), escolha.gloria(),
+				escolha.testeOriginal(), opcao);
+		finalizarReivindicacaoMissao(escolha.jogadorId(), missao, finalTest, false);
+	}
+
+	private void executarGloriaReacaoMissaoConcluir(
+			ContinuacaoDecisao.ContinuacaoGloriaReacaoMissaoConcluir escolha, String opcao) {
+		Missao missao = localizarMissao(escolha.missaoId());
+		EfeitoMissao estrategia = registroMissao(missao);
+		if (missao == null || estrategia == null) {
+			throw new RegraJogoException(RegraJogoException.DECISAO_INVALIDA,
+					"A missão " + escolha.missaoId() + " não está mais disponível para conclusão");
+		}
+		TestePericia finalTest = resolverReacaoTeste(escolha.jogadorId(), escolha.cartaId(), escolha.gloria(),
+				escolha.testeOriginal(), opcao);
+		finalizarConclusaoMissaoForaDoPorto(escolha.jogadorId(), missao, estrategia, escolha.pericia(),
+				escolha.zonaId(), finalTest);
+	}
+
+	private void executarGloriaReacaoMissaoSequencia(
+			ContinuacaoDecisao.ContinuacaoGloriaReacaoMissaoSequencia escolha, String opcao) {
+		Missao missao = localizarMissao(escolha.missaoId());
+		EfeitoMissao estrategia = registroMissao(missao);
+		if (missao == null || estrategia == null) {
+			throw new RegraJogoException(RegraJogoException.DECISAO_INVALIDA,
+					"A missão " + escolha.missaoId() + " não está mais disponível para conclusão");
+		}
+		TestePericia finalTest = resolverReacaoTeste(escolha.jogadorId(), escolha.cartaId(), escolha.gloria(),
+				escolha.testeOriginal(), opcao);
+		List<TestePericia> acumulados = new ArrayList<>(escolha.testesAcumulados());
+		acumulados.add(finalTest);
+		continuarSequenciaTestes(escolha.jogadorId(), missao, definicoesSequenciaTestes(estrategia),
+				escolha.indice() + 1, acumulados);
+	}
+
+	private void executarGloriaReacaoVendaDonaldo(
+			ContinuacaoDecisao.ContinuacaoGloriaReacaoVendaDonaldo escolha, String opcao) {
+		String jogadorId = escolha.jogadorId();
+		TestePericia finalTest = resolverReacaoTeste(jogadorId, escolha.cartaId(), escolha.gloria(),
+				escolha.testeOriginal(), opcao);
+		if (finalTest.sucesso()) {
+			int bonus = Math.max(0, finalTest.sucessos());
+			if (bonus > 0) {
+				definirOuro(jogadorId, ouroDe(jogadorId) + bonus);
+				registrarMensagemPrivada(jogadorId, "Donaldo Doze Bolsos: teste de Influência convertido "
+						+ "em sucesso; bônus +" + bonus + " ouros");
+			}
+			return;
+		}
+		List<Carga> cargasRestantes = cargaDe(jogadorId);
+		if (cargasRestantes.size() == 1) {
+			Carga perdida = cargasRestantes.get(0);
+			definirCarga(jogadorId, List.of());
+			if (preparacao != null) {
+				preparacao.descartarCartaCarga(cartaCargaPorId(perdida.id()));
+			}
+			registrarMensagemPrivada(jogadorId,
+					"Donaldo Doze Bolsos: falha no teste de Influência; carga perdida " + perdida.id());
+		} else if (!cargasRestantes.isEmpty()) {
+			List<String> opcoes = cargasRestantes.stream().map(Carga::id).toList();
+			String idDecisao = "DONALDO_CARGA_" + (proximoIdDecisao++);
+			abrirDecisaoTipada(idDecisao, jogadorId,
+					"Donaldo Doze Bolsos: falha no teste de Influência; escolha uma carga para perder",
+					opcoes,
+					new ContinuacaoDecisao.ContinuacaoDonaldoCarga(jogadorId, escolha.donaldoId()),
+					AposResolver.AVANCAR_TURNO_SE_SEM_ACOES);
+		}
+	}
+
+	private void executarGloriaReacaoMovimento(
+			ContinuacaoDecisao.ContinuacaoGloriaReacaoMovimento escolha, String opcao) {
+		String jogadorId = escolha.jogadorId();
+		TestePericia finalTest = resolverReacaoTeste(jogadorId, escolha.cartaId(), escolha.gloria(),
+				escolha.testeOriginal(), opcao);
+		if (escolha.etapaAporte()) {
+			if (finalTest.sucesso()) {
+				String detalheSucesso = "Habilidade do capitão " + escolha.habilidadeAporte() + ": teste de "
+						+ finalTest.pericia() + " aprovado para aportar em " + escolha.destino().portoId();
+				registrarEventoPublico(jogadorId, "HABILIDADE_CAPITAO", detalheSucesso);
+				registrarMensagemPrivada(jogadorId, detalheSucesso);
+				finalizarMovimento(jogadorId, escolha.origem(), escolha.destino(),
+						escolha.testeNavioFantasma(), finalTest, escolha.habilidadeAporte());
+			} else {
+				falharMovimentoAporte(jogadorId, escolha.origem(), escolha.destino(),
+						escolha.habilidadeAporte(), escolha.testeOriginal().pericia(), finalTest);
+			}
+			return;
+		}
+		if (finalTest.sucesso()) {
+			registrarEventoPublico(jogadorId, "RUMOR",
+					"Navio fantasma: teste de Liderança na tentativa de mover para "
+							+ escolha.destino().zonaId() + " (SUCESSO)");
+			continuarMovimentoAposNavioFantasma(jogadorId, escolha.origem(), escolha.destino(),
+					escolha.exigeTesteAporte(), finalTest);
+		} else {
+			falharMovimentoNavioFantasma(jogadorId, escolha.origem(), escolha.destino(), finalTest);
+		}
 	}
 
 	private void substituirTestePericia(TestePericia original, TestePericia ajustado) {
@@ -9170,6 +9779,24 @@ public final class Partida {
 				executarGloriaReacaoRastreio(escolha, opcao);
 			case ContinuacaoDecisao.ContinuacaoEspecialistaReacaoRastreio escolha ->
 				executarEspecialistaReacaoRastreio(escolha, opcao);
+			case ContinuacaoDecisao.ContinuacaoGloriaReacaoRumorPorto escolha ->
+				executarGloriaReacaoRumorPorto(escolha, opcao);
+			case ContinuacaoDecisao.ContinuacaoGloriaReacaoInvestigarRumor escolha ->
+				executarGloriaReacaoInvestigarRumor(escolha, opcao);
+			case ContinuacaoDecisao.ContinuacaoGloriaReacaoRecrutamento escolha ->
+				executarGloriaReacaoRecrutamento(escolha, opcao);
+			case ContinuacaoDecisao.ContinuacaoGloriaReacaoEspecialista escolha ->
+				executarGloriaReacaoEspecialista(escolha, opcao);
+			case ContinuacaoDecisao.ContinuacaoGloriaReacaoMissaoReivindicar escolha ->
+				executarGloriaReacaoMissaoReivindicar(escolha, opcao);
+			case ContinuacaoDecisao.ContinuacaoGloriaReacaoMissaoConcluir escolha ->
+				executarGloriaReacaoMissaoConcluir(escolha, opcao);
+			case ContinuacaoDecisao.ContinuacaoGloriaReacaoMissaoSequencia escolha ->
+				executarGloriaReacaoMissaoSequencia(escolha, opcao);
+			case ContinuacaoDecisao.ContinuacaoGloriaReacaoVendaDonaldo escolha ->
+				executarGloriaReacaoVendaDonaldo(escolha, opcao);
+			case ContinuacaoDecisao.ContinuacaoGloriaReacaoMovimento escolha ->
+				executarGloriaReacaoMovimento(escolha, opcao);
 			case ContinuacaoDecisao.ContinuacaoGloriaFugaRastreio escolha ->
 				executarGloriaFugaRastreio(escolha, opcao);
 			case ContinuacaoDecisao.ContinuacaoGloriaFugaNpc escolha ->
@@ -9300,7 +9927,7 @@ public final class Partida {
 			registrarEventoPublico(escolha.jogadorId(), "HABILIDADE_CAPITAO", detalhe);
 			registrarMensagemPrivada(escolha.jogadorId(), detalhe);
 		}
-		finalizarObterRumorPorto(escolha.jogadorId(), escolha.abandonado(), escolha.visitaMarques(),
+		finalizarObterRumorPortoComReacao(escolha.jogadorId(), escolha.abandonado(), escolha.visitaMarques(),
 				escolha.muitasBruxas(), testeFinal, escolha.custo(), true);
 	}
 

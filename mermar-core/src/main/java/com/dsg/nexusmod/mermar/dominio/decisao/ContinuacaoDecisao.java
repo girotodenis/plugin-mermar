@@ -13,6 +13,8 @@ import com.dsg.nexusmod.mermar.dominio.HabilidadeCapitao;
 import com.dsg.nexusmod.mermar.dominio.LocalImpacto;
 import com.dsg.nexusmod.mermar.dominio.LocalizacaoDano;
 import com.dsg.nexusmod.mermar.dominio.Nacao;
+import com.dsg.nexusmod.mermar.dominio.Pericia;
+import com.dsg.nexusmod.mermar.dominio.PosicaoNavio;
 import com.dsg.nexusmod.mermar.dominio.Rodada;
 import com.dsg.nexusmod.mermar.dominio.Rumor;
 import com.dsg.nexusmod.mermar.dominio.TestePericia;
@@ -73,7 +75,16 @@ public sealed interface ContinuacaoDecisao
 		ContinuacaoDecisao.ContinuacaoGloriaSubornoNpc,
 		ContinuacaoDecisao.ContinuacaoGloriaSubornoRastreio,
 		ContinuacaoDecisao.ContinuacaoGloriaEleFoiPorAliNpc,
-		ContinuacaoDecisao.ContinuacaoGloriaEleFoiPorAliRastreio {
+		ContinuacaoDecisao.ContinuacaoGloriaEleFoiPorAliRastreio,
+		ContinuacaoDecisao.ContinuacaoGloriaReacaoRumorPorto,
+		ContinuacaoDecisao.ContinuacaoGloriaReacaoInvestigarRumor,
+		ContinuacaoDecisao.ContinuacaoGloriaReacaoRecrutamento,
+		ContinuacaoDecisao.ContinuacaoGloriaReacaoEspecialista,
+		ContinuacaoDecisao.ContinuacaoGloriaReacaoMissaoReivindicar,
+		ContinuacaoDecisao.ContinuacaoGloriaReacaoMissaoConcluir,
+		ContinuacaoDecisao.ContinuacaoGloriaReacaoMissaoSequencia,
+		ContinuacaoDecisao.ContinuacaoGloriaReacaoVendaDonaldo,
+		ContinuacaoDecisao.ContinuacaoGloriaReacaoMovimento {
 
 	/**
 	 * Continua a janela de reparo de uma carta de glória (ex.: Salve o que
@@ -317,6 +328,174 @@ public sealed interface ContinuacaoDecisao
 			Objects.requireNonNull(cartaId, "carta é obrigatória");
 			Objects.requireNonNull(gloria, "glória é obrigatória");
 			Objects.requireNonNull(testeOriginal, "teste é obrigatório");
+		}
+	}
+
+	/**
+	 * Continua a reação de uma carta de glória a um teste de Influência que
+	 * falhou na obtenção de rumor no porto (ex.: Acabar com o rum): recusar
+	 * mantém a carta e a falha; confirmar converte o teste, aplica o custo
+	 * eventual (descarte de RUM/carta) e conclui a obtenção do rumor.
+	 */
+	record ContinuacaoGloriaReacaoRumorPorto(String jogadorId, String cartaId, Gloria gloria,
+			boolean abandonado, boolean visitaMarques, boolean muitasBruxas, TestePericia testeOriginal,
+			int custo, boolean habilidadeAplicada) implements ContinuacaoDecisao {
+
+		public ContinuacaoGloriaReacaoRumorPorto {
+			Objects.requireNonNull(jogadorId, "jogador é obrigatório");
+			Objects.requireNonNull(cartaId, "carta é obrigatória");
+			Objects.requireNonNull(gloria, "glória é obrigatória");
+			Objects.requireNonNull(testeOriginal, "teste é obrigatório");
+		}
+	}
+
+	/**
+	 * Continua a reação de uma carta de glória a um teste de rumo que falhou ao
+	 * investigar um rumor (no porto ou no mar): recusar mantém a carta e a
+	 * falha; confirmar converte o teste e conclui a resolução do rumor.
+	 */
+	record ContinuacaoGloriaReacaoInvestigarRumor(String jogadorId, String cartaId, Gloria gloria,
+			Rumor rumor, boolean noMar, TestePericia testeOriginal) implements ContinuacaoDecisao {
+
+		public ContinuacaoGloriaReacaoInvestigarRumor {
+			Objects.requireNonNull(jogadorId, "jogador é obrigatório");
+			Objects.requireNonNull(cartaId, "carta é obrigatória");
+			Objects.requireNonNull(gloria, "glória é obrigatória");
+			Objects.requireNonNull(rumor, "rumor é obrigatório");
+			Objects.requireNonNull(testeOriginal, "teste é obrigatório");
+		}
+	}
+
+	/**
+	 * Continua a reação de uma carta de glória a um teste de Liderança que
+	 * falhou no recrutamento (direto ou na etapa de teste do recrutamento):
+	 * recusar mantém a carta e a falha; confirmar converte o teste e conclui a
+	 * atividade de recrutamento correspondente.
+	 */
+	record ContinuacaoGloriaReacaoRecrutamento(String jogadorId, String cartaId, Gloria gloria,
+			String portoId, int solicitados, boolean testarApenas, TestePericia testeOriginal)
+			implements ContinuacaoDecisao {
+
+		public ContinuacaoGloriaReacaoRecrutamento {
+			Objects.requireNonNull(jogadorId, "jogador é obrigatório");
+			Objects.requireNonNull(cartaId, "carta é obrigatória");
+			Objects.requireNonNull(gloria, "glória é obrigatória");
+			Objects.requireNonNull(portoId, "porto é obrigatório");
+			Objects.requireNonNull(testeOriginal, "teste é obrigatório");
+		}
+	}
+
+	/**
+	 * Continua a reação de uma carta de glória a um teste de Liderança que
+	 * falhou ao contratar um especialista: recusar mantém a carta e a falha;
+	 * confirmar converte o teste e conclui a contratação sem custo.
+	 */
+	record ContinuacaoGloriaReacaoEspecialista(String jogadorId, String cartaId, Gloria gloria,
+			String especialistaCartaId, TestePericia testeOriginal) implements ContinuacaoDecisao {
+
+		public ContinuacaoGloriaReacaoEspecialista {
+			Objects.requireNonNull(jogadorId, "jogador é obrigatório");
+			Objects.requireNonNull(cartaId, "carta é obrigatória");
+			Objects.requireNonNull(gloria, "glória é obrigatória");
+			Objects.requireNonNull(especialistaCartaId, "especialista é obrigatório");
+			Objects.requireNonNull(testeOriginal, "teste é obrigatório");
+		}
+	}
+
+	/**
+	 * Continua a reação de uma carta de glória a um teste de requisito que
+	 * falhou na reivindicação de missão: recusar mantém a carta e a falha;
+	 * confirmar converte o teste e conclui a reivindicação.
+	 */
+	record ContinuacaoGloriaReacaoMissaoReivindicar(String jogadorId, String cartaId, Gloria gloria,
+			String missaoId, TestePericia testeOriginal) implements ContinuacaoDecisao {
+
+		public ContinuacaoGloriaReacaoMissaoReivindicar {
+			Objects.requireNonNull(jogadorId, "jogador é obrigatório");
+			Objects.requireNonNull(cartaId, "carta é obrigatória");
+			Objects.requireNonNull(gloria, "glória é obrigatória");
+			Objects.requireNonNull(missaoId, "missão é obrigatória");
+			Objects.requireNonNull(testeOriginal, "teste é obrigatório");
+		}
+	}
+
+	/**
+	 * Continua a reação de uma carta de glória a um teste de conclusão de
+	 * missão fora do porto: recusar mantém a carta e a falha; confirmar converte
+	 * o teste e conclui (ou falha) a missão conforme o resultado.
+	 */
+	record ContinuacaoGloriaReacaoMissaoConcluir(String jogadorId, String cartaId, Gloria gloria,
+			String missaoId, Pericia pericia, String zonaId, TestePericia testeOriginal)
+			implements ContinuacaoDecisao {
+
+		public ContinuacaoGloriaReacaoMissaoConcluir {
+			Objects.requireNonNull(jogadorId, "jogador é obrigatório");
+			Objects.requireNonNull(cartaId, "carta é obrigatória");
+			Objects.requireNonNull(gloria, "glória é obrigatória");
+			Objects.requireNonNull(missaoId, "missão é obrigatória");
+			Objects.requireNonNull(pericia, "perícia é obrigatória");
+			Objects.requireNonNull(testeOriginal, "teste é obrigatório");
+		}
+	}
+
+	/**
+	 * Continua a reação de uma carta de glória a um teste de uma sequência de
+	 * conclusão de missão: recusar mantém a carta e a falha; confirmar converte
+	 * o teste e retoma a sequência no próximo teste.
+	 */
+	record ContinuacaoGloriaReacaoMissaoSequencia(String jogadorId, String cartaId, Gloria gloria,
+			String missaoId, int indice, List<TestePericia> testesAcumulados, TestePericia testeOriginal)
+			implements ContinuacaoDecisao {
+
+		public ContinuacaoGloriaReacaoMissaoSequencia {
+			Objects.requireNonNull(jogadorId, "jogador é obrigatório");
+			Objects.requireNonNull(cartaId, "carta é obrigatória");
+			Objects.requireNonNull(gloria, "glória é obrigatória");
+			Objects.requireNonNull(missaoId, "missão é obrigatória");
+			if (indice < 0) {
+				throw new IllegalArgumentException("Índice de teste inválido: " + indice);
+			}
+			testesAcumulados = List.copyOf(Objects.requireNonNullElse(testesAcumulados, List.of()));
+			Objects.requireNonNull(testeOriginal, "teste é obrigatório");
+		}
+	}
+
+	/**
+	 * Continua a reação de uma carta de glória a um teste de Influência que
+	 * falhou no efeito de Donaldo Doze Bolsos durante a venda: recusar mantém
+	 * a carta e aplica a consequência da falha; confirmar converte o teste e
+	 * aplica o bônus da venda.
+	 */
+	record ContinuacaoGloriaReacaoVendaDonaldo(String jogadorId, String cartaId, Gloria gloria,
+			String donaldoId, TestePericia testeOriginal) implements ContinuacaoDecisao {
+
+		public ContinuacaoGloriaReacaoVendaDonaldo {
+			Objects.requireNonNull(jogadorId, "jogador é obrigatório");
+			Objects.requireNonNull(cartaId, "carta é obrigatória");
+			Objects.requireNonNull(gloria, "glória é obrigatória");
+			Objects.requireNonNull(testeOriginal, "teste é obrigatório");
+		}
+	}
+
+	/**
+	 * Continua a reação de uma carta de glória a um teste de Liderança ou
+	 * Influência que falhou no movimento (navio fantasma ou aporte por
+	 * habilidade): recusar mantém a carta e a falha; confirmar converte o teste
+	 * e retoma o movimento a partir da etapa correspondente.
+	 */
+	record ContinuacaoGloriaReacaoMovimento(String jogadorId, String cartaId, Gloria gloria,
+			PosicaoNavio origem, PosicaoNavio destino, boolean exigeTesteAporte, boolean etapaAporte,
+			TestePericia testeNavioFantasma, String habilidadeAporte, TestePericia testeOriginal)
+			implements ContinuacaoDecisao {
+
+		public ContinuacaoGloriaReacaoMovimento {
+			Objects.requireNonNull(jogadorId, "jogador é obrigatório");
+			Objects.requireNonNull(cartaId, "carta é obrigatória");
+			Objects.requireNonNull(gloria, "glória é obrigatória");
+			Objects.requireNonNull(origem, "origem é obrigatória");
+			Objects.requireNonNull(destino, "destino é obrigatório");
+			Objects.requireNonNull(testeOriginal, "teste é obrigatório");
+			habilidadeAporte = Objects.requireNonNullElse(habilidadeAporte, "");
 		}
 	}
 

@@ -1,5 +1,6 @@
 package com.dsg.nexusmod.mermar.dominio.efeito;
 
+import java.util.List;
 import java.util.Objects;
 import java.util.Set;
 
@@ -27,14 +28,21 @@ public interface EfeitoReacaoTeste {
 	/**
 	 * Resultado da reação sobre o teste original.
 	 *
-	 * @param teste   teste ajustado (mesmo identificador do original)
-	 * @param detalhe texto legível do ajuste, para histórico e mensagens
+	 * @param teste           teste ajustado (mesmo identificador do original)
+	 * @param detalhe         texto legível do ajuste, para histórico e mensagens
+	 * @param manterCarta     quando {@code true}, a carta permanece na mão do jogador
+	 * @param cargaDescartada id da carga descartada como custo, quando houver
 	 */
-	record Reacao(TestePericia teste, String detalhe) {
+	record Reacao(TestePericia teste, String detalhe, boolean manterCarta, String cargaDescartada) {
+
+		public Reacao(TestePericia teste, String detalhe) {
+			this(teste, detalhe, false, "");
+		}
 
 		public Reacao {
 			Objects.requireNonNull(teste, "teste é obrigatório");
 			detalhe = Objects.requireNonNullElse(detalhe, "");
+			cargaDescartada = Objects.requireNonNullElse(cargaDescartada, "");
 		}
 	}
 
@@ -79,6 +87,35 @@ public interface EfeitoReacaoTeste {
 	}
 
 	/**
+	 * Monta a descrição da oferta com acesso ao estado da partida (permite
+	 * explicar custos alternativos, como descartar uma carga específica).
+	 *
+	 * @param contexto  contrato de leitura/mutação do estado
+	 * @param jogadorId jogador dono da carta
+	 * @param gloria    carta de glória avaliada
+	 * @param teste     teste que disparou a reação
+	 * @return descrição para a decisão pendente
+	 */
+	default String descricaoOferta(ContextoEfeitoGloria contexto, String jogadorId, Gloria gloria,
+			TestePericia teste) {
+		return descricaoOferta(gloria, teste);
+	}
+
+	/**
+	 * Opções oferecidas na decisão que disparou a reação.
+	 *
+	 * @param contexto  contrato de leitura/mutação do estado
+	 * @param jogadorId jogador dono da carta
+	 * @param gloria    carta de glória avaliada
+	 * @param teste     teste que disparou a reação
+	 * @return lista ordenada de opções
+	 */
+	default List<String> opcoesReacao(ContextoEfeitoGloria contexto, String jogadorId, Gloria gloria,
+			TestePericia teste) {
+		return List.of(OPCAO_NAO_USAR, OPCAO_USAR);
+	}
+
+	/**
 	 * Aplica a reação sobre o teste existente, sem nova rolagem. A implementação
 	 * padrão devolve o teste inalterado (reação neutra).
 	 *
@@ -91,5 +128,21 @@ public interface EfeitoReacaoTeste {
 	default Reacao aplicarReacao(ContextoEfeitoGloria contexto, String jogadorId, Gloria gloria,
 			TestePericia teste) {
 		return new Reacao(teste, "");
+	}
+
+	/**
+	 * Aplica a reação conforme a opção escolhida. A implementação padrão delega
+	 * à reação sem custo adicional da opção.
+	 *
+	 * @param contexto  contrato de leitura/mutação do estado
+	 * @param jogadorId jogador dono da carta
+	 * @param gloria    carta de glória avaliada
+	 * @param teste     teste original que disparou a reação
+	 * @param opcao     opção escolhida pelo jogador
+	 * @return reação com o teste ajustado, detalhe legível e custo eventual
+	 */
+	default Reacao aplicarReacao(ContextoEfeitoGloria contexto, String jogadorId, Gloria gloria,
+			TestePericia teste, String opcao) {
+		return aplicarReacao(contexto, jogadorId, gloria, teste);
 	}
 }

@@ -401,6 +401,32 @@ class AjudaContextualTest {
 	}
 
 	@Test
+	void decisaoDeAcabarComORumExplicaConversaoEPreviaDoDescarteDeRum() {
+		AjudaContextual.Contexto decisao = new AjudaContextual.Contexto(false, false, false,
+				AjudaContextual.Tela.TABULEIRO, null, true,
+				com.dsg.nexusmod.mermar.dominio.Partida.DECISAO_GLORIA_REACAO_TESTE + "1",
+				"Acabar com o rum: o teste de Influência falhou; transformar em sucesso?", false, "", true,
+				true, 2, AjudaContextual.EstadoPorto.mar("Z01"), "J1");
+		AjudaContextual.Conteudo conteudo = AjudaContextual.para(decisao);
+		assertTrue(conteudo.regra().contains("Acabar com o rum"), conteudo.regra());
+		assertTrue(conteudo.regra().contains("Liderança ou Influência"), conteudo.regra());
+		assertTrue(conteudo.regra().contains("sem nova rolagem"), conteudo.regra());
+		assertTrue(conteudo.regra().contains("SUCESSO"), conteudo.regra());
+		assertTrue(conteudo.regra().contains("carga de RUM"), conteudo.regra());
+		assertTrue(conteudo.regra().contains("recusar mantém a carta"), conteudo.regra());
+		assertTrue(conteudo.regra().contains("combate"), conteudo.regra());
+
+		AjudaContextual.Conteudo porto = AjudaContextual.para(contexto(AjudaContextual.Tela.TABULEIRO,
+				AjudaContextual.EstadoPreparacao.nenhuma(),
+				AjudaContextual.EstadoPorto.atracado("Z01", "P01")));
+		assertTrue(porto.regra().contains("Acabar com o rum"), porto.regra());
+
+		AjudaContextual.Conteudo mar = AjudaContextual.para(contexto(AjudaContextual.Tela.TABULEIRO,
+				AjudaContextual.EstadoPreparacao.nenhuma(), AjudaContextual.EstadoPorto.mar("Z01")));
+		assertTrue(mar.regra().contains("Acabar com o rum"), mar.regra());
+	}
+
+	@Test
 	void decisaoDeObservadorExplicaRepeticaoDeDadoNoRastrearEImunidades() {
 		AjudaContextual.Contexto decisao = new AjudaContextual.Contexto(false, false, false,
 				AjudaContextual.Tela.TABULEIRO, null, true,

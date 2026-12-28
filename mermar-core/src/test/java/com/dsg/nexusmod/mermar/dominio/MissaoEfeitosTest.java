@@ -3,6 +3,7 @@ package com.dsg.nexusmod.mermar.dominio;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -12,6 +13,8 @@ import java.util.List;
 
 import org.junit.jupiter.api.Test;
 
+import com.dsg.nexusmod.mermar.dominio.efeito.EfeitoReacaoTeste;
+import com.dsg.nexusmod.mermar.dominio.efeito.gloria.AcabarComORum;
 import com.dsg.nexusmod.mermar.dominio.json.ListaJson;
 import com.dsg.nexusmod.mermar.dominio.json.ObjetoJson;
 import com.dsg.nexusmod.mermar.dominio.json.ValorJson;
@@ -90,6 +93,31 @@ class MissaoEfeitosTest {
 				.put("decisaoId", decisao.id())
 				.put("opcao", opcao)
 				.build()).aplicado());
+	}
+
+	private static void adicionarCartaGloria(Partida partida, String jogador, String cartaId) {
+		Carta carta = CatalogoXml.carregar().cartas(TipoCarta.GLORIA).stream()
+				.filter(candidata -> candidata.id().equals(cartaId)).findFirst().orElseThrow();
+		partida.preparacao().adicionarCartaGloria(jogador, carta);
+	}
+
+	private static String cargaRum() {
+		Catalogo catalogo = CatalogoXml.carregar();
+		return catalogo.cartas(TipoCarta.CARGA).stream().map(Carta::id)
+				.filter(id -> "RUM".equalsIgnoreCase(catalogo.mercadoriaDaCarta(id).orElse("")))
+				.findFirst().orElseThrow();
+	}
+
+	private static void definirCargaNoEstado(Partida partida, String jogador, String cargaId) {
+		partida.definirEstadoPrivado(jogador, ObjetoJson.builder()
+				.put("ouro", BigDecimal.valueOf(10))
+				.put("carga", ListaJson.ofStrings(List.of(cargaId)))
+				.build());
+	}
+
+	private static boolean cartaGloriaNaMao(Partida partida, String jogador, String cartaId) {
+		return partida.preparacao().cartasGloria(jogador).stream()
+				.anyMatch(carta -> carta.id().equals(cartaId));
 	}
 
 	private static void posicionarNoPorto(Partida partida, String jogador, String porto) {
@@ -597,5 +625,62 @@ class MissaoEfeitosTest {
 		assertEquals(ouroAntes + 9, partida.ouro("J1"));
 		assertTrue(venda.resultado().getBoolean("missaoConcluida").orElse(false));
 		assertEquals(Missao.Status.CONCLUIDA, status(partida, "CARTA-MISSAO-25"));
+	}
+
+	@Test
+	void carta24AcabarComORumConverteFalhaDeInfluenciaSemConsumirNovoTeste() {
+		Partida partida = partida(CatalogoXml.carregar(), "CARTA-MISSAO-24",
+				Dado.comSorteio(() -> FaceDado.UM));
+		reivindicarNoPorto(partida, "P16", "CARTA-MISSAO-24");
+		adicionarCartaGloria(partida, "J1", "CARTA-GLORIA-44");
+		avancarParaProximoTurnoDeJ1(partida);
+		int testesAntes = partida.testesPericia().size();
+
+		Partida.ResultadoComando concluiu = enviar(partida, "J1", missao("CONCLUIR", "CARTA-MISSAO-24"));
+
+		assertTrue(concluiu.aplicado());
+		assertTrue(concluiu.resultado().getBoolean("escolhaPendente").orElse(false));
+		assertEquals(testesAntes + 1, partida.testesPericia().size());
+		Partida.DecisaoPendente decisao = partida.decisaoPendente();
+		assertNotNull(decisao);
+		assertTrue(decisao.id().startsWith(Partida.DECISAO_GLORIA_REACAO_TESTE), decisao.id());
+		assertEquals(List.of(EfeitoReacaoTeste.OPCAO_NAO_USAR, EfeitoReacaoTeste.OPCAO_USAR),
+				decisao.opcoes());
+		assertTrue(decisao.descricao().contains("Acabar com o rum"), decisao.descricao());
+		assertTrue(decisao.descricao().contains("Influência"), decisao.descricao());
+		assertEquals(Missao.Status.REIVINDICADA, status(partida, "CARTA-MISSAO-24"));
+
+		resolver(partida, EfeitoReacaoTeste.OPCAO_USAR);
+
+		assertNull(partida.decisaoPendente());
+		assertEquals(testesAntes + 1, partida.testesPericia().size(), "não deve criar nova rolagem/teste");
+		assertTrue(partida.testesPericia().get(partida.testesPericia().size() - 1).sucesso());
+		assertEquals(Missao.Status.CONCLUIDA, status(partida, "CARTA-MISSAO-24"));
+		assertFalse(partida.posicaoNavio("J1").emPorto());
+		assertFalse(cartaGloriaNaMao(partida, "J1", "CARTA-GLORIA-44"), "sem RUM a carta é descartada");
+	}
+
+	@Test
+	void carta24AcabarComORumComRumDescartaCargaEMantemCarta() {
+		Partida partida = partida(CatalogoXml.carregar(), "CARTA-MISSAO-24",
+				Dado.comSorteio(() -> FaceDado.UM));
+		reivindicarNoPorto(partida, "P16", "CARTA-MISSAO-24");
+		adicionarCartaGloria(partida, "J1", "CARTA-GLORIA-44");
+		definirCargaNoEstado(partida, "J1", cargaRum());
+		avancarParaProximoTurnoDeJ1(partida);
+
+		enviar(partida, "J1", missao("CONCLUIR", "CARTA-MISSAO-24"));
+		Partida.DecisaoPendente decisao = partida.decisaoPendente();
+		assertNotNull(decisao);
+		assertEquals(List.of(EfeitoReacaoTeste.OPCAO_NAO_USAR, EfeitoReacaoTeste.OPCAO_USAR,
+				AcabarComORum.OPCAO_USAR_MANTER_CARTA), decisao.opcoes());
+		assertTrue(decisao.descricao().contains("carga de RUM"), decisao.descricao());
+
+		resolver(partida, AcabarComORum.OPCAO_USAR_MANTER_CARTA);
+
+		assertNull(partida.decisaoPendente());
+		assertEquals(Missao.Status.CONCLUIDA, status(partida, "CARTA-MISSAO-24"));
+		assertTrue(cartaGloriaNaMao(partida, "J1", "CARTA-GLORIA-44"), "descartar RUM mantém a carta");
+		assertTrue(partida.carga("J1").isEmpty(), "carga de RUM descartada");
 	}
 }

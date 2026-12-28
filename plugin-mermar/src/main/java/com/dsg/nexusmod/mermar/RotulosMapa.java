@@ -10,6 +10,7 @@ import com.dsg.nexusmod.mermar.dominio.MapaCatalogo;
 import com.dsg.nexusmod.mermar.dominio.TipoCarta;
 import com.dsg.nexusmod.mermar.dominio.ZonaMapa;
 import com.dsg.nexusmod.mermar.dominio.efeito.EfeitoReacaoTeste;
+import com.dsg.nexusmod.mermar.dominio.efeito.gloria.AcabarComORum;
 import com.dsg.nexusmod.mermar.dominio.efeito.EfeitoRecompensaVitoriaGloria;
 import com.dsg.nexusmod.mermar.dominio.efeito.especialista.EfeitoCombateTripulacaoEspecialista;
 import com.dsg.nexusmod.mermar.dominio.efeito.especialista.EfeitoReacaoTesteEspecialista;
@@ -178,6 +179,9 @@ final class RotulosMapa {
 		}
 		if (EfeitoReacaoTeste.OPCAO_USAR.equals(limpo)) {
 			return "USAR CARTA";
+		}
+		if (AcabarComORum.OPCAO_USAR_MANTER_CARTA.equals(limpo)) {
+			return "USAR CARTA — DESCARTAR RUM E MANTER CARTA";
 		}
 		if ("REPETIR_LOCALIZACAO".equals(limpo)) {
 			return "CAPITÃO ATIRADOR — REPETIR LOCALIZAÇÃO";

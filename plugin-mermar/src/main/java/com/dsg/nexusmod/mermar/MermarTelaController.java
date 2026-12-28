@@ -320,8 +320,9 @@ public class MermarTelaController implements ControllerContent<JPanel> {
 		boolean interrogarGloria = id.startsWith(Partida.DECISAO_GLORIA_INTERROGAR);
 		boolean diarioGloria = id.startsWith(Partida.DECISAO_GLORIA_DIARIO);
 		boolean vitimaGloria = id.startsWith(Partida.DECISAO_GLORIA_VITIMA);
+		boolean reacaoTesteGloria = id.startsWith(Partida.DECISAO_GLORIA_REACAO_TESTE);
 		boolean posBatalhaGloria = reparoGloria || interrogarGloria || diarioGloria || vitimaGloria;
-		if (posBatalhaGloria) {
+		if (posBatalhaGloria || reacaoTesteGloria) {
 			if (telaCombate != null || telaAtaque != null) {
 				return;
 			}
@@ -332,7 +333,8 @@ public class MermarTelaController implements ControllerContent<JPanel> {
 				|| telaResolucaoMissao != null) {
 			return;
 		}
-		boolean reativa = posBatalhaGloria || id.startsWith(Partida.DECISAO_GLORIA_FUGA_ENCONTRO)
+		boolean reativa = posBatalhaGloria || reacaoTesteGloria
+				|| id.startsWith(Partida.DECISAO_GLORIA_FUGA_ENCONTRO)
 				|| id.startsWith(Partida.DECISAO_GLORIA_SUBORNO)
 				|| id.startsWith(Partida.DECISAO_GLORIA_ELE_FOI_POR_ALI)
 				|| id.startsWith(Partida.DECISAO_ESPECIALISTA_REACAO_RASTREIO)

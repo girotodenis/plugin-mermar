@@ -25,6 +25,7 @@ import com.dsg.nexusmod.mermar.apresentacao.ModeloPartida;
 import com.dsg.nexusmod.mermar.apresentacao.evento.EventoJogo;
 import com.dsg.nexusmod.mermar.dominio.LocalImpacto;
 import com.dsg.nexusmod.mermar.dominio.Partida;
+import com.dsg.nexusmod.mermar.dominio.efeito.gloria.AcabarComORum;
 import com.dsg.nexusmod.mermar.dominio.efeito.especialista.EfeitoReacaoTesteEspecialista;
 import com.dsg.nexusmod.mermar.recursos.CatalogoXml;
 
@@ -393,6 +394,42 @@ class PainelDecisaoGloriaTest {
 				enviados.get(0).getString("decisaoId").orElse(""));
 		assertEquals("USAR", enviados.get(0).getString("opcao").orElse(""));
 		assertTrue(enviados.get(0).getArray("dados").isEmpty());
+	}
+
+	@Test
+	void decisaoDeAcabarComORumExibePreviaDoSucessoEDescarteDeRum() {
+		List<EventoJogo> enviados = new ArrayList<>();
+		PainelDecisaoGloria painel = new PainelDecisaoGloria(CatalogoXml.carregar(), enviados::add,
+				() -> { });
+		String descricao = "Acabar com o rum: o teste de Influência falhou (rolagem: 1; 0 sucesso(s), "
+				+ "resultado FALHA). Usar a carta transforma o teste existente em SUCESSO (1 sucesso) sem nova "
+				+ "rolagem. Você possui carga de RUM: escolher \"Descartar carga de RUM e manter a carta\" "
+				+ "descarta 1 carga de RUM e mantém a carta na mão; escolher \"Usar carta\" descarta a carta. "
+				+ "Recusar mantém a carta e a falha original.";
+		painel.atualizar(decisaoComDescricao(Partida.DECISAO_GLORIA_REACAO_TESTE + "1", descricao,
+				List.of(Partida.OPCAO_NAO_USAR, "USAR", AcabarComORum.OPCAO_USAR_MANTER_CARTA),
+				List.of()));
+
+		assertEquals(Partida.DECISAO_GLORIA_REACAO_TESTE + "1", painel.decisaoId());
+		assertTrue(painel.descricao().contains("Acabar com o rum"), painel.descricao());
+		assertTrue(painel.descricao().contains("resultado FALHA"), painel.descricao());
+		assertTrue(painel.descricao().contains("SUCESSO (1 sucesso)"), painel.descricao());
+		assertTrue(painel.descricao().contains("carga de RUM"), painel.descricao());
+		@SuppressWarnings("unchecked")
+		JComboBox<String> opcoes = (JComboBox<String>) combo(painel);
+		assertEquals("NÃO USAR", opcoes.getItemAt(0));
+		assertEquals("USAR CARTA", opcoes.getItemAt(1));
+		assertEquals("USAR CARTA — DESCARTAR RUM E MANTER CARTA", opcoes.getItemAt(2));
+		opcoes.setSelectedIndex(2);
+		assertTrue(botao(painel, "confirmarDecisaoGloria").isEnabled());
+		botao(painel, "confirmarDecisaoGloria").doClick();
+
+		assertEquals(1, enviados.size());
+		assertEquals(Partida.ACAO_RESOLVER_DECISAO, enviados.get(0).getString("acao").orElse(""));
+		assertEquals(Partida.DECISAO_GLORIA_REACAO_TESTE + "1",
+				enviados.get(0).getString("decisaoId").orElse(""));
+		assertEquals(AcabarComORum.OPCAO_USAR_MANTER_CARTA,
+				enviados.get(0).getString("opcao").orElse(""));
 	}
 
 	@Test

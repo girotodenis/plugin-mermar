@@ -15,15 +15,15 @@ Regras:
 
 ## Estado atual
 
-- **Etapa atual:** **Onda 4 em andamento** (T22–T26 concluídas; falta T27).
-  **Próxima tarefa: T27 — `ACABAR_COM_O_RUM`**
-  ([CARTA-GLORIA-44](./carta-gloria-44-acabar-com-o-rum.md)) — Onda 4, P1.
-- **Última atualização:** 2026-12-27 (T26 concluída no commit `T26: ...`; G0 T26
-  no commit `G0 T26: ...`).
-- **Progresso:** 26 de 51 tarefas concluídas (44 de 72 cartas: MODIFICACAO-13..16,
+- **Etapa atual:** **Onda 4 concluída** (T22–T27). **Próxima tarefa: T28 —
+  `SOBREVIVENTE`** ([CARTA-GLORIA-02](./carta-gloria-02-sobrevivente.md)) — Onda
+  5, P1.
+- **Última atualização:** 2026-12-27 (T27 concluída no commit `T27: ...`).
+- **Progresso:** 27 de 51 tarefas concluídas (45 de 72 cartas: MODIFICACAO-13..16,
   GLORIA-06, 12, 13, 16, 17, 18, 19, 20, 21, 27, 28, 30, 31, 32, 33, 34, 35, 36,
-  39, 41, 42, 43, 45, 46, 47, 49, 52, 57, 58, 59, 60, 61, 63, 64, 65, 66, 67, 68,
-  69, 70); 25 tarefas e 28 cartas restantes. Fundação F0 completa (F0.1–F0.5).
+  39, 41, 42, 43, 44, 45, 46, 47, 49, 52, 57, 58, 59, 60, 61, 63, 64, 65, 66, 67,
+  68, 69, 70); 24 tarefas e 27 cartas restantes. Fundação F0 completa
+  (F0.1–F0.5).
 - **Política de commits (observada nas entregas):** commit local por subtarefa
   concluída, com mensagem descritiva (`Tnn:`/`F0.n:`) e trailer
   `Co-authored-by: Copilot <223556219+Copilot@users.noreply.github.com>`.
@@ -91,7 +91,7 @@ Regras:
 | T24 | `SUBORNO_NO_MAR` | G-42 | P0 | G1, fluxo de encontro NPC | ✅ concluída | commit desta entrega (`T24: ...`); `EfeitoSubornoNpc`, `SubornoNoMar` reescrito, janelas `GLORIA_SUBORNO_NPC_n`; `SubornoNoMarTest` |
 | T25 | `ELE_FOI_POR_ALI` | G-52 | P1 | T24 (hook pré-combate NPC) | ✅ concluída | commit desta entrega (`T25: ...`); `EfeitoEvitarEncontroNpc`, `EleFoiPorAli` reescrito, janelas `GLORIA_ELE_FOI_POR_ALI_n`; `EleFoiPorAliTest` |
 | T26 | `OBSERVADOR` | G-67, G-68 | P0 | T22, T05, T20 | ✅ concluída | commit desta entrega (`T26: ...`); `Observador` registrado (reação a Rastrear + imunidade a Neblina/Escolta), janela `ESPECIALISTA_REATIVA_RASTREIO_n`; `ObservadorTest` |
-| T27 | `ACABAR_COM_O_RUM` | G-44 | P1 | G1 (hook de teste fora de combate) | ☐ pendente | — |
+| T27 | `ACABAR_COM_O_RUM` | G-44 | P1 | G1 (hook de teste fora de combate) | ✅ concluída | commit desta entrega (`T27: ...`); `AcabarComORum` como reação a Liderança/Influência fora de combate, janela `GLORIA_REACAO_TESTE_n` com descarte de RUM; `AcabarComORumTest` |
 
 ### Onda 5 — Sucessão, porto e venda
 
@@ -191,6 +191,7 @@ Regras:
 | D-33 | 2026-12-27 | `ELE_FOI_POR_ALI`: age no **NPC do encontro** (não no primeiro NPC), com opções `NAO_USAR`/`EVITAR`/`MOVER@<zona>`; sem zona adjacente válida, apenas evita a batalha; mover para qualquer zona adjacente do mapa (inclusive com porto/jogador, como no Diário do capitão); o encontro pendente é consumido da fila (sem loop no mesmo passo) e a oferta é encadeada após recusa de `GRANDE_ESCAPADA` e `SUBORNO_NO_MAR`; sem acoplamento especial com a missão Caçado; uso direto rejeitado (`JANELA_INVALIDA`) | Texto do catálogo (52), questões da carta §6 e padrões de T19/T23/T24 | T25 |
 | D-34 | 2026-12-27 | `OBSERVADOR`: repetição de **1 dado por teste de Rastrear** (sem limite por turno); imunidade a Neblina e Escolta **de qualquer origem** (cartas de glória, eventos/NPC e modificações), bloqueando o **efeito por inteiro** (Neblina não protege a ação; Escolta não evita/luta contra o jogador) | Respostas do usuário à pendência G0 `frequencia-repeticao,alcance-imunidade` em 2026-12-27 (o manual em `docs/` não traz texto das cartas de especialista) | T26; catálogo (67/68) e cartas atualizados |
 | D-35 | 2026-12-27 | `OBSERVADOR`: repetição modelada com opções por índice de dado (`ESPECIALISTA_RASTREAR@<rótulo>@<índice>`) na janela `ESPECIALISTA_REATIVA_RASTREIO_n`, oferecida **antes** de `EXPLORACAO_HABIL` e uma única vez por teste (sem flag por turno); imunidade a Neblina/Escolta aplicada nas origens existentes (cartas de glória), bloqueando o efeito por inteiro quando o alvo/oponente é imune (dono do Observador ainda usa Neblina/Escolta contra terceiros) | D-34 e ordem de oferta pedida na carta §6 (67/68) | T26; futuras origens evento/NPC/modificação devem consultar `ImunidadeEfeitoEspecialista.jogadorImuneA` |
+| D-36 | 2026-12-27 | `ACABAR_COM_O_RUM`: reação a falha de **Liderança ou Influência fora de combate** com opções `NAO_USAR`/`USAR`/`USAR_MANTER_CARTA`; `USAR_MANTER_CARTA` descarta **1 carga de RUM** (a primeira da lista, determinística) e mantém a carta; sem RUM apenas `USAR` (a carta é descartada); a conversão substitui o teste existente pelo mesmo id (sem nova rolagem); testes de combate não disparam a oferta; continuações tipadas por fluxo (resumo de missão/venda/recrutamento/rumor/movimento) sem callbacks | Texto do catálogo (`docs/gloria.md` §G44) e §7 (decisões seladas sem callbacks) | T27; padrão reutilizável para futuras cartas reativas a testes fora de combate |
 
 ## Decisões em aberto
 
@@ -202,10 +203,9 @@ Regras:
 
 ## Descobertas
 
-- **Documentos-fonte das cartas no working tree (2026-12-27):** apareceram como
-  **untracked** (adicionados pelo usuário, não commitados pelo orquestrador)
-  `docs/gloria.md`, `docs/missoes.md`, `docs/eventos.md`, `docs/rumores.md`,
-  `docs/capitaes.md`, `docs/carga.md`, `docs/navios.md`,
+- **Documentos-fonte das cartas (2026-12-27):** o usuário commitou em `98dd983`
+  ("cartas") os arquivos `docs/gloria.md`, `docs/missoes.md`, `docs/eventos.md`,
+  `docs/rumores.md`, `docs/capitaes.md`, `docs/carga.md`, `docs/navios.md`,
   `docs/zonas-e-vizinhos.md`. `docs/gloria.md` traz o texto de cada carta de
   glória com as observações "Pendente:"; confirmou as pendências já resolvidas
   com o usuário (ex.: Observador — "confirmar a frequência da repetição e o
@@ -581,34 +581,30 @@ Formato ao registrar:
 
 ## Handoff para a próxima subtarefa
 
-- **Próxima tarefa: T27 — `ACABAR_COM_O_RUM`** ([CARTA-GLORIA-44](./carta-gloria-44-acabar-com-o-rum.md)),
-  Onda 4, P1 — última tarefa da onda.
-- **Dependências:** G1 inexistente (assumido atendido por F0, ver A-01); hook de
-  reação a teste fora de combate (T22 `EfeitoReacaoTeste` + janela
-  `GLORIA_REATIVA_RASTREIO_n` e a reação a testes de Liderança/Influência em
-  ações de porto/eventos); `forcarSucessoUltimoTeste` foi preservado em T22
-  justamente para `ACABAR_COM_O_RUM` (ver D-28). Conferir no catálogo se a carta
-  44 tem `confirmacao-pendente` antes de delegar.
+- **Próxima tarefa: T28 — `SOBREVIVENTE`** ([CARTA-GLORIA-02](./carta-gloria-02-sobrevivente.md)),
+  Onda 5 (Sucessão, porto e venda), P1.
+- **Dependências:** G1 inexistente (assumido atendido por F0, ver A-01); fluxo de
+  morte/sucessão existente (`Partida.processarMorteJogador`, `capitaesMortos`,
+  sucessão de capitão e posse de navio/cartas). Conferir no catálogo se a carta
+  02 tem `confirmacao-pendente` antes de delegar.
 - **Ler primeiro:** [README.md](./README.md),
-  [00-orquestracao.md](./00-orquestracao.md) (§T27 e §7),
-  [carta-gloria-44-acabar-com-o-rum.md](./carta-gloria-44-acabar-com-o-rum.md),
-  `docs/gloria.md` (seção da carta 44, somente leitura),
+  [00-orquestracao.md](./00-orquestracao.md) (§T28 e §7),
+  [carta-gloria-02-sobrevivente.md](./carta-gloria-02-sobrevivente.md),
+  `docs/gloria.md` (seção da carta 02, somente leitura),
   `docs/relatorio-cartas-efeitos-nao-implementados.md` (só a linha/seção
-  ACABAR_COM_O_RUM).
-- **Código inicial:** `dominio/efeito/gloria/AcabarComORum.java`,
-  `dominio/efeito/EfeitoReacaoTeste.java`, `dominio/efeito/gloria/ExploracaoHabil.java`
-  (modelo de reação a teste), `dominio/Partida.java` (testes de perícia fora de
-  combate, janelas de decisão GLORIA), `dominio/decisao/ContinuacaoDecisao.java`,
-  plugin: `PainelDecisaoGloria.java`, `MermarTelaController.java`,
-  `RotulosMapa.java`, `AjudaContextual.java`, `CartasJogadorPanel.java`.
-- **Escopo esperado (da carta):** converter falha de Liderança/Influência fora de
-  combate em sucesso; descartar RUM mantém a carta; decisão tipada, consumo da
-  carta, textos/eventos/projeção e UI/ajuda; critérios da seção 5 da carta 44.
+  SOBREVIVENTE).
+- **Código inicial:** `dominio/efeito/gloria/Sobrevivente.java`,
+  `dominio/Partida.java` (`processarMorteJogador`, sucessão, definição de
+  navio/posição do novo capitão), `dominio/decisao/ContinuacaoDecisao.java`,
+  plugin: `AjudaContextual.java`, `CartasJogadorPanel.java`, telas de resultado.
+- **Escopo esperado (da carta):** retorno no próximo turno com escuna/caravela
+  no porto de origem; definir o que acontece com os bens do navio perdido;
+  decisão tipada quando couber, consumo da carta, textos/eventos/projeção e
+  UI/ajuda; critérios da seção 5 da carta.
 - **Validação:** `mvn -B -pl mermar-core test` e
   `mvn -B -pl plugin-mermar -am test`.
-- **Ao concluir:** marcar `☐` → `✅` em `00-orquestracao.md` (T27) e anexar
-  entrada em "Registro de execução" abaixo, com commit local; em seguida rodar
-  `mvn -B test` na raiz para fechar a Onda 4.
+- **Ao concluir:** marcar `☐` → `✅` em `00-orquestracao.md` (T28) e anexar
+  entrada em "Registro de execução" abaixo, com commit local.
 
 ## Registro de execução
 
@@ -1737,3 +1733,46 @@ Entradas append-only, uma por subtarefa, no formato abaixo.
   devem consultar `ImunidadeEfeitoEspecialista.jogadorImuneA`; Onda 4 quase
   fechada (falta T27).
 - Próximo passo: T27 — `ACABAR_COM_O_RUM` (Onda 4).
+
+### [2026-12-27] T27 — ACABAR_COM_O_RUM
+
+- Objetivo: implementar a carta CARTA-GLORIA-44 — depois de falhar em teste de
+  Liderança ou Influência fora de combate, transformá-lo em sucesso; descartar
+  uma carga de rum mantém a carta na mão.
+- Alterações (arquivos):
+  - core: `dominio/efeito/gloria/AcabarComORum.java` (virou reação a
+    Liderança/Influência fora de combate; uso direto rejeitado com
+    `JANELA_INVALIDA`), `dominio/efeito/EfeitoReacaoTeste.java`,
+    `dominio/decisao/ContinuacaoDecisao.java` (9 continuações tipadas por
+    fluxo: rumor no porto, investigar rumor, recrutamento, especialista,
+    reivindicar/concluir/sequência de missão, venda com Donaldo, movimento),
+    `dominio/Partida.java` (`DECISAO_GLORIA_REACAO_TESTE`, `localizarReacaoTeste`,
+    `abrirDecisaoReacaoTeste`, `resolverReacaoTeste`, `extraReacaoTeste` e
+    helpers `finalizar*`/`executarGloriaReacao*` que retomam cada fluxo).
+  - plugin: `MermarTelaController.java`, `RotulosMapa.java`,
+    `AjudaContextual.java`.
+  - testes: `AcabarComORumTest.java` (novo); atualizados `GloriaCartasTest`,
+    `MissaoEfeitosTest`, `RumorEfeitosTest`, `PainelDecisaoGloriaTest`,
+    `AjudaContextualTest`.
+- Comandos/testes e resultado: `mvn -B -pl mermar-core test` → 975 testes,
+  0 falhas; `mvn -B -pl plugin-mermar -am test` → core 975, rede-adapter 55,
+  plugin 477, 0 falhas.
+- Decisões tomadas: D-36 (opções `NAO_USAR`/`USAR`/`USAR_MANTER_CARTA`,
+  descarte da primeira carga de RUM, continuações por fluxo sem callbacks,
+  testes de combate fora do gatilho).
+- Pendências/riscos: testes de Influência internos de algumas estratégias (ex.:
+  efeitos de rumor/`PostosComerciaisHolandeses`) e o desfecho "Um empregador
+  desesperado" não passam pelo hook; registrar como observação, não bloqueia.
+- Próximo passo: T28 — `SOBREVIVENTE` (Onda 5).
+
+### [2026-12-27] Onda 4 — fechamento
+
+- Comando: `mvn -B test` na raiz → **BUILD SUCCESS** (após 1 flake conhecido
+  `MenuAcoesFlutuanteTest.rotaEmRedeParaNaZonaDeInterrupcaoSemConsumirTrechosRestantes`).
+- Resultado por módulo: `mermar-core` 975, `mermar-rede-adapter` 55,
+  `plugin-mermar` 477, `nexusmod-network-api` 13, `consumidor-rede-teste` 2,
+  `consumidor-teste` 3, `plugin-nexusmod-network` 65 (1 skip) — **0 falhas,
+  0 erros**; total 1590 testes.
+- Onda 4 (T22–T27) concluída: 6 tarefas, 7 cartas (GLORIA-06, 43, 44, 47, 52, 67,
+  68) e 3 decisões resolvidas com o usuário (D-29, D-31, D-34).
+- Próximo passo: Onda 5 — T28 `SOBREVIVENTE`.

@@ -765,18 +765,23 @@ class GloriaCartasTest {
 	}
 
 	@Test
-	void carta44AcabarComORumDescartaRumEMantemCarta() {
+	void carta44AcabarComORumRejeitaUsoDiretoForaDaJanela() {
 		Partida partida = partidaOficial(Dado.comSorteio(() -> FaceDado.UM));
 		partida.rodada();
 		definirCarga(partida, J1, List.of("CARTA-CARGA-25"));
-		int maoAntes = partida.preparacao().cartasGloria(J1).size() + 1;
-		Partida.ResultadoComando usou = usar(partida, "CARTA-GLORIA-44");
-		assertTrue(usou.resultado().getBoolean("convertido").orElse(false));
-		assertEquals("CARTA-CARGA-25", usou.resultado().getString("cargaDescartada").orElse(""));
-		assertTrue(partida.carga(J1).isEmpty());
-		assertEquals(maoAntes, partida.preparacao().cartasGloria(J1).size());
+		adicionarCarta(partida, "CARTA-GLORIA-44");
+		int testesAntes = partida.testesPericia().size();
+
+		RegraJogoException erro = assertThrows(RegraJogoException.class,
+				() -> enviar(partida, J1, usarCarta("CARTA-GLORIA-44")));
+
+		assertEquals(RegraJogoException.JANELA_INVALIDA, erro.codigo());
+		assertTrue(erro.getMessage().contains("Acabar com o rum"), erro.getMessage());
+		assertTrue(erro.getMessage().contains("Liderança ou Influência"), erro.getMessage());
+		assertEquals(testesAntes, partida.testesPericia().size(), "não deve criar novo teste");
+		assertFalse(partida.carga(J1).isEmpty(), "uso direto rejeitado não descarta a carga");
 		assertTrue(partida.preparacao().cartasGloria(J1).stream()
-				.anyMatch(carta -> carta.id().equals("CARTA-GLORIA-44")));
+				.anyMatch(carta -> carta.id().equals("CARTA-GLORIA-44")), "carta deve permanecer na mão");
 	}
 
 	@Test

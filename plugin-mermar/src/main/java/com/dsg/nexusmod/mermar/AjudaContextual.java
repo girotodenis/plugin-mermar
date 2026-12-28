@@ -122,7 +122,8 @@ final class AjudaContextual {
 			• Carga da mercadoria em demanda no porto vale 6 ouros por carta; carga fora de demanda vale 3 ouros. Em Havana, a demanda vale 7 para não piratas; em Nassau, carga fora de demanda vale no máximo 2.
 			• Vender ao menos uma carga em demanda troca a demanda do porto e bloqueia novas vendas na mesma ação de porto.
 			• Vender 3 ou mais cargas em demanda no mesmo turno concede 1 glória e 1 carta de glória.
-			• As cargas vendidas saem do porão; bônus de rumor, missão e habilidade podem alterar o total.""";
+			• As cargas vendidas saem do porão; bônus de rumor, missão e habilidade podem alterar o total.
+			• Acabar com o rum: depois de falhar em teste de Liderança ou Influência fora de combate (como o teste de Influência de Donaldo Doze Bolsos na venda), a carta pode transformar o teste em sucesso; descartar uma carga de rum mantém a carta na mão e, sem isso, a carta é descartada.""";
 
 	private static final String REGRA_COMPRA = """
 			• A compra exige consultar a oferta secreta antes de escolher as cargas; cada item listado é 1 carta de carga.
@@ -133,6 +134,7 @@ final class AjudaContextual {
 	private static final String REGRA_PORTO = """
 			• 1 ação de porto por turno: abrir a ação custa 1 das 3 ações e libera as atividades de porto sem custo extra de ação; cada atividade pode ser usada 1 vez por ação de porto.
 			• Atividades: Vender (se houver venda, deve ser a primeira), Comprar (consulte a oferta secreta), Estaleiro, Recrutar (teste de Liderança), Obter rumor (2 ouros + Influência), Investigar rumor (no local do rumor), Especialista (Liderança) e Enterrar ouro (porto de origem ou habilidade). As missões ficam no menu de primeiro nível Missão e a investigação do rumor ativo no menu de primeiro nível Rumor.
+			• Acabar com o rum: em falha de teste de Liderança ou Influência fora de combate (recrutar, contratar especialista, obter/investigar rumor), a carta pode transformar o teste em sucesso; descartar uma carga de rum mantém a carta na mão e, sem isso, a carta é descartada.
 			• Sair do porto com Desatracar encerra a ação de porto; Rastrear não funciona enquanto estiver atracado.
 			• Com Clemência ativa, use o ícone junto à recompensa de nível 1 para confirmar o pagamento de 5 ouros e obter perdão de uma nação.
 			• Passar encerra o turno e só fica disponível após usar todas as 3 ações (0 restantes), exceto no modo teste. Com uma ação de porto aberta, use Passar depois de zerar as ações para encerrar o turno.""";
@@ -147,6 +149,7 @@ final class AjudaContextual {
 			• Grande escapada: ao ser encontrado por um Rastrear (de jogador ou NPC hostil), a carta permite fugir antes do combate; no ataque mercante, descarta as cartas compradas e encerra o ataque.
 			• Suborno no mar: antes de combater um NPC hostil (encontro por movimento, início de turno ou Rastrear), a carta permite pagar 5 ouros para evitar a batalha; confirmar descarta a carta e cancela o combate sem recompensa nem glória extra, com o NPC permanecendo na zona; recusar mantém a carta e o combate ocorre.
 			• Ele foi por ali: ao encontrar um NPC (encontro por movimento, início de turno ou Rastrear), a carta permite evitar a batalha e, opcionalmente, mover esse NPC a uma zona marítima adjacente escolhida; confirmar descarta a carta, e recusar mantém a carta e o combate ocorre.
+			• Acabar com o rum: depois de falhar em teste de Liderança ou Influência fora de combate (movimento, aporte, rumor), a carta pode transformar o teste em sucesso; descartar uma carga de rum mantém a carta na mão e, sem isso, a carta é descartada.
 			• Investigar rumor (mar): só na zona do rumor ativo quando o rumor pede RASTREAR.
 			• Com Clemência ativa, use o ícone junto à recompensa de nível 1 para confirmar o pagamento de 5 ouros e obter perdão de uma nação.
 			• Passar encerra seu turno e só fica disponível após usar todas as 3 ações (0 restantes), exceto no modo teste. As demais ações (usar carta de glória, enterrar ouro, declarar vitória, aposentar) ficam na aba Turno.""";
@@ -468,6 +471,12 @@ final class AjudaContextual {
 					• O diálogo mostra a rolagem atual, a opção de usar a carta e a prévia do resultado atualizado (SUCESSO com 1 sucesso).
 					• Confirmar transforma o teste existente em sucesso sem nova rolagem, descarta a carta e segue o encontro do alvo (NPC, jogador ou mercador); recusar mantém a carta e a falha original. A decisão não avança sozinha.""";
 		}
+		if (id.startsWith(com.dsg.nexusmod.mermar.dominio.Partida.DECISAO_GLORIA_REACAO_TESTE)) {
+			return """
+					• Acabar com o rum: depois de falhar em um teste de Liderança ou Influência fora de combate, o dono da carta pode transformar o teste existente em sucesso, sem nova rolagem.
+					• O diálogo mostra a rolagem atual, a prévia do resultado (SUCESSO) e o efeito de descartar uma carga de RUM: com RUM, é possível descartá-la para manter a carta na mão; sem RUM ou sem descartar, a carta é descartada ao converter.
+					• Confirmar transforma o teste existente em sucesso e retoma o fluxo original (missão, ação de porto, venda, evento etc.); recusar mantém a carta e a falha original. Testes de combate nunca disparam a oferta.""";
+		}
 		if (id.startsWith("GLORIA_REATIVA_") || id.startsWith("GLORIA_ESCOLHA_NPC_")) {
 			return """
 					• Reação de carta fora do combate: a janela de decisão abre automaticamente quando o gatilho ocorre (ex.: falha de Rastrear, pós-venda, saída do porto).
@@ -682,7 +691,8 @@ final class AjudaContextual {
 				• A missão só pode ser reivindicada/concluída no local indicado pela carta: conclusões de porto na ação de porto (atividade MISSAO) e conclusões marítimas via Rastrear na zona correta.
 				• Postos comerciais holandeses: estabeleça postos em quatro portos não holandeses distintos, recebendo 5 ouros por posto; depois conclua em Curaçao para receber mais 20 ouros.
 				• A conclusão exige o teste da perícia da missão; em sucesso são aplicadas as recompensas (ouro, glória, carta de glória, carga, rumor etc.).
-				• Em falha a missão é descartada, salvo quando a própria carta indicar que ela permanece. A atividade MISSAO também precisa ainda não ter sido usada no turno.""");
+				• Em falha a missão é descartada, salvo quando a própria carta indicar que ela permanece. A atividade MISSAO também precisa ainda não ter sido usada no turno.
+				• Acabar com o rum: em falha de teste de Liderança ou Influência fora de combate na missão (reivindicar ou concluir), a carta pode transformar o teste existente em sucesso; descartar uma carga de rum mantém a carta na mão e, sem isso, a carta é descartada.""");
 	}
 
 	private static Conteudo combate() {
@@ -844,6 +854,7 @@ final class AjudaContextual {
 			• Grande escapada: ao ser encontrado por um Rastrear (de jogador ou NPC hostil), a carta permite fugir antes do combate; no ataque mercante, descarta as cartas compradas e encerra o ataque.
 			• Suborno no mar: antes de combater um NPC hostil (encontro por movimento, início de turno ou Rastrear), a carta permite pagar 5 ouros para evitar a batalha; o NPC permanece na zona e a carta é descartada. O ataque mercante não é NPC e não dispara a oferta.
 			• Ele foi por ali: ao encontrar um NPC (encontro por movimento, início de turno ou Rastrear), a carta permite evitar a batalha e, opcionalmente, mover esse NPC a uma zona marítima adjacente escolhida; confirmar descarta a carta e recusar mantém a carta e o combate.
+			• Acabar com o rum: depois de falhar em teste de Liderança ou Influência fora de combate (movimento, aporte, rumor), a carta pode transformar o teste em sucesso; descartar uma carga de rum mantém a carta na mão e, sem isso, a carta é descartada.
 			• Você não pode rastrear o mesmo alvo duas vezes no mesmo turno; pode rastrear outros alvos na mesma zona ou se mover e rastrear se ainda tiver ações.""";
 
 	private static Conteudo rastrearMenu() {
