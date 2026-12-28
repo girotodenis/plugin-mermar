@@ -15,13 +15,16 @@ Regras:
 
 ## Estado atual
 
-- **Etapa atual:** **Onda 5 em andamento** (T28 concluída). **Próxima tarefa:
-  T29 — `NAVIO_COM_UMA_HISTORIA`** ([CARTA-GLORIA-37](./carta-gloria-37-navio-com-uma-historia.md),
-  [CARTA-GLORIA-40](./carta-gloria-40-navio-com-uma-historia.md)) — Onda 5, P0;
-  G0 `momento-uso,porto-inicial,descarte-carta` ✅ resolvida em 2026-12-27
-  (D-39).
-- **Última atualização:** 2026-12-27 (G0 T29 no commit `G0 T29: ...`; T28 no
-  commit `T28: ...`).
+- **Etapa atual:** **Onda 5 em andamento** (T28 e T29 concluídas). **Próxima
+  tarefa: T30 — `TRAIDO`** ([CARTA-GLORIA-11](./carta-gloria-11-traido.md)) —
+  Onda 5, P2.
+- **Última atualização:** 2026-12-27 (T29 concluída no commit `T29: ...`; G0 T29
+  no commit `G0 T29: ...`).
+- **Progresso:** 29 de 51 tarefas concluídas (48 de 72 cartas: MODIFICACAO-13..16,
+  GLORIA-02, 06, 12, 13, 16, 17, 18, 19, 20, 21, 27, 28, 30, 31, 32, 33, 34, 35,
+  36, 37, 39, 40, 41, 42, 43, 44, 45, 46, 47, 49, 52, 57, 58, 59, 60, 61, 63, 64,
+  65, 66, 67, 68, 69, 70); 22 tarefas e 24 cartas restantes. Fundação F0 completa
+  (F0.1–F0.5).
 - **Política de commits (observada nas entregas):** commit local por subtarefa
   concluída, com mensagem descritiva (`Tnn:`/`F0.n:`) e trailer
   `Co-authored-by: Copilot <223556219+Copilot@users.noreply.github.com>`.
@@ -96,7 +99,7 @@ Regras:
 | Ordem | Efeito | Cartas | Prio | Depende de | Estado | Evidência / Pendência |
 |---:|---|---|---:|---|---|---|
 | T28 | `SOBREVIVENTE` | G-02 | P1 | G1, fluxo de morte/sucessão existente | ✅ concluída | commit desta entrega (`T28: ...`); `RetornoPortoOrigem` em `EfeitosPersistentes`, janela `RETORNO_SOBREVIVENTE_n` (`ESCUNA`/`CARAVELA`), projeção privada e telas |
-| T29 | `NAVIO_COM_UMA_HISTORIA` | G-37, G-40 | P0 | T28 (fluxo de sucessão) | ☐ pendente | Dependência T28 concluída |
+| T29 | `NAVIO_COM_UMA_HISTORIA` | G-37, G-40 | P0 | T28 (fluxo de sucessão) | ✅ concluída | commit desta entrega (`T29: ...`); `EfeitoPreservacaoNavio`, `NavioPreservado`, janela `GLORIA_NAVIO_HISTORIA_n`; `GloriaCartasTest` e testes de tela |
 | T30 | `TRAIDO` | G-11 | P2 | G1, fluxo de ação de porto | ☐ pendente | — |
 | T31 | `BRINDEM_RAPAZES` | G-15 | P2 | T30 (hook de ação de porto) | ☐ pendente | Aguarda T30 |
 | T32 | `CONTRABANDO` | G-04 | P2 | G1, fluxo de venda | ☐ pendente | — |
@@ -195,6 +198,7 @@ Regras:
 | D-37 | 2026-12-27 | `SOBREVIVENTE`: ao usar a carta o jogador **perde ouro, cargas, modificações/armas especiais e especialistas** do navio perdido e mantém **cartas de glória, rumores, missão e recompensas** (sem receber novas cartas de glória); quem o derrotou ainda recebe o prêmio aplicável; no **início do próximo turno** o jogador **escolhe escuna ou caravela** em decisão tipada e começa no **porto de origem** | Resposta do usuário à pendência G0 `bens-navio-perdido` em 2026-12-27 e texto-fonte `docs/gloria.md` §G02 | T28; catálogo (carta 02) e carta atualizados |
 | D-38 | 2026-12-27 | `SOBREVIVENTE`: a carta é ativada fora de combate (registra a proteção) e consumida na derrota; o retorno é decidido no início do próximo turno (janela `RETORNO_SOBREVIVENTE_n` com `ESCUNA`/`CARAVELA`); jogador com retorno pendente não pode ser rastreado (`ALVO_INVALIDO`); `Motim` também consome a proteção e agenda o retorno | D-37 e fluxo de sucessão existente | T28 |
 | D-39 | 2026-12-27 | `NAVIO_COM_UMA_HISTORIA`: oferecida em **decisão logo após perder o combate de tripulação** quando o adversário **não reivindicou o navio**; o novo capitão começa **na mesma zona do combate** com esse navio, mantendo o dano e recuperando a tripulação; a carta é **descartada** ao usar | Resposta do usuário à pendência G0 `momento-uso,porto-inicial,descarte-carta` em 2026-12-27 e texto-fonte `docs/gloria.md` §G37/G40 | T29; catálogo (37/40) e cartas atualizados |
+| D-40 | 2026-12-27 | `NAVIO_COM_UMA_HISTORIA`: a oferta é adiada enquanto há saque pendente que pode capturar o navio (em captura o estado é cancelado) e liberada no início do turno do derrotado se o saque seguir pendente; a carta é excluída da lista de saque do vencedor e só é descartada na recusa pelo fluxo normal de sucessão; navio com casco destruído não é preservável | D-39 e fluxo de saque/sucessão existente | T29 |
 
 ## Decisões em aberto
 
@@ -598,36 +602,29 @@ Formato ao registrar:
 
 ## Handoff para a próxima subtarefa
 
-- **Próxima tarefa: T29 — `NAVIO_COM_UMA_HISTORIA`** ([CARTA-GLORIA-37](./carta-gloria-37-navio-com-uma-historia.md),
-  [CARTA-GLORIA-40](./carta-gloria-40-navio-com-uma-historia.md)), Onda 5, P0 —
-  G0 `momento-uso,porto-inicial,descarte-carta` ✅ resolvida em 2026-12-27 (D-39:
-  decisão logo após a derrota em combate de tripulação sem reivindicação do
-  navio; novo capitão começa na mesma zona do combate; carta descartada ao usar).
+- **Próxima tarefa: T30 — `TRAIDO`** ([CARTA-GLORIA-11](./carta-gloria-11-traido.md)),
+  Onda 5, P2.
 - **Dependências:** G1 inexistente (assumido atendido por F0, ver A-01); fluxo de
-  sucessão de capitão de T28 (`Partida.processarMorteJogador`,
-  `EfeitosPersistentes.RetornoPortoOrigem`), combate de tripulação e captura/
-  reivindicação de navio (`MaquinaCombateTripulacao`,
-  `processarConsequenciasTripulacaoEntreJogadores`, transferência de
-  navio/bens).
+  ação de porto (`Partida`, ações de porto e turno), pagamento de ouro, janelas
+  de decisão GLORIA (`ContinuacaoDecisao` selada). Conferir no catálogo se a
+  carta 11 tem `confirmacao-pendente` antes de delegar; `docs/gloria.md` traz o
+  texto e as observações "Pendente:".
 - **Ler primeiro:** [README.md](./README.md),
-  [00-orquestracao.md](./00-orquestracao.md) (§T29 e §7),
-  [carta-gloria-37-navio-com-uma-historia.md](./carta-gloria-37-navio-com-uma-historia.md),
-  [carta-gloria-40-navio-com-uma-historia.md](./carta-gloria-40-navio-com-uma-historia.md),
-  `docs/gloria.md` (seção "Navio com uma história — G37 e G40", somente leitura),
+  [00-orquestracao.md](./00-orquestracao.md) (§T30 e §7),
+  [carta-gloria-11-traido.md](./carta-gloria-11-traido.md),
+  `docs/gloria.md` (seção "Traído — G11", somente leitura),
   `docs/relatorio-cartas-efeitos-nao-implementados.md` (só a linha/seção
-  NAVIO_COM_UMA_HISTORIA).
-- **Código inicial:** `dominio/efeito/gloria/NavioComUmaHistoria.java`,
-  `dominio/Partida.java` (morte/sucessão, combate de tripulação, transferência de
-  navio/bens), `dominio/estado/EfeitosPersistentes.java`,
-  `dominio/decisao/ContinuacaoDecisao.java`, plugin: telas de sucessão/resultado,
-  `AjudaContextual.java`, `CartasJogadorPanel.java`, `RotulosMapa.java`.
-- **Escopo esperado (da carta):** preservar o navio perdido em combate de
-  tripulação sem reivindicação; o novo capitão inicia com ele na mesma zona,
-  mantendo o dano e recuperando a tripulação; decisão tipada, carta descartada ao
-  usar, textos/eventos/projeção e UI/ajuda; cobrir as duas cópias (37 e 40).
+  TRAIDO).
+- **Código inicial:** `dominio/efeito/gloria/Traido.java`,
+  `dominio/Partida.java` (ação de porto, turno, ouro), `dominio/decisao/ContinuacaoDecisao.java`,
+  plugin: `PainelDecisaoGloria.java`, `MermarTelaController.java`,
+  `RotulosMapa.java`, `AjudaContextual.java`, `CartasJogadorPanel.java`.
+- **Escopo esperado (da carta):** reação a pirata que escolhe ação de porto;
+  pagar 5 ouros e continuar ou escapar pelo restante do turno; decisão tipada,
+  consumo da carta, textos/eventos/projeção e UI/ajuda; critérios da seção 5.
 - **Validação:** `mvn -B -pl mermar-core test` e
   `mvn -B -pl plugin-mermar -am test`.
-- **Ao concluir:** marcar `☐` → `✅` em `00-orquestracao.md` (T29) e anexar
+- **Ao concluir:** marcar `☐` → `✅` em `00-orquestracao.md` (T30) e anexar
   entrada em "Registro de execução" abaixo, com commit local.
 
 ## Registro de execução
@@ -1878,3 +1875,35 @@ Entradas append-only, uma por subtarefa, no formato abaixo.
 - Decisões tomadas: D-39.
 - Pendências/riscos: nenhuma; T29 desbloqueada.
 - Próximo passo: delegar T29 — `NAVIO_COM_UMA_HISTORIA`.
+
+### [2026-12-27] T29 — NAVIO_COM_UMA_HISTORIA
+
+- Objetivo: implementar a carta CARTA-GLORIA-37/40 conforme a D-39 — ao perder
+  combate de tripulação sem que o adversário reivindique o navio, preservar a
+  embarcação para o novo capitão (mesmo dano, tripulação recuperada, na mesma
+  zona) descartando a carta.
+- Pré-requisito (commit `3681e9e`): G0 `momento-uso,porto-inicial,descarte-carta`
+  resolvida com o usuário (D-39).
+- Alterações (arquivos):
+  - core: `dominio/efeito/EfeitoPreservacaoNavio.java` (novo),
+    `dominio/efeito/gloria/NavioComUmaHistoria.java` (reescrito; uso direto
+    rejeitado), `dominio/estado/EfeitosPersistentes.java` (`NavioPreservado`),
+    `dominio/decisao/ContinuacaoDecisao.java` (`ContinuacaoGloriaNavioHistoria`),
+    `dominio/Partida.java` (oferta após derrota em combate de tripulação sem
+    reivindicação, adiada enquanto há saque pendente; preservação e início do
+    novo capitão na mesma zona; `navioPreservado` no resumo de turno),
+    `aplicacao/projecao/ProjecaoVisaoPrivada.java` (`navioPreservado`).
+  - plugin: `MermarTelaController.java`, `TelaCombate.java`,
+    `TelaResumoInicioTurno.java`, `CartasJogadorPanel.java`,
+    `AjudaContextual.java`.
+  - testes: `GloriaCartasTest` (fluxos 37/40, recusa, captura, ausência da
+    carta, adversário NPC, saque pendente, uso direto, igualdade
+    público/privado), `EfeitosPersistentesTest`, `ContratosCapacidadeTest`,
+    `TelaCombateTest`, `TelaResumoInicioTurnoTest`, `AjudaContextualTest`.
+- Comandos/testes e resultado: `mvn -B -pl mermar-core test` → 987 testes,
+  0 falhas; `mvn -B -pl plugin-mermar -am test` → core 987, rede-adapter 55,
+  plugin 486, 0 falhas.
+- Decisões tomadas: D-40 (oferta adiada com saque pendente, carta fora da lista
+  de saque do vencedor, casco destruído não preservável).
+- Pendências/riscos: nenhuma bloqueante.
+- Próximo passo: T30 — `TRAIDO` (Onda 5).

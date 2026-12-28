@@ -1,11 +1,17 @@
 package com.dsg.nexusmod.mermar.dominio.estado;
 
+import java.util.Collections;
+import java.util.EnumMap;
 import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
+
+import com.dsg.nexusmod.mermar.dominio.LocalImpacto;
+import com.dsg.nexusmod.mermar.dominio.PosicaoNavio;
+import com.dsg.nexusmod.mermar.dominio.TipoNavio;
 
 /**
  * Flags e bônus persistentes por jogador aplicados por efeitos de glória,
@@ -29,10 +35,50 @@ public final class EfeitosPersistentes {
 		}
 	}
 
+	/**
+	 * Navio perdido em combate de tripulação sem reivindicação do adversário,
+	 * preservado por {@code NAVIO_COM_UMA_HISTORIA} para o novo capitão iniciar
+	 * com ele na mesma zona do combate, mantendo o dano (fora da tripulação) e
+	 * recuperando a tripulação.
+	 *
+	 * @param jogadorId  jogador derrotado que receberá o navio na sucessão
+	 * @param cartaId    carta de glória preservada para a oferta
+	 * @param tipo       tipo da embarcação preservada
+	 * @param danos      danos por local de impacto, exceto tripulação
+	 * @param posicao    posição (zona do combate) em que o novo capitão inicia
+	 * @param confirmado {@code true} quando o dono já confirmou o uso da carta
+	 */
+	public record NavioPreservado(String jogadorId, String cartaId, TipoNavio tipo,
+			Map<LocalImpacto, Integer> danos, PosicaoNavio posicao, boolean confirmado) {
+
+		public NavioPreservado {
+			Objects.requireNonNull(jogadorId, "jogador é obrigatório");
+			cartaId = cartaId == null ? "" : cartaId.trim();
+			Objects.requireNonNull(tipo, "tipo do navio é obrigatório");
+			EnumMap<LocalImpacto, Integer> copia = new EnumMap<>(LocalImpacto.class);
+			if (danos != null) {
+				for (Map.Entry<LocalImpacto, Integer> entrada : danos.entrySet()) {
+					if (entrada.getKey() != null && entrada.getKey() != LocalImpacto.TRIPULACAO
+							&& entrada.getValue() != null && entrada.getValue() > 0) {
+						copia.put(entrada.getKey(), entrada.getValue());
+					}
+				}
+			}
+			danos = Collections.unmodifiableMap(copia);
+			Objects.requireNonNull(posicao, "posição do navio é obrigatória");
+		}
+
+		/** Devolve cópia do registro já confirmada pelo uso da carta. */
+		public NavioPreservado confirmar() {
+			return new NavioPreservado(jogadorId, cartaId, tipo, danos, posicao, true);
+		}
+	}
+
 	// Cada coleção é indexada pelo id do jogador e preserva a ordem de inserção.
 	// Flag true = ativa para o jogador; os conjuntos são usados como marcas.
 	private final Set<String> sobreviventesProtegidos = new LinkedHashSet<>();
 	private final Map<String, RetornoPortoOrigem> retornosPortoOrigem = new LinkedHashMap<>();
+	private final Map<String, NavioPreservado> naviosPreservados = new LinkedHashMap<>();
 	private final Set<String> acumularOuroQualquerPorto = new LinkedHashSet<>();
 	private final Map<String, Integer> bonusContrabandoPorJogador = new LinkedHashMap<>();
 
@@ -145,6 +191,68 @@ public final class EfeitosPersistentes {
 	 */
 	public Integer removerBonusContrabando(String jogadorId) {
 		return bonusContrabandoPorJogador.remove(jogadorId);
+	}
+
+	/**
+	 * Registra o navio perdido preservado para a sucessão do jogador, pendente
+	 * de confirmação do uso de {@code NAVIO_COM_UMA_HISTORIA}.
+	 *
+	 * @param jogadorId jogador derrotado
+	 * @param cartaId   carta preservada para a oferta
+	 * @param tipo      tipo da embarcação
+	 * @param danos     danos por local de impacto, exceto tripulação
+	 * @param posicao   posição (zona do combate)
+	 */
+	public void registrarNavioPreservado(String jogadorId, String cartaId, TipoNavio tipo,
+			Map<LocalImpacto, Integer> danos, PosicaoNavio posicao) {
+		naviosPreservados.put(jogadorId,
+				new NavioPreservado(jogadorId, cartaId, tipo, danos, posicao, false));
+	}
+
+	/**
+	 * Navio preservado pendente ou confirmado do jogador, se houver.
+	 *
+	 * @param jogadorId jogador derrotado
+	 * @return navio preservado, ou vazio
+	 */
+	public Optional<NavioPreservado> navioPreservado(String jogadorId) {
+		return Optional.ofNullable(naviosPreservados.get(jogadorId));
+	}
+
+	/**
+	 * Indica se o jogador tem navio preservado aguardando decisão ou sucessão.
+	 *
+	 * @param jogadorId jogador derrotado
+	 * @return {@code true} quando há registro preservado
+	 */
+	public boolean possuiNavioPreservado(String jogadorId) {
+		return naviosPreservados.containsKey(jogadorId);
+	}
+
+	/**
+	 * Confirma o uso da carta, marcando o navio preservado para ser consumido na
+	 * sucessão do jogador.
+	 *
+	 * @param jogadorId jogador derrotado
+	 * @return {@code true} se havia registro pendente
+	 */
+	public boolean confirmarNavioPreservado(String jogadorId) {
+		NavioPreservado atual = naviosPreservados.get(jogadorId);
+		if (atual == null) {
+			return false;
+		}
+		naviosPreservados.put(jogadorId, atual.confirmar());
+		return true;
+	}
+
+	/**
+	 * Remove o navio preservado do jogador, consumindo ou descartando o plano.
+	 *
+	 * @param jogadorId jogador derrotado
+	 * @return {@code true} se havia registro preservado
+	 */
+	public boolean removerNavioPreservado(String jogadorId) {
+		return naviosPreservados.remove(jogadorId) != null;
 	}
 
 }

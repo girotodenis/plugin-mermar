@@ -138,6 +138,41 @@ class TelaResumoInicioTurnoTest {
 				.put("visaoPrivada", novaPrivada.build()).build();
 	}
 
+	private static JsonObject comNavioPreservado(JsonObject payload, String navio, String navioRotulo,
+			String zona, String zonaNome, int danoTotal, boolean escolhaPendente, boolean noResumo) {
+		JsonObject privada = payload.getObject("visaoPrivada").orElseThrow();
+		JsonObject navioPreservado = JsonObject.builder()
+				.put("navio", navio)
+				.put("navioRotulo", navioRotulo)
+				.put("zona", zona)
+				.put("zonaNome", zonaNome)
+				.put("danos", JsonObject.builder().put("casco", BigDecimal.ONE)
+						.put("mastros", BigDecimal.valueOf(danoTotal - 1)).build())
+				.put("danoTotal", BigDecimal.valueOf(danoTotal))
+				.put("tripulacaoRecuperada", true)
+				.put("escolhaPendente", escolhaPendente)
+				.build();
+		JsonObject.Builder novaPrivada = JsonObject.builder();
+		for (String chave : privada.keys()) {
+			if (noResumo && "resumoTurno".equals(chave)) {
+				JsonObject resumo = privada.getObject(chave).orElseThrow();
+				JsonObject.Builder novoResumo = JsonObject.builder();
+				for (String chaveResumo : resumo.keys()) {
+					novoResumo.put(chaveResumo, resumo.get(chaveResumo));
+				}
+				novoResumo.put("navioPreservado", navioPreservado);
+				novaPrivada.put(chave, novoResumo.build());
+			} else {
+				novaPrivada.put(chave, privada.get(chave));
+			}
+		}
+		if (!noResumo) {
+			novaPrivada.put("navioPreservado", navioPreservado);
+		}
+		return JsonObject.builder().put("visaoPublica", payload.get("visaoPublica"))
+				.put("visaoPrivada", novaPrivada.build()).build();
+	}
+
 	private static JsonArray outrosPadrao() {
 		return JsonArray.of(grupo("J2", "Van der Meer", "HOLANDA", JsonArray.of(
 				acao("MOVER", "Aportou em Curaçao"),
@@ -271,6 +306,36 @@ class TelaResumoInicioTurnoTest {
 		String status = tela.textoStatus();
 		assertTrue(status.contains("Sobrevivente: retorno no porto de origem (Havana) com Caravela"),
 				status);
+		pintar(tela);
+	}
+
+	@Test
+	void statusExibeNavioPreservadoPorNavioComUmaHistoria() {
+		List<Boolean> confirmacoes = new ArrayList<>();
+		TelaResumoInicioTurno tela = tela(confirmacoes);
+		JsonObject base = payload(mesaPadrao(), outrosPadrao());
+		tela.iniciar(ModelosTeste.visao(comNavioPreservado(base, "CARAVELA", "Caravela", "Z01",
+				"Nassau", 2, false, true)));
+
+		String status = tela.textoStatus();
+		assertTrue(status.contains("Navio com uma história: Caravela preservada (danos: 2) em Nassau"),
+				status);
+		assertTrue(status.contains("o novo capitão inicia com ele e a tripulação recuperada"), status);
+		pintar(tela);
+	}
+
+	@Test
+	void statusExibeNavioPreservadoPendenteDeDecisao() {
+		List<Boolean> confirmacoes = new ArrayList<>();
+		TelaResumoInicioTurno tela = tela(confirmacoes);
+		JsonObject base = payload(mesaPadrao(), outrosPadrao());
+		tela.iniciar(ModelosTeste.visao(comNavioPreservado(base, "ESCUNA", "Escuna", "Z02",
+				"Havana", 1, true, false)));
+
+		String status = tela.textoStatus();
+		assertTrue(status.contains("Navio com uma história: Escuna preservada (danos: 1) em Havana"),
+				status);
+		assertTrue(status.contains("responda à decisão"), status);
 		pintar(tela);
 	}
 

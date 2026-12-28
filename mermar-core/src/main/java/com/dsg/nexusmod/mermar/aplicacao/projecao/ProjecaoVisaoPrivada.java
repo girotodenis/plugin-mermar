@@ -16,6 +16,7 @@ import com.dsg.nexusmod.mermar.dominio.Missao;
 import com.dsg.nexusmod.mermar.dominio.ModoCapitaes;
 import com.dsg.nexusmod.mermar.dominio.Partida;
 import com.dsg.nexusmod.mermar.dominio.Partida.AcessoVisao.AcaoPortoVisao;
+import com.dsg.nexusmod.mermar.dominio.Partida.AcessoVisao.NavioPreservadoVisao;
 import com.dsg.nexusmod.mermar.dominio.Partida.AcessoVisao.PontuacaoVisao;
 import com.dsg.nexusmod.mermar.dominio.Partida.AcessoVisao.RetornoPortoOrigemVisao;
 import com.dsg.nexusmod.mermar.dominio.Partida.AcessoVisao.SucessaoVisao;
@@ -111,6 +112,8 @@ public final class ProjecaoVisaoPrivada {
 		acesso.retornoPortoOrigem(jogadorId)
 				.ifPresent(retorno -> builder.put("retornoPortoOrigem",
 						retornoPortoOrigemJson(retorno)));
+		acesso.navioPreservado(jogadorId)
+				.ifPresent(navio -> builder.put("navioPreservado", navioPreservadoJson(navio)));
 		acesso.feedbackEventoPara(jogadorId)
 				.ifPresent(feedback -> builder.put("feedbackEvento", feedback));
 		if (!preparacaoPrivada.isEmpty()) {
@@ -282,6 +285,36 @@ public final class ProjecaoVisaoPrivada {
 				.put("navio", "")
 				.put("escolhaPendente", true)
 				.build();
+	}
+
+	private ObjetoJson navioPreservadoJson(NavioPreservadoVisao navio) {
+		int danoTotal = navio.danos().values().stream().mapToInt(Integer::intValue).sum();
+		return ObjetoJson.builder()
+				.put("jogador", navio.jogadorId())
+				.put("carta", navio.cartaId())
+				.put("cartaNome", navio.cartaNome())
+				.put("navio", navio.tipo() == null ? "" : navio.tipo().name())
+				.put("navioRotulo", navio.tipo() == null ? "" : navio.tipo().rotulo())
+				.put("zona", navio.zonaId())
+				.put("zonaNome", navio.zonaNome())
+				.put("danos", danosJson(navio.danos()))
+				.put("danoTotal", BigDecimal.valueOf(danoTotal))
+				.put("escolhaPendente", navio.escolhaPendente())
+				.put("tripulacaoRecuperada", true)
+				.build();
+	}
+
+	private static ObjetoJson danosJson(Map<?, ?> danos) {
+		ObjetoJson.Builder builder = ObjetoJson.builder();
+		for (Map.Entry<?, ?> entrada : danos == null ? Map.<Object, Object>of().entrySet() : danos.entrySet()) {
+			if (entrada.getKey() == null || entrada.getValue() == null) {
+				continue;
+			}
+			int valor = ((Number) entrada.getValue()).intValue();
+			builder.put(String.valueOf(entrada.getKey()).toLowerCase(java.util.Locale.ROOT),
+					BigDecimal.valueOf(valor));
+		}
+		return builder.build();
 	}
 
 	private ObjetoJson sucessaoPendenteJson(Partida.AcessoVisao acesso, String jogadorId,

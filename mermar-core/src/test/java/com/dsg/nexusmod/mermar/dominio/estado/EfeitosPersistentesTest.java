@@ -49,4 +49,24 @@ class EfeitosPersistentesTest {
 		assertFalse(efeitos.removerRetornoPortoOrigem("J1"));
 		assertTrue(efeitos.retornoPortoOrigem("J1").isEmpty());
 	}
+
+	@Test
+	void navioPreservadoPodeSerConfirmadoERemovidoUmaVez() {
+		EfeitosPersistentes efeitos = new EfeitosPersistentes();
+		efeitos.registrarNavioPreservado("J1", "CARTA-GLORIA-37", com.dsg.nexusmod.mermar.dominio.TipoNavio.CARAVELA,
+				java.util.Map.of(com.dsg.nexusmod.mermar.dominio.LocalImpacto.CASCO, 2),
+				com.dsg.nexusmod.mermar.dominio.PosicaoNavio.noMar("Z01"));
+
+		assertTrue(efeitos.possuiNavioPreservado("J1"));
+		EfeitosPersistentes.NavioPreservado pendente = efeitos.navioPreservado("J1").orElseThrow();
+		assertFalse(pendente.confirmado());
+		assertEquals("CARTA-GLORIA-37", pendente.cartaId());
+		assertEquals(2, pendente.danos().get(com.dsg.nexusmod.mermar.dominio.LocalImpacto.CASCO).intValue());
+		assertTrue(efeitos.confirmarNavioPreservado("J1"));
+		assertTrue(efeitos.navioPreservado("J1").orElseThrow().confirmado());
+		assertTrue(efeitos.removerNavioPreservado("J1"));
+		assertFalse(efeitos.possuiNavioPreservado("J1"));
+		assertFalse(efeitos.removerNavioPreservado("J1"));
+		assertFalse(efeitos.confirmarNavioPreservado("J1"));
+	}
 }

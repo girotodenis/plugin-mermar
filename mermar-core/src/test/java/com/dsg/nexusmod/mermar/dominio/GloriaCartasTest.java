@@ -810,11 +810,8 @@ class GloriaCartasTest {
 	}
 
 	@Test
-	void carta37NavioComUmaHistoriaPreservaNavio() {
-		Partida partida = partidaOficial();
-		partida.rodada();
-		Partida.ResultadoComando usou = usar(partida, "CARTA-GLORIA-37");
-		assertFalse(usou.resultado().getString("navioPreservado").orElse("").isBlank());
+	void carta37NavioComUmaHistoriaPreservaNavioNaDerrotaSemReivindicacao() {
+		executarPreservacaoNavioComUmaHistoria("CARTA-GLORIA-37");
 	}
 
 	@Test
@@ -844,11 +841,235 @@ class GloriaCartasTest {
 	}
 
 	@Test
-	void carta40NavioComUmaHistoriaPreservaNavio() {
+	void carta40NavioComUmaHistoriaPreservaNavioNaDerrotaSemReivindicacao() {
+		executarPreservacaoNavioComUmaHistoria("CARTA-GLORIA-40");
+	}
+
+	private static void executarPreservacaoNavioComUmaHistoria(String cartaId) {
 		Partida partida = partidaOficial();
 		partida.rodada();
-		Partida.ResultadoComando usou = usar(partida, "CARTA-GLORIA-40");
-		assertFalse(usou.resultado().getString("navioPreservado").orElse("").isBlank());
+		posicionarNoMar(partida, J1, "Z01");
+		adicionarCarta(partida, cartaId);
+		definirDanos(partida, J1, LocalImpacto.CASCO, 1);
+		definirDanos(partida, J1, LocalImpacto.MASTROS, 1);
+		definirTripulacao(partida, J1, 0);
+		TipoNavio tipoOriginal = partida.preparacao().navio(J1).tipo();
+
+		Tripulacao tripulacao = partida.iniciarCombateTripulacaoEntreJogadores(J2, J1);
+		assertEquals(J2, tripulacao.vencedorId());
+		assertTrue(partida.capitaoMorto(J1));
+		assertTrue(partida.saquePendente(J2).isPresent());
+		assertNull(partida.decisaoPendente(),
+				"a oferta aguarda a decisão do adversário sobre reivindicar o navio");
+
+		// O adversário saqueia sem capturar/reivindicar o navio.
+		partida.aplicarSaque(J2, Saque.Escolha.nenhuma());
+
+		Partida.DecisaoPendente decisao = partida.decisaoPendente();
+		assertNotNull(decisao, "derrota sem reivindicação deve oferecer a carta");
+		assertTrue(decisao.id().startsWith(Partida.DECISAO_GLORIA_NAVIO_HISTORIA), decisao.id());
+		assertEquals(J1, decisao.jogadorId());
+		assertEquals(List.of("NAO_USAR", "USAR"), decisao.opcoes());
+		assertTrue(decisao.descricao().contains("Navio com uma história"), decisao.descricao());
+		assertTrue(decisao.descricao().contains(tipoOriginal.rotulo()), decisao.descricao());
+		ObjetoJson navioPendente = partida.visaoPrivadaPara(J1).paraJson()
+				.getObject("navioPreservado").orElseThrow();
+		assertEquals(tipoOriginal.name(), navioPendente.getString("navio").orElse(""));
+		assertEquals("Z01", navioPendente.getString("zona").orElse(""));
+		assertTrue(navioPendente.getBoolean("escolhaPendente").orElse(false));
+		assertEquals(partida.visaoPublicaPara(J1).paraJson(), partida.visaoPublicaPara(J2).paraJson(),
+				"visão pública permanece igual entre jogadores");
+		assertTrue(partida.visaoPrivadaPara(J2).paraJson().getObject("navioPreservado").isEmpty());
+		assertTrue(partida.visaoPrivadaPara(J2).paraJson().getObject("decisaoPendente").isEmpty());
+
+		assertTrue(resolverDecisao(partida, "USAR").aplicado());
+		assertNull(partida.decisaoPendente());
+		assertTrue(partida.preparacao().cartasGloria(J1).stream()
+				.noneMatch(carta -> carta.id().equals(cartaId)), "carta é descartada ao usar");
+		ObjetoJson navioConfirmado = partida.visaoPrivadaPara(J1).paraJson()
+				.getObject("navioPreservado").orElseThrow();
+		assertEquals(tipoOriginal.name(), navioConfirmado.getString("navio").orElse(""));
+		assertFalse(navioConfirmado.getBoolean("escolhaPendente").orElse(true));
+		assertTrue(partida.acessoVisao().resolucaoGloria(J1).detalhe()
+				.contains("Navio com uma história"));
+		assertEquals(cartaId, partida.acessoEfeitos().ultimoUsoGloriaDeOutroJogador(J2)
+				.orElseThrow().carta().id(), "uso da carta é registrado para reações");
+		assertTrue(partida.visaoPublicaPara(J2).paraJson().toString()
+				.contains("Navio com uma história"), "evento público do uso");
+
+		assertEquals(J2, partida.jogadorAtivo());
+		assertTrue(enviar(partida, J2, passar()).aplicado());
+		assertEquals(J1, partida.jogadorAtivo());
+		assertFalse(partida.capitaoMorto(J1));
+		assertFalse(partida.capitaoEmSucessao(J1));
+		assertEquals(tipoOriginal, partida.preparacao().navio(J1).tipo());
+		assertEquals(1, partida.dano(J1, LocalImpacto.CASCO));
+		assertEquals(1, partida.dano(J1, LocalImpacto.MASTROS));
+		assertEquals(0, partida.dano(J1, LocalImpacto.TRIPULACAO));
+		assertEquals(partida.preparacao().navio(J1).tripulacao(), partida.tripulacaoAtual(J1),
+				"tripulação é recuperada");
+		PosicaoNavio posicao = partida.posicaoNavio(J1);
+		assertEquals("Z01", posicao.zonaId(), "novo capitão inicia na mesma zona do combate");
+		assertFalse(posicao.emPorto());
+		assertTrue(partida.visaoPrivadaPara(J1).paraJson().getObject("navioPreservado").isEmpty(),
+				"estado temporário é limpo ao aplicar a sucessão");
+		ObjetoJson resumo = partida.visaoPrivadaPara(J1).paraJson()
+				.getObject("resumoTurno").orElseThrow();
+		ObjetoJson navioResumo = resumo.getObject("navioPreservado").orElseThrow();
+		assertEquals(tipoOriginal.name(), navioResumo.getString("navio").orElse(""));
+		assertEquals("Z01", navioResumo.getString("zona").orElse(""));
+		assertEquals(2, navioResumo.getNumber("danoTotal").orElseThrow().intValue());
+		assertTrue(navioResumo.getBoolean("tripulacaoRecuperada").orElse(false));
+		assertFalse(navioResumo.getBoolean("escolhaPendente").orElse(true));
+	}
+
+	@Test
+	void navioComUmaHistoriaRejeitaUsoDiretoForaDaJanela() {
+		for (String cartaId : List.of("CARTA-GLORIA-37", "CARTA-GLORIA-40")) {
+			Partida partida = partidaOficial();
+			partida.rodada();
+			adicionarCarta(partida, cartaId);
+
+			RegraJogoException erro = assertThrows(RegraJogoException.class,
+					() -> enviar(partida, J1, usarCarta(cartaId)));
+
+			assertEquals(RegraJogoException.JANELA_INVALIDA, erro.codigo());
+			assertTrue(erro.getMessage().contains("Navio com uma história"), erro.getMessage());
+			assertTrue(partida.preparacao().cartasGloria(J1).stream()
+					.anyMatch(carta -> carta.id().equals(cartaId)), "uso direto rejeitado não consome a carta");
+			assertNull(partida.decisaoPendente());
+			assertTrue(partida.visaoPrivadaPara(J1).paraJson().getObject("navioPreservado").isEmpty());
+		}
+	}
+
+	@Test
+	void navioComUmaHistoriaRecusaMantemFluxoNormalDeSucessao() {
+		Partida partida = partidaOficial();
+		partida.rodada();
+		posicionarNoMar(partida, J1, "Z01");
+		adicionarCarta(partida, "CARTA-GLORIA-37");
+		definirDanos(partida, J1, LocalImpacto.CASCO, 1);
+		definirTripulacao(partida, J1, 0);
+
+		partida.iniciarCombateTripulacaoEntreJogadores(J2, J1);
+		partida.aplicarSaque(J2, Saque.Escolha.nenhuma());
+		assertNotNull(partida.decisaoPendente());
+
+		assertTrue(resolverDecisao(partida, "NAO_USAR").aplicado());
+		assertNull(partida.decisaoPendente());
+		assertTrue(partida.visaoPrivadaPara(J1).paraJson().getObject("navioPreservado").isEmpty());
+		assertTrue(partida.preparacao().cartasGloria(J1).stream()
+				.anyMatch(carta -> carta.id().equals("CARTA-GLORIA-37")),
+				"recusa mantém a carta até o fluxo normal de sucessão");
+
+		assertTrue(enviar(partida, J2, passar()).aplicado());
+		assertEquals(J1, partida.jogadorAtivo());
+		assertEquals(0, partida.dano(J1, LocalImpacto.CASCO),
+				"sucessão normal não preserva o dano do navio perdido");
+		PosicaoNavio posicao = partida.posicaoNavio(J1);
+		assertTrue(posicao.emPorto(), "sucessão normal inicia no porto de origem do sucessor");
+		assertTrue(partida.preparacao().cartasGloria(J1).stream()
+				.noneMatch(carta -> carta.id().equals("CARTA-GLORIA-37")),
+				"carta não passa ao novo capitão");
+	}
+
+	@Test
+	void navioComUmaHistoriaAdversarioReivindicouNavioMantemFluxoNormal() {
+		Partida partida = partidaOficial();
+		partida.rodada();
+		posicionarNoMar(partida, J1, "Z01");
+		adicionarCarta(partida, "CARTA-GLORIA-37");
+		definirDanos(partida, J1, LocalImpacto.CASCO, 1);
+		definirTripulacao(partida, J1, 0);
+
+		partida.iniciarCombateTripulacaoEntreJogadores(J2, J1);
+		Saque.Resultado saque = partida.capturarNavio(J2);
+
+		assertTrue(saque.navioCapturado());
+		assertNull(partida.decisaoPendente(), "adversário reivindicou o navio; carta não é oferecida");
+		assertTrue(partida.visaoPrivadaPara(J1).paraJson().getObject("navioPreservado").isEmpty());
+		assertTrue(partida.preparacao().cartasGloria(J1).stream()
+				.noneMatch(carta -> carta.id().equals("CARTA-GLORIA-37")));
+
+		assertTrue(enviar(partida, J2, passar()).aplicado());
+		assertEquals(J1, partida.jogadorAtivo());
+		assertEquals(0, partida.dano(J1, LocalImpacto.CASCO),
+				"navio preservado não é aplicado quando o adversário reivindica");
+		assertTrue(partida.posicaoNavio(J1).emPorto());
+	}
+
+	@Test
+	void navioComUmaHistoriaSemCartaMantemFluxoNormal() {
+		Partida partida = partidaOficial();
+		partida.rodada();
+		posicionarNoMar(partida, J1, "Z01");
+		definirDanos(partida, J1, LocalImpacto.CASCO, 1);
+		definirTripulacao(partida, J1, 0);
+
+		partida.iniciarCombateTripulacaoEntreJogadores(J2, J1);
+		partida.aplicarSaque(J2, Saque.Escolha.nenhuma());
+
+		assertTrue(partida.capitaoMorto(J1));
+		assertNull(partida.decisaoPendente());
+		assertTrue(partida.visaoPrivadaPara(J1).paraJson().getObject("navioPreservado").isEmpty());
+		assertTrue(enviar(partida, J2, passar()).aplicado());
+		assertEquals(J1, partida.jogadorAtivo());
+		assertEquals(0, partida.dano(J1, LocalImpacto.CASCO));
+		assertTrue(partida.posicaoNavio(J1).emPorto());
+	}
+
+	@Test
+	void navioComUmaHistoriaAdversarioNaoJogadorOfereceLogoAposADerrota() {
+		Partida partida = partidaOficial();
+		partida.rodada();
+		posicionarNoMar(partida, J1, "Z01");
+		adicionarCarta(partida, "CARTA-GLORIA-40");
+		definirDanos(partida, J1, LocalImpacto.CASCO, 1);
+		definirTripulacao(partida, J1, 0);
+
+		Tripulacao tripulacao = partida.iniciarCombateTripulacao(J1, "GRUPO", 2, 2);
+
+		assertEquals("GRUPO", tripulacao.vencedorId());
+		assertTrue(partida.capitaoMorto(J1));
+		Partida.DecisaoPendente decisao = partida.decisaoPendente();
+		assertNotNull(decisao);
+		assertTrue(decisao.id().startsWith(Partida.DECISAO_GLORIA_NAVIO_HISTORIA));
+		assertEquals(J1, decisao.jogadorId());
+		assertTrue(resolverDecisao(partida, "USAR").aplicado());
+		assertNotNull(partida.visaoPrivadaPara(J1).paraJson().getObject("navioPreservado"));
+		// A decisão foi resolvida durante o turno de J2: a sucessão aplica ao iniciar o turno de J1.
+		assertTrue(enviar(partida, J2, passar()).aplicado());
+		assertEquals(J1, partida.jogadorAtivo());
+		assertEquals(1, partida.dano(J1, LocalImpacto.CASCO));
+		assertEquals("Z01", partida.posicaoNavio(J1).zonaId());
+	}
+
+	@Test
+	void navioComUmaHistoriaSaquePendenteNoInicioDoTurnoNaoPermiteCaptura() {
+		Partida partida = partidaOficial();
+		partida.rodada();
+		posicionarNoMar(partida, J1, "Z01");
+		adicionarCarta(partida, "CARTA-GLORIA-37");
+		definirDanos(partida, J1, LocalImpacto.CASCO, 1);
+		definirTripulacao(partida, J1, 0);
+
+		partida.iniciarCombateTripulacaoEntreJogadores(J2, J1);
+		assertTrue(partida.saquePendente(J2).orElseThrow().podeCapturarNavio());
+		assertNull(partida.decisaoPendente(), "ainda sem oferta enquanto o adversário pode reivindicar");
+
+		assertTrue(enviar(partida, J2, passar()).aplicado());
+
+		Partida.DecisaoPendente decisao = partida.decisaoPendente();
+		assertNotNull(decisao, "adversário não reivindicou antes de o turno do derrotado começar");
+		assertEquals(J1, decisao.jogadorId());
+		assertFalse(partida.saquePendente(J2).orElseThrow().podeCapturarNavio(),
+				"navio preservado não pode mais ser capturado");
+
+		assertTrue(resolverDecisao(partida, "USAR").aplicado());
+		assertEquals(J1, partida.jogadorAtivo(), "turno do novo capitão inicia após a decisão");
+		assertEquals(1, partida.dano(J1, LocalImpacto.CASCO));
+		assertEquals("Z01", partida.posicaoNavio(J1).zonaId());
+		assertEquals(partida.preparacao().navio(J1).tripulacao(), partida.tripulacaoAtual(J1));
 	}
 
 	@Test

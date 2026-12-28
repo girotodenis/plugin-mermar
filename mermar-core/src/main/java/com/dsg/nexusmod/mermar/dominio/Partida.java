@@ -48,6 +48,7 @@ import com.dsg.nexusmod.mermar.dominio.efeito.EfeitoMissao;
 import com.dsg.nexusmod.mermar.dominio.efeito.EfeitoMitigacaoAtaqueMercante;
 import com.dsg.nexusmod.mermar.dominio.efeito.EfeitoMovimentoNavalGloria;
 import com.dsg.nexusmod.mermar.dominio.efeito.EfeitoPosBatalha;
+import com.dsg.nexusmod.mermar.dominio.efeito.EfeitoPreservacaoNavio;
 import com.dsg.nexusmod.mermar.dominio.efeito.EfeitoReacaoImpacto;
 import com.dsg.nexusmod.mermar.dominio.efeito.EfeitoReacaoTeste;
 import com.dsg.nexusmod.mermar.dominio.efeito.EfeitoRecompensaVitoriaGloria;
@@ -158,6 +159,8 @@ public final class Partida {
 	public static final String ID_DECISAO_SUCESSAO_LOTE = "SUCESSAO_ESCOLHER_CAPITAO";
 	/** Prefixo da decisão tipada de retorno de {@code SOBREVIVENTE}. */
 	public static final String DECISAO_RETORNO_SOBREVIVENTE = "RETORNO_SOBREVIVENTE";
+	/** Prefixo da decisão de oferta de {@code NAVIO_COM_UMA_HISTORIA} após derrota em tripulação. */
+	public static final String DECISAO_GLORIA_NAVIO_HISTORIA = "GLORIA_NAVIO_HISTORIA_";
 	public static final String ACAO_DECLARAR_VITORIA = "DECLARAR_VITORIA";
 	public static final String ACAO_DECLARAR_META = ACAO_DECLARAR_VITORIA;
 	public static final String ACAO_APLICAR_SAQUE = "APLICAR_SAQUE";
@@ -387,16 +390,18 @@ public final class Partida {
 		private final ListaJson mesa;
 		private final ListaJson outrosJogadores;
 		private final ObjetoJson retornoPortoOrigem;
+		private final ObjetoJson navioPreservado;
 		private boolean lido;
 
 		ResumoInicioTurno(String id, int rodada, int turnoDoJogador, ListaJson mesa,
-				ListaJson outrosJogadores, ObjetoJson retornoPortoOrigem) {
+				ListaJson outrosJogadores, ObjetoJson retornoPortoOrigem, ObjetoJson navioPreservado) {
 			this.id = id;
 			this.rodada = rodada;
 			this.turnoDoJogador = turnoDoJogador;
 			this.mesa = mesa == null ? ListaJson.empty() : mesa;
 			this.outrosJogadores = outrosJogadores == null ? ListaJson.empty() : outrosJogadores;
 			this.retornoPortoOrigem = retornoPortoOrigem == null ? null : retornoPortoOrigem.copia();
+			this.navioPreservado = navioPreservado == null ? null : navioPreservado.copia();
 		}
 
 		public String id() {
@@ -432,6 +437,11 @@ public final class Partida {
 			return Optional.ofNullable(retornoPortoOrigem);
 		}
 
+		/** Resumo do navio preservado por {@code NAVIO_COM_UMA_HISTORIA} neste turno, se houver. */
+		public Optional<ObjetoJson> navioPreservado() {
+			return Optional.ofNullable(navioPreservado);
+		}
+
 		public ObjetoJson paraJson() {
 			ObjetoJson.Builder builder = ObjetoJson.builder()
 					.put("id", id)
@@ -442,6 +452,9 @@ public final class Partida {
 					.put("outrosJogadores", outrosJogadores);
 			if (retornoPortoOrigem != null) {
 				builder.put("retornoPortoOrigem", retornoPortoOrigem);
+			}
+			if (navioPreservado != null) {
+				builder.put("navioPreservado", navioPreservado);
 			}
 			return builder.build();
 		}
@@ -843,6 +856,7 @@ public final class Partida {
 	private final Map<String, Integer> turnosJogados = new LinkedHashMap<>();
 	private final Map<String, ResumoInicioTurno> resumoTurnoPorJogador = new LinkedHashMap<>();
 	private final Map<String, ObjetoJson> retornoSobreviventeResumoPorJogador = new LinkedHashMap<>();
+	private final Map<String, ObjetoJson> navioComUmaHistoriaResumoPorJogador = new LinkedHashMap<>();
 	private FeedbackEvento feedbackEventoPendente;
 	private final List<FeedbackEvento> feedbackEventoFila = new ArrayList<>();
 	private boolean turnoPendenteAvanco;
@@ -9080,6 +9094,21 @@ public final class Partida {
 
 	private void iniciarTurno(String jogadorId) {
 		if (!encerrada && sucessoesPendentes.containsKey(jogadorId)) {
+			EfeitosPersistentes.NavioPreservado preservado = efeitosPersistentes
+					.navioPreservado(jogadorId).orElse(null);
+			if (preservado != null && !preservado.confirmado()) {
+				liberarNavioPreservadoDeSaque(jogadorId);
+				if (tentarOferecerNavioComUmaHistoria(jogadorId)) {
+					turnoAtual = null;
+					versao++;
+					return;
+				}
+				if (efeitosPersistentes.possuiNavioPreservado(jogadorId)) {
+					turnoAtual = null;
+					versao++;
+					return;
+				}
+			}
 			if (!aplicarSucessaoPendente(jogadorId)) {
 				turnoAtual = null;
 				abrirDecisaoSucessaoLote(jogadorId);
@@ -9135,8 +9164,9 @@ public final class Partida {
 		ListaJson outros = ResumoEventosPublicos.agruparOutrosJogadores(periodo, jogadorId,
 				this::nomeCapitao, this::nacaoCapitao, nomesPublicos());
 		ObjetoJson retorno = retornoSobreviventeResumoPorJogador.remove(jogadorId);
+		ObjetoJson navioPreservado = navioComUmaHistoriaResumoPorJogador.remove(jogadorId);
 		ResumoInicioTurno resumo = new ResumoInicioTurno(id, numeroRodada, turnoDoJogador, mesa, outros,
-				retorno);
+				retorno, navioPreservado);
 		marcoEventosPorJogador.put(jogadorId, fim);
 		resumoTurnoPorJogador.put(jogadorId, resumo);
 	}
@@ -9846,6 +9876,8 @@ public final class Partida {
 				executarMercanteFugaGloria(escolha, opcao);
 			case ContinuacaoDecisao.ContinuacaoRetornoSobrevivente escolha ->
 				executarRetornoSobrevivente(escolha, opcao);
+			case ContinuacaoDecisao.ContinuacaoGloriaNavioHistoria escolha ->
+				executarGloriaNavioHistoria(escolha, opcao);
 		}
 	}
 
@@ -14414,7 +14446,7 @@ public final class Partida {
 						}
 					} else {
 						processarMorteJogador(perdedor, vencedor, porAbordagem,
-								desfecho == Combate.Desfecho.VITORIA_NAVAL);
+								desfecho == Combate.Desfecho.VITORIA_NAVAL, porAbordagem);
 					}
 				} else {
 					Npc npc = npcPorId(perdedor).orElse(null);
@@ -14427,7 +14459,7 @@ public final class Partida {
 			for (String participante : List.of(combateNaval().agressorId(), combateNaval().defensorId())) {
 				if (jogadores.contains(participante) && participanteAfundado(participante)
 						&& escoltaNavalAtivaDe(participante).isEmpty()) {
-					processarMorteJogador(participante, null, false, true);
+					processarMorteJogador(participante, null, false, true, false);
 				}
 			}
 		}
@@ -14470,7 +14502,7 @@ public final class Partida {
 			concederGloriaCombate(vencedor);
 			concluirMissaoPorCombateTripulacao(vencedor);
 			if (jogadores.contains(perdedor)) {
-				processarMorteJogador(perdedor, vencedor, true, false);
+				processarMorteJogador(perdedor, vencedor, true, false, true);
 			} else {
 				Npc npc = npcPorId(perdedor).orElse(null);
 				if (npc != null) {
@@ -14480,7 +14512,7 @@ public final class Partida {
 				}
 			}
 		} else if (jogadores.contains(perdedor)) {
-			processarMorteJogador(perdedor, vencedor, false, false);
+			processarMorteJogador(perdedor, vencedor, false, false, true);
 		}
 		repararCanhaoAlanMacCall(jogadorId);
 	}
@@ -14507,7 +14539,7 @@ public final class Partida {
 			concederGloriaCombate(vencedor);
 			concluirMissaoPorCombateTripulacao(vencedor);
 		}
-		processarMorteJogador(perdedor, vencedor, jogadores.contains(vencedor), false);
+		processarMorteJogador(perdedor, vencedor, jogadores.contains(vencedor), false, true);
 		for (String participante : List.of(tripulacao.primeiroId(), tripulacao.segundoId())) {
 			if (jogadores.contains(participante)) {
 				repararCanhaoAlanMacCall(participante);
@@ -14579,7 +14611,7 @@ public final class Partida {
 	}
 
 	private void processarMorteJogador(String jogadorId, String vencedorId, boolean permitirSaque,
-			boolean navioAfundado) {
+			boolean navioAfundado, boolean derrotaTripulacao) {
 		if (jogadorId == null || !jogadores.contains(jogadorId) || capitaesMortos.contains(jogadorId)) {
 			return;
 		}
@@ -14595,6 +14627,17 @@ public final class Partida {
 				concederBonusMercadoresFranceses(vencedorId, "derrota de jogador francês");
 			}
 		}
+		Carta cartaPreservacao = null;
+		EfeitoPreservacaoNavio.Alvo alvoPreservacao = null;
+		if (derrotaTripulacao && !navioAfundado && preparacao != null) {
+			Carta candidata = localizarCartaPreservacaoNavio(jogadorId);
+			if (candidata != null) {
+				alvoPreservacao = capturarAlvoPreservacaoNavio(jogadorId, candidata);
+				if (alvoPreservacao != null) {
+					cartaPreservacao = candidata;
+				}
+			}
+		}
 		capitaesMortos.add(jogadorId);
 		if (vencedorId != null && !vencedorId.equals(jogadorId) && jogadores.contains(vencedorId)) {
 			concederPremioDerrotaJogadorPirata(vencedorId, jogadorId);
@@ -14603,8 +14646,15 @@ public final class Partida {
 		if (permitirSaque && !navioAfundado && vencedorId != null && !vencedorId.equals(jogadorId)
 				&& jogadores.contains(vencedorId)) {
 			oportunidade = criarOportunidadeSaqueJogador(vencedorId, jogadorId);
+			if (cartaPreservacao != null) {
+				oportunidade = semCartaDaOportunidade(oportunidade, cartaPreservacao.id());
+			}
 		}
-		descartarPossesDoCapitao(jogadorId, oportunidade != null);
+		descartarPossesDoCapitao(jogadorId, oportunidade != null, cartaPreservacao);
+		if (cartaPreservacao != null && alvoPreservacao != null) {
+			efeitosPersistentes.registrarNavioPreservado(jogadorId, cartaPreservacao.id(),
+					alvoPreservacao.tipo(), alvoPreservacao.danos(), alvoPreservacao.posicao());
+		}
 		if (oportunidade != null) {
 			saquesPendentes.put(vencedorId, oportunidade);
 			registrarMensagemPrivada(vencedorId,
@@ -14615,6 +14665,7 @@ public final class Partida {
 		if (preparacao != null && preparacao.modo() == ModoCapitaes.LOTE_ESCOLHA) {
 			if (!preparacao.temCapitaoNoLote(jogadorId)) {
 				encerrarSemSubstituto();
+				limparPreservacaoSemSucessor(jogadorId);
 				registrarEventoPublico(jogadorId, "MORTE",
 						"Capitão de " + jogadorId + " morreu sem capitão substituto; partida encerrada");
 			} else {
@@ -14622,6 +14673,9 @@ public final class Partida {
 						null, null));
 				registrarEventoPublico(jogadorId, "MORTE",
 						"Capitão de " + jogadorId + " morreu; escolha o próximo capitão do lote");
+				if (cartaPreservacao != null) {
+					tentarOferecerNavioComUmaHistoria(jogadorId);
+				}
 			}
 			versao++;
 			return;
@@ -14629,6 +14683,7 @@ public final class Partida {
 		Optional<Capitao> sucessor = sortearSucessor(jogadorId);
 		if (sucessor.isEmpty()) {
 			encerrarSemSubstituto();
+			limparPreservacaoSemSucessor(jogadorId);
 			registrarEventoPublico(jogadorId, "MORTE",
 					"Capitão de " + jogadorId + " morreu sem capitão substituto; partida encerrada");
 		} else {
@@ -14639,8 +14694,229 @@ public final class Partida {
 			registrarEventoPublico(jogadorId, "MORTE",
 					"Capitão de " + jogadorId + " morreu; novo capitão " + sucessor.get().id()
 							+ " assumirá no próximo turno");
+			if (cartaPreservacao != null) {
+				tentarOferecerNavioComUmaHistoria(jogadorId);
+			}
 		}
 		versao++;
+	}
+
+	private Carta localizarCartaPreservacaoNavio(String jogadorId) {
+		if (preparacao == null) {
+			return null;
+		}
+		for (Carta carta : preparacao.cartasGloria(jogadorId)) {
+			Gloria gloria = new Gloria(carta);
+			if (!gloria.efeitoProvisorioAplicavel()) {
+				continue;
+			}
+			if (RegistroEfeitos.PADRAO.gloria().obter(gloria.efeitoCodigo(),
+					EfeitoPreservacaoNavio.class).isPresent()) {
+				return carta;
+			}
+		}
+		return null;
+	}
+
+	private EfeitoPreservacaoNavio.Alvo capturarAlvoPreservacaoNavio(String jogadorId, Carta carta) {
+		Gloria gloria = new Gloria(carta);
+		EfeitoPreservacaoNavio estrategia = RegistroEfeitos.PADRAO.gloria()
+				.obter(gloria.efeitoCodigo(), EfeitoPreservacaoNavio.class).orElse(null);
+		if (estrategia == null) {
+			return null;
+		}
+		PosicaoNavio posicao = posicaoAtualOuInicial(jogadorId);
+		if (posicao == null) {
+			return null;
+		}
+		return estrategia.alvo(new ContextoEfeitoPartida(this), jogadorId, gloria, posicao).orElse(null);
+	}
+
+	private PosicaoNavio posicaoAtualOuInicial(String jogadorId) {
+		PosicaoNavio posicao = frota.posicao(jogadorId);
+		if (posicao != null) {
+			return posicao;
+		}
+		return preparacao == null ? null : posicaoInicialDe(jogadorId);
+	}
+
+	private static Saque.Oportunidade semCartaDaOportunidade(Saque.Oportunidade op, String cartaId) {
+		if (op == null || cartaId == null || op.cartasGloria().stream()
+				.noneMatch(carta -> carta.id().equals(cartaId))) {
+			return op;
+		}
+		List<Carta> cartas = op.cartasGloria().stream()
+				.filter(carta -> !carta.id().equals(cartaId)).toList();
+		return new Saque.Oportunidade(op.vencedorId(), op.alvoId(), op.tipoAlvo(), op.porAbordagem(),
+				op.navioAfundado(), op.ouroDisponivel(), op.cargas(), cartas, op.rumor(), op.armas(),
+				op.especialistas(), op.navio(), op.danosNavio(), op.podeCapturarNavio(), op.impactosCarga());
+	}
+
+	private void limparPreservacaoSemSucessor(String jogadorId) {
+		efeitosPersistentes.removerNavioPreservado(jogadorId);
+	}
+
+	private boolean tentarOferecerNavioComUmaHistoria(String jogadorId) {
+		if (preparacao == null || encerrada || decisaoEmAberto != null
+				|| !sucessoesPendentes.containsKey(jogadorId)) {
+			return false;
+		}
+		EfeitosPersistentes.NavioPreservado navio = efeitosPersistentes
+				.navioPreservado(jogadorId).orElse(null);
+		if (navio == null || navio.confirmado()) {
+			return false;
+		}
+		if (adversarioPodeReivindicarNavio(jogadorId)) {
+			return false;
+		}
+		Carta carta = null;
+		for (Carta candidata : preparacao.cartasGloria(jogadorId)) {
+			if (candidata.id().equals(navio.cartaId())) {
+				carta = candidata;
+				break;
+			}
+		}
+		if (carta == null) {
+			cancelarNavioPreservado(jogadorId);
+			return false;
+		}
+		Gloria gloria = new Gloria(carta);
+		EfeitoPreservacaoNavio estrategia = RegistroEfeitos.PADRAO.gloria()
+				.obter(gloria.efeitoCodigo(), EfeitoPreservacaoNavio.class).orElse(null);
+		if (estrategia == null) {
+			cancelarNavioPreservado(jogadorId);
+			return false;
+		}
+		EfeitoPreservacaoNavio.Alvo alvo = new EfeitoPreservacaoNavio.Alvo(navio.tipo(), navio.danos(),
+				navio.posicao());
+		String descricao = estrategia.descricaoOferta(new ContextoEfeitoPartida(this), jogadorId, gloria,
+				alvo);
+		String idDecisao = DECISAO_GLORIA_NAVIO_HISTORIA + (proximoIdDecisao++);
+		abrirDecisaoTipada(idDecisao, jogadorId, descricao, estrategia.opcoes(), List.of(),
+				new ContinuacaoDecisao.ContinuacaoGloriaNavioHistoria(jogadorId, navio.cartaId(), gloria),
+				ValidadorDecisao.NENHUM, AposResolver.NENHUM);
+		return true;
+	}
+
+	private boolean adversarioPodeReivindicarNavio(String jogadorId) {
+		for (Saque.Oportunidade op : saquesPendentes.values()) {
+			if (op.tipoAlvo() == Saque.TipoAlvo.JOGADOR && jogadorId.equals(op.alvoId())
+					&& op.podeCapturarNavio() && op.navio() != null) {
+				return true;
+			}
+		}
+		return false;
+	}
+
+	private void liberarNavioPreservadoDeSaque(String jogadorId) {
+		List<Map.Entry<String, Saque.Oportunidade>> entradas = new ArrayList<>(saquesPendentes.entrySet());
+		for (Map.Entry<String, Saque.Oportunidade> entrada : entradas) {
+			Saque.Oportunidade op = entrada.getValue();
+			if (op.tipoAlvo() != Saque.TipoAlvo.JOGADOR || !jogadorId.equals(op.alvoId())
+					|| !op.podeCapturarNavio()) {
+				continue;
+			}
+			saquesPendentes.put(entrada.getKey(), new Saque.Oportunidade(op.vencedorId(), op.alvoId(),
+					op.tipoAlvo(), op.porAbordagem(), op.navioAfundado(), op.ouroDisponivel(), op.cargas(),
+					op.cartasGloria(), op.rumor(), op.armas(), op.especialistas(), null, Map.of(), false,
+					op.impactosCarga()));
+		}
+	}
+
+	private void cancelarNavioPreservado(String jogadorId) {
+		EfeitosPersistentes.NavioPreservado navio = efeitosPersistentes
+				.navioPreservado(jogadorId).orElse(null);
+		if (navio == null) {
+			return;
+		}
+		efeitosPersistentes.removerNavioPreservado(jogadorId);
+		descartarCartaPreservacao(jogadorId, navio.cartaId());
+		versao++;
+	}
+
+	private void descartarCartaPreservacao(String jogadorId, String cartaId) {
+		if (preparacao == null || cartaId == null || cartaId.isBlank()) {
+			return;
+		}
+		for (Carta carta : new ArrayList<>(preparacao.cartasGloria(jogadorId))) {
+			if (carta.id().equals(cartaId)) {
+				preparacao.removerCartaGloria(jogadorId, cartaId)
+						.ifPresent(descartada -> descartarCartaGloria(jogadorId, descartada));
+				return;
+			}
+		}
+	}
+
+	private static ObjetoJson danosJson(Map<LocalImpacto, Integer> danos) {
+		ObjetoJson.Builder builder = ObjetoJson.builder();
+		for (LocalImpacto local : LocalImpacto.values()) {
+			int valor = danos == null ? 0 : danos.getOrDefault(local, 0);
+			builder.put(local.name().toLowerCase(Locale.ROOT), BigDecimal.valueOf(valor));
+		}
+		return builder.build();
+	}
+
+	private void executarGloriaNavioHistoria(ContinuacaoDecisao.ContinuacaoGloriaNavioHistoria escolha,
+			String opcao) {
+		String jogadorId = escolha.jogadorId();
+		Gloria gloria = escolha.gloria();
+		String nome = nomeCartaGloria(gloria);
+		EfeitosPersistentes.NavioPreservado navio = efeitosPersistentes.navioPreservado(jogadorId)
+				.filter(estado -> estado.cartaId().equals(escolha.cartaId())).orElse(null);
+		String opcaoNormalizada = opcao == null ? "" : opcao.trim();
+		if (opcaoNormalizada.isEmpty()
+				|| EfeitoPreservacaoNavio.OPCAO_NAO_USAR.equals(opcaoNormalizada)) {
+			if (navio != null) {
+				efeitosPersistentes.removerNavioPreservado(jogadorId);
+			}
+			registrarMensagemPrivada(jogadorId, nome
+					+ ": oferta recusada; carta mantida e fluxo normal de sucessão/morte");
+			versao++;
+		} else if (EfeitoPreservacaoNavio.OPCAO_USAR.equals(opcaoNormalizada)) {
+			EfeitoPreservacaoNavio estrategia = RegistroEfeitos.PADRAO.gloria()
+					.obter(gloria.efeitoCodigo(), EfeitoPreservacaoNavio.class)
+					.orElseThrow(() -> new RegraJogoException(RegraJogoException.EFEITO_NAO_IMPLEMENTADO,
+							"Efeito de preservação de navio não disponível: " + gloria.efeitoCodigo()));
+			if (navio == null) {
+				throw new RegraJogoException(RegraJogoException.DECISAO_INVALIDA,
+						nome + ": navio preservado não está mais disponível");
+			}
+			EfeitoPreservacaoNavio.Alvo alvo = new EfeitoPreservacaoNavio.Alvo(navio.tipo(), navio.danos(),
+					navio.posicao());
+			String detalhe = estrategia.detalheUso(new ContextoEfeitoPartida(this), jogadorId, gloria, alvo);
+			efeitosPersistentes.confirmarNavioPreservado(jogadorId);
+			liberarNavioPreservadoDeSaque(jogadorId);
+			if (preparacao != null) {
+				preparacao.removerCartaGloria(jogadorId, escolha.cartaId())
+						.ifPresent(descartada -> descartarCartaGloria(jogadorId, descartada));
+			}
+			ObjetoJson extra = ObjetoJson.builder()
+					.put("carta", escolha.cartaId())
+					.put("efeito", gloria.efeitoCodigo())
+					.put("navio", navio.tipo().name())
+					.put("navioRotulo", navio.tipo().rotulo())
+					.put("zona", navio.posicao().zonaId())
+					.put("zonaNome", nomeZona(navio.posicao().zonaId()))
+					.put("danos", danosJson(navio.danos()))
+					.put("tripulacaoRecuperada", true)
+					.put("navioPreservado", navio.tipo().name())
+					.build();
+			estadoRumores.definirResolucaoGloria(jogadorId,
+					new ResolucaoGloria(escolha.cartaId(), nome, gloria.efeitoCodigo(), detalhe, false));
+			estadoRumores.registrarUsoGloria(new UsoGloria(jogadorId, gloria.carta(),
+					gloria.efeitoCodigo(), detalhe, extra));
+			registrarEventoPublico(jogadorId, ACAO_USAR_CARTA_GLORIA, detalhe);
+			registrarMensagemPrivada(jogadorId, detalhe);
+			versao++;
+		} else {
+			throw new RegraJogoException(RegraJogoException.DECISAO_INVALIDA,
+					"Opção inválida para " + nome + ": " + opcaoNormalizada);
+		}
+		if (!encerrada && turnoAtual == null && rodadaAtual != null
+				&& rodadaAtual.jogadorAtual().equals(jogadorId)
+				&& sucessoesPendentes.containsKey(jogadorId)) {
+			iniciarTurno(jogadorId);
+		}
 	}
 
 	/**
@@ -14877,7 +15153,8 @@ public final class Partida {
 		versao++;
 	}
 
-	private void descartarPossesDoCapitao(String jogadorId, boolean preservarParaSaque) {
+	private void descartarPossesDoCapitao(String jogadorId, boolean preservarParaSaque,
+			Carta cartaPreservada) {
 		List<TipoModificacao> modificacoes = modificacoesDe(jogadorId);
 		if (tabuleiro != null && !modificacoes.isEmpty()) {
 			redistribuirModificacoesJogador(jogadorId, modificacoes);
@@ -14891,13 +15168,22 @@ public final class Partida {
 		}
 		if (preparacao != null) {
 			List<Carta> cartas = preparacao.removerTodasCartasGloria(jogadorId);
-			if (!preservarParaSaque) {
+			Carta paraSaque = null;
+			if (preservarParaSaque) {
 				for (Carta carta : cartas) {
-					descartarCartaGloria(jogadorId, carta);
+					if (cartaPreservada != null && carta.id().equals(cartaPreservada.id())) {
+						continue;
+					}
+					paraSaque = carta;
+					break;
 				}
-			} else if (cartas.size() > 1) {
-				for (int i = 1; i < cartas.size(); i++) {
-					descartarCartaGloria(jogadorId, cartas.get(i));
+			}
+			for (Carta carta : cartas) {
+				if (cartaPreservada != null && carta.id().equals(cartaPreservada.id())) {
+					// Mantém a carta na mão para a decisão de uso logo após a derrota.
+					preparacao.adicionarCartaGloria(jogadorId, carta);
+				} else if (paraSaque == null || !carta.id().equals(paraSaque.id())) {
+					descartarCartaGloria(jogadorId, carta);
 				}
 			}
 		}
@@ -15000,36 +15286,81 @@ public final class Partida {
 		sucessoesPendentes.remove(jogadorId);
 		Capitao novo = pendente.capitao;
 		preparacao.definirCapitao(jogadorId, novo);
-		TipoNavio tipo = pendente.navioEscolhido;
-		if (tipo == null) {
-			tipo = preparacao.escolhaNavio(jogadorId);
-			if (tipo == null || !tipo.escolhaInicial()) {
-				tipo = TipoNavio.ESCUNA;
+		EfeitosPersistentes.NavioPreservado preservado = efeitosPersistentes
+				.navioPreservado(jogadorId).filter(EfeitosPersistentes.NavioPreservado::confirmado)
+				.orElse(null);
+		Navio navio;
+		if (preservado != null) {
+			navio = NaviosIniciais.criarDoTipo("NAVIO-" + jogadorId, preservado.tipo(),
+					preparacao.catalogo());
+		} else {
+			TipoNavio tipo = pendente.navioEscolhido;
+			if (tipo == null) {
+				tipo = preparacao.escolhaNavio(jogadorId);
+				if (tipo == null || !tipo.escolhaInicial()) {
+					tipo = TipoNavio.ESCUNA;
+				}
 			}
+			navio = NaviosIniciais.criar("NAVIO-" + jogadorId, tipo, preparacao.catalogo());
 		}
-		Navio navio = NaviosIniciais.criar("NAVIO-" + jogadorId, tipo, preparacao.catalogo());
 		preparacao.substituirNavio(jogadorId, navio);
 		int enterrado = ouroEnterrado.getOrDefault(jogadorId, 0);
 		Sucessao.OuroInicial regra = Sucessao.ouroInicial(enterrado);
 		ouroEnterrado.put(jogadorId, regra.ouroEnterradoRestante());
 		portoOuroEnterrado.put(jogadorId, novo.portoOrigem());
 		preparacao.definirOuroInicial(jogadorId, regra.ouroABordo());
+		for (Carta restante : preparacao.removerTodasCartasGloria(jogadorId)) {
+			descartarCartaGloria(jogadorId, restante);
+		}
 		List<Carta> cartasIniciais = preparacao.adicionarCartasGloriaIniciais(jogadorId);
 		Map<String, ValorJson> estado = new LinkedHashMap<>();
 		estado.put("ouro", new NumeroJson(BigDecimal.valueOf(regra.ouroABordo())));
 		estado.put("tripulacaoAtual", new NumeroJson(BigDecimal.valueOf(navio.tripulacao())));
-		estado.put("danos", EstadoEmbarcacao.danosZeradosJson());
+		estado.put("danos", preservado != null ? danosJson(preservado.danos())
+				: EstadoEmbarcacao.danosZeradosJson());
 		estado.put("carga", ListaJson.empty());
 		estado.put("armasEspeciais", ListaJson.empty());
 		estado.put("modificacoes", ListaJson.empty());
 		salvarEstado(jogadorId, estado);
-		frota.moverParaPorto(jogadorId, zonaDoPorto(novo.portoOrigem()),
-				novo.portoOrigem());
-		revelarModificacaoDoPorto(novo.portoOrigem());
+		if (preservado != null) {
+			PosicaoNavio posicao = preservado.posicao();
+			if (posicao.emPorto()) {
+				frota.moverParaPorto(jogadorId, posicao.zonaId(), posicao.portoId());
+				revelarModificacaoDoPorto(posicao.portoId());
+			} else {
+				frota.moverPara(jogadorId, PosicaoNavio.noMar(posicao.zonaId()));
+			}
+		} else {
+			frota.moverParaPorto(jogadorId, zonaDoPorto(novo.portoOrigem()),
+					novo.portoOrigem());
+			revelarModificacaoDoPorto(novo.portoOrigem());
+		}
 		aplicarEfeitosIniciaisDeHabilidade();
 		capitaesMortos.remove(jogadorId);
-		String detalhe = "Sucessão: " + novo.id() + " assume em " + novo.portoOrigem()
-				+ " (" + pendente.motivo.name() + ")";
+		String detalhe;
+		if (preservado != null) {
+			String zonaNome = nomeZona(preservado.posicao().zonaId());
+			detalhe = "Sucessão: " + novo.id() + " assume com " + preservado.tipo().rotulo()
+					+ " preservada por Navio com uma história"
+					+ (zonaNome.isBlank() ? "" : " na zona " + zonaNome)
+					+ " (dano mantido; tripulação recuperada)";
+			ObjetoJson resumoNavio = ObjetoJson.builder()
+					.put("navio", preservado.tipo().name())
+					.put("navioRotulo", preservado.tipo().rotulo())
+					.put("zona", preservado.posicao().zonaId())
+					.put("zonaNome", zonaNome)
+					.put("danos", danosJson(preservado.danos()))
+					.put("danoTotal", BigDecimal.valueOf(preservado.danos().values().stream()
+							.mapToInt(Integer::intValue).sum()))
+					.put("tripulacaoRecuperada", true)
+					.put("escolhaPendente", false)
+					.build();
+			navioComUmaHistoriaResumoPorJogador.put(jogadorId, resumoNavio);
+			efeitosPersistentes.removerNavioPreservado(jogadorId);
+		} else {
+			detalhe = "Sucessão: " + novo.id() + " assume em " + novo.portoOrigem()
+					+ " (" + pendente.motivo.name() + ")";
+		}
 		registrarEventoPublico(jogadorId, "SUCESSAO", detalhe);
 		registrarMensagemPrivada(jogadorId, detalhe + "; ouro a bordo: " + regra.ouroABordo()
 				+ ", ouro enterrado restante: " + regra.ouroEnterradoRestante()
@@ -15132,7 +15463,7 @@ public final class Partida {
 			throw registrarRejeicao(jogadorId, sequencia, RegraJogoException.APOSENTADORIA_INVALIDA,
 					mensagem);
 		}
-		descartarPossesDoCapitao(jogadorId, false);
+		descartarPossesDoCapitao(jogadorId, false, null);
 		if (preparacao != null && preparacao.modo() == ModoCapitaes.LOTE_ESCOLHA) {
 			ObjetoJson.Builder extraLote = ObjetoJson.builder().put("aposentado", true);
 			if (!preparacao.temCapitaoNoLote(jogadorId)) {
@@ -15608,6 +15939,13 @@ public final class Partida {
 						+ resultado.cartasRecebidas().size() + " carta(s)"
 						+ (resultado.navioCapturado() ? ", navio capturado" : ""));
 		registrarMensagemPrivada(vencedorId, "Saque aplicado: " + resultado.paraJson());
+		if (op.tipoAlvo() == Saque.TipoAlvo.JOGADOR) {
+			if (escolha.capturarNavio()) {
+				cancelarNavioPreservado(op.alvoId());
+			} else {
+				tentarOferecerNavioComUmaHistoria(op.alvoId());
+			}
+		}
 		versao++;
 		return resultado;
 	}
@@ -17859,7 +18197,7 @@ public final class Partida {
 		}
 
 		public void derrotarCapitao(String jogadorId) {
-			partida.processarMorteJogador(jogadorId, null, false, false);
+			partida.processarMorteJogador(jogadorId, null, false, false, false);
 		}
 
 		public boolean possuiGuerraAtiva() {
@@ -18574,6 +18912,17 @@ public final class Partida {
 			}
 		}
 
+		/** Navio preservado por {@code NAVIO_COM_UMA_HISTORIA} do jogador, se houver. */
+		public Optional<NavioPreservadoVisao> navioPreservado(String jogadorId) {
+			synchronized (partida) {
+				return partida.efeitosPersistentes.navioPreservado(jogadorId)
+						.map(navio -> new NavioPreservadoVisao(navio.jogadorId(), navio.cartaId(),
+								partida.nomeCartaGloriaPorId(jogadorId, navio.cartaId()), navio.tipo(),
+								navio.danos(), navio.posicao().zonaId(),
+								partida.nomeZona(navio.posicao().zonaId()), !navio.confirmado()));
+			}
+		}
+
 		public ModoCapitaes modoCapitaes() {
 			synchronized (partida) {
 				return partida.preparacao == null ? null : partida.preparacao.modo();
@@ -18705,6 +19054,22 @@ public final class Partida {
 		}
 
 		public record RetornoPortoOrigemVisao(String jogadorId, String portoOrigem) {
+		}
+
+		public record NavioPreservadoVisao(String jogadorId, String cartaId, String cartaNome, TipoNavio tipo,
+				Map<LocalImpacto, Integer> danos, String zonaId, String zonaNome, boolean escolhaPendente) {
+
+			public NavioPreservadoVisao {
+				cartaId = cartaId == null ? "" : cartaId.trim();
+				cartaNome = cartaNome == null ? "" : cartaNome.trim();
+				EnumMap<LocalImpacto, Integer> copia = new EnumMap<>(LocalImpacto.class);
+				if (danos != null) {
+					copia.putAll(danos);
+				}
+				danos = Collections.unmodifiableMap(copia);
+				zonaId = zonaId == null ? "" : zonaId.trim();
+				zonaNome = zonaNome == null ? "" : zonaNome.trim();
+			}
 		}
 
 		public record PontuacaoVisao(int ouroEnterrado, int pontosSecretos, int pontuacaoTotal) {

@@ -894,4 +894,34 @@ class AjudaContextualTest {
 		assertTrue(conteudo.regra().contains("cartas de glória, rumores, missão e recompensas"),
 				conteudo.regra());
 	}
+
+	@Test
+	void ajudaExplicaNavioComUmaHistoriaNaDecisaoETelasDeResultado() {
+		AjudaContextual.Conteudo combate = AjudaContextual.para(contexto(AjudaContextual.Tela.COMBATE,
+				AjudaContextual.EstadoPreparacao.nenhuma(), AjudaContextual.EstadoPorto.mar("Z01")));
+		assertTrue(combate.regra().contains("Navio com uma história"), combate.regra());
+		assertTrue(combate.regra().contains("tripulação recuperada"), combate.regra());
+
+		AjudaContextual.Conteudo resumo = AjudaContextual.para(contexto(
+				AjudaContextual.Tela.RESUMO_TURNO, AjudaContextual.EstadoPreparacao.nenhuma(),
+				AjudaContextual.EstadoPorto.mar("Z01")));
+		assertTrue(resumo.regra().contains("Navio com uma história"), resumo.regra());
+		assertTrue(resumo.regra().contains("zona do combate"), resumo.regra());
+
+		AjudaContextual.Contexto saque = new AjudaContextual.Contexto(false, false, false,
+				AjudaContextual.Tela.TABULEIRO, null, false, "", "", true, "", true, true, 3,
+				AjudaContextual.EstadoPorto.mar("Z01"), "J1");
+		assertTrue(AjudaContextual.para(saque).regra().contains("Navio com uma história"));
+
+		AjudaContextual.Contexto decisao = new AjudaContextual.Contexto(false, false, false,
+				AjudaContextual.Tela.TABULEIRO, null, true,
+				com.dsg.nexusmod.mermar.dominio.Partida.DECISAO_GLORIA_NAVIO_HISTORIA + "1",
+				"Navio com uma história: você perdeu o combate de tripulação",
+				false, "", true, true, 3, AjudaContextual.EstadoPorto.mar("Z01"), "J1");
+		AjudaContextual.Conteudo conteudo = AjudaContextual.para(decisao);
+		assertTrue(conteudo.regra().contains("Navio com uma história"), conteudo.regra());
+		assertTrue(conteudo.regra().contains("mesma zona do combate"), conteudo.regra());
+		assertTrue(conteudo.regra().contains("descarta a carta"), conteudo.regra());
+		assertTrue(conteudo.regra().contains("Recusar"), conteudo.regra());
+	}
 }

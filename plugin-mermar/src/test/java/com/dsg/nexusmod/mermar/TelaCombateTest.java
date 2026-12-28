@@ -236,6 +236,31 @@ class TelaCombateTest {
 				.put("visaoPrivada", payload.get("visaoPrivada")).build();
 	}
 
+	private static JsonObject comNavioPreservado(JsonObject payload, String navio, String navioRotulo,
+			String zona, String zonaNome, int danoTotal, boolean escolhaPendente) {
+		JsonObject privada = payload.getObject("visaoPrivada").orElseThrow();
+		JsonObject.Builder novaPrivada = JsonObject.builder();
+		for (String chave : privada.keys()) {
+			novaPrivada.put(chave, privada.get(chave));
+		}
+		novaPrivada.put("navioPreservado", JsonObject.builder()
+				.put("jogador", "J2")
+				.put("carta", "CARTA-GLORIA-37")
+				.put("cartaNome", "Navio com uma história")
+				.put("navio", navio)
+				.put("navioRotulo", navioRotulo)
+				.put("zona", zona)
+				.put("zonaNome", zonaNome)
+				.put("danos", JsonObject.builder().put("casco", BigDecimal.ONE)
+						.put("mastros", BigDecimal.valueOf(danoTotal - 1)).build())
+				.put("danoTotal", BigDecimal.valueOf(danoTotal))
+				.put("escolhaPendente", escolhaPendente)
+				.put("tripulacaoRecuperada", true)
+				.build());
+		return JsonObject.builder().put("visaoPublica", payload.get("visaoPublica"))
+				.put("visaoPrivada", novaPrivada.build()).build();
+	}
+
 	private static JsonObject comImpactos(JsonObject payload, JsonObject... impactos) {
 		JsonObject publica = payload.getObject("visaoPublica").orElseThrow();
 		JsonObject combate = publica.getObject("combate").orElseThrow();
@@ -1297,6 +1322,27 @@ class TelaCombateTest {
 		assertTrue(texto.contains("Sobrevivente"), texto);
 		assertTrue(texto.contains("Havana"), texto);
 		assertTrue(texto.contains("escuna ou caravela"), texto);
+		pintar(tela, 1180, 760);
+	}
+
+	@Test
+	void combateEncerradoExibeNavioPreservadoNoPosBatalha() {
+		TelaCombate tela = tela(new ArrayList<>(), new ArrayList<>());
+		JsonObject base = payload("DEFENSOR", false, true, null, List.of(), List.of(), "J2", "", null);
+		JsonObject com = comNavioPreservado(comEventos(base,
+				evento("COMBATE_INICIO", "Combate naval entre J1 (agressor) e J2 (defensor)"),
+				evento("COMBATE_FIM", "Combate de tripulação vencido por J1")),
+				"CARAVELA", "Caravela", "Z01", "Nassau", 2, false);
+
+		tela.iniciar(ModelosTeste.visao(com));
+
+		assertEquals(1, tela.posBatalhaRegistro().size());
+		String texto = tela.posBatalhaRegistro().get(0);
+		assertTrue(texto.contains("Navio com uma história"), texto);
+		assertTrue(texto.contains("Caravela"), texto);
+		assertTrue(texto.contains("Nassau"), texto);
+		assertTrue(texto.contains("danos: 2"), texto);
+		assertTrue(texto.contains("novo capitão inicia com ele"), texto);
 		pintar(tela, 1180, 760);
 	}
 

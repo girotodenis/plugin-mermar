@@ -336,6 +336,12 @@ final class AjudaContextual {
 					• Escolha a embarcação de retorno: Escuna ou Caravela. O jogador volta atracado no porto de origem e perde ouro, cargas, modificações, armas especiais e especialistas do navio perdido.
 					• O jogador mantém cartas de glória, rumores, missão e recompensas, sem receber novas cartas de glória por essa morte.""";
 		}
+		if (id.startsWith(com.dsg.nexusmod.mermar.dominio.Partida.DECISAO_GLORIA_NAVIO_HISTORIA)) {
+			return """
+					• Navio com uma história: após perder um combate de tripulação sem que o adversário reivindique o navio, o dono da carta decide se o novo capitão inicia com essa embarcação.
+					• Confirmar preserva o mesmo tipo e dano (fora da tripulação), recupera a tripulação, inicia o novo capitão na mesma zona do combate e descarta a carta.
+					• Recusar mantém o fluxo normal de sucessão/morte; se o adversário reivindicar/capturar o navio, a carta não é oferecida. O uso direto fora dessa janela é recusado.""";
+		}
 		if (id.startsWith("COMBATE_INICIO_")) {
 			return """
 					• Início do combate naval: cartas como Neblina oferecem escolher a ação de combate que você quer proteger na primeira rodada.
@@ -518,7 +524,8 @@ final class AjudaContextual {
 				"""
 				• O saque aparece após vencer um combate/abordagem. Você pode pegar todo o espólio, capturar o navio quando permitido, ignorar tudo ou escolher item a item.
 				• No modo de seleção, o ouro não pode passar do disponível e a captura só vale se estiver habilitada.
-				• O espólio fica visível somente para o vencedor até a decisão ser concluída.""");
+				• O espólio fica visível somente para o vencedor até a decisão ser concluída.
+				• Se o derrotado tiver Navio com uma história, capturar/reivindicar o navio descarta a carta; sem reivindicar o navio, o dono da carta decide se o novo capitão inicia com ele.""");
 	}
 
 	private static Conteudo aguardandoDecisao(Contexto c) {
@@ -732,6 +739,7 @@ final class AjudaContextual {
 				• Mestre das armas: no combate de tripulação, não pode ser forçado a repetir Liderança (imunidade a Rerrolar combate de tripulação) e pode repetir 1 dado próprio em cada rodada (1 uso por rodada, restaurado na rodada seguinte).
 				• O resultado dos testes é aplicado aos locais de impacto (casco, mastros, canhões, carga e tripulação).
 				• Sobrevivente: ao sofrer a derrota, o capitão é conservado; perde ouro, cargas, modificações, armas especiais e especialistas do navio perdido, mantém cartas de glória, rumores, missão e recompensas e retorna no próximo turno no porto de origem com escuna ou caravela.
+				• Navio com uma história: ao perder um combate de tripulação sem que o adversário reivindique o navio, a carta é oferecida em decisão; confirmar preserva a mesma embarcação (mesmo tipo e dano, tripulação recuperada) para o novo capitão na mesma zona do combate e descarta a carta.
 				• Ao encerrar, a tela mostra vitória, derrota, fuga, abordagem ou empate e o seu resultado.""");
 	}
 
@@ -770,6 +778,7 @@ final class AjudaContextual {
 				"""
 				• O resumo mostra eventos da mesa, ações públicas dos outros jogadores e o status do seu navio.
 				• Sobrevivente: após uma derrota com a carta ativa, o resumo destaca o retorno do capitão ao porto de origem com a embarcação escolhida (escuna ou caravela).
+				• Navio com uma história: quando o novo capitão inicia com o navio preservado, o resumo mostra o tipo, os danos mantidos e a zona do combate.
 				• Confirmar o resumo não custa ação e não substitui a resolução de uma decisão pendente.""");
 	}
 

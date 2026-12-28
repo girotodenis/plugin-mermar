@@ -745,8 +745,52 @@ final class TelaCombate extends JPanel implements Notificavel {
 				posBatalhaLidos.add(linha);
 			}
 		}
+		ObjetoApresentacao navioPreservado = privada.getObject("navioPreservado").orElse(null);
+		if (navioPreservado != null && !navioPreservado.isEmpty()
+				&& posBatalhaLidos.stream().noneMatch(linha -> linha.contains("Navio com uma história"))) {
+			String linha = linhaNavioPreservado(navioPreservado);
+			if (!linha.isBlank()) {
+				posBatalhaLidos.add(linha);
+			}
+		}
 		eventos = List.copyOf(lidos);
 		posBatalha = List.copyOf(posBatalhaLidos);
+	}
+
+	private String linhaNavioPreservado(ObjetoApresentacao navio) {
+		String tipo = navio.getString("navioRotulo").orElse("");
+		if (tipo.isBlank()) {
+			tipo = navio.getString("navio").orElse("");
+		}
+		String zona = navio.getString("zonaNome").orElse("");
+		if (zona.isBlank()) {
+			String zonaId = navio.getString("zona").orElse("");
+			zona = zonaId.isBlank() ? "" : RotulosMapa.nomeZona(catalogo, zonaId, zonaId);
+		}
+		int danoTotal = navio.getNumber("danoTotal").map(BigDecimal::intValue)
+				.orElseGet(() -> somarDanos(navio.getObject("danos").orElse(ObjetoApresentacao.empty())));
+		boolean escolha = navio.getBoolean("escolhaPendente").orElse(false);
+		StringBuilder linha = new StringBuilder("Navio com uma história: ");
+		linha.append(tipo.isBlank() ? "navio" : tipo).append(" preservada");
+		linha.append(danoTotal <= 0 ? " (sem danos)" : " (danos: " + danoTotal + ")");
+		if (!zona.isBlank()) {
+			linha.append(" em ").append(zona);
+		}
+		linha.append(escolha
+				? " — responda à decisão para o novo capitão iniciar com ele"
+				: " — o novo capitão inicia com ele e a tripulação recuperada");
+		return linha.toString();
+	}
+
+	private static int somarDanos(ObjetoApresentacao danos) {
+		if (danos == null) {
+			return 0;
+		}
+		int total = 0;
+		for (String chave : danos.keys()) {
+			total += danos.getNumber(chave).map(BigDecimal::intValue).orElse(0);
+		}
+		return total;
 	}
 
 	private String linhaRetornoSobrevivente(ObjetoApresentacao retorno) {

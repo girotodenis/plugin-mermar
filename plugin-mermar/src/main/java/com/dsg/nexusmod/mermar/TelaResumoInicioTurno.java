@@ -104,6 +104,10 @@ final class TelaResumoInicioTurno extends JPanel {
 	private String retornoPorto = "";
 	private String retornoNavio = "";
 	private boolean retornoEscolhaPendente;
+	private String navioPreservadoTipo = "";
+	private String navioPreservadoZona = "";
+	private int navioPreservadoDano;
+	private boolean navioPreservadoEscolhaPendente;
 	private boolean confirmado;
 	private boolean iniciado;
 	private transient Assinatura assinatura;
@@ -194,6 +198,7 @@ final class TelaResumoInicioTurno extends JPanel {
 			lerOutrosJogadores(resumo.getArray("outrosJogadores").orElse(ListaApresentacao.empty()));
 		}
 		lerRetornoSobrevivente(resumo);
+		lerNavioPreservado(resumo);
 		atualizarCabecalho();
 		atualizarStatus();
 		revalidar();
@@ -229,6 +234,39 @@ final class TelaResumoInicioTurno extends JPanel {
 		}
 		retornoNavio = navioRotulo;
 		retornoEscolhaPendente = retorno.getBoolean("escolhaPendente").orElse(false);
+	}
+
+	private void lerNavioPreservado(ObjetoApresentacao resumo) {
+		navioPreservadoTipo = "";
+		navioPreservadoZona = "";
+		navioPreservadoDano = 0;
+		navioPreservadoEscolhaPendente = false;
+		ObjetoApresentacao navio = resumo.getObject("navioPreservado")
+				.or(() -> privada.getObject("navioPreservado")).orElse(null);
+		if (navio == null || navio.isEmpty()) {
+			return;
+		}
+		String rotulo = navio.getString("navioRotulo").orElse("");
+		if (rotulo.isBlank()) {
+			String codigo = navio.getString("navio").orElse("");
+			if (!codigo.isBlank()) {
+				try {
+					rotulo = TipoNavio.valueOf(codigo.trim().toUpperCase(Locale.ROOT)).rotulo();
+				} catch (IllegalArgumentException e) {
+					rotulo = codigo;
+				}
+			}
+		}
+		navioPreservadoTipo = rotulo;
+		String zona = navio.getString("zonaNome").orElse("");
+		if (zona.isBlank()) {
+			String zonaId = navio.getString("zona").orElse("");
+			zona = zonaId.isBlank() ? "" : rotuloZona(zonaId);
+		}
+		navioPreservadoZona = zona;
+		navioPreservadoDano = navio.getNumber("danoTotal").map(BigDecimal::intValue)
+				.orElseGet(() -> somarDanos(navio.getObject("danos").orElse(ObjetoApresentacao.empty())));
+		navioPreservadoEscolhaPendente = navio.getBoolean("escolhaPendente").orElse(false);
 	}
 
 	private void lerMesa(ListaApresentacao mesa) {
@@ -509,6 +547,10 @@ final class TelaResumoInicioTurno extends JPanel {
 		if (!retorno.isBlank()) {
 			linhas.add(retorno);
 		}
+		String navioPreservado = linhaNavioPreservado();
+		if (!navioPreservado.isBlank()) {
+			linhas.add(navioPreservado);
+		}
 
 		ObjetoApresentacao missao = recursos.getObject("missao").orElse(null);
 		if (missao != null && !missao.isEmpty()) {
@@ -562,6 +604,23 @@ final class TelaResumoInicioTurno extends JPanel {
 		if (!retornoNavio.isBlank()) {
 			linha.append(" com ").append(retornoNavio);
 		}
+		return linha.toString();
+	}
+
+	private String linhaNavioPreservado() {
+		if (!navioPreservadoEscolhaPendente && navioPreservadoTipo.isBlank()
+				&& navioPreservadoZona.isBlank()) {
+			return "";
+		}
+		StringBuilder linha = new StringBuilder("Navio com uma história: ");
+		linha.append(navioPreservadoTipo.isBlank() ? "navio" : navioPreservadoTipo).append(" preservada");
+		linha.append(navioPreservadoDano <= 0 ? " (sem danos)" : " (danos: " + navioPreservadoDano + ")");
+		if (!navioPreservadoZona.isBlank()) {
+			linha.append(" em ").append(navioPreservadoZona);
+		}
+		linha.append(navioPreservadoEscolhaPendente
+				? " — responda à decisão para o novo capitão iniciar com ele"
+				: " — o novo capitão inicia com ele e a tripulação recuperada");
 		return linha.toString();
 	}
 

@@ -85,7 +85,8 @@ public sealed interface ContinuacaoDecisao
 		ContinuacaoDecisao.ContinuacaoGloriaReacaoMissaoSequencia,
 		ContinuacaoDecisao.ContinuacaoGloriaReacaoVendaDonaldo,
 		ContinuacaoDecisao.ContinuacaoGloriaReacaoMovimento,
-		ContinuacaoDecisao.ContinuacaoRetornoSobrevivente {
+		ContinuacaoDecisao.ContinuacaoRetornoSobrevivente,
+		ContinuacaoDecisao.ContinuacaoGloriaNavioHistoria {
 
 	/**
 	 * Continua a decisão de retorno de {@code SOBREVIVENTE} no início do turno
@@ -97,6 +98,22 @@ public sealed interface ContinuacaoDecisao
 		public ContinuacaoRetornoSobrevivente {
 			Objects.requireNonNull(jogadorId, "jogador é obrigatório");
 			portoOrigem = portoOrigem == null ? "" : portoOrigem.trim();
+		}
+	}
+
+	/**
+	 * Continua a oferta de {@code NAVIO_COM_UMA_HISTORIA} logo após a derrota em
+	 * combate de tripulação sem reivindicação do navio: confirmar preserva a
+	 * embarcação para o novo capitão na mesma zona do combate, com a tripulação
+	 * recuperada, e descarta a carta; recusar mantém o fluxo normal.
+	 */
+	record ContinuacaoGloriaNavioHistoria(String jogadorId, String cartaId, Gloria gloria)
+			implements ContinuacaoDecisao {
+
+		public ContinuacaoGloriaNavioHistoria {
+			Objects.requireNonNull(jogadorId, "jogador é obrigatório");
+			Objects.requireNonNull(cartaId, "carta é obrigatória");
+			Objects.requireNonNull(gloria, "glória é obrigatória");
 		}
 	}
 

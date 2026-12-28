@@ -321,19 +321,21 @@ public class MermarTelaController implements ControllerContent<JPanel> {
 		boolean diarioGloria = id.startsWith(Partida.DECISAO_GLORIA_DIARIO);
 		boolean vitimaGloria = id.startsWith(Partida.DECISAO_GLORIA_VITIMA);
 		boolean reacaoTesteGloria = id.startsWith(Partida.DECISAO_GLORIA_REACAO_TESTE);
+		boolean navioHistoriaGloria = id.startsWith(Partida.DECISAO_GLORIA_NAVIO_HISTORIA);
 		boolean posBatalhaGloria = reparoGloria || interrogarGloria || diarioGloria || vitimaGloria;
 		if (posBatalhaGloria || reacaoTesteGloria) {
 			if (telaCombate != null || telaAtaque != null) {
 				return;
 			}
-		} else if (telaResolucaoGloria != null || telaCombate != null || telaAtaque != null
-				|| telaSelecaoCapitaes != null || telaSelecaoEvento != null || telaDraft != null
-				|| telaFeedbackEvento != null || telaResumoInicioTurno != null || telaComercio != null
-				|| telaRelatorio != null || telaRecrutamento != null || telaResolucaoRumor != null
-				|| telaResolucaoMissao != null) {
+		} else if (!navioHistoriaGloria
+				&& (telaResolucaoGloria != null || telaCombate != null || telaAtaque != null
+						|| telaSelecaoCapitaes != null || telaSelecaoEvento != null || telaDraft != null
+						|| telaFeedbackEvento != null || telaResumoInicioTurno != null
+						|| telaComercio != null || telaRelatorio != null || telaRecrutamento != null
+						|| telaResolucaoRumor != null || telaResolucaoMissao != null)) {
 			return;
 		}
-		boolean reativa = posBatalhaGloria || reacaoTesteGloria
+		boolean reativa = posBatalhaGloria || reacaoTesteGloria || navioHistoriaGloria
 				|| id.startsWith(Partida.DECISAO_GLORIA_FUGA_ENCONTRO)
 				|| id.startsWith(Partida.DECISAO_GLORIA_SUBORNO)
 				|| id.startsWith(Partida.DECISAO_GLORIA_ELE_FOI_POR_ALI)

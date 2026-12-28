@@ -2448,6 +2448,10 @@ final class CartasJogadorPanel extends JPanel {
 			String selo = situacaoCartaGloria(objeto).replaceFirst("^\\s*—\\s*", "");
 			String descricao = descreverCarta(valor);
 			String regra = regraSobrevivente(objeto);
+			String regraNavio = regraNavioComUmaHistoria(objeto);
+			if (!regraNavio.isBlank()) {
+				regra = regra.isBlank() ? regraNavio : regra + "\n" + regraNavio;
+			}
 			if (!regra.isBlank()) {
 				descricao = descricao.isBlank() ? regra : descricao + "\n" + regra;
 			}
@@ -2470,6 +2474,18 @@ final class CartasJogadorPanel extends JPanel {
 		return "Ao usar: capitão conservado; perde ouro, cargas, modificações/armas especiais e especialistas; "
 				+ "mantém cartas de glória, rumores, missão e recompensas. Retorno no início do próximo turno "
 				+ "no porto de origem, escolhendo escuna ou caravela.";
+	}
+
+	private static String regraNavioComUmaHistoria(ObjetoApresentacao objeto) {
+		String efeito = objeto.getObject("detalhes")
+				.flatMap(detalhes -> detalhes.getString("efeitoCodigo"))
+				.orElse(objeto.getString("efeitoCodigo").orElse(""));
+		if (!EfeitoCarta.NAVIO_COM_UMA_HISTORIA.equals(efeito)) {
+			return "";
+		}
+		return "Ao perder combate de tripulação sem que o adversário reivindique o navio, a carta é oferecida em "
+				+ "decisão: confirmar inicia o novo capitão com a mesma embarcação (mesmo tipo e dano, tripulação "
+				+ "recuperada) na mesma zona do combate e descarta a carta; recusar mantém o fluxo normal.";
 	}
 
 	private static String rotuloModificacao(ValorApresentacao valor) {
