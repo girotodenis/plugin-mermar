@@ -14,6 +14,7 @@ import java.util.List;
 import org.junit.jupiter.api.Test;
 
 import com.dsg.nexusmod.mermar.dominio.efeito.EfeitoReacaoTeste;
+import com.dsg.nexusmod.mermar.dominio.efeito.missao.Cacado;
 import com.dsg.nexusmod.mermar.dominio.efeito.gloria.AcabarComORum;
 import com.dsg.nexusmod.mermar.dominio.json.ListaJson;
 import com.dsg.nexusmod.mermar.dominio.json.ObjetoJson;
@@ -269,6 +270,107 @@ class MissaoEfeitosTest {
 		assertEquals(ouroAntes + 15, partida.ouro("J1"));
 		assertEquals(1, partida.gloriaPublica("J1"));
 		assertEquals(Missao.Status.CONCLUIDA, status(partida, "CARTA-MISSAO-01"));
+	}
+
+	@Test
+	void cacadoColocaNpcDedicadoNoInicioDoProximoTurnoENaoAntes() {
+		Partida partida = partidaOficial("CARTA-MISSAO-01");
+		String zonaTortuga = partida.preparacao().zonaDoPorto("P04");
+		posicionarNoPorto(partida, "J1", "P04");
+		Partida.ResultadoComando reivindicou = enviar(partida, "J1", missao(null, "CARTA-MISSAO-01"));
+		assertTrue(reivindicou.aplicado());
+		assertTrue(partida.npcPorId(Cacado.NPC_ID).isEmpty(),
+				"o NPC dedicado só surge no início do próximo turno do dono");
+		String textoReivindicacao = reivindicou.resultado().getString("efeitoAtivoTexto").orElse("");
+		assertTrue(textoReivindicacao.contains("Caçado ativo"), textoReivindicacao);
+		assertTrue(textoReivindicacao.contains("próximo turno"), textoReivindicacao);
+		assertFalse(textoReivindicacao.contains(Cacado.NPC_ID),
+				"mensagem não deve expor o código do NPC: " + textoReivindicacao);
+
+		avancarParaProximoTurnoDeJ1(partida);
+
+		Npc npc = partida.npcPorId(Cacado.NPC_ID).orElseThrow();
+		assertEquals("Caçador Pirata", npc.capitao());
+		assertEquals(CategoriaNpc.PIRATA, npc.categoria());
+		assertEquals(Nacao.DESCONHECIDA, npc.nacao());
+		assertEquals(TipoNavio.ESCUNA, npc.embarcacao());
+		assertEquals(new Pericias(2, 2, 2, 2), npc.pericias());
+		assertEquals(zonaTortuga, npc.zonaId());
+		ObjetoJson missaoJson = partida.visaoPrivadaPara("J1").paraJson().getObject("recursos")
+				.orElseThrow().getObject("missao").orElseThrow();
+		assertTrue(missaoJson.getBoolean("efeitoAtivo").orElse(false));
+		String textoAtivo = missaoJson.getString("efeitoAtivoTexto").orElse("");
+		assertTrue(textoAtivo.contains("Caçado ativo"), textoAtivo);
+		assertTrue(textoAtivo.contains("navio pirata em"), textoAtivo);
+		assertTrue(missaoJson.getBoolean("npcMissaoPresente").orElse(false));
+	}
+
+	@Test
+	void cacadoNaoCriaNpcQuandoJaExistePirataNaZonaDoJogador() {
+		Partida partida = partidaOficial("CARTA-MISSAO-01");
+		String zonaTortuga = partida.preparacao().zonaDoPorto("P04");
+		partida.inserirNpc(new Npc("NPC-PIRATA-EXISTENTE", "Pirata Existente", CategoriaNpc.PIRATA,
+				Nacao.DESCONHECIDA, TipoNavio.ESCUNA, new Pericias(2, 2, 2, 2), zonaTortuga, false));
+		reivindicarNoPorto(partida, "P04", "CARTA-MISSAO-01");
+
+		avancarParaProximoTurnoDeJ1(partida);
+
+		assertTrue(partida.npcPorId(Cacado.NPC_ID).isEmpty());
+		assertTrue(partida.npcPorId("NPC-PIRATA-EXISTENTE").isPresent());
+		ObjetoJson missaoJson = partida.visaoPrivadaPara("J1").paraJson().getObject("recursos")
+				.orElseThrow().getObject("missao").orElseThrow();
+		String texto = missaoJson.getString("efeitoAtivoTexto").orElse("");
+		assertTrue(texto.contains("já presente"), texto);
+		assertFalse(missaoJson.getBoolean("npcMissaoPresente").orElse(true));
+	}
+
+	@Test
+	void cacadoPrioridadeCacaPirataValeParaQualquerNpcPirata() {
+		Partida partida = partidaOficial("CARTA-MISSAO-01");
+		partida.definirRecompensa("J1", Nacao.INGLATERRA, 1);
+		reivindicarNoPorto(partida, "P04", "CARTA-MISSAO-01");
+		posicionarNoMar(partida, "J1", "Z01");
+		posicionarNoMar(partida, "J2", "Z01");
+		partida.inserirNpc(new Npc("NPC-PI", "Capitão Pirata", CategoriaNpc.PIRATA, Nacao.DESCONHECIDA,
+				TipoNavio.ESCUNA, new Pericias(2, 2, 2, 2), "Z01", false));
+		partida.definirEstadoPrivado("J2", ObjetoJson.builder()
+				.put("ouro", BigDecimal.valueOf(100))
+				.put("carga", ListaJson.empty())
+				.build());
+
+		assertEquals(List.of("J1", "J2"), partida.alvosEmPrioridade("NPC-PI"),
+				"o dono da missão vai ao topo da prioridade de caça de qualquer NPC pirata");
+	}
+
+	@Test
+	void cacadoConcluirRemoveNpcDedicadoELimpaEstado() {
+		Partida partida = partidaOficial("CARTA-MISSAO-01");
+		reivindicarNoPorto(partida, "P04", "CARTA-MISSAO-01");
+		avancarParaProximoTurnoDeJ1(partida);
+		assertTrue(partida.npcPorId(Cacado.NPC_ID).isPresent());
+		posicionarNoPorto(partida, "J1", "P16");
+
+		Partida.ResultadoComando concluiu = enviar(partida, "J1", missao("CONCLUIR", "CARTA-MISSAO-01"));
+
+		assertTrue(concluiu.aplicado());
+		assertTrue(partida.npcPorId(Cacado.NPC_ID).isEmpty());
+		assertEquals("Caçado encerrado: prioridade de caça pirata removida",
+				concluiu.resultado().getString("efeitoEncerradoTexto").orElse(""));
+		assertEquals(Missao.Status.CONCLUIDA, status(partida, "CARTA-MISSAO-01"));
+	}
+
+	@Test
+	void cacadoFalharRemoveNpcDedicadoELimpaEstado() {
+		Partida partida = partidaOficial("CARTA-MISSAO-01");
+		reivindicarNoPorto(partida, "P04", "CARTA-MISSAO-01");
+		avancarParaProximoTurnoDeJ1(partida);
+		assertTrue(partida.npcPorId(Cacado.NPC_ID).isPresent());
+		Missao missao = partida.missaoDoJogador("J1").orElseThrow();
+
+		partida.acessoEfeitos().falharMissao(missao, "J1", "teste de falha forçado");
+
+		assertTrue(partida.npcPorId(Cacado.NPC_ID).isEmpty());
+		assertEquals(Missao.Status.DESCARTADA, status(partida, "CARTA-MISSAO-01"));
 	}
 
 	@Test

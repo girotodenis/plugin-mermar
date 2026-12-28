@@ -138,6 +138,7 @@ final class TelaResolucaoMissao extends JPanel implements Notificavel {
 	private int postos;
 	private boolean progressoPostos;
 	private boolean descarteGloriaPendente;
+	private String efeitoEncerradoTexto = "";
 	private List<String> efeitos = List.of("Aguardando o resultado do teste...");
 	private String mensagemErro = "";
 	private boolean resultadoProcessado;
@@ -359,7 +360,8 @@ final class TelaResolucaoMissao extends JPanel implements Notificavel {
 
 	private void recalcularCamposMissao() {
 		requisito = montarRequisito();
-		objetivo = missaoTexto;
+		String efeitoAtivo = missao.getString("efeitoAtivoTexto").orElse("").trim();
+		objetivo = efeitoAtivo.isBlank() ? missaoTexto : missaoTexto + "\n\n" + efeitoAtivo;
 		recompensas = montarRecompensas();
 	}
 
@@ -555,6 +557,7 @@ final class TelaResolucaoMissao extends JPanel implements Notificavel {
 		missaoMantida = resultado.getBoolean("missaoMantida").orElse(false);
 		recompensaNacao = resultado.getString("recompensaNacao").orElse("");
 		beneficio = resultado.getString("beneficio").orElse("");
+		efeitoEncerradoTexto = resultado.getString("efeitoEncerradoTexto").orElse("");
 		postos = resultado.getNumber("postos").map(BigDecimal::intValue).orElse(0);
 		if (progressoPostos) {
 			postosNecessarios = resultado.getNumber("postosNecessarios")
@@ -665,6 +668,9 @@ final class TelaResolucaoMissao extends JPanel implements Notificavel {
 		if (Boolean.TRUE.equals(sucesso)) {
 			linhas.add(progressoPostos ? "Posto comercial estabelecido; missão continua ativa."
 					: "Missão cumprida com sucesso!");
+			if (!efeitoEncerradoTexto.isBlank()) {
+				linhas.add(efeitoEncerradoTexto);
+			}
 			if (ouroRecebido > 0) {
 				linhas.add("+" + ouroRecebido + " Ouro adicionados ao baú!");
 			}

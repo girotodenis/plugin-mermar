@@ -19,6 +19,9 @@ public enum PirataNpc implements ComportamentoAlvoNpc, EncontroRastreioNpc, Derr
 		if (RegrasNpc.NPC_ALERTA_PIRATA.equals(npc.id())) {
 			return true;
 		}
+		if (contexto.prioridadeEncontroPirata(jogadorId) > 0) {
+			return true;
+		}
 		return !contexto.jogadorEhPirata(jogadorId);
 	}
 

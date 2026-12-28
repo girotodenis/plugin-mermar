@@ -228,6 +228,61 @@ class TelaResolucaoMissaoTest {
 	}
 
 	@Test
+	void telaDeCacadoMostraEfeitoAtivoENpcAoResolver() {
+		BarramentoRede barramento = new BarramentoRede(Runnable::run);
+		TelaResolucaoMissao tela = tela(comando -> {
+		}, barramento, new ArrayList<>());
+		JsonObject missao = JsonObject.builder()
+				.put("id", "CARTA-MISSAO-01")
+				.put("nome", "Caçado")
+				.put("texto", "Transportar passageiro de Tortuga a Trinidad")
+				.put("status", "REIVINDICADA")
+				.put("placeholder", false)
+				.put("dadosProvisorios", true)
+				.put("recompensaOuro", BigDecimal.valueOf(15))
+				.put("porto", "P04")
+				.put("localConclusao", "P16")
+				.put("conclusao", "TRANSPORTE_ENTRE_PORTOS")
+				.put("requisitoPericia", "INFLUENCIA")
+				.put("efeitoAtivo", true)
+				.put("efeitoAtivoTexto",
+						"Caçado ativo: prioridade de caça pirata e navio pirata em Tortuga")
+				.build();
+		tela.iniciar(ModelosTeste.visao(payload(true, "P16", missao)));
+
+		assertTrue(tela.textoObjetivo().contains("Caçado ativo"), tela.textoObjetivo());
+		assertTrue(tela.textoObjetivo().contains("navio pirata em Tortuga"), tela.textoObjetivo());
+
+		JsonObject resultado = JsonObject.builder()
+				.put("acao", Partida.ACAO_PORTO)
+				.put("atividade", AcaoPorto.ATIVIDADE_MISSAO)
+				.put("operacao", "CONCLUIR")
+				.put("missao", "CARTA-MISSAO-01")
+				.put("sucesso", true)
+				.put("missaoCarta", missao)
+				.put("missaoRemovidaDoTabuleiro", true)
+				.put("missaoMantida", false)
+				.put("ouroRecebido", BigDecimal.valueOf(15))
+				.put("gloriaGanha", true)
+				.put("cartaGloriaConcedida", true)
+				.put("missaoConcluida", true)
+				.put("efeitoEncerradoTexto",
+						"Caçado encerrado: prioridade de caça pirata removida")
+				.build();
+		JsonObject resposta = JsonObject.builder()
+				.put("aplicado", true)
+				.put("duplicado", false)
+				.put("resultado", resultado)
+				.build();
+		barramento.publicar(new Envelope(TipoMensagem.RESULTADO_COMANDO, "P1", "J1", 1, resposta));
+
+		assertTrue(tela.efeitosRelatados().stream()
+				.anyMatch(linha -> linha.contains("Caçado encerrado")));
+		assertTrue(tela.efeitosRelatados().stream()
+				.noneMatch(linha -> linha.contains("CARTA-MISSAO-01") || linha.contains("CACADO-PIRATA")));
+	}
+
+	@Test
 	void telaDeMarUsaTituloDaZonaERequisitoDeRastrear() {
 		BarramentoRede barramento = new BarramentoRede(Runnable::run);
 		TelaResolucaoMissao tela = tela(comando -> {

@@ -504,6 +504,52 @@ public final class ContextoEfeitoPartida
 	}
 
 	@Override
+	public List<Npc> npcsAtivos() {
+		return partida.npcs();
+	}
+
+	@Override
+	public void inserirNpcMissao(Npc npc) {
+		partida.inserirNpcMissao(npc);
+	}
+
+	@Override
+	public boolean removerNpc(String npcId) {
+		return partida.removerNpc(npcId);
+	}
+
+	@Override
+	public String nomeZona(String zonaId) {
+		return acesso.nomeZona(zonaId);
+	}
+
+	@Override
+	public Optional<ContextoEfeitoMissao.NpcMissao> npcMissaoDe(String jogadorId) {
+		return acesso.npcMissaoDe(jogadorId).map(ContextoEfeitoPartida::npcMissao);
+	}
+
+	@Override
+	public void agendarNpcMissao(String jogadorId, String missaoId, String npcId) {
+		acesso.agendarNpcMissao(jogadorId, missaoId, npcId);
+	}
+
+	@Override
+	public void marcarNpcMissaoColocada(String jogadorId, String missaoId, String zonaId, String npcId) {
+		acesso.marcarNpcMissaoColocada(jogadorId, missaoId, zonaId, npcId);
+	}
+
+	@Override
+	public Optional<ContextoEfeitoMissao.NpcMissao> removerNpcMissao(String jogadorId) {
+		return acesso.removerNpcMissao(jogadorId).map(ContextoEfeitoPartida::npcMissao);
+	}
+
+	private static ContextoEfeitoMissao.NpcMissao npcMissao(
+			com.dsg.nexusmod.mermar.dominio.estado.EfeitosPersistentes.NpcMissao registro) {
+		return new ContextoEfeitoMissao.NpcMissao(registro.jogadorId(), registro.missaoId(),
+				registro.npcId(), registro.zonaId(), registro.colocado());
+	}
+
+	@Override
 	public boolean npcEmEscoltaAtiva(String npcId) {
 		return partida.npcEmEscoltaAtiva(npcId);
 	}

@@ -133,6 +133,7 @@ final class TelaRelatorioMissao extends JPanel implements Notificavel {
 	private String mensagemErro = "";
 	private String missaoAnteriorId = "";
 	private String novaMissaoId = "";
+	private String efeitoAtivoTexto = "";
 	private boolean resultadoProcessado;
 	private boolean aguardandoEscolha;
 	private boolean escolhaEnviada;
@@ -473,6 +474,7 @@ final class TelaRelatorioMissao extends JPanel implements Notificavel {
 		resultadoProcessado = true;
 		mensagemErro = "";
 		sucesso = resultado.getBoolean("sucesso").orElse(false);
+		efeitoAtivoTexto = resultado.getString("efeitoAtivoTexto").orElse("");
 		ObjetoApresentacao teste = resultado.getObject("teste").orElse(null);
 		if (teste != null) {
 			periciaTeste = rotuloPericia(teste.getString("pericia").orElse(periciaTeste));
@@ -599,6 +601,10 @@ final class TelaRelatorioMissao extends JPanel implements Notificavel {
 				return;
 			}
 			linhas.add("Adicionada ao seu Tabuleiro do Jogador");
+			String efeitoAtivo = efeitoAtivoTexto.isBlank() ? efeitoAtivoMissaoPrivada() : efeitoAtivoTexto;
+			if (!efeitoAtivo.isBlank()) {
+				linhas.add(efeitoAtivo);
+			}
 			if (!missaoAnteriorId.isBlank()) {
 				linhas.add("(Antiga missão '" + nomeMissao(missaoAnteriorId) + "' foi descartada)");
 			}
@@ -613,6 +619,14 @@ final class TelaRelatorioMissao extends JPanel implements Notificavel {
 					+ "próximo turno, durante uma nova ação de Aportar.");
 		}
 		efeitos = List.copyOf(linhas);
+	}
+
+	private String efeitoAtivoMissaoPrivada() {
+		return privada.getObject("recursos")
+				.flatMap(recursos -> recursos.getObject("missao"))
+				.flatMap(missao -> missao.getString("efeitoAtivoTexto"))
+				.map(String::trim)
+				.orElse("");
 	}
 
 	private String nomeMissao(String id) {

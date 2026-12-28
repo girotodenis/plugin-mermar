@@ -1437,6 +1437,10 @@ final class CartasJogadorPanel extends JPanel {
 			} else {
 				String tituloMissao = tituloCarta(missao);
 				String textoMissao = missao.getString("texto").orElse("");
+				String efeitoMissaoAtivo = missao.getString("efeitoAtivoTexto").orElse("").trim();
+				if (!efeitoMissaoAtivo.isBlank()) {
+					textoMissao += "\n" + efeitoMissaoAtivo;
+				}
 				int necessarios = missao.getNumber("postosNecessarios").map(BigDecimal::intValue).orElse(0);
 				int postos = missao.getNumber("postosEstabelecidos").map(BigDecimal::intValue).orElse(0);
 				if (necessarios > 0) {

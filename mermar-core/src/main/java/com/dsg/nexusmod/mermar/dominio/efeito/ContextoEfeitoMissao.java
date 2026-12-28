@@ -9,6 +9,7 @@ import com.dsg.nexusmod.mermar.dominio.Carga;
 import com.dsg.nexusmod.mermar.dominio.Missao;
 import com.dsg.nexusmod.mermar.dominio.MotivoGloria;
 import com.dsg.nexusmod.mermar.dominio.Nacao;
+import com.dsg.nexusmod.mermar.dominio.Npc;
 import com.dsg.nexusmod.mermar.dominio.Pericia;
 import com.dsg.nexusmod.mermar.dominio.Porto;
 import com.dsg.nexusmod.mermar.dominio.PosicaoNavio;
@@ -168,6 +169,68 @@ public interface ContextoEfeitoMissao {
 
 	/** Posição atual do navio do jogador. */
 	Optional<PosicaoNavio> posicaoDe(String jogadorId);
+
+	/**
+	 * Estado do NPC dedicado de missão do jogador, quando houver um agendado ou
+	 * colocado.
+	 *
+	 * @param jogadorId jogador dono da missão
+	 * @return estado do NPC de missão, ou vazio
+	 */
+	Optional<NpcMissao> npcMissaoDe(String jogadorId);
+
+	/**
+	 * Agenda um NPC dedicado de missão para ser colocado no início do próximo
+	 * turno do jogador.
+	 *
+	 * @param jogadorId jogador dono da missão
+	 * @param missaoId  missão responsável
+	 * @param npcId     identificador do NPC a criar
+	 */
+	void agendarNpcMissao(String jogadorId, String missaoId, String npcId);
+
+	/**
+	 * Marca o NPC da missão como colocado na zona informada; {@code npcId} vazio
+	 * indica que a colocação foi ignorada porque já havia NPC pirata na zona.
+	 *
+	 * @param jogadorId jogador dono da missão
+	 * @param missaoId  missão responsável
+	 * @param zonaId    zona de colocação
+	 * @param npcId     NPC criado, ou vazio quando ignorado
+	 */
+	void marcarNpcMissaoColocada(String jogadorId, String missaoId, String zonaId, String npcId);
+
+	/**
+	 * Remove o registro do NPC de missão do jogador, devolvendo o estado anterior
+	 * para que a estratégia limpe o NPC ativo.
+	 *
+	 * @param jogadorId jogador dono da missão
+	 * @return registro removido, ou vazio
+	 */
+	Optional<NpcMissao> removerNpcMissao(String jogadorId);
+
+	/** NPCs ativos no tabuleiro. */
+	List<Npc> npcsAtivos();
+
+	/** Busca um NPC ativo pelo identificador. */
+	Optional<Npc> npcPorId(String npcId);
+
+	/**
+	 * Insere um NPC dedicado de missão no tabuleiro. O evento público de entrada
+	 * usa o nome do capitão (sem expor identificadores técnicos).
+	 */
+	void inserirNpcMissao(Npc npc);
+
+	/**
+	 * Remove um NPC ativo pelo identificador (restaurando o empilhado, se
+	 * houver), registrando evento público de retorno quando aplicável.
+	 *
+	 * @return {@code true} quando um NPC foi removido
+	 */
+	boolean removerNpc(String npcId);
+
+	/** Nome exibível da zona marítima, ou o próprio id quando ausente. */
+	String nomeZona(String zonaId);
 
 	/** Registra evento público da partida. */
 	void registrarEventoPublico(String jogadorId, String acao, String detalhePublico);
@@ -338,4 +401,22 @@ public interface ContextoEfeitoMissao {
 	default RegraJogoException rejeitar(JogadorId jogadorId, long sequencia, String codigo, String mensagem) {
 		return rejeitar(jogadorId.value(), sequencia, codigo, mensagem);
 	}
+
+	/**
+	 * Estado do NPC dedicado de missão do jogador.
+	 *
+	 * @param jogadorId jogador dono da missão
+	 * @param missaoId  missão responsável
+	 * @param npcId     identificador do NPC (vazio quando ignorado)
+	 * @param zonaId    zona de colocação (vazia enquanto agendado)
+	 * @param colocado  {@code true} após processado no início do turno
+	 */
+	record NpcMissao(String jogadorId, String missaoId, String npcId, String zonaId, boolean colocado) {
+
+		/** Indica que a missão efetivamente criou um NPC (não apenas prioridade). */
+		public boolean criado() {
+			return colocado && npcId != null && !npcId.isBlank();
+		}
+	}
+
 }

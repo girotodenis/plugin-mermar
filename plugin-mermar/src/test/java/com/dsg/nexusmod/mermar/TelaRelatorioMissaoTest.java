@@ -213,6 +213,37 @@ class TelaRelatorioMissaoTest {
 	}
 
 	@Test
+	void relatorioDeCacadoMostraEfeitoAtivoERegistraMensagem() {
+		BarramentoRede barramento = new BarramentoRede(Runnable::run);
+		List<Boolean> voltou = new ArrayList<>();
+		TelaRelatorioMissao tela = tela(comando -> {
+		}, barramento, voltou, "CARTA-MISSAO-01");
+		tela.iniciar(ModelosTeste.visao(payload(List.of(missao("CARTA-MISSAO-01", "DISPONIVEL", "P04", "Caçado")),
+				"P04", null, List.of())));
+		JsonObject resultado = JsonObject.builder()
+				.put("acao", Partida.ACAO_PORTO)
+				.put("atividade", AcaoPorto.ATIVIDADE_MISSAO)
+				.put("operacao", "REIVINDICAR")
+				.put("missao", "CARTA-MISSAO-01")
+				.put("sucesso", true)
+				.put("efeitoAtivo", true)
+				.put("efeitoAtivoTexto",
+						"Caçado ativo: prioridade de caça pirata; navio pirata será colocado na sua zona no início do próximo turno")
+				.build();
+		JsonObject resposta = JsonObject.builder()
+				.put("aplicado", true)
+				.put("duplicado", false)
+				.put("resultado", resultado)
+				.build();
+		barramento.publicar(new Envelope(TipoMensagem.RESULTADO_COMANDO, "P1", "J1", 1, resposta));
+
+		assertTrue(tela.efeitosRelatados().stream()
+				.anyMatch(linha -> linha.contains("Caçado ativo") && linha.contains("prioridade de caça pirata")));
+		assertTrue(tela.efeitosRelatados().stream()
+				.noneMatch(linha -> linha.contains("CARTA-MISSAO-01") || linha.contains("CACADO-PIRATA")));
+	}
+
+	@Test
 	void relatorioDeFalhaInformaQueMissaoContinuaDisponivelParaProximoTurno() {
 		BarramentoRede barramento = new BarramentoRede(Runnable::run);
 		List<Boolean> voltou = new ArrayList<>();

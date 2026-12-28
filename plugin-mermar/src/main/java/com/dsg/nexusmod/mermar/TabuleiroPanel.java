@@ -227,6 +227,7 @@ public class TabuleiroPanel extends JPanel {
 	private Set<String> atividadesPortoUtilizadas = Set.of();
 	private ObjetoApresentacao rumorAtivo = ObjetoApresentacao.empty();
 	private ObjetoApresentacao missaoAtiva = ObjetoApresentacao.empty();
+	private String npcMissaoAtivaId = "";
 	private ObjetoApresentacao decisaoPendente = ObjetoApresentacao.empty();
 	private String decisaoAnteriorId = "";
 	private boolean tripulacaoDisponivel;
@@ -776,6 +777,7 @@ public class TabuleiroPanel extends JPanel {
 		atividadesPortoUtilizadas = Set.of();
 		rumorAtivo = ObjetoApresentacao.empty();
 		missaoAtiva = ObjetoApresentacao.empty();
+		npcMissaoAtivaId = "";
 		decisaoPendente = ObjetoApresentacao.empty();
 		decisaoAnteriorId = "";
 		tripulacaoDisponivel = false;
@@ -1473,6 +1475,14 @@ public class TabuleiroPanel extends JPanel {
 			} else {
 				desenharNavioToken(g2, item.px(), item.py(), s, CORES_JOGADORES[0], false, false, null, false);
 			}
+			boolean daMissao = !npcMissaoAtivaId.isBlank() && npcMissaoAtivaId.equalsIgnoreCase(npc.id());
+			if (daMissao) {
+				double raio = Math.max(9.0, s * 1.55);
+				g2.setColor(new Color(242, 208, 138, 230));
+				g2.setStroke(new BasicStroke(Math.max(1.6f, (float) (s * 0.12))));
+				g2.draw(new java.awt.geom.Ellipse2D.Double(item.px() - raio, item.py() - raio,
+						raio * 2.0, raio * 2.0));
+			}
 			if (base >= 480) {
 				g2.setFont(fonte);
 				FontMetrics fm = g2.getFontMetrics();
@@ -1604,6 +1614,16 @@ public class TabuleiroPanel extends JPanel {
 			}
 		}
 		return melhor;
+	}
+
+	private String tooltipNpcOuZona(NpcTela npc, ZonaRender zona) {
+		if (npc != null && !npc.npc().id().isBlank()
+				&& npc.npc().id().equalsIgnoreCase(npcMissaoAtivaId)) {
+			String nomeCarta = missaoAtiva.getString("nome").orElse("");
+			String capitao = npc.npc().capitao().isBlank() ? npc.npc().id() : npc.npc().capitao();
+			return capitao + (nomeCarta.isBlank() ? " — missão ativa" : " — missão " + nomeCarta);
+		}
+		return tooltipZona(zona);
 	}
 
 	private String tooltipZona(ZonaRender zona) {
@@ -1792,7 +1812,8 @@ public class TabuleiroPanel extends JPanel {
 			return;
 		}
 		ZonaRender zonaSobMouse = zonaNoPonto(e.getX(), e.getY(), largura, altura);
-		setToolTipText(tooltipZona(zonaSobMouse));
+		NpcTela npcSobMouse = npcNoPonto(e.getX(), e.getY(), largura, altura);
+		setToolTipText(tooltipNpcOuZona(npcSobMouse, zonaSobMouse));
 		boolean sobre = (meu != null && sobreNavio(meu, e.getX(), e.getY()))
 				|| portoNoPonto(e.getX(), e.getY(), largura, altura) != null
 				|| npcNoPonto(e.getX(), e.getY(), largura, altura) != null
@@ -1923,6 +1944,7 @@ public class TabuleiroPanel extends JPanel {
 				: visaoPrivada.getObject("recursos")
 						.flatMap(recursos -> recursos.getObject("missao")).orElse(null);
 		missaoAtiva = missao == null ? ObjetoApresentacao.empty() : missao;
+		npcMissaoAtivaId = missaoAtiva.getString("npcMissao").orElse("").trim();
 	}
 
 	private void lerDecisao(ObjetoApresentacao visaoPrivada) {

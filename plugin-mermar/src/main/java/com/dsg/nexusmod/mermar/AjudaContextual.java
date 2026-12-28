@@ -737,6 +737,7 @@ final class AjudaContextual {
 				• A missão só pode ser reivindicada/concluída no local indicado pela carta: conclusões de porto na ação de porto (atividade MISSAO) e conclusões marítimas via Rastrear na zona correta.
 				• Postos comerciais holandeses: estabeleça postos em quatro portos não holandeses distintos, recebendo 5 ouros por posto; depois conclua em Curaçao para receber mais 20 ouros.
 				• A conclusão exige o teste da perícia da missão; em sucesso são aplicadas as recompensas (ouro, glória, carta de glória, carga, rumor etc.).
+				• Caçado: enquanto ativa, o capitão fica no topo da prioridade de caça de qualquer NPC pirata ativo e um navio pirata Caçador Pirata é colocado na sua zona marítima no início do próximo turno (se ainda não houver um NPC pirata na zona). Ao concluir, falhar ou abandonar, o NPC e a prioridade são removidos.
 				• Em falha a missão é descartada, salvo quando a própria carta indicar que ela permanece. A atividade MISSAO também precisa ainda não ter sido usada no turno.
 				• Acabar com o rum: em falha de teste de Liderança ou Influência fora de combate na missão (reivindicar ou concluir), a carta pode transformar o teste existente em sucesso; descartar uma carga de rum mantém a carta na mão e, sem isso, a carta é descartada.""");
 	}
@@ -992,6 +993,7 @@ final class AjudaContextual {
 				"""
 				• Você só pode ter uma missão por vez e só pode reivindicar missão quando estiver atracado em um porto que a ofereça.
 				• A resolução depende da carta: algumas exigem uma ação de porto no local de conclusão, outras exigem Rastrear no mar de uma zona específica.
+				• Caçado: o dono da missão passa ao topo da prioridade de caça de NPCs piratas e um navio pirata dedicado surge na sua zona no início do próximo turno (sem duplicar se já houver um pirata na zona).
 				• Quando a precondição da missão não estiver satisfeita, o item aparece desabilitado e o motivo é mostrado aqui e no tooltip.""");
 	}
 

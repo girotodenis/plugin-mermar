@@ -52,6 +52,20 @@ class AjudaContextualTest {
 
 
 	@Test
+	void ajudaDeMissaoExplicaCaçadoEPrioridadeDeCacaPirata() {
+		AjudaContextual.Conteudo relatorio = AjudaContextual.para(contexto(
+				AjudaContextual.Tela.RELATORIO_MISSAO, AjudaContextual.EstadoPreparacao.nenhuma(),
+				AjudaContextual.EstadoPorto.mar("Z04")));
+		assertTrue(relatorio.regra().contains("Caçado"), relatorio.regra());
+		assertTrue(relatorio.regra().contains("Caçador Pirata"), relatorio.regra());
+		assertTrue(relatorio.regra().contains("prioridade de caça"), relatorio.regra());
+
+		AjudaContextual.Conteudo menu = AjudaContextual.para(contexto(AjudaContextual.Tela.TABULEIRO,
+				AjudaContextual.EstadoPreparacao.nenhuma(), AjudaContextual.EstadoPorto.mar("Z04")));
+		assertTrue(menu.regra().contains("Caçado") || menu.oQueFazer().contains("Missão"), menu.regra());
+	}
+
+	@Test
 	void ajudaDeCombateAtaqueEDecisaoExplicaSalveOQuePuder() {
 		AjudaContextual.Conteudo combate = AjudaContextual.para(contexto(AjudaContextual.Tela.COMBATE,
 				AjudaContextual.EstadoPreparacao.nenhuma(), AjudaContextual.EstadoPorto.mar("Z01")));

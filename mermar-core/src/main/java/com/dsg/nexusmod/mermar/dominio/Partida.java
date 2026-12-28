@@ -6750,6 +6750,35 @@ public final class Partida {
 				.orElse(null);
 	}
 
+	private void aplicarReivindicacaoMissao(String jogadorId, Missao missao) {
+		EfeitoMissao estrategia = registroMissao(missao);
+		if (estrategia != null) {
+			estrategia.aoReivindicar(new ContextoEfeitoPartida(this), jogadorId, missao);
+		}
+	}
+
+	private void aplicarInicioTurnoMissao(String jogadorId) {
+		Missao missao = missaoAtivaDoJogador(jogadorId);
+		EfeitoMissao estrategia = registroMissao(missao);
+		if (estrategia != null) {
+			estrategia.aoIniciarTurno(new ContextoEfeitoPartida(this), jogadorId, missao);
+		}
+	}
+
+	private void encerrarMissaoAtiva(String jogadorId, Missao missao, boolean concluida) {
+		EfeitoMissao estrategia = registroMissao(missao);
+		if (estrategia != null) {
+			estrategia.aoEncerrarMissao(new ContextoEfeitoPartida(this), jogadorId, missao, concluida);
+		}
+	}
+
+	private int prioridadeEncontroPirataMissao(String jogadorId) {
+		Missao missao = missaoAtivaDoJogador(jogadorId);
+		EfeitoMissao estrategia = registroMissao(missao);
+		return estrategia == null ? 0
+				: estrategia.prioridadeEncontroPirata(new ContextoEfeitoPartida(this), jogadorId, missao);
+	}
+
 	private TestePericia executarTestePericia(String jogadorId, Pericia pericia, String contexto) {
 		return executarTestePericiaCriterio(jogadorId, pericia, contexto, TestePericia.Criterio.SUCESSO);
 	}
@@ -6796,6 +6825,7 @@ public final class Partida {
 			});
 		}
 		sincronizarMissoes();
+		aplicarReivindicacaoMissao(jogadorId, missao);
 	}
 
 	private ResultadoAcao executarMissaoPorto(String jogadorId, long sequencia, ObjetoJson comando,
@@ -6965,6 +6995,9 @@ public final class Partida {
 		if (atual == null) {
 			atribuirMissaoEExporNova(jogadorId, missao);
 			extraBuilder.put("novaMissao", ultimaMissaoReveladaId());
+			if (estrategia != null) {
+				estrategia.camposReivindicacaoMissao(contexto, jogadorId, missao, extraBuilder);
+			}
 			return new ResultadoAcao("Missão " + missao.id() + " reivindicada por " + jogadorId, extraPorto(
 					extraBuilder.build()), false);
 		}
@@ -7289,6 +7322,7 @@ public final class Partida {
 			definirOuro(jogadorId, ouroDe(jogadorId) + ouroRecebido);
 		}
 		missao.concluir();
+		encerrarMissaoAtiva(jogadorId, missao, true);
 		limparEstadoMissao(jogadorId, missao.id());
 		sincronizarMissoes();
 		int registrosAntes = registrosGloria.size();
@@ -7356,6 +7390,7 @@ public final class Partida {
 			missao.registrarFalha(jogadorId, turnosJogados.getOrDefault(jogadorId, 0));
 		} else {
 			missao.descartar();
+			encerrarMissaoAtiva(jogadorId, missao, false);
 			limparEstadoMissao(jogadorId, missao.id());
 		}
 		sincronizarMissoes();
@@ -9815,6 +9850,7 @@ public final class Partida {
 		Missao ativa = missaoAtivaDoJogador(jogadorId);
 		if (ativa != null && !ativa.id().equals(carta.id())) {
 			ativa.descartar();
+			encerrarMissaoAtiva(jogadorId, ativa, false);
 			limparEstadoMissao(jogadorId, ativa.id());
 		}
 		Missao missao = localizarMissao(carta.id());
@@ -10369,6 +10405,7 @@ public final class Partida {
 		Missao novaMissao = localizarMissao(escolha.novaMissaoId());
 		if (opcao.equals(escolha.novaMissaoId())) {
 			missaoAtual.descartar();
+			encerrarMissaoAtiva(escolha.jogadorId(), missaoAtual, false);
 			atribuirMissaoEExporNova(escolha.jogadorId(), novaMissao);
 			registrarEventoPublico(escolha.jogadorId(), "MISSAO",
 					"Missão " + novaMissao.id() + " reivindicada (anterior descartada)");
@@ -12489,6 +12526,7 @@ public final class Partida {
 			}
 		}
 		processarRecolhaGloriaDescartada(jogadorId);
+		aplicarInicioTurnoMissao(jogadorId);
 	}
 
 	private int intensidadeTempestadeAtual() {
@@ -12689,6 +12727,50 @@ public final class Partida {
 	}
 
 	/**
+	 * Insere um NPC dedicado de missão no estado com validação de zona. O evento
+	 * público de entrada usa o nome do capitão em vez do identificador técnico.
+	 *
+	 * @throws NullPointerException se {@code npc} for nulo
+	 * @throws RegraJogoException se a zona do NPC não existir no tabuleiro
+	 */
+	public synchronized void inserirNpcMissao(Npc npc) {
+		Objects.requireNonNull(npc, "NPC é obrigatório");
+		if (tabuleiro != null && tabuleiro.zona(npc.zonaId()) == null) {
+			throw new RegraJogoException(RegraJogoException.EVENTO_INVALIDO,
+					"Zona do NPC não existe no tabuleiro: " + npc.zonaId());
+		}
+		estadoNpcs.inserir(npc);
+		registrarEventoPublico(jogadores.get(0), "NPC_ENTRADA",
+				"NPC " + npc.capitao() + " entrou na zona " + npc.zonaId());
+		versao++;
+	}
+
+	/**
+	 * Remove um NPC ativo pelo identificador (ex.: NPC temporário de missão),
+	 * restaurando o NPC empilhado para a mesma chave, se houver.
+	 *
+	 * @param npcId identificador lógico do NPC
+	 * @return {@code true} quando um NPC foi removido
+	 */
+	public synchronized boolean removerNpc(String npcId) {
+		Npc npc = npcId == null ? null : estadoNpcs.porId(npcId).orElse(null);
+		if (npc == null) {
+			return false;
+		}
+		RemocaoNpc remocao = estadoNpcs.removerDerrotado(npcId);
+		if (!remocao.removido()) {
+			return false;
+		}
+		if (remocao.retorno() != null) {
+			registrarEventoPublico(jogadores.get(0), "NPC_RETORNO",
+					"NPC " + remocao.retorno().capitao() + " retorna à zona "
+							+ remocao.retorno().zonaId());
+		}
+		versao++;
+		return true;
+	}
+
+	/**
 	 * Processa uma entrada programada de NPC: consulta a capacidade da
 	 * categoria (inclusive se entra em guerra), cria o NPC no estado e publica
 	 * a entrada.
@@ -12850,9 +12932,16 @@ public final class Partida {
 	}
 
 	private int[] prioridadeAlvo(Npc npc, String jogadorId) {
-		return capacidadeNpc(npc, ComportamentoAlvoNpc.class)
+		int[] base = capacidadeNpc(npc, ComportamentoAlvoNpc.class)
 				.map(capacidade -> capacidade.prioridade(contextoNpc, npc, jogadorId))
 				.orElse(new int[] { 0, 0, 0 });
+		if (npc.categoria() != CategoriaNpc.PIRATA) {
+			return base;
+		}
+		int[] priorizada = new int[base.length + 1];
+		priorizada[0] = prioridadeEncontroPirataMissao(jogadorId);
+		System.arraycopy(base, 0, priorizada, 1, base.length);
+		return priorizada;
 	}
 
 	private int recompensasDeOutrasNacoes(String jogadorId, Nacao nacaoIgnorada) {
@@ -15687,6 +15776,7 @@ public final class Partida {
 		Missao missao = missaoAtivaDoJogador(jogadorId);
 		if (missao != null) {
 			missao.descartar();
+			encerrarMissaoAtiva(jogadorId, missao, false);
 		}
 		if (preparacao != null) {
 			List<Carta> cartas = preparacao.removerTodasCartasGloria(jogadorId);
@@ -18223,6 +18313,11 @@ public final class Partida {
 		}
 
 		@Override
+		public int prioridadeEncontroPirata(String jogadorId) {
+			return partida.prioridadeEncontroPirataMissao(jogadorId);
+		}
+
+		@Override
 		public boolean jogadorNaZona(String jogadorId, String zonaId) {
 			return partida.jogadorNaZona(jogadorId, zonaId);
 		}
@@ -18490,6 +18585,26 @@ public final class Partida {
 
 		public void incrementarVersao() {
 			partida.versao++;
+		}
+
+		public String nomeZona(String zonaId) {
+			return partida.nomeZona(zonaId);
+		}
+
+		public void agendarNpcMissao(String jogadorId, String missaoId, String npcId) {
+			partida.efeitosPersistentes.agendarNpcMissao(jogadorId, missaoId, npcId);
+		}
+
+		public Optional<EfeitosPersistentes.NpcMissao> npcMissaoDe(String jogadorId) {
+			return partida.efeitosPersistentes.npcMissaoDe(jogadorId);
+		}
+
+		public void marcarNpcMissaoColocada(String jogadorId, String missaoId, String zonaId, String npcId) {
+			partida.efeitosPersistentes.marcarNpcMissaoColocada(jogadorId, missaoId, zonaId, npcId);
+		}
+
+		public Optional<EfeitosPersistentes.NpcMissao> removerNpcMissao(String jogadorId) {
+			return partida.efeitosPersistentes.removerNpcMissao(jogadorId);
 		}
 
 		public int saldoDisponivelNoPorto(String jogadorId) {

@@ -63,6 +63,16 @@ public interface ContextoNpc {
 	boolean jogadorEhPirata(String jogadorId);
 
 	/**
+	 * Prioridade de caça pirata concedida por uma missão ativa do jogador (0
+	 * quando não há missão com esse efeito). Enquanto positiva, o jogador é alvo
+	 * legível de NPCs piratas mesmo sendo pirata.
+	 *
+	 * @param jogadorId id do jogador
+	 * @return prioridade de caça pirata da missão ativa
+	 */
+	int prioridadeEncontroPirata(String jogadorId);
+
+	/**
 	 * Indica se o jogador está na zona informada (considerando zona oficial).
 	 *
 	 * @param jogadorId id do jogador

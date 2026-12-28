@@ -15,20 +15,21 @@ Regras:
 
 ## Estado atual
 
-- **Etapa atual:** **Ondas 1–5 concluídas** (T28–T34 na Onda 5). **Próxima
-  tarefa: T35 — `CACADO`** (Onda 6 — Missões: NPCs, combate e pilotagem; ver
-  `00-orquestracao.md` §Onda 6) — **G0 já resolvida (D-50)**, pronta para
-  delegar. **Atenção:** o worktree contém mudanças do usuário em paralelo
-  (refatoração de rede/zrok) que deixam `MermarEstadoJogoTest` com 2 erros; não
-  são do plano e não devem ser tocadas pelos executores.
+- **Etapa atual:** **Ondas 1–5 concluídas** (T28–T34 na Onda 5) e **Onda 6 em
+  andamento** (T35 concluída). **Próxima tarefa: T36 — `SIGA_O_CAMINHO`**
+  (ver `00-orquestracao.md` §Onda 6). **Atenção:** o worktree contém mudanças do
+  usuário em paralelo (refatoração de rede/zrok) que deixam
+  `MermarEstadoJogoTest` com 2 erros; não são do plano e não devem ser tocadas
+  pelos executores.
 - **Fechamento da Onda 5:** `mvn -B test` na raiz está **bloqueado** pelo WIP de
   rede/zrok do usuário (`MermarEstadoJogoTest`: 2 erros "events não pode ser
   nulo"; verde 6/6 no HEAD sem o WIP). O usuário decidiu em 2026-12-27 **seguir
   para a Onda 6** e fechar a Onda 5 com essa ressalva, rodando o `mvn -B test`
   da raiz quando o WIP deixar de quebrar a suíte.
-- **Última atualização:** 2026-12-27 (T34 concluída no commit `6c2986b4`; G0 T35
-  resolvida no commit `G0 T35: ...`).
-- **Progresso:** 34 de 51 tarefas concluídas (55 de 72 cartas: MODIFICACAO-13..16,
+- **Última atualização:** 2026-12-27 (T35 concluída no commit `T35: ...`; G0 T35
+  no commit `dcaac167`).
+- **Progresso:** 35 de 51 tarefas concluídas (56 de 72 cartas; inclui
+  MISSAO-01; MODIFICACAO-13..16,
   GLORIA-02, 04, 05, 06, 09, 11, 12, 13, 15, 16, 17, 18, 19, 20, 21, 27, 28, 30,
   31, 32, 33, 34, 35, 36, 37, 39, 40, 41, 42, 43, 44, 45, 46, 47, 49, 52, 55, 56,
   57, 58, 59, 60, 61, 63, 64, 65, 66, 67, 68, 69, 70); 17 tarefas e 17 cartas
@@ -118,7 +119,7 @@ Regras:
 
 | Ordem | Efeito | Cartas | Prio | Depende de | Estado | Evidência / Pendência |
 |---:|---|---|---:|---|---|---|
-| T35 | `CACADO` | M-01 | P2 | T25 (hook NPC/colocação/encontro) | ☐ pendente | ✅ G0 resolvida (D-50); dependência T25 concluída — pronta para delegar |
+| T35 | `CACADO` | M-01 | P2 | T25 (hook NPC/colocação/encontro) | ✅ concluída | commit desta entrega (`T35: ...`); G0 D-50; NPC dedicado `CACADO-PIRATA` (escuna 2/2/2/2) no início do próximo turno, prioridade de caça para qualquer NPC pirata, limpeza ao encerrar; `MissaoEfeitosTest` |
 | T36 | `SIGA_O_CAMINHO` | M-14 | P2 | T22/T24, combate/NPC | ☐ pendente | G0: confirmação da carta; aguarda T22/T24 |
 | T37 | `REUNIR_PODER` | M-10 | P2 | combate naval/participante | ☐ pendente | G0: confirmação da carta |
 | T38 | `CARTA_HOLANDESA_DE_CORSO` | M-03 | P2 | T25/T35 (hook NPC) | ☐ pendente | G0: confirmação da carta; cria hook comum de corso |
@@ -220,6 +221,7 @@ Regras:
 | D-48 | 2026-12-27 | `MOTIM`: o limiar de **12 ouros** considera **somente o ouro base** recebido na venda ou no saque do ataque mercante (sem bônus de cartas como Contrabando/Comissário nem bônus de missão); na impossibilidade de pagar (5 ouros na escolha ou 10 ouros na falha do teste) o **capitão morre** | Resposta do usuário às pendências G0 `limiar,impossibilidade-pagamento` em 2026-12-27 e texto-fonte `docs/gloria.md` §G05 | T34; catálogo (05/09) e cartas atualizados |
 | D-49 | 2026-12-27 | `MOTIM`: o ouro base da venda é o preço base do porto (com ajustes de zona Havana/Nassau), excluindo bônus de rumor/missão/Comissário/açúcar/Donaldo/Contrabando e a substituição de preço do `O_PERITO`; no ataque mercante é o `ouroSaque`, excluindo bônus de missão e de zona; quando Contrabando e Motim estão na mão, Contrabando é oferecido primeiro e Motim é reoferecido depois (a continuação do Contrabando passou a carregar `ouroBaseVenda`) | D-48 e ordem de ofertas das cartas de venda (T32) | T34 |
 | D-50 | 2026-12-27 | `CACADO`: (1) **NPC criado** = NPC pirata **dedicado da missão** (id próprio, ex. `CACADO-PIRATA`), **escuna**, perícias `2/2/2/2` (mesmo perfil do `ALERTA-PIRATA`), sem reutilizar os NPCs do catálogo de eventos (N04–N09); (2) **se já existe NPC pirata** na zona marítima do jogador, **não cria** outro — mantém o existente e aplica apenas a prioridade de caça; (3) **momento da colocação** = **início do próximo turno** do jogador após a reivindicação (na zona marítima atual dele); (4) a **prioridade de caça** (jogador no topo) vale para **qualquer NPC pirata ativo** enquanto a missão estiver ativa, não só para o NPC criado | Resposta do usuário à pendência G0 `npc-criado,se-ja-em-jogo,momento-colocacao` em 2026-12-27 e texto-fonte `docs/missoes.md` §1 (o manual em `docs/` não descreve a carta) | T35; catálogo (carta 01) e carta atualizados; base reutilizável por outras missões que criam NPC |
+| D-51 | 2026-12-27 | `CACADO`: implementação — a estratégia usa os novos hooks de ciclo de vida da missão (`EfeitoMissao.aoReivindicar`/`aoIniciarTurno`/`aoEncerrarMissao`/`camposReivindicacaoMissao`) e o estado `EfeitosPersistentes.NpcMissao` (agendado → colocado/ignorado → removido), espelhado em `ContextoEfeitoMissao.NpcMissao`; a prioridade de caça é um **critério preposto** ao vetor de `Partida.prioridadeAlvo` para NPCs `PIRATA` (`EfeitoMissao.prioridadeEncontroPirata`); enquanto positiva, `PirataNpc.elegivel` libera o dono da missão como alvo mesmo marcado como pirata (Caçado exige recompensa); NPC e estado são removidos em conclusão, falha, descarte, troca de missão e morte do capitão; o evento público de entrada do NPC de missão usa o nome do capitão (sem id técnico) | D-50 e §7 (estratégia sem estado, hooks no contrato, sem `if` de carta em `Partida`) | T35; hooks reutilizáveis por outras missões que criam NPC/prioridade |
 
 ## Decisões em aberto
 
@@ -662,21 +664,18 @@ Formato ao registrar:
 
 ## Handoff para a próxima subtarefa
 
-- **Próxima tarefa: T35 — `CACADO` (CARTA-MISSAO-01), primeira da Onda 6**
-  (ver `00-orquestracao.md` §Onda 6 e a carta
-  [carta-missao-01-cacado.md](./carta-missao-01-cacado.md)).
-  - **Dependência T25 concluída.**
-  - **G0 já resolvida — D-50 (obrigatória):** NPC pirata **dedicado** da missão
-    (`CACADO-PIRATA`), **escuna**, perícias `2/2/2/2`; **não cria** outro NPC se
-    já houver pirata na zona marítima do jogador; colocado no **início do
-    próximo turno** do jogador após a reivindicação (na zona atual dele); a
-    prioridade de caça (jogador no topo) vale para **qualquer NPC pirata ativo**
-    enquanto a missão estiver ativa.
-  - Hooks existentes a usar: `EfeitoMissao.prioridadeEncontroPirata` (já
-    declarado, ainda **não consumido** por ninguém), `ComportamentoAlvoNpc`
-    (vetor de prioridade do `PirataNpc` = `[ouro, carga, 0]`) e
-    `Partida.alvosEmPrioridade`; `OEstoquePirata` é o precedente de criação de
-    NPC por efeito (`ContextoEfeito*.inserirNpc`).
+- **Próxima tarefa: T36 — `SIGA_O_CAMINHO` (CARTA-MISSAO-14), Onda 6** (ver
+  `00-orquestracao.md` §Onda 6 e a carta
+  [carta-missao-14-siga-o-caminho.md](./carta-missao-14-siga-o-caminho.md)).
+  - **Dependências:** T22 (rastreio) e T24 (suborno/negociação com NPC) —
+    concluídas.
+  - **G0:** a carta tem `confirmacao-pendente` no catálogo
+    (`aplicacao-rastrear-por-recompensa`) — perguntar ao usuário (`ask_user`)
+    **antes** de delegar, como nas tarefas anteriores da Onda 6.
+  - Hooks de NPC/missão disponíveis desde T35: `EfeitoMissao.aoReivindicar`,
+    `aoIniciarTurno`, `aoEncerrarMissao`, `camposReivindicacaoMissao`,
+    `prioridadeEncontroPirata` (já consumido por `Partida.prioridadeAlvo`),
+    `ContextoEfeitoMissao.inserirNpcMissao`/`removerNpc`/`npcsAtivos`.
 - **Atenção ao worktree:** o usuário está trabalhando em paralelo na refatoração
   de rede/zrok (`MermarEstadoJogo`, `PublicadorZrokRpc`, `ControladorSala`,
   `SalaPanel`, `SessaoRede`, `plugin-nexusmod-network`, remoção de binários
@@ -2273,3 +2272,42 @@ Entradas append-only, uma por subtarefa, no formato abaixo.
 - Decisões tomadas: D-50.
 - Pendências/riscos: nenhuma; T35 desbloqueada.
 - Próximo passo: delegar T35 — `CACADO`.
+
+### [2026-12-27] T35 — CACADO
+
+- Objetivo: implementar a CARTA-MISSAO-01 (Caçado) conforme a D-50 — enquanto
+  ativa, o dono vai ao topo da prioridade de caça de qualquer NPC pirata e um
+  NPC pirata dedicado é colocado no início do próximo turno.
+- Pré-requisito (commit `dcaac167`): G0
+  `npc-criado,se-ja-em-jogo,momento-colocacao` resolvida com o usuário (D-50).
+- Alterações (arquivos):
+  - core: `dominio/efeito/missao/Cacado.java` (estratégia completa; NPC
+    `CACADO-PIRATA` "Caçador Pirata", escuna 2/2/2/2),
+    `dominio/efeito/EfeitoMissao.java` (hooks `aoReivindicar`, `aoIniciarTurno`,
+    `aoEncerrarMissao`, `camposReivindicacaoMissao`),
+    `dominio/efeito/ContextoEfeitoMissao.java` (+`NpcMissao`, `npcsAtivos`,
+    `npcPorId`, `inserirNpcMissao`, `removerNpc`, `nomeZona`),
+    `dominio/efeito/contexto/ContextoEfeitoPartida.java`,
+    `dominio/efeito/npc/ContextoNpc.java` (+`prioridadeEncontroPirata`),
+    `dominio/efeito/npc/PirataNpc.java` (elegibilidade com prioridade > 0),
+    `dominio/estado/EfeitosPersistentes.java` (+`NpcMissao`),
+    `dominio/Partida.java` (hooks de ciclo de vida da missão, prioridade
+    preposta para NPCs piratas, `inserirNpcMissao`/`removerNpc`).
+  - plugin: `TelaRelatorioMissao.java`, `TelaResolucaoMissao.java`,
+    `CartasJogadorPanel.java`, `TabuleiroPanel.java` (anel + tooltip do NPC da
+    missão), `AjudaContextual.java`.
+  - testes: `MissaoEfeitosTest` (+5 cenários de Caçado),
+    `TelaRelatorioMissaoTest`, `TelaResolucaoMissaoTest`, `AjudaContextualTest`.
+- Comandos/testes e resultado: `mvn -B -pl mermar-core test` → 1031 testes,
+  0 falhas; dirigidos do plugin (`TelaRelatorioMissaoTest`,
+  `TelaResolucaoMissaoTest`, `AjudaContextualTest`, `TabuleiroPanelVisaoTest`,
+  `TabuleiroPanelTest`, `CartasJogadorPanelTest`) → 86 testes, 0 falhas. A
+  suíte completa do plugin segue com os 2 erros de `MermarEstadoJogoTest` do WIP
+  do usuário (WIP de rede/zrok), já registrados.
+- Decisões tomadas: D-51 (hooks de ciclo de vida, critério preposto de
+  prioridade, elegibilidade liberada em `PirataNpc.elegivel`, limpeza do NPC).
+- Pendências/riscos: o record `ContextoEfeitoMissao.NpcMissao` espelha
+  `EfeitosPersistentes.NpcMissao` (adaptador deliberado para não expor a classe
+  de estado em `dominio.efeito`); aceito como decisão de projeto.
+- Próximo passo: T36 — `SIGA_O_CAMINHO` (resolver a G0 da carta antes de
+  delegar).

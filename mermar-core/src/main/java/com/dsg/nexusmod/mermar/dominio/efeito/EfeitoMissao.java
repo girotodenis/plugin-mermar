@@ -128,6 +128,55 @@ public interface EfeitoMissao extends RegistroEfeitos.EstrategiaEfeito {
 	}
 
 	/**
+	 * Gancho chamado após a missão ser reivindicada com sucesso pelo jogador
+	 * (ex.: Caçado agenda o NPC pirata dedicado para o início do próximo turno).
+	 *
+	 * @param contexto  contexto de efeitos da partida
+	 * @param jogadorId jogador que reivindicou a missão
+	 * @param missao    missão reivindicada
+	 */
+	default void aoReivindicar(ContextoEfeitoMissao contexto, String jogadorId, Missao missao) {
+	}
+
+	/**
+	 * Gancho chamado no início de cada turno do jogador dono da missão ativa
+	 * (ex.: Caçado coloca o NPC pirata dedicado na zona marítima atual).
+	 *
+	 * @param contexto  contexto de efeitos da partida
+	 * @param jogadorId jogador dono da missão
+	 * @param missao    missão ativa
+	 */
+	default void aoIniciarTurno(ContextoEfeitoMissao contexto, String jogadorId, Missao missao) {
+	}
+
+	/**
+	 * Gancho chamado quando a missão deixa de estar ativa (conclusão, falha,
+	 * descarte ou morte do capitão), para limpar o estado temporário do efeito.
+	 *
+	 * @param contexto  contexto de efeitos da partida
+	 * @param jogadorId jogador dono da missão
+	 * @param missao    missão encerrada
+	 * @param concluida {@code true} quando encerrada por conclusão; {@code false}
+	 *                  em falha, descarte ou morte do capitão
+	 */
+	default void aoEncerrarMissao(ContextoEfeitoMissao contexto, String jogadorId, Missao missao,
+			boolean concluida) {
+	}
+
+	/**
+	 * Acrescenta campos específicos da missão ao resultado da reivindicação
+	 * (ex.: texto do efeito ativo exibido no relatório).
+	 *
+	 * @param contexto  contexto de efeitos da partida
+	 * @param jogadorId jogador que reivindicou
+	 * @param missao    missão reivindicada
+	 * @param builder   builder do objeto JSON do resultado
+	 */
+	default void camposReivindicacaoMissao(ContextoEfeitoMissao contexto, String jogadorId, Missao missao,
+			ObjetoJson.Builder builder) {
+	}
+
+	/**
 	 * Valida uma reivindicação (aceite) de missão, podendo rejeitá-la lançando a
 	 * exceção de {@link ContextoEfeitoMissao#rejeitar(String, long, String, String)}.
 	 * A implementação padrão não faz nada.

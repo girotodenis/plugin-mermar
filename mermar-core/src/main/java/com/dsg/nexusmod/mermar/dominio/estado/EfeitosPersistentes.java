@@ -74,12 +74,40 @@ public final class EfeitosPersistentes {
 		}
 	}
 
+	/**
+	 * NPC dedicado de missão: agendado para surgir no início do próximo turno
+	 * do jogador e, depois, marcado como colocado na zona (ou ignorado quando
+	 * já havia um NPC pirata na zona).
+	 *
+	 * @param jogadorId jogador dono da missão
+	 * @param missaoId  missão responsável pelo NPC
+	 * @param npcId     identificador do NPC criado (vazio quando ignorado)
+	 * @param zonaId    zona marítima de colocação (vazia enquanto agendado)
+	 * @param colocado  {@code true} após o processamento do início do turno
+	 */
+	public record NpcMissao(String jogadorId, String missaoId, String npcId, String zonaId,
+			boolean colocado) {
+
+		public NpcMissao {
+			Objects.requireNonNull(jogadorId, "jogador é obrigatório");
+			missaoId = missaoId == null ? "" : missaoId.trim();
+			npcId = npcId == null ? "" : npcId.trim();
+			zonaId = zonaId == null ? "" : zonaId.trim();
+		}
+
+		/** Indica que a missão efetivamente criou um NPC (não apenas prioridade). */
+		public boolean criado() {
+			return colocado && !npcId.isBlank();
+		}
+	}
+
 	// Cada coleção é indexada pelo id do jogador e preserva a ordem de inserção.
 	// Flag true = ativa para o jogador; os conjuntos são usados como marcas.
 	private final Set<String> sobreviventesProtegidos = new LinkedHashSet<>();
 	private final Map<String, RetornoPortoOrigem> retornosPortoOrigem = new LinkedHashMap<>();
 	private final Map<String, NavioPreservado> naviosPreservados = new LinkedHashMap<>();
 	private final Set<String> acumularOuroQualquerPorto = new LinkedHashSet<>();
+	private final Map<String, NpcMissao> npcsMissao = new LinkedHashMap<>();
 
 	/**
 	 * Ativa a proteção de sobrevivente (efeito de glória Sobrevivente) para o
@@ -232,6 +260,57 @@ public final class EfeitosPersistentes {
 	 */
 	public boolean removerNavioPreservado(String jogadorId) {
 		return naviosPreservados.remove(jogadorId) != null;
+	}
+
+	/**
+	 * Agenda o NPC dedicado da missão para ser colocado no início do próximo
+	 * turno do jogador.
+	 *
+	 * @param jogadorId jogador dono da missão
+	 * @param missaoId  missão responsável
+	 * @param npcId     identificador do NPC a criar
+	 */
+	public void agendarNpcMissao(String jogadorId, String missaoId, String npcId) {
+		npcsMissao.put(Objects.requireNonNull(jogadorId, "jogador é obrigatório"),
+				new NpcMissao(jogadorId, missaoId, npcId, "", false));
+	}
+
+	/**
+	 * Estado do NPC de missão do jogador, se houver.
+	 *
+	 * @param jogadorId jogador dono da missão
+	 * @return registro agendado ou colocado, ou vazio
+	 */
+	public Optional<NpcMissao> npcMissaoDe(String jogadorId) {
+		return jogadorId == null ? Optional.empty() : Optional.ofNullable(npcsMissao.get(jogadorId));
+	}
+
+	/**
+	 * Marca o NPC da missão como colocado (ou ignorado, com {@code npcId}
+	 * vazio) na zona informada.
+	 *
+	 * @param jogadorId jogador dono da missão
+	 * @param missaoId  missão responsável
+	 * @param zonaId    zona de colocação
+	 * @param npcId     NPC efetivamente criado, ou vazio se já havia pirata na zona
+	 */
+	public void marcarNpcMissaoColocada(String jogadorId, String missaoId, String zonaId, String npcId) {
+		NpcMissao atual = npcsMissao.get(jogadorId);
+		if (atual == null || !atual.missaoId().equals(missaoId == null ? "" : missaoId.trim())) {
+			return;
+		}
+		npcsMissao.put(jogadorId, new NpcMissao(jogadorId, missaoId, npcId, zonaId, true));
+	}
+
+	/**
+	 * Remove o registro do NPC de missão do jogador, devolvendo o estado
+	 * anterior para limpeza do NPC ativo.
+	 *
+	 * @param jogadorId jogador dono da missão
+	 * @return registro removido, ou vazio
+	 */
+	public Optional<NpcMissao> removerNpcMissao(String jogadorId) {
+		return jogadorId == null ? Optional.empty() : Optional.ofNullable(npcsMissao.remove(jogadorId));
 	}
 
 }
