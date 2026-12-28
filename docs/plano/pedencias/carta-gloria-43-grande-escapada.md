@@ -11,7 +11,7 @@
 | Prioridade | **P1** |
 | Janelas de uso | `ATAQUE_MERCANTE` |
 | Cartas gêmeas (mesmo plano) | — |
-| Pendências de catálogo | `recompensa,efeitos-ja-disparados` |
+| Pendências de catálogo | ✅ `recompensa,efeitos-ja-disparados` resolvidas em 2026-12-27: a fuga **não gera recompensa**; os **efeitos já disparados são mantidos** (descarta as cartas compradas e encerra o ataque); o **rastreador perde o encontro** (a ação já gasta permanece gasta) e o jogador apenas foge, permanecendo na zona (ver D-29) |
 
 ## Texto da carta e lacuna atual
 - **Texto do catálogo:** Grande escapada — ao ser encontrado por Rastrear, fugir antes do combate; no ataque mercante, descartar todas as cartas compradas e encerrar o ataque.
@@ -62,8 +62,8 @@
 | UI | Decisão e resumo no ataque | Descarte e encerramento visíveis ao jogador. |
 
 ## 6. Dependências, riscos e decisões de catálogo
-- Pendências `recompensa,efeitos-ja-disparados`: confirmar se a fuga gera recompensa/consequência e o que já foi disparado no mercante.
-- Definir se vale para ser encontrado por NPC hostil e se o rastreador perde a ação/alvo.
+- ✅ `recompensa,efeitos-ja-disparados` resolvidas em 2026-12-27 (usuário): a fuga **não gera recompensa**; os **efeitos já disparados são mantidos** no ataque mercante (só se descartam as cartas compradas e se encerra o ataque); ao fugir de um Rastrear, o **rastreador perde o encontro** e o jogador permanece na zona (ver D-29).
+- Vale também quando quem encontra é NPC hostil; o rastreador perde o encontro e a ação já gasta permanece gasta (D-29).
 
 ## 7. Checklist de conclusão
 - [ ] Regra implementada na estratégia/capacidade correta, sem lógica de carta espalhada em `Partida`.

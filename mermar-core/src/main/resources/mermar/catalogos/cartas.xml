@@ -740,7 +740,7 @@
 			<texto>Grande escapada — ao ser encontrado por Rastrear, fugir antes do combate; no ataque mercante, descartar todas as cartas compradas e encerrar o ataque.</texto>
 			<efeito-resolvido>false</efeito-resolvido>
 			<detalhes placeholder="false" efeito="GRANDE_ESCAPADA" efeito-confirmado="true" janelas="ATAQUE_MERCANTE">
-				<meta nome="confirmacao-pendente" valor="recompensa,efeitos-ja-disparados" />
+				<meta nome="confirmacao-resolvida" valor="recompensa=nenhuma;efeitos-ja-disparados=mantem;rastreador=perde_encontro" />
 			</detalhes>
 		</item>
 		<item id="CARTA-GLORIA-44" data-placeholder="false" fonte="gloria.md (transcrição provisória; conferência e direitos pendentes)">

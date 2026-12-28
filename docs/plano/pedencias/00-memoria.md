@@ -17,13 +17,10 @@ Regras:
 
 - **Etapa atual:** **Onda 4 em andamento** (T22 concluída). **Próxima tarefa:
   T23 — `GRANDE_ESCAPADA`** ([CARTA-GLORIA-43](./carta-gloria-43-grande-escapada.md))
-  — Onda 4, P1; **bloqueada por G0** `recompensa,efeitos-ja-disparados`
-  (pendência de catálogo da carta 43; pergunta ao usuário).
-- **Última atualização:** 2026-12-27 (T22 concluída no commit `T22: ...`).
-- **Progresso:** 22 de 51 tarefas concluídas (39 de 72 cartas: MODIFICACAO-13..16,
-  GLORIA-06, 12, 13, 16, 17, 18, 19, 20, 21, 27, 28, 30, 31, 32, 33, 34, 35, 36,
-  39, 41, 45, 46, 47, 49, 57, 58, 59, 60, 61, 63, 64, 65, 66, 69, 70); 29 tarefas
-  e 33 cartas restantes. Fundação F0 completa (F0.1–F0.5).
+  — Onda 4, P1; G0 `recompensa,efeitos-ja-disparados` ✅ resolvida em 2026-12-27
+  (D-29).
+- **Última atualização:** 2026-12-27 (G0 T23 no commit `G0 T23: ...`; T22 no
+  commit `T22: ...`).
 - **Política de commits (observada nas entregas):** commit local por subtarefa
   concluída, com mensagem descritiva (`Tnn:`/`F0.n:`) e trailer
   `Co-authored-by: Copilot <223556219+Copilot@users.noreply.github.com>`.
@@ -143,6 +140,7 @@ Regras:
 | `identidade-adrien-van-obdam` | G-56, G-57 | T16, T33 | ✅ resolvida em 2026-12-27 (usuário): dois especialistas distintos com o mesmo nome (Comissário em P13 e Médico em P12); cartas 56 e 57 mantidas; pendência removida do catálogo (D-19) |
 | `controle-naval,resultados,saque,significado-ocupado` | G-13, G-19 | T20 | ✅ resolvida em 2026-12-27 (usuário): navio naval **substitui** o jogador no combate (valores do NPC), basta estar **presente na zona** (sem estado "ocupado") e o **jogador recebe o saque/prêmio normal**; catálogo (13/19) e cartas atualizados (D-25) |
 | Regra da carta 39 (`alvo`, `nação`, `gatilho`) | G-39 | T21 | ✅ resolvida em 2026-12-27 (usuário): alvo = jogador vencedor; nação = da embarcação derrotada; gatilho = derrota de navio naval NPC ou ataque mercante concluído (D-27) |
+| `recompensa,efeitos-ja-disparados` | G-43 | T23 | ✅ resolvida em 2026-12-27 (usuário): a fuga não gera recompensa; os efeitos já disparados são mantidos (descarta cartas compradas e encerra o ataque); o rastreador perde o encontro e o jogador permanece na zona (D-29) |
 | `bonus-por-venda-ou-carga` (e `negacao-duvidosa`) | G-55, G-56 | T33 | ☐ aberta |
 | `frequencia-repeticao,alcance-imunidade` | G-67, G-68 | T26 | ☐ aberta |
 | `cada-vez-multiplos-impactos` | G-69, G-70 | T15 | ✅ resolvida em 2026-12-27 (usuário): por acerto (1 dado por disparo que causa impacto); canhões + Puas; catálogo/cartas 69/70 atualizados |
@@ -181,6 +179,8 @@ Regras:
 | D-25 | 2026-12-27 | `ESCOLTA`: o navio naval **substitui** o jogador no combate (o combate naval é resolvido com os valores do NPC naval; o jogador não sofre dano); basta o navio naval estar **presente na mesma zona** (não há estado "ocupado"); o **jogador recebe o saque/prêmio normal** do derrotado (prêmio de pirata NPC conforme o manual; espólio do capitão derrotado) | Resposta do usuário à pendência G0 `controle-naval,resultados,saque,significado-ocupado` em 2026-12-27 (o manual em `docs/` não descreve a carta) | T20; catálogo (13/19) e cartas atualizados |
 | D-26 | 2026-12-27 | `ESCOLTA`: oferta na fase pré-rodada do combate naval (`COMBATE_ESCOLTA_n`, antes de Neblina e das Armas de longo alcance), com opção da carta desabilitada e motivo via `DecisaoPendente.opcoesIndisponiveis`; contra jogador o NPC luta no lugar (atributos, dano, tripulação, liderança e mastros redirecionados; jogador não morre nem sofre dano); contra NPC pirata o combate é encerrado sem vencedor (`EVITAR`) sem rodadas; `finalizarEscoltasCombate` limpa o estado, remove o NPC derrotado e restaura os danos do sobrevivente; o jogador recebe prêmio/saque normal; a projeção pública do combate mostra o navio naval durante a escolta | D-25 e padrões das janelas de início de combate (T05/T10/T11); carta §2/§5 | T20; `EstadoCombateNaval.escoltas` e `ProjecaoCombatePublico` (corretiva) |
 | D-27 | 2026-12-27 | `VITIMA_DE_INFLUENCIA`: o gatilho é a derrota de um **navio naval NPC** ou a conclusão de um **ataque mercante** por outro jogador; a recompensa adicional vai para o **jogador vencedor** (quem derrotou o navio naval NPC/concluiu o ataque) e a **nação** é a da **embarcação derrotada**; +1 nível na trilha de recompensa, respeitando os limites | Questão de regra em aberto da carta §6 (39) — texto do catálogo resumido e manual em `docs/` sem a carta | T21; catálogo/carta com `confirmacao-resolvida` |
+| D-28 | 2026-12-27 | `EXPLORACAO_HABIL`: reação genérica a teste (`EfeitoReacaoTeste`); só reage a falha de `RASTREAR`; converte o primeiro dado em sucesso sem nova rolagem; apenas uma reação é oferecida por teste (primeira carta elegível na ordem da mão) e a recusa mantém a carta e a falha; `forcarSucessoUltimoTeste` preservado só em `ACABAR_COM_O_RUM` e `AMIZADE_CONVENIENTE` | Texto do catálogo (06/47) e fluxo de Rastrear existente | T22; hook reutilizado por T26 (Observador, que deve ser oferecido antes) e T23 |
+| D-29 | 2026-12-27 | `GRANDE_ESCAPADA`: a fuga **não gera recompensa**; no ataque mercante os **efeitos já disparados são mantidos** (descartam-se as cartas compradas e encerra-se o ataque); ao fugir de um Rastrear, o **rastreador perde o encontro** (a ação já gasta permanece gasta) e o jogador permanece na zona; vale também quando quem encontra é NPC hostil | Resposta do usuário à pendência G0 `recompensa,efeitos-ja-disparados` em 2026-12-27 (o manual em `docs/` não descreve a carta) | T23; catálogo (43) e carta atualizados |
 
 ## Decisões em aberto
 
@@ -521,10 +521,12 @@ Regras:
   **nação** = a da embarcação derrotada, **gatilho** = derrota de navio naval
   NPC ou ataque mercante concluído (ver D-27). Catálogo (carta 39), carta e
   orquestração atualizados.
-- **[G0 T23 — 2026-12-27]** `recompensa,efeitos-ja-disparados` em aberto
+- **[G0 T23 — 2026-12-27] ✅ resolvida** `recompensa,efeitos-ja-disparados`
   (pendência de catálogo da CARTA-GLORIA-43, não prevista na tabela G0
-  original): definir o que ocorre com a recompensa do dono da carta e com
-  efeitos já disparados ao usar Grande escapada. Afeta T23.
+  original): pergunta enviada ao usuário — respostas: a fuga **não gera
+  recompensa**, os **efeitos já disparados são mantidos** (descarta as cartas
+  compradas e encerra o ataque mercante) e o **rastreador perde o encontro**
+  (ver D-29). Catálogo (carta 43), carta e orquestração atualizados.
 - **[G0 T26 — 2026-12-27]** `frequencia-repeticao,alcance-imunidade` em aberto:
   frequência do dado repetido em Rastrear e alcance da imunidade a
   Neblina/Escolta. Afeta T26.
@@ -553,15 +555,16 @@ Formato ao registrar:
 ## Handoff para a próxima subtarefa
 
 - **Próxima tarefa: T23 — `GRANDE_ESCAPADA`** ([CARTA-GLORIA-43](./carta-gloria-43-grande-escapada.md)),
-  Onda 4, P1 — **⛔ bloqueada por G0** `recompensa,efeitos-ja-disparados`
-  (pendência de catálogo da carta 43, fora da tabela G0 original; pergunta ao
-  usuário, ver "Bloqueios e perguntas abertas").
+  Onda 4, P1 — G0 `recompensa,efeitos-ja-disparados` ✅ resolvida em 2026-12-27
+  (D-29: sem recompensa pela fuga; efeitos já disparados mantidos — descarta as
+  cartas compradas e encerra o ataque mercante; o rastreador perde o encontro e
+  o jogador permanece na zona).
 - **Dependências:** G1 inexistente (assumido atendido por F0, ver A-01); hook de
   Rastrear de T22 (`Partida.executarRastreio`/`concluirRastreio`,
   `EfeitoReacaoTeste`, janela `GLORIA_REATIVA_RASTREIO_n`) e o fluxo de ataque
   mercante com as cartas de T05/T06 (`resolverAtaqueMercante`,
   `encerrarAtaqueMercante`, `ataque.cartas`).
-- **Ler primeiro (após a resolução do G0):** [README.md](./README.md),
+- **Ler primeiro:** [README.md](./README.md),
   [00-orquestracao.md](./00-orquestracao.md) (§T23 e §7),
   [carta-gloria-43-grande-escapada.md](./carta-gloria-43-grande-escapada.md),
   `docs/relatorio-cartas-efeitos-nao-implementados.md` (só a linha/seção
@@ -1514,3 +1517,23 @@ Entradas append-only, uma por subtarefa, no formato abaixo.
   bloqueada por G0 de catálogo.
 - Próximo passo: resolver G0 de T23 — `GRANDE_ESCAPADA`
   (`recompensa,efeitos-ja-disparados`).
+
+### [2026-12-27] G0 T23 — `recompensa,efeitos-ja-disparados`
+
+- Objetivo: resolver a pendência de catálogo da CARTA-GLORIA-43 (Grande
+  escapada), que não constava da tabela G0 da orquestração, antes de delegar T23.
+- Alterações (arquivos): `mermar-core/src/main/resources/mermar/catalogos/cartas.xml`
+  (meta `confirmacao-pendente` da carta 43 virou
+  `confirmacao-resolvida="recompensa=nenhuma;efeitos-ja-disparados=mantem;rastreador=perde_encontro"`),
+  carta 43 (§Pendências, §6), `00-orquestracao.md` (nova linha na tabela G0),
+  `00-memoria.md` (G0, D-29, bloqueios, estado atual, handoff).
+- Pergunta ao usuário (`ask_user`, 3 campos): recompensa pela fuga, efeitos já
+  disparados e o que ocorre com o rastreador. Respostas: **nenhuma** recompensa,
+  **mantem** os efeitos já disparados (descarta as cartas compradas e encerra o
+  ataque) e **perde_encontro** (o rastreador perde o encontro; o jogador
+  permanece na zona).
+- Comandos/testes e resultado: `mvn -B -pl mermar-core test` → 922 testes,
+  0 falhas.
+- Decisões tomadas: D-29.
+- Pendências/riscos: nenhuma; T23 desbloqueada.
+- Próximo passo: delegar T23 — `GRANDE_ESCAPADA`.
