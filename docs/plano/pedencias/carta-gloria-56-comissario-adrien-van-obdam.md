@@ -11,7 +11,7 @@
 | Prioridade | **P2** |
 | Janelas de uso | `FORA_COMBATE` |
 | Cartas gêmeas (mesmo plano) | [CARTA-GLORIA-55](./carta-gloria-55-comissario-luis-moreno.md) |
-| Pendências de catálogo | `identidade-adrien-van-obdam,negacao-duvidosa,bonus-por-venda-ou-carga,imunidade-malandragem` |
+| Pendências de catálogo | `negacao-duvidosa,bonus-por-venda-ou-carga,imunidade-malandragem`; `identidade-adrien-van-obdam` — ✅ resolvida em 2026-12-27: dois especialistas distintos com o mesmo nome (ver D-19) |
 
 ## Texto da carta e lacuna atual
 - **Texto do catálogo:** Comissário: Adrien van Obdam — comissário de bordo: recebe 2 ouros extras ao vender mercadorias; nome também aparece no médico G57.
@@ -62,6 +62,7 @@
 | UI | Resumo da venda | Linha de bônus e total atualizado visíveis. |
 
 ## 6. Dependências, riscos e decisões de catálogo
+- ✅ `identidade-adrien-van-obdam` resolvida em 2026-12-27 (usuário): "Adrien van Obdam" em CARTA-GLORIA-56 (Comissário, P13) e CARTA-GLORIA-57 (Médico, P12) são **dois especialistas distintos** com o mesmo nome; a pendência saiu do catálogo (D-19).
 - Pendências `bonus-por-venda-ou-carga,negacao-duvidosa`: confirmar no manual se +2 é por venda ou por carga e a redação exata.
 - Manter compatibilidade com `ImunidadeMalandragemEspecialista` e com o fluxo de venda existente.
 

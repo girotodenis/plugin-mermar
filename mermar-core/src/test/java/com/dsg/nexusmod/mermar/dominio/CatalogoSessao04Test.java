@@ -113,8 +113,13 @@ class CatalogoSessao04Test {
 		assertEquals("Adrien van Obdam", adrienMedico.detalhes().metadado("personagem"));
 		assertEquals(TipoEspecialista.COMISSARIO_DE_BORDO, adrienComissario.detalhes().especialista());
 		assertEquals(TipoEspecialista.MEDICO_DO_NAVIO, adrienMedico.detalhes().especialista());
-		assertTrue(adrienComissario.detalhes().metadado("confirmacao-pendente").contains("identidade-adrien-van-obdam"));
-		assertTrue(adrienMedico.detalhes().metadado("confirmacao-pendente").contains("identidade-adrien-van-obdam"));
+		assertTrue(adrienComissario.detalhes().metadado("confirmacao-resolvida").contains("identidade-adrien-van-obdam=distintos"),
+				"identidade resolvida: dois especialistas distintos com o mesmo nome");
+		assertTrue(adrienMedico.detalhes().metadado("confirmacao-resolvida").contains("identidade-adrien-van-obdam=distintos"),
+				"identidade resolvida: dois especialistas distintos com o mesmo nome");
+		assertFalse(adrienComissario.detalhes().metadado("confirmacao-pendente").contains("identidade-adrien-van-obdam"));
+		assertNull(adrienMedico.detalhes().metadado("confirmacao-pendente"),
+				"pendência de identidade resolvida e removida do catálogo");
 
 		Carta andrewCobb = carta(catalogo, TipoCarta.GLORIA, "CARTA-GLORIA-63");
 		assertEquals(TipoEspecialista.MESTRE_CARPINTEIRO, andrewCobb.detalhes().especialista());

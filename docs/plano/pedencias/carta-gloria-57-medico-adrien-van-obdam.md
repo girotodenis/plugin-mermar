@@ -11,7 +11,7 @@
 | Prioridade | **P0** |
 | Janelas de uso | `COMBATE_NAVAL,COMBATE_TRIPULACAO,ATAQUE_MERCANTE` |
 | Cartas gêmeas (mesmo plano) | [CARTA-GLORIA-60](./carta-gloria-60-medico-david-byfield.md) |
-| Pendências de catálogo | `identidade-adrien-van-obdam` |
+| Pendências de catálogo | `identidade-adrien-van-obdam` — ✅ resolvida em 2026-12-27: dois especialistas distintos com o mesmo nome (Comissário em P13 e Médico em P12); pendência removida do catálogo (ver D-19) |
 
 ## Texto da carta e lacuna atual
 - **Texto do catálogo:** Médico: Adrien van Obdam — médico do navio: após batalha, inclusive ataque mercante, testar Liderança e recuperar uma tripulação por sucesso; imunidade a Praga.
@@ -62,6 +62,7 @@
 | UI | Resultado e feedback de evento | Teste, recuperação e imunidade exibidos corretamente. |
 
 ## 6. Dependências, riscos e decisões de catálogo
+- ✅ `identidade-adrien-van-obdam` resolvida em 2026-12-27 (usuário): "Adrien van Obdam" em CARTA-GLORIA-56 (Comissário, P13) e CARTA-GLORIA-57 (Médico, P12) são **dois especialistas distintos** com o mesmo nome; ambas as cartas permanecem e a pendência saiu do catálogo (D-19).
 - Definir se o teste ocorre após qualquer batalha (inclusive derrota/empate) e se o médico precisa continuar a bordo.
 - Interage com tripulação zero/limite do navio e com o evento Praga; confirmar alcance da imunidade no manual.
 

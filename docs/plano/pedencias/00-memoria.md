@@ -18,9 +18,9 @@ Regras:
 - **Etapa atual:** **Onda 2 concluída** (T05–T15). **Próxima tarefa: T16 —
   `MEDICO_DO_NAVIO`** ([CARTA-GLORIA-57](./carta-gloria-57-medico-adrien-van-obdam.md),
   [CARTA-GLORIA-60](./carta-gloria-60-medico-david-byfield.md)) — Onda 3, P0;
-  sem pendência G0 registrada.
-- **Última atualização:** 2026-12-27 (T15 concluída no commit local desta
-  entrega, `T15: ...`).
+  pendência G0 `identidade-adrien-van-obdam` ✅ resolvida em 2026-12-27 (D-19).
+- **Última atualização:** 2026-12-27 (G0 T16 `identidade-adrien-van-obdam`
+  resolvida no commit `G0 T16: ...`; T15 no commit `T15: ...`).
 - **Progresso:** 15 de 51 tarefas concluídas (28 de 72 cartas: MODIFICACAO-13..16,
   GLORIA-12, 16, 17, 18, 20, 21, 27, 28, 30, 31, 32, 33, 34, 35, 36, 58, 59, 61,
   63, 64, 65, 66, 69, 70); 36 tarefas e 44 cartas restantes. Fundação F0 completa
@@ -141,7 +141,8 @@ Regras:
 | `teste-gatilho,restricoes,classificacao-individual,excecoes-locais,direitos` | MOD-13..16 | T01, T02 | ✅ resolvida (manual: Canhões giratórios e Armas de longo alcance descritos na orquestração) |
 | `um-ou-todos-impactos-tripulacao` | G-17, G-18, G-21 | T12 | ✅ resolvida em 2026-12-27 (usuário): cancela **1** impacto de tripulação por uso; catálogo/cartas 17, 18 e 21 atualizados |
 | `limites,encadeamento` | G-28, G-30 | T14 | ✅ resolvida em 2026-12-27 (usuário): 1 dado por impacto recém-causado (limite 5); novos impactos não encadeiam; Canhões giratórios também disparam; catálogo/cartas 28/30 atualizados |
-| `bonus-por-venda-ou-carga` (e `negacao-duvidosa`, identidade) | G-55, G-56 | T33 | ☐ aberta |
+| `identidade-adrien-van-obdam` | G-56, G-57 | T16, T33 | ✅ resolvida em 2026-12-27 (usuário): dois especialistas distintos com o mesmo nome (Comissário em P13 e Médico em P12); cartas 56 e 57 mantidas; pendência removida do catálogo (D-19) |
+| `bonus-por-venda-ou-carga` (e `negacao-duvidosa`) | G-55, G-56 | T33 | ☐ aberta |
 | `frequencia-repeticao,alcance-imunidade` | G-67, G-68 | T26 | ☐ aberta |
 | `cada-vez-multiplos-impactos` | G-69, G-70 | T15 | ✅ resolvida em 2026-12-27 (usuário): por acerto (1 dado por disparo que causa impacto); canhões + Puas; catálogo/cartas 69/70 atualizados |
 | `limiar,impossibilidade-pagamento` | G-05, G-09 | T34 | ☐ aberta |
@@ -170,6 +171,7 @@ Regras:
 | D-16 | 2026-12-27 | `RECARGA_RAPIDA`: ataque mercante **não suportado** (não há impactos de canhão causados pelo jogador; uso rejeitado com mensagem explícita); impactos de Puas não disparam a recarga (não são de canhão); a janela de recarga é oferecida na etapa `IMPACTOS` antes de aplicar a fila (após o disparo resolver) | Texto do catálogo/§1 das cartas 28/30 e decisão D-15 | T14 |
 | D-17 | 2026-12-27 | `CAPITAO_ATIRADOR`: repetição de 1 dado de localização de impacto **por acerto** (cada disparo que causa impacto(s) permite repetir 1 dado); escopo canhões (ATIRAR e Armas de longo alcance) + Puas | Resposta do usuário à pendência G0 `cada-vez-multiplos-impactos` em 2026-12-27 | T15; catálogo e cartas 69/70 atualizados |
 | D-18 | 2026-12-27 | `CAPITAO_ATIRADOR`: repetição via janela `COMBATE_ESPECIALISTA_LOCAL_n` antes de aplicar o impacto; recusa não consome o acerto (próximo impacto do mesmo disparo reoferece); impactos de Recarga rápida e Canhões giratórios não têm `acertoId` elegível; restrito a `COMBATE_NAVAL` | Texto do catálogo/§1/§5 das cartas 69/70 e D-17 | T15 |
+| D-19 | 2026-12-27 | `identidade-adrien-van-obdam`: "Adrien van Obdam" em CARTA-GLORIA-56 (Comissário, P13) e CARTA-GLORIA-57 (Médico, P12) são **dois especialistas distintos** com o mesmo nome; ambas as cartas permanecem inalteradas | Resposta do usuário à pendência G0 do mesmo nome em 2026-12-27 (catálogo não traz texto de cartas; manual sem dados de especialistas) | T16 e T33; catálogo (56/57) e cartas atualizados |
 
 ## Decisões em aberto
 
@@ -400,6 +402,11 @@ Regras:
   `podeRepetirLocalizacaoImpacto`/`repetirLocalizacaoImpacto` (antes da escolha
   de local do alvo); evento `COMBATE_ESPECIALISTA` e mensagem privada registram
   original → nova.
+- **Identidade de especialistas (G0 T16):** `confirmacao-pendente` de carta
+  GLORIA é informativa (`Gloria.pendencias()`); só `HabilidadeCapitao` bloqueia
+  uso. `CatalogoSessao04Test` afirmava a pendência `identidade-adrien-van-obdam`
+  nas cartas 56/57 e passou a exigir `confirmacao-resolvida=...` e a ausência no
+  `confirmacao-pendente`.
 
 ## Bloqueios e perguntas abertas
 
@@ -421,6 +428,12 @@ Regras:
   enviada ao usuário — resposta: repetição **por acerto** (1 dado por disparo que
   causa impacto), escopo canhões (ATIRAR/Armas de longo alcance) + Puas (ver
   D-17). Catálogo (69/70), cartas e orquestração atualizados.
+- **[G0 T16 — 2026-12-27] ✅ resolvida** `identidade-adrien-van-obdam`: pergunta
+  enviada ao usuário (o nome "Adrien van Obdam" aparece na CARTA-GLORIA-56
+  Comissário, P13, e na CARTA-GLORIA-57 Médico, P12) — resposta: são **dois
+  especialistas distintos** com o mesmo nome; ambas as cartas permanecem (ver
+  D-19). Catálogo (56/57), cartas e orquestração atualizados; pendência saiu do
+  `confirmacao-pendente`.
 - **[G0 T26 — 2026-12-27]** `frequencia-repeticao,alcance-imunidade` em aberto:
   frequência do dado repetido em Rastrear e alcance da imunidade a
   Neblina/Escolta. Afeta T26.
@@ -452,8 +465,10 @@ Formato ao registrar:
   [CARTA-GLORIA-60](./carta-gloria-60-medico-david-byfield.md)), Onda 3, P0.
 - **Dependências:** G1 inexistente (assumido atendido por F0, ver A-01); hook
   pós-batalha (`EfeitoPosBatalha`/`EfeitoPosBatalhaEspecialista` de F0.4);
-  sem pendência G0 registrada no catálogo (carta §6 a validar e registrar no
-  relatório).
+  pendência G0 `identidade-adrien-van-obdam` ✅ resolvida em 2026-12-27 (D-19:
+  Comissário em P13 e Médico em P12 são especialistas distintos; carta 57 sem
+  `confirmacao-pendente`). Decisões da carta §6 (tipos de batalha, médico a
+  bordo, alcance da imunidade a Praga) a registrar no relatório de entrega.
 - **Ler primeiro:** [README.md](./README.md) (Arquitetura transversal),
   [00-orquestracao.md](./00-orquestracao.md) (§T16 e §7 regras),
   [carta-gloria-57-medico-adrien-van-obdam.md](./carta-gloria-57-medico-adrien-van-obdam.md),
@@ -1091,3 +1106,24 @@ Entradas append-only, uma por subtarefa, no formato abaixo.
   tarefas (já reportado pelo executor em T05) e independe do código das cartas;
   o fechamento foi aceito com `mvn -B test` verde.
 - Próximo passo: T16 — `MEDICO_DO_NAVIO` (Onda 3).
+
+### [2026-12-27] G0 T16 — `identidade-adrien-van-obdam`
+
+- Objetivo: resolver a pendência de catálogo `identidade-adrien-van-obdam`
+  (CARTA-GLORIA-57, também presente na CARTA-GLORIA-56), que não constava da
+  tabela G0 da orquestração, antes de delegar T16.
+- Alterações (arquivos): `mermar-core/src/main/resources/mermar/catalogos/cartas.xml`
+  (meta `confirmacao-pendente` de 56/57 perde `identidade-adrien-van-obdam`;
+  ambas ganham `<meta nome="confirmacao-resolvida" valor="identidade-adrien-van-obdam=distintos" />`),
+  `CatalogoSessao04Test.java` (passa a exigir `confirmacao-resolvida` e a
+  ausência da pendência), cartas 56/57 (`Pendências de catálogo` e §6),
+  `00-orquestracao.md` (nova linha na tabela G0), `00-memoria.md` (G0, D-19,
+  Descobertas, Handoff).
+- Pergunta ao usuário (`ask_user`): as duas cartas com "Adrien van Obdam" são
+  especialistas distintos, ou é duplicata/nome errado? Resposta: **distintos**
+  — Comissário (P13) e Médico (P12) coexistem; nada muda no texto das cartas.
+- Comandos/testes e resultado: `mvn -B -pl mermar-core test` → verde (ver
+  commit).
+- Decisões tomadas: D-19.
+- Pendências/riscos: nenhuma; T16 desbloqueada.
+- Próximo passo: delegar T16 — `MEDICO_DO_NAVIO`.

@@ -837,7 +837,8 @@
 			<efeito-resolvido>false</efeito-resolvido>
 			<detalhes placeholder="false" local="P13" especialista="COMISSARIO_DE_BORDO" efeito="COMISSARIO_DE_BORDO" efeito-confirmado="true" janelas="FORA_COMBATE">
 				<meta nome="personagem" valor="Adrien van Obdam" />
-				<meta nome="confirmacao-pendente" valor="identidade-adrien-van-obdam,negacao-duvidosa,bonus-por-venda-ou-carga,imunidade-malandragem" />
+				<meta nome="confirmacao-pendente" valor="negacao-duvidosa,bonus-por-venda-ou-carga,imunidade-malandragem" />
+				<meta nome="confirmacao-resolvida" valor="identidade-adrien-van-obdam=distintos" />
 			</detalhes>
 		</item>
 		<item id="CARTA-GLORIA-57" data-placeholder="false" fonte="gloria.md (transcrição provisória; conferência e direitos pendentes)">
@@ -846,7 +847,7 @@
 			<efeito-resolvido>false</efeito-resolvido>
 			<detalhes placeholder="false" local="P12" especialista="MEDICO_DO_NAVIO" efeito="MEDICO_DO_NAVIO" efeito-confirmado="true" janelas="COMBATE_NAVAL,COMBATE_TRIPULACAO,ATAQUE_MERCANTE">
 				<meta nome="personagem" valor="Adrien van Obdam" />
-				<meta nome="confirmacao-pendente" valor="identidade-adrien-van-obdam" />
+				<meta nome="confirmacao-resolvida" valor="identidade-adrien-van-obdam=distintos" />
 			</detalhes>
 		</item>
 		<item id="CARTA-GLORIA-58" data-placeholder="false" fonte="gloria.md (transcrição provisória; conferência e direitos pendentes)">
