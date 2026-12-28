@@ -203,6 +203,23 @@ class TelaCombateTest {
 				.put("visaoPrivada", payload.get("visaoPrivada")).build();
 	}
 
+	private static JsonObject comImpactos(JsonObject payload, JsonObject... impactos) {
+		JsonObject publica = payload.getObject("visaoPublica").orElseThrow();
+		JsonObject combate = publica.getObject("combate").orElseThrow();
+		JsonObject.Builder novoCombate = JsonObject.builder();
+		for (String chave : combate.keys()) {
+			novoCombate.put(chave, combate.get(chave));
+		}
+		novoCombate.put("impactos", JsonArray.of(impactos));
+		JsonObject.Builder novaPublica = JsonObject.builder();
+		for (String chave : publica.keys()) {
+			novaPublica.put(chave, publica.get(chave));
+		}
+		novaPublica.put("combate", novoCombate.build());
+		return JsonObject.builder().put("visaoPublica", novaPublica.build())
+				.put("visaoPrivada", payload.get("visaoPrivada")).build();
+	}
+
 	private static JsonObject evento(String acao, String detalhe) {
 		return JsonObject.builder().put("acao", acao).put("detalhe", detalhe).build();
 	}
@@ -485,6 +502,64 @@ class TelaCombateTest {
 						&& texto.contains("refletido ao atacante")),
 				tela.eventosRegistro().toString());
 		pintar(tela, 1080, 757);
+	}
+
+	@Test
+	void decisaoDeRecargaRapidaExibeDadosSucessosNovaLocalizacaoERegistro() throws Exception {
+		List<EventoJogo> enviados = Collections.synchronizedList(new ArrayList<>());
+		TelaCombate tela = tela(enviados, new ArrayList<>());
+		String opcao = "CARTA-GLORIA-28@GERAR_IMPACTOS";
+		String descricao = "Recarga rápida: após causar 2 impacto(s) de canhão, rolar 2 dado(s) para gerar "
+				+ "novos impactos em J2 com nova localização? Cada sucesso gera 1 novo impacto; "
+				+ "a carta é descartada ao confirmar.";
+		JsonObject base = comDescricaoDecisao(payload("AGRESSOR", true, false,
+				Partida.DECISAO_COMBATE_RECARGA_RAPIDA + "1",
+				List.of(opcao, Partida.OPCAO_NAO_USAR), List.of(), "J1", "", null), descricao);
+		JsonObject comRegistro = comEventos(base,
+				evento("COMBATE_INICIO", "Combate naval entre J1 (agressor) e J2 (defensor)"),
+				evento("COMBATE_RECARGA_RAPIDA",
+						"Recarga rápida: 2 dado(s) rolado(s) [CAVEIRA, 1]; 1 sucesso(s) — "
+								+ "1 novo(s) impacto(s) em J2 com nova localização: CANHOES"),
+				evento("COMBATE_IMPACTO", "Impacto de J1 em J2: CANHOES"));
+		JsonObject comImpactos = comImpactos(comRegistro,
+				JsonObject.builder().put("ordem", BigDecimal.valueOf(3))
+						.put("origem", "J1").put("alvo", "J2")
+						.put("localFinal", "CANHOES").build());
+		tela.iniciar(ModelosTeste.visao(comImpactos));
+
+		assertEquals(Partida.DECISAO_COMBATE_RECARGA_RAPIDA + "1", tela.decisaoIdAtual());
+		assertTrue(tela.opcoes().containsAll(List.of(opcao, Partida.OPCAO_NAO_USAR)),
+				tela.opcoes().toString());
+		assertTrue(tela.textoDecisao().contains("Recarga rápida"), tela.textoDecisao());
+		assertTrue(tela.textoDecisao().contains("2 dado(s)"), tela.textoDecisao());
+		tela.selecionarOpcao(opcao);
+		assertTrue(tela.botaoPrincipal().getText().contains("USAR RECARGA RÁPIDA"),
+				tela.botaoPrincipal().getText());
+		tela.confirmar();
+		esperar(() -> !enviados.isEmpty());
+		EventoJogo comando = enviados.get(0);
+		assertEquals(Partida.DECISAO_COMBATE_RECARGA_RAPIDA + "1",
+				comando.getString("decisaoId").orElse(""));
+		assertEquals(opcao, comando.getString("opcao").orElse(""));
+		assertTrue(tela.eventosRegistro().stream()
+				.anyMatch(texto -> texto.contains("Recarga rápida")
+						&& texto.contains("2 dado(s) rolado(s)")
+						&& texto.contains("1 sucesso(s)")
+						&& texto.contains("nova localização")
+						&& texto.contains("Canhões")),
+				tela.eventosRegistro().toString());
+		pintar(tela, 1080, 757);
+	}
+
+	@Test
+	void rotulosDeOpcoesDaRecargaRapidaUsamNomeDaCarta() {
+		Catalogo catalogo = CatalogoXml.carregar();
+		for (String id : List.of("CARTA-GLORIA-28", "CARTA-GLORIA-30")) {
+			String rotulo = RotulosMapa.rotuloOpcaoDecisao(catalogo, id + "@GERAR_IMPACTOS");
+			assertTrue(rotulo.contains("RECARGA RÁPIDA"), rotulo);
+			assertTrue(rotulo.contains("GERAR NOVOS IMPACTOS"), rotulo);
+			assertFalse(rotulo.contains("CARTA-GLORIA"), rotulo);
+		}
 	}
 
 	@Test

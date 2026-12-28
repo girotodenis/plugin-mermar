@@ -1,57 +1,63 @@
 package com.dsg.nexusmod.mermar.dominio.efeito.gloria;
 
-import java.math.BigDecimal;
-
+import com.dsg.nexusmod.mermar.dominio.ContextoUso;
 import com.dsg.nexusmod.mermar.dominio.Gloria;
-import com.dsg.nexusmod.mermar.dominio.LocalImpacto;
-import com.dsg.nexusmod.mermar.dominio.Rolagem;
+import com.dsg.nexusmod.mermar.dominio.RegraJogoException;
 import com.dsg.nexusmod.mermar.dominio.efeito.ContextoEfeitoGloria;
+import com.dsg.nexusmod.mermar.dominio.efeito.EfeitoRecargaRapida;
 import com.dsg.nexusmod.mermar.dominio.efeito.ResultadoEfeitoGloria;
-import com.dsg.nexusmod.mermar.dominio.json.ObjetoJson;
 
 /**
- * Carta GLÓRIA {@code RECARGA_RAPIDA}.
+ * Carta GLÓRIA {@code RECARGA_RAPIDA} (CARTA-GLORIA-28/30).
  *
- * <p>Rola {@code max(1, min(5, impactosCombateAtual))} dados. Havendo combate
- * atual com oponente identificado, cada sucesso causa 1 ponto de dano no
- * {@code CASCO} do oponente; sem combate atual (por exemplo, ataque mercante),
- * apenas devolve a rolagem informativa. Estratégia sem estado.</p>
+ * <p>No combate naval, após causar impactos de canhão, oferece rolar 1 dado
+ * por impacto recém-causado (até o limite de 5 dados); cada sucesso gera um
+ * novo impacto com nova localização no oponente, resolvido pela máquina de
+ * combate. O impacto de Canhões giratórios também dispara a recarga. Os
+ * impactos gerados pela recarga não encadeiam nova recarga. No ataque mercante
+ * a carta não se aplica (não há impactos de canhão causados pelo jogador). O
+ * uso direto fora dessas janelas é rejeitado. Estratégia sem estado.</p>
  */
-public enum RecargaRapida implements EfeitoGloria {
+public enum RecargaRapida implements EfeitoGloria, EfeitoRecargaRapida {
 	INSTANCIA;
 
+	/** Limite máximo de dados rolados por uso (1 por impacto recém-causado). */
+	public static final int LIMITE_DADOS = 5;
+
+	@Override
+	public int limiteDados() {
+		return LIMITE_DADOS;
+	}
+
+	@Override
+	public boolean podeUsarEm(ContextoUso contexto) {
+		return contexto == ContextoUso.COMBATE_NAVAL;
+	}
+
 	/**
-	 * Rola os dados de recarga e, se houver oponente em combate, aplica dano no
-	 * casco.
+	 * Rejeita o uso direto da carta: no combate naval ela é usada pela janela
+	 * reativa após causar impactos de canhão, e no ataque mercante não se
+	 * aplica.
 	 *
 	 * @param contexto  contrato de estado da partida
 	 * @param jogadorId jogador que ativou a carta
 	 * @param sequencia sequência da resolução
 	 * @param gloria    carta de glória avaliada
-	 * @return resultado sem escolha pendente com {@code dadosRolados},
-	 *         {@code sucessos}, {@code impactosAdicionais} e {@code alvo}
+	 * @return nunca retorna; sempre lança rejeição de janela
 	 */
 	@Override
 	public ResultadoEfeitoGloria aplicar(ContextoEfeitoGloria contexto, String jogadorId, long sequencia,
 			Gloria gloria) {
-		int impactos = contexto.impactosCombateAtual();
-		int dados = Math.max(1, Math.min(5, impactos));
-		Rolagem rolagem = contexto.rolarDados(dados);
-		int sucessos = rolagem.sucessos();
-		String alvo = contexto.oponenteCombate(jogadorId);
-		int causados = 0;
-		if (alvo != null && sucessos > 0) {
-			for (int i = 0; i < sucessos; i++) {
-				contexto.aplicarUmPontoDanoParticipante(alvo, LocalImpacto.CASCO);
-				causados++;
-			}
+		ContextoUso uso = contexto.contextoUso();
+		if (uso == ContextoUso.COMBATE_NAVAL) {
+			throw contexto.rejeitar(jogadorId, sequencia, RegraJogoException.JANELA_INVALIDA,
+					"Recarga rápida deve ser usada na janela após causar impactos de canhão no combate naval");
 		}
-		return new ResultadoEfeitoGloria(false,
-				"Recarga rápida: " + sucessos + " impacto(s) adicional(is)"
-						+ (alvo == null ? "" : " em " + alvo),
-				ObjetoJson.builder().put("dadosRolados", BigDecimal.valueOf(dados))
-						.put("sucessos", BigDecimal.valueOf(sucessos))
-						.put("impactosAdicionais", BigDecimal.valueOf(causados))
-						.put("alvo", alvo == null ? "" : alvo).build());
+		if (uso == ContextoUso.ATAQUE_MERCANTE) {
+			throw contexto.rejeitar(jogadorId, sequencia, RegraJogoException.JANELA_INVALIDA,
+					"Recarga rápida não se aplica ao ataque mercante: é necessária a geração de impactos de canhão no combate naval");
+		}
+		throw contexto.rejeitar(jogadorId, sequencia, RegraJogoException.JANELA_INVALIDA,
+				"Recarga rápida só pode ser usada em combate naval ou ataque mercante");
 	}
 }

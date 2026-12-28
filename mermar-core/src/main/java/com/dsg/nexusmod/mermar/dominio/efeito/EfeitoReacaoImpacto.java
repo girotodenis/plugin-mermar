@@ -9,7 +9,8 @@ import com.dsg.nexusmod.mermar.dominio.TipoModificacao;
 /**
  * Capacidade opcional exposta por estratégias de GLORIA que reagem à aplicação
  * de um impacto no combate naval ou no ataque mercante (ex.: Tiro frouxo,
- * Recarga rápida, Capitão atirador).
+ * Capitão atirador). Impactos adicionais gerados pelo atacante após causar
+ * impactos de canhão (ex.: Recarga rápida) usam {@link EfeitoRecargaRapida}.
  *
  * <p>O fluxo de impacto do combate naval consulta o registro de GLORIA por esta
  * interface, quando o impacto de um jogador está prestes a ser aplicado, para

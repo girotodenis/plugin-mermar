@@ -537,12 +537,19 @@ class GloriaCartasTest {
 	}
 
 	@Test
-	void carta28RecargaRapidaRolaDadoDeImpacto() {
+	void carta28RecargaRapidaRejeitaUsoDiretoNoCombate() {
 		Partida partida = partidaOficial();
 		partida.rodada();
 		partida.definirContextoUso(ContextoUso.COMBATE_NAVAL);
-		Partida.ResultadoComando usou = usar(partida, "CARTA-GLORIA-28");
-		assertEquals(1, usou.resultado().getNumber("sucessos").orElseThrow().intValue());
+		adicionarCarta(partida, "CARTA-GLORIA-28");
+		RegraJogoException erro = assertThrows(RegraJogoException.class,
+				() -> enviar(partida, J1, usarCarta("CARTA-GLORIA-28")));
+		assertEquals(RegraJogoException.JANELA_INVALIDA, erro.codigo());
+		assertTrue(erro.getMessage().contains("janela após causar impactos de canhão"),
+				erro.getMessage());
+		assertTrue(partida.preparacao().cartasGloria(J1).stream()
+				.anyMatch(carta -> carta.id().equals("CARTA-GLORIA-28")),
+				"carta não é consumida na rejeição");
 	}
 
 	@Test
@@ -555,12 +562,18 @@ class GloriaCartasTest {
 	}
 
 	@Test
-	void carta30RecargaRapidaRolaDadoDeImpacto() {
+	void carta30RecargaRapidaNaoSeAplicaAoAtaqueMercante() {
 		Partida partida = partidaOficial();
 		partida.rodada();
-		partida.definirContextoUso(ContextoUso.COMBATE_NAVAL);
-		Partida.ResultadoComando usou = usar(partida, "CARTA-GLORIA-30");
-		assertEquals(1, usou.resultado().getNumber("sucessos").orElseThrow().intValue());
+		partida.definirContextoUso(ContextoUso.ATAQUE_MERCANTE);
+		adicionarCarta(partida, "CARTA-GLORIA-30");
+		RegraJogoException erro = assertThrows(RegraJogoException.class,
+				() -> enviar(partida, J1, usarCarta("CARTA-GLORIA-30")));
+		assertEquals(RegraJogoException.JANELA_INVALIDA, erro.codigo());
+		assertTrue(erro.getMessage().contains("não se aplica ao ataque mercante"), erro.getMessage());
+		assertTrue(partida.preparacao().cartasGloria(J1).stream()
+				.anyMatch(carta -> carta.id().equals("CARTA-GLORIA-30")),
+				"carta não é consumida na rejeição");
 	}
 
 	@Test

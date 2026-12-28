@@ -84,6 +84,19 @@ public interface AcoesCombateGlobal {
 	void iniciarCombateTripulacaoPorAbordagem(String abordadorId, String alvoId);
 
 	/**
+	 * Aplica os impactos de Canhões giratórios antes do combate de tripulação e
+	 * devolve os impactos de canhão recém-causados (origem, alvo, quantidade)
+	 * que habilitam a recarga rápida. Vazio por padrão.
+	 *
+	 * @param abordadorId participante que iniciou a abordagem
+	 * @param alvoId      participante alvo da abordagem
+	 * @return impactos de canhão recém-causados para oferta de recarga
+	 */
+	default List<RecargaPendente> aplicarCanhoesGiratoriosAbordagem(String abordadorId, String alvoId) {
+		return List.of();
+	}
+
+	/**
 	 * Indica que o combate de tripulação iniciado pela abordagem permanece em
 	 * andamento (pausado por uma decisão pendente) e o combate naval deve aguardar
 	 * a conclusão antes de encerrar. Falso por padrão.

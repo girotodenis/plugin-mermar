@@ -26,6 +26,7 @@ import com.dsg.nexusmod.mermar.dominio.combate.ImpactoPendente;
 import com.dsg.nexusmod.mermar.dominio.combate.MaquinaCombateNaval;
 import com.dsg.nexusmod.mermar.dominio.combate.MaquinaCombateTripulacao;
 import com.dsg.nexusmod.mermar.dominio.combate.PassoCombate;
+import com.dsg.nexusmod.mermar.dominio.combate.RecargaPendente;
 import com.dsg.nexusmod.mermar.dominio.decisao.AposResolver;
 import com.dsg.nexusmod.mermar.dominio.decisao.ContinuacaoDecisao;
 import com.dsg.nexusmod.mermar.dominio.decisao.DadosEscolhaGloria;
@@ -41,6 +42,7 @@ import com.dsg.nexusmod.mermar.dominio.efeito.EfeitoInicioCombate;
 import com.dsg.nexusmod.mermar.dominio.efeito.EfeitoMissao;
 import com.dsg.nexusmod.mermar.dominio.efeito.EfeitoMitigacaoAtaqueMercante;
 import com.dsg.nexusmod.mermar.dominio.efeito.EfeitoReacaoImpacto;
+import com.dsg.nexusmod.mermar.dominio.efeito.EfeitoRecargaRapida;
 import com.dsg.nexusmod.mermar.dominio.efeito.RegistroEfeitos;
 import com.dsg.nexusmod.mermar.dominio.efeito.ResultadoEfeito;
 import com.dsg.nexusmod.mermar.dominio.efeito.ResultadoEfeitoGloria;
@@ -170,6 +172,8 @@ public final class Partida {
 	public static final String DECISAO_MERCANTE_MITIGACAO_GLORIA = "MERCANTE_GLORIA_MITIGACAO_";
 	/** Prefixo da decisão reativa de glória a um impacto de canhão no combate naval. */
 	public static final String DECISAO_COMBATE_REACAO_IMPACTO = "COMBATE_REACAO_IMPACTO_";
+	/** Prefixo da decisão de recarga rápida após impactos de canhão recém-causados. */
+	public static final String DECISAO_COMBATE_RECARGA_RAPIDA = "COMBATE_RECARGA_RAPIDA_";
 	/** Prefixo da decisão de cancelamento de impacto por especialista no combate naval. */
 	public static final String DECISAO_COMBATE_ESPECIALISTA_IMPACTO = "COMBATE_ESPECIALISTA_IMPACTO_";
 	/** Prefixo da decisão de cancelamento de impacto por especialista no ataque mercante. */
@@ -7972,6 +7976,8 @@ public final class Partida {
 				executarCombateHabilidadeMudarLocal(escolha, opcao);
 			case ContinuacaoDecisao.ContinuacaoCombateReacaoImpacto escolha ->
 				executarCombateReacaoImpacto(escolha, opcao);
+			case ContinuacaoDecisao.ContinuacaoCombateRecargaRapida escolha ->
+				executarCombateRecargaRapida(escolha, opcao);
 			case ContinuacaoDecisao.ContinuacaoCombateMitigacaoImpactoEspecialista escolha ->
 				executarCombateMitigacaoImpactoEspecialista(escolha, opcao);
 			case ContinuacaoDecisao.ContinuacaoCombateEvitarAbordagem escolha ->
@@ -9003,6 +9009,149 @@ public final class Partida {
 			registrarMensagemPrivada(escolha.alvoId(), detalhe);
 		}
 		continuarCombate();
+	}
+
+	/**
+	 * Executa a decisão de recarga rápida após impactos de canhão recém-causados:
+	 * valida a carta e a capacidade, rola 1 dado por impacto recém-causado
+	 * (limitado a 5), consome a carta, enfileira um novo impacto com nova
+	 * localização por sucesso (sem encadear nova recarga) e registra resolução,
+	 * evento público e mensagem privada. A recusa consome apenas a pendência.
+	 */
+	private void executarCombateRecargaRapida(
+			ContinuacaoDecisao.ContinuacaoCombateRecargaRapida escolha, String opcao) {
+		RecargaPendente recarga = new RecargaPendente(escolha.origemId(), escolha.alvoId(),
+				escolha.impactosCausados());
+		Optional<RecargaPendente> atual = maquinaCombateNaval.recargaPendenteAtual();
+		if (atual.isEmpty() || !atual.get().equals(recarga)) {
+			throw new RegraJogoException(RegraJogoException.DECISAO_INVALIDA,
+					"Não há recarga rápida pendente para esta decisão");
+		}
+		if (opcao != null && !opcao.isBlank() && !OPCAO_NAO_USAR.equals(opcao)) {
+			String[] partes = opcao.split("@", 2);
+			if (partes.length != 2 || !EfeitoRecargaRapida.OPCAO_GERAR_IMPACTOS.equals(partes[1])) {
+				throw new RegraJogoException(RegraJogoException.DECISAO_INVALIDA,
+						"Opção de recarga rápida inválida: " + opcao);
+			}
+			String cartaId = partes[0];
+			Carta carta = preparacao == null ? null
+					: preparacao.cartasGloria(escolha.origemId()).stream()
+							.filter(item -> item.id().equals(cartaId)).findFirst().orElse(null);
+			if (carta == null) {
+				throw ErroDominio.de(CodigoErro.CARTA_NAO_POSSIDA,
+						"Carta de glória não pertence ao jogador: " + cartaId)
+						.comContexto("carta", cartaId)
+						.paraRegraJogoException();
+			}
+			Gloria gloria = new Gloria(carta);
+			Optional<EfeitoRecargaRapida> capacidade = RegistroEfeitos.PADRAO.gloria()
+					.obter(gloria.efeitoCodigo(), EfeitoRecargaRapida.class);
+			if (capacidade.isEmpty() || !capacidade.get().podeUsarEm(ContextoUso.COMBATE_NAVAL)) {
+				throw new RegraJogoException(RegraJogoException.DECISAO_INVALIDA,
+						"Carta não pode executar recarga rápida neste combate: " + cartaId);
+			}
+			int dados = capacidade.get().dadosRecarga(escolha.impactosCausados());
+			if (dados <= 0) {
+				throw new RegraJogoException(RegraJogoException.DECISAO_INVALIDA,
+						"Recarga rápida sem impactos de canhão recém-causados: " + cartaId);
+			}
+			Rolagem rolagem = dado.rolar(dados);
+			int sucessos = rolagem.sucessos();
+			String faces = facesDaRolagem(rolagem);
+			String nome = nomeCartaGloria(gloria);
+			preparacao.removerCartaGloria(escolha.origemId(), cartaId)
+					.ifPresent(descartada -> descartarCartaGloria(escolha.origemId(), descartada));
+			List<LocalizacaoDano.RolagemLocal> locais = maquinaCombateNaval.concluirRecargaPendente(recarga,
+					sucessos);
+			String locaisTexto = locais.stream()
+					.map(local -> local.escolhaDoAlvo() ? "escolha do alvo" : local.local().name())
+					.collect(java.util.stream.Collectors.joining(", "));
+			String detalhe = sucessos <= 0
+					? nome + ": " + dados + " dado(s) rolado(s) [" + faces
+							+ "]; 0 sucesso(s) — nenhum novo impacto gerado"
+					: nome + ": " + dados + " dado(s) rolado(s) [" + faces + "]; " + sucessos
+							+ " sucesso(s) — " + sucessos + " novo(s) impacto(s) em "
+							+ escolha.alvoId() + " com nova localização: " + locaisTexto;
+			ObjetoJson extra = ObjetoJson.builder()
+					.put("nomeCarta", nome)
+					.put("dadosRolados", BigDecimal.valueOf(dados))
+					.put("faces", faces)
+					.put("sucessos", BigDecimal.valueOf(sucessos))
+					.put("impactosCausados", BigDecimal.valueOf(escolha.impactosCausados()))
+					.put("impactosGerados", BigDecimal.valueOf(sucessos))
+					.put("novasLocalizacoes", locaisTexto)
+					.put("alvo", escolha.alvoId())
+					.build();
+			registrarResolucaoGloria(escolha.origemId(), gloria, new ResultadoEfeitoGloria(false, detalhe, extra));
+			estadoRumores.registrarUsoGloria(new UsoGloria(escolha.origemId(), carta,
+					gloria.efeitoCodigo(), detalhe, extra));
+			registrarEventoCombate(escolha.origemId(), "COMBATE_RECARGA_RAPIDA", detalhe);
+			registrarMensagemPrivada(escolha.origemId(), detalhe);
+		} else {
+			maquinaCombateNaval.consumirRecargaPendente();
+		}
+		continuarCombate();
+	}
+
+	/**
+	 * Abre a janela de recarga rápida para um participante que causou impactos de
+	 * canhão. Sem carta elegível, consome a pendência e retoma o fluxo.
+	 */
+	private void abrirJanelaRecargaRapida(PassoCombate.PedidoDecisaoRecargaRapida pedido) {
+		RecargaPendente recarga = pedido.recarga();
+		List<RecargaRapidaDisponivel> disponiveis = recargasRapidasDisponiveis(recarga.origemId(),
+				recarga.impactosCausados());
+		if (disponiveis.isEmpty()) {
+			maquinaCombateNaval.consumirRecargaPendente();
+			continuarCombate();
+			return;
+		}
+		List<String> opcoes = new ArrayList<>();
+		List<String> nomes = new ArrayList<>();
+		for (RecargaRapidaDisponivel disponivel : disponiveis) {
+			opcoes.add(disponivel.carta().id() + "@" + EfeitoRecargaRapida.OPCAO_GERAR_IMPACTOS);
+			nomes.add(nomeCartaGloria(disponivel.gloria()));
+		}
+		opcoes.add(OPCAO_NAO_USAR);
+		int dados = disponiveis.get(0).capacidade().dadosRecarga(recarga.impactosCausados());
+		String descricao = String.join(", ", nomes) + ": após causar " + recarga.impactosCausados()
+				+ " impacto(s) de canhão, rolar " + dados + " dado(s) para gerar novos impactos em "
+				+ recarga.alvoId() + " com nova localização? Cada sucesso gera 1 novo impacto; a carta é descartada ao confirmar.";
+		String idDecisao = DECISAO_COMBATE_RECARGA_RAPIDA + (proximoIdDecisao++);
+		abrirDecisaoTipada(idDecisao, recarga.origemId(), descricao, opcoes, List.of(),
+				new ContinuacaoDecisao.ContinuacaoCombateRecargaRapida(recarga.origemId(), recarga.alvoId(),
+						recarga.impactosCausados()),
+				new ValidadorDecisao.ValidadorCombateParticipante(recarga.origemId(), false),
+				AposResolver.NENHUM);
+	}
+
+	private record RecargaRapidaDisponivel(Carta carta, Gloria gloria, EfeitoRecargaRapida capacidade) {
+	}
+
+	/**
+	 * Lista cartas em mão do participante com capacidade {@link EfeitoRecargaRapida}
+	 * aplicável aos impactos de canhão recém-causados.
+	 */
+	private List<RecargaRapidaDisponivel> recargasRapidasDisponiveis(String jogadorId, int impactosCausados) {
+		List<RecargaRapidaDisponivel> disponiveis = new ArrayList<>();
+		if (preparacao == null || jogadorId == null || !jogadores.contains(jogadorId)
+				|| preparacao.cartasGloria(jogadorId).size() > limiteMaoGloria(jogadorId)) {
+			return disponiveis;
+		}
+		for (Carta carta : preparacao.cartasGloria(jogadorId)) {
+			Gloria gloria = new Gloria(carta);
+			if (!gloria.efeitoProvisorioAplicavel() || !gloria.podeSerUsadaEm(ContextoUso.COMBATE_NAVAL)) {
+				continue;
+			}
+			Optional<EfeitoRecargaRapida> capacidade = RegistroEfeitos.PADRAO.gloria()
+					.obter(gloria.efeitoCodigo(), EfeitoRecargaRapida.class);
+			if (capacidade.isEmpty() || !capacidade.get().podeUsarEm(ContextoUso.COMBATE_NAVAL)
+					|| capacidade.get().dadosRecarga(impactosCausados) <= 0) {
+				continue;
+			}
+			disponiveis.add(new RecargaRapidaDisponivel(carta, gloria, capacidade.get()));
+		}
+		return disponiveis;
 	}
 
 	/**
@@ -10570,6 +10719,7 @@ public final class Partida {
 			case PassoCombate.PedidoDecisaoMitigacaoImpactoEspecialista pedido ->
 				abrirJanelaMitigacaoImpactoEspecialista(pedido);
 			case PassoCombate.PedidoDecisaoReacaoImpacto pedido -> abrirJanelaReacaoImpacto(pedido);
+			case PassoCombate.PedidoDecisaoRecargaRapida pedido -> abrirJanelaRecargaRapida(pedido);
 			case PassoCombate.PedidoDecisaoEvitarAbordagem pedido -> abrirJanelaEvitarAbordagem(pedido);
 			case PassoCombate.PedidoDecisaoAjusteSucessosNavegacao pedido ->
 				abrirJanelaAjusteSucessosNavegacao(pedido);
@@ -11327,7 +11477,6 @@ public final class Partida {
 
 	private void iniciarCombateTripulacaoPorAbordagem(String abordadorId, String alvoId) {
 		contextoUso = ContextoUso.COMBATE_TRIPULACAO;
-		aplicarCanhoesGiratoriosNaAbordagem(abordadorId, alvoId);
 		fluxoTripulacao = new FluxoTripulacao(FluxoTripulacao.Tipo.ABORDAGEM, abordadorId, alvoId,
 				contextoUso);
 		Tripulacao tripulacao = maquinaCombateTripulacao.iniciarPorAbordagem(abordadorId, alvoId);
@@ -11408,9 +11557,11 @@ public final class Partida {
 	 * Resolve Canhões giratórios (e outras modificações de combate de abordagem)
 	 * antes do combate de tripulação: cada participante com a modificação rola
 	 * seus dados e inflige o impacto no local configurado do oponente,
-	 * independentemente de quem iniciou a abordagem.
+	 * independentemente de quem iniciou a abordagem. Devolve os impactos de
+	 * canhão recém-causados para a oferta de recarga rápida.
 	 */
-	private void aplicarCanhoesGiratoriosNaAbordagem(String abordadorId, String alvoId) {
+	private List<RecargaPendente> aplicarCanhoesGiratoriosAbordagem(String abordadorId, String alvoId) {
+		List<RecargaPendente> recargas = new ArrayList<>();
 		for (String participante : List.of(abordadorId, alvoId)) {
 			if (!jogadores.contains(participante)) {
 				continue;
@@ -11434,7 +11585,9 @@ public final class Partida {
 					+ efeito.localImpacto().name() + " de " + oponente;
 			registrarEventoCombate(participante, "COMBATE_MODIFICACAO", detalhe);
 			registrarMensagemPrivada(participante, detalhe);
+			recargas.add(new RecargaPendente(participante, oponente, 1));
 		}
+		return recargas;
 	}
 
 	private List<TestePericia.Modificador> modificadoresLideranca(String participanteId) {
@@ -11491,6 +11644,7 @@ public final class Partida {
 		}
 		contextoUso = ContextoUso.FORA_COMBATE;
 		estadoCombateTripulacao.limparAtual();
+		estadoCombateNaval.limparRecargasPendentes();
 		estadoCombateNaval.limparProtecoesInicioCombate();
 		estadoCombateNaval.limparGanchosDaRodada();
 		estadoCombateNaval.limparDecisaoAbordagem();
@@ -13980,6 +14134,11 @@ public final class Partida {
 		@Override
 		public void iniciarCombateTripulacaoPorAbordagem(String abordadorId, String alvoId) {
 			partida.iniciarCombateTripulacaoPorAbordagem(abordadorId, alvoId);
+		}
+
+		@Override
+		public List<RecargaPendente> aplicarCanhoesGiratoriosAbordagem(String abordadorId, String alvoId) {
+			return partida.aplicarCanhoesGiratoriosAbordagem(abordadorId, alvoId);
 		}
 
 		@Override

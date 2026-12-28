@@ -41,6 +41,15 @@ public sealed interface PassoCombate {
 	record PedidoDecisaoLocalImpacto(int indiceImpacto, ImpactoPendente impacto) implements PassoCombate {
 	}
 
+	/**
+	 * Pedido de decisão de recarga rápida após impactos de canhão recém-causados
+	 * por um participante (ex.: Recarga rápida). O anfitrião consulta as cartas
+	 * em mão elegíveis e só abre a decisão quando houver alguma recarga possível;
+	 * sem carta, consome a pendência e retoma o fluxo.
+	 */
+	record PedidoDecisaoRecargaRapida(RecargaPendente recarga) implements PassoCombate {
+	}
+
 	record PedidoDecisaoCascoReforcado(int indiceImpacto, ImpactoPendente impacto, LocalImpacto local)
 			implements PassoCombate {
 	}

@@ -49,6 +49,7 @@ public sealed interface ContinuacaoDecisao
 		ContinuacaoDecisao.ContinuacaoCombateCascoReforcado,
 		ContinuacaoDecisao.ContinuacaoCombateHabilidadeMudarLocal,
 		ContinuacaoDecisao.ContinuacaoCombateReacaoImpacto,
+		ContinuacaoDecisao.ContinuacaoCombateRecargaRapida,
 		ContinuacaoDecisao.ContinuacaoCombateMitigacaoImpactoEspecialista,
 		ContinuacaoDecisao.ContinuacaoCombateEvitarAbordagem,
 		ContinuacaoDecisao.ContinuacaoCombateAjusteSucessosNavegacao {
@@ -480,6 +481,23 @@ public sealed interface ContinuacaoDecisao
 			Objects.requireNonNull(alvoId, "alvo é obrigatório");
 			Objects.requireNonNull(origemId, "origem é obrigatória");
 			Objects.requireNonNull(local, "local é obrigatório");
+		}
+	}
+
+	/**
+	 * Continua a decisão de recarga rápida após impactos de canhão recém-causados
+	 * (ex.: Recarga rápida). A opção escolhida é a carta com o tipo de geração
+	 * ({@code CARTA@GERAR_IMPACTOS}) ou {@code NAO_USAR}.
+	 */
+	record ContinuacaoCombateRecargaRapida(String origemId, String alvoId, int impactosCausados)
+			implements ContinuacaoDecisao {
+
+		public ContinuacaoCombateRecargaRapida {
+			Objects.requireNonNull(origemId, "origem é obrigatória");
+			Objects.requireNonNull(alvoId, "alvo é obrigatório");
+			if (impactosCausados <= 0) {
+				throw new IllegalArgumentException("Impactos causados deve ser positivo: " + impactosCausados);
+			}
 		}
 	}
 

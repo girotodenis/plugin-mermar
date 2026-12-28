@@ -333,6 +333,13 @@ final class AjudaContextual {
 					• A reação é oferecida ao alvo do impacto; se o atacante usa Canhões giratórios ou tem Mestre atirador (imune a Tiro frouxo), a reação não aparece e o impacto original permanece.
 					• Confirmar o uso consome a carta e registra a reação no registro do combate; recusar mantém o impacto no seu navio.""";
 		}
+		if (id.startsWith("COMBATE_RECARGA_RAPIDA_")) {
+			return """
+					• Recarga rápida: após causar impactos de canhão, o dono da carta escolhe usá-la para rolar 1 dado por impacto recém-causado, até o limite de 5 dados.
+					• Cada sucesso gera um novo impacto no oponente com nova localização (rolada ou escolhida pelo alvo no sucesso), resolvido como impacto de canhão normal; não aplica dano direto no casco.
+					• Os novos impactos gerados não encadeiam nova recarga (não contam como recém-causados para outra recarga ou cópia); a carta é descartada ao confirmar e, sem sucessos, nenhum impacto extra é gerado.
+					• O impacto de Canhões giratórios, antes do combate de tripulação, também dispara a recarga (1 dado por impacto).""";
+		}
 		if (id.startsWith("COMBATE_ESPECIALISTA_IMPACTO_")) {
 			return """
 					• Mestre atirador: uma vez por batalha, cancela 1 impacto nos próprios canhões (CANHOES) antes de aplicar o dano.
@@ -605,6 +612,8 @@ final class AjudaContextual {
 				• O combate naval ocorre em rodadas com fases (declaração, ganchos, impactos etc.); cada participante escolhe as ações legais quando for sua vez.
 				• No início do combate, antes da primeira rodada, cartas como Neblina oferecem escolher a ação de combate a proteger; enquanto ativa, armas de longo alcance contra você são bloqueadas.
 				• Ao receber impacto de canhão, Tiro frouxo oferece cancelar o impacto e aplicá-lo ao atacante no mesmo local; o atacante com Canhões giratórios impede a reação, e o atacante com Mestre atirador é imune a Tiro frouxo.
+				• Após causar impactos de canhão, Recarga rápida oferece rolar 1 dado por impacto recém-causado (até 5 dados); cada sucesso gera um novo impacto no oponente com nova localização (rolada ou escolhida pelo alvo), sem dano direto no casco.
+				• Os impactos gerados pela Recarga rápida não encadeiam nova recarga; o impacto de Canhões giratórios antes do combate de tripulação também dispara a recarga, e a carta é descartada ao confirmar.
 				• Mestre atirador cancela 1 impacto nos próprios canhões uma vez por batalha (inclusive ataque mercante) e é imune a Rerrolar canhão e Tiro frouxo; o uso é restaurado em uma nova batalha.
 				• Se o oponente obtiver sucesso em abordar, Evitar abordagem oferece cancelar a abordagem e manter o combate naval; se o abordador usou Ganchos, a carta não é oferecida e o combate de tripulação ocorre.
 				• Depois da disputa de Navegação em que alguém declarou fugir, Rajada de vento oferece adicionar 1 sucesso próprio ou remover 1 do oponente, reavaliando fuga bem-sucedida/bloqueada; a carta é consumida ao confirmar.
@@ -627,6 +636,7 @@ final class AjudaContextual {
 				• Neblina permite ignorar qualquer ícone disponível (impacto por local ou fuga), que aparece riscado no resumo do ataque.
 				• Presa fácil rola 1 dado por recompensa existente (até 5) e permite ignorar um ícone de impacto por sucesso; a janela mostra os dados e sucessos e você escolhe os ícones. Sem recompensas ou sucessos, o ataque segue normal.
 				• Tiro frouxo cancela um ícone de impacto na janela de ícones do ataque mercante.
+				• Recarga rápida não se aplica ao ataque mercante: ela exige impactos de canhão causados pelo jogador no combate naval; usar a carta aqui é recusado.
 				• Mestre atirador cancela 1 impacto nos canhões uma vez por ataque mercante (e é imune a Rerrolar canhão e Tiro frouxo no combate naval).
 				• Rerrolar canhão cancela um ícone de impacto na janela de ícones do ataque mercante.
 				• Rerrolar combate de tripulação cancela 1 impacto de tripulação na janela de ícones do ataque mercante (a carta é consumida e o resumo de dano é atualizado).

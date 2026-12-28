@@ -35,6 +35,7 @@ public final class MaquinaCombateNaval {
 	public void iniciar(Combate combate) {
 		estado.definirCombateAtual(combate);
 		estado.impactosPendentesCombate().clear();
+		estado.limparRecargasPendentes();
 		estado.impactosCombateAtual().clear();
 		estado.locaisDestruidosNaRodada().clear();
 		estado.puasUsadasNoCombate().clear();
@@ -158,6 +159,10 @@ public final class MaquinaCombateNaval {
 					estado.definirEtapaCombate(EtapaCombate.IMPACTOS);
 				}
 				case IMPACTOS -> {
+					Optional<PassoCombate> recarga = processarRecargaRapidaPendente();
+					if (recarga.isPresent()) {
+						return recarga;
+					}
 					Optional<PassoCombate> passo = processarFilaImpactos();
 					if (passo.isPresent()) {
 						return passo;
@@ -165,6 +170,7 @@ public final class MaquinaCombateNaval {
 					EtapaCombate proximaEtapa = estado.aposFilaImpactos() == null
 							? EtapaCombate.POS_IMPACTOS
 							: estado.aposFilaImpactos();
+					estado.definirAposFilaImpactos(null);
 					estado.definirEtapaCombate(proximaEtapa);
 				}
 				case POS_IMPACTOS -> processarPosImpactos();
@@ -589,8 +595,20 @@ public final class MaquinaCombateNaval {
 		estado.impactosPendentesCombate()
 				.sort((a, b) -> Boolean.compare(a.rolagem.escolhaDoAlvo(), b.rolagem.escolhaDoAlvo()));
 		prepararOportunidadesArmasEspeciais();
+		registrarRecargasDaRodada(agressor, defensor, estado.impactosRodadaAgressor(),
+				estado.impactosRodadaDefensor());
 		estado.definirImpactosRodadaAgressor(0);
 		estado.definirImpactosRodadaDefensor(0);
+	}
+
+	private void registrarRecargasDaRodada(String agressor, String defensor, int impactosAgressor,
+			int impactosDefensor) {
+		if (impactosAgressor > 0 && ambiente.ehJogador(agressor)) {
+			estado.recargasPendentes().add(new RecargaPendente(agressor, defensor, impactosAgressor));
+		}
+		if (impactosDefensor > 0 && ambiente.ehJogador(defensor)) {
+			estado.recargasPendentes().add(new RecargaPendente(defensor, agressor, impactosDefensor));
+		}
 	}
 
 	private void prepararOportunidadesArmasEspeciais() {
@@ -718,6 +736,21 @@ public final class MaquinaCombateNaval {
 			iniciarProximaRodadaCombate();
 			return Optional.empty();
 		}
+		if (!estado.canhoesGiratoriosAbordagemAplicados()) {
+			estado.marcarCanhoesGiratoriosAbordagemAplicados();
+			List<RecargaPendente> recargas = ambiente.aplicarCanhoesGiratoriosAbordagem(vencedor, alvo);
+			if (!recargas.isEmpty()) {
+				estado.recargasPendentes().addAll(recargas);
+				estado.definirIndiceImpactoAtual(0);
+				estado.definirAposFilaImpactos(EtapaCombate.ABORDAGEM);
+				estado.definirEtapaCombate(EtapaCombate.IMPACTOS);
+				return Optional.empty();
+			}
+		}
+		if (alguemAfundouEmCombate()) {
+			processarAfundamento();
+			return Optional.empty();
+		}
 		ambiente.iniciarCombateTripulacaoPorAbordagem(vencedor, alvo);
 		if (ambiente.tripulacaoCombatePendente()) {
 			return Optional.of(new PassoCombate.AguardandoDecisaoExterna());
@@ -764,9 +797,68 @@ public final class MaquinaCombateNaval {
 		}
 		estado.impactosPendentesCombate()
 				.sort((a, b) -> Boolean.compare(a.rolagem.escolhaDoAlvo(), b.rolagem.escolhaDoAlvo()));
+		if (ambiente.ehJogador(origemId)) {
+			estado.recargasPendentes().add(new RecargaPendente(origemId, alvoId, quantidade));
+		}
 		estado.definirIndiceImpactoAtual(0);
 		estado.definirAposFilaImpactos(EtapaCombate.DECLARACAO);
 		estado.definirEtapaCombate(EtapaCombate.IMPACTOS);
+	}
+
+	/**
+	 * Processa o próximo pedido de recarga rápida pendente. A pendência só é
+	 * removida quando o anfitrião consome ({@link #consumirRecargaPendente()})
+	 * ou conclui ({@link #concluirRecargaPendente(RecargaPendente, int)}).
+	 */
+	private Optional<PassoCombate> processarRecargaRapidaPendente() {
+		if (estado.recargasPendentes().isEmpty()) {
+			return Optional.empty();
+		}
+		return Optional.of(new PassoCombate.PedidoDecisaoRecargaRapida(estado.recargasPendentes().get(0)));
+	}
+
+	/** Retorna o pedido de recarga pendente atual, se houver. */
+	public Optional<RecargaPendente> recargaPendenteAtual() {
+		return estado.recargasPendentes().isEmpty() ? Optional.empty()
+				: Optional.of(estado.recargasPendentes().get(0));
+	}
+
+	/** Consome a recarga pendente sem gerar impactos (recusa ou ausência de carta). */
+	public void consumirRecargaPendente() {
+		if (!estado.recargasPendentes().isEmpty()) {
+			estado.recargasPendentes().remove(0);
+		}
+	}
+
+	/**
+	 * Conclui a recarga pendente atual: valida a pendência, enfileira um novo
+	 * impacto por sucesso (com nova localização rolada) e não registra nova
+	 * recarga para esses impactos (sem encadeamento).
+	 *
+	 * @return rolagens de localização dos impactos gerados, na ordem de criação
+	 */
+	public List<LocalizacaoDano.RolagemLocal> concluirRecargaPendente(RecargaPendente recarga, int sucessos) {
+		if (estado.recargasPendentes().isEmpty()
+				|| !estado.recargasPendentes().get(0).equals(recarga)) {
+			throw new IllegalStateException("Recarga pendente divergente: " + recarga);
+		}
+		estado.recargasPendentes().remove(0);
+		if (sucessos <= 0) {
+			return List.of();
+		}
+		List<LocalizacaoDano.RolagemLocal> rolagens = new ArrayList<>();
+		int ordem = estado.impactosPendentesCombate().stream().mapToInt(imp -> imp.ordem).max().orElse(0) + 1;
+		for (int i = 0; i < sucessos; i++) {
+			LocalizacaoDano.RolagemLocal rolagem = LocalizacaoDano.rolar(ambiente.dado(), ordem);
+			rolagens.add(rolagem);
+			ImpactoPendente imp = new ImpactoPendente(ordem, recarga.origemId(), recarga.alvoId(), rolagem);
+			estado.impactosPendentesCombate().add(imp);
+			ordem++;
+		}
+		estado.impactosPendentesCombate()
+				.sort((a, b) -> Boolean.compare(a.rolagem.escolhaDoAlvo(), b.rolagem.escolhaDoAlvo()));
+		estado.definirIndiceImpactoAtual(0);
+		return List.copyOf(rolagens);
 	}
 
 	private void iniciarProximaRodadaCombate() {
@@ -778,6 +870,7 @@ public final class MaquinaCombateNaval {
 		estado.limparAjusteSucessosOportunidades();
 		estado.limparGanchosDaRodada();
 		estado.limparDecisaoAbordagem();
+		estado.limparRecargasPendentes();
 		estado.impactosPendentesCombate().clear();
 		estado.locaisDestruidosNaRodada().clear();
 		estado.definirIndiceImpactoAtual(0);

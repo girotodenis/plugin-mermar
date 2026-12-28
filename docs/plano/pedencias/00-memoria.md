@@ -15,16 +15,17 @@ Regras:
 
 ## Estado atual
 
-- **Etapa atual:** Onda 2 em andamento (T05–T13 concluídas). **Próxima
-  tarefa: T14 — `RECARGA_RAPIDA`** ([CARTA-GLORIA-28](./carta-gloria-28-recarga-rapida.md),
-  [CARTA-GLORIA-30](./carta-gloria-30-recarga-rapida.md)) — G0
-  `limites,encadeamento` resolvida (D-15). T15 segue com G0 aberta
-  (`cada-vez-multiplos-impactos`).
-- **Última atualização:** 2026-12-27 (T13 concluída no commit `33bcf33`; G0
-  `limites,encadeamento` resolvida em seguida).
-- **Progresso:** 13 de 51 tarefas concluídas (24 de 72 cartas: MODIFICACAO-13..16,
-  GLORIA-12, 16, 17, 18, 20, 21, 27, 31, 32, 33, 34, 35, 36, 58, 59, 61, 63, 64,
-  65, 66); 38 tarefas e 48 cartas restantes. Fundação F0 completa (F0.1–F0.5).
+- **Etapa atual:** Onda 2 em andamento (T05–T14 concluídas). **Próxima
+  tarefa: T15 — `CAPITAO_ATIRADOR`** ([CARTA-GLORIA-69](./carta-gloria-69-capitao-atirador-raul-de-torres.md),
+  [CARTA-GLORIA-70](./carta-gloria-70-capitao-atirador-john-mitchell.md)) — ⛔
+  **bloqueada por G0 `cada-vez-multiplos-impactos`** (pergunta ao usuário em
+  2026-12-27).
+- **Última atualização:** 2026-12-27 (T14 concluída no commit local desta
+  entrega, `T14: ...`).
+- **Progresso:** 14 de 51 tarefas concluídas (26 de 72 cartas: MODIFICACAO-13..16,
+  GLORIA-12, 16, 17, 18, 20, 21, 27, 28, 30, 31, 32, 33, 34, 35, 36, 58, 59, 61,
+  63, 64, 65, 66); 37 tarefas e 46 cartas restantes. Fundação F0 completa
+  (F0.1–F0.5).
 - **Política de commits (observada nas entregas):** commit local por subtarefa
   concluída, com mensagem descritiva (`Tnn:`/`F0.n:`) e trailer
   `Co-authored-by: Copilot <223556219+Copilot@users.noreply.github.com>`.
@@ -69,8 +70,8 @@ Regras:
 | T11 | `MESTRE_ATIRADOR` | G-65, G-66 | P0 | T07, T10 | ✅ concluída | commit `f8fae92`; `MestreAtirador` (`EfeitoMitigacaoImpactoEspecialista` + `ImunidadeEfeitoEspecialista`), janelas `COMBATE_ESPECIALISTA_IMPACTO_n`/`MERCANTE_ESPECIALISTA_IMPACTO_n`, imunidades a Rerrolar canhão e Tiro frouxo, `MestreAtiradorTest`; core 818 + plugin 425 verdes |
 | T12 | `RERROLAR_COMBATE_DE_TRIPULACAO` | G-17, G-18, G-21 | P1 | G1, máquina de combate de tripulação | ✅ concluída | commit `342c3ec`; `RerrolarCombateDeTripulacao` (`EfeitoCombate` de Liderança com dados selecionáveis + `EfeitoAtaqueMercante` restrito a `TRIPULACAO`), máquina de tripulação resumível, janelas `COMBATE_TRIPULACAO_GLORIA_n`/`_DADOS_n`, `RerrolarCombateDeTripulacaoTest`; core 826 + plugin 429 verdes |
 | T13 | `MESTRE_DAS_ARMAS` | G-61, G-64 | P0 | T12 | ✅ concluída | commit `33bcf33`; `MestreDasArmas` (`EfeitoCombateTripulacaoEspecialista` + imunidade a `RERROLAR_COMBATE_DE_TRIPULACAO`), opção `ESPECIALISTA_LIDERANCA@<índice>` (1 dado próprio por rodada), `MestreDasArmasTest`; core 831 + plugin 431 verdes |
-| T14 | `RECARGA_RAPIDA` | G-28, G-30 | P1 | T01, T07 | ☐ pendente | Próxima tarefa; G0 resolvida (D-15) |
-| T15 | `CAPITAO_ATIRADOR` | G-69, G-70 | P0 | T14, T07 | ☐ pendente | ⛔ G0: `cada-vez-multiplos-impactos`; aguarda T14/T07 |
+| T14 | `RECARGA_RAPIDA` | G-28, G-30 | P1 | T01, T07 | ✅ concluída | commit local `T14: ...`; `RecargaRapida` (`EfeitoRecargaRapida`, limite 5), `RecargaPendente` + janela `COMBATE_RECARGA_RAPIDA_n`, gatilho de ATIRAR/Armas de longo alcance/Canhões giratórios, sem encadeamento, `RecargaRapidaTest`; core 839 + plugin 434 verdes |
+| T15 | `CAPITAO_ATIRADOR` | G-69, G-70 | P0 | T14, T07 | ☐ bloqueada | ⛔ G0: `cada-vez-multiplos-impactos` (pergunta ao usuário em 2026-12-27); dependências T14/T07 entregues |
 
 ### Onda 3 — Pós-batalha, especialistas e recompensas
 
@@ -167,6 +168,7 @@ Regras:
 | D-13 | 2026-12-27 | `RERROLAR_COMBATE_DE_TRIPULACAO`: repetição de qualquer subconjunto de dados de Liderança (próprios ou do oponente) sobre o teste existente da rodada; uso direto rejeitado (`JANELA_INVALIDA`); no mercante cancela 1 impacto `TRIPULACAO` (D-12) | Texto do catálogo, §1/§5 das cartas 17/18/21 e padrões de T07/T10/T11 | T12 |
 | D-14 | 2026-12-27 | `MESTRE_DAS_ARMAS`: repete 1 dado próprio já rolado do teste de Liderança por rodada (opção `ESPECIALISTA_LIDERANCA@<índice>`, uso em `EstadoCombateTripulacao`, limpo a cada rodada/combate); imunidade a `RERROLAR_COMBATE_DE_TRIPULACAO` vale contra o forçar do oponente (hoje o único mecanismo de forçar é a carta de jogador; NPC não possui) | Texto do catálogo, §1/§5/§6 das cartas 61/64 | T13 |
 | D-15 | 2026-12-27 | `RECARGA_RAPIDA`: rola 1 dado por impacto de canhão recém-causado, até o limite de 5 dados; cada sucesso gera novo impacto com nova localização; impactos gerados **não** encadeiam nova recarga; o impacto de `CANHOES_GIRATORIOS` (em TRIPULACAO, antes do combate de tripulação) também dispara a recarga | Resposta do usuário à pendência G0 `limites,encadeamento` em 2026-12-27 | T14; catálogo e cartas 28/30 atualizados |
+| D-16 | 2026-12-27 | `RECARGA_RAPIDA`: ataque mercante **não suportado** (não há impactos de canhão causados pelo jogador; uso rejeitado com mensagem explícita); impactos de Puas não disparam a recarga (não são de canhão); a janela de recarga é oferecida na etapa `IMPACTOS` antes de aplicar a fila (após o disparo resolver) | Texto do catálogo/§1 das cartas 28/30 e decisão D-15 | T14 |
 
 ## Decisões em aberto
 
@@ -374,6 +376,20 @@ Regras:
   `COMBATE_TRIPULACAO_ESPECIALISTA`; opção reutilizada na continuação
   `ContinuacaoCombateTripulacaoGloria` sem callback; `MestreDasArmas` registrado
   com imunidade a `RERROLAR_COMBATE_DE_TRIPULACAO`.
+- **Recarga rápida (T14):** `EfeitoRecargaRapida` (`limiteDados()`,
+  `podeUsarEm(contexto)`, `dadosRecarga(impactos)`, `OPCAO_GERAR_IMPACTOS`);
+  `RecargaPendente(origemId, alvoId, impactosCausados)` em
+  `EstadoCombateNaval.recargasPendentes` (limpo em `iniciar`, nova rodada e
+  `finalizarCombateAtual`); a máquina registra pendências em
+  `rolarLocalizacoesPendentes` (tiro da rodada), `enfileirarImpactosAntecipados`
+  (Armas de longo alcance) e `processarAbordagem` (Canhões giratórios), abrindo
+  `PassoCombate.PedidoDecisaoRecargaRapida` na etapa `IMPACTOS` antes da fila;
+  `MaquinaCombateNaval.concluirRecargaPendente(recarga, sucessos)` enfileira
+  novos impactos com localização rolada e **não** gera nova pendência de
+  recarga; `EstadoCombateNaval.canhoesGiratoriosAbordagemAplicados` move a
+  aplicação de Canhões giratórios de `iniciarCombateTripulacaoPorAbordagem`
+  para `processarAbordagem` (com verificação de afundamento antes do combate de
+  tripulação).
 
 ## Bloqueios e perguntas abertas
 
@@ -393,6 +409,7 @@ Regras:
   cartas e orquestração atualizados.
 - **[G0 T15 — 2026-12-27]** `cada-vez-multiplos-impactos` em aberto: repetição
   de localização por acerto, por impacto ou por batalha? Inclui Puas? Afeta T15.
+  **Pergunta enviada ao usuário em 2026-12-27; T15 bloqueada até a resposta.**
 - **[G0 T26 — 2026-12-27]** `frequencia-repeticao,alcance-imunidade` em aberto:
   frequência do dado repetido em Rastrear e alcance da imunidade a
   Neblina/Escolta. Afeta T26.
@@ -420,42 +437,45 @@ Formato ao registrar:
 
 ## Handoff para a próxima subtarefa
 
-- **Próxima tarefa: T14 — `RECARGA_RAPIDA`** ([CARTA-GLORIA-28](./carta-gloria-28-recarga-rapida.md),
-  [CARTA-GLORIA-30](./carta-gloria-30-recarga-rapida.md)), Onda 2, P1. **G0
-  `limites,encadeamento` resolvida (D-15): rola 1 dado por impacto de canhão
-  recém-causado (limite de 5 dados); cada sucesso gera novo impacto com nova
-  localização; impactos gerados NÃO encadeiam nova recarga; o impacto de
-  `CANHOES_GIRATORIOS` também dispara a recarga.**
-- **Dependências:** T01 ✅ (`CanhoesGiratorios`), T07 ✅ (`EfeitoReacaoImpacto`,
-  fila de impactos no combate naval), T05/T06 (padrão de janela no mercante);
-  G1 inexistente (assumido atendido por F0, ver A-01).
+- **Próxima tarefa: T15 — `CAPITAO_ATIRADOR`** ([CARTA-GLORIA-69](./carta-gloria-69-capitao-atirador-raul-de-torres.md),
+  [CARTA-GLORIA-70](./carta-gloria-70-capitao-atirador-john-mitchell.md)), Onda 2,
+  P0 — **⛔ bloqueada por G0 `cada-vez-multiplos-impactos`** (pergunta ao usuário
+  em 2026-12-27): a repetição de 1 dado de localização de impacto é por acerto,
+  por impacto ou por batalha, e se inclui Puas/armas especiais. Não delegar até a
+  resposta.
+- **Dependências:** T14 ✅ (fila de impactos com recarga, `ImpactoPendente`,
+  `CANHOES_GIRATORIOS` separado na abordagem), T07 ✅ (`ImpactoPendente`,
+  `origemPuas`, `reageAPuas`, `PassoCombate.PedidoDecisaoReacaoImpacto`); G1
+  inexistente (assumido atendido por F0, ver A-01).
 - **Ler primeiro:** [README.md](./README.md) (Arquitetura transversal),
-  [00-orquestracao.md](./00-orquestracao.md) (§T14, §7 e §10),
-  [carta-gloria-28-recarga-rapida.md](./carta-gloria-28-recarga-rapida.md),
-  [carta-gloria-30-recarga-rapida.md](./carta-gloria-30-recarga-rapida.md),
+  [00-orquestracao.md](./00-orquestracao.md) (§T15, §7 e §10),
+  [carta-gloria-69-capitao-atirador-raul-de-torres.md](./carta-gloria-69-capitao-atirador-raul-de-torres.md),
+  [carta-gloria-70-capitao-atirador-john-mitchell.md](./carta-gloria-70-capitao-atirador-john-mitchell.md),
   `docs/relatorio-cartas-efeitos-nao-implementados.md` (só a linha/seção
-  RECARGA_RAPIDA).
-- **Código inicial:** `dominio/efeito/gloria/RecargaRapida.java` (hoje aplica
-  dano direto em CASCO), `dominio/efeito/EfeitoReacaoImpacto.java` (tipos
-  `GERAR_IMPACTOS` já previsto), `dominio/combate/{MaquinaCombateNaval,EstadoCombateNaval,ImpactoPendente,PassoCombate}.java`
-  (fila de impactos e `enfileirarImpactosAntecipados`), `dominio/Partida.java`
-  (impactos de canhão, `abrirJanelaReacaoImpacto`, janela
-  `MERCANTE_GLORIA_ICONES`), `dominio/efeito/modificacao/CanhoesGiratorios.java`,
-  plugin: `TelaCombate.java`, `AjudaContextual.java`, `RotulosMapa.java`.
+  CAPITAO_ATIRADOR).
+- **Código inicial:** `dominio/efeito/especialista/RegistroEspecialistas.java`
+  (sem estratégia para `CAPITAO_ATIRADOR`),
+  `dominio/combate/{MaquinaCombateNaval,EstadoCombateNaval,ImpactoPendente,PassoCombate}.java`
+  (`PedidoDecisaoLocalImpacto`, `abrirJanelaLocalImpacto`, `origemPuas`),
+  `dominio/Partida.java` (`abrirJanelaLocalImpacto`, `executarCombateLocalImpacto`,
+  `jogadorImuneAEfeito`, fluxo de impactos; T11/T13 como padrão de especialista),
+  `dominio/decisao/ContinuacaoDecisao.java`, `dominio/efeito/especialista/`
+  (onde criar a capacidade de localização), plugin: `TelaCombate.java`,
+  `TelaAtaqueMercante.java`, `AjudaContextual.java`, `RotulosMapa.java`,
+  `CartasJogadorPanel.java`/`CartasCatalogoPanel.java`.
 - **Escopo esperado (da carta):**
-  1. Após causar impactos de canhão, rolar os dados conforme a decisão G0 e
-     gerar novos impactos com nova localização via máquina de combate
-     (`PedidoDecisaoLocalImpacto`), sem dano direto em CASCO.
-  2. Aplicar a decisão G0/D-15 sobre encadeamento/limite e `CANHOES_GIRATORIOS`
-     (limite 5 dados; sem encadeamento; Canhões giratórios também disparam).
-  3. Decidir e documentar o comportamento no ataque mercante conforme o texto
-     (se não suportado, exibir indisponibilidade explícita e registrar em teste).
-  4. Consumir a carta, registrar rolagem/sucessos/impactos no histórico e
-     atualizar `TelaCombate`/ajuda.
+  1. Nova capacidade de especialista para `CAPITAO_ATIRADOR`: ao acertar com
+     canhões (incluindo Puas, conforme texto do catálogo), repetir 1 dado de
+     localização de impacto, aplicando a nova localização; usar decisão tipada
+     (`ContinuacaoDecisao`) e o `PedidoDecisaoLocalImpacto`/janela de local.
+  2. Aplicar a decisão G0 sobre frequência (por acerto/impacto/batalha) e
+     Puas/armas especiais.
+  3. Registrar uso/evento/histórico, atualizar UI/ajuda e cartão; cobrir as duas
+     cópias (69 e 70).
 - **Validação:** `mvn -B -pl mermar-core test` e
   `mvn -B -pl plugin-mermar -am test`; critérios de aceite na seção 5 das cartas
-  28/30.
-- **Ao concluir:** marcar `☐` → `✅` em `00-orquestracao.md` (T14) e anexar
+  69/70.
+- **Ao concluir:** marcar `☐` → `✅` em `00-orquestracao.md` (T15) e anexar
   entrada em "Registro de execução" abaixo, com commit local.
 
 ## Registro de execução
@@ -983,4 +1003,45 @@ Entradas append-only, uma por subtarefa, no formato abaixo.
 - Pendências/riscos: **T14 bloqueada por G0 `limites,encadeamento`**; T15 com G0
   `cada-vez-multiplos-impactos` aberta.
 - Próximo passo: aguardar resposta do usuário para T14 (ver "Handoff para a
+  próxima subtarefa" e "Bloqueios e perguntas abertas").
+
+### [2026-12-27] T14 — RECARGA_RAPIDA
+
+- Objetivo: implementar `RECARGA_RAPIDA` (CARTA-GLORIA-28/30) conforme a
+  decisão G0/D-15: após impactos de canhão, rolar `min(5, impactos
+  recém-causados)` dados; cada sucesso gera novo impacto com nova localização,
+  sem encadear; Canhões giratórios também disparam; ataque mercante não suportado.
+- Pré-requisito (commit `16c16be`): G0 `limites,encadeamento` resolvida com o
+  usuário (D-15); catálogo (28/30), cartas e orquestração atualizados.
+- Alterações (arquivos):
+  - core: `dominio/efeito/EfeitoRecargaRapida.java` (novo),
+    `dominio/combate/RecargaPendente.java` (novo),
+    `dominio/efeito/gloria/RecargaRapida.java` (capacidade; uso direto rejeitado;
+    mercante rejeitado com indisponibilidade explícita),
+    `dominio/combate/EstadoCombateNaval.java` (`recargasPendentes`,
+    `canhoesGiratoriosAbordagemAplicados` + limpezas),
+    `dominio/combate/MaquinaCombateNaval.java` (registro de recargas no tiro,
+    Armas de longo alcance e Canhões giratórios; `processarRecargaRapidaPendente`,
+    `concluirRecargaPendente`, `consumirRecargaPendente`),
+    `dominio/combate/PassoCombate.java` (`PedidoDecisaoRecargaRapida`),
+    `dominio/combate/AcoesCombateGlobal.java`, `dominio/decisao/ContinuacaoDecisao.java`
+    (`ContinuacaoCombateRecargaRapida`), `dominio/Partida.java`
+    (`DECISAO_COMBATE_RECARGA_RAPIDA`, `executarCombateRecargaRapida`,
+    `abrirJanelaRecargaRapida`, `recargasRapidasDisponiveis`,
+    `aplicarCanhoesGiratoriosAbordagem` movida para `processarAbordagem`),
+    `dominio/efeito/EfeitoReacaoImpacto.java` (javadoc).
+  - plugin: `TelaCombate.java`, `RotulosMapa.java` (`CARTA@GERAR_IMPACTOS`),
+    `AjudaContextual.java` (regra, limites e indisponibilidade no mercante).
+  - testes: `RecargaRapidaTest.java` (novo, 8 testes), estendidos
+    `GloriaCartasTest`, `TelaCombateTest`, `AjudaContextualTest`.
+- Comandos/testes e resultado: `mvn -B -pl mermar-core test` → 839 testes,
+  0 falhas; `mvn -B -pl plugin-mermar -am test` → 1 flake conhecido
+  (`MenuAcoesFlutuanteTest`) e reexecução verde (core 839, contrato 13, provedor
+  65 com 1 skip, rede-adapter 55, plugin 434).
+- Decisões tomadas: D-16 — ataque mercante não suportado; Puas não disparam
+  recarga; janela na etapa `IMPACTOS` antes da fila.
+- Pendências/riscos: **T15 bloqueada por G0 `cada-vez-multiplos-impactos`**;
+  `ContextoEfeitoGloria.impactosCombateAtual()` ficou sem uso interno (contrato
+  público pré-existente mantido).
+- Próximo passo: aguardar resposta do usuário para T15 (ver "Handoff para a
   próxima subtarefa" e "Bloqueios e perguntas abertas").

@@ -41,9 +41,11 @@ public final class EstadoCombateNaval {
 	private final List<String> ajusteSucessosOportunidades = new ArrayList<>();
 	private final Map<String, ProtecaoInicioCombate> protecoesInicioCombate = new LinkedHashMap<>();
 	private final Set<String> inicioCombateDecididos = new LinkedHashSet<>();
+	private final List<RecargaPendente> recargasPendentes = new ArrayList<>();
 	private boolean posCombateProcessado;
 	private boolean abordagemDecidida;
 	private boolean abordagemCancelada;
+	private boolean canhoesGiratoriosAbordagemAplicados;
 
 	/** Proteção de início de combate concedida a um jogador (carta, ação e bloqueio). */
 	public record ProtecaoInicioCombate(String jogadorId, String nomeCarta, String acao,
@@ -173,6 +175,24 @@ public final class EstadoCombateNaval {
 	public void limparDecisaoAbordagem() {
 		abordagemDecidida = false;
 		abordagemCancelada = false;
+		canhoesGiratoriosAbordagemAplicados = false;
+	}
+
+	public boolean canhoesGiratoriosAbordagemAplicados() {
+		return canhoesGiratoriosAbordagemAplicados;
+	}
+
+	public void marcarCanhoesGiratoriosAbordagemAplicados() {
+		canhoesGiratoriosAbordagemAplicados = true;
+	}
+
+	/** Impactos de canhão recém-causados aguardando a oferta de recarga rápida. */
+	public List<RecargaPendente> recargasPendentes() {
+		return recargasPendentes;
+	}
+
+	public void limparRecargasPendentes() {
+		recargasPendentes.clear();
 	}
 
 	public Map<String, Integer> usosHabilidadesNoCombate() {

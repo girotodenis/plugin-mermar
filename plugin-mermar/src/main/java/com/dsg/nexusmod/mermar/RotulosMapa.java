@@ -94,6 +94,9 @@ final class RotulosMapa {
 				if ("REFLETIR".equals(alvo)) {
 					return base + " — REFLETIR IMPACTO";
 				}
+				if ("GERAR_IMPACTOS".equals(alvo)) {
+					return base + " — GERAR NOVOS IMPACTOS";
+				}
 				if ("CANCELAR".equals(alvo)) {
 					return base + " — CANCELAR IMPACTO";
 				}

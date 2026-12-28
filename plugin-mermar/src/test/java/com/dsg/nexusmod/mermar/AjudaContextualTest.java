@@ -81,6 +81,34 @@ class AjudaContextualTest {
 	}
 
 	@Test
+	void decisaoDeRecargaRapidaExplicaRegrasLimitesECanhoesGiratorios() {
+		AjudaContextual.Contexto c = new AjudaContextual.Contexto(false, false, false,
+				AjudaContextual.Tela.TABULEIRO, null, true,
+				com.dsg.nexusmod.mermar.dominio.Partida.DECISAO_COMBATE_RECARGA_RAPIDA + "1",
+				"Recarga rápida: após causar 2 impacto(s) de canhão, rolar 2 dado(s) para gerar novos "
+						+ "impactos em J2 com nova localização?",
+				false, "", true, true, 3, AjudaContextual.EstadoPorto.mar("Z01"), "J1");
+		AjudaContextual.Conteudo conteudo = AjudaContextual.para(c);
+		assertTrue(conteudo.regra().contains("Recarga rápida"), conteudo.regra());
+		assertTrue(conteudo.regra().contains("limite de 5 dados"), conteudo.regra());
+		assertTrue(conteudo.regra().contains("Canhões giratórios"), conteudo.regra());
+		assertTrue(conteudo.regra().contains("não encadeiam"), conteudo.regra());
+		assertTrue(conteudo.regra().contains("casco"), conteudo.regra());
+
+		AjudaContextual.Conteudo combate = AjudaContextual.para(contexto(AjudaContextual.Tela.COMBATE,
+				AjudaContextual.EstadoPreparacao.nenhuma(), AjudaContextual.EstadoPorto.mar("Z01")));
+		assertTrue(combate.regra().contains("Recarga rápida"), combate.regra());
+		assertTrue(combate.regra().contains("Canhões giratórios"), combate.regra());
+		assertTrue(combate.regra().contains("nova localização"), combate.regra());
+
+		AjudaContextual.Conteudo mercante = AjudaContextual.para(contexto(
+				AjudaContextual.Tela.ATAQUE_MERCANTE, AjudaContextual.EstadoPreparacao.nenhuma(),
+				AjudaContextual.EstadoPorto.mar("Z01")));
+		assertTrue(mercante.regra().contains("Recarga rápida não se aplica ao ataque mercante"),
+				mercante.regra());
+	}
+
+	@Test
 	void decisaoDeEvitarAbordagemExplicaCartaEExcecaoDeGanchos() {
 		AjudaContextual.Contexto c = new AjudaContextual.Contexto(false, false, false,
 				AjudaContextual.Tela.TABULEIRO, null, true,

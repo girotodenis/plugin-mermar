@@ -868,6 +868,7 @@ final class TelaCombate extends JPanel implements Notificavel {
 		case "COMBATE_INICIO" -> "Combate iniciado";
 		case "COMBATE_INICIO_GLORIA" -> "Carta de glória no início do combate";
 		case "COMBATE_REACAO_GLORIA" -> "Carta de glória em reação ao impacto";
+		case "COMBATE_RECARGA_RAPIDA" -> "Recarga rápida";
 		case "COMBATE_AJUSTE_SUCESSOS_GLORIA" -> "Carta de glória na disputa de Navegação";
 		case "COMBATE_RERROLAGEM_GLORIA" -> "Carta de glória na repetição de Navegação";
 		case "COMBATE_ABORDAGEM_CANCELADA" -> "Abordagem cancelada";
@@ -1353,6 +1354,9 @@ final class TelaCombate extends JPanel implements Notificavel {
 		if (decisaoReacaoImpacto() && opcao.startsWith("CARTA-GLORIA-")) {
 			return "USAR " + nomeCartaGloriaDecisao(opcao).toUpperCase(Locale.ROOT);
 		}
+		if (decisaoRecargaRapida() && opcao.startsWith("CARTA-GLORIA-")) {
+			return "USAR " + nomeCartaGloriaDecisao(opcao).toUpperCase(Locale.ROOT);
+		}
 		if (decisaoEvitarAbordagem() && opcao.startsWith("CARTA-GLORIA-")) {
 			return "USAR " + nomeCartaGloriaDecisao(opcao).toUpperCase(Locale.ROOT);
 		}
@@ -1443,6 +1447,12 @@ final class TelaCombate extends JPanel implements Notificavel {
 		}
 		if (decisaoReacaoImpacto() && Partida.OPCAO_NAO_USAR.equals(opcao)) {
 			return "Mantém o impacto no seu navio";
+		}
+		if (decisaoRecargaRapida() && opcao.startsWith("CARTA-GLORIA-")) {
+			return "Rola os dados de recarga; cada sucesso gera um novo impacto no oponente com nova localização";
+		}
+		if (decisaoRecargaRapida() && Partida.OPCAO_NAO_USAR.equals(opcao)) {
+			return "Segue sem usar a recarga rápida";
 		}
 		if (decisaoEvitarAbordagem() && opcao.startsWith("CARTA-GLORIA-")) {
 			return "Cancela a abordagem bem-sucedida; o combate naval continua";
@@ -1545,6 +1555,10 @@ final class TelaCombate extends JPanel implements Notificavel {
 
 	private boolean decisaoReacaoImpacto() {
 		return decisaoId.startsWith(Partida.DECISAO_COMBATE_REACAO_IMPACTO);
+	}
+
+	private boolean decisaoRecargaRapida() {
+		return decisaoId.startsWith(Partida.DECISAO_COMBATE_RECARGA_RAPIDA);
 	}
 
 	private boolean decisaoEvitarAbordagem() {
