@@ -244,6 +244,39 @@ class TelaRelatorioMissaoTest {
 	}
 
 	@Test
+	void relatorioDeCartaEspanholaDeCorsoMostraEfeitoAtivo() {
+		BarramentoRede barramento = new BarramentoRede(Runnable::run);
+		List<Boolean> voltou = new ArrayList<>();
+		TelaRelatorioMissao tela = tela(comando -> {
+		}, barramento, voltou, "CARTA-MISSAO-11");
+		tela.iniciar(ModelosTeste.visao(payload(
+				List.of(missao("CARTA-MISSAO-11", "DISPONIVEL", "P10", "Carta espanhola de corso")),
+				"P10", null, List.of())));
+		JsonObject resultado = JsonObject.builder()
+				.put("acao", Partida.ACAO_PORTO)
+				.put("atividade", AcaoPorto.ATIVIDADE_MISSAO)
+				.put("operacao", "REIVINDICAR")
+				.put("missao", "CARTA-MISSAO-11")
+				.put("sucesso", true)
+				.put("efeitoAtivo", true)
+				.put("efeitoAtivoTexto",
+						"Carta espanhola de corso ativo: navios da nação ESPANHA ignoram você; outras nações tratam você como pirata; ataque mercante contra outra nação recebe +3 ouros; receber recompensa ESPANHA encerra a missão")
+				.build();
+		JsonObject resposta = JsonObject.builder()
+				.put("aplicado", true)
+				.put("duplicado", false)
+				.put("resultado", resultado)
+				.build();
+		barramento.publicar(new Envelope(TipoMensagem.RESULTADO_COMANDO, "P1", "J1", 1, resposta));
+
+		assertTrue(tela.efeitosRelatados().stream()
+				.anyMatch(linha -> linha.contains("Carta espanhola de corso ativo")
+						&& linha.contains("ESPANHA") && linha.contains("+3 ouros")));
+		assertTrue(tela.efeitosRelatados().stream()
+				.noneMatch(linha -> linha.contains("CARTA_ESPANHOLA_DE_CORSO")));
+	}
+
+	@Test
 	void relatorioDeFalhaInformaQueMissaoContinuaDisponivelParaProximoTurno() {
 		BarramentoRede barramento = new BarramentoRede(Runnable::run);
 		List<Boolean> voltou = new ArrayList<>();
