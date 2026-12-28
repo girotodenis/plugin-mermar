@@ -9,6 +9,7 @@ import com.dsg.nexusmod.mermar.dominio.Catalogo;
 import com.dsg.nexusmod.mermar.dominio.MapaCatalogo;
 import com.dsg.nexusmod.mermar.dominio.TipoCarta;
 import com.dsg.nexusmod.mermar.dominio.ZonaMapa;
+import com.dsg.nexusmod.mermar.dominio.efeito.EfeitoCombateNavioMissao;
 import com.dsg.nexusmod.mermar.dominio.efeito.EfeitoReacaoTeste;
 import com.dsg.nexusmod.mermar.dominio.efeito.EfeitoRecebimentoOuro;
 import com.dsg.nexusmod.mermar.dominio.efeito.EfeitoReacaoAcaoPorto;
@@ -85,6 +86,11 @@ final class RotulosMapa {
 			if (!nomeRumor.isBlank()) {
 				return nomeRumor.toUpperCase(Locale.ROOT);
 			}
+		}
+		if (limpo.startsWith(EfeitoCombateNavioMissao.PREFIXO_OPCAO_USAR)) {
+			String npc = limpo.substring(EfeitoCombateNavioMissao.PREFIXO_OPCAO_USAR.length()).trim();
+			return "USAR " + EfeitoCombateNavioMissao.NOME_ALERTA_PIRATA.toUpperCase(Locale.ROOT)
+					+ (npc.isBlank() ? "" : " (" + npc + ")");
 		}
 		if (limpo.startsWith("CARTA-GLORIA-")) {
 			int separador = limpo.indexOf('@');

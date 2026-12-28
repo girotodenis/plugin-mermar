@@ -401,6 +401,13 @@ final class AjudaContextual {
 					• Se o oponente for imune a Escolta (ex.: Observador), a carta é bloqueada por inteiro e a opção aparece indisponível com o motivo legível.
 					• Confirmar debita 5 ouros, consome a carta e registra o resultado; recusar mantém a carta na mão e o combate segue normalmente.""";
 		}
+		if (id.startsWith("COMBATE_NAVIO_MISSAO_")) {
+			return """
+					• Reunir poder: no início do combate naval, se houver um NPC pirata ativo na sua zona ou em zona adjacente, você pode lutar com o navio Alerta Pirata (o primeiro NPC pirata na ordem) em vez do seu navio.
+					• O Alerta Pirata é movido para a sua zona e luta com os atributos, canhões, tripulação e perícias dele; você não sofre dano no lugar dele.
+					• Se o Alerta Pirata for derrotado, o combate continua com o seu próprio navio na mesma batalha, sem morte nem perda do navio.
+					• Escolha NAO_USAR para lutar com o seu próprio navio. A oferta só aparece com a missão Reunir poder ativa e um NPC pirata elegível na mesma zona ou adjacente.""";
+		}
 		if (id.startsWith("COMBATE_AJUSTE_SUCESSOS_")) {
 			return """
 					• Reação de carta à disputa de Navegação: Rajada de vento é oferecida ao dono da carta quando alguém declarou fugir na rodada.
@@ -739,6 +746,7 @@ final class AjudaContextual {
 				• A conclusão exige o teste da perícia da missão; em sucesso são aplicadas as recompensas (ouro, glória, carta de glória, carga, rumor etc.).
 				• Caçado: enquanto ativa, o capitão fica no topo da prioridade de caça de qualquer NPC pirata ativo e um navio pirata Caçador Pirata é colocado na sua zona marítima no início do próximo turno (se ainda não houver um NPC pirata na zona). Ao concluir, falhar ou abandonar, o NPC e a prioridade são removidos.
 				• Siga o caminho: conclui no Rastrear bem-sucedido de um jogador pirata, pagando 10 ouros; se houver navio naval espanhol ativo em jogo, o primeiro é movido para a zona do pirata e entra em confronto com ele pelo encontro NPC (o pirata controla o próprio navio) e, se sobreviver, permanece na zona. Sem navio naval espanhol em jogo, nada mais acontece.
+				• Reunir poder: exige ao menos uma recompensa de qualquer nação para reivindicar (sem teste de perícia) e conclui ao derrotar uma embarcação naval; no início do combate naval, o primeiro NPC pirata ativo na mesma zona ou em zona adjacente é oferecido como navio Alerta Pirata (se for derrotado, o combate continua com o seu navio).
 				• Em falha a missão é descartada, salvo quando a própria carta indicar que ela permanece. A atividade MISSAO também precisa ainda não ter sido usada no turno.
 				• Acabar com o rum: em falha de teste de Liderança ou Influência fora de combate na missão (reivindicar ou concluir), a carta pode transformar o teste existente em sucesso; descartar uma carga de rum mantém a carta na mão e, sem isso, a carta é descartada.""");
 	}
@@ -750,6 +758,7 @@ final class AjudaContextual {
 				• O combate naval ocorre em rodadas com fases (declaração, ganchos, impactos etc.); cada participante escolhe as ações legais quando for sua vez.
 				• No início do combate, antes da primeira rodada, cartas como Neblina oferecem escolher a ação de combate a proteger; enquanto ativa, armas de longo alcance contra você são bloqueadas.
 				• Escolta: no início do combate contra outro jogador ou no encontro contra NPC pirata, com 5 ouros, sem recompensas e um navio naval presente na mesma zona, use o navio naval para lutar no seu lugar contra jogador ou para evitar a batalha contra o pirata; quando indisponível a opção aparece desabilitada com o motivo e recusar mantém a carta na mão.
+				• Reunir poder: no início do combate naval do dono da missão, o primeiro NPC pirata ativo na mesma zona ou em zona adjacente é oferecido como navio Alerta Pirata; ele é movido para a sua zona, luta com os atributos dele e, se for derrotado, o combate continua com o seu navio (sem morte nem perda do navio). Escolher NAO_USAR luta com o navio próprio.
 				• Ao receber impacto de canhão, Tiro frouxo oferece cancelar o impacto e aplicá-lo ao atacante no mesmo local; o atacante com Canhões giratórios impede a reação, e o atacante com Mestre atirador é imune a Tiro frouxo.
 				• Após causar impactos de canhão, Recarga rápida oferece rolar 1 dado por impacto recém-causado (até 5 dados); cada sucesso gera um novo impacto no oponente com nova localização (rolada ou escolhida pelo alvo), sem dano direto no casco.
 				• Os impactos gerados pela Recarga rápida não encadeiam nova recarga; o impacto de Canhões giratórios antes do combate de tripulação também dispara a recarga, e a carta é descartada ao confirmar.
@@ -997,6 +1006,7 @@ final class AjudaContextual {
 				• A resolução depende da carta: algumas exigem uma ação de porto no local de conclusão, outras exigem Rastrear no mar de uma zona específica.
 				• Caçado: o dono da missão passa ao topo da prioridade de caça de NPCs piratas e um navio pirata dedicado surge na sua zona no início do próximo turno (sem duplicar se já houver um pirata na zona).
 				• Siga o caminho: conclui no Rastrear bem-sucedido de um jogador pirata (10 ouros); se houver navio naval espanhol ativo, o primeiro é movido para a zona do pirata e enfrenta-o pelo encontro NPC (o pirata controla o próprio navio), permanecendo na zona se sobreviver; sem navio espanhol em jogo, nada mais acontece.
+				• Reunir poder: exige ao menos uma recompensa de qualquer nação para reivindicar (sem teste de perícia) e conclui ao derrotar uma embarcação naval; no início do combate naval, o primeiro NPC pirata ativo na mesma zona ou em zona adjacente é oferecido como navio Alerta Pirata (se ele for derrotado, o combate continua com o seu navio).
 				• Quando a precondição da missão não estiver satisfeita, o item aparece desabilitado e o motivo é mostrado aqui e no tooltip.""");
 	}
 

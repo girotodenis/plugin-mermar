@@ -75,6 +75,7 @@ import com.dsg.nexusmod.mermar.dominio.Partida;
 import com.dsg.nexusmod.mermar.dominio.TipoCarta;
 import com.dsg.nexusmod.mermar.dominio.efeito.especialista.EfeitoCombateTripulacaoEspecialista;
 import com.dsg.nexusmod.mermar.dominio.efeito.especialista.EfeitoLocalImpactoEspecialista;
+import com.dsg.nexusmod.mermar.dominio.efeito.EfeitoCombateNavioMissao;
 import com.dsg.nexusmod.mermar.dominio.efeito.EfeitoEscoltaGloria;
 import com.dsg.nexusmod.mermar.recursos.CatalogoXml;
 
@@ -954,6 +955,8 @@ final class TelaCombate extends JPanel implements Notificavel {
 		case "COMBATE_INICIO" -> "Combate iniciado";
 		case "COMBATE_INICIO_GLORIA" -> "Carta de glória no início do combate";
 		case "COMBATE_ESCOLTA" -> "Escolta";
+		case "COMBATE_ALERTA_PIRATA" -> "Alerta Pirata no combate";
+		case "COMBATE_ALERTA_PIRATA_DERROTADO" -> "Alerta Pirata derrotado";
 		case "COMBATE_REACAO_GLORIA" -> "Carta de glória em reação ao impacto";
 		case "COMBATE_RECARGA_RAPIDA" -> "Recarga rápida";
 		case "COMBATE_AJUSTE_SUCESSOS_GLORIA" -> "Carta de glória na disputa de Navegação";
@@ -1474,6 +1477,16 @@ final class TelaCombate extends JPanel implements Notificavel {
 			}
 			return "USAR " + nome;
 		}
+		if (decisaoNavioMissao()) {
+			if (Partida.OPCAO_NAO_USAR.equals(opcao)) {
+				return "USAR MEU NAVIO";
+			}
+			if (opcao.startsWith(EfeitoCombateNavioMissao.PREFIXO_OPCAO_USAR)) {
+				String npc = opcao.substring(EfeitoCombateNavioMissao.PREFIXO_OPCAO_USAR.length());
+				return "USAR " + EfeitoCombateNavioMissao.NOME_ALERTA_PIRATA.toUpperCase(Locale.ROOT)
+						+ " (" + nomeNpcDecisao(npc) + ")";
+			}
+		}
 		if (decisaoId.startsWith("COMBATE_INICIO_") && isAcaoCombate(opcao)) {
 			return "PROTEGER " + opcao;
 		}
@@ -1585,6 +1598,15 @@ final class TelaCombate extends JPanel implements Notificavel {
 			}
 			if (opcao.contains("@EVITAR@")) {
 				return "Paga 5 ouros; evita a batalha contra o pirata e cancela o encontro";
+			}
+		}
+		if (decisaoNavioMissao()) {
+			if (Partida.OPCAO_NAO_USAR.equals(opcao)) {
+				return "Segue com o seu próprio navio";
+			}
+			if (opcao.startsWith(EfeitoCombateNavioMissao.PREFIXO_OPCAO_USAR)) {
+				return "Move o " + EfeitoCombateNavioMissao.NOME_ALERTA_PIRATA
+						+ " para a sua zona e luta com os atributos dele; se for derrotado, o combate continua com o seu navio";
 			}
 		}
 		if (decisaoId.startsWith("COMBATE_INICIO_") && isAcaoCombate(opcao)) {
@@ -1730,6 +1752,10 @@ final class TelaCombate extends JPanel implements Notificavel {
 
 	private boolean decisaoEscolta() {
 		return decisaoId.startsWith(Partida.DECISAO_COMBATE_ESCOLTA);
+	}
+
+	private boolean decisaoNavioMissao() {
+		return decisaoId.startsWith(Partida.DECISAO_COMBATE_NAVIO_MISSAO);
 	}
 
 	private boolean decisaoGloriaNavegacao() {

@@ -28,6 +28,7 @@ import com.dsg.nexusmod.json.JsonObject;
 import com.dsg.nexusmod.json.JsonValue;
 import com.dsg.nexusmod.mermar.dominio.Catalogo;
 import com.dsg.nexusmod.mermar.dominio.Partida;
+import com.dsg.nexusmod.mermar.dominio.efeito.EfeitoCombateNavioMissao;
 import com.dsg.nexusmod.mermar.dominio.efeito.especialista.EfeitoCombateTripulacaoEspecialista;
 import com.dsg.nexusmod.mermar.dominio.efeito.especialista.EfeitoLocalImpactoEspecialista;
 import com.dsg.nexusmod.mermar.recursos.CatalogoXml;
@@ -1192,6 +1193,47 @@ class TelaCombateTest {
 				"CARTA-GLORIA-13@INDISPONIVEL");
 		assertTrue(rotuloIndisponivel.contains("ESCOLTA"), rotuloIndisponivel);
 		assertTrue(rotuloIndisponivel.contains("INDISPONÍVEL"), rotuloIndisponivel);
+	}
+
+	@Test
+	void decisaoDeNavioDeMissaoExibeAlertaPirataComRotulosAmigaveis() throws Exception {
+		List<EventoJogo> enviados = Collections.synchronizedList(new ArrayList<>());
+		TelaCombate tela = tela(enviados, new ArrayList<>());
+		String opcaoUsar = EfeitoCombateNavioMissao.opcaoUsar("NPC-PI");
+		JsonObject base = payload("AGRESSOR", true, false, Partida.DECISAO_COMBATE_NAVIO_MISSAO + "1",
+				List.of(Partida.OPCAO_NAO_USAR, opcaoUsar), List.of(), "J1", "", null);
+		JsonObject baseComNpc = comNpcsPublicos(base, JsonObject.builder()
+				.put("id", "NPC-PI").put("capitao", "Capitão Pirata")
+				.put("embarcacaoRotulo", "Escuna").build());
+
+		tela.iniciar(ModelosTeste.visao(baseComNpc));
+
+		assertEquals(Partida.DECISAO_COMBATE_NAVIO_MISSAO + "1", tela.decisaoIdAtual());
+		assertEquals(List.of(Partida.OPCAO_NAO_USAR, opcaoUsar), tela.opcoes());
+		assertEquals(Partida.OPCAO_NAO_USAR, tela.opcaoSelecionada());
+		assertTrue(tela.opcaoHabilitada(opcaoUsar));
+		tela.selecionarOpcao(opcaoUsar);
+		assertEquals(opcaoUsar, tela.opcaoSelecionada());
+		assertTrue(tela.botaoPrincipal().getText().contains("USAR ALERTA PIRATA"),
+				tela.botaoPrincipal().getText());
+		assertTrue(tela.botaoPrincipal().getText().contains("Capitão Pirata"),
+				tela.botaoPrincipal().getText());
+		assertTrue(tela.subtituloOpcaoParaTestes(opcaoUsar).contains("combate continua com o seu navio"),
+				tela.subtituloOpcaoParaTestes(opcaoUsar));
+		tela.selecionarOpcao(Partida.OPCAO_NAO_USAR);
+		assertTrue(tela.botaoPrincipal().getText().contains("USAR MEU NAVIO"),
+				tela.botaoPrincipal().getText());
+		assertTrue(tela.subtituloOpcaoParaTestes(Partida.OPCAO_NAO_USAR).contains("seu próprio navio"),
+				tela.subtituloOpcaoParaTestes(Partida.OPCAO_NAO_USAR));
+		tela.selecionarOpcao(opcaoUsar);
+		tela.confirmar();
+		esperar(() -> !enviados.isEmpty());
+		assertEquals(opcaoUsar, enviados.get(0).getString("opcao").orElse(""));
+
+		Catalogo catalogo = CatalogoXml.carregar();
+		String rotulo = RotulosMapa.rotuloOpcaoDecisao(catalogo, opcaoUsar);
+		assertTrue(rotulo.contains("ALERTA PIRATA"), rotulo);
+		assertTrue(rotulo.contains("NPC-PI"), rotulo);
 	}
 
 	@Test

@@ -56,6 +56,7 @@ public final class MaquinaCombateNaval {
 		estado.limparAjusteSucessosOportunidades();
 		estado.limparProtecoesInicioCombate();
 		estado.limparEscoltas();
+		estado.limparNaviosMissao();
 		estado.definirEtapaCombate(EtapaCombate.DECLARACAO);
 		estado.definirAposFilaImpactos(null);
 		estado.definirIndiceImpactoAtual(0);

@@ -195,6 +195,24 @@ class AjudaContextualTest {
 	}
 
 	@Test
+	void ajudaDoCombateEDaDecisaoExplicaReunirPoder() {
+		AjudaContextual.Conteudo combate = AjudaContextual.para(contexto(AjudaContextual.Tela.COMBATE,
+				AjudaContextual.EstadoPreparacao.nenhuma(), AjudaContextual.EstadoPorto.mar("Z01")));
+		assertTrue(combate.regra().contains("Reunir poder"), combate.regra());
+		assertTrue(combate.regra().contains("Alerta Pirata"), combate.regra());
+
+		AjudaContextual.Contexto decisao = new AjudaContextual.Contexto(false, false, false,
+				AjudaContextual.Tela.TABULEIRO, null, true,
+				com.dsg.nexusmod.mermar.dominio.Partida.DECISAO_COMBATE_NAVIO_MISSAO + "1",
+				"Reunir poder: no início do combate naval você pode lutar com o navio Alerta Pirata.",
+				false, "", true, true, 3, AjudaContextual.EstadoPorto.mar("Z01"), "J1");
+		AjudaContextual.Conteudo conteudo = AjudaContextual.para(decisao);
+		assertTrue(conteudo.regra().contains("Reunir poder"), conteudo.regra());
+		assertTrue(conteudo.regra().contains("Alerta Pirata"), conteudo.regra());
+		assertTrue(conteudo.regra().contains("combate continua com o seu"), conteudo.regra());
+	}
+
+	@Test
 	void decisaoDeMitigacaoDoAtaqueMercanteExplicaPresaFacil() {
 		AjudaContextual.Contexto c = new AjudaContextual.Contexto(false, false, false,
 				AjudaContextual.Tela.TABULEIRO, null, true,

@@ -850,6 +850,16 @@ public final class ContextoEfeitoPartida
 	}
 
 	@Override
+	public boolean zonaAdjacente(String zonaId, String outraZonaId) {
+		if (zonaId == null || outraZonaId == null || zonaId.isBlank() || outraZonaId.isBlank()) {
+			return false;
+		}
+		String alvo = outraZonaId.trim();
+		return acesso.zona(zonaId).map(zona -> zona.adjacenteA(alvo)).orElse(false)
+				|| acesso.zona(alvo).map(zona -> zona.adjacenteA(zonaId.trim())).orElse(false);
+	}
+
+	@Override
 	public String zonaDoPorto(String portoId) {
 		return acesso.zonaDoPorto(portoId);
 	}

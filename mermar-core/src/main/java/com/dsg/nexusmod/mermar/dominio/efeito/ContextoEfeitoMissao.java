@@ -171,6 +171,19 @@ public interface ContextoEfeitoMissao {
 	Optional<PosicaoNavio> posicaoDe(String jogadorId);
 
 	/**
+	 * Indica se as duas zonas marítimas informadas são diretamente adjacentes
+	 * (em qualquer direção). Retorna {@code false} quando alguma zona não está
+	 * confirmada no tabuleiro.
+	 *
+	 * @param zonaId      primeira zona marítima
+	 * @param outraZonaId segunda zona marítima
+	 * @return {@code true} quando há adjacência entre as zonas
+	 */
+	default boolean zonaAdjacente(String zonaId, String outraZonaId) {
+		return false;
+	}
+
+	/**
 	 * Estado do NPC dedicado de missão do jogador, quando houver um agendado ou
 	 * colocado.
 	 *

@@ -16,9 +16,8 @@ Regras:
 ## Estado atual
 
 - **Etapa atual:** **Ondas 1–5 concluídas** (T28–T34 na Onda 5) e **Onda 6 em
-  andamento** (T35 e T36 concluídas). **Próxima tarefa: T37 — `REUNIR_PODER`**
-  (ver `00-orquestracao.md` §Onda 6) — **G0 já resolvida (D-54)**, pronta para
-  delegar. **Atenção:** o worktree contém mudanças do
+  andamento** (T35–T37 concluídas). **Próxima tarefa: T38 —
+  `CARTA_HOLANDESA_DE_CORSO`** (ver `00-orquestracao.md` §Onda 6). **Atenção:** o worktree contém mudanças do
   usuário em paralelo (refatoração de rede/zrok) que deixam
   `MermarEstadoJogoTest` com 2 erros; não são do plano e não devem ser tocadas
   pelos executores.
@@ -27,8 +26,8 @@ Regras:
   nulo"; verde 6/6 no HEAD sem o WIP). O usuário decidiu em 2026-12-27 **seguir
   para a Onda 6** e fechar a Onda 5 com essa ressalva, rodando o `mvn -B test`
   da raiz quando o WIP deixar de quebrar a suíte.
-- **Última atualização:** 2026-12-27 (T36 concluída no commit `af250cad`; G0 T37
-  no commit `G0 T37: ...`).
+- **Última atualização:** 2026-12-27 (T37 concluída no commit `T37: ...`; G0 T37
+  no commit `d4f6a0b3`).
 - **Progresso:** 35 de 51 tarefas concluídas (56 de 72 cartas; inclui
   MISSAO-01; MODIFICACAO-13..16,
   GLORIA-02, 04, 05, 06, 09, 11, 12, 13, 15, 16, 17, 18, 19, 20, 21, 27, 28, 30,
@@ -122,7 +121,7 @@ Regras:
 |---:|---|---|---:|---|---|---|
 | T35 | `CACADO` | M-01 | P2 | T25 (hook NPC/colocação/encontro) | ✅ concluída | commit desta entrega (`T35: ...`); G0 D-50; NPC dedicado `CACADO-PIRATA` (escuna 2/2/2/2) no início do próximo turno, prioridade de caça para qualquer NPC pirata, limpeza ao encerrar; `MissaoEfeitosTest` |
 | T36 | `SIGA_O_CAMINHO` | M-14 | P2 | T22/T24, combate/NPC | ✅ concluída | commit desta entrega (`T36: ...`); G0 D-52/D-53; `aoConcluirRastreioPirata`, espanhol movido à zona do pirata e confronto pela fila de encontros NPC; `MissaoEfeitosTest` |
-| T37 | `REUNIR_PODER` | M-10 | P2 | combate naval/participante | ☐ pendente | ✅ G0 resolvida (D-54) — pronta para delegar |
+| T37 | `REUNIR_PODER` | M-10 | P2 | combate naval/participante | ✅ concluída | commit desta entrega (`T37: ...`); G0 D-54; `EfeitoCombateNavioMissao`, janela `COMBATE_NAVIO_MISSAO_n`, navio pirata no lugar do próprio (e retomada se derrotado); `ReunirPoderTest` |
 | T38 | `CARTA_HOLANDESA_DE_CORSO` | M-03 | P2 | T25/T35 (hook NPC) | ☐ pendente | G0: confirmação da carta; cria hook comum de corso |
 | T39 | `CARTA_FRANCESA_DE_CORSO` | M-07 | P2 | T38 (hook comum) | ☐ pendente | G0: confirmação da carta; aguarda T38 |
 | T40 | `CARTA_ESPANHOLA_DE_CORSO` | M-11 | P2 | T38 (hook comum) | ☐ pendente | G0: confirmação da carta; aguarda T38 |
@@ -228,6 +227,7 @@ Regras:
 | D-52 | 2026-12-27 | `SIGA_O_CAMINHO`: (1) a batalha entre o pirata encontrado e o navio espanhol é criada como **encontro NPC padrão** (mesma fila `EncontroNpc`/`processarProximosEncontrosNpc` usada quando um NPC rastreia um jogador, com as ofertas de reação das cartas de glória) e o **pirata controla o próprio navio**; (2) **sem navio naval espanhol em jogo nada mais acontece** — só os 10 ouros e a conclusão da missão; (3) **qualquer NPC naval espanhol ativo** (o primeiro na ordem dos NPCs) é **movido para a zona do pirata** para o confronto e, se sobreviver, **permanece nessa zona** | Resposta do usuário à pendência G0 `quem-luta-sem-navio-espanhol,criacao-controle-batalha` em 2026-12-27 e texto-fonte `docs/missoes.md` §14 (que explicitamente não fecha a regra) | T36; catálogo (carta 14) e carta atualizados |
 | D-53 | 2026-12-27 | `SIGA_O_CAMINHO`: implementação — novo hook `EfeitoMissao.aoConcluirRastreioPirata` com record `DesfechoRastreioPirata(detalhe, jogadorEncontradoId, npcId)` e `ContextoEfeitoMissao.moverNpc`; em `Partida.concluirRastreio`, quando há confronto, o pirata entra na fila de encontros NPC (`EncontroNpc` com contexto `MISSAO_RASTREIO_PIRATA`) e o fluxo padrão é processado; **esse confronto substitui o encontro do rastreador com o alvo** (confirmado pelo usuário em 2026-12-27) para não abrir dois combates na mesma ação; desfecho exposto no resultado do Rastrear (`navioEspanholConfronto/Aviso/Nome/Zona`, `efeitoEncerradoTexto`), em mensagem privada e evento público `MISSAO`; sem navio espanhol o efeito adicional nada faz e o fluxo do Rastrear segue inalterado | D-52 e §7 (hook no contrato, sem `if` de carta em `Partida`) | T36 |
 | D-54 | 2026-12-27 | `REUNIR_PODER`: (1) o "Alerta Pirata" da carta é **qualquer NPC pirata ativo** (o primeiro na ordem dos NPCs), não um NPC fixo; (2) ele é movido para a zona marítima do jogador **somente se já estiver nessa zona ou em zona adjacente**; (3) o uso é decidido em **decisão tipada no início do combate naval** do dono da missão (lutar com o NPC pirata, com atributos dele e controlado pelo dono da missão, ou com o navio próprio) e, se o NPC pirata for derrotado, o **combate continua com o navio próprio** na mesma batalha; (4) a reivindicação exige **ao menos uma recompensa** (qualquer nação), **sem teste de perícia** | Resposta do usuário à pendência G0 `identificar-alerta-pirata,movimento-controle,expressao-reivindicacao` em 2026-12-27 e texto-fonte `docs/missoes.md` §10 (que não fecha a regra) | T37; catálogo (carta 10) e carta atualizados |
+| D-55 | 2026-12-27 | `REUNIR_PODER`: o adversário do combate **nunca** é oferecido como Alerta Pirata; o NPC escolhido é **movido para a zona do jogador** (já estava na mesma zona ou adjacente) e seus atributos substituem o navio próprio (como na escolta, via `EstadoCombateNaval.naviosMissao`/`navioAlternativoAtivoDe`); se **derrotado** (casco afundado, tripulação derrotada em abordagem ou derrota no fim do combate) o NPC é **removido sem saque nem prêmio de NPC hostil** e o combate continua com o navio próprio na mesma batalha, sem morte do jogador; se **sobreviver**, permanece na zona e recupera os danos como qualquer NPC de combate (`restaurarDanosNpcSobrevivente`); jogador já escoltado por navio naval (Escolta) não recebe a oferta; decisão de uso ofertada uma vez por participante e por combate (`naviosMissaoDecididos`), limpa em `limparNaviosMissao`/início de novo combate | D-54 e padrão da Escolta (T20, D-25/D-26) | T37 |
 
 ## Decisões em aberto
 
@@ -684,17 +684,13 @@ Formato ao registrar:
 
 ## Handoff para a próxima subtarefa
 
-- **Próxima tarefa: T37 — `REUNIR_PODER` (CARTA-MISSAO-10), Onda 6** (ver
-  `00-orquestracao.md` §Onda 6 e a carta
-  [carta-missao-10-reunir-poder.md](./carta-missao-10-reunir-poder.md)).
-  - **Dependências:** combate naval/participante — já entregue.
-  - **G0 já resolvida — D-54 (obrigatória):** "Alerta Pirata" = **qualquer NPC
-    pirata em jogo** (o primeiro na ordem), movido para a zona do jogador
-    **somente se estiver na mesma zona ou adjacente**; **decisão tipada no
-    início do combate naval** do dono da missão (lutar com o NPC pirata, com os
-    atributos dele e controlado pelo dono, ou com o navio próprio) e, se o NPC
-    pirata for derrotado, o **combate continua com o navio próprio** na mesma
-    batalha; reivindicação exige **ao menos uma recompensa**, sem teste.
+- **Próxima tarefa: T38 — `CARTA_HOLANDESA_DE_CORSO` (CARTA-MISSAO-03), Onda 6**
+  (ver `00-orquestracao.md` §Onda 6 e a carta
+  [carta-missao-03-carta-holandesa-de-corso.md](./carta-missao-03-carta-holandesa-de-corso.md)).
+  - **Dependências:** T25 (hook de NPC) e T35 (hooks de missão/NPC) —
+    concluídas. T38 cria o **hook comum de corso** reutilizado por T39–T41.
+  - **G0:** a carta tem `confirmacao-pendente` (`alcance-navios-da-holanda`,
+    `bonus-com-saque`) — perguntar ao usuário (`ask_user`) **antes** de delegar.
   - Hooks de missão/NPC disponíveis: `EfeitoMissao.aoReivindicar`,
     `aoIniciarTurno`, `aoEncerrarMissao`, `camposReivindicacaoMissao`,
     `aoConcluirRastreioPirata`, `prioridadeEncontroPirata`,
@@ -2418,3 +2414,46 @@ Entradas append-only, uma por subtarefa, no formato abaixo.
 - Decisões tomadas: D-54.
 - Pendências/riscos: nenhuma; T37 desbloqueada.
 - Próximo passo: delegar T37 — `REUNIR_PODER`.
+
+### [2026-12-27] T37 — REUNIR_PODER
+
+- Objetivo: implementar a CARTA-MISSAO-10 (Reunir poder) conforme a D-54 — no
+  início do combate naval do dono da missão, oferecer o navio "Alerta Pirata"
+  (primeiro NPC pirata ativo na mesma zona ou adjacente); usá-lo significa
+  mover o NPC à zona do jogador e lutar com os atributos dele; se for
+  derrotado, o combate continua com o navio próprio.
+- Pré-requisito (commit `d4f6a0b3`): G0
+  `identificar-alerta-pirata,movimento-controle,expressao-reivindicacao`
+  resolvida (D-54).
+- Alterações (arquivos):
+  - core: `dominio/efeito/EfeitoCombateNavioMissao.java` (novo; capacidade sem
+    estado com `Navio`, `navioDisponivel`, `descricaoOferta`, `ativar`,
+    `descricaoDerrota`, `opcaoUsar`),
+    `dominio/efeito/missao/ReunirPoder.java` (implementa a capacidade e
+    `validarReivindicacao` com ao menos uma recompensa),
+    `dominio/combate/EstadoCombateNaval.java` (`naviosMissao`,
+    `naviosMissaoDecididos`), `dominio/combate/MaquinaCombateNaval.java`
+    (limpeza no início do combate), `dominio/decisao/ContinuacaoDecisao.java`
+    (`ContinuacaoCombateNavioMissao`), `dominio/efeito/ContextoEfeitoMissao.java`
+    + `contexto/ContextoEfeitoPartida.java` (delegação de zona/recompensa),
+    `dominio/Partida.java` (`DECISAO_COMBATE_NAVIO_MISSAO`,
+    `abrirDecisaoInicioCombateNavioMissao`, `executarCombateNavioMissao`,
+    `derrotarNavioMissaoCombate`, `navioAlternativoAtivoDe`,
+    `finalizarNaviosMissaoCombate` e substituição do combatente em atributos,
+    dano, tripulação e liderança).
+  - plugin: `TelaCombate.java`, `RotulosMapa.java`, `AjudaContextual.java`.
+  - testes: `ReunirPoderTest.java` (novo, 9 cenários), `MissaoEfeitosTest`
+    (recompensa antes de reivindicar), `TelaCombateTest`, `AjudaContextualTest`.
+- Comandos/testes e resultado: `mvn -B -pl mermar-core test` → 1043 testes,
+  0 falhas; dirigidos do plugin (`TelaCombateTest`, `AjudaContextualTest`,
+  `TelaRelatorioMissaoTest`, `TelaResolucaoMissaoTest`) → 99 testes, 0 falhas.
+  A suíte completa do plugin segue com os 2 erros de `MermarEstadoJogoTest` do
+  WIP do usuário.
+- Decisões tomadas: D-55 (adversário nunca é oferecido; NPC movido à zona e
+  removido sem saque se derrotado; sobrevivente fica na zona e recupera danos;
+  escolta tem precedência; oferta única por participante/combate).
+- Pendências/riscos: `AcessoVisao.escoltaAtivaDe` passou a devolver também o
+  navio alternativo de missão (nome mantido por compatibilidade; projeção
+  pública do combate já cobre o navio alternativo).
+- Próximo passo: T38 — `CARTA_HOLANDESA_DE_CORSO` (resolver a G0 antes de
+  delegar; cria o hook comum de corso).

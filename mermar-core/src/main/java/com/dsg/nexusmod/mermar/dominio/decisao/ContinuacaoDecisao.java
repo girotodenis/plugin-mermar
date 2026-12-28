@@ -50,7 +50,7 @@ public sealed interface ContinuacaoDecisao
 		ContinuacaoDecisao.ContinuacaoMercanteMitigacaoImpactoEspecialista,
 		ContinuacaoDecisao.ContinuacaoMercanteFugaGloria,
 		ContinuacaoDecisao.ContinuacaoCombateInicioGloria,
-		ContinuacaoDecisao.ContinuacaoCombateEscolta,
+		ContinuacaoDecisao.ContinuacaoCombateEscolta, ContinuacaoDecisao.ContinuacaoCombateNavioMissao,
 		ContinuacaoDecisao.ContinuacaoCombateDeclaracao, ContinuacaoDecisao.ContinuacaoCombatePuas,
 		ContinuacaoDecisao.ContinuacaoCombateGloriaNavegacao, ContinuacaoDecisao.ContinuacaoCombateGloriaDados,
 		ContinuacaoDecisao.ContinuacaoCombateTripulacaoGloria,
@@ -927,6 +927,27 @@ public sealed interface ContinuacaoDecisao
 			Objects.requireNonNull(acao, "ação é obrigatória");
 			opcoesValidas = List.copyOf(Objects.requireNonNullElse(opcoesValidas, List.of()));
 			oponente = Objects.requireNonNullElse(oponente, "");
+		}
+	}
+
+	/**
+	 * Continua a oferta do navio alternativo de missão no início do combate
+	 * naval (ex.: Alerta Pirata de Reunir poder): a opção escolhida é a opção de
+	 * uso do NPC ou {@code NAO_USAR} para lutar com o navio próprio.
+	 *
+	 * @param jogadorId  jogador dono da missão
+	 * @param missaoId   id da missão ativa ofertada
+	 * @param npcId      NPC pirata oferecido como navio alternativo
+	 * @param opcaoUsar  opção que confirma o uso do NPC
+	 */
+	record ContinuacaoCombateNavioMissao(String jogadorId, String missaoId, String npcId, String opcaoUsar)
+			implements ContinuacaoDecisao {
+
+		public ContinuacaoCombateNavioMissao {
+			Objects.requireNonNull(jogadorId, "jogador é obrigatório");
+			Objects.requireNonNull(missaoId, "missão é obrigatória");
+			Objects.requireNonNull(npcId, "npc é obrigatório");
+			opcaoUsar = Objects.requireNonNullElse(opcaoUsar, "");
 		}
 	}
 

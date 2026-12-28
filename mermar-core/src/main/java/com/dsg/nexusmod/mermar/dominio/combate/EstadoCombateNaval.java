@@ -45,6 +45,8 @@ public final class EstadoCombateNaval {
 	private final Set<String> inicioCombateDecididos = new LinkedHashSet<>();
 	private final Map<String, String> escoltas = new LinkedHashMap<>();
 	private final Set<String> escoltasDecididas = new LinkedHashSet<>();
+	private final Map<String, String> naviosMissao = new LinkedHashMap<>();
+	private final Set<String> naviosMissaoDecididos = new LinkedHashSet<>();
 	private final List<RecargaPendente> recargasPendentes = new ArrayList<>();
 	private boolean posCombateProcessado;
 	private boolean abordagemDecidida;
@@ -110,6 +112,42 @@ public final class EstadoCombateNaval {
 
 	public void marcarEscoltaDecidida(String jogadorId) {
 		escoltasDecididas.add(jogadorId);
+	}
+
+	/** Navios alternativos de missão registrados no combate (jogador → npcId). */
+	public Map<String, String> naviosMissao() {
+		return java.util.Collections.unmodifiableMap(new LinkedHashMap<>(naviosMissao));
+	}
+
+	/** NPC de missão que luta no lugar do jogador, se houver (ex.: Alerta Pirata). */
+	public java.util.Optional<String> navioMissaoDe(String jogadorId) {
+		return java.util.Optional.ofNullable(jogadorId == null ? null : naviosMissao.get(jogadorId));
+	}
+
+	/** Registra o NPC de missão que substitui o jogador no combate. */
+	public void registrarNavioMissao(String jogadorId, String npcId) {
+		naviosMissao.put(jogadorId, npcId);
+	}
+
+	/** Remove o NPC de missão derrotado que substituía o jogador. */
+	public void removerNavioMissao(String jogadorId) {
+		if (jogadorId != null) {
+			naviosMissao.remove(jogadorId);
+		}
+	}
+
+	/** Limpa os navios alternativos de missão e as decisões de missão tomadas no combate. */
+	public void limparNaviosMissao() {
+		naviosMissao.clear();
+		naviosMissaoDecididos.clear();
+	}
+
+	public boolean navioMissaoDecidido(String jogadorId) {
+		return naviosMissaoDecididos.contains(jogadorId);
+	}
+
+	public void marcarNavioMissaoDecidido(String jogadorId) {
+		naviosMissaoDecididos.add(jogadorId);
 	}
 
 	public Combate combateAtual() {

@@ -492,6 +492,7 @@ class MissaoEfeitosTest {
 	@Test
 	void carta10ReunirPoderConcluiAoDerrotarEmbarcacao() {
 		Partida partida = partidaOficial("CARTA-MISSAO-10");
+		partida.definirRecompensa("J1", Nacao.INGLATERRA, 1);
 		reivindicarNoPorto(partida, "P04", "CARTA-MISSAO-10");
 		derrotarEmbarcacao(partida);
 		assertEquals(Missao.Status.CONCLUIDA, status(partida, "CARTA-MISSAO-10"));
