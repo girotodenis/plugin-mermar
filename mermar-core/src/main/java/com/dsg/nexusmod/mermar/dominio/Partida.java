@@ -49,6 +49,7 @@ import com.dsg.nexusmod.mermar.dominio.efeito.EfeitoMitigacaoAtaqueMercante;
 import com.dsg.nexusmod.mermar.dominio.efeito.EfeitoMovimentoNavalGloria;
 import com.dsg.nexusmod.mermar.dominio.efeito.EfeitoPosBatalha;
 import com.dsg.nexusmod.mermar.dominio.efeito.EfeitoPreservacaoNavio;
+import com.dsg.nexusmod.mermar.dominio.efeito.EfeitoRecebimentoOuro;
 import com.dsg.nexusmod.mermar.dominio.efeito.EfeitoReacaoImpacto;
 import com.dsg.nexusmod.mermar.dominio.efeito.EfeitoReacaoAcaoPorto;
 import com.dsg.nexusmod.mermar.dominio.efeito.EfeitoReacaoTeste;
@@ -207,6 +208,8 @@ public final class Partida {
 			"GLORIA_REACAO_ACAO_PORTO_ESCOLHA_";
 	/** Prefixo da decisão de oferta de {@code CONTRABANDO} após a venda de mercadorias no porto. */
 	public static final String DECISAO_GLORIA_CONTRABANDO_VENDA = "GLORIA_CONTRABANDO_VENDA_";
+	/** Prefixo da decisão de oferta de {@code MOTIM} após receber ao menos 12 ouros de ouro base. */
+	public static final String DECISAO_GLORIA_MOTIM = "GLORIA_MOTIM_";
 
 	/** Decisão reativa de carta de glória após falha em teste de Rastrear (ex.: Exploração hábil). */
 	public static final String DECISAO_GLORIA_REACAO_RASTREIO = "GLORIA_REATIVA_RASTREIO_";
@@ -3902,10 +3905,17 @@ public final class Partida {
 		repararCanhaoAlanMacCall(jogadorId);
 		aplicarEspecialistasPosBatalha(jogadorId);
 		if (sucesso) {
-			oferecerGloriaVitoriaAlheia(jogadorId, ataque.nacionalidade,
-					EfeitoRecompensaVitoriaGloria.Origem.ATAQUE_MERCANTE,
-					List.of(EfeitoPosBatalha.Momento.APOS_ATAQUE_MERCANTE));
-			oferecerGloriaPosBatalha(jogadorId, EfeitoPosBatalha.Momento.APOS_ATAQUE_MERCANTE, null);
+			List<EfeitoPosBatalha.Momento> momentosAposAtaque = List.of(
+					EfeitoPosBatalha.Momento.APOS_ATAQUE_MERCANTE);
+			boolean motimOferecido = oferecerGloriaRecebimentoOuro(jogadorId,
+					EfeitoRecebimentoOuro.Origem.ATAQUE_MERCANTE, ouroRecebido,
+					ataque.nacionalidade == null ? "" : ataque.nacionalidade.name(),
+					momentosAposAtaque).isPresent();
+			if (!motimOferecido) {
+				oferecerGloriaVitoriaAlheia(jogadorId, ataque.nacionalidade,
+						EfeitoRecompensaVitoriaGloria.Origem.ATAQUE_MERCANTE, momentosAposAtaque);
+				oferecerGloriaPosBatalha(jogadorId, EfeitoPosBatalha.Momento.APOS_ATAQUE_MERCANTE, null);
+			}
 		}
 		versao++;
 	}
@@ -4482,6 +4492,7 @@ public final class Partida {
 		boolean contratadorConcluido = false;
 		List<ValorJson> detalhesVenda = new ArrayList<>();
 		List<EfeitoVenda.ItemVenda> itensVenda = new ArrayList<>();
+		int ouroBaseVenda = 0;
 		for (Carga carga : vendidas) {
 			Optional<EfeitoMissao.AjusteVenda> ajusteVenda = estrategiaVenda == null ? Optional.empty()
 					: estrategiaVenda.ajusteVenda(contextoVenda, jogadorId, missaoVenda, portoId,
@@ -4490,19 +4501,22 @@ public final class Partida {
 			boolean madeiraContratador = ajusteVenda.isPresent() && !elegivelPerito;
 			boolean casaDemanda = !elegivelPerito && !mercadoriaDemanda.isEmpty()
 					&& mercadoriaDemanda.equalsIgnoreCase(carga.mercadoria());
+			int precoBasePorto;
+			if (casaDemanda && jogadorNaZona(jogadorId, ZONA_HAVANA) && !ehPirata(jogadorId)) {
+				precoBasePorto = 7;
+			} else {
+				precoBasePorto = RegrasComercioPorto.precoVendaBase(casaDemanda);
+			}
+			if (!casaDemanda && jogadorNaZona(jogadorId, ZONA_NASSAU)) {
+				precoBasePorto = Math.min(precoBasePorto, 2);
+			}
+			ouroBaseVenda += precoBasePorto;
 			int preco;
 			if (elegivelPerito) {
 				preco = ajusteVenda.get().valor();
 				peritoConcluido = true;
 			} else {
-				if (casaDemanda && jogadorNaZona(jogadorId, ZONA_HAVANA) && !ehPirata(jogadorId)) {
-					preco = 7;
-				} else {
-					preco = RegrasComercioPorto.precoVendaBase(casaDemanda);
-				}
-				if (!casaDemanda && jogadorNaZona(jogadorId, ZONA_NASSAU)) {
-					preco = Math.min(preco, 2);
-				}
+				preco = precoBasePorto;
 			}
 			int bonusCarga = bonusCasamento > 0
 					&& !mercadoriaIsenta(carga.mercadoria(), excecaoCasamento) ? bonusCasamento : 0;
@@ -4633,14 +4647,20 @@ public final class Partida {
 			String idDecisao = DECISAO_GLORIA_CONTRABANDO_VENDA + (proximoIdDecisao++);
 			abrirDecisaoTipada(idDecisao, jogadorId, descricaoVenda, opcoesVenda, List.of(),
 					new ContinuacaoDecisao.ContinuacaoGloriaContrabandoVenda(jogadorId,
-							candidataVenda.carta().id(), candidataVenda.gloria(), dadosVenda),
+							candidataVenda.carta().id(), candidataVenda.gloria(), dadosVenda, ouroBaseVenda),
 					ValidadorDecisao.EXIGIR_OPCAO, AposResolver.AVANCAR_TURNO_SE_SEM_ACOES);
 			ofertaVenda = candidataVenda;
+		}
+		Carta cartaMotim = null;
+		if (ofertaVenda == null && decisaoEmAberto == null) {
+			cartaMotim = oferecerGloriaRecebimentoOuro(jogadorId,
+					EfeitoRecebimentoOuro.Origem.VENDA, ouroBaseVenda).orElse(null);
 		}
 		ObjetoJson.Builder extraBuilder = ObjetoJson.builder()
 				.put("atividade", AcaoPorto.ATIVIDADE_VENDER)
 				.put("cargasVendidas", ListaJson.of(detalhesVenda.toArray(ValorJson[]::new)))
 				.put("totalOuros", BigDecimal.valueOf(total))
+				.put("ouroBase", BigDecimal.valueOf(ouroBaseVenda))
 				.put("cartasEmDemanda", BigDecimal.valueOf(emDemanda))
 				.put("bonusRumor", BigDecimal.valueOf(bonusRumorTotal))
 				.put("gloriaGanha", gloriaGanha)
@@ -4657,6 +4677,11 @@ public final class Partida {
 			extraBuilder.put("escolhaPendente", true)
 					.put("ofertaVenda", ofertaVenda.gloria().efeitoCodigo())
 					.put("cartaOfertada", ofertaVenda.carta().id());
+		}
+		if (cartaMotim != null) {
+			extraBuilder.put("escolhaPendente", true)
+					.put("gloriaMotim", nomeCartaGloria(new Gloria(cartaMotim)))
+					.put("cartaOfertada", cartaMotim.id());
 		}
 		if (bonusAcucarTotal > 0) {
 			extraBuilder.put("bonusAcucar", BigDecimal.valueOf(bonusAcucarTotal))
@@ -4696,6 +4721,10 @@ public final class Partida {
 		if (ofertaVenda != null) {
 			detalhe += " — " + ofertaVenda.estrategia().nomeCarta(ofertaVenda.gloria())
 					+ ": venda concluída; aguardando decisão de uso da carta";
+		}
+		if (cartaMotim != null) {
+			detalhe += " — " + nomeCartaGloria(new Gloria(cartaMotim)) + ": recebimento de "
+					+ ouroBaseVenda + " ouros de ouro base; aguardando decisão";
 		}
 		if (bonusAcucarTotal > 0) {
 			detalhe += " — bônus de açúcar: +" + bonusAcucarTotal + " ouros";
@@ -4768,6 +4797,48 @@ public final class Partida {
 		return null;
 	}
 
+	private Optional<Carta> oferecerGloriaRecebimentoOuro(String jogadorId,
+			EfeitoRecebimentoOuro.Origem origem, int ouroBase) {
+		return oferecerGloriaRecebimentoOuro(jogadorId, origem, ouroBase, "", List.of());
+	}
+
+	private Optional<Carta> oferecerGloriaRecebimentoOuro(String jogadorId,
+			EfeitoRecebimentoOuro.Origem origem, int ouroBase, String nacaoVitoria,
+			List<EfeitoPosBatalha.Momento> momentosVencedor) {
+		if (preparacao == null || encerrada || jogadorId == null || origem == null
+				|| ouroBase < 0 || !jogadores.contains(jogadorId) || capitaesMortos.contains(jogadorId)
+				|| decisaoEmAberto != null) {
+			return Optional.empty();
+		}
+		if (preparacao.cartasGloria(jogadorId).size() > limiteMaoGloria(jogadorId)) {
+			return Optional.empty();
+		}
+		ContextoEfeitoPartida contexto = new ContextoEfeitoPartida(this);
+		EfeitoRecebimentoOuro.Recebimento recebimento = new EfeitoRecebimentoOuro.Recebimento(origem,
+				ouroBase);
+		for (Carta carta : new ArrayList<>(preparacao.cartasGloria(jogadorId))) {
+			Gloria gloria = new Gloria(carta);
+			if (!gloria.efeitoProvisorioAplicavel()) {
+				continue;
+			}
+			Optional<EfeitoRecebimentoOuro> capacidade = RegistroEfeitos.PADRAO.gloria()
+					.obter(gloria.efeitoCodigo(), EfeitoRecebimentoOuro.class);
+			if (capacidade.isEmpty() || !capacidade.get().seAplica(contexto, jogadorId, gloria,
+					recebimento)) {
+				continue;
+			}
+			String idDecisao = DECISAO_GLORIA_MOTIM + (proximoIdDecisao++);
+			String descricao = capacidade.get().descricaoOferta(contexto, jogadorId, gloria, recebimento);
+			List<String> opcoes = capacidade.get().opcoesOferta(contexto, jogadorId, gloria, recebimento);
+			abrirDecisaoTipada(idDecisao, jogadorId, descricao, opcoes, List.of(),
+					new ContinuacaoDecisao.ContinuacaoGloriaMotim(jogadorId, carta.id(), gloria, origem,
+							ouroBase, nacaoVitoria, momentosVencedor),
+					ValidadorDecisao.EXIGIR_OPCAO, AposResolver.AVANCAR_TURNO_SE_SEM_ACOES);
+			return Optional.of(carta);
+		}
+		return Optional.empty();
+	}
+
 	private void executarGloriaContrabandoVenda(
 			ContinuacaoDecisao.ContinuacaoGloriaContrabandoVenda escolha, String opcao) {
 		String jogadorId = escolha.jogadorId();
@@ -4778,6 +4849,8 @@ public final class Partida {
 			registrarMensagemPrivada(jogadorId, nome
 					+ ": oferta recusada; carta mantida na mão e venda sem o efeito");
 			versao++;
+			oferecerGloriaRecebimentoOuro(jogadorId, EfeitoRecebimentoOuro.Origem.VENDA,
+					escolha.ouroBaseVenda());
 			return;
 		}
 		if (!EfeitoVenda.OPCAO_USAR.equals(opcaoNormalizada)) {
@@ -4812,6 +4885,71 @@ public final class Partida {
 		registrarEventoPublico(jogadorId, ACAO_USAR_CARTA_GLORIA, detalhe);
 		registrarMensagemPrivada(jogadorId, detalhe);
 		versao++;
+		oferecerGloriaRecebimentoOuro(jogadorId, EfeitoRecebimentoOuro.Origem.VENDA,
+				escolha.ouroBaseVenda());
+	}
+
+	private void executarGloriaMotim(ContinuacaoDecisao.ContinuacaoGloriaMotim escolha, String opcao) {
+		String jogadorId = escolha.jogadorId();
+		Gloria gloria = escolha.gloria();
+		String nome = nomeCartaGloria(gloria);
+		if (preparacao == null || preparacao.cartasGloria(jogadorId).stream()
+				.noneMatch(carta -> carta.id().equals(escolha.cartaId()))) {
+			throw new RegraJogoException(RegraJogoException.CARTA_NAO_POSSIDA,
+					"A carta " + escolha.cartaId() + " não está mais na mão de " + jogadorId);
+		}
+		EfeitoRecebimentoOuro estrategia = RegistroEfeitos.PADRAO.gloria()
+				.obter(gloria.efeitoCodigo(), EfeitoRecebimentoOuro.class)
+				.orElseThrow(() -> new RegraJogoException(RegraJogoException.EFEITO_NAO_IMPLEMENTADO,
+						"Efeito de recebimento de ouro não disponível: " + gloria.efeitoCodigo()));
+		ContextoEfeitoPartida contexto = new ContextoEfeitoPartida(this);
+		EfeitoRecebimentoOuro.Recebimento recebimento = new EfeitoRecebimentoOuro.Recebimento(
+				escolha.origem(), escolha.ouroBase());
+		EfeitoRecebimentoOuro.Resultado resultado = estrategia.aplicarEscolha(contexto, jogadorId, gloria,
+				opcao == null ? "" : opcao.trim(), recebimento);
+		preparacao.removerCartaGloria(jogadorId, escolha.cartaId())
+				.ifPresent(descartada -> descartarCartaGloria(jogadorId, descartada));
+		ObjetoJson extra = mesclarExtra(resultado.extra(), ObjetoJson.builder()
+				.put("carta", escolha.cartaId())
+				.put("efeito", gloria.efeitoCodigo())
+				.put("origem", escolha.origem().name())
+				.put("ouroBase", BigDecimal.valueOf(escolha.ouroBase()))
+				.put("ouro", BigDecimal.valueOf(ouroDe(jogadorId)))
+				.build());
+		String detalhe = resultado.detalhe().isBlank() ? nome : resultado.detalhe();
+		estadoRumores.definirResolucaoGloria(jogadorId,
+				new ResolucaoGloria(escolha.cartaId(), nome, gloria.efeitoCodigo(), detalhe, false, extra));
+		estadoRumores.registrarUsoGloria(new UsoGloria(jogadorId, gloria.carta(), gloria.efeitoCodigo(),
+				detalhe, extra));
+		registrarEventoPublico(jogadorId, ACAO_USAR_CARTA_GLORIA, detalhe);
+		registrarMensagemPrivada(jogadorId, detalhe);
+		versao++;
+		oferecerOfertasPosAtaqueAposMotim(escolha);
+	}
+
+	private void oferecerOfertasPosAtaqueAposMotim(ContinuacaoDecisao.ContinuacaoGloriaMotim escolha) {
+		if (escolha.momentosVencedor().isEmpty()) {
+			return;
+		}
+		String nacaoTexto = escolha.nacaoVitoria();
+		Nacao nacao = null;
+		if (!nacaoTexto.isBlank()) {
+			try {
+				nacao = Nacao.valueOf(nacaoTexto);
+			} catch (IllegalArgumentException ignorada) {
+				nacao = null;
+			}
+		}
+		if (nacao != null && nacao != Nacao.DESCONHECIDA) {
+			oferecerGloriaVitoriaAlheia(escolha.jogadorId(), nacao,
+					EfeitoRecompensaVitoriaGloria.Origem.ATAQUE_MERCANTE,
+					escolha.momentosVencedor());
+		}
+		for (EfeitoPosBatalha.Momento momento : escolha.momentosVencedor()) {
+			if (oferecerGloriaPosBatalha(escolha.jogadorId(), momento, null)) {
+				break;
+			}
+		}
 	}
 
 	private void perderCargaDonaldo(String jogadorId, String rumorId, String cargaId) {
@@ -10139,6 +10277,8 @@ public final class Partida {
 				executarGloriaNavioHistoria(escolha, opcao);
 			case ContinuacaoDecisao.ContinuacaoGloriaContrabandoVenda escolha ->
 				executarGloriaContrabandoVenda(escolha, opcao);
+			case ContinuacaoDecisao.ContinuacaoGloriaMotim escolha ->
+				executarGloriaMotim(escolha, opcao);
 		}
 	}
 

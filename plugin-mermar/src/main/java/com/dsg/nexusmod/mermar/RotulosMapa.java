@@ -10,6 +10,7 @@ import com.dsg.nexusmod.mermar.dominio.MapaCatalogo;
 import com.dsg.nexusmod.mermar.dominio.TipoCarta;
 import com.dsg.nexusmod.mermar.dominio.ZonaMapa;
 import com.dsg.nexusmod.mermar.dominio.efeito.EfeitoReacaoTeste;
+import com.dsg.nexusmod.mermar.dominio.efeito.EfeitoRecebimentoOuro;
 import com.dsg.nexusmod.mermar.dominio.efeito.EfeitoReacaoAcaoPorto;
 import com.dsg.nexusmod.mermar.dominio.efeito.gloria.AcabarComORum;
 import com.dsg.nexusmod.mermar.dominio.efeito.gloria.Traido;
@@ -187,6 +188,12 @@ final class RotulosMapa {
 		}
 		if ("REPETIR_LOCALIZACAO".equals(limpo)) {
 			return "CAPITÃO ATIRADOR — REPETIR LOCALIZAÇÃO";
+		}
+		if (EfeitoRecebimentoOuro.OPCAO_PAGAR.equals(limpo)) {
+			return "PAGAR 5 OUROS";
+		}
+		if (EfeitoRecebimentoOuro.OPCAO_TESTAR_LIDERANCA.equals(limpo)) {
+			return "TESTAR LIDERANÇA";
 		}
 		if (Traido.OPCAO_PAGAR.equals(limpo)) {
 			return "PAGAR 5 OUROS E CONTINUAR";

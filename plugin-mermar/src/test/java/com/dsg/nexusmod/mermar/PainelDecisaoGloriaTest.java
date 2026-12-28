@@ -25,6 +25,7 @@ import com.dsg.nexusmod.mermar.apresentacao.ModeloPartida;
 import com.dsg.nexusmod.mermar.apresentacao.evento.EventoJogo;
 import com.dsg.nexusmod.mermar.dominio.LocalImpacto;
 import com.dsg.nexusmod.mermar.dominio.Partida;
+import com.dsg.nexusmod.mermar.dominio.efeito.EfeitoRecebimentoOuro;
 import com.dsg.nexusmod.mermar.dominio.efeito.gloria.AcabarComORum;
 import com.dsg.nexusmod.mermar.dominio.efeito.especialista.EfeitoReacaoTesteEspecialista;
 import com.dsg.nexusmod.mermar.recursos.CatalogoXml;
@@ -717,5 +718,39 @@ class PainelDecisaoGloriaTest {
 		assertEquals(Partida.DECISAO_GLORIA_REACAO_ACAO_PORTO + "3",
 				enviados.get(0).getString("decisaoId").orElse(""));
 		assertEquals("USAR", enviados.get(0).getString("opcao").orElse(""));
+	}
+
+	@Test
+	void decisaoDeMotimExibeCustoTesteEPagamentoEMorteEEnviaEscolha() {
+		List<EventoJogo> enviados = new ArrayList<>();
+		PainelDecisaoGloria painel = new PainelDecisaoGloria(CatalogoXml.carregar(), enviados::add,
+				() -> { });
+		String descricao = "Motim: você recebeu 12 ouros de ouro base por venda. Escolha pagar 5 ouros "
+				+ "para encerrar ou testar Liderança: em sucesso não paga; em falha paga 10 ouros ou morre. "
+				+ "A carta será descartada.";
+		painel.atualizar(decisaoComDescricao(Partida.DECISAO_GLORIA_MOTIM + "1", descricao,
+				List.of(EfeitoRecebimentoOuro.OPCAO_PAGAR,
+						EfeitoRecebimentoOuro.OPCAO_TESTAR_LIDERANCA),
+				List.of()));
+
+		assertEquals(Partida.DECISAO_GLORIA_MOTIM + "1", painel.decisaoId());
+		assertTrue(painel.descricao().contains("Motim"), painel.descricao());
+		assertTrue(painel.descricao().contains("12 ouros de ouro base"), painel.descricao());
+		assertTrue(painel.descricao().contains("pagar 5 ouros"), painel.descricao());
+		assertTrue(painel.descricao().contains("Liderança"), painel.descricao());
+		assertTrue(painel.descricao().contains("paga 10 ouros ou morre"), painel.descricao());
+		@SuppressWarnings("unchecked")
+		JComboBox<String> opcoes = (JComboBox<String>) combo(painel);
+		assertEquals("PAGAR 5 OUROS", opcoes.getItemAt(0));
+		assertEquals("TESTAR LIDERANÇA", opcoes.getItemAt(1));
+		opcoes.setSelectedIndex(1);
+		botao(painel, "confirmarDecisaoGloria").doClick();
+
+		assertEquals(1, enviados.size());
+		assertEquals(Partida.ACAO_RESOLVER_DECISAO, enviados.get(0).getString("acao").orElse(""));
+		assertEquals(Partida.DECISAO_GLORIA_MOTIM + "1",
+				enviados.get(0).getString("decisaoId").orElse(""));
+		assertEquals(EfeitoRecebimentoOuro.OPCAO_TESTAR_LIDERANCA,
+				enviados.get(0).getString("opcao").orElse(""));
 	}
 }

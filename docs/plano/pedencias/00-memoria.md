@@ -15,12 +15,18 @@ Regras:
 
 ## Estado atual
 
-- **Etapa atual:** **Onda 5 em andamento** (T28–T33 concluídas; falta T34).
-  **Próxima tarefa: T34 — `MOTIM`** ([CARTA-GLORIA-05](./carta-gloria-05-motim.md),
-  [CARTA-GLORIA-09](./carta-gloria-09-motim.md)) — Onda 5, P2; G0
-  `limiar,impossibilidade-pagamento` ✅ resolvida em 2026-12-27 (D-48).
-- **Última atualização:** 2026-12-27 (G0 T34 no commit `G0 T34: ...`; T33 no
-  commit `T33: ...`).
+- **Etapa atual:** **Onda 5 concluída** (T28–T34). **Próxima tarefa: T35 —
+  `CACADO`** (Onda 6 — Missões: NPCs, combate e pilotagem; ver `00-orquestracao.md`
+  §Onda 6). **Atenção:** o worktree contém mudanças do usuário em paralelo
+  (refatoração de rede/zrok) que deixam `MermarEstadoJogoTest` com 2 erros; não
+  são do plano e não devem ser tocadas pelos executores.
+- **Última atualização:** 2026-12-27 (T34 concluída no commit `T34: ...`; G0 T34
+  no commit `G0 T34: ...`).
+- **Progresso:** 34 de 51 tarefas concluídas (55 de 72 cartas: MODIFICACAO-13..16,
+  GLORIA-02, 04, 05, 06, 09, 11, 12, 13, 15, 16, 17, 18, 19, 20, 21, 27, 28, 30,
+  31, 32, 33, 34, 35, 36, 37, 39, 40, 41, 42, 43, 44, 45, 46, 47, 49, 52, 55, 56,
+  57, 58, 59, 60, 61, 63, 64, 65, 66, 67, 68, 69, 70); 17 tarefas e 17 cartas
+  restantes. Fundação F0 completa (F0.1–F0.5).
 - **Política de commits (observada nas entregas):** commit local por subtarefa
   concluída, com mensagem descritiva (`Tnn:`/`F0.n:`) e trailer
   `Co-authored-by: Copilot <223556219+Copilot@users.noreply.github.com>`.
@@ -100,7 +106,7 @@ Regras:
 | T31 | `BRINDEM_RAPAZES` | G-15 | P2 | T30 (hook de ação de porto) | ✅ concluída | commit desta entrega (`T31: ...`); `BrindemRapazes` em `EfeitoReacaoAcaoPorto` (T30); `BrindemRapazesTest` |
 | T32 | `CONTRABANDO` | G-04 | P2 | G1, fluxo de venda | ✅ concluída | commit desta entrega (`T32: ...`); `EfeitoVenda` como capacidade de venda, `Contrabando` reescrito, janela `DECISAO_GLORIA_CONTRABANDO_VENDA`; `ContrabandoTest` |
 | T33 | `COMISSARIO_DE_BORDO` | G-55, G-56 | P2 | T32 (capacidade de venda) | ✅ concluída | commit desta entrega (`T33: ...`); `EfeitoVendaEspecialista` (+2 ouros por venda) e imunidade genérica `EfeitoGloriaNegativoCargaOuro`/`ImunidadeGloriaCargaOuroEspecialista`; `ComissarioDeBordoTest` |
-| T34 | `MOTIM` | G-05, G-09 | P2 | T32, ganho em venda/ataque | ☐ pendente | ⛔ G0: `limiar,impossibilidade-pagamento`; dependência T32 concluída |
+| T34 | `MOTIM` | G-05, G-09 | P2 | T32, ganho em venda/ataque | ✅ concluída | commit desta entrega (`T34: ...`); `EfeitoRecebimentoOuro`, `Motim` reescrito, janela `GLORIA_MOTIM_n`; `MotimTest` |
 
 ### Onda 6 — Missões: NPCs, combate e pilotagem
 
@@ -205,6 +211,7 @@ Regras:
 | D-46 | 2026-12-27 | `COMISSARIO_DE_BORDO`: recebe **+2 ouros por venda** (cada operação de venda, não por carga) e é **imune a todas as cartas de glória que afetam negativamente sua carga ou seu ouro** — não apenas Malandragem; a regra deve ser genérica (mecanismo que reconhece o efeito negativo), com Malandragem como caso concreto atual | Resposta do usuário às pendências G0 `bonus-por-venda-ou-carga`, `negacao-duvidosa` e `imunidade-malandragem` em 2026-12-27 e texto-fonte `docs/gloria.md` §G55/G56 | T33; catálogo (55/56) e cartas atualizados |
 | D-47 | 2026-12-27 | `COMISSARIO_DE_BORDO`: a imunidade foi modelada de forma **genérica** — `EfeitoGloriaNegativoCargaOuro` (marca no próprio efeito de glória) + `ImunidadeGloriaCargaOuroEspecialista` (capacidade do especialista), consultada por `Partida.jogadorImuneAEfeito`/`rotuloEspecialistaImune`; `Malandragem` é o caso concreto atual e `ImunidadeMalandragemEspecialista` foi mantida por compatibilidade; vários especialistas com passivo de venda aplicam o maior bônus sem acumular | D-46 e §7 (regra declarada no efeito, sem listas de códigos no agregado) | T33 |
 | D-48 | 2026-12-27 | `MOTIM`: o limiar de **12 ouros** considera **somente o ouro base** recebido na venda ou no saque do ataque mercante (sem bônus de cartas como Contrabando/Comissário nem bônus de missão); na impossibilidade de pagar (5 ouros na escolha ou 10 ouros na falha do teste) o **capitão morre** | Resposta do usuário às pendências G0 `limiar,impossibilidade-pagamento` em 2026-12-27 e texto-fonte `docs/gloria.md` §G05 | T34; catálogo (05/09) e cartas atualizados |
+| D-49 | 2026-12-27 | `MOTIM`: o ouro base da venda é o preço base do porto (com ajustes de zona Havana/Nassau), excluindo bônus de rumor/missão/Comissário/açúcar/Donaldo/Contrabando e a substituição de preço do `O_PERITO`; no ataque mercante é o `ouroSaque`, excluindo bônus de missão e de zona; quando Contrabando e Motim estão na mão, Contrabando é oferecido primeiro e Motim é reoferecido depois (a continuação do Contrabando passou a carregar `ouroBaseVenda`) | D-48 e ordem de ofertas das cartas de venda (T32) | T34 |
 
 ## Decisões em aberto
 
@@ -631,38 +638,27 @@ Formato ao registrar:
 
 ## Handoff para a próxima subtarefa
 
-- **Próxima tarefa: T34 — `MOTIM`** ([CARTA-GLORIA-05](./carta-gloria-05-motim.md),
-  [CARTA-GLORIA-09](./carta-gloria-09-motim.md)), Onda 5, P2 — última tarefa da
-  onda. G0 `limiar,impossibilidade-pagamento` ✅ resolvida em 2026-12-27 (D-48:
-  o limiar de 12 ouros conta **somente o ouro base** da venda/saque; sem ouro
-  para pagar, o **capitão morre**).
-- **Dependências:** G1 inexistente (assumido atendido por F0, ver A-01); ganho em
-  venda/ataque mercante (`Partida.executarVendaPorto`,
-  `Partida.resolverAtaqueMercante`), ouro, teste de Liderança, fluxo de
-  morte/sucessão (`processarMorteJogador`) e janelas de decisão GLORIA
-  (`ContinuacaoDecisao` selada).
+- **Próxima tarefa: T35 — primeira tarefa da Onda 6 (Missões: NPCs, combate e
+  pilotagem)** — ver a tabela da Onda 6 em `00-orquestracao.md` para o efeito e
+  as cartas exatas da tarefa e conferir a dependência declarada na linha.
+- **Atenção ao worktree:** o usuário está trabalhando em paralelo na refatoração
+  de rede/zrok (`MermarEstadoJogo`, `PublicadorZrokRpc`, `ControladorSala`,
+  `SalaPanel`, `SessaoRede`, `plugin-nexusmod-network`, remoção de binários
+  zrok). Essas mudanças **não** são do plano: os executores não devem editá-las
+  nem incluí-las em commits; o erro atual de `MermarEstadoJogoTest` (2 erros,
+  "events não pode ser nulo") vem desse WIP (passa 6/6 no HEAD sem ele).
+- **Dependências das MISSÕES:** as cartas de missão têm `confirmacao-pendente`
+  individual no catálogo — a regra do plano é fechá-la dentro da própria
+  subtarefa (ou registrar bloqueio, se indispensável). Use `docs/missoes.md`
+  (texto-fonte das missões, commitado em `98dd983`) como referência de leitura.
 - **Ler primeiro:** [README.md](./README.md),
-  [00-orquestracao.md](./00-orquestracao.md) (§T34 e §7),
-  [carta-gloria-05-motim.md](./carta-gloria-05-motim.md),
-  [carta-gloria-09-motim.md](./carta-gloria-09-motim.md),
-  `docs/gloria.md` (seção "Motim — G05 e G09", somente leitura),
-  `docs/relatorio-cartas-efeitos-nao-implementados.md` (só a linha/seção MOTIM).
-- **Código inicial:** `dominio/efeito/gloria/Motim.java` (hoje testa Liderança
-  imediatamente e, na falha, cobra 10 ou mata), `dominio/Partida.java` (venda,
-  ataque mercante, ouro, Liderança, morte), `dominio/decisao/ContinuacaoDecisao.java`,
-  plugin: `PainelDecisaoGloria.java`, `MermarTelaController.java`,
-  `RotulosMapa.java`, `AjudaContextual.java`, `CartasJogadorPanel.java`.
-- **Escopo esperado (da carta + `docs/gloria.md` §G05/G09):** gatilho após
-  receber >= 12 ouros (só ouro base) por venda ou ataque mercante; o jogador
-  escolhe **pagar 5 ouros** ou **testar Liderança**; sucesso no teste não paga;
-  na falha paga **10 ouros** ou **morre**; corrigir o valor de 10 da escolha para
-  5; decisão tipada, consumo da carta, textos/eventos/projeção e UI/ajuda; cobrir
-  as duas cópias (05 e 09).
+  [00-orquestracao.md](./00-orquestracao.md) (§Onda 6 e §7),
+  `docs/missoes.md` (seção da missão da tarefa, somente leitura),
+  a carta em `docs/plano/pedencias/` da tarefa.
 - **Validação:** `mvn -B -pl mermar-core test` e
-  `mvn -B -pl plugin-mermar -am test`.
-- **Ao concluir:** marcar `☐` → `✅` em `00-orquestracao.md` (T34) e anexar
-  entrada em "Registro de execução" abaixo, com commit local; em seguida rodar
-  `mvn -B test` na raiz para fechar a Onda 5.
+  `mvn -B -pl plugin-mermar -am test`; ao fechar a onda, `mvn -B test` na raiz.
+- **Ao concluir:** marcar `☐` → `✅` em `00-orquestracao.md` (Tnn) e anexar
+  entrada em "Registro de execução" abaixo, com commit local.
 
 ## Registro de execução
 
@@ -2156,3 +2152,41 @@ Entradas append-only, uma por subtarefa, no formato abaixo.
 - Decisões tomadas: D-48.
 - Pendências/riscos: nenhuma; T34 desbloqueada.
 - Próximo passo: delegar T34 — `MOTIM`.
+
+### [2026-12-27] T34 — MOTIM
+
+- Objetivo: implementar a carta CARTA-GLORIA-05/09 conforme a D-48 — após receber
+  ao menos 12 ouros (ouro base) por venda ou ataque mercante, escolher pagar 5
+  ouros ou testar Liderança (sucesso não paga; falha paga 10 ou morre).
+- Pré-requisito (commit `542a2dcd`): G0 `limiar,impossibilidade-pagamento`
+  resolvida com o usuário (D-48).
+- Alterações (arquivos):
+  - core: `dominio/efeito/EfeitoRecebimentoOuro.java` (novo),
+    `dominio/efeito/gloria/Motim.java` (reescrito; uso direto rejeitado),
+    `dominio/decisao/ContinuacaoDecisao.java` (`ContinuacaoGloriaMotim`,
+    `ContinuacaoGloriaContrabandoVenda` com `ouroBaseVenda`),
+    `dominio/Partida.java` (`DECISAO_GLORIA_MOTIM`, oferta ao fim da venda e do
+    ataque mercante com sucesso; pagamento/morte via `processarMorteJogador`).
+  - plugin: `MermarTelaController.java`, `RotulosMapa.java`,
+    `PainelDecisaoGloria.java`, `AjudaContextual.java`, `CartasJogadorPanel.java`,
+    `TelaVendaMercadoria.java`, `TelaAtaqueMercante.java`.
+  - testes: `MotimTest.java` (novo, 10 testes); atualizados `GloriaCartasTest`
+    (testes de caracterização 05/09 agora cobrem rejeição de uso direto),
+    `ContratosCapacidadeTest`, `PainelDecisaoGloriaTest`, `AjudaContextualTest`,
+    `TelaVendaMercadoriaTest`, `TelaAtaqueMercanteTest`.
+- Comandos/testes e resultado: `mvn -B -pl mermar-core test` → 1026 testes,
+  0 falhas; dirigidos de plugin (`PainelDecisaoGloriaTest`, `AjudaContextualTest`,
+  `TelaVendaMercadoriaTest`, `TelaAtaqueMercanteTest`, `MotimTest`) → 94 testes,
+  0 falhas. `mvn -B -pl plugin-mermar -am test` completo acusa **2 erros em
+  `MermarEstadoJogoTest`** (`events não pode ser nulo`) que **não** são de T34:
+  vêm do WIP do usuário no worktree (`MermarEstadoJogo`, `PublicadorZrokRpc`,
+  refatoração de rede/zrok) — no HEAD limpo (`542a2dcd`, worktree temporário) o
+  mesmo teste passa 6/6.
+- Decisões tomadas: D-49 (definição do ouro base na venda/ataque e ordem de
+  ofertas Contrabando → Motim).
+- Pendências/riscos: **(BLOQUEIO EXTERNO)** o worktree tem mudanças do usuário
+  fora do plano que deixam `MermarEstadoJogoTest` vermelho; não foram tocadas
+  nem commitadas pelo orquestrador. O fechamento da Onda 5 com `mvn -B test` na
+  raiz fica condicionado a esse WIP.
+- Próximo passo: Onda 6 (missões) — aguardando decisão do usuário sobre o WIP de
+  rede antes de rodar `mvn -B test` na raiz.

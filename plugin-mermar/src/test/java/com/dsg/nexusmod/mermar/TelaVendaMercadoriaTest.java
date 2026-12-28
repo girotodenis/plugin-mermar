@@ -298,4 +298,31 @@ class TelaVendaMercadoriaTest {
 		assertEquals(1, voltas.size());
 		assertTrue(tela.operacaoConfirmada());
 	}
+
+	@Test
+	void motimDisponivelExplicaGatilhoECustoNoResumo() {
+		JsonObject carta = JsonObject.builder()
+				.put("id", "CARTA-GLORIA-05")
+				.put("nome", "Motim")
+				.put("efeitoCodigo", "MOTIM")
+				.build();
+		TelaVendaMercadoria tela = new TelaVendaMercadoria(CatalogoXml.carregar(), evento -> { }, null,
+				() -> { });
+		tela.iniciar(ModelosTeste.visao(payload("J1", 100, List.of(cargaItem("CARGA-1", "RUM")), false,
+				List.of(), List.of(carta))));
+
+		assertTrue(tela.motimDisponivel());
+		String resumo = tela.resumoMotim();
+		assertTrue(resumo.contains("Motim"), resumo);
+		assertTrue(resumo.contains("12+ Ouros de ouro base"), resumo);
+		assertTrue(resumo.contains("pagar 5"), resumo);
+		assertTrue(resumo.contains("Liderança"), resumo);
+
+		TelaVendaMercadoria sem = new TelaVendaMercadoria(CatalogoXml.carregar(), evento -> { }, null,
+				() -> { });
+		sem.iniciar(ModelosTeste.visao(payload("J1", 100, List.of(cargaItem("CARGA-1", "RUM")), false,
+				List.of())));
+		assertFalse(sem.motimDisponivel());
+		assertTrue(sem.resumoMotim().isBlank());
+	}
 }

@@ -100,6 +100,7 @@ final class TelaVendaMercadoria extends TelaComercioPorto {
 	private final PainelResumoVenda painelResumo = new PainelResumoVenda();
 	private String assinatura = "";
 	private boolean contrabandoDisponivel = false;
+	private boolean motimDisponivel = false;
 	private boolean comissarioDisponivel = false;
 
 	TelaVendaMercadoria(Catalogo catalogo, Enviador enviador, FonteAtualizacoesPartida fonte, Runnable aoVoltar) {
@@ -133,7 +134,7 @@ final class TelaVendaMercadoria extends TelaComercioPorto {
 		rodape.setOpaque(false);
 		rodape.setBorder(BorderFactory.createEmptyBorder(8, 0, 0, 0));
 		painelPreparo.setPreferredSize(new Dimension(420, 142));
-		painelResumo.setPreferredSize(new Dimension(600, 172));
+		painelResumo.setPreferredSize(new Dimension(600, 188));
 		rodape.add(painelPreparo, BorderLayout.WEST);
 		rodape.add(painelResumo, BorderLayout.CENTER);
 		definirRodape(rodape);
@@ -152,7 +153,8 @@ final class TelaVendaMercadoria extends TelaComercioPorto {
 
 	@Override
 	protected void aoAtualizar() {
-		contrabandoDisponivel = possuiContrabando(recursos);
+		contrabandoDisponivel = possuiCartaEfeito(recursos, EfeitoCarta.CONTRABANDO);
+		motimDisponivel = possuiCartaEfeito(recursos, EfeitoCarta.MOTIM);
 		comissarioDisponivel = possuiEspecialista(recursos, TipoEspecialista.COMISSARIO_DE_BORDO.name());
 		List<GrupoVenda> novos = montarGrupos();
 		String novaAssinatura = assinatura(novos);
@@ -391,6 +393,16 @@ final class TelaVendaMercadoria extends TelaComercioPorto {
 		return contrabandoDisponivel;
 	}
 
+	String resumoMotim() {
+		return motimDisponivel && podeVender()
+				? "Motim disponível: ao receber 12+ Ouros de ouro base, escolha pagar 5 Ouros ou testar Liderança."
+				: " ";
+	}
+
+	boolean motimDisponivel() {
+		return motimDisponivel;
+	}
+
 	String resumoComissario() {
 		return comissarioDisponivel && podeVender()
 				? "Bônus do Comissário de bordo: +" + ComissarioDeBordo.BONUS_POR_VENDA
@@ -428,8 +440,8 @@ final class TelaVendaMercadoria extends TelaComercioPorto {
 		return false;
 	}
 
-	private static boolean possuiContrabando(ObjetoApresentacao recursos) {
-		if (recursos == null) {
+	private static boolean possuiCartaEfeito(ObjetoApresentacao recursos, String efeitoAlvo) {
+		if (recursos == null || efeitoAlvo == null || efeitoAlvo.isBlank()) {
 			return false;
 		}
 		for (String chave : List.of("cartasGloria", "cartas")) {
@@ -443,7 +455,7 @@ final class TelaVendaMercadoria extends TelaComercioPorto {
 					efeito = objeto.getObject("detalhes")
 							.flatMap(detalhes -> detalhes.getString("efeitoCodigo")).orElse("");
 				}
-				if (EfeitoCarta.CONTRABANDO.equals(efeito)) {
+				if (efeitoAlvo.equals(efeito)) {
 					return true;
 				}
 			}
@@ -678,6 +690,7 @@ final class TelaVendaMercadoria extends TelaComercioPorto {
 		private final JLabel bonusLabel = new JLabel(" ", SwingConstants.CENTER);
 		private final JLabel comissarioLabel = new JLabel(" ", SwingConstants.CENTER);
 		private final JLabel contrabandoLabel = new JLabel(" ", SwingConstants.CENTER);
+		private final JLabel motimLabel = new JLabel(" ", SwingConstants.CENTER);
 		private final JLabel valoresLabel = new JLabel(" ", SwingConstants.CENTER);
 
 		PainelResumoVenda() {
@@ -700,6 +713,9 @@ final class TelaVendaMercadoria extends TelaComercioPorto {
 			contrabandoLabel.setFont(EstiloComercioPorto.fonteSans(Font.BOLD, 10.5f));
 			contrabandoLabel.setForeground(new Color(0x7A2E12));
 			contrabandoLabel.setAlignmentX(Component.CENTER_ALIGNMENT);
+			motimLabel.setFont(EstiloComercioPorto.fonteSans(Font.BOLD, 10.5f));
+			motimLabel.setForeground(new Color(0x7A2E12));
+			motimLabel.setAlignmentX(Component.CENTER_ALIGNMENT);
 			valoresLabel.setFont(EstiloComercioPorto.fonteSans(Font.BOLD, 12f));
 			valoresLabel.setForeground(EstiloComercioPorto.TINTA_SUAVE);
 			valoresLabel.setAlignmentX(Component.CENTER_ALIGNMENT);
@@ -715,6 +731,8 @@ final class TelaVendaMercadoria extends TelaComercioPorto {
 			textos.add(comissarioLabel);
 			textos.add(Box.createVerticalStrut(1));
 			textos.add(contrabandoLabel);
+			textos.add(Box.createVerticalStrut(1));
+			textos.add(motimLabel);
 			textos.add(Box.createVerticalStrut(1));
 			textos.add(valoresLabel);
 			add(textos, BorderLayout.CENTER);
@@ -740,6 +758,11 @@ final class TelaVendaMercadoria extends TelaComercioPorto {
 					? "Contrabando: ao confirmar a venda, você decide testar Influência; cada sucesso soma "
 							+ "2 Ouros por carga vendida e, em falha, você perde o ouro da venda de uma das "
 							+ "cartas vendidas."
+					: null);
+			motimLabel.setText(resumoMotim());
+			motimLabel.setToolTipText(motimDisponivel && podeVender()
+					? "Motim: ao receber 12 ou mais Ouros de ouro base numa venda, você escolhe pagar 5 "
+							+ "Ouros ou testar Liderança; em falha, paga 10 Ouros ou o capitão morre."
 					: null);
 			valoresLabel.setText(resumoValores());
 			repaint();

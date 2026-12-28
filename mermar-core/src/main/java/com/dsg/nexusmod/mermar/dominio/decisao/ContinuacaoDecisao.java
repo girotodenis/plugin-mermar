@@ -21,6 +21,7 @@ import com.dsg.nexusmod.mermar.dominio.TestePericia;
 import com.dsg.nexusmod.mermar.dominio.TipoEspecialista;
 import com.dsg.nexusmod.mermar.dominio.efeito.EfeitoEscoltaGloria;
 import com.dsg.nexusmod.mermar.dominio.efeito.EfeitoPosBatalha;
+import com.dsg.nexusmod.mermar.dominio.efeito.EfeitoRecebimentoOuro;
 import com.dsg.nexusmod.mermar.dominio.efeito.EfeitoVenda;
 import com.dsg.nexusmod.mermar.dominio.efeito.EfeitoRecompensaVitoriaGloria;
 import com.dsg.nexusmod.mermar.dominio.json.ObjetoJson;
@@ -91,6 +92,7 @@ public sealed interface ContinuacaoDecisao
 		ContinuacaoDecisao.ContinuacaoGloriaReacaoAcaoPortoEscolha,
 		ContinuacaoDecisao.ContinuacaoRetornoSobrevivente,
 		ContinuacaoDecisao.ContinuacaoGloriaNavioHistoria,
+		ContinuacaoDecisao.ContinuacaoGloriaMotim,
 		ContinuacaoDecisao.ContinuacaoGloriaContrabandoVenda {
 
 	/**
@@ -123,19 +125,47 @@ public sealed interface ContinuacaoDecisao
 	}
 
 	/**
+	 * Continua a oferta de {@code MOTIM} ao receber ao menos 12 ouros de ouro
+	 * base por venda ou ataque mercante: pagar 5 encerra; testar Liderança em
+	 * sucesso não paga e em falha paga 10 ou mata o capitão. A carta é consumida
+	 * ao confirmar. A nação e os momentos pós-ataque (quando houver) são
+	 * reoferecidos depois da resolução.
+	 */
+	record ContinuacaoGloriaMotim(String jogadorId, String cartaId, Gloria gloria,
+			EfeitoRecebimentoOuro.Origem origem, int ouroBase, String nacaoVitoria,
+			List<EfeitoPosBatalha.Momento> momentosVencedor) implements ContinuacaoDecisao {
+
+		public ContinuacaoGloriaMotim {
+			Objects.requireNonNull(jogadorId, "jogador é obrigatório");
+			Objects.requireNonNull(cartaId, "carta é obrigatória");
+			Objects.requireNonNull(gloria, "glória é obrigatória");
+			Objects.requireNonNull(origem, "origem é obrigatória");
+			if (ouroBase < 0) {
+				throw new IllegalArgumentException("Ouro base negativo: " + ouroBase);
+			}
+			nacaoVitoria = Objects.requireNonNullElse(nacaoVitoria, "");
+			momentosVencedor = List.copyOf(Objects.requireNonNullElse(momentosVencedor, List.of()));
+		}
+	}
+
+	/**
 	 * Continua a oferta de {@code CONTRABANDO} após a venda de mercadorias no
 	 * porto: confirmar consome a carta, testa Influência e aplica o bônus por
 	 * sucesso ou, em falha, perde o ouro ganho na venda de uma das cartas
-	 * vendidas; recusar mantém a carta e a venda como está.
+	 * vendidas; recusar mantém a carta e a venda como está. O ouro base da venda
+	 * é preservado para reoferecer gatilhos de recebimento (ex.: Motim).
 	 */
 	record ContinuacaoGloriaContrabandoVenda(String jogadorId, String cartaId, Gloria gloria,
-			EfeitoVenda.Venda venda) implements ContinuacaoDecisao {
+			EfeitoVenda.Venda venda, int ouroBaseVenda) implements ContinuacaoDecisao {
 
 		public ContinuacaoGloriaContrabandoVenda {
 			Objects.requireNonNull(jogadorId, "jogador é obrigatório");
 			Objects.requireNonNull(cartaId, "carta é obrigatória");
 			Objects.requireNonNull(gloria, "glória é obrigatória");
 			Objects.requireNonNull(venda, "venda é obrigatória");
+			if (ouroBaseVenda < 0) {
+				throw new IllegalArgumentException("Ouro base da venda negativo: " + ouroBaseVenda);
+			}
 		}
 	}
 

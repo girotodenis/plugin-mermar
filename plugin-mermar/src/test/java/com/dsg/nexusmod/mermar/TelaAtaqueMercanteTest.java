@@ -1003,4 +1003,54 @@ class TelaAtaqueMercanteTest {
 		assertTrue(relatorio.contains("escuna ou caravela"), relatorio);
 	}
 
+	private static JsonObject comMotimNoRecurso(JsonObject payload) {
+		JsonObject privada = payload.getObject("visaoPrivada").orElse(JsonObject.empty());
+		JsonObject recursos = privada.getObject("recursos").orElse(JsonObject.empty());
+		JsonObject carta = JsonObject.builder()
+				.put("id", "CARTA-GLORIA-05")
+				.put("nome", "Motim")
+				.put("efeitoCodigo", "MOTIM")
+				.build();
+		JsonObject.Builder novosRecursos = JsonObject.builder();
+		for (String chave : recursos.keys()) {
+			novosRecursos.put(chave, recursos.get(chave));
+		}
+		novosRecursos.put("cartasGloria", JsonArray.of(carta)).put("cartas", JsonArray.of(carta));
+		JsonObject.Builder novaPrivada = JsonObject.builder();
+		for (String chave : privada.keys()) {
+			novaPrivada.put(chave, privada.get(chave));
+		}
+		novaPrivada.put("recursos", novosRecursos.build());
+		return JsonObject.builder()
+				.put("visaoPublica", payload.get("visaoPublica"))
+				.put("visaoPrivada", novaPrivada.build())
+				.build();
+	}
+
+	@Test
+	void motimDisponivelApareceNoResumoEDicaInicialDoAtaque() {
+		TelaAtaqueMercante tela = new TelaAtaqueMercante(CatalogoXml.carregar(), comando -> { }, null,
+				() -> { });
+		JsonObject base = comMotimNoRecurso(payload("MERCANTE_ATAQUE_1",
+				List.of(Partida.OPCAO_ATACAR_MERCANTE, Partida.OPCAO_DEIXAR_PARTIR_MERCANTE),
+				ataqueJson()));
+		tela.iniciar(ModelosTeste.visao(base));
+
+		assertTrue(tela.motimDisponivel());
+		String resumo = tela.resumoMotim();
+		assertTrue(resumo.contains("Motim"), resumo);
+		assertTrue(resumo.contains("12+ Ouros de ouro base"), resumo);
+		assertTrue(resumo.contains("pagar 5"), resumo);
+		assertTrue(resumo.contains("Liderança"), resumo);
+		assertTrue(tela.textoFeedback().contains("Motim"), tela.textoFeedback());
+
+		TelaAtaqueMercante sem = new TelaAtaqueMercante(CatalogoXml.carregar(), comando -> { }, null,
+				() -> { });
+		sem.iniciar(ModelosTeste.visao(payload("MERCANTE_ATAQUE_1",
+				List.of(Partida.OPCAO_ATACAR_MERCANTE, Partida.OPCAO_DEIXAR_PARTIR_MERCANTE),
+				ataqueJson())));
+		assertFalse(sem.motimDisponivel());
+		assertTrue(sem.resumoMotim().isBlank());
+	}
+
 }

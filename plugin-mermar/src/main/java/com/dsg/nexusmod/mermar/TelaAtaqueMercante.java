@@ -63,6 +63,7 @@ import com.dsg.nexusmod.mermar.aplicacao.porta.Assinatura;
 import com.dsg.nexusmod.mermar.aplicacao.porta.ErroJogo;
 import com.dsg.nexusmod.mermar.dominio.Carta;
 import com.dsg.nexusmod.mermar.dominio.Catalogo;
+import com.dsg.nexusmod.mermar.dominio.EfeitoCarta;
 import com.dsg.nexusmod.mermar.dominio.Nacao;
 import com.dsg.nexusmod.mermar.dominio.Partida;
 import com.dsg.nexusmod.mermar.dominio.TipoCarta;
@@ -142,6 +143,7 @@ final class TelaAtaqueMercante extends JPanel implements Notificavel {
 	private int corJogador;
 	private int dadosCombate;
 	private boolean operacaoConfirmada;
+	private boolean motimDisponivel;
 	private boolean voltando;
 	private boolean iniciado;
 	private boolean resultadoDerrota;
@@ -298,6 +300,7 @@ final class TelaAtaqueMercante extends JPanel implements Notificavel {
 		privada = payload.getObject("visaoPrivada").orElse(ObjetoApresentacao.empty());
 		recursos = privada.getObject("recursos").orElse(ObjetoApresentacao.empty());
 		meuId = privada.getString("jogador").orElse("");
+		lerMotim();
 		lerPosBatalha();
 		decision = payload.getObject("decisaoPendente")
 				.or(() -> privada.getObject("decisaoPendente")).orElse(null);
@@ -1049,17 +1052,53 @@ final class TelaAtaqueMercante extends JPanel implements Notificavel {
 		return EstiloComercioPorto.VERDE_OK;
 	}
 
-	private String mensagemInicial() {
-		if (!textoMitigacao().isBlank()) {
-			return textoMitigacao() + " — escolha os ícones de impacto a ignorar.";
+	private void lerMotim() {
+		motimDisponivel = false;
+		if (recursos == null) {
+			return;
 		}
-		if (testeRastreio != null) {
+		for (String chave : List.of("cartasGloria", "cartas")) {
+			for (ValorApresentacao valor : recursos.getArray(chave)
+					.orElse(ListaApresentacao.empty()).values()) {
+				if (!(valor instanceof ObjetoApresentacao objeto)) {
+					continue;
+				}
+				String efeito = objeto.getString("efeitoCodigo").orElse("");
+				if (efeito.isBlank()) {
+					efeito = objeto.getObject("detalhes")
+							.flatMap(detalhes -> detalhes.getString("efeitoCodigo")).orElse("");
+				}
+				if (EfeitoCarta.MOTIM.equals(efeito)) {
+					motimDisponivel = true;
+					return;
+				}
+			}
+		}
+	}
+
+	String resumoMotim() {
+		return motimDisponivel
+				? "Motim disponível: ao receber 12+ Ouros de ouro base no saque, escolha pagar 5 Ouros ou testar Liderança."
+				: " ";
+	}
+
+	boolean motimDisponivel() {
+		return motimDisponivel;
+	}
+
+	private String mensagemInicial() {
+		String base;
+		if (!textoMitigacao().isBlank()) {
+			base = textoMitigacao() + " — escolha os ícones de impacto a ignorar.";
+		} else if (testeRastreio != null) {
 			boolean sucesso = testeRastreio.getBoolean("sucesso").orElse(false);
 			int sucessos = inteiro(testeRastreio, "sucessos");
-			return "Rolagem de Rastreamento: " + (sucesso ? "SUCESSO" : "FALHA")
+			base = "Rolagem de Rastreamento: " + (sucesso ? "SUCESSO" : "FALHA")
 					+ " (" + sucessos + ") — mercador interceptado!";
+		} else {
+			base = "Mercador interceptado! Escolha uma opção do plano de ataque.";
 		}
-		return "Mercador interceptado! Escolha uma opção do plano de ataque.";
+		return motimDisponivel ? base + " " + resumoMotim().trim() : base;
 	}
 
 	void aoReceberErro(ErroJogo erro) {

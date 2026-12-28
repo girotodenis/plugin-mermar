@@ -1003,4 +1003,36 @@ class AjudaContextualTest {
 		assertTrue(porto.regra().contains("Liderança"), porto.regra());
 		assertTrue(porto.regra().contains("carta de glória aleatória"), porto.regra());
 	}
+
+	@Test
+	void ajudaExplicaMotimNaDecisaoNaVendaENoAtaqueMercante() {
+		AjudaContextual.Contexto decisao = new AjudaContextual.Contexto(false, false, false,
+				AjudaContextual.Tela.TABULEIRO, null, true,
+				com.dsg.nexusmod.mermar.dominio.Partida.DECISAO_GLORIA_MOTIM + "1",
+				"Motim: você recebeu 12 ouros de ouro base por venda; pagar 5 ou testar Liderança?",
+				false, "", true, true, 3, AjudaContextual.EstadoPorto.atracado("Z01", "P01"), "J1");
+		AjudaContextual.Conteudo conteudo = AjudaContextual.para(decisao);
+		assertTrue(conteudo.regra().contains("Motim"), conteudo.regra());
+		assertTrue(conteudo.regra().contains("12 ouros de ouro base"), conteudo.regra());
+		assertTrue(conteudo.regra().contains("pagar 5"), conteudo.regra());
+		assertTrue(conteudo.regra().contains("Liderança"), conteudo.regra());
+		assertTrue(conteudo.regra().contains("10 ouros"), conteudo.regra());
+		assertTrue(conteudo.regra().contains("capitão morre"), conteudo.regra());
+
+		AjudaContextual.Conteudo venda = AjudaContextual.para(contexto(AjudaContextual.Tela.VENDA,
+				AjudaContextual.EstadoPreparacao.nenhuma(),
+				AjudaContextual.EstadoPorto.atracado("Z01", "P01")));
+		assertTrue(venda.regra().contains("Motim"), venda.regra());
+		assertTrue(venda.regra().contains("12 ouros de ouro base"), venda.regra());
+		assertTrue(venda.regra().contains("pagar 5"), venda.regra());
+		assertTrue(venda.regra().contains("Liderança"), venda.regra());
+
+		AjudaContextual.Conteudo mercante = AjudaContextual.para(contexto(
+				AjudaContextual.Tela.ATAQUE_MERCANTE, AjudaContextual.EstadoPreparacao.nenhuma(),
+				AjudaContextual.EstadoPorto.mar("Z01")));
+		assertTrue(mercante.regra().contains("Motim"), mercante.regra());
+		assertTrue(mercante.regra().contains("ataque mercante"), mercante.regra());
+		assertTrue(mercante.regra().contains("pagar 5"), mercante.regra());
+		assertTrue(mercante.regra().contains("Liderança"), mercante.regra());
+	}
 }

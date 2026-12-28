@@ -40,6 +40,7 @@ class ContratosCapacidadeTest {
 		assertEquals(3, mitigacaoPresa.dadosMitigacao(3));
 		assertEquals(5, mitigacaoPresa.dadosMitigacao(7));
 		assertTrue(gloria.obter(EfeitoCarta.CONTRABANDO, EfeitoVenda.class).isPresent());
+		assertTrue(gloria.obter(EfeitoCarta.MOTIM, EfeitoRecebimentoOuro.class).isPresent());
 		EfeitoPosBatalha diario = gloria
 				.obter(EfeitoCarta.DIARIO_DO_CAPITAO, EfeitoPosBatalha.class).orElseThrow();
 		assertEquals(Set.of(EfeitoPosBatalha.Momento.APOS_ATAQUE_MERCANTE,

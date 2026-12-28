@@ -424,11 +424,27 @@ class GloriaCartasTest {
 	}
 
 	@Test
-	void carta05MotimVencidoNaoPaga() {
+	void carta05MotimRejeitaUsoDiretoForaDoGatilho() {
+		assertMotimRejeitaUsoDireto("CARTA-GLORIA-05");
+	}
+
+	private static void assertMotimRejeitaUsoDireto(String cartaId) {
 		Partida partida = partidaOficial();
 		partida.rodada();
-		Partida.ResultadoComando usou = usar(partida, "CARTA-GLORIA-05");
-		assertEquals(0, usou.resultado().getNumber("ouroPago").orElseThrow().intValue());
+		adicionarCarta(partida, cartaId);
+		int testesAntes = partida.testesPericia().size();
+
+		RegraJogoException erro = assertThrows(RegraJogoException.class,
+				() -> enviar(partida, J1, usarCarta(cartaId)));
+
+		assertEquals(RegraJogoException.JANELA_INVALIDA, erro.codigo());
+		assertTrue(erro.getMessage().contains("Motim"), erro.getMessage());
+		assertTrue(erro.getMessage().contains("venda ou ataque mercante"), erro.getMessage());
+		assertFalse(erro.getMessage().contains(cartaId), erro.getMessage());
+		assertEquals(testesAntes, partida.testesPericia().size(), "uso direto não executa teste");
+		assertTrue(partida.preparacao().cartasGloria(J1).stream()
+				.anyMatch(carta -> carta.id().equals(cartaId)), "uso direto rejeitado não consome a carta");
+		assertNull(partida.decisaoPendente());
 	}
 
 	@Test
@@ -479,13 +495,8 @@ class GloriaCartasTest {
 	}
 
 	@Test
-	void carta09MotimComFalhaPagaDezOuros() {
-		Partida partida = partidaOficial(Dado.comSorteio(() -> FaceDado.UM));
-		partida.rodada();
-		definirOuro(partida, J1, 10);
-		Partida.ResultadoComando usou = usar(partida, "CARTA-GLORIA-09");
-		assertEquals(10, usou.resultado().getNumber("ouroPago").orElseThrow().intValue());
-		assertEquals(0, partida.ouro(J1));
+	void carta09MotimRejeitaUsoDiretoForaDoGatilho() {
+		assertMotimRejeitaUsoDireto("CARTA-GLORIA-09");
 	}
 
 	@Test

@@ -125,7 +125,8 @@ final class AjudaContextual {
 			• As cargas vendidas saem do porão; bônus de rumor, missão e habilidade podem alterar o total.
 			• Comissário de bordo: com o especialista a bordo, cada venda no porto recebe +2 ouros extras (uma vez por venda, não por carga); o portador é imune a cartas de glória que afetam negativamente sua carga ou ouro (como Malandragem).
 			• Acabar com o rum: depois de falhar em teste de Liderança ou Influência fora de combate (como o teste de Influência de Donaldo Doze Bolsos na venda), a carta pode transformar o teste em sucesso; descartar uma carga de rum mantém a carta na mão e, sem isso, a carta é descartada.
-			• Contrabando: ao vender mercadorias, o dono da carta pode testar Influência; cada sucesso soma 2 ouros por carga vendida. Em falha, a venda prossegue sem bônus e o jogador perde o ouro ganho na venda de uma das cartas vendidas (sorteada entre elas); recusar mantém a carta na mão.""";
+			• Contrabando: ao vender mercadorias, o dono da carta pode testar Influência; cada sucesso soma 2 ouros por carga vendida. Em falha, a venda prossegue sem bônus e o jogador perde o ouro ganho na venda de uma das cartas vendidas (sorteada entre elas); recusar mantém a carta na mão.
+			• Motim: após receber ao menos 12 ouros de ouro base numa venda, o dono da carta escolhe pagar 5 ouros ou testar Liderança; em sucesso não paga, em falha deve pagar 10 ouros ou, sem ouro suficiente, o capitão morre. Sem 5 ouros para a escolha, o capitão também morre; a carta é descartada ao confirmar.""";
 
 	private static final String REGRA_COMPRA = """
 			• A compra exige consultar a oferta secreta antes de escolher as cargas; cada item listado é 1 carta de carga.
@@ -140,6 +141,7 @@ final class AjudaContextual {
 			• Traído: depois que um jogador pirata escolhe uma ação de porto, o dono da carta pode obrigá-lo a testar Liderança; em falha, o pirata pode pagar 5 ouros e continuar ou escapar pelo restante do turno (sem 5 ouros, pagar fica indisponível com motivo e escapar é obrigatório, consumindo as ações restantes e encerrando o turno).
 			• Brindem rapazes: depois que outro jogador escolhe uma ação de porto, o dono da carta pode escolhê-lo como alvo; o alvo testa Liderança e, em falha, sua tripulação vai a zero e ele perde uma carta de glória aleatória (recusar mantém a carta na mão).
 			• Contrabando: ao vender mercadorias, o dono da carta pode testar Influência; cada sucesso soma 2 ouros por carga vendida. Em falha, a venda prossegue sem bônus e o jogador perde o ouro ganho na venda de uma das cartas vendidas (sorteada entre elas); recusar mantém a carta na mão.
+			• Motim: após receber ao menos 12 ouros de ouro base numa venda, o dono da carta escolhe pagar 5 ouros ou testar Liderança; em sucesso não paga, em falha deve pagar 10 ouros ou, sem ouro suficiente, o capitão morre. Sem 5 ouros para a escolha, o capitão também morre; a carta é descartada ao confirmar.
 			• Sair do porto com Desatracar encerra a ação de porto; Rastrear não funciona enquanto estiver atracado.
 			• Com Clemência ativa, use o ícone junto à recompensa de nível 1 para confirmar o pagamento de 5 ouros e obter perdão de uma nação.
 			• Passar encerra o turno e só fica disponível após usar todas as 3 ações (0 restantes), exceto no modo teste. Com uma ação de porto aberta, use Passar depois de zerar as ações para encerrar o turno.""";
@@ -502,6 +504,12 @@ final class AjudaContextual {
 					• Usar a carta descarta-a; em sucesso o pirata continua a ação de porto normalmente; em falha ele escolhe "Pagar 5 ouros e continuar" ou "Escapar pelo restante do turno".
 					• Escapar consome as ações restantes e encerra o turno do pirata; sem 5 ouros, a opção de pagar fica indisponível com motivo e o pirata é obrigado a escapar. Recusar a oferta mantém a carta na mão.""";
 		}
+		if (id.startsWith(com.dsg.nexusmod.mermar.dominio.Partida.DECISAO_GLORIA_MOTIM)) {
+			return """
+					• Motim: após receber ao menos 12 ouros de ouro base por venda ou ataque mercante, o dono da carta escolhe pagar 5 ouros para encerrar ou testar Liderança.
+					• Pagar 5 debita o valor e encerra o efeito; testar Liderança em sucesso não paga e em falha exige pagar 10 ouros.
+					• Sem ouro suficiente para pagar 5 ou 10 ouros, o capitão morre; a carta é descartada ao confirmar a escolha.""";
+		}
 		if (id.startsWith(com.dsg.nexusmod.mermar.dominio.Partida.DECISAO_GLORIA_CONTRABANDO_VENDA)) {
 			return """
 					• Contrabando: ao vender mercadorias, o dono da carta decide se testa Influência; cada sucesso soma 2 ouros por carga vendida.
@@ -786,6 +794,7 @@ final class AjudaContextual {
 				• Interrogar: após vencer o ataque mercante, oferece comprar um rumor por 2 ouros e, se já tiver rumor, escolher qual conservar; recusar mantém a carta.
 				• Diário do capitão: depois do ataque mercante (ou ao receber a carta), oferece mover o navio naval mais próximo 1 zona na direção escolhida; recusar mantém a carta e confirmar consome a carta.
 				• Vítima de influência: quando outro jogador conclui um ataque mercante com sucesso, o dono da carta pode atribuir +1 nível de recompensa da nação da embarcação ao vencedor; recusar mantém a carta e confirmar consome a carta.
+				• Motim: ao receber ao menos 12 ouros de ouro base no saque do ataque mercante, o dono da carta escolhe pagar 5 ouros ou testar Liderança; em sucesso não paga, em falha deve pagar 10 ouros ou, sem ouro suficiente, o capitão morre. Sem 5 ouros para a escolha, o capitão também morre; a carta é descartada ao confirmar.
 				• Exploração hábil: ao falhar em um Rastrear contra o mercador, a carta permite considerar a rolagem com 1 sucesso e abrir o ataque mercante; recusar mantém a carta e a falha.
 				• Grande escapada: no ataque mercante, descarta todas as cartas compradas e encerra o ataque sem resolver saque ou impactos; confirmar consome a carta e recusar mantém a carta e o ataque.
 				• Rerrolar canhão cancela um ícone de impacto na janela de ícones do ataque mercante.

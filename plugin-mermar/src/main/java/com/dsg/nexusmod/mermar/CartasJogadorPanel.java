@@ -2469,6 +2469,10 @@ final class CartasJogadorPanel extends JPanel {
 			if (!regraContrabando.isBlank()) {
 				regra = regra.isBlank() ? regraContrabando : regra + "\n" + regraContrabando;
 			}
+			String regraMotim = regraMotim(objeto);
+			if (!regraMotim.isBlank()) {
+				regra = regra.isBlank() ? regraMotim : regra + "\n" + regraMotim;
+			}
 			if (!regra.isBlank()) {
 				descricao = descricao.isBlank() ? regra : descricao + "\n" + regra;
 			}
@@ -2529,6 +2533,19 @@ final class CartasJogadorPanel extends JPanel {
 				+ "soma 2 ouros por carga vendida. Em falha, a venda prossegue sem bônus e você perde o ouro "
 				+ "ganho na venda de uma das cartas vendidas (sorteada entre elas); recusar mantém a carta "
 				+ "na mão.";
+	}
+
+	private static String regraMotim(ObjetoApresentacao objeto) {
+		String efeito = objeto.getObject("detalhes")
+				.flatMap(detalhes -> detalhes.getString("efeitoCodigo"))
+				.orElse(objeto.getString("efeitoCodigo").orElse(""));
+		if (!EfeitoCarta.MOTIM.equals(efeito)) {
+			return "";
+		}
+		return "Após receber ao menos 12 ouros de ouro base por venda ou ataque mercante, a carta é oferecida em "
+				+ "decisão: pagar 5 ouros encerra; testar Liderança em sucesso não paga e em falha exige pagar "
+				+ "10 ouros ou, sem saldo, o capitão morre. Sem 5 ouros para pagar a escolha, o capitão também "
+				+ "morre; a carta é descartada ao confirmar, e o ouro base não conta bônus de cartas ou missão.";
 	}
 
 	private static String regraBrindemRapazes(ObjetoApresentacao objeto) {
