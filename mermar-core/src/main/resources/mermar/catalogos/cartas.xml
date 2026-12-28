@@ -1015,7 +1015,7 @@
 			<efeito-resolvido>false</efeito-resolvido>
 			<detalhes placeholder="false" local="P02" local-conclusao="P05" pericia="INFLUENCIA" conclusao="TRANSPORTE_ENTRE_PORTOS" recompensa-ouro="5" efeito="MAGIA_NEGRA" efeito-confirmado="true">
 				<meta nome="requisito" valor="influencia" />
-				<meta nome="confirmacao-pendente" valor="momento-primeiro-teste,armazenamento-cartas,limites-carga-rumor" />
+				<meta nome="confirmacao-resolvida" valor="momento-primeiro-teste=sair_do_porto;armazenamento-cartas=sorteia_descarta_excedente;limites-carga-rumor=limites_atuais" />
 				<meta nome="recompensa-carga" valor="2" />
 				<meta nome="recompensa-rumor" valor="1" />
 			</detalhes>

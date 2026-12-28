@@ -11,7 +11,7 @@
 | Prioridade | **P2** |
 | Janelas de uso | `—` |
 | Cartas gêmeas (mesmo plano) | — |
-| Pendências de catálogo | `momento-primeiro-teste,armazenamento-cartas,limites-carga-rumor` |
+| Pendências de catálogo | ~~`momento-primeiro-teste,armazenamento-cartas,limites-carga-rumor`~~ — ✅ resolvida em 2026-12-27 (D-58): primeiro teste de Liderança **ao sair do porto de reivindicação** (zona marítima de Havana); recompensa **sorteada** das pilhas, com **excedente descartado com aviso** (a missão conclui normalmente); valem os **limites atuais** (capacidade do navio e limite de rumores do capitão) |
 
 ## Texto da carta e lacuna atual
 - **Texto do catálogo:** Magia negra — levar passageira a Petite Goave por 5 ouros, duas cartas de carga e um rumor; testar Liderança em cada zona marítima alcançada.
@@ -62,7 +62,10 @@
 | UI | Feedback de movimento | Teste, resultado e consequência visíveis. |
 
 ## 6. Dependências, riscos e decisões de catálogo
-- Pendências `momento-primeiro-teste,armazenamento-cartas,limites-carga-rumor`: confirmar no manual antes de fixar falha e armazenamento.
+- ~~Pendências `momento-primeiro-teste,armazenamento-cartas,limites-carga-rumor`: confirmar no manual antes de fixar falha e armazenamento.~~ ✅ **G0 resolvida em 2026-12-27 (D-58)** (decisão do usuário):
+  - **Momento do primeiro teste:** **ao sair do porto de reivindicação** e alcançar a primeira zona marítima (a **zona de Havana**, onde a passageira embarca). Depois, um teste de **Liderança por zona marítima alcançada**, sem repetir na mesma zona (a carta §4 já prevê "sem repetir teste na mesma zona"); a **falha encerra a missão sem sucesso** (fluxo de falha comum).
+  - **Armazenamento das cartas:** a recompensa é **sorteada** das pilhas (2 cartas de carga e 1 rumor); o que **não couber** (capacidade de carga do navio ou limite de rumores) é **descartado com aviso** e a **missão conclui normalmente** — não se rejeita mais a conclusão.
+  - **Limites:** valem os **limites atuais** do jogo — capacidade de carga do navio para as cargas e o limite de rumores do capitão (2 por padrão, ampliável por habilidade); o baralho de rumores precisa ter carta disponível (senão o rumor simplesmente não é recebido, com aviso).
 - Pode interagir com tempestades/eventos e com o limite de rumores; garantir que a falha não trave o turno.
 
 ## 7. Checklist de conclusão
