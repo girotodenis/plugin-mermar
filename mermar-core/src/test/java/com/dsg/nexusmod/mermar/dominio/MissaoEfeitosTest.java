@@ -1167,6 +1167,170 @@ class MissaoEfeitosTest {
 		reivindicarNoPorto(partida, "P14", "CARTA-MISSAO-15");
 		derrotarEmbarcacao(partida);
 		assertEquals(Missao.Status.CONCLUIDA, status(partida, "CARTA-MISSAO-15"));
+		assertTrue(partida.missaoDoJogador("J1").isEmpty(), "missão deixa de estar ativa ao concluir");
+	}
+
+	@Test
+	void carta15CartaInglesaDeCorsoExpoeEfeitoAtivoEEncerraAoConcluir() {
+		Partida partida = partidaOficial("CARTA-MISSAO-15");
+		posicionarNoPorto(partida, "J1", "P14");
+		Partida.ResultadoComando reivindicou = enviar(partida, "J1", missao(null, "CARTA-MISSAO-15"));
+		assertTrue(reivindicou.aplicado());
+		String texto = reivindicou.resultado().getString("efeitoAtivoTexto").orElse("");
+		assertTrue(texto.contains("Carta inglesa de corso"), texto);
+		assertTrue(texto.contains("INGLATERRA"), texto);
+		assertTrue(texto.contains("+3 ouros"), texto);
+		assertFalse(texto.contains("CARTA_INGLESA_DE_CORSO"), texto);
+		ObjetoJson missaoJson = partida.visaoPrivadaPara("J1").paraJson().getObject("recursos")
+				.orElseThrow().getObject("missao").orElseThrow();
+		assertTrue(missaoJson.getBoolean("efeitoAtivo").orElse(false));
+		assertEquals("INGLATERRA", missaoJson.getString("nacaoCorsaria").orElse(""));
+		assertEquals(3, missaoJson.getNumber("bonusAtaqueMercante").orElseThrow().intValue());
+
+		derrotarEmbarcacao(partida);
+
+		assertEquals(Missao.Status.CONCLUIDA, status(partida, "CARTA-MISSAO-15"));
+		assertTrue(partida.missaoDoJogador("J1").isEmpty());
+		assertTrue(partida.visaoPrivadaPara("J1").paraJson().getObject("recursos").orElseThrow()
+				.getObject("missao").isEmpty(), "efeito ativo deixa de ser exposto ao concluir");
+	}
+
+	@Test
+	void carta15CartaInglesaDeCorsoNavioInglesIgnoraJogadorComRegistro() {
+		Partida partida = partidaOficial("CARTA-MISSAO-15");
+		partida.definirRecompensa("J1", Nacao.HOLANDA, 3);
+		reivindicarNoPorto(partida, "P14", "CARTA-MISSAO-15");
+		String zona = partida.preparacao().zonaDoPorto("P14");
+		partida.inserirNpc(new Npc("NPC-ING", "Capitão Inglês", CategoriaNpc.NAVAL, Nacao.INGLATERRA,
+				TipoNavio.FRAGATA, new Pericias(2, 2, 2, 0), zona, false));
+		int testesAntes = partida.testesPericia().size();
+
+		Partida.ResultadoComando movimento = enviar(partida, "J1",
+				ObjetoJson.builder().put("acao", Partida.ACAO_MOVER).put("zona", zona).build());
+
+		assertTrue(movimento.aplicado());
+		assertFalse(partida.posicaoNavio("J1").emPorto());
+		assertEquals(testesAntes, partida.testesPericia().size(),
+				"navio inglês não rastreia o jogador com a carta ativa");
+		assertTrue(partida.encontrosNpc().isEmpty(), "não deve gerar encontro/combate");
+		assertFalse(partida.emCombate());
+		assertTrue(partida.alvosEmPrioridade("NPC-ING").isEmpty(),
+				"navio inglês não persegue o dono da carta");
+		assertTrue(partida.eventos().stream()
+				.anyMatch(evento -> evento.detalhePublico().contains("ignora você")
+						&& evento.detalhePublico().contains("Carta inglesa de corso")
+						&& !evento.detalhePublico().contains("CARTA_INGLESA_DE_CORSO")),
+				"evento deve registrar que o navio inglês ignora o jogador");
+		assertTrue(partida.mensagensPrivadas().stream()
+				.anyMatch(mensagem -> "J1".equals(mensagem.destinatarioId())
+						&& mensagem.texto().contains("ignora você")
+						&& mensagem.texto().contains("Carta inglesa de corso")));
+	}
+
+	@Test
+	void carta15CartaInglesaDeCorsoOutrasNacoesPerseguemJogadorComoPirata() {
+		Partida partida = partidaOficial("CARTA-MISSAO-15");
+		reivindicarNoPorto(partida, "P14", "CARTA-MISSAO-15");
+		String zona = partida.preparacao().zonaDoPorto("P14");
+		partida.inserirNpc(new Npc("NPC-HOL", "Capitão Holandês", CategoriaNpc.NAVAL, Nacao.HOLANDA,
+				TipoNavio.FRAGATA, new Pericias(2, 2, 2, 0), zona, false));
+		partida.inserirNpc(new Npc("NPC-ING", "Capitão Inglês", CategoriaNpc.NAVAL, Nacao.INGLATERRA,
+				TipoNavio.FRAGATA, new Pericias(2, 2, 2, 0), zona, false));
+		posicionarNoMar(partida, "J1", zona);
+
+		assertTrue(partida.alvosEmPrioridade("NPC-HOL").contains("J1"),
+				"outras nações tratam o dono da carta como pirata mesmo sem recompensa");
+		assertTrue(partida.alvosEmPrioridade("NPC-ING").isEmpty(),
+				"a nação corsária ignora o dono da carta");
+		assertTrue(partida.npcsHostisNaZona("J1").stream().anyMatch(npc -> "NPC-HOL".equals(npc.id())));
+		assertTrue(partida.npcsHostisNaZona("J1").stream().noneMatch(npc -> "NPC-ING".equals(npc.id())));
+
+		avancarParaProximoTurnoDeJ1(partida);
+
+		assertTrue(partida.testesPericia().stream().anyMatch(teste -> "NPC:NPC-HOL".equals(teste.jogadorId())),
+				"navio de outra nação rastreia o dono da carta como pirata");
+		assertTrue(partida.encontrosNpc().stream().anyMatch(encontro -> "NPC-HOL".equals(encontro.npcId())));
+		assertTrue(partida.eventos().stream()
+				.noneMatch(evento -> evento.detalhePublico().contains("NPC-ING rastreou")));
+	}
+
+	@Test
+	void carta15CartaInglesaDeCorsoNaoAlteraNpcsSemMissaoAtiva() {
+		Partida comRecompensa = partidaOficial("CARTA-MISSAO-15");
+		comRecompensa.definirRecompensa("J1", Nacao.HOLANDA, 3);
+		comRecompensa.rodada();
+		String zona = comRecompensa.preparacao().zonaDoPorto("P14");
+		comRecompensa.inserirNpc(new Npc("NPC-ING", "Capitão Inglês", CategoriaNpc.NAVAL, Nacao.INGLATERRA,
+				TipoNavio.FRAGATA, new Pericias(2, 2, 2, 0), zona, false));
+		posicionarNoMar(comRecompensa, "J1", zona);
+
+		avancarParaProximoTurnoDeJ1(comRecompensa);
+
+		assertTrue(comRecompensa.testesPericia().stream()
+				.anyMatch(teste -> "NPC:NPC-ING".equals(teste.jogadorId())),
+				"sem missão o navio inglês rastreia normalmente");
+		assertTrue(comRecompensa.eventos().stream()
+				.noneMatch(evento -> evento.detalhePublico().contains("ignora você")));
+
+		Partida semRecompensa = partidaOficial("CARTA-MISSAO-15");
+		reivindicarNoPorto(semRecompensa, "P14", "CARTA-MISSAO-15");
+		derrotarEmbarcacao(semRecompensa);
+		String zonaSem = semRecompensa.preparacao().zonaDoPorto("P14");
+		semRecompensa.inserirNpc(new Npc("NPC-HOL", "Capitão Holandês", CategoriaNpc.NAVAL, Nacao.HOLANDA,
+				TipoNavio.FRAGATA, new Pericias(2, 2, 2, 0), zonaSem, false));
+		posicionarNoMar(semRecompensa, "J1", zonaSem);
+		assertTrue(semRecompensa.alvosEmPrioridade("NPC-HOL").isEmpty(),
+				"encerrada a carta, outra nação volta ao comportamento normal (sem alvo sem recompensa)");
+	}
+
+	@Test
+	void carta15CartaInglesaDeCorsoReceberRecompensaInglesaFalhaELimpaEfeito() {
+		Partida partida = partidaOficial("CARTA-MISSAO-15");
+		reivindicarNoPorto(partida, "P14", "CARTA-MISSAO-15");
+		assertTrue(partida.visaoPrivadaPara("J1").paraJson().getObject("recursos").orElseThrow()
+				.getObject("missao").orElseThrow().getBoolean("efeitoAtivo").orElse(false));
+
+		partida.adicionarRecompensa("J1", Nacao.INGLATERRA, 1, "TESTE");
+
+		assertEquals(Missao.Status.DESCARTADA, status(partida, "CARTA-MISSAO-15"));
+		assertTrue(partida.missaoDoJogador("J1").isEmpty(), "missão deixa de estar ativa");
+		assertTrue(partida.visaoPrivadaPara("J1").paraJson().getObject("recursos").orElseThrow()
+				.getObject("missao").isEmpty(), "efeito ativo deixa de ser exposto ao falhar");
+	}
+
+	@Test
+	void carta15CartaInglesaDeCorsoAtaqueMercanteRecebeTresOurosFixoForaDoSaque() {
+		Partida partida = partidaComMercadores("CARTA-MISSAO-15");
+		reivindicarNoPorto(partida, "P14", "CARTA-MISSAO-15");
+		int ouroAntes = partida.ouro("J1");
+
+		atacarMercador(partida, "Z12", "HOLANDA");
+
+		String detalhe = ultimoDetalheAtaqueMercante(partida);
+		int saque = inteiroExtraido("saque (\\d+) ouros", detalhe);
+		assertTrue(detalhe.contains("bônus de missão +3 ouros"), detalhe);
+		assertEquals(saque, inteiroExtraido("SAQUE com sucesso, (\\d+) ouros", detalhe),
+				"o saque não inclui o bônus de missão");
+		assertEquals(ouroAntes + saque + 3, partida.ouro("J1"),
+				"o bônus de +3 é ouro fixo uma vez por ataque, fora do saque");
+		assertEquals(Missao.Status.REIVINDICADA, status(partida, "CARTA-MISSAO-15"),
+				"o ataque mercante não conclui a carta de corso");
+	}
+
+	@Test
+	void carta15CartaInglesaDeCorsoAtaqueMercanteInglesSemBonusEFalhaMissao() {
+		Partida partida = partidaComMercadores("CARTA-MISSAO-15");
+		reivindicarNoPorto(partida, "P14", "CARTA-MISSAO-15");
+		int ouroAntes = partida.ouro("J1");
+
+		atacarMercador(partida, "Z14", "INGLATERRA");
+
+		String detalhe = ultimoDetalheAtaqueMercante(partida);
+		assertFalse(detalhe.contains("bônus de missão"), detalhe);
+		int saque = inteiroExtraido("saque (\\d+) ouros", detalhe);
+		assertEquals(ouroAntes + saque, partida.ouro("J1"));
+		assertEquals(Missao.Status.DESCARTADA, status(partida, "CARTA-MISSAO-15"),
+				"recompensa inglesa recebida no ataque encerra a carta de corso");
 	}
 
 	@Test

@@ -73,6 +73,7 @@ class AjudaContextualTest {
 		assertTrue(relatorio.regra().contains("Cartas de corso"), relatorio.regra());
 		assertTrue(relatorio.regra().contains("francesa"), relatorio.regra());
 		assertTrue(relatorio.regra().contains("espanhola"), relatorio.regra());
+		assertTrue(relatorio.regra().contains("inglesa"), relatorio.regra());
 		assertTrue(relatorio.regra().contains("ignoram você"), relatorio.regra());
 		assertTrue(relatorio.regra().contains("+3 ouros"), relatorio.regra());
 		assertTrue(relatorio.regra().contains("recompensa da nação corsária"), relatorio.regra());
@@ -84,6 +85,7 @@ class AjudaContextualTest {
 		assertTrue(menu.regra().contains("Cartas de corso"), menu.regra());
 		assertTrue(menu.regra().contains("francesa"), menu.regra());
 		assertTrue(menu.regra().contains("espanhola"), menu.regra());
+		assertTrue(menu.regra().contains("inglesa"), menu.regra());
 		assertTrue(menu.regra().contains("ignoram você"), menu.regra());
 	}
 

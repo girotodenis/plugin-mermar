@@ -397,6 +397,63 @@ class TelaResolucaoMissaoTest {
 	}
 
 	@Test
+	void telaDeCartaInglesaDeCorsoMostraEfeitoAtivoEEncerramento() {
+		BarramentoRede barramento = new BarramentoRede(Runnable::run);
+		TelaResolucaoMissao tela = tela(comando -> {
+		}, barramento, new ArrayList<>());
+		JsonObject missao = JsonObject.builder()
+				.put("id", "CARTA-MISSAO-15")
+				.put("nome", "Carta inglesa de corso")
+				.put("texto", "Carta inglesa de corso — navios ingleses ignoram o jogador e ataques a não ingleses recebem +3 ouros")
+				.put("status", "REIVINDICADA")
+				.put("placeholder", false)
+				.put("dadosProvisorios", true)
+				.put("recompensaOuro", BigDecimal.ZERO)
+				.put("porto", "P14")
+				.put("localConclusao", "")
+				.put("conclusao", "DERROTAR_EMBARCACAO")
+				.put("requisitoPericia", "INFLUENCIA")
+				.put("efeitoAtivo", true)
+				.put("efeitoAtivoTexto",
+						"Carta inglesa de corso ativo: navios da nação INGLATERRA ignoram você; outras nações tratam você como pirata; ataque mercante contra outra nação recebe +3 ouros; receber recompensa INGLATERRA encerra a missão")
+				.build();
+		tela.iniciar(ModelosTeste.visao(payload(true, "P14", missao)));
+
+		assertTrue(tela.textoObjetivo().contains("Carta inglesa de corso ativo"), tela.textoObjetivo());
+		assertTrue(tela.textoObjetivo().contains("INGLATERRA"), tela.textoObjetivo());
+		assertTrue(tela.textoObjetivo().contains("+3 ouros"), tela.textoObjetivo());
+		assertFalse(tela.textoObjetivo().contains("CARTA_INGLESA_DE_CORSO"), tela.textoObjetivo());
+
+		JsonObject resultado = JsonObject.builder()
+				.put("acao", Partida.ACAO_PORTO)
+				.put("atividade", AcaoPorto.ATIVIDADE_MISSAO)
+				.put("operacao", "CONCLUIR")
+				.put("missao", "CARTA-MISSAO-15")
+				.put("sucesso", true)
+				.put("missaoCarta", missao)
+				.put("missaoRemovidaDoTabuleiro", true)
+				.put("missaoMantida", false)
+				.put("ouroRecebido", BigDecimal.ZERO)
+				.put("gloriaGanha", true)
+				.put("cartaGloriaConcedida", false)
+				.put("missaoConcluida", true)
+				.put("efeitoEncerradoTexto",
+						"Carta inglesa de corso encerrado: efeito de corso desativado")
+				.build();
+		JsonObject resposta = JsonObject.builder()
+				.put("aplicado", true)
+				.put("duplicado", false)
+				.put("resultado", resultado)
+				.build();
+		barramento.publicar(new Envelope(TipoMensagem.RESULTADO_COMANDO, "P1", "J1", 1, resposta));
+
+		assertTrue(tela.efeitosRelatados().stream()
+				.anyMatch(linha -> linha.contains("Carta inglesa de corso encerrado")));
+		assertTrue(tela.efeitosRelatados().stream()
+				.noneMatch(linha -> linha.contains("CARTA_INGLESA_DE_CORSO")));
+	}
+
+	@Test
 	void telaDeSigaOCaminhoMostraConclusaoOuroEAvisoDoConfrontoNoRastrear() {
 		BarramentoRede barramento = new BarramentoRede(Runnable::run);
 		TelaResolucaoMissao tela = tela(comando -> {
