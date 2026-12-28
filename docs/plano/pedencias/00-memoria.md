@@ -1467,3 +1467,15 @@ Entradas append-only, uma por subtarefa, no formato abaixo.
   (`decisaoEmAberto`), igual às demais cartas GLORIA. Não bloqueia.
 - Próximo passo: T22 — `EXPLORACAO_HABIL` (Onda 4); fechar a Onda 3 com
   `mvn -B test` na raiz.
+
+### [2026-12-27] Onda 3 — fechamento
+
+- Comando: `mvn -B test` na raiz → **BUILD SUCCESS** na primeira execução.
+- Resultado por módulo: `mermar-core` 915, `mermar-rede-adapter` 55,
+  `plugin-mermar` 461, `nexusmod-network-api` 13, `consumidor-rede-teste` 2,
+  `consumidor-teste` 3, `plugin-nexusmod-network` 65 (1 skip) — **0 falhas,
+  0 erros**; nenhum flake conhecido ocorreu nesta execução.
+- Onda 3 (T16–T21) concluída: 6 tarefas, 8 cartas (GLORIA-13, 19, 39, 41, 45, 46,
+  49, 57, 60) e 3 decisões de catálogo/regra resolvidas com o usuário (D-19, D-25,
+  D-27).
+- Próximo passo: Onda 4 — T22 `EXPLORACAO_HABIL`.
