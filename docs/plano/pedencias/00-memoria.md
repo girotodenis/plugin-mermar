@@ -15,15 +15,11 @@ Regras:
 
 ## Estado atual
 
-- **Etapa atual:** **Onda 4 concluída** (T22–T27). **Próxima tarefa: T28 —
-  `SOBREVIVENTE`** ([CARTA-GLORIA-02](./carta-gloria-02-sobrevivente.md)) — Onda
-  5, P1.
-- **Última atualização:** 2026-12-27 (T27 concluída no commit `T27: ...`).
-- **Progresso:** 27 de 51 tarefas concluídas (45 de 72 cartas: MODIFICACAO-13..16,
-  GLORIA-06, 12, 13, 16, 17, 18, 19, 20, 21, 27, 28, 30, 31, 32, 33, 34, 35, 36,
-  39, 41, 42, 43, 44, 45, 46, 47, 49, 52, 57, 58, 59, 60, 61, 63, 64, 65, 66, 67,
-  68, 69, 70); 24 tarefas e 27 cartas restantes. Fundação F0 completa
-  (F0.1–F0.5).
+- **Etapa atual:** **Onda 5 em andamento** (iniciando T28). **Próxima tarefa:
+  T28 — `SOBREVIVENTE`** ([CARTA-GLORIA-02](./carta-gloria-02-sobrevivente.md))
+  — Onda 5, P1; G0 `bens-navio-perdido` ✅ resolvida em 2026-12-27 (D-37).
+- **Última atualização:** 2026-12-27 (G0 T28 no commit `G0 T28: ...`; T27 no
+  commit `T27: ...`).
 - **Política de commits (observada nas entregas):** commit local por subtarefa
   concluída, com mensagem descritiva (`Tnn:`/`F0.n:`) e trailer
   `Co-authored-by: Copilot <223556219+Copilot@users.noreply.github.com>`.
@@ -145,6 +141,7 @@ Regras:
 | Regra da carta 39 (`alvo`, `nação`, `gatilho`) | G-39 | T21 | ✅ resolvida em 2026-12-27 (usuário): alvo = jogador vencedor; nação = da embarcação derrotada; gatilho = derrota de navio naval NPC ou ataque mercante concluído (D-27) |
 | `recompensa,efeitos-ja-disparados` | G-43 | T23 | ✅ resolvida em 2026-12-27 (usuário): a fuga não gera recompensa; os efeitos já disparados são mantidos (descarta cartas compradas e encerra o ataque); o rastreador perde o encontro e o jogador permanece na zona (D-29) |
 | `participante-pagador,consequencias` | G-42 | T24 | ✅ resolvida em 2026-12-27 (usuário): o dono da carta paga os 5 ouros; a batalha é cancelada sem recompensa/glória extra (NPC permanece na zona, carta descartada); gatilho = qualquer NPC hostil (D-31) |
+| `bens-navio-perdido` | G-02 | T28 | ✅ resolvida em 2026-12-27 (usuário): perde ouro, cargas, modificações/armas especiais e especialistas do navio perdido (mantém glória, rumores, missão e recompensas); escolha de escuna/caravela pelo jogador no início do próximo turno (D-37) |
 | `bonus-por-venda-ou-carga` (e `negacao-duvidosa`) | G-55, G-56 | T33 | ☐ aberta |
 | `frequencia-repeticao,alcance-imunidade` | G-67, G-68 | T26 | ✅ resolvida em 2026-12-27 (usuário): 1 dado por teste de Rastrear; imunidade de qualquer origem (cartas de glória, eventos/NPC e modificações) bloqueando o efeito por inteiro de Neblina e Escolta (D-34) |
 | `cada-vez-multiplos-impactos` | G-69, G-70 | T15 | ✅ resolvida em 2026-12-27 (usuário): por acerto (1 dado por disparo que causa impacto); canhões + Puas; catálogo/cartas 69/70 atualizados |
@@ -192,6 +189,7 @@ Regras:
 | D-34 | 2026-12-27 | `OBSERVADOR`: repetição de **1 dado por teste de Rastrear** (sem limite por turno); imunidade a Neblina e Escolta **de qualquer origem** (cartas de glória, eventos/NPC e modificações), bloqueando o **efeito por inteiro** (Neblina não protege a ação; Escolta não evita/luta contra o jogador) | Respostas do usuário à pendência G0 `frequencia-repeticao,alcance-imunidade` em 2026-12-27 (o manual em `docs/` não traz texto das cartas de especialista) | T26; catálogo (67/68) e cartas atualizados |
 | D-35 | 2026-12-27 | `OBSERVADOR`: repetição modelada com opções por índice de dado (`ESPECIALISTA_RASTREAR@<rótulo>@<índice>`) na janela `ESPECIALISTA_REATIVA_RASTREIO_n`, oferecida **antes** de `EXPLORACAO_HABIL` e uma única vez por teste (sem flag por turno); imunidade a Neblina/Escolta aplicada nas origens existentes (cartas de glória), bloqueando o efeito por inteiro quando o alvo/oponente é imune (dono do Observador ainda usa Neblina/Escolta contra terceiros) | D-34 e ordem de oferta pedida na carta §6 (67/68) | T26; futuras origens evento/NPC/modificação devem consultar `ImunidadeEfeitoEspecialista.jogadorImuneA` |
 | D-36 | 2026-12-27 | `ACABAR_COM_O_RUM`: reação a falha de **Liderança ou Influência fora de combate** com opções `NAO_USAR`/`USAR`/`USAR_MANTER_CARTA`; `USAR_MANTER_CARTA` descarta **1 carga de RUM** (a primeira da lista, determinística) e mantém a carta; sem RUM apenas `USAR` (a carta é descartada); a conversão substitui o teste existente pelo mesmo id (sem nova rolagem); testes de combate não disparam a oferta; continuações tipadas por fluxo (resumo de missão/venda/recrutamento/rumor/movimento) sem callbacks | Texto do catálogo (`docs/gloria.md` §G44) e §7 (decisões seladas sem callbacks) | T27; padrão reutilizável para futuras cartas reativas a testes fora de combate |
+| D-37 | 2026-12-27 | `SOBREVIVENTE`: ao usar a carta o jogador **perde ouro, cargas, modificações/armas especiais e especialistas** do navio perdido e mantém **cartas de glória, rumores, missão e recompensas** (sem receber novas cartas de glória); quem o derrotou ainda recebe o prêmio aplicável; no **início do próximo turno** o jogador **escolhe escuna ou caravela** em decisão tipada e começa no **porto de origem** | Resposta do usuário à pendência G0 `bens-navio-perdido` em 2026-12-27 e texto-fonte `docs/gloria.md` §G02 | T28; catálogo (carta 02) e carta atualizados |
 
 ## Decisões em aberto
 
@@ -557,6 +555,13 @@ Regras:
   imunidade **de qualquer origem** (cartas de glória, eventos/NPC e
   modificações) e bloqueio do **efeito por inteiro** de Neblina e Escolta (ver
   D-34). Catálogo (cartas 67 e 68), cartas e orquestração atualizados.
+- **[G0 T28 — 2026-12-27] ✅ resolvida** `bens-navio-perdido` (pendência de
+  catálogo da CARTA-GLORIA-02, não prevista na tabela G0 original): pergunta
+  enviada ao usuário — respostas: **perde_tudo** (ouro, cargas,
+  modificações/armas especiais e especialistas do navio perdido; mantém cartas
+  de glória, rumores, missão e recompensas) e **escolha_jogador** (escuna ou
+  caravela escolhida em decisão no início do próximo turno) (ver D-37).
+  Catálogo (carta 02), carta e orquestração atualizados.
 - **[G0 T33 — 2026-12-27]** `bonus-por-venda-ou-carga` em aberto: bônus de +2
   ouros do Comissário por venda ou por carga? Afeta T33.
 - **[G0 T34 — 2026-12-27]** `limiar,impossibilidade-pagamento` em aberto:
@@ -582,25 +587,34 @@ Formato ao registrar:
 ## Handoff para a próxima subtarefa
 
 - **Próxima tarefa: T28 — `SOBREVIVENTE`** ([CARTA-GLORIA-02](./carta-gloria-02-sobrevivente.md)),
-  Onda 5 (Sucessão, porto e venda), P1.
+  Onda 5, P1 — G0 `bens-navio-perdido` ✅ resolvida em 2026-12-27 (D-37: perde
+  ouro, cargas, modificações/armas especiais e especialistas do navio perdido;
+  mantém cartas de glória, rumores, missão e recompensas; escolha de
+  escuna/caravela pelo jogador no início do próximo turno; começa no porto de
+  origem; quem o derrotou ainda recebe o prêmio aplicável).
 - **Dependências:** G1 inexistente (assumido atendido por F0, ver A-01); fluxo de
   morte/sucessão existente (`Partida.processarMorteJogador`, `capitaesMortos`,
-  sucessão de capitão e posse de navio/cartas). Conferir no catálogo se a carta
-  02 tem `confirmacao-pendente` antes de delegar.
+  sucessão de capitão e posse de navio/cartas, `descartarPossesDoCapitao`),
+  `EfeitosPersistentes`, `ProjecaoVisaoPrivada`, tela de resumo de início de
+  turno.
 - **Ler primeiro:** [README.md](./README.md),
   [00-orquestracao.md](./00-orquestracao.md) (§T28 e §7),
   [carta-gloria-02-sobrevivente.md](./carta-gloria-02-sobrevivente.md),
-  `docs/gloria.md` (seção da carta 02, somente leitura),
+  `docs/gloria.md` (seção "Sobrevivente — G02", somente leitura),
   `docs/relatorio-cartas-efeitos-nao-implementados.md` (só a linha/seção
   SOBREVIVENTE).
 - **Código inicial:** `dominio/efeito/gloria/Sobrevivente.java`,
   `dominio/Partida.java` (`processarMorteJogador`, sucessão, definição de
-  navio/posição do novo capitão), `dominio/decisao/ContinuacaoDecisao.java`,
-  plugin: `AjudaContextual.java`, `CartasJogadorPanel.java`, telas de resultado.
-- **Escopo esperado (da carta):** retorno no próximo turno com escuna/caravela
-  no porto de origem; definir o que acontece com os bens do navio perdido;
-  decisão tipada quando couber, consumo da carta, textos/eventos/projeção e
-  UI/ajuda; critérios da seção 5 da carta.
+  navio/posição do novo capitão), `dominio/estado/EfeitosPersistentes.java`,
+  `dominio/decisao/ContinuacaoDecisao.java`, `aplicacao/projecao/ProjecaoVisaoPrivada.java`,
+  plugin: `TelaResumoInicioTurno.java`, `TelaCombate.java`,
+  `TelaAtaqueMercante.java`, `CartasJogadorPanel.java`, `AjudaContextual.java`.
+- **Escopo esperado (da carta):** conservar o capitão após a morte; no próximo
+  turno, escolher escuna ou caravela e começar no porto de origem; manter cartas
+  de glória, rumores, missão e recompensas (sem novas cartas de glória); perder
+  ouro, cargas, modificações/armas especiais e especialistas do navio perdido;
+  quem o derrotou ainda recebe o prêmio aplicável; decisão tipada para a escolha
+  do navio; textos/eventos/projeção e UI/ajuda; critérios da seção 5 da carta.
 - **Validação:** `mvn -B -pl mermar-core test` e
   `mvn -B -pl plugin-mermar -am test`.
 - **Ao concluir:** marcar `☐` → `✅` em `00-orquestracao.md` (T28) e anexar
@@ -1776,3 +1790,26 @@ Entradas append-only, uma por subtarefa, no formato abaixo.
 - Onda 4 (T22–T27) concluída: 6 tarefas, 7 cartas (GLORIA-06, 43, 44, 47, 52, 67,
   68) e 3 decisões resolvidas com o usuário (D-29, D-31, D-34).
 - Próximo passo: Onda 5 — T28 `SOBREVIVENTE`.
+
+### [2026-12-27] G0 T28 — `bens-navio-perdido`
+
+- Objetivo: resolver a pendência de catálogo da CARTA-GLORIA-02 (Sobrevivente),
+  que não constava da tabela G0 da orquestração, antes de delegar T28.
+- Alterações (arquivos): `mermar-core/src/main/resources/mermar/catalogos/cartas.xml`
+  (meta `confirmacao-pendente` da carta 02 virou
+  `confirmacao-resolvida="bens-navio-perdido=perde_tudo;navio=escolha_jogador"`),
+  carta 02 (§Pendências), `00-orquestracao.md` (nova linha na tabela G0),
+  `00-memoria.md` (G0, D-37, bloqueios, estado atual, handoff).
+- Pergunta ao usuário (`ask_user`, 2 campos): o que acontece com os demais bens
+  e como o navio é recebido. Respostas: **perde_tudo** (ouro, cargas,
+  modificações/armas especiais e especialistas; mantém cartas de glória,
+  rumores, missão e recompensas) e **escolha_jogador** (escuna ou caravela em
+  decisão no início do próximo turno).
+- Fonte adicional: `docs/gloria.md` §"Sobrevivente — G02" (commitado pelo usuário
+  em `98dd983`) confirmou o texto e a manutenção de glória/rumores/missão/
+  recompensas e o prêmio do derrotador.
+- Comandos/testes e resultado: `mvn -B -pl mermar-core test` → 975 testes,
+  0 falhas.
+- Decisões tomadas: D-37.
+- Pendências/riscos: nenhuma; T28 desbloqueada.
+- Próximo passo: delegar T28 — `SOBREVIVENTE`.

@@ -433,7 +433,7 @@
 			<texto>Sobrevivente — conservar o capitão após a morte e retomar no próximo turno com escuna ou caravela no porto de origem.</texto>
 			<efeito-resolvido>false</efeito-resolvido>
 			<detalhes placeholder="false" efeito="SOBREVIVENTE" efeito-confirmado="true" janelas="FORA_COMBATE">
-				<meta nome="confirmacao-pendente" valor="bens-navio-perdido" />
+				<meta nome="confirmacao-resolvida" valor="bens-navio-perdido=perde_tudo;navio=escolha_jogador" />
 			</detalhes>
 		</item>
 		<item id="CARTA-GLORIA-03" data-placeholder="false" fonte="gloria.md (transcrição provisória; conferência e direitos pendentes)">

@@ -11,7 +11,7 @@
 | Prioridade | **P1** |
 | Janelas de uso | `FORA_COMBATE` |
 | Cartas gêmeas (mesmo plano) | — |
-| Pendências de catálogo | `bens-navio-perdido` |
+| Pendências de catálogo | ✅ `bens-navio-perdido` resolvida em 2026-12-27: **perde ouro, cargas, modificações/armas especiais e especialistas** do navio perdido (mantém cartas de glória, rumores, missão e recompensas); o jogador **escolhe escuna ou caravela** em decisão no início do próximo turno (ver D-37) |
 
 ## Texto da carta e lacuna atual
 - **Texto do catálogo:** Sobrevivente — conservar o capitão após a morte e retomar no próximo turno com escuna ou caravela no porto de origem.
