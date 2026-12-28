@@ -236,6 +236,45 @@ public interface EfeitoMissao extends RegistroEfeitos.EstrategiaEfeito {
 	}
 
 	/**
+	 * Desfecho do efeito adicional executado quando um rastreio bem-sucedido
+	 * contra jogador pirata conclui a missão.
+	 *
+	 * @param detalhe texto do desfecho para o resultado do rastreio
+	 * @param jogadorEncontradoId jogador pirata que enfrenta o NPC, ou vazio
+	 *                            quando não há confronto
+	 * @param npcId NPC movido para a zona do pirata, ou vazio quando não há
+	 *              confronto
+	 */
+	record DesfechoRastreioPirata(String detalhe, String jogadorEncontradoId, String npcId) {
+
+		/** Indica que um NPC foi movido para a zona do pirata para o confronto. */
+		public boolean confronto() {
+			return npcId != null && !npcId.isBlank() && jogadorEncontradoId != null
+					&& !jogadorEncontradoId.isBlank();
+		}
+	}
+
+	/**
+	 * Gancho chamado quando um rastreio bem-sucedido contra jogador pirata
+	 * conclui a missão, para aplicar o efeito adicional descrito na carta (ex.:
+	 * Siga o caminho move o primeiro navio naval espanhol ativo para a zona do
+	 * pirata e o coloca no confronto pelo encontro NPC). A implementação padrão
+	 * não faz nada.
+	 *
+	 * @param contexto contexto de efeitos da partida
+	 * @param jogadorId jogador que rastreou e concluiu a missão
+	 * @param missao missão concluída
+	 * @param alvoPirataId jogador pirata encontrado
+	 * @param builder builder do resultado do rastreio para campos adicionais
+	 * @return desfecho do efeito adicional, ou vazio quando a missão não tem
+	 *         efeito adicional
+	 */
+	default Optional<DesfechoRastreioPirata> aoConcluirRastreioPirata(ContextoEfeitoMissao contexto,
+			String jogadorId, Missao missao, String alvoPirataId, ObjetoJson.Builder builder) {
+		return Optional.empty();
+	}
+
+	/**
 	 * Permite concluir a missão por rastreio mesmo sem estar na zona de conclusão
 	 * definida.
 	 *

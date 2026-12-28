@@ -66,6 +66,29 @@ class AjudaContextualTest {
 	}
 
 	@Test
+	void ajudaDeMissaoExplicaSigaOCaminhoENavioEspanhol() {
+		AjudaContextual.Conteudo relatorio = AjudaContextual.para(contexto(
+				AjudaContextual.Tela.RELATORIO_MISSAO, AjudaContextual.EstadoPreparacao.nenhuma(),
+				AjudaContextual.EstadoPorto.mar("Z04")));
+		assertTrue(relatorio.regra().contains("Siga o caminho"), relatorio.regra());
+		assertTrue(relatorio.regra().contains("navio naval espanhol"), relatorio.regra());
+
+		AjudaContextual.Conteudo focoMissao = AjudaContextual.paraFocoMenu(
+				new AjudaContextual.FocoMenu(AjudaContextual.TopicoMenu.MISSAO, "MISSÃO", "", true),
+				contexto(AjudaContextual.Tela.TABULEIRO, AjudaContextual.EstadoPreparacao.nenhuma(),
+						AjudaContextual.EstadoPorto.mar("Z04")));
+		assertTrue(focoMissao.regra().contains("Siga o caminho"), focoMissao.regra());
+
+		AjudaContextual.Conteudo rastrearJogador = AjudaContextual.paraFocoMenu(
+				new AjudaContextual.FocoMenu(AjudaContextual.TopicoMenu.RASTREAR_JOGADOR, "Jogador", "",
+						true),
+				contexto(AjudaContextual.Tela.TABULEIRO, AjudaContextual.EstadoPreparacao.nenhuma(),
+						AjudaContextual.EstadoPorto.mar("Z04")));
+		assertTrue(rastrearJogador.regra().contains("Siga o caminho"), rastrearJogador.regra());
+		assertTrue(rastrearJogador.regra().contains("navio naval espanhol"), rastrearJogador.regra());
+	}
+
+	@Test
 	void ajudaDeCombateAtaqueEDecisaoExplicaSalveOQuePuder() {
 		AjudaContextual.Conteudo combate = AjudaContextual.para(contexto(AjudaContextual.Tela.COMBATE,
 				AjudaContextual.EstadoPreparacao.nenhuma(), AjudaContextual.EstadoPorto.mar("Z01")));

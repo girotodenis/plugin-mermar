@@ -283,6 +283,7 @@ public final class Partida {
 	public static final String ZONA_TRINIDAD = "Z16";
 	public static final String ZONA_MAR_DO_CARIBE = "Z17";
 	public static final String NPC_ALERTA_PIRATA = "ALERTA-PIRATA";
+	private static final String CONTEXTO_ENCONTRO_RASTREIO_MISSAO = "MISSAO_RASTREIO_PIRATA";
 	public static final String OPCAO_REIVINDICAR_NAVIO = "reivindicar-navio";
 	public static final String OPCAO_CAVERNAS_DEPOSITAR = "DEPOSITAR";
 	public static final String OPCAO_CAVERNAS_RECUPERAR = "RECUPERAR";
@@ -2498,6 +2499,7 @@ public final class Partida {
 		}
 		Missao missaoRastreio = missaoAtivaDoTipo(jogadorId, TipoConclusaoMissao.RASTREAR_NO_MAR);
 		EfeitoMissao estrategiaRastreio = registroMissao(missaoRastreio);
+		Optional<EfeitoMissao.DesfechoRastreioPirata> desfechoRastreioPirata = Optional.empty();
 		if (missaoRastreio != null) {
 			PosicaoNavio posicaoAtual = frota.posicao(jogadorId);
 			String zonaConclusao = missaoRastreio.metadado("conclusao-zona");
@@ -2510,6 +2512,9 @@ public final class Partida {
 					ResultadoConclusaoMissao resultado = aplicarConclusaoMissao(missaoRastreio, jogadorId,
 							ouroMissao);
 					preencherConclusaoMissao(extraBuilder, missaoRastreio, resultado, jogadorId);
+					if (estrategiaRastreio != null) {
+						estrategiaRastreio.camposConclusaoMissao(extraBuilder, missaoRastreio);
+					}
 					detalhe += "; missão " + missaoRastreio.id() + " concluída";
 				} else {
 					boolean mantida = falharMissao(missaoRastreio, jogadorId,
@@ -2525,11 +2530,27 @@ public final class Partida {
 							missaoRastreio, sucesso,
 							alvoValidado != null && alvoValidado.tipo() == TipoAlvoRastreio.JOGADOR,
 							alvoValidado == null ? "" : alvoValidado.identificador())) {
+				String alvoPirataId = alvoValidado == null ? "" : alvoValidado.identificador();
 				ResultadoConclusaoMissao resultado = aplicarConclusaoMissao(missaoRastreio, jogadorId,
 						missaoRastreio.detalhes().recompensaOuro());
 				preencherConclusaoMissao(extraBuilder, missaoRastreio, resultado, jogadorId);
+				estrategiaRastreio.camposConclusaoMissao(extraBuilder, missaoRastreio);
 				detalhe += "; missão " + missaoRastreio.id() + " concluída";
+				desfechoRastreioPirata = estrategiaRastreio.aoConcluirRastreioPirata(
+						new ContextoEfeitoPartida(this), jogadorId, missaoRastreio, alvoPirataId,
+						extraBuilder);
+				if (desfechoRastreioPirata.isPresent()
+						&& !desfechoRastreioPirata.get().detalhe().isBlank()) {
+					detalhe += "; " + desfechoRastreioPirata.get().detalhe();
+				}
 			}
+		}
+		if (desfechoRastreioPirata.isPresent() && desfechoRastreioPirata.get().confronto()) {
+			EfeitoMissao.DesfechoRastreioPirata confronto = desfechoRastreioPirata.get();
+			estadoNpcs.registrarEncontro(new EncontroNpc(confronto.jogadorEncontradoId(), confronto.npcId(), 1,
+					CONTEXTO_ENCONTRO_RASTREIO_MISSAO));
+			processarProximosEncontrosNpc();
+			return new ResultadoAcao(detalhe, extraBuilder.build(), false);
 		}
 		if (sucesso && alvoValidado != null && alvoValidado.tipo() == TipoAlvoRastreio.MERCADOR) {
 			return iniciarEncontroMercador(jogadorId, alvoValidado, teste, detalhe, extraBuilder);

@@ -16,9 +16,8 @@ Regras:
 ## Estado atual
 
 - **Etapa atual:** **Ondas 1–5 concluídas** (T28–T34 na Onda 5) e **Onda 6 em
-  andamento** (T35 concluída). **Próxima tarefa: T36 — `SIGA_O_CAMINHO`**
-  (ver `00-orquestracao.md` §Onda 6) — **G0 já resolvida (D-52)**, pronta para
-  delegar. **Atenção:** o worktree contém mudanças do
+  andamento** (T35 e T36 concluídas). **Próxima tarefa: T37 — `REUNIR_PODER`**
+  (ver `00-orquestracao.md` §Onda 6). **Atenção:** o worktree contém mudanças do
   usuário em paralelo (refatoração de rede/zrok) que deixam
   `MermarEstadoJogoTest` com 2 erros; não são do plano e não devem ser tocadas
   pelos executores.
@@ -27,8 +26,8 @@ Regras:
   nulo"; verde 6/6 no HEAD sem o WIP). O usuário decidiu em 2026-12-27 **seguir
   para a Onda 6** e fechar a Onda 5 com essa ressalva, rodando o `mvn -B test`
   da raiz quando o WIP deixar de quebrar a suíte.
-- **Última atualização:** 2026-12-27 (T35 concluída no commit `8123bf98`; G0 T36
-  no commit `G0 T36: ...`).
+- **Última atualização:** 2026-12-27 (T36 concluída no commit `T36: ...`; G0 T36
+  no commit `e5c45b47`).
 - **Progresso:** 35 de 51 tarefas concluídas (56 de 72 cartas; inclui
   MISSAO-01; MODIFICACAO-13..16,
   GLORIA-02, 04, 05, 06, 09, 11, 12, 13, 15, 16, 17, 18, 19, 20, 21, 27, 28, 30,
@@ -121,7 +120,7 @@ Regras:
 | Ordem | Efeito | Cartas | Prio | Depende de | Estado | Evidência / Pendência |
 |---:|---|---|---:|---|---|---|
 | T35 | `CACADO` | M-01 | P2 | T25 (hook NPC/colocação/encontro) | ✅ concluída | commit desta entrega (`T35: ...`); G0 D-50; NPC dedicado `CACADO-PIRATA` (escuna 2/2/2/2) no início do próximo turno, prioridade de caça para qualquer NPC pirata, limpeza ao encerrar; `MissaoEfeitosTest` |
-| T36 | `SIGA_O_CAMINHO` | M-14 | P2 | T22/T24, combate/NPC | ☐ pendente | ✅ G0 resolvida (D-52); dependências T22/T24 concluídas — pronta para delegar |
+| T36 | `SIGA_O_CAMINHO` | M-14 | P2 | T22/T24, combate/NPC | ✅ concluída | commit desta entrega (`T36: ...`); G0 D-52/D-53; `aoConcluirRastreioPirata`, espanhol movido à zona do pirata e confronto pela fila de encontros NPC; `MissaoEfeitosTest` |
 | T37 | `REUNIR_PODER` | M-10 | P2 | combate naval/participante | ☐ pendente | G0: confirmação da carta |
 | T38 | `CARTA_HOLANDESA_DE_CORSO` | M-03 | P2 | T25/T35 (hook NPC) | ☐ pendente | G0: confirmação da carta; cria hook comum de corso |
 | T39 | `CARTA_FRANCESA_DE_CORSO` | M-07 | P2 | T38 (hook comum) | ☐ pendente | G0: confirmação da carta; aguarda T38 |
@@ -225,6 +224,7 @@ Regras:
 | D-50 | 2026-12-27 | `CACADO`: (1) **NPC criado** = NPC pirata **dedicado da missão** (id próprio, ex. `CACADO-PIRATA`), **escuna**, perícias `2/2/2/2` (mesmo perfil do `ALERTA-PIRATA`), sem reutilizar os NPCs do catálogo de eventos (N04–N09); (2) **se já existe NPC pirata** na zona marítima do jogador, **não cria** outro — mantém o existente e aplica apenas a prioridade de caça; (3) **momento da colocação** = **início do próximo turno** do jogador após a reivindicação (na zona marítima atual dele); (4) a **prioridade de caça** (jogador no topo) vale para **qualquer NPC pirata ativo** enquanto a missão estiver ativa, não só para o NPC criado | Resposta do usuário à pendência G0 `npc-criado,se-ja-em-jogo,momento-colocacao` em 2026-12-27 e texto-fonte `docs/missoes.md` §1 (o manual em `docs/` não descreve a carta) | T35; catálogo (carta 01) e carta atualizados; base reutilizável por outras missões que criam NPC |
 | D-51 | 2026-12-27 | `CACADO`: implementação — a estratégia usa os novos hooks de ciclo de vida da missão (`EfeitoMissao.aoReivindicar`/`aoIniciarTurno`/`aoEncerrarMissao`/`camposReivindicacaoMissao`) e o estado `EfeitosPersistentes.NpcMissao` (agendado → colocado/ignorado → removido), espelhado em `ContextoEfeitoMissao.NpcMissao`; a prioridade de caça é um **critério preposto** ao vetor de `Partida.prioridadeAlvo` para NPCs `PIRATA` (`EfeitoMissao.prioridadeEncontroPirata`); enquanto positiva, `PirataNpc.elegivel` libera o dono da missão como alvo mesmo marcado como pirata (Caçado exige recompensa); NPC e estado são removidos em conclusão, falha, descarte, troca de missão e morte do capitão; o evento público de entrada do NPC de missão usa o nome do capitão (sem id técnico) | D-50 e §7 (estratégia sem estado, hooks no contrato, sem `if` de carta em `Partida`) | T35; hooks reutilizáveis por outras missões que criam NPC/prioridade |
 | D-52 | 2026-12-27 | `SIGA_O_CAMINHO`: (1) a batalha entre o pirata encontrado e o navio espanhol é criada como **encontro NPC padrão** (mesma fila `EncontroNpc`/`processarProximosEncontrosNpc` usada quando um NPC rastreia um jogador, com as ofertas de reação das cartas de glória) e o **pirata controla o próprio navio**; (2) **sem navio naval espanhol em jogo nada mais acontece** — só os 10 ouros e a conclusão da missão; (3) **qualquer NPC naval espanhol ativo** (o primeiro na ordem dos NPCs) é **movido para a zona do pirata** para o confronto e, se sobreviver, **permanece nessa zona** | Resposta do usuário à pendência G0 `quem-luta-sem-navio-espanhol,criacao-controle-batalha` em 2026-12-27 e texto-fonte `docs/missoes.md` §14 (que explicitamente não fecha a regra) | T36; catálogo (carta 14) e carta atualizados |
+| D-53 | 2026-12-27 | `SIGA_O_CAMINHO`: implementação — novo hook `EfeitoMissao.aoConcluirRastreioPirata` com record `DesfechoRastreioPirata(detalhe, jogadorEncontradoId, npcId)` e `ContextoEfeitoMissao.moverNpc`; em `Partida.concluirRastreio`, quando há confronto, o pirata entra na fila de encontros NPC (`EncontroNpc` com contexto `MISSAO_RASTREIO_PIRATA`) e o fluxo padrão é processado; **esse confronto substitui o encontro do rastreador com o alvo** (confirmado pelo usuário em 2026-12-27) para não abrir dois combates na mesma ação; desfecho exposto no resultado do Rastrear (`navioEspanholConfronto/Aviso/Nome/Zona`, `efeitoEncerradoTexto`), em mensagem privada e evento público `MISSAO`; sem navio espanhol o efeito adicional nada faz e o fluxo do Rastrear segue inalterado | D-52 e §7 (hook no contrato, sem `if` de carta em `Partida`) | T36 |
 
 ## Decisões em aberto
 
@@ -675,18 +675,16 @@ Formato ao registrar:
 
 ## Handoff para a próxima subtarefa
 
-- **Próxima tarefa: T36 — `SIGA_O_CAMINHO` (CARTA-MISSAO-14), Onda 6** (ver
+- **Próxima tarefa: T37 — `REUNIR_PODER` (CARTA-MISSAO-10), Onda 6** (ver
   `00-orquestracao.md` §Onda 6 e a carta
-  [carta-missao-14-siga-o-caminho.md](./carta-missao-14-siga-o-caminho.md)).
-  - **Dependências:** T22 (rastreio) e T24 (suborno/negociação com NPC) —
-    concluídas.
-  - **G0 já resolvida — D-52 (obrigatória):** a batalha pirata × navio espanhol
-    é um **encontro NPC padrão** (fila `EncontroNpc` → ofertas de reação das
-    cartas de glória → `iniciarEncontroNpc`), com o **pirata controlando o
-    próprio navio**, aberto na sequência do Rastrear que concluiu a missão;
-    **sem navio espanhol em jogo nada mais acontece** (só os 10 ouros e a
-    conclusão); **qualquer NPC naval espanhol ativo** (o primeiro na ordem dos
-    NPCs) é **movido para a zona do pirata** e ali permanece se sobreviver.
+  [carta-missao-10-reunir-poder.md](./carta-missao-10-reunir-poder.md)).
+  - **Dependências:** combate naval/participante — já entregue.
+  - **G0:** a carta tem `confirmacao-pendente` no catálogo — perguntar ao
+    usuário (`ask_user`) **antes** de delegar, como nas tarefas anteriores.
+  - Hooks de missão/NPC disponíveis: `EfeitoMissao.aoReivindicar`,
+    `aoIniciarTurno`, `aoEncerrarMissao`, `camposReivindicacaoMissao`,
+    `aoConcluirRastreioPirata`, `prioridadeEncontroPirata`,
+    `ContextoEfeitoMissao.inserirNpcMissao`/`removerNpc`/`moverNpc`/`npcsAtivos`.
   - Hooks de NPC/missão disponíveis desde T35: `EfeitoMissao.aoReivindicar`,
     `aoIniciarTurno`, `aoEncerrarMissao`, `camposReivindicacaoMissao`,
     `prioridadeEncontroPirata` (já consumido por `Partida.prioridadeAlvo`),
@@ -2350,3 +2348,34 @@ Entradas append-only, uma por subtarefa, no formato abaixo.
 - Decisões tomadas: D-52.
 - Pendências/riscos: nenhuma; T36 desbloqueada.
 - Próximo passo: delegar T36 — `SIGA_O_CAMINHO`.
+
+### [2026-12-27] T36 — SIGA_O_CAMINHO
+
+- Objetivo: implementar a CARTA-MISSAO-14 (Siga o caminho) conforme a D-52 —
+  Rastrear com sucesso um jogador pirata conclui a missão (10 ouros) e, havendo
+  navio naval espanhol ativo, ele vai para a zona do pirata e o enfrenta pelo
+  fluxo de encontro NPC.
+- Pré-requisito (commit `e5c45b47`): G0
+  `quem-luta-sem-navio-espanhol,criacao-controle-batalha` resolvida (D-52).
+- Alterações (arquivos):
+  - core: `dominio/efeito/EfeitoMissao.java`
+    (`aoConcluirRastreioPirata`/`DesfechoRastreioPirata`),
+    `dominio/efeito/ContextoEfeitoMissao.java` (+`moverNpc`),
+    `dominio/efeito/missao/SigaOCaminho.java` (escolhe o primeiro naval
+    espanhol ativo, move-o para a zona do pirata, devolve o confronto),
+    `dominio/Partida.java` (`concluirRastreio` enfileira o `EncontroNpc` do
+    pirata com o espanhol e processa a fila padrão; `camposConclusaoMissao` na
+    conclusão por Rastrear).
+  - plugin: `AjudaContextual.java` (missão, menu Missão e Rastrear jogador).
+  - testes: `MissaoEfeitosTest` (+4 cenários `carta14*`),
+    `AjudaContextualTest`, `TelaResolucaoMissaoTest`.
+- Comandos/testes e resultado: `mvn -B -pl mermar-core test` → 1034 testes,
+  0 falhas; dirigidos do plugin (`AjudaContextualTest`,
+  `TelaResolucaoMissaoTest`) → 57 testes, 0 falhas. A suíte completa do plugin
+  segue com os 2 erros de `MermarEstadoJogoTest` do WIP do usuário.
+- Decisões tomadas: D-53 (implementação; **confirmação do usuário**: o
+  confronto pirata × navio espanhol **substitui** o encontro do rastreador com o
+  alvo, para não abrir dois combates na mesma ação de Rastrear).
+- Pendências/riscos: nenhuma; sem navio espanhol o efeito adicional nada faz e o
+  fluxo do Rastrear permanece inalterado.
+- Próximo passo: T37 — `REUNIR_PODER` (resolver a G0 da carta antes de delegar).

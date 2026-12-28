@@ -738,6 +738,7 @@ final class AjudaContextual {
 				• Postos comerciais holandeses: estabeleça postos em quatro portos não holandeses distintos, recebendo 5 ouros por posto; depois conclua em Curaçao para receber mais 20 ouros.
 				• A conclusão exige o teste da perícia da missão; em sucesso são aplicadas as recompensas (ouro, glória, carta de glória, carga, rumor etc.).
 				• Caçado: enquanto ativa, o capitão fica no topo da prioridade de caça de qualquer NPC pirata ativo e um navio pirata Caçador Pirata é colocado na sua zona marítima no início do próximo turno (se ainda não houver um NPC pirata na zona). Ao concluir, falhar ou abandonar, o NPC e a prioridade são removidos.
+				• Siga o caminho: conclui no Rastrear bem-sucedido de um jogador pirata, pagando 10 ouros; se houver navio naval espanhol ativo em jogo, o primeiro é movido para a zona do pirata e entra em confronto com ele pelo encontro NPC (o pirata controla o próprio navio) e, se sobreviver, permanece na zona. Sem navio naval espanhol em jogo, nada mais acontece.
 				• Em falha a missão é descartada, salvo quando a própria carta indicar que ela permanece. A atividade MISSAO também precisa ainda não ter sido usada no turno.
 				• Acabar com o rum: em falha de teste de Liderança ou Influência fora de combate na missão (reivindicar ou concluir), a carta pode transformar o teste existente em sucesso; descartar uma carga de rum mantém a carta na mão e, sem isso, a carta é descartada.""");
 	}
@@ -921,7 +922,8 @@ final class AjudaContextual {
 				"Clique no Capitão de jogador para tentar rastreá-lo na sua Zona Marítima; o rastreamento gasta 1 ação e, se bem-sucedido, inicia um combate.",
 				REGRA_RASTREAR + "\n" + """
 						• O alvo precisa estar na mesma Zona Marítima e não pode estar no porto.
-						• Se bem-sucedido, você encontra a embarcação e inicia uma batalha; batalhas contra jogadores são resolvidas pelo Combate Naval e, se houver abordagem, pelo Combate de Tripulação.""");
+						• Se bem-sucedido, você encontra a embarcação e inicia uma batalha; batalhas contra jogadores são resolvidas pelo Combate Naval e, se houver abordagem, pelo Combate de Tripulação.
+						• Siga o caminho: rastrear com sucesso um jogador pirata conclui a missão (10 ouros); se houver navio naval espanhol em jogo, o primeiro é movido para a zona do pirata e enfrenta o pirata pelo encontro NPC, permanecendo na zona se sobreviver.""");
 	}
 
 	private static Conteudo rastrearNpcMenu() {
@@ -994,6 +996,7 @@ final class AjudaContextual {
 				• Você só pode ter uma missão por vez e só pode reivindicar missão quando estiver atracado em um porto que a ofereça.
 				• A resolução depende da carta: algumas exigem uma ação de porto no local de conclusão, outras exigem Rastrear no mar de uma zona específica.
 				• Caçado: o dono da missão passa ao topo da prioridade de caça de NPCs piratas e um navio pirata dedicado surge na sua zona no início do próximo turno (sem duplicar se já houver um pirata na zona).
+				• Siga o caminho: conclui no Rastrear bem-sucedido de um jogador pirata (10 ouros); se houver navio naval espanhol ativo, o primeiro é movido para a zona do pirata e enfrenta-o pelo encontro NPC (o pirata controla o próprio navio), permanecendo na zona se sobreviver; sem navio espanhol em jogo, nada mais acontece.
 				• Quando a precondição da missão não estiver satisfeita, o item aparece desabilitado e o motivo é mostrado aqui e no tooltip.""");
 	}
 

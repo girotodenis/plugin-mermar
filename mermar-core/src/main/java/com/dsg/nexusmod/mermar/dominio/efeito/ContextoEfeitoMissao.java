@@ -215,6 +215,9 @@ public interface ContextoEfeitoMissao {
 	/** Busca um NPC ativo pelo identificador. */
 	Optional<Npc> npcPorId(String npcId);
 
+	/** Move um NPC ativo para a zona de destino (ex.: navio espanhol de missão). */
+	void moverNpc(Npc npc, String zonaId);
+
 	/**
 	 * Insere um NPC dedicado de missão no tabuleiro. O evento público de entrada
 	 * usa o nome do capitão (sem expor identificadores técnicos).

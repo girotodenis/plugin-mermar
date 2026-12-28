@@ -544,6 +544,117 @@ class MissaoEfeitosTest {
 		assertEquals(10, rastreou.resultado().getNumber("ouroRecebido").orElseThrow().intValue());
 		assertEquals(ouroAntes + 10, partida.ouro("J1"));
 		assertEquals(Missao.Status.CONCLUIDA, status(partida, "CARTA-MISSAO-14"));
+		assertFalse(rastreou.resultado().getBoolean("navioEspanholConfronto").orElse(true),
+				"sem navio naval espanhol em jogo nada mais acontece");
+		assertTrue(partida.encontrosNpc().isEmpty(), "nenhum encontro NPC é agendado sem navio espanhol");
+		assertTrue(rastreou.detalhe().contains("Siga o caminho"), rastreou.detalhe());
+		assertTrue(rastreou.detalhe().contains("nenhum navio naval espanhol"), rastreou.detalhe());
+		assertTrue(partida.eventos().stream().anyMatch(evento -> "MISSAO".equals(evento.acao())
+				&& evento.detalhePublico().contains("Siga o caminho")
+				&& evento.detalhePublico().contains("nenhum navio naval espanhol")));
+	}
+
+	@Test
+	void carta14SigaOCaminhoMoveNavioNavalEspanholParaZonaDoPirataEAbreConfrontoNpc() {
+		Partida partida = partidaOficial("CARTA-MISSAO-14");
+		reivindicarNoPorto(partida, "P08", "CARTA-MISSAO-14");
+		posicionarNoMar(partida, "J1", "Z17");
+		posicionarNoMar(partida, "J2", "Z17");
+		partida.definirRecompensa("J2", Nacao.ESPANHA, 1);
+		avancarParaProximoTurnoDeJ1(partida);
+		partida.inserirNpc(new Npc("NPC-NAV-FR", "Capitão Francês", CategoriaNpc.NAVAL, Nacao.FRANCA,
+				TipoNavio.FRAGATA, new Pericias(2, 2, 2, 0), "Z04", false));
+		partida.inserirNpc(new Npc("NPC-NAV-ES", "Capitão Espanhol", CategoriaNpc.NAVAL, Nacao.ESPANHA,
+				TipoNavio.FRAGATA, new Pericias(2, 2, 2, 0), "Z04", false));
+		int ouroAntes = partida.ouro("J1");
+
+		Partida.ResultadoComando rastreou = enviar(partida, "J1", rastrear("J2"));
+
+		assertTrue(rastreou.resultado().getBoolean("missaoConcluida").orElse(false));
+		assertEquals(10, rastreou.resultado().getNumber("ouroRecebido").orElseThrow().intValue());
+		assertEquals(ouroAntes + 10, partida.ouro("J1"));
+		assertEquals(Missao.Status.CONCLUIDA, status(partida, "CARTA-MISSAO-14"));
+		assertTrue(rastreou.resultado().getBoolean("navioEspanholConfronto").orElse(false));
+		assertEquals("Capitão Espanhol",
+				rastreou.resultado().getString("navioEspanholNome").orElse(""));
+		assertTrue(rastreou.detalhe().contains("Siga o caminho"), rastreou.detalhe());
+		assertTrue(rastreou.detalhe().contains("Capitão Espanhol"), rastreou.detalhe());
+		assertEquals("Z17", partida.npcPorId("NPC-NAV-ES").orElseThrow().zonaId(),
+				"o navio naval espanhol é movido à zona do pirata");
+		assertEquals("Z04", partida.npcPorId("NPC-NAV-FR").orElseThrow().zonaId(),
+				"navio naval de outra nação não é movido");
+		List<Partida.EncontroNpc> encontros = partida.encontrosNpc();
+		assertEquals(1, encontros.size());
+		assertEquals("J2", encontros.get(0).jogadorId());
+		assertEquals("NPC-NAV-ES", encontros.get(0).npcId());
+		assertEquals(1, encontros.get(0).ordem());
+		Combate combate = partida.combateAtual().orElseThrow();
+		assertEquals("NPC-NAV-ES", combate.agressorId());
+		assertEquals("J2", combate.defensorId(), "o pirata controla o próprio navio (defensor)");
+		assertEquals("J1", partida.controleNpc("NPC-NAV-ES").orElseThrow().controladorId());
+		assertTrue(partida.eventos().stream().anyMatch(evento -> "MISSAO".equals(evento.acao())
+				&& evento.detalhePublico().contains("Siga o caminho")
+				&& evento.detalhePublico().contains("Capitão Espanhol")));
+		assertTrue(partida.mensagensPrivadas().stream()
+				.anyMatch(mensagem -> "J1".equals(mensagem.destinatarioId())
+						&& mensagem.texto().contains("Siga o caminho")
+						&& mensagem.texto().contains("Capitão Espanhol")));
+		assertFalse(rastreou.resultado().getString("navioEspanholZona").orElse("").isBlank());
+		assertTrue(rastreou.resultado().getString("efeitoEncerradoTexto").orElse("")
+				.startsWith("Siga o caminho encerrado: confronto com o navio naval espanhol de Capitão Espanhol"),
+				rastreou.resultado().getString("efeitoEncerradoTexto").orElse(""));
+	}
+
+	@Test
+	void carta14SigaOCaminhoNaoConcluiNemMoveEspanholQuandoAlvoNaoEhPirata() {
+		Partida partida = partidaOficial("CARTA-MISSAO-14");
+		reivindicarNoPorto(partida, "P08", "CARTA-MISSAO-14");
+		posicionarNoMar(partida, "J1", "Z17");
+		posicionarNoMar(partida, "J2", "Z17");
+		avancarParaProximoTurnoDeJ1(partida);
+		partida.inserirNpc(new Npc("NPC-NAV-ES", "Capitão Espanhol", CategoriaNpc.NAVAL, Nacao.ESPANHA,
+				TipoNavio.FRAGATA, new Pericias(2, 2, 2, 0), "Z04", false));
+		int ouroAntes = partida.ouro("J1");
+
+		Partida.ResultadoComando rastreou = enviar(partida, "J1", rastrear("J2"));
+
+		assertFalse(rastreou.resultado().getBoolean("missaoConcluida").orElse(false));
+		assertEquals(ouroAntes, partida.ouro("J1"));
+		assertEquals(Missao.Status.REIVINDICADA, status(partida, "CARTA-MISSAO-14"));
+		assertEquals("Z04", partida.npcPorId("NPC-NAV-ES").orElseThrow().zonaId());
+		assertTrue(partida.encontrosNpc().isEmpty());
+	}
+
+	@Test
+	void carta14SigaOCaminhoOfereceReacaoDeGloriaAoPirataAntesDoConfrontoNpc() {
+		Partida partida = partidaOficial("CARTA-MISSAO-14");
+		reivindicarNoPorto(partida, "P08", "CARTA-MISSAO-14");
+		posicionarNoMar(partida, "J1", "Z17");
+		posicionarNoMar(partida, "J2", "Z17");
+		partida.definirRecompensa("J2", Nacao.ESPANHA, 1);
+		avancarParaProximoTurnoDeJ1(partida);
+		partida.inserirNpc(new Npc("NPC-NAV-ES", "Capitão Espanhol", CategoriaNpc.NAVAL, Nacao.ESPANHA,
+				TipoNavio.FRAGATA, new Pericias(2, 2, 2, 0), "Z04", false));
+		adicionarCartaGloria(partida, "J2", "CARTA-GLORIA-43");
+
+		Partida.ResultadoComando rastreou = enviar(partida, "J1", rastrear("J2"));
+
+		assertTrue(rastreou.resultado().getBoolean("missaoConcluida").orElse(false));
+		Partida.DecisaoPendente decisao = partida.decisaoPendente();
+		assertNotNull(decisao, "oferta de reação do encontro NPC ao pirata");
+		assertEquals("J2", decisao.jogadorId());
+		assertTrue(decisao.id().startsWith(Partida.DECISAO_GLORIA_FUGA_ENCONTRO), decisao.id());
+		assertTrue(decisao.opcoes().contains("CARTA-GLORIA-43"));
+		assertTrue(partida.combateAtual().isEmpty(), "a decisão de reação antecede o combate");
+		assertEquals("Z17", partida.npcPorId("NPC-NAV-ES").orElseThrow().zonaId());
+
+		resolver(partida, "CARTA-GLORIA-43");
+
+		assertTrue(partida.combateAtual().isEmpty(), "Grande escapada evita o confronto NPC");
+		assertFalse(partida.preparacao().cartasGloria("J2").stream()
+				.anyMatch(carta -> carta.id().equals("CARTA-GLORIA-43")));
+		assertEquals("Z17", partida.npcPorId("NPC-NAV-ES").orElseThrow().zonaId(),
+				"o navio espanhol permanece na zona do pirata");
 	}
 
 	@Test
