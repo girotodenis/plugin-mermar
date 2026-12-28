@@ -317,7 +317,9 @@ public class MermarTelaController implements ControllerContent<JPanel> {
 		}
 		String id = decisao.id();
 		boolean reparoGloria = id.startsWith(Partida.DECISAO_GLORIA_REPARO);
-		if (reparoGloria) {
+		boolean interrogarGloria = id.startsWith(Partida.DECISAO_GLORIA_INTERROGAR);
+		boolean posBatalhaGloria = reparoGloria || interrogarGloria;
+		if (posBatalhaGloria) {
 			if (telaCombate != null || telaAtaque != null) {
 				return;
 			}
@@ -328,8 +330,8 @@ public class MermarTelaController implements ControllerContent<JPanel> {
 				|| telaResolucaoMissao != null) {
 			return;
 		}
-		boolean reativa = reparoGloria || id.startsWith("GLORIA_REATIVA_") || id.startsWith("GLORIA_EFEITO_")
-				|| id.startsWith("GLORIA_ESCOLHA_NPC_");
+		boolean reativa = posBatalhaGloria || id.startsWith("GLORIA_REATIVA_")
+				|| id.startsWith("GLORIA_EFEITO_") || id.startsWith("GLORIA_ESCOLHA_NPC_");
 		if (!reativa || id.equals(decisaoReativaApresentada)) {
 			return;
 		}

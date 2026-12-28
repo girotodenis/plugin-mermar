@@ -81,6 +81,34 @@ class AjudaContextualTest {
 	}
 
 	@Test
+	void ajudaDeCombateAtaqueEDecisaoExplicaInterrogar() {
+		AjudaContextual.Conteudo combate = AjudaContextual.para(contexto(AjudaContextual.Tela.COMBATE,
+				AjudaContextual.EstadoPreparacao.nenhuma(), AjudaContextual.EstadoPorto.mar("Z01")));
+		assertTrue(combate.regra().contains("Interrogar"), combate.regra());
+		assertTrue(combate.regra().contains("combate de tripulação"), combate.regra());
+		assertTrue(combate.regra().contains("2 ouros"), combate.regra());
+
+		AjudaContextual.Conteudo mercante = AjudaContextual.para(contexto(
+				AjudaContextual.Tela.ATAQUE_MERCANTE, AjudaContextual.EstadoPreparacao.nenhuma(),
+				AjudaContextual.EstadoPorto.mar("Z01")));
+		assertTrue(mercante.regra().contains("Interrogar"), mercante.regra());
+		assertTrue(mercante.regra().contains("2 ouros"), mercante.regra());
+
+		AjudaContextual.Contexto decisao = new AjudaContextual.Contexto(false, false, false,
+				AjudaContextual.Tela.TABULEIRO, null, true,
+				com.dsg.nexusmod.mermar.dominio.Partida.DECISAO_GLORIA_INTERROGAR + "1",
+				"Interrogar: comprar um rumor por 2 ouro(s)?", false, "", true, true, 3,
+				AjudaContextual.EstadoPorto.mar("Z01"), "J1");
+		AjudaContextual.Conteudo conteudo = AjudaContextual.para(decisao);
+		assertTrue(conteudo.regra().contains("Interrogar"), conteudo.regra());
+		assertTrue(conteudo.regra().contains("comprar um rumor"), conteudo.regra());
+		assertTrue(conteudo.regra().contains("escolha qual conservar"), conteudo.regra());
+		assertTrue(conteudo.regra().contains("descartado"), conteudo.regra());
+		assertTrue(conteudo.regra().contains("Recusar a oferta mantém a carta"), conteudo.regra());
+		assertTrue(conteudo.regra().contains("consome"), conteudo.regra());
+	}
+
+	@Test
 	void decisaoDeMitigacaoDoAtaqueMercanteExplicaPresaFacil() {
 		AjudaContextual.Contexto c = new AjudaContextual.Contexto(false, false, false,
 				AjudaContextual.Tela.TABULEIRO, null, true,

@@ -159,6 +159,18 @@ public interface ContextoEfeitoGloria {
 	/** Sincroniza o dano de tripulação com a tripulação atual do navio. */
 	void sincronizarDanoTripulacao(String jogadorId);
 
+	/** Rumores secretos atuais do jogador. */
+	List<Rumor> rumoresSecretos(String jogadorId);
+
+	/** Limite de rumores secretos do jogador. */
+	int limiteRumores(String jogadorId);
+
+	/** Adiciona um rumor visível (efeito ativo, sem ocupar o limite) ao jogador. */
+	void adicionarRumorVisivel(String jogadorId, Rumor rumor);
+
+	/** Quantidade de cartas restantes no baralho do tipo informado. */
+	int cartasRestantes(TipoCarta tipo);
+
 	/** Adiciona um rumor secreto ao jogador. */
 	void adicionarRumorSecreto(String jogadorId, Rumor rumor);
 

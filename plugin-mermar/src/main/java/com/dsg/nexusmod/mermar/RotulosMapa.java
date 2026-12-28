@@ -73,6 +73,12 @@ final class RotulosMapa {
 		if (!nome.isBlank()) {
 			return nome;
 		}
+		if (limpo.startsWith("CARTA-RUMOR-")) {
+			String nomeRumor = nomeCartaRumor(catalogo, limpo);
+			if (!nomeRumor.isBlank()) {
+				return nomeRumor.toUpperCase(Locale.ROOT);
+			}
+		}
 		if (limpo.startsWith("CARTA-GLORIA-")) {
 			int separador = limpo.indexOf('@');
 			String id = separador < 0 ? limpo : limpo.substring(0, separador);
@@ -194,6 +200,17 @@ final class RotulosMapa {
 			return "";
 		}
 		return catalogo.cartas(TipoCarta.GLORIA).stream()
+				.filter(carta -> carta.id().equalsIgnoreCase(id.trim()))
+				.map(carta -> limparNome(carta.detalhes().nome()))
+				.filter(nome -> !nome.isBlank())
+				.findFirst().orElse("");
+	}
+
+	private static String nomeCartaRumor(Catalogo catalogo, String id) {
+		if (catalogo == null || id == null || id.isBlank()) {
+			return "";
+		}
+		return catalogo.cartas(TipoCarta.RUMOR).stream()
 				.filter(carta -> carta.id().equalsIgnoreCase(id.trim()))
 				.map(carta -> limparNome(carta.detalhes().nome()))
 				.filter(nome -> !nome.isBlank())

@@ -22,14 +22,17 @@ import javax.swing.JScrollPane;
 import javax.swing.JTextArea;
 
 import com.dsg.nexusmod.mermar.apresentacao.DecisaoApresentacao;
+import com.dsg.nexusmod.mermar.apresentacao.ListaApresentacao;
 import com.dsg.nexusmod.mermar.apresentacao.ModeloPartida;
 import com.dsg.nexusmod.mermar.apresentacao.ModeloResultado;
 import com.dsg.nexusmod.mermar.apresentacao.ObjetoApresentacao;
+import com.dsg.nexusmod.mermar.apresentacao.ValorApresentacao;
 import com.dsg.nexusmod.mermar.apresentacao.evento.EventoJogo;
 import com.dsg.nexusmod.mermar.aplicacao.porta.ErroJogo;
 import com.dsg.nexusmod.mermar.dominio.Catalogo;
 import com.dsg.nexusmod.mermar.dominio.LocalImpacto;
 import com.dsg.nexusmod.mermar.dominio.Partida;
+import com.dsg.nexusmod.mermar.dominio.efeito.EfeitoCompraRumorGloria;
 
 /**
  * Painel genérico de decisão reativa de carta/especialista fora das telas
@@ -60,6 +63,8 @@ final class PainelDecisaoGloria extends JPanel implements Notificavel {
 	private final JPanel reparoPainel = new JPanel();
 	private final Map<LocalImpacto, JProgressBar> barrasReparo = new EnumMap<>(LocalImpacto.class);
 	private final Map<LocalImpacto, JLabel> textosReparo = new EnumMap<>(LocalImpacto.class);
+	private final JLabel rumorInterrogar = new JLabel(" ");
+	private final JPanel extrasPainel = new JPanel();
 	private final JLabel feedback = new JLabel(" ");
 	private final EstiloComercioPorto.BotaoPorto confirmar = new EstiloComercioPorto.BotaoPorto(
 			"CONFIRMAR", true);
@@ -85,9 +90,14 @@ final class PainelDecisaoGloria extends JPanel implements Notificavel {
 		escolha.add(opcoes, BorderLayout.NORTH);
 		dadosPainel.setOpaque(false);
 		configurarReparos();
+		configurarRumorInterrogar();
+		extrasPainel.setLayout(new BoxLayout(extrasPainel, BoxLayout.Y_AXIS));
+		extrasPainel.setOpaque(false);
+		extrasPainel.add(reparoPainel);
+		extrasPainel.add(rumorInterrogar);
 		JPanel centroEscolha = new JPanel(new BorderLayout(4, 4));
 		centroEscolha.setOpaque(false);
-		centroEscolha.add(reparoPainel, BorderLayout.NORTH);
+		centroEscolha.add(extrasPainel, BorderLayout.NORTH);
 		centroEscolha.add(dadosPainel, BorderLayout.CENTER);
 		escolha.add(centroEscolha, BorderLayout.CENTER);
 		JPanel rodape = new JPanel(new BorderLayout(8, 0));
@@ -154,7 +164,87 @@ final class PainelDecisaoGloria extends JPanel implements Notificavel {
 		}
 		atualizarDados(decisao.dadosSelecionaveis(), mesmaDecisao);
 		atualizarReparos(estado, decisao.id().startsWith(Partida.DECISAO_GLORIA_REPARO));
+		atualizarRumorInterrogar(estado, decisao,
+				decisao.id().startsWith(Partida.DECISAO_GLORIA_INTERROGAR));
 		atualizarControles();
+	}
+
+	private void configurarRumorInterrogar() {
+		rumorInterrogar.setName("rumorInterrogarInfo");
+		rumorInterrogar.setForeground(EstiloComercioPorto.CREME);
+		rumorInterrogar.setFont(EstiloComercioPorto.fonteSans(Font.BOLD, 12f));
+		rumorInterrogar.setBorder(BorderFactory.createEmptyBorder(4, 0, 0, 0));
+		rumorInterrogar.setVisible(false);
+	}
+
+	private void atualizarRumorInterrogar(ModeloPartida estado, DecisaoApresentacao decisao, boolean visivel) {
+		rumorInterrogar.setVisible(visivel);
+		if (!visivel || estado == null || decisao == null) {
+			if (!visivel) {
+				rumorInterrogar.setText(" ");
+			}
+			return;
+		}
+		ObjetoApresentacao privada = estado.privada();
+		ObjetoApresentacao recursos = privada.getObject("recursos").orElse(ObjetoApresentacao.empty());
+		List<String> atuais = nomesRumoresAtuais(recursos);
+		List<String> opcoesRumor = new ArrayList<>();
+		for (String opcao : decisao.opcoes()) {
+			if (Partida.OPCAO_NAO_USAR.equals(opcao)
+					|| EfeitoCompraRumorGloria.OPCAO_COMPRAR.equals(opcao)) {
+				continue;
+			}
+			String rotulo = RotulosMapa.rotuloOpcaoDecisao(catalogo, opcao);
+			if (!rotulo.isBlank()) {
+				opcoesRumor.add(rotulo);
+			}
+		}
+		StringBuilder texto = new StringBuilder("Rumor atual: ")
+				.append(atuais.isEmpty() ? "nenhum" : String.join(", ", atuais));
+		if (opcoesRumor.isEmpty()) {
+			texto.append(" · ao comprar, escolha qual conservar; o não escolhido é descartado.");
+		} else {
+			texto.append(" · Opções de rumor: ").append(String.join(" / ", opcoesRumor))
+					.append(" · o rumor não conservado é descartado.");
+		}
+		rumorInterrogar.setText(texto.toString());
+		rumorInterrogar.revalidate();
+		rumorInterrogar.repaint();
+	}
+
+	private static List<String> nomesRumoresAtuais(ObjetoApresentacao recursos) {
+		List<String> nomes = new ArrayList<>();
+		if (recursos == null) {
+			return nomes;
+		}
+		ListaApresentacao lista = recursos.getArray("rumores").orElse(ListaApresentacao.empty());
+		for (ValorApresentacao valor : lista.values()) {
+			if (!(valor instanceof ObjetoApresentacao objeto)) {
+				continue;
+			}
+			String nome = objeto.getString("nome").orElse(objeto.getString("id").orElse(""));
+			if (!nome.isBlank()) {
+				nomes.add(nome);
+			}
+		}
+		if (nomes.isEmpty()) {
+			ObjetoApresentacao rumor = recursos.getObject("rumor").orElse(null);
+			if (rumor != null && !rumor.isEmpty()) {
+				String nome = rumor.getString("nome").orElse(rumor.getString("id").orElse(""));
+				if (!nome.isBlank()) {
+					nomes.add(nome);
+				}
+			}
+		}
+		return nomes;
+	}
+
+	boolean rumorInterrogarVisivel() {
+		return rumorInterrogar.isVisible();
+	}
+
+	String textoRumorInterrogar() {
+		return rumorInterrogar.getText();
 	}
 
 	private void configurarReparos() {
@@ -293,6 +383,8 @@ final class PainelDecisaoGloria extends JPanel implements Notificavel {
 		dadosPainel.removeAll();
 		caixasDados.clear();
 		reparoPainel.setVisible(false);
+		rumorInterrogar.setVisible(false);
+		rumorInterrogar.setText(" ");
 		descricao.setText("");
 		atualizarControles();
 	}

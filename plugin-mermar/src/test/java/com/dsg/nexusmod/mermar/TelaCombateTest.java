@@ -1114,4 +1114,23 @@ class TelaCombateTest {
 		pintar(tela, 1180, 760);
 	}
 
+	@Test
+	void combateEncerradoExibeInterrogarNoPosBatalha() {
+		TelaCombate tela = tela(new ArrayList<>(), new ArrayList<>());
+		JsonObject base = payload("AGRESSOR", false, true, null, List.of(), List.of(), "J1", "", null);
+		JsonObject com = comEventos(base,
+				evento("COMBATE_INICIO", "Combate naval entre J1 (agressor) e J2 (defensor)"),
+				evento("COMBATE_FIM", "Navio defensor afundou (vencedor: J1)"),
+				evento(Partida.ACAO_USAR_CARTA_GLORIA,
+						"Interrogar: rumor 'Ilha do tesouro' obtido por 2 ouro(s)"));
+
+		tela.iniciar(ModelosTeste.visao(com));
+
+		assertEquals(1, tela.posBatalhaRegistro().size());
+		String texto = tela.posBatalhaRegistro().get(0);
+		assertTrue(texto.contains("Interrogar"), texto);
+		assertTrue(texto.contains("Ilha do tesouro"), texto);
+		pintar(tela, 1180, 760);
+	}
+
 }

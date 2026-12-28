@@ -15,15 +15,16 @@ Regras:
 
 ## Estado atual
 
-- **Etapa atual:** **Onda 3 em andamento** (T16 e T17 concluídas). **Próxima
-  tarefa: T18 — `INTERROGAR`** ([CARTA-GLORIA-49](./carta-gloria-49-interrogar.md))
-  — Onda 3, P2, depende do hook pós-batalha (T16/T17).
-- **Última atualização:** 2026-12-27 (T17 concluída no commit `T17: ...`; T16 no
-  commit `T16: ...`; G0 T16 `identidade-adrien-van-obdam` no commit `G0 T16: ...`).
-- **Progresso:** 17 de 51 tarefas concluídas (31 de 72 cartas: MODIFICACAO-13..16,
-  GLORIA-12, 16, 17, 18, 20, 21, 27, 28, 30, 31, 32, 33, 34, 35, 36, 46, 57, 58,
-  59, 60, 61, 63, 64, 65, 66, 69, 70); 34 tarefas e 41 cartas restantes. Fundação
-  F0 completa (F0.1–F0.5).
+- **Etapa atual:** **Onda 3 em andamento** (T16–T18 concluídas). **Próxima
+  tarefa: T19 — `DIARIO_DO_CAPITAO`** ([CARTA-GLORIA-41](./carta-gloria-41-diario-do-capitao.md),
+  [CARTA-GLORIA-45](./carta-gloria-45-diario-do-capitao.md)) — Onda 3, P1,
+  depende dos hooks pós-batalha/ataque e da seleção de NPC naval.
+- **Última atualização:** 2026-12-27 (T18 concluída no commit `T18: ...`; T17 no
+  commit `T17: ...`; T16 no commit `T16: ...`).
+- **Progresso:** 18 de 51 tarefas concluídas (32 de 72 cartas: MODIFICACAO-13..16,
+  GLORIA-12, 16, 17, 18, 20, 21, 27, 28, 30, 31, 32, 33, 34, 35, 36, 46, 49, 57,
+  58, 59, 60, 61, 63, 64, 65, 66, 69, 70); 33 tarefas e 40 cartas restantes.
+  Fundação F0 completa (F0.1–F0.5).
 - **Política de commits (observada nas entregas):** commit local por subtarefa
   concluída, com mensagem descritiva (`Tnn:`/`F0.n:`) e trailer
   `Co-authored-by: Copilot <223556219+Copilot@users.noreply.github.com>`.
@@ -77,7 +78,7 @@ Regras:
 |---:|---|---|---:|---|---|---|
 | T16 | `MEDICO_DO_NAVIO` | G-57, G-60 | P0 | G1, hook pós-batalha | ✅ concluída | commit desta entrega (`T16: ...`); `MedicoDoNavio` (pós-batalha + imunidade a Praga), `aplicarEspecialistasPosBatalha`, `portaBloqueadaPorPragaPara`; `MedicoDoNavioTest` |
 | T17 | `SALVE_O_QUE_PUDER` | G-46 | P2 | T16 (hook pós-batalha) | ✅ concluída | commit desta entrega (`T17: ...`); `EfeitoReparoGloria`, `ContinuacaoGloriaReparo`, oferta pós-vitória e ao receber a carta; `SalveOQuePuderTest` |
-| T18 | `INTERROGAR` | G-49 | P2 | T16 (hook pós-batalha) | ☐ pendente | Dependência T16 concluída |
+| T18 | `INTERROGAR` | G-49 | P2 | T16 (hook pós-batalha) | ✅ concluída | commit desta entrega (`T18: ...`); `EfeitoCompraRumorGloria`, `Interrogar` reescrito, janelas `GLORIA_INTERROGAR_n`/`_ESCOLHA_n`; `InterrogarTest` |
 | T19 | `DIARIO_DO_CAPITAO` | G-41, G-45 | P1 | G1 (seleção de NPC), hooks pós-batalha/ataque | ☐ pendente | — |
 | T20 | `ESCOLTA` | G-13, G-19 | P1 | G1, combate naval/encontro NPC | ☐ pendente | — |
 | T21 | `VITIMA_DE_INFLUENCIA` | G-39 | P1 | G1, hook pós-derrota/ataque | ☐ pendente | — |
@@ -174,6 +175,7 @@ Regras:
 | D-20 | 2026-12-27 | `MEDICO_DO_NAVIO`: o teste de Liderança do pós-batalha ocorre **após qualquer batalha resolvida** (vitória, derrota/empate ou fuga) em que o jogador e o especialista sigam ativos, inclusive ataque mercante; "a bordo" = especialista contratado (sem flag temporária); recupera 1 tripulação por sucesso, até 5 sucessos, limitado à tripulação máxima do navio; imunidade a Praga = isento do impacto em tripulação e do bloqueio de entrada em porto bloqueado, mantendo fichas sorteadas e bloqueio públicos | Questões da carta §6 (57/60), texto do catálogo ("após batalha, inclusive ataque mercante") e manual em `docs/` (sem texto de cartas) | T16; regra da imunidade reutilizada por qualquer outro especialista com `ImunidadeEfeitoEspecialista` |
 | D-21 | 2026-12-27 | `MEDICO_DO_NAVIO`: passivo automático, sem decisão tipada (`ContinuacaoDecisao`) nem estado temporário; imunidade a Praga reutiliza o helper único `Partida.jogadorImuneAEfeito` (helper duplicado e o hook `eventosImunizados()` do contrato foram removidos em subtarefa corretiva) | §7 (sem estado morto, sem lógica de carta espalhada em `Partida`) e revisão do orquestrador | T16 |
 | D-22 | 2026-12-27 | `SALVE_O_QUE_PUDER`: distribui de **1 a 3** pontos (cada escolha repara 1 ponto e abre nova decisão encadeada; `CONCLUIR` encerra e consome a carta após ≥1 reparo; `NAO_USAR` mantém a carta); `TRIPULACAO` recupera 1 tripulante por ponto até o máximo do navio; oferta só em vitória (naval ou de tripulação) e em ataque mercante bem-sucedido, e ao receber a carta em compra/saque/recolha/draft/`adicionarCartaGloria`; com mão acima do limite a oferta é suprimida (prevalece o descarte obrigatório) e com outra decisão aberta a oferta não é criada; uso direto rejeitado (`JANELA_INVALIDA`); o diálogo de reparo não abre sobre `TelaCombate`/`TelaAtaqueMercante`, e sim ao voltar ao tabuleiro | Questões da carta §6 (46) e padrões das janelas GLORIA já existentes | T17; modelo replicável para as demais cartas GLORIA com janela "ao receber a carta" |
+| D-23 | 2026-12-27 | `INTERROGAR`: "comprar um rumor" = custo normal de **2 ouros** (`RegrasRumor.CUSTO_RUMOR`), sem teste de Influência; o rumor não conservado vai para o **descarte** (como já fazia a carta); rumor especial que não ocupa limite (`permiteOutroRumor`, ex.: Navio Fantasma) não abre escolha; oferta em pós-vitória de combate de tripulação, pós-vitória de ataque mercante e ao receber a carta, sempre via `EfeitoPosBatalha.Momento`; uso direto rejeitado (`JANELA_INVALIDA`) | Texto do catálogo (49), manual em `docs/` e comportamento anterior da carta | T18; `ContinuacaoGloriaInterrogar`/`ContinuacaoGloriaInterrogarEscolha` e `EfeitoCompraRumorGloria` reutilizáveis por outras cartas de rumor |
 
 ## Decisões em aberto
 
@@ -450,6 +452,21 @@ Regras:
   preservado para retomar depois. Plugins: `PainelDecisaoGloria` desenha barras
   por local a partir da projeção privada e `MermarTelaController` reapresenta a
   decisão ao voltar ao tabuleiro.
+- **Compra de rumor por carta de glória (T18):** `EfeitoCompraRumorGloria`
+  (`OPCAO_COMPRAR`, `Impedimento`, `CompraRumor`, `custoCompra`, `impedimento`,
+  `comprar`, `resolverEscolha`, `descricaoOferta`/`descricaoEscolha`),
+  implementada por `Interrogar`; janelas `Partida.DECISAO_GLORIA_INTERROGAR`
+  (`GLORIA_INTERROGAR_n` e `GLORIA_INTERROGAR_ESCOLHA_n`) com
+  `ContinuacaoGloriaInterrogar`/`ContinuacaoGloriaInterrogarEscolha` e
+  `oferecerGloriaPosBatalha` (que agora tenta `EfeitoReparoGloria` e depois
+  `EfeitoCompraRumorGloria`, registrando mensagem privada quando há impedimento);
+  `EfeitoPosBatalha.Momento` ganhou `APOS_COMBATE_TRIPULACAO`, disparado por
+  `oferecerGloriaPosBatalhaVencedorTripulacao` no fim do combate de tripulação
+  (avulso e entre jogadores) e no combate naval vencido com desfecho
+  `VITORIA_TRIPULACAO`; `decisaoPosBatalhaGloriaPendente` cobre reparo e
+  Interrogar para adiar a retomada de `aoTerminarCombate`. `ContextoEfeitoGloria`
+  ganhou `rumoresSecretos`, `limiteRumores`, `adicionarRumorVisivel` e
+  `cartasRestantes(TipoCarta)`.
 
 ## Bloqueios e perguntas abertas
 
@@ -1243,3 +1260,35 @@ Entradas append-only, uma por subtarefa, no formato abaixo.
 - Pendências/riscos: nenhuma bloqueante; decisão de exibição do diálogo de
   reparo fora das telas de combate/ataque (reapresentado no tabuleiro).
 - Próximo passo: T18 — `INTERROGAR` (Onda 3).
+
+### [2026-12-27] T18 — INTERROGAR
+
+- Objetivo: implementar a carta CARTA-GLORIA-49 — após vencer combate de
+  tripulação ou ataque mercante (e ao ser adquirida), comprar um rumor e
+  escolher qual conservar se já tiver.
+- Alterações (arquivos):
+  - core: `dominio/efeito/EfeitoCompraRumorGloria.java` (novo),
+    `dominio/efeito/gloria/Interrogar.java` (reescrito: `EfeitoPosBatalha` +
+    `EfeitoCompraRumorGloria`, uso direto rejeitado), `dominio/efeito/ContextoEfeitoGloria.java`
+    (`rumoresSecretos`, `limiteRumores`, `adicionarRumorVisivel`, `cartasRestantes`),
+    `dominio/decisao/ContinuacaoDecisao.java` (`ContinuacaoGloriaInterrogar`,
+    `ContinuacaoGloriaInterrogarEscolha`), `dominio/Partida.java`
+    (`DECISAO_GLORIA_INTERROGAR`, `oferecerGloriaPosBatalha` estendido,
+    `abrirDecisaoInterrogar`/`abrirDecisaoInterrogarEscolha`,
+    `executarGloriaInterrogar`/`executarGloriaInterrogarEscolha`,
+    `finalizarGloriaInterrogar`, `oferecerGloriaPosBatalhaVencedorTripulacao`,
+    `decisaoPosBatalhaGloriaPendente`).
+  - plugin: `PainelDecisaoGloria.java`, `RotulosMapa.java`,
+    `MermarTelaController.java`, `AjudaContextual.java`.
+  - testes: `InterrogarTest.java` (novo, 12 testes); atualizados
+    `EscolhasEfeitoTipadasTest` (fluxo tipado da carta 49),
+    `GloriaCartasTest` (uso direto rejeitado), `PainelDecisaoGloriaTest`,
+    `AjudaContextualTest`, `TelaCombateTest`, `TelaAtaqueMercanteTest`.
+- Comandos/testes e resultado: `mvn -B -pl mermar-core test` → 877 testes,
+  0 falhas; `mvn -B -pl plugin-mermar -am test` → core 877, rede-adapter 55,
+  plugin 450, 0 falhas.
+- Decisões tomadas: D-23 (custo normal de 2 ouros, descarte do rumor não
+  conservado, rumor especial sem escolha, janelas pós-vitória/ao receber e
+  rejeição de uso direto).
+- Pendências/riscos: nenhuma bloqueante; Onda 3 em andamento.
+- Próximo passo: T19 — `DIARIO_DO_CAPITAO` (Onda 3).

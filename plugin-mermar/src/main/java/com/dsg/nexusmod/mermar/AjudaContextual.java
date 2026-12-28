@@ -419,6 +419,12 @@ final class AjudaContextual {
 					• Distribua os pontos escolhendo um local por vez (casco, carga, mastros, canhões ou tripulação); cada escolha repara 1 ponto e atualiza as barras do navio. Tripulação recupera 1 tripulante até o máximo do navio.
 					• Recusar mantém a carta na mão; concluir o reparo consome e descarta a carta. A decisão não avança sozinha.""";
 		}
+		if (id.startsWith("GLORIA_INTERROGAR_")) {
+			return """
+					• Interrogar: após vencer combate de tripulação ou ataque mercante, e também ao ser adquirida, a carta permite comprar um rumor por 2 ouros.
+					• Se você já tiver rumor, escolha qual conservar; o outro é descartado. Rumores especiais como Navio fantasma ficam visíveis e não contam no limite.
+					• Recusar a oferta mantém a carta na mão; confirmar a compra consome e descarta a carta. A decisão não avança sozinha.""";
+		}
 		if (id.startsWith("GLORIA_")) {
 			return """
 					• Carta de glória: escolha como aplicar o efeito da carta na janela/momento indicado.
@@ -631,6 +637,7 @@ final class AjudaContextual {
 				• Capitão atirador: ao acertar com canhões (ATIRAR e Armas de longo alcance) ou com Puas, o dono pode repetir 1 dado de localização de impacto por acerto (1 por disparo que causa impacto(s)), não por impacto nem por batalha; a nova localização substitui a sorteada e, se o novo dado der sucesso/caveira, o alvo escolhe o local. Impactos da Recarga rápida e de Canhões giratórios não geram repetição.
 				• Médico do navio: ao fim da batalha (inclusive ataque mercante e combate de tripulação), testa Liderança e recupera 1 tripulação por sucesso, limitado à tripulação máxima do navio; é imune à Praga (não sofre o impacto nem o bloqueio de porto).
 				• Salve o que puder: após vencer a batalha naval, oferece reparar até 3 pontos de dano distribuídos entre casco, carga, mastros, canhões e tripulação; recusar mantém a carta e confirmar o reparo consome a carta.
+				• Interrogar: após vencer um combate de tripulação (ou ao receber a carta), oferece comprar um rumor por 2 ouros e, se já tiver rumor, escolher qual conservar; recusar mantém a carta.
 				• Se o oponente obtiver sucesso em abordar, Evitar abordagem oferece cancelar a abordagem e manter o combate naval; se o abordador usou Ganchos, a carta não é oferecida e o combate de tripulação ocorre.
 				• Depois da disputa de Navegação em que alguém declarou fugir, Rajada de vento oferece adicionar 1 sucesso próprio ou remover 1 do oponente, reavaliando fuga bem-sucedida/bloqueada; a carta é consumida ao confirmar.
 				• Se tiver Rerrolar navegação, escolha a carta e o teste próprio ou do adversário; selecione os dados e confirme. Sem seleção, todos são repetidos.
@@ -657,6 +664,7 @@ final class AjudaContextual {
 				• Capitão atirador não se aplica ao ataque mercante: o ataque não possui dado de localização de impacto; o efeito vale para os acertos com canhões e Puas no combate naval.
 				• Médico do navio: ao fim do ataque mercante, testa Liderança e recupera 1 tripulação por sucesso, limitado à tripulação máxima do navio; é imune à Praga.
 				• Salve o que puder: após vencer o ataque mercante, oferece reparar até 3 pontos de dano distribuídos entre casco, carga, mastros, canhões e tripulação; recusar mantém a carta.
+				• Interrogar: após vencer o ataque mercante, oferece comprar um rumor por 2 ouros e, se já tiver rumor, escolher qual conservar; recusar mantém a carta.
 				• Rerrolar canhão cancela um ícone de impacto na janela de ícones do ataque mercante.
 				• Rerrolar combate de tripulação cancela 1 impacto de tripulação na janela de ícones do ataque mercante (a carta é consumida e o resumo de dano é atualizado).
 				• Evitar abordagem cancela um ícone de fuga na janela de ícones do ataque mercante.

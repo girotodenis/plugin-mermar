@@ -789,13 +789,18 @@ class GloriaCartasTest {
 	}
 
 	@Test
-	void carta49InterrogarCompraRumor() {
+	void carta49InterrogarRejeitaUsoDiretoForaDaJanela() {
 		Partida partida = partidaOficial();
 		partida.rodada();
 		partida.definirContextoUso(ContextoUso.COMBATE_TRIPULACAO);
-		Partida.ResultadoComando usou = usar(partida, "CARTA-GLORIA-49");
-		assertFalse(usou.resultado().getString("rumor").orElse("").isBlank());
-		assertTrue(partida.rumorDe(J1).isPresent());
+		adicionarCarta(partida, "CARTA-GLORIA-49");
+		RegraJogoException erro = assertThrows(RegraJogoException.class,
+				() -> enviar(partida, J1, usarCarta("CARTA-GLORIA-49")));
+		assertEquals(RegraJogoException.JANELA_INVALIDA, erro.codigo());
+		assertTrue(erro.getMessage().contains("Interrogar"), erro.getMessage());
+		assertTrue(partida.preparacao().cartasGloria(J1).stream()
+				.anyMatch(carta -> carta.id().equals("CARTA-GLORIA-49")));
+		assertTrue(partida.rumorDe(J1).isEmpty());
 	}
 
 	@Test

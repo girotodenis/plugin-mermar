@@ -37,6 +37,7 @@ import com.dsg.nexusmod.mermar.dominio.efeito.ContextoEfeitoGloria;
 import com.dsg.nexusmod.mermar.dominio.efeito.EfeitoAjusteSucessosNavegacao;
 import com.dsg.nexusmod.mermar.dominio.efeito.EfeitoAtaqueMercante;
 import com.dsg.nexusmod.mermar.dominio.efeito.EfeitoCombate;
+import com.dsg.nexusmod.mermar.dominio.efeito.EfeitoCompraRumorGloria;
 import com.dsg.nexusmod.mermar.dominio.efeito.EfeitoEvitarAbordagem;
 import com.dsg.nexusmod.mermar.dominio.efeito.EfeitoInicioCombate;
 import com.dsg.nexusmod.mermar.dominio.efeito.EfeitoMissao;
@@ -178,6 +179,8 @@ public final class Partida {
 	public static final String DECISAO_COMBATE_RECARGA_RAPIDA = "COMBATE_RECARGA_RAPIDA_";
 	/** Prefixo da decisão de distribuição de reparos de carta de glória (ex.: Salve o que puder). */
 	public static final String DECISAO_GLORIA_REPARO = "GLORIA_REPARO_";
+	/** Prefixo da decisão de compra/escolha de rumor de carta de glória (ex.: Interrogar). */
+	public static final String DECISAO_GLORIA_INTERROGAR = "GLORIA_INTERROGAR_";
 	/** Prefixo da decisão de cancelamento de impacto por especialista no combate naval. */
 	public static final String DECISAO_COMBATE_ESPECIALISTA_IMPACTO = "COMBATE_ESPECIALISTA_IMPACTO_";
 	/** Prefixo da decisão de repetição de localização de impacto por especialista no combate naval. */
@@ -7308,26 +7311,139 @@ public final class Partida {
 			if (posBatalha.isEmpty() || !posBatalha.get().momentosDisponiveis().contains(momento)) {
 				continue;
 			}
-			Optional<EfeitoReparoGloria> reparo = RegistroEfeitos.PADRAO.gloria()
-					.obter(gloria.efeitoCodigo(), EfeitoReparoGloria.class);
-			if (reparo.isEmpty()) {
-				continue;
-			}
-			Map<LocalImpacto, Integer> danos = reparo.get().danosReparaveis(contexto, jogadorId);
-			int limite = reparo.get().limiteReparos(gloria);
-			if (danos.isEmpty() || limite <= 0) {
-				continue;
-			}
 			boolean aguardarRetomadaCombate = aoTerminarCombate != null
 					&& (momento == EfeitoPosBatalha.Momento.APOS_COMBATE_NAVAL
 							|| (combateNaval() != null && combateNaval().encerrado()));
 			AposResolver aposResolver = aguardarRetomadaCombate ? AposResolver.NENHUM
 					: AposResolver.AVANCAR_TURNO_SE_SEM_ACOES;
-			abrirDecisaoReparoGloria(jogadorId, carta.id(), gloria, reparo.get(), limite, 0,
-					List.of(), aposResolver, contexto);
+			Optional<EfeitoReparoGloria> reparo = RegistroEfeitos.PADRAO.gloria()
+					.obter(gloria.efeitoCodigo(), EfeitoReparoGloria.class);
+			if (reparo.isPresent()) {
+				Map<LocalImpacto, Integer> danos = reparo.get().danosReparaveis(contexto, jogadorId);
+				int limite = reparo.get().limiteReparos(gloria);
+				if (danos.isEmpty() || limite <= 0) {
+					continue;
+				}
+				abrirDecisaoReparoGloria(jogadorId, carta.id(), gloria, reparo.get(), limite, 0,
+						List.of(), aposResolver, contexto);
+				return true;
+			}
+			Optional<EfeitoCompraRumorGloria> compra = RegistroEfeitos.PADRAO.gloria()
+					.obter(gloria.efeitoCodigo(), EfeitoCompraRumorGloria.class);
+			if (compra.isEmpty()) {
+				continue;
+			}
+			EfeitoCompraRumorGloria.Impedimento impedimento = compra.get().impedimento(contexto, jogadorId,
+					gloria);
+			if (impedimento != null) {
+				registrarMensagemPrivada(jogadorId, nomeCartaGloria(gloria) + " indisponível: "
+						+ impedimento.mensagem() + "; carta mantida na mão");
+				continue;
+			}
+			abrirDecisaoInterrogar(jogadorId, carta.id(), gloria, compra.get(), aposResolver, contexto);
 			return true;
 		}
 		return false;
+	}
+
+	private void abrirDecisaoInterrogar(String jogadorId, String cartaId, Gloria gloria,
+			EfeitoCompraRumorGloria compra, AposResolver aposResolver, ContextoEfeitoPartida contexto) {
+		String idDecisao = DECISAO_GLORIA_INTERROGAR + (proximoIdDecisao++);
+		String descricao = compra.descricaoOferta(contexto, jogadorId, gloria);
+		abrirDecisaoTipada(idDecisao, jogadorId, descricao,
+				List.of(OPCAO_NAO_USAR, EfeitoCompraRumorGloria.OPCAO_COMPRAR), List.of(),
+				new ContinuacaoDecisao.ContinuacaoGloriaInterrogar(jogadorId, cartaId, gloria, aposResolver),
+				ValidadorDecisao.NENHUM, aposResolver);
+	}
+
+	private void abrirDecisaoInterrogarEscolha(String jogadorId, String cartaId, Gloria gloria,
+			EfeitoCompraRumorGloria compra, EfeitoCompraRumorGloria.CompraRumor resultado,
+			AposResolver aposResolver) {
+		String idDecisao = DECISAO_GLORIA_INTERROGAR + "ESCOLHA_" + (proximoIdDecisao++);
+		List<String> opcoes = new ArrayList<>();
+		for (Rumor rumor : resultado.atuais()) {
+			opcoes.add(rumor.id());
+		}
+		opcoes.add(resultado.novo().id());
+		String descricao = compra.descricaoEscolha(resultado.atuais(), resultado.novo(), resultado.limite(),
+				resultado.conservarEscolhido());
+		abrirDecisaoTipada(idDecisao, jogadorId, descricao, opcoes, List.of(),
+				new ContinuacaoDecisao.ContinuacaoGloriaInterrogarEscolha(jogadorId, cartaId, gloria,
+						resultado.atuais(), resultado.novo(), resultado.conservarEscolhido(), aposResolver),
+				ValidadorDecisao.NENHUM, aposResolver);
+	}
+
+	private void executarGloriaInterrogar(ContinuacaoDecisao.ContinuacaoGloriaInterrogar escolha,
+			String opcao) {
+		String jogadorId = escolha.jogadorId();
+		Gloria gloria = escolha.gloria();
+		EfeitoCompraRumorGloria compra = RegistroEfeitos.PADRAO.gloria()
+				.obter(gloria.efeitoCodigo(), EfeitoCompraRumorGloria.class)
+				.orElseThrow(() -> new RegraJogoException(RegraJogoException.EFEITO_NAO_IMPLEMENTADO,
+						"Efeito de compra de rumor não disponível: " + gloria.efeitoCodigo()));
+		String opcaoNormalizada = opcao == null ? "" : opcao.trim();
+		if (opcaoNormalizada.isEmpty() || OPCAO_NAO_USAR.equals(opcaoNormalizada)) {
+			registrarMensagemPrivada(jogadorId, nomeCartaGloria(gloria)
+					+ ": oferta recusada; carta mantida na mão");
+			return;
+		}
+		if (!EfeitoCompraRumorGloria.OPCAO_COMPRAR.equals(opcaoNormalizada)) {
+			throw new RegraJogoException(RegraJogoException.DECISAO_INVALIDA,
+					"Opção inválida para " + nomeCartaGloria(gloria) + ": " + opcaoNormalizada);
+		}
+		ContextoEfeitoPartida contexto = new ContextoEfeitoPartida(this);
+		EfeitoCompraRumorGloria.CompraRumor resultado = compra.comprar(contexto, jogadorId, gloria);
+		if (resultado.escolhaPendente()) {
+			abrirDecisaoInterrogarEscolha(jogadorId, escolha.cartaId(), gloria, compra, resultado,
+					escolha.aposResolver());
+			return;
+		}
+		finalizarGloriaInterrogar(jogadorId, escolha.cartaId(), gloria, resultado.detalhe(),
+				resultado.novo());
+	}
+
+	private void executarGloriaInterrogarEscolha(
+			ContinuacaoDecisao.ContinuacaoGloriaInterrogarEscolha escolha, String opcao) {
+		String jogadorId = escolha.jogadorId();
+		Gloria gloria = escolha.gloria();
+		EfeitoCompraRumorGloria compra = RegistroEfeitos.PADRAO.gloria()
+				.obter(gloria.efeitoCodigo(), EfeitoCompraRumorGloria.class)
+				.orElseThrow(() -> new RegraJogoException(RegraJogoException.EFEITO_NAO_IMPLEMENTADO,
+						"Efeito de compra de rumor não disponível: " + gloria.efeitoCodigo()));
+		ContextoEfeitoPartida contexto = new ContextoEfeitoPartida(this);
+		String detalhe = compra.resolverEscolha(contexto, jogadorId, gloria, escolha.atuais(),
+				escolha.novo(), escolha.conservarEscolhido(), opcao);
+		finalizarGloriaInterrogar(jogadorId, escolha.cartaId(), gloria, detalhe, escolha.novo());
+	}
+
+	private void finalizarGloriaInterrogar(String jogadorId, String cartaId, Gloria gloria, String detalhe,
+			Rumor novo) {
+		if (detalhe == null || detalhe.isBlank()) {
+			detalhe = nomeCartaGloria(gloria) + ": rumor comprado";
+		}
+		ObjetoJson.Builder extraBuilder = ObjetoJson.builder()
+				.put("carta", cartaId)
+				.put("efeito", gloria.efeitoCodigo())
+				.put("ouro", BigDecimal.valueOf(ouroDe(jogadorId)));
+		if (novo != null) {
+			extraBuilder.put("rumor", novo.id());
+		}
+		List<String> mantidos = estadoRumores.rumoresSecretos(jogadorId).stream().map(Rumor::id).toList();
+		if (!mantidos.isEmpty()) {
+			extraBuilder.put("rumoresSecretos", ListaJson.ofStrings(mantidos));
+		}
+		ObjetoJson extra = extraBuilder.build();
+		if (preparacao != null) {
+			preparacao.removerCartaGloria(jogadorId, cartaId)
+					.ifPresent(descartada -> descartarCartaGloria(jogadorId, descartada));
+		}
+		estadoRumores.definirResolucaoGloria(jogadorId, new ResolucaoGloria(cartaId, nomeCartaGloria(gloria),
+				gloria.efeitoCodigo(), detalhe, false));
+		estadoRumores.registrarUsoGloria(new UsoGloria(jogadorId, gloria.carta(), gloria.efeitoCodigo(),
+				detalhe, extra));
+		registrarEventoPublico(jogadorId, ACAO_USAR_CARTA_GLORIA, detalhe);
+		registrarMensagemPrivada(jogadorId, detalhe);
+		versao++;
 	}
 
 	private void abrirDecisaoReparoGloria(String jogadorId, String cartaId, Gloria gloria,
@@ -8225,6 +8341,10 @@ public final class Partida {
 				executarCombateAjusteSucessosNavegacao(escolha, opcao);
 			case ContinuacaoDecisao.ContinuacaoGloriaReparo escolha ->
 				executarGloriaReparo(escolha, opcao);
+			case ContinuacaoDecisao.ContinuacaoGloriaInterrogar escolha ->
+				executarGloriaInterrogar(escolha, opcao);
+			case ContinuacaoDecisao.ContinuacaoGloriaInterrogarEscolha escolha ->
+				executarGloriaInterrogarEscolha(escolha, opcao);
 		}
 	}
 
@@ -11886,6 +12006,7 @@ public final class Partida {
 				aplicarEspecialistasPosBatalha(fluxo.primeiroId(), fluxo.segundoId());
 				estadoCombateTripulacao.limparAtual();
 				contextoUso = fluxo.contextoAnterior();
+				oferecerGloriaPosBatalhaVencedorTripulacao(tripulacao);
 				encerrarTurnoSeJogadorMorto();
 				versao++;
 			}
@@ -11899,6 +12020,7 @@ public final class Partida {
 				aplicarEspecialistasPosBatalha(fluxo.primeiroId(), fluxo.segundoId());
 				estadoCombateTripulacao.limparAtual();
 				contextoUso = fluxo.contextoAnterior();
+				oferecerGloriaPosBatalhaVencedorTripulacao(tripulacao);
 				encerrarTurnoSeJogadorMorto();
 				versao++;
 			}
@@ -11916,6 +12038,17 @@ public final class Partida {
 				}
 			}
 		}
+	}
+
+	private void oferecerGloriaPosBatalhaVencedorTripulacao(Tripulacao tripulacao) {
+		if (tripulacao == null || tripulacao.vencedorId() == null
+				|| !jogadores.contains(tripulacao.vencedorId())
+				|| capitaesMortos.contains(tripulacao.vencedorId())
+				|| participanteAfundado(tripulacao.vencedorId())) {
+			return;
+		}
+		oferecerGloriaPosBatalha(tripulacao.vencedorId(),
+				EfeitoPosBatalha.Momento.APOS_COMBATE_TRIPULACAO, null);
 	}
 
 	private void continuarCombateTripulacao() {
@@ -12040,20 +12173,35 @@ public final class Partida {
 					|| desfecho == Combate.Desfecho.VITORIA_TRIPULACAO)
 					&& vencedor != null && jogadores.contains(vencedor)
 					&& !capitaesMortos.contains(vencedor) && !participanteAfundado(vencedor)) {
-				oferecerGloriaPosBatalha(vencedor, EfeitoPosBatalha.Momento.APOS_COMBATE_NAVAL, null);
+				if (desfecho == Combate.Desfecho.VITORIA_TRIPULACAO) {
+					oferecerGloriaPosBatalha(vencedor,
+							EfeitoPosBatalha.Momento.APOS_COMBATE_TRIPULACAO, null);
+				}
+				if (decisaoEmAberto == null) {
+					oferecerGloriaPosBatalha(vencedor, EfeitoPosBatalha.Momento.APOS_COMBATE_NAVAL, null);
+				}
 			}
 		}
-		boolean reparoPendente = decisaoEmAberto != null
-				&& decisaoEmAberto.continuacao() instanceof ContinuacaoDecisao.ContinuacaoGloriaReparo;
+		boolean posBatalhaGloriaPendente = decisaoPosBatalhaGloriaPendente();
 		Runnable continuacao = aoTerminarCombate;
-		if (!reparoPendente) {
+		if (!posBatalhaGloriaPendente) {
 			aoTerminarCombate = null;
 		}
 		versao++;
-		if (!reparoPendente && continuacao != null) {
+		if (!posBatalhaGloriaPendente && continuacao != null) {
 			continuacao.run();
 		}
 		encerrarTurnoSeJogadorMorto();
+	}
+
+	private boolean decisaoPosBatalhaGloriaPendente() {
+		if (decisaoEmAberto == null) {
+			return false;
+		}
+		ContinuacaoDecisao continuacao = decisaoEmAberto.continuacao();
+		return continuacao instanceof ContinuacaoDecisao.ContinuacaoGloriaReparo
+				|| continuacao instanceof ContinuacaoDecisao.ContinuacaoGloriaInterrogar
+				|| continuacao instanceof ContinuacaoDecisao.ContinuacaoGloriaInterrogarEscolha;
 	}
 
 	private void registrarEventoCombate(String atorId, String acao, String detalhe) {

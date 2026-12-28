@@ -9,6 +9,7 @@ import java.util.List;
 
 import org.junit.jupiter.api.Test;
 
+import com.dsg.nexusmod.mermar.dominio.efeito.EfeitoCompraRumorGloria;
 import com.dsg.nexusmod.mermar.dominio.json.ObjetoJson;
 import com.dsg.nexusmod.mermar.recursos.CatalogoXml;
 
@@ -78,12 +79,10 @@ class EscolhasEfeitoTipadasTest {
 	private static Partida partidaComRumorInterrogar() {
 		Partida partida = partidaOficial();
 		partida.rodada();
-		partida.registrarMovimento(J1, partida.preparacao().zonaDoPorto("P01"), "P01");
-		Partida.ResultadoComando obteve = enviar(partida, J1, atividade(AcaoPorto.ATIVIDADE_RUMOR));
-		assertTrue(obteve.aplicado());
-		assertTrue(obteve.resultado().getBoolean("sucesso").orElse(false));
-		partida.definirContextoUso(ContextoUso.COMBATE_TRIPULACAO);
-		partida.preparacao().adicionarCartaGloria(J1, cartaOficial("CARTA-GLORIA-49"));
+		partida.acessoEfeitos().definirOuro(J1, 10);
+		Carta atualCarta = partida.preparacao().comprarCarta(TipoCarta.RUMOR).orElseThrow();
+		partida.acessoEfeitos().adicionarRumorSecreto(J1, new Rumor(atualCarta));
+		partida.acessoEfeitos().adicionarCartaGloria(J1, cartaOficial("CARTA-GLORIA-49"));
 		return partida;
 	}
 
@@ -91,34 +90,39 @@ class EscolhasEfeitoTipadasTest {
 	void interrogarComRumorAtualEscolheNovoPelaContinuacaoTipada() {
 		Partida partida = partidaComRumorInterrogar();
 		String atualId = partida.rumorDe(J1).orElseThrow().id();
+		Partida.DecisaoPendente oferta = partida.decisaoPendente();
+		assertNotNull(oferta);
+		assertTrue(oferta.id().startsWith(Partida.DECISAO_GLORIA_INTERROGAR));
+		assertTrue(oferta.opcoes().contains(EfeitoCompraRumorGloria.OPCAO_COMPRAR));
+		resolverDecisao(partida, EfeitoCompraRumorGloria.OPCAO_COMPRAR);
 
-		Partida.ResultadoComando usou = enviar(partida, J1, usarCarta("CARTA-GLORIA-49"));
-
-		assertTrue(usou.resultado().getBoolean("escolhaPendente").orElse(false));
 		Partida.DecisaoPendente decisao = partida.decisaoPendente();
 		assertNotNull(decisao);
-		assertTrue(decisao.id().startsWith("GLORIA_EFEITO_"));
+		assertTrue(decisao.id().startsWith(Partida.DECISAO_GLORIA_INTERROGAR));
 		assertTrue(decisao.opcoes().contains(atualId));
 		String novoId = decisao.opcoes().stream().filter(opcao -> !opcao.equals(atualId))
 				.findFirst().orElseThrow();
+		Carta novoCarta = CATALOGO.cartas(TipoCarta.RUMOR).stream()
+				.filter(carta -> carta.id().equals(novoId)).findFirst().orElseThrow();
 
 		resolverDecisao(partida, novoId);
 
 		assertEquals(novoId, partida.rumorDe(J1).orElseThrow().id());
 		assertTrue(partida.visaoPrivadaPara(J1).paraJson().toString()
-				.contains("Interrogar: rumor " + novoId + " conservado"));
+				.contains("Interrogar: rumor '" + novoCarta.detalhes().nome() + "' conservado"));
 	}
 
 	@Test
 	void interrogarComRumorAtualEscolheAtualEDescartaNovo() {
 		Partida partida = partidaComRumorInterrogar();
 		String atualId = partida.rumorDe(J1).orElseThrow().id();
-
-		enviar(partida, J1, usarCarta("CARTA-GLORIA-49"));
+		resolverDecisao(partida, EfeitoCompraRumorGloria.OPCAO_COMPRAR);
 		Partida.DecisaoPendente decisao = partida.decisaoPendente();
 		assertNotNull(decisao);
 		assertTrue(decisao.opcoes().stream().anyMatch(opcao -> !opcao.equals(atualId)));
 		int descarteAntes = partida.preparacao().rumoresNoDescarte();
+		Carta atualCarta = CATALOGO.cartas(TipoCarta.RUMOR).stream()
+				.filter(carta -> carta.id().equals(atualId)).findFirst().orElseThrow();
 
 		resolverDecisao(partida, atualId);
 
@@ -126,7 +130,7 @@ class EscolhasEfeitoTipadasTest {
 		assertTrue(partida.preparacao().rumoresNoDescarte() > descarteAntes,
 				"rumor novo não conservado deve ir para o descarte");
 		assertTrue(partida.visaoPrivadaPara(J1).paraJson().toString()
-				.contains("Interrogar: rumor " + atualId + " conservado"));
+				.contains("Interrogar: rumor '" + atualCarta.detalhes().nome() + "' conservado"));
 		assertNull(partida.decisaoPendente());
 	}
 

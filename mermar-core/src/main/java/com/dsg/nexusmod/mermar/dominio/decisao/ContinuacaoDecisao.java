@@ -55,7 +55,9 @@ public sealed interface ContinuacaoDecisao
 		ContinuacaoDecisao.ContinuacaoCombateMitigacaoImpactoEspecialista,
 		ContinuacaoDecisao.ContinuacaoCombateEvitarAbordagem,
 		ContinuacaoDecisao.ContinuacaoCombateAjusteSucessosNavegacao,
-		ContinuacaoDecisao.ContinuacaoGloriaReparo {
+		ContinuacaoDecisao.ContinuacaoGloriaReparo,
+		ContinuacaoDecisao.ContinuacaoGloriaInterrogar,
+		ContinuacaoDecisao.ContinuacaoGloriaInterrogarEscolha {
 
 	/**
 	 * Continua a janela de reparo de uma carta de glória (ex.: Salve o que
@@ -78,6 +80,40 @@ public sealed interface ContinuacaoDecisao
 				throw new IllegalArgumentException("Pontos reparados inválidos: " + reparados);
 			}
 			locaisReparados = List.copyOf(Objects.requireNonNullElse(locaisReparados, List.of()));
+			aposResolver = Objects.requireNonNullElse(aposResolver, AposResolver.NENHUM);
+		}
+	}
+
+	/**
+	 * Continua a oferta de compra de rumor de uma carta de glória (ex.:
+	 * Interrogar): recusar mantém a carta, confirmar executa a compra e, se
+	 * houver conflito de limite, abre a escolha de rumor.
+	 */
+	record ContinuacaoGloriaInterrogar(String jogadorId, String cartaId, Gloria gloria,
+			AposResolver aposResolver) implements ContinuacaoDecisao {
+
+		public ContinuacaoGloriaInterrogar {
+			Objects.requireNonNull(jogadorId, "jogador é obrigatório");
+			Objects.requireNonNull(cartaId, "carta é obrigatória");
+			Objects.requireNonNull(gloria, "glória é obrigatória");
+			aposResolver = Objects.requireNonNullElse(aposResolver, AposResolver.NENHUM);
+		}
+	}
+
+	/**
+	 * Continua a escolha entre o rumor atual e o novo comprado por uma carta de
+	 * glória (ex.: Interrogar). O rumor não conservado é descartado.
+	 */
+	record ContinuacaoGloriaInterrogarEscolha(String jogadorId, String cartaId, Gloria gloria,
+			List<Rumor> atuais, Rumor novo, boolean conservarEscolhido, AposResolver aposResolver)
+			implements ContinuacaoDecisao {
+
+		public ContinuacaoGloriaInterrogarEscolha {
+			Objects.requireNonNull(jogadorId, "jogador é obrigatório");
+			Objects.requireNonNull(cartaId, "carta é obrigatória");
+			Objects.requireNonNull(gloria, "glória é obrigatória");
+			atuais = List.copyOf(Objects.requireNonNullElse(atuais, List.of()));
+			Objects.requireNonNull(novo, "rumor novo é obrigatório");
 			aposResolver = Objects.requireNonNullElse(aposResolver, AposResolver.NENHUM);
 		}
 	}

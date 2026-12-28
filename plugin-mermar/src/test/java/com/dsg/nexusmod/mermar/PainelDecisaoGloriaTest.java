@@ -161,6 +161,69 @@ class PainelDecisaoGloriaTest {
 				.build());
 	}
 
+	private static ModeloPartida decisaoInterrogar(String id, String descricao, List<String> opcoes,
+			JsonObject rumores) {
+		JsonObject decisao = JsonObject.builder()
+				.put("id", id)
+				.put("jogador", "J1")
+				.put("descricao", descricao)
+				.putStrings("opcoes", opcoes)
+				.build();
+		JsonObject recursos = JsonObject.builder()
+				.put("rumores", JsonArray.of(rumores))
+				.build();
+		return ModelosTeste.visao(JsonObject.builder()
+				.put("visaoPrivada", JsonObject.builder()
+						.put("jogador", "J1")
+						.put("recursos", recursos)
+						.put("decisaoPendente", decisao)
+						.build())
+				.build());
+	}
+
+	@Test
+	void selecaoDeInterrogarExibeRumorAtualNovoEDescarte() {
+		PainelDecisaoGloria painel = new PainelDecisaoGloria(CatalogoXml.carregar(), evento -> { },
+				() -> { });
+		JsonObject rumoresAtuais = JsonObject.builder()
+				.put("id", "CARTA-RUMOR-01")
+				.put("nome", "O covarde")
+				.build();
+		painel.atualizar(decisaoInterrogar(Partida.DECISAO_GLORIA_INTERROGAR + "1",
+				"Interrogar: comprar um rumor por 2 ouro(s)? Limite de rumores: 1. Rumor atual: 'O covarde'.",
+				List.of(Partida.OPCAO_NAO_USAR, "COMPRAR"), rumoresAtuais));
+
+		assertTrue(painel.rumorInterrogarVisivel());
+		assertTrue(painel.textoRumorInterrogar().contains("O covarde"),
+				painel.textoRumorInterrogar());
+		assertTrue(painel.textoRumorInterrogar().contains("descartado"),
+				painel.textoRumorInterrogar());
+		@SuppressWarnings("unchecked")
+		JComboBox<String> combo = (JComboBox<String>) combo(painel);
+		assertEquals("NÃO USAR", combo.getItemAt(0));
+		assertEquals("COMPRAR", combo.getItemAt(1));
+
+		painel.atualizar(decisaoInterrogar(Partida.DECISAO_GLORIA_INTERROGAR + "ESCOLHA_2",
+				"Interrogar: escolher qual rumor conservar (o não escolhido é descartado).",
+				List.of("CARTA-RUMOR-01", "CARTA-RUMOR-02"), rumoresAtuais));
+
+		assertTrue(painel.rumorInterrogarVisivel());
+		String texto = painel.textoRumorInterrogar();
+		assertTrue(texto.contains("O covarde"), texto);
+		assertTrue(texto.contains("O COVARDE"), texto);
+		assertTrue(texto.contains("ILHA DO TESOURO"), texto);
+		assertTrue(texto.contains("descartado"), texto);
+		@SuppressWarnings("unchecked")
+		JComboBox<String> opcoesRumor = (JComboBox<String>) combo(painel);
+		assertEquals("O COVARDE", opcoesRumor.getItemAt(0));
+		assertEquals("ILHA DO TESOURO", opcoesRumor.getItemAt(1));
+
+		painel.atualizar(ModelosTeste.visao(JsonObject.builder()
+				.put("visaoPrivada", JsonObject.builder().put("jogador", "J1").build())
+				.build()));
+		assertFalse(painel.rumorInterrogarVisivel());
+	}
+
 	@Test
 	void selecaoDeReparosExibeLocaisPontosEBarrasAtualizadas() {
 		PainelDecisaoGloria painel = new PainelDecisaoGloria(CatalogoXml.carregar(), evento -> { },
