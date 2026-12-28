@@ -449,7 +449,7 @@
 			<texto>Contrabando — ao vender mercadorias, testar Influência: cada sucesso soma 2 ouros por carga vendida e a falha perde uma carga aleatória.</texto>
 			<efeito-resolvido>false</efeito-resolvido>
 			<detalhes placeholder="false" efeito="CONTRABANDO" efeito-confirmado="true" janelas="FORA_COMBATE">
-				<meta nome="confirmacao-pendente" valor="momento-perda,venda-na-falha" />
+				<meta nome="confirmacao-resolvida" valor="venda-na-falha=prossegue;momento-perda=perde_ouro_de_uma_carta_vendida" />
 			</detalhes>
 		</item>
 		<item id="CARTA-GLORIA-05" data-placeholder="false" fonte="gloria.md (transcrição provisória; conferência e direitos pendentes)">

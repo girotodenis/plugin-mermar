@@ -17,13 +17,10 @@ Regras:
 
 - **Etapa atual:** **Onda 5 em andamento** (T28–T31 concluídas). **Próxima
   tarefa: T32 — `CONTRABANDO`** ([CARTA-GLORIA-04](./carta-gloria-04-contrabando.md))
-  — Onda 5, P2.
-- **Última atualização:** 2026-12-27 (T31 concluída no commit `T31: ...`).
-- **Progresso:** 31 de 51 tarefas concluídas (50 de 72 cartas: MODIFICACAO-13..16,
-  GLORIA-02, 06, 11, 12, 13, 15, 16, 17, 18, 19, 20, 21, 27, 28, 30, 31, 32, 33,
-  34, 35, 36, 37, 39, 40, 41, 42, 43, 44, 45, 46, 47, 49, 52, 57, 58, 59, 60, 61,
-  63, 64, 65, 66, 67, 68, 69, 70); 20 tarefas e 22 cartas restantes. Fundação F0
-  completa (F0.1–F0.5).
+  — Onda 5, P2; G0 `momento-perda,venda-na-falha` ✅ resolvida em 2026-12-27
+  (D-44).
+- **Última atualização:** 2026-12-27 (G0 T32 no commit `G0 T32: ...`; T31 no
+  commit `T31: ...`).
 - **Política de commits (observada nas entregas):** commit local por subtarefa
   concluída, com mensagem descritiva (`Tnn:`/`F0.n:`) e trailer
   `Co-authored-by: Copilot <223556219+Copilot@users.noreply.github.com>`.
@@ -148,6 +145,7 @@ Regras:
 | `bens-navio-perdido` | G-02 | T28 | ✅ resolvida em 2026-12-27 (usuário): perde ouro, cargas, modificações/armas especiais e especialistas do navio perdido (mantém glória, rumores, missão e recompensas); escolha de escuna/caravela pelo jogador no início do próximo turno (D-37) |
 | `momento-uso,porto-inicial,descarte-carta` | G-37, G-40 | T29 | ✅ resolvida em 2026-12-27 (usuário): decisão logo após a derrota (adversário não reivindicou o navio); novo capitão na mesma zona do combate; carta descartada ao usar (D-39) |
 | `sem-ouro,atividades-pendentes` | G-11 | T30 | ✅ resolvida em 2026-12-27 (usuário): sem 5 ouros o pirata é obrigado a escapar; escapar encerra o turno do pirata (D-41) |
+| `momento-perda,venda-na-falha` | G-04 | T32 | ✅ resolvida em 2026-12-27 (usuário): na falha a venda prossegue (sem bônus) e, após concluir a venda, perde o ouro ganho na venda de uma das cartas vendidas (D-44) |
 | `bonus-por-venda-ou-carga` (e `negacao-duvidosa`) | G-55, G-56 | T33 | ☐ aberta |
 | `frequencia-repeticao,alcance-imunidade` | G-67, G-68 | T26 | ✅ resolvida em 2026-12-27 (usuário): 1 dado por teste de Rastrear; imunidade de qualquer origem (cartas de glória, eventos/NPC e modificações) bloqueando o efeito por inteiro de Neblina e Escolta (D-34) |
 | `cada-vez-multiplos-impactos` | G-69, G-70 | T15 | ✅ resolvida em 2026-12-27 (usuário): por acerto (1 dado por disparo que causa impacto); canhões + Puas; catálogo/cartas 69/70 atualizados |
@@ -202,6 +200,7 @@ Regras:
 | D-41 | 2026-12-27 | `TRAIDO`: na falha do teste de Liderança, sem 5 ouros o pirata **é obrigado a escapar**; "escapar pelo restante do turno" **encerra o turno** do pirata (consome as ações restantes) | Resposta do usuário à pendência G0 `sem-ouro,atividades-pendentes` em 2026-12-27 e texto-fonte `docs/gloria.md` §G11 | T30; catálogo (carta 11) e carta atualizados |
 | D-42 | 2026-12-27 | `TRAIDO`: reação oferecida no início de `executarAcaoPorto` de jogador pirata (capacidade `EfeitoReacaoAcaoPorto`), consumindo a carta; na falha do teste de Liderança o pirata escolhe `PAGAR_5_OUROS` (retoma a atividade escolhida) ou `ESCAPAR` (consome as ações restantes e encerra o turno); com mais de um dono da carta apenas o primeiro elegível na ordem de jogadores recebe a oferta por ação de porto | D-41 e fluxo de ação de porto existente | T30; hook reutilizável por T31 (`BRINDEM_RAPAZES`) e T46 |
 | D-43 | 2026-12-27 | `BRINDEM_RAPAZES`: a oferta acontece quando **outro jogador** acabou de escolher ação de porto (no fluxo por turnos o alvo é o ator corrente, sem histórico de porto); a carta perdida é sorteada com `ContextoEfeitoGloria.proximoInt` e descartada pelo fluxo comum; alvo sem cartas de glória só tem a tripulação zerada; herda de D-42 que apenas o primeiro elegível na ordem de jogadores recebe a oferta por ação de porto | Texto do catálogo (15), `docs/gloria.md` §G15 e fluxo de ação de porto de T30 | T31 |
+| D-44 | 2026-12-27 | `CONTRABANDO`: na falha do teste de Influência a **venda prossegue** (sem o bônus de +2 por sucesso) e, **depois de concluir a venda**, o jogador **perde o ouro ganho na venda de uma das cartas vendidas** (redação do usuário; a carta perdida é sorteada entre as cartas efetivamente vendidas) | Resposta do usuário à pendência G0 `momento-perda,venda-na-falha` em 2026-12-27 e texto-fonte `docs/gloria.md` §G04 | T32; catálogo (carta 04) e carta atualizados |
 
 ## Decisões em aberto
 
@@ -587,6 +586,12 @@ Regras:
   obrigado a escapar) e **encerra_turno** (escapar consome as ações restantes e
   encerra o turno do pirata) (ver D-41). Catálogo (carta 11), carta e
   orquestração atualizados.
+- **[G0 T32 — 2026-12-27] ✅ resolvida** `momento-perda,venda-na-falha`
+  (pendência de catálogo da CARTA-GLORIA-04, não prevista na tabela G0 original):
+  pergunta enviada ao usuário — respostas: **prossegue** (a venda acontece
+  normalmente, sem o bônus de +2 por sucesso) e **perde o ouro ganho na venda de
+  uma das cartas** (após concluir a venda) (ver D-44). Catálogo (carta 04), carta
+  e orquestração atualizados.
 - **[G0 T33 — 2026-12-27]** `bonus-por-venda-ou-carga` em aberto: bônus de +2
   ouros do Comissário por venda ou por carga? Afeta T33.
 - **[G0 T34 — 2026-12-27]** `limiar,impossibilidade-pagamento` em aberto:
@@ -612,12 +617,13 @@ Formato ao registrar:
 ## Handoff para a próxima subtarefa
 
 - **Próxima tarefa: T32 — `CONTRABANDO`** ([CARTA-GLORIA-04](./carta-gloria-04-contrabando.md)),
-  Onda 5, P2.
+  Onda 5, P2 — G0 `momento-perda,venda-na-falha` ✅ resolvida em 2026-12-27
+  (D-44: na falha a venda **prossegue** sem o bônus de +2 por sucesso e, depois
+  de concluir a venda, o jogador **perde o ouro ganho na venda de uma das cartas
+  vendidas**).
 - **Dependências:** G1 inexistente (assumido atendido por F0, ver A-01); fluxo de
   venda no porto (`Partida.executarVendaPorto`), capacidade de venda de
-  especialista (`EfeitoVenda`/`ComissarioDeBordo`) e cargas. Conferir no
-  catálogo se a carta 04 tem `confirmacao-pendente` antes de delegar;
-  `docs/gloria.md` traz o texto e as observações "Pendente:".
+  especialista (`EfeitoVenda`/`ComissarioDeBordo`), cargas e preços de venda.
 - **Ler primeiro:** [README.md](./README.md),
   [00-orquestracao.md](./00-orquestracao.md) (§T32 e §7),
   [carta-gloria-04-contrabando.md](./carta-gloria-04-contrabando.md),
@@ -628,15 +634,15 @@ Formato ao registrar:
   `dominio/efeito/EfeitoVenda.java`, `dominio/Partida.java`
   (`executarVendaPorto`), `dominio/decisao/ContinuacaoDecisao.java`, plugin:
   `TelaVendaMercadoria.java`, `AjudaContextual.java`, `CartasJogadorPanel.java`.
-- **Escopo esperado (da carta):** criar capacidade de efeito de venda; testar
-  Influência ao vender; bônus de +2 por sucesso e perda de carga; decisão
-  tipada, consumo da carta, textos/eventos/projeção e UI/ajuda; critérios da
-  seção 5.
+- **Escopo esperado (da carta):** capacidade de efeito de venda; testar
+  Influência ao vender; cada sucesso soma **2 ouros por carga vendida**; na falha
+  a venda prossegue sem bônus e o jogador perde o **ouro ganho na venda de uma
+  das cartas vendidas**; decisão tipada, consumo da carta, textos/eventos/
+  projeção e UI/ajuda; critérios da seção 5.
 - **Validação:** `mvn -B -pl mermar-core test` e
   `mvn -B -pl plugin-mermar -am test`.
 - **Ao concluir:** marcar `☐` → `✅` em `00-orquestracao.md` (T32) e anexar
-  entrada em "Registro de execução" abaixo, com commit local; em seguida rodar
-  `mvn -B test` na raiz para fechar a Onda 5.
+  entrada em "Registro de execução" abaixo, com commit local.
 
 ## Registro de execução
 
@@ -1993,3 +1999,26 @@ Entradas append-only, uma por subtarefa, no formato abaixo.
 - Pendências/riscos: herda de D-42 a limitação de apenas um dono elegível por
   ação de porto.
 - Próximo passo: T32 — `CONTRABANDO` (Onda 5).
+
+### [2026-12-27] G0 T32 — `momento-perda,venda-na-falha`
+
+- Objetivo: resolver a pendência de catálogo da CARTA-GLORIA-04 (Contrabando),
+  que não constava da tabela G0 da orquestração, antes de delegar T32.
+- Alterações (arquivos): `mermar-core/src/main/resources/mermar/catalogos/cartas.xml`
+  (meta `confirmacao-pendente` da carta 04 virou
+  `confirmacao-resolvida="venda-na-falha=prossegue;momento-perda=perde_ouro_de_uma_carta_vendida"`),
+  carta 04 (§Pendências), `00-orquestracao.md` (nova linha na tabela G0),
+  `00-memoria.md` (G0, D-44, bloqueios, estado atual, handoff).
+- Pergunta ao usuário (`ask_user`, 2 campos): se a venda prossegue na falha e o
+  instante da perda. Respostas: **prossegue** (a venda acontece normalmente, sem
+  o bônus de +2 por sucesso) e, quanto ao momento da perda, resposta livre:
+  "**depois de concluir a venda perde o ouro que ganhou na venda de uma das
+  cartas**".
+- Observação: a perda é em **ouro** (valor da venda de uma das cartas vendidas),
+  não em carga — conforme a resposta do usuário, que prevalece sobre a redação
+  provisória "perder uma carta de carga aleatória".
+- Comandos/testes e resultado: `mvn -B -pl mermar-core test` → 1005 testes,
+  0 falhas.
+- Decisões tomadas: D-44.
+- Pendências/riscos: nenhuma; T32 desbloqueada.
+- Próximo passo: delegar T32 — `CONTRABANDO`.

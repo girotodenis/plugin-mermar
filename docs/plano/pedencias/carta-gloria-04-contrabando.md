@@ -11,7 +11,7 @@
 | Prioridade | **P2** |
 | Janelas de uso | `FORA_COMBATE` |
 | Cartas gêmeas (mesmo plano) | — |
-| Pendências de catálogo | `momento-perda,venda-na-falha` |
+| Pendências de catálogo | ✅ `momento-perda,venda-na-falha` resolvidas em 2026-12-27: na falha a **venda prossegue** (sem o bônus de +2 por sucesso) e, **depois de concluir a venda**, o jogador **perde o ouro ganho na venda de uma das cartas vendidas** (ver D-44) |
 
 ## Texto da carta e lacuna atual
 - **Texto do catálogo:** Contrabando — ao vender mercadorias, testar Influência: cada sucesso soma 2 ouros por carga vendida e a falha perde uma carga aleatória.
