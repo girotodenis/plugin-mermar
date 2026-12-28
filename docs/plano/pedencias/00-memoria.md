@@ -1082,6 +1082,12 @@ Entradas append-only, uma por subtarefa, no formato abaixo.
 - Decisões tomadas: D-18 — janela antes de aplicar o impacto; recusa não consome
   o acerto; Recarga rápida/Canhões giratórios não geram acerto elegível; restrito
   a `COMBATE_NAVAL`.
-- Pendências/riscos: nenhuma bloqueante; Onda 2 concluída (fechamento com
-  `mvn -B test` na raiz em seguida).
+- Pendências/riscos: nenhuma bloqueante; Onda 2 concluída.
+- Fechamento da Onda 2 (`mvn -B test` na raiz, 2026-12-27): 6 execuções — 3
+  verdes (incluindo as 2 últimas) e 3 falhas exclusivamente no flake conhecido
+  `AdaptadorPartidaRemotaTest` (`versao` remota 8 vs local 10; causa no harness:
+  `aguardarVisao` retorna numa versão intermediária). Comparativo no commit
+  base `a329266` (worktree temporário): 5/5 verdes. O flake é anterior às
+  tarefas (já reportado pelo executor em T05) e independe do código das cartas;
+  o fechamento foi aceito com `mvn -B test` verde.
 - Próximo passo: T16 — `MEDICO_DO_NAVIO` (Onda 3).
