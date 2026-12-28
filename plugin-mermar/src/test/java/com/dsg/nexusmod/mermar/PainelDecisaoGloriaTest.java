@@ -657,6 +657,37 @@ class PainelDecisaoGloriaTest {
 	}
 
 	@Test
+	void decisaoDeContrabandoExibeTesteBonusEPerdaEEnviaUso() {
+		List<EventoJogo> enviados = new ArrayList<>();
+		PainelDecisaoGloria painel = new PainelDecisaoGloria(CatalogoXml.carregar(), enviados::add,
+				() -> { });
+		String descricao = "Contrabando: você vendeu 2 carga(s) em Havana. Usar a carta descarta-a e testa "
+				+ "Influência; cada sucesso soma 2 ouros por carga vendida. Em falha, a venda prossegue sem "
+				+ "bônus e você perde o ouro ganho na venda de uma das cartas vendidas (sorteada entre elas). "
+				+ "Recusar mantém a carta na mão.";
+		painel.atualizar(decisaoComDescricao(Partida.DECISAO_GLORIA_CONTRABANDO_VENDA + "1",
+				descricao, List.of("NAO_USAR", "USAR"), List.of()));
+
+		assertEquals(Partida.DECISAO_GLORIA_CONTRABANDO_VENDA + "1", painel.decisaoId());
+		assertTrue(painel.descricao().contains("Contrabando"), painel.descricao());
+		assertTrue(painel.descricao().contains("Influência"), painel.descricao());
+		assertTrue(painel.descricao().contains("2 ouros por carga vendida"), painel.descricao());
+		assertTrue(painel.descricao().contains("perde o ouro"), painel.descricao());
+		@SuppressWarnings("unchecked")
+		JComboBox<String> opcoes = (JComboBox<String>) combo(painel);
+		assertEquals("NÃO USAR", opcoes.getItemAt(0));
+		assertEquals("USAR CONTRABANDO (TESTAR INFLUÊNCIA)", opcoes.getItemAt(1));
+		opcoes.setSelectedIndex(1);
+		botao(painel, "confirmarDecisaoGloria").doClick();
+
+		assertEquals(1, enviados.size());
+		assertEquals(Partida.ACAO_RESOLVER_DECISAO, enviados.get(0).getString("acao").orElse(""));
+		assertEquals(Partida.DECISAO_GLORIA_CONTRABANDO_VENDA + "1",
+				enviados.get(0).getString("decisaoId").orElse(""));
+		assertEquals("USAR", enviados.get(0).getString("opcao").orElse(""));
+	}
+
+	@Test
 	void decisaoDeBrindemRapazesExibeAlvoEEnviaUso() {
 		List<EventoJogo> enviados = new ArrayList<>();
 		PainelDecisaoGloria painel = new PainelDecisaoGloria(CatalogoXml.carregar(), enviados::add,

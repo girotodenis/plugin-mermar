@@ -123,7 +123,8 @@ final class AjudaContextual {
 			• Vender ao menos uma carga em demanda troca a demanda do porto e bloqueia novas vendas na mesma ação de porto.
 			• Vender 3 ou mais cargas em demanda no mesmo turno concede 1 glória e 1 carta de glória.
 			• As cargas vendidas saem do porão; bônus de rumor, missão e habilidade podem alterar o total.
-			• Acabar com o rum: depois de falhar em teste de Liderança ou Influência fora de combate (como o teste de Influência de Donaldo Doze Bolsos na venda), a carta pode transformar o teste em sucesso; descartar uma carga de rum mantém a carta na mão e, sem isso, a carta é descartada.""";
+			• Acabar com o rum: depois de falhar em teste de Liderança ou Influência fora de combate (como o teste de Influência de Donaldo Doze Bolsos na venda), a carta pode transformar o teste em sucesso; descartar uma carga de rum mantém a carta na mão e, sem isso, a carta é descartada.
+			• Contrabando: ao vender mercadorias, o dono da carta pode testar Influência; cada sucesso soma 2 ouros por carga vendida. Em falha, a venda prossegue sem bônus e o jogador perde o ouro ganho na venda de uma das cartas vendidas (sorteada entre elas); recusar mantém a carta na mão.""";
 
 	private static final String REGRA_COMPRA = """
 			• A compra exige consultar a oferta secreta antes de escolher as cargas; cada item listado é 1 carta de carga.
@@ -137,6 +138,7 @@ final class AjudaContextual {
 			• Acabar com o rum: em falha de teste de Liderança ou Influência fora de combate (recrutar, contratar especialista, obter/investigar rumor), a carta pode transformar o teste em sucesso; descartar uma carga de rum mantém a carta na mão e, sem isso, a carta é descartada.
 			• Traído: depois que um jogador pirata escolhe uma ação de porto, o dono da carta pode obrigá-lo a testar Liderança; em falha, o pirata pode pagar 5 ouros e continuar ou escapar pelo restante do turno (sem 5 ouros, pagar fica indisponível com motivo e escapar é obrigatório, consumindo as ações restantes e encerrando o turno).
 			• Brindem rapazes: depois que outro jogador escolhe uma ação de porto, o dono da carta pode escolhê-lo como alvo; o alvo testa Liderança e, em falha, sua tripulação vai a zero e ele perde uma carta de glória aleatória (recusar mantém a carta na mão).
+			• Contrabando: ao vender mercadorias, o dono da carta pode testar Influência; cada sucesso soma 2 ouros por carga vendida. Em falha, a venda prossegue sem bônus e o jogador perde o ouro ganho na venda de uma das cartas vendidas (sorteada entre elas); recusar mantém a carta na mão.
 			• Sair do porto com Desatracar encerra a ação de porto; Rastrear não funciona enquanto estiver atracado.
 			• Com Clemência ativa, use o ícone junto à recompensa de nível 1 para confirmar o pagamento de 5 ouros e obter perdão de uma nação.
 			• Passar encerra o turno e só fica disponível após usar todas as 3 ações (0 restantes), exceto no modo teste. Com uma ação de porto aberta, use Passar depois de zerar as ações para encerrar o turno.""";
@@ -498,6 +500,12 @@ final class AjudaContextual {
 					• Traído: depois que um jogador pirata escolhe uma ação de porto, o dono da carta pode reagir para obrigá-lo a testar Liderança.
 					• Usar a carta descarta-a; em sucesso o pirata continua a ação de porto normalmente; em falha ele escolhe "Pagar 5 ouros e continuar" ou "Escapar pelo restante do turno".
 					• Escapar consome as ações restantes e encerra o turno do pirata; sem 5 ouros, a opção de pagar fica indisponível com motivo e o pirata é obrigado a escapar. Recusar a oferta mantém a carta na mão.""";
+		}
+		if (id.startsWith(com.dsg.nexusmod.mermar.dominio.Partida.DECISAO_GLORIA_CONTRABANDO_VENDA)) {
+			return """
+					• Contrabando: ao vender mercadorias, o dono da carta decide se testa Influência; cada sucesso soma 2 ouros por carga vendida.
+					• Usar a carta descarta-a e rola Influência; em sucesso o bônus é somado ao total da venda.
+					• Em falha, a venda prossegue sem bônus e, depois de concluir a venda, o jogador perde o ouro ganho na venda de uma das cartas vendidas (sorteada entre elas). Recusar mantém a carta na mão e a venda como está.""";
 		}
 		if (id.startsWith(com.dsg.nexusmod.mermar.dominio.Partida.DECISAO_GLORIA_REACAO_TESTE)) {
 			return """

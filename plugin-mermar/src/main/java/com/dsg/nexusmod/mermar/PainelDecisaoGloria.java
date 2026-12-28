@@ -33,6 +33,7 @@ import com.dsg.nexusmod.mermar.dominio.Catalogo;
 import com.dsg.nexusmod.mermar.dominio.LocalImpacto;
 import com.dsg.nexusmod.mermar.dominio.Partida;
 import com.dsg.nexusmod.mermar.dominio.efeito.EfeitoCompraRumorGloria;
+import com.dsg.nexusmod.mermar.dominio.efeito.EfeitoVenda;
 
 /**
  * Painel genérico de decisão reativa de carta/especialista fora das telas
@@ -372,6 +373,14 @@ final class PainelDecisaoGloria extends JPanel implements Notificavel {
 	}
 
 	private String rotulo(String opcao) {
+		if (decisaoId.startsWith(Partida.DECISAO_GLORIA_CONTRABANDO_VENDA)) {
+			if (EfeitoVenda.OPCAO_USAR.equals(opcao)) {
+				return "USAR CONTRABANDO (TESTAR INFLUÊNCIA)";
+			}
+			if (EfeitoVenda.OPCAO_NAO_USAR.equals(opcao)) {
+				return "NÃO USAR";
+			}
+		}
 		String rotulo = RotulosMapa.rotuloOpcaoDecisao(catalogo, opcao);
 		return rotulo.isBlank() ? opcao : rotulo;
 	}

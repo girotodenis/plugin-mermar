@@ -2460,6 +2460,10 @@ final class CartasJogadorPanel extends JPanel {
 			if (!regraBrindem.isBlank()) {
 				regra = regra.isBlank() ? regraBrindem : regra + "\n" + regraBrindem;
 			}
+			String regraContrabando = regraContrabando(objeto);
+			if (!regraContrabando.isBlank()) {
+				regra = regra.isBlank() ? regraContrabando : regra + "\n" + regraContrabando;
+			}
 			if (!regra.isBlank()) {
 				descricao = descricao.isBlank() ? regra : descricao + "\n" + regra;
 			}
@@ -2507,6 +2511,19 @@ final class CartasJogadorPanel extends JPanel {
 				+ "Liderança; em sucesso a ação continua, em falha ele escolhe pagar 5 ouros e continuar ou "
 				+ "escapar pelo restante do turno (sem 5 ouros, escapar é obrigatório e encerra o turno "
 				+ "consumindo as ações restantes); recusar mantém a carta na mão.";
+	}
+
+	private static String regraContrabando(ObjetoApresentacao objeto) {
+		String efeito = objeto.getObject("detalhes")
+				.flatMap(detalhes -> detalhes.getString("efeitoCodigo"))
+				.orElse(objeto.getString("efeitoCodigo").orElse(""));
+		if (!EfeitoCarta.CONTRABANDO.equals(efeito)) {
+			return "";
+		}
+		return "Ao vender mercadorias no porto: usar a carta descarta-a e testa Influência; cada sucesso "
+				+ "soma 2 ouros por carga vendida. Em falha, a venda prossegue sem bônus e você perde o ouro "
+				+ "ganho na venda de uma das cartas vendidas (sorteada entre elas); recusar mantém a carta "
+				+ "na mão.";
 	}
 
 	private static String regraBrindemRapazes(ObjetoApresentacao objeto) {

@@ -80,7 +80,6 @@ public final class EfeitosPersistentes {
 	private final Map<String, RetornoPortoOrigem> retornosPortoOrigem = new LinkedHashMap<>();
 	private final Map<String, NavioPreservado> naviosPreservados = new LinkedHashMap<>();
 	private final Set<String> acumularOuroQualquerPorto = new LinkedHashSet<>();
-	private final Map<String, Integer> bonusContrabandoPorJogador = new LinkedHashMap<>();
 
 	/**
 	 * Ativa a proteção de sobrevivente (efeito de glória Sobrevivente) para o
@@ -171,26 +170,6 @@ public final class EfeitosPersistentes {
 	 */
 	public void removerAcumularOuroQualquerPorto(String jogadorId) {
 		acumularOuroQualquerPorto.remove(jogadorId);
-	}
-
-	/**
-	 * Registra bônus de sucessos de contrabando acumulado pelo jogador.
-	 *
-	 * @param jogadorId identificador do jogador
-	 * @param sucessos quantidade de sucessos bonus
-	 */
-	public void definirBonusContrabando(String jogadorId, int sucessos) {
-		bonusContrabandoPorJogador.put(jogadorId, sucessos);
-	}
-
-	/**
-	 * Consome o bônus de contrabando do jogador, se houver.
-	 *
-	 * @param jogadorId identificador do jogador
-	 * @return sucessos bonus removidos, ou {@code null} se não havia bônus
-	 */
-	public Integer removerBonusContrabando(String jogadorId) {
-		return bonusContrabandoPorJogador.remove(jogadorId);
 	}
 
 	/**

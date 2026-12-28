@@ -34,6 +34,11 @@ class TelaVendaMercadoriaTest {
 
 	private static JsonObject payload(String jogadorAtivo, int ouro, List<JsonObject> carga,
 			boolean vendasBloqueadas, List<String> demandasAtivas) {
+		return payload(jogadorAtivo, ouro, carga, vendasBloqueadas, demandasAtivas, List.of());
+	}
+
+	private static JsonObject payload(String jogadorAtivo, int ouro, List<JsonObject> carga,
+			boolean vendasBloqueadas, List<String> demandasAtivas, List<JsonObject> cartasGloria) {
 		JsonObject.Builder porto = JsonObject.builder()
 				.put("porto", "P02")
 				.put("compraEmAndamento", false)
@@ -72,6 +77,7 @@ class TelaVendaMercadoriaTest {
 								.put("carga", BigDecimal.valueOf(4)).build())
 						.put("danos", JsonObject.builder().put("carga", BigDecimal.ZERO).build())
 						.put("carga", JsonArray.of(carga.toArray(JsonValue[]::new)))
+						.put("cartasGloria", JsonArray.of(cartasGloria.toArray(JsonValue[]::new)))
 						.build())
 				.put("porto", porto.build())
 				.build();
@@ -123,6 +129,8 @@ class TelaVendaMercadoriaTest {
 		tela.iniciar(ModelosTeste.visao(payload("J1", 100, carga, false, List.of())));
 
 		assertEquals(3, tela.grupos().size());
+		assertFalse(tela.contrabandoDisponivel());
+		assertTrue(tela.resumoContrabando().isBlank());
 		TelaVendaMercadoria.GrupoVenda rum = grupo(tela, "Rum");
 		TelaVendaMercadoria.GrupoVenda tabaco = grupo(tela, "Tabaco");
 		assertTrue(rum.emDemanda());
@@ -146,6 +154,44 @@ class TelaVendaMercadoriaTest {
 				enviado -> AcaoPorto.ATIVIDADE_VENDER.equals(enviado.getString("atividade").orElse("")));
 		assertEquals(Partida.ACAO_PORTO, comando.getString("acao").orElse(""));
 		assertEquals(List.of("CARGA-1", "CARGA-3"), strings(comando.getArray("cargas").orElseThrow()));
+	}
+
+	@Test
+	void contrabandoDisponivelExplicaTesteBonusEPerdaNoResumoEExibeResultado() {
+		List<EventoJogo> enviados = new CopyOnWriteArrayList<>();
+		JsonObject carta = JsonObject.builder()
+				.put("id", "CARTA-GLORIA-04")
+				.put("nome", "Contrabando")
+				.put("efeitoCodigo", "CONTRABANDO")
+				.build();
+		TelaVendaMercadoria tela = new TelaVendaMercadoria(CatalogoXml.carregar(), enviados::add, null,
+				() -> {
+				});
+		tela.iniciar(ModelosTeste.visao(payload("J1", 100, List.of(cargaItem("CARGA-1", "RUM")), false,
+				List.of(), List.of(carta))));
+
+		assertTrue(tela.contrabandoDisponivel());
+		String resumo = tela.resumoContrabando();
+		assertTrue(resumo.contains("Contrabando"), resumo);
+		assertTrue(resumo.contains("Influência"), resumo);
+		assertTrue(resumo.contains("+2 Ouros por sucesso"), resumo);
+		assertTrue(resumo.contains("falha perde o ouro"), resumo);
+
+		JsonObject venda = JsonObject.builder()
+				.put("aplicado", true)
+				.put("duplicado", false)
+				.put("resultado", JsonObject.builder()
+						.put("atividade", AcaoPorto.ATIVIDADE_VENDER)
+						.put("detalhe", "Vendeu 2 carga(s) no porto P02 (12 ouros) — Contrabando: teste de "
+								+ "Influência aprovado (2 sucesso(s)); +8 ouros")
+						.build())
+				.build();
+		tela.aoReceberResultado(ModelosTeste.resultado(
+				new Envelope(TipoMensagem.RESULTADO_COMANDO, "P1", "J1", 1, venda)));
+
+		assertTrue(tela.textoFeedback().contains("Contrabando"), tela.textoFeedback());
+		assertTrue(tela.textoFeedback().contains("2 sucesso(s)"), tela.textoFeedback());
+		assertTrue(tela.textoFeedback().contains("+8 ouros"), tela.textoFeedback());
 	}
 
 	@Test

@@ -950,6 +950,35 @@ class AjudaContextualTest {
 	}
 
 	@Test
+	void ajudaExplicaContrabandoNaVendaNaDecisaoENoPorto() {
+		AjudaContextual.Contexto decisao = new AjudaContextual.Contexto(false, false, false,
+				AjudaContextual.Tela.TABULEIRO, null, true,
+				com.dsg.nexusmod.mermar.dominio.Partida.DECISAO_GLORIA_CONTRABANDO_VENDA + "1",
+				"Contrabando: você vendeu 2 carga(s) em Havana. Usar a carta descarta-a e testa Influência.",
+				false, "", true, true, 3, AjudaContextual.EstadoPorto.atracado("Z01", "P01"), "J1");
+		AjudaContextual.Conteudo conteudo = AjudaContextual.para(decisao);
+		assertTrue(conteudo.regra().contains("Contrabando"), conteudo.regra());
+		assertTrue(conteudo.regra().contains("Influência"), conteudo.regra());
+		assertTrue(conteudo.regra().contains("2 ouros por carga vendida"), conteudo.regra());
+		assertTrue(conteudo.regra().contains("perde o ouro ganho na venda de uma das cartas vendidas"),
+				conteudo.regra());
+
+		AjudaContextual.Conteudo venda = AjudaContextual.para(contexto(AjudaContextual.Tela.VENDA,
+				AjudaContextual.EstadoPreparacao.nenhuma(),
+				AjudaContextual.EstadoPorto.atracado("Z01", "P01")));
+		assertTrue(venda.regra().contains("Contrabando"), venda.regra());
+		assertTrue(venda.regra().contains("Influência"), venda.regra());
+		assertTrue(venda.regra().contains("perde o ouro ganho na venda de uma das cartas vendidas"),
+				venda.regra());
+
+		AjudaContextual.Conteudo porto = AjudaContextual.para(contexto(AjudaContextual.Tela.TABULEIRO,
+				AjudaContextual.EstadoPreparacao.nenhuma(),
+				AjudaContextual.EstadoPorto.atracado("Z01", "P01")));
+		assertTrue(porto.regra().contains("Contrabando"), porto.regra());
+		assertTrue(porto.regra().contains("Influência"), porto.regra());
+	}
+
+	@Test
 	void ajudaExplicaBrindemRapazesNaDecisaoENoPorto() {
 		AjudaContextual.Contexto decisao = new AjudaContextual.Contexto(false, false, false,
 				AjudaContextual.Tela.TABULEIRO, null, true,

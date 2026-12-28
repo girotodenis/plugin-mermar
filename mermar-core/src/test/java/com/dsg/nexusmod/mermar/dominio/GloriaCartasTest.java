@@ -407,24 +407,20 @@ class GloriaCartasTest {
 	}
 
 	@Test
-	void carta04ContrabandoAplicaBonusNaVenda() {
+	void carta04ContrabandoRejeitaUsoDiretoForaDaVenda() {
 		Partida partida = partidaOficial();
 		partida.rodada();
-		posicionar(partida, J1, "P01");
-		String mercadoria = CATALOGO.mercadoriaDaFicha(partida.tabuleiro().demandaDe("P01").id()).orElse("");
-		List<String> cargas = cargasDaMercadoria(mercadoria, 2);
-		definirCarga(partida, J1, cargas);
-		Partida.ResultadoComando usou = usar(partida, "CARTA-GLORIA-04");
-		assertTrue(usou.resultado().getNumber("sucessos").orElse(BigDecimal.ZERO).intValue() >= 1);
+		adicionarCarta(partida, "CARTA-GLORIA-04");
 
-		Partida.ResultadoComando venda = enviar(partida, J1, ObjetoJson.builder()
-				.put("acao", Partida.ACAO_PORTO)
-				.put("atividade", AcaoPorto.ATIVIDADE_VENDER)
-				.put("cargas", ListaJson.ofStrings(cargas))
-				.build());
+		RegraJogoException erro = assertThrows(RegraJogoException.class,
+				() -> enviar(partida, J1, usarCarta("CARTA-GLORIA-04")));
 
-		assertTrue(venda.aplicado());
-		assertTrue(venda.resultado().getNumber("bonusContrabando").orElse(BigDecimal.ZERO).intValue() > 0);
+		assertEquals(RegraJogoException.JANELA_INVALIDA, erro.codigo());
+		assertTrue(erro.getMessage().contains("Contrabando"), erro.getMessage());
+		assertTrue(erro.getMessage().contains("vender mercadorias"), erro.getMessage());
+		assertTrue(partida.preparacao().cartasGloria(J1).stream()
+				.anyMatch(carta -> carta.id().equals("CARTA-GLORIA-04")), "carta mantida na mão");
+		assertTrue(partida.testesPericia().isEmpty());
 	}
 
 	@Test

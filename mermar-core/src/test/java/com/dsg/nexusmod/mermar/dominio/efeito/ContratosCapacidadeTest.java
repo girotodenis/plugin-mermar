@@ -4,6 +4,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import java.util.List;
 import java.util.Set;
 
 import org.junit.jupiter.api.Test;
@@ -37,7 +38,7 @@ class ContratosCapacidadeTest {
 		assertEquals(5, mitigacaoPresa.limiteDados());
 		assertEquals(3, mitigacaoPresa.dadosMitigacao(3));
 		assertEquals(5, mitigacaoPresa.dadosMitigacao(7));
-		assertTrue(gloria.obter(EfeitoCarta.CONTRABANDO, EfeitoVenda.class).isEmpty());
+		assertTrue(gloria.obter(EfeitoCarta.CONTRABANDO, EfeitoVenda.class).isPresent());
 		EfeitoPosBatalha diario = gloria
 				.obter(EfeitoCarta.DIARIO_DO_CAPITAO, EfeitoPosBatalha.class).orElseThrow();
 		assertEquals(Set.of(EfeitoPosBatalha.Momento.APOS_ATAQUE_MERCANTE,
@@ -111,9 +112,15 @@ class ContratosCapacidadeTest {
 		assertEquals(5, mitigacao.dadosMitigacao(9));
 		assertEquals(0, mitigacao.dadosMitigacao(-1));
 
-		EfeitoVenda venda = contexto -> true;
-		assertTrue(venda.podeUsarNaVenda(ContextoUso.FORA_COMBATE));
-		assertEquals(0, venda.bonusOurosPorCarga());
+		EfeitoVenda venda = (contexto, jogadorId, gloria, dadosVenda) -> new EfeitoVenda.Resultado("", null);
+		assertEquals(EfeitoVenda.NOME_CARTA_PADRAO, venda.nomeCarta(null));
+		EfeitoVenda.Venda dadosVenda = new EfeitoVenda.Venda("P01", List.of());
+		assertEquals(List.of(EfeitoVenda.OPCAO_NAO_USAR, EfeitoVenda.OPCAO_USAR),
+				venda.opcoesOferta(null, "J1", null, dadosVenda));
+		assertTrue(venda.descricaoOferta(null, "J1", null, dadosVenda)
+				.contains(EfeitoVenda.NOME_CARTA_PADRAO));
+		assertEquals(0, dadosVenda.cargasVendidas());
+		assertEquals(0, dadosVenda.totalOuros());
 
 		EfeitoReacaoTeste reacaoTeste = () -> Set.of(Pericia.RASTREAR);
 		assertTrue(reacaoTeste.somenteEmFalha());

@@ -21,6 +21,7 @@ import com.dsg.nexusmod.mermar.dominio.TestePericia;
 import com.dsg.nexusmod.mermar.dominio.TipoEspecialista;
 import com.dsg.nexusmod.mermar.dominio.efeito.EfeitoEscoltaGloria;
 import com.dsg.nexusmod.mermar.dominio.efeito.EfeitoPosBatalha;
+import com.dsg.nexusmod.mermar.dominio.efeito.EfeitoVenda;
 import com.dsg.nexusmod.mermar.dominio.efeito.EfeitoRecompensaVitoriaGloria;
 import com.dsg.nexusmod.mermar.dominio.json.ObjetoJson;
 
@@ -89,7 +90,8 @@ public sealed interface ContinuacaoDecisao
 		ContinuacaoDecisao.ContinuacaoGloriaReacaoAcaoPorto,
 		ContinuacaoDecisao.ContinuacaoGloriaReacaoAcaoPortoEscolha,
 		ContinuacaoDecisao.ContinuacaoRetornoSobrevivente,
-		ContinuacaoDecisao.ContinuacaoGloriaNavioHistoria {
+		ContinuacaoDecisao.ContinuacaoGloriaNavioHistoria,
+		ContinuacaoDecisao.ContinuacaoGloriaContrabandoVenda {
 
 	/**
 	 * Continua a decisão de retorno de {@code SOBREVIVENTE} no início do turno
@@ -117,6 +119,23 @@ public sealed interface ContinuacaoDecisao
 			Objects.requireNonNull(jogadorId, "jogador é obrigatório");
 			Objects.requireNonNull(cartaId, "carta é obrigatória");
 			Objects.requireNonNull(gloria, "glória é obrigatória");
+		}
+	}
+
+	/**
+	 * Continua a oferta de {@code CONTRABANDO} após a venda de mercadorias no
+	 * porto: confirmar consome a carta, testa Influência e aplica o bônus por
+	 * sucesso ou, em falha, perde o ouro ganho na venda de uma das cartas
+	 * vendidas; recusar mantém a carta e a venda como está.
+	 */
+	record ContinuacaoGloriaContrabandoVenda(String jogadorId, String cartaId, Gloria gloria,
+			EfeitoVenda.Venda venda) implements ContinuacaoDecisao {
+
+		public ContinuacaoGloriaContrabandoVenda {
+			Objects.requireNonNull(jogadorId, "jogador é obrigatório");
+			Objects.requireNonNull(cartaId, "carta é obrigatória");
+			Objects.requireNonNull(gloria, "glória é obrigatória");
+			Objects.requireNonNull(venda, "venda é obrigatória");
 		}
 	}
 

@@ -15,12 +15,18 @@ Regras:
 
 ## Estado atual
 
-- **Etapa atual:** **Onda 5 em andamento** (T28–T31 concluídas). **Próxima
-  tarefa: T32 — `CONTRABANDO`** ([CARTA-GLORIA-04](./carta-gloria-04-contrabando.md))
-  — Onda 5, P2; G0 `momento-perda,venda-na-falha` ✅ resolvida em 2026-12-27
-  (D-44).
-- **Última atualização:** 2026-12-27 (G0 T32 no commit `G0 T32: ...`; T31 no
-  commit `T31: ...`).
+- **Etapa atual:** **Onda 5 em andamento** (T28–T32 concluídas). **Próxima
+  tarefa: T33 — `COMISSARIO_DE_BORDO`** ([CARTA-GLORIA-55](./carta-gloria-55-comissario-luis-moreno.md),
+  [CARTA-GLORIA-56](./carta-gloria-56-comissario-adrien-van-obdam.md)) — Onda 5,
+  P2; **bloqueada por G0** `bonus-por-venda-ou-carga` (pendência já registrada
+  na tabela G0; pergunta ao usuário).
+- **Última atualização:** 2026-12-27 (T32 concluída no commit `T32: ...`; G0 T32
+  no commit `G0 T32: ...`).
+- **Progresso:** 32 de 51 tarefas concluídas (51 de 72 cartas: MODIFICACAO-13..16,
+  GLORIA-02, 04, 06, 11, 12, 13, 15, 16, 17, 18, 19, 20, 21, 27, 28, 30, 31, 32,
+  33, 34, 35, 36, 37, 39, 40, 41, 42, 43, 44, 45, 46, 47, 49, 52, 57, 58, 59, 60,
+  61, 63, 64, 65, 66, 67, 68, 69, 70); 19 tarefas e 21 cartas restantes. Fundação
+  F0 completa (F0.1–F0.5).
 - **Política de commits (observada nas entregas):** commit local por subtarefa
   concluída, com mensagem descritiva (`Tnn:`/`F0.n:`) e trailer
   `Co-authored-by: Copilot <223556219+Copilot@users.noreply.github.com>`.
@@ -98,8 +104,8 @@ Regras:
 | T29 | `NAVIO_COM_UMA_HISTORIA` | G-37, G-40 | P0 | T28 (fluxo de sucessão) | ✅ concluída | commit desta entrega (`T29: ...`); `EfeitoPreservacaoNavio`, `NavioPreservado`, janela `GLORIA_NAVIO_HISTORIA_n`; `GloriaCartasTest` e testes de tela |
 | T30 | `TRAIDO` | G-11 | P2 | G1, fluxo de ação de porto | ✅ concluída | commit desta entrega (`T30: ...`); `EfeitoReacaoAcaoPorto`, `Traido` reescrito, janela de reação na ação de porto; `TraidoTest` |
 | T31 | `BRINDEM_RAPAZES` | G-15 | P2 | T30 (hook de ação de porto) | ✅ concluída | commit desta entrega (`T31: ...`); `BrindemRapazes` em `EfeitoReacaoAcaoPorto` (T30); `BrindemRapazesTest` |
-| T32 | `CONTRABANDO` | G-04 | P2 | G1, fluxo de venda | ☐ pendente | Verificar pendência de catálogo antes de delegar |
-| T33 | `COMISSARIO_DE_BORDO` | G-55, G-56 | P2 | T32 (capacidade de venda) | ☐ pendente | ⛔ G0: `bonus-por-venda-ou-carga`; aguarda T32 |
+| T32 | `CONTRABANDO` | G-04 | P2 | G1, fluxo de venda | ✅ concluída | commit desta entrega (`T32: ...`); `EfeitoVenda` como capacidade de venda, `Contrabando` reescrito, janela `DECISAO_GLORIA_CONTRABANDO_VENDA`; `ContrabandoTest` |
+| T33 | `COMISSARIO_DE_BORDO` | G-55, G-56 | P2 | T32 (capacidade de venda) | ☐ pendente | ⛔ G0: `bonus-por-venda-ou-carga`; dependência T32 concluída |
 | T34 | `MOTIM` | G-05, G-09 | P2 | T32, ganho em venda/ataque | ☐ pendente | ⛔ G0: `limiar,impossibilidade-pagamento`; aguarda T32 |
 
 ### Onda 6 — Missões: NPCs, combate e pilotagem
@@ -201,6 +207,7 @@ Regras:
 | D-42 | 2026-12-27 | `TRAIDO`: reação oferecida no início de `executarAcaoPorto` de jogador pirata (capacidade `EfeitoReacaoAcaoPorto`), consumindo a carta; na falha do teste de Liderança o pirata escolhe `PAGAR_5_OUROS` (retoma a atividade escolhida) ou `ESCAPAR` (consome as ações restantes e encerra o turno); com mais de um dono da carta apenas o primeiro elegível na ordem de jogadores recebe a oferta por ação de porto | D-41 e fluxo de ação de porto existente | T30; hook reutilizável por T31 (`BRINDEM_RAPAZES`) e T46 |
 | D-43 | 2026-12-27 | `BRINDEM_RAPAZES`: a oferta acontece quando **outro jogador** acabou de escolher ação de porto (no fluxo por turnos o alvo é o ator corrente, sem histórico de porto); a carta perdida é sorteada com `ContextoEfeitoGloria.proximoInt` e descartada pelo fluxo comum; alvo sem cartas de glória só tem a tripulação zerada; herda de D-42 que apenas o primeiro elegível na ordem de jogadores recebe a oferta por ação de porto | Texto do catálogo (15), `docs/gloria.md` §G15 e fluxo de ação de porto de T30 | T31 |
 | D-44 | 2026-12-27 | `CONTRABANDO`: na falha do teste de Influência a **venda prossegue** (sem o bônus de +2 por sucesso) e, **depois de concluir a venda**, o jogador **perde o ouro ganho na venda de uma das cartas vendidas** (redação do usuário; a carta perdida é sorteada entre as cartas efetivamente vendidas) | Resposta do usuário à pendência G0 `momento-perda,venda-na-falha` em 2026-12-27 e texto-fonte `docs/gloria.md` §G04 | T32; catálogo (carta 04) e carta atualizados |
+| D-45 | 2026-12-27 | `CONTRABANDO`: `EfeitoVenda` passa a ser a capacidade comum de efeito de venda; a oferta ocorre **após a venda concluída** (valores por carga capturados na continuação imutável) e o candidato à carta é localizado antes das premiações da venda; sucesso = +2 ouros por sucesso por carga vendida; falha = total reduzido pelo valor de uma das cargas vendidas | D-44 e fluxo de venda existente | T32; base reutilizada por T33 (`COMISSARIO_DE_BORDO`) e outras cartas de venda |
 
 ## Decisões em aberto
 
@@ -616,32 +623,29 @@ Formato ao registrar:
 
 ## Handoff para a próxima subtarefa
 
-- **Próxima tarefa: T32 — `CONTRABANDO`** ([CARTA-GLORIA-04](./carta-gloria-04-contrabando.md)),
-  Onda 5, P2 — G0 `momento-perda,venda-na-falha` ✅ resolvida em 2026-12-27
-  (D-44: na falha a venda **prossegue** sem o bônus de +2 por sucesso e, depois
-  de concluir a venda, o jogador **perde o ouro ganho na venda de uma das cartas
-  vendidas**).
-- **Dependências:** G1 inexistente (assumido atendido por F0, ver A-01); fluxo de
-  venda no porto (`Partida.executarVendaPorto`), capacidade de venda de
-  especialista (`EfeitoVenda`/`ComissarioDeBordo`), cargas e preços de venda.
-- **Ler primeiro:** [README.md](./README.md),
-  [00-orquestracao.md](./00-orquestracao.md) (§T32 e §7),
-  [carta-gloria-04-contrabando.md](./carta-gloria-04-contrabando.md),
-  `docs/gloria.md` (seção "Contrabando — G04", somente leitura),
+- **Próxima tarefa: T33 — `COMISSARIO_DE_BORDO`** ([CARTA-GLORIA-55](./carta-gloria-55-comissario-luis-moreno.md),
+  [CARTA-GLORIA-56](./carta-gloria-56-comissario-adrien-van-obdam.md)), Onda 5, P2 —
+  **⛔ bloqueada por G0** `bonus-por-venda-ou-carga` (pendência já registrada na
+  tabela G0; pergunta ao usuário, ver "Bloqueios e perguntas abertas").
+- **Dependências:** G1 inexistente (assumido atendido por F0, ver A-01); capacidade
+  de venda de T32 (`EfeitoVenda`), fluxo de venda (`Partida.executarVendaPorto`),
+  imunidade a Malandragem existente (`ImunidadeMalandragemEspecialista`).
+- **Ler primeiro (após a resolução do G0):** [README.md](./README.md),
+  [00-orquestracao.md](./00-orquestracao.md) (§T33 e §7),
+  [carta-gloria-55-comissario-luis-moreno.md](./carta-gloria-55-comissario-luis-moreno.md),
+  [carta-gloria-56-comissario-adrien-van-obdam.md](./carta-gloria-56-comissario-adrien-van-obdam.md),
+  `docs/gloria.md` (seção "Comissário de bordo", somente leitura),
   `docs/relatorio-cartas-efeitos-nao-implementados.md` (só a linha/seção
-  CONTRABANDO).
-- **Código inicial:** `dominio/efeito/gloria/Contrabando.java`,
-  `dominio/efeito/EfeitoVenda.java`, `dominio/Partida.java`
-  (`executarVendaPorto`), `dominio/decisao/ContinuacaoDecisao.java`, plugin:
+  COMISSARIO_DE_BORDO).
+- **Código inicial:** `dominio/efeito/especialista/ComissarioDeBordo.java` e
+  `RegistroEspecialistas`, `dominio/efeito/EfeitoVenda.java`,
+  `dominio/Partida.java` (`executarVendaPorto`), plugin:
   `TelaVendaMercadoria.java`, `AjudaContextual.java`, `CartasJogadorPanel.java`.
-- **Escopo esperado (da carta):** capacidade de efeito de venda; testar
-  Influência ao vender; cada sucesso soma **2 ouros por carga vendida**; na falha
-  a venda prossegue sem bônus e o jogador perde o **ouro ganho na venda de uma
-  das cartas vendidas**; decisão tipada, consumo da carta, textos/eventos/
-  projeção e UI/ajuda; critérios da seção 5.
+- **Escopo esperado (da carta):** bônus de +2 ouros ao vender (conforme decisão
+  do G0), mantendo a imunidade a Malandragem; cobrir as duas cópias (55 e 56).
 - **Validação:** `mvn -B -pl mermar-core test` e
   `mvn -B -pl plugin-mermar -am test`.
-- **Ao concluir:** marcar `☐` → `✅` em `00-orquestracao.md` (T32) e anexar
+- **Ao concluir:** marcar `☐` → `✅` em `00-orquestracao.md` (T33) e anexar
   entrada em "Registro de execução" abaixo, com commit local.
 
 ## Registro de execução
@@ -2022,3 +2026,40 @@ Entradas append-only, uma por subtarefa, no formato abaixo.
 - Decisões tomadas: D-44.
 - Pendências/riscos: nenhuma; T32 desbloqueada.
 - Próximo passo: delegar T32 — `CONTRABANDO`.
+
+### [2026-12-27] T32 — CONTRABANDO
+
+- Objetivo: implementar a carta CARTA-GLORIA-04 conforme a D-44 — ao vender
+  mercadorias, testar Influência: cada sucesso soma 2 ouros por carga vendida e,
+  na falha, o jogador perde o ouro ganho na venda de uma das cartas.
+- Pré-requisito (commit `3af26aef`): G0 `momento-perda,venda-na-falha` resolvida
+  com o usuário (D-44).
+- Alterações (arquivos):
+  - core: `dominio/efeito/EfeitoVenda.java` (capacidade de venda:
+    `Venda`/`ItemVenda`/`Resultado`, oferta, descrição, aplicar),
+    `dominio/efeito/gloria/Contrabando.java` (reescrito; uso direto rejeitado),
+    `dominio/efeito/ContextoEfeitoGloria.java` e
+    `contexto/ContextoEfeitoPartida.java`, `dominio/decisao/ContinuacaoDecisao.java`
+    (`ContinuacaoGloriaContrabandoVenda`), `dominio/Partida.java`
+    (`DECISAO_GLORIA_CONTRABANDO_VENDA`, oferta após a venda concluída).
+  - corretiva (mesmo commit): `dominio/estado/EfeitosPersistentes.java` —
+    removidos `bonusContrabandoPorJogador`, `definirBonusContrabando` e
+    `removerBonusContrabando` (estado morto).
+  - plugin: `MermarTelaController.java`, `PainelDecisaoGloria.java`,
+    `TelaVendaMercadoria.java`, `AjudaContextual.java`, `CartasJogadorPanel.java`.
+  - testes: `ContrabandoTest.java` (novo, 7 testes); atualizados
+    `GloriaCartasTest`, `ContratosCapacidadeTest`, `EfeitosPersistentesTest`
+    (removido teste do estado morto), `TelaVendaMercadoriaTest`,
+    `AjudaContextualTest`, `PainelDecisaoGloriaTest`.
+- Comandos/testes e resultado: `mvn -B -pl mermar-core test` → 1011 testes,
+  0 falhas; `mvn -B -pl plugin-mermar -am test` → após 1 flake conhecido
+  (`AdaptadorPartidaRemotaTest`), core 1011, rede-adapter 55, plugin 494,
+  0 falhas.
+- Decisões tomadas: D-45 (`EfeitoVenda` como capacidade comum; oferta após a
+  venda concluída; sucesso = +2 por sucesso por carga vendida; falha = total
+  reduzido pelo valor de uma das cargas vendidas).
+- Pendências/riscos: documentação histórica em
+  `docs/relatorio-cartas-efeitos-nao-implementados.md` ainda cita o antigo
+  `bonusContrabandoPorJogador` (fora do escopo de código; não editado).
+- Próximo passo: resolver G0 de T33 — `COMISSARIO_DE_BORDO`
+  (`bonus-por-venda-ou-carga`).

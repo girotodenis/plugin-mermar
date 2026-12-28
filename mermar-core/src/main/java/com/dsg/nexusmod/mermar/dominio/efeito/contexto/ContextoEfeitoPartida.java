@@ -258,11 +258,6 @@ public final class ContextoEfeitoPartida
 	}
 
 	@Override
-	public void definirBonusContrabando(String jogadorId, int sucessos) {
-		acesso.definirBonusContrabando(jogadorId, sucessos);
-	}
-
-	@Override
 	public void definirCarga(String jogadorId, List<Carga> cargas) {
 		acesso.definirCarga(jogadorId, cargas);
 	}

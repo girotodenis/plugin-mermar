@@ -34,6 +34,7 @@ import com.dsg.nexusmod.mermar.apresentacao.TextoApresentacao;
 import com.dsg.nexusmod.mermar.apresentacao.ValorApresentacao;
 import com.dsg.nexusmod.mermar.aplicacao.previsao.PrevisaoPorto;
 import com.dsg.nexusmod.mermar.dominio.AcaoPorto;
+import com.dsg.nexusmod.mermar.dominio.EfeitoCarta;
 import com.dsg.nexusmod.mermar.dominio.Catalogo;
 import com.dsg.nexusmod.mermar.apresentacao.controlador.FonteAtualizacoesPartida;
 import com.dsg.nexusmod.mermar.apresentacao.evento.EventoJogo;
@@ -96,6 +97,7 @@ final class TelaVendaMercadoria extends TelaComercioPorto {
 	private final PainelPreparo painelPreparo = new PainelPreparo();
 	private final PainelResumoVenda painelResumo = new PainelResumoVenda();
 	private String assinatura = "";
+	private boolean contrabandoDisponivel = false;
 
 	TelaVendaMercadoria(Catalogo catalogo, Enviador enviador, FonteAtualizacoesPartida fonte, Runnable aoVoltar) {
 		super(catalogo, enviador, fonte, aoVoltar, "CONFIRMAR VENDA");
@@ -128,7 +130,7 @@ final class TelaVendaMercadoria extends TelaComercioPorto {
 		rodape.setOpaque(false);
 		rodape.setBorder(BorderFactory.createEmptyBorder(8, 0, 0, 0));
 		painelPreparo.setPreferredSize(new Dimension(420, 142));
-		painelResumo.setPreferredSize(new Dimension(600, 142));
+		painelResumo.setPreferredSize(new Dimension(600, 156));
 		rodape.add(painelPreparo, BorderLayout.WEST);
 		rodape.add(painelResumo, BorderLayout.CENTER);
 		definirRodape(rodape);
@@ -147,6 +149,7 @@ final class TelaVendaMercadoria extends TelaComercioPorto {
 
 	@Override
 	protected void aoAtualizar() {
+		contrabandoDisponivel = possuiContrabando(recursos);
 		List<GrupoVenda> novos = montarGrupos();
 		String novaAssinatura = assinatura(novos);
 		boolean mudou = !novaAssinatura.equals(assinatura);
@@ -374,6 +377,39 @@ final class TelaVendaMercadoria extends TelaComercioPorto {
 		return selecionouDemanda() ? "Bônus de Demanda Incluído" : " ";
 	}
 
+	String resumoContrabando() {
+		return contrabandoDisponivel && podeVender()
+				? "Contrabando disponível: teste de Influência; +2 Ouros por sucesso × carga; falha perde o ouro de uma carga vendida."
+				: " ";
+	}
+
+	boolean contrabandoDisponivel() {
+		return contrabandoDisponivel;
+	}
+
+	private static boolean possuiContrabando(ObjetoApresentacao recursos) {
+		if (recursos == null) {
+			return false;
+		}
+		for (String chave : List.of("cartasGloria", "cartas")) {
+			for (ValorApresentacao valor : recursos.getArray(chave)
+					.orElse(ListaApresentacao.empty()).values()) {
+				if (!(valor instanceof ObjetoApresentacao objeto)) {
+					continue;
+				}
+				String efeito = objeto.getString("efeitoCodigo").orElse("");
+				if (efeito.isBlank()) {
+					efeito = objeto.getObject("detalhes")
+							.flatMap(detalhes -> detalhes.getString("efeitoCodigo")).orElse("");
+				}
+				if (EfeitoCarta.CONTRABANDO.equals(efeito)) {
+					return true;
+				}
+			}
+		}
+		return false;
+	}
+
 	String resumoValores() {
 		int total = totalVenda();
 		return "Total a Receber: +" + total + " Ouro  •  Novo Saldo: "
@@ -599,6 +635,7 @@ final class TelaVendaMercadoria extends TelaComercioPorto {
 		private static final long serialVersionUID = 1L;
 		private final JLabel itensLabel = new JLabel("Nenhuma mercadoria selecionada.", SwingConstants.CENTER);
 		private final JLabel bonusLabel = new JLabel(" ", SwingConstants.CENTER);
+		private final JLabel contrabandoLabel = new JLabel(" ", SwingConstants.CENTER);
 		private final JLabel valoresLabel = new JLabel(" ", SwingConstants.CENTER);
 
 		PainelResumoVenda() {
@@ -615,6 +652,9 @@ final class TelaVendaMercadoria extends TelaComercioPorto {
 			bonusLabel.setFont(EstiloComercioPorto.fonteSans(Font.BOLD, 11f));
 			bonusLabel.setForeground(new Color(0x8A5A12));
 			bonusLabel.setAlignmentX(Component.CENTER_ALIGNMENT);
+			contrabandoLabel.setFont(EstiloComercioPorto.fonteSans(Font.BOLD, 10.5f));
+			contrabandoLabel.setForeground(new Color(0x7A2E12));
+			contrabandoLabel.setAlignmentX(Component.CENTER_ALIGNMENT);
 			valoresLabel.setFont(EstiloComercioPorto.fonteSans(Font.BOLD, 12f));
 			valoresLabel.setForeground(EstiloComercioPorto.TINTA_SUAVE);
 			valoresLabel.setAlignmentX(Component.CENTER_ALIGNMENT);
@@ -626,6 +666,8 @@ final class TelaVendaMercadoria extends TelaComercioPorto {
 			textos.add(itensLabel);
 			textos.add(Box.createVerticalStrut(1));
 			textos.add(bonusLabel);
+			textos.add(Box.createVerticalStrut(1));
+			textos.add(contrabandoLabel);
 			textos.add(Box.createVerticalStrut(1));
 			textos.add(valoresLabel);
 			add(textos, BorderLayout.CENTER);
@@ -639,6 +681,12 @@ final class TelaVendaMercadoria extends TelaComercioPorto {
 		void atualizar() {
 			itensLabel.setText(resumoItens());
 			bonusLabel.setText(resumoBonus());
+			contrabandoLabel.setText(resumoContrabando());
+			contrabandoLabel.setToolTipText(contrabandoDisponivel && podeVender()
+					? "Contrabando: ao confirmar a venda, você decide testar Influência; cada sucesso soma "
+							+ "2 Ouros por carga vendida e, em falha, você perde o ouro da venda de uma das "
+							+ "cartas vendidas."
+					: null);
 			valoresLabel.setText(resumoValores());
 			repaint();
 		}

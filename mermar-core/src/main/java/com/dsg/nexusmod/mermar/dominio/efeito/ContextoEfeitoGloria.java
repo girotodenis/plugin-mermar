@@ -41,7 +41,7 @@ import com.dsg.nexusmod.mermar.dominio.valor.ZonaId;
  * danos, tripulação, especialistas, rumores), estado de turno e combate,
  * consultas de tabuleiro e NPCs, janelas de escolha, registros de resolução/uso
  * e os gatilhos de efeitos passivos de glória (proteção de sobrevivente,
- * bônus de contrabando, neblina etc.). As estratégias são sem estado e não
+ * neblina etc.). As estratégias são sem estado e não
  * acessam {@code Partida}.</p>
  */
 public interface ContextoEfeitoGloria {
@@ -328,9 +328,6 @@ public interface ContextoEfeitoGloria {
 
 	/** Permite ao jogador acumular cargas em qualquer porto (não só no de origem). */
 	void permitirAcumularQualquerPorto(String jogadorId);
-
-	/** Define o bônus de contrabando do jogador com base em sucessos obtidos. */
-	void definirBonusContrabando(String jogadorId, int sucessos);
 
 	/** Marca o capitão do jogador como derrotado. */
 	void derrotarCapitao(String jogadorId);
