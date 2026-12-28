@@ -365,6 +365,12 @@ final class AjudaContextual {
 					• A reação é oferecida ao alvo da abordagem; se o abordador usou Ganchos na tentativa, a opção não é oferecida e o combate de tripulação ocorre normalmente.
 					• Confirmar o uso consome a carta e registra a abordagem cancelada no registro do combate; recusar inicia o combate de tripulação.""";
 		}
+		if (id.startsWith("COMBATE_ESCOLTA_")) {
+			return """
+					• Escolta: no início do combate contra outro jogador, o navio naval presente na sua zona luta no lugar do jogador (com os valores do navio naval; o jogador não sofre dano); contra NPC pirata, evita a batalha e o encontro é cancelado.
+					• Requisitos: pagar 5 ouros, não possuir recompensas e ter um navio naval na mesma zona do jogador. Quando indisponível, a opção da carta aparece desabilitada com o motivo.
+					• Confirmar debita 5 ouros, consome a carta e registra o resultado; recusar mantém a carta na mão e o combate segue normalmente.""";
+		}
 		if (id.startsWith("COMBATE_AJUSTE_SUCESSOS_")) {
 			return """
 					• Reação de carta à disputa de Navegação: Rajada de vento é oferecida ao dono da carta quando alguém declarou fugir na rodada.
@@ -636,6 +642,7 @@ final class AjudaContextual {
 				"""
 				• O combate naval ocorre em rodadas com fases (declaração, ganchos, impactos etc.); cada participante escolhe as ações legais quando for sua vez.
 				• No início do combate, antes da primeira rodada, cartas como Neblina oferecem escolher a ação de combate a proteger; enquanto ativa, armas de longo alcance contra você são bloqueadas.
+				• Escolta: no início do combate contra outro jogador ou no encontro contra NPC pirata, com 5 ouros, sem recompensas e um navio naval presente na mesma zona, use o navio naval para lutar no seu lugar contra jogador ou para evitar a batalha contra o pirata; quando indisponível a opção aparece desabilitada com o motivo e recusar mantém a carta na mão.
 				• Ao receber impacto de canhão, Tiro frouxo oferece cancelar o impacto e aplicá-lo ao atacante no mesmo local; o atacante com Canhões giratórios impede a reação, e o atacante com Mestre atirador é imune a Tiro frouxo.
 				• Após causar impactos de canhão, Recarga rápida oferece rolar 1 dado por impacto recém-causado (até 5 dados); cada sucesso gera um novo impacto no oponente com nova localização (rolada ou escolhida pelo alvo), sem dano direto no casco.
 				• Os impactos gerados pela Recarga rápida não encadeiam nova recarga; o impacto de Canhões giratórios antes do combate de tripulação também dispara a recarga, e a carta é descartada ao confirmar.

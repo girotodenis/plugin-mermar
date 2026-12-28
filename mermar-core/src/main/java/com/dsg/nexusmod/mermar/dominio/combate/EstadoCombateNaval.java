@@ -43,6 +43,8 @@ public final class EstadoCombateNaval {
 	private final List<String> ajusteSucessosOportunidades = new ArrayList<>();
 	private final Map<String, ProtecaoInicioCombate> protecoesInicioCombate = new LinkedHashMap<>();
 	private final Set<String> inicioCombateDecididos = new LinkedHashSet<>();
+	private final Map<String, String> escoltas = new LinkedHashMap<>();
+	private final Set<String> escoltasDecididas = new LinkedHashSet<>();
 	private final List<RecargaPendente> recargasPendentes = new ArrayList<>();
 	private boolean posCombateProcessado;
 	private boolean abordagemDecidida;
@@ -79,6 +81,35 @@ public final class EstadoCombateNaval {
 	public void limparProtecoesInicioCombate() {
 		protecoesInicioCombate.clear();
 		inicioCombateDecididos.clear();
+	}
+
+	/** Navios navais de escolta registrados no combate (jogador → npcId). */
+	public Map<String, String> escoltas() {
+		return java.util.Collections.unmodifiableMap(new LinkedHashMap<>(escoltas));
+	}
+
+	/** NPC naval que luta no lugar do jogador, se houver. */
+	public java.util.Optional<String> escoltaDe(String jogadorId) {
+		return java.util.Optional.ofNullable(jogadorId == null ? null : escoltas.get(jogadorId));
+	}
+
+	/** Registra o navio naval que substitui o jogador no combate. */
+	public void registrarEscolta(String jogadorId, String npcId) {
+		escoltas.put(jogadorId, npcId);
+	}
+
+	/** Limpa os navios de escolta e as decisões de escolta tomadas no combate. */
+	public void limparEscoltas() {
+		escoltas.clear();
+		escoltasDecididas.clear();
+	}
+
+	public boolean escoltaDecidida(String jogadorId) {
+		return escoltasDecididas.contains(jogadorId);
+	}
+
+	public void marcarEscoltaDecidida(String jogadorId) {
+		escoltasDecididas.add(jogadorId);
 	}
 
 	public Combate combateAtual() {

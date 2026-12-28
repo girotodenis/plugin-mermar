@@ -107,6 +107,15 @@ final class RotulosMapa {
 				if ("CANCELAR".equals(alvo)) {
 					return base + " — CANCELAR IMPACTO";
 				}
+				if ("INDISPONIVEL".equals(alvo)) {
+					return base + " — INDISPONÍVEL";
+				}
+				if (alvo.startsWith("LUTAR@")) {
+					return base + " — LUTAR NO LUGAR (" + alvo.substring("LUTAR@".length()) + ")";
+				}
+				if (alvo.startsWith("EVITAR@")) {
+					return base + " — EVITAR BATALHA (" + alvo.substring("EVITAR@".length()) + ")";
+				}
 				if ("ADICIONAR_SUCESSO_PROPRIO".equals(alvo)) {
 					return base + " — +1 SUCESSO PRÓPRIO";
 				}

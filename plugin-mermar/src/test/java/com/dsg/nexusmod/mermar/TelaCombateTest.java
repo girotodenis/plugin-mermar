@@ -193,6 +193,38 @@ class TelaCombateTest {
 				.put("visaoPrivada", novaPrivada.build()).build();
 	}
 
+	private static JsonObject comOpcoesIndisponiveis(JsonObject payload, String... chavesValores) {
+		JsonObject privada = payload.getObject("visaoPrivada").orElseThrow();
+		JsonObject decisao = privada.getObject("decisaoPendente").orElseThrow();
+		JsonObject.Builder motivos = JsonObject.builder();
+		for (int i = 0; i + 1 < chavesValores.length; i += 2) {
+			motivos.put(chavesValores[i], chavesValores[i + 1]);
+		}
+		JsonObject.Builder novaDecisao = JsonObject.builder();
+		for (String chave : decisao.keys()) {
+			novaDecisao.put(chave, decisao.get(chave));
+		}
+		novaDecisao.put("opcoesIndisponiveis", motivos.build());
+		JsonObject.Builder novaPrivada = JsonObject.builder();
+		for (String chave : privada.keys()) {
+			novaPrivada.put(chave, privada.get(chave));
+		}
+		novaPrivada.put("decisaoPendente", novaDecisao.build());
+		return JsonObject.builder().put("visaoPublica", payload.get("visaoPublica"))
+				.put("visaoPrivada", novaPrivada.build()).build();
+	}
+
+	private static JsonObject comNpcsPublicos(JsonObject payload, JsonObject... npcs) {
+		JsonObject publica = payload.getObject("visaoPublica").orElseThrow();
+		JsonObject.Builder novaPublica = JsonObject.builder();
+		for (String chave : publica.keys()) {
+			novaPublica.put(chave, publica.get(chave));
+		}
+		novaPublica.put("npcs", JsonArray.of(npcs));
+		return JsonObject.builder().put("visaoPublica", novaPublica.build())
+				.put("visaoPrivada", payload.get("visaoPrivada")).build();
+	}
+
 	private static JsonObject comEventos(JsonObject payload, JsonObject... eventos) {
 		JsonObject publica = payload.getObject("visaoPublica").orElseThrow();
 		JsonObject.Builder novaPublica = JsonObject.builder();
@@ -1092,6 +1124,78 @@ class TelaCombateTest {
 		assertTrue(tela.botaoPrincipal().getText().contains("REPETIR MEU TESTE"),
 				tela.botaoPrincipal().getText());
 	}
+	@Test
+	void decisaoDeEscoltaExibeNavioEAcaoComRotulosAmigaveis() throws Exception {
+		List<EventoJogo> enviados = Collections.synchronizedList(new ArrayList<>());
+		TelaCombate tela = tela(enviados, new ArrayList<>());
+		String opcaoUsar = "CARTA-GLORIA-13@LUTAR@NPC-NAV";
+		JsonObject base = payload("AGRESSOR", true, false, Partida.DECISAO_COMBATE_ESCOLTA + "1",
+				List.of(Partida.OPCAO_NAO_USAR, opcaoUsar), List.of(), "J1", "", null);
+		JsonObject baseComNpc = comNpcsPublicos(base, JsonObject.builder()
+				.put("id", "NPC-NAV").put("capitao", "Capitão Naval")
+				.put("embarcacaoRotulo", "Fragata").build());
+
+		tela.iniciar(ModelosTeste.visao(baseComNpc));
+
+		assertEquals(Partida.DECISAO_COMBATE_ESCOLTA + "1", tela.decisaoIdAtual());
+		assertEquals(List.of(Partida.OPCAO_NAO_USAR, opcaoUsar), tela.opcoes());
+		assertEquals(Partida.OPCAO_NAO_USAR, tela.opcaoSelecionada());
+		assertTrue(tela.opcaoHabilitada(opcaoUsar));
+		tela.selecionarOpcao(opcaoUsar);
+		assertEquals(opcaoUsar, tela.opcaoSelecionada());
+		assertTrue(tela.botaoPrincipal().getText().contains("USAR ESCOLTA"),
+				tela.botaoPrincipal().getText());
+		assertTrue(tela.botaoPrincipal().getText().contains("LUTAR NO LUGAR"),
+				tela.botaoPrincipal().getText());
+		assertTrue(tela.botaoPrincipal().getText().contains("Capitão Naval"),
+				tela.botaoPrincipal().getText());
+		assertTrue(tela.subtituloOpcaoParaTestes(opcaoUsar).contains("Paga 5 ouros"),
+				tela.subtituloOpcaoParaTestes(opcaoUsar));
+		tela.confirmar();
+		esperar(() -> !enviados.isEmpty());
+		assertEquals(opcaoUsar, enviados.get(0).getString("opcao").orElse(""));
+
+		Catalogo catalogo = CatalogoXml.carregar();
+		String rotuloLutar = RotulosMapa.rotuloOpcaoDecisao(catalogo, opcaoUsar);
+		assertTrue(rotuloLutar.contains("ESCOLTA"), rotuloLutar);
+		assertTrue(rotuloLutar.contains("LUTAR NO LUGAR"), rotuloLutar);
+		assertFalse(rotuloLutar.contains("CARTA-GLORIA"), rotuloLutar);
+		String rotuloEvitar = RotulosMapa.rotuloOpcaoDecisao(catalogo, "CARTA-GLORIA-19@EVITAR@NPC-NAV");
+		assertTrue(rotuloEvitar.contains("ESCOLTA"), rotuloEvitar);
+		assertTrue(rotuloEvitar.contains("EVITAR BATALHA"), rotuloEvitar);
+		String rotuloIndisponivel = RotulosMapa.rotuloOpcaoDecisao(catalogo,
+				"CARTA-GLORIA-13@INDISPONIVEL");
+		assertTrue(rotuloIndisponivel.contains("ESCOLTA"), rotuloIndisponivel);
+		assertTrue(rotuloIndisponivel.contains("INDISPONÍVEL"), rotuloIndisponivel);
+	}
+
+	@Test
+	void decisaoDeEscoltaIndisponivelExibeOpcaoDesabilitadaComMotivo() {
+		TelaCombate tela = tela(new ArrayList<>(), new ArrayList<>());
+		String opcaoIndisponivel = "CARTA-GLORIA-13@INDISPONIVEL";
+		JsonObject base = payload("AGRESSOR", true, false, Partida.DECISAO_COMBATE_ESCOLTA + "2",
+				List.of(Partida.OPCAO_NAO_USAR, opcaoIndisponivel), List.of(), "J1", "", null);
+		JsonObject comMotivo = comOpcoesIndisponiveis(base, opcaoIndisponivel,
+				"Escolta exige 5 ouros");
+
+		tela.iniciar(ModelosTeste.visao(comMotivo));
+
+		assertEquals(Partida.OPCAO_NAO_USAR, tela.opcaoSelecionada());
+		assertFalse(tela.opcaoHabilitada(opcaoIndisponivel));
+		assertTrue(tela.opcaoHabilitada(Partida.OPCAO_NAO_USAR));
+		assertEquals("Escolta exige 5 ouros", tela.motivosOpcoes().get(opcaoIndisponivel));
+		assertTrue(tela.rotuloOpcaoParaTestes(opcaoIndisponivel).contains("INDISPONÍVEL"),
+				tela.rotuloOpcaoParaTestes(opcaoIndisponivel));
+		assertTrue(tela.subtituloOpcaoParaTestes(opcaoIndisponivel).contains("Indisponível"),
+				tela.subtituloOpcaoParaTestes(opcaoIndisponivel));
+		assertTrue(tela.subtituloOpcaoParaTestes(opcaoIndisponivel).contains("5 ouros"),
+				tela.subtituloOpcaoParaTestes(opcaoIndisponivel));
+		tela.selecionarOpcao(opcaoIndisponivel);
+		assertEquals(Partida.OPCAO_NAO_USAR, tela.opcaoSelecionada(),
+				"opção desabilitada não pode ser selecionada");
+		pintar(tela, 1180, 760);
+	}
+
 	@Test
 	void combateEncerradoExibeReparoDoSalveOQuePuderNoPosBatalha() {
 		TelaCombate tela = tela(new ArrayList<>(), new ArrayList<>());

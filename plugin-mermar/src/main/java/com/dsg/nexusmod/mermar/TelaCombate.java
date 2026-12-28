@@ -75,6 +75,7 @@ import com.dsg.nexusmod.mermar.dominio.Partida;
 import com.dsg.nexusmod.mermar.dominio.TipoCarta;
 import com.dsg.nexusmod.mermar.dominio.efeito.especialista.EfeitoCombateTripulacaoEspecialista;
 import com.dsg.nexusmod.mermar.dominio.efeito.especialista.EfeitoLocalImpactoEspecialista;
+import com.dsg.nexusmod.mermar.dominio.efeito.EfeitoEscoltaGloria;
 import com.dsg.nexusmod.mermar.recursos.CatalogoXml;
 
 /**
@@ -142,6 +143,7 @@ final class TelaCombate extends JPanel implements Notificavel {
 	private String decisaoId = "";
 	private String decisaoDescricao = "";
 	private List<String> opcoes = List.of();
+	private Map<String, String> motivosOpcoes = Map.of();
 	private List<Integer> dadosSelecionaveis = List.of();
 	private final Set<Integer> dadosMarcados = new LinkedHashSet<>();
 	private String opcaoSelecionada = "";
@@ -464,6 +466,9 @@ final class TelaCombate extends JPanel implements Notificavel {
 		decisaoDescricao = combateDecisao ? decision.getString("descricao").orElse("") : "";
 		opcoes = combateDecisao ? lerTextos(decision.getArray("opcoes").orElse(ListaApresentacao.empty()))
 				: List.of();
+		motivosOpcoes = combateDecisao
+				? lerMapaTextos(decision.getObject("opcoesIndisponiveis").orElse(null))
+				: Map.of();
 		dadosSelecionaveis = combateDecisao
 				? lerInteiros(decision.getArray("dadosSelecionaveis").orElse(ListaApresentacao.empty()))
 				: List.of();
@@ -541,6 +546,7 @@ final class TelaCombate extends JPanel implements Notificavel {
 		assinaturaDecisao = "|";
 		assinaturaDados = "|";
 		opcaoSelecionada = "";
+		motivosOpcoes = Map.of();
 		dadosMarcados.clear();
 		painelListaOpcoes.removeAll();
 		linhasOpcao.clear();
@@ -877,6 +883,7 @@ final class TelaCombate extends JPanel implements Notificavel {
 		return switch (chave) {
 		case "COMBATE_INICIO" -> "Combate iniciado";
 		case "COMBATE_INICIO_GLORIA" -> "Carta de glória no início do combate";
+		case "COMBATE_ESCOLTA" -> "Escolta";
 		case "COMBATE_REACAO_GLORIA" -> "Carta de glória em reação ao impacto";
 		case "COMBATE_RECARGA_RAPIDA" -> "Recarga rápida";
 		case "COMBATE_AJUSTE_SUCESSOS_GLORIA" -> "Carta de glória na disputa de Navegação";
@@ -924,7 +931,7 @@ final class TelaCombate extends JPanel implements Notificavel {
 	}
 
 	private void atualizarOpcoes() {
-		String assinatura = decisaoId + "|" + String.join(",", opcoes);
+		String assinatura = decisaoId + "|" + motivosOpcoes + "|" + String.join(",", opcoes);
 		boolean rebuild = !assinatura.equals(assinaturaDecisao);
 		assinaturaDecisao = assinatura;
 		if (rebuild) {
@@ -940,10 +947,10 @@ final class TelaCombate extends JPanel implements Notificavel {
 			}
 			painelListaOpcoes.revalidate();
 			painelListaOpcoes.repaint();
-			opcaoSelecionada = opcoes.isEmpty() ? "" : opcoes.get(0);
+			opcaoSelecionada = primeiraOpcaoHabilitada();
 		}
-		if (!opcoes.contains(opcaoSelecionada)) {
-			opcaoSelecionada = opcoes.isEmpty() ? "" : opcoes.get(0);
+		if (!opcoes.contains(opcaoSelecionada) || opcaoDesabilitada(opcaoSelecionada)) {
+			opcaoSelecionada = primeiraOpcaoHabilitada();
 		}
 		for (ItemOpcao linha : linhasOpcao.values()) {
 			linha.atualizarSelecao();
@@ -1200,10 +1207,28 @@ final class TelaCombate extends JPanel implements Notificavel {
 	}
 
 	private String opcaoEfetiva() {
-		if (!opcaoSelecionada.isBlank() && opcoes.contains(opcaoSelecionada)) {
+		if (!opcaoSelecionada.isBlank() && opcoes.contains(opcaoSelecionada)
+				&& !opcaoDesabilitada(opcaoSelecionada)) {
 			return opcaoSelecionada;
 		}
-		return opcoes.isEmpty() ? "" : opcoes.get(0);
+		return primeiraOpcaoHabilitada();
+	}
+
+	private boolean opcaoDesabilitada(String opcao) {
+		if (opcao == null || opcao.isBlank()) {
+			return true;
+		}
+		return motivosOpcoes.containsKey(opcao)
+				|| opcao.endsWith("@" + EfeitoEscoltaGloria.SUFIXO_INDISPONIVEL);
+	}
+
+	private String primeiraOpcaoHabilitada() {
+		for (String opcao : opcoes) {
+			if (!opcaoDesabilitada(opcao)) {
+				return opcao;
+			}
+		}
+		return "";
 	}
 
 	private void atualizarBotoes() {
@@ -1229,7 +1254,7 @@ final class TelaCombate extends JPanel implements Notificavel {
 	}
 
 	void selecionarOpcao(String opcao) {
-		if (opcao == null || !opcoes.contains(opcao)) {
+		if (opcao == null || !opcoes.contains(opcao) || opcaoDesabilitada(opcao)) {
 			return;
 		}
 		opcaoSelecionada = opcao;
@@ -1364,6 +1389,21 @@ final class TelaCombate extends JPanel implements Notificavel {
 		if (opcao == null || opcao.isBlank()) {
 			return "";
 		}
+		if (decisaoEscolta() && opcao.startsWith("CARTA-GLORIA-")) {
+			String nome = nomeCartaGloriaDecisao(opcao).toUpperCase(Locale.ROOT);
+			if (opcao.endsWith("@" + EfeitoEscoltaGloria.SUFIXO_INDISPONIVEL)) {
+				return nome + " — INDISPONÍVEL";
+			}
+			String resto = opcao.substring(opcao.indexOf('@') + 1);
+			int separador = resto.indexOf('@');
+			if (separador > 0) {
+				String acao = resto.substring(0, separador);
+				String npc = resto.substring(separador + 1);
+				String acaoRotulo = "LUTAR".equalsIgnoreCase(acao) ? "LUTAR NO LUGAR" : "EVITAR BATALHA";
+				return "USAR " + nome + " — " + acaoRotulo + " (" + nomeNpcDecisao(npc) + ")";
+			}
+			return "USAR " + nome;
+		}
 		if (decisaoId.startsWith("COMBATE_INICIO_") && isAcaoCombate(opcao)) {
 			return "PROTEGER " + opcao;
 		}
@@ -1458,6 +1498,24 @@ final class TelaCombate extends JPanel implements Notificavel {
 	private String subtituloOpcao(String opcao) {
 		if (opcao == null || opcao.isBlank()) {
 			return "";
+		}
+		if (decisaoEscolta()) {
+			if (Partida.OPCAO_NAO_USAR.equals(opcao)) {
+				return "Mantém a carta na mão e segue com o combate";
+			}
+			String motivo = motivosOpcoes.get(opcao);
+			if (motivo != null && !motivo.isBlank()) {
+				return "Indisponível: " + motivo;
+			}
+			if (opcao.endsWith("@" + EfeitoEscoltaGloria.SUFIXO_INDISPONIVEL)) {
+				return "Requisitos da Escolta não atendidos";
+			}
+			if (opcao.contains("@LUTAR@")) {
+				return "Paga 5 ouros; o navio naval luta no lugar do jogador contra o oponente";
+			}
+			if (opcao.contains("@EVITAR@")) {
+				return "Paga 5 ouros; evita a batalha contra o pirata e cancela o encontro";
+			}
 		}
 		if (decisaoId.startsWith("COMBATE_INICIO_") && isAcaoCombate(opcao)) {
 			return "Neblina protege esta ação na 1ª rodada (armas de longo alcance bloqueadas)";
@@ -1600,6 +1658,10 @@ final class TelaCombate extends JPanel implements Notificavel {
 		return decisaoId.startsWith(Partida.DECISAO_COMBATE_AJUSTE_SUCESSOS);
 	}
 
+	private boolean decisaoEscolta() {
+		return decisaoId.startsWith(Partida.DECISAO_COMBATE_ESCOLTA);
+	}
+
 	private boolean decisaoGloriaNavegacao() {
 		return decisaoId.startsWith("COMBATE_GLORIA_NAVEGACAO_");
 	}
@@ -1653,6 +1715,25 @@ final class TelaCombate extends JPanel implements Notificavel {
 			}
 		}
 		return "Carta de glória";
+	}
+
+	private String nomeNpcDecisao(String npcId) {
+		if (npcId == null || npcId.isBlank()) {
+			return "";
+		}
+		for (ValorApresentacao valor : publica.getArray("npcs").orElse(ListaApresentacao.empty()).values()) {
+			if (valor instanceof ObjetoApresentacao npc && npcId.equals(npc.getString("id").orElse(""))) {
+				String capitao = npc.getString("capitao").orElse("");
+				String embarcacao = npc.getString("embarcacaoRotulo").orElse("");
+				if (!capitao.isBlank() && !embarcacao.isBlank()) {
+					return capitao + " — " + embarcacao;
+				}
+				if (!capitao.isBlank()) {
+					return capitao;
+				}
+			}
+		}
+		return npcId;
 	}
 
 	private boolean ehArmaEspecial(String opcao) {
@@ -1819,6 +1900,22 @@ final class TelaCombate extends JPanel implements Notificavel {
 
 	String opcaoSelecionada() {
 		return opcaoSelecionada;
+	}
+
+	Map<String, String> motivosOpcoes() {
+		return motivosOpcoes;
+	}
+
+	boolean opcaoHabilitada(String opcao) {
+		return !opcaoDesabilitada(opcao);
+	}
+
+	String rotuloOpcaoParaTestes(String opcao) {
+		return rotuloOpcao(opcao);
+	}
+
+	String subtituloOpcaoParaTestes(String opcao) {
+		return subtituloOpcao(opcao);
 	}
 
 	Set<Integer> dadosSelecionados() {
@@ -2065,6 +2162,20 @@ final class TelaCombate extends JPanel implements Notificavel {
 		return List.copyOf(textos);
 	}
 
+	private static Map<String, String> lerMapaTextos(ObjetoApresentacao objeto) {
+		if (objeto == null || objeto.isEmpty()) {
+			return Map.of();
+		}
+		Map<String, String> mapa = new LinkedHashMap<>();
+		for (String chave : objeto.keys()) {
+			String valor = objeto.getString(chave).orElse("");
+			if (chave != null && !chave.isBlank() && !valor.isBlank()) {
+				mapa.put(chave, valor);
+			}
+		}
+		return Map.copyOf(mapa);
+	}
+
 	private static List<Integer> lerInteiros(ListaApresentacao array) {
 		if (array == null) {
 			return List.of();
@@ -2159,7 +2270,9 @@ final class TelaCombate extends JPanel implements Notificavel {
 			addMouseListener(new MouseAdapter() {
 				@Override
 				public void mouseClicked(MouseEvent evento) {
-					selecionarOpcao(opcao);
+					if (!opcaoDesabilitada(opcao)) {
+						selecionarOpcao(opcao);
+					}
 				}
 			});
 		}
@@ -2171,13 +2284,15 @@ final class TelaCombate extends JPanel implements Notificavel {
 		@Override
 		protected void paintComponent(Graphics g) {
 			Graphics2D g2 = EstiloComercioPorto.preparar(g);
-			boolean selecionada = opcao.equals(opcaoSelecionada);
+			boolean desabilitada = opcaoDesabilitada(opcao);
+			boolean selecionada = !desabilitada && opcao.equals(opcaoSelecionada);
 			int largura = getWidth();
 			int altura = getHeight();
 			RoundRectangle2D forma = new RoundRectangle2D.Double(1, 1, largura - 2, altura - 2, 10, 10);
 			g2.setColor(selecionada ? new Color(0x3C2A16) : EstiloComercioPorto.cor(0x1B2B34, 190));
 			g2.fill(forma);
-			g2.setColor(selecionada ? EstiloComercioPorto.OURO : new Color(0x5F7078));
+			g2.setColor(desabilitada ? new Color(0x4A5357)
+					: (selecionada ? EstiloComercioPorto.OURO : new Color(0x5F7078)));
 			g2.setStroke(new BasicStroke(selecionada ? 2.2f : 1.2f));
 			g2.draw(forma);
 			if (selecionada) {
@@ -2193,12 +2308,13 @@ final class TelaCombate extends JPanel implements Notificavel {
 			}
 			Font fonteTitulo = EstiloComercioPorto.fonte(Font.BOLD, 13f);
 			g2.setFont(fonteTitulo);
-			g2.setColor(selecionada ? EstiloComercioPorto.OURO_CLARO : EstiloComercioPorto.CREME);
+			g2.setColor(desabilitada ? new Color(0x8C969A)
+					: (selecionada ? EstiloComercioPorto.OURO_CLARO : EstiloComercioPorto.CREME));
 			g2.drawString(EstiloComercioPorto.textoQueCabe(g2, rotuloOpcao(opcao), fonteTitulo,
 					largura - 38), 26, 23);
 			Font fonteSub = EstiloComercioPorto.fonteSans(Font.PLAIN, 10.5f);
 			g2.setFont(fonteSub);
-			g2.setColor(new Color(0xCBBE9F));
+			g2.setColor(desabilitada ? new Color(0x7E878B) : new Color(0xCBBE9F));
 			pintarTextoQuebrado(g2, subtituloOpcao(opcao), 26, 40, largura - 38, 13);
 			g2.dispose();
 		}

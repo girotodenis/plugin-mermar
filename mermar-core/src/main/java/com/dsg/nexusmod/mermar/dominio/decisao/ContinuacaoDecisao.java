@@ -16,6 +16,7 @@ import com.dsg.nexusmod.mermar.dominio.Nacao;
 import com.dsg.nexusmod.mermar.dominio.Rodada;
 import com.dsg.nexusmod.mermar.dominio.Rumor;
 import com.dsg.nexusmod.mermar.dominio.TestePericia;
+import com.dsg.nexusmod.mermar.dominio.efeito.EfeitoEscoltaGloria;
 
 /**
  * Continuação tipada de uma decisão pendente. As variantes de efeito e de
@@ -40,6 +41,7 @@ public sealed interface ContinuacaoDecisao
 		ContinuacaoDecisao.ContinuacaoMercanteMitigacaoGloria, ContinuacaoDecisao.ContinuacaoMercanteManterCarga,
 		ContinuacaoDecisao.ContinuacaoMercanteMitigacaoImpactoEspecialista,
 		ContinuacaoDecisao.ContinuacaoCombateInicioGloria,
+		ContinuacaoDecisao.ContinuacaoCombateEscolta,
 		ContinuacaoDecisao.ContinuacaoCombateDeclaracao, ContinuacaoDecisao.ContinuacaoCombatePuas,
 		ContinuacaoDecisao.ContinuacaoCombateGloriaNavegacao, ContinuacaoDecisao.ContinuacaoCombateGloriaDados,
 		ContinuacaoDecisao.ContinuacaoCombateTripulacaoGloria,
@@ -405,6 +407,25 @@ public sealed interface ContinuacaoDecisao
 			Objects.requireNonNull(cartaId, "carta é obrigatória");
 			Objects.requireNonNull(codigoEfeito, "código do efeito é obrigatório");
 			nomeCarta = Objects.requireNonNullElse(nomeCarta, "");
+		}
+	}
+
+	/**
+	 * Continua a oferta de uso da carta Escolta no início do combate naval: a
+	 * opção escolhida é a carta no formato {@code carta@acao@npc}, a opção
+	 * desabilitada {@code carta@INDISPONIVEL} ou {@code NAO_USAR}.
+	 */
+	record ContinuacaoCombateEscolta(String jogadorId, String cartaId, Gloria gloria,
+			EfeitoEscoltaGloria.Acao acao, List<String> opcoesValidas, String oponente)
+			implements ContinuacaoDecisao {
+
+		public ContinuacaoCombateEscolta {
+			Objects.requireNonNull(jogadorId, "jogador é obrigatório");
+			Objects.requireNonNull(cartaId, "carta é obrigatória");
+			Objects.requireNonNull(gloria, "glória é obrigatória");
+			Objects.requireNonNull(acao, "ação é obrigatória");
+			opcoesValidas = List.copyOf(Objects.requireNonNullElse(opcoesValidas, List.of()));
+			oponente = Objects.requireNonNullElse(oponente, "");
 		}
 	}
 

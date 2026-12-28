@@ -136,6 +136,27 @@ class AjudaContextualTest {
 	}
 
 	@Test
+	void ajudaDeCombateEDecisaoExplicaEscolta() {
+		AjudaContextual.Conteudo combate = AjudaContextual.para(contexto(AjudaContextual.Tela.COMBATE,
+				AjudaContextual.EstadoPreparacao.nenhuma(), AjudaContextual.EstadoPorto.mar("Z01")));
+		assertTrue(combate.regra().contains("Escolta"), combate.regra());
+		assertTrue(combate.regra().contains("navio naval"), combate.regra());
+		assertTrue(combate.regra().contains("evitar a batalha"), combate.regra());
+		assertTrue(combate.regra().contains("5 ouros"), combate.regra());
+
+		AjudaContextual.Contexto decisao = new AjudaContextual.Contexto(false, false, false,
+				AjudaContextual.Tela.TABULEIRO, null, true,
+				com.dsg.nexusmod.mermar.dominio.Partida.DECISAO_COMBATE_ESCOLTA + "1",
+				"Escolta: escolha o navio naval presente na sua zona para lutar no lugar de J1 contra J2.",
+				false, "", true, true, 3, AjudaContextual.EstadoPorto.mar("Z01"), "J1");
+		AjudaContextual.Conteudo conteudo = AjudaContextual.para(decisao);
+		assertTrue(conteudo.regra().contains("Escolta"), conteudo.regra());
+		assertTrue(conteudo.regra().contains("mesma zona"), conteudo.regra());
+		assertTrue(conteudo.regra().contains("desabilitada com o motivo"), conteudo.regra());
+		assertTrue(conteudo.regra().contains("5 ouros"), conteudo.regra());
+	}
+
+	@Test
 	void decisaoDeMitigacaoDoAtaqueMercanteExplicaPresaFacil() {
 		AjudaContextual.Contexto c = new AjudaContextual.Contexto(false, false, false,
 				AjudaContextual.Tela.TABULEIRO, null, true,

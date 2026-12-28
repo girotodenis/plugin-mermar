@@ -378,18 +378,21 @@ class GloriaCartasTest {
 	}
 
 	@Test
-	void carta13EscoltaMoveNavioNavalEPagaCincoOuros() {
+	void carta13EscoltaRejeitaUsoDiretoForaDoInicioDoCombate() {
 		Partida partida = partidaOficial();
 		partida.rodada();
 		posicionar(partida, J1, "P01");
-		inserirNpcNaval(partida, "Z02");
+		inserirNpcNaval(partida, "Z01");
 		definirOuro(partida, J1, 10);
+		adicionarCarta(partida, "CARTA-GLORIA-13");
 
-		Partida.ResultadoComando usou = usar(partida, "CARTA-GLORIA-13");
+		RegraJogoException erro = assertThrows(RegraJogoException.class,
+				() -> enviar(partida, J1, usarCarta("CARTA-GLORIA-13")));
 
-		assertEquals("NPC-NAV", usou.resultado().getString("npc").orElse(""));
-		assertEquals("Z01", partida.npcPorId("NPC-NAV").orElseThrow().zonaId());
-		assertEquals(5, partida.ouro(J1));
+		assertEquals(RegraJogoException.JANELA_INVALIDA, erro.codigo());
+		assertEquals(10, partida.ouro(J1), "uso direto rejeitado não gasta ouro");
+		assertTrue(partida.preparacao().cartasGloria(J1).stream()
+				.anyMatch(carta -> carta.id().equals("CARTA-GLORIA-13")), "carta mantida na mão");
 	}
 
 	@Test
@@ -459,18 +462,21 @@ class GloriaCartasTest {
 	}
 
 	@Test
-	void carta19EscoltaMoveNavioNavalEPagaCincoOuros() {
+	void carta19EscoltaRejeitaUsoDiretoForaDoInicioDoCombate() {
 		Partida partida = partidaOficial();
 		partida.rodada();
 		posicionar(partida, J1, "P01");
-		inserirNpcNaval(partida, "Z02");
+		inserirNpcNaval(partida, "Z01");
 		definirOuro(partida, J1, 10);
+		adicionarCarta(partida, "CARTA-GLORIA-19");
 
-		Partida.ResultadoComando usou = usar(partida, "CARTA-GLORIA-19");
+		RegraJogoException erro = assertThrows(RegraJogoException.class,
+				() -> enviar(partida, J1, usarCarta("CARTA-GLORIA-19")));
 
-		assertEquals("NPC-NAV", usou.resultado().getString("npc").orElse(""));
-		assertEquals("Z01", partida.npcPorId("NPC-NAV").orElseThrow().zonaId());
-		assertEquals(5, partida.ouro(J1));
+		assertEquals(RegraJogoException.JANELA_INVALIDA, erro.codigo());
+		assertEquals(10, partida.ouro(J1), "uso direto rejeitado não gasta ouro");
+		assertTrue(partida.preparacao().cartasGloria(J1).stream()
+				.anyMatch(carta -> carta.id().equals("CARTA-GLORIA-19")), "carta mantida na mão");
 	}
 
 	@Test

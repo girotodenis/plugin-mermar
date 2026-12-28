@@ -38,6 +38,7 @@ import com.dsg.nexusmod.mermar.dominio.efeito.EfeitoAjusteSucessosNavegacao;
 import com.dsg.nexusmod.mermar.dominio.efeito.EfeitoAtaqueMercante;
 import com.dsg.nexusmod.mermar.dominio.efeito.EfeitoCombate;
 import com.dsg.nexusmod.mermar.dominio.efeito.EfeitoCompraRumorGloria;
+import com.dsg.nexusmod.mermar.dominio.efeito.EfeitoEscoltaGloria;
 import com.dsg.nexusmod.mermar.dominio.efeito.EfeitoEvitarAbordagem;
 import com.dsg.nexusmod.mermar.dominio.efeito.EfeitoInicioCombate;
 import com.dsg.nexusmod.mermar.dominio.efeito.EfeitoMissao;
@@ -196,6 +197,8 @@ public final class Partida {
 	public static final String DECISAO_COMBATE_EVITAR_ABORDAGEM = "COMBATE_EVITAR_ABORDAGEM_";
 	/** Prefixo da decisão reativa de glória após disputa de Navegação com fuga. */
 	public static final String DECISAO_COMBATE_AJUSTE_SUCESSOS = "COMBATE_AJUSTE_SUCESSOS_";
+	/** Prefixo da decisão de oferta da carta Escolta no início do combate naval. */
+	public static final String DECISAO_COMBATE_ESCOLTA = "COMBATE_ESCOLTA_";
 	/** Prefixo da decisão de rerrolagem de dados de Liderança no combate de tripulação. */
 	public static final String DECISAO_COMBATE_TRIPULACAO_GLORIA = "COMBATE_TRIPULACAO_GLORIA_";
 	/** Prefixo da decisão de seleção de dados da rerrolagem de Liderança no combate de tripulação. */
@@ -435,12 +438,13 @@ public final class Partida {
 	}
 
 	/**
-	 * Decisão pendente exposta ao jogador: id, dono, descrição, opções aceitas e
-	 * índices de dados selecionáveis (quando a decisão permite escolher dados).
+	 * Decisão pendente exposta ao jogador: id, dono, descrição, opções aceitas,
+	 * índices de dados selecionáveis (quando a decisão permite escolher dados) e
+	 * motivos das opções exibidas como indisponíveis.
 	 * Cada decisão é exclusiva da partida por vez.
 	 */
 	public record DecisaoPendente(String id, String jogadorId, String descricao, List<String> opcoes,
-			List<Integer> dadosSelecionaveis) {
+			List<Integer> dadosSelecionaveis, Map<String, String> opcoesIndisponiveis) {
 
 		public DecisaoPendente {
 			Objects.requireNonNull(id, "id é obrigatório");
@@ -449,10 +453,25 @@ public final class Partida {
 			opcoes = List.copyOf(Objects.requireNonNull(opcoes, "opções são obrigatórias"));
 			dadosSelecionaveis = List.copyOf(
 					Objects.requireNonNull(dadosSelecionaveis, "dados selecionáveis são obrigatórios"));
+			LinkedHashMap<String, String> motivos = new LinkedHashMap<>();
+			if (opcoesIndisponiveis != null) {
+				for (Map.Entry<String, String> entrada : opcoesIndisponiveis.entrySet()) {
+					if (entrada.getKey() != null && entrada.getValue() != null
+							&& !entrada.getValue().isBlank()) {
+						motivos.put(entrada.getKey(), entrada.getValue());
+					}
+				}
+			}
+			opcoesIndisponiveis = Collections.unmodifiableMap(motivos);
+		}
+
+		public DecisaoPendente(String id, String jogadorId, String descricao, List<String> opcoes,
+				List<Integer> dadosSelecionaveis) {
+			this(id, jogadorId, descricao, opcoes, dadosSelecionaveis, Map.of());
 		}
 
 		public DecisaoPendente(String id, String jogadorId, String descricao, List<String> opcoes) {
-			this(id, jogadorId, descricao, opcoes, List.of());
+			this(id, jogadorId, descricao, opcoes, List.of(), Map.of());
 		}
 
 		/**
@@ -494,6 +513,13 @@ public final class Partida {
 					dados.add(new NumeroJson(BigDecimal.valueOf(indice)));
 				}
 				builder.put("dadosSelecionaveis", ListaJson.of(dados.toArray(ValorJson[]::new)));
+			}
+			if (!opcoesIndisponiveis.isEmpty()) {
+				ObjetoJson.Builder motivos = ObjetoJson.builder();
+				for (Map.Entry<String, String> entrada : opcoesIndisponiveis.entrySet()) {
+					motivos.put(entrada.getKey(), entrada.getValue());
+				}
+				builder.put("opcoesIndisponiveis", motivos.build());
 			}
 			return builder.build();
 		}
@@ -8301,6 +8327,13 @@ public final class Partida {
 	private void abrirDecisaoTipada(String idDecisao, String jogadorId, String descricao, List<String> opcoes,
 			List<Integer> dadosSelecionaveis, ContinuacaoDecisao continuacao, ValidadorDecisao validador,
 			AposResolver aposResolver) {
+		abrirDecisaoTipada(idDecisao, jogadorId, descricao, opcoes, dadosSelecionaveis, continuacao, validador,
+				aposResolver, Map.of());
+	}
+
+	private void abrirDecisaoTipada(String idDecisao, String jogadorId, String descricao, List<String> opcoes,
+			List<Integer> dadosSelecionaveis, ContinuacaoDecisao continuacao, ValidadorDecisao validador,
+			AposResolver aposResolver, Map<String, String> opcoesIndisponiveis) {
 		if (idDecisao == null || idDecisao.isBlank()) {
 			throw new IllegalArgumentException("id da janela de suspensão é obrigatório");
 		}
@@ -8329,7 +8362,8 @@ public final class Partida {
 					"Já existe decisão pendente " + decisaoEmAberto.decisao().id());
 		}
 		decisaoEmAberto = new SolicitacaoDecisao(
-				new DecisaoPendente(id, dono, descricaoFinal, opcoesFinal, List.copyOf(dados)),
+				new DecisaoPendente(id, dono, descricaoFinal, opcoesFinal, List.copyOf(dados),
+						opcoesIndisponiveis),
 				continuacao, validador, aposResolver);
 		versao++;
 	}
@@ -8383,6 +8417,8 @@ public final class Partida {
 				executarMercanteManterCarga(escolha, opcao);
 			case ContinuacaoDecisao.ContinuacaoCombateInicioGloria escolha ->
 				executarCombateInicioGloria(escolha, opcao);
+			case ContinuacaoDecisao.ContinuacaoCombateEscolta escolha ->
+				executarCombateEscolta(escolha, opcao);
 			case ContinuacaoDecisao.ContinuacaoCombateDeclaracao escolha ->
 				executarCombateDeclaracao(escolha, opcao);
 			case ContinuacaoDecisao.ContinuacaoCombatePuas escolha -> executarCombatePuas(escolha, opcao);
@@ -11037,11 +11073,176 @@ public final class Partida {
 	 * declaração da primeira rodada.
 	 */
 	private void iniciarFasePreRodadaCombate(Combate combate) {
+		continuarFasePreRodadaCombate(combate);
+	}
+
+	private void continuarFasePreRodadaCombate(Combate combate) {
+		if (combate == null) {
+			return;
+		}
+		if (abrirDecisaoInicioCombateEscolta(combate)) {
+			return;
+		}
 		if (abrirDecisaoInicioCombateNaval(combate)) {
 			return;
 		}
 		aplicarArmasDeLongoAlcance(combate);
 		continuarCombate();
+	}
+
+	/**
+	 * Oferece a carta Escolta no início do combate quando o jogador possui a
+	 * carta, não tem recompensa, tem 5 ouros e há um navio naval na mesma zona:
+	 * contra outro jogador o navio luta no lugar do jogador; contra NPC pirata a
+	 * batalha é evitada. Quando a carta está indisponível, a opção da carta é
+	 * exibida desabilitada com o motivo e a recusa mantém a carta na mão.
+	 */
+	private boolean abrirDecisaoInicioCombateEscolta(Combate combate) {
+		if (preparacao == null || combate == null || combate.encerrado() || combate.rodada() != 1) {
+			return false;
+		}
+		for (String participante : List.of(combate.agressorId(), combate.defensorId())) {
+			if (!jogadores.contains(participante) || estadoCombateNaval.escoltaDecidida(participante)) {
+				continue;
+			}
+			if (preparacao.cartasGloria(participante).size() > limiteMaoGloria(participante)) {
+				estadoCombateNaval.marcarEscoltaDecidida(participante);
+				continue;
+			}
+			String oponente = combate.oponenteDe(participante);
+			EfeitoEscoltaGloria.Acao acao;
+			if (jogadores.contains(oponente)) {
+				acao = EfeitoEscoltaGloria.Acao.LUTAR;
+			} else {
+				Npc npcOponente = npcPorId(oponente).orElse(null);
+				if (npcOponente == null || npcOponente.categoria() != CategoriaNpc.PIRATA) {
+					estadoCombateNaval.marcarEscoltaDecidida(participante);
+					continue;
+				}
+				acao = EfeitoEscoltaGloria.Acao.EVITAR;
+			}
+			Carta cartaEscolta = null;
+			Gloria gloriaEscolta = null;
+			EfeitoEscoltaGloria estrategia = null;
+			for (Carta carta : preparacao.cartasGloria(participante)) {
+				Gloria gloria = new Gloria(carta);
+				if (!gloria.efeitoProvisorioAplicavel()
+						|| !gloria.podeSerUsadaEm(ContextoUso.COMBATE_NAVAL)) {
+					continue;
+				}
+				Optional<EfeitoEscoltaGloria> capacidade = RegistroEfeitos.PADRAO.gloria()
+						.obter(gloria.efeitoCodigo(), EfeitoEscoltaGloria.class);
+				if (capacidade.isPresent()) {
+					cartaEscolta = carta;
+					gloriaEscolta = gloria;
+					estrategia = capacidade.get();
+					break;
+				}
+			}
+			if (cartaEscolta == null) {
+				estadoCombateNaval.marcarEscoltaDecidida(participante);
+				continue;
+			}
+			ContextoEfeitoPartida contexto = new ContextoEfeitoPartida(this);
+			String motivo = estrategia.motivoIndisponivel(contexto, participante, gloriaEscolta);
+			List<EfeitoEscoltaGloria.Navio> navios = estrategia.naviosPresentes(contexto, participante);
+			List<String> opcoes = new ArrayList<>();
+			opcoes.add(EfeitoEscoltaGloria.OPCAO_NAO_USAR);
+			Map<String, String> indisponiveis = new LinkedHashMap<>();
+			if (motivo == null || motivo.isBlank()) {
+				for (EfeitoEscoltaGloria.Navio navio : navios) {
+					opcoes.add(EfeitoEscoltaGloria.opcao(acao, cartaEscolta.id(), navio.npcId()));
+				}
+			} else {
+				String opcao = EfeitoEscoltaGloria.opcaoIndisponivel(cartaEscolta.id());
+				opcoes.add(opcao);
+				indisponiveis.put(opcao, motivo);
+			}
+			String descricao = estrategia.descricaoOferta(gloriaEscolta, acao, participante, oponente,
+					navios, motivo);
+			String idDecisao = DECISAO_COMBATE_ESCOLTA + (proximoIdDecisao++);
+			abrirDecisaoTipada(idDecisao, participante, descricao, opcoes, List.of(),
+					new ContinuacaoDecisao.ContinuacaoCombateEscolta(participante, cartaEscolta.id(),
+							gloriaEscolta, acao, List.copyOf(opcoes), oponente),
+					ValidadorDecisao.EXIGIR_OPCAO, AposResolver.NENHUM, indisponiveis);
+			return true;
+		}
+		return false;
+	}
+
+	private void executarCombateEscolta(ContinuacaoDecisao.ContinuacaoCombateEscolta escolha,
+			String opcao) {
+		String jogadorId = escolha.jogadorId();
+		Gloria gloria = escolha.gloria();
+		String nome = nomeCartaGloria(gloria);
+		String opcaoNormalizada = opcao == null ? "" : opcao.trim();
+		estadoCombateNaval.marcarEscoltaDecidida(jogadorId);
+		if (opcaoNormalizada.isEmpty() || EfeitoEscoltaGloria.OPCAO_NAO_USAR.equals(opcaoNormalizada)) {
+			registrarMensagemPrivada(jogadorId, nome + ": oferta recusada; carta mantida na mão");
+			continuarFasePreRodadaCombate(combateNaval());
+			return;
+		}
+		EfeitoEscoltaGloria estrategia = RegistroEfeitos.PADRAO.gloria()
+				.obter(gloria.efeitoCodigo(), EfeitoEscoltaGloria.class)
+				.orElseThrow(() -> new RegraJogoException(RegraJogoException.EFEITO_NAO_IMPLEMENTADO,
+						"Efeito de escolta não disponível: " + gloria.efeitoCodigo()));
+		ContextoEfeitoPartida contexto = new ContextoEfeitoPartida(this);
+		String motivo = estrategia.motivoIndisponivel(contexto, jogadorId, gloria);
+		if (opcaoNormalizada.endsWith("@" + EfeitoEscoltaGloria.SUFIXO_INDISPONIVEL)
+				|| !escolha.opcoesValidas().contains(opcaoNormalizada)) {
+			String texto = motivo == null || motivo.isBlank() ? "requisitos não atendidos" : motivo;
+			registrarMensagemPrivada(jogadorId, nome + " indisponível: " + texto + "; carta mantida na mão");
+			continuarFasePreRodadaCombate(combateNaval());
+			return;
+		}
+		if (motivo != null && !motivo.isBlank()) {
+			registrarMensagemPrivada(jogadorId, nome + " indisponível: " + motivo + "; carta mantida na mão");
+			continuarFasePreRodadaCombate(combateNaval());
+			return;
+		}
+		String[] partes = opcaoNormalizada.split(EfeitoEscoltaGloria.SEPARADOR_OPCAO, -1);
+		if (partes.length != 3 || !escolha.cartaId().equals(partes[0])
+				|| !escolha.acao().name().equals(partes[1])) {
+			registrarMensagemPrivada(jogadorId, nome + ": opção inválida; carta mantida na mão");
+			continuarFasePreRodadaCombate(combateNaval());
+			return;
+		}
+		EfeitoEscoltaGloria.Aplicacao aplicado = estrategia.ativar(contexto, jogadorId, gloria, partes[2]);
+		EfeitoEscoltaGloria.Navio navio = aplicado.navio();
+		String detalhe = escolha.acao() == EfeitoEscoltaGloria.Acao.LUTAR
+				? nome + ": o navio naval de " + navio.capitao() + " (" + navio.embarcacaoRotulo()
+						+ ") luta no lugar de " + jogadorId + " contra " + escolha.oponente() + " por "
+						+ aplicado.custo() + " ouros"
+				: nome + ": o navio naval de " + navio.capitao() + " (" + navio.embarcacaoRotulo()
+						+ ") evita a batalha contra o pirata " + escolha.oponente() + " por "
+						+ aplicado.custo() + " ouros";
+		ObjetoJson extra = ObjetoJson.builder()
+				.put("carta", escolha.cartaId())
+				.put("efeito", gloria.efeitoCodigo())
+				.put("npc", navio.npcId())
+				.put("capitao", navio.capitao())
+				.put("acao", escolha.acao().name())
+				.put("oponente", escolha.oponente())
+				.put("custo", BigDecimal.valueOf(aplicado.custo()))
+				.put("ouro", BigDecimal.valueOf(ouroDe(jogadorId)))
+				.build();
+		preparacao.removerCartaGloria(jogadorId, escolha.cartaId())
+				.ifPresent(descartada -> descartarCartaGloria(jogadorId, descartada));
+		estadoRumores.definirResolucaoGloria(jogadorId, new ResolucaoGloria(escolha.cartaId(), nome,
+				gloria.efeitoCodigo(), detalhe, false));
+		registrarResolucaoGloria(jogadorId, gloria, new ResultadoEfeitoGloria(false, detalhe, extra));
+		estadoRumores.registrarUsoGloria(new UsoGloria(jogadorId, gloria.carta(), gloria.efeitoCodigo(),
+				detalhe, extra));
+		registrarEventoCombate(jogadorId, "COMBATE_ESCOLTA", detalhe);
+		registrarMensagemPrivada(jogadorId, detalhe);
+		versao++;
+		if (escolha.acao() == EfeitoEscoltaGloria.Acao.LUTAR) {
+			estadoCombateNaval.registrarEscolta(jogadorId, navio.npcId());
+			continuarFasePreRodadaCombate(combateNaval());
+		} else {
+			maquinaCombateNaval.encerrarCombate(Combate.Desfecho.SEM_VENCEDOR, null, null, detalhe);
+			continuarCombate();
+		}
 	}
 
 	private boolean abrirDecisaoInicioCombateNaval(Combate combate) {
@@ -11128,11 +11329,7 @@ public final class Partida {
 		if (combate == null) {
 			return;
 		}
-		if (abrirDecisaoInicioCombateNaval(combate)) {
-			return;
-		}
-		aplicarArmasDeLongoAlcance(combate);
-		continuarCombate();
+		continuarFasePreRodadaCombate(combate);
 	}
 
 	/**
@@ -11955,8 +12152,32 @@ public final class Partida {
 		}
 	}
 
+	/** NPC naval que substitui o jogador no combate corrente, se houver. */
+	private Optional<String> escoltaNavalAtivaDe(String participanteId) {
+		if (participanteId == null || !jogadores.contains(participanteId)) {
+			return Optional.empty();
+		}
+		return estadoCombateNaval.escoltaDe(participanteId);
+	}
+
+	/** Indica se o NPC está sendo usado como escolta no combate corrente. */
+	public synchronized boolean npcEmEscoltaAtiva(String npcId) {
+		return npcId != null && estadoCombateNaval.escoltas().containsValue(npcId);
+	}
+
 	private Combate.CombatenteNaval estadoNaval(String participanteId) {
 		if (jogadores.contains(participanteId)) {
+			Optional<String> escolta = escoltaNavalAtivaDe(participanteId);
+			if (escolta.isPresent()) {
+				Npc npcEscolta = npcPorId(escolta.get()).orElse(null);
+				if (npcEscolta != null) {
+					Navio navioEscolta = npcEscolta.navioBase();
+					return new Combate.CombatenteNaval(participanteId, npcEscolta.pericias().navegacao(),
+							navioEscolta.manobrabilidade(), npcEscolta.canhoesAtuais(),
+							npcEscolta.tripulacaoAtual(), mastrosDestruidosParticipante(participanteId),
+							List.of());
+				}
+			}
 			Capitao capitao = preparacao == null ? null : preparacao.capitao(participanteId);
 			int navegacao = capitao == null ? 0 : capitao.valor(Pericia.NAVEGACAO);
 			Navio navio = preparacao == null ? null : preparacao.navio(participanteId);
@@ -12017,6 +12238,10 @@ public final class Partida {
 
 	private int aplicarUmPontoDanoParticipante(String participanteId, LocalImpacto local) {
 		if (jogadores.contains(participanteId)) {
+			Optional<String> escolta = escoltaNavalAtivaDe(participanteId);
+			if (escolta.isPresent()) {
+				return aplicarUmPontoDanoParticipante(escolta.get(), local);
+			}
 			if (local == LocalImpacto.TRIPULACAO) {
 				aplicarUmPontoDanoTripulacaoJogador(participanteId);
 				return 0;
@@ -12184,18 +12409,21 @@ public final class Partida {
 	}
 
 	private List<TestePericia.Modificador> modificadoresLideranca(String participanteId) {
-		if (!jogadores.contains(participanteId)) {
+		if (!jogadores.contains(participanteId) || escoltaNavalAtivaDe(participanteId).isPresent()) {
 			return List.of();
 		}
 		return ganchos.modificadoresTeste(this, participanteId, Pericia.LIDERANCA, CONTEXTO_COMBATE_TRIPULACAO);
 	}
 
 	private void aplicarTripulacaoAoParticipante(String participanteId, int tripulacaoFinal) {
-		if (jogadores.contains(participanteId)) {
-			definirTripulacaoSincronizada(participanteId, tripulacaoFinal);
+		String alvo = jogadores.contains(participanteId)
+				? escoltaNavalAtivaDe(participanteId).orElse(participanteId)
+				: participanteId;
+		if (jogadores.contains(alvo)) {
+			definirTripulacaoSincronizada(alvo, tripulacaoFinal);
 			return;
 		}
-		Npc npc = npcPorId(participanteId).orElse(null);
+		Npc npc = npcPorId(alvo).orElse(null);
 		if (npc == null) {
 			return;
 		}
@@ -12239,6 +12467,7 @@ public final class Partida {
 		if (posCombate) {
 			aplicarEspecialistasPosBatalha(combateNaval().agressorId(), combateNaval().defensorId());
 		}
+		finalizarEscoltasCombate();
 		contextoUso = ContextoUso.FORA_COMBATE;
 		estadoCombateTripulacao.limparAtual();
 		estadoCombateNaval.limparRecargasPendentes();
@@ -12299,6 +12528,10 @@ public final class Partida {
 
 	private boolean localDestruidoParticipante(String participanteId, LocalImpacto local) {
 		if (jogadores.contains(participanteId)) {
+			Optional<String> escolta = escoltaNavalAtivaDe(participanteId);
+			if (escolta.isPresent()) {
+				return localDestruidoParticipante(escolta.get(), local);
+			}
 			return localDestruido(participanteId, local);
 		}
 		Npc npc = npcPorId(participanteId).orElse(null);
@@ -12314,6 +12547,10 @@ public final class Partida {
 
 	private int tripulacaoAtualParticipante(String participanteId) {
 		if (jogadores.contains(participanteId)) {
+			Optional<String> escolta = escoltaNavalAtivaDe(participanteId);
+			if (escolta.isPresent()) {
+				return tripulacaoAtualParticipante(escolta.get());
+			}
 			return tripulacaoAtualDe(participanteId);
 		}
 		Npc npc = npcPorId(participanteId).orElse(null);
@@ -12322,6 +12559,10 @@ public final class Partida {
 
 	private int canhoesAtuaisParticipante(String participanteId) {
 		if (jogadores.contains(participanteId)) {
+			Optional<String> escolta = escoltaNavalAtivaDe(participanteId);
+			if (escolta.isPresent()) {
+				return canhoesAtuaisParticipante(escolta.get());
+			}
 			Navio navio = preparacao == null ? null : preparacao.navio(participanteId);
 			if (navio == null) {
 				return 0;
@@ -12334,6 +12575,10 @@ public final class Partida {
 
 	private int liderancaParticipante(String participanteId) {
 		if (jogadores.contains(participanteId)) {
+			Optional<String> escolta = escoltaNavalAtivaDe(participanteId);
+			if (escolta.isPresent()) {
+				return liderancaParticipante(escolta.get());
+			}
 			Capitao capitao = preparacao == null ? null : preparacao.capitao(participanteId);
 			return capitao == null ? 0 : capitao.valor(Pericia.LIDERANCA);
 		}
@@ -12355,8 +12600,16 @@ public final class Partida {
 			}
 			if (perdedor != null) {
 				if (jogadores.contains(perdedor)) {
-					processarMorteJogador(perdedor, vencedor, porAbordagem,
-							desfecho == Combate.Desfecho.VITORIA_NAVAL);
+					Optional<String> escoltaPerdedor = escoltaNavalAtivaDe(perdedor);
+					if (escoltaPerdedor.isPresent()) {
+						Npc escolta = npcPorId(escoltaPerdedor.get()).orElse(null);
+						if (escolta != null) {
+							processarDerrotaNpc(vencedor, escolta, porAbordagem);
+						}
+					} else {
+						processarMorteJogador(perdedor, vencedor, porAbordagem,
+								desfecho == Combate.Desfecho.VITORIA_NAVAL);
+					}
 				} else {
 					Npc npc = npcPorId(perdedor).orElse(null);
 					if (npc != null) {
@@ -12366,11 +12619,38 @@ public final class Partida {
 			}
 		} else if (desfecho == Combate.Desfecho.EMPATE) {
 			for (String participante : List.of(combateNaval().agressorId(), combateNaval().defensorId())) {
-				if (jogadores.contains(participante) && participanteAfundado(participante)) {
+				if (jogadores.contains(participante) && participanteAfundado(participante)
+						&& escoltaNavalAtivaDe(participante).isEmpty()) {
 					processarMorteJogador(participante, null, false, true);
 				}
 			}
 		}
+	}
+
+	/**
+	 * Limpa o estado de escolta ao final do combate: o navio naval que perdeu ou
+	 * afundou é removido; o sobrevivente recupera os danos (como qualquer NPC de
+	 * combate). O jogador escoltado nunca é morto por dano sofrido no lugar dele.
+	 */
+	private void finalizarEscoltasCombate() {
+		Map<String, String> escoltas = estadoCombateNaval.escoltas();
+		for (Map.Entry<String, String> entrada : escoltas.entrySet()) {
+			String jogadorId = entrada.getKey();
+			String npcId = entrada.getValue();
+			if (npcPorId(npcId).isEmpty()) {
+				continue;
+			}
+			boolean derrotado = jogadorId.equals(combateNaval().perdedorId())
+					|| participanteAfundado(jogadorId)
+					|| tripulacaoAtualParticipante(jogadorId) <= 0
+					|| capitaesMortos.contains(jogadorId);
+			if (derrotado) {
+				removerNpcDerrotado(npcId);
+			} else {
+				restaurarDanosNpcSobrevivente(npcId);
+			}
+		}
+		estadoCombateNaval.limparEscoltas();
 	}
 
 	private void processarConsequenciasTripulacaoAvulsa(String jogadorId, String adversarioId,
@@ -16010,6 +16290,13 @@ public final class Partida {
 		public int canhoesAtuaisParticipante(String participanteId) {
 			synchronized (partida) {
 				return partida.canhoesAtuaisParticipante(participanteId);
+			}
+		}
+
+		/** NPC naval que substitui o participante jogador no combate, se houver. */
+		public Optional<String> escoltaAtivaDe(String participanteId) {
+			synchronized (partida) {
+				return partida.escoltaNavalAtivaDe(participanteId);
 			}
 		}
 

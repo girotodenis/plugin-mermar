@@ -509,6 +509,11 @@ public final class ContextoEfeitoPartida
 	}
 
 	@Override
+	public boolean npcEmEscoltaAtiva(String npcId) {
+		return partida.npcEmEscoltaAtiva(npcId);
+	}
+
+	@Override
 	public String oponenteCombate(String jogadorId) {
 		return acesso.oponenteCombate(jogadorId);
 	}

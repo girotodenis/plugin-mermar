@@ -15,15 +15,14 @@ Regras:
 
 ## Estado atual
 
-- **Etapa atual:** **Onda 3 em andamento** (T16–T19 concluídas). **Próxima
-  tarefa: T20 — `ESCOLTA`** ([CARTA-GLORIA-13](./carta-gloria-13-escolta.md),
-  [CARTA-GLORIA-19](./carta-gloria-19-escolta.md)) — Onda 3, P1; **bloqueada por
-  G0** `controle-naval,resultados,saque,significado-ocupado` (pendência de
-  catálogo das duas cartas; pergunta ao usuário).
-- **Última atualização:** 2026-12-27 (T19 concluída no commit `T19: ...`).
-- **Progresso:** 19 de 51 tarefas concluídas (34 de 72 cartas: MODIFICACAO-13..16,
-  GLORIA-12, 16, 17, 18, 20, 21, 27, 28, 30, 31, 32, 33, 34, 35, 36, 41, 45, 46,
-  49, 57, 58, 59, 60, 61, 63, 64, 65, 66, 69, 70); 32 tarefas e 38 cartas
+- **Etapa atual:** **Onda 3 em andamento** (T16–T20 concluídas; falta T21).
+  **Próxima tarefa: T21 — `VITIMA_DE_INFLUENCIA`**
+  ([CARTA-GLORIA-39](./carta-gloria-39-vitima-de-influencia.md)) — Onda 3, P1.
+- **Última atualização:** 2026-12-27 (T20 concluída no commit `T20: ...`; G0 T20
+  no commit `G0 T20: ...`).
+- **Progresso:** 20 de 51 tarefas concluídas (36 de 72 cartas: MODIFICACAO-13..16,
+  GLORIA-12, 13, 16, 17, 18, 19, 20, 21, 27, 28, 30, 31, 32, 33, 34, 35, 36, 41,
+  45, 46, 49, 57, 58, 59, 60, 61, 63, 64, 65, 66, 69, 70); 31 tarefas e 36 cartas
   restantes. Fundação F0 completa (F0.1–F0.5).
 - **Política de commits (observada nas entregas):** commit local por subtarefa
   concluída, com mensagem descritiva (`Tnn:`/`F0.n:`) e trailer
@@ -80,7 +79,7 @@ Regras:
 | T17 | `SALVE_O_QUE_PUDER` | G-46 | P2 | T16 (hook pós-batalha) | ✅ concluída | commit desta entrega (`T17: ...`); `EfeitoReparoGloria`, `ContinuacaoGloriaReparo`, oferta pós-vitória e ao receber a carta; `SalveOQuePuderTest` |
 | T18 | `INTERROGAR` | G-49 | P2 | T16 (hook pós-batalha) | ✅ concluída | commit desta entrega (`T18: ...`); `EfeitoCompraRumorGloria`, `Interrogar` reescrito, janelas `GLORIA_INTERROGAR_n`/`_ESCOLHA_n`; `InterrogarTest` |
 | T19 | `DIARIO_DO_CAPITAO` | G-41, G-45 | P1 | G1 (seleção de NPC), hooks pós-batalha/ataque | ✅ concluída | commit desta entrega (`T19: ...`); `EfeitoMovimentoNavalGloria`, `DiarioDoCapitao` reescrito, janela `GLORIA_ESCOLHA_NPC_DIARIO_n`; `DiarioDoCapitaoTest` |
-| T20 | `ESCOLTA` | G-13, G-19 | P1 | G1, combate naval/encontro NPC | ☐ pendente | — |
+| T20 | `ESCOLTA` | G-13, G-19 | P1 | G1, combate naval/encontro NPC | ✅ concluída | commit desta entrega (`T20: ...`); `EfeitoEscoltaGloria`, `Escolta` reescrita, janela `COMBATE_ESCOLTA_n`, escolta no combate naval e projeção pública; `EscoltaTest`, `ProjecaoCombateEscoltaTest` |
 | T21 | `VITIMA_DE_INFLUENCIA` | G-39 | P1 | G1, hook pós-derrota/ataque | ☐ pendente | — |
 
 ### Onda 4 — Rastreio, encontros e reações
@@ -179,6 +178,7 @@ Regras:
 | D-23 | 2026-12-27 | `INTERROGAR`: "comprar um rumor" = custo normal de **2 ouros** (`RegrasRumor.CUSTO_RUMOR`), sem teste de Influência; o rumor não conservado vai para o **descarte** (como já fazia a carta); rumor especial que não ocupa limite (`permiteOutroRumor`, ex.: Navio Fantasma) não abre escolha; oferta em pós-vitória de combate de tripulação, pós-vitória de ataque mercante e ao receber a carta, sempre via `EfeitoPosBatalha.Momento`; uso direto rejeitado (`JANELA_INVALIDA`) | Texto do catálogo (49), manual em `docs/` e comportamento anterior da carta | T18; `ContinuacaoGloriaInterrogar`/`ContinuacaoGloriaInterrogarEscolha` e `EfeitoCompraRumorGloria` reutilizáveis por outras cartas de rumor |
 | D-24 | 2026-12-27 | `DIARIO_DO_CAPITAO`: "navio naval mais próximo" = menor distância em zonas no grafo de adjacências (BFS) a partir da zona do jogador, desempate pelo menor `Npc.id()`; qualquer zona adjacente do mapa é destino válido (inclusive com jogador/porto); janelas `APOS_ATAQUE_MERCANTE`, `APOS_COMBATE_TRIPULACAO` (batalha de abordagem) e `AO_RECEBER_CARTA`; sem NPC naval a oferta não é criada; uso direto rejeitado (`JANELA_INVALIDA`) | Questões da carta §6 (41/45) e padrões de T17/T18 | T19; `EfeitoMovimentoNavalGloria` reutilizável por outras cartas de movimento de NPC |
 | D-25 | 2026-12-27 | `ESCOLTA`: o navio naval **substitui** o jogador no combate (o combate naval é resolvido com os valores do NPC naval; o jogador não sofre dano); basta o navio naval estar **presente na mesma zona** (não há estado "ocupado"); o **jogador recebe o saque/prêmio normal** do derrotado (prêmio de pirata NPC conforme o manual; espólio do capitão derrotado) | Resposta do usuário à pendência G0 `controle-naval,resultados,saque,significado-ocupado` em 2026-12-27 (o manual em `docs/` não descreve a carta) | T20; catálogo (13/19) e cartas atualizados |
+| D-26 | 2026-12-27 | `ESCOLTA`: oferta na fase pré-rodada do combate naval (`COMBATE_ESCOLTA_n`, antes de Neblina e das Armas de longo alcance), com opção da carta desabilitada e motivo via `DecisaoPendente.opcoesIndisponiveis`; contra jogador o NPC luta no lugar (atributos, dano, tripulação, liderança e mastros redirecionados; jogador não morre nem sofre dano); contra NPC pirata o combate é encerrado sem vencedor (`EVITAR`) sem rodadas; `finalizarEscoltasCombate` limpa o estado, remove o NPC derrotado e restaura os danos do sobrevivente; o jogador recebe prêmio/saque normal; a projeção pública do combate mostra o navio naval durante a escolta | D-25 e padrões das janelas de início de combate (T05/T10/T11); carta §2/§5 | T20; `EstadoCombateNaval.escoltas` e `ProjecaoCombatePublico` (corretiva) |
 
 ## Decisões em aberto
 
@@ -540,36 +540,34 @@ Formato ao registrar:
 
 ## Handoff para a próxima subtarefa
 
-- **Próxima tarefa: T17 — `SALVE_O_QUE_PUDER`** ([CARTA-GLORIA-46](./carta-gloria-46-salve-o-que-puder.md)),
-  Onda 3, P2.
-- **Dependências:** G1 inexistente (assumido atendido por F0, ver A-01);
-  hook pós-batalha de T16 (commit `T16: ...`: `Partida.aplicarEspecialistasPosBatalha`
-  chamado em `finalizarCombateAtual`, no fim do combate de tripulação e no fim de
-  `resolverAtaqueMercante`); sem pendência G0 no catálogo (as questões da carta
-  §6 — distribuir menos de 3 pontos? — decidir de forma conservadora e registrar
-  no relatório).
+- **Próxima tarefa: T21 — `VITIMA_DE_INFLUENCIA`** ([CARTA-GLORIA-39](./carta-gloria-39-vitima-de-influencia.md)),
+  Onda 3, P1.
+- **Dependências:** G1 inexistente (assumido atendido por F0, ver A-01); hook de
+  derrota de navio naval/ataque mercante (`Partida.processarDerrotaNpc`,
+  `maquinaCombateNaval.encerrarCombate`, `resolverAtaqueMercante`), trilha de
+  recompensa (`adicionarRecompensa`), janelas de decisão GLORIA dos modelos
+  T17–T20 (`abrirDecisaoTipada` + `ContinuacaoDecisao` selada). Sem
+  `confirmacao-pendente` no catálogo, mas a carta §6 pede esclarecer "navio
+  naval" e a nação associada à embarcação derrotada: **pergunta de regra em
+  aberto** (seção 10) — ver "Bloqueios e perguntas abertas".
 - **Ler primeiro:** [README.md](./README.md) (Arquitetura transversal),
-  [00-orquestracao.md](./00-orquestracao.md) (§T17 e §7 regras),
-  [carta-gloria-46-salve-o-que-puder.md](./carta-gloria-46-salve-o-que-puder.md),
+  [00-orquestracao.md](./00-orquestracao.md) (§T21 e §7 regras),
+  [carta-gloria-39-vitima-de-influencia.md](./carta-gloria-39-vitima-de-influencia.md),
   `docs/relatorio-cartas-efeitos-nao-implementados.md` (só a linha/seção
-  SALVE_O_QUE_PUDER).
-- **Código inicial:** `dominio/efeito/gloria/SalveOQuePuder.java` (reparo em
-  ordem fixa via `repararDanosJogador`), `dominio/efeito/EfeitoPosBatalha.java`,
-  `dominio/Partida.java` (`finalizarCombateAtual`, `resolverAtaqueMercante`,
-  `repararDanosJogador`, janelas `DECISAO_*` e `ContinuacaoDecisao`),
-  `dominio/decisao/ContinuacaoDecisao.java`, plugin: `TelaCombate.java`,
-  `TelaAtaqueMercante.java`, `Painel/DialogoDecisaoGloria.java`,
-  `RotulosMapa.java`, `AjudaContextual.java`, `CartasJogadorPanel.java`.
-- **Escopo esperado (da carta):** reparo escolhido de até 3 pontos entre
-  `CASCO`, `CARGA`, `MASTROS`, `CANHOES` e `TRIPULACAO`; oferta apenas após
-  **vitória** em batalha naval ou ataque mercante (não em derrota/empate) e
-  janela "ao adquirir a carta"; decisão tipada com continuação em
-  `ContinuacaoDecisao`; carta descartada ao usar; UI/ajuda/cartão e testes da
-  seção 5.
+  VITIMA_DE_INFLUENCIA).
+- **Código inicial:** `dominio/efeito/gloria/VitimaDeInfluencia.java` (hoje
+  adiciona 1 recompensa ao primeiro outro jogador no mar, com fallback de
+  nação), `dominio/efeito/gloria/GloriaApoio.java`, `dominio/Partida.java`
+  (derrota de NPC naval, ataque mercante, `adicionarRecompensa`, janelas
+  GLORIA), `dominio/decisao/ContinuacaoDecisao.java`, plugin:
+  `PainelDecisaoGloria.java`, `MermarTelaController.java`, `RotulosMapa.java`,
+  `AjudaContextual.java`, `TelaCombate.java`, `TelaAtaqueMercante.java`,
+  `CartasJogadorPanel.java`.
 - **Validação:** `mvn -B -pl mermar-core test` e
-  `mvn -B -pl plugin-mermar -am test`; critérios de aceite na seção 5 da carta 46.
-- **Ao concluir:** marcar `☐` → `✅` em `00-orquestracao.md` (T17) e anexar
-  entrada em "Registro de execução" abaixo, com commit local.
+  `mvn -B -pl plugin-mermar -am test`; critérios de aceite na seção 5 da carta 39.
+- **Ao concluir:** marcar `☐` → `✅` em `00-orquestracao.md` (T21) e anexar
+  entrada em "Registro de execução" abaixo, com commit local; em seguida rodar
+  `mvn -B test` na raiz para fechar a Onda 3.
 
 ## Registro de execução
 
@@ -1363,3 +1361,42 @@ Entradas append-only, uma por subtarefa, no formato abaixo.
 - Decisões tomadas: D-25.
 - Pendências/riscos: nenhuma; T20 desbloqueada.
 - Próximo passo: delegar T20 — `ESCOLTA`.
+
+### [2026-12-27] T20 — ESCOLTA
+
+- Objetivo: implementar a carta CARTA-GLORIA-13/19 — pagar 5 ouros, não ter
+  recompensa e usar um navio naval presente na zona para lutar no lugar do
+  jogador contra outro capitão, ou evitar a batalha contra NPC pirata.
+- Pré-requisito (commit `d80367a`): G0 `controle-naval,resultados,saque,significado-ocupado`
+  resolvida com o usuário (D-25).
+- Alterações (arquivos):
+  - core: `dominio/efeito/EfeitoEscoltaGloria.java` (novo),
+    `dominio/efeito/gloria/Escolta.java` (reescrita; uso direto rejeitado),
+    `dominio/efeito/ContextoEfeitoGloria.java` e `contexto/ContextoEfeitoPartida.java`,
+    `dominio/combate/EstadoCombateNaval.java` (`escoltas`, `escoltaDe`,
+    `registrarEscolta`, `marcarEscoltaDecidida`, `limparEscoltas`),
+    `dominio/combate/MaquinaCombateNaval.java`,
+    `dominio/decisao/ContinuacaoDecisao.java` (`ContinuacaoCombateEscolta`),
+    `dominio/Partida.java` (`DECISAO_COMBATE_ESCOLTA`,
+    `DecisaoPendente.opcoesIndisponiveis` e sobrecarga de `abrirDecisaoTipada`,
+    `abrirDecisaoInicioCombateEscolta`, `executarCombateEscolta`,
+    `continuarFasePreRodadaCombate`, `escoltaNavalAtivaDe`,
+    `npcEmEscoltaAtiva`, `finalizarEscoltasCombate`, redirecionamento de dano/
+    tripulação/canhões/liderança/mastros para o NPC da escolta,
+    `AcessoVisao.escoltaAtivaDe`).
+  - corretiva (mesmo commit): `aplicacao/projecao/ProjecaoCombatePublico.java`
+    projeta o navio naval durante a escolta.
+  - plugin: `TelaCombate.java` (opção da Escolta com motivo e seleção),
+    `RotulosMapa.java`, `AjudaContextual.java`.
+  - testes: `EscoltaTest.java` (novo, 12 testes),
+    `ProjecaoCombateEscoltaTest.java` (novo); atualizados `GloriaCartasTest`,
+    `ContratosCapacidadeTest`, `TelaCombateTest`, `AjudaContextualTest`.
+- Comandos/testes e resultado: `mvn -B -pl mermar-core test` → 902 testes,
+  0 falhas; `mvn -B -pl plugin-mermar -am test` → core 902, rede-adapter 55,
+  plugin 457, 0 falhas.
+- Decisões tomadas: D-26 (janela na fase pré-rodada com opção indisponível e
+  motivo; NPC luta no lugar do jogador; contra pirata encerra sem vencedor;
+  limpeza/remoção/restauração do NPC ao final; projeção pública).
+- Pendências/riscos: nenhuma bloqueante; Onda 3 quase fechada (falta T21).
+- Próximo passo: T21 — `VITIMA_DE_INFLUENCIA` (Onda 3; verificar decisão de
+  regra em aberto da carta §6 antes de delegar).

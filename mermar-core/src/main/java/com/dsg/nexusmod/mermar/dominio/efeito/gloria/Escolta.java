@@ -1,71 +1,114 @@
 package com.dsg.nexusmod.mermar.dominio.efeito.gloria;
 
-import java.math.BigDecimal;
+import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.List;
+import java.util.Optional;
 
 import com.dsg.nexusmod.mermar.dominio.CategoriaNpc;
+import com.dsg.nexusmod.mermar.dominio.ContextoUso;
 import com.dsg.nexusmod.mermar.dominio.Gloria;
+import com.dsg.nexusmod.mermar.dominio.LocalImpacto;
 import com.dsg.nexusmod.mermar.dominio.Npc;
 import com.dsg.nexusmod.mermar.dominio.PosicaoNavio;
 import com.dsg.nexusmod.mermar.dominio.RegraJogoException;
 import com.dsg.nexusmod.mermar.dominio.efeito.ContextoEfeitoGloria;
+import com.dsg.nexusmod.mermar.dominio.efeito.EfeitoEscoltaGloria;
 import com.dsg.nexusmod.mermar.dominio.efeito.ResultadoEfeitoGloria;
-import com.dsg.nexusmod.mermar.dominio.json.ObjetoJson;
 
 /**
- * Carta GLÓRIA {@code ESCOLTA}.
+ * Carta GLÓRIA {@code ESCOLTA} (CARTA-GLORIA-13 e 19).
  *
- * <p>Paga 5 ouros para deslocar um navio NPC naval até a zona do jogador (ou
- * manter a zona atual do NPC quando o jogador não tem posição). Pré-condições:
- * o jogador não pode ser pirata (não possuir recompensas), precisa ter 5 ouros
- * e deve existir ao menos um NPC de categoria {@code NAVAL} no tabuleiro.
- * Estratégia sem estado.</p>
+ * <p>Paga 5 ouros para usar um navio naval presente na mesma zona do jogador:
+ * no início de um combate contra outro jogador o navio luta no lugar do
+ * jogador; no encontro contra um NPC pirata a batalha é evitada. Exige não
+ * possuir recompensas, ter 5 ouros e um navio naval na zona. O uso direto da
+ * carta é rejeitado: a oferta acontece pela decisão tipada do início do combate.
+ * Estratégia sem estado — o pagamento e o registro no combate ficam no
+ * orquestrador.</p>
  */
-public enum Escolta implements EfeitoGloria {
+public enum Escolta implements EfeitoGloria, EfeitoEscoltaGloria {
 	INSTANCIA;
 
 	/**
-	 * Debita 5 ouros e move o primeiro NPC naval para a zona do jogador.
-	 *
-	 * @param contexto  contrato de estado da partida
-	 * @param jogadorId jogador que ativou a carta
-	 * @param sequencia sequência da resolução
-	 * @param gloria    carta de glória avaliada
-	 * @return resultado sem escolha pendente com {@code npc}, {@code zona} e
-	 *         {@code custo}
-	 * @throws com.dsg.nexusmod.mermar.dominio.RegraJogoException com códigos
-	 *         {@code RECOMPENSA_INVALIDA} (jogador pirata), {@code OURO_INSUFICIENTE}
-	 *         ou {@code ALVO_INVALIDO} (sem navio naval)
+	 * Valida as pré-condições e rejeita o uso direto (a carta é oferecida no
+	 * início do combate). Quando alguma pré-condição falha, devolve o motivo
+	 * correspondente sem debitar ouro.
 	 */
 	@Override
 	public ResultadoEfeitoGloria aplicar(ContextoEfeitoGloria contexto, String jogadorId, long sequencia,
 			Gloria gloria) {
+		Optional<Impedimento> bloqueio = impedimento(contexto, jogadorId, gloria);
+		if (bloqueio.isPresent()) {
+			throw contexto.rejeitar(jogadorId, sequencia, bloqueio.get().codigo(), bloqueio.get().motivo());
+		}
+		throw contexto.rejeitar(jogadorId, sequencia, RegraJogoException.JANELA_INVALIDA,
+				nomeCarta(gloria)
+						+ " é oferecida no início do combate contra jogador ou no encontro com NPC pirata;"
+						+ " responda à decisão pendente");
+	}
+
+	@Override
+	public Optional<Impedimento> impedimento(ContextoEfeitoGloria contexto, String jogadorId, Gloria gloria) {
+		String nome = nomeCarta(gloria);
 		if (contexto.ehPirata(jogadorId)) {
-			throw contexto.rejeitar(jogadorId, sequencia, RegraJogoException.RECOMPENSA_INVALIDA,
-					"Escolta exige não possuir recompensas");
+			return Optional.of(new Impedimento(RegraJogoException.RECOMPENSA_INVALIDA,
+					nome + " exige não possuir recompensas"));
 		}
-		int ouro = contexto.ouroDe(jogadorId);
-		if (ouro < 5) {
-			throw contexto.rejeitar(jogadorId, sequencia, RegraJogoException.OURO_INSUFICIENTE,
-					"Escolta exige 5 ouros");
+		if (contexto.ouroDe(jogadorId) < CUSTO) {
+			return Optional.of(new Impedimento(RegraJogoException.OURO_INSUFICIENTE,
+					nome + " exige " + CUSTO + " ouros"));
 		}
-		Npc naval = null;
-		for (Npc candidato : contexto.npcs()) {
-			if (candidato.categoria() == CategoriaNpc.NAVAL) {
-				naval = candidato;
-				break;
+		if (naviosPresentes(contexto, jogadorId).isEmpty()) {
+			return Optional.of(new Impedimento(RegraJogoException.ALVO_INVALIDO,
+					nome + " exige um navio naval presente na mesma zona do jogador"));
+		}
+		return Optional.empty();
+	}
+
+	@Override
+	public List<Navio> naviosPresentes(ContextoEfeitoGloria contexto, String jogadorId) {
+		String zona = contexto.posicaoDe(jogadorId).map(PosicaoNavio::zonaId).map(String::trim).orElse("");
+		if (zona.isBlank()) {
+			return List.of();
+		}
+		List<Navio> navios = new ArrayList<>();
+		for (Npc npc : contexto.npcs()) {
+			if (npc.categoria() != CategoriaNpc.NAVAL || contexto.npcEmEscoltaAtiva(npc.id())) {
+				continue;
 			}
+			if (!zona.equals(npc.zonaId().trim())) {
+				continue;
+			}
+			navios.add(criarNavio(npc));
 		}
-		if (naval == null) {
-			throw contexto.rejeitar(jogadorId, sequencia, RegraJogoException.ALVO_INVALIDO,
-					"Escolta exige um navio naval no tabuleiro");
+		navios.sort(Comparator.comparing(Navio::npcId));
+		return List.copyOf(navios);
+	}
+
+	private static Navio criarNavio(Npc npc) {
+		com.dsg.nexusmod.mermar.dominio.Navio base = npc.navioBase();
+		int casco = Math.max(0, base.rigidez() - npc.dano(LocalImpacto.CASCO));
+		return new Navio(npc.id(), npc.capitao(), npc.embarcacao().rotulo(), npc.zonaId(), casco,
+				npc.canhoesAtuais(), npc.tripulacaoAtual(), base.manobrabilidade());
+	}
+
+	@Override
+	public Aplicacao ativar(ContextoEfeitoGloria contexto, String jogadorId, Gloria gloria, String npcId) {
+		String nome = nomeCarta(gloria);
+		if (contexto.contextoUso() != ContextoUso.COMBATE_NAVAL) {
+			throw new RegraJogoException(RegraJogoException.JANELA_INVALIDA,
+					nome + " só pode ser usada no início de um combate naval");
 		}
-		contexto.definirOuro(jogadorId, ouro - 5);
-		PosicaoNavio posicao = contexto.posicaoDe(jogadorId).orElse(null);
-		String destino = posicao == null || posicao.zonaId().isBlank() ? naval.zonaId() : posicao.zonaId();
-		contexto.moverNpc(naval, destino);
-		return new ResultadoEfeitoGloria(false,
-				"Escolta: navio naval " + naval.id() + " movido para " + destino + " por 5 ouros",
-				ObjetoJson.builder().put("npc", naval.id()).put("zona", destino)
-						.put("custo", BigDecimal.valueOf(5)).build());
+		Optional<Impedimento> bloqueio = impedimento(contexto, jogadorId, gloria);
+		if (bloqueio.isPresent()) {
+			throw new RegraJogoException(bloqueio.get().codigo(), bloqueio.get().motivo());
+		}
+		Navio escolhido = naviosPresentes(contexto, jogadorId).stream()
+				.filter(navio -> navio.npcId().equals(npcId)).findFirst()
+				.orElseThrow(() -> new RegraJogoException(RegraJogoException.ALVO_INVALIDO,
+						nome + " exige um navio naval presente na mesma zona do jogador: " + npcId));
+		contexto.definirOuro(jogadorId, contexto.ouroDe(jogadorId) - CUSTO);
+		return new Aplicacao(escolhido, CUSTO);
 	}
 }

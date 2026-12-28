@@ -131,21 +131,43 @@ final class ProjecaoCombatePublico {
 			builder.put("capitaoNome", capitao == null || capitao.nome() == null ? "" : capitao.nome());
 			builder.put("nacionalidade", nacionalidade);
 			builder.put("categoria", "");
-			builder.put("navioTipo", navio == null ? "" : navio.tipo().name());
-			builder.put("navioTipoRotulo", navio == null ? "" : navio.tipo().rotulo());
-			int rigidez = navio == null ? 0 : navio.rigidez();
-			cascoMax = rigidez;
-			casco = Math.max(0, rigidez - acesso.danoDe(participanteId, LocalImpacto.CASCO));
-			velameMax = rigidez;
-			velame = Math.max(0, rigidez - acesso.danoDe(participanteId, LocalImpacto.MASTROS));
-			tripulacaoMax = navio == null ? 0 : navio.tripulacao();
-			tripulacao = acesso.tripulacaoAtualDe(participanteId);
-			canhoesMax = navio == null ? 0 : navio.canhoes();
-			canhoes = acesso.canhoesAtuaisParticipante(participanteId);
-			cargaMax = navio == null ? 0 : navio.carga();
-			carga = Math.max(0, cargaMax - acesso.danoDe(participanteId, LocalImpacto.CARGA));
-			manobrabilidade = navio == null ? 0 : navio.manobrabilidade();
-			navegacao = capitao == null ? 0 : capitao.valor(Pericia.NAVEGACAO);
+			Npc escolta = acesso.escoltaAtivaDe(participanteId)
+					.flatMap(acesso::npcPorId).orElse(null);
+			if (escolta != null) {
+				// Durante a escolta, o navio naval é quem luta no lugar do jogador.
+				Navio navioEscolta = escolta.navioBase();
+				builder.put("navioTipo", escolta.embarcacao().name());
+				builder.put("navioTipoRotulo", escolta.embarcacao().rotulo());
+				int rigidez = navioEscolta.rigidez();
+				cascoMax = rigidez;
+				casco = Math.max(0, rigidez - escolta.dano(LocalImpacto.CASCO));
+				velameMax = rigidez;
+				velame = Math.max(0, rigidez - escolta.dano(LocalImpacto.MASTROS));
+				tripulacaoMax = navioEscolta.tripulacao();
+				tripulacao = escolta.tripulacaoAtual();
+				canhoesMax = navioEscolta.canhoes();
+				canhoes = escolta.canhoesAtuais();
+				cargaMax = navioEscolta.carga();
+				carga = Math.max(0, cargaMax - escolta.dano(LocalImpacto.CARGA));
+				manobrabilidade = navioEscolta.manobrabilidade();
+				navegacao = escolta.pericias().navegacao();
+			} else {
+				builder.put("navioTipo", navio == null ? "" : navio.tipo().name());
+				builder.put("navioTipoRotulo", navio == null ? "" : navio.tipo().rotulo());
+				int rigidez = navio == null ? 0 : navio.rigidez();
+				cascoMax = rigidez;
+				casco = Math.max(0, rigidez - acesso.danoDe(participanteId, LocalImpacto.CASCO));
+				velameMax = rigidez;
+				velame = Math.max(0, rigidez - acesso.danoDe(participanteId, LocalImpacto.MASTROS));
+				tripulacaoMax = navio == null ? 0 : navio.tripulacao();
+				tripulacao = acesso.tripulacaoAtualDe(participanteId);
+				canhoesMax = navio == null ? 0 : navio.canhoes();
+				canhoes = acesso.canhoesAtuaisParticipante(participanteId);
+				cargaMax = navio == null ? 0 : navio.carga();
+				carga = Math.max(0, cargaMax - acesso.danoDe(participanteId, LocalImpacto.CARGA));
+				manobrabilidade = navio == null ? 0 : navio.manobrabilidade();
+				navegacao = capitao == null ? 0 : capitao.valor(Pericia.NAVEGACAO);
+			}
 			lideranca = acesso.liderancaParticipante(participanteId);
 		} else {
 			Npc npc = acesso.npcPorId(participanteId).orElse(null);

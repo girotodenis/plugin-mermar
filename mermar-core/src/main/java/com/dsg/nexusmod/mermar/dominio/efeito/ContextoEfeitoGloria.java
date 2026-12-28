@@ -247,6 +247,14 @@ public interface ContextoEfeitoGloria {
 	/** Move o NPC para a zona indicada. */
 	void moverNpc(Npc npc, String zonaId);
 
+	/**
+	 * Indica se o NPC já está sendo usado como navio de escolta no combate
+	 * corrente, evitando que o mesmo navio seja duplicado em outra escolta.
+	 */
+	default boolean npcEmEscoltaAtiva(String npcId) {
+		return false;
+	}
+
 	/** Busca a zona marítima pelo id. */
 	Optional<ZonaMaritima> zona(String zonaId);
 
