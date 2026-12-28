@@ -22,6 +22,7 @@ import com.dsg.nexusmod.mermar.dominio.TipoEspecialista;
 import com.dsg.nexusmod.mermar.dominio.efeito.EfeitoEscoltaGloria;
 import com.dsg.nexusmod.mermar.dominio.efeito.EfeitoPosBatalha;
 import com.dsg.nexusmod.mermar.dominio.efeito.EfeitoRecompensaVitoriaGloria;
+import com.dsg.nexusmod.mermar.dominio.json.ObjetoJson;
 
 /**
  * Continuação tipada de uma decisão pendente. As variantes de efeito e de
@@ -85,6 +86,8 @@ public sealed interface ContinuacaoDecisao
 		ContinuacaoDecisao.ContinuacaoGloriaReacaoMissaoSequencia,
 		ContinuacaoDecisao.ContinuacaoGloriaReacaoVendaDonaldo,
 		ContinuacaoDecisao.ContinuacaoGloriaReacaoMovimento,
+		ContinuacaoDecisao.ContinuacaoGloriaReacaoAcaoPorto,
+		ContinuacaoDecisao.ContinuacaoGloriaReacaoAcaoPortoEscolha,
 		ContinuacaoDecisao.ContinuacaoRetornoSobrevivente,
 		ContinuacaoDecisao.ContinuacaoGloriaNavioHistoria {
 
@@ -114,6 +117,49 @@ public sealed interface ContinuacaoDecisao
 			Objects.requireNonNull(jogadorId, "jogador é obrigatório");
 			Objects.requireNonNull(cartaId, "carta é obrigatória");
 			Objects.requireNonNull(gloria, "glória é obrigatória");
+		}
+	}
+
+	/**
+	 * Continua a oferta de reação a uma ação de porto escolhida por outro
+	 * jogador (ex.: Traído): o dono da carta decide usar ou recusar; confirmar
+	 * consome a carta, executa o teste de Liderança no alvo e pode abrir uma
+	 * nova decisão. A atividade originalmente escolhida é retomada depois da
+	 * reação.
+	 */
+	record ContinuacaoGloriaReacaoAcaoPorto(String donoId, String alvoId, String cartaId, Gloria gloria,
+			String portoId, String atividade, long sequenciaComando, ObjetoJson comando)
+			implements ContinuacaoDecisao {
+
+		public ContinuacaoGloriaReacaoAcaoPorto {
+			Objects.requireNonNull(donoId, "dono é obrigatório");
+			Objects.requireNonNull(alvoId, "alvo é obrigatório");
+			Objects.requireNonNull(cartaId, "carta é obrigatória");
+			Objects.requireNonNull(gloria, "glória é obrigatória");
+			portoId = Objects.requireNonNullElse(portoId, "");
+			atividade = Objects.requireNonNullElse(atividade, "");
+			comando = comando == null ? ObjetoJson.empty() : comando.copia();
+		}
+	}
+
+	/**
+	 * Continua a escolha do jogador alvo de uma reação à ação de porto (ex.:
+	 * Traído: pagar 5 ouros e continuar ou escapar pelo restante do turno).
+	 */
+	record ContinuacaoGloriaReacaoAcaoPortoEscolha(String donoId, String alvoId, String cartaId,
+			Gloria gloria, String portoId, String atividade, long sequenciaComando, ObjetoJson comando,
+			String detalheReacao, ObjetoJson extraReacao) implements ContinuacaoDecisao {
+
+		public ContinuacaoGloriaReacaoAcaoPortoEscolha {
+			Objects.requireNonNull(donoId, "dono é obrigatório");
+			Objects.requireNonNull(alvoId, "alvo é obrigatório");
+			Objects.requireNonNull(cartaId, "carta é obrigatória");
+			Objects.requireNonNull(gloria, "glória é obrigatória");
+			portoId = Objects.requireNonNullElse(portoId, "");
+			atividade = Objects.requireNonNullElse(atividade, "");
+			comando = comando == null ? ObjetoJson.empty() : comando.copia();
+			detalheReacao = Objects.requireNonNullElse(detalheReacao, "");
+			extraReacao = extraReacao == null ? ObjetoJson.empty() : extraReacao;
 		}
 	}
 

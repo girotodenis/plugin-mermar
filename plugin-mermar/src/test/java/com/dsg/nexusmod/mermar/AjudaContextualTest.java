@@ -924,4 +924,27 @@ class AjudaContextualTest {
 		assertTrue(conteudo.regra().contains("descarta a carta"), conteudo.regra());
 		assertTrue(conteudo.regra().contains("Recusar"), conteudo.regra());
 	}
+
+	@Test
+	void ajudaExplicaTraidoNaDecisaoENoPorto() {
+		AjudaContextual.Contexto decisao = new AjudaContextual.Contexto(false, false, false,
+				AjudaContextual.Tela.TABULEIRO, null, true,
+				com.dsg.nexusmod.mermar.dominio.Partida.DECISAO_GLORIA_REACAO_ACAO_PORTO_ESCOLHA + "1",
+				"Traído: o teste de Liderança de J1 falhou; pagar 5 ouros ou escapar?",
+				false, "", true, true, 3, AjudaContextual.EstadoPorto.atracado("Z01", "P01"), "J1");
+		AjudaContextual.Conteudo conteudo = AjudaContextual.para(decisao);
+		assertTrue(conteudo.regra().contains("Traído"), conteudo.regra());
+		assertTrue(conteudo.regra().contains("Liderança"), conteudo.regra());
+		assertTrue(conteudo.regra().contains("Pagar 5 ouros"), conteudo.regra());
+		assertTrue(conteudo.regra().contains("Escapar pelo restante do turno"), conteudo.regra());
+		assertTrue(conteudo.regra().contains("ações restantes"), conteudo.regra());
+		assertTrue(conteudo.regra().contains("indisponível"), conteudo.regra());
+
+		AjudaContextual.Conteudo porto = AjudaContextual.para(contexto(AjudaContextual.Tela.TABULEIRO,
+				AjudaContextual.EstadoPreparacao.nenhuma(),
+				AjudaContextual.EstadoPorto.atracado("Z01", "P01")));
+		assertTrue(porto.regra().contains("Traído"), porto.regra());
+		assertTrue(porto.regra().contains("Liderança"), porto.regra());
+		assertTrue(porto.regra().contains("5 ouros"), porto.regra());
+	}
 }

@@ -135,6 +135,7 @@ final class AjudaContextual {
 			• 1 ação de porto por turno: abrir a ação custa 1 das 3 ações e libera as atividades de porto sem custo extra de ação; cada atividade pode ser usada 1 vez por ação de porto.
 			• Atividades: Vender (se houver venda, deve ser a primeira), Comprar (consulte a oferta secreta), Estaleiro, Recrutar (teste de Liderança), Obter rumor (2 ouros + Influência), Investigar rumor (no local do rumor), Especialista (Liderança) e Enterrar ouro (porto de origem ou habilidade). As missões ficam no menu de primeiro nível Missão e a investigação do rumor ativo no menu de primeiro nível Rumor.
 			• Acabar com o rum: em falha de teste de Liderança ou Influência fora de combate (recrutar, contratar especialista, obter/investigar rumor), a carta pode transformar o teste em sucesso; descartar uma carga de rum mantém a carta na mão e, sem isso, a carta é descartada.
+			• Traído: depois que um jogador pirata escolhe uma ação de porto, o dono da carta pode obrigá-lo a testar Liderança; em falha, o pirata pode pagar 5 ouros e continuar ou escapar pelo restante do turno (sem 5 ouros, pagar fica indisponível com motivo e escapar é obrigatório, consumindo as ações restantes e encerrando o turno).
 			• Sair do porto com Desatracar encerra a ação de porto; Rastrear não funciona enquanto estiver atracado.
 			• Com Clemência ativa, use o ícone junto à recompensa de nível 1 para confirmar o pagamento de 5 ouros e obter perdão de uma nação.
 			• Passar encerra o turno e só fica disponível após usar todas as 3 ações (0 restantes), exceto no modo teste. Com uma ação de porto aberta, use Passar depois de zerar as ações para encerrar o turno.""";
@@ -482,6 +483,12 @@ final class AjudaContextual {
 					• Exploração hábil: depois de falhar em um teste de Rastrear, a carta permite considerar que a rolagem teve 1 sucesso.
 					• O diálogo mostra a rolagem atual, a opção de usar a carta e a prévia do resultado atualizado (SUCESSO com 1 sucesso).
 					• Confirmar transforma o teste existente em sucesso sem nova rolagem, descarta a carta e segue o encontro do alvo (NPC, jogador ou mercador); recusar mantém a carta e a falha original. A decisão não avança sozinha.""";
+		}
+		if (id.startsWith(com.dsg.nexusmod.mermar.dominio.Partida.DECISAO_GLORIA_REACAO_ACAO_PORTO)) {
+			return """
+					• Traído: depois que um jogador pirata escolhe uma ação de porto, o dono da carta pode reagir para obrigá-lo a testar Liderança.
+					• Usar a carta descarta-a; em sucesso o pirata continua a ação de porto normalmente; em falha ele escolhe "Pagar 5 ouros e continuar" ou "Escapar pelo restante do turno".
+					• Escapar consome as ações restantes e encerra o turno do pirata; sem 5 ouros, a opção de pagar fica indisponível com motivo e o pirata é obrigado a escapar. Recusar a oferta mantém a carta na mão.""";
 		}
 		if (id.startsWith(com.dsg.nexusmod.mermar.dominio.Partida.DECISAO_GLORIA_REACAO_TESTE)) {
 			return """
@@ -918,7 +925,8 @@ final class AjudaContextual {
 				• Quando você estiver em um porto, você pode (uma vez por turno) realizar a ação "aportar" para fazer, se desejar, as atividades portuárias.
 				• Atividades: Vender Mercadorias (deve ser a 1ª atividade portuária), Comprar Mercadorias, Visitar o Estaleiro, Recrutar, Obter um Rumor e Enterrar Ouro (apenas no Porto de Origem). As ações de missão ficam no menu de primeiro nível Missão e a investigação do rumor ativo no menu de primeiro nível Rumor.
 				• Se você deseja "Vender Mercadorias", esta deve ser sua primeira atividade. As outras atividades podem ser feitas na ordem que desejar; uma atividade só pode ser feita uma única vez e precisa ser completada antes que outra possa ser feita.
-				• Desatracar encerra a ação de porto; Rastrear não funciona enquanto estiver atracado.""");
+				• Desatracar encerra a ação de porto; Rastrear não funciona enquanto estiver atracado.
+				• Traído: depois que um jogador pirata escolhe uma ação de porto, o dono da carta pode obrigá-lo a testar Liderança; em falha, o pirata pode pagar 5 ouros e continuar ou escapar pelo restante do turno (sem 5 ouros, pagar fica indisponível com motivo e escapar é obrigatório, consumindo as ações restantes e encerrando o turno).""");
 	}
 
 	private static Conteudo passarMenu() {

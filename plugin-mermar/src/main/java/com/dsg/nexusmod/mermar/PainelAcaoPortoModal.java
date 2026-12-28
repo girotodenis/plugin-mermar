@@ -112,6 +112,7 @@ final class PainelAcaoPortoModal extends JPanel implements Notificavel {
 	private String meuId = "";
 	private boolean encerrada;
 	private boolean meuTurno;
+	private int acoesRestantes;
 	private boolean decisaoPendente;
 	private boolean atualizando;
 	private boolean operacaoConfirmada;
@@ -340,7 +341,7 @@ final class PainelAcaoPortoModal extends JPanel implements Notificavel {
 		meuId = privada.getString("jogador").orElse("");
 		encerrada = "ENCERRADA".equals(publica.getString("estado").orElse(""));
 		String jogadorAtivo = publica.getString("jogadorAtivo").orElse("");
-		int acoesRestantes = publica.getNumber("acoesRestantes").map(BigDecimal::intValue).orElse(0);
+		acoesRestantes = publica.getNumber("acoesRestantes").map(BigDecimal::intValue).orElse(0);
 		String aguardando = publica.getString("aguardandoJogador")
 				.or(() -> payload.getString("aguardandoJogador")).orElse("");
 		decisaoPendente = payload.getObject("decisaoPendente").isPresent()
@@ -426,7 +427,8 @@ final class PainelAcaoPortoModal extends JPanel implements Notificavel {
 					+ " — escolha a operação; ao confirmar, a ação de porto será aberta e executada.");
 			return;
 		}
-		StringBuilder status = new StringBuilder("Porto ").append(portoId).append(" — ação de porto aberta");
+		StringBuilder status = new StringBuilder("Porto ").append(portoId).append(" — ação de porto aberta")
+				.append(" | ações restantes: ").append(acoesRestantes);
 		ListaApresentacao usadas = porto.getArray("atividadesUtilizadas").orElse(ListaApresentacao.empty());
 		if (!usadas.values().isEmpty()) {
 			List<String> nomes = new ArrayList<>();

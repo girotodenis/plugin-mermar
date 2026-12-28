@@ -50,6 +50,7 @@ import com.dsg.nexusmod.mermar.dominio.efeito.EfeitoMovimentoNavalGloria;
 import com.dsg.nexusmod.mermar.dominio.efeito.EfeitoPosBatalha;
 import com.dsg.nexusmod.mermar.dominio.efeito.EfeitoPreservacaoNavio;
 import com.dsg.nexusmod.mermar.dominio.efeito.EfeitoReacaoImpacto;
+import com.dsg.nexusmod.mermar.dominio.efeito.EfeitoReacaoAcaoPorto;
 import com.dsg.nexusmod.mermar.dominio.efeito.EfeitoReacaoTeste;
 import com.dsg.nexusmod.mermar.dominio.efeito.EfeitoRecompensaVitoriaGloria;
 import com.dsg.nexusmod.mermar.dominio.efeito.EfeitoReparoGloria;
@@ -198,6 +199,11 @@ public final class Partida {
 	public static final String DECISAO_GLORIA_DIARIO = "GLORIA_ESCOLHA_NPC_DIARIO_";
 	/** Prefixo da decisão de atribuição de recompensa da Vítima de influência. */
 	public static final String DECISAO_GLORIA_VITIMA = "GLORIA_VITIMA_INFLUENCIA_";
+	/** Prefixo da decisão reativa quando outro jogador escolhe uma ação de porto (ex.: Traído). */
+	public static final String DECISAO_GLORIA_REACAO_ACAO_PORTO = "GLORIA_REACAO_ACAO_PORTO_";
+	/** Prefixo da decisão do alvo de uma reação à ação de porto (ex.: Traído: pagar ou escapar). */
+	public static final String DECISAO_GLORIA_REACAO_ACAO_PORTO_ESCOLHA =
+			"GLORIA_REACAO_ACAO_PORTO_ESCOLHA_";
 
 	/** Decisão reativa de carta de glória após falha em teste de Rastrear (ex.: Exploração hábil). */
 	public static final String DECISAO_GLORIA_REACAO_RASTREIO = "GLORIA_REATIVA_RASTREIO_";
@@ -2161,6 +2167,10 @@ public final class Partida {
 			EfeitoReacaoTesteEspecialista estrategia) {
 	}
 
+	private record ReacaoAcaoPorto(Carta carta, Gloria gloria, String donoId,
+			EfeitoReacaoAcaoPorto estrategia) {
+	}
+
 	private record FugaEncontro(Carta carta, Gloria gloria, EfeitoFugaEncontro estrategia) {
 	}
 
@@ -4024,6 +4034,10 @@ public final class Partida {
 			abrirAcaoPorto(jogadorId, posicao);
 			turnoAtual.registrarAcaoPorto();
 			turnoAtual.consumirAcao();
+			ResultadoAcao reacao = oferecerReacaoAcaoPorto(jogadorId, portoId, "", comando, sequencia);
+			if (reacao != null) {
+				return reacao;
+			}
 			ObjetoJson extra = extraPorto(servicosPortoJson());
 			return new ResultadoAcao("Ação de porto em " + portoId, extra, false);
 		}
@@ -4044,6 +4058,11 @@ public final class Partida {
 			abrirAcaoPorto(jogadorId, posicao);
 			turnoAtual.registrarAcaoPorto();
 			turnoAtual.consumirAcao();
+			ResultadoAcao reacao = oferecerReacaoAcaoPorto(jogadorId, portoId, atividade, comando,
+					sequencia);
+			if (reacao != null) {
+				return reacao;
+			}
 		} else if (acaoPortoAtual == null) {
 			throw registrarRejeicao(jogadorId, sequencia, RegraJogoException.ACAO_PORTO_LIMITE,
 					"Já foi realizada uma ação de porto neste turno");
@@ -4246,6 +4265,80 @@ public final class Partida {
 		}
 		acaoPortoAtual = null;
 		recrutamentoPendente = null;
+	}
+
+	private ResultadoAcao oferecerReacaoAcaoPorto(String alvoId, String portoId, String atividade,
+			ObjetoJson comando, long sequencia) {
+		if (decisaoEmAberto != null) {
+			return null;
+		}
+		ReacaoAcaoPorto reacao = localizarReacaoAcaoPorto(alvoId);
+		if (reacao == null) {
+			return null;
+		}
+		ContextoEfeitoPartida contexto = new ContextoEfeitoPartida(this);
+		String descricao = reacao.estrategia().descricaoOferta(contexto, reacao.donoId(), alvoId,
+				portoId, reacao.gloria());
+		List<String> opcoes = reacao.estrategia().opcoesOferta(contexto, reacao.donoId(), alvoId,
+				reacao.gloria());
+		if (opcoes == null || opcoes.isEmpty()) {
+			opcoes = List.of(EfeitoReacaoAcaoPorto.OPCAO_NAO_USAR, EfeitoReacaoAcaoPorto.OPCAO_USAR);
+		}
+		String idDecisao = DECISAO_GLORIA_REACAO_ACAO_PORTO + (proximoIdDecisao++);
+		abrirDecisaoTipada(idDecisao, reacao.donoId(), descricao, opcoes, List.of(),
+				new ContinuacaoDecisao.ContinuacaoGloriaReacaoAcaoPorto(reacao.donoId(), alvoId,
+						reacao.carta().id(), reacao.gloria(), portoId,
+						atividade == null ? "" : atividade, sequencia,
+						comando == null ? ObjetoJson.empty() : comando.copia()),
+				ValidadorDecisao.EXIGIR_OPCAO, AposResolver.NENHUM);
+		ObjetoJson extra = extraPorto(ObjetoJson.builder()
+				.put("escolhaPendente", true)
+				.put("atividade", atividade == null ? "" : atividade)
+				.build());
+		return new ResultadoAcao("Ação de porto aguardando reação de carta", extra, false);
+	}
+
+	private ReacaoAcaoPorto localizarReacaoAcaoPorto(String alvoId) {
+		if (preparacao == null || alvoId == null || !jogadores.contains(alvoId)) {
+			return null;
+		}
+		ContextoEfeitoPartida contexto = new ContextoEfeitoPartida(this);
+		for (String donoId : jogadores) {
+			if (donoId.equals(alvoId)) {
+				continue;
+			}
+			List<Carta> mao = preparacao.cartasGloria(donoId);
+			if (mao.size() > limiteMaoGloria(donoId)) {
+				continue;
+			}
+			for (Carta carta : mao) {
+				Gloria gloria = new Gloria(carta);
+				if (!gloria.efeitoProvisorioAplicavel()) {
+					continue;
+				}
+				Optional<EfeitoReacaoAcaoPorto> capacidade = RegistroEfeitos.PADRAO.gloria()
+						.obter(gloria.efeitoCodigo(), EfeitoReacaoAcaoPorto.class);
+				if (capacidade.isEmpty()) {
+					continue;
+				}
+				EfeitoReacaoAcaoPorto estrategia = capacidade.get();
+				if (!estrategia.reageA(contexto, donoId, alvoId, gloria)) {
+					continue;
+				}
+				return new ReacaoAcaoPorto(carta, gloria, donoId, estrategia);
+			}
+		}
+		return null;
+	}
+
+	private void continuarAcaoPortoAposReacao(String alvoId, String atividade, long sequencia,
+			ObjetoJson comando) {
+		if (atividade == null || atividade.isBlank() || turnoAtual == null
+				|| !turnoAtual.jogadorId().equals(alvoId) || acaoPortoAtual == null
+				|| !acaoPortoAtual.jogadorId().equals(alvoId)) {
+			return;
+		}
+		executarAcaoPorto(alvoId, sequencia, comando == null ? ObjetoJson.empty() : comando.copia(), null);
 	}
 
 	private ObjetoJson servicosPortoJson() {
@@ -9860,6 +9953,10 @@ public final class Partida {
 				executarGloriaReacaoVendaDonaldo(escolha, opcao);
 			case ContinuacaoDecisao.ContinuacaoGloriaReacaoMovimento escolha ->
 				executarGloriaReacaoMovimento(escolha, opcao);
+			case ContinuacaoDecisao.ContinuacaoGloriaReacaoAcaoPorto escolha ->
+				executarGloriaReacaoAcaoPorto(escolha, opcao);
+			case ContinuacaoDecisao.ContinuacaoGloriaReacaoAcaoPortoEscolha escolha ->
+				executarGloriaReacaoAcaoPortoEscolha(escolha, opcao);
 			case ContinuacaoDecisao.ContinuacaoGloriaFugaRastreio escolha ->
 				executarGloriaFugaRastreio(escolha, opcao);
 			case ContinuacaoDecisao.ContinuacaoGloriaFugaNpc escolha ->
@@ -14917,6 +15014,127 @@ public final class Partida {
 				&& sucessoesPendentes.containsKey(jogadorId)) {
 			iniciarTurno(jogadorId);
 		}
+	}
+
+	private void executarGloriaReacaoAcaoPorto(
+			ContinuacaoDecisao.ContinuacaoGloriaReacaoAcaoPorto escolha, String opcao) {
+		String donoId = escolha.donoId();
+		String alvoId = escolha.alvoId();
+		Gloria gloria = escolha.gloria();
+		String nome = nomeCartaGloria(gloria);
+		String opcaoNormalizada = opcao == null ? "" : opcao.trim();
+		if (opcaoNormalizada.isEmpty() || EfeitoReacaoAcaoPorto.OPCAO_NAO_USAR.equals(opcaoNormalizada)) {
+			registrarMensagemPrivada(donoId, nome + ": oferta recusada; carta mantida na mão");
+			continuarAcaoPortoAposReacao(alvoId, escolha.atividade(), escolha.sequenciaComando(),
+					escolha.comando());
+			return;
+		}
+		if (!EfeitoReacaoAcaoPorto.OPCAO_USAR.equals(opcaoNormalizada)) {
+			throw new RegraJogoException(RegraJogoException.DECISAO_INVALIDA,
+					"Opção inválida para " + nome + ": " + opcaoNormalizada);
+		}
+		if (preparacao == null || preparacao.cartasGloria(donoId).stream()
+				.noneMatch(carta -> carta.id().equals(escolha.cartaId()))) {
+			throw new RegraJogoException(RegraJogoException.CARTA_NAO_POSSIDA,
+					"A carta " + escolha.cartaId() + " não está mais na mão de " + donoId);
+		}
+		EfeitoReacaoAcaoPorto estrategia = RegistroEfeitos.PADRAO.gloria()
+				.obter(gloria.efeitoCodigo(), EfeitoReacaoAcaoPorto.class)
+				.orElseThrow(() -> new RegraJogoException(RegraJogoException.EFEITO_NAO_IMPLEMENTADO,
+						"Efeito de reação à ação de porto não disponível: " + gloria.efeitoCodigo()));
+		ContextoEfeitoPartida contexto = new ContextoEfeitoPartida(this);
+		if (!estrategia.reageA(contexto, donoId, alvoId, gloria)) {
+			throw new RegraJogoException(RegraJogoException.ALVO_INVALIDO,
+					nome + ": o jogador " + alvoId + " não é elegível para a reação");
+		}
+		EfeitoReacaoAcaoPorto.Resultado resultado = estrategia.aplicar(contexto, donoId, alvoId,
+				escolha.sequenciaComando(), escolha.portoId(), gloria);
+		preparacao.removerCartaGloria(donoId, escolha.cartaId())
+				.ifPresent(descartada -> descartarCartaGloria(donoId, descartada));
+		String detalhe = resultado.detalhe();
+		ObjetoJson extra = mesclarExtra(resultado.extra(), ObjetoJson.builder()
+				.put("carta", escolha.cartaId())
+				.put("efeito", gloria.efeitoCodigo())
+				.put("porto", escolha.portoId())
+				.put("atividade", escolha.atividade())
+				.build());
+		estadoRumores.definirResolucaoGloria(donoId,
+				new ResolucaoGloria(escolha.cartaId(), nome, gloria.efeitoCodigo(), detalhe,
+						resultado.escolhaPendente()));
+		estadoRumores.registrarUsoGloria(new UsoGloria(donoId, gloria.carta(), gloria.efeitoCodigo(),
+				detalhe, extra));
+		registrarMensagemPrivada(donoId, detalhe);
+		if (resultado.escolhaPendente()) {
+			EfeitoReacaoAcaoPorto.Escolha escolhaAlvo = resultado.escolha();
+			registrarMensagemPrivada(alvoId, detalhe + ". " + escolhaAlvo.descricao());
+			String idDecisao = DECISAO_GLORIA_REACAO_ACAO_PORTO_ESCOLHA + (proximoIdDecisao++);
+			abrirDecisaoTipada(idDecisao, alvoId, escolhaAlvo.descricao(), escolhaAlvo.opcoes(), List.of(),
+					new ContinuacaoDecisao.ContinuacaoGloriaReacaoAcaoPortoEscolha(donoId, alvoId,
+							escolha.cartaId(), gloria, escolha.portoId(), escolha.atividade(),
+							escolha.sequenciaComando(), escolha.comando(), detalhe, extra),
+					ValidadorDecisao.EXIGIR_OPCAO, AposResolver.AVANCAR_TURNO_SE_SEM_ACOES,
+					escolhaAlvo.opcoesIndisponiveis());
+			versao++;
+			return;
+		}
+		registrarEventoPublico(donoId, ACAO_USAR_CARTA_GLORIA, detalhe);
+		registrarMensagemPrivada(alvoId, detalhe);
+		continuarAcaoPortoAposReacao(alvoId, escolha.atividade(), escolha.sequenciaComando(),
+				escolha.comando());
+		versao++;
+	}
+
+	private void executarGloriaReacaoAcaoPortoEscolha(
+			ContinuacaoDecisao.ContinuacaoGloriaReacaoAcaoPortoEscolha escolha, String opcao) {
+		String donoId = escolha.donoId();
+		String alvoId = escolha.alvoId();
+		Gloria gloria = escolha.gloria();
+		String nome = nomeCartaGloria(gloria);
+		EfeitoReacaoAcaoPorto estrategia = RegistroEfeitos.PADRAO.gloria()
+				.obter(gloria.efeitoCodigo(), EfeitoReacaoAcaoPorto.class)
+				.orElseThrow(() -> new RegraJogoException(RegraJogoException.EFEITO_NAO_IMPLEMENTADO,
+						"Efeito de reação à ação de porto não disponível: " + gloria.efeitoCodigo()));
+		EfeitoReacaoAcaoPorto.ResultadoEscolha resultado = estrategia.aplicarEscolha(
+				new ContextoEfeitoPartida(this), donoId, alvoId, escolha.sequenciaComando(),
+				escolha.portoId(), gloria, opcao);
+		if (resultado.encerrarTurno()) {
+			finalizarAcaoPortoAtual();
+			if (turnoAtual != null && turnoAtual.jogadorId().equals(alvoId)) {
+				turnoAtual.encerrar();
+			}
+		}
+		int acoesRestantes = turnoAtual == null ? 0 : turnoAtual.acoesRestantes();
+		String detalhe = escolha.detalheReacao().isBlank() ? resultado.detalhe()
+				: escolha.detalheReacao() + "; " + resultado.detalhe();
+		ObjetoJson extra = mesclarExtra(escolha.extraReacao(), mesclarExtra(resultado.extra(),
+				ObjetoJson.builder().put("acoesRestantes", BigDecimal.valueOf(acoesRestantes)).build()));
+		estadoRumores.definirResolucaoGloria(donoId,
+				new ResolucaoGloria(escolha.cartaId(), nome, gloria.efeitoCodigo(), detalhe, false));
+		estadoRumores.registrarUsoGloria(new UsoGloria(donoId, gloria.carta(), gloria.efeitoCodigo(),
+				detalhe, extra));
+		registrarEventoPublico(donoId, ACAO_USAR_CARTA_GLORIA, detalhe);
+		registrarMensagemPrivada(donoId, detalhe);
+		registrarMensagemPrivada(alvoId, detalhe);
+		if (!resultado.encerrarTurno()) {
+			continuarAcaoPortoAposReacao(alvoId, escolha.atividade(), escolha.sequenciaComando(),
+					escolha.comando());
+		}
+		versao++;
+	}
+
+	private static ObjetoJson mesclarExtra(ObjetoJson base, ObjetoJson adicional) {
+		ObjetoJson.Builder builder = ObjetoJson.builder();
+		if (base != null) {
+			for (String chave : base.keys()) {
+				builder.put(chave, base.get(chave));
+			}
+		}
+		if (adicional != null) {
+			for (String chave : adicional.keys()) {
+				builder.put(chave, adicional.get(chave));
+			}
+		}
+		return builder.build();
 	}
 
 	/**

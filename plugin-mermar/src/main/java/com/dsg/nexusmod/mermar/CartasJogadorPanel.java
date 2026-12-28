@@ -2452,6 +2452,10 @@ final class CartasJogadorPanel extends JPanel {
 			if (!regraNavio.isBlank()) {
 				regra = regra.isBlank() ? regraNavio : regra + "\n" + regraNavio;
 			}
+			String regraTraido = regraTraido(objeto);
+			if (!regraTraido.isBlank()) {
+				regra = regra.isBlank() ? regraTraido : regra + "\n" + regraTraido;
+			}
 			if (!regra.isBlank()) {
 				descricao = descricao.isBlank() ? regra : descricao + "\n" + regra;
 			}
@@ -2486,6 +2490,19 @@ final class CartasJogadorPanel extends JPanel {
 		return "Ao perder combate de tripulação sem que o adversário reivindique o navio, a carta é oferecida em "
 				+ "decisão: confirmar inicia o novo capitão com a mesma embarcação (mesmo tipo e dano, tripulação "
 				+ "recuperada) na mesma zona do combate e descarta a carta; recusar mantém o fluxo normal.";
+	}
+
+	private static String regraTraido(ObjetoApresentacao objeto) {
+		String efeito = objeto.getObject("detalhes")
+				.flatMap(detalhes -> detalhes.getString("efeitoCodigo"))
+				.orElse(objeto.getString("efeitoCodigo").orElse(""));
+		if (!EfeitoCarta.TRAIDO.equals(efeito)) {
+			return "";
+		}
+		return "Reação: quando um jogador pirata escolhe uma ação de porto, usar a carta o obriga a testar "
+				+ "Liderança; em sucesso a ação continua, em falha ele escolhe pagar 5 ouros e continuar ou "
+				+ "escapar pelo restante do turno (sem 5 ouros, escapar é obrigatório e encerra o turno "
+				+ "consumindo as ações restantes); recusar mantém a carta na mão.";
 	}
 
 	private static String rotuloModificacao(ValorApresentacao valor) {

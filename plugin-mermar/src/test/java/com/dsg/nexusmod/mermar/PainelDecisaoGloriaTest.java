@@ -605,4 +605,54 @@ class PainelDecisaoGloriaTest {
 				enviados.get(0).getString("decisaoId").orElse(""));
 		assertEquals("CARTA-GLORIA-52@MOVER@Z02", enviados.get(0).getString("opcao").orElse(""));
 	}
+
+	@Test
+	void decisaoDeTraidoExibePagarOuEscaparEEnviaOpcao() {
+		List<EventoJogo> enviados = new ArrayList<>();
+		PainelDecisaoGloria painel = new PainelDecisaoGloria(CatalogoXml.carregar(), enviados::add,
+				() -> { });
+		String descricao = "Traído: o teste de Liderança de J1 falhou. Escolha \"Pagar 5 ouros e continuar a "
+				+ "ação de porto\" ou \"Escapar pelo restante do turno\": pagar 5 ouros debita 5 ouros e "
+				+ "mantém a ação de porto; escapar consome as ações restantes e encerra o turno.";
+		painel.atualizar(decisaoComDescricao(Partida.DECISAO_GLORIA_REACAO_ACAO_PORTO_ESCOLHA + "1",
+				descricao, List.of("PAGAR_5_OUROS", "ESCAPAR"), List.of()));
+
+		assertEquals(Partida.DECISAO_GLORIA_REACAO_ACAO_PORTO_ESCOLHA + "1", painel.decisaoId());
+		assertTrue(painel.descricao().contains("Traído"), painel.descricao());
+		assertTrue(painel.descricao().contains("Liderança"), painel.descricao());
+		assertTrue(painel.descricao().contains("pagar 5 ouros"), painel.descricao());
+		assertTrue(painel.descricao().contains("ações restantes"), painel.descricao());
+		@SuppressWarnings("unchecked")
+		JComboBox<String> opcoes = (JComboBox<String>) combo(painel);
+		assertEquals("PAGAR 5 OUROS E CONTINUAR", opcoes.getItemAt(0));
+		assertEquals("ESCAPAR (ENCERRA O TURNO)", opcoes.getItemAt(1));
+		opcoes.setSelectedIndex(1);
+		assertTrue(botao(painel, "confirmarDecisaoGloria").isEnabled());
+		botao(painel, "confirmarDecisaoGloria").doClick();
+
+		assertEquals(1, enviados.size());
+		assertEquals(Partida.ACAO_RESOLVER_DECISAO, enviados.get(0).getString("acao").orElse(""));
+		assertEquals(Partida.DECISAO_GLORIA_REACAO_ACAO_PORTO_ESCOLHA + "1",
+				enviados.get(0).getString("decisaoId").orElse(""));
+		assertEquals("ESCAPAR", enviados.get(0).getString("opcao").orElse(""));
+	}
+
+	@Test
+	void decisaoDeTraidoSemOuroExibePagarIndisponivelComMotivo() {
+		PainelDecisaoGloria painel = new PainelDecisaoGloria(CatalogoXml.carregar(), evento -> { },
+				() -> { });
+		String descricao = "Traído: o teste de Liderança de J1 falhou, mas pagar 5 ouros está indisponível "
+				+ "(Pagar 5 ouros exige 5 ouros; você possui 4 ouro(s). Sem saldo suficiente, você é obrigado "
+				+ "a escapar e encerrar o turno.) A única opção é escapar pelo restante do turno, consumindo "
+				+ "as ações restantes e encerrando o turno.";
+		painel.atualizar(decisaoComDescricao(Partida.DECISAO_GLORIA_REACAO_ACAO_PORTO_ESCOLHA + "2",
+				descricao, List.of("PAGAR_5_OUROS@INDISPONIVEL", "ESCAPAR"), List.of()));
+
+		assertTrue(painel.descricao().contains("indisponível"), painel.descricao());
+		assertTrue(painel.descricao().contains("5 ouros"), painel.descricao());
+		@SuppressWarnings("unchecked")
+		JComboBox<String> opcoes = (JComboBox<String>) combo(painel);
+		assertEquals("PAGAR 5 OUROS — INDISPONÍVEL", opcoes.getItemAt(0));
+		assertEquals("ESCAPAR (ENCERRA O TURNO)", opcoes.getItemAt(1));
+	}
 }

@@ -10,7 +10,9 @@ import com.dsg.nexusmod.mermar.dominio.MapaCatalogo;
 import com.dsg.nexusmod.mermar.dominio.TipoCarta;
 import com.dsg.nexusmod.mermar.dominio.ZonaMapa;
 import com.dsg.nexusmod.mermar.dominio.efeito.EfeitoReacaoTeste;
+import com.dsg.nexusmod.mermar.dominio.efeito.EfeitoReacaoAcaoPorto;
 import com.dsg.nexusmod.mermar.dominio.efeito.gloria.AcabarComORum;
+import com.dsg.nexusmod.mermar.dominio.efeito.gloria.Traido;
 import com.dsg.nexusmod.mermar.dominio.efeito.EfeitoRecompensaVitoriaGloria;
 import com.dsg.nexusmod.mermar.dominio.efeito.especialista.EfeitoCombateTripulacaoEspecialista;
 import com.dsg.nexusmod.mermar.dominio.efeito.especialista.EfeitoReacaoTesteEspecialista;
@@ -185,6 +187,15 @@ final class RotulosMapa {
 		}
 		if ("REPETIR_LOCALIZACAO".equals(limpo)) {
 			return "CAPITÃO ATIRADOR — REPETIR LOCALIZAÇÃO";
+		}
+		if (Traido.OPCAO_PAGAR.equals(limpo)) {
+			return "PAGAR 5 OUROS E CONTINUAR";
+		}
+		if (Traido.OPCAO_ESCAPAR.equals(limpo)) {
+			return "ESCAPAR (ENCERRA O TURNO)";
+		}
+		if (EfeitoReacaoAcaoPorto.opcaoIndisponivel(Traido.OPCAO_PAGAR).equals(limpo)) {
+			return "PAGAR 5 OUROS — INDISPONÍVEL";
 		}
 		String local = limpo.toUpperCase(Locale.ROOT);
 		if (List.of("CASCO", "CARGA", "MASTROS", "CANHOES", "TRIPULACAO").contains(local)) {

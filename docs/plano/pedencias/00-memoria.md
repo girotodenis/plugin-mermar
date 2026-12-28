@@ -15,12 +15,16 @@ Regras:
 
 ## Estado atual
 
-- **Etapa atual:** **Onda 5 em andamento** (T28 e T29 concluídas). **Próxima
-  tarefa: T30 — `TRAIDO`** ([CARTA-GLORIA-11](./carta-gloria-11-traido.md)) —
-  Onda 5, P2; G0 `sem-ouro,atividades-pendentes` ✅ resolvida em 2026-12-27
-  (D-41).
-- **Última atualização:** 2026-12-27 (G0 T30 no commit `G0 T30: ...`; T29 no
-  commit `T29: ...`).
+- **Etapa atual:** **Onda 5 em andamento** (T28–T30 concluídas). **Próxima
+  tarefa: T31 — `BRINDEM_RAPAZES`** ([CARTA-GLORIA-15](./carta-gloria-15-brindem-rapazes.md))
+  — Onda 5, P2.
+- **Última atualização:** 2026-12-27 (T30 concluída no commit `T30: ...`; G0 T30
+  no commit `G0 T30: ...`).
+- **Progresso:** 30 de 51 tarefas concluídas (49 de 72 cartas: MODIFICACAO-13..16,
+  GLORIA-02, 06, 11, 12, 13, 16, 17, 18, 19, 20, 21, 27, 28, 30, 31, 32, 33, 34,
+  35, 36, 37, 39, 40, 41, 42, 43, 44, 45, 46, 47, 49, 52, 57, 58, 59, 60, 61, 63,
+  64, 65, 66, 67, 68, 69, 70); 21 tarefas e 23 cartas restantes. Fundação F0
+  completa (F0.1–F0.5).
 - **Política de commits (observada nas entregas):** commit local por subtarefa
   concluída, com mensagem descritiva (`Tnn:`/`F0.n:`) e trailer
   `Co-authored-by: Copilot <223556219+Copilot@users.noreply.github.com>`.
@@ -96,7 +100,7 @@ Regras:
 |---:|---|---|---:|---|---|---|
 | T28 | `SOBREVIVENTE` | G-02 | P1 | G1, fluxo de morte/sucessão existente | ✅ concluída | commit desta entrega (`T28: ...`); `RetornoPortoOrigem` em `EfeitosPersistentes`, janela `RETORNO_SOBREVIVENTE_n` (`ESCUNA`/`CARAVELA`), projeção privada e telas |
 | T29 | `NAVIO_COM_UMA_HISTORIA` | G-37, G-40 | P0 | T28 (fluxo de sucessão) | ✅ concluída | commit desta entrega (`T29: ...`); `EfeitoPreservacaoNavio`, `NavioPreservado`, janela `GLORIA_NAVIO_HISTORIA_n`; `GloriaCartasTest` e testes de tela |
-| T30 | `TRAIDO` | G-11 | P2 | G1, fluxo de ação de porto | ☐ pendente | — |
+| T30 | `TRAIDO` | G-11 | P2 | G1, fluxo de ação de porto | ✅ concluída | commit desta entrega (`T30: ...`); `EfeitoReacaoAcaoPorto`, `Traido` reescrito, janela de reação na ação de porto; `TraidoTest` |
 | T31 | `BRINDEM_RAPAZES` | G-15 | P2 | T30 (hook de ação de porto) | ☐ pendente | Aguarda T30 |
 | T32 | `CONTRABANDO` | G-04 | P2 | G1, fluxo de venda | ☐ pendente | — |
 | T33 | `COMISSARIO_DE_BORDO` | G-55, G-56 | P2 | T32 (capacidade de venda) | ☐ pendente | ⛔ G0: `bonus-por-venda-ou-carga`; aguarda T32 |
@@ -197,6 +201,7 @@ Regras:
 | D-39 | 2026-12-27 | `NAVIO_COM_UMA_HISTORIA`: oferecida em **decisão logo após perder o combate de tripulação** quando o adversário **não reivindicou o navio**; o novo capitão começa **na mesma zona do combate** com esse navio, mantendo o dano e recuperando a tripulação; a carta é **descartada** ao usar | Resposta do usuário à pendência G0 `momento-uso,porto-inicial,descarte-carta` em 2026-12-27 e texto-fonte `docs/gloria.md` §G37/G40 | T29; catálogo (37/40) e cartas atualizados |
 | D-40 | 2026-12-27 | `NAVIO_COM_UMA_HISTORIA`: a oferta é adiada enquanto há saque pendente que pode capturar o navio (em captura o estado é cancelado) e liberada no início do turno do derrotado se o saque seguir pendente; a carta é excluída da lista de saque do vencedor e só é descartada na recusa pelo fluxo normal de sucessão; navio com casco destruído não é preservável | D-39 e fluxo de saque/sucessão existente | T29 |
 | D-41 | 2026-12-27 | `TRAIDO`: na falha do teste de Liderança, sem 5 ouros o pirata **é obrigado a escapar**; "escapar pelo restante do turno" **encerra o turno** do pirata (consome as ações restantes) | Resposta do usuário à pendência G0 `sem-ouro,atividades-pendentes` em 2026-12-27 e texto-fonte `docs/gloria.md` §G11 | T30; catálogo (carta 11) e carta atualizados |
+| D-42 | 2026-12-27 | `TRAIDO`: reação oferecida no início de `executarAcaoPorto` de jogador pirata (capacidade `EfeitoReacaoAcaoPorto`), consumindo a carta; na falha do teste de Liderança o pirata escolhe `PAGAR_5_OUROS` (retoma a atividade escolhida) ou `ESCAPAR` (consome as ações restantes e encerra o turno); com mais de um dono da carta apenas o primeiro elegível na ordem de jogadores recebe a oferta por ação de porto | D-41 e fluxo de ação de porto existente | T30; hook reutilizável por T31 (`BRINDEM_RAPAZES`) e T46 |
 
 ## Decisões em aberto
 
@@ -606,34 +611,32 @@ Formato ao registrar:
 
 ## Handoff para a próxima subtarefa
 
-- **Próxima tarefa: T30 — `TRAIDO`** ([CARTA-GLORIA-11](./carta-gloria-11-traido.md)),
-  Onda 5, P2 — G0 `sem-ouro,atividades-pendentes` ✅ resolvida em 2026-12-27
-  (D-41: sem 5 ouros o pirata é obrigado a escapar; escapar encerra o turno do
-  pirata, consumindo as ações restantes).
-- **Dependências:** G1 inexistente (assumido atendido por F0, ver A-01); fluxo de
-  ação de porto (`Partida.executarAcaoPorto` e abertura da ação de porto),
-  pagamento de ouro, turno/ações restantes, janelas de decisão GLORIA
-  (`ContinuacaoDecisao` selada).
+- **Próxima tarefa: T31 — `BRINDEM_RAPAZES`** ([CARTA-GLORIA-15](./carta-gloria-15-brindem-rapazes.md)),
+  Onda 5, P2.
+- **Dependências:** G1 inexistente (assumido atendido por F0, ver A-01); hook de
+  reação a ação de porto de T30 (`EfeitoReacaoAcaoPorto`,
+  `Partida.executarAcaoPorto`), teste de Liderança, glória/descarte de carta.
+  Conferir no catálogo se a carta 15 tem `confirmacao-pendente` antes de
+  delegar; `docs/gloria.md` traz o texto e as observações "Pendente:".
 - **Ler primeiro:** [README.md](./README.md),
-  [00-orquestracao.md](./00-orquestracao.md) (§T30 e §7),
-  [carta-gloria-11-traido.md](./carta-gloria-11-traido.md),
-  `docs/gloria.md` (seção "Traído — G11", somente leitura),
+  [00-orquestracao.md](./00-orquestracao.md) (§T31 e §7),
+  [carta-gloria-15-brindem-rapazes.md](./carta-gloria-15-brindem-rapazes.md),
+  `docs/gloria.md` (seção "Brindem rapazes — G15", somente leitura),
   `docs/relatorio-cartas-efeitos-nao-implementados.md` (só a linha/seção
-  TRAIDO).
-- **Código inicial:** `dominio/efeito/gloria/Traido.java` (hoje exige capitão
-  pirata, testa Liderança e na falha paga 5 ou encerra o turno),
-  `dominio/Partida.java` (ação de porto, turno, ouro),
+  BRINDEM_RAPAZES).
+- **Código inicial:** `dominio/efeito/gloria/BrindemRapazes.java`,
+  `dominio/efeito/EfeitoReacaoAcaoPorto.java`, `dominio/Partida.java`
+  (`executarAcaoPorto`, teste de Liderança, glória/descarte),
   `dominio/decisao/ContinuacaoDecisao.java`, plugin:
-  `PainelDecisaoGloria.java`, `MermarTelaController.java`, `RotulosMapa.java`,
-  `AjudaContextual.java`, `CartasJogadorPanel.java`, telas de ação de porto.
-- **Escopo esperado (da carta):** reação ao jogador pirata que escolhe ação de
-  porto: teste de Liderança; na falha, escolher entre pagar 5 ouros e continuar
-  ou escapar (encerrando o turno); sem 5 ouros a opção de pagar fica
-  indisponível com motivo e o pirata é obrigado a escapar; decisão tipada,
-  consumo da carta, textos/eventos/projeção e UI/ajuda; critérios da seção 5.
+  `PainelDecisaoGloria.java`, `PainelAcaoPortoModal.java`,
+  `MermarTelaController.java`, `RotulosMapa.java`, `AjudaContextual.java`.
+- **Escopo esperado (da carta):** escolher quem acabou de escolher ação de
+  porto; teste de Liderança; falha zera a tripulação e descarta a glória; decisão
+  tipada, consumo da carta, textos/eventos/projeção e UI/ajuda; critérios da
+  seção 5.
 - **Validação:** `mvn -B -pl mermar-core test` e
   `mvn -B -pl plugin-mermar -am test`.
-- **Ao concluir:** marcar `☐` → `✅` em `00-orquestracao.md` (T30) e anexar
+- **Ao concluir:** marcar `☐` → `✅` em `00-orquestracao.md` (T31) e anexar
   entrada em "Registro de execução" abaixo, com commit local.
 
 ## Registro de execução
@@ -1934,3 +1937,36 @@ Entradas append-only, uma por subtarefa, no formato abaixo.
 - Decisões tomadas: D-41.
 - Pendências/riscos: nenhuma; T30 desbloqueada.
 - Próximo passo: delegar T30 — `TRAIDO`.
+
+### [2026-12-27] T30 — TRAIDO
+
+- Objetivo: implementar a carta CARTA-GLORIA-11 conforme a D-41 — depois que um
+  jogador pirata escolhe ação de porto, testar Liderança; na falha, pagar 5
+  ouros e continuar ou escapar pelo restante do turno.
+- Pré-requisito (commit `349054a`): G0 `sem-ouro,atividades-pendentes` resolvida
+  com o usuário (D-41).
+- Nota de processo: a primeira delegação de T30 foi interrompida no meio; o
+  trabalho parcial foi descartado (`git checkout`/`rm`) e a subtarefa foi
+  reexecutada do zero em contexto novo.
+- Alterações (arquivos):
+  - core: `dominio/efeito/EfeitoReacaoAcaoPorto.java` (novo),
+    `dominio/efeito/gloria/Traido.java` (reescrito; uso direto rejeitado com
+    `JANELA_INVALIDA`), `dominio/decisao/ContinuacaoDecisao.java`,
+    `dominio/Partida.java` (reação no início de `executarAcaoPorto` de jogador
+    pirata: consome a carta, testa Liderança e, na falha, oferece
+    `PAGAR_5_OUROS`/`ESCAPAR`; pagar debita 5 ouros e retoma a atividade;
+    escapar consome as ações restantes e encerra o turno).
+  - plugin: `PainelAcaoPortoModal.java`, `MermarTelaController.java`,
+    `RotulosMapa.java`, `AjudaContextual.java`, `CartasJogadorPanel.java`.
+  - testes: `TraidoTest.java` (novo); atualizados `GloriaCartasTest`,
+    `ContratosCapacidadeTest`, `AjudaContextualTest`, `PainelAcaoPortoModalTest`,
+    `PainelDecisaoGloriaTest`.
+- Comandos/testes e resultado: `mvn -B -pl mermar-core test` → 997 testes,
+  0 falhas; `mvn -B -pl plugin-mermar -am test` → core 997, rede-adapter 55,
+  plugin 489, 0 falhas.
+- Decisões tomadas: D-42 (reação no início da ação de porto, escolha
+  `PAGAR_5_OUROS`/`ESCAPAR`, apenas o primeiro dono elegível na ordem de
+  jogadores).
+- Pendências/riscos: com mais de um dono de `TRAIDO`, só o primeiro recebe a
+  oferta por ação de porto (limitação do modelo de decisão única).
+- Próximo passo: T31 — `BRINDEM_RAPAZES` (Onda 5).

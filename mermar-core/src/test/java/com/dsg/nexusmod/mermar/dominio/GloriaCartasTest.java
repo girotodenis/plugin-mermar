@@ -511,16 +511,20 @@ class GloriaCartasTest {
 	}
 
 	@Test
-	void carta11TraidoComFalhaPagaCincoOuEncerraTurno() {
+	void carta11TraidoRejeitaUsoDiretoForaDaAcaoDePorto() {
 		Partida partida = partidaOficial(Dado.comSorteio(() -> FaceDado.UM));
 		partida.rodada();
 		partida.adicionarRecompensa(J1, Nacao.FRANCA, 1, "teste");
 		definirOuro(partida, J1, 10);
+		adicionarCarta(partida, "CARTA-GLORIA-11");
 
-		Partida.ResultadoComando usou = usar(partida, "CARTA-GLORIA-11");
+		RegraJogoException erro = assertThrows(RegraJogoException.class,
+				() -> enviar(partida, J1, usarCarta("CARTA-GLORIA-11")));
 
-		assertEquals(5, usou.resultado().getNumber("ouroPago").orElseThrow().intValue());
-		assertEquals(5, partida.ouro(J1));
+		assertEquals(RegraJogoException.JANELA_INVALIDA, erro.codigo());
+		assertEquals(10, partida.ouro(J1), "uso direto rejeitado não gasta ouro");
+		assertTrue(partida.preparacao().cartasGloria(J1).stream()
+				.anyMatch(carta -> carta.id().equals("CARTA-GLORIA-11")), "carta mantida na mão");
 	}
 
 	@Test
