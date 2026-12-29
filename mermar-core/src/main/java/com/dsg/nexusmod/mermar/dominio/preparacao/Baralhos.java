@@ -135,6 +135,20 @@ public final class Baralhos {
 		return carta;
 	}
 
+	/** Compra uma carta recompondo o monte a partir do descarte quando informado. */
+	public Optional<Carta> comprarCartaRecompondoDescarte(TipoCarta tipo) {
+		Objects.requireNonNull(tipo, "tipo de carta é obrigatório");
+		Baralho<Carta> baralho = cartas.get(tipo);
+		if (baralho == null) {
+			return Optional.empty();
+		}
+		Optional<Carta> carta = baralho.comprarRecompondoDescarte(aleatoriedade);
+		if (carta.isPresent() && tipo == TipoCarta.EVENTO) {
+			eventosUtilizados.add(carta.get().id());
+		}
+		return carta;
+	}
+
 	/** Retira do topo do monte de cartas (usado pela distribuição da mesa). */
 	public Carta retirarCartaDoTopo(TipoCarta tipo) {
 		Objects.requireNonNull(tipo, "tipo de carta é obrigatório");
@@ -245,6 +259,19 @@ public final class Baralhos {
 		}
 		baralho.moverDescarteParaMonte();
 		baralho.embaralhar(aleatoriedade);
+		return quantidade;
+	}
+
+	/** Move o descarte de eventos de volta ao monte e embaralha. */
+	public int embaralharDescarteEvento() {
+		Baralho<Carta> baralho = cartas.computeIfAbsent(TipoCarta.EVENTO, chave -> new Baralho<>());
+		int quantidade = baralho.tamanhoDescarte();
+		if (quantidade == 0) {
+			return 0;
+		}
+		baralho.moverDescarteParaMonte();
+		baralho.embaralhar(aleatoriedade);
+		eventosUtilizados.clear();
 		return quantidade;
 	}
 

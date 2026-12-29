@@ -74,6 +74,8 @@ public final class ServidorPartida implements AutoCloseable {
 	private final List<String> jogadoresPassivos;
 	private final ModoCapitaes modoCapitaes;
 	private final boolean cardDrafting;
+	private int metaGloria = 10;
+	private boolean rebaralharEventos;
 	private final ProvedorRede provedor;
 	private final boolean provedorProprio;
 	private final SessaoRede sessaoProvedor;
@@ -146,6 +148,17 @@ public final class ServidorPartida implements AutoCloseable {
 			boolean cardDrafting, String senhaSala) throws IOException {
 		this(provedor, false, partidaId, nomeSala, anfitriaoNome, porta, configuracao, barramento, catalogo,
 				aleatoriedade, quantidadeJogadoresTeste, modoCapitaes, cardDrafting, senhaSala);
+	}
+
+	public ServidorPartida(ProvedorRede provedor, String partidaId, String nomeSala, String anfitriaoNome,
+			int porta, ConfiguracaoRede configuracao, BarramentoRede barramento, Catalogo catalogo,
+			Aleatoriedade aleatoriedade, int quantidadeJogadoresTeste, ModoCapitaes modoCapitaes,
+			boolean cardDrafting, int metaGloria, boolean rebaralharEventos, String senhaSala)
+			throws IOException {
+		this(provedor, false, partidaId, nomeSala, anfitriaoNome, porta, configuracao, barramento, catalogo,
+				aleatoriedade, quantidadeJogadoresTeste, modoCapitaes, cardDrafting, senhaSala);
+		this.metaGloria = metaGloria > 0 ? metaGloria : 10;
+		this.rebaralharEventos = rebaralharEventos;
 	}
 
 	private ServidorPartida(ProvedorRede provedor, boolean provedorProprio, String partidaId, String nomeSala,
@@ -743,6 +756,8 @@ public final class ServidorPartida implements AutoCloseable {
 				ServicoPartida novo = ServicoPartida.novo(partidaId, sala.idsParticipantes(), catalogo,
 						aleatoriedade, modoCapitaes, cardDrafting);
 				novo.partida().definirModoTeste(!jogadoresPassivos.isEmpty());
+				novo.partida().definirMetaVitoria(metaGloria);
+				novo.partida().definirRebaralharEventosAoEsgotar(rebaralharEventos);
 				servico = novo;
 				partida = novo.partida();
 				iniciou = true;

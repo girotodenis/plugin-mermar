@@ -622,6 +622,12 @@ public final class Preparacao {
 		return baralhos.comprarCarta(tipo);
 	}
 
+	/** Compra recompondo o monte a partir do descarte quando informado. */
+	public synchronized Optional<Carta> comprarCartaRecompondoDescarte(TipoCarta tipo) {
+		Objects.requireNonNull(tipo, "tipo de carta é obrigatório");
+		return baralhos.comprarCartaRecompondoDescarte(tipo);
+	}
+
 	/**
 	 * Cartas de evento ainda não utilizadas (fora do descarte), usadas pela
 	 * seleção manual do modo teste.
@@ -705,6 +711,11 @@ public final class Preparacao {
 	/** Embaralha o descarte de glória de volta no baralho (efeito Novos truques). */
 	public synchronized int embaralharDescarteGloria() {
 		return baralhos.embaralharDescarteGloria();
+	}
+
+	/** Move o descarte de eventos de volta ao monte e embaralha. */
+	public synchronized int embaralharDescarteEvento() {
+		return baralhos.embaralharDescarteEvento();
 	}
 
 	/** Retira fichas de demanda ainda não usadas da reserva (usado pelo evento Praga). */

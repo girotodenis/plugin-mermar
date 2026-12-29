@@ -198,6 +198,7 @@ class HarnessModoTesteTest {
 		Carta eventoIniciado;
 		String motivoEncerramento = "";
 		boolean rodadaAguardando = true;
+		boolean rebaralharEventos;
 		int capacidade = 2;
 		int versao;
 
@@ -229,6 +230,15 @@ class HarnessModoTesteTest {
 		@Override
 		public List<Carta> cartasEventoDisponiveis() {
 			return List.copyOf(cartasEvento);
+		}
+
+		@Override
+		public boolean rebaralharEventosAoEsgotar() {
+			return rebaralharEventos;
+		}
+
+		@Override
+		public void recomporEventosDescartados() {
 		}
 
 		@Override

@@ -927,6 +927,7 @@ public final class Partida {
 	private InterpretacaoPrecoCompra interpretacaoPreco = InterpretacaoPrecoCompra.OFERTA;
 	private PoliticaRevelacaoPorto politicaRevelacaoPorto = PoliticaRevelacaoPorto.PADRAO;
 	private int metaVitoria = DeclaracaoVitoria.META_PADRAO;
+	private boolean rebaralharEventosAoEsgotar;
 	private ResultadoPartida resultado;
 	private String motivoEncerramento = "";
 	private long proximoTesteId = 1;
@@ -18098,7 +18099,9 @@ public final class Partida {
 			harnessModoTeste.prepararSelecaoEvento(nova);
 			return;
 		}
-		Optional<Carta> evento = preparacao.comprarCarta(TipoCarta.EVENTO);
+		Optional<Carta> evento = rebaralharEventosAoEsgotar
+				? preparacao.comprarCartaRecompondoDescarte(TipoCarta.EVENTO)
+				: preparacao.comprarCarta(TipoCarta.EVENTO);
 		if (evento.isEmpty()) {
 			nova.registrarEtapa(Rodada.Etapa.COMPRAR_EVENTO, "sem_carta");
 			finalizarPorEncerramentoImediato(MOTIVO_SEM_EVENTO);
@@ -18505,6 +18508,16 @@ public final class Partida {
 
 	public synchronized int metaVitoria() {
 		return metaVitoria;
+	}
+
+	/** Define se eventos esgotados devem ser recompostos a partir do descarte. */
+	public synchronized void definirRebaralharEventosAoEsgotar(boolean rebaralhar) {
+		this.rebaralharEventosAoEsgotar = rebaralhar;
+		versao++;
+	}
+
+	public synchronized boolean rebaralharEventosAoEsgotar() {
+		return rebaralharEventosAoEsgotar;
 	}
 
 	public synchronized List<DeclaracaoRegistrada> declaracoesVitoria() {
@@ -19015,6 +19028,18 @@ public final class Partida {
 		@Override
 		public List<Carta> cartasEventoDisponiveis() {
 			return partida.preparacao.cartasEventoDisponiveis();
+		}
+
+		@Override
+		public boolean rebaralharEventosAoEsgotar() {
+			return partida.rebaralharEventosAoEsgotar;
+		}
+
+		@Override
+		public void recomporEventosDescartados() {
+			if (partida.preparacao != null) {
+				partida.preparacao.embaralharDescarteEvento();
+			}
 		}
 
 		@Override

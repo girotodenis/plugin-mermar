@@ -72,6 +72,8 @@ final class SalaPanel extends JPanel implements Notificavel {
 	private final Supplier<ModoCapitaes> modoCapitaes;
 	private final Supplier<Integer> quantidadeJogadoresTeste;
 	private final Supplier<Boolean> cardDrafting;
+	private final Supplier<Integer> metaGloria;
+	private final Supplier<Boolean> rebaralharEventos;
 
 	private final JTextField nomeSalaField = new JTextField("Sala Mermar");
 	private final JTextField nomeAnfitriaoField = new JTextField();
@@ -126,11 +128,17 @@ final class SalaPanel extends JPanel implements Notificavel {
 	};
 
 	SalaPanel(ControladorSala controlador) {
-		this(controlador, () -> ModoCapitaes.SORTEIO_DIRETO, () -> 0, () -> false);
+		this(controlador, () -> ModoCapitaes.SORTEIO_DIRETO, () -> 0, () -> false, () -> 10, () -> false);
 	}
 
 	SalaPanel(ControladorSala controlador, Supplier<ModoCapitaes> modoCapitaes,
 			Supplier<Integer> quantidadeJogadoresTeste, Supplier<Boolean> cardDrafting) {
+		this(controlador, modoCapitaes, quantidadeJogadoresTeste, cardDrafting, () -> 10, () -> false);
+	}
+
+	SalaPanel(ControladorSala controlador, Supplier<ModoCapitaes> modoCapitaes,
+			Supplier<Integer> quantidadeJogadoresTeste, Supplier<Boolean> cardDrafting,
+			Supplier<Integer> metaGloria, Supplier<Boolean> rebaralharEventos) {
 		this.controlador = Objects.requireNonNull(controlador, "controller de sala é obrigatório");
 		this.controlador.definirAoMudarPublicacao(
 				() -> SwingUtilities.invokeLater(this::atualizarPublicacaoUi));
@@ -138,6 +146,8 @@ final class SalaPanel extends JPanel implements Notificavel {
 		this.modoCapitaes = modoCapitaes == null ? () -> ModoCapitaes.SORTEIO_DIRETO : modoCapitaes;
 		this.quantidadeJogadoresTeste = quantidadeJogadoresTeste == null ? () -> 0 : quantidadeJogadoresTeste;
 		this.cardDrafting = cardDrafting == null ? () -> false : cardDrafting;
+		this.metaGloria = metaGloria == null ? () -> 10 : metaGloria;
+		this.rebaralharEventos = rebaralharEventos == null ? () -> false : rebaralharEventos;
 		portaField.setText(String.valueOf(configuracao.portaPadrao()));
 		portaEntrarField.setText(String.valueOf(configuracao.portaPadrao()));
 
@@ -772,7 +782,8 @@ final class SalaPanel extends JPanel implements Notificavel {
 		String senha = lerSenha(senhaCriarField);
 		executarAssincrono("Criando sala e conectando cliente local...", () -> {
 			ControladorSala.Hospedagem hospedada = controlador.hospedar(nomeSala, nomeAnfitriao, porta,
-					jogadoresTeste, modoCapitaes.get(), Boolean.TRUE.equals(cardDrafting.get()), senha);
+					jogadoresTeste, modoCapitaes.get(), Boolean.TRUE.equals(cardDrafting.get()),
+					metaGloria.get(), Boolean.TRUE.equals(rebaralharEventos.get()), senha);
 			return "Sala '" + hospedada.nomeSala() + "' criada em " + hospedada.textoEnderecos()
 					+ " — aguardando jogadores (intervalo "
 					+ (hospedada.intervaloConfirmado() ? "confirmado" : "provisório a confirmar") + ": "

@@ -85,6 +85,7 @@ public class MermarTelaController implements ControllerContent<JPanel> {
 	private TelaSelecaoCapitaes telaSelecaoCapitaes;
 	private TelaDraft telaDraft;
 	private TelaSelecaoEvento telaSelecaoEvento;
+	private TelaFimDeJogo telaFimDeJogo;
 	private transient Assinatura assinaturaPartida;
 	private final CoordenadorFluxoJogo fluxoJogo = new CoordenadorFluxoJogo();
 	private String decisaoReativaApresentada = "";
@@ -387,6 +388,14 @@ public class MermarTelaController implements ControllerContent<JPanel> {
 		}
 		EtapaFluxo etapa = estadoFluxo.etapa();
 		AcaoFluxo acao = estadoFluxo.acao();
+		if (etapa == EtapaFluxo.ENCERRADA) {
+			if (telaFimDeJogo == null) {
+				abrirTelaFimDeJogo(payload);
+			} else {
+				telaFimDeJogo.atualizar(payload);
+			}
+			return;
+		}
 		if (etapa == EtapaFluxo.SELECAO_EVENTO) {
 			if (acao == AcaoFluxo.ABRIR) {
 				abrirTelaSelecaoEvento(payload);
@@ -1557,7 +1566,28 @@ public class MermarTelaController implements ControllerContent<JPanel> {
 		statusLabel.setText(telaComercio.statusRodape());
 	}
 
+	private void abrirTelaFimDeJogo(ModeloPartida payload) {
+		fecharTelasDedicadas();
+		if (telaFimDeJogo != null) {
+			panel.remove(telaFimDeJogo);
+		}
+		telaFimDeJogo = new TelaFimDeJogo(this::voltarAoTabuleiro);
+		telaFimDeJogo.atualizar(payload);
+		tabuleiro.pararAnimacao();
+		if (tabuleiro.getParent() == panel) {
+			panel.remove(tabuleiro);
+		}
+		panel.add(telaFimDeJogo, BorderLayout.CENTER);
+		panel.revalidate();
+		panel.repaint();
+		statusLabel.setText("Fim de jogo");
+	}
+
 	void voltarAoTabuleiro() {
+		if (telaFimDeJogo != null) {
+			panel.remove(telaFimDeJogo);
+			telaFimDeJogo = null;
+		}
 		if (telaResolucaoGloria != null) {
 			telaResolucaoGloria.desativar();
 			panel.remove(telaResolucaoGloria);

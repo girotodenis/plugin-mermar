@@ -121,9 +121,16 @@ final class ControladorSala implements FonteAtualizacoesPartida {
 
 	Hospedagem hospedar(String nomeSala, String nomeAnfitriao, int porta, int jogadoresTeste,
 			ModoCapitaes modoCapitaes, boolean cardDrafting, String senha) throws IOException {
+		return hospedar(nomeSala, nomeAnfitriao, porta, jogadoresTeste, modoCapitaes, cardDrafting,
+				10, false, senha);
+	}
+
+	Hospedagem hospedar(String nomeSala, String nomeAnfitriao, int porta, int jogadoresTeste,
+			ModoCapitaes modoCapitaes, boolean cardDrafting, int metaGloria,
+			boolean rebaralharEventos, String senha) throws IOException {
 		aoLimparCache.run();
 		SalaHospedada hospedada = sessao.hospedar(nomeSala, nomeAnfitriao, porta, jogadoresTeste,
-				modoCapitaes, cardDrafting, senha);
+				modoCapitaes, cardDrafting, metaGloria, rebaralharEventos, senha);
 		registrarIdentidade(nomeAnfitriao);
 		return new Hospedagem(hospedada.nomeSala(), hospedada.enderecos(), hospedada.porta(),
 				hospedada.limiteMinimo(), hospedada.limiteMaximo(), hospedada.intervaloConfirmado());

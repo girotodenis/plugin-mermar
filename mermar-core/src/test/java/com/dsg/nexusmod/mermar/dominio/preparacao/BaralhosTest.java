@@ -39,6 +39,20 @@ class BaralhosTest {
 	}
 
 	@Test
+	void eventoRecompostoDoDescarteReiniciaAsDisponibilidades() {
+		Catalogo catalogo = CatalogoXml.carregar();
+		Baralhos baralhos = baralhos(catalogo);
+		Carta evento = baralhos.comprarCarta(TipoCarta.EVENTO).orElseThrow();
+		assertTrue(baralhos.eventosUtilizados().contains(evento.id()));
+
+		baralhos.descartarCarta(TipoCarta.EVENTO, evento);
+		assertEquals(1, baralhos.cartasNoDescarte(TipoCarta.EVENTO));
+		assertEquals(1, baralhos.embaralharDescarteEvento());
+		assertTrue(baralhos.comprarCartaRecompondoDescarte(TipoCarta.EVENTO).isPresent());
+		assertTrue(baralhos.eventosUtilizados().contains(evento.id()));
+	}
+
+	@Test
 	void cargaRecompoeDoDescarteQuandoOBaralhoVazio() {
 		Catalogo catalogo = CatalogoXml.carregar();
 		Baralhos baralhos = baralhos(catalogo);

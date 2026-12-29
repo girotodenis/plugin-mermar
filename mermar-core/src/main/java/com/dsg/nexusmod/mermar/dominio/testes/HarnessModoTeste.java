@@ -66,6 +66,12 @@ public final class HarnessModoTeste {
 	public void prepararSelecaoEvento(Rodada nova) {
 		List<Carta> disponiveis = porta.cartasEventoDisponiveis();
 		if (disponiveis.isEmpty()) {
+			if (porta.rebaralharEventosAoEsgotar()) {
+				porta.recomporEventosDescartados();
+				disponiveis = porta.cartasEventoDisponiveis();
+			}
+		}
+		if (disponiveis.isEmpty()) {
 			// Baralho de evento esgotado: mantém a etapa "sem_carta" e encerra a
 			// partida pelo mesmo motivo do fluxo normal.
 			nova.registrarEtapa(Rodada.Etapa.COMPRAR_EVENTO, "sem_carta");

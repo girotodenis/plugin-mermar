@@ -18,6 +18,8 @@ public final class MermarSettingsContributor implements SettingsContributor {
 	public static final String CHAVE_MODO_CAPITAES = "preparacao.capitaesPorLote";
 	public static final String CHAVE_CARD_DRAFTING = "preparacao.cardDrafting";
 	public static final String CHAVE_QUANTIDADE_JOGADORES_TESTE = "rede.quantidadeJogadoresTeste";
+	public static final String CHAVE_META_GLORIA = "partida.metaGloria";
+	public static final String CHAVE_REBARALHAR_EVENTOS = "partida.rebaralharEventos";
 
 	@Override
 	public String id() {
@@ -38,6 +40,10 @@ public final class MermarSettingsContributor implements SettingsContributor {
 						"Card Drafting / Pick and Pass",
 						false),
 				SettingsField.text(CHAVE_QUANTIDADE_JOGADORES_TESTE,
-						"Quantidade de jogadores automáticos para teste (0 a 4; 0 desativa)", "0"));
+						"Quantidade de jogadores automáticos para teste (0 a 4; 0 desativa)", "0"),
+				SettingsField.text(CHAVE_META_GLORIA,
+						"Quantidade de glórias para finalizar o jogo", "10"),
+				SettingsField.bool(CHAVE_REBARALHAR_EVENTOS,
+						"Rebaralhar eventos", false));
 	}
 }

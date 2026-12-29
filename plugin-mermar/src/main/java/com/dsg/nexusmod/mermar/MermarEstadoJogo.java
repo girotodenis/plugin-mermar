@@ -205,6 +205,39 @@ final class MermarEstadoJogo {
 		return modoCapitaes() == ModoCapitaes.LOTE_ESCOLHA && cardDrafting();
 	}
 
+	int metaGloria() {
+		PluginServices atuais = services;
+		if (atuais == null) {
+			return 10;
+		}
+		try {
+			com.dsg.nexusmod.ui.SettingsService settings = atuais.settings();
+			if (settings == null) {
+				return 10;
+			}
+			String valor = settings.get(MermarSettingsContributor.ID,
+					MermarSettingsContributor.CHAVE_META_GLORIA, "10");
+			int meta = Integer.parseInt(valor == null ? "10" : valor.trim());
+			return meta > 0 ? meta : 10;
+		} catch (RuntimeException e) {
+			return 10;
+		}
+	}
+
+	boolean rebaralharEventos() {
+		PluginServices atuais = services;
+		if (atuais == null) {
+			return false;
+		}
+		try {
+			com.dsg.nexusmod.ui.SettingsService settings = atuais.settings();
+			return settings != null && Boolean.parseBoolean(settings.get(MermarSettingsContributor.ID,
+					MermarSettingsContributor.CHAVE_REBARALHAR_EVENTOS, "false"));
+		} catch (RuntimeException e) {
+			return false;
+		}
+	}
+
 	boolean conteudoCompleto() {
 		return !catalogo.contemPlaceholders();
 	}

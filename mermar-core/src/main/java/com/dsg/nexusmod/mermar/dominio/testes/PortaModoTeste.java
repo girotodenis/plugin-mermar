@@ -61,6 +61,12 @@ public interface PortaModoTeste {
 	 */
 	List<Carta> cartasEventoDisponiveis();
 
+	/** Indica se eventos esgotados devem ser recompostos a partir do descarte. */
+	boolean rebaralharEventosAoEsgotar();
+
+	/** Recompõe o monte de eventos a partir do descarte para o modo teste. */
+	void recomporEventosDescartados();
+
 	/**
 	 * Define a seleção de evento pendente do modo teste.
 	 *
