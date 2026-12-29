@@ -56,4 +56,8 @@ Os específicos, por grupo, em **C05**:
 - [ ] Rodar `mvn -B -pl mermar-core test` e `mvn -B -pl plugin-mermar -am test`.
 
 ## Registro da decisão
-- _(a preencher em C01 e C05)_
+- C01 — D-69, D-70 e D-71 registrados em `00-memoria.md`:
+  - D-69: substituir os textos provisórios por resumos próprios.
+  - D-70: manter a grafia já usada no catálogo e nas fontes.
+  - D-71: "fim do turno"/"fim da rodada" significa o fim do turno completo de todos os jogadores.
+- C05 — pendências específicas permanecem abertas até decisão por grupo.

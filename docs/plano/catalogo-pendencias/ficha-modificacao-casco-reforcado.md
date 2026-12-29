@@ -30,4 +30,4 @@
 - [ ] Rodar `mvn -B -pl mermar-core test` e `mvn -B -pl plugin-mermar -am test`.
 
 ## Registro da decisão
-- _(a preencher em C02: data, resposta do usuário, D-nn, divergências encontradas)_
+- D-72 (2026-12-29): manter `CASCO_REFORCADO`, o impacto único absorvido após localização e a reativação paga no porto por 3 ouros conforme a implementação atual.

@@ -27,4 +27,4 @@
 - [ ] Rodar `mvn -B -pl mermar-core test` e `mvn -B -pl plugin-mermar -am test`.
 
 ## Registro da decisão
-- _(a preencher em C02: data, resposta do usuário, D-nn, divergências encontradas)_
+- D-72 (2026-12-29): manter a classificação `DORMITORIOS_EXTRAS`, +1 de capacidade de tripulação e recrutamento normal; manter as regras/exceções locais já implementadas no código.

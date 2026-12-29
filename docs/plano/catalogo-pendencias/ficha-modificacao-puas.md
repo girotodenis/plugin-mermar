@@ -27,4 +27,4 @@
 - [ ] Rodar `mvn -B -pl mermar-core test` e `mvn -B -pl plugin-mermar -am test`.
 
 ## Registro da decisão
-- _(a preencher em C02: data, resposta do usuário, D-nn, divergências encontradas)_
+- D-72 (2026-12-29): manter `PUAS`, com impacto após fuga e reativação após combate conforme a implementação atual.
