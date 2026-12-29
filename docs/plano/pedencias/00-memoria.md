@@ -17,7 +17,8 @@ Regras:
 
 - **Etapa atual:** **Ondas 1–5 concluídas** (T28–T34 na Onda 5) e **Onda 6 em
   andamento** (T35–T43 concluídas). **Próxima tarefa: T44 —
-  `COLONOS_EM_PERIGO`** (ver `00-orquestracao.md` §Onda 6). **Atenção:** o worktree contém mudanças do
+  `COLONOS_EM_PERIGO`** (ver `00-orquestracao.md` §Onda 6) — **G0 já resolvida
+  (D-60)**, pronta para delegar. **Atenção:** o worktree contém mudanças do
   usuário em paralelo (refatoração de rede/zrok) que deixam
   `MermarEstadoJogoTest` com 2 erros; não são do plano e não devem ser tocadas
   pelos executores.
@@ -26,8 +27,8 @@ Regras:
   nulo"; verde 6/6 no HEAD sem o WIP). O usuário decidiu em 2026-12-27 **seguir
   para a Onda 6** e fechar a Onda 5 com essa ressalva, rodando o `mvn -B test`
   da raiz quando o WIP deixar de quebrar a suíte.
-- **Última atualização:** 2026-12-27 (T43 concluída no commit `T43: ...`; G0 T43
-  no commit `7c540e71`).
+- **Última atualização:** 2026-12-27 (T43 concluída no commit `c5640d9d`; G0 T44
+  no commit `G0 T44: ...`).
 - **Progresso:** 35 de 51 tarefas concluídas (56 de 72 cartas; inclui
   MISSAO-01; MODIFICACAO-13..16,
   GLORIA-02, 04, 05, 06, 09, 11, 12, 13, 15, 16, 17, 18, 19, 20, 21, 27, 28, 30,
@@ -128,7 +129,7 @@ Regras:
 | T41 | `CARTA_INGLESA_DE_CORSO` | M-15 | P2 | T38 (hook comum) | ✅ concluída | commit desta entrega (`T41: ...`); hook de T38 reutilizado (`CartaCorsaria.INGLATERRA`); `MissaoEfeitosTest` (+7 INGLATERRA) e telas |
 | T42 | `MAGIA_NEGRA` | M-06 | P2 | G1 (hook de movimento) | ✅ concluída | commit desta entrega (`T42: ...`); teste de Liderança por zona via `aoEntrarEmZonaMaritima`, recompensa com descarte avisado; `MissaoEfeitosTest` (+7) |
 | T43 | `FRAUDE_SUJA` | M-17 | P2 | T12/T13 (combate de tripulação) | ✅ concluída | commit desta entrega (`T43: ...`); adversário fixo 1/2 do catálogo, `concluirMissaoComCombateTripulacao` (vitória/empate/derrota); `MissaoEfeitosTest` |
-| T44 | `COLONOS_EM_PERIGO` | M-18 | P2 | T12/T13 | ☐ pendente | G0: confirmação da carta; aguarda T12/T13 |
+| T44 | `COLONOS_EM_PERIGO` | M-18 | P2 | T12/T13 | ☐ pendente | ✅ G0 resolvida (D-60) — pronta para delegar |
 | T45 | `LILLY_LIVRE` | M-20 | P2 | T12/T13 | ☐ pendente | G0: confirmação da carta; aguarda T12/T13 |
 
 ### Onda 7 — Missões: porto, carga e comércio
@@ -170,7 +171,8 @@ Regras:
 | `alcance-navios-da-holanda,bonus-com-saque` | M-03 | T38 | ✅ resolvida em 2026-12-27 (usuário): NPCs navais da nação corsária deixam de rastrear e de gerar encontro/combate com o jogador; NPCs navais das **outras nações** passam a perseguir o jogador como pirata; o +3 ouros é **ouro fixo** no resumo do ataque mercante (uma vez por ataque, fora do saque) (D-56) |
 | `alcance-navios-da-franca`/`-espanha`/`-inglaterra`,`bonus-com-saque` | M-07, M-11, M-15 | T39, T40, T41 | ✅ resolvida em 2026-12-27 **por analogia à D-56** (mesma redação da CARTA-MISSAO-03): NPCs navais da nação corsária ignoram o jogador; outras nações o tratam como pirata; +3 ouros fixo no ataque mercante, fora do saque |
 | `momento-primeiro-teste,armazenamento-cartas,limites-carga-rumor` | M-06 | T42 | ✅ resolvida em 2026-12-27 (usuário): primeiro teste **ao sair do porto** (zona de Havana) e um por zona marítima alcançada; recompensa sorteada com **excedente descartado com aviso**; valem os **limites atuais** (capacidade do navio e limite de rumores) (D-58) |
-| `confirmacao-pendente` de MISSÃO | M-04..25 | T43–T51 | ☐ aberta (fechar dentro de cada subtarefa ou registrar bloqueio) |
+| `combate-sem-vencedor,ordem-atividades-porto` | M-18 | T44 | ✅ resolvida em 2026-12-27 (usuário): **empate conta como sobrevivência** (missão conclui, 10 ouros); **combate e conclusão na reivindicação** em P07 e o jogador **permanece em Santo Domingo** podendo usar as demais atividades de porto no mesmo turno (D-60) |
+| `confirmacao-pendente` de MISSÃO | M-04..25 | T45–T51 | ☐ aberta (fechar dentro de cada subtarefa ou registrar bloqueio) |
 
 ## Decisões tomadas
 
@@ -235,6 +237,7 @@ Regras:
 | D-57 | 2026-12-27 | `CARTA_HOLANDESA_DE_CORSO`: implementação do hook comum — três métodos novos em `EfeitoMissao` (`npcNavalIgnoraJogador`, `textoNpcNavalIgnoraJogador`, `npcNavalTrataJogadorComoPirata`) implementados em `CartaCorsaria` por nação; `ContextoNpc` ganha `npcNavalIgnoraJogador`/`jogadorTratadoComoPirataPelaMissao`; `NavalNpc.elegivel` retorna `false` quando o NPC é da nação corsária e trata o dono da missão como pirata nas outras nações (4º critério `pirataMissao` no vetor de prioridade); `Partida.verificarRastreioNpcs` registra evento público + mensagem privada `Navio <NAÇÃO> ignora você (<nome da carta>)` e não inicia encontro; o bônus `bonus-ouro` continua como ouro fixo no resumo do ataque mercante (fora do saque); `CartaCorsaria` expõe `efeitoAtivoTexto`/`efeitoEncerradoTexto` e detalhes de reivindicação | D-56 e §7 (capacidade no contrato da missão, sem `if` de carta em `Partida`) | T38; base reutilizada por T39–T41 |
 | D-58 | 2026-12-27 | `MAGIA_NEGRA`: (1) o primeiro teste de Liderança ocorre **ao sair do porto de reivindicação** e alcançar a primeira zona marítima (a zona de **Havana**); depois, **um teste por zona marítima alcançada**, sem repetir na mesma zona; a **falha encerra a missão sem sucesso**; (2) a recompensa (2 cartas de carga + 1 rumor + 5 ouros) é **sorteada** das pilhas e o que **não couber** (capacidade do navio / limite de rumores) é **descartado com aviso**, com a **missão concluindo normalmente** (deixa de rejeitar a conclusão); (3) valem os **limites atuais** do jogo (capacidade de carga do navio; limite de rumores do capitão, 2 por padrão e ampliável por habilidade); sem carta de rumor no baralho, o rumor não é recebido (com aviso) | Resposta do usuário à pendência G0 `momento-primeiro-teste,armazenamento-cartas,limites-carga-rumor` em 2026-12-27 e texto-fonte `docs/missoes.md` §6 | T42; catálogo (carta 06) e carta atualizados |
 | D-59 | 2026-12-27 | `FRAUDE_SUJA`: (1) os **12 ouros** são apenas **exigidos/exibidos** (precisa ter ≥ 12 na reivindicação) e **não são debitados**; (2) no **empate sem vencedor** a **missão permanece ativa** (o jogador pode tentar de novo), sem 10 ouros, sem remoção de recompensa e **sem morte do capitão**; (3) na ação de porto de conclusão em P09 o **combate de tripulação avulso contra o adversário fixo (tripulação 1, Liderança 2)** começa **direto**, sem decisão do jogador; a **derrota** mantém a regra do texto-fonte (morte do capitão); a vitória paga 10 ouros e remove 1 recompensa INGLATERRA | Resposta do usuário à pendência G0 `pagamento-12-ouros,empate-sem-vencedor` em 2026-12-27 e texto-fonte `docs/missoes.md` §17 | T43; catálogo (carta 17) e carta atualizados |
+| D-60 | 2026-12-27 | `COLONOS_EM_PERIGO`: (1) **"sobreviver" inclui o empate** — se o combate de tripulação terminar sem vencedor o jogador sobrevive e a **missão conclui** com os 10 ouros (sem morte e sem nova tentativa); (2) o **combate e a conclusão ocorrem na reivindicação** (ação de porto em P07 com o teste de Influência) e, ao sobreviver, o jogador **permanece em Santo Domingo**, podendo usar as **demais atividades de porto no mesmo turno** (a atividade `MISSAO` fica marcada como usada) | Resposta do usuário à pendência G0 `combate-sem-vencedor,ordem-atividades-porto` em 2026-12-27 e texto-fonte `docs/missoes.md` §18 | T44; catálogo (carta 18) e carta atualizados |
 
 ## Decisões em aberto
 
@@ -242,7 +245,7 @@ Regras:
 |---|---|---|---|
 | A-01 | `G1` é citado por quase todas as tarefas em "Depende de", mas não está definido na orquestração (só G0 e F0 existem). Presumido atendido por F0; confirmar com o usuário se representa outro portão | antes de concluir o planejamento da Onda 2 | aberta |
 | A-02 | Pendências G0 **abertas**: nenhuma (a última, `pagamento-12-ouros,empate-sem-vencedor` de M-17/T43, foi resolvida em 2026-12-27 — D-59). Todas as demais (`um-ou-todos-impactos-tripulacao`, `limites,encadeamento`, `cada-vez-multiplos-impactos`, `identidade-adrien-van-obdam`, `controle-naval,resultados,saque,significado-ocupado`, regra da carta 39, `recompensa,efeitos-ja-disparados`, `participante-pagador,consequencias`, `bens-navio-perdido`, `momento-uso,porto-inicial,descarte-carta`, `sem-ouro,atividades-pendentes`, `momento-perda,venda-na-falha`, `bonus-por-venda-ou-carga`, `frequencia-repeticao,alcance-imunidade`, `limiar,impossibilidade-pagamento`, `npc-criado,se-ja-em-jogo,momento-colocacao`) foram resolvidas com o usuário em 2026-12-27 (D-12, D-15, D-17, D-19, D-25, D-27, D-29, D-31, D-37, D-39, D-41, D-44, D-46, D-34, D-48, D-50, D-52, D-54, D-56, D-58, D-59) | antes de delegar a tarefa bloqueada correspondente | **fechada** (nenhuma G0 aberta) |
-| A-03 | Pendências `confirmacao-pendente` das cartas de MISSÃO (M-01, M-03, M-06, M-07, M-10, M-11, M-14 e M-15 já resolvidas em 2026-12-27 — D-50, D-56, D-58, D-54, D-52; as de corso 07/11/15 por analogia à D-56) | dentro de cada subtarefa T35–T51 | abertas (8 fechadas) |
+| A-03 | Pendências `confirmacao-pendente` das cartas de MISSÃO (M-01, M-03, M-06, M-07, M-10, M-11, M-14, M-15, M-17 e M-18 já resolvidas em 2026-12-27 — D-50, D-56, D-58, D-54, D-52, D-59, D-60; as de corso 07/11/15 por analogia à D-56) | dentro de cada subtarefa T35–T51 | abertas (10 fechadas) |
 
 ## Descobertas
 
@@ -704,8 +707,12 @@ Regras:
   da CARTA-MISSAO-06): pergunta enviada ao usuário — respostas:
   **sair_do_porto**, **sorteia_descarta_excedente** e **limites_atuais** (ver
   D-58). Catálogo (carta 06), carta e orquestração atualizados.
+- **[G0 T44 — 2026-12-27] ✅ resolvida** `combate-sem-vencedor,ordem-atividades-porto`
+  (pendência da CARTA-MISSAO-18): pergunta enviada ao usuário — respostas:
+  **sobrevive_conclui** e **combate_na_reivindicacao_e_fica_no_porto** (ver
+  D-60). Catálogo (carta 18), carta e orquestração atualizados.
 - **[G0 MISSÃO — 2026-12-27]** pendências `confirmacao-pendente` das cartas
-  04..25: fechar dentro de cada subtarefa T43–T51 (ou registrar bloqueio
+  04..25: fechar dentro de cada subtarefa T45–T51 (ou registrar bloqueio
   específico).
 - **[OBSERVAÇÃO T05 — 2026-12-27] (não bloqueia)** A carta §6 das cartas 12/36
   pede confirmar se armas especiais/Puas contam como "armas de longo alcance".
@@ -728,8 +735,13 @@ Formato ao registrar:
   - **Dependências:** T12/T13 (combate de tripulação) e T43 (fluxo
     `concluirMissaoComCombateTripulacao` + `EfeitoMissao.adversarioCombateTripulacao`)
     — concluídas.
-  - **G0:** a carta tem `confirmacao-pendente` no catálogo — perguntar ao
-    usuário (`ask_user`) **antes** de delegar.
+  - **G0 já resolvida — D-60 (obrigatória):** **empate conta como
+    sobrevivência** (a missão conclui com 10 ouros); o **combate e a conclusão
+    ocorrem na reivindicação** (ação de porto em P07, com o teste de Influência)
+    e, ao sobreviver, o jogador **permanece em Santo Domingo** podendo usar as
+    demais atividades de porto no mesmo turno (a atividade `MISSAO` fica usada).
+  - Reutilizar o fluxo de T43 (`EfeitoMissao.adversarioCombateTripulacao`,
+    catálogo `adversario-tripulacao=2`/`adversario-lideranca=1`).
   - Hooks disponíveis: combate de tripulação avulso
     (`Partida.iniciarCombateTripulacao(jogadorId, adversarioId, tripulacao,
     lideranca)`), `EfeitoMissao` (`validarReivindicacao`, `aoReivindicar`,
@@ -2771,3 +2783,27 @@ Entradas append-only, uma por subtarefa, no formato abaixo.
   distinguir nas tarefas T44/T45 se necessário).
 - Próximo passo: T44 — `COLONOS_EM_PERIGO` (resolver a G0 da carta 18 antes de
   delegar).
+
+### [2026-12-27] G0 T44 — `combate-sem-vencedor,ordem-atividades-porto`
+
+- Objetivo: resolver a pendência de catálogo da CARTA-MISSAO-18 (Colonos em
+  perigo) antes de delegar T44.
+- Alterações (arquivos):
+  `mermar-core/src/main/resources/mermar/catalogos/cartas.xml` (meta
+  `confirmacao-pendente` da carta 18 virou
+  `confirmacao-resolvida="combate-sem-vencedor=sobrevive_conclui;ordem-atividades-porto=combate_na_reivindicacao_e_fica_no_porto"`),
+  [carta-missao-18-colonos-em-perigo.md](./carta-missao-18-colonos-em-perigo.md)
+  (§Pendências e §6), `00-orquestracao.md` (nova linha na tabela G0; linha
+  "Demais MISSÃO" passou a citar T45–T51), `00-memoria.md` (G0, D-60, A-03,
+  bloqueios, estado atual, handoff), `CatalogoSessao04Test` (13 missões com
+  pendência individual).
+- Pergunta ao usuário (`ask_user`, 2 campos): resultado do combate sem vencedor
+  e ordem do combate/atividades de porto. Respostas: **sobrevive_conclui** e
+  **combate_na_reivindicacao_e_fica_no_porto** (ver D-60).
+- Texto-fonte `docs/missoes.md` §18 usado como referência.
+- Comandos/testes e resultado: `mvn -B -pl mermar-core test` (verificado no
+  commit desta entrada).
+- Decisões tomadas: D-60.
+- Pendências/riscos: a decisão move o combate/conclusão para a **reivindicação**
+  (hoje a conclusão é por `COMBATE_TRIPULACAO` numa ação de porto posterior).
+- Próximo passo: delegar T44 — `COLONOS_EM_PERIGO`.

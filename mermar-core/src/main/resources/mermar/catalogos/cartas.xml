@@ -1134,7 +1134,7 @@
 			<efeito-resolvido>false</efeito-resolvido>
 			<detalhes placeholder="false" local="P07" pericia="INFLUENCIA" conclusao="COMBATE_TRIPULACAO" recompensa-ouro="10" efeito="COLONOS_EM_PERIGO" efeito-confirmado="true">
 				<meta nome="requisito" valor="influencia+sem-recompensa-espanhola" />
-				<meta nome="confirmacao-pendente" valor="combate-sem-vencedor,ordem-atividades-porto" />
+				<meta nome="confirmacao-resolvida" valor="combate-sem-vencedor=sobrevive_conclui;ordem-atividades-porto=combate_na_reivindicacao_e_fica_no_porto" />
 				<meta nome="adversario-tripulacao" valor="2" />
 				<meta nome="adversario-lideranca" valor="1" />
 			</detalhes>

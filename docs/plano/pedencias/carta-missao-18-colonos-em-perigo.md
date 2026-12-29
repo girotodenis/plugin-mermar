@@ -11,7 +11,7 @@
 | Prioridade | **P2** |
 | Janelas de uso | `—` |
 | Cartas gêmeas (mesmo plano) | — |
-| Pendências de catálogo | `combate-sem-vencedor,ordem-atividades-porto` |
+| Pendências de catálogo | ~~`combate-sem-vencedor,ordem-atividades-porto`~~ — ✅ resolvida em 2026-12-27 (D-60): no **empate o jogador sobrevive** e a missão **conclui** com 10 ouros; o **combate e a conclusão ocorrem na reivindicação** (ação de porto em P07) e, ao sobreviver, o jogador **permanece em Santo Domingo**, podendo usar as demais atividades de porto no mesmo turno |
 
 ## Texto da carta e lacuna atual
 - **Texto do catálogo:** Colonos em perigo — após reivindicar, enfrentar grupo com tripulação 2 e Liderança 1; sobreviver conclui com 10 ouros e permite atividades em Santo Domingo.
@@ -62,7 +62,9 @@
 | UI | Porto e relatório | Benefício e resultado visíveis. |
 
 ## 6. Dependências, riscos e decisões de catálogo
-- Pendências `combate-sem-vencedor,ordem-atividades-porto`: definir 'sobreviver' vs 'vencer' e exatamente quais atividades em Santo Domingo.
+- ~~Pendências `combate-sem-vencedor,ordem-atividades-porto`: definir 'sobreviver' vs 'vencer' e exatamente quais atividades em Santo Domingo.~~ ✅ **G0 resolvida em 2026-12-27 (D-60)** (decisão do usuário):
+  - **Sobreviver x vencer:** "sobreviver" **inclui o empate sem vencedor** — se o combate de tripulação terminar empatado, o jogador **sobrevive** e a missão **conclui** com os 10 ouros (não há morte nem nova tentativa).
+  - **Ordem das atividades de porto:** o **combate e a conclusão ocorrem na reivindicação** (a ação de porto em P07 com o teste de Influência); ao sobreviver o jogador **permanece em Santo Domingo** e pode usar as **demais atividades de porto** no mesmo turno — a atividade `MISSAO` fica marcada como usada, as outras não.
 - Interage com atividades de porto já usadas e bloqueios; limpar o benefício corretamente.
 
 ## 7. Checklist de conclusão
