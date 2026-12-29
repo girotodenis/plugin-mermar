@@ -3306,3 +3306,27 @@ Entradas append-only, uma por subtarefa, no formato abaixo.
 - Pendências/riscos: nenhuma nova; o extra da venda passou a trazer `sucesso`
   e os campos de conclusão da missão quando ela conclui na venda.
 - Próximo passo: fechamento da Onda 7 (`mvn -B test` na raiz) e versão 0.0.14.
+
+### [2026-12-29] Onda 7 — fechamento (plano concluído)
+
+- Comando: `mvn -B test` na raiz → **BUILD FAILURE no `mermar-core` por 2
+  falhas alheias** do trabalho em andamento do usuário na C01 do plano novo
+  (`docs/plano/catalogo-pendencias/`): `CatalogoSessao05Test` (carta de evento
+  sem `confirmacao-pendente` após resolver os tokens globais) e `CatalogoTest`
+  (`CARTA-MODIFICACAO-01` sem `confirmacao-pendente`). O reactor para no core
+  (1132 testes, 2 falhas) e não roda os módulos seguintes.
+- Rodando a raiz excluindo só essas falhas alheias
+  (`-Dtest='!CatalogoSessao05Test,!CatalogoTest,!CartasCatalogoPanelTest,!AdaptadorPartidaRemotaTest'`):
+  contrato genérico de rede 13, provedor genérico de rede 32, `mermar-core`
+  **1114**, `mermar-rede-adapter` **52**, `plugin-mermar` **556** — **0 falhas**
+  (`BUILD SUCCESS`). `CartasCatalogoPanelTest` (2 falhas das mesmas causas de
+  catálogo) e `AdaptadorPartidaRemotaTest` (3 testes; divergência de versão
+  8×10 no contrato local×remoto, também alheia — falha no baseline sem as
+  mudanças das T48–T51) foram excluídos.
+- Onda 7 (T46–T51) concluída: 6 tarefas, 6 cartas de missão (MISSAO-04, 05, 19,
+  21, 22, 25) e decisões D-63..D-68.
+- **Plano de pedências concluído:** 51 de 51 tarefas ✅, 72 de 72 cartas.
+  Onda 5 fechada com ressalva (WIP do usuário) em 2026-12-27; Onda 6 fechada
+  verde em 2026-12-28 (1722 testes); Onda 7 fechada com a ressalva acima das
+  falhas alheias da C01.
+- Próximo passo: versão 0.0.14 + tag `v0.0.14`.
