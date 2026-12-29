@@ -4610,6 +4610,8 @@ public final class Partida {
 				.map(ativa -> ativa.estrategia().ouroExtraPorAcucar(ativa.habilidade()))
 				.orElse(0);
 		boolean peritoConcluido = false;
+		int cargasElegiveisMissao = 0;
+		int valorPorCartaMissao = 0;
 		boolean temAjusteVendaAditivo = false;
 		List<ValorJson> detalhesVenda = new ArrayList<>();
 		List<EfeitoVenda.ItemVenda> itensVenda = new ArrayList<>();
@@ -4636,6 +4638,8 @@ public final class Partida {
 			if (elegivelPerito) {
 				preco = ajusteVenda.get().valor();
 				peritoConcluido = true;
+				cargasElegiveisMissao++;
+				valorPorCartaMissao = preco;
 			} else {
 				preco = precoBasePorto;
 			}
@@ -4735,11 +4739,12 @@ public final class Partida {
 			}
 		}
 		boolean missaoVendaConcluida = false;
+		ResultadoConclusaoMissao resultadoConclusaoVenda = null;
 		if (missaoVenda != null && peritoConcluido) {
-			aplicarConclusaoMissao(missaoVenda, jogadorId, 0);
+			resultadoConclusaoVenda = aplicarConclusaoMissao(missaoVenda, jogadorId, 0);
 			missaoVendaConcluida = true;
 		} else if (missaoVenda != null && temAjusteVendaAditivo && ofertaConclusaoVenda == null) {
-			aplicarConclusaoMissao(missaoVenda, jogadorId, 0);
+			resultadoConclusaoVenda = aplicarConclusaoMissao(missaoVenda, jogadorId, 0);
 			missaoVendaConcluida = true;
 		}
 		boolean gloriaGanha = false;
@@ -4832,8 +4837,12 @@ public final class Partida {
 			extraBuilder.put("bonusAcucar", BigDecimal.valueOf(bonusAcucarTotal))
 					.put("habilidade", HabilidadeCapitao.CARGA_ADICIONAL_PORTO_FRANCES_E_OURO_EXTRA_ACUCAR);
 		}
-		if (missaoVendaConcluida) {
-			extraBuilder.put("missao", missaoVenda.id()).put("missaoConcluida", true);
+		if (missaoVendaConcluida && missaoVenda != null && resultadoConclusaoVenda != null) {
+			extraBuilder.put("sucesso", true);
+			preencherConclusaoMissao(extraBuilder, missaoVenda, resultadoConclusaoVenda, jogadorId);
+			if (estrategiaVenda != null) {
+				estrategiaVenda.camposConclusaoMissao(extraBuilder, missaoVenda);
+			}
 		}
 		if (decisaoConclusaoVendaAberta) {
 			extraBuilder.put("escolhaPendente", true).put("missaoDecisao", missaoVenda.id());
@@ -4861,6 +4870,13 @@ public final class Partida {
 		}
 		if (bonusMissaoVenda > 0) {
 			detalhe += " — bônus do " + nomeMissaoTexto(missaoVenda) + ": +" + bonusMissaoVenda + " ouros";
+		}
+		if (peritoConcluido && missaoVenda != null) {
+			detalhe += " — " + nomeMissaoTexto(missaoVenda) + ": " + cargasElegiveisMissao
+					+ " carta(s) elegível(is) a " + valorPorCartaMissao + " ouros cada";
+			if (vendidas.size() > cargasElegiveisMissao) {
+				detalhe += "; outras cargas ao preço normal";
+			}
 		}
 		if (bonusVendaEspecialista.valor() > 0) {
 			detalhe += " — bônus do " + bonusVendaEspecialista.rotulo() + ": +"

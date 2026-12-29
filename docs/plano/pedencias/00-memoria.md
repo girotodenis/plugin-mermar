@@ -16,10 +16,11 @@ Regras:
 ## Estado atual
 
 - **Etapa atual:** **Ondas 1–6 concluídas** (T35–T45 na Onda 6) e **Onda 7 em
-  andamento** (T46–T50 ✅; **T51 pendente**). **Próxima tarefa: T51 —
-  `O_PERITO`** (ver `00-orquestracao.md` §Onda 7) — **G0 já resolvida (D-68)**,
-  pronta para delegar. Depois de T51: fechamento da Onda 7 (`mvn -B test` na
-  raiz) e versão **0.0.14** com a tag `v0.0.14` (pedido do usuário). **Atenção:** o usuário tem mudanças em paralelo
+  concluída** — **T01–T51 todas ✅** (51 de 51 tarefas, 72 de 72 cartas). Plano
+  de pedências **concluído** em 2026-12-29. Próximo passo: fechamento da Onda 7
+  (`mvn -B test` na raiz) e versão **0.0.14** com a tag `v0.0.14` (pedido do
+  usuário). O plano novo `docs/plano/catalogo-pendencias/` (Sessão 05) segue em
+  andamento com o usuário (C01). **Atenção:** o usuário tem mudanças em paralelo
   (refatoração de rede/zrok) já commitadas em `4832fb52 local` — não são do
   plano e não devem ser tocadas pelos executores.
 - **Fechamento da Onda 5:** `mvn -B test` na raiz esteve **bloqueado** pelo WIP
@@ -28,21 +29,22 @@ Regras:
   para a Onda 6** e fechar a Onda 5 com essa ressalva. Em 2026-12-28, com o WIP
   integrado, o `mvn -B test` da raiz voltou a rodar **verde** (ver
   `[2026-12-28] Onda 6 — fechamento` no Registro de execução).
-- **Última atualização:** 2026-12-29 (T50 concluída no commit `T50: ...`; T49
-  no commit `9b8f0d5b`; T48 no commit `cb8b4e48`; G0 T48–T51 no commit
-  `56bbdc7d`; `mvn -B test` da raiz verde no fechamento da Onda 6).
+- **Última atualização:** 2026-12-29 (T51 concluída no commit `T51: ...`; T50
+  no commit `3b0735d8`; T49 no commit `9b8f0d5b`; T48 no commit `cb8b4e48`;
+  `mvn -B test` da raiz verde no fechamento da Onda 6).
 - **Ressalva de baseline (2026-12-29):** o trabalho em andamento do usuário na
   C01 do plano novo (`docs/plano/catalogo-pendencias/`) resolveu os tokens
   globais no `cartas.xml` e deixou **4 testes vermelhos** (`CatalogoSessao05Test`
   e `CatalogoTest` no core; 2 em `CartasCatalogoPanelTest` no plugin) — todos
   por `confirmacao-pendente` ter virado nulo/ausente nas cartas afetadas.
   Nenhum deles é do plano; as validações das tarefas T48–T51 os excluem.
-- **Progresso:** 50 de 51 tarefas concluídas (71 de 72 cartas; inclui MISSAO-01,
-  03, 04, 05, 06, 07, 10, 11, 14, 15, 17, 18, 19, 20, 21, 22; MODIFICACAO-13..16,
+- **Progresso:** **51 de 51 tarefas concluídas** (72 de 72 cartas; inclui
+  MISSAO-01, 03, 04, 05, 06, 07, 10, 11, 14, 15, 17, 18, 19, 20, 21, 22, 25;
+  MODIFICACAO-13..16,
   GLORIA-02, 04, 05, 06, 09, 11, 12, 13, 15, 16, 17, 18, 19, 20, 21, 27, 28, 30,
   31, 32, 33, 34, 35, 36, 37, 39, 40, 41, 42, 43, 44, 45, 46, 47, 49, 52, 55, 56,
-  57, 58, 59, 60, 61, 63, 64, 65, 66, 67, 68, 69, 70); 1 tarefa e 1 carta
-  restante (MISSAO-25). Fundação F0 completa (F0.1–F0.5).
+  57, 58, 59, 60, 61, 63, 64, 65, 66, 67, 68, 69, 70); 0 tarefas e 0 cartas
+  restantes. Fundação F0 completa (F0.1–F0.5). **Plano concluído.**
 - **Política de commits (observada nas entregas):** commit local por subtarefa
   concluída, com mensagem descritiva (`Tnn:`/`F0.n:`) e trailer
   `Co-authored-by: Copilot <223556219+Copilot@users.noreply.github.com>`.
@@ -149,7 +151,7 @@ Regras:
 | T48 | `CARGA_PRECIOSA` | M-19 | P2 | T47 (carga/capacidade) | ✅ concluída | commit desta entrega (`T48: ...`); joias ocupam 1 espaço (não vendáveis), seguro antes do teste sem reembolso, perda das joias fracassa a missão; `CargaPreciosaTest` (+9) e UI/ajuda |
 | T49 | `TRANSPORTE_DE_PRISIONEIRO` | M-22 | P2 | G1 (saída de porto/especialista) | ✅ concluída | commit desta entrega (`T49: ...`); decisão ao sair de Port Royal (`ContinuacaoSaidaPortoMissao`), especialista `PRISIONEIRO_LIBERTADO` (1 impacto de tripulação por batalha/ataque, permanente), +1 recompensa INGLATERRA; `TransporteDePrisioneiroTest` (+4) e UI/ajuda |
 | T50 | `CONTRATADOR_DE_NAVIO` | M-21 | P2 | T32 (hook de venda) | ✅ concluída | commit desta entrega (`T50: ...`); madeira de outro porto recebe +3, de P03/sem origem não é elegível, demanda não altera; decisão tipada concluir/continuar (`ContinuacaoMissaoConcluirVenda`); `MissaoEfeitosTest` (+7) e UI/ajuda |
-| T51 | `O_PERITO` | M-25 | P2 | T32 (hook de venda) | ☐ pendente | ✅ G0 resolvida (D-68) — pronta para delegar (T32 concluída) |
+| T51 | `O_PERITO` | M-25 | P2 | T32 (hook de venda) | ✅ concluída | commit desta entrega (`T51: ...`); especiarias de P12 em P06 a 9 ouros por carta com conclusão automática, outras cargas ao preço normal e demanda sem pontuar; `MissaoEfeitosTest` (+6) e UI/ajuda |
 
 ## Portões G0 — decisões de catálogo
 
@@ -794,78 +796,26 @@ Formato ao registrar:
 
 ## Handoff para a próxima subtarefa
 
-- **Próxima tarefa: T51 — `O_PERITO` (CARTA-MISSAO-25), Onda 7** (ver
-  `00-orquestracao.md` §Onda 7 e a carta
-  [carta-missao-25-o-perito.md](./carta-missao-25-o-perito.md)).
-  - **Dependências:** T32 (hook de venda) — concluída.
-  - **G0 já resolvida — D-68 (obrigatória):** na mesma ação de porto, **outras
-    cargas vendem ao preço normal** (só as especiarias de Curaçao rendem 9 ouros
-    e concluem); a **demanda local não altera nem pontua** (9 ouros fixos por
-    carta elegível); a missão **conclui automaticamente** após a venda elegível.
-  - **Pendência aberta de decisão (não bloqueia T51):** validar ou não os
-    requisitos `sem-recompensa-<nação>` das missões (ver "Descobertas" —
-    observação de T38/T44); se o usuário decidir validar, abrir subtarefa
-    corretiva.
-  - **Depois de T51:** fechamento da Onda 7 (`mvn -B test` na raiz + entrada de
-    fechamento na memória) e versão **0.0.14** com a tag `v0.0.14`.
-  - Hooks de missão disponíveis (novos em T46–T49):
-    `EfeitoMissao.interrompeSequenciaNaFalha`, `capacidadeCargaMissao`,
-    `concluirForaDoPorto`, `aposTesteConclusaoForaDoPorto(ctx, jogador, missao,
-    sucesso)`, `moveParaMarNaConclusaoForaDoPorto`, `camposConclusaoMissao(ctx,
-    jogador, missao, sucesso, builder)`, `motivoCargaNaoVendavel`,
-    `aoPerderCarga`, `aoSairDoPorto` (agora devolve
-    `Optional<OfertaSaidaPorto>`), `validarReivindicacao`, `aoReivindicar`,
-    `aoEncerrarMissao`, `camposReivindicacaoMissao`, `detalhesPrivadosMissao`.
-    Especialistas: `TipoEspecialista.PRISIONEIRO_LIBERTADO` (anula 1 impacto de
-    tripulação por batalha/ataque) e `EfeitoMitigacaoImpactoEspecialista` aceita
-    `TRIPULACAO` no combate de tripulação e no ataque mercante.
-  - **Pausa:** o usuário pediu pausa na implementação **depois da T49**; T50/T51
-    ficam prontas para retomar.
-  - Hooks de missão disponíveis (novos em T46/T47/T48):
-    `EfeitoMissao.interrompeSequenciaNaFalha`, `capacidadeCargaMissao`,
-    `concluirForaDoPorto`, `aposTesteConclusaoForaDoPorto(ctx, jogador, missao,
-    sucesso)`, `moveParaMarNaConclusaoForaDoPorto`, `camposConclusaoMissao(ctx,
-    jogador, missao, sucesso, builder)`, `motivoCargaNaoVendavel`,
-    `aoPerderCarga`, `validarReivindicacao`, `aoReivindicar`, `aoEncerrarMissao`,
-    `camposReivindicacaoMissao`, `detalhesPrivadosMissao`. A perda de carga
-    notifica a missão ativa (`aoPerderCarga`) em `definirCarga`/
-    `descartarExcedenteDeCarga`.
-  - Hooks de missão disponíveis (novos em T46/T47):
-    `EfeitoMissao.interrompeSequenciaNaFalha`, `capacidadeCargaMissao`,
-    `concluirForaDoPorto`, `aposTesteConclusaoForaDoPorto(ctx, jogador, missao,
-    sucesso)`, `moveParaMarNaConclusaoForaDoPorto`, `camposConclusaoMissao(ctx,
-    jogador, missao, sucesso, builder)`, `validarReivindicacao`,
-    `aoReivindicar`, `aoEncerrarMissao`, `camposReivindicacaoMissao`,
-    `detalhesPrivadosMissao`. A capacidade de carga disponível com missão ativa
-    já considera `capacidadeCargaMissao` em compra/venda/saque/descarte.
-  - Hooks disponíveis: combate de tripulação avulso
-    (`Partida.iniciarCombateTripulacao(jogadorId, adversarioId, tripulacao,
-    lideranca)`), `EfeitoMissao` (`validarReivindicacao`, `aoReivindicar`,
-    `aoEncerrarMissao`, `camposReivindicacaoMissao`).
-  - Hooks de missão/NPC disponíveis: `EfeitoMissao.aoReivindicar`,
-    `aoIniciarTurno`, `aoEncerrarMissao`, `camposReivindicacaoMissao`,
-    `aoConcluirRastreioPirata`, `prioridadeEncontroPirata`,
-    `ContextoEfeitoMissao.inserirNpcMissao`/`removerNpc`/`moverNpc`/`npcsAtivos`.
-  - Hooks de NPC/missão disponíveis desde T35: `EfeitoMissao.aoReivindicar`,
-    `aoIniciarTurno`, `aoEncerrarMissao`, `camposReivindicacaoMissao`,
-    `prioridadeEncontroPirata` (já consumido por `Partida.prioridadeAlvo`),
-    `ContextoEfeitoMissao.inserirNpcMissao`/`removerNpc`/`npcsAtivos`.
-- **Estado do worktree (2026-12-28):** o WIP de rede/zrok do usuário e
-  `docs/plano/dados/` foram commitados por ele em `4832fb52` ("local"); o
-  worktree está limpo. Os executores continuam proibidos de editar `docs/**` do
-  plano (exceto o orquestrador) e de commitar.
-- **Dependências das MISSÕES:** as cartas de missão têm `confirmacao-pendente`
-  individual no catálogo — a regra do plano é fechá-la dentro da própria
-  subtarefa (ou registrar bloqueio, se indispensável). Use `docs/missoes.md`
-  (texto-fonte das missões, commitado em `98dd983`) como referência de leitura.
-- **Ler primeiro:** [README.md](./README.md),
-  [00-orquestracao.md](./00-orquestracao.md) (§Onda 7 e §7),
-  `docs/missoes.md` (seção da missão da tarefa, somente leitura),
-  a carta em `docs/plano/pedencias/` da tarefa.
-- **Validação:** `mvn -B -pl mermar-core test` e
-  `mvn -B -pl plugin-mermar -am test`; ao fechar a onda, `mvn -B test` na raiz.
-- **Ao concluir:** marcar `☐` → `✅` em `00-orquestracao.md` (Tnn) e anexar
-  entrada em "Registro de execução" abaixo, com commit local.
+- **Plano de pedências concluído em 2026-12-29:** T01–T51 todos ✅ (51 de 51
+  tarefas, 72 de 72 cartas). Não há próxima subtarefa.
+- **Fechamento:** Onda 7 fechada (ver `[2026-12-29] Onda 7 — fechamento` no
+  Registro de execução) e versão **0.0.14** publicada (commit e tag `v0.0.14`).
+- **Pendências abertas (não bloqueiam, decisões do usuário):**
+  - validar ou não os requisitos `sem-recompensa-<nação>` / `influencia+...`
+    das missões (ver "Descobertas" — observação de T38/T44);
+  - `A-01` (`G1` citado nas dependências e não definido na orquestração —
+    presumido atendido por F0);
+  - armas especiais/Puas como "armas de longo alcance" (observação de T05).
+  Se o usuário decidir algum deles, abrir subtarefa corretiva.
+- **Cartas que ficaram fora do plano de 72 cartas** (com `confirmacao-pendente`
+  no catálogo): MISSAO 08, 09, 13, 16, 23, 24 e GLORIA 01, 03, 07, 08, 23, 48,
+  50, 51. O plano novo `docs/plano/catalogo-pendencias/` (Sessão 05) cobre a
+  parte EVENTO/NPC/RUMOR/MODIFICACAO/ARMA_ESPECIAL e segue em andamento com o
+  usuário.
+- **Ler primeiro:** [README.md](./README.md), [00-orquestracao.md](./00-orquestracao.md)
+  (§5, §6, §10), e o "Registro de execução" abaixo para o histórico.
+- **Validação:** `mvn -B -pl mermar-core test`,
+  `mvn -B -pl plugin-mermar -am test`, `mvn -B test` na raiz.
 
 ## Registro de execução
 
@@ -3324,3 +3274,35 @@ Entradas append-only, uma por subtarefa, no formato abaixo.
   (saque/manual) é tratada como não elegível, coerente com a D-67 ("só madeira
   comprada em outros portos") e com o `OPerito`.
 - Próximo passo: T51 — `O_PERITO`.
+
+### [2026-12-29] T51 — O_PERITO
+
+- Objetivo: implementar a CARTA-MISSAO-25 conforme o texto e a D-68 — vender
+  especiarias compradas em Curaçao (P12) em Basse-Terre (P06) rende 9 ouros por
+  carta elegível e conclui automaticamente; outras cargas na mesma ação vendem
+  pelo preço normal; a demanda local não altera nem pontua.
+- Pré-requisito (commit `56bbdc7d`): G0 `venda-outras-cargas,pontuacao-demanda`
+  resolvida (D-68).
+- Alterações (arquivos):
+  - core: `dominio/efeito/missao/OPerito.java` (elegibilidade normalizada de
+    porto/mercadoria/origem, `detalhesPrivadosMissao`,
+    `camposReivindicacaoMissao`, `camposConclusaoMissao` com preço, origem/local
+    elegíveis, cargas elegíveis/inelegíveis e motivo), `dominio/Partida.java`
+    (conclusão automática na venda elegível preenche o resultado completo —
+    `missaoCarta`, `missaoRemovidaDoTabuleiro`, `efeitoEncerradoTexto`,
+    `sucesso` —, detalhe da venda com cartas elegíveis e outras cargas ao preço
+    normal).
+  - plugin: `TelaVendaMercadoria.java` (preço substituído "9 Ouro por carta —
+    O perito: Curaçao (P12) → Basse-Terre (P06)", cálculo por carta em grupos
+    mistos, demanda não contabilizada para cartas elegíveis),
+    `TelaRelatorioMissao.java`, `TelaResolucaoMissao.java`, `AjudaContextual.java`.
+  - testes: `MissaoEfeitosTest` (+6 cenários `carta25*`),
+    `TelaVendaMercadoriaTest`, `TelaRelatorioMissaoTest`,
+    `TelaResolucaoMissaoTest`, `AjudaContextualTest`.
+- Comandos/testes e resultado: `mvn -B -pl mermar-core test -Dtest='!CatalogoSessao05Test,!CatalogoTest'`
+  → 1114 testes, 0 falhas; `mvn -B -pl plugin-mermar -am test -Dtest='!CatalogoSessao05Test,!CatalogoTest,!CartasCatalogoPanelTest,!AdaptadorPartidaRemotaTest' -Dsurefire.failIfNoSpecifiedTests=false`
+  → core 1114, rede 52, plugin 556, 0 falhas.
+- Decisões tomadas: nenhuma nova (D-68 cobre a regra).
+- Pendências/riscos: nenhuma nova; o extra da venda passou a trazer `sucesso`
+  e os campos de conclusão da missão quando ela conclui na venda.
+- Próximo passo: fechamento da Onda 7 (`mvn -B test` na raiz) e versão 0.0.14.

@@ -1383,4 +1383,63 @@ class TelaResolucaoMissaoTest {
 		assertFalse(efeitos.contains("A missão permanece no Tabuleiro do Jogador para nova tentativa."),
 				efeitos);
 	}
+
+	@Test
+	void resolucaoDeOperitoExibeRegraPrecoFixoRecompensaEDesfechoDaVendaAutomatica() {
+		BarramentoRede barramento = new BarramentoRede(Runnable::run);
+		TelaResolucaoMissao tela = tela(comando -> {
+		}, barramento, new ArrayList<>());
+		JsonObject missao = JsonObject.builder()
+				.put("id", "CARTA-MISSAO-25")
+				.put("nome", "O perito")
+				.put("texto", "O perito — vender em Basse-Terre especiarias compradas em Curaçao durante "
+						+ "ação de porto, recebendo 9 ouros por carta elegível antes de concluir.")
+				.put("status", "REIVINDICADA")
+				.put("placeholder", false)
+				.put("dadosProvisorios", true)
+				.put("recompensaOuro", BigDecimal.ZERO)
+				.put("porto", "P06")
+				.put("localConclusao", "P06")
+				.put("conclusao", "VENDA")
+				.put("efeitoAtivo", true)
+				.put("efeitoAtivoTexto", "O perito ativa: em Basse-Terre (P06), cada carta de Especiarias "
+						+ "comprada em Curaçao (P12) vale 9 ouros na venda; a demanda local não altera nem "
+						+ "pontua essa venda. A missão conclui automaticamente após a primeira venda "
+						+ "elegível, e outras cargas na mesma ação vendem pelo preço normal.")
+				.build();
+		tela.iniciar(ModelosTeste.visao(payload(true, "P06", missao)));
+
+		assertTrue(tela.textoObjetivo().contains("O perito ativa"), tela.textoObjetivo());
+		assertTrue(tela.textoObjetivo().contains("Curaçao"), tela.textoObjetivo());
+		assertTrue(tela.textoObjetivo().contains("Basse-Terre"), tela.textoObjetivo());
+		assertTrue(tela.textoObjetivo().contains("preço normal"), tela.textoObjetivo());
+		assertTrue(tela.textoRecompensa().contains("9 Ouro por carta elegível em Basse-Terre"),
+				tela.textoRecompensa());
+		assertFalse(tela.textoObjetivo().contains("O_PERITO"), tela.textoObjetivo());
+
+		JsonObject resultado = JsonObject.builder()
+				.put("acao", Partida.ACAO_PORTO)
+				.put("atividade", AcaoPorto.ATIVIDADE_VENDER)
+				.put("sucesso", true)
+				.put("missao", "CARTA-MISSAO-25")
+				.put("missaoConcluida", true)
+				.put("missaoCarta", missao)
+				.put("missaoRemovidaDoTabuleiro", true)
+				.put("missaoMantida", false)
+				.put("ouroRecebido", BigDecimal.ZERO)
+				.put("gloriaGanha", true)
+				.put("cartaGloriaConcedida", false)
+				.put("efeitoEncerradoTexto", "O perito encerrado: missão concluída na venda de "
+						+ "especiarias de Curaçao em Basse-Terre")
+				.build();
+		barramento.publicar(new Envelope(TipoMensagem.RESULTADO_COMANDO, "P1", "J1", 1,
+				JsonObject.builder().put("aplicado", true).put("duplicado", false)
+						.put("resultado", resultado).build()));
+
+		assertEquals("SUCESSO", tela.textoVeredito());
+		String efeitos = String.join(" | ", tela.efeitosRelatados());
+		assertTrue(efeitos.contains("O perito encerrado"), efeitos);
+		assertTrue(efeitos.contains("Carta de Missão removida do Tabuleiro do Jogador"), efeitos);
+		assertFalse(efeitos.contains("O_PERITO"), efeitos);
+	}
 }

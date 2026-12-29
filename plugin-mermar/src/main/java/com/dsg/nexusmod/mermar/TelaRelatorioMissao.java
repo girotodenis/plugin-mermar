@@ -458,6 +458,8 @@ final class TelaRelatorioMissao extends JPanel implements Notificavel {
 			adicionarRecompensaMeta(partes, detalhes, "bonus-ouro", " Ouro de bônus");
 			adicionarRecompensaMeta(partes, detalhes, "bonus-por-carta",
 					" Ouro por carta de madeira elegível em Old Providence");
+			adicionarRecompensaMeta(partes, detalhes, "valor-por-carta",
+					" Ouro por carta elegível em Basse-Terre");
 		}
 		partes.add("+1 Ponto de Glória");
 		return String.join(" & ", partes);
@@ -512,8 +514,12 @@ final class TelaRelatorioMissao extends JPanel implements Notificavel {
 		boolean decisaoConclusaoVenda = Partida.ACAO_RESOLVER_DECISAO.equals(acao)
 				&& ("CONCLUIR_VENDA".equalsIgnoreCase(operacaoResultado)
 						|| "CONTINUAR_VENDA".equalsIgnoreCase(operacaoResultado));
+		boolean conclusaoVendaAutomatica = AcaoPorto.ATIVIDADE_VENDER
+				.equalsIgnoreCase(resultado.getString("atividade").orElse(""))
+				&& resultado.getBoolean("missaoConcluida").orElse(false);
 		String idResultado = resultado.getString("missao").orElse("");
-		if (!resultadoProcessado && (resultadoReivindicacao || decisaoConclusaoVenda)
+		if (!resultadoProcessado
+				&& (resultadoReivindicacao || decisaoConclusaoVenda || conclusaoVendaAutomatica)
 				&& (idResultado.isBlank() || idResultado.equals(missaoId))) {
 			processarResultadoReivindicacao(resultado);
 		} else if (aguardandoEscolha && Partida.ACAO_RESOLVER_DECISAO.equals(acao)) {

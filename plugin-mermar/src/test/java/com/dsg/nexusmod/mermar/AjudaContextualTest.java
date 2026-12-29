@@ -1402,4 +1402,31 @@ class AjudaContextualTest {
 		assertTrue(conteudo.regra().contains("Old Providence"), conteudo.regra());
 		assertFalse(conteudo.regra().contains("CONTRATADOR_DE_NAVIO"), conteudo.regra());
 	}
+
+	@Test
+	void ajudaDeMissaoVendaExplicaOPerito() {
+		AjudaContextual.Conteudo venda = AjudaContextual.para(contexto(AjudaContextual.Tela.VENDA,
+				AjudaContextual.EstadoPreparacao.nenhuma(),
+				AjudaContextual.EstadoPorto.atracado("Z06", "P06")));
+		assertTrue(venda.regra().contains("O perito"), venda.regra());
+		assertTrue(venda.regra().contains("Basse-Terre"), venda.regra());
+		assertTrue(venda.regra().contains("Curaçao"), venda.regra());
+		assertTrue(venda.regra().contains("9 ouros"), venda.regra());
+		assertTrue(venda.regra().contains("preço normal"), venda.regra());
+		assertTrue(venda.regra().contains("conclui automaticamente"), venda.regra());
+
+		AjudaContextual.Conteudo relatorio = AjudaContextual.para(contexto(
+				AjudaContextual.Tela.RELATORIO_MISSAO, AjudaContextual.EstadoPreparacao.nenhuma(),
+				AjudaContextual.EstadoPorto.atracado("Z06", "P06")));
+		assertTrue(relatorio.regra().contains("O perito"), relatorio.regra());
+		assertTrue(relatorio.regra().contains("Curaçao"), relatorio.regra());
+		assertTrue(relatorio.regra().contains("9 ouros"), relatorio.regra());
+
+		AjudaContextual.Conteudo menu = AjudaContextual.paraFocoMenu(
+				new AjudaContextual.FocoMenu(AjudaContextual.TopicoMenu.MISSAO, "MISSÃO", "", true),
+				contexto(AjudaContextual.Tela.TABULEIRO, AjudaContextual.EstadoPreparacao.nenhuma(),
+						AjudaContextual.EstadoPorto.atracado("Z06", "P06")));
+		assertTrue(menu.regra().contains("O perito"), menu.regra());
+		assertTrue(menu.regra().contains("Basse-Terre"), menu.regra());
+	}
 }

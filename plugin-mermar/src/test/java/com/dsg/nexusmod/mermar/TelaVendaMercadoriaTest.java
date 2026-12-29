@@ -418,6 +418,86 @@ class TelaVendaMercadoriaTest {
 		assertTrue(tela.textoFeedback().contains("continuar vendendo"), tela.textoFeedback());
 	}
 
+	@Test
+	void operitoMostraPrecoFixoDe9OurosEOrigemElegivelNoDetalheDaVenda() {
+		List<EventoJogo> enviados = new CopyOnWriteArrayList<>();
+		JsonObject missao = JsonObject.builder()
+				.put("id", "CARTA-MISSAO-25")
+				.put("nome", "O perito")
+				.put("porto", "P06")
+				.put("efeitoAtivo", true)
+				.put("efeitoAtivoTexto", "O perito ativa: em Basse-Terre (P06), cada carta de Especiarias "
+						+ "comprada em Curaçao (P12) vale 9 ouros na venda; a demanda local não altera nem "
+						+ "pontua essa venda; a missão conclui automaticamente após a primeira venda "
+						+ "elegível.")
+				.put("substituiPrecoVenda", true)
+				.put("bonusVendaPorCarta", BigDecimal.valueOf(9))
+				.putStrings("cargasVendaElegiveis", List.of("CARGA-1"))
+				.putStrings("cargasVendaInelegiveis", List.of("CARGA-2"))
+				.put("motivoVendaInelegivel", "Especiarias compradas fora de Curaçao não são elegíveis")
+				.put("origemVendaElegivel", "Curaçao (P12)")
+				.put("localVendaElegivel", "Basse-Terre (P06)")
+				.build();
+		List<JsonObject> carga = List.of(
+				cargaItem("CARGA-1", "ESPECIARIAS"),
+				cargaItem("CARGA-2", "ESPECIARIAS"),
+				cargaItem("CARGA-3", "TABACO"));
+		TelaVendaMercadoria tela = new TelaVendaMercadoria(CatalogoXml.carregar(), enviados::add, null,
+				() -> {
+				});
+		tela.iniciar(ModelosTeste.visao(payloadComMissaoNoPorto("J1", 100, carga, missao, "P06")));
+
+		String resumo = tela.resumoMissao();
+		assertTrue(resumo.contains("O perito"), resumo);
+		assertTrue(resumo.contains("9 Ouro"), resumo);
+		assertTrue(resumo.contains("Curaçao"), resumo);
+		assertTrue(resumo.contains("Basse-Terre"), resumo);
+		assertFalse(resumo.contains("+9"), resumo);
+
+		TelaVendaMercadoria.GrupoVenda especiarias = grupo(tela, "Especiarias");
+		String detalhe = tela.detalhePreco(especiarias);
+		assertTrue(detalhe.contains("9 Ouro"), detalhe);
+		assertTrue(detalhe.contains("O perito"), detalhe);
+		assertTrue(detalhe.contains("Curaçao"), detalhe);
+		assertTrue(detalhe.contains("Basse-Terre"), detalhe);
+		assertTrue(detalhe.contains("1 ao preço normal"), detalhe);
+		TelaVendaMercadoria.GrupoVenda tabaco = grupo(tela, "Tabaco");
+		assertTrue(tela.detalhePreco(tabaco).contains("Preço Base: 3"), tela.detalhePreco(tabaco));
+
+		assertEquals(0, tela.bonusMissaoSelecionado());
+		tela.alterarQuantidade(especiarias, 1);
+		assertEquals(9, tela.totalVenda());
+		assertEquals(0, tela.bonusMissaoSelecionado(), "preço fixo não soma bônus");
+		assertTrue(tela.resumoItens().contains("1x Especiarias (+9 Ouro)"), tela.resumoItens());
+		assertTrue(tela.resumoValores().contains("Total a Receber: +9 Ouro"), tela.resumoValores());
+		tela.alterarQuantidade(especiarias, 1);
+		assertEquals(12, tela.totalVenda(), "1 elegível a 9 + 1 de outra origem a 3");
+		assertTrue(tela.resumoValores().contains("Total a Receber: +12 Ouro"), tela.resumoValores());
+		tela.alterarQuantidade(tabaco, 1);
+		assertEquals(15, tela.totalVenda());
+		assertTrue(tela.resumoItens().contains("1x Tabaco (+3 Ouro)"), tela.resumoItens());
+
+		String labels = textosDeLabels(tela);
+		assertTrue(labels.contains("O perito"), labels);
+		assertTrue(labels.contains("Curaçao"), labels);
+		assertTrue(labels.contains("Basse-Terre"), labels);
+
+		JsonObject venda = JsonObject.builder()
+				.put("aplicado", true)
+				.put("duplicado", false)
+				.put("resultado", JsonObject.builder()
+						.put("atividade", AcaoPorto.ATIVIDADE_VENDER)
+						.put("detalhe", "Vendeu 1 carga(s) no porto P06 (9 ouros) — O perito: 1 carta(s) "
+								+ "elegível(is) a 9 ouros cada; outras cargas ao preço normal — O perito "
+								+ "concluída")
+						.build())
+				.build();
+		tela.aoReceberResultado(ModelosTeste.resultado(
+				new Envelope(TipoMensagem.RESULTADO_COMANDO, "P1", "J1", 1, venda)));
+		assertTrue(tela.textoFeedback().contains("O perito"), tela.textoFeedback());
+		assertTrue(tela.textoFeedback().contains("9 ouros cada"), tela.textoFeedback());
+	}
+
 	private static String textosDeLabels(Container raiz) {
 		StringBuilder textos = new StringBuilder();
 		for (Component componente : raiz.getComponents()) {

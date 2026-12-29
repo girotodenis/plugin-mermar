@@ -117,6 +117,9 @@ final class TelaVendaMercadoria extends TelaComercioPorto {
 	private String motivoVendaInelegivel = "";
 	private Set<String> cargasVendaElegiveis = Set.of();
 	private Set<String> cargasVendaInelegiveis = Set.of();
+	private boolean substituiPrecoMissao = false;
+	private String origemVendaElegivel = "";
+	private String localVendaElegivel = "";
 
 	TelaVendaMercadoria(Catalogo catalogo, Enviador enviador, FonteAtualizacoesPartida fonte, Runnable aoVoltar) {
 		super(catalogo, enviador, fonte, aoVoltar, "CONFIRMAR VENDA");
@@ -195,6 +198,9 @@ final class TelaVendaMercadoria extends TelaComercioPorto {
 			motivoVendaInelegivel = "";
 			cargasVendaElegiveis = Set.of();
 			cargasVendaInelegiveis = Set.of();
+			substituiPrecoMissao = false;
+			origemVendaElegivel = "";
+			localVendaElegivel = "";
 			return;
 		}
 		bonusVendaMissaoPorCarta = missao.getNumber("bonusVendaPorCarta")
@@ -204,6 +210,9 @@ final class TelaVendaMercadoria extends TelaComercioPorto {
 		motivoVendaInelegivel = missao.getString("motivoVendaInelegivel").map(String::trim).orElse("");
 		cargasVendaElegiveis = lerIdsMissao(missao, "cargasVendaElegiveis");
 		cargasVendaInelegiveis = lerIdsMissao(missao, "cargasVendaInelegiveis");
+		substituiPrecoMissao = missao.getBoolean("substituiPrecoVenda").orElse(false);
+		origemVendaElegivel = missao.getString("origemVendaElegivel").map(String::trim).orElse("");
+		localVendaElegivel = missao.getString("localVendaElegivel").map(String::trim).orElse("");
 	}
 
 	private static Set<String> lerIdsMissao(ObjetoApresentacao missao, String chave) {
@@ -421,14 +430,45 @@ final class TelaVendaMercadoria extends TelaComercioPorto {
 	int totalVenda() {
 		int total = 0;
 		for (GrupoVenda grupo : grupos) {
-			total += selecao.getOrDefault(grupo.chave(), 0) * precoUnitario(grupo);
+			total += totalGrupoSelecionado(grupo);
+		}
+		return total;
+	}
+
+	private int precoCartaSelecionada(String id, boolean emDemanda) {
+		if (substituiPrecoMissao && bonusVendaMissaoPorCarta > 0 && cargasVendaElegiveis.contains(id)) {
+			return bonusVendaMissaoPorCarta;
+		}
+		return PrevisaoPorto.precoVendaUnitario(emDemanda);
+	}
+
+	private int totalGrupoSelecionado(GrupoVenda grupo) {
+		if (grupo == null) {
+			return 0;
+		}
+		int quantidade = Math.min(selecao.getOrDefault(grupo.chave(), 0), grupo.ids().size());
+		int total = 0;
+		for (int i = 0; i < quantidade; i++) {
+			total += precoCartaSelecionada(grupo.ids().get(i), grupo.emDemanda());
 		}
 		return total;
 	}
 
 	private boolean selecionouDemanda() {
-		return grupos.stream()
-				.anyMatch(grupo -> grupo.emDemanda() && selecao.getOrDefault(grupo.chave(), 0) > 0);
+		for (GrupoVenda grupo : grupos) {
+			if (!grupo.emDemanda()) {
+				continue;
+			}
+			int quantidade = Math.min(selecao.getOrDefault(grupo.chave(), 0), grupo.ids().size());
+			for (int i = 0; i < quantidade; i++) {
+				String id = grupo.ids().get(i);
+				if (!(substituiPrecoMissao && bonusVendaMissaoPorCarta > 0
+						&& cargasVendaElegiveis.contains(id))) {
+					return true;
+				}
+			}
+		}
+		return false;
 	}
 
 	private List<String> idsSelecionados() {
@@ -448,7 +488,7 @@ final class TelaVendaMercadoria extends TelaComercioPorto {
 			int quantidade = selecao.getOrDefault(grupo.chave(), 0);
 			if (quantidade > 0) {
 				partes.add(quantidade + "x " + grupo.nome() + " (+"
-						+ (quantidade * precoUnitario(grupo)) + " Ouro)");
+						+ totalGrupoSelecionado(grupo) + " Ouro)");
 			}
 		}
 		return partes.isEmpty() ? "Nenhuma mercadoria selecionada." : String.join("  •  ", partes);
@@ -462,9 +502,19 @@ final class TelaVendaMercadoria extends TelaComercioPorto {
 		if (bonusVendaMissaoPorCarta <= 0 || nomeMissaoBonus.isBlank()) {
 			return " ";
 		}
-		StringBuilder texto = new StringBuilder(nomeMissaoBonus)
-				.append(": +").append(bonusVendaMissaoPorCarta)
-				.append(" Ouro por carta elegível");
+		StringBuilder texto = new StringBuilder(nomeMissaoBonus);
+		if (substituiPrecoMissao) {
+			texto.append(": ").append(bonusVendaMissaoPorCarta).append(" Ouro por carta elegível");
+			if (!origemVendaElegivel.isBlank() || !localVendaElegivel.isBlank()) {
+				texto.append(" (").append(origemVendaElegivel);
+				if (!localVendaElegivel.isBlank()) {
+					texto.append(" → ").append(localVendaElegivel);
+				}
+				texto.append(')');
+			}
+		} else {
+			texto.append(": +").append(bonusVendaMissaoPorCarta).append(" Ouro por carta elegível");
+		}
 		if (!motivoVendaInelegivel.isBlank()) {
 			texto.append(" • ").append(motivoVendaInelegivel);
 		}
@@ -472,7 +522,7 @@ final class TelaVendaMercadoria extends TelaComercioPorto {
 	}
 
 	int bonusMissaoSelecionado() {
-		if (bonusVendaMissaoPorCarta <= 0) {
+		if (bonusVendaMissaoPorCarta <= 0 || substituiPrecoMissao) {
 			return 0;
 		}
 		int total = 0;
@@ -503,6 +553,23 @@ final class TelaVendaMercadoria extends TelaComercioPorto {
 		int inelegiveis = contarIdsNoGrupo(grupo, cargasVendaInelegiveis);
 		if (elegiveis <= 0 && inelegiveis <= 0) {
 			return base;
+		}
+		if (substituiPrecoMissao) {
+			String origem = origemVendaElegivel;
+			if (!localVendaElegivel.isBlank()) {
+				origem = origem.isBlank() ? localVendaElegivel : origem + " → " + localVendaElegivel;
+			}
+			if (elegiveis > 0 && inelegiveis == 0) {
+				return "(" + bonusVendaMissaoPorCarta + " Ouro por carta — " + nomeMissaoBonus
+						+ (origem.isBlank() ? "" : ": " + origem) + ")";
+			}
+			if (elegiveis == 0) {
+				return "(Sem preço especial: " + (motivoVendaInelegivel.isBlank() ? "carga não elegível"
+						: motivoVendaInelegivel) + ")";
+			}
+			return "(" + elegiveis + " carta(s) a " + bonusVendaMissaoPorCarta + " Ouro ("
+					+ nomeMissaoBonus + (origem.isBlank() ? "" : ": " + origem) + "); "
+					+ inelegiveis + " ao preço normal)";
 		}
 		if (elegiveis > 0 && inelegiveis == 0) {
 			return "(Preço Base: " + (grupo.emDemanda() ? 6 : 3) + " + Missão: +"

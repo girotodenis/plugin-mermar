@@ -301,6 +301,30 @@ class MissaoEfeitosTest {
 		return ids;
 	}
 
+	private static List<String> comprarCargaEspecifica(Partida partida, String porto,
+			String... mercadorias) {
+		posicionarNoPorto(partida, "J1", porto);
+		Partida.ResultadoComando consulta = enviar(partida, "J1", comprar());
+		assertTrue(consulta.aplicado());
+		List<String> ids = new ArrayList<>();
+		for (String mercadoria : mercadorias) {
+			for (ValorJson valor : consulta.resultado().getArray("oferta").orElseThrow().values()) {
+				if (valor instanceof ObjetoJson item
+						&& mercadoria.equalsIgnoreCase(item.getString("mercadoria").orElse(""))) {
+					String id = item.getString("id").orElse("");
+					if (!ids.contains(id)) {
+						ids.add(id);
+						break;
+					}
+				}
+			}
+		}
+		assertEquals(mercadorias.length, ids.size(),
+				"oferta deveria conter " + List.of(mercadorias) + ": " + consulta.resultado());
+		assertTrue(enviar(partida, "J1", comprar(ids.toArray(String[]::new))).aplicado());
+		return ids;
+	}
+
 	private static void definirDemanda(Partida partida, String porto, String mercadoria) {
 		Ficha ficha = null;
 		if (mercadoria != null && !mercadoria.isBlank()) {
@@ -2341,6 +2365,154 @@ class MissaoEfeitosTest {
 		assertEquals(ouroAntes + 9, partida.ouro("J1"));
 		assertTrue(venda.resultado().getBoolean("missaoConcluida").orElse(false));
 		assertEquals(Missao.Status.CONCLUIDA, status(partida, "CARTA-MISSAO-25"));
+	}
+
+	@Test
+	void carta25OPeritoProjetaPrecoFixoElegiveisEOrigemNoRelatorio() {
+		Partida partida = partidaOficial("CARTA-MISSAO-25", "CARTA-CARGA-09", "CARTA-CARGA-10");
+		String elegivel = comprarCarga(partida, "P12", "ESPECIARIAS");
+		avancarParaProximoTurnoDeJ1(partida);
+		String outraOrigem = comprarCarga(partida, "P02", "ESPECIARIAS");
+		avancarParaProximoTurnoDeJ1(partida);
+		posicionarNoPorto(partida, "J1", "P06");
+		Partida.ResultadoComando reivindicou = enviar(partida, "J1", missao(null, "CARTA-MISSAO-25"));
+		assertTrue(reivindicou.aplicado());
+		String texto = reivindicou.resultado().getString("efeitoAtivoTexto").orElse("");
+		assertTrue(texto.contains("O perito"), texto);
+		assertTrue(texto.contains("Curaçao"), texto);
+		assertTrue(texto.contains("Basse-Terre"), texto);
+		assertTrue(texto.contains("9 ouros"), texto);
+		assertTrue(texto.contains("demanda local não altera"), texto);
+		assertTrue(texto.contains("conclui automaticamente"), texto);
+		assertTrue(reivindicou.resultado().getBoolean("substituiPrecoVenda").orElse(false));
+		assertEquals(9, reivindicou.resultado().getNumber("bonusVendaPorCarta").orElseThrow().intValue());
+		assertTrue(reivindicou.resultado().getString("origemVendaElegivel").orElse("").contains("Curaçao"));
+		assertTrue(reivindicou.resultado().getString("localVendaElegivel").orElse("").contains("Basse-Terre"));
+
+		ObjetoJson recursos = partida.visaoPrivadaPara("J1").paraJson()
+				.getObject("recursos").orElseThrow();
+		ObjetoJson missaoJson = recursos.getObject("missao").orElseThrow();
+		assertTrue(missaoJson.getBoolean("substituiPrecoVenda").orElse(false));
+		assertEquals(9, missaoJson.getNumber("bonusVendaPorCarta").orElseThrow().intValue());
+		assertTrue(missaoJson.getArray("cargasVendaElegiveis").orElseThrow().toString().contains(elegivel));
+		assertTrue(missaoJson.getArray("cargasVendaInelegiveis").orElseThrow().toString().contains(outraOrigem));
+		assertTrue(missaoJson.getString("efeitoAtivoTexto").orElse("").contains("Curaçao"));
+		assertEquals("Especiarias compradas fora de Curaçao não são elegíveis",
+				missaoJson.getString("motivoVendaInelegivel").orElse(""));
+	}
+
+	@Test
+	void carta25OPeritoVendaMistaMantemOutrasCargasAoPrecoNormalEConclui() {
+		Partida partida = partidaOficial("CARTA-MISSAO-25", "CARTA-CARGA-09", "CARTA-CARGA-10",
+				"CARTA-CARGA-01");
+		List<String> cargas = comprarCargaEspecifica(partida, "P12", "ESPECIARIAS", "COMIDA");
+		avancarParaProximoTurnoDeJ1(partida);
+		reivindicarNoPorto(partida, "P06", "CARTA-MISSAO-25");
+		avancarParaProximoTurnoDeJ1(partida);
+		definirDemanda(partida, "P06", null);
+		int ouroAntes = partida.ouro("J1");
+		Partida.ResultadoComando venda = enviar(partida, "J1", vender(cargas.toArray(String[]::new)));
+		assertTrue(venda.aplicado());
+		assertEquals(12, venda.resultado().getNumber("totalOuros").orElseThrow().intValue(),
+				"especiaria elegível a 9 ouros + comida ao preço normal de 3 ouros");
+		assertEquals(ouroAntes + 12, partida.ouro("J1"));
+		assertTrue(venda.resultado().getBoolean("missaoConcluida").orElse(false));
+		assertEquals(Missao.Status.CONCLUIDA, status(partida, "CARTA-MISSAO-25"));
+		List<ObjetoJson> itens = new ArrayList<>();
+		for (ValorJson valor : venda.resultado().getArray("cargasVendidas").orElseThrow().values()) {
+			if (valor instanceof ObjetoJson item) {
+				itens.add(item);
+			}
+		}
+		assertEquals(2, itens.size());
+		assertTrue(itens.stream().anyMatch(item -> "ESPECIARIAS".equals(item.getString("mercadoria").orElse(""))
+				&& item.getNumber("preco").orElseThrow().intValue() == 9));
+		assertTrue(itens.stream().anyMatch(item -> "COMIDA".equals(item.getString("mercadoria").orElse(""))
+				&& item.getNumber("preco").orElseThrow().intValue() == 3));
+		String detalhe = venda.resultado().getString("detalhe").orElse("");
+		assertTrue(detalhe.contains("O perito"), detalhe);
+		assertTrue(venda.resultado().getString("efeitoEncerradoTexto").orElse("")
+				.contains("O perito encerrado"), venda.resultado().getString("efeitoEncerradoTexto").orElse(""));
+		assertTrue(partida.eventos().stream().anyMatch(evento -> "MISSAO".equals(evento.acao())
+				&& evento.detalhePublico().contains("O perito")));
+	}
+
+	@Test
+	void carta25OPeritoEspeciariaDeOutraOrigemNaoRecebePrecoEspecialNemConclui() {
+		Partida partida = partidaOficial("CARTA-MISSAO-25", "CARTA-CARGA-09", "CARTA-CARGA-10");
+		String carga = comprarCarga(partida, "P02", "ESPECIARIAS");
+		avancarParaProximoTurnoDeJ1(partida);
+		reivindicarNoPorto(partida, "P06", "CARTA-MISSAO-25");
+		avancarParaProximoTurnoDeJ1(partida);
+		definirDemanda(partida, "P06", null);
+		Partida.ResultadoComando venda = enviar(partida, "J1", vender(carga));
+		assertTrue(venda.aplicado());
+		assertEquals(3, venda.resultado().getNumber("totalOuros").orElseThrow().intValue());
+		assertFalse(venda.resultado().getBoolean("missaoConcluida").orElse(false));
+		assertEquals(Missao.Status.REIVINDICADA, status(partida, "CARTA-MISSAO-25"));
+	}
+
+	@Test
+	void carta25OPeritoOutraMercadoriaOuOutroPortoNaoRecebePrecoEspecialNemConclui() {
+		Partida partidaOutraMercadoria = partidaOficial("CARTA-MISSAO-25", "CARTA-CARGA-01",
+				"CARTA-CARGA-02");
+		String comida = comprarCarga(partidaOutraMercadoria, "P12", "COMIDA");
+		avancarParaProximoTurnoDeJ1(partidaOutraMercadoria);
+		reivindicarNoPorto(partidaOutraMercadoria, "P06", "CARTA-MISSAO-25");
+		avancarParaProximoTurnoDeJ1(partidaOutraMercadoria);
+		definirDemanda(partidaOutraMercadoria, "P06", null);
+		Partida.ResultadoComando outraMercadoria = enviar(partidaOutraMercadoria, "J1", vender(comida));
+		assertTrue(outraMercadoria.aplicado());
+		assertEquals(3, outraMercadoria.resultado().getNumber("totalOuros").orElseThrow().intValue());
+		assertFalse(outraMercadoria.resultado().getBoolean("missaoConcluida").orElse(false));
+		assertEquals(Missao.Status.REIVINDICADA, status(partidaOutraMercadoria, "CARTA-MISSAO-25"));
+
+		Partida partidaOutroPorto = partidaOficial("CARTA-MISSAO-25", "CARTA-CARGA-09", "CARTA-CARGA-10");
+		String especiaria = comprarCarga(partidaOutroPorto, "P12", "ESPECIARIAS");
+		avancarParaProximoTurnoDeJ1(partidaOutroPorto);
+		reivindicarNoPorto(partidaOutroPorto, "P06", "CARTA-MISSAO-25");
+		avancarParaProximoTurnoDeJ1(partidaOutroPorto);
+		posicionarNoPorto(partidaOutroPorto, "J1", "P02");
+		definirDemanda(partidaOutroPorto, "P02", null);
+		Partida.ResultadoComando outroPorto = enviar(partidaOutroPorto, "J1", vender(especiaria));
+		assertTrue(outroPorto.aplicado());
+		assertEquals(3, outroPorto.resultado().getNumber("totalOuros").orElseThrow().intValue());
+		assertFalse(outroPorto.resultado().getBoolean("missaoConcluida").orElse(false));
+		assertEquals(Missao.Status.REIVINDICADA, status(partidaOutroPorto, "CARTA-MISSAO-25"));
+	}
+
+	@Test
+	void carta25OPeritoDemandaLocalNaoAlteraPrecoDe9NemPontua() {
+		Partida partida = partidaOficial("CARTA-MISSAO-25", "CARTA-CARGA-09", "CARTA-CARGA-10");
+		String carga = comprarCarga(partida, "P12", "ESPECIARIAS");
+		avancarParaProximoTurnoDeJ1(partida);
+		reivindicarNoPorto(partida, "P06", "CARTA-MISSAO-25");
+		avancarParaProximoTurnoDeJ1(partida);
+		definirDemanda(partida, "P06", "ESPECIARIAS");
+		Ficha demandaAntes = partida.tabuleiro().demandaDe("P06");
+		Partida.ResultadoComando venda = enviar(partida, "J1", vender(carga));
+		assertTrue(venda.aplicado());
+		assertEquals(9, venda.resultado().getNumber("totalOuros").orElseThrow().intValue(),
+				"demanda local não altera o preço fixo de 9 ouros");
+		assertEquals(0, venda.resultado().getNumber("cartasEmDemanda").orElseThrow().intValue());
+		assertFalse(venda.resultado().getBoolean("demandaTrocada").orElse(false));
+		assertEquals(demandaAntes, partida.tabuleiro().demandaDe("P06"));
+		assertTrue(venda.resultado().getBoolean("missaoConcluida").orElse(false));
+		assertEquals(Missao.Status.CONCLUIDA, status(partida, "CARTA-MISSAO-25"));
+	}
+
+	@Test
+	void carta25OPeritoSemMissaoAtivaVendaAoPrecoNormal() {
+		Partida partida = partidaOficial("CARTA-MISSAO-25", "CARTA-CARGA-09", "CARTA-CARGA-10");
+		String carga = comprarCarga(partida, "P12", "ESPECIARIAS");
+		avancarParaProximoTurnoDeJ1(partida);
+		posicionarNoPorto(partida, "J1", "P06");
+		definirDemanda(partida, "P06", null);
+		Partida.ResultadoComando venda = enviar(partida, "J1", vender(carga));
+		assertTrue(venda.aplicado());
+		assertEquals(3, venda.resultado().getNumber("totalOuros").orElseThrow().intValue());
+		assertFalse(venda.resultado().getBoolean("missaoConcluida").orElse(false));
+		assertTrue(partida.missaoDoJogador("J1").isEmpty());
 	}
 
 	@Test

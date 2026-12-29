@@ -491,6 +491,8 @@ final class TelaResolucaoMissao extends JPanel implements Notificavel {
 		adicionarRecompensa(partes, detalhes, "bonus-por-evento", " Ouro por evento");
 		adicionarRecompensa(partes, detalhes, "bonus-por-carta",
 				" Ouro por carta de madeira elegível em Old Providence");
+		adicionarRecompensa(partes, detalhes, "valor-por-carta",
+				" Ouro por carta elegível em Basse-Terre");
 		partes.add("+1 Ponto de Glória");
 		partes.add("Carta de Glória");
 		return List.copyOf(partes);
@@ -614,6 +616,12 @@ final class TelaResolucaoMissao extends JPanel implements Notificavel {
 				&& ("CONCLUIR_VENDA".equalsIgnoreCase(operacao)
 						|| "CONTINUAR_VENDA".equalsIgnoreCase(operacao));
 		if (vendaMissao) {
+			return true;
+		}
+		boolean vendaAutomaticaMissao = AcaoPorto.ATIVIDADE_VENDER
+				.equalsIgnoreCase(resultado.getString("atividade").orElse(""))
+				&& resultado.getBoolean("missaoConcluida").orElse(false);
+		if (vendaAutomaticaMissao) {
 			return true;
 		}
 		boolean rastreio = Partida.ACAO_RASTREAR.equalsIgnoreCase(resultado.getString("acao").orElse(""))

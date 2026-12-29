@@ -947,4 +947,43 @@ class TelaRelatorioMissaoTest {
 		assertTrue(efeitos.contains("A missão permanece ativa."), efeitos);
 		assertFalse(efeitos.contains("A missão continua disponível em jogo."), efeitos);
 	}
+
+	@Test
+	void relatorioDeOperitoExibeGanhePorCartaEDesfechoDaVendaAutomatica() {
+		BarramentoRede barramento = new BarramentoRede(Runnable::run);
+		List<Boolean> voltou = new ArrayList<>();
+		TelaRelatorioMissao tela = tela(comando -> {
+		}, barramento, voltou, "CARTA-MISSAO-25");
+		tela.iniciar(ModelosTeste.visao(payload(
+				List.of(missao("CARTA-MISSAO-25", "REIVINDICADA", "P06", "O perito")),
+				"P06", null, List.of())));
+
+		assertEquals("O perito", tela.tituloMissao());
+		assertTrue(tela.textoGanhe().contains("9 Ouro por carta elegível em Basse-Terre"),
+				tela.textoGanhe());
+
+		JsonObject resultado = JsonObject.builder()
+				.put("acao", Partida.ACAO_PORTO)
+				.put("atividade", AcaoPorto.ATIVIDADE_VENDER)
+				.put("sucesso", true)
+				.put("missao", "CARTA-MISSAO-25")
+				.put("missaoConcluida", true)
+				.put("missaoRemovidaDoTabuleiro", true)
+				.put("missaoMantida", false)
+				.put("ouroRecebido", BigDecimal.ZERO)
+				.put("gloriaGanha", true)
+				.put("cartaGloriaConcedida", false)
+				.put("efeitoEncerradoTexto", "O perito encerrado: missão concluída na venda de "
+						+ "especiarias de Curaçao em Basse-Terre")
+				.build();
+		barramento.publicar(new Envelope(TipoMensagem.RESULTADO_COMANDO, "P1", "J1", 1,
+				JsonObject.builder().put("aplicado", true).put("duplicado", false)
+						.put("resultado", resultado).build()));
+
+		assertEquals("SUCESSO", tela.textoVeredito());
+		String efeitos = String.join(" | ", tela.efeitosRelatados());
+		assertTrue(efeitos.contains("O perito encerrado"), efeitos);
+		assertTrue(efeitos.contains("Carta de Missão removida do Tabuleiro do Jogador"), efeitos);
+		assertFalse(efeitos.contains("O_PERITO"), efeitos);
+	}
 }
