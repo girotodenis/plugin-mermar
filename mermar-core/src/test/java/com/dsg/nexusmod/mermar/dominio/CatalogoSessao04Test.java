@@ -157,7 +157,7 @@ class CatalogoSessao04Test {
 		}
 		long pendentes = missoes.stream()
 				.filter(missao -> missao.detalhes().metadado("confirmacao-pendente") != null).count();
-		assertEquals(12, pendentes, "12 missões têm pendência individual no backlog §7.4");
+		assertEquals(11, pendentes, "11 missões têm pendência individual no backlog §7.4");
 		assertEquals(25, missoes.stream().filter(missao -> new Missao(missao).efeitoProvisorioAplicavel()).count(),
 				"25 missões possuem dados estruturados no catálogo consolidado");
 		assertNull(carta(catalogo, TipoCarta.MISSAO, "CARTA-MISSAO-02").detalhes()
@@ -196,6 +196,10 @@ class CatalogoSessao04Test {
 		assertNull(sequencia.detalhes().pericia(), "missão 4 não exige teste de Influência na reivindicação");
 		assertEquals(TipoConclusaoMissao.SEQUENCIA_DE_TESTES, sequencia.detalhes().conclusaoMissao());
 		assertEquals(10, sequencia.detalhes().recompensaOuro());
+		assertNull(sequencia.detalhes().metadado("confirmacao-pendente"),
+				"pendência de O pai da desculpa resolvida em D-63");
+		assertTrue(sequencia.detalhes().metadado("confirmacao-resolvida").contains("posicao-resultante=no_porto"),
+				"decisão G0 registrada no catálogo");
 
 		Carta matarPirata = carta(catalogo, TipoCarta.MISSAO, "CARTA-MISSAO-12");
 		assertEquals(TipoConclusaoMissao.DERROTAR_PIRATA, matarPirata.detalhes().conclusaoMissao());

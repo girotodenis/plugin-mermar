@@ -11,7 +11,7 @@
 | Prioridade | **P2** |
 | Janelas de uso | `—` |
 | Cartas gêmeas (mesmo plano) | — |
-| Pendências de catálogo | `posicao-resultante,segundo-teste-na-falha` |
+| Pendências de catálogo | ~~`posicao-resultante,segundo-teste-na-falha`~~ — ✅ resolvida em 2026-12-28 (D-63): depois das rolagens o jogador termina **no porto** de Curaçao; se o teste de Rastrear falhar o teste de Influência **não ocorre**; a sequência é uma **atividade de missão** escolhida pelo jogador como ação de porto |
 
 ## Texto da carta e lacuna atual
 - **Texto do catálogo:** O pai da desculpa — após terminar a ação de porto, testar Rastrear e depois Influência; ambos os sucessos concluem com 10 ouros e terminam em Curaçao.
@@ -62,7 +62,10 @@
 | UI | Relatório da missão | Sequência, resultado e posição visíveis. |
 
 ## 6. Dependências, riscos e decisões de catálogo
-- Pendências `posicao-resultante,segundo-teste-na-falha`: confirmar se 'terminar ação de porto' inclui qualquer atividade e como o navio é movido.
+- ~~Pendências `posicao-resultante,segundo-teste-na-falha`: confirmar se 'terminar ação de porto' inclui qualquer atividade e como o navio é movido.~~ ✅ **G0 resolvida em 2026-12-28 (D-63)** (decisão do usuário):
+  - **Posição resultante:** depois das rolagens (no sucesso ou na falha) o jogador termina **no porto** de Curaçao (P12).
+  - **Segundo teste na falha:** se o teste de Rastrear falhar, o teste de Influência **não ocorre** — a sequência para e a missão fracassa.
+  - **Momento da sequência:** Rastrear→Influência é uma **atividade de missão** escolhida pelo jogador como ação de porto em Curaçao (consome a ação de porto), e não um gatilho automático ao encerrar outra atividade.
 - Cuidar da ordem com outras atividades de porto e com o bloqueio de vendas.
 
 ## 7. Checklist de conclusão

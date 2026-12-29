@@ -996,7 +996,7 @@
 			<efeito-resolvido>false</efeito-resolvido>
 			<detalhes placeholder="false" local="P12" local-conclusao="P12" conclusao="SEQUENCIA_DE_TESTES" recompensa-ouro="10" efeito="O_PAI_DA_DESCULPA" efeito-confirmado="true">
 				<meta nome="requisito" valor="sem-recompensa-holandesa" />
-				<meta nome="confirmacao-pendente" valor="posicao-resultante,segundo-teste-na-falha" />
+				<meta nome="confirmacao-resolvida" valor="posicao-resultante=no_porto;segundo-teste-na-falha=nao_ocorre;momento-sequencia=atividade_missao" />
 			</detalhes>
 		</item>
 		<item id="CARTA-MISSAO-05" data-placeholder="false" fonte="missoes.md (transcrição provisória; conferência e direitos pendentes)">
