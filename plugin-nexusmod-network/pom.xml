@@ -6,7 +6,7 @@
 	<parent>
 		<groupId>com.dsg.nexusmod</groupId>
 		<artifactId>plugin-mermar-parent</artifactId>
-		<version>0.0.11</version>
+		<version>0.0.16</version>
 		<relativePath>../pom.xml</relativePath>
 	</parent>
 	<artifactId>plugin-nexusmod-network</artifactId>
@@ -41,10 +41,6 @@
 			<resource>
 				<directory>src/main/resources</directory>
 				<filtering>true</filtering>
-			</resource>
-			<resource>
-				<directory>src/main/resources-bin</directory>
-				<filtering>false</filtering>
 			</resource>
 		</resources>
 		<plugins>

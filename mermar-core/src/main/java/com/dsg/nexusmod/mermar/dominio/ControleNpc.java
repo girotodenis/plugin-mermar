@@ -18,6 +18,14 @@ public final class ControleNpc {
 	private String controladorId;
 	private boolean controladorDesconectado;
 
+	/**
+	 * Associa um controlador humano ao NPC em combate.
+	 *
+	 * @param npcId NPC controlado (obrigatório)
+	 * @param oponenteId oponente do NPC (obrigatório; não pode ser o controlador)
+	 * @param controladorId jogador humano que decide pelo NPC (obrigatório)
+	 * @throws RegraJogoException quando o oponente tenta controlar o NPC
+	 */
 	public ControleNpc(String npcId, String oponenteId, String controladorId) {
 		if (npcId == null || npcId.isBlank()) {
 			throw new IllegalArgumentException("NPC do controle é obrigatório");
@@ -53,10 +61,12 @@ public final class ControleNpc {
 		return controladorDesconectado;
 	}
 
+	/** Marca o controlador como desconectado; decisões ficam suspensas até a reconexão. */
 	public void marcarDesconectado() {
 		controladorDesconectado = true;
 	}
 
+	/** Registra a reconexão do controlador, liberando as decisões pendentes. */
 	public void reconectar() {
 		controladorDesconectado = false;
 	}
@@ -69,10 +79,22 @@ public final class ControleNpc {
 		return canhoesNpc < canhoesOponente || tripulacaoNpc < tripulacaoOponente;
 	}
 
+	/** Versão do teste de fuga usando os atributos atuais do NPC. */
 	public boolean podeFugir(Npc npc, int canhoesOponente, int tripulacaoOponente) {
 		return podeFugir(npc.canhoesAtuais(), npc.tripulacaoAtual(), canhoesOponente, tripulacaoOponente);
 	}
 
+	/**
+	 * Valida a escolha de combate do NPC; com o controlador desconectado a decisão
+	 * fica aguardando reconexão.
+	 *
+	 * @param acao ação escolhida ({@code ATIRAR}, {@code ABORDAR} ou {@code FUGIR})
+	 * @param canhoesNpc canhões atuais do NPC
+	 * @param tripulacaoNpc tripulação atual do NPC
+	 * @param canhoesOponente canhões atuais do oponente
+	 * @param tripulacaoOponente tripulação atual do oponente
+	 * @throws RegraJogoException com os códigos de controlador desconectado, decisão inválida ou fuga proibida
+	 */
 	public void validarEscolha(String acao, int canhoesNpc, int tripulacaoNpc, int canhoesOponente,
 			int tripulacaoOponente) {
 		if (controladorDesconectado) {
@@ -95,6 +117,7 @@ public final class ControleNpc {
 		}
 	}
 
+	/** Serializa o estado do controle do NPC (ids e flag de desconexão). */
 	public ObjetoJson paraJson() {
 		return ObjetoJson.builder()
 				.put("npc", npcId)

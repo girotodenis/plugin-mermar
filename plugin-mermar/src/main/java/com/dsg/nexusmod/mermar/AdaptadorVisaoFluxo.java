@@ -105,6 +105,12 @@ final class AdaptadorVisaoFluxo {
 					resumoJson.getBoolean("lido").orElse(false));
 		}
 
+		VisaoFluxo.FeedbackFluxo feedback = VisaoFluxo.FeedbackFluxo.ausente();
+		ObjetoApresentacao feedbackJson = privada.getObject("feedbackEvento").orElse(null);
+		if (feedbackJson != null && !feedbackJson.isEmpty()) {
+			feedback = new VisaoFluxo.FeedbackFluxo(true, feedbackJson.getString("id").orElse(""));
+		}
+
 		return VisaoFluxo.builder()
 				.jogadorId(meuId)
 				.estado(estado)
@@ -118,6 +124,7 @@ final class AdaptadorVisaoFluxo {
 				.selecaoEvento(selecao)
 				.combate(combate)
 				.resumo(resumo)
+				.feedback(feedback)
 				.sucessaoEscolhaPendente(sucessao)
 				.build();
 	}

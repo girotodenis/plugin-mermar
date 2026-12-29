@@ -113,13 +113,31 @@ class CatalogoSessao04Test {
 		assertEquals("Adrien van Obdam", adrienMedico.detalhes().metadado("personagem"));
 		assertEquals(TipoEspecialista.COMISSARIO_DE_BORDO, adrienComissario.detalhes().especialista());
 		assertEquals(TipoEspecialista.MEDICO_DO_NAVIO, adrienMedico.detalhes().especialista());
-		assertTrue(adrienComissario.detalhes().metadado("confirmacao-pendente").contains("identidade-adrien-van-obdam"));
-		assertTrue(adrienMedico.detalhes().metadado("confirmacao-pendente").contains("identidade-adrien-van-obdam"));
+		assertTrue(adrienComissario.detalhes().metadado("confirmacao-resolvida").contains("identidade-adrien-van-obdam=distintos"),
+				"identidade resolvida: dois especialistas distintos com o mesmo nome");
+		assertTrue(adrienMedico.detalhes().metadado("confirmacao-resolvida").contains("identidade-adrien-van-obdam=distintos"),
+				"identidade resolvida: dois especialistas distintos com o mesmo nome");
+		assertNull(adrienComissario.detalhes().metadado("confirmacao-pendente"),
+				"pendências do comissário resolvidas e removidas do catálogo");
+		assertNull(adrienMedico.detalhes().metadado("confirmacao-pendente"),
+				"pendência de identidade resolvida e removida do catálogo");
+		for (Carta comissario : List.of(luisMoreno, adrienComissario)) {
+			String resolvida = comissario.detalhes().metadado("confirmacao-resolvida");
+			assertTrue(resolvida.contains("bonus-por-venda-ou-carga=por_venda"),
+					"bônus de +2 ouros por venda: " + comissario.id());
+			assertTrue(resolvida.contains("imunidade=cartas_que_afetam_carga_ou_ouro"),
+					"imunidade às cartas de glória que afetam carga ou ouro: " + comissario.id());
+		}
 
 		Carta andrewCobb = carta(catalogo, TipoCarta.GLORIA, "CARTA-GLORIA-63");
 		assertEquals(TipoEspecialista.MESTRE_CARPINTEIRO, andrewCobb.detalhes().especialista());
-		assertTrue(andrewCobb.detalhes().metadado("confirmacao-pendente")
-				.contains("efeito-impresso-repeticao-navegacao"));
+		String pendenciaAndrew = andrewCobb.detalhes().metadado("confirmacao-pendente");
+		assertTrue(pendenciaAndrew == null || pendenciaAndrew.isBlank(),
+				"decisão de catálogo convertida em efeito confirmado: " + pendenciaAndrew);
+		assertTrue(andrewCobb.detalhes().janelaPermitida(ContextoUso.FORA_COMBATE));
+		assertTrue(com.dsg.nexusmod.mermar.dominio.efeito.especialista.RegistroEspecialistas.PADRAO
+				.contem(andrewCobb.detalhes().especialista()),
+				"especialista da carta 63 precisa ter estratégia registrada");
 	}
 
 	@Test
@@ -139,7 +157,7 @@ class CatalogoSessao04Test {
 		}
 		long pendentes = missoes.stream()
 				.filter(missao -> missao.detalhes().metadado("confirmacao-pendente") != null).count();
-		assertEquals(23, pendentes, "23 missões têm pendência individual no backlog §7.4");
+		assertEquals(6, pendentes, "6 missões têm pendência individual no backlog §7.4");
 		assertEquals(25, missoes.stream().filter(missao -> new Missao(missao).efeitoProvisorioAplicavel()).count(),
 				"25 missões possuem dados estruturados no catálogo consolidado");
 		assertNull(carta(catalogo, TipoCarta.MISSAO, "CARTA-MISSAO-02").detalhes()
@@ -156,7 +174,10 @@ class CatalogoSessao04Test {
 		assertEquals(Pericia.INFLUENCIA, cacado.detalhes().pericia());
 		assertEquals(TipoConclusaoMissao.TRANSPORTE_ENTRE_PORTOS, cacado.detalhes().conclusaoMissao());
 		assertEquals(15, cacado.detalhes().recompensaOuro());
-		assertTrue(cacado.detalhes().metadado("confirmacao-pendente").contains("npc-criado"));
+		assertNull(cacado.detalhes().metadado("confirmacao-pendente"),
+				"pendência de Caçado resolvida em D-50");
+		assertTrue(cacado.detalhes().metadado("confirmacao-resolvida").contains("npc-criado=npc_dedicado_escuna"),
+				"decisão G0 registrada no catálogo");
 		Missao missao = new Missao(cacado);
 		assertFalse(missao.placeholder());
 		assertTrue(missao.efeitoProvisorioAplicavel());
@@ -175,6 +196,45 @@ class CatalogoSessao04Test {
 		assertNull(sequencia.detalhes().pericia(), "missão 4 não exige teste de Influência na reivindicação");
 		assertEquals(TipoConclusaoMissao.SEQUENCIA_DE_TESTES, sequencia.detalhes().conclusaoMissao());
 		assertEquals(10, sequencia.detalhes().recompensaOuro());
+		assertNull(sequencia.detalhes().metadado("confirmacao-pendente"),
+				"pendência de O pai da desculpa resolvida em D-63");
+		assertTrue(sequencia.detalhes().metadado("confirmacao-resolvida").contains("posicao-resultante=no_porto"),
+				"decisão G0 registrada no catálogo");
+
+		Carta contrabandoArmas = carta(catalogo, TipoCarta.MISSAO, "CARTA-MISSAO-05");
+		assertNull(contrabandoArmas.detalhes().metadado("confirmacao-pendente"),
+				"pendência de Contrabando de armas resolvida em D-64");
+		assertTrue(contrabandoArmas.detalhes().metadado("confirmacao-resolvida")
+				.contains("pagamento-capacidade=capacidade_atual"),
+				"decisão G0 registrada no catálogo");
+
+		Carta cartaCargaPreciosa = carta(catalogo, TipoCarta.MISSAO, "CARTA-MISSAO-19");
+		assertNull(cartaCargaPreciosa.detalhes().metadado("confirmacao-pendente"),
+				"pendência de Carga preciosa resolvida em D-65");
+		assertTrue(cartaCargaPreciosa.detalhes().metadado("confirmacao-resolvida")
+				.contains("joias-capacidade=um_espaco"),
+				"decisão G0 registrada no catálogo");
+
+		Carta cartaContratador = carta(catalogo, TipoCarta.MISSAO, "CARTA-MISSAO-21");
+		assertNull(cartaContratador.detalhes().metadado("confirmacao-pendente"),
+				"pendência de Contratador de navio resolvida em D-67");
+		assertTrue(cartaContratador.detalhes().metadado("confirmacao-resolvida")
+				.contains("madeira-recomprada=sem_bonus"),
+				"decisão G0 registrada no catálogo");
+
+		Carta cartaPrisioneiro = carta(catalogo, TipoCarta.MISSAO, "CARTA-MISSAO-22");
+		assertNull(cartaPrisioneiro.detalhes().metadado("confirmacao-pendente"),
+				"pendência de Transporte de prisioneiro resolvida em D-66");
+		assertTrue(cartaPrisioneiro.detalhes().metadado("confirmacao-resolvida")
+				.contains("frequencia-protecao=uma_por_batalha"),
+				"decisão G0 registrada no catálogo");
+
+		Carta cartaPerito = carta(catalogo, TipoCarta.MISSAO, "CARTA-MISSAO-25");
+		assertNull(cartaPerito.detalhes().metadado("confirmacao-pendente"),
+				"pendência de O perito resolvida em D-68");
+		assertTrue(cartaPerito.detalhes().metadado("confirmacao-resolvida")
+				.contains("pontuacao-demanda=demanda_nao_pontua"),
+				"decisão G0 registrada no catálogo");
 
 		Carta matarPirata = carta(catalogo, TipoCarta.MISSAO, "CARTA-MISSAO-12");
 		assertEquals(TipoConclusaoMissao.DERROTAR_PIRATA, matarPirata.detalhes().conclusaoMissao());
@@ -193,7 +253,10 @@ class CatalogoSessao04Test {
 
 		Carta lilly = carta(catalogo, TipoCarta.MISSAO, "CARTA-MISSAO-20");
 		assertEquals(15, lilly.detalhes().recompensaOuro());
-		assertNotNull(lilly.detalhes().metadado("confirmacao-pendente"));
+		assertNull(lilly.detalhes().metadado("confirmacao-pendente"),
+				"pendência de Lilly livre resolvida em D-61");
+		assertTrue(lilly.detalhes().metadado("confirmacao-resolvida").contains("rodadas-combate=uma"),
+				"decisão G0 registrada no catálogo");
 	}
 
 	@Test

@@ -53,6 +53,10 @@ public final class PrevisaoEstaleiro {
 		return RegrasEstaleiro.CUSTO_RECRUTAMENTO_POR_TRIPULANTE;
 	}
 
+		/**
+	 * Prevê compra de embarcação: rejeita tipo nulo, não comprável
+	 * ({@link TipoNavio#podeComprar()}) ou igual à embarcação atual.
+	 */
 	public static Disponibilidade comprarNavio(TipoNavio tipo, TipoNavio atual) {
 		if (tipo == null) {
 			return Disponibilidade.bloqueado("NAVIO_INVALIDO", "Embarcação inválida.");
@@ -67,6 +71,10 @@ public final class PrevisaoEstaleiro {
 		return Disponibilidade.ok();
 	}
 
+	/**
+	 * Prevê compra de modificação: verifica duplicidade, disponibilidade
+	 * revelada pelo porto, limite de atributo e limite total de modificações.
+	 */
 	public static Disponibilidade modificar(boolean modificacaoDoPortoRevelada, TipoModificacao doPorto,
 			TipoModificacao tipo, boolean jaPossui, boolean noLimiteDeAtributo, int modificacoesEfetivas) {
 		if (tipo == null) {

@@ -7,6 +7,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.awt.Component;
 import java.awt.Container;
+import java.math.BigDecimal;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -139,5 +140,149 @@ class CartasJogadorPanelTest {
 				enviados.get(0).getString("carta").orElseThrow());
 		assertEquals("OURO", enviados.get(1).getString("tipo").orElseThrow());
 		assertEquals(12, enviados.get(1).getNumber("quantidade").orElseThrow().intValueExact());
+	}
+
+	@Test
+	void exibeCargaEspecialDeArmasDaMissaoNoPoraoENaMissao() throws Exception {
+		CartasJogadorPanel painel = new CartasJogadorPanel(CatalogoXml.carregar());
+		painel.definirAoEnviarTeste(comando -> {
+		});
+		SwingUtilities.invokeAndWait(() -> {
+			ObjetoApresentacao publica = ObjetoApresentacao.builder().put("modoTeste", false).build();
+			ObjetoApresentacao missao = ObjetoApresentacao.builder()
+					.put("id", "CARTA-MISSAO-05")
+					.put("nome", "Contrabando de armas")
+					.put("texto", "Contrabando de armas — transportar armas a Trinidad")
+					.put("efeitoAtivoTexto",
+							"Contrabando de armas ativo: Armas da missão ocupa toda a capacidade (2 espaços) e não permite carregar outros produtos.")
+					.put("cargaEspecialNome", "Armas da missão")
+					.put("cargaEspecialTexto", "Armas da missão: ocupa toda a capacidade (2 espaços)")
+					.put("capacidadeCargaOcupada", BigDecimal.valueOf(2))
+					.put("cargaEspecialOcupaTodaCapacidade", true)
+					.build();
+			ObjetoApresentacao recursos = ObjetoApresentacao.builder()
+					.put("carga", ListaApresentacao.empty())
+					.put("missao", missao)
+					.build();
+			ObjetoApresentacao privada = ObjetoApresentacao.builder()
+					.put("jogador", "J1")
+					.put("recursos", recursos)
+					.build();
+			ObjetoApresentacao payload = ObjetoApresentacao.builder()
+					.put("visaoPublica", publica)
+					.put("visaoPrivada", privada)
+					.build();
+			painel.atualizar(publica, privada, payload, "J1");
+		});
+
+		assertEquals("Carga 1", painel.abasABordo().getTitleAt(0));
+		String carga = painel.textoAbaABordo(0);
+		assertTrue(carga.contains("Armas da missão"), carga);
+		assertTrue(carga.contains("ocupa toda a capacidade"), carga);
+		assertTrue(carga.contains("2 espaços"), carga);
+		String missao = painel.textoAbaABordo(2);
+		assertTrue(missao.contains("Contrabando de armas ativo"), missao);
+		assertTrue(missao.contains("ocupa toda a capacidade"), missao);
+		assertFalse(missao.contains("CONTRABANDO_DE_ARMAS"), missao);
+		assertFalse(missao.contains("CARTA-MISSAO-05"), missao);
+	}
+
+	@Test
+	void exibeJoiasDeCargaPreciosaNoPoraoENaMissao() throws Exception {
+		CartasJogadorPanel painel = new CartasJogadorPanel(CatalogoXml.carregar());
+		painel.definirAoEnviarTeste(comando -> {
+		});
+		SwingUtilities.invokeAndWait(() -> {
+			ObjetoApresentacao publica = ObjetoApresentacao.builder().put("modoTeste", false).build();
+			ObjetoApresentacao missao = ObjetoApresentacao.builder()
+					.put("id", "CARTA-MISSAO-19")
+					.put("nome", "Carga preciosa")
+					.put("texto", "Carga preciosa — transportar joias a Bridgetown")
+					.put("efeitoAtivoTexto",
+							"Carga preciosa ativa: as joias da missão ocupam 1 espaço do porão e perdem-se como carga comum.")
+					.put("cargaEspecialId", "CARGA_PRECIOSA_JOIAS")
+					.put("cargaEspecialNome", "Joias da missão")
+					.put("cargaEspecialTexto",
+							"Joias da missão (Carga preciosa): ocupa 1 espaço da capacidade do porão; não podem ser vendidas e perdem-se como carga comum")
+					.build();
+			ObjetoApresentacao joias = ObjetoApresentacao.builder()
+					.put("id", "CARGA_PRECIOSA_JOIAS")
+					.put("mercadoria", "Joias")
+					.build();
+			ObjetoApresentacao rum = ObjetoApresentacao.builder()
+					.put("id", "CARGA-1")
+					.put("mercadoria", "RUM")
+					.build();
+			ObjetoApresentacao recursos = ObjetoApresentacao.builder()
+					.put("carga", ListaApresentacao.of(joias, rum))
+					.put("missao", missao)
+					.build();
+			ObjetoApresentacao privada = ObjetoApresentacao.builder()
+					.put("jogador", "J1")
+					.put("recursos", recursos)
+					.build();
+			ObjetoApresentacao payload = ObjetoApresentacao.builder()
+					.put("visaoPublica", publica)
+					.put("visaoPrivada", privada)
+					.build();
+			painel.atualizar(publica, privada, payload, "J1");
+		});
+
+		assertEquals("Carga 2", painel.abasABordo().getTitleAt(0));
+		String carga = painel.textoAbaABordo(0);
+		assertTrue(carga.contains("Joias da missão"), carga);
+		assertTrue(carga.contains("Carga preciosa"), carga);
+		assertTrue(carga.contains("1 espaço"), carga);
+		assertTrue(carga.contains("Rum"), carga);
+		assertFalse(carga.contains("CARGA_PRECIOSA_JOIAS"), carga);
+		assertFalse(carga.contains("CARGA-1"), carga);
+		String missao = painel.textoAbaABordo(2);
+		assertTrue(missao.contains("Carga preciosa ativa"), missao);
+		assertTrue(missao.contains("1 espaço"), missao);
+		assertFalse(missao.contains("CARGA_PRECIOSA"), missao);
+		assertFalse(missao.contains("CARTA-MISSAO-19"), missao);
+	}
+
+	@Test
+	void exibeEspecialistaPrisioneiroLibertadoComNomeEPassivo() throws Exception {
+		CartasJogadorPanel painel = new CartasJogadorPanel(CatalogoXml.carregar());
+		painel.definirAoEnviarTeste(comando -> {
+		});
+		SwingUtilities.invokeAndWait(() -> {
+			ObjetoApresentacao publica = ObjetoApresentacao.builder().put("modoTeste", false).build();
+			ObjetoApresentacao especialista = ObjetoApresentacao.builder()
+					.put("id", "CARTA-MISSAO-22-ESPECIALISTA")
+					.put("tipo", "PRISIONEIRO_LIBERTADO")
+					.put("nome", "Prisioneiro libertado")
+					.put("texto", "Prisioneiro libertado (Transporte de prisioneiro): anula 1 impacto na "
+							+ "tripulação uma vez por batalha/ataque, permanente enquanto contratado.")
+					.put("jogador", "J1")
+					.put("porto", "P09")
+					.put("placeholder", false)
+					.put("efeitoConfirmado", true)
+					.put("dadosProvisorios", true)
+					.put("efeitoCodigo", "TRANSPORTE_DE_PRISIONEIRO")
+					.build();
+			ObjetoApresentacao recursos = ObjetoApresentacao.builder()
+					.put("especialistas", ListaApresentacao.of(especialista))
+					.build();
+			ObjetoApresentacao privada = ObjetoApresentacao.builder()
+					.put("jogador", "J1")
+					.put("recursos", recursos)
+					.build();
+			ObjetoApresentacao payload = ObjetoApresentacao.builder()
+					.put("visaoPublica", publica)
+					.put("visaoPrivada", privada)
+					.build();
+			painel.atualizar(publica, privada, payload, "J1");
+		});
+
+		assertEquals("Cartas de glória 0", painel.abasABordo().getTitleAt(1));
+		String cartas = painel.textoAbaABordo(1);
+		assertTrue(cartas.contains("Prisioneiro libertado"), cartas);
+		assertTrue(cartas.contains("anula 1 impacto na tripulação"), cartas);
+		assertTrue(cartas.contains("combate de tripulação e ataque mercante"), cartas);
+		assertFalse(cartas.contains("PRISIONEIRO_LIBERTADO"), cartas);
+		assertFalse(cartas.contains("CARTA-MISSAO-22-ESPECIALISTA"), cartas);
 	}
 }

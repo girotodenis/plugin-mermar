@@ -50,6 +50,17 @@ class TelaAtaqueMercanteTest {
 				.build();
 	}
 
+	private static JsonObject ataqueComIgnorados() {
+		JsonObject base = ataqueJson();
+		JsonObject.Builder novo = JsonObject.builder();
+		for (String chave : base.keys()) {
+			novo.put(chave, base.get(chave));
+		}
+		novo.put("impactosCancelados", JsonObject.builder().put("MASTROS", BigDecimal.ONE).build())
+				.put("fugasCanceladas", BigDecimal.ONE);
+		return novo.build();
+	}
+
 	private static JsonObject payload(String decisaoId, List<String> opcoes, JsonObject ataque) {
 		JsonObject.Builder publica = JsonObject.builder()
 				.put("estado", "EM_ANDAMENTO")
@@ -170,6 +181,34 @@ class TelaAtaqueMercanteTest {
 		return total.build();
 	}
 
+	private static JsonObject comSobreviventeNoRelatorio(JsonObject payload, String portoOrigem) {
+		JsonObject relatorioOriginal = relatorioDerrotaJson();
+		JsonObject perdasOriginais = relatorioOriginal.getObject("perdas").orElseThrow();
+		JsonObject.Builder perdas = JsonObject.builder();
+		for (String chave : perdasOriginais.keys()) {
+			perdas.put(chave, perdasOriginais.get(chave));
+		}
+		perdas.put("capitaoConservado", true).put("retornoPortoOrigem", portoOrigem);
+		JsonObject.Builder relatorio = JsonObject.builder();
+		for (String chave : relatorioOriginal.keys()) {
+			relatorio.put(chave, relatorioOriginal.get(chave));
+		}
+		relatorio.put("perdas", perdas.build());
+
+		JsonObject privada = payload.getObject("visaoPrivada").orElse(JsonObject.empty());
+		JsonObject.Builder novaPrivada = JsonObject.builder();
+		for (String chave : privada.keys()) {
+			novaPrivada.put(chave, privada.get(chave));
+		}
+		novaPrivada.put("relatorioAtaqueMercante", relatorio.build());
+		JsonObject.Builder total = JsonObject.builder();
+		for (String chave : payload.keys()) {
+			total.put(chave, payload.get(chave));
+		}
+		total.put("visaoPrivada", novaPrivada.build());
+		return total.build();
+	}
+
 	private static JsonObject comDadosSelecionaveis(JsonObject original, int... indices) {
 		JsonObject privada = original.getObject("visaoPrivada").orElseThrow();
 		JsonObject decisao = privada.getObject("decisaoPendente").orElseThrow();
@@ -239,6 +278,153 @@ class TelaAtaqueMercanteTest {
 		return null;
 	}
 
+	private static int valorFace(String face) {
+		return switch (face) {
+		case "UM" -> 1;
+		case "DOIS" -> 2;
+		case "TRES" -> 3;
+		case "QUATRO" -> 4;
+		default -> 0;
+		};
+	}
+
+	private static JsonObject comMitigacao(JsonObject original, String cartaId, int dadosRolados, int sucessos,
+			List<String> faces) {
+		JsonObject privada = original.getObject("visaoPrivada").orElseThrow();
+		JsonObject decisao = privada.getObject("decisaoPendente").orElseThrow();
+		JsonObject.Builder novaDecisao = JsonObject.builder();
+		for (String chave : decisao.keys()) {
+			novaDecisao.put(chave, decisao.get(chave));
+		}
+		novaDecisao.put("descricao", "Presa fácil: " + dadosRolados + " dado(s) rolado(s); " + sucessos
+				+ " sucesso(s). Escolha os ícones de impacto a ignorar.");
+		JsonArray facesJson = JsonArray.of(faces.stream()
+				.map(face -> (com.dsg.nexusmod.json.JsonValue) JsonObject.builder()
+						.put("face", face)
+						.put("sucesso", face.startsWith("SUCESSO"))
+						.put("valorNumerico", BigDecimal.valueOf(valorFace(face)))
+						.build())
+				.toArray(com.dsg.nexusmod.json.JsonValue[]::new));
+		JsonObject mitigacao = JsonObject.builder()
+				.put("jogador", "J1")
+				.put("carta", cartaId)
+				.put("nome", "Presa fácil")
+				.put("dadosRolados", BigDecimal.valueOf(dadosRolados))
+				.put("sucessos", BigDecimal.valueOf(sucessos))
+				.put("faces", facesJson)
+				.build();
+		JsonObject.Builder novaPrivada = JsonObject.builder();
+		for (String chave : privada.keys()) {
+			novaPrivada.put(chave, privada.get(chave));
+		}
+		novaPrivada.put("decisaoPendente", novaDecisao.build());
+		novaPrivada.put("mitigacaoAtaqueMercante", mitigacao);
+		return JsonObject.builder().put("visaoPublica", original.get("visaoPublica"))
+				.put("visaoPrivada", novaPrivada.build()).build();
+	}
+
+	private static JsonObject comDescricaoDecisao(JsonObject original, String descricao) {
+		JsonObject privada = original.getObject("visaoPrivada").orElseThrow();
+		JsonObject decisao = privada.getObject("decisaoPendente").orElseThrow();
+		JsonObject.Builder novaDecisao = JsonObject.builder();
+		for (String chave : decisao.keys()) {
+			novaDecisao.put(chave, decisao.get(chave));
+		}
+		novaDecisao.put("descricao", descricao);
+		JsonObject.Builder novaPrivada = JsonObject.builder();
+		for (String chave : privada.keys()) {
+			novaPrivada.put(chave, privada.get(chave));
+		}
+		novaPrivada.put("decisaoPendente", novaDecisao.build());
+		return JsonObject.builder().put("visaoPublica", original.get("visaoPublica"))
+				.put("visaoPrivada", novaPrivada.build()).build();
+	}
+
+	@Test
+	void decisaoDeMestreAtiradorNoMercanteMostraUsoImunidadeEEnviaOpcao() {
+		List<EventoJogo> enviados = new CopyOnWriteArrayList<>();
+		TelaAtaqueMercante tela = new TelaAtaqueMercante(CatalogoXml.carregar(), enviados::add, null, () -> { });
+		String descricao = "Mestre atirador: cancelar 1 impacto nos canhões no ataque mercante "
+				+ "(1 uso por ataque mercante; uso restante: 1)? "
+				+ "O portador é imune a Rerrolar canhão e Tiro frouxo.";
+		JsonObject base = comDescricaoDecisao(payload(Partida.DECISAO_MERCANTE_ESPECIALISTA_IMPACTO + "1",
+				List.of(Partida.OPCAO_USAR_ESPECIALISTA_IMPACTO, Partida.OPCAO_NAO_USAR), ataqueJson()),
+				descricao);
+		tela.iniciar(ModelosTeste.visao(base));
+
+		assertEquals(Partida.DECISAO_MERCANTE_ESPECIALISTA_IMPACTO + "1", tela.decisaoIdAtual());
+		assertEquals(Partida.OPCAO_NAO_USAR, tela.opcaoSelecionada(), "padrão é continuar sem usar");
+		assertTrue(tela.textoMitigacao().contains("Mestre atirador"), tela.textoMitigacao());
+		assertTrue(tela.textoMitigacao().contains("uso restante: 1"), tela.textoMitigacao());
+		assertTrue(tela.textoMitigacao().contains("imune a Rerrolar canhão e Tiro frouxo"),
+				tela.textoMitigacao());
+		tela.selecionarOpcao(Partida.OPCAO_USAR_ESPECIALISTA_IMPACTO);
+		assertEquals("USAR MESTRE ATIRADOR", tela.textoBotaoPrincipal());
+		tela.setSize(1180, 760);
+		tela.doLayout();
+		BufferedImage imagem = new BufferedImage(1180, 760, BufferedImage.TYPE_INT_ARGB);
+		Graphics2D g = imagem.createGraphics();
+		try {
+			tela.paint(g);
+		} finally {
+			g.dispose();
+		}
+		tela.botaoPrincipal().doClick();
+		EventoJogo comando = aguardarComando(enviados,
+				enviado -> Partida.OPCAO_USAR_ESPECIALISTA_IMPACTO
+						.equals(enviado.getString("opcao").orElse("")));
+		assertEquals(Partida.DECISAO_MERCANTE_ESPECIALISTA_IMPACTO + "1",
+				comando.getString("decisaoId").orElse(""));
+		String rotulo = RotulosMapa.rotuloOpcaoDecisao(CatalogoXml.carregar(),
+				Partida.OPCAO_USAR_ESPECIALISTA_IMPACTO);
+		assertTrue(rotulo.contains("MESTRE ATIRADOR"), rotulo);
+		assertFalse(rotulo.contains("USAR_ESPECIALISTA_IMPACTO"), rotulo);
+	}
+
+	@Test
+	void janelaDeMitigacaoPresaFacilMostraDadosSucessosESelecaoEEnviaEscolha() {
+		List<EventoJogo> enviados = new CopyOnWriteArrayList<>();
+		TelaAtaqueMercante tela = new TelaAtaqueMercante(CatalogoXml.carregar(), enviados::add, null, () -> { });
+		JsonObject base = payload(Partida.DECISAO_MERCANTE_MITIGACAO_GLORIA + "1",
+				List.of(Partida.OPCAO_NAO_USAR, "CARTA-GLORIA-16@CASCO,MASTROS",
+						"CARTA-GLORIA-16@MASTROS,MASTROS"),
+				ataqueComIgnorados());
+		tela.iniciar(ModelosTeste.visao(comMitigacao(base, "CARTA-GLORIA-16", 3, 2,
+				List.of("SUCESSO_1", "SUCESSO_1", "UM"))));
+
+		assertEquals(Partida.DECISAO_MERCANTE_MITIGACAO_GLORIA + "1", tela.decisaoIdAtual());
+		assertTrue(tela.textoMitigacao().contains("3 dado(s) rolado(s)"), tela.textoMitigacao());
+		assertTrue(tela.textoMitigacao().contains("2 sucesso(s)"), tela.textoMitigacao());
+		assertTrue(tela.textoMitigacao().contains("CAVEIRA"), tela.textoMitigacao());
+		assertTrue(tela.textoFeedback().contains("escolha os ícones de impacto a ignorar"),
+				tela.textoFeedback());
+		assertEquals("Ícones ignorados: Mastros, Fuga", tela.textoIconesIgnorados());
+		assertEquals("CONTINUAR SEM USAR CARTA", tela.botaoPrincipal().getText());
+		tela.selecionarOpcao("CARTA-GLORIA-16@CASCO,MASTROS");
+		assertEquals("USAR CARTA DE GLÓRIA", tela.botaoPrincipal().getText());
+		tela.setSize(1180, 760);
+		tela.doLayout();
+		BufferedImage imagem = new BufferedImage(1180, 760, BufferedImage.TYPE_INT_ARGB);
+		Graphics2D g = imagem.createGraphics();
+		try {
+			tela.paint(g);
+		} finally {
+			g.dispose();
+		}
+		tela.botaoPrincipal().doClick();
+		EventoJogo comando = aguardarComando(enviados,
+				enviado -> "CARTA-GLORIA-16@CASCO,MASTROS".equals(enviado.getString("opcao").orElse("")));
+		assertEquals(Partida.DECISAO_MERCANTE_MITIGACAO_GLORIA + "1",
+				comando.getString("decisaoId").orElse(""));
+		String rotulo = RotulosMapa.rotuloOpcaoDecisao(CatalogoXml.carregar(),
+				"CARTA-GLORIA-16@CASCO,MASTROS");
+		assertTrue(rotulo.contains("PRESA FÁCIL"), rotulo);
+		assertTrue(rotulo.contains("IGNORAR IMPACTOS EM"), rotulo);
+		assertTrue(rotulo.contains("CASCO"), rotulo);
+		assertTrue(rotulo.contains("MASTROS"), rotulo);
+		assertFalse(rotulo.contains("CARTA-GLORIA"), rotulo);
+	}
+
 	@Test
 	void janelaDeGloriaEnviaCartaEDadosSelecionados() {
 		List<EventoJogo> enviados = new CopyOnWriteArrayList<>();
@@ -258,6 +444,28 @@ class TelaAtaqueMercanteTest {
 	}
 
 	@Test
+	void janelaDeIconesExibeRerrolarCanhaoEAceitaQualquerCopia() {
+		for (String id : List.of("CARTA-GLORIA-27", "CARTA-GLORIA-33", "CARTA-GLORIA-35")) {
+			List<EventoJogo> enviados = new CopyOnWriteArrayList<>();
+			TelaAtaqueMercante tela = new TelaAtaqueMercante(CatalogoXml.carregar(), enviados::add, null,
+					() -> { });
+			String opcao = id + "@MASTROS";
+			tela.iniciar(ModelosTeste.visao(payload("MERCANTE_GLORIA_ICONES_4",
+					List.of(Partida.OPCAO_NAO_USAR, opcao), ataqueJson())));
+			tela.selecionarOpcao(opcao);
+			tela.botaoPrincipal().doClick();
+			EventoJogo comando = aguardarComando(enviados,
+					enviado -> opcao.equals(enviado.getString("opcao").orElse("")));
+			assertEquals("MERCANTE_GLORIA_ICONES_4", comando.getString("decisaoId").orElse(""));
+
+			String rotulo = RotulosMapa.rotuloOpcaoDecisao(CatalogoXml.carregar(), opcao);
+			assertTrue(rotulo.contains("RERROLAR CANHÃO"), rotulo);
+			assertTrue(rotulo.contains("MASTROS"), rotulo);
+			assertFalse(rotulo.contains("CARTA-GLORIA"), rotulo);
+		}
+	}
+
+	@Test
 	void janelaDeGloriaEnviaCartaEIconeEscolhidos() {
 		List<EventoJogo> enviados = new CopyOnWriteArrayList<>();
 		TelaAtaqueMercante tela = new TelaAtaqueMercante(CatalogoXml.carregar(), enviados::add, null, () -> { });
@@ -270,6 +478,36 @@ class TelaAtaqueMercanteTest {
 		EventoJogo comando = aguardarComando(enviados,
 				enviado -> "CARTA-GLORIA-14@CASCO".equals(enviado.getString("opcao").orElse("")));
 		assertEquals("MERCANTE_GLORIA_ICONES_2", comando.getString("decisaoId").orElse(""));
+	}
+
+	@Test
+	void janelaDeNeblinaListaTodosOsIconesEMostraIgnoradosNoResumo() {
+		List<EventoJogo> enviados = new CopyOnWriteArrayList<>();
+		TelaAtaqueMercante tela = new TelaAtaqueMercante(CatalogoXml.carregar(), enviados::add, null, () -> { });
+		tela.iniciar(ModelosTeste.visao(payload("MERCANTE_GLORIA_ICONES_2",
+				List.of(Partida.OPCAO_NAO_USAR, "CARTA-GLORIA-12@MASTROS", "CARTA-GLORIA-12@CASCO",
+						"CARTA-GLORIA-12@FUGA"),
+				ataqueComIgnorados())));
+		assertEquals("Ícones ignorados: Mastros, Fuga", tela.textoIconesIgnorados());
+		tela.selecionarOpcao("CARTA-GLORIA-12@FUGA");
+		assertEquals("USAR CARTA DE GLÓRIA", tela.botaoPrincipal().getText());
+		tela.botaoPrincipal().doClick();
+		EventoJogo comando = aguardarComando(enviados,
+				enviado -> "CARTA-GLORIA-12@FUGA".equals(enviado.getString("opcao").orElse("")));
+		assertEquals("MERCANTE_GLORIA_ICONES_2", comando.getString("decisaoId").orElse(""));
+		assertTrue(RotulosMapa.rotuloOpcaoDecisao(CatalogoXml.carregar(), "CARTA-GLORIA-12@MASTROS")
+				.contains("NEBLINA"));
+		assertFalse(RotulosMapa.rotuloOpcaoDecisao(CatalogoXml.carregar(), "CARTA-GLORIA-36@FUGA")
+				.contains("CARTA-GLORIA"));
+		assertTrue(RotulosMapa.rotuloOpcaoDecisao(CatalogoXml.carregar(), "CARTA-GLORIA-31@MASTROS")
+				.contains("TIRO FROUXO"));
+		assertTrue(RotulosMapa.rotuloOpcaoDecisao(CatalogoXml.carregar(), "CARTA-GLORIA-31@REFLETIR")
+				.contains("REFLETIR IMPACTO"));
+		String rotuloEvitarAbordagem = RotulosMapa.rotuloOpcaoDecisao(CatalogoXml.carregar(),
+				"CARTA-GLORIA-32@FUGA");
+		assertTrue(rotuloEvitarAbordagem.contains("EVITAR ABORDAGEM"), rotuloEvitarAbordagem);
+		assertTrue(rotuloEvitarAbordagem.contains("IGNORAR FUGA"), rotuloEvitarAbordagem);
+		assertFalse(rotuloEvitarAbordagem.contains("CARTA-GLORIA"), rotuloEvitarAbordagem);
 	}
 
 	@Test
@@ -449,6 +687,51 @@ class TelaAtaqueMercanteTest {
 	}
 
 	@Test
+	void derrotaExibeBlocoDePosBatalhaDoMedico() {
+		TelaAtaqueMercante tela = new TelaAtaqueMercante(CatalogoXml.carregar(), comando -> {
+		}, null, () -> { });
+		tela.iniciar(ModelosTeste.visao(payload("MERCANTE_CARGA_2", List.of(Partida.OPCAO_PARAR), ataqueJson())));
+		JsonObject base = comRelatorioDeDerrota(payload(null, List.of(), null));
+		JsonObject publica = base.getObject("visaoPublica").orElseThrow();
+		JsonObject.Builder novaPublica = JsonObject.builder();
+		for (String chave : publica.keys()) {
+			novaPublica.put(chave, publica.get(chave));
+		}
+		novaPublica.put("eventos", JsonArray.of(
+				JsonObject.builder().put("acao", "ATAQUE_MERCANTE")
+						.put("detalhe", "Ataque mercante em Z01: ataque sem saque").build(),
+				JsonObject.builder().put("acao", "ESPECIALISTA")
+						.put("detalhe", "Médico do navio: teste de Liderança com 1 sucesso(s); "
+								+ "recuperou 1 tripulação(ões) (tripulação 1/2 → 2/2)")
+						.build()));
+		JsonObject comEventos = JsonObject.builder()
+				.put("visaoPublica", novaPublica.build())
+				.put("visaoPrivada", base.get("visaoPrivada"))
+				.build();
+
+		tela.atualizar(ModelosTeste.visao(new Envelope(TipoMensagem.ESTADO_PARTIDA, "P1", "J1", 2,
+				comEventos)));
+
+		assertTrue(tela.emResultadoDerrota());
+		assertEquals(1, tela.posBatalhaRegistro().size());
+		assertTrue(tela.posBatalhaRegistro().get(0).contains("Médico do navio"),
+				tela.posBatalhaRegistro().toString());
+		assertTrue(tela.posBatalhaRegistro().get(0).contains("Liderança"),
+				tela.posBatalhaRegistro().toString());
+		assertTrue(tela.textoRelatorioDerrota().contains("Pós-batalha: Médico do navio"),
+				tela.textoRelatorioDerrota());
+		tela.setSize(1180, 760);
+		tela.doLayout();
+		BufferedImage imagem = new BufferedImage(1180, 760, BufferedImage.TYPE_INT_ARGB);
+		Graphics2D g = imagem.createGraphics();
+		try {
+			tela.paint(g);
+		} finally {
+			g.dispose();
+		}
+	}
+
+	@Test
 	void erroMantemATelaComFeedback() {
 		List<Integer> voltas = new ArrayList<>();
 		TelaAtaqueMercante tela = new TelaAtaqueMercante(CatalogoXml.carregar(), comando -> {
@@ -462,4 +745,312 @@ class TelaAtaqueMercanteTest {
 		assertTrue(tela.textoFeedback().contains("ATAQUE_MERCANTE_INVALIDO"));
 		assertTrue(voltas.isEmpty());
 	}
+
+	@Test
+	void janelaDeIconesExibeRerrolarCombateDeTripulacaoRestritoATripulacao() {
+		for (String id : List.of("CARTA-GLORIA-17", "CARTA-GLORIA-18", "CARTA-GLORIA-21")) {
+			List<EventoJogo> enviados = new CopyOnWriteArrayList<>();
+			TelaAtaqueMercante tela = new TelaAtaqueMercante(CatalogoXml.carregar(), enviados::add, null,
+					() -> { });
+			String opcao = id + "@TRIPULACAO";
+			tela.iniciar(ModelosTeste.visao(payload("MERCANTE_GLORIA_ICONES_5",
+					List.of(Partida.OPCAO_NAO_USAR, opcao), ataqueJson())));
+
+			assertEquals("MERCANTE_GLORIA_ICONES_5", tela.decisaoIdAtual());
+			assertTrue(tela.opcoes().contains(opcao), tela.opcoes().toString());
+			tela.selecionarOpcao(opcao);
+			assertEquals("USAR CARTA DE GLÓRIA", tela.botaoPrincipal().getText());
+			tela.botaoPrincipal().doClick();
+			EventoJogo comando = aguardarComando(enviados,
+					enviado -> opcao.equals(enviado.getString("opcao").orElse("")));
+			assertEquals("MERCANTE_GLORIA_ICONES_5", comando.getString("decisaoId").orElse(""));
+			assertTrue(comando.getArray("dados").isEmpty());
+
+			String rotulo = RotulosMapa.rotuloOpcaoDecisao(CatalogoXml.carregar(), opcao);
+			assertTrue(rotulo.contains("RERROLAR COMBATE DE TRIPULAÇÃO"), rotulo);
+			assertTrue(rotulo.contains("TRIPULAÇÃO"), rotulo);
+			assertFalse(rotulo.contains("CARTA-GLORIA"), rotulo);
+		}
+	}
+	@Test
+	void derrotaExibeBlocoDePosBatalhaDoSalveOQuePuder() {
+		TelaAtaqueMercante tela = new TelaAtaqueMercante(CatalogoXml.carregar(), comando -> {
+		}, null, () -> { });
+		tela.iniciar(ModelosTeste.visao(payload("MERCANTE_CARGA_2", List.of(Partida.OPCAO_PARAR), ataqueJson())));
+		JsonObject base = comRelatorioDeDerrota(payload(null, List.of(), null));
+		JsonObject publica = base.getObject("visaoPublica").orElseThrow();
+		JsonObject.Builder novaPublica = JsonObject.builder();
+		for (String chave : publica.keys()) {
+			novaPublica.put(chave, publica.get(chave));
+		}
+		novaPublica.put("eventos", JsonArray.of(
+				JsonObject.builder().put("acao", "ATAQUE_MERCANTE")
+						.put("detalhe", "Ataque mercante em Z01: ataque sem saque").build(),
+				JsonObject.builder().put("acao", Partida.ACAO_USAR_CARTA_GLORIA)
+						.put("detalhe",
+								"Salve o que puder: reparou 3 ponto(s) de dano (CASCO 1, CANHOES 1, TRIPULACAO 1)")
+						.build()));
+		JsonObject comEventos = JsonObject.builder()
+				.put("visaoPublica", novaPublica.build())
+				.put("visaoPrivada", base.get("visaoPrivada"))
+				.build();
+
+		tela.atualizar(ModelosTeste.visao(new Envelope(TipoMensagem.ESTADO_PARTIDA, "P1", "J1", 2,
+				comEventos)));
+
+		assertEquals(1, tela.posBatalhaRegistro().size());
+		assertTrue(tela.posBatalhaRegistro().get(0).contains("Salve o que puder"),
+				tela.posBatalhaRegistro().toString());
+		assertTrue(tela.posBatalhaRegistro().get(0).contains("reparou 3 ponto(s)"),
+				tela.posBatalhaRegistro().toString());
+	}
+
+	@Test
+	void ataqueExibeBlocoDePosBatalhaDoInterrogar() {
+		TelaAtaqueMercante tela = new TelaAtaqueMercante(CatalogoXml.carregar(), comando -> {
+		}, null, () -> { });
+		tela.iniciar(ModelosTeste.visao(payload("MERCANTE_CARGA_2", List.of(Partida.OPCAO_PARAR), ataqueJson())));
+		JsonObject base = payload(null, List.of(), null);
+		JsonObject publica = base.getObject("visaoPublica").orElseThrow();
+		JsonObject.Builder novaPublica = JsonObject.builder();
+		for (String chave : publica.keys()) {
+			novaPublica.put(chave, publica.get(chave));
+		}
+		novaPublica.put("eventos", JsonArray.of(
+				JsonObject.builder().put("acao", "ATAQUE_MERCANTE")
+						.put("detalhe", "Ataque mercante em Z01: SAQUE com sucesso, 8 ouros")
+						.build(),
+				JsonObject.builder().put("acao", Partida.ACAO_USAR_CARTA_GLORIA)
+						.put("detalhe", "Interrogar: rumor 'Ilha do tesouro' obtido por 2 ouro(s)")
+						.build()));
+		JsonObject comEventos = JsonObject.builder()
+				.put("visaoPublica", novaPublica.build())
+				.put("visaoPrivada", base.get("visaoPrivada"))
+				.build();
+
+		tela.atualizar(ModelosTeste.visao(new Envelope(TipoMensagem.ESTADO_PARTIDA, "P1", "J1", 2,
+				comEventos)));
+
+		assertEquals(1, tela.posBatalhaRegistro().size());
+		assertTrue(tela.posBatalhaRegistro().get(0).contains("Interrogar"),
+				tela.posBatalhaRegistro().toString());
+		assertTrue(tela.posBatalhaRegistro().get(0).contains("Ilha do tesouro"),
+				tela.posBatalhaRegistro().toString());
+	}
+
+	@Test
+	void ataqueExibeBlocoDePosBatalhaDoDiarioDoCapitao() {
+		TelaAtaqueMercante tela = new TelaAtaqueMercante(CatalogoXml.carregar(), comando -> {
+		}, null, () -> { });
+		tela.iniciar(ModelosTeste.visao(payload("MERCANTE_CARGA_2", List.of(Partida.OPCAO_PARAR), ataqueJson())));
+		JsonObject base = payload(null, List.of(), null);
+		JsonObject publica = base.getObject("visaoPublica").orElseThrow();
+		JsonObject.Builder novaPublica = JsonObject.builder();
+		for (String chave : publica.keys()) {
+			novaPublica.put(chave, publica.get(chave));
+		}
+		novaPublica.put("eventos", JsonArray.of(
+				JsonObject.builder().put("acao", "ATAQUE_MERCANTE")
+						.put("detalhe", "Ataque mercante em Z01: SAQUE com sucesso, 8 ouros")
+						.build(),
+				JsonObject.builder().put("acao", Partida.ACAO_USAR_CARTA_GLORIA)
+						.put("detalhe",
+								"Diário do capitão: o navio naval de Capitão Naval moveu de Tortuga para Havana")
+						.build()));
+		JsonObject comEventos = JsonObject.builder()
+				.put("visaoPublica", novaPublica.build())
+				.put("visaoPrivada", base.get("visaoPrivada"))
+				.build();
+
+		tela.atualizar(ModelosTeste.visao(new Envelope(TipoMensagem.ESTADO_PARTIDA, "P1", "J1", 2,
+				comEventos)));
+
+		assertEquals(1, tela.posBatalhaRegistro().size());
+		assertTrue(tela.posBatalhaRegistro().get(0).contains("Diário do capitão"),
+				tela.posBatalhaRegistro().toString());
+		assertTrue(tela.posBatalhaRegistro().get(0).contains("Tortuga"),
+				tela.posBatalhaRegistro().toString());
+		assertTrue(tela.posBatalhaRegistro().get(0).contains("Havana"),
+				tela.posBatalhaRegistro().toString());
+	}
+
+	@Test
+	void ataqueExibeBlocoDePosBatalhaDaVitimaDeInfluencia() {
+		TelaAtaqueMercante tela = new TelaAtaqueMercante(CatalogoXml.carregar(), comando -> {
+		}, null, () -> { });
+		tela.iniciar(ModelosTeste.visao(payload("MERCANTE_CARGA_2", List.of(Partida.OPCAO_PARAR), ataqueJson())));
+		JsonObject base = payload(null, List.of(), null);
+		JsonObject publica = base.getObject("visaoPublica").orElseThrow();
+		JsonObject.Builder novaPublica = JsonObject.builder();
+		for (String chave : publica.keys()) {
+			novaPublica.put(chave, publica.get(chave));
+		}
+		novaPublica.put("eventos", JsonArray.of(
+				JsonObject.builder().put("acao", "ATAQUE_MERCANTE")
+						.put("detalhe", "Ataque mercante em Z01: SAQUE com sucesso, 8 ouros")
+						.build(),
+				JsonObject.builder().put("acao", Partida.ACAO_USAR_CARTA_GLORIA)
+						.put("detalhe",
+								"Vítima de influência: J1 recebeu +1 nível de recompensa da nação INGLATERRA "
+										+ "por ataque mercante (nível 2)")
+						.build()));
+		JsonObject comEventos = JsonObject.builder()
+				.put("visaoPublica", novaPublica.build())
+				.put("visaoPrivada", base.get("visaoPrivada"))
+				.build();
+
+		tela.atualizar(ModelosTeste.visao(new Envelope(TipoMensagem.ESTADO_PARTIDA, "P1", "J1", 2,
+				comEventos)));
+
+		assertEquals(1, tela.posBatalhaRegistro().size());
+		assertTrue(tela.posBatalhaRegistro().get(0).contains("Vítima de influência"),
+				tela.posBatalhaRegistro().toString());
+		assertTrue(tela.posBatalhaRegistro().get(0).contains("INGLATERRA"),
+				tela.posBatalhaRegistro().toString());
+		assertTrue(tela.posBatalhaRegistro().get(0).contains("ataque mercante"),
+				tela.posBatalhaRegistro().toString());
+	}
+
+	@Test
+	void decisaoDeGrandeEscapadaNoMercanteMostraDescarteEncerramentoEEnviaUso() {
+		List<EventoJogo> enviados = new CopyOnWriteArrayList<>();
+		TelaAtaqueMercante tela = new TelaAtaqueMercante(CatalogoXml.carregar(), enviados::add, null, () -> { });
+		String descricao = "Grande escapada: descartar todas as 2 carta(s) comprada(s) no ataque mercante e "
+				+ "encerrar o ataque? Confirme para consumir a carta, descartar as cartas compradas e encerrar "
+				+ "o ataque sem resolver o saque; recuse para continuar o ataque. Os efeitos já disparados são "
+				+ "mantidos.";
+		JsonObject base = comDescricaoDecisao(payload(Partida.DECISAO_MERCANTE_FUGA_GLORIA + "1",
+				List.of(Partida.OPCAO_NAO_USAR, "CARTA-GLORIA-43"), ataqueJson()), descricao);
+		tela.iniciar(ModelosTeste.visao(base));
+
+		assertEquals(Partida.DECISAO_MERCANTE_FUGA_GLORIA + "1", tela.decisaoIdAtual());
+		assertEquals(Partida.OPCAO_NAO_USAR, tela.opcaoSelecionada(), "padrão é continuar sem usar");
+		assertEquals("CONTINUAR SEM USAR CARTA", tela.botaoPrincipal().getText());
+		tela.selecionarOpcao("CARTA-GLORIA-43");
+		assertEquals("USAR CARTA DE GLÓRIA", tela.botaoPrincipal().getText());
+		tela.setSize(1180, 760);
+		tela.doLayout();
+		BufferedImage imagem = new BufferedImage(1180, 760, BufferedImage.TYPE_INT_ARGB);
+		Graphics2D g = imagem.createGraphics();
+		try {
+			tela.paint(g);
+		} finally {
+			g.dispose();
+		}
+		tela.botaoPrincipal().doClick();
+		EventoJogo comando = aguardarComando(enviados,
+				enviado -> "CARTA-GLORIA-43".equals(enviado.getString("opcao").orElse("")));
+		assertEquals(Partida.DECISAO_MERCANTE_FUGA_GLORIA + "1",
+				comando.getString("decisaoId").orElse(""));
+		assertEquals(Partida.ACAO_RESOLVER_DECISAO, comando.getString("acao").orElse(""));
+		String rotulo = RotulosMapa.rotuloOpcaoDecisao(CatalogoXml.carregar(), "CARTA-GLORIA-43");
+		assertTrue(rotulo.contains("GRANDE ESCAPADA"), rotulo);
+		assertFalse(rotulo.contains("CARTA-GLORIA"), rotulo);
+	}
+
+	@Test
+	void resumoDeEncerramentoDaGrandeEscapadaFicaVisivelNoAtaque() {
+		TelaAtaqueMercante tela = new TelaAtaqueMercante(CatalogoXml.carregar(), comando -> {
+		}, null, () -> { });
+		tela.iniciar(ModelosTeste.visao(payload(Partida.DECISAO_MERCANTE_FUGA_GLORIA + "1",
+				List.of(Partida.OPCAO_NAO_USAR, "CARTA-GLORIA-43"), ataqueJson())));
+		JsonObject base = comRelatorioDeDerrota(payload(null, List.of(), null));
+		JsonObject publica = base.getObject("visaoPublica").orElseThrow();
+		JsonObject.Builder novaPublica = JsonObject.builder();
+		for (String chave : publica.keys()) {
+			novaPublica.put(chave, publica.get(chave));
+		}
+		novaPublica.put("eventos", JsonArray.of(
+				JsonObject.builder().put("acao", "ATAQUE_MERCANTE")
+						.put("detalhe", "Ataque mercante em Z01: ataque iniciado").build(),
+				JsonObject.builder().put("acao", Partida.ACAO_USAR_CARTA_GLORIA)
+						.put("detalhe",
+								"Grande escapada: ataque mercante encerrado; 3 carta(s) descartada(s)")
+						.build()));
+		JsonObject comEventos = JsonObject.builder()
+				.put("visaoPublica", novaPublica.build())
+				.put("visaoPrivada", base.get("visaoPrivada"))
+				.build();
+
+		tela.atualizar(ModelosTeste.visao(new Envelope(TipoMensagem.ESTADO_PARTIDA, "P1", "J1", 2,
+				comEventos)));
+
+		assertEquals(1, tela.posBatalhaRegistro().size());
+		String resumo = tela.posBatalhaRegistro().get(0);
+		assertTrue(resumo.contains("Grande escapada"), resumo);
+		assertTrue(resumo.contains("ataque mercante encerrado"), resumo);
+		assertTrue(resumo.contains("3 carta(s) descartada(s)"), resumo);
+		assertTrue(tela.textoRelatorioDerrota().contains(
+				"Pós-batalha: Grande escapada: ataque mercante encerrado; 3 carta(s) descartada(s)"),
+				tela.textoRelatorioDerrota());
+	}
+
+	@Test
+	void derrotaComSobreviventeExibeRetornoPortoEEscolhaDeNavio() {
+		TelaAtaqueMercante tela = new TelaAtaqueMercante(CatalogoXml.carregar(), comando -> {
+		}, null, () -> {
+		});
+		tela.iniciar(ModelosTeste.visao(payload("MERCANTE_CARGA_2",
+				List.of(Partida.OPCAO_PARAR), ataqueJson())));
+		JsonObject derrota = comSobreviventeNoRelatorio(payload(null, List.of(), null), "P02");
+		tela.atualizar(ModelosTeste.visao(new Envelope(TipoMensagem.ESTADO_PARTIDA, "P1", "J1", 2,
+				derrota)));
+
+		assertTrue(tela.emResultadoDerrota());
+		String relatorio = tela.textoRelatorioDerrota();
+		assertTrue(relatorio.contains("Sobrevivente: capitão conservado"), relatorio);
+		assertTrue(relatorio.contains("Havana"), relatorio);
+		assertTrue(relatorio.contains("escuna ou caravela"), relatorio);
+	}
+
+	private static JsonObject comMotimNoRecurso(JsonObject payload) {
+		JsonObject privada = payload.getObject("visaoPrivada").orElse(JsonObject.empty());
+		JsonObject recursos = privada.getObject("recursos").orElse(JsonObject.empty());
+		JsonObject carta = JsonObject.builder()
+				.put("id", "CARTA-GLORIA-05")
+				.put("nome", "Motim")
+				.put("efeitoCodigo", "MOTIM")
+				.build();
+		JsonObject.Builder novosRecursos = JsonObject.builder();
+		for (String chave : recursos.keys()) {
+			novosRecursos.put(chave, recursos.get(chave));
+		}
+		novosRecursos.put("cartasGloria", JsonArray.of(carta)).put("cartas", JsonArray.of(carta));
+		JsonObject.Builder novaPrivada = JsonObject.builder();
+		for (String chave : privada.keys()) {
+			novaPrivada.put(chave, privada.get(chave));
+		}
+		novaPrivada.put("recursos", novosRecursos.build());
+		return JsonObject.builder()
+				.put("visaoPublica", payload.get("visaoPublica"))
+				.put("visaoPrivada", novaPrivada.build())
+				.build();
+	}
+
+	@Test
+	void motimDisponivelApareceNoResumoEDicaInicialDoAtaque() {
+		TelaAtaqueMercante tela = new TelaAtaqueMercante(CatalogoXml.carregar(), comando -> { }, null,
+				() -> { });
+		JsonObject base = comMotimNoRecurso(payload("MERCANTE_ATAQUE_1",
+				List.of(Partida.OPCAO_ATACAR_MERCANTE, Partida.OPCAO_DEIXAR_PARTIR_MERCANTE),
+				ataqueJson()));
+		tela.iniciar(ModelosTeste.visao(base));
+
+		assertTrue(tela.motimDisponivel());
+		String resumo = tela.resumoMotim();
+		assertTrue(resumo.contains("Motim"), resumo);
+		assertTrue(resumo.contains("12+ Ouros de ouro base"), resumo);
+		assertTrue(resumo.contains("pagar 5"), resumo);
+		assertTrue(resumo.contains("Liderança"), resumo);
+		assertTrue(tela.textoFeedback().contains("Motim"), tela.textoFeedback());
+
+		TelaAtaqueMercante sem = new TelaAtaqueMercante(CatalogoXml.carregar(), comando -> { }, null,
+				() -> { });
+		sem.iniciar(ModelosTeste.visao(payload("MERCANTE_ATAQUE_1",
+				List.of(Partida.OPCAO_ATACAR_MERCANTE, Partida.OPCAO_DEIXAR_PARTIR_MERCANTE),
+				ataqueJson())));
+		assertFalse(sem.motimDisponivel());
+		assertTrue(sem.resumoMotim().isBlank());
+	}
+
 }

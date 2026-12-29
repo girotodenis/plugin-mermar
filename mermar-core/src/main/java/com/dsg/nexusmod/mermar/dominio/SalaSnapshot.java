@@ -16,6 +16,7 @@ import com.dsg.nexusmod.mermar.dominio.json.ValorJson;
 public record SalaSnapshot(String id, String nome, Sala.Estado estado, int limiteMinimo, int limiteMaximo,
 		boolean intervaloConfirmado, String anfitriaoId, List<Participante> participantes) {
 
+	/** Dados públicos de um participante (sem token de reconexão). */
 	public record Participante(String id, String nome, boolean anfitriao, boolean pronto, boolean conectado) {
 
 		public Participante {
@@ -32,6 +33,7 @@ public record SalaSnapshot(String id, String nome, Sala.Estado estado, int limit
 		participantes = List.copyOf(Objects.requireNonNull(participantes, "participantes são obrigatórios"));
 	}
 
+	/** Serializa o snapshot público em JSON. */
 	public ObjetoJson paraJson() {
 		List<ValorJson> itens = new ArrayList<>(participantes.size());
 		for (Participante participante : participantes) {
@@ -55,6 +57,11 @@ public record SalaSnapshot(String id, String nome, Sala.Estado estado, int limit
 				.build();
 	}
 
+	/**
+	 * Reconstrói o snapshot a partir do JSON público.
+	 *
+	 * @throws IllegalArgumentException quando falta um campo ou ele é inválido
+	 */
 	public static SalaSnapshot deJson(ObjetoJson json) {
 		Objects.requireNonNull(json, "json é obrigatório");
 		List<Participante> participantes = new ArrayList<>();
@@ -88,6 +95,7 @@ public record SalaSnapshot(String id, String nome, Sala.Estado estado, int limit
 				participantes);
 	}
 
+	/** Participante com o id informado, ou {@code null}. */
 	public Participante participante(String idJogador) {
 		return participantes.stream().filter(p -> p.id().equals(idJogador)).findFirst().orElse(null);
 	}

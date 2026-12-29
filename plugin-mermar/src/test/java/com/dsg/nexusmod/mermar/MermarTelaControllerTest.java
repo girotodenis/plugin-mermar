@@ -38,6 +38,45 @@ class MermarTelaControllerTest {
 				new BarramentoRede(Runnable::run));
 	}
 
+	@Test
+	void resultadoComDadosAbreTelaDeRolagemEnquantoConfiguracaoEstaAtiva() throws Exception {
+		MermarEstadoJogo estado = estadoSincrono();
+		MermarTelaController controller = new MermarTelaController(estado);
+		controller.onInit(new UiHostFake());
+
+		JsonObject dado = JsonObject.builder()
+				.put("face", "SUCESSO_1")
+				.put("sucesso", true)
+				.put("valorNumerico", BigDecimal.ZERO)
+				.build();
+		JsonObject resultado = JsonObject.builder()
+				.put("acao", "TESTAR")
+				.put("teste", JsonObject.builder()
+						.put("id", "teste-controller")
+						.put("pericia", "NAVEGACAO")
+						.put("quantidadeDados", BigDecimal.ONE)
+						.put("sucessos", BigDecimal.ONE)
+						.put("sucesso", true)
+						.put("dados", JsonArray.of(dado))
+						.build())
+				.build();
+		JsonObject envelope = JsonObject.builder()
+				.put("aplicado", true)
+				.put("duplicado", false)
+				.put("sequencia", BigDecimal.ONE)
+				.put("resultado", resultado)
+				.build();
+		estado.rede().barramento().publicar(
+				new Envelope(TipoMensagem.RESULTADO_COMANDO, "P1", "J1", 1, envelope));
+
+		SwingUtilities.invokeAndWait(() -> {
+			assertNotNull(controller.telaRolagemDados());
+		});
+		SwingUtilities.invokeAndWait(controller::fecharTelaRolagemDados);
+		controller.onDispose();
+		estado.encerrar();
+	}
+
 	private static JsonObject payloadPartida() {
 		return JsonObject.builder()
 				.put("visaoPublica", JsonObject.builder()
@@ -753,6 +792,67 @@ class MermarTelaControllerTest {
 		estado.encerrar();
 	}
 
+	private static JsonObject payloadFeedbackEvento(String feedbackId) {
+		JsonObject dado = JsonObject.builder().put("face", "UM").put("sucesso", false)
+				.put("valorNumerico", BigDecimal.ONE).build();
+		JsonObject feedback = JsonObject.builder()
+				.put("id", feedbackId)
+				.put("tipo", "TEMPESTADE")
+				.put("titulo", "Tempestade")
+				.put("descricao", "Tempestade: jogador J1 sofreu 1 dano em CASCO")
+				.put("jogadorAfetado", "J1")
+				.put("pericia", "NAVEGACAO")
+				.put("intensidade", BigDecimal.valueOf(2))
+				.put("escapou", false)
+				.put("locaisDano", JsonArray.ofStrings(List.of("CASCO")))
+				.put("confirmado", false)
+				.put("teste", JsonObject.builder().put("pericia", "NAVEGACAO")
+						.put("dados", JsonArray.of(dado)).build())
+				.build();
+		return JsonObject.builder()
+				.put("visaoPublica", JsonObject.builder()
+						.put("estado", "EM_ANDAMENTO")
+						.put("jogadorAtivo", "J1")
+						.put("acoesRestantes", BigDecimal.ZERO)
+						.put("tabuleiro", JsonObject.builder()
+								.put("mapaPlaceholder", true)
+								.put("zonas", JsonArray.empty())
+								.put("portos", JsonArray.empty())
+								.build())
+						.build())
+				.put("visaoPrivada", JsonObject.builder()
+						.put("jogador", "J1")
+						.put("feedbackEvento", feedback)
+						.build())
+				.build();
+	}
+
+	@Test
+	void estadoComFeedbackDeEventoAbreTelaEConfirmaEnviandoComando() {
+		MermarEstadoJogo estado = estadoSincrono();
+		List<EventoJogo> enviados = new java.util.concurrent.CopyOnWriteArrayList<>();
+		AcoesPanel acoes = new AcoesPanel(enviados::add);
+		estado.registrarAcoesPanel(acoes);
+		MermarTelaController controller = new MermarTelaController(estado);
+		controller.onInit(new UiHostFake());
+
+		estado.rede().barramento().publicar(new Envelope(TipoMensagem.ESTADO_PARTIDA, "P1", "J1", 1,
+				payloadFeedbackEvento("FB1")));
+		TelaFeedbackEvento tela = controller.telaFeedbackEvento();
+		assertNotNull(tela, "feedback de evento deve abrir a tela dedicada");
+		assertTrue(contem(controller.getPanel(), TelaFeedbackEvento.class));
+		assertFalse(contem(controller.getPanel(), TabuleiroPanel.class));
+
+		tela.botaoConfirmar().doClick();
+		assertNull(controller.telaFeedbackEvento());
+		assertTrue(contem(controller.getPanel(), TabuleiroPanel.class));
+		EventoJogo comando = aguardarComando(enviados,
+				c -> Partida.ACAO_CONFIRMAR_FEEDBACK.equals(c.getString("acao").orElse("")));
+		assertEquals("FB1", comando.getString("feedbackId").orElse(""));
+		controller.onDispose();
+		estado.encerrar();
+	}
+
 	@Test
 	void ocultarTelaFechaResumoDedicado() {
 		MermarEstadoJogo estado = estadoSincrono();
@@ -771,7 +871,7 @@ class MermarTelaControllerTest {
 
 
 	private static JsonObject payloadCombate(String papel, boolean emCombate, boolean encerrado,
-			String meuId, String decisaoId, String aguardando) {
+			String meuId, String decisaoId, String aguardando, boolean... sucessaoPendente) {
 		JsonObject.Builder combate = JsonObject.builder()
 				.put("agressor", "J1")
 				.put("defensor", "J2")
@@ -830,6 +930,21 @@ class MermarTelaControllerTest {
 					.put("jogador", meuId)
 					.put("descricao", "Combate naval (rodada 1): " + meuId + " declara sua ação")
 					.putStrings("opcoes", List.of("ATIRAR", "ABORDAR", "FUGIR"))
+					.build());
+		}
+		if (sucessaoPendente.length > 0 && sucessaoPendente[0]) {
+			privada.put("sucessaoPendente", JsonObject.builder()
+					.put("motivo", "MORTE")
+					.put("escolhaPendente", true)
+					.put("capitao", "")
+					.put("portoOrigem", "P01")
+					.put("navio", "")
+					.put("lote", JsonArray.of(JsonObject.builder()
+							.put("id", "CAP-01")
+							.put("nome", "Capitão sucessor")
+							.put("nacionalidade", "INGLATERRA")
+							.build()))
+					.put("capitaesRestantesNoLote", BigDecimal.ONE)
 					.build());
 		}
 		return JsonObject.builder()
@@ -898,6 +1013,33 @@ class MermarTelaControllerTest {
 
 		estado.rede().barramento().publicar(new Envelope(TipoMensagem.ESTADO_PARTIDA, "P1", "J1", 3, encerrado));
 		assertNull(controller.telaCombate(), "resultado já dispensado não deve reabrir a tela");
+		controller.onDispose();
+		estado.encerrar();
+	}
+
+	@Test
+	void confirmarDerrotaDeMorteAbreTelaDeSucessao() {
+		MermarEstadoJogo estado = estadoSincrono();
+		MermarTelaController controller = new MermarTelaController(estado);
+		controller.onInit(new UiHostFake());
+
+		estado.rede().barramento().publicar(new Envelope(TipoMensagem.ESTADO_PARTIDA, "P1", "J1", 1,
+				payloadCombate("AGRESSOR", true, false, "J1", "COMBATE_DECLARACAO_1", "J1")));
+		assertNotNull(controller.telaCombate());
+
+		JsonObject encerradoComSucessao = payloadCombate(
+				"AGRESSOR", false, true, "J1", null, "", true);
+		estado.rede().barramento().publicar(new Envelope(
+				TipoMensagem.ESTADO_PARTIDA, "P1", "J1", 2, encerradoComSucessao));
+		assertNotNull(controller.telaCombate());
+		assertTrue(controller.telaCombate().emResultado());
+
+		controller.telaCombate().botaoPrincipal().doClick();
+		assertNull(controller.telaCombate());
+		assertTrue(contem(controller.getPanel(), TelaSelecaoCapitaes.class),
+				"a confirmação da derrota deve reavaliar o fluxo e abrir a sucessão");
+		assertNotNull(controller.telaSelecaoCapitaes());
+
 		controller.onDispose();
 		estado.encerrar();
 	}

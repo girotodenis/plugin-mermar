@@ -15,6 +15,18 @@ import com.dsg.nexusmod.mermar.dominio.json.NumeroJson;
  */
 public final class ControladorPorto {
 
+	/**
+	 * Traduz eventos das telas de porto em intenções tipadas, normalizando
+	 * serviços/operações para maiúsculas e validando campos obrigatórios.
+	 * Devolve {@code null} para eventos de outra área (preparação/turno).
+	 *
+	 * @param evento evento tipado da tela
+	 * @return intenção correspondente ou {@code null} se o evento não pertencer
+	 *         ao porto
+	 * @throws IllegalArgumentException se {@code evento} for {@code null}, um
+	 *                                  campo obrigatório estiver ausente ou um
+	 *                                  enum de domínio for inválido
+	 */
 	public IntencaoJogo traduzir(EventoJogo evento) {
 		if (evento == null) {
 			throw new IllegalArgumentException("evento é obrigatório");
@@ -48,6 +60,8 @@ public final class ControladorPorto {
 
 	private static IntencaoJogo traduzirEstaleiro(EventoJogo.Estaleiro e) {
 		String servico = exigirTexto(e.servico(), "serviço").toUpperCase();
+		// Compra de navio e arma especial têm intenções dedicadas; os demais
+		// serviços seguem como atividade genérica do estaleiro.
 		if (AcaoPorto.SERVICO_COMPRAR_NAVIO.equals(servico) && e.navio() != null && !e.navio().isBlank()) {
 			return IntencaoJogo.comprarNavio(TipoNavio.valueOf(e.navio().trim().toUpperCase()));
 		}
@@ -74,6 +88,8 @@ public final class ControladorPorto {
 
 	private static IntencaoJogo traduzirRecrutamento(EventoJogo.Recrutar e) {
 		String operacao = e.operacao() == null ? "" : e.operacao().trim().toUpperCase();
+		// Testar, confirmar e cancelar usam intenções dedicadas; confirmar exige
+		// a quantidade de tripulantes selecionada.
 		if (AcaoPorto.RECRUTAMENTO_TESTAR.equals(operacao)) {
 			return IntencaoJogo.recrutarTestar();
 		}
@@ -90,6 +106,7 @@ public final class ControladorPorto {
 		if (!operacao.isBlank()) {
 			intencao = intencao.comTexto("operacao", operacao);
 		}
+		// Quantidades negativas são descartadas; a validação final fica no domínio.
 		if (e.tripulantes() != null && e.tripulantes() >= 0) {
 			intencao = intencao.com("tripulantes", new NumeroJson(BigDecimal.valueOf(e.tripulantes())));
 		}
@@ -99,6 +116,8 @@ public final class ControladorPorto {
 	private static IntencaoJogo traduzirMissao(EventoJogo.Missao e) {
 		String operacao = e.operacao() == null ? "" : e.operacao().trim().toUpperCase();
 		String missaoId = e.missaoId() == null ? "" : e.missaoId().trim();
+		// Operações estruturadas exigem o id da missão; sem id, cai na atividade
+		// genérica para o domínio decidir/rejeitar.
 		if ("REIVINDICAR".equals(operacao) && !missaoId.isBlank()) {
 			return IntencaoJogo.reivindicarMissao(missaoId);
 		}
@@ -120,6 +139,8 @@ public final class ControladorPorto {
 
 	private static IntencaoJogo traduzirRumor(EventoJogo.Rumor e) {
 		String operacao = e.operacao() == null ? "" : e.operacao().trim().toUpperCase();
+		// Obter e investigar têm intenções dedicadas; demais operações vão como
+		// atividade de rumor genérica.
 		if ("OBTER".equals(operacao)) {
 			return IntencaoJogo.obterRumor();
 		}

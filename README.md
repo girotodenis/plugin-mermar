@@ -31,10 +31,11 @@ NexusMod, sem engine externa) e a comunicação usa exclusivamente
   O JAR `mermar-core` não declara dependências de runtime além do JDK.
 - Para partidas em rede local: todos os jogadores na mesma rede e a porta TCP
   do anfitrião liberada no firewall (padrão `45213`).
-- Para partidas pela internet: o anfitrião usa **Publicar para internet** na
-  tela **Sala em rede** (binário `zrok2` Linux x86_64 embutido; em outras
-  plataformas, um `zrok2` no `PATH` ou configurado em
-  `mermar.rede.zrok.binario`). O anfitrião habilita o zrok uma única vez com o
+- Para partidas pela internet: instale o plugin opcional
+  [`plugin-zrok`](https://girotodenis.github.io/plugin-zrok/) e use
+  **Publicar para internet** na tela **Sala em rede**. Sem o plugin-zrok, o
+  Mermar continua funcionando normalmente em rede local e informa que o plugin
+  é necessário para a publicação pública. O anfitrião habilita o zrok uma única vez com o
   token gratuito da conta zrok.io (`~/.zrok2/environment.json`); os convidados
   não precisam do `zrok2` nem de conta — recebem uma URL pública HTTPS/WSS e
   podem usar qualquer SO suportado pelo NexusMod. A senha de sala é opcional.
@@ -68,7 +69,7 @@ mvn -B clean verify
 
 # Empacotar o plugin
 mvn clean package -DskipTests
-# gera plugin-mermar/target/plugin-mermar-0.0.11.jar
+# gera plugin-mermar/target/plugin-mermar-0.0.16.jar
 ```
 
 Os testes de rede/API rodam por módulo: `nexusmod-network-api` (contrato em
@@ -112,12 +113,12 @@ identidade.
 
 | Módulo | Conteúdo | Dependências de compilação | Artefato |
 |---|---|---|---|
-| `mermar-core` | domínio, aplicação/casos de uso, fluxo, rota, previsões, apresentação neutra, catálogo e `CatalogoXml` | somente JDK (`java.base` e `java.xml`); JUnit em `test` | `mermar-core-0.0.11.jar` e `mermar-core-0.0.11-tests.jar` |
-| `nexusmod-network-api` | contratos neutros de sala/sessão/mensagem/eventos, versão da API e testes de contrato em memória | somente JDK; JUnit em `test` | `nexusmod-network-api-0.0.11.jar` (incorporado por shade no JAR do plugin Mermar) |
-| `nexusmod-network-rpc` | ponte RPC sobre `EventBus` (`PluginRpcRequest`/`PluginRpcResponse`/`PluginNotification`) | `nexusmod-network-api`, `nexusmod-api` | `nexusmod-network-rpc-0.0.11.jar` (incorporado por shade no JAR do plugin Mermar) |
-| `plugin-nexusmod-network` | provedor genérico: TCP/WebSocket/gateway, heartbeat, salas, reconexão, publicação zrok opcional | `nexusmod-network-api`, `nexusmod-network-rpc`, `nexusmod-api`, `slf4j-api` (`provided`) | `plugin-nexusmod-network-0.0.11.jar` (módulo mantido para publicação futura como plugin independente; incorporado por shade no plugin Mermar) |
-| `mermar-rede-adapter` | protocolo Mermar em payload opaco, `ServidorPartida`/`ClientePartida`, `SessaoRede`, `BarramentoRede`, adaptadores de protocolo e porta remota | `nexusmod-network-api`, `mermar-core`, `nexusmod-api`, `slf4j-api` (`provided`) | `mermar-rede-adapter-0.0.11.jar` (sombreado no JAR do plugin Mermar) |
-| `plugin-mermar` | views Swing/Java2D, controllers e adaptadores de borda, providers PF4J, recursos de arte | `mermar-core`, `mermar-rede-adapter`, `nexusmod-network-api`, `nexusmod-network-rpc`, `plugin-nexusmod-network`, `nexusmod-api`; `slf4j-api` e `flatlaf` (`provided`) | `plugin-mermar-0.0.11.jar` (shade incorpora core, adaptador, provedor de rede e API/RPC neutros, sem APIs do host) |
+| `mermar-core` | domínio, aplicação/casos de uso, fluxo, rota, previsões, apresentação neutra, catálogo e `CatalogoXml` | somente JDK (`java.base` e `java.xml`); JUnit em `test` | `mermar-core-0.0.16.jar` e `mermar-core-0.0.16-tests.jar` |
+| `nexusmod-network-api` | contratos neutros de sala/sessão/mensagem/eventos, versão da API e testes de contrato em memória | somente JDK; JUnit em `test` | `nexusmod-network-api-0.0.16.jar` (incorporado por shade no JAR do plugin Mermar) |
+| `nexusmod-network-rpc` | ponte RPC sobre `EventBus` (`PluginRpcRequest`/`PluginRpcResponse`/`PluginNotification`) | `nexusmod-network-api`, `nexusmod-api` | `nexusmod-network-rpc-0.0.16.jar` (incorporado por shade no JAR do plugin Mermar) |
+| `plugin-nexusmod-network` | provedor genérico: TCP/WebSocket/gateway, heartbeat, salas, reconexão, publicação zrok opcional | `nexusmod-network-api`, `nexusmod-network-rpc`, `nexusmod-api`, `slf4j-api` (`provided`) | `plugin-nexusmod-network-0.0.16.jar` (módulo mantido para publicação futura como plugin independente; incorporado por shade no plugin Mermar) |
+| `mermar-rede-adapter` | protocolo Mermar em payload opaco, `ServidorPartida`/`ClientePartida`, `SessaoRede`, `BarramentoRede`, adaptadores de protocolo e porta remota | `nexusmod-network-api`, `mermar-core`, `nexusmod-api`, `slf4j-api` (`provided`) | `mermar-rede-adapter-0.0.16.jar` (sombreado no JAR do plugin Mermar) |
+| `plugin-mermar` | views Swing/Java2D, controllers e adaptadores de borda, providers PF4J, recursos de arte | `mermar-core`, `mermar-rede-adapter`, `nexusmod-network-api`, `nexusmod-network-rpc`, `plugin-nexusmod-network`, `nexusmod-api`; `slf4j-api` e `flatlaf` (`provided`) | `plugin-mermar-0.0.16.jar` (shade incorpora core, adaptador, provedor de rede e API/RPC neutros, sem APIs do host) |
 | `consumidor-teste` | prova de reutilização do núcleo sem plugin/host/rede | `mermar-core` + JUnit (`test`) | projeto Maven independente, fora do reator |
 | `consumidor-rede-teste` | consumidor independente da API genérica com dois formatos de payload opaco | `nexusmod-network-api` + JUnit (`test`) | projeto Maven independente, fora do reator |
 
@@ -205,6 +206,37 @@ plugin-mermar: views Swing, AdaptadorEventosRede/ControladorSala, PF4J e arte
   estado global nem depende de UI/rede.
 - **`Preparacao`** conduz sorteio/baralho, escolha secreta de capitão/
   embarcação e draft, mantendo visão pública e privada por jogador.
+- **Subcamada de efeitos (`dominio.efeito`):** o comportamento das cartas é
+  separado do estado e indexado pelo código de `EfeitoCarta`.
+  - **Resultados e contratos:** os records `ResultadoEfeito`,
+    `ResultadoEfeitoRumor` e `ResultadoEfeitoGloria` preservam os contratos e
+    as chaves JSON por família; `EfeitoRumor`, `EfeitoGloria`, `EfeitoEvento`
+    e `EfeitoMissao` são as interfaces de estratégia/capacidade de cada
+    família (MISSÃO expõe hooks de validação, conclusão, progresso, prazo e
+    pós-conclusão).
+  - **Contextos e adapter:** `ContextoEfeitoRumor`, `ContextoEfeitoGloria`,
+    `ContextoEfeitoEvento` e `ContextoEfeitoMissao` expõem somente as
+    operações de cada família; `contexto.ContextoEfeitoPartida` é a única
+    classe da camada que importa `Partida` e implementa os quatro contextos.
+  - **Registro único:** `RegistroEfeitos` (`PADRAO`) mantém mapas imutáveis
+    `código → estratégia` por família — RUMOR (26), GLORIA (37; os 8 códigos
+    de especialista ficam fora), EVENTO (8, incluindo `NPC_ENTRADA`) e MISSÃO
+    (25). “Estar no registro” é a única definição de efeito implementado;
+    `RegistroEfeitos.PADRAO.contem(TipoCarta, codigo)` e
+    `Partida.efeitoImplementado(TipoCarta, codigo)` consultam o registro, e
+    `Partida.efeitoGloriaImplementado`/`efeitoRumorImplementado` delegam a ele
+    (mantidas por compatibilidade com `Preparacao`/`CartasCatalogo`). `CARGA`,
+    `MODIFICACAO` e `ARMA_ESPECIAL` continuam orientadas a dados.
+  - **Estratégias e capacidades:** estratégias sem estado em
+    `dominio.efeito.rumor`, `gloria`, `evento` e `missao` (uma por código, com
+    parametrização para códigos equivalentes como `CartaCorsaria`); as
+    capacidades `EfeitoAtaqueMercante`, `EfeitoCombate` e `EfeitoMissao`
+    cobrem participação passiva em ataque mercante/combate e fluxos de missão
+    sem obrigar toda estratégia a aplicar carta.
+  - **Fronteira:** `FronteiraEfeitoTest` garante por importações que nenhuma
+    classe de `dominio.efeito.*` importa `Partida` fora de
+    `contexto.ContextoEfeitoPartida` nem `apresentacao`/UI; `Partida` continua
+    sendo a raiz do agregado, dona do estado, das visões e do JSON.
 - **`DiarioComandos`** registra a última sequência e os resultados idempotentes
   por jogador; reenviar a mesma sequência devolve o resultado anterior com
   `duplicado=true` sem reaplicar o comando.
@@ -241,6 +273,19 @@ plugin-mermar: views Swing, AdaptadorEventosRede/ControladorSala, PF4J e arte
   automáticos do modo teste (escolha de embarcação, draft/decisões, sucessor,
   navegação); produz apenas intenções, limitada a `LIMITE_PASSOS` comandos por
   chamada, e não valida regras.
+- **Projeções (`aplicacao.projecao`):** `ProjecaoTabuleiro`,
+  `ProjecaoVisaoPublica`, `ProjecaoCombatePublico`, `ProjecaoVisaoPrivada`,
+  `ProjecaoVisaoJogador` e `ProjecaoVisaoPreparacao` (com os helpers
+  `ProjecaoVisoesComuns`/`ProjecaoAtaqueMercante`) montam visões e snapshots
+  fora do domínio, com as mesmas chaves, ordem e regras de sigilo do JSON
+  anterior. `Partida`, `Preparacao` e `Tabuleiro` mantêm as fachadas públicas
+  (`visaoPara`, `visaoPublicaPara`, `visaoPrivadaPara`, `visaoPublicaJson`,
+  `decisaoPendenteJson` etc.) e expõem pontes somente-leitura `AcessoVisao`; a
+  delegação usa o SPI `dominio.projecao.ProjetorVisoes`, resolvido por
+  `Projecoes` (`ServiceLoader`, implementação `ProjetorVisoesAplicacao`
+  registrada em `META-INF/services`), para o domínio não depender da aplicação.
+  Os JSONs de entidades (carta, rumor, missão, glória, tripulação etc.)
+  permanecem no domínio.
 - **Portas (`aplicacao.porta`):** `PortaPartida` (`jogadorId`, `visao`,
   `sala`, `executar(IntencaoJogo)`, `assinar(OuvintePartida)`, `close`) é o
   acesso de partida para um jogador autenticado; `OuvintePartida` recebe
@@ -458,10 +503,15 @@ PortaPartida ──(local)  AdaptadorPartidaLocal ──▶ ServicoPartida ─�
 # O núcleo compila e testa isoladamente, sem host/Swing/rede
 mvn -B -f mermar-core/pom.xml clean test
 mvn -B -f mermar-core/pom.xml dependency:tree
-jdeps --ignore-missing-deps --multi-release 25 -summary mermar-core/target/mermar-core-0.0.11.jar
+jdeps --ignore-missing-deps --multi-release 25 -summary mermar-core/target/mermar-core-0.0.16.jar
 # ⇒ somente java.base e java.xml; sem nexusmod-api/slf4j/Swing/PF4J/rede
 grep -R "com.dsg.nexusmod.json\|javax.swing\|java.awt\|org.pf4j\|java.net\|org.slf4j" \
   mermar-core/src/main/java || echo "sem imports proibidos no núcleo"
+# Camada de efeitos: somente o adapter de contexto importa Partida
+grep -R "import com.dsg.nexusmod.mermar.dominio.Partida" \
+  mermar-core/src/main/java/com/dsg/nexusmod/mermar/dominio/efeito \
+  --exclude-dir=contexto || echo "somente o adapter de contexto importa Partida"
+mvn -B -pl mermar-core test -Dtest=FronteiraEfeitoTest,RegistroEfeitosTest,FronteiraDominioTest
 ```
 
 ### Arquitetura MVC e consumo da biblioteca
@@ -475,7 +525,7 @@ O JAR do núcleo pode ser consumido como dependência Maven normal (o exemplo
 <dependency>
   <groupId>com.dsg.nexusmod</groupId>
   <artifactId>mermar-core</artifactId>
-  <version>0.0.11</version>
+  <version>0.0.16</version>
 </dependency>
 ```
 
@@ -545,7 +595,7 @@ mvn -B -q -pl mermar-core -am install -DskipTests
 mvn -B -f consumidor-teste/pom.xml clean test
 ```
 
-O script também imprime o classpath resolvido (somente `mermar-core-0.0.11.jar`
+O script também imprime o classpath resolvido (somente `mermar-core-0.0.16.jar`
 e JUnit, em escopo de teste) e o SHA-256 do JAR do núcleo. Este consumidor é
 uma prova de reutilização da biblioteca; não é o plugin nem declara cobertura
 completa das regras do jogo base.
@@ -586,7 +636,7 @@ desinstalado.
 
 ```bash
 mvn clean package -DskipTests
-cp plugin-mermar/target/plugin-mermar-0.0.11.jar \
+cp plugin-mermar/target/plugin-mermar-0.0.16.jar \
    ../NexusMod/dist/target/NexusMod-app/plugins/
 ```
 
@@ -622,10 +672,10 @@ valida `plugin.version` contra a tag, compila o plugin, gera o site com
 
 ```bash
 mvn clean package -DskipTests
-python3 scripts/gerar-site.py --jar plugin-mermar/target/plugin-mermar-0.0.11.jar \
+python3 scripts/gerar-site.py --jar plugin-mermar/target/plugin-mermar-0.0.16.jar \
   --properties plugin-mermar/target/classes/plugin.properties --output site
-git tag v0.0.11
-git push origin main v0.0.11
+git tag v0.0.16
+git push origin main v0.0.16
 ```
 
 O plugin está cadastrado no catálogo central (`plugins.xml` em
@@ -967,14 +1017,18 @@ O plugin Mermar possui nove telas no grupo `Mermar`:
     agressor, o defensor e o controlador do NPC (espectadores continuam no
     mapa). O cabeçalho pintado mostra a zona, a rodada, a fase (`DECLARACAO`,
     `GANCHOS`, `IMPACTOS` etc.) e o papel do jogador (**AGRESSOR**,
-    **DEFENSOR** ou **CONTROLADOR_NPC**); a mesa traz os dois navios com
-    sprites, casco/velame/tripulação/canhões/carga atuais, declarações da
-    rodada, teste de Navegação com os dados e resultado da última rodada; a
-    coluna da esquerda lista as opções legais da decisão `COMBATE_*` (Atirar,
-    Abordar, Fugir, puas, ganchos, habilidades, local do impacto, arma especial,
-    casco reforçado) e permite marcar dados específicos (`dados` no
-    `RESOLVER_DECISAO`) quando a decisão aceita seleção; a coluna da direita
-    mostra os impactos aplicados e o registro público do combate. Enquanto a
+    **DEFENSOR** ou **CONTROLADOR_NPC**); a mesa traz os dois navios lado a
+    lado com sprites, retrato do capitão no card, navegação e manobra junto da
+    identificação/ilustração e barras de casco/velame/tripulação/canhões/carga
+    atuais, além de declarações da rodada, teste de Navegação com os dados e
+    resultado da última rodada; a coluna da esquerda lista as opções legais da
+    decisão `COMBATE_*` (Atirar, Abordar, Fugir, puas, ganchos, habilidades,
+    local do impacto, arma especial, casco reforçado), permite marcar dados
+    específicos (`dados` no `RESOLVER_DECISAO`) quando a decisão aceita seleção
+    e traz abaixo os botões **CONFIRMAR** e **OCULTAR / VOLTAR AO MAPA**; a
+    coluna da direita mostra o feedback, os impactos aplicados e o registro
+    público do combate (com códigos internos de habilidades, locais e cartas
+    traduzidos para texto legível e apenas eventos do combate atual). Enquanto a
     decisão é do adversário a tela aguarda com o botão principal desabilitado
     (**AGUARDANDO <jogador>**); a visão pública do combate
     (`visaoPublica.combate`) passa a trazer `numero`, `fase`, `papel`,
@@ -1230,8 +1284,9 @@ Além dos testes de domínio das fases 01–13, a fase 14 acrescentou:
 - `TelaCombateTest` — decisão de declaração do agressor com opções e envio de
   `RESOLVER_DECISAO`, aguardo do defensor sem poder confirmar, seleção de dados
   em `COMBATE_GANCHOS`, troca de decisão para `COMBATE_LOCAL` com rótulo do
-  local, resultado encerrado com retorno ao tabuleiro, ocultar durante combate
-  e pintura headless da tela ativa/encerrada;
+  local, resultado encerrado com retorno ao tabuleiro, ocultar durante combate,
+  registro do combate restrito ao combate atual com textos amigáveis
+  (habilidades/locais/cartas) e pintura headless da tela ativa/encerrada;
 - `MermarTelaControllerTest` — abertura automática da tela de combate para
   agressor e defensor (não para espectador), resultado encerrado com retorno
   ao tabuleiro sem reabrir, e ocultar sem reabrir até a próxima decisão;
@@ -1276,8 +1331,13 @@ A refatoração MVC acrescentou ainda cobertura neutra no núcleo
 `ModelosApresentacaoTest`, `PrevisoesTest`) e de fronteira no plugin/rede
 (`ApresentacaoPrivacidadeECicloVidaTest`, `AdaptadorPartidaRemotaTest`,
 `BarramentoRedeAssinaturaTest`, além dos testes de rede e caracterização de
-`ConsistenciaRedeFase14Test`/`PartidaCompletaRedeTest`). O consumidor isolado
-`consumidor-teste` roda fora do reator com o JAR `mermar-core-0.0.11.jar` e
+`ConsistenciaRedeFase14Test`/`PartidaCompletaRedeTest`). A camada
+`dominio.efeito` acrescentou `FronteiraEfeitoTest` (importações entre
+`dominio.efeito`, `Partida` e `apresentacao`/UI, com o adapter de contexto
+como única exceção) e `RegistroEfeitosTest` (conteúdo dos registros RUMOR,
+GLORIA, EVENTO e MISSÃO, consulta genérica `contem`/`efeitoImplementado` e
+concordância com as allow-lists e o catálogo). O consumidor isolado
+`consumidor-teste` roda fora do reator com o JAR `mermar-core-0.0.16.jar` e
 JUnit, sem plugin, host ou rede; o comando e o resultado estão na seção
 [Arquitetura MVC e consumo da biblioteca](#arquitetura-mvc-e-consumo-da-biblioteca).
 

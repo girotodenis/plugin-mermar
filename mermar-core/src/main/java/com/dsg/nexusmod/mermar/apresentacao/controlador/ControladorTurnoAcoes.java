@@ -11,6 +11,18 @@ import com.dsg.nexusmod.mermar.dominio.Nacao;
  */
 public final class ControladorTurnoAcoes {
 
+	/**
+	 * Traduz eventos de tabuleiro, menu, ações de turno, decisões, cartas de
+	 * glória, perdão e saque em intenções tipadas. Normaliza textos e enums e
+	 * devolve {@code null} para eventos de preparação ou porto, que são
+	 * tratados pelos controllers específicos.
+	 *
+	 * @param evento evento tipado da tela
+	 * @return intenção correspondente ou {@code null} se o evento pertencer a
+	 *         outra área
+	 * @throws IllegalArgumentException se {@code evento} for {@code null} ou um
+	 *                                  campo obrigatório estiver ausente/inválido
+	 */
 	public IntencaoJogo traduzir(EventoJogo evento) {
 		if (evento == null) {
 			throw new IllegalArgumentException("evento é obrigatório");
@@ -32,6 +44,7 @@ public final class ControladorTurnoAcoes {
 		}
 		if (evento instanceof EventoJogo.Mover e) {
 			String zona = exigirTexto(e.zona(), "zona");
+			// Porto em branco equivale a deslocamento sem porto de destino.
 			String porto = e.porto() == null ? null : e.porto().trim();
 			return IntencaoJogo.mover(zona, porto == null || porto.isBlank() ? null : porto);
 		}
@@ -43,6 +56,9 @@ public final class ControladorTurnoAcoes {
 		}
 		if (evento instanceof EventoJogo.ConfirmarResumo e) {
 			return IntencaoJogo.confirmarResumo(e.resumoId());
+		}
+		if (evento instanceof EventoJogo.ConfirmarFeedback e) {
+			return IntencaoJogo.confirmarFeedback(e.feedbackId());
 		}
 		if (evento instanceof EventoJogo.UsarCartaGloria e) {
 			return IntencaoJogo.usarCartaGloria(exigirTexto(e.cartaId(), "carta"));
@@ -63,9 +79,11 @@ public final class ControladorTurnoAcoes {
 			return IntencaoJogo.aplicarSaque(e.modo());
 		}
 		if (evento instanceof EventoJogo.AplicarSaqueSelecao e) {
+			// A seleção detalhada do saque viaja como saque no modo SELECAO.
 			return IntencaoJogo.aplicarSaque("SELECAO", e.ouro(), e.cargas(), e.cartas(), e.rumor(),
 					e.armas(), e.especialistas(), e.capturarNavio());
 		}
+		// Eventos de porto são traduzidos por ControladorPorto.
 		if (evento instanceof EventoJogo.Estaleiro || evento instanceof EventoJogo.Recrutar
 				|| evento instanceof EventoJogo.Missao || evento instanceof EventoJogo.Rumor
 				|| evento instanceof EventoJogo.Vender || evento instanceof EventoJogo.Comprar
@@ -73,6 +91,7 @@ public final class ControladorTurnoAcoes {
 				|| evento instanceof EventoJogo.EnterrarOuro) {
 			return null;
 		}
+		// Eventos de preparação/draft são traduzidos por ControladorPreparacao.
 		if (evento instanceof EventoJogo.EscolherEvento || evento instanceof EventoJogo.EscolherNavio
 				|| evento instanceof EventoJogo.EscolherCapitaoDraft
 				|| evento instanceof EventoJogo.EscolherSucessor

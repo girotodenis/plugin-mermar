@@ -14,6 +14,7 @@ public record PosicaoNavio(String zonaId, String portoId, String local) {
 	public PosicaoNavio {
 		zonaId = zonaId == null ? "" : zonaId.trim();
 		portoId = portoId == null ? "" : portoId.trim();
+		// Local ausente assume PORTO; estar no porto exige portoId e no mar exige zonaId.
 		local = local == null || local.isBlank() ? LOCAL_PORTO : local.trim();
 		if (!LOCAL_PORTO.equals(local) && !LOCAL_MAR.equals(local)) {
 			throw new IllegalArgumentException("Local de posição inválido: " + local);
@@ -26,18 +27,22 @@ public record PosicaoNavio(String zonaId, String portoId, String local) {
 		}
 	}
 
+	/** Cria a posição de embarcação atracada no porto informado. */
 	public static PosicaoNavio emPorto(String zonaId, String portoId) {
 		return new PosicaoNavio(zonaId, portoId, LOCAL_PORTO);
 	}
 
+	/** Cria a posição de embarcação no mar da zona informada. */
 	public static PosicaoNavio noMar(String zonaId) {
 		return new PosicaoNavio(zonaId, "", LOCAL_MAR);
 	}
 
+	/** Indica se a embarcação está atracada em porto. */
 	public boolean emPorto() {
 		return LOCAL_PORTO.equals(local);
 	}
 
+	/** Serializa a posição com zona, porto, local e flag lógica {@code emPorto}. */
 	public ObjetoJson paraJson() {
 		return ObjetoJson.builder()
 				.put("zona", zonaId)

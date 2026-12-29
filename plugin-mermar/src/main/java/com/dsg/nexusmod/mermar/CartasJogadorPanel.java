@@ -58,6 +58,7 @@ import com.dsg.nexusmod.mermar.apresentacao.evento.EventoJogo;
 import com.dsg.nexusmod.mermar.dominio.ArmasEspeciais;
 import com.dsg.nexusmod.mermar.dominio.Carta;
 import com.dsg.nexusmod.mermar.dominio.Catalogo;
+import com.dsg.nexusmod.mermar.dominio.EfeitoCarta;
 import com.dsg.nexusmod.mermar.dominio.LocalImpacto;
 import com.dsg.nexusmod.mermar.dominio.MapaCatalogo;
 import com.dsg.nexusmod.mermar.dominio.Partida;
@@ -1366,6 +1367,9 @@ final class CartasJogadorPanel extends JPanel {
 			ListaApresentacao cartas = fonte.getArray("cartas").filter(array -> !array.isEmpty())
 					.orElseGet(() -> fonte.getArray("cartasGloria").orElse(ListaApresentacao.empty()));
 			ObjetoApresentacao missao = objeto(fonte, "missao");
+			String cargaEspecialTexto = cargaEspecialMissao(missao);
+			String cargaEspecialId = missao == null ? ""
+					: missao.getString("cargaEspecialId").orElse("").trim();
 			ObjetoApresentacao rumor = objeto(fonte, "rumor");
 			ObjetoApresentacao resolucaoRumor = objeto(fonte, "resolucaoRumor");
 			ObjetoApresentacao resolucaoGloria = objeto(fonte, "resolucaoGloria");
@@ -1377,13 +1381,25 @@ final class CartasJogadorPanel extends JPanel {
 			linhaTesteMissao.setVisible(modoTeste);
 			linhaTesteRumor.setVisible(modoTeste);
 
-			abas.setTitleAt(0, "Carga " + cargas.size());
+			boolean especialNaLista = !cargaEspecialTexto.isBlank() && !cargaEspecialId.isBlank()
+					&& cargas.values().stream().anyMatch(valor -> valor instanceof ObjetoApresentacao objeto
+							&& cargaEspecialId.equals(objeto.getString("id").orElse("")));
+			int totalCarga = cargas.size() + (cargaEspecialTexto.isBlank() ? 0 : 1)
+					- (especialNaLista ? 1 : 0);
+			abas.setTitleAt(0, "Carga " + totalCarga);
 			abas.setTitleAt(1, "Cartas de glória " + cartas.size());
 			abas.setTitleAt(2, "Missão " + (missao == null ? 0 : 1));
 			abas.setTitleAt(3, "Rumor " + (rumor == null && resolucaoRumor == null ? 0 : 1));
 
 			List<PainelLista.ItemLista> itensCarga = new ArrayList<>();
+			if (!cargaEspecialTexto.isBlank()) {
+				itensCarga.add(new PainelLista.ItemLista(cargaEspecialTexto, null));
+			}
 			for (ValorApresentacao valor : cargas.values()) {
+				if (especialNaLista && valor instanceof ObjetoApresentacao objeto
+						&& cargaEspecialId.equals(objeto.getString("id").orElse(""))) {
+					continue;
+				}
 				itensCarga.add(itemCarga(valor));
 			}
 			if (itensCarga.isEmpty()) {
@@ -1396,6 +1412,23 @@ final class CartasJogadorPanel extends JPanel {
 			List<PainelLista.ItemCarta> itensCartas = new ArrayList<>();
 			for (ValorApresentacao valor : cartas.values()) {
 				itensCartas.add(itemCartaGloria(valor));
+			}
+			ListaApresentacao especialistas = fonte.getArray("especialistas").orElse(ListaApresentacao.empty());
+			for (ValorApresentacao valor : especialistas.values()) {
+				if (valor instanceof ObjetoApresentacao objeto) {
+					String titulo = tituloCarta(objeto);
+					String texto = objeto.getString("texto").orElse("");
+					String efeito = rotuloEfeitoEspecialista(
+							objeto.getString("tipo").orElse(objeto.getString("efeitoCodigo").orElse("")));
+					String selo = efeito.isBlank() ? "Especialista" : "Especialista · " + efeito;
+					String regra = regraEspecialista(objeto);
+					String descricao = titulo + (texto.isBlank() ? "" : " — " + resumir(texto, 90));
+					if (!regra.isBlank()) {
+						descricao += "\n" + regra;
+					}
+					itensCartas.add(new PainelLista.ItemCarta(titulo, resumir(texto, 140), selo,
+							descricao + " (" + selo + ")"));
+				}
 			}
 			String rodapeCartas = "Limite normal de cartas de glória na mão: " + limite + ".";
 			if (resolucaoGloria != null) {
@@ -1419,6 +1452,10 @@ final class CartasJogadorPanel extends JPanel {
 			} else {
 				String tituloMissao = tituloCarta(missao);
 				String textoMissao = missao.getString("texto").orElse("");
+				String efeitoMissaoAtivo = missao.getString("efeitoAtivoTexto").orElse("").trim();
+				if (!efeitoMissaoAtivo.isBlank()) {
+					textoMissao += "\n" + efeitoMissaoAtivo;
+				}
 				int necessarios = missao.getNumber("postosNecessarios").map(BigDecimal::intValue).orElse(0);
 				int postos = missao.getNumber("postosEstabelecidos").map(BigDecimal::intValue).orElse(0);
 				if (necessarios > 0) {
@@ -2416,6 +2453,26 @@ final class CartasJogadorPanel extends JPanel {
 		return portoId;
 	}
 
+	private static String cargaEspecialMissao(ObjetoApresentacao missao) {
+		if (missao == null || missao.isEmpty()) {
+			return "";
+		}
+		String texto = missao.getString("cargaEspecialTexto").orElse("").trim();
+		if (!texto.isBlank()) {
+			return texto;
+		}
+		String nome = missao.getString("cargaEspecialNome").orElse("").trim();
+		if (nome.isBlank()) {
+			return "";
+		}
+		int ocupada = missao.getNumber("capacidadeCargaOcupada").map(BigDecimal::intValue).orElse(0);
+		if (ocupada <= 0) {
+			return nome;
+		}
+		return nome + " — ocupa " + ocupada + (ocupada == 1 ? " espaço" : " espaços")
+				+ " da capacidade";
+	}
+
 	private static PainelLista.ItemLista itemCarga(ValorApresentacao valor) {
 		String mercadoria = valor instanceof ObjetoApresentacao objeto
 				? objeto.getString("mercadoria").orElse("")
@@ -2433,13 +2490,114 @@ final class CartasJogadorPanel extends JPanel {
 			String titulo = tituloCarta(objeto);
 			String texto = objeto.getString("texto").orElse("");
 			String selo = situacaoCartaGloria(objeto).replaceFirst("^\\s*—\\s*", "");
-			return new PainelLista.ItemCarta(titulo, resumir(texto, 140), selo, descreverCarta(valor));
+			String descricao = descreverCarta(valor);
+			String regra = regraSobrevivente(objeto);
+			String regraNavio = regraNavioComUmaHistoria(objeto);
+			if (!regraNavio.isBlank()) {
+				regra = regra.isBlank() ? regraNavio : regra + "\n" + regraNavio;
+			}
+			String regraTraido = regraTraido(objeto);
+			if (!regraTraido.isBlank()) {
+				regra = regra.isBlank() ? regraTraido : regra + "\n" + regraTraido;
+			}
+			String regraBrindem = regraBrindemRapazes(objeto);
+			if (!regraBrindem.isBlank()) {
+				regra = regra.isBlank() ? regraBrindem : regra + "\n" + regraBrindem;
+			}
+			String regraContrabando = regraContrabando(objeto);
+			if (!regraContrabando.isBlank()) {
+				regra = regra.isBlank() ? regraContrabando : regra + "\n" + regraContrabando;
+			}
+			String regraMotim = regraMotim(objeto);
+			if (!regraMotim.isBlank()) {
+				regra = regra.isBlank() ? regraMotim : regra + "\n" + regraMotim;
+			}
+			if (!regra.isBlank()) {
+				descricao = descricao.isBlank() ? regra : descricao + "\n" + regra;
+			}
+			return new PainelLista.ItemCarta(titulo, resumir(texto, 140), selo, descricao);
 		}
 		if (valor instanceof TextoApresentacao texto) {
 			return new PainelLista.ItemCarta(texto.value(), "", "", texto.value());
 		}
 		String texto = String.valueOf(valor.toJavaObject());
 		return new PainelLista.ItemCarta(texto, "", "", texto);
+	}
+
+	private static String regraSobrevivente(ObjetoApresentacao objeto) {
+		String efeito = objeto.getObject("detalhes")
+				.flatMap(detalhes -> detalhes.getString("efeitoCodigo"))
+				.orElse(objeto.getString("efeitoCodigo").orElse(""));
+		if (!EfeitoCarta.SOBREVIVENTE.equals(efeito)) {
+			return "";
+		}
+		return "Ao usar: capitão conservado; perde ouro, cargas, modificações/armas especiais e especialistas; "
+				+ "mantém cartas de glória, rumores, missão e recompensas. Retorno no início do próximo turno "
+				+ "no porto de origem, escolhendo escuna ou caravela.";
+	}
+
+	private static String regraNavioComUmaHistoria(ObjetoApresentacao objeto) {
+		String efeito = objeto.getObject("detalhes")
+				.flatMap(detalhes -> detalhes.getString("efeitoCodigo"))
+				.orElse(objeto.getString("efeitoCodigo").orElse(""));
+		if (!EfeitoCarta.NAVIO_COM_UMA_HISTORIA.equals(efeito)) {
+			return "";
+		}
+		return "Ao perder combate de tripulação sem que o adversário reivindique o navio, a carta é oferecida em "
+				+ "decisão: confirmar inicia o novo capitão com a mesma embarcação (mesmo tipo e dano, tripulação "
+				+ "recuperada) na mesma zona do combate e descarta a carta; recusar mantém o fluxo normal.";
+	}
+
+	private static String regraTraido(ObjetoApresentacao objeto) {
+		String efeito = objeto.getObject("detalhes")
+				.flatMap(detalhes -> detalhes.getString("efeitoCodigo"))
+				.orElse(objeto.getString("efeitoCodigo").orElse(""));
+		if (!EfeitoCarta.TRAIDO.equals(efeito)) {
+			return "";
+		}
+		return "Reação: quando um jogador pirata escolhe uma ação de porto, usar a carta o obriga a testar "
+				+ "Liderança; em sucesso a ação continua, em falha ele escolhe pagar 5 ouros e continuar ou "
+				+ "escapar pelo restante do turno (sem 5 ouros, escapar é obrigatório e encerra o turno "
+				+ "consumindo as ações restantes); recusar mantém a carta na mão.";
+	}
+
+	private static String regraContrabando(ObjetoApresentacao objeto) {
+		String efeito = objeto.getObject("detalhes")
+				.flatMap(detalhes -> detalhes.getString("efeitoCodigo"))
+				.orElse(objeto.getString("efeitoCodigo").orElse(""));
+		if (!EfeitoCarta.CONTRABANDO.equals(efeito)) {
+			return "";
+		}
+		return "Ao vender mercadorias no porto: usar a carta descarta-a e testa Influência; cada sucesso "
+				+ "soma 2 ouros por carga vendida. Em falha, a venda prossegue sem bônus e você perde o ouro "
+				+ "ganho na venda de uma das cartas vendidas (sorteada entre elas); recusar mantém a carta "
+				+ "na mão.";
+	}
+
+	private static String regraMotim(ObjetoApresentacao objeto) {
+		String efeito = objeto.getObject("detalhes")
+				.flatMap(detalhes -> detalhes.getString("efeitoCodigo"))
+				.orElse(objeto.getString("efeitoCodigo").orElse(""));
+		if (!EfeitoCarta.MOTIM.equals(efeito)) {
+			return "";
+		}
+		return "Após receber ao menos 12 ouros de ouro base por venda ou ataque mercante, a carta é oferecida em "
+				+ "decisão: pagar 5 ouros encerra; testar Liderança em sucesso não paga e em falha exige pagar "
+				+ "10 ouros ou, sem saldo, o capitão morre. Sem 5 ouros para pagar a escolha, o capitão também "
+				+ "morre; a carta é descartada ao confirmar, e o ouro base não conta bônus de cartas ou missão.";
+	}
+
+	private static String regraBrindemRapazes(ObjetoApresentacao objeto) {
+		String efeito = objeto.getObject("detalhes")
+				.flatMap(detalhes -> detalhes.getString("efeitoCodigo"))
+				.orElse(objeto.getString("efeitoCodigo").orElse(""));
+		if (!EfeitoCarta.BRINDEM_RAPAZES.equals(efeito)) {
+			return "";
+		}
+		return "Reação: quando outro jogador acabou de escolher uma ação de porto, usar a carta escolhe esse "
+				+ "jogador como alvo e o obriga a testar Liderança; em sucesso nada acontece, em falha a "
+				+ "tripulação do alvo vai a zero e ele perde uma carta de glória aleatória; recusar mantém a "
+				+ "carta na mão.";
 	}
 
 	private static String rotuloModificacao(ValorApresentacao valor) {
@@ -2562,8 +2720,10 @@ final class CartasJogadorPanel extends JPanel {
 
 	private static String descreverResolucaoGloria(ObjetoApresentacao resolucao) {
 		String cartaId = resolucao.getString("cartaId").orElse("");
+		String nome = resolucao.getString("nome").orElse("");
 		String detalhe = resolucao.getString("detalhe").orElse("");
-		return (cartaId.isBlank() ? detalhe : cartaId + " — " + detalhe).trim();
+		String titulo = nome.isBlank() ? cartaId : nome;
+		return (titulo.isBlank() ? detalhe : titulo + " — " + detalhe).trim();
 	}
 
 	private static String tituloCarta(ObjetoApresentacao objeto) {
@@ -2578,5 +2738,30 @@ final class CartasJogadorPanel extends JPanel {
 	private static String resumir(String texto, int limite) {
 		String limpo = texto == null ? "" : texto.replace('\n', ' ').trim();
 		return limpo.length() <= limite ? limpo : limpo.substring(0, limite) + "...";
+	}
+
+	private static String regraEspecialista(ObjetoApresentacao objeto) {
+		String tipo = objeto.getString("tipo").orElse(objeto.getString("efeitoCodigo").orElse(""));
+		return CartasCatalogo.passivoEspecialista(tipo);
+	}
+
+	private static String rotuloEfeitoEspecialista(String codigo) {
+		String chave = codigo == null ? "" : codigo.trim();
+		if ("CAPITAO_ATIRADOR".equals(chave)) {
+			return "Capitão atirador";
+		}
+		if ("MEDICO_DO_NAVIO".equals(chave)) {
+			return "Médico do navio";
+		}
+		if ("OBSERVADOR".equals(chave)) {
+			return "Observador";
+		}
+		if ("COMISSARIO_DE_BORDO".equals(chave)) {
+			return "Comissário de bordo";
+		}
+		if ("PRISIONEIRO_LIBERTADO".equals(chave)) {
+			return "Prisioneiro libertado";
+		}
+		return CartasCatalogo.humanizarCodigo(chave);
 	}
 }

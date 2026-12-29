@@ -33,8 +33,7 @@ class ProvedorRedeTcpContratoTest {
 	private static final VersaoProtocolo V1 = new VersaoProtocolo(1, 0);
 
 	private static ConfiguracaoProvedorRede configuracao() {
-		return new ConfiguracaoProvedorRede(3000, 200, 1000,
-				new ConfiguracaoPublicacao(false, "", 2000, ""));
+		return new ConfiguracaoProvedorRede(3000, 200, 1000);
 	}
 
 	private static ProvedorRedeTcp provedor() {

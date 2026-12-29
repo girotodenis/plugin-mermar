@@ -22,6 +22,14 @@ public enum DirecaoMapa {
 		return values()[(ordinal() + 4) % values().length];
 	}
 
+	/**
+	 * Converte texto (sigla, nome ou alternativas {@code E}/{@code W}, sem
+	 * diferenciar maiúsculas) em direção/borda do mapa.
+	 *
+	 * @param texto direção textual
+	 * @return a direção correspondente
+	 * @throws IllegalArgumentException quando o texto é vazio ou inválido
+	 */
 	public static DirecaoMapa de(String texto) {
 		if (texto == null || texto.isBlank()) {
 			throw new IllegalArgumentException("Direção do mapa é obrigatória");

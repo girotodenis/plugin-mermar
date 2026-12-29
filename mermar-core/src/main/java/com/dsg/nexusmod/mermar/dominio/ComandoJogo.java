@@ -22,10 +22,15 @@ public final class ComandoJogo {
 		this.documento = Objects.requireNonNull(documento, "documento do comando é obrigatório").copia();
 	}
 
+	/**
+	 * Envolve o documento neutro do comando; {@code null} é devolvido como
+	 * {@code null} (comportamento preservado).
+	 */
 	public static ComandoJogo de(ObjetoJson documento) {
 		return documento == null ? null : new ComandoJogo(documento);
 	}
 
+	/** Cria o comando mínimo contendo apenas o campo {@code acao}. */
 	public static ComandoJogo deAcao(String acao) {
 		return new ComandoJogo(ObjetoJson.builder().put("acao", acao).build());
 	}
@@ -40,30 +45,37 @@ public final class ComandoJogo {
 		return documento.getString("acao").map(String::trim).filter(texto -> !texto.isEmpty());
 	}
 
+	/** Indica se o documento contém a chave informada, mesmo com valor nulo. */
 	public boolean contem(String chave) {
 		return documento.contains(chave);
 	}
 
+	/** Valor textual da chave, se presente e compatível. */
 	public Optional<String> texto(String chave) {
 		return documento.getString(chave);
 	}
 
+	/** Valor numérico da chave, se presente e compatível. */
 	public Optional<BigDecimal> numero(String chave) {
 		return documento.getNumber(chave);
 	}
 
+	/** Valor booleano da chave, se presente e compatível. */
 	public Optional<Boolean> booleano(String chave) {
 		return documento.getBoolean(chave);
 	}
 
+	/** Objeto JSON aninhado da chave, se presente. */
 	public Optional<ObjetoJson> objeto(String chave) {
 		return documento.getObject(chave);
 	}
 
+	/** Lista JSON aninhada da chave, se presente. */
 	public Optional<ListaJson> lista(String chave) {
 		return documento.getArray(chave);
 	}
 
+	/** Builder iniciado com cópia de todas as chaves do documento atual. */
 	public ObjetoJson.Builder copiaBuilder() {
 		ObjetoJson.Builder builder = ObjetoJson.builder();
 		for (String chave : documento.keys()) {
@@ -72,14 +84,17 @@ public final class ComandoJogo {
 		return builder;
 	}
 
+	/** Devolve novo comando com a chave substituída/inserida, sem alterar o original. */
 	public ComandoJogo com(String chave, ValorJson valor) {
 		return new ComandoJogo(copiaBuilder().put(chave, valor).build());
 	}
 
+	/** Devolve novo comando com a chave definida como texto. */
 	public ComandoJogo comTexto(String chave, String valor) {
 		return com(chave, new TextoJson(valor));
 	}
 
+	/** Devolve novo comando com o campo {@code atividade} preenchido. */
 	public ComandoJogo comAtividade(String atividade) {
 		return comTexto("atividade", atividade);
 	}

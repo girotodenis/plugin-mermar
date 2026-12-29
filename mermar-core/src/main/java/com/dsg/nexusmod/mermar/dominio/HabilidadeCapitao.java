@@ -33,6 +33,7 @@ public record HabilidadeCapitao(String codigo, Map<String, String> parametros, b
 	public static final String COMPRAR_CARGA_EXTRA_PORTO_INGLES = "COMPRAR_CARGA_EXTRA_PORTO_INGLES";
 	public static final String PEGAR_CARTAS_GLORIA_DESCARTADAS = "PEGAR_CARTAS_GLORIA_DESCARTADAS";
 
+	/** Conjunto de códigos com aplicação provisória implementada e seus parâmetros obrigatórios. */
 	public enum EfeitoProvisorio {
 		MODIFICACOES_POR_UM_OURO(List.of("custo")),
 		CARGA_ADICIONAL_E_MUNICOES_INICIAIS(List.of("cargaAdicional", "municaoCorrente", "municaoEstilhacos")),
@@ -57,10 +58,12 @@ public record HabilidadeCapitao(String codigo, Map<String, String> parametros, b
 			this.parametrosObrigatorios = List.copyOf(parametrosObrigatorios);
 		}
 
+		/** Parâmetros obrigatórios para a aplicação provisória do efeito. */
 		public List<String> parametrosObrigatorios() {
 			return parametrosObrigatorios;
 		}
 
+		/** Procura o efeito provisório pelo código (case-insensitive); vazio quando desconhecido. */
 		public static Optional<EfeitoProvisorio> de(String codigo) {
 			if (codigo == null || codigo.isBlank()) {
 				return Optional.empty();
@@ -88,14 +91,17 @@ public record HabilidadeCapitao(String codigo, Map<String, String> parametros, b
 		parametros = java.util.Collections.unmodifiableMap(copia);
 	}
 
+	/** Construtor de conveniência para habilidade ainda não confirmada. */
 	public HabilidadeCapitao(String codigo, Map<String, String> parametros) {
 		this(codigo, parametros, false);
 	}
 
+	/** Valor do parâmetro (chave em trim), ou {@code null}. */
 	public String parametro(String nome) {
 		return nome == null ? null : parametros.get(nome.trim());
 	}
 
+	/** Interpreta o parâmetro como inteiro, devolvendo o padrão se ausente ou inválido. */
 	public int parametroInteiro(String nome, int padrao) {
 		String valor = parametro(nome);
 		if (valor == null || valor.isBlank()) {
@@ -108,6 +114,7 @@ public record HabilidadeCapitao(String codigo, Map<String, String> parametros, b
 		}
 	}
 
+	/** Interpreta o parâmetro como booleano ({@code true}/{@code sim}, {@code false}/{@code nao}/{@code não}). */
 	public boolean parametroBooleano(String nome, boolean padrao) {
 		String valor = parametro(nome);
 		if (valor == null || valor.isBlank()) {
@@ -123,10 +130,12 @@ public record HabilidadeCapitao(String codigo, Map<String, String> parametros, b
 		return padrao;
 	}
 
+	/** Indica se o catálogo registrou o metadado {@code confirmacao-pendente}. */
 	public boolean pendenteConfirmacao() {
 		return parametro("confirmacao-pendente") != null;
 	}
 
+	/** Habilidade não confirmada permanece bloqueada para resolução oficial. */
 	public boolean bloqueada() {
 		return !confirmada;
 	}
@@ -158,10 +167,12 @@ public record HabilidadeCapitao(String codigo, Map<String, String> parametros, b
 		return "";
 	}
 
+	/** Status textual da aplicação provisória: {@code PROVISORIA_APLICADA} ou {@code PENDENTE}. */
 	public String statusProvisorio() {
 		return efeitoProvisorioAplicavel() ? "PROVISORIA_APLICADA" : "PENDENTE";
 	}
 
+	/** Serializa a habilidade com parâmetros, status e motivo de pendência. */
 	public ObjetoJson paraJson() {
 		ObjetoJson.Builder parametrosJson = ObjetoJson.builder();
 		for (Map.Entry<String, String> entrada : parametros.entrySet()) {

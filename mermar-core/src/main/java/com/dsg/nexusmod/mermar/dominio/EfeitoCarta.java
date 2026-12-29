@@ -124,18 +124,22 @@ public record EfeitoCarta(String codigo, boolean confirmado) {
 		}
 	}
 
+	/** Efeito sem código e não confirmado (placeholder). */
 	public static EfeitoCarta pendente() {
 		return new EfeitoCarta("", false);
 	}
 
+	/** Efeito com código conhecido, mas ainda sem confirmação do catálogo. */
 	public static EfeitoCarta naoConfirmado(String codigo) {
 		return new EfeitoCarta(codigo, false);
 	}
 
+	/** Efeito explicitamente confirmado pelo catálogo; o código é obrigatório. */
 	public static EfeitoCarta confirmado(String codigo) {
 		return new EfeitoCarta(Objects.requireNonNull(codigo, "código é obrigatório"), true);
 	}
 
+	/** Indica se o efeito está pendente (sem código e não confirmado). */
 	public boolean estaPendente() {
 		return codigo.isEmpty() && !confirmado;
 	}

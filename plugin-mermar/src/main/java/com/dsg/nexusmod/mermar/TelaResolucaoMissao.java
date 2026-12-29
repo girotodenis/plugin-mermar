@@ -108,6 +108,12 @@ final class TelaResolucaoMissao extends JPanel implements Notificavel {
 	private int recompensaOuro;
 	private int postosNecessarios;
 	private int recompensaPorSucesso;
+	private int espacosCargaMissao;
+	private int ouroPorEspacoCarga;
+	private String calculoRecompensa = "";
+	private String destinoArmas = "";
+	private String destinoJoias = "";
+	private String cargaEspecialTexto = "";
 	private String localId = "";
 	private String localRotulo = "";
 	private String requisito = "";
@@ -125,19 +131,30 @@ final class TelaResolucaoMissao extends JPanel implements Notificavel {
 	private int totalInfluencia;
 	private List<String> modificadores = List.of();
 	private boolean sequenciaTestes;
+	private boolean sequenciaInterrompida;
+	private String testeSequenciaFalho = "";
+	private String testeSequenciaNaoRealizado = "";
+	private String posicaoFinalTexto = "";
 	private Boolean sucesso;
 	private int ouroRecebido;
 	private boolean gloriaGanha;
 	private boolean cartaGloriaConcedida;
 	private boolean missaoRemovidaDoTabuleiro;
 	private boolean missaoMantida;
+	private boolean decisaoContinuarVenda;
 	private String recompensaNacao = "";
 	private List<String> cargasRecebidas = List.of();
+	private List<String> avisosRecompensa = List.of();
 	private boolean rumorRecebido;
 	private String beneficio = "";
 	private int postos;
 	private boolean progressoPostos;
+	private boolean aguardandoCombateMissao;
+	private boolean combateEmAndamento;
 	private boolean descarteGloriaPendente;
+	private String efeitoEncerradoTexto = "";
+	private String desfechoCombateTexto = "";
+	private boolean capitaoMorto;
 	private List<String> efeitos = List.of("Aguardando o resultado do teste...");
 	private String mensagemErro = "";
 	private boolean resultadoProcessado;
@@ -258,6 +275,13 @@ final class TelaResolucaoMissao extends JPanel implements Notificavel {
 		missaoLocalConclusao = missaoJson.getString("localConclusao").orElse("");
 		missaoPericia = missaoJson.getString("requisitoPericia").orElse("");
 		recompensaOuro = missaoJson.getNumber("recompensaOuro").map(BigDecimal::intValue).orElse(0);
+		espacosCargaMissao = missaoJson.getNumber("espacosCargaMissao")
+				.map(BigDecimal::intValue).orElse(espacosCargaMissao);
+		ouroPorEspacoCarga = missaoJson.getNumber("ouroPorEspacoCarga")
+				.map(BigDecimal::intValue).orElse(ouroPorEspacoCarga);
+		cargaEspecialTexto = missaoJson.getString("cargaEspecialTexto").orElse(cargaEspecialTexto);
+		calculoRecompensa = missaoJson.getString("calculoRecompensa").orElse(calculoRecompensa);
+		destinoJoias = missaoJson.getString("destinoJoias").orElse(destinoJoias);
 		missaoJson.getNumber("postosNecessarios")
 				.ifPresent(numero -> postosNecessarios = numero.intValue());
 		conclusaoZona = missaoJson.getString("conclusaoZona").orElse(conclusaoZona);
@@ -359,7 +383,11 @@ final class TelaResolucaoMissao extends JPanel implements Notificavel {
 
 	private void recalcularCamposMissao() {
 		requisito = montarRequisito();
-		objetivo = missaoTexto;
+		String efeitoAtivo = missao.getString("efeitoAtivoTexto").orElse("").trim();
+		objetivo = efeitoAtivo.isBlank() ? missaoTexto : missaoTexto + "\n\n" + efeitoAtivo;
+		if (!cargaEspecialTexto.isBlank() && !objetivo.contains(cargaEspecialTexto)) {
+			objetivo = objetivo + "\n\n" + cargaEspecialTexto;
+		}
 		recompensas = montarRecompensas();
 	}
 
@@ -370,14 +398,61 @@ final class TelaResolucaoMissao extends JPanel implements Notificavel {
 			porto = "?";
 		}
 		return switch (conclusao) {
-			case "SEQUENCIA_DE_TESTES" -> "Testar Rastrear e Influência em " + porto;
+			case "SEQUENCIA_DE_TESTES" -> "Testar Rastrear e depois Influência em " + porto
+					+ " (se Rastrear falhar, Influência não ocorre)";
 			case "PROGRESSO_EM_PORTOS" -> "Estabelecer " + (postosNecessarios <= 0 ? 4 : postosNecessarios)
 					+ " postos e concluir em " + porto;
 			case "RASTREAR_NO_MAR" -> "Rastrear no mar de "
 					+ rotuloZona(conclusaoZona.isBlank() ? localId : conclusaoZona);
-			default -> pericia.isBlank() ? "Aportar em " + porto
-					: "Ir a " + porto + " & Testar " + pericia;
+			case "COMBATE_TRIPULACAO" -> {
+				String base = pericia.isBlank() ? "Ir a " + porto : "Ir a " + porto + " & Testar " + pericia;
+				String adversario = textoAdversario();
+				yield adversario.isBlank() ? base : base + " & " + adversario;
+			}
+			default -> {
+				Carta carta = localizarCarta(missaoId);
+				DetalhesCarta detalhes = carta == null ? null : carta.detalhes();
+				int seguro = inteiroMeta(detalhes, "seguro-ouro");
+				String base = pericia.isBlank() ? "Aportar em " + porto
+						: "Ir a " + porto + " & Testar " + pericia;
+				yield seguro > 0 ? base + " · Pagar seguro de " + seguro
+						+ " Ouro na reivindicação (não reembolsável)" : base;
+			}
 		};
+	}
+
+	private String textoAdversario() {
+		int tripulacao = missao.getNumber("adversarioTripulacao").map(BigDecimal::intValue).orElse(0);
+		int lideranca = missao.getNumber("adversarioLideranca").map(BigDecimal::intValue).orElse(0);
+		Carta carta = localizarCarta(missaoId);
+		DetalhesCarta detalhes = carta == null ? null : carta.detalhes();
+		if (tripulacao <= 0) {
+			tripulacao = inteiroMeta(detalhes, "adversario-tripulacao");
+		}
+		if (lideranca <= 0) {
+			lideranca = inteiroMeta(detalhes, "adversario-lideranca");
+		}
+		String escolhaAdversario = detalhes == null ? "" : metadado(detalhes, "adversario-escolha");
+		if ("npc-naval".equalsIgnoreCase(escolhaAdversario)) {
+			int rodadas = inteiroMeta(detalhes, "rodadas-interrupcao");
+			String texto = "Escolher almirante adversário (NPC naval ativo)";
+			if (rodadas > 0) {
+				texto += "; interromper após sobreviver a " + rodadas
+						+ (rodadas == 1 ? " rodada" : " rodadas");
+			}
+			return texto;
+		}
+		if (tripulacao <= 0 && lideranca <= 0) {
+			return "";
+		}
+		List<String> atributos = new ArrayList<>();
+		if (tripulacao > 0) {
+			atributos.add("tripulação " + tripulacao);
+		}
+		if (lideranca > 0) {
+			atributos.add("Liderança " + lideranca);
+		}
+		return "Enfrentar adversário (" + String.join(", ", atributos) + ")";
 	}
 
 	private List<String> montarRecompensas() {
@@ -393,6 +468,11 @@ final class TelaResolucaoMissao extends JPanel implements Notificavel {
 		adicionarRecompensa(partes, detalhes, "valor-por-posto", " Ouro por posto");
 		adicionarRecompensa(partes, detalhes, "recompensa-por-sucesso", " Ouro por sucesso");
 		adicionarRecompensa(partes, detalhes, "recompensa-por-espaco-carga", " Ouro por espaço de carga");
+		if (espacosCargaMissao > 0 && ouroPorEspacoCarga > 0) {
+			partes.add("Cálculo da entrega: " + espacosCargaMissao + " espaço(s) × "
+					+ ouroPorEspacoCarga + " Ouro = " + (espacosCargaMissao * ouroPorEspacoCarga)
+					+ " Ouro");
+		}
 		int cargas = inteiroMeta(detalhes, "recompensa-carga");
 		if (cargas > 0) {
 			partes.add(cargas + (cargas == 1 ? " Carta de Carga" : " Cartas de Carga"));
@@ -403,8 +483,16 @@ final class TelaResolucaoMissao extends JPanel implements Notificavel {
 		}
 		adicionarRecompensa(partes, detalhes, "recompensa-opcao-a", " Ouro (opção A)");
 		adicionarRecompensa(partes, detalhes, "recompensa-opcao-b", " Ouro (opção B)");
+		String nacaoOpcaoB = metadado(detalhes, "recompensa-opcao-b-nacao");
+		if (!nacaoOpcaoB.isBlank()) {
+			partes.add("Recompensa " + RecompensasPublicas.rotuloNacao(nacaoOpcaoB) + " (opção B)");
+		}
 		adicionarRecompensa(partes, detalhes, "bonus-ouro", " Ouro de bônus");
 		adicionarRecompensa(partes, detalhes, "bonus-por-evento", " Ouro por evento");
+		adicionarRecompensa(partes, detalhes, "bonus-por-carta",
+				" Ouro por carta de madeira elegível em Old Providence");
+		adicionarRecompensa(partes, detalhes, "valor-por-carta",
+				" Ouro por carta elegível em Basse-Terre");
 		partes.add("+1 Ponto de Glória");
 		partes.add("Carta de Glória");
 		return List.copyOf(partes);
@@ -516,11 +604,24 @@ final class TelaResolucaoMissao extends JPanel implements Notificavel {
 	}
 
 	private boolean resultadoDaMissao(ObjetoApresentacao resultado) {
+		String operacao = resultado.getString("operacao").orElse("");
 		boolean conclusaoPorto = AcaoPorto.ATIVIDADE_MISSAO
 				.equalsIgnoreCase(resultado.getString("atividade").orElse(""))
-				&& ("CONCLUIR".equalsIgnoreCase(resultado.getString("operacao").orElse(""))
-						|| "PROGRESSO".equalsIgnoreCase(resultado.getString("operacao").orElse("")));
-		if (conclusaoPorto) {
+				&& ("CONCLUIR".equalsIgnoreCase(operacao) || "PROGRESSO".equalsIgnoreCase(operacao));
+		if (conclusaoPorto || "LIBERTAR_PRISIONEIRO".equalsIgnoreCase(operacao)) {
+			return true;
+		}
+		boolean vendaMissao = Partida.ACAO_RESOLVER_DECISAO
+				.equalsIgnoreCase(resultado.getString("acao").orElse(""))
+				&& ("CONCLUIR_VENDA".equalsIgnoreCase(operacao)
+						|| "CONTINUAR_VENDA".equalsIgnoreCase(operacao));
+		if (vendaMissao) {
+			return true;
+		}
+		boolean vendaAutomaticaMissao = AcaoPorto.ATIVIDADE_VENDER
+				.equalsIgnoreCase(resultado.getString("atividade").orElse(""))
+				&& resultado.getBoolean("missaoConcluida").orElse(false);
+		if (vendaAutomaticaMissao) {
 			return true;
 		}
 		boolean rastreio = Partida.ACAO_RASTREAR.equalsIgnoreCase(resultado.getString("acao").orElse(""))
@@ -531,15 +632,37 @@ final class TelaResolucaoMissao extends JPanel implements Notificavel {
 
 	private void processarResultado(ObjetoApresentacao resultado) {
 		resultadoProcessado = true;
-		progressoPostos = "PROGRESSO".equalsIgnoreCase(resultado.getString("operacao").orElse(""));
+		String operacaoResultado = resultado.getString("operacao").orElse("");
+		progressoPostos = "PROGRESSO".equalsIgnoreCase(operacaoResultado);
+		decisaoContinuarVenda = "CONTINUAR_VENDA".equalsIgnoreCase(operacaoResultado);
 		mensagemErro = "";
 		sucesso = resultado.getBoolean("sucesso").orElse(false);
+		boolean escolhaAdversario = resultado.getBoolean("escolhaAdversario").orElse(false);
+		if (escolhaAdversario) {
+			sucesso = null;
+			aguardandoCombateMissao = true;
+			resultadoProcessado = false;
+		} else if (resultado.getBoolean("escolhaPendente").orElse(false)
+				|| resultado.getBoolean("combateEmAndamento").orElse(false)) {
+			aguardandoCombateMissao = true;
+			resultadoProcessado = false;
+			if (resultado.getBoolean("combateEmAndamento").orElse(false)
+					&& !resultado.getBoolean("missaoConcluida").orElse(false)) {
+				sucesso = null;
+			}
+		} else {
+			aguardandoCombateMissao = false;
+		}
 		ObjetoApresentacao missaoCarta = resultado.getObject("missaoCarta").orElse(null);
 		if (missaoCarta != null && !missaoCarta.isEmpty()) {
 			aplicarMissao(missaoCarta);
 		}
 		ObjetoApresentacao testeRastrearJson = resultado.getObject("testeRastrear").orElse(null);
 		ObjetoApresentacao testeInfluenciaJson = resultado.getObject("testeInfluencia").orElse(null);
+		sequenciaInterrompida = resultado.getBoolean("sequenciaInterrompida").orElse(false);
+		testeSequenciaFalho = resultado.getString("testeSequenciaFalho").orElse("");
+		testeSequenciaNaoRealizado = resultado.getString("testeSequenciaNaoRealizado").orElse("");
+		lerPosicaoFinal(resultado);
 		if (testeRastrearJson != null || testeInfluenciaJson != null) {
 			sequenciaTestes = true;
 			sequenciaTestes(testeRastrearJson, testeInfluenciaJson);
@@ -553,8 +676,20 @@ final class TelaResolucaoMissao extends JPanel implements Notificavel {
 		cartaGloriaConcedida = resultado.getBoolean("cartaGloriaConcedida").orElse(false);
 		missaoRemovidaDoTabuleiro = resultado.getBoolean("missaoRemovidaDoTabuleiro").orElse(false);
 		missaoMantida = resultado.getBoolean("missaoMantida").orElse(false);
+		combateEmAndamento = resultado.getBoolean("combateEmAndamento").orElse(false);
 		recompensaNacao = resultado.getString("recompensaNacao").orElse("");
+		espacosCargaMissao = resultado.getNumber("espacosCarga")
+				.map(BigDecimal::intValue).orElse(espacosCargaMissao);
+		ouroPorEspacoCarga = resultado.getNumber("ouroPorEspacoCarga")
+				.map(BigDecimal::intValue).orElse(ouroPorEspacoCarga);
+		calculoRecompensa = resultado.getString("calculoRecompensa").orElse(calculoRecompensa);
+		destinoArmas = resultado.getString("destinoArmas").orElse("");
+		destinoJoias = resultado.getString("destinoJoias").orElse(destinoJoias);
+		cargaEspecialTexto = resultado.getString("cargaEspecialTexto").orElse(cargaEspecialTexto);
 		beneficio = resultado.getString("beneficio").orElse("");
+		efeitoEncerradoTexto = resultado.getString("efeitoEncerradoTexto").orElse("");
+		desfechoCombateTexto = resultado.getString("desfechoCombateTexto").orElse("");
+		capitaoMorto = resultado.getBoolean("capitaoMorto").orElse(false);
 		postos = resultado.getNumber("postos").map(BigDecimal::intValue).orElse(0);
 		if (progressoPostos) {
 			postosNecessarios = resultado.getNumber("postosNecessarios")
@@ -571,6 +706,17 @@ final class TelaResolucaoMissao extends JPanel implements Notificavel {
 			}
 		}
 		cargasRecebidas = List.copyOf(cargas);
+		List<String> avisos = new ArrayList<>();
+		for (ValorApresentacao valor : resultado.getArray("avisosRecompensa")
+				.orElse(ListaApresentacao.empty()).values()) {
+			if (valor != null) {
+				String texto = String.valueOf(valor.toJavaObject());
+				if (!texto.isBlank()) {
+					avisos.add(texto);
+				}
+			}
+		}
+		avisosRecompensa = List.copyOf(avisos);
 		if (descarteGloriaPendente(privada)) {
 			descarteGloriaPendente = true;
 		}
@@ -599,6 +745,20 @@ final class TelaResolucaoMissao extends JPanel implements Notificavel {
 		modificadores = lerModificadores(teste);
 	}
 
+	private void lerPosicaoFinal(ObjetoApresentacao resultado) {
+		String portoFinal = resultado.getString("portoFinal").orElse("");
+		String zonaFinal = resultado.getString("zonaFinal").orElse("");
+		String posicaoFinal = resultado.getString("posicaoFinal").orElse("");
+		if ("MAR".equalsIgnoreCase(posicaoFinal)) {
+			posicaoFinalTexto = "Você voltou ao mar"
+					+ (zonaFinal.isBlank() ? "" : " na zona " + rotuloZona(zonaFinal));
+		} else if (!portoFinal.isBlank() && "PORTO".equalsIgnoreCase(posicaoFinal)) {
+			posicaoFinalTexto = "Você permanece no porto de " + rotuloPorto(portoFinal);
+		} else {
+			posicaoFinalTexto = "";
+		}
+	}
+
 	private void sequenciaTestes(ObjetoApresentacao rastrear, ObjetoApresentacao influencia) {
 		dadosRastrear = rastrear == null ? List.of() : lerDados(rastrear);
 		dadosInfluencia = influencia == null ? List.of() : lerDados(influencia);
@@ -617,7 +777,15 @@ final class TelaResolucaoMissao extends JPanel implements Notificavel {
 		sucessosDados = sucessosRastrear + sucessosInfluencia;
 		totalDados = totalRastrear + totalInfluencia;
 		modificadores = List.of();
-		periciaTeste = "Rastrear e Influência";
+		if (rastrear != null && influencia != null) {
+			periciaTeste = "Rastrear e Influência";
+		} else if (rastrear != null) {
+			periciaTeste = "Rastrear";
+		} else if (influencia != null) {
+			periciaTeste = "Influência";
+		} else {
+			periciaTeste = "Sequência de testes";
+		}
 	}
 
 	private static List<TelaRelatorioMissao.DadoUi> lerDados(ObjetoApresentacao teste) {
@@ -658,15 +826,38 @@ final class TelaResolucaoMissao extends JPanel implements Notificavel {
 			return;
 		}
 		if (sucesso == null) {
-			efeitos = List.of("Aguardando o resultado do teste...");
+			efeitos = List.of(aguardandoCombateMissao && !desfechoCombateTexto.isBlank()
+					? desfechoCombateTexto
+					: "Aguardando o resultado do teste...");
 			return;
 		}
 		List<String> linhas = new ArrayList<>();
 		if (Boolean.TRUE.equals(sucesso)) {
 			linhas.add(progressoPostos ? "Posto comercial estabelecido; missão continua ativa."
 					: "Missão cumprida com sucesso!");
+			if (!desfechoCombateTexto.isBlank()) {
+				linhas.add(desfechoCombateTexto);
+			}
+			if (!efeitoEncerradoTexto.isBlank()) {
+				linhas.add(efeitoEncerradoTexto);
+			}
+			if (!posicaoFinalTexto.isBlank()) {
+				linhas.add(posicaoFinalTexto);
+			}
 			if (ouroRecebido > 0) {
 				linhas.add("+" + ouroRecebido + " Ouro adicionados ao baú!");
+			}
+			if (!calculoRecompensa.isBlank()) {
+				linhas.add(calculoRecompensa);
+			} else if (espacosCargaMissao > 0 && ouroPorEspacoCarga > 0) {
+				linhas.add(espacosCargaMissao + " espaço(s) × " + ouroPorEspacoCarga + " Ouro = "
+						+ (espacosCargaMissao * ouroPorEspacoCarga) + " Ouro");
+			}
+			if (!destinoArmas.isBlank()) {
+				linhas.add(destinoArmas);
+			}
+			if (!destinoJoias.isBlank()) {
+				linhas.add(destinoJoias);
 			}
 			if (recompensaPorSucesso > 0 && sucessosDados > 0) {
 				linhas.add(sucessosDados + " sucesso(s) × " + recompensaPorSucesso + " Ouro = "
@@ -690,6 +881,9 @@ final class TelaResolucaoMissao extends JPanel implements Notificavel {
 			if (rumorRecebido) {
 				linhas.add("Recebeu 1 Rumor");
 			}
+			for (String aviso : avisosRecompensa) {
+				linhas.add(aviso);
+			}
 			if (EfeitoCarta.INTIMIDAR_ESTALEIRO.equals(beneficio)) {
 				linhas.add("Benefício ativo: modificações por 1 ouro");
 			}
@@ -703,17 +897,65 @@ final class TelaResolucaoMissao extends JPanel implements Notificavel {
 			if (descarteGloriaPendente) {
 				linhas.add("Descarte obrigatório de carta de glória pendente.");
 			}
+		} else if (combateEmAndamento) {
+			linhas.add("Combate de tripulação em andamento.");
+			if (!desfechoCombateTexto.isBlank()) {
+				linhas.add(desfechoCombateTexto);
+			}
 		} else {
-			linhas.add(progressoPostos ? "Posto não estabelecido; missão continua ativa."
-					: "Missão não concluída.");
-			linhas.add("Nenhuma recompensa atribuída.");
+			linhas.add(decisaoContinuarVenda
+					? "Contratador de navio: missão mantida ativa; continue vendendo."
+					: (progressoPostos ? "Posto não estabelecido; missão continua ativa."
+							: "Missão não concluída."));
+			if (!desfechoCombateTexto.isBlank()) {
+				linhas.add(desfechoCombateTexto);
+			}
+			if (sequenciaInterrompida) {
+				linhas.add(textoSequenciaInterrompida());
+			}
+			if (!recompensaNacao.isBlank()) {
+				linhas.add("+1 Recompensa com a " + RecompensasPublicas.rotuloNacao(recompensaNacao));
+			}
+			if (!destinoArmas.isBlank()) {
+				linhas.add(destinoArmas);
+			}
+			if (!destinoJoias.isBlank()) {
+				linhas.add(destinoJoias);
+			}
+			if (ouroRecebido <= 0 && recompensaNacao.isBlank()) {
+				linhas.add("Nenhuma recompensa atribuída.");
+			}
 			if (missaoRemovidaDoTabuleiro) {
 				linhas.add("A carta de missão foi descartada.");
-			} else if (missaoMantida) {
+			} else if (missaoMantida && !decisaoContinuarVenda) {
 				linhas.add("A missão permanece no Tabuleiro do Jogador para nova tentativa.");
+			}
+			if (!posicaoFinalTexto.isBlank()) {
+				linhas.add(posicaoFinalTexto);
+			}
+			if (capitaoMorto) {
+				linhas.add("O capitão morreu.");
 			}
 		}
 		efeitos = List.copyOf(linhas);
+	}
+
+	private String textoSequenciaInterrompida() {
+		String falho = rotuloTeste(testeSequenciaFalho);
+		String naoRealizado = rotuloTeste(testeSequenciaNaoRealizado);
+		StringBuilder texto = new StringBuilder("Sequência interrompida");
+		if (!falho.isBlank()) {
+			texto.append(" na falha do teste de ").append(falho);
+		}
+		if (!naoRealizado.isBlank()) {
+			texto.append("; o teste de ").append(naoRealizado).append(" não ocorreu");
+		}
+		return texto.append('.').toString();
+	}
+
+	private static String rotuloTeste(String pericia) {
+		String rotulo = TelaRelatorioMissao.rotuloPericia(pericia);
+		return rotulo == null ? "" : rotulo.trim();
 	}
 
 	private void mostrarErro(String texto) {
@@ -734,7 +976,9 @@ final class TelaResolucaoMissao extends JPanel implements Notificavel {
 		if (mensagemErro.isBlank()) {
 			feedbackLabel.setForeground(EstiloComercioPorto.CREME);
 			if (sucesso == null) {
-				feedbackLabel.setText("Rolando os dados...");
+				feedbackLabel.setText(aguardandoCombateMissao
+						? "Aguardando a escolha do combate de tripulação..."
+						: "Rolando os dados...");
 			} else {
 				feedbackLabel.setText("Relatório pronto — confirme para voltar ao mapa.");
 			}
@@ -1240,20 +1484,28 @@ final class TelaResolucaoMissao extends JPanel implements Notificavel {
 
 		private void desenharSequencia(Graphics2D g2, int w, int h) {
 			int y = 74;
-			y = desenharFileira(g2, w, y, "Rastrear", dadosRastrear, sucessosRastrear, totalRastrear);
-			y += 18;
-			y = desenharFileira(g2, w, y, "Influência", dadosInfluencia, sucessosInfluencia,
-					totalInfluencia);
-			y += 8;
+			if (totalRastrear > 0 || !dadosRastrear.isEmpty()) {
+				y = desenharFileira(g2, w, y, "Rastrear", dadosRastrear, sucessosRastrear, totalRastrear);
+				y += 18;
+			}
+			if (totalInfluencia > 0 || !dadosInfluencia.isEmpty()) {
+				y = desenharFileira(g2, w, y, "Influência", dadosInfluencia, sucessosInfluencia,
+						totalInfluencia);
+				y += 8;
+			}
 			g2.setFont(EstiloComercioPorto.fonteSans(Font.BOLD, 12.5f));
-			if (Boolean.TRUE.equals(sucesso)) {
+			int yTexto = Math.min(h - 22, y + 14);
+			if (sequenciaInterrompida) {
+				g2.setColor(EstiloComercioPorto.VERMELHO_ERRO);
+				EstiloComercioPorto.textoCentralizado(g2, textoSequenciaInterrompida(), w / 2, yTexto);
+			} else if (Boolean.TRUE.equals(sucesso)) {
 				g2.setColor(EstiloComercioPorto.VERDE_OK);
 				EstiloComercioPorto.textoCentralizado(g2, "Ambos os testes superados com êxito!", w / 2,
-						Math.min(h - 22, y + 14));
+						yTexto);
 			} else {
 				g2.setColor(EstiloComercioPorto.VERMELHO_ERRO);
 				EstiloComercioPorto.textoCentralizado(g2, "Sequência de testes não concluída.", w / 2,
-						Math.min(h - 22, y + 14));
+						yTexto);
 			}
 		}
 

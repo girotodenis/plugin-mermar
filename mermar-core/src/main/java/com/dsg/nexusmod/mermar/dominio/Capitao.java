@@ -24,11 +24,13 @@ public record Capitao(String id, String nome, Nacao nacionalidade, String portoO
 		}
 	}
 
+	/** Construtor de conveniência sem a habilidade estruturada do capitão. */
 	public Capitao(String id, String nome, Nacao nacionalidade, String portoOrigem, Pericias pericias,
 			String habilidadeEspecial, boolean placeholder) {
 		this(id, nome, nacionalidade, portoOrigem, pericias, habilidadeEspecial, placeholder, null);
 	}
 
+	/** Valor base da perícia do capitão, conforme suas perícias catalogadas. */
 	public int valor(Pericia pericia) {
 		return pericias.valor(pericia);
 	}

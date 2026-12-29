@@ -238,6 +238,10 @@ final class CartasCatalogo {
 		adicionarEfeito(detalhes, atributos);
 		if (detalhes.especialista() != null) {
 			adicionar(atributos, "Especialista", rotuloEspecialista(detalhes.especialista()));
+			String passivo = passivoEspecialista(detalhes.especialista());
+			if (!passivo.isBlank()) {
+				adicionar(atributos, "Passivo", passivo);
+			}
 			adicionar(atributos, "Situação",
 					Especialista.efeitoProvisorioAplicavel(detalhes)
 							? "Especialista provisório (contratável)"
@@ -362,6 +366,20 @@ final class CartasCatalogo {
 			adicionar(atributos, "Classificação", "pendente (ARMA_INVALIDA)");
 		}
 		adicionarMetadados(detalhes, atributos, pendencias);
+	}
+
+	/** Nome visível da carta de glória no catálogo, ou o próprio id se desconhecida. */
+	static String nomeCartaGloria(Catalogo catalogo, String cartaId) {
+		if (catalogo == null || cartaId == null || cartaId.isBlank()) {
+			return cartaId == null ? "" : cartaId;
+		}
+		for (Carta carta : catalogo.cartas(TipoCarta.GLORIA)) {
+			if (carta.id().equals(cartaId)) {
+				String nome = carta.detalhes().nome();
+				return nome == null || nome.isBlank() ? cartaId : nome;
+			}
+		}
+		return cartaId;
 	}
 
 	static String rotuloArmaEspecial(Carta carta) {
@@ -550,10 +568,36 @@ final class CartasCatalogo {
 			case COMBATE_TRIPULACAO -> "Combate de tripulação";
 			case VENDA -> "Venda";
 			case TRANSPORTE_ENTRE_PORTOS -> "Transporte entre portos";
-			case SEQUENCIA_DE_TESTES -> "Sequência de testes";
+			case SEQUENCIA_DE_TESTES -> "Sequência de testes (Rastrear → Influência)";
 			case CONTAGEM_DE_BONUS -> "Contagem de bônus";
 			case PROGRESSO_EM_PORTOS -> "Progresso em portos";
 		};
+	}
+
+	static String passivoEspecialista(TipoEspecialista especialista) {
+		if (especialista == null) {
+			return "";
+		}
+		return switch (especialista) {
+			case COMISSARIO_DE_BORDO -> "Recebe +"
+					+ com.dsg.nexusmod.mermar.dominio.efeito.especialista.ComissarioDeBordo.BONUS_POR_VENDA
+					+ " ouros extras por venda no porto (uma vez por venda) e é imune a cartas de "
+					+ "glória que afetam negativamente sua carga ou ouro (como Malandragem).";
+			case PRISIONEIRO_LIBERTADO -> "Anula 1 impacto na tripulação uma vez por batalha/ataque "
+					+ "(combate de tripulação e ataque mercante), permanente enquanto contratado.";
+			default -> "";
+		};
+	}
+
+	static String passivoEspecialista(String codigo) {
+		if (codigo == null || codigo.isBlank()) {
+			return "";
+		}
+		try {
+			return passivoEspecialista(TipoEspecialista.valueOf(codigo.trim().toUpperCase(Locale.ROOT)));
+		} catch (IllegalArgumentException e) {
+			return "";
+		}
 	}
 
 	private static String rotuloEspecialista(TipoEspecialista especialista) {
@@ -566,6 +610,8 @@ final class CartasCatalogo {
 			case MESTRE_ATIRADOR -> "Mestre atirador";
 			case OBSERVADOR -> "Observador";
 			case CAPITAO_ATIRADOR -> "Capitão atirador";
+			case DONALDO_DOZE_BOLSOS -> "Donaldo Doze Bolsos";
+			case PRISIONEIRO_LIBERTADO -> "Prisioneiro libertado";
 		};
 	}
 
@@ -622,7 +668,7 @@ final class CartasCatalogo {
 		};
 	}
 
-	private static String humanizarCodigo(String codigo) {
+	static String humanizarCodigo(String codigo) {
 		String texto = humanizarChave(codigo).toLowerCase(Locale.ROOT);
 		if (texto.isEmpty()) {
 			return "";

@@ -10,10 +10,12 @@ public enum InterpretacaoPrecoCompra {
 	OFERTA,
 	COMPRA;
 
+	/** Quantidade usada no cálculo do preço conforme a interpretação escolhida. */
 	public int quantidadeConsiderada(int quantidadeNaOferta, int quantidadeComprada) {
 		return this == OFERTA ? quantidadeNaOferta : quantidadeComprada;
 	}
 
+	/** Preço unitário resultante da interpretação escolhida (0 quando a quantidade considerada é não positiva). */
 	public int precoUnitario(int quantidadeNaOferta, int quantidadeComprada) {
 		return precoUnitarioPorQuantidade(quantidadeConsiderada(quantidadeNaOferta, quantidadeComprada));
 	}

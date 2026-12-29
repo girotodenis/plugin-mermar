@@ -29,10 +29,12 @@ public final class Gloria {
 		return detalhes;
 	}
 
+	/** Indica se a carta ou seus detalhes ainda estão marcados como placeholder. */
 	public boolean placeholder() {
 		return carta.placeholder() || detalhes.placeholder();
 	}
 
+	/** Indica se o efeito individual foi confirmado pelo catálogo. */
 	public boolean efeitoConfirmado() {
 		return detalhes.possuiEfeitoConfirmado();
 	}
@@ -45,11 +47,13 @@ public final class Gloria {
 		return detalhes.efeito().codigo();
 	}
 
+	/** Valor do metadado com trim, ou string vazia quando ausente. */
 	public String metadado(String nome) {
 		String valor = detalhes.metadado(nome);
 		return valor == null ? "" : valor.trim();
 	}
 
+	/** Interpreta um metadado como inteiro, devolvendo o padrão se ausente ou não numérico. */
 	public int parametroInteiro(String nome, int padrao) {
 		String valor = metadado(nome);
 		if (valor.isEmpty()) {
@@ -77,6 +81,10 @@ public final class Gloria {
 		return codigo != null && pendencias().contains(codigo);
 	}
 
+	/**
+	 * Indica se a carta pode ser declarada no contexto informado; sem janelas
+	 * declaradas a carta não é utilizável.
+	 */
 	public boolean podeSerUsadaEm(ContextoUso contexto) {
 		if (!detalhes.possuiJanela()) {
 			return false;
@@ -108,6 +116,7 @@ public final class Gloria {
 		return "";
 	}
 
+	/** Serializa a carta de glória com estado de confirmação, janelas e motivo de pendência. */
 	public ObjetoJson paraJson() {
 		ObjetoJson.Builder builder = ObjetoJson.builder()
 				.put("id", id())

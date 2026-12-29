@@ -19,7 +19,6 @@ import com.dsg.nexusmod.network.OpcoesEntrada;
 import com.dsg.nexusmod.network.OpcoesSala;
 import com.dsg.nexusmod.network.ProvedorRede;
 import com.dsg.nexusmod.network.provedor.ConfiguracaoProvedorRede;
-import com.dsg.nexusmod.network.provedor.ConfiguracaoPublicacao;
 import com.dsg.nexusmod.network.provedor.ProvedorRedeTcp;
 import com.dsg.nexusmod.mermar.recursos.CatalogoXml;
 
@@ -79,8 +78,7 @@ class SessaoRedeProvedorIndisponivelTest {
 		int porta = portaDisponivel();
 		Catalogo catalogo = CatalogoXml.carregar();
 		ProvedorRedeTcp provedor = new ProvedorRedeTcp(
-				new ConfiguracaoProvedorRede(3000, 500, 3000,
-						new ConfiguracaoPublicacao(false, "", 2000, "")),
+				new ConfiguracaoProvedorRede(3000, 500, 3000),
 				Runnable::run);
 		try (SessaoRede sessao = new SessaoRede(provedor, configuracao(porta),
 				new BarramentoRede(Runnable::run), catalogo, new RedeFase14Fixture.AleatoriedadeNeutra())) {
@@ -98,8 +96,7 @@ class SessaoRedeProvedorIndisponivelTest {
 		int porta = portaDisponivel();
 		Catalogo catalogo = CatalogoXml.carregar();
 		ProvedorRedeTcp provedor = new ProvedorRedeTcp(
-				new ConfiguracaoProvedorRede(3000, 500, 3000,
-						new ConfiguracaoPublicacao(false, "", 2000, "")),
+				new ConfiguracaoProvedorRede(3000, 500, 3000),
 				Runnable::run);
 		try (SessaoRede anfitriao = new SessaoRede(provedor, configuracao(porta),
 				new BarramentoRede(Runnable::run), catalogo, new RedeFase14Fixture.AleatoriedadeNeutra());

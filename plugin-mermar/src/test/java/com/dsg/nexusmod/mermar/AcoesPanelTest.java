@@ -1065,6 +1065,30 @@ class AcoesPanelTest {
 	}
 
 	@Test
+	void cartasDeGloriaExibemNomeEmVezDoCodigo() {
+		JsonArray cartas = JsonArray.of(JsonObject.builder()
+				.put("id", "CARTA-GLORIA-24")
+				.put("nome", "Navegar perfeitamente")
+				.put("texto", "Receba ação extra")
+				.put("placeholder", true)
+				.put("dadosProvisorios", true)
+				.put("efeitoImplementado", true)
+				.build());
+		JsonObject resolucao = JsonObject.builder()
+				.put("cartaId", "CARTA-GLORIA-24")
+				.put("nome", "Navegar perfeitamente")
+				.put("detalhe", "Navegar perfeitamente: +1 ação")
+				.build();
+		AcoesPanel painel = new AcoesPanel(comando -> { });
+		painel.atualizar(ModelosTeste.visao(comCartasGloria(payloadCartasJogador(0, 2, false, false), cartas,
+				resolucao)));
+
+		String texto = painel.cartasJogador().textoAbaABordo(1);
+		assertTrue(texto.contains("Navegar perfeitamente"));
+		assertFalse(texto.contains("Última carta de glória: CARTA-GLORIA-24"));
+	}
+
+	@Test
 	void cartasDeGloriaDistinguemEfeitoProvisorioDeBloqueadoEExibemUltimaResolucao() {
 		JsonArray cartas = JsonArray.of(
 				JsonObject.builder().put("id", "CARTA-GLORIA-24")

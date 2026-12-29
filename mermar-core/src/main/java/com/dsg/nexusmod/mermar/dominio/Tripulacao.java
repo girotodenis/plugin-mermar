@@ -16,15 +16,28 @@ import com.dsg.nexusmod.mermar.dominio.json.ValorJson;
  */
 public final class Tripulacao {
 
+	/** Desfecho do combate de tripulação. */
 	public enum Desfecho {
-		EM_ANDAMENTO, VITORIA_PRIMEIRO, VITORIA_SEGUNDO, SEM_VENCEDOR
+		/** Combate ainda em andamento. */
+		EM_ANDAMENTO,
+		/** Primeiro combatente venceu. */
+		VITORIA_PRIMEIRO,
+		/** Segundo combatente venceu. */
+		VITORIA_SEGUNDO,
+		/** Ambos perderam a tripulação sem desempate (empate exato). */
+		SEM_VENCEDOR
 	}
 
+	/**
+	 * Resultado de uma rodada de liderança simultânea: tripulações antes/depois,
+	 * impactos causados e vencedor/perdedor (quando houver).
+	 */
 	public record Rodada(int numero, TestePericia testePrimeiro, TestePericia testeSegundo,
 			int tripulacaoAntesPrimeiro, int tripulacaoAntesSegundo, int impactosPrimeiro, int impactosSegundo,
 			int tripulacaoDepoisPrimeiro, int tripulacaoDepoisSegundo, String vencedorId, String perdedorId,
 			boolean semVencedor) {
 
+		/** Serializa a rodada com testes, tripulações e desfecho. */
 		public ObjetoJson paraJson() {
 			ObjetoJson.Builder builder = ObjetoJson.builder()
 					.put("numero", BigDecimal.valueOf(numero))
@@ -61,6 +74,10 @@ public final class Tripulacao {
 	private String perdedorId;
 	private String motivoEncerramento = "";
 
+	/**
+	 * Inicia o combate de tripulação entre dois combatentes distintos; a liderança
+	 * respeita o limite 0..{@link Pericias#VALOR_MAXIMO}.
+	 */
 	public Tripulacao(String primeiroId, int tripulacaoPrimeiro, int liderancaPrimeiro, String segundoId,
 			int tripulacaoSegundo, int liderancaSegundo) {
 		if (primeiroId == null || primeiroId.isBlank()) {
@@ -143,6 +160,7 @@ public final class Tripulacao {
 		return List.copyOf(rodadas);
 	}
 
+	/** Executa o teste de liderança de um combatente (critério: quantidade de sucessos). */
 	public static TestePericia executarTesteLideranca(String idTeste, String jogadorId, int lideranca,
 			List<TestePericia.Modificador> modificadores, Dado dado, String contexto) {
 		return TestePericia.executar(idTeste, jogadorId, Pericia.LIDERANCA, lideranca, modificadores,
@@ -155,13 +173,36 @@ public final class Tripulacao {
 		return executarTesteLideranca(idTeste, jogadorId, lideranca, List.of(), dado, contexto);
 	}
 
+	/**
+	 * Calcula a rodada simultânea: cada lado causa no máximo a tripulação
+	 * existente do adversário; se ambas as tripulações zeram, desempata-se por
+	 * sucessos e depois soma das faces numéricas (empate persiste → sem vencedor).
+	 */
 	public static Rodada calcularRodada(int numero, String primeiroId, int tripulacaoAntesPrimeiro,
 			int liderancaPrimeiro, String segundoId, int tripulacaoAntesSegundo, int liderancaSegundo,
 			TestePericia testePrimeiro, TestePericia testeSegundo) {
+		return calcularRodada(numero, primeiroId, tripulacaoAntesPrimeiro, liderancaPrimeiro, segundoId,
+				tripulacaoAntesSegundo, liderancaSegundo, testePrimeiro, testeSegundo, 0, 0);
+	}
+
+	/**
+	 * Calcula a rodada simultânea com mitigação opcional de 1 impacto sofrido por
+	 * cada lado (ex.: especialista que anula 1 impacto na tripulação por batalha).
+	 *
+	 * @param mitigacaoSofridaPrimeiro impactos cancelados contra o primeiro combatente
+	 * @param mitigacaoSofridaSegundo impactos cancelados contra o segundo combatente
+	 * @return rodada calculada com os impactos efetivos após a mitigação
+	 */
+	public static Rodada calcularRodada(int numero, String primeiroId, int tripulacaoAntesPrimeiro,
+			int liderancaPrimeiro, String segundoId, int tripulacaoAntesSegundo, int liderancaSegundo,
+			TestePericia testePrimeiro, TestePericia testeSegundo, int mitigacaoSofridaPrimeiro,
+			int mitigacaoSofridaSegundo) {
 		Objects.requireNonNull(testePrimeiro, "teste do primeiro combatente é obrigatório");
 		Objects.requireNonNull(testeSegundo, "teste do segundo combatente é obrigatório");
 		int impactosPrimeiro = Math.min(testePrimeiro.sucessos(), Math.max(0, tripulacaoAntesPrimeiro));
 		int impactosSegundo = Math.min(testeSegundo.sucessos(), Math.max(0, tripulacaoAntesSegundo));
+		impactosPrimeiro = Math.max(0, impactosPrimeiro - Math.max(0, mitigacaoSofridaSegundo));
+		impactosSegundo = Math.max(0, impactosSegundo - Math.max(0, mitigacaoSofridaPrimeiro));
 		int depoisPrimeiro = Math.max(0, tripulacaoAntesPrimeiro - impactosSegundo);
 		int depoisSegundo = Math.max(0, tripulacaoAntesSegundo - impactosPrimeiro);
 		String vencedor = null;
@@ -229,6 +270,7 @@ public final class Tripulacao {
 		return rodada;
 	}
 
+	/** Resolve e aplica uma rodada a partir de testes já rolados (uso interno/testes). */
 	public Rodada resolverRodadaComTestes(TestePericia testePrimeiro, TestePericia testeSegundo) {
 		Objects.requireNonNull(testePrimeiro, "teste do primeiro é obrigatório");
 		Objects.requireNonNull(testeSegundo, "teste do segundo é obrigatório");
@@ -248,6 +290,10 @@ public final class Tripulacao {
 		this.motivoEncerramento = motivo == null ? "" : motivo.trim();
 	}
 
+	/**
+	 * Aplica a rodada ao estado do combate: atualiza tripulações, registra a
+	 * rodada e encerra o combate quando há vencedor ou empate sem vencedor.
+	 */
 	public void aplicarRodada(Rodada rodada) {
 		Objects.requireNonNull(rodada, "rodada é obrigatória");
 		numeroRodada++;
@@ -267,6 +313,7 @@ public final class Tripulacao {
 		}
 	}
 
+	/** Serializa o estado completo do combate de tripulação e o histórico de rodadas. */
 	public ObjetoJson paraJson() {
 		ObjetoJson.Builder builder = ObjetoJson.builder()
 				.put("primeiro", primeiroId)

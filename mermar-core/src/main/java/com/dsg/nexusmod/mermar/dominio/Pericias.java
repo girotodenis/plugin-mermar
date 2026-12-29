@@ -17,10 +17,12 @@ public record Pericias(int navegacao, int rastrear, int lideranca, int influenci
 		validar("influência", influencia);
 	}
 
+	/** Perícias compradas com todos os valores 0 (não conferidos). */
 	public static Pericias desconhecidas() {
 		return new Pericias(0, 0, 0, 0);
 	}
 
+	/** Valor da perícia informada. */
 	public int valor(Pericia pericia) {
 		Objects.requireNonNull(pericia, "perícia é obrigatória");
 		return switch (pericia) {

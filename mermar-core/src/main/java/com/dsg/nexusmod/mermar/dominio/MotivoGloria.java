@@ -15,6 +15,7 @@ public enum MotivoGloria {
 		this.descricao = descricao;
 	}
 
+	/** Descrição textual da realização, exibida ao jogador. */
 	public String descricao() {
 		return descricao;
 	}

@@ -6,8 +6,12 @@ package com.dsg.nexusmod.mermar.dominio;
  */
 public final class Sucessao {
 
+	/** Causa do sucessão que prepara o novo capitão. */
 	public enum Motivo {
-		MORTE, APOSENTADORIA
+		/** Morte do capitão em combate ou evento. */
+		MORTE,
+		/** Aposentadoria voluntária no início do turno. */
+		APOSENTADORIA
 	}
 
 	/**
@@ -23,6 +27,12 @@ public final class Sucessao {
 	private Sucessao() {
 	}
 
+	/**
+	 * Calcula o ouro inicial do novo capitão conforme o ouro enterrado: com menos
+	 * de 10 enterrados, o jogador recebe 10 ouros a bordo (consumindo o
+	 * enterrado); com 10 ou mais, recebe apenas o enterrado restante e nenhum
+	 * ouro a bordo.
+	 */
 	public static OuroInicial ouroInicial(int ouroEnterrado) {
 		int enterrado = Math.max(0, ouroEnterrado);
 		if (enterrado < OURO_INICIAL) {

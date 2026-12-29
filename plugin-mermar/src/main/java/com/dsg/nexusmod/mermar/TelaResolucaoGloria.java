@@ -6,8 +6,11 @@ import java.awt.Font;
 import java.awt.Graphics;
 import java.awt.Graphics2D;
 import java.io.IOException;
+import java.util.ArrayList;
+import java.util.List;
 
 import javax.swing.BorderFactory;
+import javax.swing.JCheckBox;
 import javax.swing.JComboBox;
 import javax.swing.JLabel;
 import javax.swing.JPanel;
@@ -41,6 +44,8 @@ final class TelaResolucaoGloria extends JPanel implements Notificavel {
 	private final JTextArea descricao = new JTextArea();
 	private final JTextArea resultado = new JTextArea();
 	private final JComboBox<String> opcoes = new JComboBox<>();
+	private final JPanel dadosPainel = new JPanel(new FlowLayout(FlowLayout.LEFT, 8, 0));
+	private final List<JCheckBox> caixasDados = new ArrayList<>();
 	private final JLabel feedback = new JLabel(" ");
 	private final EstiloComercioPorto.BotaoPorto usar = new EstiloComercioPorto.BotaoPorto("USAR CARTA", true);
 	private final EstiloComercioPorto.BotaoPorto responder = new EstiloComercioPorto.BotaoPorto("CONFIRMAR ESCOLHA", true);
@@ -80,6 +85,8 @@ final class TelaResolucaoGloria extends JPanel implements Notificavel {
 		escolha.setOpaque(false);
 		escolha.add(opcoes, BorderLayout.CENTER);
 		escolha.add(responder, BorderLayout.EAST);
+		dadosPainel.setOpaque(false);
+		escolha.add(dadosPainel, BorderLayout.SOUTH);
 		conteudo.add(escolha, BorderLayout.SOUTH);
 		add(conteudo, BorderLayout.CENTER);
 		JPanel rodape = new JPanel(new BorderLayout());
@@ -99,7 +106,7 @@ final class TelaResolucaoGloria extends JPanel implements Notificavel {
 		responder.addActionListener(e -> {
 			String opcao = (String) opcoes.getSelectedItem();
 			if (opcao != null && !decisaoId.isBlank()) {
-				enviar(new EventoJogo.ResolverDecisao(decisaoId, opcao));
+				enviar(new EventoJogo.ResolverDecisao(decisaoId, opcao, dadosSelecionados()));
 			}
 		});
 		voltar.addActionListener(e -> aoVoltar.run());
@@ -156,7 +163,8 @@ final class TelaResolucaoGloria extends JPanel implements Notificavel {
 				.or(() -> privada.getObject("decisaoPendente")).orElse(ObjetoApresentacao.empty());
 		String id = decisao.getString("id").orElse("");
 		if (id.startsWith("GLORIA_EFEITO_") && usada) {
-			Object selecionada = id.equals(decisaoId) ? opcoes.getSelectedItem() : null;
+			boolean mesmaDecisao = id.equals(decisaoId);
+			Object selecionada = mesmaDecisao ? opcoes.getSelectedItem() : null;
 			decisaoId = id;
 			resultado.setText(decisao.getString("descricao").orElse("Escolha uma opção."));
 			opcoes.removeAllItems();
@@ -166,9 +174,12 @@ final class TelaResolucaoGloria extends JPanel implements Notificavel {
 			if (selecionada != null) {
 				opcoes.setSelectedItem(selecionada);
 			}
+			atualizarDados(decisao.getArray("dadosSelecionaveis").orElse(ListaApresentacao.empty()),
+					mesmaDecisao);
 		} else if (!decisaoId.isBlank() && !decisaoId.equals(id)) {
 			decisaoId = "";
 			opcoes.removeAllItems();
+			limparDados();
 			ObjetoApresentacao resolucao = privada.getObject("recursos")
 					.flatMap(recursos -> recursos.getObject("resolucaoGloria")).orElse(ObjetoApresentacao.empty());
 			if (cartaId.equals(resolucao.getString("cartaId").orElse(""))) {
@@ -250,6 +261,67 @@ final class TelaResolucaoGloria extends JPanel implements Notificavel {
 	@Override
 	public void definirNotificador(Notificador notificador) {
 		this.notificador = notificador == null ? new Notificador() : notificador;
+	}
+
+	private void atualizarDados(ListaApresentacao dados, boolean mesmaDecisao) {
+		List<Integer> marcados = mesmaDecisao ? dadosSelecionados() : List.of();
+		dadosPainel.removeAll();
+		caixasDados.clear();
+		for (ValorApresentacao valor : dados.values()) {
+			Integer indice = indiceDe(valor);
+			if (indice == null) {
+				continue;
+			}
+			JCheckBox caixa = new JCheckBox("Dado " + (indice + 1));
+			caixa.setName("dadoSelecionavel_" + indice);
+			caixa.setOpaque(false);
+			caixa.setForeground(EstiloComercioPorto.CREME);
+			caixa.setSelected(marcados.contains(indice));
+			caixasDados.add(caixa);
+			dadosPainel.add(caixa);
+		}
+		dadosPainel.setVisible(!caixasDados.isEmpty());
+		dadosPainel.revalidate();
+		dadosPainel.repaint();
+	}
+
+	private void limparDados() {
+		dadosPainel.removeAll();
+		caixasDados.clear();
+		dadosPainel.setVisible(false);
+	}
+
+	private static Integer indiceDe(ValorApresentacao valor) {
+		if (valor instanceof com.dsg.nexusmod.mermar.apresentacao.NumeroApresentacao numero) {
+			return numero.value().intValue();
+		}
+		if (valor == null) {
+			return null;
+		}
+		try {
+			return Integer.parseInt(String.valueOf(valor.toJavaObject()).trim());
+		} catch (NumberFormatException ignorada) {
+			return null;
+		}
+	}
+
+	List<Integer> dadosSelecionados() {
+		List<Integer> selecionados = new ArrayList<>();
+		for (JCheckBox caixa : caixasDados) {
+			if (!caixa.isSelected()) {
+				continue;
+			}
+			String nome = caixa.getName();
+			if (nome == null || !nome.startsWith("dadoSelecionavel_")) {
+				continue;
+			}
+			try {
+				selecionados.add(Integer.parseInt(nome.substring("dadoSelecionavel_".length())));
+			} catch (NumberFormatException ignorada) {
+				// nome sem índice válido: ignora
+			}
+		}
+		return selecionados;
 	}
 
 	private void atualizarControles() {

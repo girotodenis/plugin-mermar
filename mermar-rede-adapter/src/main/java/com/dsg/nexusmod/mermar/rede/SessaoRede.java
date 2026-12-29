@@ -129,6 +129,13 @@ public final class SessaoRede implements AutoCloseable {
 
 	public SalaHospedada hospedar(String nomeSala, String nomeAnfitriao, int porta, int jogadoresTeste,
 			ModoCapitaes modoCapitaes, boolean cardDrafting, String senha) throws IOException {
+		return hospedar(nomeSala, nomeAnfitriao, porta, jogadoresTeste, modoCapitaes, cardDrafting,
+				10, false, senha);
+	}
+
+	public SalaHospedada hospedar(String nomeSala, String nomeAnfitriao, int porta, int jogadoresTeste,
+			ModoCapitaes modoCapitaes, boolean cardDrafting, int metaGloria,
+			boolean rebaralharEventos, String senha) throws IOException {
 		if (nomeSala == null || nomeSala.isBlank()) {
 			throw new FalhaConexaoException("Nome da sala é obrigatório");
 		}
@@ -148,7 +155,8 @@ public final class SessaoRede implements AutoCloseable {
 			ProvedorRede provedor = provedorEfetivo();
 			ServidorPartida novo = new ServidorPartida(provedor, partidaId, nomeSala.trim(), nomeAnfitriao.trim(),
 					porta, configuracao, barramento, catalogo, aleatoriedade, jogadoresTeste,
-					modoCapitaes == null ? ModoCapitaes.SORTEIO_DIRETO : modoCapitaes, cardDrafting, senha);
+					modoCapitaes == null ? ModoCapitaes.SORTEIO_DIRETO : modoCapitaes, cardDrafting,
+					metaGloria, rebaralharEventos, senha);
 			ClientePartida novoCliente = null;
 			try {
 				novo.iniciar();
@@ -290,6 +298,11 @@ public final class SessaoRede implements AutoCloseable {
 	public EnderecoPublico enderecoPublico() {
 		ServidorPartida servidorAtual = servidor;
 		return servidorAtual == null ? null : servidorAtual.enderecoPublico();
+	}
+
+	public Integer portaServidorLocal() {
+		ServidorPartida servidorAtual = servidor;
+		return servidorAtual == null ? null : servidorAtual.portaLocal();
 	}
 
 	public EstadoPublicacao estadoPublicacao() {

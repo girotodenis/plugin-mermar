@@ -4,14 +4,15 @@ import java.awt.BasicStroke;
 import java.awt.BorderLayout;
 import java.awt.CardLayout;
 import java.awt.Color;
+import java.awt.Component;
 import java.awt.Cursor;
 import java.awt.Dimension;
-import java.awt.FlowLayout;
 import java.awt.Font;
 import java.awt.FontMetrics;
 import java.awt.GradientPaint;
 import java.awt.Graphics;
 import java.awt.GridLayout;
+import java.awt.Insets;
 import java.awt.Graphics2D;
 import java.awt.Rectangle;
 import java.awt.event.ActionEvent;
@@ -31,6 +32,8 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 
 import javax.swing.AbstractAction;
 import javax.swing.BorderFactory;
@@ -67,8 +70,14 @@ import com.dsg.nexusmod.mermar.aplicacao.previsao.PrevisaoCombate;
 import com.dsg.nexusmod.mermar.dominio.ArmasEspeciais;
 import com.dsg.nexusmod.mermar.dominio.Carta;
 import com.dsg.nexusmod.mermar.dominio.Catalogo;
+import com.dsg.nexusmod.mermar.dominio.EfeitoCarta;
 import com.dsg.nexusmod.mermar.dominio.Partida;
 import com.dsg.nexusmod.mermar.dominio.TipoCarta;
+import com.dsg.nexusmod.mermar.dominio.efeito.especialista.EfeitoCombateTripulacaoEspecialista;
+import com.dsg.nexusmod.mermar.dominio.efeito.especialista.EfeitoLocalImpactoEspecialista;
+import com.dsg.nexusmod.mermar.dominio.efeito.EfeitoCombateNavioMissao;
+import com.dsg.nexusmod.mermar.dominio.efeito.EfeitoEscoltaGloria;
+import com.dsg.nexusmod.mermar.dominio.efeito.EfeitoMissao;
 import com.dsg.nexusmod.mermar.recursos.CatalogoXml;
 
 /**
@@ -83,7 +92,11 @@ final class TelaCombate extends JPanel implements Notificavel {
 
 	private static final long serialVersionUID = 1L;
 	private static final Logger LOG = LoggerFactory.getLogger(TelaCombate.class);
-	private static final int ALTURA_CABECALHO = 148;
+	private static final int ALTURA_CABECALHO = 88;
+	private static final int ALTURA_CARD_NAVIO = 250;
+	private static final int ALTURA_DECLARACOES = 86;
+	private static final int ALTURA_ULTIMA_RODADA = 90;
+	private static final int GAP_MESA = 10;
 
 	@FunctionalInterface
 	interface Enviador {
@@ -115,6 +128,7 @@ final class TelaCombate extends JPanel implements Notificavel {
 	private transient ObjetoApresentacao publica = ObjetoApresentacao.empty();
 	private transient ObjetoApresentacao privada = ObjetoApresentacao.empty();
 	private transient ObjetoApresentacao combate = ObjetoApresentacao.empty();
+	private transient ObjetoApresentacao tripulacaoCombate = ObjetoApresentacao.empty();
 	private transient ObjetoApresentacao decision = null;
 	private transient ObjetoApresentacao testeAgressor = null;
 	private transient ObjetoApresentacao testeDefensor = null;
@@ -123,10 +137,16 @@ final class TelaCombate extends JPanel implements Notificavel {
 	private Map<String, String> declaracoes = Map.of();
 	private List<ObjetoApresentacao> impactos = List.of();
 	private List<String> eventos = List.of();
+	private List<String> posBatalha = List.of();
+	private List<ProtecaoInicio> protecoesInicio = List.of();
+
+	record ProtecaoInicio(String jogador, String carta, String acao) {
+	}
 	private String meuId = "";
 	private String decisaoId = "";
 	private String decisaoDescricao = "";
 	private List<String> opcoes = List.of();
+	private Map<String, String> motivosOpcoes = Map.of();
 	private List<Integer> dadosSelecionaveis = List.of();
 	private final Set<Integer> dadosMarcados = new LinkedHashSet<>();
 	private String opcaoSelecionada = "";
@@ -142,6 +162,7 @@ final class TelaCombate extends JPanel implements Notificavel {
 	private String defensorId = "";
 	private String zonaId = "";
 	private String zonaNome = "Mar das Antilhas";
+	private boolean modoTripulacao;
 	private String aguardandoJogador = "";
 	private String desfecho = "";
 	private String motivoEncerramento = "";
@@ -158,10 +179,10 @@ final class TelaCombate extends JPanel implements Notificavel {
 	private final JLabel tituloDecisaoLabel = new JLabel("SUA DECISÃO", SwingConstants.LEFT);
 	private final JTextArea descricaoArea = new JTextArea();
 	private final JPanel painelListaOpcoes = new JPanel();
-	private final JPanel painelDados = new JPanel(new GridLayout(0, 3, 6, 6));
+	private final JPanel painelDados = new JPanel(new GridLayout(0, 2, 6, 6));
 	private final Map<String, ItemOpcao> linhasOpcao = new LinkedHashMap<>();
 	private final JScrollPane rolagemOpcoes;
-	private final JPanel painelDecisao = new JPanel(new BorderLayout(0, 8)) {
+	private final JPanel painelDecisao = new JPanel(new BorderLayout(0, 6)) {
 		private static final long serialVersionUID = 1L;
 
 		@Override
@@ -179,7 +200,10 @@ final class TelaCombate extends JPanel implements Notificavel {
 	private final PainelResultado painelResultado = new PainelResultado();
 	private final CardLayout layoutCentro = new CardLayout();
 	private final JPanel painelCentro = new JPanel(layoutCentro);
-	private final JPanel painelRodape = new JPanel(new BorderLayout());
+	private final JPanel colunaEsquerda = new JPanel(new BorderLayout());
+	private final JPanel blocoEsquerdo = new JPanel();
+	private final JPanel painelBotoes = new JPanel();
+	private final JPanel painelResultadoRodape = new JPanel(new BorderLayout());
 	private final JLabel feedbackLabel = new JLabel(" ", SwingConstants.LEFT);
 	private final EstiloComercioPorto.BotaoPorto botaoPrincipal = new EstiloComercioPorto.BotaoPorto(
 			"SELECIONE UMA OPÇÃO", true);
@@ -194,10 +218,10 @@ final class TelaCombate extends JPanel implements Notificavel {
 		this.aoVoltar = aoVoltar == null ? () -> {
 		} : aoVoltar;
 		setLayout(new BorderLayout());
-		setBorder(BorderFactory.createEmptyBorder(ALTURA_CABECALHO, 18, 10, 18));
+		setBorder(BorderFactory.createEmptyBorder(ALTURA_CABECALHO, 14, 8, 14));
 		setOpaque(true);
-		setPreferredSize(new Dimension(1180, 760));
-		setMinimumSize(new Dimension(980, 620));
+		setPreferredSize(new Dimension(1080, 757));
+		setMinimumSize(new Dimension(900, 600));
 
 		tituloDecisaoLabel.setFont(EstiloComercioPorto.fonte(Font.BOLD, 15f));
 		tituloDecisaoLabel.setForeground(EstiloComercioPorto.OURO_CLARO);
@@ -211,8 +235,8 @@ final class TelaCombate extends JPanel implements Notificavel {
 		descricaoArea.setForeground(EstiloComercioPorto.CREME);
 		descricaoArea.setBorder(BorderFactory.createEmptyBorder(2, 12, 2, 12));
 		descricaoArea.setFocusable(false);
-		descricaoArea.setRows(3);
-		descricaoArea.setPreferredSize(new Dimension(300, 62));
+		descricaoArea.setRows(2);
+		descricaoArea.setPreferredSize(new Dimension(260, 54));
 
 		painelListaOpcoes.setLayout(new BoxLayout(painelListaOpcoes, BoxLayout.Y_AXIS));
 		painelListaOpcoes.setOpaque(false);
@@ -244,50 +268,66 @@ final class TelaCombate extends JPanel implements Notificavel {
 		painelDecisao.add(rolagemOpcoes, BorderLayout.CENTER);
 		painelDecisao.add(rolagemDados, BorderLayout.SOUTH);
 		painelDecisao.setOpaque(false);
-		painelDecisao.setPreferredSize(new Dimension(342, 0));
+		painelDecisao.setPreferredSize(new Dimension(260, 200));
 
 		painelMesa.setOpaque(false);
 		painelRegistro.setOpaque(false);
 		JScrollPane rolagemMesa = rolagemTransparente(painelMesa);
 		JScrollPane rolagemRegistro = rolagemTransparente(painelRegistro);
-		rolagemRegistro.setPreferredSize(new Dimension(340, 0));
-
-		JPanel conteudo = new JPanel(new BorderLayout(12, 0));
-		conteudo.setOpaque(false);
-		conteudo.add(painelDecisao, BorderLayout.WEST);
-		conteudo.add(rolagemMesa, BorderLayout.CENTER);
-		conteudo.add(rolagemRegistro, BorderLayout.EAST);
-
-		painelCentro.setOpaque(false);
-		painelCentro.add(conteudo, "combate");
-		painelCentro.add(painelResultado, "encerrado");
-		add(painelCentro, BorderLayout.CENTER);
 
 		feedbackLabel.setFont(EstiloComercioPorto.fonteSans(Font.BOLD, 11.5f));
 		feedbackLabel.setForeground(EstiloComercioPorto.VERDE_OK);
-		feedbackLabel.setBorder(BorderFactory.createEmptyBorder(0, 6, 0, 12));
-		feedbackLabel.setPreferredSize(new Dimension(380, 54));
-		painelRodape.setOpaque(false);
-		painelRodape.add(feedbackLabel, BorderLayout.WEST);
+		feedbackLabel.setBorder(BorderFactory.createEmptyBorder(0, 4, 0, 4));
+		feedbackLabel.setPreferredSize(new Dimension(260, 28));
+		JPanel colunaDireita = new JPanel(new BorderLayout(0, 4));
+		colunaDireita.setOpaque(false);
+		colunaDireita.add(feedbackLabel, BorderLayout.NORTH);
+		colunaDireita.add(rolagemRegistro, BorderLayout.CENTER);
 
-		botaoPrincipal.setPreferredSize(new Dimension(420, 54));
-		botaoPrincipal.setFont(EstiloComercioPorto.fonte(Font.BOLD, 17f));
+		painelBotoes.setOpaque(false);
+		painelBotoes.setLayout(new BoxLayout(painelBotoes, BoxLayout.Y_AXIS));
+		botaoPrincipal.setAlignmentX(Component.CENTER_ALIGNMENT);
+		botaoPrincipal.setPreferredSize(new Dimension(260, 46));
+		botaoPrincipal.setMaximumSize(new Dimension(Integer.MAX_VALUE, 46));
+		botaoPrincipal.setFont(EstiloComercioPorto.fonte(Font.BOLD, 15f));
 		botaoPrincipal.setName("confirmarCombate");
 		botaoPrincipal.addActionListener(evento -> confirmar());
-		JPanel centroBotao = new JPanel(new FlowLayout(FlowLayout.CENTER, 0, 0));
-		centroBotao.setOpaque(false);
-		centroBotao.add(botaoPrincipal);
-		painelRodape.add(centroBotao, BorderLayout.CENTER);
-
-		botaoVoltar.setPreferredSize(new Dimension(230, 40));
+		botaoVoltar.setAlignmentX(Component.CENTER_ALIGNMENT);
+		botaoVoltar.setPreferredSize(new Dimension(260, 36));
+		botaoVoltar.setMaximumSize(new Dimension(Integer.MAX_VALUE, 36));
 		botaoVoltar.setName("ocultarCombate");
 		botaoVoltar.setToolTipText("Oculta a tela de combate; ela reabre quando houver nova decisão");
 		botaoVoltar.addActionListener(evento -> ocultar());
-		JPanel leste = new JPanel(new FlowLayout(FlowLayout.RIGHT, 0, 0));
-		leste.setOpaque(false);
-		leste.add(botaoVoltar);
-		painelRodape.add(leste, BorderLayout.EAST);
-		add(painelRodape, BorderLayout.SOUTH);
+		painelBotoes.add(botaoPrincipal);
+		painelBotoes.add(Box.createVerticalStrut(8));
+		painelBotoes.add(botaoVoltar);
+
+		blocoEsquerdo.setOpaque(false);
+		blocoEsquerdo.setLayout(new BoxLayout(blocoEsquerdo, BoxLayout.Y_AXIS));
+		painelDecisao.setAlignmentX(Component.LEFT_ALIGNMENT);
+		painelBotoes.setAlignmentX(Component.LEFT_ALIGNMENT);
+		blocoEsquerdo.add(painelDecisao);
+		blocoEsquerdo.add(Box.createVerticalStrut(10));
+		blocoEsquerdo.add(painelBotoes);
+		colunaEsquerda.setOpaque(false);
+		colunaEsquerda.add(blocoEsquerdo, BorderLayout.NORTH);
+
+		JPanel painelCombate = new JPanel(new LayoutTresColunas(10));
+		painelCombate.setOpaque(false);
+		painelCombate.add(colunaEsquerda);
+		painelCombate.add(rolagemMesa);
+		painelCombate.add(colunaDireita);
+
+		painelResultadoRodape.setOpaque(false);
+		JPanel areaResultado = new JPanel(new BorderLayout());
+		areaResultado.setOpaque(false);
+		areaResultado.add(painelResultado, BorderLayout.CENTER);
+		areaResultado.add(painelResultadoRodape, BorderLayout.SOUTH);
+
+		painelCentro.setOpaque(false);
+		painelCentro.add(painelCombate, "combate");
+		painelCentro.add(areaResultado, "encerrado");
+		add(painelCentro, BorderLayout.CENTER);
 
 		getInputMap(JComponent.WHEN_IN_FOCUSED_WINDOW).put(KeyStroke.getKeyStroke(KeyEvent.VK_ESCAPE, 0),
 				"mermar-ocultar-combate");
@@ -300,6 +340,60 @@ final class TelaCombate extends JPanel implements Notificavel {
 			}
 		});
 		atualizarBotoes();
+	}
+
+	private static final class LayoutTresColunas implements java.awt.LayoutManager {
+
+		private static final double PESO_ESQUERDA = 0.28;
+		private static final double PESO_CENTRO = 0.44;
+		private final int gap;
+
+		LayoutTresColunas(int gap) {
+			this.gap = gap;
+		}
+
+		@Override
+		public void addLayoutComponent(String name, Component comp) {
+		}
+
+		@Override
+		public void removeLayoutComponent(Component comp) {
+		}
+
+		@Override
+		public Dimension preferredLayoutSize(java.awt.Container parent) {
+			Insets insets = parent.getInsets();
+			return new Dimension(insets.left + insets.right + 900 + gap * 2,
+					insets.top + insets.bottom + 600);
+		}
+
+		@Override
+		public Dimension minimumLayoutSize(java.awt.Container parent) {
+			Insets insets = parent.getInsets();
+			return new Dimension(insets.left + insets.right + 720 + gap * 2,
+					insets.top + insets.bottom + 420);
+		}
+
+		@Override
+		public void layoutContainer(java.awt.Container parent) {
+			Insets insets = parent.getInsets();
+			int largura = parent.getWidth() - insets.left - insets.right;
+			int altura = parent.getHeight() - insets.top - insets.bottom;
+			if (largura <= 0 || altura <= 0) {
+				return;
+			}
+			Component[] componentes = parent.getComponents();
+			int disponivel = Math.max(0, largura - gap * 2);
+			int esquerda = (int) Math.round(disponivel * PESO_ESQUERDA);
+			int centro = (int) Math.round(disponivel * PESO_CENTRO);
+			int direita = Math.max(0, disponivel - esquerda - centro);
+			int x = insets.left;
+			int[] larguras = {esquerda, centro, direita};
+			for (int i = 0; i < componentes.length && i < larguras.length; i++) {
+				componentes[i].setBounds(x, insets.top, larguras[i], altura);
+				x += larguras[i] + gap;
+			}
+		}
 	}
 
 	private static JScrollPane rolagemTransparente(JComponent conteudo) {
@@ -362,20 +456,34 @@ final class TelaCombate extends JPanel implements Notificavel {
 			meuId = jogador;
 		}
 		combate = publica.getObject("combate").orElse(ObjetoApresentacao.empty());
-		emCombate = publica.getBoolean("emCombate").orElse(!combate.isEmpty()
+		tripulacaoCombate = publica.getObject("combateTripulacao")
+				.orElse(ObjetoApresentacao.empty());
+		modoTripulacao = combate.isEmpty() && !tripulacaoCombate.isEmpty();
+		emCombate = modoTripulacao || publica.getBoolean("emCombate").orElse(!combate.isEmpty()
 				&& !combate.getBoolean("encerrado").orElse(true));
-		encerrado = !emCombate || combate.isEmpty()
-				|| combate.getBoolean("encerrado").orElse(true);
+		encerrado = modoTripulacao ? false
+				: !emCombate || combate.isEmpty() || combate.getBoolean("encerrado").orElse(true);
 		lerCombate();
+		if (modoTripulacao) {
+			rodada = inteiro(tripulacaoCombate, "rodada", 0);
+			agressorId = tripulacaoCombate.getString("primeiro").orElse("");
+			defensorId = tripulacaoCombate.getString("segundo").orElse("");
+			desfecho = tripulacaoCombate.getString("desfecho").orElse("");
+			fase = "TRIPULACAO";
+		}
 
 		decision = payload.getObject("decisaoPendente")
 				.or(() -> privada.getObject("decisaoPendente")).orElse(null);
 		String id = decision == null ? "" : decision.getString("id").orElse("");
-		boolean combateDecisao = id.startsWith("COMBATE_");
+		boolean combateDecisao = id.startsWith("COMBATE_")
+				|| id.startsWith(Partida.DECISAO_MISSAO_COMBATE_TRIPULACAO_ALMIRANTE);
 		decisaoId = combateDecisao ? id : "";
 		decisaoDescricao = combateDecisao ? decision.getString("descricao").orElse("") : "";
 		opcoes = combateDecisao ? lerTextos(decision.getArray("opcoes").orElse(ListaApresentacao.empty()))
 				: List.of();
+		motivosOpcoes = combateDecisao
+				? lerMapaTextos(decision.getObject("opcoesIndisponiveis").orElse(null))
+				: Map.of();
 		dadosSelecionaveis = combateDecisao
 				? lerInteiros(decision.getArray("dadosSelecionaveis").orElse(ListaApresentacao.empty()))
 				: List.of();
@@ -386,6 +494,7 @@ final class TelaCombate extends JPanel implements Notificavel {
 		atualizarOpcoes();
 		atualizarDados();
 		ajustarAlturaPaineis();
+		posicionarBotoes(encerrado);
 
 		layoutCentro.show(painelCentro, encerrado ? "encerrado" : "combate");
 		atualizarTextosDecisao();
@@ -397,19 +506,62 @@ final class TelaCombate extends JPanel implements Notificavel {
 		repaint();
 	}
 
+	private void posicionarBotoes(boolean noResultado) {
+		JComponent destino = noResultado ? painelResultadoRodape : blocoEsquerdo;
+		if (painelBotoes.getParent() != destino) {
+			if (painelBotoes.getParent() != null) {
+				painelBotoes.getParent().remove(painelBotoes);
+			}
+			painelResultadoRodape.removeAll();
+			painelBotoes.setAlignmentX(Component.LEFT_ALIGNMENT);
+			if (noResultado) {
+				painelBotoes.setAlignmentX(Component.CENTER_ALIGNMENT);
+				painelResultadoRodape.add(painelBotoes, BorderLayout.CENTER);
+			} else {
+				blocoEsquerdo.add(painelBotoes);
+			}
+		}
+		int principalAltura = noResultado ? 50 : 46;
+		int principalLargura = noResultado ? 420 : 260;
+		botaoPrincipal.setPreferredSize(new Dimension(principalLargura, principalAltura));
+		botaoPrincipal.setMaximumSize(new Dimension(noResultado ? principalLargura : Integer.MAX_VALUE,
+				principalAltura));
+		botaoPrincipal.setAlignmentX(Component.CENTER_ALIGNMENT);
+		int voltarAltura = noResultado ? 38 : 36;
+		int voltarLargura = noResultado ? 230 : 260;
+		botaoVoltar.setPreferredSize(new Dimension(voltarLargura, voltarAltura));
+		botaoVoltar.setMaximumSize(new Dimension(noResultado ? voltarLargura : Integer.MAX_VALUE,
+				voltarAltura));
+		botaoVoltar.setAlignmentX(Component.CENTER_ALIGNMENT);
+		if (noResultado) {
+			painelResultadoRodape.setBorder(BorderFactory.createEmptyBorder(10, 0, 8, 0));
+		} else {
+			painelResultadoRodape.setBorder(null);
+		}
+		painelBotoes.revalidate();
+		painelBotoes.repaint();
+	}
+
 	private void ajustarAlturaPaineis() {
-		int alturaMesa = 268 + 12 + 96 + 12 + 112 + 12
-				+ (ultimaRodada != null && !ultimaRodada.isEmpty() ? 96 : 0) + 12;
-		painelMesa.setPreferredSize(new Dimension(640, Math.max(420, alturaMesa)));
-		int alturaRegistro = 210 + impactos.size() * 31
-				+ Math.min(eventos.size(), 30) * 24 + 20;
-		painelRegistro.setPreferredSize(new Dimension(340, Math.max(420, Math.min(alturaRegistro, 1800))));
+		int alturaMesa = 4 + ALTURA_CARD_NAVIO + GAP_MESA + ALTURA_DECLARACOES + GAP_MESA
+				+ alturaTestes()
+				+ (ultimaRodada != null && !ultimaRodada.isEmpty() ? GAP_MESA + ALTURA_ULTIMA_RODADA : 0)
+				+ 6;
+		painelMesa.setPreferredSize(new Dimension(500, Math.max(360, alturaMesa)));
+		painelRegistro.revalidate();
+	}
+
+	private int alturaTestes() {
+		int maxFaces = Math.max(facesDoTeste(testeAgressor).size(), facesDoTeste(testeDefensor).size());
+		int linhas = maxFaces <= 6 ? 1 : (maxFaces <= 12 ? 2 : 3);
+		return 62 + linhas * 25 + 8;
 	}
 
 	private void limparSelecao() {
 		assinaturaDecisao = "|";
 		assinaturaDados = "|";
 		opcaoSelecionada = "";
+		motivosOpcoes = Map.of();
 		dadosMarcados.clear();
 		painelListaOpcoes.removeAll();
 		linhasOpcao.clear();
@@ -444,12 +596,44 @@ final class TelaCombate extends JPanel implements Notificavel {
 		testeDefensor = combate.getObject("testeDefensor").orElse(null);
 		ultimaRodada = combate.getObject("ultimaRodada").orElse(null);
 		impactosPendentes = inteiro(combate, "impactosPendentes", 0);
+		lerProtecoesInicio();
 		lerParticipantes();
 		lerDeclaracoes();
 		lerImpactos();
 		lerEventos();
 		corAgressor = ArtesMermar.corJogador(publica, agressorId);
 		corDefensor = ArtesMermar.corJogador(publica, defensorId);
+	}
+
+	private void lerProtecoesInicio() {
+		List<ProtecaoInicio> lidas = new ArrayList<>();
+		for (ValorApresentacao valor : combate.getArray("protecoesInicioCombate")
+				.orElse(ListaApresentacao.empty()).values()) {
+			if (valor instanceof ObjetoApresentacao objeto) {
+				String jogador = objeto.getString("jogador").orElse("");
+				String carta = objeto.getString("carta").orElse("");
+				String acao = objeto.getString("acao").orElse("");
+				if (!carta.isBlank() || !acao.isBlank()) {
+					lidas.add(new ProtecaoInicio(jogador, carta, acao));
+				}
+			}
+		}
+		protecoesInicio = List.copyOf(lidas);
+	}
+
+	private String textoProtecaoInicio() {
+		if (protecoesInicio.isEmpty()) {
+			return "";
+		}
+		List<String> partes = new ArrayList<>();
+		for (ProtecaoInicio protecao : protecoesInicio) {
+			String nome = protecao.carta().isBlank() ? "Proteção" : protecao.carta();
+			String alvo = protecao.jogador().isBlank() ? ""
+					: " de " + nomeParticipante(protecao.jogador());
+			String acao = protecao.acao().isBlank() ? "" : " (" + protecao.acao() + ")";
+			partes.add(nome + ": proteção ativa" + alvo + acao);
+		}
+		return String.join("; ", partes);
 	}
 
 	private void lerParticipantes() {
@@ -537,45 +721,343 @@ final class TelaCombate extends JPanel implements Notificavel {
 	}
 
 	private void lerEventos() {
-		List<String> lidos = new ArrayList<>();
+		List<ObjetoApresentacao> todos = new ArrayList<>();
 		for (ValorApresentacao valor : publica.getArray("eventos").orElse(ListaApresentacao.empty()).values()) {
-			if (!(valor instanceof ObjetoApresentacao evento)) {
-				continue;
+			if (valor instanceof ObjetoApresentacao evento) {
+				todos.add(evento);
 			}
+		}
+		int inicio = 0;
+		for (int i = 0; i < todos.size(); i++) {
+			if ("COMBATE_INICIO".equals(todos.get(i).getString("acao").orElse(""))) {
+				inicio = i;
+			}
+		}
+		List<String> lidos = new ArrayList<>();
+		List<String> posBatalhaLidos = new ArrayList<>();
+		for (int i = inicio; i < todos.size(); i++) {
+			ObjetoApresentacao evento = todos.get(i);
 			String acao = evento.getString("acao").orElse("");
-			if (!acao.startsWith("COMBATE_") && !"HABILIDADE_CAPITAO".equals(acao)) {
+			boolean especialista = "ESPECIALISTA".equals(acao);
+			boolean posBatalhaEvento = especialista || Partida.ACAO_USAR_CARTA_GLORIA.equals(acao)
+					|| "SUCESSAO".equals(acao);
+			if (!acao.startsWith("COMBATE_") && !"HABILIDADE_CAPITAO".equals(acao) && !posBatalhaEvento) {
 				continue;
 			}
 			String detalhe = evento.getString("detalhe").filter(texto -> !texto.isBlank())
-					.orElse(acao);
-			lidos.add(detalhe);
+					.orElseGet(() -> rotuloEventoCombate(acao));
+			String amigavel = textoEventoAmigavel(detalhe);
+			lidos.add(amigavel);
+			if (posBatalhaEvento) {
+				posBatalhaLidos.add(amigavel);
+			}
+		}
+		ObjetoApresentacao retorno = privada.getObject("retornoPortoOrigem").orElse(null);
+		if (retorno != null && !retorno.isEmpty()
+				&& posBatalhaLidos.stream().noneMatch(linha -> linha.contains("Sobrevivente"))) {
+			String linha = linhaRetornoSobrevivente(retorno);
+			if (!linha.isBlank()) {
+				posBatalhaLidos.add(linha);
+			}
+		}
+		ObjetoApresentacao navioPreservado = privada.getObject("navioPreservado").orElse(null);
+		if (navioPreservado != null && !navioPreservado.isEmpty()
+				&& posBatalhaLidos.stream().noneMatch(linha -> linha.contains("Navio com uma história"))) {
+			String linha = linhaNavioPreservado(navioPreservado);
+			if (!linha.isBlank()) {
+				posBatalhaLidos.add(linha);
+			}
 		}
 		eventos = List.copyOf(lidos);
+		posBatalha = List.copyOf(posBatalhaLidos);
+	}
+
+	private String linhaNavioPreservado(ObjetoApresentacao navio) {
+		String tipo = navio.getString("navioRotulo").orElse("");
+		if (tipo.isBlank()) {
+			tipo = navio.getString("navio").orElse("");
+		}
+		String zona = navio.getString("zonaNome").orElse("");
+		if (zona.isBlank()) {
+			String zonaId = navio.getString("zona").orElse("");
+			zona = zonaId.isBlank() ? "" : RotulosMapa.nomeZona(catalogo, zonaId, zonaId);
+		}
+		int danoTotal = navio.getNumber("danoTotal").map(BigDecimal::intValue)
+				.orElseGet(() -> somarDanos(navio.getObject("danos").orElse(ObjetoApresentacao.empty())));
+		boolean escolha = navio.getBoolean("escolhaPendente").orElse(false);
+		StringBuilder linha = new StringBuilder("Navio com uma história: ");
+		linha.append(tipo.isBlank() ? "navio" : tipo).append(" preservada");
+		linha.append(danoTotal <= 0 ? " (sem danos)" : " (danos: " + danoTotal + ")");
+		if (!zona.isBlank()) {
+			linha.append(" em ").append(zona);
+		}
+		linha.append(escolha
+				? " — responda à decisão para o novo capitão iniciar com ele"
+				: " — o novo capitão inicia com ele e a tripulação recuperada");
+		return linha.toString();
+	}
+
+	private static int somarDanos(ObjetoApresentacao danos) {
+		if (danos == null) {
+			return 0;
+		}
+		int total = 0;
+		for (String chave : danos.keys()) {
+			total += danos.getNumber(chave).map(BigDecimal::intValue).orElse(0);
+		}
+		return total;
+	}
+
+	private String linhaRetornoSobrevivente(ObjetoApresentacao retorno) {
+		String porto = retorno.getString("portoOrigem").orElse("");
+		String portoNome = retorno.getString("portoOrigemNome").orElse("");
+		if (portoNome.isBlank() && !porto.isBlank()) {
+			portoNome = RotulosMapa.nomeZona(catalogo, porto, porto);
+		}
+		boolean escolha = retorno.getBoolean("escolhaPendente").orElse(false);
+		StringBuilder linha = new StringBuilder(
+				"Sobrevivente: capitão conservado; retorno no próximo turno");
+		if (!portoNome.isBlank()) {
+			linha.append(" no porto de origem (").append(portoNome).append(')');
+		}
+		linha.append(escolha ? " — escolha escuna ou caravela"
+				: " com escolha de escuna ou caravela");
+		return linha.toString();
+	}
+
+	private static final Pattern HABILIDADE_COM_TESTE = Pattern.compile(
+			"Habilidade do capitão\\s+[A-Z0-9_]+:\\s*teste de\\s+(NAVEGACAO|RASTREAR|LIDERANCA|INFLUENCIA)\\b");
+	private static final Pattern HABILIDADE_GENERICA = Pattern.compile(
+			"Habilidade do capitão\\s+([A-Z0-9_]+)\\b:?");
+	private static final Pattern CODIGO_INTERNO = Pattern.compile("\\b[A-Z][A-Z0-9]*(?:_[A-Z0-9]+)+\\b");
+	private static final Pattern ID_CARTA = Pattern.compile("\\b(?:CARTA|ARMA)-[A-Z0-9_-]+\\b");
+	private static final Pattern PALAVRA_ENUM = Pattern.compile(
+			"\\b(CASCO|CARGA|MASTROS|TRIPULACAO|CANHOES|INFLUENCIA|NAVEGACAO|LIDERANCA|RASTREAR)\\b");
+
+	private static final Map<String, String> ROTULOS_HABILIDADE = Map.ofEntries(
+			Map.entry("MODIFICACOES_POR_UM_OURO", "Modificações por 1 ouro"),
+			Map.entry("CARGA_ADICIONAL_E_MUNICOES_INICIAIS", "Carga adicional e munições iniciais"),
+			Map.entry("REPARO_GRATUITO_PORTO_INGLES", "Reparo gratuito em porto inglês"),
+			Map.entry("OURO_ENTERRADO_PORTO_ADICIONAL", "Ouro enterrado em porto adicional"),
+			Map.entry("DADO_ADICIONAL_NAVEGACAO_NAO_PIRATAS", "Dado adicional de Navegação"),
+			Map.entry("MUDAR_LOCAL_IMPACTO_UMA_VEZ_POR_BATALHA", "Mudar local do impacto"),
+			Map.entry("EVITAR_IMPACTO_CANHAO_PIRATA_UMA_VEZ_POR_BATALHA",
+					"Evitar impacto de canhão pirata"),
+			Map.entry("DUAS_CARTAS_GLORIA_SEM_LIMITE_MAO", "Duas cartas de Glória sem limite de mão"),
+			Map.entry("IGNORAR_TEMPESTADES", "Ignorar tempestades"),
+			Map.entry("REPETIR_SUCESSOS_RASTREAR_PIRATAS", "Repetir sucessos ao rastrear piratas"),
+			Map.entry("CONTROLAR_MOVIMENTO_NAVIO_ESPANHOL", "Controlar movimento de navio espanhol"),
+			Map.entry("DOIS_RUMORES_E_REPETIR_INFLUENCIA", "Dois rumores e repetir Influência"),
+			Map.entry("ENTRAR_EM_QUALQUER_PORTO_COM_TESTE_INFLUENCIA",
+					"Teste de Influência para aportar"),
+			Map.entry("CARGA_ADICIONAL_PORTO_FRANCES_E_OURO_EXTRA_ACUCAR",
+					"Carga adicional em porto francês"),
+			Map.entry("COMPRAR_CARGA_EXTRA_PORTO_INGLES", "Comprar carga extra em porto inglês"),
+			Map.entry("PEGAR_CARTAS_GLORIA_DESCARTADAS", "Pegar cartas de Glória descartadas"));
+
+	private static final Map<String, String> ROTULOS_PALAVRA = Map.of(
+			"CASCO", "Casco",
+			"CARGA", "Carga",
+			"MASTROS", "Velame",
+			"TRIPULACAO", "Tripulação",
+			"CANHOES", "Canhões",
+			"INFLUENCIA", "Influência",
+			"NAVEGACAO", "Navegação",
+			"LIDERANCA", "Liderança",
+			"RASTREAR", "Rastrear");
+
+	private String textoEventoAmigavel(String texto) {
+		if (texto == null || texto.isBlank()) {
+			return "";
+		}
+		Matcher teste = HABILIDADE_COM_TESTE.matcher(texto);
+		StringBuilder comTeste = new StringBuilder();
+		while (teste.find()) {
+			teste.appendReplacement(comTeste, Matcher.quoteReplacement(
+					"Habilidade de Capitão: Teste de " + periciaRotulo(teste.group(1))));
+		}
+		teste.appendTail(comTeste);
+		String tratado = comTeste.toString();
+		Matcher habilidade = HABILIDADE_GENERICA.matcher(tratado);
+		StringBuilder comHabilidade = new StringBuilder();
+		while (habilidade.find()) {
+			String codigo = habilidade.group(1);
+			String rotulo = ROTULOS_HABILIDADE.getOrDefault(codigo, humanizarCodigo(codigo));
+			habilidade.appendReplacement(comHabilidade,
+					Matcher.quoteReplacement("Habilidade de Capitão (" + rotulo + "):"));
+		}
+		habilidade.appendTail(comHabilidade);
+		tratado = comHabilidade.toString().replace("Habilidade do capitão", "Habilidade de Capitão");
+
+		Matcher carta = ID_CARTA.matcher(tratado);
+		StringBuilder comCartas = new StringBuilder();
+		while (carta.find()) {
+			String id = carta.group();
+			String rotulo = rotuloArmaCurto(id);
+			carta.appendReplacement(comCartas, Matcher.quoteReplacement(
+					rotulo == null || rotulo.isBlank() || rotulo.equalsIgnoreCase(id)
+							? humanizarCodigo(id) : rotulo));
+		}
+		carta.appendTail(comCartas);
+		tratado = comCartas.toString();
+
+		Matcher codigo = CODIGO_INTERNO.matcher(tratado);
+		StringBuilder comCodigos = new StringBuilder();
+		while (codigo.find()) {
+			String achado = codigo.group();
+			String rotulo = ROTULOS_HABILIDADE.getOrDefault(achado, humanizarCodigo(achado));
+			codigo.appendReplacement(comCodigos, Matcher.quoteReplacement(rotulo));
+		}
+		codigo.appendTail(comCodigos);
+		tratado = comCodigos.toString();
+
+		Matcher palavra = PALAVRA_ENUM.matcher(tratado);
+		StringBuilder comPalavras = new StringBuilder();
+		while (palavra.find()) {
+			palavra.appendReplacement(comPalavras,
+					Matcher.quoteReplacement(ROTULOS_PALAVRA.getOrDefault(palavra.group(1), palavra.group(1))));
+		}
+		palavra.appendTail(comPalavras);
+		tratado = comPalavras.toString();
+
+		StringBuilder ids = new StringBuilder();
+		for (Participante participante : participantes) {
+			String id = participante.id();
+			if (id.isBlank()) {
+				continue;
+			}
+			if (ids.length() > 0) {
+				ids.append('|');
+			}
+			ids.append(Pattern.quote(id));
+		}
+		if (ids.length() > 0) {
+			Matcher participante = Pattern.compile("\\b(" + ids + ")\\b").matcher(tratado);
+			StringBuilder comNomes = new StringBuilder();
+			while (participante.find()) {
+				participante.appendReplacement(comNomes,
+						Matcher.quoteReplacement(nomeCurtoParticipante(participante.group(1))));
+			}
+			participante.appendTail(comNomes);
+			tratado = comNomes.toString();
+		}
+		return tratado;
+	}
+
+	private static String periciaRotulo(String pericia) {
+		String chave = pericia == null ? "" : pericia.trim().toUpperCase(Locale.ROOT);
+		return switch (chave) {
+		case "NAVEGACAO" -> "Navegação";
+		case "RASTREAR" -> "Rastrear";
+		case "LIDERANCA" -> "Liderança";
+		case "INFLUENCIA" -> "Influência";
+		default -> humanizarCodigo(chave);
+		};
+	}
+
+	private static String humanizarCodigo(String codigo) {
+		if (codigo == null || codigo.isBlank()) {
+			return "";
+		}
+		String texto = codigo.trim().replace('_', ' ').toLowerCase(Locale.ROOT);
+		return texto.isEmpty() ? "" : Character.toUpperCase(texto.charAt(0)) + texto.substring(1);
+	}
+
+	private static String rotuloEventoCombate(String acao) {
+		String chave = acao == null ? "" : acao.trim().toUpperCase(Locale.ROOT);
+		return switch (chave) {
+		case "COMBATE_INICIO" -> "Combate iniciado";
+		case "COMBATE_INICIO_GLORIA" -> "Carta de glória no início do combate";
+		case "COMBATE_ESCOLTA" -> "Escolta";
+		case "COMBATE_ALERTA_PIRATA" -> "Alerta Pirata no combate";
+		case "COMBATE_ALERTA_PIRATA_DERROTADO" -> "Alerta Pirata derrotado";
+		case "COMBATE_REACAO_GLORIA" -> "Carta de glória em reação ao impacto";
+		case "COMBATE_RECARGA_RAPIDA" -> "Recarga rápida";
+		case "COMBATE_AJUSTE_SUCESSOS_GLORIA" -> "Carta de glória na disputa de Navegação";
+		case "COMBATE_RERROLAGEM_GLORIA" -> "Carta de glória na repetição de Navegação";
+		case "COMBATE_ABORDAGEM_CANCELADA" -> "Abordagem cancelada";
+		case "COMBATE_ABORDAGEM_GANCHOS" -> "Abordagem protegida por Ganchos";
+		case "COMBATE_DECLARACAO" -> "Ações declaradas";
+		case "COMBATE_GANCHOS" -> "Uso de ganchos";
+		case "COMBATE_ARMA_ESPECIAL" -> "Uso de arma especial";
+		case "COMBATE_CASCO_REFORCADO" -> "Uso de casco reforçado";
+		case "COMBATE_ESPECIALISTA" -> "Especialista em combate";
+		case "ESPECIALISTA" -> "Especialista pós-batalha";
+		case "USAR_CARTA_GLORIA" -> "Carta de glória pós-batalha";
+		case "COMBATE_TRIPULACAO_ESPECIALISTA" -> "Especialista no combate de tripulação";
+		case "COMBATE_TRIPULACAO_RERROLAGEM" -> "Rerrolagem de Liderança";
+		case "COMBATE_TRIPULACAO_FIM" -> "Combate de tripulação";
+		case "HABILIDADE_CAPITAO" -> "Habilidade de Capitão";
+		default -> {
+			String base = chave.startsWith("COMBATE_") ? chave.substring("COMBATE_".length()) : chave;
+			yield humanizarCodigo(base);
+		}
+		};
+	}
+
+	private String nomeCurtoParticipante(String id) {
+		Participante participante = participante(id);
+		if (participante == null) {
+			return id;
+		}
+		if (!participante.nome().isBlank() && !participante.nome().equals(participante.id())) {
+			return participante.nome();
+		}
+		if (!participante.capitaoNome().isBlank()) {
+			return participante.capitaoNome();
+		}
+		return participante.id();
+	}
+
+	List<String> eventosRegistro() {
+		return eventos;
+	}
+
+	List<String> posBatalhaRegistro() {
+		return posBatalha;
 	}
 
 	private void atualizarOpcoes() {
-		String assinatura = decisaoId + "|" + String.join(",", opcoes);
+		String assinatura = decisaoId + "|" + motivosOpcoes + "|" + String.join(",", opcoes);
 		boolean rebuild = !assinatura.equals(assinaturaDecisao);
 		assinaturaDecisao = assinatura;
 		if (rebuild) {
 			painelListaOpcoes.removeAll();
 			linhasOpcao.clear();
-			for (String opcao : opcoes) {
-				ItemOpcao linha = new ItemOpcao(opcao);
-				linhasOpcao.put(opcao, linha);
+			for (int i = 0; i < opcoes.size(); i++) {
+				ItemOpcao linha = new ItemOpcao(opcoes.get(i));
+				linhasOpcao.put(opcoes.get(i), linha);
 				painelListaOpcoes.add(linha);
-				painelListaOpcoes.add(Box.createVerticalStrut(6));
+				if (i < opcoes.size() - 1) {
+					painelListaOpcoes.add(Box.createVerticalStrut(6));
+				}
 			}
 			painelListaOpcoes.revalidate();
 			painelListaOpcoes.repaint();
-			opcaoSelecionada = opcoes.isEmpty() ? "" : opcoes.get(0);
+			opcaoSelecionada = primeiraOpcaoHabilitada();
 		}
-		if (!opcoes.contains(opcaoSelecionada)) {
-			opcaoSelecionada = opcoes.isEmpty() ? "" : opcoes.get(0);
+		if (!opcoes.contains(opcaoSelecionada) || opcaoDesabilitada(opcaoSelecionada)) {
+			opcaoSelecionada = primeiraOpcaoHabilitada();
 		}
 		for (ItemOpcao linha : linhasOpcao.values()) {
 			linha.atualizarSelecao();
 		}
+		ajustarAlturaDecisao();
+	}
+
+	private void ajustarAlturaDecisao() {
+		int visiveis = Math.min(Math.max(opcoes.size(), 1), 4);
+		int alturaOpcoes = opcoes.isEmpty() ? 48
+				: visiveis * 60 + Math.max(0, visiveis - 1) * 6 + 6;
+		rolagemOpcoes.setPreferredSize(new Dimension(260, alturaOpcoes));
+		int altura = 86 + 6 + alturaOpcoes;
+		if (!dadosSelecionaveis.isEmpty() && rolagemDados.isVisible()) {
+			altura += 6 + rolagemDados.getPreferredSize().height;
+		}
+		altura = Math.max(altura, 170);
+		painelDecisao.setPreferredSize(new Dimension(260, altura));
+		painelDecisao.setMaximumSize(new Dimension(Integer.MAX_VALUE, altura));
+		painelDecisao.revalidate();
 	}
 
 	private void atualizarDados() {
@@ -603,13 +1085,14 @@ final class TelaCombate extends JPanel implements Notificavel {
 			painelDados.revalidate();
 			painelDados.repaint();
 		}
-		int linhas = Math.max(1, (dadosSelecionaveis.size() + 2) / 3);
-		rolagemDados.setPreferredSize(new Dimension(300, linhas * 34 + 16));
+		int linhas = Math.max(1, (dadosSelecionaveis.size() + 1) / 2);
+		rolagemDados.setPreferredSize(new Dimension(260, linhas * 34 + 16));
 		rolagemDados.setVisible(!dadosSelecionaveis.isEmpty());
 		boolean habilitado = minhaDecisao();
 		for (java.awt.Component componente : painelDados.getComponents()) {
 			componente.setEnabled(habilitado);
 		}
+		ajustarAlturaDecisao();
 	}
 
 	private ObjetoApresentacao testeDoMeuParticipante() {
@@ -619,11 +1102,81 @@ final class TelaCombate extends JPanel implements Notificavel {
 		if (decisaoId.startsWith("COMBATE_GLORIA_DADOS_DEFENSOR_")) {
 			return testeDefensor;
 		}
+		if (decisaoId.startsWith(Partida.DECISAO_COMBATE_TRIPULACAO_GLORIA_DADOS)) {
+			return testeTripulacaoDoAlvo();
+		}
 		Participante meu = meuParticipante();
 		if (meu == null) {
 			return null;
 		}
 		return "AGRESSOR".equals(meu.papel()) ? testeAgressor : testeDefensor;
+	}
+
+	private ObjetoApresentacao testeTripulacaoDoAlvo() {
+		ObjetoApresentacao tripulacao = publica.getObject("combateTripulacao").orElse(null);
+		if (tripulacao == null) {
+			return null;
+		}
+		String primeiro = tripulacao.getString("primeiro").orElse("");
+		String segundo = tripulacao.getString("segundo").orElse("");
+		boolean alvoProprio = decisaoId.contains("_DADOS_" + Partida.OPCAO_RERROLAR_TESTE_PROPRIO + "_");
+		String alvo = alvoProprio ? meuId : (meuId.equals(primeiro) ? segundo : primeiro);
+		if (alvo == null || alvo.isBlank()) {
+			return null;
+		}
+		return ultimoTesteTripulacaoDe(alvo);
+	}
+
+	private ObjetoApresentacao testeTripulacaoProprio() {
+		ObjetoApresentacao tripulacao = publica.getObject("combateTripulacao").orElse(null);
+		if (tripulacao == null || meuId.isBlank()) {
+			return null;
+		}
+		String primeiro = tripulacao.getString("primeiro").orElse("");
+		String segundo = tripulacao.getString("segundo").orElse("");
+		if (!meuId.equals(primeiro) && !meuId.equals(segundo)) {
+			return null;
+		}
+		return ultimoTesteTripulacaoDe(meuId);
+	}
+
+	private ObjetoApresentacao ultimoTesteTripulacaoDe(String alvo) {
+		ObjetoApresentacao encontrado = null;
+		for (ValorApresentacao valor : publica.getArray("testesPericia")
+				.orElse(ListaApresentacao.empty()).values()) {
+			if (!(valor instanceof ObjetoApresentacao teste)) {
+				continue;
+			}
+			if (!alvo.equals(teste.getString("jogador").orElse(""))) {
+				continue;
+			}
+			if (!Partida.CONTEXTO_COMBATE_TRIPULACAO
+					.equalsIgnoreCase(teste.getString("contexto").orElse(""))) {
+				continue;
+			}
+			encontrado = teste;
+		}
+		return encontrado;
+	}
+
+	private String rotuloDadoTripulacaoProprio(int indice) {
+		if (indice < 0) {
+			return "";
+		}
+		List<ObjetoApresentacao> faces = facesDoTeste(testeTripulacaoProprio());
+		return indice < faces.size() ? rotuloDado(indice, faces) : "";
+	}
+
+	private static int indiceDadoEspecialista(String opcao) {
+		String prefixo = EfeitoCombateTripulacaoEspecialista.OPCAO_RERROLAR_LIDERANCA + "@";
+		if (opcao == null || !opcao.startsWith(prefixo)) {
+			return -1;
+		}
+		try {
+			return Integer.parseInt(opcao.substring(prefixo.length()).trim());
+		} catch (NumberFormatException e) {
+			return -1;
+		}
 	}
 
 	private static List<ObjetoApresentacao> facesDoTeste(ObjetoApresentacao teste) {
@@ -741,10 +1294,28 @@ final class TelaCombate extends JPanel implements Notificavel {
 	}
 
 	private String opcaoEfetiva() {
-		if (!opcaoSelecionada.isBlank() && opcoes.contains(opcaoSelecionada)) {
+		if (!opcaoSelecionada.isBlank() && opcoes.contains(opcaoSelecionada)
+				&& !opcaoDesabilitada(opcaoSelecionada)) {
 			return opcaoSelecionada;
 		}
-		return opcoes.isEmpty() ? "" : opcoes.get(0);
+		return primeiraOpcaoHabilitada();
+	}
+
+	private boolean opcaoDesabilitada(String opcao) {
+		if (opcao == null || opcao.isBlank()) {
+			return true;
+		}
+		return motivosOpcoes.containsKey(opcao)
+				|| opcao.endsWith("@" + EfeitoEscoltaGloria.SUFIXO_INDISPONIVEL);
+	}
+
+	private String primeiraOpcaoHabilitada() {
+		for (String opcao : opcoes) {
+			if (!opcaoDesabilitada(opcao)) {
+				return opcao;
+			}
+		}
+		return "";
 	}
 
 	private void atualizarBotoes() {
@@ -770,7 +1341,7 @@ final class TelaCombate extends JPanel implements Notificavel {
 	}
 
 	void selecionarOpcao(String opcao) {
-		if (opcao == null || !opcoes.contains(opcao)) {
+		if (opcao == null || !opcoes.contains(opcao) || opcaoDesabilitada(opcao)) {
 			return;
 		}
 		opcaoSelecionada = opcao;
@@ -877,7 +1448,7 @@ final class TelaCombate extends JPanel implements Notificavel {
 		if (cor != null && cor.equals(EstiloComercioPorto.VERMELHO_ERRO)) {
 			notificador.erro(texto);
 		}
-		painelRodape.repaint();
+		feedbackLabel.repaint();
 	}
 
 	@Override
@@ -905,6 +1476,74 @@ final class TelaCombate extends JPanel implements Notificavel {
 		if (opcao == null || opcao.isBlank()) {
 			return "";
 		}
+		if (decisaoEscolta() && opcao.startsWith("CARTA-GLORIA-")) {
+			String nome = nomeCartaGloriaDecisao(opcao).toUpperCase(Locale.ROOT);
+			if (opcao.endsWith("@" + EfeitoEscoltaGloria.SUFIXO_INDISPONIVEL)) {
+				return nome + " — INDISPONÍVEL";
+			}
+			String resto = opcao.substring(opcao.indexOf('@') + 1);
+			int separador = resto.indexOf('@');
+			if (separador > 0) {
+				String acao = resto.substring(0, separador);
+				String npc = resto.substring(separador + 1);
+				String acaoRotulo = "LUTAR".equalsIgnoreCase(acao) ? "LUTAR NO LUGAR" : "EVITAR BATALHA";
+				return "USAR " + nome + " — " + acaoRotulo + " (" + nomeNpcDecisao(npc) + ")";
+			}
+			return "USAR " + nome;
+		}
+		if (decisaoCombateTripulacaoMissao()) {
+			if (EfeitoMissao.OPCAO_INTERROMPER_COMBATE_TRIPULACAO.equals(opcao)) {
+				return "INTERROMPER/FUGIR (CONCLUI A MISSÃO)";
+			}
+			if (EfeitoMissao.OPCAO_CONTINUAR_COMBATE_TRIPULACAO.equals(opcao)) {
+				return "CONTINUAR O COMBATE";
+			}
+		}
+		if (decisaoNavioMissao()) {
+			if (Partida.OPCAO_NAO_USAR.equals(opcao)) {
+				return "USAR MEU NAVIO";
+			}
+			if (opcao.startsWith(EfeitoCombateNavioMissao.PREFIXO_OPCAO_USAR)) {
+				String npc = opcao.substring(EfeitoCombateNavioMissao.PREFIXO_OPCAO_USAR.length());
+				return "USAR " + EfeitoCombateNavioMissao.NOME_ALERTA_PIRATA.toUpperCase(Locale.ROOT)
+						+ " (" + nomeNpcDecisao(npc) + ")";
+			}
+		}
+		if (decisaoId.startsWith("COMBATE_INICIO_") && isAcaoCombate(opcao)) {
+			return "PROTEGER " + opcao;
+		}
+		if (decisaoReacaoImpacto() && opcao.startsWith("CARTA-GLORIA-")) {
+			return "USAR " + nomeCartaGloriaDecisao(opcao).toUpperCase(Locale.ROOT);
+		}
+		if (decisaoRecargaRapida() && opcao.startsWith("CARTA-GLORIA-")) {
+			return "USAR " + nomeCartaGloriaDecisao(opcao).toUpperCase(Locale.ROOT);
+		}
+		if (decisaoEvitarAbordagem() && opcao.startsWith("CARTA-GLORIA-")) {
+			return "USAR " + nomeCartaGloriaDecisao(opcao).toUpperCase(Locale.ROOT);
+		}
+		if (decisaoAjusteSucessos() && opcao.startsWith("CARTA-GLORIA-")) {
+			String nome = nomeCartaGloriaDecisao(opcao).toUpperCase(Locale.ROOT);
+			if (opcao.endsWith("@ADICIONAR_SUCESSO_PROPRIO")) {
+				return "USAR " + nome + " — +1 SUCESSO PRÓPRIO";
+			}
+			if (opcao.endsWith("@REMOVER_SUCESSO_OPONENTE")) {
+				return "USAR " + nome + " — −1 SUCESSO DO OPONENTE";
+			}
+			return "USAR " + nome;
+		}
+		if (decisaoId.startsWith(Partida.DECISAO_COMBATE_TRIPULACAO_GLORIA)
+				&& opcao.startsWith(EfeitoCombateTripulacaoEspecialista.OPCAO_RERROLAR_LIDERANCA + "@")) {
+			int indice = indiceDadoEspecialista(opcao);
+			return "REPETIR 1 DADO (MESTRE DAS ARMAS)"
+					+ (indice >= 0 ? " — DADO " + (indice + 1) : "");
+		}
+		if (decisaoId.startsWith(Partida.DECISAO_COMBATE_TRIPULACAO_GLORIA)
+				&& opcao.startsWith("CARTA-GLORIA-") && opcao.contains("@")) {
+			String nome = nomeCartaGloriaDecisao(opcao).toUpperCase(Locale.ROOT);
+			return nome + " — "
+					+ (opcao.endsWith("@" + Partida.OPCAO_RERROLAR_TESTE_PROPRIO)
+							? "REPETIR MEU TESTE" : "REPETIR TESTE DO OPONENTE");
+		}
 		if ("ATIRAR".equals(opcao)) {
 			return "ATIRAR";
 		}
@@ -926,20 +1565,37 @@ final class TelaCombate extends JPanel implements Notificavel {
 		if (Partida.OPCAO_USAR_CASCO_REFORCADO.equals(opcao)) {
 			return "USAR CASCO REFORÇADO";
 		}
+		if (Partida.OPCAO_USAR_ESPECIALISTA_IMPACTO.equals(opcao)) {
+			return "USAR MESTRE ATIRADOR";
+		}
+		if (decisaoRepeticaoLocalImpacto()
+				&& EfeitoLocalImpactoEspecialista.OPCAO_REPETIR_LOCALIZACAO.equals(opcao)) {
+			return "REPETIR LOCALIZAÇÃO (CAPITÃO ATIRADOR)";
+		}
 		if (Partida.OPCAO_NAO_USAR.equals(opcao)) {
 			return "NÃO USAR";
 		}
 		if (Partida.ACAO_USAR_CARTA_GLORIA.equals(opcao)) {
 			return "USAR CARTA DE GLÓRIA";
 		}
+		if (decisaoGloriaNavegacao() && opcao.startsWith("CARTA-GLORIA-") && opcao.contains("@")
+				&& EfeitoCarta.RERROLAR_CANHAO.equals(efeitoCartaOpcao(opcao))) {
+			String nome = nomeCartaGloriaDecisao(opcao).toUpperCase(Locale.ROOT);
+			return nome + " — "
+					+ (alvoEhMeuTeste(opcao) ? "REPETIR MEU TESTE" : "FORÇAR OPONENTE");
+		}
 		if (opcao.startsWith("CARTA-GLORIA-") && opcao.contains("@")) {
 			return "RERROLAR: " + nomeParticipante(opcao.endsWith("@AGRESSOR") ? agressorId : defensorId);
+		}
+		if (opcao.startsWith("ESPECIALISTA@")) {
+			return "MESTRE EM VELEJAR: RERROLAR "
+					+ nomeParticipante(opcao.endsWith("@AGRESSOR") ? agressorId : defensorId);
 		}
 		if (ehLocalImpacto(opcao)) {
 			return "ATINGIR " + rotuloLocal(opcao).toUpperCase(Locale.ROOT);
 		}
 		if (ehArmaEspecial(opcao)) {
-			return "USAR ARMA: " + nomeArma(opcao);
+			return "USAR ARMA: " + rotuloArmaCurto(opcao);
 		}
 		return opcao;
 	}
@@ -947,6 +1603,95 @@ final class TelaCombate extends JPanel implements Notificavel {
 	private String subtituloOpcao(String opcao) {
 		if (opcao == null || opcao.isBlank()) {
 			return "";
+		}
+		if (decisaoEscolta()) {
+			if (Partida.OPCAO_NAO_USAR.equals(opcao)) {
+				return "Mantém a carta na mão e segue com o combate";
+			}
+			String motivo = motivosOpcoes.get(opcao);
+			if (motivo != null && !motivo.isBlank()) {
+				return "Indisponível: " + motivo;
+			}
+			if (opcao.endsWith("@" + EfeitoEscoltaGloria.SUFIXO_INDISPONIVEL)) {
+				return "Requisitos da Escolta não atendidos";
+			}
+			if (opcao.contains("@LUTAR@")) {
+				return "Paga 5 ouros; o navio naval luta no lugar do jogador contra o oponente";
+			}
+			if (opcao.contains("@EVITAR@")) {
+				return "Paga 5 ouros; evita a batalha contra o pirata e cancela o encontro";
+			}
+		}
+		if (decisaoCombateTripulacaoMissao()) {
+			if (EfeitoMissao.OPCAO_INTERROMPER_COMBATE_TRIPULACAO.equals(opcao)) {
+				return "Encerra o combate sem vencedor, resgata a pessoa e conclui a missão com +15 ouros";
+			}
+			if (EfeitoMissao.OPCAO_CONTINUAR_COMBATE_TRIPULACAO.equals(opcao)) {
+				return "Disputa a próxima rodada do combate de tripulação";
+			}
+		}
+		if (decisaoNavioMissao()) {
+			if (Partida.OPCAO_NAO_USAR.equals(opcao)) {
+				return "Segue com o seu próprio navio";
+			}
+			if (opcao.startsWith(EfeitoCombateNavioMissao.PREFIXO_OPCAO_USAR)) {
+				return "Move o " + EfeitoCombateNavioMissao.NOME_ALERTA_PIRATA
+						+ " para a sua zona e luta com os atributos dele; se for derrotado, o combate continua com o seu navio";
+			}
+		}
+		if (decisaoId.startsWith("COMBATE_INICIO_") && isAcaoCombate(opcao)) {
+			return "Neblina protege esta ação na 1ª rodada (armas de longo alcance bloqueadas)";
+		}
+		if (decisaoReacaoImpacto() && opcao.startsWith("CARTA-GLORIA-")) {
+			return "Cancela o impacto recebido e o aplica ao atacante no mesmo local";
+		}
+		if (decisaoReacaoImpacto() && Partida.OPCAO_NAO_USAR.equals(opcao)) {
+			return "Mantém o impacto no seu navio";
+		}
+		if (decisaoRecargaRapida() && opcao.startsWith("CARTA-GLORIA-")) {
+			return "Rola os dados de recarga; cada sucesso gera um novo impacto no oponente com nova localização";
+		}
+		if (decisaoRecargaRapida() && Partida.OPCAO_NAO_USAR.equals(opcao)) {
+			return "Segue sem usar a recarga rápida";
+		}
+		if (decisaoRepeticaoLocalImpacto()
+				&& EfeitoLocalImpactoEspecialista.OPCAO_REPETIR_LOCALIZACAO.equals(opcao)) {
+			return "Repete 1 dado de localização de impacto; a nova localização substitui a sorteada";
+		}
+		if (decisaoRepeticaoLocalImpacto() && Partida.OPCAO_NAO_USAR.equals(opcao)) {
+			return "Mantém a localização sorteada";
+		}
+		if (decisaoEvitarAbordagem() && opcao.startsWith("CARTA-GLORIA-")) {
+			return "Cancela a abordagem bem-sucedida; o combate naval continua";
+		}
+		if (decisaoEvitarAbordagem() && Partida.OPCAO_NAO_USAR.equals(opcao)) {
+			return "Aceita a abordagem e inicia o combate de tripulação";
+		}
+		if (decisaoAjusteSucessos() && opcao.endsWith("@ADICIONAR_SUCESSO_PROPRIO")) {
+			return "Adiciona 1 sucesso ao seu teste de Navegação na disputa";
+		}
+		if (decisaoAjusteSucessos() && opcao.endsWith("@REMOVER_SUCESSO_OPONENTE")) {
+			return "Remove 1 sucesso do teste de Navegação do oponente";
+		}
+		if (decisaoAjusteSucessos() && Partida.OPCAO_NAO_USAR.equals(opcao)) {
+			return "Mantém o resultado original da disputa de Navegação";
+		}
+		if (decisaoId.startsWith(Partida.DECISAO_COMBATE_TRIPULACAO_GLORIA)
+				&& opcao.startsWith(EfeitoCombateTripulacaoEspecialista.OPCAO_RERROLAR_LIDERANCA + "@")) {
+			int indice = indiceDadoEspecialista(opcao);
+			String dado = rotuloDadoTripulacaoProprio(indice);
+			return "Repete 1 dado próprio do teste de Liderança (1 uso por rodada)"
+					+ (dado.isBlank() ? "" : " — " + dado);
+		}
+		if (decisaoId.startsWith(Partida.DECISAO_COMBATE_TRIPULACAO_GLORIA)
+				&& opcao.startsWith("CARTA-GLORIA-") && opcao.contains("@")) {
+			return opcao.endsWith("@" + Partida.OPCAO_RERROLAR_TESTE_PROPRIO)
+					? "Repete os dados de Liderança selecionados do seu teste"
+					: "Repete os dados de Liderança selecionados do teste do oponente";
+		}
+		if (decisaoId.startsWith(Partida.DECISAO_COMBATE_TRIPULACAO_GLORIA)
+				&& Partida.OPCAO_NAO_USAR.equals(opcao)) {
+			return "Mantém os testes de Liderança sem rerrolagem";
 		}
 		if ("ATIRAR".equals(opcao)) {
 			return "Causa impactos pelos sucessos de Navegação; o alvo rola a localização";
@@ -969,12 +1714,26 @@ final class TelaCombate extends JPanel implements Notificavel {
 		if (Partida.OPCAO_USAR_CASCO_REFORCADO.equals(opcao)) {
 			return "Absorve 1 impacto neste local e desativa a modificação";
 		}
+		if (decisaoId.startsWith(Partida.DECISAO_COMBATE_ESPECIALISTA_IMPACTO)) {
+			if (Partida.OPCAO_USAR_ESPECIALISTA_IMPACTO.equals(opcao)) {
+				return "Cancela 1 impacto nos canhões (1 uso por batalha)";
+			}
+			if (Partida.OPCAO_NAO_USAR.equals(opcao)) {
+				return "Mantém o impacto no seu navio";
+			}
+		}
 		if (Partida.OPCAO_NAO_USAR.equals(opcao)) {
 			return "Segue sem usar o recurso";
 		}
 		if (Partida.ACAO_USAR_CARTA_GLORIA.equals(opcao)) {
 			return dadosSelecionaveis.isEmpty() ? "Confirma o uso da carta e repete todo o teste"
 					: "Confirma o uso da carta e repete os dados selecionados";
+		}
+		if (decisaoGloriaNavegacao() && opcao.startsWith("CARTA-GLORIA-") && opcao.contains("@")
+				&& EfeitoCarta.RERROLAR_CANHAO.equals(efeitoCartaOpcao(opcao))) {
+			return alvoEhMeuTeste(opcao)
+					? "Repete todo o seu teste de Navegação da rodada"
+					: "Força o oponente a repetir todo o teste de Navegação dele";
 		}
 		if (opcao.startsWith("CARTA-GLORIA-") && opcao.contains("@")) {
 			String id = opcao.substring(0, opcao.indexOf('@'));
@@ -995,6 +1754,117 @@ final class TelaCombate extends JPanel implements Notificavel {
 	private static boolean ehLocalImpacto(String opcao) {
 		return "CASCO".equals(opcao) || "CARGA".equals(opcao) || "MASTROS".equals(opcao)
 				|| "TRIPULACAO".equals(opcao) || "CANHOES".equals(opcao);
+	}
+
+	private static boolean isAcaoCombate(String opcao) {
+		return "ATIRAR".equals(opcao) || "ABORDAR".equals(opcao) || "FUGIR".equals(opcao);
+	}
+
+	private boolean decisaoReacaoImpacto() {
+		return decisaoId.startsWith(Partida.DECISAO_COMBATE_REACAO_IMPACTO);
+	}
+
+	private boolean decisaoRecargaRapida() {
+		return decisaoId.startsWith(Partida.DECISAO_COMBATE_RECARGA_RAPIDA);
+	}
+
+	private boolean decisaoRepeticaoLocalImpacto() {
+		return decisaoId.startsWith(Partida.DECISAO_COMBATE_ESPECIALISTA_LOCAL);
+	}
+
+	private boolean decisaoEvitarAbordagem() {
+		return decisaoId.startsWith(Partida.DECISAO_COMBATE_EVITAR_ABORDAGEM);
+	}
+
+	private boolean decisaoAjusteSucessos() {
+		return decisaoId.startsWith(Partida.DECISAO_COMBATE_AJUSTE_SUCESSOS);
+	}
+
+	private boolean decisaoEscolta() {
+		return decisaoId.startsWith(Partida.DECISAO_COMBATE_ESCOLTA);
+	}
+
+	private boolean decisaoNavioMissao() {
+		return decisaoId.startsWith(Partida.DECISAO_COMBATE_NAVIO_MISSAO);
+	}
+
+	private boolean decisaoCombateTripulacaoMissao() {
+		return decisaoId.startsWith(Partida.DECISAO_COMBATE_TRIPULACAO_MISSAO)
+				|| decisaoId.startsWith(Partida.DECISAO_MISSAO_COMBATE_TRIPULACAO_ALMIRANTE);
+	}
+
+	private boolean decisaoGloriaNavegacao() {
+		return decisaoId.startsWith("COMBATE_GLORIA_NAVEGACAO_");
+	}
+
+	private String efeitoCartaOpcao(String opcao) {
+		if (opcao == null || catalogo == null) {
+			return "";
+		}
+		int separador = opcao.indexOf('@');
+		String id = (separador < 0 ? opcao : opcao.substring(0, separador)).trim();
+		if (!id.startsWith("CARTA-GLORIA-")) {
+			return "";
+		}
+		for (Carta carta : catalogo.cartas(TipoCarta.GLORIA)) {
+			if (carta.id().equalsIgnoreCase(id)) {
+				return carta.detalhes().efeito().codigo();
+			}
+		}
+		return "";
+	}
+
+	private boolean alvoEhMeuTeste(String opcao) {
+		if (opcao == null) {
+			return false;
+		}
+		String alvoId = null;
+		if (opcao.endsWith("@AGRESSOR")) {
+			alvoId = agressorId;
+		} else if (opcao.endsWith("@DEFENSOR")) {
+			alvoId = defensorId;
+		}
+		if (alvoId == null || alvoId.isBlank()) {
+			return false;
+		}
+		Participante meu = meuParticipante();
+		String meuParticipanteId = meu == null ? meuId : meu.id();
+		return alvoId.equals(meuParticipanteId);
+	}
+
+	private String nomeCartaGloriaDecisao(String opcao) {
+		int separador = opcao == null ? -1 : opcao.indexOf('@');
+		String id = separador < 0 ? opcao : opcao.substring(0, separador);
+		if (catalogo != null && id != null) {
+			for (Carta carta : catalogo.cartas(TipoCarta.GLORIA)) {
+				if (carta.id().equalsIgnoreCase(id.trim())) {
+					String nome = carta.detalhes().nome();
+					if (nome != null && !nome.isBlank()) {
+						return nome;
+					}
+				}
+			}
+		}
+		return "Carta de glória";
+	}
+
+	private String nomeNpcDecisao(String npcId) {
+		if (npcId == null || npcId.isBlank()) {
+			return "";
+		}
+		for (ValorApresentacao valor : publica.getArray("npcs").orElse(ListaApresentacao.empty()).values()) {
+			if (valor instanceof ObjetoApresentacao npc && npcId.equals(npc.getString("id").orElse(""))) {
+				String capitao = npc.getString("capitao").orElse("");
+				String embarcacao = npc.getString("embarcacaoRotulo").orElse("");
+				if (!capitao.isBlank() && !embarcacao.isBlank()) {
+					return capitao + " — " + embarcacao;
+				}
+				if (!capitao.isBlank()) {
+					return capitao;
+				}
+			}
+		}
+		return npcId;
 	}
 
 	private boolean ehArmaEspecial(String opcao) {
@@ -1022,6 +1892,21 @@ final class TelaCombate extends JPanel implements Notificavel {
 					if (rotulo != null && !rotulo.isBlank()) {
 						return rotulo;
 					}
+				}
+			}
+		}
+		return ArmasEspeciais.classificarId(id).map(ArmasEspeciais.Tipo::rotulo).orElse(id);
+	}
+
+	private String rotuloArmaCurto(String id) {
+		if (catalogo != null) {
+			for (Carta carta : catalogo.cartas(TipoCarta.ARMA_ESPECIAL)) {
+				if (carta.id().equalsIgnoreCase(id)) {
+					if (!carta.detalhes().nome().isBlank()) {
+						return carta.detalhes().nome();
+					}
+					return ArmasEspeciais.classificarEstruturado(carta)
+							.map(ArmasEspeciais.Tipo::rotulo).orElse(nomeArma(id));
 				}
 			}
 		}
@@ -1069,6 +1954,8 @@ final class TelaCombate extends JPanel implements Notificavel {
 		case "ARMA_ESPECIAL" -> "ARMA ESPECIAL";
 		case "IMPACTOS" -> "APLICAR IMPACTOS";
 		case "POS_IMPACTOS" -> "PÓS-IMPACTOS";
+		case "ABORDAGEM" -> "ABORDAGEM";
+		case "TRIPULACAO" -> "COMBATE DE TRIPULAÇÃO";
 		default -> "DECLARAÇÃO DE AÇÕES";
 		};
 	}
@@ -1118,12 +2005,24 @@ final class TelaCombate extends JPanel implements Notificavel {
 	}
 
 	String statusRodape() {
+		String protecao = textoProtecaoInicio();
+		String sufixoProtecao = protecao.isBlank() ? "" : " — " + protecao;
+		if (modoTripulacao) {
+			return "Combate de tripulação — rodada " + Math.max(1, rodada)
+					+ " — adversário: " + defensorId
+					+ (minhaDecisao() ? " — resolva sua decisão." : " — aguardando.");
+		}
 		if (encerrado) {
 			return "Combate naval encerrado — " + desfechoRotulo().toLowerCase(Locale.ROOT)
-					+ ". Volte ao tabuleiro para continuar.";
+					+ ". Volte ao tabuleiro para continuar." + sufixoProtecao;
 		}
 		return "Combate naval — rodada " + rodada + " — " + faseRotulo().toLowerCase(Locale.ROOT)
-				+ (minhaDecisao() ? " — resolva sua decisão." : " — aguardando adversário.");
+				+ (minhaDecisao() ? " — resolva sua decisão." : " — aguardando adversário.")
+				+ sufixoProtecao;
+	}
+
+	String statusProtecaoInicio() {
+		return textoProtecaoInicio();
 	}
 
 	// ---- Acesso para testes ----
@@ -1138,6 +2037,22 @@ final class TelaCombate extends JPanel implements Notificavel {
 
 	String opcaoSelecionada() {
 		return opcaoSelecionada;
+	}
+
+	Map<String, String> motivosOpcoes() {
+		return motivosOpcoes;
+	}
+
+	boolean opcaoHabilitada(String opcao) {
+		return !opcaoDesabilitada(opcao);
+	}
+
+	String rotuloOpcaoParaTestes(String opcao) {
+		return rotuloOpcao(opcao);
+	}
+
+	String subtituloOpcaoParaTestes(String opcao) {
+		return subtituloOpcao(opcao);
 	}
 
 	Set<Integer> dadosSelecionados() {
@@ -1191,114 +2106,39 @@ final class TelaCombate extends JPanel implements Notificavel {
 	}
 
 	private void pintarCabecalho(Graphics2D g2, int largura) {
-		EstiloComercioPorto.pintarPlacaTitulo(g2, largura / 2, 8,
-				"COMBATE NAVAL - " + zonaNome.toUpperCase(Locale.ROOT), 23f);
+		String titulo = modoTripulacao ? "COMBATE DE TRIPULAÇÃO"
+				: "COMBATE NAVAL - " + zonaNome.toUpperCase(Locale.ROOT);
+		EstiloComercioPorto.pintarPlacaTitulo(g2, largura / 2, 4, titulo, 21f);
+		int topoFaixa = 46;
 		g2.setColor(EstiloComercioPorto.cor(0x0B1318, 150));
-		g2.fillRect(0, 56, largura, ALTURA_CABECALHO - 60);
+		g2.fillRect(0, topoFaixa, largura, ALTURA_CABECALHO - topoFaixa - 4);
 		g2.setColor(EstiloComercioPorto.OURO_ESCURO);
 		g2.setStroke(new BasicStroke(1.6f));
-		g2.drawLine(0, 57, largura, 57);
+		g2.drawLine(0, topoFaixa, largura, topoFaixa);
 		g2.drawLine(0, ALTURA_CABECALHO - 3, largura, ALTURA_CABECALHO - 3);
 
-		int margem = 18;
-		int larguraBloco = (int) (largura * 0.30);
-		int fimEsq = margem + larguraBloco;
-		int inicioDir = Math.max(largura - margem - larguraBloco, fimEsq + 260);
-		int centroX = (fimEsq + inicioDir) / 2;
-
-		Participante esquerda = participantes.isEmpty() ? null : participantes.get(0);
-		Participante direita = participantes.size() > 1 ? participantes.get(1) : null;
-		pintarParticipanteCabecalho(g2, esquerda, margem, larguraBloco, true);
-		pintarCentroCabecalho(g2, centroX, Math.max(240, inicioDir - fimEsq));
-		pintarParticipanteCabecalho(g2, direita, inicioDir,
-				Math.max(180, largura - margem - inicioDir), false);
-	}
-
-	private void pintarCentroCabecalho(Graphics2D g2, int centroX, int larguraDisponivel) {
-		int largura = Math.min(larguraDisponivel, 320);
-		int altura = 64;
-		int x = centroX - largura / 2;
-		int y = 66;
-		RoundRectangle2D placa = new RoundRectangle2D.Double(x, y, largura, altura, 12, 12);
-		g2.setPaint(new GradientPaint(x, y, new Color(0x1B2B34), x, y + altura,
-				new Color(0x0D171C)));
-		g2.fill(placa);
-		g2.setColor(EstiloComercioPorto.OURO_ESCURO);
-		g2.setStroke(new BasicStroke(1.8f));
-		g2.draw(placa);
-		desenharEspadasCruzadas(g2, x + 26, y + altura / 2, 26);
 		g2.setFont(EstiloComercioPorto.fonteSans(Font.BOLD, 10f));
 		g2.setColor(new Color(0xD8C9A8));
 		EstiloComercioPorto.textoCentralizado(g2,
-				"RODADA " + Math.max(1, rodada) + " • " + faseRotulo(), centroX + 14, y + 21);
-		Font fonteFase = EstiloComercioPorto.fonte(Font.BOLD, 13.5f);
-		g2.setFont(fonteFase);
-		g2.setColor(EstiloComercioPorto.OURO_CLARO);
-		String papelTexto = papelRotulo();
-		if (!papelTexto.isBlank()) {
-			EstiloComercioPorto.textoCentralizado(g2,
-					EstiloComercioPorto.textoQueCabe(g2, papelTexto, fonteFase, largura - 54),
-					centroX + 14, y + 40);
-		}
-		Font fonteStatus = EstiloComercioPorto.fonteSans(Font.PLAIN, 10.5f);
+				"RODADA " + Math.max(1, rodada) + " • " + faseRotulo(), largura / 2, 61);
+		Font fonteStatus = EstiloComercioPorto.fonte(Font.BOLD, 12.5f);
 		g2.setFont(fonteStatus);
-		g2.setColor(new Color(0xCFDDD5));
-		String status = encerrado ? "COMBATE ENCERRADO"
-				: minhaDecisao() ? "SUA DECISÃO PENDENTE"
-				: !aguardandoJogador.isBlank()
-						? "AGUARDANDO " + nomeParticipante(aguardandoJogador).toUpperCase(Locale.ROOT)
-						: "EM ANDAMENTO";
-		EstiloComercioPorto.textoCentralizado(g2,
-				EstiloComercioPorto.textoQueCabe(g2, status, fonteStatus, largura - 30),
-				centroX + 14, y + 57);
-		desenharExplosao(g2, x + largura - 20, y + 18, 13);
-	}
-
-	private void pintarParticipanteCabecalho(Graphics2D g2, Participante participante, int x,
-			int larguraBloco, boolean esquerda) {
-		if (participante == null) {
-			return;
-		}
-		int tamanho = 58;
-		int y = 68;
-		int retratoX = esquerda ? x : x + larguraBloco - tamanho;
-		EstiloComercioPorto.desenharRetrato(g2, catalogo, participante.capitaoId(),
-				participante.capitaoNome().isBlank() ? participante.nome() : participante.capitaoNome(),
-				participante.nacionalidade(), retratoX, y, tamanho);
-		int textoX = esquerda ? x + tamanho + 10 : x;
-		int limite = Math.max(100, larguraBloco - tamanho - 14);
-		Font fonteNome = EstiloComercioPorto.fonte(Font.BOLD, 14f);
-		g2.setFont(fonteNome);
-		String nomeBase = participante.capitaoNome().isBlank() ? participante.nome()
-				: participante.capitaoNome();
-		String nome = nomeBase.toUpperCase(Locale.ROOT);
-		String nomeVisivel = EstiloComercioPorto.textoQueCabe(g2, nome, fonteNome, limite - 8);
-		g2.setColor(EstiloComercioPorto.CREME);
-		g2.drawString(nomeVisivel, textoX, y + 17);
-		Font fontePapel = EstiloComercioPorto.fonteSans(Font.BOLD, 9.5f);
-		g2.setFont(fontePapel);
-		g2.setColor("AGRESSOR".equals(participante.papel()) ? new Color(0xF4B04A)
-				: new Color(0x8CC7D9));
-		String rotuloPapel = "AGRESSOR".equals(participante.papel()) ? "AGRESSOR" : "DEFENSOR";
-		if (participante.id().equals(participanteControlado)) {
-			rotuloPapel = rotuloPapel + " • CONTROLADO POR VOCÊ";
-		}
-		g2.drawString(EstiloComercioPorto.textoQueCabe(g2, rotuloPapel, fontePapel, limite),
-				textoX, y + 33);
-		Font fonteNavio = EstiloComercioPorto.fonte(Font.PLAIN, 12f);
-		g2.setFont(fonteNavio);
-		g2.setColor(new Color(0xD9C9A4));
-		String navio = participante.navioTipoRotulo().isBlank() ? participante.navioTipo()
-				: participante.navioTipoRotulo();
-		g2.drawString(EstiloComercioPorto.textoQueCabe(g2,
-				navio.isBlank() ? "Sem embarcação" : navio, fonteNavio, limite), textoX, y + 50);
-		g2.setFont(EstiloComercioPorto.fonteSans(Font.BOLD, 9.5f));
 		g2.setColor(EstiloComercioPorto.OURO_CLARO);
-		g2.drawString(EstiloComercioPorto.textoQueCabe(g2,
-				"CASCO " + participante.casco() + "/" + participante.cascoMax() + " • CANHÕES "
-						+ participante.canhoes() + "/" + participante.canhoesMax() + " • TRIPULAÇÃO "
-						+ participante.tripulacao() + "/" + participante.tripulacaoMax(),
-				g2.getFont(), limite + 6), textoX, y + 66);
+		String status = papelRotulo();
+		if (status.isBlank()) {
+			status = encerrado ? "COMBATE ENCERRADO"
+					: minhaDecisao() ? "SUA DECISÃO PENDENTE"
+					: !aguardandoJogador.isBlank()
+							? "AGUARDANDO " + nomeParticipante(aguardandoJogador).toUpperCase(Locale.ROOT)
+							: "EM ANDAMENTO";
+		}
+		String protecao = textoProtecaoInicio();
+		if (!protecao.isBlank()) {
+			status = status + " • " + protecao;
+		}
+		EstiloComercioPorto.textoCentralizado(g2,
+				EstiloComercioPorto.textoQueCabe(g2, status, fonteStatus, Math.max(160, largura - 80)),
+				largura / 2, 78);
 	}
 
 	private static void pintarFundoMar(Graphics2D g2, int largura, int altura) {
@@ -1351,69 +2191,80 @@ final class TelaCombate extends JPanel implements Notificavel {
 		g2.drawLine(centroX + meia + 3, centroY + meia - 6, centroX + meia - 5, centroY + meia + 1);
 	}
 
-	private static void desenharExplosao(Graphics2D g2, int centroX, int centroY, int raio) {
-		g2.setColor(new Color(0xF4B04A));
-		for (int i = 0; i < 8; i++) {
-			double angulo = i * Math.PI / 4.0;
-			int x = centroX + (int) Math.round(Math.cos(angulo) * raio * 0.65);
-			int y = centroY + (int) Math.round(Math.sin(angulo) * raio * 0.65);
-			g2.fillOval(x - 2, y - 2, 5, 5);
+	private static List<String> quebrarLinhas(Graphics2D g2, String texto, int larguraMax) {
+		List<String> linhas = new ArrayList<>();
+		if (texto == null || texto.isBlank()) {
+			return linhas;
 		}
-		g2.fillOval(centroX - 3, centroY - 3, 7, 7);
+		FontMetrics fm = g2.getFontMetrics();
+		StringBuilder linha = new StringBuilder();
+		for (String palavra : texto.split("\\s+")) {
+			String restante = palavra;
+			while (!restante.isEmpty()) {
+				String tentativa = linha.length() == 0 ? restante : linha + " " + restante;
+				if (fm.stringWidth(tentativa) <= larguraMax) {
+					linha.setLength(0);
+					linha.append(tentativa);
+					restante = "";
+				} else if (linha.length() > 0) {
+					linhas.add(linha.toString());
+					linha.setLength(0);
+				} else {
+					int corte = 1;
+					while (corte < restante.length()
+							&& fm.stringWidth(restante.substring(0, corte + 1)) <= larguraMax) {
+						corte++;
+					}
+					linhas.add(restante.substring(0, corte));
+					restante = restante.substring(corte);
+				}
+			}
+		}
+		if (linha.length() > 0) {
+			linhas.add(linha.toString());
+		}
+		return linhas;
 	}
 
 	private static void pintarTextoQuebrado(Graphics2D g2, String texto, int x, int y, int larguraMax,
 			int alturaLinha) {
-		if (texto == null || texto.isBlank()) {
-			return;
-		}
-		FontMetrics fm = g2.getFontMetrics();
-		String[] palavras = texto.split("\\s+");
-		StringBuilder linha = new StringBuilder();
 		int linhaAtual = y;
-		for (String palavra : palavras) {
-			String tentativa = linha.length() == 0 ? palavra : linha + " " + palavra;
-			if (fm.stringWidth(tentativa) > larguraMax && linha.length() > 0) {
-				g2.drawString(linha.toString(), x, linhaAtual);
-				linhaAtual += alturaLinha;
-				linha.setLength(0);
-				linha.append(palavra);
-			} else {
-				linha.setLength(0);
-				linha.append(tentativa);
-			}
+		for (String linha : quebrarLinhas(g2, texto, larguraMax)) {
+			g2.drawString(linha, x, linhaAtual);
+			linhaAtual += alturaLinha;
 		}
-		if (linha.length() > 0) {
-			g2.drawString(linha.toString(), x, linhaAtual);
-		}
+	}
+
+	private static int linhasDeTexto(Graphics2D g2, String texto, int larguraMax) {
+		return quebrarLinhas(g2, texto, larguraMax).size();
 	}
 
 	private static void pintarBarra(Graphics2D g2, int x, int y, int largura, String rotulo, int atual,
 			int maximo, Color cor) {
-		Font fonte = EstiloComercioPorto.fonteSans(Font.BOLD, 10f);
+		Font fonte = EstiloComercioPorto.fonteSans(Font.BOLD, 9.5f);
 		g2.setFont(fonte);
 		g2.setColor(new Color(0xE2D3B2));
 		g2.drawString(rotulo, x, y);
 		String valor = atual + "/" + maximo;
 		g2.setColor(EstiloComercioPorto.CREME);
 		g2.drawString(valor, x + largura - g2.getFontMetrics().stringWidth(valor), y);
-		int topo = y + 5;
-		RoundRectangle2D fundo = new RoundRectangle2D.Double(x, topo, largura, 9, 6, 6);
+		int topo = y + 4;
+		RoundRectangle2D fundo = new RoundRectangle2D.Double(x, topo, largura, 7, 5, 5);
 		g2.setColor(new Color(0x0B1318));
 		g2.fill(fundo);
 		if (maximo > 0 && atual > 0) {
 			int preenchido = Math.max(4, (int) Math.round(largura * Math.min(1.0, atual / (double) maximo)));
-			RoundRectangle2D barra = new RoundRectangle2D.Double(x + 1, topo + 1, preenchido - 2, 7, 5, 5);
+			RoundRectangle2D barra = new RoundRectangle2D.Double(x + 1, topo + 1, preenchido - 2, 5, 4, 4);
 			g2.setColor(cor);
 			g2.fill(barra);
 		}
 		g2.setColor(EstiloComercioPorto.OURO_ESCURO);
-		g2.setStroke(new BasicStroke(1.2f));
+		g2.setStroke(new BasicStroke(1.1f));
 		g2.draw(fundo);
 		if (atual <= 0) {
-			g2.setFont(EstiloComercioPorto.fonteSans(Font.BOLD, 8.5f));
+			g2.setFont(EstiloComercioPorto.fonteSans(Font.BOLD, 8f));
 			g2.setColor(EstiloComercioPorto.VERMELHO_ERRO);
-			g2.drawString("DESTRUÍDO", x + 5, topo + 8);
+			g2.drawString("DESTRUÍDO", x + 4, topo + 6);
 		}
 	}
 
@@ -1447,6 +2298,20 @@ final class TelaCombate extends JPanel implements Notificavel {
 			}
 		}
 		return List.copyOf(textos);
+	}
+
+	private static Map<String, String> lerMapaTextos(ObjetoApresentacao objeto) {
+		if (objeto == null || objeto.isEmpty()) {
+			return Map.of();
+		}
+		Map<String, String> mapa = new LinkedHashMap<>();
+		for (String chave : objeto.keys()) {
+			String valor = objeto.getString(chave).orElse("");
+			if (chave != null && !chave.isBlank() && !valor.isBlank()) {
+				mapa.put(chave, valor);
+			}
+		}
+		return Map.copyOf(mapa);
 	}
 
 	private static List<Integer> lerInteiros(ListaApresentacao array) {
@@ -1537,13 +2402,15 @@ final class TelaCombate extends JPanel implements Notificavel {
 			this.opcao = opcao;
 			setName("opcaoCombate:" + opcao);
 			setOpaque(false);
-			setPreferredSize(new Dimension(300, 60));
+			setPreferredSize(new Dimension(120, 60));
 			setMaximumSize(new Dimension(Integer.MAX_VALUE, 62));
 			setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
 			addMouseListener(new MouseAdapter() {
 				@Override
 				public void mouseClicked(MouseEvent evento) {
-					selecionarOpcao(opcao);
+					if (!opcaoDesabilitada(opcao)) {
+						selecionarOpcao(opcao);
+					}
 				}
 			});
 		}
@@ -1555,13 +2422,15 @@ final class TelaCombate extends JPanel implements Notificavel {
 		@Override
 		protected void paintComponent(Graphics g) {
 			Graphics2D g2 = EstiloComercioPorto.preparar(g);
-			boolean selecionada = opcao.equals(opcaoSelecionada);
+			boolean desabilitada = opcaoDesabilitada(opcao);
+			boolean selecionada = !desabilitada && opcao.equals(opcaoSelecionada);
 			int largura = getWidth();
 			int altura = getHeight();
 			RoundRectangle2D forma = new RoundRectangle2D.Double(1, 1, largura - 2, altura - 2, 10, 10);
 			g2.setColor(selecionada ? new Color(0x3C2A16) : EstiloComercioPorto.cor(0x1B2B34, 190));
 			g2.fill(forma);
-			g2.setColor(selecionada ? EstiloComercioPorto.OURO : new Color(0x5F7078));
+			g2.setColor(desabilitada ? new Color(0x4A5357)
+					: (selecionada ? EstiloComercioPorto.OURO : new Color(0x5F7078)));
 			g2.setStroke(new BasicStroke(selecionada ? 2.2f : 1.2f));
 			g2.draw(forma);
 			if (selecionada) {
@@ -1577,12 +2446,13 @@ final class TelaCombate extends JPanel implements Notificavel {
 			}
 			Font fonteTitulo = EstiloComercioPorto.fonte(Font.BOLD, 13f);
 			g2.setFont(fonteTitulo);
-			g2.setColor(selecionada ? EstiloComercioPorto.OURO_CLARO : EstiloComercioPorto.CREME);
+			g2.setColor(desabilitada ? new Color(0x8C969A)
+					: (selecionada ? EstiloComercioPorto.OURO_CLARO : EstiloComercioPorto.CREME));
 			g2.drawString(EstiloComercioPorto.textoQueCabe(g2, rotuloOpcao(opcao), fonteTitulo,
 					largura - 38), 26, 23);
 			Font fonteSub = EstiloComercioPorto.fonteSans(Font.PLAIN, 10.5f);
 			g2.setFont(fonteSub);
-			g2.setColor(new Color(0xCBBE9F));
+			g2.setColor(desabilitada ? new Color(0x7E878B) : new Color(0xCBBE9F));
 			pintarTextoQuebrado(g2, subtituloOpcao(opcao), 26, 40, largura - 38, 13);
 			g2.dispose();
 		}
@@ -1594,7 +2464,7 @@ final class TelaCombate extends JPanel implements Notificavel {
 
 		PainelMesa() {
 			setOpaque(false);
-			setPreferredSize(new Dimension(640, 620));
+			setPreferredSize(new Dimension(500, 560));
 		}
 
 		@Override
@@ -1605,29 +2475,64 @@ final class TelaCombate extends JPanel implements Notificavel {
 				g2.dispose();
 				return;
 			}
-			int altura = Math.max(getHeight(), 420);
+			if (modoTripulacao) {
+				pintarCombateTripulacao(g2, largura);
+				g2.dispose();
+				return;
+			}
 			int margem = 4;
-			int gap = 12;
-			int cardW = Math.max(200, (largura - margem * 2 - gap) / 2);
-			int cardH = 268;
+			int gap = GAP_MESA;
+			int cardW = Math.max(150, (largura - margem * 2 - gap) / 2);
 			for (int i = 0; i < 2; i++) {
 				Participante participante = i < participantes.size() ? participantes.get(i) : null;
 				int x = margem + i * (cardW + gap);
-				pintarParticipanteCard(g2, participante, x, 6, cardW, cardH, i == 0);
+				pintarParticipanteCard(g2, participante, x, 4, cardW, ALTURA_CARD_NAVIO);
 			}
-			int y = 6 + cardH + 12;
-			pintarDeclaracoes(g2, margem, y, largura - margem * 2, 96);
-			y += 96 + 12;
-			pintarTestes(g2, margem, y, largura - margem * 2, 112);
-			y += 112 + 12;
+			int y = 4 + ALTURA_CARD_NAVIO + gap;
+			pintarDeclaracoes(g2, margem, y, largura - margem * 2, ALTURA_DECLARACOES);
+			y += ALTURA_DECLARACOES + gap;
+			int testesH = alturaTestes();
+			pintarTestes(g2, margem, y, largura - margem * 2, testesH);
+			y += testesH + gap;
 			if (ultimaRodada != null && !ultimaRodada.isEmpty()) {
-				pintarUltimaRodada(g2, margem, y, largura - margem * 2, Math.max(86, altura - y - 6));
+				pintarUltimaRodada(g2, margem, y, largura - margem * 2, ALTURA_ULTIMA_RODADA);
 			}
 			g2.dispose();
 		}
 
+		private void pintarCombateTripulacao(Graphics2D g2, int largura) {
+			int altura = Math.max(240, getHeight() - 8);
+			EstiloComercioPorto.pintarCartaoEscuro(g2, largura - 8, altura, false);
+			int x = 24;
+			int y = 42;
+			g2.setFont(EstiloComercioPorto.fonte(Font.BOLD, 15f));
+			g2.setColor(EstiloComercioPorto.OURO_CLARO);
+			g2.drawString("COMBATE DE TRIPULAÇÃO", x, y);
+			y += 30;
+			g2.setFont(EstiloComercioPorto.fonteSans(Font.BOLD, 12f));
+			g2.setColor(EstiloComercioPorto.CREME);
+			int tripulacaoPrimeiro = inteiro(tripulacaoCombate, "tripulacaoPrimeiro", 0);
+			int tripulacaoSegundo = inteiro(tripulacaoCombate, "tripulacaoSegundo", 0);
+			int liderancaPrimeiro = inteiro(tripulacaoCombate, "liderancaPrimeiro", 0);
+			int liderancaSegundo = inteiro(tripulacaoCombate, "liderancaSegundo", 0);
+			g2.drawString(EstiloComercioPorto.textoQueCabe(g2, "Rodada: " + Math.max(1, rodada),
+					g2.getFont(), largura - 48), x, y);
+			y += 26;
+			g2.drawString(EstiloComercioPorto.textoQueCabe(g2,
+					"Adversário: " + (defensorId.isBlank() ? "almirante" : defensorId),
+					g2.getFont(), largura - 48), x, y);
+			y += 30;
+			g2.setFont(EstiloComercioPorto.fonteSans(Font.PLAIN, 11.5f));
+			g2.setColor(new Color(0xD9C9A4));
+			g2.drawString("Sua tripulação: " + tripulacaoPrimeiro + " • Liderança: " + liderancaPrimeiro,
+					x, y);
+			y += 24;
+			g2.drawString("Tripulação do adversário: " + tripulacaoSegundo + " • Liderança: "
+					+ liderancaSegundo, x, y);
+		}
+
 		private void pintarParticipanteCard(Graphics2D g2, Participante participante, int x, int y,
-				int largura, int altura, boolean esquerda) {
+				int largura, int altura) {
 			g2.translate(x, y);
 			EstiloComercioPorto.pintarCartaoEscuro(g2, largura, altura, false);
 			if (participante == null) {
@@ -1638,68 +2543,88 @@ final class TelaCombate extends JPanel implements Notificavel {
 				g2.translate(-x, -y);
 				return;
 			}
-			int margem = 16;
-			int spriteTam = 86;
-			BufferedImage sprite = spriteDoParticipante(participante);
-			int spriteX = esquerda ? margem : largura - margem - spriteTam;
-			int spriteY = 16;
-			if (sprite != null) {
-				g2.drawImage(sprite, spriteX, spriteY, spriteTam, spriteTam, null);
-			} else {
-				desenharNavioFallback(g2, spriteX + spriteTam / 2, spriteY + spriteTam / 2, spriteTam / 2);
-			}
-			int textoX = esquerda ? margem + spriteTam + 10 : margem;
-			int textoLargura = Math.max(120, largura - spriteTam - margem * 2 - 10);
-			Font fonteNome = EstiloComercioPorto.fonte(Font.BOLD, 15f);
+			int margem = 12;
+			int retratoTam = 28;
+			int retratoX = largura - margem - retratoTam;
+			EstiloComercioPorto.desenharRetrato(g2, catalogo, participante.capitaoId(),
+					participante.capitaoNome().isBlank() ? participante.nome() : participante.capitaoNome(),
+					participante.nacionalidade(), retratoX, 8, retratoTam);
+			Font fonteNome = EstiloComercioPorto.fonte(Font.BOLD, 14f);
 			g2.setFont(fonteNome);
 			g2.setColor(EstiloComercioPorto.CREME);
 			String nome = participante.capitaoNome().isBlank() ? participante.nome()
 					: participante.capitaoNome();
-			g2.drawString(EstiloComercioPorto.textoQueCabe(g2, nome, fonteNome, textoLargura),
-					textoX, 34);
-			g2.setFont(EstiloComercioPorto.fonteSans(Font.BOLD, 10f));
+			g2.drawString(EstiloComercioPorto.textoQueCabe(g2, nome, fonteNome,
+					Math.max(80, largura - margem * 2 - retratoTam - 6)), margem, 20);
+			g2.setFont(EstiloComercioPorto.fonteSans(Font.BOLD, 9.5f));
 			g2.setColor("AGRESSOR".equals(participante.papel()) ? new Color(0xF4B04A)
 					: new Color(0x8CC7D9));
 			String papel = "AGRESSOR".equals(participante.papel()) ? "AGRESSOR" : "DEFENSOR";
 			if (participante.id().equals(meuParticipanteId())) {
 				papel = papel + " • VOCÊ";
 			}
-			g2.drawString(EstiloComercioPorto.textoQueCabe(g2, papel, g2.getFont(), textoLargura),
-					textoX, 50);
-			g2.setFont(EstiloComercioPorto.fonteSans(Font.PLAIN, 11f));
+			if (participante.id().equals(participanteControlado)) {
+				papel = papel + " • CONTROLADO";
+			}
+			g2.drawString(EstiloComercioPorto.textoQueCabe(g2, papel, g2.getFont(),
+					largura - margem * 2), margem, 34);
+			g2.setFont(EstiloComercioPorto.fonteSans(Font.PLAIN, 10.5f));
 			g2.setColor(new Color(0xD9C9A4));
 			String navio = participante.navioTipoRotulo().isBlank() ? "Sem embarcação"
 					: participante.navioTipoRotulo();
-			g2.drawString(EstiloComercioPorto.textoQueCabe(g2, navio, g2.getFont(), textoLargura),
-					textoX, 67);
-			String declaracao = declaracoes.getOrDefault(participante.id(), "");
-			g2.setFont(EstiloComercioPorto.fonteSans(Font.BOLD, 10.5f));
-			g2.setColor(declaracao.isBlank() ? new Color(0xB9AB8F) : EstiloComercioPorto.OURO_CLARO);
+			g2.drawString(EstiloComercioPorto.textoQueCabe(g2, navio, g2.getFont(),
+					largura - margem * 2), margem, 48);
+			g2.setFont(EstiloComercioPorto.fonteSans(Font.BOLD, 9.5f));
+			g2.setColor(new Color(0xD8C9A8));
 			g2.drawString(EstiloComercioPorto.textoQueCabe(g2,
-					"DECLARAÇÃO: " + rotuloAcao(declaracao), g2.getFont(), largura - margem * 2),
-					margem, 122);
+					"NAVEGAÇÃO: " + participante.navegacao(), g2.getFont(), largura - margem * 2),
+					margem, 62);
+			int spriteTam = 52;
+			int spriteX = margem;
+			int spriteY = 69;
+			BufferedImage sprite = spriteDoParticipante(participante);
+			if (sprite != null) {
+				g2.drawImage(sprite, spriteX, spriteY, spriteTam, spriteTam, null);
+			} else {
+				desenharNavioFallback(g2, spriteX + spriteTam / 2, spriteY + spriteTam / 2, spriteTam / 2);
+			}
+			g2.setFont(EstiloComercioPorto.fonteSans(Font.BOLD, 9.5f));
+			g2.setColor(new Color(0xD8C9A8));
+			g2.drawString(EstiloComercioPorto.textoQueCabe(g2,
+					"MANOBRA: " + participante.manobrabilidade(), g2.getFont(),
+					Math.max(70, largura - margem * 2)), margem, 135);
+			int infoX = spriteX + spriteTam + 10;
+			int infoLargura = Math.max(60, largura - infoX - margem);
+			String declaracao = declaracoes.getOrDefault(participante.id(), "");
+			g2.setFont(EstiloComercioPorto.fonteSans(Font.BOLD, 9.5f));
+			g2.setColor(declaracao.isBlank() ? new Color(0xB9AB8F) : EstiloComercioPorto.OURO_CLARO);
+			String textoDecl = declaracao.isBlank() ? "AGUARDANDO" : rotuloAcao(declaracao);
+			g2.drawString(EstiloComercioPorto.textoQueCabe(g2, "AÇÃO: " + textoDecl,
+					g2.getFont(), infoLargura), infoX, 90);
 			if (participante.afundado()) {
-				g2.setFont(EstiloComercioPorto.fonte(Font.BOLD, 12f));
+				g2.setFont(EstiloComercioPorto.fonte(Font.BOLD, 10.5f));
 				g2.setColor(EstiloComercioPorto.VERMELHO_ERRO);
-				g2.drawString("NAVIO AFUNDADO", margem, 142);
+				g2.drawString(EstiloComercioPorto.textoQueCabe(g2, "NAVIO AFUNDADO", g2.getFont(),
+						infoLargura), infoX, 107);
 			}
 			int barraX = margem;
 			int barraLargura = largura - margem * 2;
-			int barraY = participante.afundado() ? 162 : 144;
+			int barraY = 150;
+			int passo = 16;
 			pintarBarra(g2, barraX, barraY, barraLargura, "CASCO", participante.casco(),
 					participante.cascoMax(), new Color(0x9AD6A5));
-			pintarBarra(g2, barraX, barraY + 27, barraLargura, "VELAME",
+			pintarBarra(g2, barraX, barraY + passo, barraLargura, "VELAME",
 					participante.velame(), participante.velameMax(), new Color(0x8CC7D9));
-			pintarBarra(g2, barraX, barraY + 54, barraLargura, "TRIPULAÇÃO",
+			pintarBarra(g2, barraX, barraY + passo * 2, barraLargura, "TRIPULAÇÃO",
 					participante.tripulacao(), participante.tripulacaoMax(), new Color(0xE7C15B));
-			pintarBarra(g2, barraX, barraY + 81, barraLargura, "CANHÕES", participante.canhoes(),
+			pintarBarra(g2, barraX, barraY + passo * 3, barraLargura, "CANHÕES", participante.canhoes(),
 					participante.canhoesMax(), new Color(0xE89B6B));
-			g2.setFont(EstiloComercioPorto.fonteSans(Font.PLAIN, 10f));
+			pintarBarra(g2, barraX, barraY + passo * 4, barraLargura, "CARGA", participante.carga(),
+					participante.cargaMax(), new Color(0xD7A46B));
+			g2.setFont(EstiloComercioPorto.fonteSans(Font.PLAIN, 9.5f));
 			g2.setColor(new Color(0xCBBE9F));
-			String detalhes = "Carga " + participante.carga() + "/" + participante.cargaMax()
-					+ " • Manobra " + participante.manobrabilidade() + " • Navegação "
-					+ participante.navegacao() + " • Liderança " + participante.lideranca();
-			g2.drawString(EstiloComercioPorto.textoQueCabe(g2, detalhes, g2.getFont(), largura - margem * 2),
+			g2.drawString(EstiloComercioPorto.textoQueCabe(g2,
+					"LIDERANÇA: " + participante.lideranca(), g2.getFont(), barraLargura),
 					margem, altura - 10);
 			g2.translate(-x, -y);
 		}
@@ -1714,33 +2639,33 @@ final class TelaCombate extends JPanel implements Notificavel {
 			EstiloComercioPorto.pintarCartaoEscuro(g2, largura, altura, false);
 			g2.setFont(EstiloComercioPorto.fonte(Font.BOLD, 11.5f));
 			g2.setColor(EstiloComercioPorto.OURO_CLARO);
-			g2.drawString("DECLARAÇÕES DA RODADA " + Math.max(1, rodada), 14, 22);
-			int coluna = (largura - 28) / 2;
+			g2.drawString("DECLARAÇÕES DA RODADA " + Math.max(1, rodada), 12, 20);
+			int coluna = (largura - 24) / 2;
 			Participante a = participante(agressorId);
 			Participante d = participante(defensorId);
-			pintarDeclaracao(g2, "AGRESSOR", a, 14, 44);
-			pintarDeclaracao(g2, "DEFENSOR", d, 14 + coluna, 44);
+			pintarDeclaracao(g2, "AGRESSOR", a, 12, 38, coluna - 8);
+			pintarDeclaracao(g2, "DEFENSOR", d, 12 + coluna, 38, coluna - 8);
 			Participante op = oponente();
 			if (op != null && impactosPendentes > 0) {
-				g2.setFont(EstiloComercioPorto.fonteSans(Font.BOLD, 10f));
+				g2.setFont(EstiloComercioPorto.fonteSans(Font.BOLD, 9.5f));
 				g2.setColor(EstiloComercioPorto.CREME);
-				g2.drawString("Impactos pendentes: " + impactosPendentes, 14, altura - 12);
+				g2.drawString("Impactos pendentes: " + impactosPendentes, 12, altura - 9);
 			}
 			g2.translate(-x, -y);
 		}
 
 		private void pintarDeclaracao(Graphics2D g2, String rotulo, Participante participante, int x,
-				int y) {
-			g2.setFont(EstiloComercioPorto.fonteSans(Font.BOLD, 10f));
+				int y, int largura) {
+			g2.setFont(EstiloComercioPorto.fonteSans(Font.BOLD, 9f));
 			g2.setColor(new Color(0xD8C9A8));
 			String nome = participante == null ? "?" : nomeParticipante(participante.id());
 			g2.drawString(EstiloComercioPorto.textoQueCabe(g2, rotulo + ": " + nome, g2.getFont(),
-					Math.max(120, (getWidth() - 40) / 2)), x, y);
-			g2.setFont(EstiloComercioPorto.fonte(Font.BOLD, 14f));
+					Math.max(80, largura)), x, y);
+			g2.setFont(EstiloComercioPorto.fonte(Font.BOLD, 13.5f));
 			g2.setColor(EstiloComercioPorto.CREME);
 			String acao = participante == null ? "" : declaracoes.getOrDefault(participante.id(), "");
 			g2.drawString(EstiloComercioPorto.textoQueCabe(g2, rotuloAcao(acao), g2.getFont(),
-					Math.max(120, (getWidth() - 40) / 2)), x, y + 24);
+					Math.max(80, largura)), x, y + 22);
 		}
 
 		private void pintarTestes(Graphics2D g2, int x, int y, int largura, int altura) {
@@ -1748,10 +2673,10 @@ final class TelaCombate extends JPanel implements Notificavel {
 			EstiloComercioPorto.pintarCartaoEscuro(g2, largura, altura, false);
 			g2.setFont(EstiloComercioPorto.fonte(Font.BOLD, 11.5f));
 			g2.setColor(EstiloComercioPorto.OURO_CLARO);
-			g2.drawString("TESTE DE NAVEGAÇÃO", 14, 22);
-			int coluna = (largura - 28) / 2;
-			pintarTeste(g2, "AGRESSOR", participante(agressorId), 14, 40, coluna - 8);
-			pintarTeste(g2, "DEFENSOR", participante(defensorId), 14 + coluna, 40, coluna - 8);
+			g2.drawString("TESTE DE NAVEGAÇÃO", 12, 20);
+			int coluna = (largura - 24) / 2;
+			pintarTeste(g2, "AGRESSOR", participante(agressorId), 12, 38, coluna - 8);
+			pintarTeste(g2, "DEFENSOR", participante(defensorId), 12 + coluna, 38, coluna - 8);
 			g2.translate(-x, -y);
 		}
 
@@ -1761,35 +2686,35 @@ final class TelaCombate extends JPanel implements Notificavel {
 				return;
 			}
 			ObjetoApresentacao teste = "AGRESSOR".equals(rotulo) ? testeAgressor : testeDefensor;
-			g2.setFont(EstiloComercioPorto.fonteSans(Font.BOLD, 10f));
+			g2.setFont(EstiloComercioPorto.fonteSans(Font.BOLD, 9f));
 			g2.setColor(new Color(0xD8C9A8));
 			g2.drawString(EstiloComercioPorto.textoQueCabe(g2,
 					rotulo + ": " + nomeParticipante(participante.id()), g2.getFont(), largura),
 					x, y);
 			if (teste == null) {
-				g2.setFont(EstiloComercioPorto.fonteSans(Font.PLAIN, 11f));
+				g2.setFont(EstiloComercioPorto.fonteSans(Font.PLAIN, 10.5f));
 				g2.setColor(new Color(0xB9AB8F));
-				g2.drawString("Dados ainda não rolados", x, y + 22);
+				g2.drawString("Dados ainda não rolados", x, y + 18);
 				return;
 			}
 			int sucessos = inteiro(teste, "sucessos", 0);
 			int quantidade = inteiro(teste, "quantidadeDados", 0);
-			g2.setFont(EstiloComercioPorto.fonteSans(Font.BOLD, 10.5f));
+			g2.setFont(EstiloComercioPorto.fonteSans(Font.BOLD, 10f));
 			g2.setColor(sucessos > 0 ? EstiloComercioPorto.VERDE_OK : EstiloComercioPorto.VERMELHO_ERRO);
-			g2.drawString(sucessos + " sucesso(s) em " + quantidade + " dado(s)", x, y + 20);
+			g2.drawString(sucessos + " sucesso(s) em " + quantidade + " dado(s)", x, y + 16);
 			int dx = x;
-			int dy = y + 28;
-			int tamanho = 24;
+			int dy = y + 22;
+			int tamanho = 22;
 			List<ObjetoApresentacao> faces = facesDoTeste(teste);
 			int maximo = Math.min(faces.size(), 10);
 			for (int i = 0; i < maximo; i++) {
 				ObjetoApresentacao face = faces.get(i);
 				pintarDado(g2, dx, dy, tamanho, face.getBoolean("sucesso").orElse(false),
 						inteiro(face, "valorNumerico", 0));
-				dx += tamanho + 4;
+				dx += tamanho + 3;
 				if (dx + tamanho > x + largura) {
 					dx = x;
-					dy += tamanho + 4;
+					dy += tamanho + 3;
 				}
 			}
 		}
@@ -1804,7 +2729,7 @@ final class TelaCombate extends JPanel implements Notificavel {
 			int numeroRodada = inteiro(rodadaJson, "rodada", rodada);
 			g2.setFont(EstiloComercioPorto.fonte(Font.BOLD, 11.5f));
 			g2.setColor(EstiloComercioPorto.OURO_CLARO);
-			g2.drawString("RESULTADO DA RODADA " + numeroRodada, 14, 22);
+			g2.drawString("RESULTADO DA RODADA " + numeroRodada, 12, 20);
 			g2.setFont(EstiloComercioPorto.fonteSans(Font.PLAIN, 11f));
 			g2.setColor(EstiloComercioPorto.CREME);
 			String acaoA = rodadaJson.getString("acaoAgressor").orElse("");
@@ -1813,7 +2738,7 @@ final class TelaCombate extends JPanel implements Notificavel {
 			int impD = inteiro(rodadaJson, "impactosDefensor", 0);
 			String linha = "Agressor " + rotuloAcao(acaoA) + " • Defensor " + rotuloAcao(acaoD)
 					+ " • Impactos: " + impA + " / " + impD;
-			g2.drawString(EstiloComercioPorto.textoQueCabe(g2, linha, g2.getFont(), largura - 28), 14, 42);
+			g2.drawString(EstiloComercioPorto.textoQueCabe(g2, linha, g2.getFont(), largura - 24), 12, 40);
 			ObjetoApresentacao disputa = rodadaJson.getObject("disputa").orElse(ObjetoApresentacao.empty());
 			StringBuilder detalhe = new StringBuilder();
 			if (!disputa.isEmpty()) {
@@ -1840,7 +2765,7 @@ final class TelaCombate extends JPanel implements Notificavel {
 			}
 			g2.setColor(new Color(0xD9C9A4));
 			g2.drawString(EstiloComercioPorto.textoQueCabe(g2, detalhe.toString(), g2.getFont(),
-					largura - 28), 14, 64);
+					largura - 24), 12, 62);
 			g2.translate(-x, -y);
 		}
 
@@ -1885,7 +2810,7 @@ final class TelaCombate extends JPanel implements Notificavel {
 
 		@Override
 		public Dimension getPreferredScrollableViewportSize() {
-			return new Dimension(640, 520);
+			return new Dimension(500, 560);
 		}
 
 		@Override
@@ -1915,7 +2840,28 @@ final class TelaCombate extends JPanel implements Notificavel {
 
 		PainelRegistro() {
 			setOpaque(false);
-			setPreferredSize(new Dimension(340, 760));
+			setPreferredSize(new Dimension(320, 360));
+		}
+
+		@Override
+		public Dimension getPreferredSize() {
+			int largura = getParent() != null && getParent().getWidth() > 0 ? getParent().getWidth()
+					: getWidth();
+			if (largura <= 0) {
+				largura = 320;
+			}
+			largura = Math.max(160, largura);
+			return new Dimension(largura, Math.max(160, alturaConteudo(largura)));
+		}
+
+		private int alturaConteudo(int largura) {
+			BufferedImage imagem = new BufferedImage(1, 1, BufferedImage.TYPE_INT_ARGB);
+			Graphics2D g2 = EstiloComercioPorto.preparar(imagem.createGraphics());
+			try {
+				return renderizar(g2, largura, false);
+			} finally {
+				g2.dispose();
+			}
 		}
 
 		@Override
@@ -1926,53 +2872,73 @@ final class TelaCombate extends JPanel implements Notificavel {
 				g2.dispose();
 				return;
 			}
-			int altura = Math.max(getHeight(), 300);
+			int altura = Math.max(getHeight(), 160);
 			EstiloComercioPorto.pintarCartaoEscuro(g2, largura, altura, false);
-			int x = 14;
-			int larguraTexto = largura - 28;
-			int y = 24;
+			renderizar(g2, largura, true);
+			g2.dispose();
+		}
+
+		private int renderizar(Graphics2D g2, int largura, boolean desenhar) {
+			int x = 12;
+			int larguraTexto = Math.max(80, largura - 24);
+			int y = 20;
 			g2.setFont(EstiloComercioPorto.fonte(Font.BOLD, 11.5f));
 			g2.setColor(EstiloComercioPorto.OURO_CLARO);
-			g2.drawString("IMPACTOS (" + impactos.size() + ")", x, y);
+			if (desenhar) {
+				g2.drawString("IMPACTOS (" + impactos.size() + ")", x, y);
+			}
 			y += 18;
 			g2.setFont(EstiloComercioPorto.fonteSans(Font.PLAIN, 10.5f));
 			g2.setColor(EstiloComercioPorto.CREME);
 			if (impactos.isEmpty()) {
 				g2.setColor(new Color(0xB9AB8F));
-				g2.drawString("Nenhum impacto aplicado ainda.", x, y);
+				if (desenhar) {
+					g2.drawString("Nenhum impacto aplicado ainda.", x, y);
+				}
 				y += 18;
 			} else {
 				for (ObjetoApresentacao impacto : impactos) {
 					String texto = textoImpacto(impacto);
-					pintarTextoQuebrado(g2, texto, x, y, larguraTexto, 13);
+					if (desenhar) {
+						pintarTextoQuebrado(g2, texto, x, y, larguraTexto, 13);
+					}
 					int linhas = linhasDeTexto(g2, texto, larguraTexto);
 					y += linhas * 13 + 4;
 				}
 			}
 			y += 8;
-			g2.setColor(EstiloComercioPorto.OURO_ESCURO);
-			g2.setStroke(new BasicStroke(1f));
-			g2.drawLine(x, y - 8, largura - x, y - 8);
+			if (desenhar) {
+				g2.setColor(EstiloComercioPorto.OURO_ESCURO);
+				g2.setStroke(new BasicStroke(1f));
+				g2.drawLine(x, y - 8, largura - x, y - 8);
+			}
 			g2.setFont(EstiloComercioPorto.fonte(Font.BOLD, 11.5f));
 			g2.setColor(EstiloComercioPorto.OURO_CLARO);
-			g2.drawString("REGISTRO DO COMBATE", x, y + 6);
+			if (desenhar) {
+				g2.drawString("REGISTRO DO COMBATE", x, y + 6);
+			}
 			y += 24;
 			g2.setFont(EstiloComercioPorto.fonteSans(Font.PLAIN, 10.5f));
 			if (eventos.isEmpty()) {
 				g2.setColor(new Color(0xB9AB8F));
-				g2.drawString("Sem eventos de combate registrados.", x, y);
+				if (desenhar) {
+					g2.drawString("Sem eventos de combate registrados.", x, y);
+				}
+				y += 16;
 			} else {
 				int inicio = Math.max(0, eventos.size() - 30);
 				for (int i = inicio; i < eventos.size(); i++) {
 					String texto = eventos.get(i);
 					g2.setColor(i == eventos.size() - 1 ? EstiloComercioPorto.CREME
 							: new Color(0xD0C2A4));
-					pintarTextoQuebrado(g2, "• " + texto, x, y, larguraTexto, 13);
+					if (desenhar) {
+						pintarTextoQuebrado(g2, "• " + texto, x, y, larguraTexto, 13);
+					}
 					int linhas = linhasDeTexto(g2, "• " + texto, larguraTexto);
 					y += linhas * 13 + 4;
 				}
 			}
-			g2.dispose();
+			return y + 10;
 		}
 
 		private String textoImpacto(ObjetoApresentacao impacto) {
@@ -1993,6 +2959,9 @@ final class TelaCombate extends JPanel implements Notificavel {
 			if (impacto.getBoolean("redirecionadoCasco").orElse(false)) {
 				texto.append(" (redirecionado ao casco)");
 			}
+			if (impacto.getBoolean("refletido").orElse(false)) {
+				texto.append(" (refletido ao atacante)");
+			}
 			if (impacto.getBoolean("absorvido").orElse(false)) {
 				texto.append(" (absorvido)");
 			}
@@ -2001,35 +2970,14 @@ final class TelaCombate extends JPanel implements Notificavel {
 			}
 			String arma = impacto.getString("armaEspecial").orElse("");
 			if (!arma.isBlank()) {
-				texto.append(" [").append(nomeArma(arma)).append("]");
+				texto.append(" [").append(rotuloArmaCurto(arma)).append("]");
 			}
 			return texto.toString();
 		}
 
-		private int linhasDeTexto(Graphics2D g2, String texto, int larguraMax) {
-			if (texto == null || texto.isBlank()) {
-				return 0;
-			}
-			FontMetrics fm = g2.getFontMetrics();
-			int linhas = 1;
-			StringBuilder linha = new StringBuilder();
-			for (String palavra : texto.split("\\s+")) {
-				String tentativa = linha.length() == 0 ? palavra : linha + " " + palavra;
-				if (fm.stringWidth(tentativa) > larguraMax && linha.length() > 0) {
-					linhas++;
-					linha.setLength(0);
-					linha.append(palavra);
-				} else {
-					linha.setLength(0);
-					linha.append(tentativa);
-				}
-			}
-			return linhas;
-		}
-
 		@Override
 		public Dimension getPreferredScrollableViewportSize() {
-			return new Dimension(340, 520);
+			return new Dimension(320, 520);
 		}
 
 		@Override
@@ -2121,6 +3069,23 @@ final class TelaCombate extends JPanel implements Notificavel {
 				for (String linha : linhas.subList(0, Math.min(3, linhas.size()))) {
 					EstiloComercioPorto.textoCentralizado(g2, linha, centro, y);
 					y += 17;
+				}
+			}
+			if (!posBatalha.isEmpty() && y < cardH - 62) {
+				g2.setFont(EstiloComercioPorto.fonteSans(Font.BOLD, 12f));
+				g2.setColor(EstiloComercioPorto.OURO_CLARO);
+				EstiloComercioPorto.textoCentralizado(g2, "PÓS-BATALHA", centro, y);
+				y += 18;
+				g2.setFont(EstiloComercioPorto.fonteSans(Font.PLAIN, 11.5f));
+				g2.setColor(EstiloComercioPorto.CREME);
+				for (String linha : posBatalha) {
+					for (String parte : quebrarTexto(g2, linha, cardW - 80)) {
+						if (y > cardH - 62) {
+							break;
+						}
+						EstiloComercioPorto.textoCentralizado(g2, parte, centro, y);
+						y += 16;
+					}
 				}
 			}
 			String resultado = resultadoParaMim();

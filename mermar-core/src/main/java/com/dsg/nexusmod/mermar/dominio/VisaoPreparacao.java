@@ -18,10 +18,16 @@ public record VisaoPreparacao(String jogadorId, ObjetoJson publica, ObjetoJson p
 		privada = Objects.requireNonNull(privada, "visão privada é obrigatória").copia();
 	}
 
+	/** Indica se a visão pertence ao solicitante informado. */
 	public boolean autorizadaPara(String solicitanteId) {
 		return jogadorId.equals(solicitanteId);
 	}
 
+	/**
+	 * Devolve a parte privada somente ao próprio jogador.
+	 *
+	 * @throws IllegalArgumentException quando o solicitante é outro jogador
+	 */
 	public ObjetoJson privadaParaJogador(String solicitanteId) {
 		if (!autorizadaPara(solicitanteId)) {
 			throw new IllegalArgumentException("visão de preparação pertence a outro jogador");
@@ -29,6 +35,7 @@ public record VisaoPreparacao(String jogadorId, ObjetoJson publica, ObjetoJson p
 		return privada;
 	}
 
+	/** Serializa as partes pública e privada agrupadas. */
 	public ObjetoJson paraJson() {
 		return ObjetoJson.builder()
 				.put("publica", publica)

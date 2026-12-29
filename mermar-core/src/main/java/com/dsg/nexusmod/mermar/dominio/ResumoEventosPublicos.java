@@ -37,9 +37,14 @@ public final class ResumoEventosPublicos {
 	private ResumoEventosPublicos() {
 	}
 
-	/** Resolve ids públicos para nomes exibíveis, sem expor identificadores. */
+	/**
+	 * Resolve ids públicos para nomes exibíveis, sem expor identificadores. Os
+	 * métodos padrão devolvem o próprio id (ou vazio para cartas), permitindo
+	 * projeções mínimas sem nomes.
+	 */
 	public interface Nomes {
 
+		/** Implementação de identidade: devolve o próprio id para porto e zona. */
 		Nomes IDENTIDADE = new Nomes() {
 			@Override
 			public String porto(String id) {
@@ -52,29 +57,37 @@ public final class ResumoEventosPublicos {
 			}
 		};
 
+		/** Nome exibível do porto pelo id. */
 		String porto(String id);
 
+		/** Nome exibível da zona pelo id. */
 		String zona(String id);
 
+		/** Nome exibível do NPC pelo id (padrão: o próprio id). */
 		default String npc(String id) {
 			return id == null ? "" : id;
 		}
 
+		/** Nome exibível do jogador pelo id (padrão: o próprio id). */
 		default String jogador(String id) {
 			return id == null ? "" : id;
 		}
 
+		/** Nome exibível de carta pelo id (padrão: vazio, nunca revelando o id). */
 		default String carta(String id) {
 			return "";
 		}
 
+		/** Mapa de ids de jogadores para nomes, aplicado na humanização de textos. */
 		default Map<String, String> nomesJogadores() {
 			return Map.of();
 		}
 	}
 
+	/** Item genérico da mesa pública (tipo + texto humano). */
 	public record ItemMesa(String tipo, String texto) {
 
+		/** Serializa o item da mesa como {@code {"tipo","texto"}}. */
 		public ObjetoJson paraJson() {
 			return ObjetoJson.builder()
 					.put("tipo", tipo)
@@ -83,6 +96,17 @@ public final class ResumoEventosPublicos {
 		}
 	}
 
+	/**
+	 * Monta os itens públicos da mesa no início do turno: o evento ativo (se
+	 * houver) e os eventos de mesa dos demais jogadores, sempre humanizados.
+	 *
+	 * @param eventos eventos acumulados da rodada
+	 * @param eventoAtivoId id do evento ativo (vazio/ausente omite o item)
+	 * @param eventoAtivoNome nome, texto e detalhe do evento ativo são humanizados
+	 * @param detalheResolvido complemento textual do evento ativo
+	 * @param nomes resolvedor de nomes exibíveis
+	 * @return lista JSON dos itens da mesa
+	 */
 	public static ListaJson montarMesa(List<Partida.Evento> eventos, String eventoAtivoId,
 			String eventoAtivoNome, String eventoAtivoTexto, String detalheResolvido, Nomes nomes) {
 		List<ValorJson> itens = new ArrayList<>();
@@ -128,6 +152,15 @@ public final class ResumoEventosPublicos {
 		return ListaJson.of(itens.toArray(ValorJson[]::new));
 	}
 
+	/**
+	 * Agrupa as ações públicas dos demais jogadores (exceto as já representadas na
+	 * mesa e a escolha inicial de navio) por jogador, com frase allowlisted (RN02).
+	 *
+	 * @param destinatario jogador que verá o resumo (suas próprias ações são omitidas)
+	 * @param nomeCapitao resolvedor de nome do capitão por jogador
+	 * @param nacaoCapitao resolvedor de nação do capitão por jogador
+	 * @param nomes resolvedor de nomes exibíveis
+	 */
 	public static ListaJson agruparOutrosJogadores(List<Partida.Evento> eventos, String destinatario,
 			Function<String, String> nomeCapitao, Function<String, String> nacaoCapitao, Nomes nomes) {
 		Map<String, List<ValorJson>> acoesPorJogador = new LinkedHashMap<>();
@@ -172,6 +205,7 @@ public final class ResumoEventosPublicos {
 		return ListaJson.of(grupos.toArray(ValorJson[]::new));
 	}
 
+	/** Classifica a ação em um tipo de item de mesa, ou {@code null} se não for pública de mesa. */
 	static String tipoMesa(String acao) {
 		String codigo = normalizarCodigo(acao);
 		return switch (codigo) {
@@ -184,6 +218,7 @@ public final class ResumoEventosPublicos {
 		};
 	}
 
+	/** Texto humano de um item de mesa, com frases padrão para ações sem detalhe. */
 	static String textoMesa(String acao, String detalhePublico, Nomes nomes) {
 		String codigo = normalizarCodigo(acao);
 		String texto = detalhePublico == null ? "" : detalhePublico.trim();
@@ -216,6 +251,7 @@ public final class ResumoEventosPublicos {
 				achado -> nomeOu(achado,
 						nomes == null ? null : nomes.porto(achado.toUpperCase(Locale.ROOT))));
 		limpo = substituir(limpo, ID_CARTA, achado -> {
+			// Sigilo: ids de rumor nunca aparecem no resumo público.
 			if (achado.toUpperCase(Locale.ROOT).contains("RUMOR")) {
 				return "";
 			}
@@ -301,6 +337,7 @@ public final class ResumoEventosPublicos {
 			case "VENDA" -> "Venda";
 			case "COMPRA" -> "Compra";
 			case "CONFIRMAR_RESUMO" -> "Confirmação do resumo";
+			case "CONFIRMAR_FEEDBACK" -> "Confirmação de evento";
 			case "" -> "Ação";
 			default -> "Ação pública";
 		};

@@ -115,10 +115,12 @@ public record DetalhesCarta(String local, String localConclusao, TipoAcaoRumor a
 				0, 0, EventoDetalhes.vazio());
 	}
 
+	/** Instância compartilhada de detalhes sem metadados (tudo pendente/placeholder). */
 	public static DetalhesCarta pendente() {
 		return PENDENTE;
 	}
 
+	/** Só há efeito confirmado quando os detalhes não são placeholder e o efeito foi confirmado. */
 	public boolean possuiEfeitoConfirmado() {
 		return !placeholder && efeito.confirmado();
 	}
@@ -146,14 +148,17 @@ public record DetalhesCarta(String local, String localConclusao, TipoAcaoRumor a
 		return possuiDados;
 	}
 
+	/** Indica se a janela de uso informada está entre as janelas permitidas. */
 	public boolean janelaPermitida(ContextoUso contexto) {
 		return contexto != null && janelas.contains(contexto);
 	}
 
+	/** Indica se alguma janela de uso foi declarada. */
 	public boolean possuiJanela() {
 		return !janelas.isEmpty();
 	}
 
+	/** Indica se os detalhes carregam algum metadado além do estado pendente padrão. */
 	public boolean temDados() {
 		return !nome.isEmpty() || !local.isEmpty() || !localConclusao.isEmpty() || acaoRumor != null || pericia != null
 				|| conclusaoMissao != null || recompensaOuro > 0 || !efeito.estaPendente() || !placeholder
@@ -163,14 +168,17 @@ public record DetalhesCarta(String local, String localConclusao, TipoAcaoRumor a
 				|| !destinoCarta.isEmpty() || !metadados.isEmpty();
 	}
 
+	/** Valor do metadado com o nome informado (chave em trim), ou {@code null}. */
 	public String metadado(String nome) {
 		return nome == null ? null : metadados.get(nome.trim());
 	}
 
+	/** Quantidade de ícones de impacto no local informado; 0 quando ausente ou {@code null}. */
 	public int impacto(LocalImpacto local) {
 		return local == null ? 0 : impactos.getOrDefault(local, 0);
 	}
 
+	/** Serializa os detalhes em JSON, omitindo campos vazios ou neutros. */
 	public ObjetoJson paraJson() {
 		ObjetoJson.Builder builder = ObjetoJson.builder()
 				.put("placeholder", placeholder)
@@ -242,6 +250,7 @@ public record DetalhesCarta(String local, String localConclusao, TipoAcaoRumor a
 		return builder.build();
 	}
 
+	/** Compara os detalhes com a instância pendente compartilhada. */
 	public static boolean equalsPendente(DetalhesCarta detalhes) {
 		return Objects.equals(PENDENTE, detalhes);
 	}

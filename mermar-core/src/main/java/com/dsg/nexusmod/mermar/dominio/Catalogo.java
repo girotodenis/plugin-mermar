@@ -88,18 +88,22 @@ public final class Catalogo {
 				mercadoriaPorFicha, mapa);
 	}
 
+	/** Quantidade oficial de capitães no jogo base (superset de {@link #capitaes()}). */
 	public int quantidadeOficialCapitaes() {
 		return quantidadeOficialCapitaes;
 	}
 
+	/** Quantidade oficial de navios no jogo base (superset de {@link #navios()}). */
 	public int quantidadeOficialNavios() {
 		return quantidadeOficialNavios;
 	}
 
+	/** Capitães catalogados (imutável), incluindo placeholders. */
 	public List<Capitao> capitaes() {
 		return capitaes;
 	}
 
+	/** Navios catalogados (imutável), incluindo placeholders. */
 	public List<Navio> navios() {
 		return navios;
 	}
@@ -110,15 +114,18 @@ public final class Catalogo {
 		return navios.stream().filter(navio -> navio.tipo() == tipo).findFirst();
 	}
 
+	/** Cartas catalogadas (imutável), incluindo placeholders. */
 	public List<Carta> cartas() {
 		return cartas;
 	}
 
+	/** Cartas de um tipo específico, preservando a ordem do catálogo. */
 	public List<Carta> cartas(TipoCarta tipo) {
 		Objects.requireNonNull(tipo, "tipo de carta é obrigatório");
 		return cartas.stream().filter(carta -> carta.tipo() == tipo).toList();
 	}
 
+	/** Fichas catalogadas (imutável), incluindo placeholders. */
 	public List<Ficha> fichas() {
 		return fichas;
 	}
@@ -128,15 +135,18 @@ public final class Catalogo {
 		return mapa;
 	}
 
+	/** Fichas de um tipo específico, preservando a ordem do catálogo. */
 	public List<Ficha> fichas(TipoFicha tipo) {
 		Objects.requireNonNull(tipo, "tipo de ficha é obrigatório");
 		return fichas.stream().filter(ficha -> ficha.tipo() == tipo).toList();
 	}
 
+	/** Quantidades oficiais esperadas por tipo de carta (mapa imutável). */
 	public Map<TipoCarta, Integer> quantidadesOficiaisCartas() {
 		return quantidadesOficiaisCartas;
 	}
 
+	/** Quantidades oficiais esperadas por tipo de ficha (mapa imutável). */
 	public Map<TipoFicha, Integer> quantidadesOficiaisFichas() {
 		return quantidadesOficiaisFichas;
 	}
@@ -170,10 +180,12 @@ public final class Catalogo {
 		return id == null ? Optional.empty() : Optional.ofNullable(mercadoriaPorFicha.get(id));
 	}
 
+	/** Total de itens catalogados (capitães, navios, cartas e fichas). */
 	public int totalItens() {
 		return capitaes.size() + navios.size() + cartas.size() + fichas.size();
 	}
 
+	/** Total de itens marcados como placeholder em todas as coleções. */
 	public int totalPlaceholders() {
 		int total = 0;
 		for (Capitao capitao : capitaes) {
@@ -199,6 +211,7 @@ public final class Catalogo {
 		return total;
 	}
 
+	/** Indica se catalogo ainda contém itens placeholder. */
 	public boolean contemPlaceholders() {
 		return totalPlaceholders() > 0;
 	}

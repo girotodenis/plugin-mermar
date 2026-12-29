@@ -13,10 +13,15 @@ public final class RegrasComercioPorto {
 	private RegrasComercioPorto() {
 	}
 
+	/** Preço de venda unitário: 6 quando casa com a demanda do porto, senão 3. */
 	public static int precoVendaBase(boolean casaDemanda) {
 		return casaDemanda ? PRECO_VENDA_DEMANDA : PRECO_VENDA_BASE;
 	}
 
+	/**
+	 * Preço unitário de compra conforme a interpretação em vigor (padrão
+	 * {@link InterpretacaoPrecoCompra#OFERTA} quando {@code null}).
+	 */
 	public static int precoUnitarioCompra(InterpretacaoPrecoCompra interpretacao, int quantidadeNaOferta,
 			int quantidadeComprada) {
 		InterpretacaoPrecoCompra efetiva = interpretacao == null ? InterpretacaoPrecoCompra.OFERTA : interpretacao;

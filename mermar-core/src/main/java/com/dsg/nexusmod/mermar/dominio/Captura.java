@@ -13,10 +13,20 @@ public final class Captura {
 	private Captura() {
 	}
 
+	/**
+	 * O navio adversário só pode ser reivindicado quando a vitória veio de
+	 * abordagem (combate de tripulação) e o navio capturado não teve o casco
+	 * destruído.
+	 *
+	 * @param vitoriaPorAbordagem se o vencedor venceu por abordagem
+	 * @param cascoDestruido se o casco do navio capturado foi destruído
+	 * @return {@code true} quando a captura é permitida
+	 */
 	public static boolean podeReivindicar(boolean vitoriaPorAbordagem, boolean cascoDestruido) {
 		return vitoriaPorAbordagem && !cascoDestruido;
 	}
 
+	/** Modificações nunca são transferidas para o navio capturado (regra fixa da seção 14.3). */
 	public static boolean modificacoesTransferem() {
 		return false;
 	}
@@ -33,11 +43,27 @@ public final class Captura {
 				capturado.miniaturas());
 	}
 
+	/**
+	 * Tripulação transferida ao navio capturado: limitada ao valor atual do
+	 * vencedor (nunca negativo) e à capacidade de tripulação do navio capturado.
+	 *
+	 * @param tripulacaoAtualVencedor tripulação restante do vencedor
+	 * @param navio navio capturado
+	 * @return quantidade de tripulantes transferida
+	 */
 	public static int tripulacaoTransferida(int tripulacaoAtualVencedor, Navio capturado) {
 		Objects.requireNonNull(capturado, "navio capturado é obrigatório");
 		return Math.min(Math.max(0, tripulacaoAtualVencedor), capturado.tripulacao());
 	}
 
+	/**
+	 * Capacidade de carga útil do navio capturado, descontando o dano acumulado
+	 * no local de impacto {@link LocalImpacto#CARGA} (saturado em zero).
+	 *
+	 * @param navio navio em análise
+	 * @param danosNavio danos por local de impacto, ou {@code null}
+	 * @return capacidade de carga não negativa
+	 */
 	public static int capacidadeCarga(Navio navio, Map<LocalImpacto, Integer> danosNavio) {
 		Objects.requireNonNull(navio, "navio é obrigatório");
 		int danoCarga = danosNavio == null ? 0 : danosNavio.getOrDefault(LocalImpacto.CARGA, 0);

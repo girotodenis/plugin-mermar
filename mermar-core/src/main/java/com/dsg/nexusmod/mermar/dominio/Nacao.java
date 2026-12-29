@@ -5,5 +5,7 @@ package com.dsg.nexusmod.mermar.dominio;
  * registros placeholder ainda sem nacionalidade conferida.
  */
 public enum Nacao {
-	ESPANHA, INGLATERRA, FRANCA, HOLANDA, DESCONHECIDA
+	ESPANHA, INGLATERRA, FRANCA, HOLANDA,
+	/** Nacionalidade não confirmada (placeholder). */
+	DESCONHECIDA
 }

@@ -125,6 +125,7 @@ class PainelAcaoPortoModalTest {
 		assertTrue(enviados.isEmpty(), "abrir a modal não pode enviar comando");
 		assertFalse(painel.operacaoConfirmada());
 		assertTrue(painel.textoStatus().contains("P01"));
+		assertTrue(painel.textoStatus().contains("ações restantes"));
 		assertTrue(painel.textoFeedback().toLowerCase().contains("cancela"));
 	}
 

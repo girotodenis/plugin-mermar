@@ -3,7 +3,10 @@ package com.dsg.nexusmod.mermar.dominio;
 import java.util.Locale;
 import java.util.Objects;
 
-/** Borda impressa no mapa e a zona vizinha alcançada ao atravessá-la. */
+/**
+ * Borda impressa no mapa e a zona vizinha alcançada ao atravessá-la. A borda é
+ * normalizada em maiúsculas e a zona vizinha recebe {@code trim}.
+ */
 public record AdjacenciaMapa(String borda, DirecaoMapa direcao, String zonaVizinha) {
 
 	public AdjacenciaMapa {

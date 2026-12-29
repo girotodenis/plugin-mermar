@@ -49,26 +49,32 @@ public record ZonaMapa(String id, String nome, String porto, Nacao nacao, List<A
 		}
 	}
 
+	/** Indica se a zona possui coordenadas de layout (x/y) na arte do tabuleiro. */
 	public boolean possuiLayout() {
 		return posicaoX != null && posicaoY != null;
 	}
 
+	/** Indica se a zona possui coordenadas de layout do porto (portoX/portoY). */
 	public boolean possuiLayoutPorto() {
 		return portoX != null && portoY != null;
 	}
 
+	/** Indica se a zona possui um porto associado. */
 	public boolean possuiPorto() {
 		return !porto.isEmpty();
 	}
 
+	/** Ids das zonas vizinhas na ordem das adjacências. */
 	public List<String> zonasVizinhas() {
 		return adjacencias.stream().map(AdjacenciaMapa::zonaVizinha).toList();
 	}
 
+	/** Indica se a zona é diretamente adjacente à zona informada. */
 	public boolean adjacenteA(String outraZonaId) {
 		return outraZonaId != null && zonasVizinhas().contains(outraZonaId);
 	}
 
+	/** Adjacência que leva à zona informada, se existir. */
 	public Optional<AdjacenciaMapa> adjacenciaPara(String outraZonaId) {
 		if (outraZonaId == null) {
 			return Optional.empty();

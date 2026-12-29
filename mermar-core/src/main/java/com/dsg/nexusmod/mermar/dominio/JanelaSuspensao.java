@@ -10,8 +10,9 @@ import java.util.function.Consumer;
  * Janela de suspensão de uma resolução: efeitos que exigem escolha param a
  * resolução neste ponto e só continuam quando o participante responsável
  * responde. A continuação recebe a opção escolhida e deve apenas concluir o
- * efeito já calculado (sem repetir rolagens). Infraestrutura para as fases
- * 09–11.
+ * efeito já calculado (sem repetir rolagens). Infraestrutura externa das fases
+ * 09–11, retornada por {@link GanchosPartida}; os fluxos internos usam
+ * decisões tipadas em {@code dominio.decisao}.
  */
 public final class JanelaSuspensao {
 
@@ -23,17 +24,24 @@ public final class JanelaSuspensao {
 	private final BiConsumer<String, List<Integer>> continuacao;
 	private final Consumer<String> validador;
 
+	/** Janela simples sem validador nem seleção de dados. */
 	public JanelaSuspensao(String id, String jogadorId, String descricao, List<String> opcoes,
 			Consumer<String> continuacao) {
 		this(id, jogadorId, descricao, opcoes, continuacao, null);
 	}
 
+	/** Janela sem seleção de dados, com validador opcional da opção escolhida. */
 	public JanelaSuspensao(String id, String jogadorId, String descricao, List<String> opcoes,
 			Consumer<String> continuacao, Consumer<String> validador) {
 		this(id, jogadorId, descricao, opcoes, List.of(),
 				continuacao == null ? null : (opcao, dados) -> continuacao.accept(opcao), validador);
 	}
 
+	/**
+	 * Janela completa: opção escolhida e, opcionalmente, índices de dados
+	 * selecionáveis (sem duplicatas e não negativos). Continuador ausente vira
+	 * no-op.
+	 */
 	public JanelaSuspensao(String id, String jogadorId, String descricao, List<String> opcoes,
 			List<Integer> dadosSelecionaveis, BiConsumer<String, List<Integer>> continuacao,
 			Consumer<String> validador) {
@@ -66,6 +74,7 @@ public final class JanelaSuspensao {
 		this.validador = validador;
 	}
 
+	/** Janela sem continuador (útil quando apenas suspende para exibir decisão). */
 	public static JanelaSuspensao de(String id, String jogadorId, String descricao, List<String> opcoes) {
 		return new JanelaSuspensao(id, jogadorId, descricao, opcoes, null);
 	}

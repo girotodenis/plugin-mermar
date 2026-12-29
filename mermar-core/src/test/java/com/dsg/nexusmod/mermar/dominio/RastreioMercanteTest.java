@@ -11,6 +11,7 @@ import java.util.List;
 
 import org.junit.jupiter.api.Test;
 
+import com.dsg.nexusmod.mermar.dominio.efeito.EfeitoReacaoTeste;
 import com.dsg.nexusmod.mermar.dominio.json.ListaJson;
 import com.dsg.nexusmod.mermar.dominio.json.ObjetoJson;
 import com.dsg.nexusmod.mermar.dominio.json.ValorJson;
@@ -134,6 +135,36 @@ class RastreioMercanteTest {
 		assertNull(partida.decisaoPendente());
 		assertNotNull(partida.tabuleiro().mercadorDaZona("Z01"), "mercador não é revelado na falha");
 		assertEquals(0, partida.tabuleiro().fichasNaTrilhaMercadores());
+		Partida.FeedbackEvento feedback = partida.feedbackPendentePara("J1");
+		assertNotNull(feedback, "falha ao rastrear mercador abre feedback");
+		assertEquals("RASTREIO_MERCADOR", feedback.tipo());
+		assertEquals("J1", feedback.jogadorAfetado());
+		assertEquals("RASTREAR", feedback.pericia());
+		assertNotNull(feedback.teste(), "rolagem do teste preservada no feedback");
+		assertEquals(2, feedback.teste().quantidadeDados());
+		assertTrue(feedback.resultado().contains("FALHA"), "feedback informa a falha");
+		assertNull(partida.feedbackPendentePara("J2"), "feedback do rastreio é privado do jogador");
+		ObjetoJson privadaJ1 = partida.visaoPrivadaPara("J1").paraJson();
+		ObjetoJson fbJson = privadaJ1.getObject("feedbackEvento").orElseThrow();
+		assertEquals("RASTREIO_MERCADOR", fbJson.getString("tipo").orElse(""));
+		assertEquals(2, fbJson.getObject("teste").orElseThrow().getArray("dados").orElseThrow().size());
+		assertTrue(fbJson.getString("resultado").orElse("").contains("FALHA"));
+		assertFalse(partida.visaoPrivadaPara("J2").paraJson().getObject("feedbackEvento").isPresent(),
+				"outro jogador não recebe o feedback de rastreio");
+
+		RegraJogoException bloqueado = recusar(partida, "J1", rastrear("MERCADOR-Z01"));
+		assertEquals(RegraJogoException.AGUARDANDO_DECISAO, bloqueado.codigo(),
+				"jogador precisa confirmar o feedback antes de continuar");
+		RegraJogoException confirmacaoAlheia = recusar(partida, "J2",
+				ObjetoJson.builder().put("acao", Partida.ACAO_CONFIRMAR_FEEDBACK)
+						.put("feedbackId", feedback.id()).build());
+		assertEquals(RegraJogoException.COMANDO_INVALIDO, confirmacaoAlheia.codigo());
+		Partida.ResultadoComando confirmou = enviar(partida, "J1",
+				ObjetoJson.builder().put("acao", Partida.ACAO_CONFIRMAR_FEEDBACK)
+						.put("feedbackId", feedback.id()).build());
+		assertTrue(confirmou.aplicado());
+		assertTrue(confirmou.resultado().getBoolean("todosConfirmaram").orElse(false));
+		assertNull(partida.feedbackEventoPendente());
 
 		RegraJogoException repetido = recusar(partida, "J1", rastrear("MERCADOR-Z01"));
 		assertEquals(RegraJogoException.ALVO_REPETIDO, repetido.codigo());
@@ -143,6 +174,44 @@ class RastreioMercanteTest {
 		assertTrue(outroAlvo.aplicado(), "outro alvo pode ser rastreado no mesmo turno");
 		assertEquals(1, partida.acoesRestantes());
 		assertEquals("JOGADOR", outroAlvo.resultado().getString("tipoAlvo").orElse(""));
+	}
+
+	@Test
+	void falhaDeRastreioContraMercadorComExploracaoHabilConverteEAbreEncontro() {
+		Catalogo oficial = CatalogoXml.carregar();
+		for (String cartaId : List.of("CARTA-GLORIA-06", "CARTA-GLORIA-47")) {
+			Partida partida = FixtureFase09.partida(Dado.comSorteio(() -> FaceDado.UM),
+					FixtureFase09.CargaTeste.simples(4), FixtureFase09.CargaTeste.simples(4),
+					FixtureFase09.CargaTeste.simples(4));
+			partida.registrarMovimento("J1", "Z01", "");
+			Carta carta = oficial.cartas(TipoCarta.GLORIA).stream()
+					.filter(candidata -> candidata.id().equals(cartaId)).findFirst().orElseThrow();
+			partida.preparacao().adicionarCartaGloria("J1", carta);
+
+			Partida.ResultadoComando rastreio = enviar(partida, "J1", rastrear("MERCADOR-Z01"));
+
+			assertTrue(rastreio.aplicado());
+			Partida.DecisaoPendente decisao = partida.decisaoPendente();
+			assertNotNull(decisao);
+			assertTrue(decisao.id().startsWith(Partida.DECISAO_GLORIA_REACAO_RASTREIO), decisao.id());
+			assertEquals("J1", decisao.jogadorId());
+			assertNull(partida.feedbackPendentePara("J1"),
+					"a oferta de reação antecede o feedback de falha");
+			assertNotNull(partida.tabuleiro().mercadorDaZona("Z01"), "mercador ainda não foi revelado");
+			assertEquals(0, partida.tabuleiro().fichasNaTrilhaMercadores());
+
+			resolver(partida, EfeitoReacaoTeste.OPCAO_USAR);
+
+			assertNull(partida.feedbackPendentePara("J1"),
+					"falha convertida não deve abrir o feedback de falha");
+			assertNull(partida.tabuleiro().mercadorDaZona("Z01"));
+			assertEquals(1, partida.tabuleiro().fichasNaTrilhaMercadores());
+			Partida.DecisaoPendente encontro = partida.decisaoPendente();
+			assertNotNull(encontro, "sucesso convertido deve abrir o encontro do mercador");
+			assertTrue(encontro.id().startsWith("MERCANTE_"), encontro.id());
+			assertFalse(partida.preparacao().cartasGloria("J1").stream()
+					.anyMatch(candidata -> candidata.id().equals(cartaId)), "usar descarta a carta");
+		}
 	}
 
 	@Test
@@ -623,7 +692,7 @@ class RastreioMercanteTest {
 	}
 
 	@Test
-	void fichaMercadorProvisoriaEmZonaSemNacionalidadeMantemFluxoPendente() {
+	void fichaMercadorEmZonaSemNacionalidadeAbreEncontroComNacionalidadeProvisoria() {
 		Preparacao preparacao = new Preparacao(CatalogoXml.carregar(), List.of("J1", "J2"),
 				new FixtureFase10.AleatoriedadeNeutra());
 		preparacao.escolherNavio("J1", TipoNavio.ESCUNA);
@@ -635,20 +704,23 @@ class RastreioMercanteTest {
 		Partida.ResultadoComando rastreio = enviar(partida, "J1", rastrear("MERCADOR-Z17"));
 
 		assertTrue(rastreio.aplicado());
-		assertTrue(rastreio.resultado().getBoolean("fluxoMercadorPendente").orElse(false),
-				"Mar do Caribe não tem nacionalidade para revelar a ficha provisória");
+		assertFalse(rastreio.resultado().getBoolean("fluxoMercadorPendente").orElse(false),
+				"Mar do Caribe deve abrir o encontro mercante");
 		ObjetoJson mercador = rastreio.resultado().getObject("mercador").orElseThrow();
-		assertTrue(mercador.getBoolean("placeholder").orElse(false));
-		assertFalse(mercador.getBoolean("provisoriaAplicavel").orElse(true));
-		assertEquals("DESCONHECIDA", mercador.getString("nacionalidade").orElse(""));
-		assertNull(partida.decisaoPendente());
+		assertTrue(mercador.getBoolean("provisoriaAplicavel").orElse(false));
+		assertFalse("DESCONHECIDA".equals(mercador.getString("nacionalidade").orElse("")));
+		assertEquals("INGLATERRA", mercador.getString("nacionalidade").orElse(""));
+		assertNotNull(partida.decisaoPendente());
+		assertTrue(partida.decisaoPendente().id().startsWith("MERCANTE_ATAQUE_"));
 		assertEquals(1, partida.tabuleiro().fichasNaTrilhaMercadores());
 		assertNull(partida.tabuleiro().mercadorDaZona("Z17"));
 		assertEquals(2, partida.acoesRestantes());
+		List<Tabuleiro.MercadorTrilha> trilha = partida.tabuleiro().acessoVisao().mercadoresNaTrilha();
+		assertEquals("INGLATERRA", trilha.get(0).nacionalidadeRevelada().name());
 	}
 
 	@Test
-	void fichaMercadorSemDadosMinimosMantemFluxoPendenteMesmoComNacionalidadeNaZona() {
+	void fichaMercadorSemDadosMinimosUsaNacionalidadeDaZonaNoEncontro() {
 		Partida partida = FixtureFase07.partida(Dado.comSorteio(() -> FaceDado.SUCESSO_1));
 		String zona = partida.posicaoNavio("J1").zonaId();
 		assertEquals(Nacao.INGLATERRA, partida.tabuleiro().nacaoDaZona(zona));
@@ -658,14 +730,47 @@ class RastreioMercanteTest {
 		Partida.ResultadoComando rastreio = enviar(partida, "J1", rastrear("MERCADOR-" + zona));
 
 		assertTrue(rastreio.aplicado());
-		assertTrue(rastreio.resultado().getBoolean("fluxoMercadorPendente").orElse(false),
-				"ficha sem nacionalidade nem revelação pela zona segue bloqueada");
+		assertFalse(rastreio.resultado().getBoolean("fluxoMercadorPendente").orElse(false));
 		ObjetoJson mercador = rastreio.resultado().getObject("mercador").orElseThrow();
-		assertTrue(mercador.getBoolean("placeholder").orElse(false));
-		assertFalse(mercador.getBoolean("provisoriaAplicavel").orElse(true));
-		assertNull(partida.decisaoPendente());
+		assertTrue(mercador.getBoolean("provisoriaAplicavel").orElse(false));
+		assertEquals("INGLATERRA", mercador.getString("nacionalidade").orElse(""));
+		assertNotNull(partida.decisaoPendente());
 		assertEquals(1, partida.tabuleiro().fichasNaTrilhaMercadores());
 		assertEquals(2, partida.acoesRestantes());
-		assertEquals(0, partida.tabuleiro().recompensa("J1", Nacao.INGLATERRA));
+	}
+
+	@Test
+	void ataqueMercanteComGrandeEscapadaDescartaCartasCompradasEEncerraAtaque() {
+		Partida partida = FixtureFase09.partida(Dado.comSorteio(() -> FaceDado.SUCESSO_1));
+		Carta carta = CatalogoXml.carregar().cartas(TipoCarta.GLORIA).stream()
+				.filter(c -> c.id().equals("CARTA-GLORIA-43")).findFirst().orElseThrow();
+		partida.preparacao().adicionarCartaGloria("J1", carta);
+		partida.registrarMovimento("J1", "Z01", "");
+		assertTrue(enviar(partida, "J1", rastrear("MERCADOR-Z01")).aplicado());
+		if (partida.decisaoPendente().id().startsWith("MERCANTE_NACIONALIDADE_")) {
+			resolver(partida, partida.decisaoPendente().opcoes().get(0));
+		}
+		resolver(partida, Partida.OPCAO_ATACAR_MERCANTE);
+		Partida.DecisaoPendente carga = partida.decisaoPendente();
+		assertNotNull(carga);
+		assertTrue(carga.id().startsWith("MERCANTE_CARGA_"), carga.id());
+		resolver(partida, Partida.OPCAO_PARAR);
+		Partida.DecisaoPendente fuga = partida.decisaoPendente();
+		assertNotNull(fuga);
+		assertTrue(fuga.id().startsWith(Partida.DECISAO_MERCANTE_FUGA_GLORIA), fuga.id());
+		int descarteAntes = partida.preparacao().cargaNoDescarte();
+
+		resolver(partida, "CARTA-GLORIA-43");
+
+		assertNull(partida.decisaoPendente());
+		assertTrue(partida.visaoPublicaPara("J1").paraJson().getObject("ataqueMercante").isEmpty());
+		assertEquals(descarteAntes + 3, partida.preparacao().cargaNoDescarte());
+		assertTrue(partida.eventos().stream()
+				.anyMatch(evento -> Partida.ACAO_USAR_CARTA_GLORIA.equals(evento.acao())
+						&& evento.detalhePublico().contains("ataque mercante encerrado")
+						&& evento.detalhePublico().contains("3 carta(s) descartada(s)")),
+				"evento público registra descarte e encerramento");
+		assertTrue(partida.preparacao().cartasGloria("J1").stream()
+				.noneMatch(c -> c.id().equals("CARTA-GLORIA-43")), "usar consome a carta");
 	}
 }

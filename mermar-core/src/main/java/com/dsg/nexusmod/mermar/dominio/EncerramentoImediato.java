@@ -17,10 +17,18 @@ public final class EncerramentoImediato {
 	public static final String MOTIVO_SEM_EVENTO = SEM_CARTA_EVENTO;
 	public static final String MOTIVO_SEM_CAPITAO_SUBSTITUTO = SEM_CAPITAO_SUBSTITUTO;
 
+	/** Causa do encerramento imediato da partida. */
 	public enum Condicao {
-		SEM_CARTA_EVENTO, SEM_CAPITAO_SUBSTITUTO
+		/** Não há carta de evento no início da rodada. */
+		SEM_CARTA_EVENTO,
+		/** Um capitão morreu sem substituto disponível. */
+		SEM_CAPITAO_SUBSTITUTO
 	}
 
+	/**
+	 * Resultado do encerramento imediato: condição que o provocou, desempate
+	 * aplicado, vencedores e pontuações avaliadas.
+	 */
 	public record Resultado(Condicao condicao, DeclaracaoVitoria.Desempate desempate,
 			List<String> vencedores, List<DeclaracaoVitoria.Pontuacao> pontuacoes) {
 
@@ -31,6 +39,7 @@ public final class EncerramentoImediato {
 			pontuacoes = List.copyOf(pontuacoes == null ? List.of() : pontuacoes);
 		}
 
+		/** Indica se houve pelo menos um vencedor. */
 		public boolean houveVencedor() {
 			return !vencedores.isEmpty();
 		}
@@ -39,14 +48,23 @@ public final class EncerramentoImediato {
 	private EncerramentoImediato() {
 	}
 
+	/** Encerra a partida por ausência da carta de evento quando ela não existe. */
 	public static boolean semCartaDeEvento(boolean existeCartaEvento) {
 		return !existeCartaEvento;
 	}
 
+	/** Encerra a partida quando um capitão morto não tem substituto. */
 	public static boolean semCapitaoSubstituto(boolean existeSubstituto) {
 		return !existeSubstituto;
 	}
 
+	/**
+	 * Converte o motivo textual em {@link Condicao}.
+	 *
+	 * @param motivo motivo textual
+	 * @return a condição correspondente
+	 * @throws IllegalArgumentException quando o motivo é desconhecido
+	 */
 	public static Condicao condicaoPorMotivo(String motivo) {
 		if (SEM_CAPITAO_SUBSTITUTO.equals(motivo)) {
 			return Condicao.SEM_CAPITAO_SUBSTITUTO;
@@ -57,6 +75,15 @@ public final class EncerramentoImediato {
 		throw new IllegalArgumentException("Motivo de encerramento imediato desconhecido: " + motivo);
 	}
 
+	/**
+	 * Resolve o encerramento imediato pela pontuação total: maior total vence;
+	 * empates são desempatados por glória pública, depois ouro enterrado e, por
+	 * fim, vencedores conjuntos.
+	 *
+	 * @param condicao condição que provocou o encerramento
+	 * @param pontuacoes pontuações dos jogadores
+	 * @return o resultado com vencedores e critério de desempate
+	 */
 	public static Resultado resolver(Condicao condicao, List<DeclaracaoVitoria.Pontuacao> pontuacoes) {
 		Objects.requireNonNull(condicao, "condição de encerramento é obrigatória");
 		List<DeclaracaoVitoria.Pontuacao> copia = List.copyOf(
@@ -95,6 +122,7 @@ public final class EncerramentoImediato {
 				copia);
 	}
 
+	/** Resolve o encerramento imediato a partir do motivo textual. */
 	public static Resultado resolver(String motivo, List<DeclaracaoVitoria.Pontuacao> pontuacoes) {
 		return resolver(condicaoPorMotivo(motivo), pontuacoes);
 	}

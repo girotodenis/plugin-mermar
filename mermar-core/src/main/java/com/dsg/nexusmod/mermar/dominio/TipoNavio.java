@@ -21,26 +21,32 @@ public enum TipoNavio {
 		this.precoVenda = precoVenda;
 	}
 
+	/** Rótulo em português do tipo de embarcação. */
 	public String rotulo() {
 		return rotulo;
 	}
 
+	/** Indica se o tipo pode ser escolhido no início da partida (escuna/caravela). */
 	public boolean escolhaInicial() {
 		return escolhaInicial;
 	}
 
+	/** Preço de compra da embarcação no estaleiro (tabela 8.3; 0 quando não se aplica). */
 	public int precoCompra() {
 		return precoCompra;
 	}
 
+	/** Preço de venda da embarcação no estaleiro (tabela 8.3; 0 quando não vendável). */
 	public int precoVenda() {
 		return precoVenda;
 	}
 
+	/** Indica se a embarcação pode ser comprada (preço de compra positivo). */
 	public boolean podeComprar() {
 		return precoCompra > 0;
 	}
 
+	/** Indica se a embarcação pode ser vendida (preço de venda positivo). */
 	public boolean podeVender() {
 		return precoVenda > 0;
 	}

@@ -218,6 +218,24 @@ class CoordenadorFluxoJogoTest {
 				.build();
 		assertEquals(EtapaFluxo.COMBATE, comResultadoOculto.avaliar(outroDesfecho, telas().build()).etapa());
 
+		VisaoFluxo derrotaComSucessao = base().emCombate(false)
+				.combate(new VisaoFluxo.CombateFluxo(true, 8, true, "J1", "J2", "AGRESSOR", "DERROTA", ""))
+				.sucessaoEscolhaPendente(true)
+				.build();
+		CoordenadorFluxoJogo comMorte = new CoordenadorFluxoJogo();
+		EstadoFluxoJogo mostrarDerrota = comMorte.avaliar(derrotaComSucessao, telas().build());
+		assertEquals(EtapaFluxo.COMBATE, mostrarDerrota.etapa(),
+				"o resultado da batalha deve aparecer antes da seleção de sucessão");
+		assertEquals(AcaoFluxo.ABRIR, mostrarDerrota.acao());
+
+		String assinaturaDerrota = CoordenadorFluxoJogo.assinaturaResultadoCombate(
+				8, "J1", "J2", "DERROTA");
+		comMorte.ocultarCombate(8, "", true, assinaturaDerrota);
+		EstadoFluxoJogo escolherSucessor = comMorte.avaliar(derrotaComSucessao, telas().build());
+		assertEquals(EtapaFluxo.SELECAO_CAPITAES, escolherSucessor.etapa(),
+				"a seleção de capitão e navio só abre após confirmar o resultado");
+		assertEquals(AcaoFluxo.ABRIR, escolherSucessor.acao());
+
 		VisaoFluxo novoCombate = comCombate(8, false, "AGRESSOR", null);
 		CoordenadorFluxoJogo novoNumero = new CoordenadorFluxoJogo();
 		novoNumero.ocultarCombate(7, "COMBATE_1", false, "");

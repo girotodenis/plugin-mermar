@@ -6,7 +6,9 @@ package com.dsg.nexusmod.mermar.dominio;
  * atual (vagas abertas) até a decisão.
  */
 public enum PoliticaTripulantesPerdidos {
+	/** Vagas abertas após a troca permanecem disponíveis para recrutamento. */
 	VAGAS_ABERTAS_PARA_RECRUTAMENTO(true),
+	/** A perda de tripulação bloqueia novo recrutamento (regra pendente). */
 	PERDA_BLOQUEIA_RECRUTAMENTO(false);
 
 	public static final PoliticaTripulantesPerdidos PADRAO = VAGAS_ABERTAS_PARA_RECRUTAMENTO;
@@ -17,10 +19,12 @@ public enum PoliticaTripulantesPerdidos {
 		this.permitePreencherVagas = permitePreencherVagas;
 	}
 
+	/** Indica se vagas abertas podem ser preenchidas por recrutamento. */
 	public boolean permitePreencherVagas() {
 		return permitePreencherVagas;
 	}
 
+	/** Vagas disponíveis (capacidade - tripulação atual, saturando em 0); 0 se o recrutamento está bloqueado. */
 	public int vagasDisponiveis(int capacidade, int tripulacaoAtual) {
 		if (!permitePreencherVagas) {
 			return 0;

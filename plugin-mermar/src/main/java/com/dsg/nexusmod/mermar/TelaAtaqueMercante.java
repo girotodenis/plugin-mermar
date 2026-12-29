@@ -63,6 +63,7 @@ import com.dsg.nexusmod.mermar.aplicacao.porta.Assinatura;
 import com.dsg.nexusmod.mermar.aplicacao.porta.ErroJogo;
 import com.dsg.nexusmod.mermar.dominio.Carta;
 import com.dsg.nexusmod.mermar.dominio.Catalogo;
+import com.dsg.nexusmod.mermar.dominio.EfeitoCarta;
 import com.dsg.nexusmod.mermar.dominio.Nacao;
 import com.dsg.nexusmod.mermar.dominio.Partida;
 import com.dsg.nexusmod.mermar.dominio.TipoCarta;
@@ -111,6 +112,11 @@ final class TelaAtaqueMercante extends JPanel implements Notificavel {
 	private transient ObjetoApresentacao recursos = ObjetoApresentacao.empty();
 	private transient ObjetoApresentacao decision = null;
 	private transient ObjetoApresentacao ataque = ObjetoApresentacao.empty();
+	private transient ObjetoApresentacao mitigacaoMercante = null;
+	private final List<DadoFace> facesMitigacao = new ArrayList<>();
+	private int dadosMitigacao;
+	private int sucessosMitigacao;
+	private String nomeMitigacao = "Presa fácil";
 	private transient ObjetoApresentacao testeAtaque = null;
 	private transient ObjetoApresentacao testeRastreio = null;
 	private String meuId = "";
@@ -125,6 +131,7 @@ final class TelaAtaqueMercante extends JPanel implements Notificavel {
 	private String nacionalidadeMercador = "";
 	private String fichaMercador = "";
 	private List<CartaAtaque> cartas = List.of();
+	private List<String> iconesIgnorados = List.of();
 	private int sucessosRestantes;
 	private int falhasRestantes;
 	private String capitaoId = "";
@@ -136,6 +143,7 @@ final class TelaAtaqueMercante extends JPanel implements Notificavel {
 	private int corJogador;
 	private int dadosCombate;
 	private boolean operacaoConfirmada;
+	private boolean motimDisponivel;
 	private boolean voltando;
 	private boolean iniciado;
 	private boolean resultadoDerrota;
@@ -145,6 +153,7 @@ final class TelaAtaqueMercante extends JPanel implements Notificavel {
 	private List<DanoRelatorio> danosDerrota = List.of();
 	private List<String> perdasDerrota = List.of();
 	private String estadoFichaDerrota = "";
+	private List<String> posBatalha = List.of();
 
 	private final JLabel feedbackLabel = new JLabel(" ", SwingConstants.LEFT);
 	private final EstiloComercioPorto.BotaoPorto botaoPrincipal = new EstiloComercioPorto.BotaoPorto(
@@ -291,8 +300,11 @@ final class TelaAtaqueMercante extends JPanel implements Notificavel {
 		privada = payload.getObject("visaoPrivada").orElse(ObjetoApresentacao.empty());
 		recursos = privada.getObject("recursos").orElse(ObjetoApresentacao.empty());
 		meuId = privada.getString("jogador").orElse("");
+		lerMotim();
+		lerPosBatalha();
 		decision = payload.getObject("decisaoPendente")
 				.or(() -> privada.getObject("decisaoPendente")).orElse(null);
+		lerMitigacaoMercante();
 		String id = decision == null ? "" : decision.getString("id").orElse("");
 		boolean mercante = id.startsWith("MERCANTE_");
 		decisaoId = mercante ? id : "";
@@ -338,6 +350,44 @@ final class TelaAtaqueMercante extends JPanel implements Notificavel {
 		repaint();
 	}
 
+	private void lerPosBatalha() {
+		List<String> lidos = new ArrayList<>();
+		boolean aposAtaque = false;
+		for (ValorApresentacao valor : publica.getArray("eventos").orElse(ListaApresentacao.empty()).values()) {
+			if (!(valor instanceof ObjetoApresentacao evento)) {
+				continue;
+			}
+			String acao = evento.getString("acao").orElse("");
+			if ("ATAQUE_MERCANTE".equals(acao)) {
+				lidos.clear();
+				aposAtaque = true;
+			} else if (aposAtaque && ("ESPECIALISTA".equals(acao)
+					|| Partida.ACAO_USAR_CARTA_GLORIA.equals(acao)
+					|| "SUCESSAO".equals(acao))) {
+				String detalhe = evento.getString("detalhe").orElse("");
+				if (!detalhe.isBlank()) {
+					lidos.add(detalhe);
+				}
+			}
+		}
+		posBatalha = List.copyOf(lidos);
+	}
+
+	private String linhaRetornoSobrevivente(ObjetoApresentacao retorno) {
+		String porto = retorno.getString("portoOrigem").orElse("");
+		String portoNome = retorno.getString("portoOrigemNome").orElse("");
+		if (portoNome.isBlank() && !porto.isBlank()) {
+			portoNome = RotulosMapa.nomeZona(catalogo, porto, porto);
+		}
+		StringBuilder linha = new StringBuilder(
+				"Sobrevivente: capitão conservado; retorno no próximo turno");
+		if (!portoNome.isBlank()) {
+			linha.append(" no porto de origem (").append(portoNome).append(')');
+		}
+		linha.append(" — escolha escuna ou caravela");
+		return linha.toString();
+	}
+
 	private ObjetoApresentacao lerRelatorioDerrota() {
 		ObjetoApresentacao relatorio = privada.getObject("relatorioAtaqueMercante").orElse(null);
 		if (relatorio == null) {
@@ -364,6 +414,13 @@ final class TelaAtaqueMercante extends JPanel implements Notificavel {
 		motivoDerrota = lerMotivoDerrota(relatorio);
 		danosDerrota = lerDanosDerrota(relatorio);
 		perdasDerrota = lerPerdasDerrota(relatorio);
+		ObjetoApresentacao retorno = privada.getObject("retornoPortoOrigem").orElse(null);
+		if (retorno != null && !retorno.isEmpty()
+				&& perdasDerrota.stream().noneMatch(linha -> linha.contains("Sobrevivente"))) {
+			List<String> comRetorno = new ArrayList<>(perdasDerrota);
+			comRetorno.add(linhaRetornoSobrevivente(retorno));
+			perdasDerrota = List.copyOf(comRetorno);
+		}
 		estadoFichaDerrota = lerEstadoFichaDerrota(relatorio);
 		opcoes = List.of();
 		opcaoSelecionada = "";
@@ -519,7 +576,20 @@ final class TelaAtaqueMercante extends JPanel implements Notificavel {
 		}
 		boolean capitaoMorto = perdas.getBoolean("capitaoMorto")
 				.orElse(relatorio.getBoolean("capitaoMorto").orElse(false));
-		if (capitaoMorto) {
+		boolean capitaoConservado = perdas.getBoolean("capitaoConservado")
+				.orElse(relatorio.getBoolean("capitaoConservado").orElse(false));
+		if (capitaoConservado) {
+			String porto = perdas.getString("retornoPortoOrigem")
+					.or(() -> relatorio.getString("retornoPortoOrigem")).orElse("");
+			String portoNome = porto.isBlank() ? "" : RotulosMapa.nomeZona(catalogo, porto, porto);
+			StringBuilder linha = new StringBuilder(
+					"Sobrevivente: capitão conservado; retorno no próximo turno");
+			if (!portoNome.isBlank()) {
+				linha.append(" no porto de origem (").append(portoNome).append(')');
+			}
+			linha.append(" — escolha escuna ou caravela");
+			linhas.add(linha.toString());
+		} else if (capitaoMorto) {
 			linhas.add("Capitão morto — sucessão será tratada no novo turno");
 		}
 		if (linhas.isEmpty()) {
@@ -592,6 +662,67 @@ final class TelaAtaqueMercante extends JPanel implements Notificavel {
 		}
 		sucessosRestantes = inteiro(ataque, "sucessosRestantes");
 		falhasRestantes = inteiro(ataque, "falhasRestantes");
+		lerIconesIgnorados();
+	}
+
+	private void lerIconesIgnorados() {
+		List<String> lidos = new ArrayList<>();
+		ObjetoApresentacao cancelados = ataque.getObject("impactosCancelados")
+				.orElse(ObjetoApresentacao.empty());
+		for (String chave : cancelados.keys()) {
+			int quantidade = inteiro(cancelados, chave);
+			if (quantidade <= 0) {
+				continue;
+			}
+			String rotulo = rotuloLocal(chave);
+			lidos.add(quantidade > 1 ? rotulo + " x" + quantidade : rotulo);
+		}
+		int fugas = inteiro(ataque, "fugasCanceladas");
+		if (fugas > 0) {
+			lidos.add(fugas > 1 ? "Fuga x" + fugas : "Fuga");
+		}
+		iconesIgnorados = List.copyOf(lidos);
+	}
+
+	private void lerMitigacaoMercante() {
+		mitigacaoMercante = privada.getObject("mitigacaoAtaqueMercante").orElse(null);
+		facesMitigacao.clear();
+		dadosMitigacao = 0;
+		sucessosMitigacao = 0;
+		nomeMitigacao = "Presa fácil";
+		if (mitigacaoMercante == null) {
+			return;
+		}
+		nomeMitigacao = mitigacaoMercante.getString("nome").orElse("Presa fácil");
+		dadosMitigacao = inteiro(mitigacaoMercante, "dadosRolados");
+		sucessosMitigacao = inteiro(mitigacaoMercante, "sucessos");
+		for (ValorApresentacao valor : mitigacaoMercante.getArray("faces")
+				.orElse(ListaApresentacao.empty()).values()) {
+			if (valor instanceof ObjetoApresentacao objeto) {
+				facesMitigacao.add(new DadoFace(objeto.getBoolean("sucesso").orElse(false),
+						inteiro(objeto, "valorNumerico")));
+			}
+		}
+	}
+
+	String textoMitigacao() {
+		if (mitigacaoMercante == null) {
+			return decisaoId.startsWith(Partida.DECISAO_MERCANTE_MITIGACAO_GLORIA)
+					|| decisaoId.startsWith(Partida.DECISAO_MERCANTE_ESPECIALISTA_IMPACTO)
+							? decisaoDescricao : "";
+		}
+		String faces = facesMitigacao.stream()
+				.map(face -> face.sucesso() ? "CAVEIRA" : String.valueOf(face.valor()))
+				.collect(java.util.stream.Collectors.joining(", "));
+		return nomeMitigacao + ": " + dadosMitigacao + " dado(s) rolado(s) [" + faces + "] • "
+				+ sucessosMitigacao + " sucesso(s)";
+	}
+
+	String textoIconesIgnorados() {
+		if (iconesIgnorados.isEmpty()) {
+			return "";
+		}
+		return "Ícones ignorados: " + String.join(", ", iconesIgnorados);
 	}
 
 	private String nomeZona(String id) {
@@ -697,6 +828,13 @@ final class TelaAtaqueMercante extends JPanel implements Notificavel {
 				}
 				painelListaOpcoes.add(dados);
 			}
+			if (decisaoId.startsWith(Partida.DECISAO_MERCANTE_MITIGACAO_GLORIA)
+					|| decisaoId.startsWith(Partida.DECISAO_MERCANTE_ESPECIALISTA_IMPACTO)) {
+				JLabel instrucao = new JLabel(textoMitigacao());
+				instrucao.setName("instrucaoMitigacaoMercante");
+				instrucao.setForeground(EstiloComercioPorto.CREME);
+				painelListaOpcoes.add(instrucao);
+			}
 			painelListaOpcoes.revalidate();
 			painelListaOpcoes.repaint();
 		}
@@ -770,6 +908,12 @@ final class TelaAtaqueMercante extends JPanel implements Notificavel {
 		}
 		if (Partida.OPCAO_NAO_USAR.equals(opcao)) {
 			return "CONTINUAR SEM USAR CARTA";
+		}
+		if (Partida.OPCAO_ESPECIALISTA_NAVEGACAO.equals(opcao)) {
+			return "USAR MESTRE EM VELEJAR";
+		}
+		if (Partida.OPCAO_USAR_ESPECIALISTA_IMPACTO.equals(opcao)) {
+			return "USAR MESTRE ATIRADOR";
 		}
 		if (opcao.startsWith("CARTA-GLORIA-")) {
 			return "USAR CARTA DE GLÓRIA";
@@ -908,14 +1052,53 @@ final class TelaAtaqueMercante extends JPanel implements Notificavel {
 		return EstiloComercioPorto.VERDE_OK;
 	}
 
+	private void lerMotim() {
+		motimDisponivel = false;
+		if (recursos == null) {
+			return;
+		}
+		for (String chave : List.of("cartasGloria", "cartas")) {
+			for (ValorApresentacao valor : recursos.getArray(chave)
+					.orElse(ListaApresentacao.empty()).values()) {
+				if (!(valor instanceof ObjetoApresentacao objeto)) {
+					continue;
+				}
+				String efeito = objeto.getString("efeitoCodigo").orElse("");
+				if (efeito.isBlank()) {
+					efeito = objeto.getObject("detalhes")
+							.flatMap(detalhes -> detalhes.getString("efeitoCodigo")).orElse("");
+				}
+				if (EfeitoCarta.MOTIM.equals(efeito)) {
+					motimDisponivel = true;
+					return;
+				}
+			}
+		}
+	}
+
+	String resumoMotim() {
+		return motimDisponivel
+				? "Motim disponível: ao receber 12+ Ouros de ouro base no saque, escolha pagar 5 Ouros ou testar Liderança."
+				: " ";
+	}
+
+	boolean motimDisponivel() {
+		return motimDisponivel;
+	}
+
 	private String mensagemInicial() {
-		if (testeRastreio != null) {
+		String base;
+		if (!textoMitigacao().isBlank()) {
+			base = textoMitigacao() + " — escolha os ícones de impacto a ignorar.";
+		} else if (testeRastreio != null) {
 			boolean sucesso = testeRastreio.getBoolean("sucesso").orElse(false);
 			int sucessos = inteiro(testeRastreio, "sucessos");
-			return "Rolagem de Rastreamento: " + (sucesso ? "SUCESSO" : "FALHA")
+			base = "Rolagem de Rastreamento: " + (sucesso ? "SUCESSO" : "FALHA")
 					+ " (" + sucessos + ") — mercador interceptado!";
+		} else {
+			base = "Mercador interceptado! Escolha uma opção do plano de ataque.";
 		}
-		return "Mercador interceptado! Escolha uma opção do plano de ataque.";
+		return motimDisponivel ? base + " " + resumoMotim().trim() : base;
 	}
 
 	void aoReceberErro(ErroJogo erro) {
@@ -947,8 +1130,12 @@ final class TelaAtaqueMercante extends JPanel implements Notificavel {
 	}
 
 	private String faseCombate() {
-		if (decisaoId.startsWith("MERCANTE_GLORIA_")) {
+		if (decisaoId.startsWith("MERCANTE_GLORIA_")
+				|| decisaoId.startsWith(Partida.DECISAO_MERCANTE_FUGA_GLORIA)) {
 			return "CARTA DE GLÓRIA";
+		}
+		if (decisaoId.startsWith(Partida.DECISAO_MERCANTE_ESPECIALISTA_IMPACTO)) {
+			return "MESTRE ATIRADOR";
 		}
 		if (decisaoId.startsWith("MERCANTE_ATAQUE_")) {
 			return "RASTREAMENTO & ATAQUE";
@@ -980,6 +1167,12 @@ final class TelaAtaqueMercante extends JPanel implements Notificavel {
 		}
 		if (Partida.OPCAO_NAO_USAR.equals(opcao)) {
 			return "CONTINUAR SEM USAR";
+		}
+		if (Partida.OPCAO_ESPECIALISTA_NAVEGACAO.equals(opcao)) {
+			return "MESTRE EM VELEJAR";
+		}
+		if (Partida.OPCAO_USAR_ESPECIALISTA_IMPACTO.equals(opcao)) {
+			return "MESTRE ATIRADOR";
 		}
 		if (opcao.startsWith("CARTA-GLORIA-")) {
 			int separador = opcao.indexOf('@');
@@ -1023,14 +1216,30 @@ final class TelaAtaqueMercante extends JPanel implements Notificavel {
 		if (Partida.OPCAO_NAO_USAR.equals(opcao)) {
 			return "Continua o ataque sem usar carta";
 		}
+		if (Partida.OPCAO_ESPECIALISTA_NAVEGACAO.equals(opcao)) {
+			return "Repete os dados de Navegação selecionados (1 uso por batalha)";
+		}
+		if (Partida.OPCAO_USAR_ESPECIALISTA_IMPACTO.equals(opcao)) {
+			return "Cancela 1 impacto nos canhões (1 uso por ataque mercante)";
+		}
 		if (opcao.startsWith("CARTA-GLORIA-")) {
+			if (decisaoId.startsWith(Partida.DECISAO_MERCANTE_FUGA_GLORIA)) {
+				return "Descarta as cartas compradas e encerra o ataque mercante";
+			}
 			int separador = opcao.indexOf('@');
+			String nome = tituloOpcao(opcao);
 			if (separador >= 0) {
 				String alvo = opcao.substring(separador + 1);
-				return opcao.substring(0, separador) + " — cancelar "
+				if (alvo.contains(",")) {
+					String locais = java.util.Arrays.stream(alvo.split(","))
+							.map(TelaAtaqueMercante::rotuloLocal)
+							.collect(java.util.stream.Collectors.joining(", "));
+					return nome + " — ignorar impactos em " + locais;
+				}
+				return nome + " — ignorar "
 						+ ("FUGA".equals(alvo) ? "fuga" : "impacto em " + rotuloLocal(alvo));
 			}
-			return opcao + " — repete os dados de Navegação selecionados";
+			return nome + " — repete os dados de Navegação selecionados";
 		}
 		if (Partida.OPCAO_ADICIONAR_CARGA.equals(opcao)) {
 			return "Usa 1 sucesso para comprar nova carta de carga";
@@ -1507,7 +1716,14 @@ final class TelaAtaqueMercante extends JPanel implements Notificavel {
 			texto.append("\n").append(linha);
 		}
 		texto.append("\nFicha: ").append(estadoFichaDerrota);
+		for (String linha : posBatalha) {
+			texto.append("\nPós-batalha: ").append(linha);
+		}
 		return texto.toString();
+	}
+
+	List<String> posBatalhaRegistro() {
+		return posBatalha;
 	}
 
 	JButton botaoPrincipal() {
@@ -1584,7 +1800,16 @@ final class TelaAtaqueMercante extends JPanel implements Notificavel {
 				y = desenharTituloSecao(g2, "ESTADO DA FICHA", x, y);
 				g2.setFont(EstiloComercioPorto.fonteSans(Font.PLAIN, 11.5f));
 				g2.setColor(EstiloComercioPorto.OURO_CLARO);
-				desenharTextoQuebrado(g2, estadoFichaDerrota, x + 12, y, cardL - 58, 17);
+				y = desenharTextoQuebrado(g2, estadoFichaDerrota, x + 12, y, cardL - 58, 17);
+				if (!posBatalha.isEmpty()) {
+					y += 8;
+					y = desenharTituloSecao(g2, "PÓS-BATALHA", x, y);
+					g2.setFont(EstiloComercioPorto.fonteSans(Font.PLAIN, 11.5f));
+					g2.setColor(EstiloComercioPorto.CREME);
+					for (String linha : posBatalha) {
+						y = desenharTextoQuebrado(g2, linha, x + 12, y, cardL - 58, 17) + 3;
+					}
+				}
 			} finally {
 				g2.dispose();
 			}
@@ -1802,18 +2027,36 @@ final class TelaAtaqueMercante extends JPanel implements Notificavel {
 			g2.setColor(EstiloComercioPorto.OURO_ESCURO);
 			g2.setStroke(new BasicStroke(1f));
 			g2.drawLine(18, 32, largura - 18, 32);
+			boolean mitigacao = mitigacaoMercante != null
+					|| decisaoId.startsWith(Partida.DECISAO_MERCANTE_MITIGACAO_GLORIA)
+					|| decisaoId.startsWith(Partida.DECISAO_MERCANTE_ESPECIALISTA_IMPACTO);
 			g2.setFont(EstiloComercioPorto.fonteSans(Font.BOLD, 10f));
 			g2.setColor(new Color(0xE2D3B2));
-			EstiloComercioPorto.textoCentralizado(g2, "DADOS DE COMBATE", largura / 2, 49);
-			int dados = Math.max(1, Math.min(MAX_DADOS_DESENHADOS, dadosCombate));
-			String dadosTexto = dadosCombate + " dado(s) de Navegação"
-					+ (testeAtaque != null ? " • " + inteiro(testeAtaque, "sucessos") + " sucesso(s)" : "");
+			String nomeSecao = decisaoId.startsWith(Partida.DECISAO_MERCANTE_ESPECIALISTA_IMPACTO)
+					? "Mestre atirador" : nomeMitigacao;
+			String secao = mitigacao ? "MITIGAÇÃO — " + nomeSecao.toUpperCase(Locale.ROOT)
+					: "DADOS DE COMBATE";
+			EstiloComercioPorto.textoCentralizado(g2,
+					EstiloComercioPorto.textoQueCabe(g2, secao,
+							EstiloComercioPorto.fonteSans(Font.BOLD, 10f), largura - 28),
+					largura / 2, 49);
+			int dados = mitigacao ? Math.min(MAX_DADOS_DESENHADOS, Math.max(0, dadosMitigacao))
+					: Math.max(1, Math.min(MAX_DADOS_DESENHADOS, dadosCombate));
+			String dadosTexto;
+			if (mitigacao) {
+				dadosTexto = mitigacaoMercante == null ? textoMitigacao()
+						: nomeMitigacao + ": " + dadosMitigacao + " dado(s) rolado(s) • "
+								+ sucessosMitigacao + " sucesso(s)";
+			} else {
+				dadosTexto = dadosCombate + " dado(s) de Navegação"
+						+ (testeAtaque != null ? " • " + inteiro(testeAtaque, "sucessos") + " sucesso(s)" : "");
+			}
 			g2.setFont(EstiloComercioPorto.fonteSans(Font.PLAIN, 10.5f));
 			g2.setColor(EstiloComercioPorto.CREME);
 			EstiloComercioPorto.textoCentralizado(g2,
 					EstiloComercioPorto.textoQueCabe(g2, dadosTexto,
 							EstiloComercioPorto.fonteSans(Font.PLAIN, 10.5f), largura - 28), largura / 2, 67);
-			List<DadoFace> faces = facesDosDados();
+			List<DadoFace> faces = mitigacao ? facesMitigacao : facesDosDados();
 			int x = largura / 2 - (dados * 22) / 2;
 			for (int i = 0; i < dados; i++) {
 				DadoFace face = faces != null && i < faces.size() ? faces.get(i) : null;
@@ -1998,6 +2241,7 @@ final class TelaAtaqueMercante extends JPanel implements Notificavel {
 			g2.setFont(EstiloComercioPorto.fonteSans(Font.PLAIN, 11f));
 			g2.setColor(new Color(0xE8DDC4));
 			pintarTextoQuebrado(g2, textoRisco(), 20, 242, largura - 40, 16);
+			pintarIconesIgnorados(g2, largura);
 
 			if (!decisaoDescricao.isBlank()) {
 				g2.setFont(EstiloComercioPorto.fonteSans(Font.ITALIC, 10f));
@@ -2006,6 +2250,22 @@ final class TelaAtaqueMercante extends JPanel implements Notificavel {
 						largura - 40, 14);
 			}
 			g2.dispose();
+		}
+
+		private void pintarIconesIgnorados(Graphics2D g2, int largura) {
+			String texto = textoIconesIgnorados();
+			if (texto.isBlank()) {
+				return;
+			}
+			Font fonte = EstiloComercioPorto.fonteSans(Font.BOLD, 11f);
+			g2.setFont(fonte);
+			g2.setColor(new Color(0xE0A09A));
+			String exibido = EstiloComercioPorto.textoQueCabe(g2, texto, fonte, largura - 40);
+			int y = 278;
+			g2.drawString(exibido, 20, y);
+			int fim = 20 + g2.getFontMetrics().stringWidth(exibido);
+			g2.setStroke(new BasicStroke(1.2f));
+			g2.drawLine(20, y - 4, fim, y - 4);
 		}
 
 		private void pintarCartaOculta(Graphics2D g2, int x, int y, int largura, int altura) {

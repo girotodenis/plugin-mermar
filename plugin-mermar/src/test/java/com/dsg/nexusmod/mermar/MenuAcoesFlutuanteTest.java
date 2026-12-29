@@ -939,16 +939,18 @@ class MenuAcoesFlutuanteTest {
 		List<MenuAcoesFlutuante.ItemSubmenu> acoes = layoutAtual(panel).submenus();
 		assertEquals(List.of(AcaoPorto.ATIVIDADE_VENDER, AcaoPorto.ATIVIDADE_COMPRAR,
 				AcaoPorto.ATIVIDADE_ESTALEIRO, AcaoPorto.ATIVIDADE_RECRUTAR, AcaoPorto.ATIVIDADE_RUMOR,
-				AcaoPorto.ATIVIDADE_MISSAO, AcaoPorto.ATIVIDADE_ENTERRAR_OURO),
+				AcaoPorto.ATIVIDADE_ENTERRAR_OURO),
 				acoes.stream().map(MenuAcoesFlutuante.ItemSubmenu::atividade).toList());
-		assertTrue(acoes.stream()
-				.filter(item -> !AcaoPorto.ATIVIDADE_MISSAO.equals(item.atividade()))
-				.allMatch(MenuAcoesFlutuante.ItemSubmenu::habilitado),
-				"navio no porto em sua vez habilita as demais ações de porto");
+		assertTrue(acoes.stream().allMatch(MenuAcoesFlutuante.ItemSubmenu::habilitado),
+				"navio no porto em sua vez habilita as ações de porto");
+		assertTrue(acoes.stream().noneMatch(item -> AcaoPorto.ATIVIDADE_MISSAO.equals(item.atividade())),
+				"missão não é mais subitem do menu PORTO");
+		pairarSobrePrincipal(panel, MenuAcoesFlutuante.AcaoPrincipal.MISSAO);
 		MenuAcoesFlutuante.ItemSubmenu missao = itemSubmenu(panel, AcaoPorto.ATIVIDADE_MISSAO);
 		assertFalse(missao.habilitado(), "sem missão no porto atual a reivindicação fica desabilitada");
 		assertEquals("Nenhuma missão disponível neste porto", missao.detalhe());
 
+		pairarSobrePrincipal(panel, MenuAcoesFlutuante.AcaoPrincipal.PORTO);
 		MenuAcoesFlutuante.ItemSubmenu rumor = itemSubmenu(panel, AcaoPorto.ATIVIDADE_RUMOR);
 		clicarEm(panel, rumor.area().centroX(), rumor.area().centroY());
 
@@ -1101,7 +1103,7 @@ class MenuAcoesFlutuanteTest {
 			}
 		});
 		abrirMenuPeloNavio(panel);
-		pairarSobrePrincipal(panel, MenuAcoesFlutuante.AcaoPrincipal.PORTO);
+		pairarSobrePrincipal(panel, MenuAcoesFlutuante.AcaoPrincipal.MISSAO);
 		List<MenuAcoesFlutuante.ItemSubmenu> submenus = layoutAtual(panel).submenus();
 		MenuAcoesFlutuante.ItemSubmenu principal = itemSubmenu(panel, AcaoPorto.ATIVIDADE_MISSAO);
 		assertFalse(principal.habilitado(), "com duas missões no porto, o item principal pede a escolha");
@@ -1144,7 +1146,7 @@ class MenuAcoesFlutuanteTest {
 			}
 		});
 		abrirMenuPeloNavio(panel);
-		pairarSobrePrincipal(panel, MenuAcoesFlutuante.AcaoPrincipal.PORTO);
+		pairarSobrePrincipal(panel, MenuAcoesFlutuante.AcaoPrincipal.MISSAO);
 		MenuAcoesFlutuante.ItemSubmenu missao = itemSubmenu(panel, AcaoPorto.ATIVIDADE_MISSAO);
 		assertTrue(missao.habilitado());
 		assertEquals("", missao.detalhe());
@@ -1161,7 +1163,7 @@ class MenuAcoesFlutuanteTest {
 		panel.atualizarVisaoPublica(ModelosTeste.objeto(AdaptadorProtocoloJson.paraHost(partida.visaoPublicaPara("J1"))), "J1", Map.of(),
 				Set.of("MISSAO"));
 		abrirMenuPeloNavio(panel);
-		pairarSobrePrincipal(panel, MenuAcoesFlutuante.AcaoPrincipal.PORTO);
+		pairarSobrePrincipal(panel, MenuAcoesFlutuante.AcaoPrincipal.MISSAO);
 		MenuAcoesFlutuante.ItemSubmenu missao = itemSubmenu(panel, AcaoPorto.ATIVIDADE_MISSAO);
 		assertFalse(missao.habilitado());
 		assertEquals("Já tentou reivindicar missão neste turno", missao.detalhe());
@@ -1186,7 +1188,7 @@ class MenuAcoesFlutuanteTest {
 		tabuleiro.setSize(LARGURA, ALTURA);
 
 		abrirMenuPeloNavio(tabuleiro);
-		pairarSobrePrincipal(tabuleiro, MenuAcoesFlutuante.AcaoPrincipal.PORTO);
+		pairarSobrePrincipal(tabuleiro, MenuAcoesFlutuante.AcaoPrincipal.MISSAO);
 		MenuAcoesFlutuante.ItemSubmenu missao = itemSubmenu(tabuleiro, AcaoPorto.ATIVIDADE_MISSAO);
 		assertTrue(missao.habilitado());
 		clicarEm(tabuleiro, missao.area().centroX(), missao.area().centroY());
@@ -1217,7 +1219,7 @@ class MenuAcoesFlutuanteTest {
 		tabuleiro.setSize(LARGURA, ALTURA);
 
 		abrirMenuPeloNavio(tabuleiro);
-		pairarSobrePrincipal(tabuleiro, MenuAcoesFlutuante.AcaoPrincipal.PORTO);
+		pairarSobrePrincipal(tabuleiro, MenuAcoesFlutuante.AcaoPrincipal.MISSAO);
 		MenuAcoesFlutuante.ItemSubmenu escolhida = layoutAtual(tabuleiro).submenus().stream()
 				.filter(item -> "CARTA-MISSAO-22".equals(item.missaoId())).findFirst().orElseThrow();
 		clicarEm(tabuleiro, escolhida.area().centroX(), escolhida.area().centroY());
@@ -1458,6 +1460,76 @@ class MenuAcoesFlutuanteTest {
 		assertTrue(enviados.isEmpty(), "abrir a tela de enterrar não pode enviar comando de ação de porto");
 		controller.onDispose();
 		estado.encerrar();
+	}
+
+	@Test
+	void enterrarOuroSoFicaHabilitadoOndeOJogadorPodeEnterrar() {
+		Partida partida = partida();
+		String origem = partida.preparacao().capitao("J1").portoOrigem();
+		String outroPorto = "P02".equals(origem) ? "P03" : "P02";
+		partida.registrarMovimento("J1", partida.preparacao().zonaDoPorto(outroPorto), outroPorto);
+		TabuleiroPanel outro = painelComPrivadaReal(partida);
+		abrirMenuPeloNavio(outro);
+		pairarSobrePrincipal(outro, MenuAcoesFlutuante.AcaoPrincipal.PORTO);
+		MenuAcoesFlutuante.ItemSubmenu bloqueado = itemSubmenu(outro, AcaoPorto.ATIVIDADE_ENTERRAR_OURO);
+		assertFalse(bloqueado.habilitado(), "fora do porto de origem e sem habilidade não pode enterrar");
+		assertTrue(bloqueado.detalhe().contains("porto de origem"), bloqueado.detalhe());
+		outro.liberarRecursos();
+
+		partida.registrarMovimento("J1", partida.preparacao().zonaDoPorto(origem), origem);
+		TabuleiroPanel permitido = painelComPrivadaReal(partida);
+		abrirMenuPeloNavio(permitido);
+		pairarSobrePrincipal(permitido, MenuAcoesFlutuante.AcaoPrincipal.PORTO);
+		MenuAcoesFlutuante.ItemSubmenu liberado = itemSubmenu(permitido, AcaoPorto.ATIVIDADE_ENTERRAR_OURO);
+		assertTrue(liberado.habilitado(), "no porto de origem o enterro fica habilitado");
+		assertEquals("", liberado.detalhe());
+		permitido.liberarRecursos();
+	}
+
+	private static TabuleiroPanel painelComPrivadaReal(Partida partida) {
+		JsonObject payload = AdaptadorProtocoloJson.paraHost(partida.visaoPara("J1"));
+		TabuleiroPanel panel = new TabuleiroPanel();
+		panel.setSize(LARGURA, ALTURA);
+		panel.atualizarVisaoPublica(ModelosTeste.objeto(payload.getObject("visaoPublica").orElseThrow()), "J1",
+				Map.of(), Set.of(), ModelosTeste.objeto(payload.getObject("visaoPrivada").orElseThrow()));
+		return panel;
+	}
+
+	@Test
+	void menuMissaoIndisponivelExibeMotivoNaAjudaEResolveDesabilitado() {
+		Partida partida = partida();
+		partida.registrarMovimento("J1", "Z01", "P01");
+		TabuleiroPanel panel = painelComMissao(partida,
+				missaoJson("M1", "Missão de teste", "ACAO_PORTO", "P02", "INFLUENCIA", true, null, null, null),
+				Set.of());
+		List<AjudaContextual.FocoMenu> focos = new ArrayList<>();
+		panel.definirOuvinteFocoAjuda(focos::add);
+		abrirMenuPeloNavio(panel);
+		pairarSobrePrincipal(panel, MenuAcoesFlutuante.AcaoPrincipal.MISSAO);
+		MenuAcoesFlutuante.ItemSubmenu resolver = itemResolverMissao(panel);
+		assertNotNull(resolver);
+		assertFalse(resolver.habilitado());
+		assertEquals("Concluir em Havana", resolver.detalhe());
+		moverMouse(panel, resolver.area().centroX(), resolver.area().centroY());
+		AjudaContextual.FocoMenu foco = ultimoFoco(focos);
+		assertEquals(AjudaContextual.TopicoMenu.RESOLVER_MISSAO, foco.topico());
+		assertFalse(foco.habilitado());
+		assertEquals("Concluir em Havana", foco.detalhe());
+		AjudaContextual.Conteudo ajuda = AjudaContextual.paraFocoMenu(foco, null);
+		assertTrue(ajuda.oQueFazer().contains("Situação agora: Concluir em Havana"));
+		panel.liberarRecursos();
+	}
+
+	@Test
+	void menuMissaoNaoApareceNoMarSemMissaoAtiva() {
+		Partida partida = partida();
+		partida.registrarMovimento("J1", "Z14", "");
+		TabuleiroPanel panel = painelCom(partida);
+		abrirMenuPeloNavio(panel);
+		assertTrue(layoutAtual(panel).itens().stream()
+				.noneMatch(item -> item.acao() == MenuAcoesFlutuante.AcaoPrincipal.MISSAO),
+				"no mar sem missão ativa o menu MISSÃO não aparece");
+		panel.liberarRecursos();
 	}
 
 	@Test
@@ -1826,47 +1898,65 @@ class MenuAcoesFlutuanteTest {
 	}
 
 	@Test
-	void submenuPortoIncluiResolverRumorQuandoRumorCasaLocalEAcao() {
+	void menuRumorApareceNoPrimeiroNivelEInvestigarFicaNoSeuSubmenu() {
 		Partida partida = partida();
 		partida.registrarMovimento("J1", "Z01", "P01");
 		TabuleiroPanel panel = painelComRumor(partida,
 				rumorJson("R1", "Rumor de teste", "P01", "PORTO", "INFLUENCIA", true, null), Set.of());
 		abrirMenuPeloNavio(panel);
-		pairarSobrePrincipal(panel, MenuAcoesFlutuante.AcaoPrincipal.PORTO);
+		MenuAcoesFlutuante.ItemPrincipal principal = itemPrincipal(panel,
+				MenuAcoesFlutuante.AcaoPrincipal.RUMOR);
+		assertTrue(principal.habilitado(), "rumor de porto no local correto habilita o menu RUMOR");
+		pairarSobrePrincipal(panel, MenuAcoesFlutuante.AcaoPrincipal.RUMOR);
 		MenuAcoesFlutuante.ItemSubmenu resolver = itemResolverRumor(panel);
-		assertNotNull(resolver, "rumor de porto no local correto aparece no submenu PORTO");
+		assertNotNull(resolver, "resolver rumor aparece no submenu RUMOR");
 		assertEquals("RESOLVER RUMOR", resolver.rotulo());
 		assertTrue(resolver.habilitado());
+		assertEquals("Rumor de teste", resolver.detalhe());
+		pairarSobrePrincipal(panel, MenuAcoesFlutuante.AcaoPrincipal.PORTO);
+		assertNull(itemResolverRumor(panel), "resolver rumor não fica mais no submenu PORTO");
 		assertTrue(layoutAtual(panel).submenus().stream()
 				.anyMatch(item -> AcaoPorto.ATIVIDADE_RUMOR.equals(item.atividade())
-						&& item.habilitado()), "OBTER UM RUMOR continua no submenu");
+						&& item.habilitado()), "OBTER UM RUMOR continua no submenu PORTO");
 		panel.liberarRecursos();
 	}
 
 	@Test
-	void submenuPortoOmiteResolverRumorQuandoLocalOuAcaoNaoCasam() {
+	void menuRumorApareceDesabilitadoComMotivoQuandoPrecondicaoNaoAtende() {
 		Partida partida = partida();
 		partida.registrarMovimento("J1", "Z01", "P01");
 		TabuleiroPanel outroPorto = painelComRumor(partida,
 				rumorJson("R1", "Rumor", "P02", "PORTO", "INFLUENCIA", true, null), Set.of());
 		abrirMenuPeloNavio(outroPorto);
-		pairarSobrePrincipal(outroPorto, MenuAcoesFlutuante.AcaoPrincipal.PORTO);
-		assertNull(itemResolverRumor(outroPorto), "rumor de outro porto não aparece no submenu");
+		MenuAcoesFlutuante.ItemPrincipal principalOutroPorto = itemPrincipal(outroPorto,
+				MenuAcoesFlutuante.AcaoPrincipal.RUMOR);
+		assertFalse(principalOutroPorto.habilitado(), "rumor de outro porto aparece desabilitado");
+		assertTrue(principalOutroPorto.dica().contains("porto"), "dica informa o porto do rumor");
+		pairarSobrePrincipal(outroPorto, MenuAcoesFlutuante.AcaoPrincipal.RUMOR);
+		MenuAcoesFlutuante.ItemSubmenu resolverOutroPorto = itemResolverRumor(outroPorto);
+		assertNotNull(resolverOutroPorto);
+		assertFalse(resolverOutroPorto.habilitado());
+		assertTrue(resolverOutroPorto.detalhe().contains("porto"));
 		outroPorto.liberarRecursos();
 
-		TabuleiroPanel outraAcao = painelComRumor(partida,
+		TabuleiroPanel acaoRastrear = painelComRumor(partida,
 				rumorJson("R2", "Rumor", "Z01", "RASTREAR", "RASTREAR", true, null), Set.of());
-		abrirMenuPeloNavio(outraAcao);
-		pairarSobrePrincipal(outraAcao, MenuAcoesFlutuante.AcaoPrincipal.PORTO);
-		assertNull(itemResolverRumor(outraAcao), "rumor de rastrear não aparece no submenu PORTO");
-		outraAcao.liberarRecursos();
+		abrirMenuPeloNavio(acaoRastrear);
+		MenuAcoesFlutuante.ItemPrincipal principalRastrear = itemPrincipal(acaoRastrear,
+				MenuAcoesFlutuante.AcaoPrincipal.RUMOR);
+		assertFalse(principalRastrear.habilitado(), "rumor de rastrear exige estar no mar");
+		assertTrue(principalRastrear.dica().contains("mar"));
+		pairarSobrePrincipal(acaoRastrear, MenuAcoesFlutuante.AcaoPrincipal.RASTREAR);
+		assertNull(itemResolverRumor(acaoRastrear), "resolver rumor não fica mais no submenu RASTREAR");
+		acaoRastrear.liberarRecursos();
 
 		MenuAcoesFlutuante.Contexto contextoMar = new MenuAcoesFlutuante.Contexto(true, false, null,
 				List.of(), "Z01", "", "", List.of(), List.of(), "", "",
-				new MenuAcoesFlutuante.RumorMenu("R1", "Rumor", "P01", "PORTO", "INFLUENCIA", "", true));
-		assertFalse(contextoMar.temRumorNoPorto());
-		assertFalse(contextoMar.podeResolverRumorNoPorto(),
-				"rumor de porto não é resolvível fora do porto");
+				new MenuAcoesFlutuante.RumorMenu("R1", "Rumor", "P01", "PORTO", "INFLUENCIA",
+						"Investigar exige atracar em Porto Teste 01", true));
+		assertTrue(contextoMar.mostrarRumor(), "menu RUMOR aparece mesmo fora do local");
+		assertFalse(contextoMar.podeResolverRumor(), "rumor de porto não é resolvível fora do porto");
+		assertTrue(contextoMar.motivoResolverRumor().contains("atracar"));
 	}
 
 	@Test
@@ -1877,7 +1967,7 @@ class MenuAcoesFlutuanteTest {
 				rumorJson("R1", "Rumor", "P01", "PORTO", "INFLUENCIA", true, null),
 				Set.of(AcaoPorto.ATIVIDADE_INVESTIGAR_RUMOR));
 		abrirMenuPeloNavio(usado);
-		pairarSobrePrincipal(usado, MenuAcoesFlutuante.AcaoPrincipal.PORTO);
+		pairarSobrePrincipal(usado, MenuAcoesFlutuante.AcaoPrincipal.RUMOR);
 		MenuAcoesFlutuante.ItemSubmenu itemUsado = itemResolverRumor(usado);
 		assertNotNull(itemUsado);
 		assertFalse(itemUsado.habilitado());
@@ -1888,7 +1978,7 @@ class MenuAcoesFlutuanteTest {
 				rumorJson("R2", "Rumor", "P01", "PORTO", "INFLUENCIA", false, "efeito não transcrito"),
 				Set.of());
 		abrirMenuPeloNavio(placeholder);
-		pairarSobrePrincipal(placeholder, MenuAcoesFlutuante.AcaoPrincipal.PORTO);
+		pairarSobrePrincipal(placeholder, MenuAcoesFlutuante.AcaoPrincipal.RUMOR);
 		MenuAcoesFlutuante.ItemSubmenu itemPlaceholder = itemResolverRumor(placeholder);
 		assertNotNull(itemPlaceholder);
 		assertFalse(itemPlaceholder.habilitado());
@@ -1897,7 +1987,7 @@ class MenuAcoesFlutuanteTest {
 	}
 
 	@Test
-	void cliqueEmResolverRumorNoPortoDisparaOuvinte() {
+	void cliqueEmResolverRumorNoMenuRumorDisparaOuvinte() {
 		Partida partida = partida();
 		partida.registrarMovimento("J1", "Z01", "P01");
 		TabuleiroPanel panel = painelComRumor(partida,
@@ -1923,7 +2013,7 @@ class MenuAcoesFlutuanteTest {
 			}
 		});
 		abrirMenuPeloNavio(panel);
-		pairarSobrePrincipal(panel, MenuAcoesFlutuante.AcaoPrincipal.PORTO);
+		pairarSobrePrincipal(panel, MenuAcoesFlutuante.AcaoPrincipal.RUMOR);
 		MenuAcoesFlutuante.ItemSubmenu item = itemResolverRumor(panel);
 		assertNotNull(item);
 		clicarEm(panel, item.area().centroX(), item.area().centroY());
@@ -1933,7 +2023,7 @@ class MenuAcoesFlutuanteTest {
 	}
 
 	@Test
-	void submenuRastrearIncluiResolverRumorSoComRumorDeMarNaZona() {
+	void menuRumorDeMarFicaHabilitadoSomenteNaZonaIndicada() {
 		Partida partida = partida();
 		String[] zonaPorto = zonaComMercadorEPorto(partida);
 		String zona = zonaPorto[0];
@@ -1966,9 +2056,9 @@ class MenuAcoesFlutuanteTest {
 			}
 		});
 		abrirMenuPeloNavio(panel);
-		pairarSobrePrincipal(panel, MenuAcoesFlutuante.AcaoPrincipal.RASTREAR);
+		pairarSobrePrincipal(panel, MenuAcoesFlutuante.AcaoPrincipal.RUMOR);
 		MenuAcoesFlutuante.ItemSubmenu resolver = itemResolverRumor(panel);
-		assertNotNull(resolver, "rumor de rastrear na mesma zona aparece no submenu RASTREAR");
+		assertNotNull(resolver, "rumor de rastrear na mesma zona aparece no submenu RUMOR");
 		assertTrue(resolver.habilitado());
 		clicarEm(panel, resolver.area().centroX(), resolver.area().centroY());
 		assertEquals(List.of("resolver"), eventos);
@@ -1979,13 +2069,19 @@ class MenuAcoesFlutuanteTest {
 		TabuleiroPanel outraZona = painelComRumor(outraZonaPartida,
 				rumorJson("R2", "Rumor de mar", "Z99", "RASTREAR", "RASTREAR", true, null), Set.of());
 		abrirMenuPeloNavio(outraZona);
-		pairarSobrePrincipal(outraZona, MenuAcoesFlutuante.AcaoPrincipal.RASTREAR);
-		assertNull(itemResolverRumor(outraZona), "rumor de outra zona não aparece no submenu RASTREAR");
+		pairarSobrePrincipal(outraZona, MenuAcoesFlutuante.AcaoPrincipal.RUMOR);
+		MenuAcoesFlutuante.ItemSubmenu resolverOutraZona = itemResolverRumor(outraZona);
+		assertNotNull(resolverOutraZona, "rumor de outra zona aparece desabilitado no menu RUMOR");
+		assertFalse(resolverOutraZona.habilitado());
+		assertTrue(resolverOutraZona.detalhe().contains("mar"));
 		outraZona.liberarRecursos();
 
 		TabuleiroPanel acaoPorto = painelComRumor(outraZonaPartida,
 				rumorJson("R3", "Rumor", "P01", "PORTO", "INFLUENCIA", true, null), Set.of());
 		abrirMenuPeloNavio(acaoPorto);
+		MenuAcoesFlutuante.ItemPrincipal principalPorto = itemPrincipal(acaoPorto,
+				MenuAcoesFlutuante.AcaoPrincipal.RUMOR);
+		assertFalse(principalPorto.habilitado(), "rumor de porto fica desabilitado no mar");
 		pairarSobrePrincipal(acaoPorto, MenuAcoesFlutuante.AcaoPrincipal.RASTREAR);
 		assertNull(itemResolverRumor(acaoPorto), "rumor de porto não entra no submenu RASTREAR");
 		acaoPorto.liberarRecursos();
@@ -2040,9 +2136,9 @@ class MenuAcoesFlutuanteTest {
 				missaoJson("M1", "Missão de teste", "ACAO_PORTO", "P01", "INFLUENCIA", true, null, null, null),
 				Set.of());
 		abrirMenuPeloNavio(panel);
-		pairarSobrePrincipal(panel, MenuAcoesFlutuante.AcaoPrincipal.PORTO);
+		pairarSobrePrincipal(panel, MenuAcoesFlutuante.AcaoPrincipal.MISSAO);
 		MenuAcoesFlutuante.ItemSubmenu resolver = itemResolverMissao(panel);
-		assertNotNull(resolver, "missão ativa de porto aparece no submenu PORTO");
+		assertNotNull(resolver, "missão ativa de porto aparece no submenu MISSÃO");
 		assertTrue(resolver.habilitado());
 		assertEquals("RESOLVER MISSÃO", resolver.rotulo());
 		assertEquals("Missão de teste", resolver.detalhe());
@@ -2057,7 +2153,7 @@ class MenuAcoesFlutuanteTest {
 				missaoJson("M1", "Missão", "ACAO_PORTO", "P01", "INFLUENCIA", true, null, null, null),
 				Set.of());
 		abrirMenuPeloNavio(erroLocal);
-		pairarSobrePrincipal(erroLocal, MenuAcoesFlutuante.AcaoPrincipal.PORTO);
+		pairarSobrePrincipal(erroLocal, MenuAcoesFlutuante.AcaoPrincipal.MISSAO);
 		MenuAcoesFlutuante.ItemSubmenu local = itemResolverMissao(erroLocal);
 		assertNotNull(local, "item aparece desabilitado fora do porto de conclusão");
 		assertFalse(local.habilitado());
@@ -2070,7 +2166,7 @@ class MenuAcoesFlutuanteTest {
 				missaoJson("M1", "Missão", "ACAO_PORTO", "P01", "INFLUENCIA", true, null, null, null),
 				Set.of("MISSAO"));
 		abrirMenuPeloNavio(usado);
-		pairarSobrePrincipal(usado, MenuAcoesFlutuante.AcaoPrincipal.PORTO);
+		pairarSobrePrincipal(usado, MenuAcoesFlutuante.AcaoPrincipal.MISSAO);
 		MenuAcoesFlutuante.ItemSubmenu atividade = itemResolverMissao(usado);
 		assertNotNull(atividade);
 		assertFalse(atividade.habilitado());
@@ -2082,7 +2178,7 @@ class MenuAcoesFlutuanteTest {
 						"efeito não transcrito", null, null),
 				Set.of());
 		abrirMenuPeloNavio(placeholder);
-		pairarSobrePrincipal(placeholder, MenuAcoesFlutuante.AcaoPrincipal.PORTO);
+		pairarSobrePrincipal(placeholder, MenuAcoesFlutuante.AcaoPrincipal.MISSAO);
 		MenuAcoesFlutuante.ItemSubmenu provisoria = itemResolverMissao(placeholder);
 		assertNotNull(provisoria);
 		assertFalse(provisoria.habilitado());
@@ -2096,7 +2192,7 @@ class MenuAcoesFlutuanteTest {
 						"INFLUENCIA", true, null, 2, 4),
 				Set.of());
 		abrirMenuPeloNavio(comPostos);
-		pairarSobrePrincipal(comPostos, MenuAcoesFlutuante.AcaoPrincipal.PORTO);
+		pairarSobrePrincipal(comPostos, MenuAcoesFlutuante.AcaoPrincipal.MISSAO);
 		MenuAcoesFlutuante.ItemSubmenu faltamPostos = itemResolverMissao(comPostos);
 		assertNotNull(faltamPostos);
 		assertTrue(faltamPostos.habilitado());
@@ -2115,7 +2211,7 @@ class MenuAcoesFlutuanteTest {
 		holanda.registrarMovimento("J1", "Z12", "P12");
 		TabuleiroPanel painelHolanda = painelComMissao(holanda, missao, Set.of());
 		abrirMenuPeloNavio(painelHolanda);
-		pairarSobrePrincipal(painelHolanda, MenuAcoesFlutuante.AcaoPrincipal.PORTO);
+		pairarSobrePrincipal(painelHolanda, MenuAcoesFlutuante.AcaoPrincipal.MISSAO);
 		assertFalse(itemResolverMissao(painelHolanda).habilitado());
 		assertTrue(itemResolverMissao(painelHolanda).detalhe().contains("não holandeses"));
 		painelHolanda.liberarRecursos();
@@ -2124,7 +2220,7 @@ class MenuAcoesFlutuanteTest {
 		repetido.registrarMovimento("J1", "Z01", "P01");
 		TabuleiroPanel painelRepetido = painelComMissao(repetido, missao, Set.of());
 		abrirMenuPeloNavio(painelRepetido);
-		pairarSobrePrincipal(painelRepetido, MenuAcoesFlutuante.AcaoPrincipal.PORTO);
+		pairarSobrePrincipal(painelRepetido, MenuAcoesFlutuante.AcaoPrincipal.MISSAO);
 		assertFalse(itemResolverMissao(painelRepetido).habilitado());
 		assertTrue(itemResolverMissao(painelRepetido).detalhe().contains("Já existe"));
 		painelRepetido.liberarRecursos();
@@ -2138,7 +2234,7 @@ class MenuAcoesFlutuanteTest {
 		semMissao.setSize(LARGURA, ALTURA);
 		semMissao.atualizarVisaoPublica(ModelosTeste.objeto(AdaptadorProtocoloJson.paraHost(partida.visaoPublicaPara("J1"))), "J1");
 		abrirMenuPeloNavio(semMissao);
-		pairarSobrePrincipal(semMissao, MenuAcoesFlutuante.AcaoPrincipal.PORTO);
+		pairarSobrePrincipal(semMissao, MenuAcoesFlutuante.AcaoPrincipal.MISSAO);
 		assertNull(itemResolverMissao(semMissao));
 		semMissao.liberarRecursos();
 
@@ -2147,8 +2243,11 @@ class MenuAcoesFlutuanteTest {
 						null),
 				Set.of());
 		abrirMenuPeloNavio(rastrear);
-		pairarSobrePrincipal(rastrear, MenuAcoesFlutuante.AcaoPrincipal.PORTO);
-		assertNull(itemResolverMissao(rastrear), "missão de rastrear não entra no submenu PORTO");
+		pairarSobrePrincipal(rastrear, MenuAcoesFlutuante.AcaoPrincipal.MISSAO);
+		MenuAcoesFlutuante.ItemSubmenu rastrearMissao = itemResolverMissao(rastrear);
+		if (rastrearMissao != null) {
+			assertFalse(rastrearMissao.habilitado(), "missão de rastrear fica desabilitada no porto");
+		}
 		rastrear.liberarRecursos();
 	}
 
@@ -2179,7 +2278,7 @@ class MenuAcoesFlutuanteTest {
 			}
 		});
 		abrirMenuPeloNavio(panel);
-		pairarSobrePrincipal(panel, MenuAcoesFlutuante.AcaoPrincipal.PORTO);
+		pairarSobrePrincipal(panel, MenuAcoesFlutuante.AcaoPrincipal.MISSAO);
 		MenuAcoesFlutuante.ItemSubmenu resolver = itemResolverMissao(panel);
 		assertNotNull(resolver);
 		clicarEm(panel, resolver.area().centroX(), resolver.area().centroY());
@@ -2222,9 +2321,9 @@ class MenuAcoesFlutuanteTest {
 			}
 		});
 		abrirMenuPeloNavio(panel);
-		pairarSobrePrincipal(panel, MenuAcoesFlutuante.AcaoPrincipal.RASTREAR);
+		pairarSobrePrincipal(panel, MenuAcoesFlutuante.AcaoPrincipal.MISSAO);
 		MenuAcoesFlutuante.ItemSubmenu resolver = itemResolverMissao(panel);
-		assertNotNull(resolver, "missão de rastrear na zona aparece no submenu RASTREAR");
+		assertNotNull(resolver, "missão de rastrear na zona aparece no submenu MISSÃO");
 		assertTrue(resolver.habilitado());
 		assertEquals("RESOLVER MISSÃO — RASTREAR", resolver.rotulo());
 		assertEquals("Flora de fauna", resolver.detalhe());
@@ -2236,7 +2335,7 @@ class MenuAcoesFlutuanteTest {
 		outraZona.registrarMovimento("J1", "Z01", "");
 		TabuleiroPanel errada = painelComMissao(outraZona, missao, Set.of());
 		abrirMenuPeloNavio(errada);
-		pairarSobrePrincipal(errada, MenuAcoesFlutuante.AcaoPrincipal.RASTREAR);
+		pairarSobrePrincipal(errada, MenuAcoesFlutuante.AcaoPrincipal.MISSAO);
 		MenuAcoesFlutuante.ItemSubmenu bloqueada = itemResolverMissao(errada);
 		assertNotNull(bloqueada, "missão aparece desabilitada fora da zona de conclusão");
 		assertFalse(bloqueada.habilitado());
@@ -2250,8 +2349,11 @@ class MenuAcoesFlutuanteTest {
 				missaoJson("M5", "Missão de porto", "ACAO_PORTO", "P01", "INFLUENCIA", true, null, null, null),
 				Set.of());
 		abrirMenuPeloNavio(acaoPorto);
-		pairarSobrePrincipal(acaoPorto, MenuAcoesFlutuante.AcaoPrincipal.RASTREAR);
-		assertNull(itemResolverMissao(acaoPorto), "missão de porto não entra no submenu RASTREAR");
+		pairarSobrePrincipal(acaoPorto, MenuAcoesFlutuante.AcaoPrincipal.MISSAO);
+		MenuAcoesFlutuante.ItemSubmenu missaoPortoNoMar = itemResolverMissao(acaoPorto);
+		if (missaoPortoNoMar != null) {
+			assertFalse(missaoPortoNoMar.habilitado(), "missão de porto fica desabilitada no mar");
+		}
 		acaoPorto.liberarRecursos();
 	}
 

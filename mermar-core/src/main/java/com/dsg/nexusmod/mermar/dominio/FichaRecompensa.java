@@ -21,6 +21,7 @@ public final class FichaRecompensa {
 	private FichaRecompensa() {
 	}
 
+	/** Indica se a ficha é do tipo recompensa. */
 	public static boolean ehRecompensa(Ficha ficha) {
 		return ficha != null && ficha.tipo() == TipoFicha.RECOMPENSA;
 	}
@@ -80,6 +81,7 @@ public final class FichaRecompensa {
 				.toList();
 	}
 
+	/** Indica se a ficha declara a pendência de confirmação informada. */
 	public static boolean possuiPendencia(Ficha ficha, String codigo) {
 		return codigo != null && pendencias(ficha).contains(codigo);
 	}

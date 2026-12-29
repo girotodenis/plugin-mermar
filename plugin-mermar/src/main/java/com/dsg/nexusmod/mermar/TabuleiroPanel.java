@@ -227,6 +227,7 @@ public class TabuleiroPanel extends JPanel {
 	private Set<String> atividadesPortoUtilizadas = Set.of();
 	private ObjetoApresentacao rumorAtivo = ObjetoApresentacao.empty();
 	private ObjetoApresentacao missaoAtiva = ObjetoApresentacao.empty();
+	private String npcMissaoAtivaId = "";
 	private ObjetoApresentacao decisaoPendente = ObjetoApresentacao.empty();
 	private String decisaoAnteriorId = "";
 	private boolean tripulacaoDisponivel;
@@ -240,6 +241,8 @@ public class TabuleiroPanel extends JPanel {
 	private int acoesRestantes;
 	private boolean modoTeste;
 	private boolean sessaoPortoAtiva;
+	private boolean podeEnterrarOuro = true;
+	private String motivoEnterrarOuro = "";
 	private String aguardandoJogador = "";
 	private AnimacaoNavio animacaoNavio;
 	private Runnable aoTerminarMovimento;
@@ -266,7 +269,13 @@ public class TabuleiroPanel extends JPanel {
 	}
 
 	record ZonaRender(String id, String nome, List<String> adjacentes, boolean possuiPorto, boolean placeholder,
-			Double x, Double y, Double portoX, Double portoY, double transparencia) {
+			Double x, Double y, Double portoX, Double portoY, double transparencia,
+			String efeitoLocal, boolean efeitoConfirmado) {
+
+		ZonaRender(String id, String nome, List<String> adjacentes, boolean possuiPorto, boolean placeholder,
+				Double x, Double y, Double portoX, Double portoY, double transparencia) {
+			this(id, nome, adjacentes, possuiPorto, placeholder, x, y, portoX, portoY, transparencia, "", false);
+		}
 	}
 
 	record PortoRender(String id, String nome, String zona, String nacionalidade, boolean placeholder,
@@ -492,7 +501,7 @@ public class TabuleiroPanel extends JPanel {
 		for (ZonaMapa zona : mapa.zonas()) {
 			zonasRender.add(new ZonaRender(zona.id(), zona.nome(), zona.zonasVizinhas(), zona.possuiPorto(),
 					zona.placeholder(), zona.posicaoX(), zona.posicaoY(), zona.portoX(), zona.portoY(),
-					zona.transparencia()));
+					zona.transparencia(), zona.efeitoLocal(), zona.efeitoConfirmado()));
 		}
 		portosRender.clear();
 		for (Map.Entry<String, ZonaMapa> entrada : mapa.portosPorId().entrySet()) {
@@ -567,6 +576,7 @@ public class TabuleiroPanel extends JPanel {
 		lerRumor(visaoPrivada);
 		lerMissao(visaoPrivada);
 		lerDecisao(visaoPrivada);
+		lerEnterroOuro(visaoPrivada);
 		sessaoPortoAtiva = visaoPrivada != null && visaoPrivada.getObject("porto")
 				.flatMap(porto -> porto.getString("porto"))
 				.filter(id -> !id.isBlank()).isPresent();
@@ -616,7 +626,9 @@ public class TabuleiroPanel extends JPanel {
 							numeroOpcional(zona, "x"), numeroOpcional(zona, "y"),
 							numeroOpcional(zona, "portoX"), numeroOpcional(zona, "portoY"),
 							zona.getNumber("transparencia").map(numero -> numero.doubleValue())
-									.orElse(TRANSPARENCIA_PADRAO)));
+									.orElse(TRANSPARENCIA_PADRAO),
+							zona.getString("efeitoLocal").orElse(""),
+							zona.getBoolean("efeitoConfirmado").orElse(false)));
 				}
 			}
 		});
@@ -765,6 +777,7 @@ public class TabuleiroPanel extends JPanel {
 		atividadesPortoUtilizadas = Set.of();
 		rumorAtivo = ObjetoApresentacao.empty();
 		missaoAtiva = ObjetoApresentacao.empty();
+		npcMissaoAtivaId = "";
 		decisaoPendente = ObjetoApresentacao.empty();
 		decisaoAnteriorId = "";
 		tripulacaoDisponivel = false;
@@ -1462,6 +1475,14 @@ public class TabuleiroPanel extends JPanel {
 			} else {
 				desenharNavioToken(g2, item.px(), item.py(), s, CORES_JOGADORES[0], false, false, null, false);
 			}
+			boolean daMissao = !npcMissaoAtivaId.isBlank() && npcMissaoAtivaId.equalsIgnoreCase(npc.id());
+			if (daMissao) {
+				double raio = Math.max(9.0, s * 1.55);
+				g2.setColor(new Color(242, 208, 138, 230));
+				g2.setStroke(new BasicStroke(Math.max(1.6f, (float) (s * 0.12))));
+				g2.draw(new java.awt.geom.Ellipse2D.Double(item.px() - raio, item.py() - raio,
+						raio * 2.0, raio * 2.0));
+			}
 			if (base >= 480) {
 				g2.setFont(fonte);
 				FontMetrics fm = g2.getFontMetrics();
@@ -1593,6 +1614,36 @@ public class TabuleiroPanel extends JPanel {
 			}
 		}
 		return melhor;
+	}
+
+	private String tooltipNpcOuZona(NpcTela npc, ZonaRender zona) {
+		if (npc != null && !npc.npc().id().isBlank()
+				&& npc.npc().id().equalsIgnoreCase(npcMissaoAtivaId)) {
+			String nomeCarta = missaoAtiva.getString("nome").orElse("");
+			String capitao = npc.npc().capitao().isBlank() ? npc.npc().id() : npc.npc().capitao();
+			return capitao + (nomeCarta.isBlank() ? " — missão ativa" : " — missão " + nomeCarta);
+		}
+		return tooltipZona(zona);
+	}
+
+	private String tooltipZona(ZonaRender zona) {
+		if (zona == null) {
+			return null;
+		}
+		String efeito = zona.efeitoLocal();
+		boolean confirmado = zona.efeitoConfirmado();
+		if ((efeito == null || efeito.isBlank()) && catalogo != null && catalogo.mapa() != null) {
+			ZonaMapa zonaMapa = catalogo.mapa().zona(zona.id()).orElse(null);
+			if (zonaMapa != null) {
+				efeito = zonaMapa.efeitoLocal();
+				confirmado = zonaMapa.efeitoConfirmado();
+			}
+		}
+		if (efeito == null || efeito.isBlank()) {
+			return null;
+		}
+		String nome = zona.nome().isBlank() ? zona.id() : zona.nome();
+		return nome + " — Habilidade da zona: " + efeito + (confirmado ? "" : " (não confirmada)");
 	}
 
 	private void abrirMenuZona(ZonaRender zona) {
@@ -1760,11 +1811,13 @@ public class TabuleiroPanel extends JPanel {
 					: Cursor.getDefaultCursor());
 			return;
 		}
-		setToolTipText(null);
+		ZonaRender zonaSobMouse = zonaNoPonto(e.getX(), e.getY(), largura, altura);
+		NpcTela npcSobMouse = npcNoPonto(e.getX(), e.getY(), largura, altura);
+		setToolTipText(tooltipNpcOuZona(npcSobMouse, zonaSobMouse));
 		boolean sobre = (meu != null && sobreNavio(meu, e.getX(), e.getY()))
 				|| portoNoPonto(e.getX(), e.getY(), largura, altura) != null
 				|| npcNoPonto(e.getX(), e.getY(), largura, altura) != null
-				|| zonaNoPonto(e.getX(), e.getY(), largura, altura) != null;
+				|| zonaSobMouse != null;
 		setCursor(sobre ? Cursor.getPredefinedCursor(Cursor.HAND_CURSOR) : Cursor.getDefaultCursor());
 	}
 
@@ -1777,6 +1830,13 @@ public class TabuleiroPanel extends JPanel {
 		NavioTela meu = localizarMeuNavio(calcularNaviosTela(getWidth(), getHeight()));
 		return meu == null ? null
 				: new PosicaoNavioProprio(meu.px(), meu.py(), Math.max(18, meu.s() * 1.9));
+	}
+
+	private void lerEnterroOuro(ObjetoApresentacao visaoPrivada) {
+		ObjetoApresentacao recursos = visaoPrivada == null ? ObjetoApresentacao.empty()
+				: visaoPrivada.getObject("recursos").orElse(ObjetoApresentacao.empty());
+		podeEnterrarOuro = recursos.getBoolean("podeEnterrarOuro").orElse(true);
+		motivoEnterrarOuro = recursos.getString("motivoEnterrarOuro").orElse("");
 	}
 
 	private MenuAcoesFlutuante.Contexto construirContextoMenu(NavioTela meu) {
@@ -1816,7 +1876,7 @@ public class TabuleiroPanel extends JPanel {
 		return new MenuAcoesFlutuante.Contexto(podeAgir, emPorto, aviso, destinosMenu(navio), zonaId,
 				portoZonaId, nomePortoZona, alvosRastrearMenu(navio, zonaId), missoesPorto, motivoMissao,
 				motivoRecrutar, rumorMenu, missaoMenu, acoesRestantes > 0, montarDecisaoMenu(),
-				motivoVender, modoTeste);
+				motivoVender, modoTeste, podeEnterrarOuro, motivoEnterrarOuro);
 	}
 
 	private void lerRumor(ObjetoApresentacao visaoPrivada) {
@@ -1838,15 +1898,32 @@ public class TabuleiroPanel extends JPanel {
 		String local = rumorAtivo.getString("local").orElse("");
 		boolean paraPorto = "PORTO".equalsIgnoreCase(acao);
 		boolean paraRastrear = "RASTREAR".equalsIgnoreCase(acao);
-		boolean casaLocal = (paraPorto && emPorto && !local.isBlank() && local.equals(portoAtualId))
-				|| (paraRastrear && !emPorto && !local.isBlank() && local.equals(zonaId));
-		if (!casaLocal) {
+		if (!paraPorto && !paraRastrear) {
 			return null;
 		}
 		String nome = rumorAtivo.getString("nome").orElse("");
 		String pericia = rumorAtivo.getString("pericia").orElse("");
-		return new MenuAcoesFlutuante.RumorMenu(id, nome, local, acao, pericia,
-				motivoRumorBloqueado(paraPorto), true);
+		String motivo = motivoRumorBloqueado(paraPorto);
+		if (motivo.isBlank()) {
+			if (paraPorto) {
+				if (local.isBlank()) {
+					motivo = "Rumor sem porto informado";
+				} else if (!emPorto) {
+					motivo = "Investigar exige atracar em " + rotuloPortoMissao(local);
+				} else if (!local.equals(portoAtualId)) {
+					motivo = "Investigar exige estar no porto " + rotuloPortoMissao(local);
+				}
+			} else {
+				String nomeZona = RotulosMapa.nomeZona(catalogo, local, local);
+				if (local.isBlank()) {
+					motivo = "Rumor sem zona informada";
+				} else if (emPorto || !local.equals(zonaId)) {
+					motivo = "Investigar exige estar no mar da zona "
+							+ (nomeZona.isBlank() ? local : nomeZona);
+				}
+			}
+		}
+		return new MenuAcoesFlutuante.RumorMenu(id, nome, local, acao, pericia, motivo, true);
 	}
 
 	private String motivoRumorBloqueado(boolean paraPorto) {
@@ -1867,6 +1944,7 @@ public class TabuleiroPanel extends JPanel {
 				: visaoPrivada.getObject("recursos")
 						.flatMap(recursos -> recursos.getObject("missao")).orElse(null);
 		missaoAtiva = missao == null ? ObjetoApresentacao.empty() : missao;
+		npcMissaoAtivaId = missaoAtiva.getString("npcMissao").orElse("").trim();
 	}
 
 	private void lerDecisao(ObjetoApresentacao visaoPrivada) {
@@ -1955,26 +2033,30 @@ public class TabuleiroPanel extends JPanel {
 			String motivoPlaceholder = missaoAtiva.getString("motivoPlaceholder").orElse("");
 			motivo = motivoPlaceholder.isBlank() ? "Missão sem dados para jogar (placeholder)"
 					: "Missão placeholder: " + motivoPlaceholder;
-		} else if (paraPorto && emPorto) {
-			boolean progressoPostos = "PROGRESSO_EM_PORTOS".equals(conclusao)
-					&& postosNecessarios > 0 && postos < postosNecessarios;
-			if (atividadesPortoUtilizadas.stream()
-					.anyMatch(chave -> chave.equalsIgnoreCase(AcaoPorto.ATIVIDADE_MISSAO))) {
-				motivo = "Atividade de porto já usada";
-			} else if (!sessaoPortoAtiva
-					&& ultimaVisaoPublica.getBoolean("acaoPortoUtilizada").orElse(false)) {
-				motivo = "Ação de porto já utilizada neste turno";
-			} else if (progressoPostos) {
-				ZonaMapa porto = catalogo == null || catalogo.mapa() == null ? null
-						: catalogo.mapa().portosPorId().get(portoAtualId);
-				if (porto == null || porto.nacao() == Nacao.HOLANDA) {
-					motivo = "Estabeleça postos em portos não holandeses";
-				} else if (missaoAtiva.getArray("portosComPostos").orElse(ListaApresentacao.empty()).values().stream()
-						.anyMatch(valor -> portoAtualId.equals(String.valueOf(valor.toJavaObject())))) {
-					motivo = "Já existe um posto neste porto";
+		} else if (paraPorto) {
+			if (!emPorto) {
+				motivo = "Atracar em " + rotuloPortoMissao(localConclusao);
+			} else {
+				boolean progressoPostos = "PROGRESSO_EM_PORTOS".equals(conclusao)
+						&& postosNecessarios > 0 && postos < postosNecessarios;
+				if (atividadesPortoUtilizadas.stream()
+						.anyMatch(chave -> chave.equalsIgnoreCase(AcaoPorto.ATIVIDADE_MISSAO))) {
+					motivo = "Atividade de porto já usada";
+				} else if (!sessaoPortoAtiva
+						&& ultimaVisaoPublica.getBoolean("acaoPortoUtilizada").orElse(false)) {
+					motivo = "Ação de porto já utilizada neste turno";
+				} else if (progressoPostos) {
+					ZonaMapa porto = catalogo == null || catalogo.mapa() == null ? null
+							: catalogo.mapa().portosPorId().get(portoAtualId);
+					if (porto == null || porto.nacao() == Nacao.HOLANDA) {
+						motivo = "Estabeleça postos em portos não holandeses";
+					} else if (missaoAtiva.getArray("portosComPostos").orElse(ListaApresentacao.empty()).values().stream()
+							.anyMatch(valor -> portoAtualId.equals(String.valueOf(valor.toJavaObject())))) {
+						motivo = "Já existe um posto neste porto";
+					}
+				} else if (!portoCasaConclusao(portoAtualId, localConclusao, detalhes)) {
+					motivo = "Concluir em " + rotuloPortoMissao(localConclusao);
 				}
-			} else if (!portoCasaConclusao(portoAtualId, localConclusao, detalhes)) {
-				motivo = "Concluir em " + rotuloPortoMissao(localConclusao);
 			}
 		} else if (paraRastrear) {
 			String zonaConclusao = missaoAtiva.getString("conclusaoZona").orElse("");

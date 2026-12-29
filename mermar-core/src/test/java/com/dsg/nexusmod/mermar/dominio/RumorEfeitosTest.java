@@ -13,6 +13,7 @@ import java.util.Locale;
 
 import org.junit.jupiter.api.Test;
 
+import com.dsg.nexusmod.mermar.dominio.efeito.EfeitoReacaoTeste;
 import com.dsg.nexusmod.mermar.dominio.json.ListaJson;
 import com.dsg.nexusmod.mermar.dominio.json.ObjetoJson;
 import com.dsg.nexusmod.mermar.dominio.json.ValorJson;
@@ -207,6 +208,12 @@ class RumorEfeitosTest {
 	private static void definirOuro(Partida partida, int ouro) {
 		adicionarEstado(partida, J1,
 				ObjetoJson.builder().put("ouro", BigDecimal.valueOf(ouro)).build());
+	}
+
+	private static void adicionarCartaGloria(Partida partida, String jogador, String cartaId) {
+		Carta carta = CATALOGO.cartas(TipoCarta.GLORIA).stream()
+				.filter(candidata -> candidata.id().equals(cartaId)).findFirst().orElseThrow();
+		partida.preparacao().adicionarCartaGloria(jogador, carta);
 	}
 
 	private static void definirCarga(Partida partida, List<String> ids) {
@@ -828,6 +835,9 @@ class RumorEfeitosTest {
 		posicionarNoPorto(p, J1, "P11");
 		enviar(p, J1, investigarNoPorto());
 		assertEquals(1, p.rumoresVisiveisDe(J1).size());
+		assertTrue(p.especialistasDe(J1).stream()
+				.anyMatch(especialista -> especialista.tipo() == TipoEspecialista.DONALDO_DOZE_BOLSOS),
+				"Donaldo Doze Bolsos deve passar a valer como especialista");
 		avancarParaProximoTurnoDeJ1(p);
 		posicionarNoPorto(p, J1, "P11");
 		definirCarga(p, List.of("CARTA-CARGA-01"));
@@ -857,6 +867,41 @@ class RumorEfeitosTest {
 		assertEquals(0, venda.resultado().getNumber("bonusDonaldo").orElseThrow().intValue());
 		assertEquals("CARTA-CARGA-02", venda.resultado().getString("cargaPerdida").orElse(""));
 		assertTrue(p.carga(J1).isEmpty());
+	}
+
+	@Test
+	void carta24DonaldoDozeBolsosAcabarComORumConverteFalhaDeInfluenciaNaVenda() {
+		DadoControlado dado = new DadoControlado();
+		Partida p = partida("CARTA-RUMOR-24", TipoNavio.CARAVELA, Dado.comSorteio(dado));
+		obterRumor(p, "P01");
+		avancarParaProximoTurnoDeJ1(p);
+		posicionarNoPorto(p, J1, "P11");
+		enviar(p, J1, investigarNoPorto());
+		adicionarCartaGloria(p, J1, "CARTA-GLORIA-44");
+		avancarParaProximoTurnoDeJ1(p);
+		posicionarNoPorto(p, J1, "P11");
+		definirCarga(p, List.of("CARTA-CARGA-01", "CARTA-CARGA-02"));
+		dado.face = FaceDado.UM;
+		int ouroAntes = p.ouro(J1);
+
+		Partida.ResultadoComando venda = enviar(p, J1, vender(List.of("CARTA-CARGA-01")));
+
+		assertTrue(venda.aplicado());
+		assertTrue(venda.resultado().getBoolean("escolhaPendente").orElse(false));
+		Partida.DecisaoPendente decisao = p.decisaoPendente();
+		assertNotNull(decisao);
+		assertTrue(decisao.id().startsWith(Partida.DECISAO_GLORIA_REACAO_TESTE), decisao.id());
+		assertTrue(decisao.descricao().contains("Influência"), decisao.descricao());
+		resolverDecisao(p, EfeitoReacaoTeste.OPCAO_USAR);
+
+		assertNull(p.decisaoPendente());
+		assertTrue(p.testesPericia().get(p.testesPericia().size() - 1).sucesso());
+		assertEquals(ouroAntes + 3 + 1, p.ouro(J1), "venda base + bônus de Donaldo convertido");
+		assertEquals(List.of("CARTA-CARGA-02"),
+				p.carga(J1).stream().map(Carga::id).toList(), "nenhuma carga perdida");
+		assertFalse(p.preparacao().cartasGloria(J1).stream()
+				.anyMatch(carta -> carta.id().equals("CARTA-GLORIA-44")),
+				"sem opção de RUM a carta é descartada");
 	}
 
 	@Test

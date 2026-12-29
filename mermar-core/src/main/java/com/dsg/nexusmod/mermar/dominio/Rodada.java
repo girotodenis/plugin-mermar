@@ -16,14 +16,26 @@ import com.dsg.nexusmod.mermar.dominio.json.ValorJson;
  */
 public final class Rodada {
 
+	/** Etapas obrigatórias da rodada, na ordem em que devem ser registradas. */
 	public enum Etapa {
+		/** Verificação da trilha de mercadores. */
 		VERIFICAR_TRILHA_MERCADORES,
+		/** Compra e revelação da carta de evento. */
 		COMPRAR_EVENTO,
+		/** Ativação dos NPCs indicados pelo evento. */
 		ATIVAR_NPCS,
+		/** Resolução do efeito do evento. */
 		RESOLVER_EVENTO,
+		/** Início dos turnos dos jogadores. */
 		TURNOS
 	}
 
+	/**
+	 * Registro de uma etapa executada na rodada, com detalhe textual opcional.
+	 *
+	 * @param etapa etapa executada
+	 * @param detalhe descrição livre (vazia quando ausente)
+	 */
 	public record RegistroEtapa(Etapa etapa, String detalhe) {
 
 		public RegistroEtapa {
@@ -31,6 +43,7 @@ public final class Rodada {
 			detalhe = detalhe == null ? "" : detalhe;
 		}
 
+		/** Serializa o registro da etapa em JSON. */
 		public ObjetoJson paraJson() {
 			return ObjetoJson.builder()
 					.put("etapa", etapa.name())
@@ -46,6 +59,12 @@ public final class Rodada {
 	private Carta evento;
 	private boolean turnosIniciados;
 
+	/**
+	 * Cria a rodada com número positivo e ordem imutável de jogadores.
+	 *
+	 * @param numero número da rodada (>= 1)
+	 * @param ordem jogadores na ordem dos turnos
+	 */
 	public Rodada(int numero, List<String> ordem) {
 		if (numero < 1) {
 			throw new IllegalArgumentException("Número da rodada deve ser positivo: " + numero);
@@ -73,6 +92,12 @@ public final class Rodada {
 		return indiceJogadorAtual;
 	}
 
+	/**
+	 * Registra a próxima etapa da rodada; a ordem precisa seguir
+	 * {@link Etapa#values()} exatamente.
+	 *
+	 * @throws IllegalStateException quando a etapa chega fora da ordem esperada
+	 */
 	public synchronized void registrarEtapa(Etapa etapa, String detalhe) {
 		Objects.requireNonNull(etapa, "etapa da rodada é obrigatória");
 		Etapa esperada = etapas.size() < Etapa.values().length ? Etapa.values()[etapas.size()] : null;
@@ -83,18 +108,26 @@ public final class Rodada {
 		etapas.add(new RegistroEtapa(etapa, detalhe));
 	}
 
+	/** Define a carta de evento da rodada. */
 	public synchronized void definirEvento(Carta evento) {
 		this.evento = evento;
 	}
 
+	/** Carta de evento da rodada, ou {@code null}. */
 	public synchronized Carta evento() {
 		return evento;
 	}
 
+	/** Cópia imutável das etapas já registradas, na ordem de execução. */
 	public synchronized List<RegistroEtapa> etapas() {
 		return List.copyOf(etapas);
 	}
 
+	/**
+	 * Inicia os turnos, reiniciando o índice do jogador atual.
+	 *
+	 * @throws IllegalStateException quando a rodada ainda não tem evento
+	 */
 	public synchronized void iniciarTurnos() {
 		if (evento == null) {
 			throw new IllegalStateException("Rodada sem evento não pode iniciar turnos");
@@ -103,6 +136,7 @@ public final class Rodada {
 		indiceJogadorAtual = 0;
 	}
 
+	/** Indica se os turnos da rodada já foram iniciados. */
 	public synchronized boolean turnosIniciados() {
 		return turnosIniciados;
 	}
@@ -116,6 +150,7 @@ public final class Rodada {
 		return true;
 	}
 
+	/** Serializa a carta de evento da rodada, ou {@code null} se ausente. */
 	public synchronized ObjetoJson eventoJson() {
 		if (evento == null) {
 			return null;
@@ -138,6 +173,7 @@ public final class Rodada {
 		return builder.build();
 	}
 
+	/** Serializa as etapas registradas como lista JSON. */
 	public synchronized ListaJson etapasJson() {
 		List<ValorJson> valores = new ArrayList<>(etapas.size());
 		for (RegistroEtapa registro : etapas) {
@@ -146,6 +182,7 @@ public final class Rodada {
 		return ListaJson.of(valores.toArray(ValorJson[]::new));
 	}
 
+	/** Serializa a rodada (número, ordem, jogador atual, etapas e evento). */
 	public synchronized ObjetoJson paraJson() {
 		ObjetoJson.Builder builder = ObjetoJson.builder()
 				.put("numero", BigDecimal.valueOf(numero))

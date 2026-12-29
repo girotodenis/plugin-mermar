@@ -1,6 +1,12 @@
 package com.dsg.nexusmod.mermar.dominio;
 
+import java.util.Collections;
+import java.util.LinkedHashMap;
+import java.util.Map;
 import java.util.Objects;
+import java.util.Optional;
+
+import com.dsg.nexusmod.mermar.dominio.erro.ErroDominio;
 
 /**
  * Violação de regra de sala ou de partida. O código identifica o motivo para
@@ -90,13 +96,49 @@ public final class RegraJogoException extends RuntimeException {
 	public static final String DECLARACAO_VITORIA_INVALIDA = DECLARACAO_INVALIDA;
 
 	private final String codigo;
+	private final Map<String, String> contexto;
 
+	/**
+	 * Cria a exceção com código de regra e mensagem legível, sem contexto
+	 * adicional.
+	 *
+	 * @param codigo código de erro de domínio (obrigatório)
+	 * @param mensagem mensagem para exibição/log
+	 */
 	public RegraJogoException(String codigo, String mensagem) {
-		super(mensagem);
-		this.codigo = Objects.requireNonNull(codigo, "código é obrigatório");
+		this(codigo, mensagem, Map.of());
 	}
 
+	/**
+	 * Tradução do erro de domínio tipado para o contrato público atual.
+	 * Preserva código e mensagem; o contexto fica disponível apenas para uso
+	 * interno/testes por {@link #contexto()} e não altera a saída pública.
+	 */
+	public RegraJogoException(ErroDominio erro) {
+		this(Objects.requireNonNull(erro, "erro é obrigatório").codigo().codigo(),
+				erro.mensagem(), erro.contexto());
+	}
+
+	private RegraJogoException(String codigo, String mensagem, Map<String, String> contexto) {
+		super(mensagem);
+		this.codigo = Objects.requireNonNull(codigo, "código é obrigatório");
+		this.contexto = contexto == null || contexto.isEmpty()
+				? Map.of()
+				: Collections.unmodifiableMap(new LinkedHashMap<>(contexto));
+	}
+
+	/** Código estável do erro, usado pela camada de rede sem depender do texto. */
 	public String codigo() {
 		return codigo;
+	}
+
+	/** Contexto adicional (interno/testes) associado ao erro; imutável. */
+	public Map<String, String> contexto() {
+		return contexto == null ? Map.of() : contexto;
+	}
+
+	/** Valor de contexto para a chave informada, se presente. */
+	public Optional<String> contexto(String chave) {
+		return Optional.ofNullable(contexto().get(chave));
 	}
 }

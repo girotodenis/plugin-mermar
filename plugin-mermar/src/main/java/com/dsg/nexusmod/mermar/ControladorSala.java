@@ -69,6 +69,11 @@ final class ControladorSala implements FonteAtualizacoesPartida {
 	private final ControladorPartida controlador;
 	private final Runnable aoLimparCache;
 	private final AdaptadorEventosRede adaptador;
+	private volatile PublicadorZrokRpc publicadorZrok;
+	private volatile Runnable aoMudarPublicacao = () -> {
+	};
+	private volatile String enderecoZrok;
+	private volatile String estadoZrok = "PARADO";
 
 	ControladorSala(SessaoRede sessao, ControladorPartida controlador, Runnable aoLimparCache) {
 		this.sessao = Objects.requireNonNull(sessao, "sessão de rede é obrigatória");
@@ -79,6 +84,36 @@ final class ControladorSala implements FonteAtualizacoesPartida {
 		controlador.atualizarConexao(AdaptadorPartidaRemota.traduzirEstado(sessao.barramento().estadoConexao()), "");
 	}
 
+	void definirPublicadorZrok(PublicadorZrokRpc publicador) {
+		PublicadorZrokRpc anterior = publicadorZrok;
+		if (anterior != null && anterior != publicador) {
+			anterior.close();
+		}
+		publicadorZrok = publicador;
+		if (publicador != null) {
+			publicador.definirAoMudarDisponibilidade(this::notificarPublicacao);
+			if (publicador.disponivel()) {
+				notificarPublicacao();
+			}
+		}
+	}
+
+	void definirAoMudarPublicacao(Runnable callback) {
+		aoMudarPublicacao = callback == null ? () -> {
+		} : callback;
+	}
+
+	void verificarPublicacaoZrok() {
+		PublicadorZrokRpc publicador = publicadorZrok;
+		if (publicador != null) {
+			publicador.verificarDisponibilidade();
+		}
+	}
+
+	private void notificarPublicacao() {
+		aoMudarPublicacao.run();
+	}
+
 	Configuracao configuracao() {
 		return new Configuracao(sessao.configuracao().portaPadrao(),
 				sessao.configuracao().limiteMinimoJogadores(), sessao.configuracao().limiteMaximoJogadores());
@@ -86,9 +121,16 @@ final class ControladorSala implements FonteAtualizacoesPartida {
 
 	Hospedagem hospedar(String nomeSala, String nomeAnfitriao, int porta, int jogadoresTeste,
 			ModoCapitaes modoCapitaes, boolean cardDrafting, String senha) throws IOException {
+		return hospedar(nomeSala, nomeAnfitriao, porta, jogadoresTeste, modoCapitaes, cardDrafting,
+				10, false, senha);
+	}
+
+	Hospedagem hospedar(String nomeSala, String nomeAnfitriao, int porta, int jogadoresTeste,
+			ModoCapitaes modoCapitaes, boolean cardDrafting, int metaGloria,
+			boolean rebaralharEventos, String senha) throws IOException {
 		aoLimparCache.run();
 		SalaHospedada hospedada = sessao.hospedar(nomeSala, nomeAnfitriao, porta, jogadoresTeste,
-				modoCapitaes, cardDrafting, senha);
+				modoCapitaes, cardDrafting, metaGloria, rebaralharEventos, senha);
 		registrarIdentidade(nomeAnfitriao);
 		return new Hospedagem(hospedada.nomeSala(), hospedada.enderecos(), hospedada.porta(),
 				hospedada.limiteMinimo(), hospedada.limiteMaximo(), hospedada.intervaloConfirmado());
@@ -128,8 +170,25 @@ final class ControladorSala implements FonteAtualizacoesPartida {
 	}
 
 	EnderecoPublicoApresentacao publicarSala(String tokenZrok) throws Exception {
-		EnderecoPublico endereco = aguardar(sessao.publicarSala(tokenZrok));
-		return new EnderecoPublicoApresentacao(endereco.host(), endereco.porta(), endereco.url());
+		PublicadorZrokRpc publicador = publicadorZrok;
+		if (publicador == null || !publicador.disponivel()) {
+			throw new IllegalStateException(
+					"Para publicar para internet, instale o plugin-zrok.");
+		}
+		Integer porta = sessao.portaServidorLocal();
+		if (porta == null || porta < 1) {
+			throw new IllegalStateException("A sala precisa estar ativa no anfitrião.");
+		}
+		estadoZrok = "PUBLICANDO";
+		try {
+			String url = publicador.publicar(porta, tokenZrok);
+			enderecoZrok = url;
+			estadoZrok = "PUBLICADO";
+			return new EnderecoPublicoApresentacao(url, 443, url);
+		} catch (Exception e) {
+			estadoZrok = "ERRO";
+			throw e;
+		}
 	}
 
 	boolean requerTokenZrok(Throwable erro) {
@@ -160,8 +219,17 @@ final class ControladorSala implements FonteAtualizacoesPartida {
 		}
 	}
 
-	void pararPublicacao() {
-		sessao.pararPublicacao();
+	void pararPublicacao() throws Exception {
+		PublicadorZrokRpc publicador = publicadorZrok;
+		try {
+			if (publicador != null) {
+				publicador.parar();
+			}
+		} finally {
+			enderecoZrok = null;
+			estadoZrok = "PARADO";
+			sessao.pararPublicacao();
+		}
 	}
 
 	String formatarConviteAtual(String senha) {
@@ -191,9 +259,9 @@ final class ControladorSala implements FonteAtualizacoesPartida {
 			}
 			portaLocal = sessao.servidor().portaLocal();
 		}
-		EnderecoPublico publico = sessao.enderecoPublico();
-		String estadoPublicacao = sessao.estadoPublicacao() == null ? "PARADO"
-				: sessao.estadoPublicacao().name();
+		PublicadorZrokRpc publicador = publicadorZrok;
+		String enderecoPublico = enderecoZrok;
+		String estadoPublicacao = estadoZrok;
 		return new ConexaoApresentacao(
 				cliente == null ? null : cliente.idJogador(),
 				sessao.ativa(),
@@ -205,8 +273,8 @@ final class ControladorSala implements FonteAtualizacoesPartida {
 				portaLocal,
 				cliente == null ? null : cliente.host(),
 				cliente == null ? 0 : cliente.porta(),
-				publico == null ? null : publico.texto(),
-				sessao.publicacaoHabilitada(),
+				enderecoPublico,
+				publicador != null && publicador.disponivel(),
 				estadoPublicacao);
 	}
 
@@ -265,5 +333,10 @@ final class ControladorSala implements FonteAtualizacoesPartida {
 
 	void encerrar() {
 		adaptador.cancelar();
+		PublicadorZrokRpc publicador = publicadorZrok;
+		publicadorZrok = null;
+		if (publicador != null) {
+			publicador.close();
+		}
 	}
 }

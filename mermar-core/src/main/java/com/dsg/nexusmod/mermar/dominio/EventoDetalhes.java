@@ -32,18 +32,26 @@ public record EventoDetalhes(MomentoEvento momento, boolean manter, List<Ativaca
 		parametros = Map.copyOf(copia);
 	}
 
+	/** Instância compartilhada sem nenhum dado de evento. */
 	public static EventoDetalhes vazio() {
 		return VAZIO;
 	}
 
+	/** Indica se há algum dado de evento preenchido. */
 	public boolean temDados() {
 		return momento != null || manter || !ativacoes.isEmpty() || entradaNpc != null || !parametros.isEmpty();
 	}
 
+	/** Valor do parâmetro com o nome informado (chave em trim), ou {@code null}. */
 	public String parametro(String nome) {
 		return nome == null ? null : parametros.get(nome.trim());
 	}
 
+	/**
+	 * Interpreta um parâmetro como inteiro, usando o padrão quando ausente.
+	 *
+	 * @throws IllegalStateException quando o parâmetro existe mas não é numérico
+	 */
 	public int parametroInteiro(String nome, int padrao) {
 		String valor = parametro(nome);
 		if (valor == null) {
@@ -56,6 +64,7 @@ public record EventoDetalhes(MomentoEvento momento, boolean manter, List<Ativaca
 		}
 	}
 
+	/** Serializa os detalhes do evento, omitindo campos ausentes/vazios. */
 	public ObjetoJson paraJson() {
 		ObjetoJson.Builder builder = ObjetoJson.builder();
 		if (momento != null) {

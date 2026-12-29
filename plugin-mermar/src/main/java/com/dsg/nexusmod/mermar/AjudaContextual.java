@@ -13,7 +13,7 @@ final class AjudaContextual {
 	enum Tela {
 		TABULEIRO, SELECAO_CAPITAES, SELECAO_EVENTO, DRAFT, RESUMO_TURNO, COMPRA, VENDA, ESTALEIRO,
 		RECRUTAMENTO, OBTER_RUMOR, ENTERRAR_OURO, RESOLUCAO_RUMOR, RESOLUCAO_MISSAO, RELATORIO_MISSAO,
-		COMBATE, ATAQUE_MERCANTE
+		COMBATE, ATAQUE_MERCANTE, FEEDBACK_EVENTO
 	}
 
 	static final int ABA_PORTO_VENDER = 0;
@@ -95,7 +95,7 @@ final class AjudaContextual {
 	}
 
 	enum TopicoMenu {
-		MOVER, ATRACAR, DESATRACAR, RASTREAR, PORTO, PASSAR, DECISAO, MOVER_DESTINO,
+		MOVER, ATRACAR, DESATRACAR, RASTREAR, PORTO, MISSAO, RUMOR, PASSAR, DECISAO, MOVER_DESTINO,
 		PORTO_VENDER, PORTO_COMPRAR, PORTO_ESTALEIRO, PORTO_RECRUTAR, PORTO_OBTER_RUMOR,
 		PORTO_REIVINDICAR_MISSAO, PORTO_ENTERRAR_OURO, INVESTIGAR_RUMOR, RESOLVER_MISSAO,
 		RASTREAR_JOGADOR, RASTREAR_NPC, RASTREAR_MERCADOR, DECISAO_OPCAO
@@ -122,17 +122,30 @@ final class AjudaContextual {
 			• Carga da mercadoria em demanda no porto vale 6 ouros por carta; carga fora de demanda vale 3 ouros. Em Havana, a demanda vale 7 para não piratas; em Nassau, carga fora de demanda vale no máximo 2.
 			• Vender ao menos uma carga em demanda troca a demanda do porto e bloqueia novas vendas na mesma ação de porto.
 			• Vender 3 ou mais cargas em demanda no mesmo turno concede 1 glória e 1 carta de glória.
-			• As cargas vendidas saem do porão; bônus de rumor, missão e habilidade podem alterar o total.""";
+			• As cargas vendidas saem do porão; bônus de rumor, missão e habilidade podem alterar o total.
+			• Comissário de bordo: com o especialista a bordo, cada venda no porto recebe +2 ouros extras (uma vez por venda, não por carga); o portador é imune a cartas de glória que afetam negativamente sua carga ou ouro (como Malandragem).
+			• Acabar com o rum: depois de falhar em teste de Liderança ou Influência fora de combate (como o teste de Influência de Donaldo Doze Bolsos na venda), a carta pode transformar o teste em sucesso; descartar uma carga de rum mantém a carta na mão e, sem isso, a carta é descartada.
+			• Contrabando: ao vender mercadorias, o dono da carta pode testar Influência; cada sucesso soma 2 ouros por carga vendida. Em falha, a venda prossegue sem bônus e o jogador perde o ouro ganho na venda de uma das cartas vendidas (sorteada entre elas); recusar mantém a carta na mão.
+			• Carga preciosa: as joias da missão ocupam 1 espaço do porão e não podem ser vendidas; conclua ou devolva a missão para liberar o espaço.
+			• Contratador de navio: com a missão ativa em Old Providence, cada Madeira comprada em outro porto recebe +3 ouros por carta; a demanda do porto (atual ou trocada) não altera o bônus nem a elegibilidade. Madeira comprada em Old Providence não é elegível (sem bônus e sem decisão de conclusão); cada venda de madeira elegível oferece concluir a missão agora ou continuar vendendo.
+			• O perito: com a missão ativa em Basse-Terre, cada Especiaria comprada em Curaçao vale 9 ouros por carta na venda; a demanda local não altera nem pontua essa venda. Outras cargas na mesma ação vendem ao preço normal e a missão conclui automaticamente após a primeira venda elegível. Especiarias de outra origem, outras mercadorias e vendas em outros portos não recebem o preço especial.
+			• Motim: após receber ao menos 12 ouros de ouro base numa venda, o dono da carta escolhe pagar 5 ouros ou testar Liderança; em sucesso não paga, em falha deve pagar 10 ouros ou, sem ouro suficiente, o capitão morre. Sem 5 ouros para a escolha, o capitão também morre; a carta é descartada ao confirmar.""";
 
 	private static final String REGRA_COMPRA = """
 			• A compra exige consultar a oferta secreta antes de escolher as cargas; cada item listado é 1 carta de carga.
 			• Preço unitário: 3 ouros por 1 carta da mesma mercadoria, 2 ouros por 2 e 1 ouro por 3 ou mais.
 			• A quantidade comprada não pode exceder o porão livre nem o ouro disponível. As cargas não escolhidas saem da oferta.
-			• A compra pode ser usada 1 vez por ação de porto. Em Nassau, o preço máximo é 2; em Santo Domingo, é possível rerrolar a oferta uma vez por 1 ouro; em Cartagena, 3 ou mais cargas normais dão desconto na mais cara.""";
+			• A compra pode ser usada 1 vez por ação de porto. Em Nassau, o preço máximo é 2; em Santo Domingo, é possível rerrolar a oferta uma vez por 1 ouro; em Cartagena, 3 ou mais cargas normais dão desconto na mais cara.
+			• Carga especial de missão: enquanto as armas de Contrabando de armas ocupam o porão, não é possível comprar outras mercadorias; conclua ou descarte a missão para liberar a capacidade. As joias de Carga preciosa ocupam 1 espaço do porão e não podem ser vendidas; conclua ou devolva a missão para liberar a capacidade.""";
 
 	private static final String REGRA_PORTO = """
 			• 1 ação de porto por turno: abrir a ação custa 1 das 3 ações e libera as atividades de porto sem custo extra de ação; cada atividade pode ser usada 1 vez por ação de porto.
-			• Atividades: Vender (se houver venda, deve ser a primeira), Comprar (consulte a oferta secreta), Estaleiro, Recrutar (teste de Liderança), Missão, Obter rumor (2 ouros + Influência), Investigar rumor (no local do rumor), Especialista (Liderança) e Enterrar ouro (porto de origem ou habilidade).
+			• Atividades: Vender (se houver venda, deve ser a primeira), Comprar (consulte a oferta secreta), Estaleiro, Recrutar (teste de Liderança), Obter rumor (2 ouros + Influência), Investigar rumor (no local do rumor), Especialista (Liderança) e Enterrar ouro (porto de origem ou habilidade). As missões ficam no menu de primeiro nível Missão e a investigação do rumor ativo no menu de primeiro nível Rumor.
+			• Acabar com o rum: em falha de teste de Liderança ou Influência fora de combate (recrutar, contratar especialista, obter/investigar rumor), a carta pode transformar o teste em sucesso; descartar uma carga de rum mantém a carta na mão e, sem isso, a carta é descartada.
+			• Traído: depois que um jogador pirata escolhe uma ação de porto, o dono da carta pode obrigá-lo a testar Liderança; em falha, o pirata pode pagar 5 ouros e continuar ou escapar pelo restante do turno (sem 5 ouros, pagar fica indisponível com motivo e escapar é obrigatório, consumindo as ações restantes e encerrando o turno).
+			• Brindem rapazes: depois que outro jogador escolhe uma ação de porto, o dono da carta pode escolhê-lo como alvo; o alvo testa Liderança e, em falha, sua tripulação vai a zero e ele perde uma carta de glória aleatória (recusar mantém a carta na mão).
+			• Contrabando: ao vender mercadorias, o dono da carta pode testar Influência; cada sucesso soma 2 ouros por carga vendida. Em falha, a venda prossegue sem bônus e o jogador perde o ouro ganho na venda de uma das cartas vendidas (sorteada entre elas); recusar mantém a carta na mão.
+			• Motim: após receber ao menos 12 ouros de ouro base numa venda, o dono da carta escolhe pagar 5 ouros ou testar Liderança; em sucesso não paga, em falha deve pagar 10 ouros ou, sem ouro suficiente, o capitão morre. Sem 5 ouros para a escolha, o capitão também morre; a carta é descartada ao confirmar.
 			• Sair do porto com Desatracar encerra a ação de porto; Rastrear não funciona enquanto estiver atracado.
 			• Com Clemência ativa, use o ícone junto à recompensa de nível 1 para confirmar o pagamento de 5 ouros e obter perdão de uma nação.
 			• Passar encerra o turno e só fica disponível após usar todas as 3 ações (0 restantes), exceto no modo teste. Com uma ação de porto aberta, use Passar depois de zerar as ações para encerrar o turno.""";
@@ -142,6 +155,12 @@ final class AjudaContextual {
 			• Atracar: entra no porto da sua zona atual e custa 1 ação. Só funciona se a zona tiver porto e o porto aceitar seu navio: o porto de origem do capitão e Port Royal sempre aceitam; recompensa ativa ou guerra contra a nação do porto bloqueiam a entrada, salvo habilidade.
 			• Desatracar: estando atracado, sai para o mar da mesma zona e custa 1 ação. Para ir a outra zona, primeiro Desatraque e depois use Mover.
 			• Rastrear: só no mar e custa 1 ação; escolha outro jogador no mar da zona, um NPC da zona ou a ficha de mercador presente. O resultado depende do teste de Rastrear; cada alvo só pode ser rastreado uma vez por turno. Sucesso contra mercador abre o ataque mercante.
+			• Exploração hábil: depois de falhar em um teste de Rastrear, a carta permite considerar que a rolagem teve 1 sucesso, consumindo a carta e seguindo o encontro; recusar mantém a carta e a falha.
+			• Observador: ao Rastrear, o portador pode repetir 1 dado do teste (1 dado por teste), oferecido antes de Exploração hábil; é imune a Neblina e Escolta de qualquer origem, com o efeito bloqueado por inteiro.
+			• Grande escapada: ao ser encontrado por um Rastrear (de jogador ou NPC hostil), a carta permite fugir antes do combate; no ataque mercante, descarta as cartas compradas e encerra o ataque.
+			• Suborno no mar: antes de combater um NPC hostil (encontro por movimento, início de turno ou Rastrear), a carta permite pagar 5 ouros para evitar a batalha; confirmar descarta a carta e cancela o combate sem recompensa nem glória extra, com o NPC permanecendo na zona; recusar mantém a carta e o combate ocorre.
+			• Ele foi por ali: ao encontrar um NPC (encontro por movimento, início de turno ou Rastrear), a carta permite evitar a batalha e, opcionalmente, mover esse NPC a uma zona marítima adjacente escolhida; confirmar descarta a carta, e recusar mantém a carta e o combate ocorre.
+			• Acabar com o rum: depois de falhar em teste de Liderança ou Influência fora de combate (movimento, aporte, rumor), a carta pode transformar o teste em sucesso; descartar uma carga de rum mantém a carta na mão e, sem isso, a carta é descartada.
 			• Investigar rumor (mar): só na zona do rumor ativo quando o rumor pede RASTREAR.
 			• Com Clemência ativa, use o ícone junto à recompensa de nível 1 para confirmar o pagamento de 5 ouros e obter perdão de uma nação.
 			• Passar encerra seu turno e só fica disponível após usar todas as 3 ações (0 restantes), exceto no modo teste. As demais ações (usar carta de glória, enterrar ouro, declarar vitória, aposentar) ficam na aba Turno.""";
@@ -208,8 +227,20 @@ final class AjudaContextual {
 			case RELATORIO_MISSAO -> missao(true);
 			case COMBATE -> combate();
 			case ATAQUE_MERCANTE -> ataqueMercante();
+			case FEEDBACK_EVENTO -> feedbackEvento();
 			case TABULEIRO -> null;
 		};
+	}
+
+	private static Conteudo feedbackEvento() {
+		return new Conteudo("Feedback de evento ou rastreio",
+				"Veja o resultado da rolagem de dados e clique em OK (ou Prosseguir) para continuar. Em tempestades, a partida aguarda a confirmação de todos os jogadores que viram esta tela.",
+				"""
+				• Eventos como tempestades exigem um teste de perícia no fim do turno para evitar dano; os dados rolados e o resultado aparecem nesta tela.
+				• Se o teste de Rastrear falhar contra um mercador, esta tela aparece para o jogador que fez o teste, mostrando a perícia, os dados rolados e a falha.
+				• Em caso de dano, os locais de impacto atingidos são informados.
+				• O Médico do navio aparece aqui no pós-batalha com o teste de Liderança e a tripulação recuperada; no evento Praga, mostra a imunidade do portador do Médico.
+				• Enquanto a tela estiver pendente, o jogador que precisa confirmar não pode enviar novas ações; em tempestades todos os jogadores precisam confirmar para o turno continuar.""");
 	}
 
 	private static Conteudo semConexaoOuPartida(Contexto c) {
@@ -305,16 +336,161 @@ final class AjudaContextual {
 			oQueFazer.append(' ').append(c.decisaoDescricao());
 		}
 		oQueFazer.append("\nAbra a aba Decisão (ou o item DECISÃO PENDENTE no menu do navio), escolha uma opção e clique em \"Responder decisão\".");
-		return new Conteudo("Decisão pendente", oQueFazer.toString(), regraDecisao(c.decisaoId()));
+		return new Conteudo("Decisão pendente", oQueFazer.toString(), regraDecisao(c));
 	}
 
-	private static String regraDecisao(String decisaoId) {
+	private static String regraDecisao(Contexto c) {
+		String decisaoId = c == null ? "" : c.decisaoId();
 		String id = decisaoId == null ? "" : decisaoId.toUpperCase(java.util.Locale.ROOT);
+		if (id.startsWith(com.dsg.nexusmod.mermar.dominio.Partida.DECISAO_RETORNO_SOBREVIVENTE)) {
+			return """
+					• Sobrevivente: o capitão foi conservado após a derrota e retorna no início do próximo turno no porto de origem do capitão.
+					• Escolha a embarcação de retorno: Escuna ou Caravela. O jogador volta atracado no porto de origem e perde ouro, cargas, modificações, armas especiais e especialistas do navio perdido.
+					• O jogador mantém cartas de glória, rumores, missão e recompensas, sem receber novas cartas de glória por essa morte.""";
+		}
+		if (id.startsWith(com.dsg.nexusmod.mermar.dominio.Partida.DECISAO_GLORIA_NAVIO_HISTORIA)) {
+			return """
+					• Navio com uma história: após perder um combate de tripulação sem que o adversário reivindique o navio, o dono da carta decide se o novo capitão inicia com essa embarcação.
+					• Confirmar preserva o mesmo tipo e dano (fora da tripulação), recupera a tripulação, inicia o novo capitão na mesma zona do combate e descarta a carta.
+					• Recusar mantém o fluxo normal de sucessão/morte; se o adversário reivindicar/capturar o navio, a carta não é oferecida. O uso direto fora dessa janela é recusado.""";
+		}
+		if (id.startsWith(com.dsg.nexusmod.mermar.dominio.Partida.DECISAO_MISSAO_COMBATE_TRIPULACAO_ALMIRANTE)) {
+			return """
+					• Lilly livre: escolha o NPC naval ativo que será o almirante adversário do resgate em St. John.
+					• O combate de tripulação usará a tripulação e a Liderança do NPC escolhido; após sobreviver a 1 rodada você poderá interromper e concluir com 15 ouros ou continuar.
+					• Sem NPC naval ativo em jogo não há almirante disponível e a conclusão é recusada com motivo legível.""";
+		}
+		if (id.startsWith(com.dsg.nexusmod.mermar.dominio.Partida.DECISAO_MISSAO_SAIDA_PORTO)) {
+			return """
+					• Transporte de prisioneiro: ao sair de Port Royal com a missão ativa, você escolhe se liberta o prisioneiro e o contrata como especialista.
+					• Libertar não tem custo: concede o especialista Prisioneiro libertado (anula 1 impacto na tripulação uma vez por batalha/ataque, permanente enquanto contratado), +1 recompensa INGLATERRA e encerra a missão como concluída.
+					• Recusar mantém a missão ativa para ser concluída em Nassau por 10 ouros.""";
+		}
+		if (id.startsWith(com.dsg.nexusmod.mermar.dominio.Partida.DECISAO_MISSAO_CONCLUIR_VENDA)) {
+			return """
+					• Contratador de navio: após vender madeira elegível em Old Providence (comprada em outro porto), o jogador escolhe concluir a missão agora ou continuar vendendo.
+					• Concluir aplica a recompensa da carta e encerra a missão; continuar mantém a missão ativa e a próxima venda de madeira elegível oferece a decisão novamente.
+					• Madeira comprada em Old Providence não é elegível: não recebe +3 ouros nem oferece a decisão de conclusão. A demanda do porto não altera o bônus.""";
+		}
+		if (id.startsWith(com.dsg.nexusmod.mermar.dominio.Partida.DECISAO_COMBATE_TRIPULACAO_MISSAO)) {
+			return """
+					• Combate de tripulação da missão: após sobreviver a 1 rodada, escolha CONTINUAR para disputar a próxima rodada ou INTERROMPER para encerrar o combate sem vencedor.
+					• Interromper resgata a pessoa e conclui a missão com 15 ouros (Lilly livre); vencer também conclui com 15 ouros; derrota mata o capitão.
+					• A decisão mostra o adversário (tripulação e Liderança) e o número de rodadas sobrevividas.""";
+		}
+		if (id.startsWith("COMBATE_INICIO_")) {
+			return """
+					• Início do combate naval: cartas como Neblina oferecem escolher a ação de combate que você quer proteger na primeira rodada.
+					• Enquanto a proteção estiver ativa, armas de longo alcance contra você são bloqueadas; a carta é consumida ao confirmar a ação.
+					• Se o oponente for imune à carta (ex.: Observador é imune a Neblina e Escolta), a carta não é oferecida e o bloqueio é registrado com motivo legível.
+					• A tela dedicada de combate mostra a proteção ativa no cabeçalho e no registro do combate.""";
+		}
+		if (id.startsWith("COMBATE_REACAO_IMPACTO_")) {
+			return """
+					• Reação de carta a impacto de canhão: Tiro frouxo cancela 1 impacto recebido e o reflete ao atacante no mesmo local, respeitando as regras de dano e afundamento do atacante.
+					• A reação é oferecida ao alvo do impacto; se o atacante usa Canhões giratórios ou tem Mestre atirador (imune a Tiro frouxo), a reação não aparece e o impacto original permanece.
+					• Confirmar o uso consome a carta e registra a reação no registro do combate; recusar mantém o impacto no seu navio.""";
+		}
+		if (id.startsWith("COMBATE_RECARGA_RAPIDA_")) {
+			return """
+					• Recarga rápida: após causar impactos de canhão, o dono da carta escolhe usá-la para rolar 1 dado por impacto recém-causado, até o limite de 5 dados.
+					• Cada sucesso gera um novo impacto no oponente com nova localização (rolada ou escolhida pelo alvo no sucesso), resolvido como impacto de canhão normal; não aplica dano direto no casco.
+					• Os novos impactos gerados não encadeiam nova recarga (não contam como recém-causados para outra recarga ou cópia); a carta é descartada ao confirmar e, sem sucessos, nenhum impacto extra é gerado.
+					• O impacto de Canhões giratórios, antes do combate de tripulação, também dispara a recarga (1 dado por impacto).""";
+		}
+		if (id.startsWith("COMBATE_ESPECIALISTA_IMPACTO_")) {
+			return """
+					• Mestre atirador: uma vez por batalha, cancela 1 impacto nos próprios canhões (CANHOES) antes de aplicar o dano.
+					• A decisão mostra o uso restante e avisa que o portador é imune a Rerrolar canhão e Tiro frouxo.
+					• Confirmar o uso marca o recurso como usado na batalha; recusar mantém o impacto no seu navio. O uso é restaurado em uma nova batalha.""";
+		}
+		if (id.startsWith("COMBATE_ESPECIALISTA_LOCAL_")) {
+			return """
+					• Capitão atirador: ao acertar com canhões (ATIRAR e Armas de longo alcance) ou com Puas, o dono do especialista pode repetir 1 dado de localização de impacto por acerto.
+					• A decisão mostra o dado atual; a nova localização substitui a sorteada e é aplicada ao impacto (se o novo dado der sucesso/caveira, o alvo escolhe o local na janela de local).
+					• O limite é 1 repetição por acerto (disparo que causa impacto(s)), não por impacto nem por batalha; recusar mantém a localização sorteada. Impactos da Recarga rápida e de Canhões giratórios não geram nova repetição.""";
+		}
+		if (id.startsWith("MERCANTE_ESPECIALISTA_IMPACTO_")) {
+			return """
+					• Mestre atirador no ataque mercante: uma vez por ataque mercante, cancela 1 impacto nos próprios canhões (CANHOES) antes de aplicar o dano.
+					• Prisioneiro libertado (missão Transporte de prisioneiro): uma vez por ataque mercante, cancela 1 impacto na tripulação (TRIPULACAO) antes de aplicar o dano, enquanto contratado.
+					• A decisão mostra o uso restante e avisa que o portador é imune a Rerrolar canhão e Tiro frouxo (Mestre atirador).
+					• Confirmar o uso marca o recurso como usado neste ataque; recusar aplica o impacto normalmente.""";
+		}
+		if (id.startsWith("COMBATE_EVITAR_ABORDAGEM_")) {
+			return """
+					• Reação de carta à abordagem: Evitar abordagem cancela a abordagem bem-sucedida do oponente ao fim da rodada naval; o combate de tripulação não começa e o combate naval continua na rodada seguinte.
+					• A reação é oferecida ao alvo da abordagem; se o abordador usou Ganchos na tentativa, a opção não é oferecida e o combate de tripulação ocorre normalmente.
+					• Confirmar o uso consome a carta e registra a abordagem cancelada no registro do combate; recusar inicia o combate de tripulação.""";
+		}
+		if (id.startsWith("COMBATE_ESCOLTA_")) {
+			return """
+					• Escolta: no início do combate contra outro jogador, o navio naval presente na sua zona luta no lugar do jogador (com os valores do navio naval; o jogador não sofre dano); contra NPC pirata, evita a batalha e o encontro é cancelado.
+					• Requisitos: pagar 5 ouros, não possuir recompensas e ter um navio naval na mesma zona do jogador. Quando indisponível, a opção da carta aparece desabilitada com o motivo.
+					• Se o oponente for imune a Escolta (ex.: Observador), a carta é bloqueada por inteiro e a opção aparece indisponível com o motivo legível.
+					• Confirmar debita 5 ouros, consome a carta e registra o resultado; recusar mantém a carta na mão e o combate segue normalmente.""";
+		}
+		if (id.startsWith("COMBATE_NAVIO_MISSAO_")) {
+			return """
+					• Reunir poder: no início do combate naval, se houver um NPC pirata ativo na sua zona ou em zona adjacente, você pode lutar com o navio Alerta Pirata (o primeiro NPC pirata na ordem) em vez do seu navio.
+					• O Alerta Pirata é movido para a sua zona e luta com os atributos, canhões, tripulação e perícias dele; você não sofre dano no lugar dele.
+					• Se o Alerta Pirata for derrotado, o combate continua com o seu próprio navio na mesma batalha, sem morte nem perda do navio.
+					• Escolha NAO_USAR para lutar com o seu próprio navio. A oferta só aparece com a missão Reunir poder ativa e um NPC pirata elegível na mesma zona ou adjacente.""";
+		}
+		if (id.startsWith("COMBATE_AJUSTE_SUCESSOS_")) {
+			return """
+					• Reação de carta à disputa de Navegação: Rajada de vento é oferecida ao dono da carta quando alguém declarou fugir na rodada.
+					• Escolha adicionar 1 sucesso próprio ou remover 1 sucesso do oponente; a disputa é reavaliada e o desfecho (fuga bem-sucedida/bloqueada ou disputa normal) pode mudar.
+					• Confirmar o uso consome a carta e registra os sucessos antes/depois no registro do combate; recusar mantém o resultado original.""";
+		}
+		if (id.startsWith("COMBATE_TRIPULACAO_GLORIA_")) {
+			return """
+					• Rerrolar combate de tripulação: após a rolagem de Liderança, o dono da carta pode repetir qualquer quantidade de dados do próprio teste ou do teste do oponente.
+					• Escolha o teste (Repetir meu teste / Repetir teste do oponente) e selecione os dados; sem seleção, todos os dados do teste escolhido são repetidos e o resultado da rodada é recalculado.
+					• Mestre das armas: em cada rodada, o dono pode repetir 1 dado próprio do teste de Liderança escolhendo o dado na opção "Repetir 1 dado (Mestre das armas)"; o uso é limitado a 1 uso por rodada e restaurado na rodada seguinte, com registro no histórico do combate.
+					• A carta é consumida ao confirmar; o oponente com Mestre das armas é imune a ser forçado a repetir Liderança e só resta repetir o próprio teste.""";
+		}
+		if (id.startsWith("COMBATE_GLORIA_NAVEGACAO_") || id.startsWith("COMBATE_GLORIA_DADOS_")) {
+			return """
+					• Rerrolar canhão: ao declarar ATIRAR, o dono da carta pode repetir todo o próprio teste de Navegação ou obrigar o oponente a repetir o teste dele, recalculando impactos e resultado da rodada.
+					• Rerrolar navegação permite escolher os dados próprios ou do oponente; a carta é consumida ao confirmar e não pode ser usada de novo.
+					• O oponente com Mestre atirador é imune a Rerrolar canhão: a opção de forçá-lo é bloqueada e só a repetição do próprio teste permanece disponível.""";
+		}
 		if (id.startsWith("COMBATE_")) {
 			return """
 					• Combate naval: escolha uma das opções legais da rodada/fase (atirar, abordar, fugir, puas, ganchos, habilidade, local do impacto, arma especial etc.).
 					• Quando a decisão aceitar dados específicos, selecione os dados que quer repetir; a decisão não avança até você responder.
 					• A tela dedicada de combate mostra o estado dos navios, as fases e o resultado ao final.""";
+		}
+		if (id.startsWith("MERCANTE_GLORIA_MITIGACAO_")) {
+			return """
+					• Mitigação de glória no ataque mercante: Presa fácil rola 1 dado por recompensa existente, até o máximo de 5.
+					• O jogador escolhe os ícones de impacto a ignorar (um por sucesso) e confirma para consumir a carta; sem sucessos, o ataque segue normal.
+					• Um ícone já cancelado por outra carta da janela não pode ser ignorado novamente.""";
+		}
+		if (id.startsWith(com.dsg.nexusmod.mermar.dominio.Partida.DECISAO_MERCANTE_FUGA_GLORIA)) {
+			return """
+					• Grande escapada no ataque mercante: descarta todas as cartas compradas no ataque e encerra o ataque sem resolver saque ou impactos.
+					• A decisão mostra quantas cartas serão descartadas; confirmar consome a carta, descarta as cartas compradas e encerra o ataque mantendo os efeitos já disparados (recompensa e teste de Navegação).
+					• Recusar mantém a carta na mão e o ataque continua normalmente. A fuga não gera recompensa.""";
+		}
+		if (id.startsWith(com.dsg.nexusmod.mermar.dominio.Partida.DECISAO_GLORIA_FUGA_ENCONTRO)) {
+			return """
+					• Grande escapada: ao ser encontrado por Rastrear (por outro jogador ou por NPC hostil), o dono da carta pode fugir antes do combate.
+					• O diálogo mostra quem encontrou o jogador e a opção de fugir antes do combate; confirmar consome a carta, evita o combate e o rastreador perde o encontro, com o jogador permanecendo na zona (a fuga não gera recompensa).
+					• Recusar mantém a carta na mão e o combate ocorre normalmente; a ação de Rastrear já gasta permanece gasta. A decisão não avança sozinha.""";
+		}
+		if (id.startsWith(com.dsg.nexusmod.mermar.dominio.Partida.DECISAO_GLORIA_SUBORNO)) {
+			return """
+					• Suborno no mar: antes de combater um NPC hostil (encontro por movimento, início de turno ou Rastrear), o dono da carta pode pagar 5 ouros para evitar a batalha.
+					• Confirmar debita 5 ouros, descarta a carta e cancela o combate sem recompensa nem glória extra; o NPC permanece na zona.
+					• Sem 5 ouros a opção da carta aparece indisponível com o motivo. Recusar mantém a carta na mão e o combate ocorre normalmente. Ataque mercante não é NPC e não dispara a oferta.""";
+		}
+		if (id.startsWith(com.dsg.nexusmod.mermar.dominio.Partida.DECISAO_GLORIA_ELE_FOI_POR_ALI)) {
+			return """
+					• Ele foi por ali: ao encontrar um NPC (encontro por movimento, início de turno ou Rastrear), o dono da carta pode evitar a batalha contra esse NPC e, opcionalmente, movê-lo a uma zona marítima adjacente.
+					• O diálogo mostra o NPC encontrado, a zona atual e as zonas adjacentes; confirmar "EVITAR" cancela o combate mantendo o NPC na zona, ou escolha a zona adjacente para movê-lo.
+					• Confirmar descarta a carta e registra o evento; sem zona adjacente válida a carta apenas evita a batalha. Recusar mantém a carta na mão e o combate ocorre normalmente.""";
 		}
 		if (id.startsWith("MERCANTE_")) {
 			return """
@@ -326,6 +502,79 @@ final class AjudaContextual {
 			return """
 					• Você atingiu o limite de rumores: escolha entre manter o rumor atual ou trocar pelo novo.
 					• O rumor descartado volta para o baralho de rumores; a decisão não avança sozinha.""";
+		}
+		if (id.startsWith(com.dsg.nexusmod.mermar.dominio.Partida.DECISAO_GLORIA_DIARIO)) {
+			return """
+					• Diário do capitão: depois de ataque mercante ou batalha de abordagem, e também ao ser recebida, a carta move o navio naval mais próximo exatamente 1 zona na direção escolhida.
+					• O diálogo mostra o navio naval mais próximo, a zona atual e as zonas adjacentes; escolha a direção (zona de destino) ou recuse para manter a carta.
+					• Recusar mantém a carta na mão; confirmar move o navio naval 1 zona, consome a carta e registra o resultado. A decisão não avança sozinha.""";
+		}
+		if (id.startsWith(com.dsg.nexusmod.mermar.dominio.Partida.DECISAO_GLORIA_VITIMA)) {
+			return """
+					• Vítima de influência: quando outro jogador derrota um navio naval NPC ou conclui um ataque mercante com sucesso, o dono da carta pode atribuir +1 nível de recompensa ao vencedor na nação da embarcação derrotada.
+					• O diálogo mostra o vencedor, a origem do gatilho, a nação e o nível resultante da recompensa; confirme a atribuição para consumir a carta ou recuse para manter a carta.
+					• Confirmar consome a carta e registra o evento público, a resolução e a mensagem privada; o limite de 5 níveis por nação é respeitado e não há oferta se o dono da carta for o vencedor.""";
+		}
+		if (id.startsWith(com.dsg.nexusmod.mermar.dominio.Partida.DECISAO_ESPECIALISTA_REACAO_RASTREIO)) {
+			return """
+					• Observador: depois do teste de Rastrear, o dono do especialista pode repetir 1 dado do teste (1 dado por teste, sem limite por turno).
+					• A decisão mostra a rolagem atual e os dados disponíveis; escolher \"Repetir 1 dado (Observador)\" rola novamente apenas 1 dado e recalcula o sucesso do teste existente.
+					• A oferta ocorre antes de Exploração hábil, que converte o resultado final; recusar mantém o resultado original e não consome carta nem ação adicional.""";
+		}
+		if (id.startsWith(com.dsg.nexusmod.mermar.dominio.Partida.DECISAO_GLORIA_REACAO_RASTREIO)) {
+			return """
+					• Exploração hábil: depois de falhar em um teste de Rastrear, a carta permite considerar que a rolagem teve 1 sucesso.
+					• O diálogo mostra a rolagem atual, a opção de usar a carta e a prévia do resultado atualizado (SUCESSO com 1 sucesso).
+					• Confirmar transforma o teste existente em sucesso sem nova rolagem, descarta a carta e segue o encontro do alvo (NPC, jogador ou mercador); recusar mantém a carta e a falha original. A decisão não avança sozinha.""";
+		}
+		if (id.startsWith(com.dsg.nexusmod.mermar.dominio.Partida.DECISAO_GLORIA_REACAO_ACAO_PORTO)) {
+			String descricao = c == null ? "" : c.decisaoDescricao().toLowerCase(java.util.Locale.ROOT);
+			if (descricao.contains("brindem rapazes")) {
+				return """
+						• Brindem rapazes: depois que outro jogador escolhe uma ação de porto, o dono da carta pode escolhê-lo como alvo.
+						• Usar a carta descarta-a e obriga o alvo a testar Liderança; em sucesso nada acontece, em falha a tripulação do alvo vai a zero e ele perde uma carta de glória aleatória.
+						• Recusar a oferta mantém a carta na mão e a ação de porto continua normalmente.""";
+			}
+			return """
+					• Traído: depois que um jogador pirata escolhe uma ação de porto, o dono da carta pode reagir para obrigá-lo a testar Liderança.
+					• Usar a carta descarta-a; em sucesso o pirata continua a ação de porto normalmente; em falha ele escolhe "Pagar 5 ouros e continuar" ou "Escapar pelo restante do turno".
+					• Escapar consome as ações restantes e encerra o turno do pirata; sem 5 ouros, a opção de pagar fica indisponível com motivo e o pirata é obrigado a escapar. Recusar a oferta mantém a carta na mão.""";
+		}
+		if (id.startsWith(com.dsg.nexusmod.mermar.dominio.Partida.DECISAO_GLORIA_MOTIM)) {
+			return """
+					• Motim: após receber ao menos 12 ouros de ouro base por venda ou ataque mercante, o dono da carta escolhe pagar 5 ouros para encerrar ou testar Liderança.
+					• Pagar 5 debita o valor e encerra o efeito; testar Liderança em sucesso não paga e em falha exige pagar 10 ouros.
+					• Sem ouro suficiente para pagar 5 ou 10 ouros, o capitão morre; a carta é descartada ao confirmar a escolha.""";
+		}
+		if (id.startsWith(com.dsg.nexusmod.mermar.dominio.Partida.DECISAO_GLORIA_CONTRABANDO_VENDA)) {
+			return """
+					• Contrabando: ao vender mercadorias, o dono da carta decide se testa Influência; cada sucesso soma 2 ouros por carga vendida.
+					• Usar a carta descarta-a e rola Influência; em sucesso o bônus é somado ao total da venda.
+					• Em falha, a venda prossegue sem bônus e, depois de concluir a venda, o jogador perde o ouro ganho na venda de uma das cartas vendidas (sorteada entre elas). Recusar mantém a carta na mão e a venda como está.""";
+		}
+		if (id.startsWith(com.dsg.nexusmod.mermar.dominio.Partida.DECISAO_GLORIA_REACAO_TESTE)) {
+			return """
+					• Acabar com o rum: depois de falhar em um teste de Liderança ou Influência fora de combate, o dono da carta pode transformar o teste existente em sucesso, sem nova rolagem.
+					• O diálogo mostra a rolagem atual, a prévia do resultado (SUCESSO) e o efeito de descartar uma carga de RUM: com RUM, é possível descartá-la para manter a carta na mão; sem RUM ou sem descartar, a carta é descartada ao converter.
+					• Confirmar transforma o teste existente em sucesso e retoma o fluxo original (missão, ação de porto, venda, evento etc.); recusar mantém a carta e a falha original. Testes de combate nunca disparam a oferta.""";
+		}
+		if (id.startsWith("GLORIA_REATIVA_") || id.startsWith("GLORIA_ESCOLHA_NPC_")) {
+			return """
+					• Reação de carta fora do combate: a janela de decisão abre automaticamente quando o gatilho ocorre (ex.: falha de Rastrear, pós-venda, saída do porto).
+					• Escolha a opção (e, quando houver, o alvo/direção ou os dados indicados) e confirme; recusar não consome a carta.
+					• A decisão não avança sozinha e o servidor recusa outras ações enquanto ela está pendente.""";
+		}
+		if (id.startsWith("GLORIA_REPARO_")) {
+			return """
+					• Salve o que puder: imediatamente após vencer batalha naval ou ataque mercante, e também ao ser adquirida, a carta permite reparar até 3 pontos de dano.
+					• Distribua os pontos escolhendo um local por vez (casco, carga, mastros, canhões ou tripulação); cada escolha repara 1 ponto e atualiza as barras do navio. Tripulação recupera 1 tripulante até o máximo do navio.
+					• Recusar mantém a carta na mão; concluir o reparo consome e descarta a carta. A decisão não avança sozinha.""";
+		}
+		if (id.startsWith("GLORIA_INTERROGAR_")) {
+			return """
+					• Interrogar: após vencer combate de tripulação ou ataque mercante, e também ao ser adquirida, a carta permite comprar um rumor por 2 ouros.
+					• Se você já tiver rumor, escolha qual conservar; o outro é descartado. Rumores especiais como Navio fantasma ficam visíveis e não contam no limite.
+					• Recusar a oferta mantém a carta na mão; confirmar a compra consome e descarta a carta. A decisão não avança sozinha.""";
 		}
 		if (id.startsWith("GLORIA_")) {
 			return """
@@ -344,7 +593,8 @@ final class AjudaContextual {
 				"""
 				• O saque aparece após vencer um combate/abordagem. Você pode pegar todo o espólio, capturar o navio quando permitido, ignorar tudo ou escolher item a item.
 				• No modo de seleção, o ouro não pode passar do disponível e a captura só vale se estiver habilitada.
-				• O espólio fica visível somente para o vencedor até a decisão ser concluída.""");
+				• O espólio fica visível somente para o vencedor até a decisão ser concluída.
+				• Se o derrotado tiver Navio com uma história, capturar/reivindicar o navio descarta a carta; sem reivindicar o navio, o dono da carta decide se o novo capitão inicia com ele.""");
 	}
 
 	private static Conteudo aguardandoDecisao(Contexto c) {
@@ -362,7 +612,7 @@ final class AjudaContextual {
 		if (!vez.isBlank()) {
 			oQueFazer.append(vez).append('\n');
 		}
-		oQueFazer.append("Clique no seu navio (ou na imagem do capitão) para abrir o menu: Mover para uma zona adjacente, Atracar no porto da zona, Rastrear um alvo, Porto e Passar. Na aba Turno ficam também Investigar rumor (mar), Declarar vitória, Aposentar, Usar carta de glória e Enterrar ouro.");
+		oQueFazer.append("Clique no seu navio (ou na imagem do capitão) para abrir o menu: Mover para uma zona adjacente, Atracar no porto da zona, Rastrear um alvo, Porto, Missão, Rumor (quando houver rumor ativo) e Passar. Na aba Turno ficam também Investigar rumor (mar), Declarar vitória, Aposentar, Usar carta de glória e Enterrar ouro.");
 		return new Conteudo("No mapa (mar)", oQueFazer.toString(), REGRA_MAR);
 	}
 
@@ -377,7 +627,7 @@ final class AjudaContextual {
 		} else if (!c.turnoAtivo()) {
 			oQueFazer.append("Quando for sua vez, clique em \"Abrir ação de porto\" (aba Porto) ou no menu do navio → Porto para iniciar a ação de porto.");
 		} else {
-			oQueFazer.append("Clique em \"Abrir ação de porto\" (aba Porto) ou no menu do navio → Porto para iniciar. Atividades: Vender, Comprar, Estaleiro, Recrutar, Missão, Obter/Investigar rumor, Especialista e Enterrar ouro. Para sair do porto, use Desatracar (1 ação) ou Passar após usar todas as ações.");
+			oQueFazer.append("Clique em \"Abrir ação de porto\" (aba Porto) ou no menu do navio → Porto para iniciar. Atividades: Vender, Comprar, Estaleiro, Recrutar, Obter rumor, Especialista e Enterrar ouro. As ações de missão ficam no menu de primeiro nível Missão e a investigação do rumor ativo no menu de primeiro nível Rumor. Para sair do porto, use Desatracar (1 ação) ou Passar após usar todas as ações.");
 		}
 		return new Conteudo("No porto", oQueFazer.toString(), REGRA_PORTO);
 	}
@@ -468,7 +718,7 @@ final class AjudaContextual {
 		}
 		return new Conteudo("Tripulação, missão e rumor", oQueFazer.toString(), """
 				• Recrutar: exige teste de Liderança. Em sucesso a tripulação é completada até a capacidade; em falha você pode contratar até o ouro disponível pagando 2 ouros por tripulante. Não é possível passar da capacidade do navio; piratas não recrutam em Petite Goave.
-				• Missão: a conclusão acontece no local indicado pela carta e exige o teste da perícia dela; a atividade MISSAO pode ser usada 1 vez por ação de porto. Em falha a missão é descartada, salvo quando a carta indicar que permanece.
+				• Missão: a conclusão acontece no local indicado pela carta e exige o teste da perícia dela; a atividade MISSAO pode ser usada 1 vez por ação de porto (menu Missão do navio ou aba Porto → Tripulação/Missão/Rumor). Em falha a missão é descartada, salvo quando a carta indicar que permanece.
 				• Obter rumor: custa 2 ouros e exige teste de Influência (alguns portos/efeitos/habilidades reduzem ou dispensam o custo/teste). Em sucesso você recebe uma carta de rumor; em falha o ouro pago é perdido. O limite é de 1 rumor ativo (2 com a habilidade específica); ao exceder, escolha qual manter e o descartado volta ao baralho.
 				• Investigar rumor: só no porto indicado pelo rumor ativo, usa a atividade INVESTIGAR_RUMOR uma vez por turno e revela se o rumor é verdadeiro ou falso, com a recompensa/desfecho.""");
 	}
@@ -522,8 +772,23 @@ final class AjudaContextual {
 		return new Conteudo(relatorio ? "Relatório de missão" : "Resolução de missão", oQueFazer, """
 				• A missão só pode ser reivindicada/concluída no local indicado pela carta: conclusões de porto na ação de porto (atividade MISSAO) e conclusões marítimas via Rastrear na zona correta.
 				• Postos comerciais holandeses: estabeleça postos em quatro portos não holandeses distintos, recebendo 5 ouros por posto; depois conclua em Curaçao para receber mais 20 ouros.
+				• O pai da desculpa: na ação de porto em Curaçao, use a atividade de missão para testar Rastrear e depois Influência; se Rastrear falhar, o teste de Influência não ocorre e a missão fracassa. Ambos os sucessos concluem a missão com 10 ouros e você permanece no porto de Curaçao.
 				• A conclusão exige o teste da perícia da missão; em sucesso são aplicadas as recompensas (ouro, glória, carta de glória, carga, rumor etc.).
-				• Em falha a missão é descartada, salvo quando a própria carta indicar que ela permanece. A atividade MISSAO também precisa ainda não ter sido usada no turno.""");
+				• Caçado: enquanto ativa, o capitão fica no topo da prioridade de caça de qualquer NPC pirata ativo e um navio pirata Caçador Pirata é colocado na sua zona marítima no início do próximo turno (se ainda não houver um NPC pirata na zona). Ao concluir, falhar ou abandonar, o NPC e a prioridade são removidos.
+				• Siga o caminho: conclui no Rastrear bem-sucedido de um jogador pirata, pagando 10 ouros; se houver navio naval espanhol ativo em jogo, o primeiro é movido para a zona do pirata e entra em confronto com ele pelo encontro NPC (o pirata controla o próprio navio) e, se sobreviver, permanece na zona. Sem navio naval espanhol em jogo, nada mais acontece.
+				• Reunir poder: exige ao menos uma recompensa de qualquer nação para reivindicar (sem teste de perícia) e conclui ao derrotar uma embarcação naval; no início do combate naval, o primeiro NPC pirata ativo na mesma zona ou em zona adjacente é oferecido como navio Alerta Pirata (se for derrotado, o combate continua com o seu navio).
+				• Fraude suja: exige ao menos 12 ouros na reivindicação (os 12 ouros são apenas verificados/exibidos, não debitados) e teste de Influência; na conclusão em Port Royal o combate de tripulação começa direto contra o adversário fixo (tripulação 1, Liderança 2). Vencer paga 10 ouros e remove 1 recompensa inglesa; empate sem vencedor mantém a missão ativa (sem recompensa, sem remoção e sem morte do capitão); derrota mata o capitão.
+				• Colonos em perigo: na reivindicação em Santo Domingo (teste de Influência, sem recompensa espanhola) o combate de tripulação começa direto contra o adversário fixo (tripulação 2, Liderança 1). Sobreviver (vitória ou empate sem vencedor) conclui a missão com 10 ouros e mantém você em Santo Domingo, podendo usar as demais atividades de porto no mesmo turno (a atividade MISSAO fica usada); derrota mata o capitão.
+				• Lilly livre: na conclusão em St. John (teste de Influência) você escolhe em decisão o NPC naval ativo que será o almirante adversário; o combate de tripulação usa a tripulação e a Liderança desse NPC. Após sobreviver a 1 rodada, você pode interromper (encerra o combate sem vencedor, resgata a pessoa e conclui a missão com 15 ouros) ou continuar; vencer também conclui com 15 ouros; derrota mata o capitão. Sem NPC naval ativo, a conclusão fica indisponível.
+				• Cartas de corso (holandesa, francesa, espanhola e inglesa): enquanto ativas, navios navais da nação corsária ignoram você (não o rastreiam nem iniciam combate, registrando o evento); NPCs navais das outras nações passam a perseguir você como pirata (alvo elegível mesmo sem recompensa); ataque mercante bem-sucedido contra outra nação recebe +3 ouros fixos uma vez por ataque, fora do saque; receber recompensa da nação corsária encerra a missão e derrotar uma embarcação conclui.
+				• Magia negra: enquanto ativa, ao sair do porto de reivindicação e alcançar cada zona marítima (uma vez por zona) é feito um teste de Liderança; uma falha encerra a missão. Em Petite Goave, a conclusão paga 5 ouros e sorteia 2 cartas de carga e 1 rumor; o que não couber nos limites atuais (capacidade do navio ou limite de rumores) é descartado com aviso e a missão conclui normalmente.
+			• Contrabando de armas: ao reivindicar em Bridgetown (porão vazio), as armas da missão ocupam toda a capacidade atual do porão e impedem carregar outras mercadorias. Em Trinidad, a ação de porto testa Influência: sucesso paga 5 ouros por espaço de carga atual (capacidade × 5), entrega as armas e libera o porão; falha descarta a missão e as armas, concede +1 recompensa espanhola e volta ao mar na zona de Trinidad.
+				• Carga preciosa: pagar seguro de 15 ouros antes do teste de Influência na reivindicação (em falha o seguro não é reembolsado); as joias ocupam 1 espaço do porão, perdem-se como carga comum (se perdidas, a missão fracassa) e não podem ser vendidas. Conclua em Bridgetown para receber 35 ouros ou devolva as joias em porto francês para receber 25 ouros + recompensa inglesa.
+				• Transporte de prisioneiro: reivindique em Port Royal (teste de Influência) e leve o prisioneiro a Nassau para concluir por 10 ouros. Ao sair de Port Royal com a missão ativa, você pode libertar o prisioneiro e contratá-lo como especialista Prisioneiro libertado (sem custo): ele anula 1 impacto na tripulação uma vez por batalha/ataque (combate de tripulação e ataque mercante), é permanente enquanto contratado, concede +1 recompensa INGLATERRA e conclui a missão; recusar mantém a viagem para Nassau.
+				• Contratador de navio: em Old Providence, cada Madeira comprada em outro porto recebe +3 ouros por carta; a demanda do porto (atual ou trocada) não altera o bônus nem a elegibilidade. Cada venda de madeira elegível oferece a decisão de concluir a missão agora ou continuar vendendo; madeira comprada em Old Providence não é elegível (sem bônus e sem oferta de conclusão).
+				• O perito: em Basse-Terre (P06), cada Especiaria comprada em Curaçao (P12) vale 9 ouros por carta na venda; a demanda local não altera nem pontua essa venda. Especiarias de outra origem, outras mercadorias e vendas em outros portos valem o preço normal; outras cargas na mesma ação também vendem pelo preço normal. A missão conclui automaticamente após a primeira venda elegível.
+				• Em falha a missão é descartada, salvo quando a própria carta indicar que ela permanece. A atividade MISSAO também precisa ainda não ter sido usada no turno.
+				• Acabar com o rum: em falha de teste de Liderança ou Influência fora de combate na missão (reivindicar ou concluir), a carta pode transformar o teste existente em sucesso; descartar uma carga de rum mantém a carta na mão e, sem isso, a carta é descartada.""");
 	}
 
 	private static Conteudo combate() {
@@ -531,9 +796,35 @@ final class AjudaContextual {
 				"Resolva a decisão de combate na coluna de opções (ou no menu DECISÃO PENDENTE). Escolha a opção legal da fase/rodada e, quando houver, os dados a repetir. Enquanto a decisão for do adversário, a tela apenas aguarda.",
 				"""
 				• O combate naval ocorre em rodadas com fases (declaração, ganchos, impactos etc.); cada participante escolhe as ações legais quando for sua vez.
+				• No início do combate, antes da primeira rodada, cartas como Neblina oferecem escolher a ação de combate a proteger; enquanto ativa, armas de longo alcance contra você são bloqueadas.
+				• Escolta: no início do combate contra outro jogador ou no encontro contra NPC pirata, com 5 ouros, sem recompensas e um navio naval presente na mesma zona, use o navio naval para lutar no seu lugar contra jogador ou para evitar a batalha contra o pirata; quando indisponível a opção aparece desabilitada com o motivo e recusar mantém a carta na mão.
+				• Reunir poder: no início do combate naval do dono da missão, o primeiro NPC pirata ativo na mesma zona ou em zona adjacente é oferecido como navio Alerta Pirata; ele é movido para a sua zona, luta com os atributos dele e, se for derrotado, o combate continua com o seu navio (sem morte nem perda do navio). Escolher NAO_USAR luta com o navio próprio.
+				• Ao receber impacto de canhão, Tiro frouxo oferece cancelar o impacto e aplicá-lo ao atacante no mesmo local; o atacante com Canhões giratórios impede a reação, e o atacante com Mestre atirador é imune a Tiro frouxo.
+				• Após causar impactos de canhão, Recarga rápida oferece rolar 1 dado por impacto recém-causado (até 5 dados); cada sucesso gera um novo impacto no oponente com nova localização (rolada ou escolhida pelo alvo), sem dano direto no casco.
+				• Os impactos gerados pela Recarga rápida não encadeiam nova recarga; o impacto de Canhões giratórios antes do combate de tripulação também dispara a recarga, e a carta é descartada ao confirmar.
+				• Mestre atirador cancela 1 impacto nos próprios canhões uma vez por batalha (inclusive ataque mercante) e é imune a Rerrolar canhão e Tiro frouxo; o uso é restaurado em uma nova batalha.
+				• Prisioneiro libertado (especialista da missão Transporte de prisioneiro) cancela 1 impacto na tripulação uma vez por batalha/ataque no combate de tripulação e no ataque mercante, enquanto contratado.
+				• Observador: o portador é imune a Neblina e Escolta de qualquer origem; Neblina e Escolta contra ele são bloqueadas por inteiro com motivo legível.
+				• Capitão atirador: ao acertar com canhões (ATIRAR e Armas de longo alcance) ou com Puas, o dono pode repetir 1 dado de localização de impacto por acerto (1 por disparo que causa impacto(s)), não por impacto nem por batalha; a nova localização substitui a sorteada e, se o novo dado der sucesso/caveira, o alvo escolhe o local. Impactos da Recarga rápida e de Canhões giratórios não geram repetição.
+				• Médico do navio: ao fim da batalha (inclusive ataque mercante e combate de tripulação), testa Liderança e recupera 1 tripulação por sucesso, limitado à tripulação máxima do navio; é imune à Praga (não sofre o impacto nem o bloqueio de porto).
+				• Salve o que puder: após vencer a batalha naval, oferece reparar até 3 pontos de dano distribuídos entre casco, carga, mastros, canhões e tripulação; recusar mantém a carta e confirmar o reparo consome a carta.
+				• Interrogar: após vencer um combate de tripulação (ou ao receber a carta), oferece comprar um rumor por 2 ouros e, se já tiver rumor, escolher qual conservar; recusar mantém a carta.
+				• Diário do capitão: depois de ataque mercante ou batalha de abordagem (ou ao receber a carta), oferece mover o navio naval mais próximo 1 zona na direção escolhida; recusar mantém a carta e confirmar consome a carta.
+				• Vítima de influência: quando outro jogador derrota um navio naval NPC, o dono da carta pode atribuir +1 nível de recompensa da nação da embarcação ao vencedor; recusar mantém a carta e confirmar consome a carta.
+				• Exploração hábil: depois de falhar em um teste de Rastrear contra um alvo, a carta permite considerar a rolagem com 1 sucesso e seguir o encontro; recusar mantém a carta e a falha.
+				• Grande escapada: ao ser encontrado por Rastrear (de jogador ou NPC hostil), a carta permite fugir antes do combate, consumindo a carta e mantendo o jogador na zona; recusar mantém a carta e o combate.
+				• Suborno no mar: no encontro com NPC hostil (por movimento, início de turno ou Rastrear), antes de abrir o combate a carta permite pagar 5 ouros para evitar a batalha, consumindo a carta e mantendo o NPC na zona; recusar mantém a carta e o combate ocorre.
+				• Ele foi por ali: ao encontrar um NPC (por movimento, início de turno ou Rastrear), antes de abrir o combate a carta permite evitar a batalha e, opcionalmente, mover esse NPC a uma zona marítima adjacente escolhida; confirmar consome a carta e recusar mantém a carta e o combate.
+				• Se o oponente obtiver sucesso em abordar, Evitar abordagem oferece cancelar a abordagem e manter o combate naval; se o abordador usou Ganchos, a carta não é oferecida e o combate de tripulação ocorre.
+				• Depois da disputa de Navegação em que alguém declarou fugir, Rajada de vento oferece adicionar 1 sucesso próprio ou remover 1 do oponente, reavaliando fuga bem-sucedida/bloqueada; a carta é consumida ao confirmar.
 				• Se tiver Rerrolar navegação, escolha a carta e o teste próprio ou do adversário; selecione os dados e confirme. Sem seleção, todos são repetidos.
-				• Rerrolar canhão repete todo o teste de quem escolheu atirar.
+				• Ao declarar ATIRAR com Rerrolar canhão, escolha repetir todo o seu teste de Navegação (Repetir meu teste) ou obrigar o oponente a repetir o dele (Forçar oponente); a carta é consumida ao confirmar.
+				• O oponente com Mestre atirador é imune a Rerrolar canhão: a opção de forçá-lo não aparece e só resta repetir o próprio teste.
+				• No combate de tripulação, após rolar Liderança, Rerrolar combate de tripulação permite repetir qualquer quantidade de dados do próprio teste ou do oponente, recalculando os sucessos e o resultado da rodada; a carta é consumida ao confirmar.
+				• Mestre das armas: no combate de tripulação, não pode ser forçado a repetir Liderança (imunidade a Rerrolar combate de tripulação) e pode repetir 1 dado próprio em cada rodada (1 uso por rodada, restaurado na rodada seguinte).
 				• O resultado dos testes é aplicado aos locais de impacto (casco, mastros, canhões, carga e tripulação).
+				• Sobrevivente: ao sofrer a derrota, o capitão é conservado; perde ouro, cargas, modificações, armas especiais e especialistas do navio perdido, mantém cartas de glória, rumores, missão e recompensas e retorna no próximo turno no porto de origem com escuna ou caravela.
+				• Navio com uma história: ao perder um combate de tripulação sem que o adversário reivindique o navio, a carta é oferecida em decisão; confirmar preserva a mesma embarcação (mesmo tipo e dano, tripulação recuperada) para o novo capitão na mesma zona do combate e descarta a carta.
 				• Ao encerrar, a tela mostra vitória, derrota, fuga, abordagem ou empate e o seu resultado.""");
 	}
 
@@ -544,7 +835,27 @@ final class AjudaContextual {
 				• O ataque mercante começa após um Rastrear bem-sucedido contra a ficha de mercador.
 				• Se tiver Rerrolar navegação, selecione a carta e os dados a repetir antes de usar armas ou alterar a carga. Sem seleção, todos os dados são repetidos.
 				• Antes de aplicar os ícones, cartas disponíveis podem cancelar um impacto ou uma fuga: selecione a carta e o ícone, ou continue sem usá-la.
+				• Neblina permite ignorar qualquer ícone disponível (impacto por local ou fuga), que aparece riscado no resumo do ataque.
+				• Presa fácil rola 1 dado por recompensa existente (até 5) e permite ignorar um ícone de impacto por sucesso; a janela mostra os dados e sucessos e você escolhe os ícones. Sem recompensas ou sucessos, o ataque segue normal.
+				• Tiro frouxo cancela um ícone de impacto na janela de ícones do ataque mercante.
+				• Recarga rápida não se aplica ao ataque mercante: ela exige impactos de canhão causados pelo jogador no combate naval; usar a carta aqui é recusado.
+				• Mestre atirador cancela 1 impacto nos canhões uma vez por ataque mercante (e é imune a Rerrolar canhão e Tiro frouxo no combate naval).
+				• Prisioneiro libertado (especialista da missão Transporte de prisioneiro) cancela 1 impacto na tripulação uma vez por ataque mercante, enquanto contratado.
+				• Capitão atirador não se aplica ao ataque mercante: o ataque não possui dado de localização de impacto; o efeito vale para os acertos com canhões e Puas no combate naval.
+				• Médico do navio: ao fim do ataque mercante, testa Liderança e recupera 1 tripulação por sucesso, limitado à tripulação máxima do navio; é imune à Praga.
+				• Salve o que puder: após vencer o ataque mercante, oferece reparar até 3 pontos de dano distribuídos entre casco, carga, mastros, canhões e tripulação; recusar mantém a carta.
+				• Interrogar: após vencer o ataque mercante, oferece comprar um rumor por 2 ouros e, se já tiver rumor, escolher qual conservar; recusar mantém a carta.
+				• Diário do capitão: depois do ataque mercante (ou ao receber a carta), oferece mover o navio naval mais próximo 1 zona na direção escolhida; recusar mantém a carta e confirmar consome a carta.
+				• Vítima de influência: quando outro jogador conclui um ataque mercante com sucesso, o dono da carta pode atribuir +1 nível de recompensa da nação da embarcação ao vencedor; recusar mantém a carta e confirmar consome a carta.
+				• Motim: ao receber ao menos 12 ouros de ouro base no saque do ataque mercante, o dono da carta escolhe pagar 5 ouros ou testar Liderança; em sucesso não paga, em falha deve pagar 10 ouros ou, sem ouro suficiente, o capitão morre. Sem 5 ouros para a escolha, o capitão também morre; a carta é descartada ao confirmar.
+				• Exploração hábil: ao falhar em um Rastrear contra o mercador, a carta permite considerar a rolagem com 1 sucesso e abrir o ataque mercante; recusar mantém a carta e a falha.
+				• Grande escapada: no ataque mercante, descarta todas as cartas compradas e encerra o ataque sem resolver saque ou impactos; confirmar consome a carta e recusar mantém a carta e o ataque.
+				• Rerrolar canhão cancela um ícone de impacto na janela de ícones do ataque mercante.
+				• Rerrolar combate de tripulação cancela 1 impacto de tripulação na janela de ícones do ataque mercante (a carta é consumida e o resumo de dano é atualizado).
+				• Evitar abordagem cancela um ícone de fuga na janela de ícones do ataque mercante.
+				• Rajada de vento cancela um ícone de fuga na janela de ícones do ataque mercante.
 				• Resolva as decisões na ordem (atacar/desistir, arma especial, operações de carga) até o desfecho.
+				• Sobrevivente: se o navio for perdido, o capitão é conservado e retorna no próximo turno no porto de origem com escuna ou caravela, mantendo cartas de glória, rumores, missão e recompensas.
 				• Vitória ou desistência voltam ao tabuleiro; derrota mantém o relatório inline até você confirmar.""");
 	}
 
@@ -553,6 +864,8 @@ final class AjudaContextual {
 				"Leia o resumo do início do seu turno e clique em \"OK / VOLTAR AO TABULEIRO\" para começar a agir. Confirmar não consome ação.",
 				"""
 				• O resumo mostra eventos da mesa, ações públicas dos outros jogadores e o status do seu navio.
+				• Sobrevivente: após uma derrota com a carta ativa, o resumo destaca o retorno do capitão ao porto de origem com a embarcação escolhida (escuna ou caravela).
+				• Navio com uma história: quando o novo capitão inicia com o navio preservado, o resumo mostra o tipo, os danos mantidos e a zona do combate.
 				• Confirmar o resumo não custa ação e não substitui a resolução de uma decisão pendente.""");
 	}
 
@@ -568,6 +881,8 @@ final class AjudaContextual {
 			case DESATRACAR -> desatracarMenu();
 			case RASTREAR -> rastrearMenu();
 			case PORTO -> portoMenu();
+			case MISSAO -> missaoMenu();
+			case RUMOR -> rumorMenu();
 			case PASSAR -> passarMenu();
 			case DECISAO -> decisaoMenu(c);
 			case DECISAO_OPCAO -> decisaoOpcaoMenu(f, c);
@@ -602,6 +917,8 @@ final class AjudaContextual {
 	private static final String REGRA_MOVER = """
 			• Use a ação "Mover" para movimentar sua embarcação entre Zonas Marítimas adjacentes, de Zonas Marítimas para portos ou de portos para Zonas Marítimas. Cada um destes movimentos equivale a uma ação.
 			• A quantidade de movimento é a mesma, independentemente do tipo de embarcação.
+			• Com a missão Magia negra ativa, ao sair do porto e alcançar cada zona marítima (uma vez por zona) é feito um teste de Liderança; uma falha encerra a missão.
+			• Com a missão Transporte de prisioneiro ativa, ao sair de Port Royal você decide se liberta o prisioneiro e o contrata como especialista (sem custo; +1 recompensa INGLATERRA; anula 1 impacto na tripulação uma vez por batalha/ataque) ou mantém a viagem para Nassau.
 			• No mar, só é permitido ir para uma zona adjacente (não a mesma zona), custando 1 ação. Para ir a outra zona estando no porto, primeiro use Desatracar e depois Mover.""";
 
 	private static Conteudo moverMenu() {
@@ -638,6 +955,13 @@ final class AjudaContextual {
 	private static final String REGRA_RASTREAR = """
 			• Escolha a ação "Rastrear" para tentar encontrar e atacar uma embarcação em sua Zona Marítima: um Capitão de jogador na mesma zona (que não esteja no porto), um NPC na mesma zona ou um Mercador na mesma zona (Ficha de Mercador).
 			• Faça um teste da perícia Rastrear do seu Capitão. Se bem-sucedido, você encontra a embarcação que tentava rastrear e inicia uma batalha; contra um mercador, abre o Ataque Mercante.
+			• Se o teste de Rastrear falhar contra um mercador, uma tela de feedback mostra a perícia testada, os dados rolados e a falha; clique em Prosseguir para continuar.
+			• Exploração hábil: depois de falhar em um teste de Rastrear, a carta permite considerar que a rolagem teve 1 sucesso, consumindo a carta e seguindo o encontro; recusar mantém a carta e a falha.
+			• Observador: ao Rastrear, o portador pode repetir 1 dado do teste (1 dado por teste), oferecido antes de Exploração hábil; o teste existente é recalculado e a escolha é privada do dono do especialista.
+			• Grande escapada: ao ser encontrado por um Rastrear (de jogador ou NPC hostil), a carta permite fugir antes do combate; no ataque mercante, descarta as cartas compradas e encerra o ataque.
+			• Suborno no mar: antes de combater um NPC hostil (encontro por movimento, início de turno ou Rastrear), a carta permite pagar 5 ouros para evitar a batalha; o NPC permanece na zona e a carta é descartada. O ataque mercante não é NPC e não dispara a oferta.
+			• Ele foi por ali: ao encontrar um NPC (encontro por movimento, início de turno ou Rastrear), a carta permite evitar a batalha e, opcionalmente, mover esse NPC a uma zona marítima adjacente escolhida; confirmar descarta a carta e recusar mantém a carta e o combate.
+			• Acabar com o rum: depois de falhar em teste de Liderança ou Influência fora de combate (movimento, aporte, rumor), a carta pode transformar o teste em sucesso; descartar uma carga de rum mantém a carta na mão e, sem isso, a carta é descartada.
 			• Você não pode rastrear o mesmo alvo duas vezes no mesmo turno; pode rastrear outros alvos na mesma zona ou se mover e rastrear se ainda tiver ações.""";
 
 	private static Conteudo rastrearMenu() {
@@ -651,7 +975,8 @@ final class AjudaContextual {
 				"Clique no Capitão de jogador para tentar rastreá-lo na sua Zona Marítima; o rastreamento gasta 1 ação e, se bem-sucedido, inicia um combate.",
 				REGRA_RASTREAR + "\n" + """
 						• O alvo precisa estar na mesma Zona Marítima e não pode estar no porto.
-						• Se bem-sucedido, você encontra a embarcação e inicia uma batalha; batalhas contra jogadores são resolvidas pelo Combate Naval e, se houver abordagem, pelo Combate de Tripulação.""");
+						• Se bem-sucedido, você encontra a embarcação e inicia uma batalha; batalhas contra jogadores são resolvidas pelo Combate Naval e, se houver abordagem, pelo Combate de Tripulação.
+						• Siga o caminho: rastrear com sucesso um jogador pirata conclui a missão (10 ouros); se houver navio naval espanhol em jogo, o primeiro é movido para a zona do pirata e enfrenta o pirata pelo encontro NPC, permanecendo na zona se sobreviver.""");
 	}
 
 	private static Conteudo rastrearNpcMenu() {
@@ -659,14 +984,17 @@ final class AjudaContextual {
 				"Clique no NPC para tentar rastreá-lo na sua Zona Marítima; o rastreamento gasta 1 ação e, se bem-sucedido, inicia uma batalha.",
 				REGRA_RASTREAR + "\n" + """
 						• NPCs hostis irão imediatamente "rastrear" um jogador alvo se o jogador se mover para uma Zona Marítima de um NPC hostil (inclusive do porto para o mar) ou iniciar o turno na mesma Zona Marítima que um NPC hostil.
+						• Suborno no mar: antes de combater um NPC hostil (encontro por movimento, início de turno ou Rastrear), o dono da carta pode pagar 5 ouros para evitar a batalha; o NPC permanece na zona e a carta é descartada. O ataque mercante não é NPC e não dispara a oferta.
+						• Ele foi por ali: ao encontrar um NPC (encontro por movimento, início de turno ou Rastrear), o dono da carta pode evitar a batalha e, opcionalmente, mover esse NPC a uma zona marítima adjacente escolhida; confirmar descarta a carta e recusar mantém a carta e o combate.
 						• Se o NPC tiver sucesso em seu teste de Rastrear, uma batalha se inicia; se o NPC sobreviver, todo dano sofrido será reparado para sua próxima batalha.""");
 	}
 
 	private static Conteudo rastrearMercadorMenu() {
 		return new Conteudo("Rastrear mercador",
-				"Clique no mercador para rastreá-lo; em sucesso, a Ficha de Mercador é removida e você decide a nacionalidade e se quer atacá-lo.",
+				"Clique no mercador para rastreá-lo; em sucesso, a Ficha de Mercador é removida e você decide a nacionalidade e se quer atacá-lo. Em falha, uma tela de feedback mostra o teste, os dados e a falha.",
 				"""
 				• Depois de declarar que você deseja "rastrear" um mercador, teste a perícia Rastrear. Se bem-sucedido, você remove a Ficha de Mercador da Zona Marítima e revela a nacionalidade da face antes escondida.
+				• Se o teste de Rastrear falhar contra um mercador, a ação é consumida e uma tela de feedback mostra o teste de Rastrear, os dados rolados e a falha; clique em Prosseguir para continuar.
 				• A nacionalidade do mercador pode ser a da ficha ou a da Zona Marítima onde você está; você decide qual das duas e, por fim, se quer atacar o mercador.
 				• Você pode deixá-lo fugir se as nacionalidades presentes pertencerem a nações que você não deseja incomodar; ainda assim a ficha é removida e colocada na trilha de Mercador.
 				• Você só poderá efetuar um Ataque Mercante se nenhum dos locais de impacto de sua embarcação estiver destruído.
@@ -675,12 +1003,14 @@ final class AjudaContextual {
 
 	private static Conteudo portoMenu() {
 		return new Conteudo("Porto — ação de porto",
-				"Estando atracado, passe o mouse em Porto e escolha uma atividade do submenu: Vender, Comprar, Estaleiro, Recrutar, Obter rumor, Reivindicar missão ou Enterrar ouro.",
+				"Estando atracado, passe o mouse em Porto e escolha uma atividade do submenu: Vender, Comprar, Estaleiro, Recrutar, Obter rumor ou Enterrar ouro. As ações de missão ficam no menu de primeiro nível Missão e a investigação do rumor ativo no menu de primeiro nível Rumor.",
 				"""
 				• Quando você estiver em um porto, você pode (uma vez por turno) realizar a ação "aportar" para fazer, se desejar, as atividades portuárias.
-				• Atividades: Vender Mercadorias (deve ser a 1ª atividade portuária), Comprar Mercadorias, Visitar o Estaleiro, Recrutar, Obter um Rumor, Reivindicar uma Missão e Enterrar Ouro (apenas no Porto de Origem).
+				• Atividades: Vender Mercadorias (deve ser a 1ª atividade portuária), Comprar Mercadorias, Visitar o Estaleiro, Recrutar, Obter um Rumor e Enterrar Ouro (apenas no Porto de Origem). As ações de missão ficam no menu de primeiro nível Missão e a investigação do rumor ativo no menu de primeiro nível Rumor.
 				• Se você deseja "Vender Mercadorias", esta deve ser sua primeira atividade. As outras atividades podem ser feitas na ordem que desejar; uma atividade só pode ser feita uma única vez e precisa ser completada antes que outra possa ser feita.
-				• Desatracar encerra a ação de porto; Rastrear não funciona enquanto estiver atracado.""");
+				• Desatracar encerra a ação de porto; Rastrear não funciona enquanto estiver atracado.
+				• Traído: depois que um jogador pirata escolhe uma ação de porto, o dono da carta pode obrigá-lo a testar Liderança; em falha, o pirata pode pagar 5 ouros e continuar ou escapar pelo restante do turno (sem 5 ouros, pagar fica indisponível com motivo e escapar é obrigatório, consumindo as ações restantes e encerrando o turno).
+				• Brindem rapazes: depois que outro jogador escolhe uma ação de porto, o dono da carta pode escolhê-lo como alvo; o alvo testa Liderança e, em falha, sua tripulação vai a zero e ele perde uma carta de glória aleatória (recusar mantém a carta na mão).""");
 	}
 
 	private static Conteudo passarMenu() {
@@ -696,14 +1026,14 @@ final class AjudaContextual {
 		String descricao = c.decisaoDescricao().isBlank() ? "" : " " + c.decisaoDescricao();
 		return new Conteudo("Decisão pendente",
 				"Passe o mouse em Decisão pendente e escolha uma opção no submenu (ou use a aba Decisão) para responder." + descricao,
-				regraDecisao(c.decisaoId()));
+				regraDecisao(c));
 	}
 
 	private static Conteudo decisaoOpcaoMenu(FocoMenu foco, Contexto c) {
 		String rotulo = foco.rotulo().isBlank() ? "opção escolhida" : foco.rotulo();
 		return new Conteudo("Decisão — " + rotulo,
 				"Clique em \"" + rotulo + "\" para responder a decisão pendente.",
-				regraDecisao(c.decisaoId()));
+				regraDecisao(c));
 	}
 
 	private static Conteudo focoObterRumor() {
@@ -712,10 +1042,42 @@ final class AjudaContextual {
 				obterRumor().regra());
 	}
 
+	private static Conteudo missaoMenu() {
+		return new Conteudo("Missão",
+				"Passe o mouse em Missão para ver as ações de missão: reivindicar uma missão no porto em que você está atracado ou resolver a missão ativa no local indicado.",
+				"""
+				• Você só pode ter uma missão por vez e só pode reivindicar missão quando estiver atracado em um porto que a ofereça.
+				• A resolução depende da carta: algumas exigem uma ação de porto no local de conclusão, outras exigem Rastrear no mar de uma zona específica.
+				• O pai da desculpa: a sequência Rastrear e depois Influência é escolhida como atividade de missão na ação de porto em Curaçao (consome a ação de porto); se Rastrear falhar, o teste de Influência não ocorre e a missão fracassa; ambos os sucessos concluem com 10 ouros e você permanece no porto de Curaçao.
+				• Caçado: o dono da missão passa ao topo da prioridade de caça de NPCs piratas e um navio pirata dedicado surge na sua zona no início do próximo turno (sem duplicar se já houver um pirata na zona).
+				• Siga o caminho: conclui no Rastrear bem-sucedido de um jogador pirata (10 ouros); se houver navio naval espanhol ativo, o primeiro é movido para a zona do pirata e enfrenta-o pelo encontro NPC (o pirata controla o próprio navio), permanecendo na zona se sobreviver; sem navio espanhol em jogo, nada mais acontece.
+				• Reunir poder: exige ao menos uma recompensa de qualquer nação para reivindicar (sem teste de perícia) e conclui ao derrotar uma embarcação naval; no início do combate naval, o primeiro NPC pirata ativo na mesma zona ou em zona adjacente é oferecido como navio Alerta Pirata (se ele for derrotado, o combate continua com o seu navio).
+				• Fraude suja: exige ao menos 12 ouros na reivindicação (apenas exigidos/exibidos, não debitados); a conclusão em Port Royal inicia direto o combate de tripulação contra o adversário fixo (tripulação 1, Liderança 2). Vencer paga 10 ouros e remove 1 recompensa inglesa; empate mantém a missão ativa; derrota mata o capitão.
+				• Colonos em perigo: na reivindicação em Santo Domingo (Influência, sem recompensa espanhola) o combate de tripulação começa direto contra o adversário fixo (tripulação 2, Liderança 1); sobreviver (vitória ou empate) conclui a missão com 10 ouros e mantém você no porto com as demais atividades de porto liberadas no mesmo turno; derrota mata o capitão.
+				• Lilly livre: na conclusão em St. John (Influência) você escolhe em decisão o almirante entre os NPCs navais ativos; o combate de tripulação usa a tripulação e a Liderança dele. Após sobreviver a 1 rodada, escolha interromper (encerra o combate sem vencedor e conclui a missão com 15 ouros, resgatando a pessoa) ou continuar; vencer também conclui com 15 ouros e derrota mata o capitão.
+				• Cartas de corso (holandesa, francesa, espanhola e inglesa): com a missão ativa, navios navais da nação corsária ignoram você e não geram combate, outras nações o perseguem como pirata e ataques mercantes a outras nações recebem +3 ouros fixos por ataque (fora do saque); recompensa da nação corsária encerra a missão.
+				• Magia negra: ao sair do porto de reivindicação e alcançar cada zona marítima (uma vez por zona), teste Liderança; uma falha encerra a missão. Em Petite Goave, a conclusão paga 5 ouros, 2 cartas de carga e 1 rumor, sorteados das pilhas; o excedente que não couber nos limites atuais é descartado com aviso e a missão conclui.
+				• Contrabando de armas: reivindique em Bridgetown com o porão vazio; as armas da missão ocupam toda a capacidade atual do porão e não permitem carregar outras mercadorias. Em Trinidad, a ação de porto testa Influência: sucesso paga 5 ouros por espaço de carga atual e entrega as armas; falha descarta a missão e as armas, concede +1 recompensa espanhola e volta ao mar na zona de Trinidad.
+				• Carga preciosa: pagar seguro de 15 ouros antes do teste de Influência na reivindicação (em falha o seguro não é reembolsado); as joias ocupam 1 espaço do porão, perdem-se como carga comum (se perdidas, a missão fracassa) e não podem ser vendidas. Conclua em Bridgetown para receber 35 ouros ou devolva as joias em porto francês para receber 25 ouros + recompensa inglesa.
+				• Transporte de prisioneiro: reivindique em Port Royal (teste de Influência); leve o prisioneiro a Nassau para receber 10 ouros ou, ao sair de Port Royal com a missão ativa, liberte-o e contrate-o como especialista Prisioneiro libertado (sem custo; anula 1 impacto na tripulação uma vez por batalha/ataque, permanente enquanto contratado; +1 recompensa INGLATERRA e conclui a missão).
+				• Contratador de navio: em Old Providence, cada Madeira comprada em outro porto recebe +3 ouros por carta; a demanda (atual ou trocada) não altera o bônus nem a elegibilidade. A cada venda de madeira elegível você escolhe concluir a missão agora ou continuar vendendo; madeira comprada em Old Providence não é elegível.
+				• O perito: em Basse-Terre (P06), cada Especiaria comprada em Curaçao (P12) vale 9 ouros por carta na venda; a demanda local não altera nem pontua a venda. Outras cargas na mesma ação vendem ao preço normal; a missão conclui automaticamente após a primeira venda elegível.
+				• Quando a precondição da missão não estiver satisfeita, o item aparece desabilitado e o motivo é mostrado aqui e no tooltip.""");
+	}
+
+	private static Conteudo rumorMenu() {
+		return new Conteudo("Rumor",
+				"Passe o mouse em Rumor para ver a ação de investigar o rumor ativo no local indicado. O item fica habilitado quando a precondição do rumor é atendida.",
+				"""
+				• Investigar um rumor exige estar no local indicado pela carta: atracado no porto do rumor (ação de porto) ou no mar da zona do rumor (ação de Rastrear).
+				• O teste usa a perícia indicada na carta; em sucesso você recebe o que o rumor prometia e, quando verdadeiro, ganha 1 Ponto de Glória e uma Carta de Glória.
+				• Quando a precondição do rumor não estiver satisfeita, o item aparece desabilitado e o motivo é mostrado aqui e no tooltip.""");
+	}
+
 	private static Conteudo focoMissao(FocoMenu foco) {
 		String rotulo = foco.rotulo();
 		String oQueFazer = rotulo.isBlank() || "REIVINDICAR MISSÃO".equalsIgnoreCase(rotulo)
-				? "Clique em Reivindicar missão no menu do porto (ou na aba Porto → Tripulação/Missão/Rumor) para tentar reivindicar a missão."
+				? "Clique em Reivindicar missão no submenu Missão (ou na aba Porto → Tripulação/Missão/Rumor) para tentar reivindicar a missão."
 				: "Clique na missão \"" + rotulo + "\" para tentar reivindicá-la.";
 		return new Conteudo("Reivindicar missão", oQueFazer,
 				"""
@@ -727,7 +1089,7 @@ final class AjudaContextual {
 
 	private static Conteudo focoEnterrarOuro() {
 		return new Conteudo("Enterrar ouro",
-				"Clique em Enterrar ouro no menu do porto (ou na aba Porto → Especialista/Ouro, botão \"Enterrar no porto\") para abrir a tela de Enterrar Tesouro.",
+				"Clique em Enterrar ouro no submenu Porto (ou na aba Porto → Especialista/Ouro, botão \"Enterrar no porto\") para abrir a tela de Enterrar Tesouro. O item só fica habilitado quando o jogador pode enterrar ouro no local.",
 				"""
 				• Quando estiver em seu Porto de Origem, você pode enterrar todo ou parte do Ouro que você tem em sua embarcação, colocando-o em seu Baú de Tesouro.
 				• Você deve declarar aos outros jogadores quando está enterrando o Ouro, mas não precisa declarar quanto em Ouro enterrou; a quantidade total em Ouro que você tem em seu baú é segredo.
@@ -740,7 +1102,7 @@ final class AjudaContextual {
 	private static Conteudo focoInvestigarRumor(FocoMenu foco) {
 		String rotulo = foco.rotulo().isBlank() ? "Investigar rumor" : foco.rotulo();
 		return new Conteudo("Investigar rumor",
-				"Clique em \"" + rotulo + "\" para investigar o rumor ativo no local indicado e fazer o teste da perícia.",
+				"Clique em \"" + rotulo + "\" no submenu Rumor para investigar o rumor ativo no local indicado e fazer o teste da perícia.",
 				"""
 				• Rumores tipicamente requerem que você vá a portos específicos ou Zonas Marítimas e teste Influência ou Rastrear durante uma ação de "aportar" ou "rastrear" (indicado com um ícone de perícia).
 				• Ao realizar a ação requerida, revele o rumor e teste esta perícia. Se você falhar no teste, o rumor era falso e a carta é descartada.

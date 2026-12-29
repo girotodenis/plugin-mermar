@@ -8,8 +8,8 @@ import java.nio.charset.StandardCharsets;
 import java.util.Properties;
 
 /** Parâmetros de transporte e heartbeat do provedor genérico de rede. */
-public record ConfiguracaoProvedorRede(int timeoutConexaoMs, long intervaloHeartbeatMs, long timeoutInatividadeMs,
-		ConfiguracaoPublicacao publicacao) {
+public record ConfiguracaoProvedorRede(int timeoutConexaoMs, long intervaloHeartbeatMs,
+		long timeoutInatividadeMs) {
 
 	private static final String RECURSO = "nexusmod-network/rede.properties";
 	private static final int TIMEOUT_CONEXAO_PADRAO_MS = 10000;
@@ -26,12 +26,11 @@ public record ConfiguracaoProvedorRede(int timeoutConexaoMs, long intervaloHeart
 		if (intervaloHeartbeatMs >= timeoutInatividadeMs) {
 			throw new IllegalArgumentException("Intervalo de heartbeat deve ser menor que o timeout de inatividade");
 		}
-		publicacao = publicacao == null ? ConfiguracaoPublicacao.padrao() : publicacao;
 	}
 
 	public static ConfiguracaoProvedorRede padrao() {
 		return new ConfiguracaoProvedorRede(TIMEOUT_CONEXAO_PADRAO_MS, INTERVALO_HEARTBEAT_PADRAO_MS,
-				TIMEOUT_INATIVIDADE_PADRAO_MS, ConfiguracaoPublicacao.padrao());
+				TIMEOUT_INATIVIDADE_PADRAO_MS);
 	}
 
 	public static ConfiguracaoProvedorRede carregar() {
@@ -54,8 +53,7 @@ public record ConfiguracaoProvedorRede(int timeoutConexaoMs, long intervaloHeart
 		return new ConfiguracaoProvedorRede(
 				inteiro(propriedades, "nexusmod.network.timeoutConexaoMs", TIMEOUT_CONEXAO_PADRAO_MS),
 				longo(propriedades, "nexusmod.network.intervaloHeartbeatMs", INTERVALO_HEARTBEAT_PADRAO_MS),
-				longo(propriedades, "nexusmod.network.timeoutInatividadeMs", TIMEOUT_INATIVIDADE_PADRAO_MS),
-				ConfiguracaoPublicacao.carregar(classLoader));
+				longo(propriedades, "nexusmod.network.timeoutInatividadeMs", TIMEOUT_INATIVIDADE_PADRAO_MS));
 	}
 
 	private static int inteiro(Properties props, String chave, int padrao) {

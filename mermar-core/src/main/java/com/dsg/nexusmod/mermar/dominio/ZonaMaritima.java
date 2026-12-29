@@ -23,6 +23,7 @@ public record ZonaMaritima(String id, String nome, List<String> adjacentes, bool
 		}
 	}
 
+	/** Indica se a zona é diretamente adjacente à zona informada. */
 	public boolean adjacenteA(String outroId) {
 		return adjacentes.contains(outroId);
 	}

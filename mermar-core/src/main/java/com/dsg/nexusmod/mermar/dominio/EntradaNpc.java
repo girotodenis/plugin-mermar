@@ -40,6 +40,13 @@ public record EntradaNpc(String id, String capitao, CategoriaNpc categoria, Naca
 		}
 	}
 
+	/**
+	 * Cria o NPC da entrada: navais usam fragata em paz e man-of-war em guerra; o
+	 * pirata usa a embarcação declarada.
+	 *
+	 * @param nacaoEmGuerra indica se a nação do NPC naval está em guerra
+	 * @return o NPC criado
+	 */
 	public Npc criarNpc(boolean nacaoEmGuerra) {
 		TipoNavio embarcacaoFinal = categoria == CategoriaNpc.NAVAL
 				? (nacaoEmGuerra ? TipoNavio.MAN_O_WAR : TipoNavio.FRAGATA)
@@ -47,6 +54,7 @@ public record EntradaNpc(String id, String capitao, CategoriaNpc categoria, Naca
 		return new Npc(id, capitao, categoria, nacao, embarcacaoFinal, pericias, zonaId, placeholder);
 	}
 
+	/** Serializa a entrada do NPC em JSON. */
 	public ObjetoJson paraJson() {
 		return ObjetoJson.builder()
 				.put("id", id)

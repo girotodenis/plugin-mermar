@@ -2,6 +2,9 @@ package com.dsg.nexusmod.mermar.dominio;
 
 import java.util.Objects;
 
+import com.dsg.nexusmod.mermar.dominio.efeito.modificacao.AplicacaoNavioModificacao;
+import com.dsg.nexusmod.mermar.dominio.efeito.modificacao.RegistroModificacoes;
+
 /**
  * Modificações de embarcação conforme a tabela 8.4 das regras. Os detalhes e
  * condições individuais de cada ficha continuam pendentes de confirmação no
@@ -18,9 +21,9 @@ public enum TipoModificacao {
 	ABERTURA_PARA_CANHAO_EXTRA("Abertura para canhão extra",
 			"Aumenta a capacidade e o local de canhões em 1"),
 	CANHOES_GIRATORIOS("Canhões giratórios",
-			"Podem causar impacto em tripulação no combate de abordagem, conforme seu teste"),
+			"Antes do Combate de Tripulação (no mar), rola 2 dados e inflige 1 impacto à Tripulação inimiga; não pode ser usada em Ataques Mercantes"),
 	ARMAS_DE_LONGO_ALCANCE("Armas de longo alcance",
-			"Disparam antes da primeira rodada naval, conforme o teste e as restrições do efeito");
+			"Antes da primeira rodada naval, rola 1 dado por Canhão e inflige 1 impacto por sucesso; não pode ser usada em Ataques Mercantes");
 
 	public static final int LIMITE_POR_EMBARCACAO = 5;
 	public static final int CUSTO_REATIVACAO_CASCO = 3;
@@ -33,10 +36,12 @@ public enum TipoModificacao {
 		this.efeito = efeito;
 	}
 
+	/** Rótulo em português da modificação. */
 	public String rotulo() {
 		return rotulo;
 	}
 
+	/** Descrição do efeito geral confirmado da modificação. */
 	public String efeito() {
 		return efeito;
 	}
@@ -47,24 +52,8 @@ public enum TipoModificacao {
 	 */
 	public Navio aplicar(Navio navio) {
 		Objects.requireNonNull(navio, "navio é obrigatório");
-		return switch (this) {
-			case DORMITORIOS_EXTRAS -> new Navio(navio.id(), navio.tipo(), navio.rigidez(), navio.carga(),
-					incrementar(navio.tripulacao()), navio.canhoes(), navio.manobrabilidade(), navio.placeholder(),
-					navio.miniaturas());
-			case VELAS_E_AMARRACOES_AVANCADAS -> new Navio(navio.id(), navio.tipo(), navio.rigidez(), navio.carga(),
-					navio.tripulacao(), navio.canhoes(), incrementar(navio.manobrabilidade()), navio.placeholder(),
-					navio.miniaturas());
-			case PORAO_ESTENDIDO -> new Navio(navio.id(), navio.tipo(), navio.rigidez(),
-					incrementar(navio.carga()), navio.tripulacao(), navio.canhoes(), navio.manobrabilidade(),
-					navio.placeholder(), navio.miniaturas());
-			case ABERTURA_PARA_CANHAO_EXTRA -> new Navio(navio.id(), navio.tipo(), navio.rigidez(), navio.carga(),
-					navio.tripulacao(), incrementar(navio.canhoes()), navio.manobrabilidade(), navio.placeholder(),
-					navio.miniaturas());
-			case CASCO_REFORCADO, PUAS, CANHOES_GIRATORIOS, ARMAS_DE_LONGO_ALCANCE -> navio;
-		};
-	}
-
-	private static int incrementar(int valor) {
-		return Math.min(Navio.VALOR_MAXIMO, valor + 1);
+		return RegistroModificacoes.PADRAO.capacidade(this, AplicacaoNavioModificacao.class)
+				.map(capacidade -> capacidade.aplicar(navio))
+				.orElse(navio);
 	}
 }

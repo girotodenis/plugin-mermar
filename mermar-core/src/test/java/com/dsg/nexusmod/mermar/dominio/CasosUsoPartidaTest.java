@@ -163,6 +163,120 @@ class CasosUsoPartidaTest {
 	}
 
 	@Test
+	void guardasComunsRegistramRejeicaoAntesDeDuplicidadeEDespacho() {
+		ServicoPartida servico = ServicoPartida.de(FixtureFase06.partida());
+		IntencaoJogo semAcao = IntencaoJogo.deDocumento(ObjetoJson.builder()
+				.put("extensao", "preservada").build());
+
+		RegraJogoException rejeitada = assertThrows(RegraJogoException.class,
+				() -> servico.executar("J1", 1, semAcao));
+		assertEquals(RegraJogoException.COMANDO_INVALIDO, rejeitada.codigo());
+		assertEquals("Comando deve informar 'acao'", rejeitada.getMessage());
+		assertEquals(1, servico.ultimaSequencia("J1"));
+
+		ResultadoJogo repetida = servico.passar("J1", 1);
+		assertTrue(repetida.duplicado());
+		assertFalse(repetida.aplicado());
+		assertEquals("Comando deve informar 'acao'",
+				repetida.resultado().getString("mensagem").orElseThrow());
+		RegraJogoException foraDeOrdem = assertThrows(RegraJogoException.class,
+				() -> servico.passar("J1", 3));
+		assertEquals(RegraJogoException.FORA_DE_ORDEM, foraDeOrdem.codigo());
+
+		assertTrue(servico.passar("J1", 2).aplicado());
+	}
+
+	@Test
+	void sobrecargaTipadaDespachaPelaVarianteEProtegeContraDocumentosIncoerentes() {
+		RegraJogoException comandoAusente = assertThrows(RegraJogoException.class,
+				() -> FixtureFase06.partida().aplicarComando("J1", 1, (ComandoJogo) null));
+		assertEquals(RegraJogoException.COMANDO_INVALIDO, comandoAusente.codigo());
+
+		ObjetoJson passar = ObjetoJson.builder().put("acao", Partida.ACAO_PASSAR).build();
+		Partida tipada = FixtureFase06.partida();
+		RegraJogoException desconhecida = assertThrows(RegraJogoException.class, () -> tipada.aplicarComandoTipado(
+				"J1", 1, new com.dsg.nexusmod.mermar.dominio.comando.ComandoJogo.Desconhecida(passar)));
+		assertEquals("Ação desconhecida no turno: PASSAR", desconhecida.getMessage());
+
+		Partida incoerente = FixtureFase06.partida();
+		ObjetoJson declarar = ObjetoJson.builder().put("acao", Partida.ACAO_DECLARAR_VITORIA).build();
+		Partida legado = FixtureFase06.partida();
+		RegraJogoException erroLegado = assertThrows(RegraJogoException.class,
+				() -> legado.aplicarComando("J1", 1, ComandoJogo.de(declarar)));
+		RegraJogoException erroTipado = assertThrows(RegraJogoException.class,
+				() -> incoerente.aplicarComandoTipado("J1", 1,
+						new com.dsg.nexusmod.mermar.dominio.comando.ComandoJogo.Passar(declarar)));
+		assertEquals(erroLegado.codigo(), erroTipado.codigo());
+		assertEquals(erroLegado.getMessage(), erroTipado.getMessage());
+
+		ObjetoJson alias = ObjetoJson.builder().put("acao", " declarar_meta ").build();
+		Partida legadoAlias = FixtureFase06.partida();
+		ServicoPartida servicoAlias = ServicoPartida.de(FixtureFase06.partida());
+		RegraJogoException erroAliasLegado = assertThrows(RegraJogoException.class,
+				() -> legadoAlias.aplicarComando("J1", 1, ComandoJogo.de(alias)));
+		RegraJogoException erroAliasTipado = assertThrows(RegraJogoException.class,
+				() -> servicoAlias.executar("J1", 1, IntencaoJogo.deDocumento(alias)));
+		assertEquals(erroAliasLegado.codigo(), erroAliasTipado.codigo());
+		assertEquals(erroAliasLegado.getMessage(), erroAliasTipado.getMessage());
+	}
+
+	@Test
+	void despachoTipadoCobrePreparacaoESubacaoDePortoComCompatibilidadeLegada() {
+		ObjetoJson escolhaNavio = IntencaoJogo.escolherNavio(TipoNavio.ESCUNA).documento();
+		Partida preparacaoTipada = new Partida("P-PREP-TIPADA",
+				List.of("J1", "J2"), new Preparacao(FixtureFase07.catalogoTeste(), List.of("J1", "J2"),
+						new AleatoriedadeNeutra()), dadoSucesso());
+		Partida preparacaoLegada = new Partida("P-PREP-LEGADA",
+				List.of("J1", "J2"), new Preparacao(FixtureFase07.catalogoTeste(), List.of("J1", "J2"),
+						new AleatoriedadeNeutra()), dadoSucesso());
+		var escolhaTipada = preparacaoTipada.aplicarComandoTipado("J1", 1,
+				new com.dsg.nexusmod.mermar.dominio.comando.ComandoJogo.EscolherNavio(escolhaNavio));
+		var escolhaLegada = preparacaoLegada.aplicarComando("J1", 1, ComandoJogo.de(escolhaNavio));
+		assertEquals(escolhaLegada.resultado(), escolhaTipada.resultado());
+		assertTrue(escolhaTipada.aplicado());
+
+		Partida portoTipado = FixtureFase07.partida();
+		Partida portoLegado = FixtureFase07.partida();
+		for (Partida partida : List.of(portoTipado, portoLegado)) {
+			partida.registrarMovimento("J1", partida.preparacao().zonaDoPorto("P05"), "P05");
+			definirEstado(partida, "J1", ObjetoJson.builder()
+					.put("carga", ListaJson.ofStrings(List.of("CARGA-05"))).build());
+		}
+		ObjetoJson abrirPorto = IntencaoJogo.abrirAcaoPorto().documento();
+		ObjetoJson vender = IntencaoJogo.vender(List.of("CARGA-05")).documento();
+		portoTipado.aplicarComandoTipado("J1", 1,
+				new com.dsg.nexusmod.mermar.dominio.comando.ComandoJogo.AbrirAcaoPorto(abrirPorto));
+		portoLegado.aplicarComando("J1", 1, ComandoJogo.de(abrirPorto));
+		var vendaTipada = portoTipado.aplicarComandoTipado("J1", 2,
+				new com.dsg.nexusmod.mermar.dominio.comando.ComandoJogo.Vender(vender));
+		var vendaLegada = portoLegado.aplicarComando("J1", 2, ComandoJogo.de(vender));
+		assertEquals(vendaLegada.resultado(), vendaTipada.resultado());
+		assertEquals(portoLegado.ouro("J1"), portoTipado.ouro("J1"));
+	}
+
+	@Test
+	void servicoEEntradaLegadaPreservamResultadoDuplicidadeEAcoesMinusculas() {
+		ObjetoJson comando = ObjetoJson.builder().put("acao", "PASSAR").put("extra", "valor").build();
+		Partida legado = FixtureFase06.partida();
+		ServicoPartida servico = ServicoPartida.de(FixtureFase06.partida());
+		var resultadoLegado = legado.aplicarComando("J1", 1, ComandoJogo.de(comando));
+		ResultadoJogo resultadoTipado = servico.executar("J1", 1, IntencaoJogo.deDocumento(comando));
+		assertEquals(resultadoLegado.resultado(), resultadoTipado.resultado());
+		assertEquals(legado.aplicarComando("J1", 1, ComandoJogo.de(comando)).resultado(),
+				servico.executar("J1", 1, IntencaoJogo.deDocumento(comando)).resultado());
+
+		ObjetoJson minuscula = ObjetoJson.builder().put("acao", "passar").build();
+		Partida outroLegado = FixtureFase06.partida();
+		ServicoPartida outroServico = ServicoPartida.de(FixtureFase06.partida());
+		RegraJogoException erroLegado = assertThrows(RegraJogoException.class,
+				() -> outroLegado.aplicarComando("J1", 1, ComandoJogo.de(minuscula)));
+		RegraJogoException erroTipado = assertThrows(RegraJogoException.class,
+				() -> outroServico.executar("J1", 1, IntencaoJogo.deDocumento(minuscula)));
+		assertEquals(erroLegado.codigo(), erroTipado.codigo());
+		assertEquals(erroLegado.getMessage(), erroTipado.getMessage());
+	}
+
+	@Test
 	void portoComercioEstaleiroRumoresMissoesESaqueUsamCasosDeUsoTipados() {
 		Partida comercio = FixtureFase07.partida();
 		comercio.registrarMovimento("J1", comercio.preparacao().zonaDoPorto("P05"), "P05");

@@ -85,6 +85,19 @@ class VitoriaEncerramentoTest {
 	}
 
 	@Test
+	void metaConfiguravelERebaralhamentoDeEventosFicamNaPartida() {
+		Partida partida = FixtureFase12.partida(5, dadoSucesso());
+		partida.definirMetaVitoria(7);
+		partida.definirRebaralharEventosAoEsgotar(true);
+
+		assertEquals(7, partida.metaVitoria());
+		assertTrue(partida.rebaralharEventosAoEsgotar());
+
+		assertThrows(IllegalArgumentException.class, () -> partida.definirMetaVitoria(0));
+		assertEquals(7, partida.metaVitoria());
+	}
+
+	@Test
 	void ouroEnterradoCalculaGruposDeDezComLimiteDeCincoPontos() {
 		assertEquals(0, OuroEnterrado.pontosSecretos(0));
 		assertEquals(0, OuroEnterrado.pontosSecretos(9));

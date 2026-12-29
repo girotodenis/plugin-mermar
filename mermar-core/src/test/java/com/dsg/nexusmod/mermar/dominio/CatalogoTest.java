@@ -124,8 +124,15 @@ class CatalogoTest {
 			TipoModificacao tipo = catalogo.tipoModificacaoDaCarta(carta.id()).orElseThrow();
 			assertEquals(tipo.rotulo(), carta.detalhes().nome());
 			contagem.merge(tipo, 1, Integer::sum);
-			assertFalse(carta.detalhes().metadado("confirmacao-pendente").isBlank(),
-					"pendências individuais preservadas: " + carta.id());
+			String pendencia = carta.detalhes().metadado("confirmacao-pendente");
+			if (tipo == TipoModificacao.CANHOES_GIRATORIOS
+					|| tipo == TipoModificacao.ARMAS_DE_LONGO_ALCANCE) {
+				assertTrue(pendencia == null || pendencia.isBlank(),
+						"pendência resolvida pelo manual: " + carta.id());
+			} else {
+				assertFalse(pendencia == null || pendencia.isBlank(),
+						"pendências individuais preservadas: " + carta.id());
+			}
 			assertFalse(carta.detalhes().metadado("copia").isBlank(), "cópia registrada: " + carta.id());
 		}
 		for (TipoModificacao tipo : TipoModificacao.values()) {

@@ -16,9 +16,11 @@ import java.awt.geom.RoundRectangle2D;
 import java.text.Normalizer;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Set;
 
 import javax.swing.BorderFactory;
 import javax.swing.Box;
@@ -34,7 +36,10 @@ import com.dsg.nexusmod.mermar.apresentacao.TextoApresentacao;
 import com.dsg.nexusmod.mermar.apresentacao.ValorApresentacao;
 import com.dsg.nexusmod.mermar.aplicacao.previsao.PrevisaoPorto;
 import com.dsg.nexusmod.mermar.dominio.AcaoPorto;
+import com.dsg.nexusmod.mermar.dominio.EfeitoCarta;
 import com.dsg.nexusmod.mermar.dominio.Catalogo;
+import com.dsg.nexusmod.mermar.dominio.TipoEspecialista;
+import com.dsg.nexusmod.mermar.dominio.efeito.especialista.ComissarioDeBordo;
 import com.dsg.nexusmod.mermar.apresentacao.controlador.FonteAtualizacoesPartida;
 import com.dsg.nexusmod.mermar.apresentacao.evento.EventoJogo;
 
@@ -66,21 +71,28 @@ final class TelaVendaMercadoria extends TelaComercioPorto {
 		if (visaoPrivada == null) {
 			return false;
 		}
-		ListaApresentacao carga = visaoPrivada.getObject("recursos")
-				.flatMap(recursos -> recursos.getArray("carga")).orElse(ListaApresentacao.empty());
+		ObjetoApresentacao recursos = visaoPrivada.getObject("recursos")
+				.orElse(ObjetoApresentacao.empty());
+		String cargaEspecialId = recursos.getObject("missao")
+				.flatMap(missao -> missao.getString("cargaEspecialId"))
+				.map(String::trim).orElse("");
+		ListaApresentacao carga = recursos.getArray("carga").orElse(ListaApresentacao.empty());
 		List<String> ids = new ArrayList<>();
 		for (ValorApresentacao valor : carga.values()) {
 			if (valor instanceof ObjetoApresentacao objeto) {
 				String id = objeto.getString("id").orElse("");
-				if (!id.isBlank()) {
+				if (!id.isBlank() && !id.equals(cargaEspecialId)) {
 					ids.add(id);
 				}
 			} else if (valor instanceof TextoApresentacao texto) {
-				if (!texto.value().isBlank()) {
+				if (!texto.value().isBlank() && !texto.value().equals(cargaEspecialId)) {
 					ids.add(texto.value());
 				}
 			} else if (valor != null && !"null".equals(String.valueOf(valor.toJavaObject()))) {
-				ids.add(String.valueOf(valor.toJavaObject()));
+				String id = String.valueOf(valor.toJavaObject());
+				if (!id.equals(cargaEspecialId)) {
+					ids.add(id);
+				}
 			}
 		}
 		return PrevisaoPorto.temMercadoriaParaVender(ids);
@@ -96,6 +108,18 @@ final class TelaVendaMercadoria extends TelaComercioPorto {
 	private final PainelPreparo painelPreparo = new PainelPreparo();
 	private final PainelResumoVenda painelResumo = new PainelResumoVenda();
 	private String assinatura = "";
+	private boolean contrabandoDisponivel = false;
+	private boolean motimDisponivel = false;
+	private boolean comissarioDisponivel = false;
+	private int bonusVendaMissaoPorCarta = 0;
+	private String nomeMissaoBonus = "";
+	private String efeitoAtivoMissaoBonus = "";
+	private String motivoVendaInelegivel = "";
+	private Set<String> cargasVendaElegiveis = Set.of();
+	private Set<String> cargasVendaInelegiveis = Set.of();
+	private boolean substituiPrecoMissao = false;
+	private String origemVendaElegivel = "";
+	private String localVendaElegivel = "";
 
 	TelaVendaMercadoria(Catalogo catalogo, Enviador enviador, FonteAtualizacoesPartida fonte, Runnable aoVoltar) {
 		super(catalogo, enviador, fonte, aoVoltar, "CONFIRMAR VENDA");
@@ -128,7 +152,7 @@ final class TelaVendaMercadoria extends TelaComercioPorto {
 		rodape.setOpaque(false);
 		rodape.setBorder(BorderFactory.createEmptyBorder(8, 0, 0, 0));
 		painelPreparo.setPreferredSize(new Dimension(420, 142));
-		painelResumo.setPreferredSize(new Dimension(600, 142));
+		painelResumo.setPreferredSize(new Dimension(600, 204));
 		rodape.add(painelPreparo, BorderLayout.WEST);
 		rodape.add(painelResumo, BorderLayout.CENTER);
 		definirRodape(rodape);
@@ -147,6 +171,10 @@ final class TelaVendaMercadoria extends TelaComercioPorto {
 
 	@Override
 	protected void aoAtualizar() {
+		contrabandoDisponivel = possuiCartaEfeito(recursos, EfeitoCarta.CONTRABANDO);
+		motimDisponivel = possuiCartaEfeito(recursos, EfeitoCarta.MOTIM);
+		comissarioDisponivel = possuiEspecialista(recursos, TipoEspecialista.COMISSARIO_DE_BORDO.name());
+		lerMissaoVenda();
 		List<GrupoVenda> novos = montarGrupos();
 		String novaAssinatura = assinatura(novos);
 		boolean mudou = !novaAssinatura.equals(assinatura);
@@ -161,9 +189,56 @@ final class TelaVendaMercadoria extends TelaComercioPorto {
 		atualizarAreaCartoes();
 	}
 
+	private void lerMissaoVenda() {
+		ObjetoApresentacao missao = recursos.getObject("missao").orElse(null);
+		if (missao == null) {
+			bonusVendaMissaoPorCarta = 0;
+			nomeMissaoBonus = "";
+			efeitoAtivoMissaoBonus = "";
+			motivoVendaInelegivel = "";
+			cargasVendaElegiveis = Set.of();
+			cargasVendaInelegiveis = Set.of();
+			substituiPrecoMissao = false;
+			origemVendaElegivel = "";
+			localVendaElegivel = "";
+			return;
+		}
+		bonusVendaMissaoPorCarta = missao.getNumber("bonusVendaPorCarta")
+				.map(valor -> valor.intValue()).orElse(0);
+		nomeMissaoBonus = missao.getString("nome").map(String::trim).orElse("");
+		efeitoAtivoMissaoBonus = missao.getString("efeitoAtivoTexto").map(String::trim).orElse("");
+		motivoVendaInelegivel = missao.getString("motivoVendaInelegivel").map(String::trim).orElse("");
+		cargasVendaElegiveis = lerIdsMissao(missao, "cargasVendaElegiveis");
+		cargasVendaInelegiveis = lerIdsMissao(missao, "cargasVendaInelegiveis");
+		substituiPrecoMissao = missao.getBoolean("substituiPrecoVenda").orElse(false);
+		origemVendaElegivel = missao.getString("origemVendaElegivel").map(String::trim).orElse("");
+		localVendaElegivel = missao.getString("localVendaElegivel").map(String::trim).orElse("");
+	}
+
+	private static Set<String> lerIdsMissao(ObjetoApresentacao missao, String chave) {
+		Set<String> ids = new LinkedHashSet<>();
+		for (ValorApresentacao valor : missao.getArray(chave).orElse(ListaApresentacao.empty()).values()) {
+			if (valor instanceof TextoApresentacao texto) {
+				if (!texto.value().isBlank()) {
+					ids.add(texto.value().trim());
+				}
+			} else if (valor != null && !"null".equals(String.valueOf(valor.toJavaObject()))) {
+				String id = String.valueOf(valor.toJavaObject()).trim();
+				if (!id.isBlank()) {
+					ids.add(id);
+				}
+			}
+		}
+		return Set.copyOf(ids);
+	}
+
 	private List<GrupoVenda> montarGrupos() {
+		String cargaEspecialId = cargaEspecialId();
 		Map<String, List<CargaUi>> porChave = new LinkedHashMap<>();
 		for (CargaUi item : carga) {
+			if (!cargaEspecialId.isBlank() && cargaEspecialId.equals(item.id())) {
+				continue;
+			}
 			String mercadoria = item.mercadoria() == null ? "" : item.mercadoria();
 			porChave.computeIfAbsent(normalizar(mercadoria), chave -> new ArrayList<>()).add(item);
 		}
@@ -250,6 +325,18 @@ final class TelaVendaMercadoria extends TelaComercioPorto {
 		String motivo = motivoVendaIndisponivel();
 		if (!motivo.isBlank()) {
 			texto = motivo;
+		} else if (grupos.isEmpty() && poraoOcupadoPorCargaEspecialMissao()) {
+			String cargaEspecial = cargaEspecialMissaoNome.isBlank() ? "carga especial da missão"
+					: cargaEspecialMissaoNome;
+			String missao = missaoAtivaNome.isBlank() ? "" : " (" + missaoAtivaNome + ")";
+			texto = "O porão está ocupado por " + cargaEspecial + missao
+					+ ": toda a capacidade está reservada à missão e não há mercadorias para vender.";
+		} else if (grupos.isEmpty() && !carga.isEmpty()) {
+			String cargaEspecial = cargaEspecialMissaoNome.isBlank() ? "carga especial da missão"
+					: cargaEspecialMissaoNome;
+			String missao = missaoAtivaNome.isBlank() ? "" : " (" + missaoAtivaNome + ")";
+			texto = "O porão contém " + cargaEspecial + missao
+					+ ": essa carga não pode ser vendida. Conclua ou devolva a missão para liberar o espaço.";
 		} else if (grupos.isEmpty()) {
 			texto = "Seu porão está vazio — não há mercadorias para vender neste porto.";
 		} else {
@@ -267,6 +354,12 @@ final class TelaVendaMercadoria extends TelaComercioPorto {
 
 	private String motivoVendaIndisponivel() {
 		return PrevisaoPorto.venda(contextoOperacaoPorto()).motivoOuVazio();
+	}
+
+	private String cargaEspecialId() {
+		return recursos.getObject("missao")
+				.flatMap(missao -> missao.getString("cargaEspecialId"))
+				.map(String::trim).orElse("");
 	}
 
 	private boolean podeVender() {
@@ -337,14 +430,45 @@ final class TelaVendaMercadoria extends TelaComercioPorto {
 	int totalVenda() {
 		int total = 0;
 		for (GrupoVenda grupo : grupos) {
-			total += selecao.getOrDefault(grupo.chave(), 0) * precoUnitario(grupo);
+			total += totalGrupoSelecionado(grupo);
+		}
+		return total;
+	}
+
+	private int precoCartaSelecionada(String id, boolean emDemanda) {
+		if (substituiPrecoMissao && bonusVendaMissaoPorCarta > 0 && cargasVendaElegiveis.contains(id)) {
+			return bonusVendaMissaoPorCarta;
+		}
+		return PrevisaoPorto.precoVendaUnitario(emDemanda);
+	}
+
+	private int totalGrupoSelecionado(GrupoVenda grupo) {
+		if (grupo == null) {
+			return 0;
+		}
+		int quantidade = Math.min(selecao.getOrDefault(grupo.chave(), 0), grupo.ids().size());
+		int total = 0;
+		for (int i = 0; i < quantidade; i++) {
+			total += precoCartaSelecionada(grupo.ids().get(i), grupo.emDemanda());
 		}
 		return total;
 	}
 
 	private boolean selecionouDemanda() {
-		return grupos.stream()
-				.anyMatch(grupo -> grupo.emDemanda() && selecao.getOrDefault(grupo.chave(), 0) > 0);
+		for (GrupoVenda grupo : grupos) {
+			if (!grupo.emDemanda()) {
+				continue;
+			}
+			int quantidade = Math.min(selecao.getOrDefault(grupo.chave(), 0), grupo.ids().size());
+			for (int i = 0; i < quantidade; i++) {
+				String id = grupo.ids().get(i);
+				if (!(substituiPrecoMissao && bonusVendaMissaoPorCarta > 0
+						&& cargasVendaElegiveis.contains(id))) {
+					return true;
+				}
+			}
+		}
+		return false;
 	}
 
 	private List<String> idsSelecionados() {
@@ -364,7 +488,7 @@ final class TelaVendaMercadoria extends TelaComercioPorto {
 			int quantidade = selecao.getOrDefault(grupo.chave(), 0);
 			if (quantidade > 0) {
 				partes.add(quantidade + "x " + grupo.nome() + " (+"
-						+ (quantidade * precoUnitario(grupo)) + " Ouro)");
+						+ totalGrupoSelecionado(grupo) + " Ouro)");
 			}
 		}
 		return partes.isEmpty() ? "Nenhuma mercadoria selecionada." : String.join("  •  ", partes);
@@ -374,8 +498,173 @@ final class TelaVendaMercadoria extends TelaComercioPorto {
 		return selecionouDemanda() ? "Bônus de Demanda Incluído" : " ";
 	}
 
+	String resumoMissao() {
+		if (bonusVendaMissaoPorCarta <= 0 || nomeMissaoBonus.isBlank()) {
+			return " ";
+		}
+		StringBuilder texto = new StringBuilder(nomeMissaoBonus);
+		if (substituiPrecoMissao) {
+			texto.append(": ").append(bonusVendaMissaoPorCarta).append(" Ouro por carta elegível");
+			if (!origemVendaElegivel.isBlank() || !localVendaElegivel.isBlank()) {
+				texto.append(" (").append(origemVendaElegivel);
+				if (!localVendaElegivel.isBlank()) {
+					texto.append(" → ").append(localVendaElegivel);
+				}
+				texto.append(')');
+			}
+		} else {
+			texto.append(": +").append(bonusVendaMissaoPorCarta).append(" Ouro por carta elegível");
+		}
+		if (!motivoVendaInelegivel.isBlank()) {
+			texto.append(" • ").append(motivoVendaInelegivel);
+		}
+		return texto.toString();
+	}
+
+	int bonusMissaoSelecionado() {
+		if (bonusVendaMissaoPorCarta <= 0 || substituiPrecoMissao) {
+			return 0;
+		}
+		int total = 0;
+		for (String id : idsSelecionados()) {
+			if (cargasVendaElegiveis.contains(id)) {
+				total += bonusVendaMissaoPorCarta;
+			}
+		}
+		return total;
+	}
+
+	private int contarIdsNoGrupo(GrupoVenda grupo, Set<String> ids) {
+		int total = 0;
+		for (String id : grupo.ids()) {
+			if (ids.contains(id)) {
+				total++;
+			}
+		}
+		return total;
+	}
+
+	String detalhePreco(GrupoVenda grupo) {
+		String base = grupo.emDemanda() ? "(Preço Base: 3 + Bônus: 3)" : "(Preço Base: 3)";
+		if (bonusVendaMissaoPorCarta <= 0) {
+			return base;
+		}
+		int elegiveis = contarIdsNoGrupo(grupo, cargasVendaElegiveis);
+		int inelegiveis = contarIdsNoGrupo(grupo, cargasVendaInelegiveis);
+		if (elegiveis <= 0 && inelegiveis <= 0) {
+			return base;
+		}
+		if (substituiPrecoMissao) {
+			String origem = origemVendaElegivel;
+			if (!localVendaElegivel.isBlank()) {
+				origem = origem.isBlank() ? localVendaElegivel : origem + " → " + localVendaElegivel;
+			}
+			if (elegiveis > 0 && inelegiveis == 0) {
+				return "(" + bonusVendaMissaoPorCarta + " Ouro por carta — " + nomeMissaoBonus
+						+ (origem.isBlank() ? "" : ": " + origem) + ")";
+			}
+			if (elegiveis == 0) {
+				return "(Sem preço especial: " + (motivoVendaInelegivel.isBlank() ? "carga não elegível"
+						: motivoVendaInelegivel) + ")";
+			}
+			return "(" + elegiveis + " carta(s) a " + bonusVendaMissaoPorCarta + " Ouro ("
+					+ nomeMissaoBonus + (origem.isBlank() ? "" : ": " + origem) + "); "
+					+ inelegiveis + " ao preço normal)";
+		}
+		if (elegiveis > 0 && inelegiveis == 0) {
+			return "(Preço Base: " + (grupo.emDemanda() ? 6 : 3) + " + Missão: +"
+					+ bonusVendaMissaoPorCarta + ")";
+		}
+		if (elegiveis == 0) {
+			return "(Sem bônus: " + (motivoVendaInelegivel.isBlank() ? "carga não elegível"
+					: motivoVendaInelegivel) + ")";
+		}
+		return "(" + elegiveis + " carta(s) +" + bonusVendaMissaoPorCarta + "; "
+				+ inelegiveis + " sem bônus)";
+	}
+
+	String resumoContrabando() {
+		return contrabandoDisponivel && podeVender()
+				? "Contrabando disponível: teste de Influência; +2 Ouros por sucesso × carga; falha perde o ouro de uma carga vendida."
+				: " ";
+	}
+
+	boolean contrabandoDisponivel() {
+		return contrabandoDisponivel;
+	}
+
+	String resumoMotim() {
+		return motimDisponivel && podeVender()
+				? "Motim disponível: ao receber 12+ Ouros de ouro base, escolha pagar 5 Ouros ou testar Liderança."
+				: " ";
+	}
+
+	boolean motimDisponivel() {
+		return motimDisponivel;
+	}
+
+	String resumoComissario() {
+		return comissarioDisponivel && podeVender()
+				? "Bônus do Comissário de bordo: +" + ComissarioDeBordo.BONUS_POR_VENDA
+						+ " Ouros por venda."
+				: " ";
+	}
+
+	boolean comissarioDisponivel() {
+		return comissarioDisponivel;
+	}
+
+	int bonusComissario() {
+		return comissarioDisponivel && podeVender() && totalSelecionado() > 0
+				? ComissarioDeBordo.BONUS_POR_VENDA
+				: 0;
+	}
+
+	private static boolean possuiEspecialista(ObjetoApresentacao recursos, String tipo) {
+		if (recursos == null) {
+			return false;
+		}
+		for (ValorApresentacao valor : recursos.getArray("especialistas")
+				.orElse(ListaApresentacao.empty()).values()) {
+			if (!(valor instanceof ObjetoApresentacao objeto)) {
+				continue;
+			}
+			String tipoEspecialista = objeto.getString("tipo").orElse("");
+			if (tipoEspecialista.isBlank()) {
+				tipoEspecialista = objeto.getString("efeitoCodigo").orElse("");
+			}
+			if (tipo.equalsIgnoreCase(tipoEspecialista)) {
+				return true;
+			}
+		}
+		return false;
+	}
+
+	private static boolean possuiCartaEfeito(ObjetoApresentacao recursos, String efeitoAlvo) {
+		if (recursos == null || efeitoAlvo == null || efeitoAlvo.isBlank()) {
+			return false;
+		}
+		for (String chave : List.of("cartasGloria", "cartas")) {
+			for (ValorApresentacao valor : recursos.getArray(chave)
+					.orElse(ListaApresentacao.empty()).values()) {
+				if (!(valor instanceof ObjetoApresentacao objeto)) {
+					continue;
+				}
+				String efeito = objeto.getString("efeitoCodigo").orElse("");
+				if (efeito.isBlank()) {
+					efeito = objeto.getObject("detalhes")
+							.flatMap(detalhes -> detalhes.getString("efeitoCodigo")).orElse("");
+				}
+				if (efeitoAlvo.equals(efeito)) {
+					return true;
+				}
+			}
+		}
+		return false;
+	}
+
 	String resumoValores() {
-		int total = totalVenda();
+		int total = totalVenda() + bonusComissario() + bonusMissaoSelecionado();
 		return "Total a Receber: +" + total + " Ouro  •  Novo Saldo: "
 				+ EstiloComercioPorto.numero(ouro + total) + " Ouro";
 	}
@@ -497,9 +786,7 @@ final class TelaVendaMercadoria extends TelaComercioPorto {
 			g2.drawString(precoTexto, inicioPreco, 184);
 			EstiloComercioPorto.desenharMoeda(g2, inicioPreco + larguraPreco + 12, 178, 7);
 
-			String detalhe = grupo.emDemanda()
-					? "(Preço Base: 3 + Bônus: 3)"
-					: "(Preço Base: 3)";
+			String detalhe = detalhePreco(grupo);
 			Font fonteDetalhe = EstiloComercioPorto.fonteSans(Font.PLAIN, 10.5f);
 			g2.setFont(fonteDetalhe);
 			g2.setColor(new Color(0xC8B994));
@@ -599,6 +886,10 @@ final class TelaVendaMercadoria extends TelaComercioPorto {
 		private static final long serialVersionUID = 1L;
 		private final JLabel itensLabel = new JLabel("Nenhuma mercadoria selecionada.", SwingConstants.CENTER);
 		private final JLabel bonusLabel = new JLabel(" ", SwingConstants.CENTER);
+		private final JLabel missaoLabel = new JLabel(" ", SwingConstants.CENTER);
+		private final JLabel comissarioLabel = new JLabel(" ", SwingConstants.CENTER);
+		private final JLabel contrabandoLabel = new JLabel(" ", SwingConstants.CENTER);
+		private final JLabel motimLabel = new JLabel(" ", SwingConstants.CENTER);
 		private final JLabel valoresLabel = new JLabel(" ", SwingConstants.CENTER);
 
 		PainelResumoVenda() {
@@ -615,6 +906,18 @@ final class TelaVendaMercadoria extends TelaComercioPorto {
 			bonusLabel.setFont(EstiloComercioPorto.fonteSans(Font.BOLD, 11f));
 			bonusLabel.setForeground(new Color(0x8A5A12));
 			bonusLabel.setAlignmentX(Component.CENTER_ALIGNMENT);
+			missaoLabel.setFont(EstiloComercioPorto.fonteSans(Font.BOLD, 10.5f));
+			missaoLabel.setForeground(new Color(0x6B2E12));
+			missaoLabel.setAlignmentX(Component.CENTER_ALIGNMENT);
+			comissarioLabel.setFont(EstiloComercioPorto.fonteSans(Font.BOLD, 11f));
+			comissarioLabel.setForeground(new Color(0x8A5A12));
+			comissarioLabel.setAlignmentX(Component.CENTER_ALIGNMENT);
+			contrabandoLabel.setFont(EstiloComercioPorto.fonteSans(Font.BOLD, 10.5f));
+			contrabandoLabel.setForeground(new Color(0x7A2E12));
+			contrabandoLabel.setAlignmentX(Component.CENTER_ALIGNMENT);
+			motimLabel.setFont(EstiloComercioPorto.fonteSans(Font.BOLD, 10.5f));
+			motimLabel.setForeground(new Color(0x7A2E12));
+			motimLabel.setAlignmentX(Component.CENTER_ALIGNMENT);
 			valoresLabel.setFont(EstiloComercioPorto.fonteSans(Font.BOLD, 12f));
 			valoresLabel.setForeground(EstiloComercioPorto.TINTA_SUAVE);
 			valoresLabel.setAlignmentX(Component.CENTER_ALIGNMENT);
@@ -626,6 +929,14 @@ final class TelaVendaMercadoria extends TelaComercioPorto {
 			textos.add(itensLabel);
 			textos.add(Box.createVerticalStrut(1));
 			textos.add(bonusLabel);
+			textos.add(Box.createVerticalStrut(1));
+			textos.add(missaoLabel);
+			textos.add(Box.createVerticalStrut(1));
+			textos.add(comissarioLabel);
+			textos.add(Box.createVerticalStrut(1));
+			textos.add(contrabandoLabel);
+			textos.add(Box.createVerticalStrut(1));
+			textos.add(motimLabel);
 			textos.add(Box.createVerticalStrut(1));
 			textos.add(valoresLabel);
 			add(textos, BorderLayout.CENTER);
@@ -639,6 +950,27 @@ final class TelaVendaMercadoria extends TelaComercioPorto {
 		void atualizar() {
 			itensLabel.setText(resumoItens());
 			bonusLabel.setText(resumoBonus());
+			missaoLabel.setText(resumoMissao());
+			missaoLabel.setToolTipText(bonusVendaMissaoPorCarta > 0 && !efeitoAtivoMissaoBonus.isBlank()
+					? efeitoAtivoMissaoBonus : null);
+			comissarioLabel.setText(resumoComissario());
+			comissarioLabel.setToolTipText(comissarioDisponivel && podeVender()
+					? "Comissário de bordo: cada venda no porto recebe +"
+							+ ComissarioDeBordo.BONUS_POR_VENDA
+							+ " Ouros extras (uma vez por venda, não por carga); é imune a cartas de "
+							+ "glória que afetam sua carga ou ouro (ex.: Malandragem)."
+					: null);
+			contrabandoLabel.setText(resumoContrabando());
+			contrabandoLabel.setToolTipText(contrabandoDisponivel && podeVender()
+					? "Contrabando: ao confirmar a venda, você decide testar Influência; cada sucesso soma "
+							+ "2 Ouros por carga vendida e, em falha, você perde o ouro da venda de uma das "
+							+ "cartas vendidas."
+					: null);
+			motimLabel.setText(resumoMotim());
+			motimLabel.setToolTipText(motimDisponivel && podeVender()
+					? "Motim: ao receber 12 ou mais Ouros de ouro base numa venda, você escolhe pagar 5 "
+							+ "Ouros ou testar Liderança; em falha, paga 10 Ouros ou o capitão morre."
+					: null);
 			valoresLabel.setText(resumoValores());
 			repaint();
 		}

@@ -20,10 +20,15 @@ public final class FichaMercador {
 	private FichaMercador() {
 	}
 
+	/** Indica se a ficha é do tipo mercador. */
 	public static boolean ehMercador(Ficha ficha) {
 		return ficha != null && ficha.tipo() == TipoFicha.MERCADOR;
 	}
 
+	/**
+	 * Indica se a ficha de mercador instrui que a nacionalidade seja revelada
+	 * pela zona do encontro (em vez de impressa na ficha).
+	 */
 	public static boolean revelaNacionalidadePelaZona(Ficha ficha) {
 		return ehMercador(ficha)
 				&& REVELACAO_ZONA.equalsIgnoreCase(valor(ficha, META_NACIONALIDADE_REVELACAO));
@@ -49,6 +54,30 @@ public final class FichaMercador {
 	}
 
 	/**
+	 * Nacionalidade provisória estável para fichas sem nacionalidade transcrita
+	 * quando a zona do encontro também não informa nação (ex.: Mar do Caribe).
+	 * Alterna entre as quatro nações conforme o número da ficha.
+	 */
+	public static Nacao nacionalidadeProvisoria(Ficha ficha) {
+		if (ficha == null) {
+			return Nacao.DESCONHECIDA;
+		}
+		if (ficha.nacionalidadeConhecida()) {
+			return ficha.nacionalidade();
+		}
+		int numero = 0;
+		String id = ficha.id();
+		for (int i = 0; i < id.length(); i++) {
+			char c = id.charAt(i);
+			if (Character.isDigit(c)) {
+				numero = numero * 10 + (c - '0');
+			}
+		}
+		Nacao[] nacoes = { Nacao.ESPANHA, Nacao.INGLATERRA, Nacao.FRANCA, Nacao.HOLANDA };
+		return nacoes[Math.floorMod(numero, nacoes.length)];
+	}
+
+	/**
 	 * Indica se a ficha tem dados mínimos para abrir encontro/ataque mercante
 	 * provisório, mesmo com o selo placeholder do catálogo.
 	 */
@@ -68,6 +97,7 @@ public final class FichaMercador {
 				.toList();
 	}
 
+	/** Indica se a ficha declara a pendência de confirmação informada. */
 	public static boolean possuiPendencia(Ficha ficha, String codigo) {
 		return codigo != null && pendencias(ficha).contains(codigo);
 	}

@@ -25,14 +25,17 @@ public record Carta(String id, TipoCarta tipo, String texto, boolean efeitoResol
 		detalhes = detalhes == null ? DetalhesCarta.pendente() : detalhes;
 	}
 
+	/** Construtor de conveniência com detalhes pendentes (placeholder). */
 	public Carta(String id, TipoCarta tipo, String texto, boolean efeitoResolvido, boolean placeholder) {
 		this(id, tipo, texto, efeitoResolvido, placeholder, DetalhesCarta.pendente());
 	}
 
+	/** Cria uma carta placeholder com texto pendente e efeito não resolvido. */
 	public static Carta placeholder(String id, TipoCarta tipo) {
 		return new Carta(id, tipo, TEXTO_PENDENTE, false, true);
 	}
 
+	/** Devolve uma nova carta com os detalhes estruturados informados, mantendo os demais campos. */
 	public Carta comDetalhes(DetalhesCarta novosDetalhes) {
 		return new Carta(id, tipo, texto, efeitoResolvido, placeholder, novosDetalhes);
 	}
