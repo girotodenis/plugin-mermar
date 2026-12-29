@@ -359,6 +359,34 @@ public interface EfeitoMissao extends RegistroEfeitos.EstrategiaEfeito {
 	}
 
 	/**
+	 * Adversário fixo do combate de tripulação iniciado diretamente na conclusão
+	 * da missão em um porto.
+	 *
+	 * @param id identificador do adversário (não deve coincidir com jogador ou NPC)
+	 * @param nome nome exibível do adversário
+	 * @param tripulacao tripulação inicial do adversário
+	 * @param lideranca Liderança do adversário
+	 */
+	record AdversarioCombateTripulacao(String id, String nome, int tripulacao, int lideranca) {
+	}
+
+	/**
+	 * Adversário do combate de tripulação iniciado direto na conclusão em porto.
+	 * Retorna vazio quando a missão não conclui por combate de tripulação
+	 * direto no porto informado.
+	 *
+	 * @param contexto contexto de efeitos da partida
+	 * @param jogadorId jogador concluindo
+	 * @param missao missão em conclusão
+	 * @param portoId porto da ação de conclusão
+	 * @return adversário fixo, ou vazio
+	 */
+	default Optional<AdversarioCombateTripulacao> adversarioCombateTripulacao(ContextoEfeitoMissao contexto,
+			String jogadorId, Missao missao, String portoId) {
+		return Optional.empty();
+	}
+
+	/**
 	 * Gancho chamado quando o jogador vence um combate de tripulação enquanto
 	 * cumpre a missão (ex.: perda de recompensa de nação).
 	 *
@@ -367,6 +395,28 @@ public interface EfeitoMissao extends RegistroEfeitos.EstrategiaEfeito {
 	 * @param missao missão em andamento
 	 */
 	default void aoVencerCombateTripulacao(ContextoEfeitoMissao contexto, String jogadorId, Missao missao) {
+	}
+
+	/**
+	 * Gancho chamado quando um combate de tripulação avulso termina empatado
+	 * (sem vencedor) enquanto o jogador cumpre a missão.
+	 *
+	 * @param contexto contexto de efeitos da partida
+	 * @param jogadorId jogador dono da missão
+	 * @param missao missão em andamento
+	 */
+	default void aoEmpatarCombateTripulacao(ContextoEfeitoMissao contexto, String jogadorId, Missao missao) {
+	}
+
+	/**
+	 * Gancho chamado quando o jogador perde um combate de tripulação avulso
+	 * enquanto cumpre a missão (antes do descarte das posses pela morte).
+	 *
+	 * @param contexto contexto de efeitos da partida
+	 * @param jogadorId jogador derrotado
+	 * @param missao missão em andamento
+	 */
+	default void aoPerderCombateTripulacao(ContextoEfeitoMissao contexto, String jogadorId, Missao missao) {
 	}
 
 	/**

@@ -16,9 +16,8 @@ Regras:
 ## Estado atual
 
 - **Etapa atual:** **Ondas 1–5 concluídas** (T28–T34 na Onda 5) e **Onda 6 em
-  andamento** (T35–T42 concluídas). **Próxima tarefa: T43 — `FRAUDE_SUJA`**
-  (ver `00-orquestracao.md` §Onda 6) — **G0 já resolvida (D-59)**, pronta para
-  delegar. **Atenção:** o worktree contém mudanças do
+  andamento** (T35–T43 concluídas). **Próxima tarefa: T44 —
+  `COLONOS_EM_PERIGO`** (ver `00-orquestracao.md` §Onda 6). **Atenção:** o worktree contém mudanças do
   usuário em paralelo (refatoração de rede/zrok) que deixam
   `MermarEstadoJogoTest` com 2 erros; não são do plano e não devem ser tocadas
   pelos executores.
@@ -27,8 +26,8 @@ Regras:
   nulo"; verde 6/6 no HEAD sem o WIP). O usuário decidiu em 2026-12-27 **seguir
   para a Onda 6** e fechar a Onda 5 com essa ressalva, rodando o `mvn -B test`
   da raiz quando o WIP deixar de quebrar a suíte.
-- **Última atualização:** 2026-12-27 (T42 concluída no commit `e2a5e0e8`; G0 T43
-  no commit `G0 T43: ...`).
+- **Última atualização:** 2026-12-27 (T43 concluída no commit `T43: ...`; G0 T43
+  no commit `7c540e71`).
 - **Progresso:** 35 de 51 tarefas concluídas (56 de 72 cartas; inclui
   MISSAO-01; MODIFICACAO-13..16,
   GLORIA-02, 04, 05, 06, 09, 11, 12, 13, 15, 16, 17, 18, 19, 20, 21, 27, 28, 30,
@@ -128,7 +127,7 @@ Regras:
 | T40 | `CARTA_ESPANHOLA_DE_CORSO` | M-11 | P2 | T38 (hook comum) | ✅ concluída | commit desta entrega (`T40: ...`); hook de T38 reutilizado (`CartaCorsaria.ESPANHA`); `MissaoEfeitosTest` (+7 ESPANHA) e telas |
 | T41 | `CARTA_INGLESA_DE_CORSO` | M-15 | P2 | T38 (hook comum) | ✅ concluída | commit desta entrega (`T41: ...`); hook de T38 reutilizado (`CartaCorsaria.INGLATERRA`); `MissaoEfeitosTest` (+7 INGLATERRA) e telas |
 | T42 | `MAGIA_NEGRA` | M-06 | P2 | G1 (hook de movimento) | ✅ concluída | commit desta entrega (`T42: ...`); teste de Liderança por zona via `aoEntrarEmZonaMaritima`, recompensa com descarte avisado; `MissaoEfeitosTest` (+7) |
-| T43 | `FRAUDE_SUJA` | M-17 | P2 | T12/T13 (combate de tripulação) | ☐ pendente | ✅ G0 resolvida (D-59); dependências T12/T13 concluídas — pronta para delegar |
+| T43 | `FRAUDE_SUJA` | M-17 | P2 | T12/T13 (combate de tripulação) | ✅ concluída | commit desta entrega (`T43: ...`); adversário fixo 1/2 do catálogo, `concluirMissaoComCombateTripulacao` (vitória/empate/derrota); `MissaoEfeitosTest` |
 | T44 | `COLONOS_EM_PERIGO` | M-18 | P2 | T12/T13 | ☐ pendente | G0: confirmação da carta; aguarda T12/T13 |
 | T45 | `LILLY_LIVRE` | M-20 | P2 | T12/T13 | ☐ pendente | G0: confirmação da carta; aguarda T12/T13 |
 
@@ -723,16 +722,14 @@ Formato ao registrar:
 
 ## Handoff para a próxima subtarefa
 
-- **Próxima tarefa: T43 — `FRAUDE_SUJA` (CARTA-MISSAO-17), Onda 6** (ver
+- **Próxima tarefa: T44 — `COLONOS_EM_PERIGO` (CARTA-MISSAO-18), Onda 6** (ver
   `00-orquestracao.md` §Onda 6 e a carta
-  [carta-missao-17-fraude-suja.md](./carta-missao-17-fraude-suja.md)).
-  - **Dependências:** T12/T13 (combate de tripulação) — concluídas.
-  - **G0 já resolvida — D-59 (obrigatória):** os 12 ouros são **exigidos e não
-    debitados**; no **empate a missão permanece ativa** (sem 10 ouros, sem
-    remoção de recompensa e sem morte do capitão); o **combate de tripulação
-    avulso contra o adversário fixo (tripulação 1, Liderança 2)** começa
-    **direto** na ação de porto de conclusão em P09; a derrota mata o capitão
-    (texto-fonte).
+  [carta-missao-18-colonos-em-perigo.md](./carta-missao-18-colonos-em-perigo.md)).
+  - **Dependências:** T12/T13 (combate de tripulação) e T43 (fluxo
+    `concluirMissaoComCombateTripulacao` + `EfeitoMissao.adversarioCombateTripulacao`)
+    — concluídas.
+  - **G0:** a carta tem `confirmacao-pendente` no catálogo — perguntar ao
+    usuário (`ask_user`) **antes** de delegar.
   - Hooks disponíveis: combate de tripulação avulso
     (`Partida.iniciarCombateTripulacao(jogadorId, adversarioId, tripulacao,
     lideranca)`), `EfeitoMissao` (`validarReivindicacao`, `aoReivindicar`,
@@ -2744,3 +2741,33 @@ Entradas append-only, uma por subtarefa, no formato abaixo.
   pendências individuais das cartas 04, 05, 08, 09, 12, 13, 16 e 18..25, a
   fechar dentro das subtarefas T44–T51.
 - Próximo passo: delegar T43 — `FRAUDE_SUJA`.
+
+### [2026-12-27] T43 — FRAUDE_SUJA
+
+- Objetivo: implementar a CARTA-MISSAO-17 conforme a D-59 — adversário fixo do
+  catálogo (tripulação 1, Liderança 2) em combate de tripulação iniciado direto
+  na conclusão em P09; 12 ouros apenas exigidos; empate mantém a missão ativa;
+  derrota mata o capitão; vitória paga 10 ouros e remove 1 recompensa INGLATERRA.
+- Pré-requisito (commit `7c540e71`): G0 `pagamento-12-ouros,empate-sem-vencedor`
+  resolvida (D-59).
+- Alterações (arquivos):
+  - core: `dominio/efeito/missao/FraudeSuja.java` (adversário do catálogo,
+    hooks de empate/derrota, textos com o nome da carta),
+    `dominio/efeito/EfeitoMissao.java` (+`adversarioCombateTripulacao`/
+    `AdversarioCombateTripulacao`, `aoEmpatarCombateTripulacao`,
+    `aoPerderCombateTripulacao`), `dominio/Partida.java`
+    (`concluirMissaoComCombateTripulacao`, aceitação de `COMBATE_TRIPULACAO` na
+    ação de porto, notificações de empate/derrota, conclusão com nome da carta).
+  - plugin: `TelaRelatorioMissao.java`, `TelaResolucaoMissao.java`,
+    `AjudaContextual.java`.
+  - testes: `MissaoEfeitosTest`, `TelaRelatorioMissaoTest`,
+    `TelaResolucaoMissaoTest`, `AjudaContextualTest`.
+- Comandos/testes e resultado: `mvn -B -pl mermar-core test` → 1083 testes,
+  0 falhas; dirigidos do plugin → 77 testes, 0 falhas. A suíte completa do
+  plugin segue com os 2 erros de `MermarEstadoJogoTest` do WIP do usuário.
+- Decisões tomadas: nenhuma nova (D-59 cobre a regra).
+- Pendências/riscos: risco pré-existente mantido — qualquer vitória em combate
+  de tripulação com missão `COMBATE_TRIPULACAO` ativa conclui a missão (a
+  distinguir nas tarefas T44/T45 se necessário).
+- Próximo passo: T44 — `COLONOS_EM_PERIGO` (resolver a G0 da carta 18 antes de
+  delegar).

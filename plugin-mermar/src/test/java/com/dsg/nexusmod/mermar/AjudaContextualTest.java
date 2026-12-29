@@ -90,6 +90,29 @@ class AjudaContextualTest {
 	}
 
 	@Test
+	void ajudaDeMissaoExplicaFraudeSuja() {
+		AjudaContextual.Conteudo relatorio = AjudaContextual.para(contexto(
+				AjudaContextual.Tela.RELATORIO_MISSAO, AjudaContextual.EstadoPreparacao.nenhuma(),
+				AjudaContextual.EstadoPorto.mar("Z09")));
+		assertTrue(relatorio.regra().contains("Fraude suja"), relatorio.regra());
+		assertTrue(relatorio.regra().contains("12 ouros"), relatorio.regra());
+		assertTrue(relatorio.regra().contains("não debitados"), relatorio.regra());
+		assertTrue(relatorio.regra().contains("tripulação 1"), relatorio.regra());
+		assertTrue(relatorio.regra().contains("Liderança 2"), relatorio.regra());
+		assertTrue(relatorio.regra().contains("empate"), relatorio.regra());
+		assertTrue(relatorio.regra().contains("derrota mata o capitão"), relatorio.regra());
+		assertFalse(relatorio.regra().contains("FRAUDE_SUJA"), relatorio.regra());
+
+		AjudaContextual.Conteudo menu = AjudaContextual.paraFocoMenu(
+				new AjudaContextual.FocoMenu(AjudaContextual.TopicoMenu.MISSAO, "MISSÃO", "", true),
+				contexto(AjudaContextual.Tela.TABULEIRO, AjudaContextual.EstadoPreparacao.nenhuma(),
+						AjudaContextual.EstadoPorto.mar("Z09")));
+		assertTrue(menu.regra().contains("Fraude suja"), menu.regra());
+		assertTrue(menu.regra().contains("tripulação 1"), menu.regra());
+		assertTrue(menu.regra().contains("Liderança 2"), menu.regra());
+	}
+
+	@Test
 	void ajudaDeMissaoExplicaMagiaNegra() {
 		AjudaContextual.Conteudo relatorio = AjudaContextual.para(contexto(
 				AjudaContextual.Tela.RELATORIO_MISSAO, AjudaContextual.EstadoPreparacao.nenhuma(),

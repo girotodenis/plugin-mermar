@@ -457,4 +457,22 @@ class TelaRelatorioMissaoTest {
 		assertTrue(tela.operacaoConfirmada());
 		assertEquals(1, voltou.size());
 	}
+
+	@Test
+	void relatorioDeFraudeSujaMostraRequisitoDe12OurosEContraAdversarioFixo() {
+		BarramentoRede barramento = new BarramentoRede(Runnable::run);
+		List<Boolean> voltou = new ArrayList<>();
+		TelaRelatorioMissao tela = tela(comando -> {
+		}, barramento, voltou, "CARTA-MISSAO-17");
+		tela.iniciar(ModelosTeste.visao(payload(
+				List.of(missao("CARTA-MISSAO-17", "DISPONIVEL", "P09", "Fraude suja")),
+				"P09", null, List.of())));
+
+		assertTrue(tela.textoRequisito().contains("12 ouros"), tela.textoRequisito());
+		assertTrue(tela.textoRequisito().contains("Adversário"), tela.textoRequisito());
+		assertTrue(tela.textoRequisito().contains("tripulação 1"), tela.textoRequisito());
+		assertTrue(tela.textoRequisito().contains("Liderança 2"), tela.textoRequisito());
+		assertFalse(tela.textoRequisito().contains("FRAUDE_SUJA"), tela.textoRequisito());
+		assertTrue(tela.textoMissao().contains("Fraude suja"), tela.textoMissao());
+	}
 }

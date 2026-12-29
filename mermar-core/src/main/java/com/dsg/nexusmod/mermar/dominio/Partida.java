@@ -4432,9 +4432,13 @@ public final class Partida {
 	}
 
 	private ObjetoJson extraPorto(ObjetoJson detalhes) {
+		return extraPortoCom(acaoPortoAtual.portoId(), acaoPortoAtual.zonaId(), detalhes);
+	}
+
+	private static ObjetoJson extraPortoCom(String portoId, String zonaId, ObjetoJson detalhes) {
 		ObjetoJson.Builder builder = ObjetoJson.builder()
-				.put("porto", acaoPortoAtual.portoId())
-				.put("zona", acaoPortoAtual.zonaId());
+				.put("porto", portoId)
+				.put("zona", zonaId);
 		if (detalhes != null) {
 			for (String chave : detalhes.keys()) {
 				builder.put(chave, detalhes.get(chave));
@@ -7091,7 +7095,8 @@ public final class Partida {
 		TipoConclusaoMissao tipo = missao.detalhes().conclusaoMissao();
 		if (tipo != TipoConclusaoMissao.ACAO_PORTO && tipo != TipoConclusaoMissao.TRANSPORTE_ENTRE_PORTOS
 				&& tipo != TipoConclusaoMissao.SEQUENCIA_DE_TESTES
-				&& tipo != TipoConclusaoMissao.PROGRESSO_EM_PORTOS) {
+				&& tipo != TipoConclusaoMissao.PROGRESSO_EM_PORTOS
+				&& tipo != TipoConclusaoMissao.COMBATE_TRIPULACAO) {
 			throw registrarRejeicao(jogadorId, sequencia, RegraJogoException.EFEITO_NAO_IMPLEMENTADO,
 					"Conclusão da missão " + missaoId + " pelo tipo " + tipo
 							+ " não é feita pela ação de porto: " + mensagemConclusaoForaDoPorto(tipo));
@@ -7113,6 +7118,10 @@ public final class Partida {
 		if (estrategia != null) {
 			estrategia.validarConclusaoPorto(contexto, jogadorId, sequencia, missaoId, missao,
 					posicao.portoId());
+		}
+		if (tipo == TipoConclusaoMissao.COMBATE_TRIPULACAO) {
+			return concluirMissaoComCombateTripulacao(jogadorId, sequencia, missaoId, missao, estrategia,
+					contexto, posicao);
 		}
 		exigirAtividadeNaoUsada(jogadorId, sequencia, AcaoPorto.ATIVIDADE_MISSAO);
 		if (tipo == TipoConclusaoMissao.SEQUENCIA_DE_TESTES) {
@@ -7199,6 +7208,97 @@ public final class Partida {
 		return new ResultadoAcao("Missão " + missao.id() + " concluída por " + jogadorId
 				+ (ouroRecebido > 0 ? " (" + ouroRecebido + " ouros)" : ""),
 				extraPorto(extraBuilder.build()), false);
+	}
+
+	private ResultadoAcao concluirMissaoComCombateTripulacao(String jogadorId, long sequencia,
+			String missaoId, Missao missao, EfeitoMissao estrategia, ContextoEfeitoPartida contexto,
+			PosicaoNavio posicao) {
+		EfeitoMissao.AdversarioCombateTripulacao adversario = estrategia == null ? null
+				: estrategia.adversarioCombateTripulacao(contexto, jogadorId, missao, posicao.portoId())
+						.orElse(null);
+		if (adversario == null) {
+			throw registrarRejeicao(jogadorId, sequencia, RegraJogoException.EFEITO_NAO_IMPLEMENTADO,
+					"Conclusão da missão " + missaoId + " pelo tipo "
+							+ TipoConclusaoMissao.COMBATE_TRIPULACAO
+							+ " não é feita pela ação de porto: "
+							+ mensagemConclusaoForaDoPorto(TipoConclusaoMissao.COMBATE_TRIPULACAO));
+		}
+		exigirAtividadeNaoUsada(jogadorId, sequencia, AcaoPorto.ATIVIDADE_MISSAO);
+		acaoPortoAtual.registrar(AcaoPorto.ATIVIDADE_MISSAO);
+		String nomeCarta = nomeMissaoTexto(missao);
+		Tripulacao combate = iniciarCombateTripulacao(jogadorId, adversario.id(),
+				adversario.tripulacao(), adversario.lideranca());
+		boolean encerrado = combate.encerrado();
+		boolean vitoria = encerrado && jogadorId.equals(combate.vencedorId());
+		boolean empate = encerrado && combate.vencedorId() == null;
+		boolean derrota = encerrado && !vitoria && !empate;
+		String adversarioDetalhe = adversario.nome() + " (tripulação " + adversario.tripulacao()
+				+ ", Liderança " + adversario.lideranca() + ")";
+		ObjetoJson.Builder extraBuilder = ObjetoJson.builder()
+				.put("atividade", AcaoPorto.ATIVIDADE_MISSAO)
+				.put("operacao", "CONCLUIR")
+				.put("missao", missao.id())
+				.put("adversarioNome", adversario.nome())
+				.put("adversarioTripulacao", BigDecimal.valueOf(adversario.tripulacao()))
+				.put("adversarioLideranca", BigDecimal.valueOf(adversario.lideranca()))
+				.put("combateEncerrado", encerrado)
+				.put("combateDesfecho", combate.desfecho().name())
+				.put("vitoria", vitoria)
+				.put("empate", empate)
+				.put("derrota", derrota)
+				.put("capitaoMorto", capitaesMortos.contains(jogadorId))
+				.put("ouro", BigDecimal.valueOf(ouroDe(jogadorId)));
+		if (!encerrado) {
+			extraBuilder.put("sucesso", false)
+					.put("escolhaPendente", true)
+					.put("missaoMantida", true)
+					.put("missaoRemovidaDoTabuleiro", false)
+					.put("missaoCarta", missao.paraJson())
+					.put("desfechoCombateTexto", nomeCarta + ": combate de tripulação contra "
+							+ adversarioDetalhe + " em andamento");
+			return new ResultadoAcao(nomeCarta + ": combate de tripulação em andamento",
+					extraPortoCom(posicao.portoId(), posicao.zonaId(), extraBuilder.build()), false);
+		}
+		if (vitoria) {
+			int ouroRecebido = missao.detalhes().recompensaOuro();
+			extraBuilder.put("sucesso", true)
+					.put("missaoConcluida", true)
+					.put("missaoCarta", missao.paraJson())
+					.put("missaoRemovidaDoTabuleiro", true)
+					.put("missaoMantida", false)
+					.put("ouroRecebido", BigDecimal.valueOf(ouroRecebido))
+					.put("ouro", BigDecimal.valueOf(ouroDe(jogadorId)))
+					.put("desfechoCombateTexto", nomeCarta + ": vitória no combate de tripulação contra "
+							+ adversarioDetalhe + "; missão concluída com +" + ouroRecebido
+							+ " ouros e remoção de 1 recompensa inglesa");
+			if (estrategia != null) {
+				estrategia.camposConclusaoMissao(extraBuilder, missao);
+			}
+			return new ResultadoAcao(nomeCarta + ": vitória no combate de tripulação contra "
+					+ adversarioDetalhe + "; missão concluída",
+					extraPortoCom(posicao.portoId(), posicao.zonaId(), extraBuilder.build()), false);
+		}
+		if (empate) {
+			extraBuilder.put("sucesso", false)
+					.put("missaoMantida", true)
+					.put("missaoRemovidaDoTabuleiro", false)
+					.put("missaoCarta", missao.paraJson())
+					.put("desfechoCombateTexto", nomeCarta + ": combate de tripulação contra "
+							+ adversarioDetalhe + " empatou sem vencedor; a missão permanece ativa");
+			return new ResultadoAcao(nomeCarta + ": combate de tripulação contra " + adversarioDetalhe
+					+ " empatou sem vencedor; missão mantida",
+					extraPortoCom(posicao.portoId(), posicao.zonaId(), extraBuilder.build()), false);
+		}
+		extraBuilder.put("sucesso", false)
+				.put("missaoFalhada", true)
+				.put("missaoRemovidaDoTabuleiro", true)
+				.put("missaoMantida", false)
+				.put("missaoCarta", missao.paraJson())
+				.put("desfechoCombateTexto", nomeCarta + ": derrota no combate de tripulação contra "
+						+ adversarioDetalhe + "; o capitão morreu");
+		return new ResultadoAcao(nomeCarta + ": derrota no combate de tripulação contra "
+				+ adversarioDetalhe + "; o capitão morreu",
+				extraPortoCom(posicao.portoId(), posicao.zonaId(), extraBuilder.build()), false);
 	}
 
 	private RecompensaMissaoComDescarte aplicarRecompensaMissaoComDescarte(String jogadorId, Missao missao,
@@ -7494,7 +7594,7 @@ public final class Partida {
 		boolean gloriaGanha = concederGloriaPublica(jogadorId, MotivoGloria.MISSAO_CONCLUIDA);
 		boolean cartaGloriaConcedida = registrosGloria.size() > registrosAntes
 				&& registrosGloria.get(registrosGloria.size() - 1).cartaConcedida();
-		String detalhe = "Missão " + missao.id() + " concluída"
+		String detalhe = nomeMissaoTexto(missao) + " concluída"
 				+ (ouroRecebido > 0 ? " (+" + ouroRecebido + " ouros)" : "");
 		registrarEventoPublico(jogadorId, "MISSAO", detalhe);
 		registrarMensagemPrivada(jogadorId, detalhe);
@@ -14954,7 +15054,7 @@ public final class Partida {
 		}
 		switch (fluxo.tipo()) {
 			case AVULSO -> {
-				if (tripulacao.vencedorId() != null) {
+				if (tripulacao.vencedorId() != null || tripulacao.encerrado()) {
 					processarConsequenciasTripulacaoAvulsa(fluxo.primeiroId(), fluxo.segundoId(), tripulacao);
 				}
 				registrarEventoCombate(fluxo.primeiroId(), "COMBATE_TRIPULACAO_FIM",
@@ -15364,12 +15464,14 @@ public final class Partida {
 		String vencedor = tripulacao.vencedorId();
 		String perdedor = tripulacao.perdedorId();
 		if (vencedor == null || perdedor == null) {
+			notificarEmpateCombateTripulacao(jogadorId);
 			return;
 		}
 		if (jogadores.contains(vencedor)) {
 			concederGloriaCombate(vencedor);
 			concluirMissaoPorCombateTripulacao(vencedor);
 			if (jogadores.contains(perdedor)) {
+				notificarDerrotaCombateTripulacao(perdedor);
 				processarMorteJogador(perdedor, vencedor, true, false, true);
 			} else {
 				Npc npc = npcPorId(perdedor).orElse(null);
@@ -15380,9 +15482,32 @@ public final class Partida {
 				}
 			}
 		} else if (jogadores.contains(perdedor)) {
+			notificarDerrotaCombateTripulacao(perdedor);
 			processarMorteJogador(perdedor, vencedor, false, false, true);
 		}
 		repararCanhaoAlanMacCall(jogadorId);
+	}
+
+	private void notificarEmpateCombateTripulacao(String jogadorId) {
+		Missao missao = missaoAtivaDoTipo(jogadorId, TipoConclusaoMissao.COMBATE_TRIPULACAO);
+		if (missao == null) {
+			return;
+		}
+		EfeitoMissao estrategia = registroMissao(missao);
+		if (estrategia != null) {
+			estrategia.aoEmpatarCombateTripulacao(new ContextoEfeitoPartida(this), jogadorId, missao);
+		}
+	}
+
+	private void notificarDerrotaCombateTripulacao(String jogadorId) {
+		Missao missao = missaoAtivaDoTipo(jogadorId, TipoConclusaoMissao.COMBATE_TRIPULACAO);
+		if (missao == null) {
+			return;
+		}
+		EfeitoMissao estrategia = registroMissao(missao);
+		if (estrategia != null) {
+			estrategia.aoPerderCombateTripulacao(new ContextoEfeitoPartida(this), jogadorId, missao);
+		}
 	}
 
 	private void concluirMissaoPorCombateTripulacao(String jogadorId) {

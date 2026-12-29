@@ -380,6 +380,18 @@ final class TelaRelatorioMissao extends JPanel implements Notificavel {
 				partes.add(limpo.replace('-', ' ').replace('_', ' '));
 			}
 		}
+		int adversarioTripulacao = inteiroMeta(detalhes, "adversario-tripulacao");
+		int adversarioLideranca = inteiroMeta(detalhes, "adversario-lideranca");
+		if (adversarioTripulacao > 0 || adversarioLideranca > 0) {
+			List<String> atributos = new ArrayList<>();
+			if (adversarioTripulacao > 0) {
+				atributos.add("tripulação " + adversarioTripulacao);
+			}
+			if (adversarioLideranca > 0) {
+				atributos.add("Liderança " + adversarioLideranca);
+			}
+			partes.add("Adversário: " + String.join(", ", atributos));
+		}
 		return partes.isEmpty() ? "Sem requisito de teste" : String.join(" · ", partes);
 	}
 

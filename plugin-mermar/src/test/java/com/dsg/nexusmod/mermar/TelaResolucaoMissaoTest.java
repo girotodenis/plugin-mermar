@@ -778,4 +778,91 @@ class TelaResolucaoMissaoTest {
 		assertTrue(tela.operacaoConfirmada());
 		assertEquals(1, voltou.size());
 	}
+
+	@Test
+	void telaDeFraudeSujaMostraAdversarioERequisitoETrataEmpateEVitoria() {
+		BarramentoRede barramento = new BarramentoRede(Runnable::run);
+		TelaResolucaoMissao tela = tela(comando -> {
+		}, barramento, new ArrayList<>());
+		JsonObject missao = JsonObject.builder()
+				.put("id", "CARTA-MISSAO-17")
+				.put("nome", "Fraude suja")
+				.put("texto", "Fraude suja — mostrar 12 ouros para enfrentar adversário com tripulação 1 e Liderança 2 em combate de tripulação")
+				.put("status", "REIVINDICADA")
+				.put("placeholder", false)
+				.put("dadosProvisorios", true)
+				.put("recompensaOuro", BigDecimal.valueOf(10))
+				.put("porto", "P09")
+				.put("localConclusao", "P09")
+				.put("conclusao", "COMBATE_TRIPULACAO")
+				.put("requisitoPericia", "INFLUENCIA")
+				.put("adversarioNome", "Adversário")
+				.put("adversarioTripulacao", BigDecimal.ONE)
+				.put("adversarioLideranca", BigDecimal.valueOf(2))
+				.put("requisitoOuros", BigDecimal.valueOf(12))
+				.put("efeitoAtivo", true)
+				.put("efeitoAtivoTexto", "Fraude suja ativo: exige ao menos 12 ouros na reivindicação (não debitados); combate contra Adversário (tripulação 1, Liderança 2)")
+				.build();
+		tela.iniciar(ModelosTeste.visao(payload(true, "P09", missao)));
+
+		assertTrue(tela.textoRequisito().contains("Testar Influência"), tela.textoRequisito());
+		assertTrue(tela.textoRequisito().contains("adversário"), tela.textoRequisito());
+		assertTrue(tela.textoRequisito().contains("tripulação 1"), tela.textoRequisito());
+		assertTrue(tela.textoRequisito().contains("Liderança 2"), tela.textoRequisito());
+		assertTrue(tela.textoObjetivo().contains("12 ouros"), tela.textoObjetivo());
+		assertFalse(tela.textoObjetivo().contains("FRAUDE_SUJA"), tela.textoObjetivo());
+
+		JsonObject empate = JsonObject.builder()
+				.put("acao", Partida.ACAO_PORTO)
+				.put("atividade", AcaoPorto.ATIVIDADE_MISSAO)
+				.put("operacao", "CONCLUIR")
+				.put("missao", "CARTA-MISSAO-17")
+				.put("sucesso", false)
+				.put("missaoMantida", true)
+				.put("missaoRemovidaDoTabuleiro", false)
+				.put("empate", true)
+				.put("combateDesfecho", "SEM_VENCEDOR")
+				.put("desfechoCombateTexto", "Fraude suja: combate de tripulação contra Adversário (tripulação 1, Liderança 2) empatou sem vencedor; a missão permanece ativa")
+				.build();
+		barramento.publicar(new Envelope(TipoMensagem.RESULTADO_COMANDO, "P1", "J1", 1,
+				JsonObject.builder().put("aplicado", true).put("duplicado", false)
+						.put("resultado", empate).build()));
+		assertEquals("FALHA", tela.textoVeredito());
+		assertTrue(tela.efeitosRelatados().stream().anyMatch(linha -> linha.contains("empatou sem vencedor")),
+				tela.efeitosRelatados().toString());
+		assertTrue(tela.efeitosRelatados().stream().anyMatch(linha -> linha.contains("permanece no Tabuleiro")),
+				tela.efeitosRelatados().toString());
+		assertFalse(tela.efeitosRelatados().stream().anyMatch(linha -> linha.contains("FRAUDE_SUJA")),
+				tela.efeitosRelatados().toString());
+		pintar(tela);
+
+		BarramentoRede outro = new BarramentoRede(Runnable::run);
+		TelaResolucaoMissao vitoria = tela(comando -> {
+		}, outro, new ArrayList<>());
+		vitoria.iniciar(ModelosTeste.visao(payload(true, "P09", missao)));
+		JsonObject ganhou = JsonObject.builder()
+				.put("acao", Partida.ACAO_PORTO)
+				.put("atividade", AcaoPorto.ATIVIDADE_MISSAO)
+				.put("operacao", "CONCLUIR")
+				.put("missao", "CARTA-MISSAO-17")
+				.put("sucesso", true)
+				.put("missaoConcluida", true)
+				.put("missaoRemovidaDoTabuleiro", true)
+				.put("missaoMantida", false)
+				.put("ouroRecebido", BigDecimal.valueOf(10))
+				.put("vitoria", true)
+				.put("combateDesfecho", "VITORIA_PRIMEIRO")
+				.put("desfechoCombateTexto", "Fraude suja: vitória no combate de tripulação contra Adversário (tripulação 1, Liderança 2); missão concluída com +10 ouros e remoção de 1 recompensa inglesa")
+				.put("efeitoEncerradoTexto", "Fraude suja encerrado: +10 ouros recebidos e 1 recompensa inglesa removida")
+				.build();
+		outro.publicar(new Envelope(TipoMensagem.RESULTADO_COMANDO, "P1", "J1", 1,
+				JsonObject.builder().put("aplicado", true).put("duplicado", false)
+						.put("resultado", ganhou).build()));
+		assertEquals("SUCESSO", vitoria.textoVeredito());
+		assertTrue(vitoria.efeitosRelatados().stream().anyMatch(linha -> linha.contains("vitória no combate de tripulação")),
+				vitoria.efeitosRelatados().toString());
+		assertTrue(vitoria.efeitosRelatados().stream().anyMatch(linha -> linha.contains("+10 Ouro")),
+				vitoria.efeitosRelatados().toString());
+		pintar(vitoria);
+	}
 }

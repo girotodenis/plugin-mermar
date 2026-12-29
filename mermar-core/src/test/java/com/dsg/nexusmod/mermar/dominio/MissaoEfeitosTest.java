@@ -203,6 +203,59 @@ class MissaoEfeitosTest {
 				Dado.comSorteio(() -> FaceDado.SUCESSO_1), cargasPrimeiro);
 	}
 
+	private static Partida partidaComCapitaes(String missaoPrimeira, String capitaoJ1, String capitaoJ2,
+			Dado dado) {
+		Aleatoriedade base = ordenarMissaoECargas(missaoPrimeira);
+		Aleatoriedade ordenada = new Aleatoriedade() {
+			@Override
+			public <T> void embaralhar(List<T> lista) {
+				if (!lista.isEmpty() && lista.get(0) instanceof Capitao) {
+					List<Capitao> originais = new ArrayList<>();
+					for (T item : lista) {
+						originais.add((Capitao) item);
+					}
+					List<Capitao> reordenados = new ArrayList<>();
+					for (String id : List.of(capitaoJ1, capitaoJ2)) {
+						originais.stream().filter(capitao -> capitao.id().equals(id)).findFirst()
+								.ifPresent(reordenados::add);
+					}
+					for (Capitao capitao : originais) {
+						if (!reordenados.contains(capitao)) {
+							reordenados.add(capitao);
+						}
+					}
+					@SuppressWarnings("unchecked")
+					List<Capitao> destino = (List<Capitao>) lista;
+					destino.clear();
+					destino.addAll(reordenados);
+					return;
+				}
+				base.embaralhar(lista);
+			}
+
+			@Override
+			public int proximoInt(int limite) {
+				return base.proximoInt(limite);
+			}
+		};
+		Preparacao preparacao = new Preparacao(CatalogoXml.carregar(), List.of("J1", "J2"), ordenada);
+		preparacao.escolherNavio("J1", TipoNavio.ESCUNA);
+		preparacao.escolherNavio("J2", TipoNavio.CARAVELA);
+		return new Partida("M-MISSAO-EFEITO", List.of("J1", "J2"), preparacao, dado);
+	}
+
+	private static void definirTripulacao(Partida partida, String jogador, int valor) {
+		ObjetoJson atual = partida.estadoPrivado(jogador);
+		ObjetoJson.Builder builder = ObjetoJson.builder();
+		if (atual != null) {
+			for (String chave : atual.keys()) {
+				builder.put(chave, atual.get(chave));
+			}
+		}
+		builder.put("tripulacaoAtual", BigDecimal.valueOf(valor));
+		partida.definirEstadoPrivado(jogador, builder.build());
+	}
+
 	private static Partida partidaComMercadores(String missaoPrimeira) {
 		Catalogo catalogo = FixtureFase09.catalogoOficialComMercadoresConhecidos();
 		Preparacao preparacao = new Preparacao(catalogo, List.of("J1", "J2"),
@@ -1599,17 +1652,145 @@ class MissaoEfeitosTest {
 	}
 
 	@Test
-	void carta17FraudeSujaConcluiNoCombateDeTripulacaoERemoveRecompensaInglesa() {
+	void carta17FraudeSujaRejeitaReivindicacaoComMenosDe12Ouros() {
 		Partida partida = partidaOficial("CARTA-MISSAO-17");
-		partida.preparacao().definirOuroInicial("J1", 20);
+		partida.preparacao().definirOuroInicial("J1", 11);
+		posicionarNoPorto(partida, "J1", "P09");
+
+		RegraJogoException erro = assertThrows(RegraJogoException.class,
+				() -> enviar(partida, "J1", missao(null, "CARTA-MISSAO-17")));
+
+		assertEquals(RegraJogoException.OURO_INSUFICIENTE, erro.codigo());
+		assertEquals(11, partida.ouro("J1"));
+		assertEquals(Missao.Status.DISPONIVEL, status(partida, "CARTA-MISSAO-17"));
+		assertTrue(partida.missaoDoJogador("J1").isEmpty());
+	}
+
+	@Test
+	void carta17FraudeSujaExige12OurosSemDebitarEMostraAdversarioERequisito() {
+		Partida partida = partidaOficial("CARTA-MISSAO-17");
+		partida.preparacao().definirOuroInicial("J1", 12);
+		posicionarNoPorto(partida, "J1", "P09");
+
+		Partida.ResultadoComando reivindicou = enviar(partida, "J1", missao(null, "CARTA-MISSAO-17"));
+
+		assertTrue(reivindicou.aplicado());
+		assertEquals(12, partida.ouro("J1"), "os 12 ouros são exigidos, não debitados");
+		assertEquals(Missao.Status.REIVINDICADA, status(partida, "CARTA-MISSAO-17"));
+		String efeitoAtivo = reivindicou.resultado().getString("efeitoAtivoTexto").orElse("");
+		assertTrue(efeitoAtivo.contains("Fraude suja"), efeitoAtivo);
+		assertTrue(efeitoAtivo.contains("12 ouros"), efeitoAtivo);
+		assertTrue(efeitoAtivo.contains("tripulação 1"), efeitoAtivo);
+		assertTrue(efeitoAtivo.contains("Liderança 2"), efeitoAtivo);
+		assertFalse(efeitoAtivo.contains("FRAUDE_SUJA"), efeitoAtivo);
+		assertEquals(1, reivindicou.resultado().getNumber("adversarioTripulacao").orElseThrow().intValue());
+		assertEquals(2, reivindicou.resultado().getNumber("adversarioLideranca").orElseThrow().intValue());
+		assertEquals(12, reivindicou.resultado().getNumber("requisitoOuros").orElseThrow().intValue());
+	}
+
+	@Test
+	void carta17FraudeSujaConcluiDiretoContraAdversarioFixoEPaga10ERemoveRecompensaInglesa() {
+		Partida partida = partidaComCapitaes("CARTA-MISSAO-17", "CAP-01", "CAP-02",
+				Dado.comSorteio(() -> FaceDado.SUCESSO_1));
+		partida.preparacao().definirOuroInicial("J1", 12);
+		definirTripulacao(partida, "J1", 1);
 		partida.definirRecompensa("J1", Nacao.INGLATERRA, 1);
 		reivindicarNoPorto(partida, "P09", "CARTA-MISSAO-17");
-		int ouroAntes = partida.ouro("J1");
-		Tripulacao tripulacao = partida.iniciarCombateTripulacao("J1", "ADVERSARIO", 1, 0);
-		assertEquals("J1", tripulacao.vencedorId());
-		assertEquals(ouroAntes + 10, partida.ouro("J1"));
+		assertEquals(12, partida.ouro("J1"), "a reivindicação não debita os 12 ouros");
+		avancarParaProximoTurnoDeJ1(partida);
+
+		Partida.ResultadoComando concluiu = enviar(partida, "J1", missao("CONCLUIR", "CARTA-MISSAO-17"));
+
+		assertTrue(concluiu.aplicado());
+		assertTrue(concluiu.resultado().getBoolean("sucesso").orElse(false));
+		assertTrue(concluiu.resultado().getBoolean("vitoria").orElse(false));
+		assertTrue(concluiu.resultado().getBoolean("missaoConcluida").orElse(false));
+		assertEquals(1, concluiu.resultado().getNumber("adversarioTripulacao").orElseThrow().intValue());
+		assertEquals(2, concluiu.resultado().getNumber("adversarioLideranca").orElseThrow().intValue());
+		assertEquals(10, concluiu.resultado().getNumber("ouroRecebido").orElseThrow().intValue());
+		assertEquals(22, partida.ouro("J1"), "12 ouros mantidos + 10 de recompensa");
 		assertEquals(0, partida.tabuleiro().recompensa("J1", Nacao.INGLATERRA));
 		assertEquals(Missao.Status.CONCLUIDA, status(partida, "CARTA-MISSAO-17"));
+		assertFalse(partida.capitaoMorto("J1"));
+		assertTrue(partida.eventos().stream().anyMatch(evento -> "MISSAO".equals(evento.acao())
+				&& evento.detalhePublico().contains("Fraude suja")
+				&& evento.detalhePublico().contains("vitória no combate de tripulação")),
+				"evento público deve usar o nome da carta no desfecho");
+		assertTrue(partida.mensagensPrivadas().stream().anyMatch(mensagem -> "J1".equals(mensagem.destinatarioId())
+				&& mensagem.texto().contains("Fraude suja")
+				&& mensagem.texto().contains("vitória no combate de tripulação")),
+				"mensagem privada deve usar o nome da carta no desfecho");
+		assertFalse(partida.eventos().stream().anyMatch(evento -> "MISSAO".equals(evento.acao())
+				&& evento.detalhePublico().contains("FRAUDE_SUJA")),
+				"evento não deve expor o código cru da carta");
+	}
+
+	@Test
+	void carta17FraudeSujaEmpateMantemMissaoAtivaSemRecompensaRemocaoOuMorte() {
+		Partida partida = partidaComCapitaes("CARTA-MISSAO-17", "CAP-02", "CAP-01",
+				Dado.comSorteio(() -> FaceDado.SUCESSO_1));
+		partida.preparacao().definirOuroInicial("J1", 12);
+		definirTripulacao(partida, "J1", 1);
+		partida.definirRecompensa("J1", Nacao.INGLATERRA, 1);
+		reivindicarNoPorto(partida, "P09", "CARTA-MISSAO-17");
+		avancarParaProximoTurnoDeJ1(partida);
+
+		Partida.ResultadoComando concluiu = enviar(partida, "J1", missao("CONCLUIR", "CARTA-MISSAO-17"));
+
+		assertTrue(concluiu.aplicado());
+		assertFalse(concluiu.resultado().getBoolean("sucesso").orElse(true));
+		assertTrue(concluiu.resultado().getBoolean("empate").orElse(false));
+		assertTrue(concluiu.resultado().getBoolean("missaoMantida").orElse(false));
+		assertEquals("SEM_VENCEDOR", concluiu.resultado().getString("combateDesfecho").orElse(""));
+		assertEquals(12, partida.ouro("J1"), "empate não concede 10 ouros");
+		assertEquals(1, partida.tabuleiro().recompensa("J1", Nacao.INGLATERRA),
+				"empate não remove recompensa inglesa");
+		assertEquals(Missao.Status.REIVINDICADA, status(partida, "CARTA-MISSAO-17"),
+				"empate mantém a missão ativa");
+		assertFalse(partida.capitaoMorto("J1"), "empate não mata o capitão");
+		String desfecho = concluiu.resultado().getString("desfechoCombateTexto").orElse("");
+		assertTrue(desfecho.contains("Fraude suja") && desfecho.contains("empatou sem vencedor"),
+				desfecho);
+		assertTrue(partida.eventos().stream().anyMatch(evento -> "MISSAO".equals(evento.acao())
+				&& evento.detalhePublico().contains("Fraude suja")
+				&& evento.detalhePublico().contains("empatou sem vencedor")),
+				"evento público deve registrar o empate com o nome da carta");
+		assertTrue(partida.mensagensPrivadas().stream().anyMatch(mensagem -> "J1".equals(mensagem.destinatarioId())
+				&& mensagem.texto().contains("Fraude suja")
+				&& mensagem.texto().contains("empatou sem vencedor")),
+				"mensagem privada deve registrar o empate com o nome da carta");
+	}
+
+	@Test
+	void carta17FraudeSujaDerrotaMataCapitaoEDescartaMissao() {
+		Partida partida = partidaComCapitaes("CARTA-MISSAO-17", "CAP-14", "CAP-01",
+				Dado.comSorteio(() -> FaceDado.SUCESSO_1));
+		partida.preparacao().definirOuroInicial("J1", 12);
+		definirTripulacao(partida, "J1", 1);
+		partida.definirRecompensa("J1", Nacao.INGLATERRA, 1);
+		reivindicarNoPorto(partida, "P09", "CARTA-MISSAO-17");
+		avancarParaProximoTurnoDeJ1(partida);
+
+		Partida.ResultadoComando concluiu = enviar(partida, "J1", missao("CONCLUIR", "CARTA-MISSAO-17"));
+
+		assertTrue(concluiu.aplicado());
+		assertFalse(concluiu.resultado().getBoolean("sucesso").orElse(true));
+		assertTrue(concluiu.resultado().getBoolean("derrota").orElse(false));
+		assertTrue(concluiu.resultado().getBoolean("capitaoMorto").orElse(false));
+		assertTrue(partida.capitaoMorto("J1"), "derrota no combate de tripulação mata o capitão");
+		assertEquals(0, partida.ouro("J1"), "morte descarta o ouro; derrota não paga a recompensa");
+		assertFalse(partida.eventos().stream().anyMatch(evento -> evento.detalhePublico()
+				.contains("Recompensa INGLATERRA reduzida")),
+				"derrota não remove recompensa inglesa");
+		assertTrue(partida.missaoDoJogador("J1").isEmpty(), "morte descarta a missão ativa");
+		assertTrue(partida.eventos().stream().anyMatch(evento -> "MISSAO".equals(evento.acao())
+				&& evento.detalhePublico().contains("Fraude suja")
+				&& evento.detalhePublico().contains("derrota no combate de tripulação")),
+				"evento público deve registrar a derrota com o nome da carta");
+		assertTrue(partida.mensagensPrivadas().stream().anyMatch(mensagem -> "J1".equals(mensagem.destinatarioId())
+				&& mensagem.texto().contains("Fraude suja")
+				&& mensagem.texto().contains("derrota no combate de tripulação")),
+				"mensagem privada deve registrar a derrota com o nome da carta");
 	}
 
 	@Test

@@ -140,6 +140,8 @@ final class TelaResolucaoMissao extends JPanel implements Notificavel {
 	private boolean progressoPostos;
 	private boolean descarteGloriaPendente;
 	private String efeitoEncerradoTexto = "";
+	private String desfechoCombateTexto = "";
+	private boolean capitaoMorto;
 	private List<String> efeitos = List.of("Aguardando o resultado do teste...");
 	private String mensagemErro = "";
 	private boolean resultadoProcessado;
@@ -378,9 +380,38 @@ final class TelaResolucaoMissao extends JPanel implements Notificavel {
 					+ " postos e concluir em " + porto;
 			case "RASTREAR_NO_MAR" -> "Rastrear no mar de "
 					+ rotuloZona(conclusaoZona.isBlank() ? localId : conclusaoZona);
+			case "COMBATE_TRIPULACAO" -> {
+				String base = pericia.isBlank() ? "Ir a " + porto : "Ir a " + porto + " & Testar " + pericia;
+				String adversario = textoAdversario();
+				yield adversario.isBlank() ? base : base + " & " + adversario;
+			}
 			default -> pericia.isBlank() ? "Aportar em " + porto
 					: "Ir a " + porto + " & Testar " + pericia;
 		};
+	}
+
+	private String textoAdversario() {
+		int tripulacao = missao.getNumber("adversarioTripulacao").map(BigDecimal::intValue).orElse(0);
+		int lideranca = missao.getNumber("adversarioLideranca").map(BigDecimal::intValue).orElse(0);
+		Carta carta = localizarCarta(missaoId);
+		DetalhesCarta detalhes = carta == null ? null : carta.detalhes();
+		if (tripulacao <= 0) {
+			tripulacao = inteiroMeta(detalhes, "adversario-tripulacao");
+		}
+		if (lideranca <= 0) {
+			lideranca = inteiroMeta(detalhes, "adversario-lideranca");
+		}
+		if (tripulacao <= 0 && lideranca <= 0) {
+			return "";
+		}
+		List<String> atributos = new ArrayList<>();
+		if (tripulacao > 0) {
+			atributos.add("tripulação " + tripulacao);
+		}
+		if (lideranca > 0) {
+			atributos.add("Liderança " + lideranca);
+		}
+		return "Enfrentar adversário (" + String.join(", ", atributos) + ")";
 	}
 
 	private List<String> montarRecompensas() {
@@ -559,6 +590,8 @@ final class TelaResolucaoMissao extends JPanel implements Notificavel {
 		recompensaNacao = resultado.getString("recompensaNacao").orElse("");
 		beneficio = resultado.getString("beneficio").orElse("");
 		efeitoEncerradoTexto = resultado.getString("efeitoEncerradoTexto").orElse("");
+		desfechoCombateTexto = resultado.getString("desfechoCombateTexto").orElse("");
+		capitaoMorto = resultado.getBoolean("capitaoMorto").orElse(false);
 		postos = resultado.getNumber("postos").map(BigDecimal::intValue).orElse(0);
 		if (progressoPostos) {
 			postosNecessarios = resultado.getNumber("postosNecessarios")
@@ -680,6 +713,9 @@ final class TelaResolucaoMissao extends JPanel implements Notificavel {
 		if (Boolean.TRUE.equals(sucesso)) {
 			linhas.add(progressoPostos ? "Posto comercial estabelecido; missão continua ativa."
 					: "Missão cumprida com sucesso!");
+			if (!desfechoCombateTexto.isBlank()) {
+				linhas.add(desfechoCombateTexto);
+			}
 			if (!efeitoEncerradoTexto.isBlank()) {
 				linhas.add(efeitoEncerradoTexto);
 			}
@@ -727,11 +763,17 @@ final class TelaResolucaoMissao extends JPanel implements Notificavel {
 		} else {
 			linhas.add(progressoPostos ? "Posto não estabelecido; missão continua ativa."
 					: "Missão não concluída.");
+			if (!desfechoCombateTexto.isBlank()) {
+				linhas.add(desfechoCombateTexto);
+			}
 			linhas.add("Nenhuma recompensa atribuída.");
 			if (missaoRemovidaDoTabuleiro) {
 				linhas.add("A carta de missão foi descartada.");
 			} else if (missaoMantida) {
 				linhas.add("A missão permanece no Tabuleiro do Jogador para nova tentativa.");
+			}
+			if (capitaoMorto) {
+				linhas.add("O capitão morreu.");
 			}
 		}
 		efeitos = List.copyOf(linhas);
