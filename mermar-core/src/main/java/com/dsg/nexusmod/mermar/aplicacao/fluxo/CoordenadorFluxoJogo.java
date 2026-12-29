@@ -78,7 +78,9 @@ public final class CoordenadorFluxoJogo {
 		}
 
 		boolean selecaoInicial = !encerrada && estado.preparacao().selecaoInicialPendente();
-		boolean sucessao = !encerrada && estado.sucessaoEscolhaPendente();
+		boolean combateEmAndamentoOuResultado = telas.combateAberto() || deveAbrirCombate(estado);
+		boolean sucessao = !encerrada && estado.sucessaoEscolhaPendente()
+				&& !combateEmAndamentoOuResultado;
 		if (selecaoInicial || sucessao) {
 			AcaoFluxo acao = telas.selecaoCapitaesAberta() ? AcaoFluxo.ATUALIZAR : AcaoFluxo.ABRIR;
 			etapaAtual = EtapaFluxo.SELECAO_CAPITAES;

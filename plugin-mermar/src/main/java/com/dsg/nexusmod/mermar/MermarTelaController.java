@@ -839,11 +839,7 @@ public class MermarTelaController implements ControllerContent<JPanel> {
 		voltarAoTabuleiro();
 		ModeloPartida ultimo = estado.ultimoEstadoPartida();
 		if (ultimo != null) {
-			VisaoFluxo visao = AdaptadorVisaoFluxo.converter(ultimo.documento(), null);
-			if (fluxoJogo.deveApresentarResumo(visao)) {
-				abrirTelaResumoInicioTurno(ultimo);
-			}
-			apresentarDecisaoReativa(ultimo);
+			atualizarVisaoPartida(ultimo);
 		}
 	}
 

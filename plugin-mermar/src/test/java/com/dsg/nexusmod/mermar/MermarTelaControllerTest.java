@@ -871,7 +871,7 @@ class MermarTelaControllerTest {
 
 
 	private static JsonObject payloadCombate(String papel, boolean emCombate, boolean encerrado,
-			String meuId, String decisaoId, String aguardando) {
+			String meuId, String decisaoId, String aguardando, boolean... sucessaoPendente) {
 		JsonObject.Builder combate = JsonObject.builder()
 				.put("agressor", "J1")
 				.put("defensor", "J2")
@@ -930,6 +930,21 @@ class MermarTelaControllerTest {
 					.put("jogador", meuId)
 					.put("descricao", "Combate naval (rodada 1): " + meuId + " declara sua ação")
 					.putStrings("opcoes", List.of("ATIRAR", "ABORDAR", "FUGIR"))
+					.build());
+		}
+		if (sucessaoPendente.length > 0 && sucessaoPendente[0]) {
+			privada.put("sucessaoPendente", JsonObject.builder()
+					.put("motivo", "MORTE")
+					.put("escolhaPendente", true)
+					.put("capitao", "")
+					.put("portoOrigem", "P01")
+					.put("navio", "")
+					.put("lote", JsonArray.of(JsonObject.builder()
+							.put("id", "CAP-01")
+							.put("nome", "Capitão sucessor")
+							.put("nacionalidade", "INGLATERRA")
+							.build()))
+					.put("capitaesRestantesNoLote", BigDecimal.ONE)
 					.build());
 		}
 		return JsonObject.builder()
@@ -998,6 +1013,33 @@ class MermarTelaControllerTest {
 
 		estado.rede().barramento().publicar(new Envelope(TipoMensagem.ESTADO_PARTIDA, "P1", "J1", 3, encerrado));
 		assertNull(controller.telaCombate(), "resultado já dispensado não deve reabrir a tela");
+		controller.onDispose();
+		estado.encerrar();
+	}
+
+	@Test
+	void confirmarDerrotaDeMorteAbreTelaDeSucessao() {
+		MermarEstadoJogo estado = estadoSincrono();
+		MermarTelaController controller = new MermarTelaController(estado);
+		controller.onInit(new UiHostFake());
+
+		estado.rede().barramento().publicar(new Envelope(TipoMensagem.ESTADO_PARTIDA, "P1", "J1", 1,
+				payloadCombate("AGRESSOR", true, false, "J1", "COMBATE_DECLARACAO_1", "J1")));
+		assertNotNull(controller.telaCombate());
+
+		JsonObject encerradoComSucessao = payloadCombate(
+				"AGRESSOR", false, true, "J1", null, "", true);
+		estado.rede().barramento().publicar(new Envelope(
+				TipoMensagem.ESTADO_PARTIDA, "P1", "J1", 2, encerradoComSucessao));
+		assertNotNull(controller.telaCombate());
+		assertTrue(controller.telaCombate().emResultado());
+
+		controller.telaCombate().botaoPrincipal().doClick();
+		assertNull(controller.telaCombate());
+		assertTrue(contem(controller.getPanel(), TelaSelecaoCapitaes.class),
+				"a confirmação da derrota deve reavaliar o fluxo e abrir a sucessão");
+		assertNotNull(controller.telaSelecaoCapitaes());
+
 		controller.onDispose();
 		estado.encerrar();
 	}
