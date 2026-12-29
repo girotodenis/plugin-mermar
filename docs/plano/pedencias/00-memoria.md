@@ -766,6 +766,13 @@ Regras:
   **não** fazem parte do backlog de 72 cartas nem têm tarefa no plano (T01–T51).
   Elas não foram tocadas; se o usuário quiser, abrir tarefa corretiva para
   fechar essas pendências de catálogo.
+- **[PLANO NOVO — 2026-12-29]** A pedido do usuário foi aberto o plano
+  [docs/plano/catalogo-pendencias/](../catalogo-pendencias/README.md) (Sessão
+  05) para as **82 cartas** com `confirmacao-pendente` de EVENTO (16), NPC (18),
+  RUMOR (24), MODIFICACAO (12) e ARMA_ESPECIAL (12), tarefas `C01..C07` e
+  decisões `D-69+`. As 14 cartas restantes (MISSAO 08, 09, 13, 16, 23, 24;
+  GLORIA 01, 03, 07, 08, 23, 48, 50, 51) seguem fora dos dois planos por
+  enquanto.
 - **[OBSERVAÇÃO T05 — 2026-12-27] (não bloqueia)** A carta §6 das cartas 12/36
   pede confirmar se armas especiais/Puas contam como "armas de longo alcance".
   Não há `confirmacao-pendente` registrada no catálogo; a base implementada em
