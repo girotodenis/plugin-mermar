@@ -145,6 +145,7 @@ final class TelaRelatorioMissao extends JPanel implements Notificavel {
 	private String efeitoEncerradoTexto = "";
 	private boolean missaoConcluida;
 	private boolean missaoRemovidaDoTabuleiro;
+	private boolean missaoMantida;
 	private boolean capitaoMorto;
 	private boolean combateEmAndamento;
 	private int ouroRecebido;
@@ -455,6 +456,8 @@ final class TelaRelatorioMissao extends JPanel implements Notificavel {
 						+ " (opção B)");
 			}
 			adicionarRecompensaMeta(partes, detalhes, "bonus-ouro", " Ouro de bônus");
+			adicionarRecompensaMeta(partes, detalhes, "bonus-por-carta",
+					" Ouro por carta de madeira elegível em Old Providence");
 		}
 		partes.add("+1 Ponto de Glória");
 		return String.join(" & ", partes);
@@ -502,11 +505,15 @@ final class TelaRelatorioMissao extends JPanel implements Notificavel {
 			return;
 		}
 		String acao = resultado.getString("acao").orElse("");
+		String operacaoResultado = resultado.getString("operacao").orElse("");
 		boolean resultadoReivindicacao = AcaoPorto.ATIVIDADE_MISSAO
 				.equalsIgnoreCase(resultado.getString("atividade").orElse(""))
-				&& "REIVINDICAR".equalsIgnoreCase(resultado.getString("operacao").orElse(""));
+				&& "REIVINDICAR".equalsIgnoreCase(operacaoResultado);
+		boolean decisaoConclusaoVenda = Partida.ACAO_RESOLVER_DECISAO.equals(acao)
+				&& ("CONCLUIR_VENDA".equalsIgnoreCase(operacaoResultado)
+						|| "CONTINUAR_VENDA".equalsIgnoreCase(operacaoResultado));
 		String idResultado = resultado.getString("missao").orElse("");
-		if (!resultadoProcessado && resultadoReivindicacao
+		if (!resultadoProcessado && (resultadoReivindicacao || decisaoConclusaoVenda)
 				&& (idResultado.isBlank() || idResultado.equals(missaoId))) {
 			processarResultadoReivindicacao(resultado);
 		} else if (aguardandoEscolha && Partida.ACAO_RESOLVER_DECISAO.equals(acao)) {
@@ -533,6 +540,7 @@ final class TelaRelatorioMissao extends JPanel implements Notificavel {
 		efeitoEncerradoTexto = resultado.getString("efeitoEncerradoTexto").orElse("");
 		missaoConcluida = resultado.getBoolean("missaoConcluida").orElse(false);
 		missaoRemovidaDoTabuleiro = resultado.getBoolean("missaoRemovidaDoTabuleiro").orElse(false);
+		missaoMantida = resultado.getBoolean("missaoMantida").orElse(false);
 		capitaoMorto = resultado.getBoolean("capitaoMorto").orElse(false);
 		combateEmAndamento = resultado.getBoolean("combateEmAndamento").orElse(false);
 		ouroRecebido = resultado.getNumber("ouroRecebido").map(BigDecimal::intValue).orElse(0);
@@ -582,6 +590,8 @@ final class TelaRelatorioMissao extends JPanel implements Notificavel {
 		} else if (!desfechoCombateTexto.isBlank() || capitaoMorto) {
 			notificador.resultadoTeste(capitaoMorto ? "O capitão morreu."
 					: "Derrota no combate de tripulação.", false);
+		} else if (missaoMantida) {
+			notificador.resultadoTeste("A missão permanece ativa.", false);
 		} else {
 			notificador.resultadoTeste("A missão continua disponível em jogo.", false);
 		}
@@ -746,6 +756,8 @@ final class TelaRelatorioMissao extends JPanel implements Notificavel {
 				if (capitaoMorto) {
 					linhas.add("O capitão morreu.");
 				}
+			} else if (missaoMantida) {
+				linhas.add("A missão permanece ativa.");
 			} else {
 				linhas.add("A missão continua disponível em jogo. Você poderá tentar novamente apenas no "
 						+ "próximo turno, durante uma nova ação de Aportar.");

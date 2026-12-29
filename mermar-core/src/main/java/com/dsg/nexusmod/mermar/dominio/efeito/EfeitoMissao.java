@@ -74,6 +74,24 @@ public interface EfeitoMissao extends RegistroEfeitos.EstrategiaEfeito {
 	}
 
 	/**
+	 * Oferta tipada de decisão após venda elegível que pode concluir a missão
+	 * (ex.: Contratador de navio): o jogador escolhe concluir agora ou seguir
+	 * vendendo.
+	 *
+	 * @param descricao texto exibível da decisão
+	 * @param opcoes opções exibíveis em ordem
+	 * @param opcaoConcluir opção que conclui a missão
+	 */
+	record OfertaConclusaoVenda(String descricao, List<String> opcoes, String opcaoConcluir) {
+
+		public OfertaConclusaoVenda {
+			descricao = Objects.requireNonNullElse(descricao, "").trim();
+			opcoes = opcoes == null ? List.of() : List.copyOf(opcoes);
+			opcaoConcluir = Objects.requireNonNullElse(opcaoConcluir, "").trim();
+		}
+	}
+
+	/**
 	 * Resultado do bônus obtido pela derrota de um mercador francês.
 	 *
 	 * @param bonus ouro concedido pelo evento
@@ -387,6 +405,24 @@ public interface EfeitoMissao extends RegistroEfeitos.EstrategiaEfeito {
 	 */
 	default Optional<AjusteVenda> ajusteVenda(ContextoEfeitoMissao contexto, String jogadorId, Missao missao,
 			String portoId, String mercadoria, String cargaId) {
+		return Optional.empty();
+	}
+
+	/**
+	 * Devolve a oferta de decisão a apresentar após uma venda aditiva elegível
+	 * em vez de concluir a missão automaticamente (ex.: Contratador de navio,
+	 * que oferece concluir a cada venda elegível). Vazio mantém a conclusão
+	 * automática na venda.
+	 *
+	 * @param contexto contexto de efeitos da partida
+	 * @param jogadorId jogador que vendeu
+	 * @param missao missão em andamento
+	 * @param portoId porto da venda
+	 * @param bonusVenda bônus aditivo total concedido na venda
+	 * @return oferta de decisão, ou vazio para conclusão automática
+	 */
+	default Optional<OfertaConclusaoVenda> ofertaConclusaoVenda(ContextoEfeitoMissao contexto,
+			String jogadorId, Missao missao, String portoId, int bonusVenda) {
 		return Optional.empty();
 	}
 

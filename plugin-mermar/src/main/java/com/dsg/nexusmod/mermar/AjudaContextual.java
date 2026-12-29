@@ -127,6 +127,7 @@ final class AjudaContextual {
 			• Acabar com o rum: depois de falhar em teste de Liderança ou Influência fora de combate (como o teste de Influência de Donaldo Doze Bolsos na venda), a carta pode transformar o teste em sucesso; descartar uma carga de rum mantém a carta na mão e, sem isso, a carta é descartada.
 			• Contrabando: ao vender mercadorias, o dono da carta pode testar Influência; cada sucesso soma 2 ouros por carga vendida. Em falha, a venda prossegue sem bônus e o jogador perde o ouro ganho na venda de uma das cartas vendidas (sorteada entre elas); recusar mantém a carta na mão.
 			• Carga preciosa: as joias da missão ocupam 1 espaço do porão e não podem ser vendidas; conclua ou devolva a missão para liberar o espaço.
+			• Contratador de navio: com a missão ativa em Old Providence, cada Madeira comprada em outro porto recebe +3 ouros por carta; a demanda do porto (atual ou trocada) não altera o bônus nem a elegibilidade. Madeira comprada em Old Providence não é elegível (sem bônus e sem decisão de conclusão); cada venda de madeira elegível oferece concluir a missão agora ou continuar vendendo.
 			• Motim: após receber ao menos 12 ouros de ouro base numa venda, o dono da carta escolhe pagar 5 ouros ou testar Liderança; em sucesso não paga, em falha deve pagar 10 ouros ou, sem ouro suficiente, o capitão morre. Sem 5 ouros para a escolha, o capitão também morre; a carta é descartada ao confirmar.""";
 
 	private static final String REGRA_COMPRA = """
@@ -363,6 +364,12 @@ final class AjudaContextual {
 					• Transporte de prisioneiro: ao sair de Port Royal com a missão ativa, você escolhe se liberta o prisioneiro e o contrata como especialista.
 					• Libertar não tem custo: concede o especialista Prisioneiro libertado (anula 1 impacto na tripulação uma vez por batalha/ataque, permanente enquanto contratado), +1 recompensa INGLATERRA e encerra a missão como concluída.
 					• Recusar mantém a missão ativa para ser concluída em Nassau por 10 ouros.""";
+		}
+		if (id.startsWith(com.dsg.nexusmod.mermar.dominio.Partida.DECISAO_MISSAO_CONCLUIR_VENDA)) {
+			return """
+					• Contratador de navio: após vender madeira elegível em Old Providence (comprada em outro porto), o jogador escolhe concluir a missão agora ou continuar vendendo.
+					• Concluir aplica a recompensa da carta e encerra a missão; continuar mantém a missão ativa e a próxima venda de madeira elegível oferece a decisão novamente.
+					• Madeira comprada em Old Providence não é elegível: não recebe +3 ouros nem oferece a decisão de conclusão. A demanda do porto não altera o bônus.""";
 		}
 		if (id.startsWith(com.dsg.nexusmod.mermar.dominio.Partida.DECISAO_COMBATE_TRIPULACAO_MISSAO)) {
 			return """
@@ -777,6 +784,7 @@ final class AjudaContextual {
 			• Contrabando de armas: ao reivindicar em Bridgetown (porão vazio), as armas da missão ocupam toda a capacidade atual do porão e impedem carregar outras mercadorias. Em Trinidad, a ação de porto testa Influência: sucesso paga 5 ouros por espaço de carga atual (capacidade × 5), entrega as armas e libera o porão; falha descarta a missão e as armas, concede +1 recompensa espanhola e volta ao mar na zona de Trinidad.
 				• Carga preciosa: pagar seguro de 15 ouros antes do teste de Influência na reivindicação (em falha o seguro não é reembolsado); as joias ocupam 1 espaço do porão, perdem-se como carga comum (se perdidas, a missão fracassa) e não podem ser vendidas. Conclua em Bridgetown para receber 35 ouros ou devolva as joias em porto francês para receber 25 ouros + recompensa inglesa.
 				• Transporte de prisioneiro: reivindique em Port Royal (teste de Influência) e leve o prisioneiro a Nassau para concluir por 10 ouros. Ao sair de Port Royal com a missão ativa, você pode libertar o prisioneiro e contratá-lo como especialista Prisioneiro libertado (sem custo): ele anula 1 impacto na tripulação uma vez por batalha/ataque (combate de tripulação e ataque mercante), é permanente enquanto contratado, concede +1 recompensa INGLATERRA e conclui a missão; recusar mantém a viagem para Nassau.
+				• Contratador de navio: em Old Providence, cada Madeira comprada em outro porto recebe +3 ouros por carta; a demanda do porto (atual ou trocada) não altera o bônus nem a elegibilidade. Cada venda de madeira elegível oferece a decisão de concluir a missão agora ou continuar vendendo; madeira comprada em Old Providence não é elegível (sem bônus e sem oferta de conclusão).
 				• Em falha a missão é descartada, salvo quando a própria carta indicar que ela permanece. A atividade MISSAO também precisa ainda não ter sido usada no turno.
 				• Acabar com o rum: em falha de teste de Liderança ou Influência fora de combate na missão (reivindicar ou concluir), a carta pode transformar o teste existente em sucesso; descartar uma carga de rum mantém a carta na mão e, sem isso, a carta é descartada.""");
 	}
@@ -1050,6 +1058,7 @@ final class AjudaContextual {
 				• Contrabando de armas: reivindique em Bridgetown com o porão vazio; as armas da missão ocupam toda a capacidade atual do porão e não permitem carregar outras mercadorias. Em Trinidad, a ação de porto testa Influência: sucesso paga 5 ouros por espaço de carga atual e entrega as armas; falha descarta a missão e as armas, concede +1 recompensa espanhola e volta ao mar na zona de Trinidad.
 				• Carga preciosa: pagar seguro de 15 ouros antes do teste de Influência na reivindicação (em falha o seguro não é reembolsado); as joias ocupam 1 espaço do porão, perdem-se como carga comum (se perdidas, a missão fracassa) e não podem ser vendidas. Conclua em Bridgetown para receber 35 ouros ou devolva as joias em porto francês para receber 25 ouros + recompensa inglesa.
 				• Transporte de prisioneiro: reivindique em Port Royal (teste de Influência); leve o prisioneiro a Nassau para receber 10 ouros ou, ao sair de Port Royal com a missão ativa, liberte-o e contrate-o como especialista Prisioneiro libertado (sem custo; anula 1 impacto na tripulação uma vez por batalha/ataque, permanente enquanto contratado; +1 recompensa INGLATERRA e conclui a missão).
+				• Contratador de navio: em Old Providence, cada Madeira comprada em outro porto recebe +3 ouros por carta; a demanda (atual ou trocada) não altera o bônus nem a elegibilidade. A cada venda de madeira elegível você escolhe concluir a missão agora ou continuar vendendo; madeira comprada em Old Providence não é elegível.
 				• Quando a precondição da missão não estiver satisfeita, o item aparece desabilitado e o motivo é mostrado aqui e no tooltip.""");
 	}
 

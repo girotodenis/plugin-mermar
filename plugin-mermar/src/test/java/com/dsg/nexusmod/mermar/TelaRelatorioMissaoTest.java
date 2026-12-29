@@ -21,6 +21,7 @@ import com.dsg.nexusmod.json.JsonObject;
 import com.dsg.nexusmod.mermar.dominio.AcaoPorto;
 import com.dsg.nexusmod.mermar.dominio.Catalogo;
 import com.dsg.nexusmod.mermar.dominio.Partida;
+import com.dsg.nexusmod.mermar.dominio.efeito.missao.ContratadorDeNavio;
 import com.dsg.nexusmod.mermar.rede.BarramentoRede;
 import com.dsg.nexusmod.mermar.rede.Envelope;
 import com.dsg.nexusmod.mermar.rede.TipoMensagem;
@@ -855,5 +856,95 @@ class TelaRelatorioMissaoTest {
 				.anyMatch(linha -> linha.contains("Opção A") && linha.contains("Nassau")));
 		assertTrue(tela.efeitosRelatados().stream()
 				.noneMatch(linha -> linha.contains("TRANSPORTE_DE_PRISIONEIRO")));
+	}
+
+	@Test
+	void relatorioDeContratadorDeNavioMostraBonusEfeitoAtivoEDesfechoDaDecisao() {
+		BarramentoRede barramento = new BarramentoRede(Runnable::run);
+		TelaRelatorioMissao tela = tela(comando -> {
+		}, barramento, new ArrayList<>(), "CARTA-MISSAO-21");
+		tela.iniciar(ModelosTeste.visao(payload(List.of(
+				missao("CARTA-MISSAO-21", "DISPONIVEL", "P03", "Contratador de navio")),
+				"P03", null, List.of())));
+		assertTrue(tela.textoGanhe().contains("3 Ouro por carta de madeira elegível em Old Providence"),
+				tela.textoGanhe());
+		JsonObject resultado = JsonObject.builder()
+				.put("acao", Partida.ACAO_PORTO)
+				.put("atividade", AcaoPorto.ATIVIDADE_MISSAO)
+				.put("operacao", "REIVINDICAR")
+				.put("missao", "CARTA-MISSAO-21")
+				.put("sucesso", true)
+				.put("efeitoAtivo", true)
+				.put("efeitoAtivoTexto", "Contratador de navio ativa: em Old Providence (P03), cada carta "
+						+ "de Madeira comprada em outro porto recebe +3 ouros extras na venda; cada venda "
+						+ "elegível oferece a decisão de concluir a missão agora ou continuar vendendo. "
+						+ "Madeira comprada em Old Providence não é elegível.")
+				.put("opcoesConclusao", "Cada venda de madeira elegível em Old Providence oferece a "
+						+ "escolha: concluir a missão agora ou continuar vendendo.")
+				.build();
+		barramento.publicar(new Envelope(TipoMensagem.RESULTADO_COMANDO, "P1", "J1", 1,
+				JsonObject.builder().put("aplicado", true).put("duplicado", false)
+						.put("resultado", resultado).build()));
+		String efeitos = String.join(" | ", tela.efeitosRelatados());
+		assertTrue(efeitos.contains("Contratador de navio ativa"), efeitos);
+		assertTrue(efeitos.contains("Old Providence"), efeitos);
+		assertTrue(efeitos.contains("não é elegível"), efeitos);
+		assertFalse(efeitos.contains("CONTRATADOR_DE_NAVIO"), efeitos);
+
+		BarramentoRede barramentoDecisao = new BarramentoRede(Runnable::run);
+		TelaRelatorioMissao decisao = tela(comando -> {
+		}, barramentoDecisao, new ArrayList<>(), "CARTA-MISSAO-21");
+		decisao.iniciar(ModelosTeste.visao(payload(List.of(
+				missao("CARTA-MISSAO-21", "REIVINDICADA", "P03", "Contratador de navio")),
+				"P03", null, List.of())));
+		JsonObject conclusao = JsonObject.builder()
+				.put("acao", Partida.ACAO_RESOLVER_DECISAO)
+				.put("operacao", "CONCLUIR_VENDA")
+				.put("missao", "CARTA-MISSAO-21")
+				.put("sucesso", true)
+				.put("missaoConcluida", true)
+				.put("missaoRemovidaDoTabuleiro", true)
+				.put("missaoMantida", false)
+				.put("ouroRecebido", BigDecimal.ZERO)
+				.put("efeitoEncerradoTexto", "Contratador de navio encerrado: missão concluída na venda "
+						+ "de madeira em Old Providence")
+				.build();
+		barramentoDecisao.publicar(new Envelope(TipoMensagem.RESULTADO_COMANDO, "P1", "J1", 1,
+				JsonObject.builder().put("aplicado", true).put("duplicado", false)
+						.put("resultado", conclusao).build()));
+		String efeitosConclusao = String.join(" | ", decisao.efeitosRelatados());
+		assertTrue(efeitosConclusao.contains("Contratador de navio encerrado"), efeitosConclusao);
+		assertTrue(efeitosConclusao.contains("removida do Tabuleiro do Jogador"), efeitosConclusao);
+		assertFalse(efeitosConclusao.contains("CONTRATADOR_DE_NAVIO"), efeitosConclusao);
+
+		assertEquals("CONCLUIR A MISSÃO", RotulosMapa.rotuloOpcaoDecisao(CatalogoXml.carregar(),
+				ContratadorDeNavio.OPCAO_CONCLUIR));
+		assertEquals("CONTINUAR VENDENDO", RotulosMapa.rotuloOpcaoDecisao(CatalogoXml.carregar(),
+				ContratadorDeNavio.OPCAO_CONTINUAR));
+	}
+
+	@Test
+	void relatorioDeContratadorDeNavioMantemMissaoAtivaAoContinuarVendendo() {
+		BarramentoRede barramento = new BarramentoRede(Runnable::run);
+		TelaRelatorioMissao tela = tela(comando -> {
+		}, barramento, new ArrayList<>(), "CARTA-MISSAO-21");
+		tela.iniciar(ModelosTeste.visao(payload(List.of(
+				missao("CARTA-MISSAO-21", "REIVINDICADA", "P03", "Contratador de navio")),
+				"P03", null, List.of())));
+		JsonObject resultado = JsonObject.builder()
+				.put("acao", Partida.ACAO_RESOLVER_DECISAO)
+				.put("operacao", "CONTINUAR_VENDA")
+				.put("missao", "CARTA-MISSAO-21")
+				.put("sucesso", false)
+				.put("missaoConcluida", false)
+				.put("missaoMantida", true)
+				.put("missaoRemovidaDoTabuleiro", false)
+				.build();
+		barramento.publicar(new Envelope(TipoMensagem.RESULTADO_COMANDO, "P1", "J1", 1,
+				JsonObject.builder().put("aplicado", true).put("duplicado", false)
+						.put("resultado", resultado).build()));
+		String efeitos = String.join(" | ", tela.efeitosRelatados());
+		assertTrue(efeitos.contains("A missão permanece ativa."), efeitos);
+		assertFalse(efeitos.contains("A missão continua disponível em jogo."), efeitos);
 	}
 }

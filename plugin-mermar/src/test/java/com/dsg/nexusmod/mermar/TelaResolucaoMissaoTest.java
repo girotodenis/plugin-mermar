@@ -1290,4 +1290,97 @@ class TelaResolucaoMissaoTest {
 				.noneMatch(linha -> linha.contains("TRANSPORTE_DE_PRISIONEIRO")),
 				tela.efeitosRelatados().toString());
 	}
+
+	private static JsonObject missaoContratadorDeNavio() {
+		return JsonObject.builder()
+				.put("id", "CARTA-MISSAO-21")
+				.put("nome", "Contratador de navio")
+				.put("texto", "Contratador de navio — em Old Providence, receber 3 ouros extras por carta "
+						+ "de madeira vendida e poder concluir a missão a cada venda.")
+				.put("status", "REIVINDICADA")
+				.put("placeholder", false)
+				.put("dadosProvisorios", true)
+				.put("recompensaOuro", BigDecimal.ZERO)
+				.put("porto", "P03")
+				.put("localConclusao", "P03")
+				.put("conclusao", "VENDA")
+				.put("efeitoAtivo", true)
+				.put("efeitoAtivoTexto", "Contratador de navio ativa: em Old Providence (P03), cada carta "
+						+ "de Madeira comprada em outro porto recebe +3 ouros extras na venda; cada venda "
+						+ "elegível oferece a decisão de concluir a missão agora ou continuar vendendo. "
+						+ "Madeira comprada em Old Providence não é elegível.")
+				.put("opcoesConclusao", "Cada venda de madeira elegível em Old Providence oferece a "
+						+ "escolha: concluir a missão agora ou continuar vendendo.")
+				.build();
+	}
+
+	@Test
+	void resolucaoDeContratadorDeNavioExibeBonusStatusEDesfechoDeConclusao() {
+		BarramentoRede barramento = new BarramentoRede(Runnable::run);
+		TelaResolucaoMissao tela = tela(comando -> {
+		}, barramento, new ArrayList<>());
+		JsonObject missao = missaoContratadorDeNavio();
+		tela.iniciar(ModelosTeste.visao(payload(true, "P03", missao)));
+
+		assertTrue(tela.textoObjetivo().contains("Contratador de navio ativa"), tela.textoObjetivo());
+		assertTrue(tela.textoObjetivo().contains("Old Providence"), tela.textoObjetivo());
+		assertTrue(tela.textoObjetivo().contains("não é elegível"), tela.textoObjetivo());
+		assertTrue(tela.textoRecompensa().contains("3 Ouro por carta de madeira elegível em Old Providence"),
+				tela.textoRecompensa());
+		assertFalse(tela.textoObjetivo().contains("CONTRATADOR_DE_NAVIO"), tela.textoObjetivo());
+
+		JsonObject resultado = JsonObject.builder()
+				.put("acao", Partida.ACAO_RESOLVER_DECISAO)
+				.put("operacao", "CONCLUIR_VENDA")
+				.put("missao", "CARTA-MISSAO-21")
+				.put("sucesso", true)
+				.put("missaoConcluida", true)
+				.put("missaoCarta", missao)
+				.put("missaoRemovidaDoTabuleiro", true)
+				.put("missaoMantida", false)
+				.put("ouroRecebido", BigDecimal.ZERO)
+				.put("gloriaGanha", true)
+				.put("cartaGloriaConcedida", false)
+				.put("efeitoEncerradoTexto", "Contratador de navio encerrado: missão concluída na venda "
+						+ "de madeira em Old Providence")
+				.build();
+		barramento.publicar(new Envelope(TipoMensagem.RESULTADO_COMANDO, "P1", "J1", 1,
+				JsonObject.builder().put("aplicado", true).put("duplicado", false)
+						.put("resultado", resultado).build()));
+
+		assertEquals("SUCESSO", tela.textoVeredito());
+		String efeitos = String.join(" | ", tela.efeitosRelatados());
+		assertTrue(efeitos.contains("Contratador de navio encerrado"), efeitos);
+		assertTrue(efeitos.contains("Carta de Missão removida do Tabuleiro do Jogador"), efeitos);
+		assertFalse(efeitos.contains("CONTRATADOR_DE_NAVIO"), efeitos);
+	}
+
+	@Test
+	void resolucaoDeContratadorDeNavioExibeContinuarVendendo() {
+		BarramentoRede barramento = new BarramentoRede(Runnable::run);
+		TelaResolucaoMissao tela = tela(comando -> {
+		}, barramento, new ArrayList<>());
+		JsonObject missao = missaoContratadorDeNavio();
+		tela.iniciar(ModelosTeste.visao(payload(true, "P03", missao)));
+
+		JsonObject resultado = JsonObject.builder()
+				.put("acao", Partida.ACAO_RESOLVER_DECISAO)
+				.put("operacao", "CONTINUAR_VENDA")
+				.put("missao", "CARTA-MISSAO-21")
+				.put("sucesso", false)
+				.put("missaoConcluida", false)
+				.put("missaoMantida", true)
+				.put("missaoRemovidaDoTabuleiro", false)
+				.put("ouroRecebido", BigDecimal.ZERO)
+				.build();
+		barramento.publicar(new Envelope(TipoMensagem.RESULTADO_COMANDO, "P1", "J1", 1,
+				JsonObject.builder().put("aplicado", true).put("duplicado", false)
+						.put("resultado", resultado).build()));
+
+		String efeitos = String.join(" | ", tela.efeitosRelatados());
+		assertTrue(efeitos.contains("Contratador de navio: missão mantida ativa; continue vendendo."),
+				efeitos);
+		assertFalse(efeitos.contains("A missão permanece no Tabuleiro do Jogador para nova tentativa."),
+				efeitos);
+	}
 }

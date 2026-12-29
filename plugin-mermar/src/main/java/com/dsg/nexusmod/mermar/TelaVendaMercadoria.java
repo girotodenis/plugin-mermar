@@ -16,9 +16,11 @@ import java.awt.geom.RoundRectangle2D;
 import java.text.Normalizer;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Set;
 
 import javax.swing.BorderFactory;
 import javax.swing.Box;
@@ -109,6 +111,12 @@ final class TelaVendaMercadoria extends TelaComercioPorto {
 	private boolean contrabandoDisponivel = false;
 	private boolean motimDisponivel = false;
 	private boolean comissarioDisponivel = false;
+	private int bonusVendaMissaoPorCarta = 0;
+	private String nomeMissaoBonus = "";
+	private String efeitoAtivoMissaoBonus = "";
+	private String motivoVendaInelegivel = "";
+	private Set<String> cargasVendaElegiveis = Set.of();
+	private Set<String> cargasVendaInelegiveis = Set.of();
 
 	TelaVendaMercadoria(Catalogo catalogo, Enviador enviador, FonteAtualizacoesPartida fonte, Runnable aoVoltar) {
 		super(catalogo, enviador, fonte, aoVoltar, "CONFIRMAR VENDA");
@@ -141,7 +149,7 @@ final class TelaVendaMercadoria extends TelaComercioPorto {
 		rodape.setOpaque(false);
 		rodape.setBorder(BorderFactory.createEmptyBorder(8, 0, 0, 0));
 		painelPreparo.setPreferredSize(new Dimension(420, 142));
-		painelResumo.setPreferredSize(new Dimension(600, 188));
+		painelResumo.setPreferredSize(new Dimension(600, 204));
 		rodape.add(painelPreparo, BorderLayout.WEST);
 		rodape.add(painelResumo, BorderLayout.CENTER);
 		definirRodape(rodape);
@@ -163,6 +171,7 @@ final class TelaVendaMercadoria extends TelaComercioPorto {
 		contrabandoDisponivel = possuiCartaEfeito(recursos, EfeitoCarta.CONTRABANDO);
 		motimDisponivel = possuiCartaEfeito(recursos, EfeitoCarta.MOTIM);
 		comissarioDisponivel = possuiEspecialista(recursos, TipoEspecialista.COMISSARIO_DE_BORDO.name());
+		lerMissaoVenda();
 		List<GrupoVenda> novos = montarGrupos();
 		String novaAssinatura = assinatura(novos);
 		boolean mudou = !novaAssinatura.equals(assinatura);
@@ -175,6 +184,43 @@ final class TelaVendaMercadoria extends TelaComercioPorto {
 		}
 		atualizarSelecaoUI();
 		atualizarAreaCartoes();
+	}
+
+	private void lerMissaoVenda() {
+		ObjetoApresentacao missao = recursos.getObject("missao").orElse(null);
+		if (missao == null) {
+			bonusVendaMissaoPorCarta = 0;
+			nomeMissaoBonus = "";
+			efeitoAtivoMissaoBonus = "";
+			motivoVendaInelegivel = "";
+			cargasVendaElegiveis = Set.of();
+			cargasVendaInelegiveis = Set.of();
+			return;
+		}
+		bonusVendaMissaoPorCarta = missao.getNumber("bonusVendaPorCarta")
+				.map(valor -> valor.intValue()).orElse(0);
+		nomeMissaoBonus = missao.getString("nome").map(String::trim).orElse("");
+		efeitoAtivoMissaoBonus = missao.getString("efeitoAtivoTexto").map(String::trim).orElse("");
+		motivoVendaInelegivel = missao.getString("motivoVendaInelegivel").map(String::trim).orElse("");
+		cargasVendaElegiveis = lerIdsMissao(missao, "cargasVendaElegiveis");
+		cargasVendaInelegiveis = lerIdsMissao(missao, "cargasVendaInelegiveis");
+	}
+
+	private static Set<String> lerIdsMissao(ObjetoApresentacao missao, String chave) {
+		Set<String> ids = new LinkedHashSet<>();
+		for (ValorApresentacao valor : missao.getArray(chave).orElse(ListaApresentacao.empty()).values()) {
+			if (valor instanceof TextoApresentacao texto) {
+				if (!texto.value().isBlank()) {
+					ids.add(texto.value().trim());
+				}
+			} else if (valor != null && !"null".equals(String.valueOf(valor.toJavaObject()))) {
+				String id = String.valueOf(valor.toJavaObject()).trim();
+				if (!id.isBlank()) {
+					ids.add(id);
+				}
+			}
+		}
+		return Set.copyOf(ids);
 	}
 
 	private List<GrupoVenda> montarGrupos() {
@@ -412,6 +458,64 @@ final class TelaVendaMercadoria extends TelaComercioPorto {
 		return selecionouDemanda() ? "Bônus de Demanda Incluído" : " ";
 	}
 
+	String resumoMissao() {
+		if (bonusVendaMissaoPorCarta <= 0 || nomeMissaoBonus.isBlank()) {
+			return " ";
+		}
+		StringBuilder texto = new StringBuilder(nomeMissaoBonus)
+				.append(": +").append(bonusVendaMissaoPorCarta)
+				.append(" Ouro por carta elegível");
+		if (!motivoVendaInelegivel.isBlank()) {
+			texto.append(" • ").append(motivoVendaInelegivel);
+		}
+		return texto.toString();
+	}
+
+	int bonusMissaoSelecionado() {
+		if (bonusVendaMissaoPorCarta <= 0) {
+			return 0;
+		}
+		int total = 0;
+		for (String id : idsSelecionados()) {
+			if (cargasVendaElegiveis.contains(id)) {
+				total += bonusVendaMissaoPorCarta;
+			}
+		}
+		return total;
+	}
+
+	private int contarIdsNoGrupo(GrupoVenda grupo, Set<String> ids) {
+		int total = 0;
+		for (String id : grupo.ids()) {
+			if (ids.contains(id)) {
+				total++;
+			}
+		}
+		return total;
+	}
+
+	String detalhePreco(GrupoVenda grupo) {
+		String base = grupo.emDemanda() ? "(Preço Base: 3 + Bônus: 3)" : "(Preço Base: 3)";
+		if (bonusVendaMissaoPorCarta <= 0) {
+			return base;
+		}
+		int elegiveis = contarIdsNoGrupo(grupo, cargasVendaElegiveis);
+		int inelegiveis = contarIdsNoGrupo(grupo, cargasVendaInelegiveis);
+		if (elegiveis <= 0 && inelegiveis <= 0) {
+			return base;
+		}
+		if (elegiveis > 0 && inelegiveis == 0) {
+			return "(Preço Base: " + (grupo.emDemanda() ? 6 : 3) + " + Missão: +"
+					+ bonusVendaMissaoPorCarta + ")";
+		}
+		if (elegiveis == 0) {
+			return "(Sem bônus: " + (motivoVendaInelegivel.isBlank() ? "carga não elegível"
+					: motivoVendaInelegivel) + ")";
+		}
+		return "(" + elegiveis + " carta(s) +" + bonusVendaMissaoPorCarta + "; "
+				+ inelegiveis + " sem bônus)";
+	}
+
 	String resumoContrabando() {
 		return contrabandoDisponivel && podeVender()
 				? "Contrabando disponível: teste de Influência; +2 Ouros por sucesso × carga; falha perde o ouro de uma carga vendida."
@@ -493,7 +597,7 @@ final class TelaVendaMercadoria extends TelaComercioPorto {
 	}
 
 	String resumoValores() {
-		int total = totalVenda() + bonusComissario();
+		int total = totalVenda() + bonusComissario() + bonusMissaoSelecionado();
 		return "Total a Receber: +" + total + " Ouro  •  Novo Saldo: "
 				+ EstiloComercioPorto.numero(ouro + total) + " Ouro";
 	}
@@ -615,9 +719,7 @@ final class TelaVendaMercadoria extends TelaComercioPorto {
 			g2.drawString(precoTexto, inicioPreco, 184);
 			EstiloComercioPorto.desenharMoeda(g2, inicioPreco + larguraPreco + 12, 178, 7);
 
-			String detalhe = grupo.emDemanda()
-					? "(Preço Base: 3 + Bônus: 3)"
-					: "(Preço Base: 3)";
+			String detalhe = detalhePreco(grupo);
 			Font fonteDetalhe = EstiloComercioPorto.fonteSans(Font.PLAIN, 10.5f);
 			g2.setFont(fonteDetalhe);
 			g2.setColor(new Color(0xC8B994));
@@ -717,6 +819,7 @@ final class TelaVendaMercadoria extends TelaComercioPorto {
 		private static final long serialVersionUID = 1L;
 		private final JLabel itensLabel = new JLabel("Nenhuma mercadoria selecionada.", SwingConstants.CENTER);
 		private final JLabel bonusLabel = new JLabel(" ", SwingConstants.CENTER);
+		private final JLabel missaoLabel = new JLabel(" ", SwingConstants.CENTER);
 		private final JLabel comissarioLabel = new JLabel(" ", SwingConstants.CENTER);
 		private final JLabel contrabandoLabel = new JLabel(" ", SwingConstants.CENTER);
 		private final JLabel motimLabel = new JLabel(" ", SwingConstants.CENTER);
@@ -736,6 +839,9 @@ final class TelaVendaMercadoria extends TelaComercioPorto {
 			bonusLabel.setFont(EstiloComercioPorto.fonteSans(Font.BOLD, 11f));
 			bonusLabel.setForeground(new Color(0x8A5A12));
 			bonusLabel.setAlignmentX(Component.CENTER_ALIGNMENT);
+			missaoLabel.setFont(EstiloComercioPorto.fonteSans(Font.BOLD, 10.5f));
+			missaoLabel.setForeground(new Color(0x6B2E12));
+			missaoLabel.setAlignmentX(Component.CENTER_ALIGNMENT);
 			comissarioLabel.setFont(EstiloComercioPorto.fonteSans(Font.BOLD, 11f));
 			comissarioLabel.setForeground(new Color(0x8A5A12));
 			comissarioLabel.setAlignmentX(Component.CENTER_ALIGNMENT);
@@ -757,6 +863,8 @@ final class TelaVendaMercadoria extends TelaComercioPorto {
 			textos.add(Box.createVerticalStrut(1));
 			textos.add(bonusLabel);
 			textos.add(Box.createVerticalStrut(1));
+			textos.add(missaoLabel);
+			textos.add(Box.createVerticalStrut(1));
 			textos.add(comissarioLabel);
 			textos.add(Box.createVerticalStrut(1));
 			textos.add(contrabandoLabel);
@@ -775,6 +883,9 @@ final class TelaVendaMercadoria extends TelaComercioPorto {
 		void atualizar() {
 			itensLabel.setText(resumoItens());
 			bonusLabel.setText(resumoBonus());
+			missaoLabel.setText(resumoMissao());
+			missaoLabel.setToolTipText(bonusVendaMissaoPorCarta > 0 && !efeitoAtivoMissaoBonus.isBlank()
+					? efeitoAtivoMissaoBonus : null);
 			comissarioLabel.setText(resumoComissario());
 			comissarioLabel.setToolTipText(comissarioDisponivel && podeVender()
 					? "Comissário de bordo: cada venda no porto recebe +"

@@ -19,6 +19,7 @@ import com.dsg.nexusmod.mermar.dominio.efeito.gloria.Traido;
 import com.dsg.nexusmod.mermar.dominio.efeito.EfeitoRecompensaVitoriaGloria;
 import com.dsg.nexusmod.mermar.dominio.efeito.especialista.EfeitoCombateTripulacaoEspecialista;
 import com.dsg.nexusmod.mermar.dominio.efeito.especialista.EfeitoReacaoTesteEspecialista;
+import com.dsg.nexusmod.mermar.dominio.efeito.missao.ContratadorDeNavio;
 import com.dsg.nexusmod.mermar.dominio.efeito.missao.TransporteDePrisioneiro;
 
 /**
@@ -82,6 +83,12 @@ final class RotulosMapa {
 		}
 		if (TransporteDePrisioneiro.OPCAO_RECUSAR.equals(limpo)) {
 			return "NÃO LIBERTAR (CONCLUIR EM NASSAU POR 10 OUROS)";
+		}
+		if (ContratadorDeNavio.OPCAO_CONCLUIR.equals(limpo)) {
+			return "CONCLUIR A MISSÃO";
+		}
+		if (ContratadorDeNavio.OPCAO_CONTINUAR.equals(limpo)) {
+			return "CONTINUAR VENDENDO";
 		}
 		if (limpo.startsWith("Almirante ")) {
 			return limpo.toUpperCase(Locale.ROOT);

@@ -249,6 +249,8 @@ public final class Partida {
 	public static final String DECISAO_COMBATE_TRIPULACAO_MISSAO = "COMBATE_TRIPULACAO_MISSAO_";
 	/** Prefixo da decisão de oferta ao sair do porto de origem de uma missão ativa (ex.: Transporte de prisioneiro). */
 	public static final String DECISAO_MISSAO_SAIDA_PORTO = "MISSAO_SAIDA_PORTO_";
+	/** Prefixo da decisão de conclusão oferecida após venda elegível de missão (ex.: Contratador de navio). */
+	public static final String DECISAO_MISSAO_CONCLUIR_VENDA = "MISSAO_CONCLUIR_VENDA_";
 	/** Prefixo da decisão de rerrolagem de dados de Liderança no combate de tripulação. */
 	public static final String DECISAO_COMBATE_TRIPULACAO_GLORIA = "COMBATE_TRIPULACAO_GLORIA_";
 	/** Prefixo da decisão de seleção de dados da rerrolagem de Liderança no combate de tripulação. */
@@ -4608,7 +4610,7 @@ public final class Partida {
 				.map(ativa -> ativa.estrategia().ouroExtraPorAcucar(ativa.habilidade()))
 				.orElse(0);
 		boolean peritoConcluido = false;
-		boolean contratadorConcluido = false;
+		boolean temAjusteVendaAditivo = false;
 		List<ValorJson> detalhesVenda = new ArrayList<>();
 		List<EfeitoVenda.ItemVenda> itensVenda = new ArrayList<>();
 		int ouroBaseVenda = 0;
@@ -4617,7 +4619,7 @@ public final class Partida {
 					: estrategiaVenda.ajusteVenda(contextoVenda, jogadorId, missaoVenda, portoId,
 							carga.mercadoria(), carga.id());
 			boolean elegivelPerito = ajusteVenda.map(EfeitoMissao.AjusteVenda::substituiPreco).orElse(false);
-			boolean madeiraContratador = ajusteVenda.isPresent() && !elegivelPerito;
+			boolean ajusteAditivoMissao = ajusteVenda.isPresent() && !elegivelPerito;
 			boolean casaDemanda = !elegivelPerito && !mercadoriaDemanda.isEmpty()
 					&& mercadoriaDemanda.equalsIgnoreCase(carga.mercadoria());
 			int precoBasePorto;
@@ -4642,11 +4644,11 @@ public final class Partida {
 			preco += bonusCarga;
 			bonusRumorTotal += bonusCarga;
 			int bonusMissaoCarga = 0;
-			if (madeiraContratador) {
+			if (ajusteAditivoMissao) {
 				bonusMissaoCarga = ajusteVenda.get().valor();
 				preco += bonusMissaoCarga;
 				bonusMissaoVenda += bonusMissaoCarga;
-				contratadorConcluido = true;
+				temAjusteVendaAditivo = true;
 			}
 			int bonusAcucarCarga = 0;
 			if (bonusAcucarPorCarta > 0 && "ACUCAR".equalsIgnoreCase(carga.mercadoria())) {
@@ -4670,6 +4672,12 @@ public final class Partida {
 				detalheCarga.put("bonusAcucar", BigDecimal.valueOf(bonusAcucarCarga));
 			}
 			detalhesVenda.add(detalheCarga.build());
+		}
+		EfeitoMissao.OfertaConclusaoVenda ofertaConclusaoVenda = null;
+		if (missaoVenda != null && temAjusteVendaAditivo && bonusMissaoVenda > 0
+				&& estrategiaVenda != null) {
+			ofertaConclusaoVenda = estrategiaVenda.ofertaConclusaoVenda(contextoVenda, jogadorId,
+					missaoVenda, portoId, bonusMissaoVenda).orElse(null);
 		}
 		List<Carga> restantes = new ArrayList<>();
 		for (Carga carga : cargaDe(jogadorId)) {
@@ -4727,7 +4735,10 @@ public final class Partida {
 			}
 		}
 		boolean missaoVendaConcluida = false;
-		if (missaoVenda != null && (peritoConcluido || contratadorConcluido)) {
+		if (missaoVenda != null && peritoConcluido) {
+			aplicarConclusaoMissao(missaoVenda, jogadorId, 0);
+			missaoVendaConcluida = true;
+		} else if (missaoVenda != null && temAjusteVendaAditivo && ofertaConclusaoVenda == null) {
 			aplicarConclusaoMissao(missaoVenda, jogadorId, 0);
 			missaoVendaConcluida = true;
 		}
@@ -4775,6 +4786,18 @@ public final class Partida {
 			cartaMotim = oferecerGloriaRecebimentoOuro(jogadorId,
 					EfeitoRecebimentoOuro.Origem.VENDA, ouroBaseVenda).orElse(null);
 		}
+		boolean decisaoConclusaoVendaAberta = false;
+		if (!missaoVendaConcluida && ofertaConclusaoVenda != null && missaoVenda != null
+				&& missaoVenda.reivindicadaPor(jogadorId)
+				&& missaoVenda.status() == Missao.Status.REIVINDICADA
+				&& decisaoEmAberto == null) {
+			abrirDecisaoTipada(DECISAO_MISSAO_CONCLUIR_VENDA + (proximoIdDecisao++), jogadorId,
+					ofertaConclusaoVenda.descricao(), ofertaConclusaoVenda.opcoes(), List.of(),
+					new ContinuacaoDecisao.ContinuacaoMissaoConcluirVenda(jogadorId, missaoVenda.id(),
+							portoId, ofertaConclusaoVenda),
+					ValidadorDecisao.EXIGIR_OPCAO, AposResolver.AVANCAR_TURNO_SE_SEM_ACOES);
+			decisaoConclusaoVendaAberta = true;
+		}
 		ObjetoJson.Builder extraBuilder = ObjetoJson.builder()
 				.put("atividade", AcaoPorto.ATIVIDADE_VENDER)
 				.put("cargasVendidas", ListaJson.of(detalhesVenda.toArray(ValorJson[]::new)))
@@ -4787,6 +4810,9 @@ public final class Partida {
 				.put("ouro", BigDecimal.valueOf(ouroDe(jogadorId)));
 		if (bonusMissaoVenda > 0) {
 			extraBuilder.put("bonusMissao", BigDecimal.valueOf(bonusMissaoVenda));
+			if (missaoVenda != null) {
+				extraBuilder.put("missaoBonus", missaoVenda.id());
+			}
 		}
 		if (bonusVendaEspecialista.valor() > 0) {
 			extraBuilder.put("bonusComissario", BigDecimal.valueOf(bonusVendaEspecialista.valor()))
@@ -4808,6 +4834,9 @@ public final class Partida {
 		}
 		if (missaoVendaConcluida) {
 			extraBuilder.put("missao", missaoVenda.id()).put("missaoConcluida", true);
+		}
+		if (decisaoConclusaoVendaAberta) {
+			extraBuilder.put("escolhaPendente", true).put("missaoDecisao", missaoVenda.id());
 		}
 		if (testeDonaldo != null) {
 			extraBuilder.put("testeDonaldo", testeDonaldo.paraJson())
@@ -4831,7 +4860,7 @@ public final class Partida {
 			detalhe += " — bônus de casamento: +" + bonusRumorTotal + " ouros";
 		}
 		if (bonusMissaoVenda > 0) {
-			detalhe += " — bônus de missão: +" + bonusMissaoVenda + " ouros";
+			detalhe += " — bônus do " + nomeMissaoTexto(missaoVenda) + ": +" + bonusMissaoVenda + " ouros";
 		}
 		if (bonusVendaEspecialista.valor() > 0) {
 			detalhe += " — bônus do " + bonusVendaEspecialista.rotulo() + ": +"
@@ -4848,8 +4877,12 @@ public final class Partida {
 		if (bonusAcucarTotal > 0) {
 			detalhe += " — bônus de açúcar: +" + bonusAcucarTotal + " ouros";
 		}
+		if (decisaoConclusaoVendaAberta) {
+			detalhe += " — " + nomeMissaoTexto(missaoVenda)
+					+ ": escolha concluir a missão ou continuar vendendo";
+		}
 		if (missaoVendaConcluida) {
-			detalhe += " — missão " + missaoVenda.id() + " concluída";
+			detalhe += " — " + nomeMissaoTexto(missaoVenda) + " concluída";
 		}
 		if (bonusDonaldo > 0) {
 			detalhe += " — bônus de Donaldo Doze Bolsos: +" + bonusDonaldo + " ouros";
@@ -7043,6 +7076,59 @@ public final class Partida {
 				+ "como especialista " + nomeEspecialista);
 		extraResultadoDecisao = extra.build();
 		versao++;
+	}
+
+	private void executarMissaoConcluirVenda(ContinuacaoDecisao.ContinuacaoMissaoConcluirVenda escolha,
+			String opcao) {
+		String jogadorId = escolha.jogadorId();
+		Missao missao = localizarMissao(escolha.missaoId());
+		String nomeCarta = nomeMissaoTexto(missao);
+		if (missao == null || !missao.reivindicadaPor(jogadorId)
+				|| missao.status() != Missao.Status.REIVINDICADA) {
+			registrarMensagemPrivada(jogadorId, nomeCarta
+					+ ": decisão de conclusão na venda ignorada; a missão não está mais ativa");
+			return;
+		}
+		EfeitoMissao.OfertaConclusaoVenda oferta = escolha.oferta();
+		String opcaoNormalizada = opcao == null ? "" : opcao.trim();
+		if (!opcaoNormalizada.isEmpty() && !oferta.opcoes().isEmpty()
+				&& !oferta.opcoes().contains(opcaoNormalizada)) {
+			throw new RegraJogoException(RegraJogoException.DECISAO_INVALIDA,
+					"Opção inválida para a decisão da missão " + nomeCarta + ": " + opcaoNormalizada);
+		}
+		if (!oferta.opcaoConcluir().equals(opcaoNormalizada)) {
+			String detalhe = nomeCarta
+					+ ": jogador optou por continuar vendendo; a missão permanece ativa";
+			registrarEventoPublico(jogadorId, "MISSAO", detalhe);
+			registrarMensagemPrivada(jogadorId, detalhe);
+			extraResultadoDecisao = ObjetoJson.builder()
+					.put("missao", missao.id())
+					.put("operacao", "CONTINUAR_VENDA")
+					.put("sucesso", false)
+					.put("decisaoMissao", "CONTINUAR_VENDENDO")
+					.put("missaoConcluida", false)
+					.put("missaoMantida", true)
+					.put("missaoRemovidaDoTabuleiro", false)
+					.build();
+			return;
+		}
+		int recompensa = missao.detalhes().recompensaOuro();
+		ResultadoConclusaoMissao resultado = aplicarConclusaoMissao(missao, jogadorId, recompensa);
+		String detalhe = nomeCarta + ": missão concluída por decisão na venda";
+		registrarEventoPublico(jogadorId, "MISSAO", detalhe);
+		registrarMensagemPrivada(jogadorId, detalhe);
+		ObjetoJson.Builder extra = ObjetoJson.builder()
+				.put("missao", missao.id())
+				.put("operacao", "CONCLUIR_VENDA")
+				.put("sucesso", true)
+				.put("decisaoMissao", "CONCLUIR_MISSAO")
+				.put("missaoMantida", false);
+		preencherConclusaoMissao(extra, missao, resultado, jogadorId);
+		EfeitoMissao estrategia = registroMissao(missao);
+		if (estrategia != null) {
+			estrategia.camposConclusaoMissao(extra, missao);
+		}
+		extraResultadoDecisao = extra.build();
 	}
 
 	private int prioridadeEncontroPirataMissao(String jogadorId) {
@@ -10903,6 +10989,8 @@ public final class Partida {
 			case ContinuacaoDecisao.ContinuacaoMissaoEscolha escolha -> executarMissaoEscolha(escolha, opcao);
 			case ContinuacaoDecisao.ContinuacaoSaidaPortoMissao escolha ->
 				executarSaidaPortoMissao(escolha, opcao);
+			case ContinuacaoDecisao.ContinuacaoMissaoConcluirVenda escolha ->
+				executarMissaoConcluirVenda(escolha, opcao);
 			case ContinuacaoDecisao.ContinuacaoMissaoAdversarioCombateTripulacao escolha ->
 				executarMissaoAdversarioCombateTripulacao(escolha, opcao);
 			case ContinuacaoDecisao.ContinuacaoMissaoCombateTripulacaoInterromper escolha ->

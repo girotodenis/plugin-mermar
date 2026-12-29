@@ -60,8 +60,21 @@ class TelaVendaMercadoriaTest {
 	private static JsonObject payload(String jogadorAtivo, int ouro, List<JsonObject> carga,
 			boolean vendasBloqueadas, List<String> demandasAtivas, List<JsonObject> cartasGloria,
 			List<JsonObject> especialistas, JsonObject missao) {
+		return payload(jogadorAtivo, ouro, carga, vendasBloqueadas, demandasAtivas, cartasGloria,
+				especialistas, missao, "P02");
+	}
+
+	private static JsonObject payloadComMissaoNoPorto(String jogadorAtivo, int ouro,
+			List<JsonObject> carga, JsonObject missao, String portoId) {
+		return payload(jogadorAtivo, ouro, carga, false, List.of(), List.of(), List.of(), missao, portoId);
+	}
+
+	private static JsonObject payload(String jogadorAtivo, int ouro, List<JsonObject> carga,
+			boolean vendasBloqueadas, List<String> demandasAtivas, List<JsonObject> cartasGloria,
+			List<JsonObject> especialistas, JsonObject missao, String portoId) {
+		String zonaId = "P03".equals(portoId) ? "Z03" : "Z02";
 		JsonObject.Builder porto = JsonObject.builder()
-				.put("porto", "P02")
+				.put("porto", portoId)
 				.put("compraEmAndamento", false)
 				.put("vendasBloqueadas", vendasBloqueadas)
 				.putStrings("atividadesUtilizadas", demandasAtivas)
@@ -72,12 +85,12 @@ class TelaVendaMercadoriaTest {
 				.put("acoesRestantes", BigDecimal.valueOf(1))
 				.put("posicoes", JsonObject.builder()
 						.put("J1", JsonObject.builder()
-								.put("zona", "Z02").put("porto", "P02").put("local", "PORTO").build())
+								.put("zona", zonaId).put("porto", portoId).put("local", "PORTO").build())
 						.build())
 				.put("tabuleiro", JsonObject.builder()
 						.put("portos", JsonArray.of(JsonObject.builder()
-								.put("id", "P02")
-								.put("nome", "Havana")
+								.put("id", portoId)
+								.put("nome", "P03".equals(portoId) ? "Old Providence" : "Havana")
 								.put("nacionalidade", "ESPANHA")
 								.put("demanda", JsonObject.builder()
 										.put("revelada", true)
@@ -342,6 +355,67 @@ class TelaVendaMercadoriaTest {
 				List.of())));
 		assertFalse(sem.motimDisponivel());
 		assertTrue(sem.resumoMotim().isBlank());
+	}
+
+	@Test
+	void contratadorDeNavioMostraBonusPorCartaEMotivoDeInelegibilidade() {
+		List<EventoJogo> enviados = new CopyOnWriteArrayList<>();
+		JsonObject missao = JsonObject.builder()
+				.put("id", "CARTA-MISSAO-21")
+				.put("nome", "Contratador de navio")
+				.put("porto", "P03")
+				.put("efeitoAtivo", true)
+				.put("efeitoAtivoTexto", "Contratador de navio ativa: cada Madeira comprada em outro porto "
+						+ "recebe +3 ouros em Old Providence; madeira comprada em Old Providence não é elegível.")
+				.put("bonusVendaPorCarta", BigDecimal.valueOf(3))
+				.putStrings("cargasVendaElegiveis", List.of("CARGA-1"))
+				.putStrings("cargasVendaInelegiveis", List.of("CARGA-2"))
+				.put("motivoVendaInelegivel", "Madeira comprada em Old Providence não é elegível")
+				.build();
+		List<JsonObject> carga = List.of(
+				cargaItem("CARGA-1", "MADEIRA"),
+				cargaItem("CARGA-2", "MADEIRA"));
+		TelaVendaMercadoria tela = new TelaVendaMercadoria(CatalogoXml.carregar(), enviados::add, null,
+				() -> {
+				});
+		tela.iniciar(ModelosTeste.visao(payloadComMissaoNoPorto("J1", 100, carga, missao, "P03")));
+
+		String resumo = tela.resumoMissao();
+		assertTrue(resumo.contains("Contratador de navio"), resumo);
+		assertTrue(resumo.contains("+3"), resumo);
+		assertTrue(resumo.contains("Old Providence"), resumo);
+		assertTrue(resumo.contains("não é elegível"), resumo);
+		TelaVendaMercadoria.GrupoVenda madeira = grupo(tela, "Madeira");
+		String detalhe = tela.detalhePreco(madeira);
+		assertTrue(detalhe.contains("+3"), detalhe);
+		assertTrue(detalhe.contains("sem bônus"), detalhe);
+		assertEquals(0, tela.bonusMissaoSelecionado());
+		tela.alterarQuantidade(madeira, 1);
+		assertEquals(3, tela.bonusMissaoSelecionado(), "primeira carta (CARGA-1) é elegível");
+		assertTrue(tela.resumoValores().contains("Total a Receber: +6 Ouro"), tela.resumoValores());
+		tela.alterarQuantidade(madeira, 1);
+		assertEquals(3, tela.bonusMissaoSelecionado(), "apenas 1 das 2 cartas é elegível");
+		assertTrue(tela.resumoValores().contains("Total a Receber: +9 Ouro"), tela.resumoValores());
+		String labels = textosDeLabels(tela);
+		assertTrue(labels.contains("Contratador de navio"), labels);
+		assertTrue(labels.contains("não é elegível"), labels);
+
+		JsonObject venda = JsonObject.builder()
+				.put("aplicado", true)
+				.put("duplicado", false)
+				.put("resultado", JsonObject.builder()
+						.put("atividade", AcaoPorto.ATIVIDADE_VENDER)
+						.put("detalhe", "Vendeu 2 carga(s) no porto P03 (9 ouros) — bônus do Contratador de "
+								+ "navio: +3 ouros — Contratador de navio: escolha concluir a missão ou "
+								+ "continuar vendendo")
+						.put("escolhaPendente", true)
+						.build())
+				.build();
+		tela.aoReceberResultado(ModelosTeste.resultado(
+				new Envelope(TipoMensagem.RESULTADO_COMANDO, "P1", "J1", 1, venda)));
+
+		assertTrue(tela.textoFeedback().contains("Contratador de navio"), tela.textoFeedback());
+		assertTrue(tela.textoFeedback().contains("continuar vendendo"), tela.textoFeedback());
 	}
 
 	private static String textosDeLabels(Container raiz) {

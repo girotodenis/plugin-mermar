@@ -42,7 +42,8 @@ public sealed interface ContinuacaoDecisao
 		ContinuacaoDecisao.ContinuacaoRastrearHabilidade, ContinuacaoDecisao.ContinuacaoDonaldoCarga,
 		ContinuacaoDecisao.ContinuacaoGloriaRecolha, ContinuacaoDecisao.ContinuacaoDescarteGloria,
 		ContinuacaoDecisao.ContinuacaoMissaoEscolha,
-		ContinuacaoDecisao.ContinuacaoSaidaPortoMissao, ContinuacaoDecisao.ContinuacaoRumorHabilidade,
+		ContinuacaoDecisao.ContinuacaoSaidaPortoMissao,
+		ContinuacaoDecisao.ContinuacaoMissaoConcluirVenda, ContinuacaoDecisao.ContinuacaoRumorHabilidade,
 		ContinuacaoDecisao.ContinuacaoRumorEscolhaUnico, ContinuacaoDecisao.ContinuacaoRumorEscolhaMultiplo,
 		ContinuacaoDecisao.ContinuacaoEspecialistaPagamento, ContinuacaoDecisao.ContinuacaoNpcEspanhol,
 		ContinuacaoDecisao.ContinuacaoMercanteNacionalidade, ContinuacaoDecisao.ContinuacaoMercanteAtaque,
@@ -778,6 +779,22 @@ public sealed interface ContinuacaoDecisao
 			EfeitoMissao.OfertaSaidaPorto oferta) implements ContinuacaoDecisao {
 
 		public ContinuacaoSaidaPortoMissao {
+			Objects.requireNonNull(jogadorId, "jogador é obrigatório");
+			Objects.requireNonNull(missaoId, "missão é obrigatória");
+			portoId = portoId == null ? "" : portoId.trim();
+			Objects.requireNonNull(oferta, "oferta é obrigatória");
+		}
+	}
+
+	/**
+	 * Continua a oferta de decisão após venda elegível que pode concluir a
+	 * missão (ex.: Contratador de navio): a opção de conclusão aplica a
+	 * recompensa e encerra a missão; as demais mantêm a missão ativa.
+	 */
+	record ContinuacaoMissaoConcluirVenda(String jogadorId, String missaoId, String portoId,
+			EfeitoMissao.OfertaConclusaoVenda oferta) implements ContinuacaoDecisao {
+
+		public ContinuacaoMissaoConcluirVenda {
 			Objects.requireNonNull(jogadorId, "jogador é obrigatório");
 			Objects.requireNonNull(missaoId, "missão é obrigatória");
 			portoId = portoId == null ? "" : portoId.trim();

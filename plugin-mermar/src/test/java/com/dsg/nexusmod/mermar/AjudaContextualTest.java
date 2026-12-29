@@ -1362,4 +1362,44 @@ class AjudaContextualTest {
 		assertTrue(combate.regra().contains("Prisioneiro libertado"), combate.regra());
 		assertTrue(combate.regra().contains("tripulação"), combate.regra());
 	}
+
+	@Test
+	void ajudaDeMissaoVendaEDecisaoExplicaContratadorDeNavio() {
+		AjudaContextual.Conteudo relatorio = AjudaContextual.para(contexto(
+				AjudaContextual.Tela.RELATORIO_MISSAO, AjudaContextual.EstadoPreparacao.nenhuma(),
+				AjudaContextual.EstadoPorto.atracado("Z03", "P03")));
+		assertTrue(relatorio.regra().contains("Contratador de navio"), relatorio.regra());
+		assertTrue(relatorio.regra().contains("+3 ouros"), relatorio.regra());
+		assertTrue(relatorio.regra().contains("Old Providence"), relatorio.regra());
+		assertTrue(relatorio.regra().contains("não é elegível"), relatorio.regra());
+		assertTrue(relatorio.regra().contains("concluir"), relatorio.regra());
+		assertTrue(relatorio.regra().contains("continuar vendendo"), relatorio.regra());
+		assertFalse(relatorio.regra().contains("CONTRATADOR_DE_NAVIO"), relatorio.regra());
+
+		AjudaContextual.Conteudo menu = AjudaContextual.paraFocoMenu(
+				new AjudaContextual.FocoMenu(AjudaContextual.TopicoMenu.MISSAO, "MISSÃO", "", true),
+				contexto(AjudaContextual.Tela.TABULEIRO, AjudaContextual.EstadoPreparacao.nenhuma(),
+						AjudaContextual.EstadoPorto.atracado("Z03", "P03")));
+		assertTrue(menu.regra().contains("Contratador de navio"), menu.regra());
+		assertTrue(menu.regra().contains("Old Providence"), menu.regra());
+		assertTrue(menu.regra().contains("não é elegível"), menu.regra());
+
+		AjudaContextual.Conteudo venda = AjudaContextual.para(contexto(AjudaContextual.Tela.VENDA,
+				AjudaContextual.EstadoPreparacao.nenhuma(),
+				AjudaContextual.EstadoPorto.atracado("Z03", "P03")));
+		assertTrue(venda.regra().contains("Contratador de navio"), venda.regra());
+		assertTrue(venda.regra().contains("Madeira comprada em Old Providence não é elegível"), venda.regra());
+
+		AjudaContextual.Contexto decisao = new AjudaContextual.Contexto(false, false, false,
+				AjudaContextual.Tela.TABULEIRO, null, true,
+				com.dsg.nexusmod.mermar.dominio.Partida.DECISAO_MISSAO_CONCLUIR_VENDA + "1",
+				"Contratador de navio: concluir a missão agora ou continuar vendendo?",
+				false, "", true, true, 3, AjudaContextual.EstadoPorto.atracado("Z03", "P03"), "J1");
+		AjudaContextual.Conteudo conteudo = AjudaContextual.para(decisao);
+		assertTrue(conteudo.regra().contains("Contratador de navio"), conteudo.regra());
+		assertTrue(conteudo.regra().contains("concluir a missão"), conteudo.regra());
+		assertTrue(conteudo.regra().contains("continuar vendendo"), conteudo.regra());
+		assertTrue(conteudo.regra().contains("Old Providence"), conteudo.regra());
+		assertFalse(conteudo.regra().contains("CONTRATADOR_DE_NAVIO"), conteudo.regra());
+	}
 }

@@ -18,6 +18,7 @@ import org.junit.jupiter.api.Test;
 
 import com.dsg.nexusmod.mermar.dominio.efeito.EfeitoReacaoTeste;
 import com.dsg.nexusmod.mermar.dominio.efeito.missao.Cacado;
+import com.dsg.nexusmod.mermar.dominio.efeito.missao.ContratadorDeNavio;
 import com.dsg.nexusmod.mermar.dominio.efeito.missao.TransporteDePrisioneiro;
 import com.dsg.nexusmod.mermar.dominio.efeito.gloria.AcabarComORum;
 import com.dsg.nexusmod.mermar.dominio.json.ListaJson;
@@ -84,11 +85,11 @@ class MissaoEfeitosTest {
 				.build();
 	}
 
-	private static ObjetoJson comprar(String id) {
+	private static ObjetoJson comprar(String... ids) {
 		return ObjetoJson.builder()
 				.put("acao", Partida.ACAO_PORTO)
 				.put("atividade", AcaoPorto.ATIVIDADE_COMPRAR)
-				.put("cargas", ListaJson.ofStrings(List.of(id)))
+				.put("cargas", ListaJson.ofStrings(List.of(ids)))
 				.build();
 	}
 
@@ -277,20 +278,39 @@ class MissaoEfeitosTest {
 	}
 
 	private static String comprarCarga(Partida partida, String porto, String mercadoria) {
+		return comprarCargas(partida, porto, mercadoria, 1).get(0);
+	}
+
+	private static List<String> comprarCargas(Partida partida, String porto, String mercadoria,
+			int quantidade) {
 		posicionarNoPorto(partida, "J1", porto);
 		Partida.ResultadoComando consulta = enviar(partida, "J1", comprar());
 		assertTrue(consulta.aplicado());
-		String id = "";
+		List<String> ids = new ArrayList<>();
 		for (ValorJson valor : consulta.resultado().getArray("oferta").orElseThrow().values()) {
 			if (valor instanceof ObjetoJson item
 					&& mercadoria.equalsIgnoreCase(item.getString("mercadoria").orElse(""))) {
-				id = item.getString("id").orElse("");
-				break;
+				ids.add(item.getString("id").orElse(""));
+				if (ids.size() == quantidade) {
+					break;
+				}
 			}
 		}
-		assertFalse(id.isBlank(), "oferta deveria conter " + mercadoria);
-		assertTrue(enviar(partida, "J1", comprar(id)).aplicado());
-		return id;
+		assertEquals(quantidade, ids.size(), "oferta deveria conter " + quantidade + " de " + mercadoria);
+		assertTrue(enviar(partida, "J1", comprar(ids.toArray(String[]::new))).aplicado());
+		return ids;
+	}
+
+	private static void definirDemanda(Partida partida, String porto, String mercadoria) {
+		Ficha ficha = null;
+		if (mercadoria != null && !mercadoria.isBlank()) {
+			Catalogo catalogo = CatalogoXml.carregar();
+			ficha = catalogo.fichas(TipoFicha.DEMANDA).stream()
+					.filter(candidata -> mercadoria.equalsIgnoreCase(
+							catalogo.mercadoriaDaFicha(candidata.id()).orElse("")))
+					.findFirst().orElseThrow();
+		}
+		partida.tabuleiro().substituirDemanda(porto, ficha);
 	}
 
 	private static void atacarMercador(Partida partida, String zona, String nacionalidadeEscolhida) {
@@ -1966,9 +1986,9 @@ class MissaoEfeitosTest {
 	}
 
 	@Test
-	void carta21ContratadorDeNavioPagaBonusPorMadeiraEConcluiNaVenda() {
+	void carta21ContratadorDeNavioMadeiraDeOutroPortoPagaBonusEOfertaDecisaoDeConclusao() {
 		Partida partida = partidaOficial("CARTA-MISSAO-21", "CARTA-CARGA-49", "CARTA-CARGA-50");
-		String carga = comprarCarga(partida, "P03", "MADEIRA");
+		String carga = comprarCarga(partida, "P02", "MADEIRA");
 		avancarParaProximoTurnoDeJ1(partida);
 		reivindicarNoPorto(partida, "P03", "CARTA-MISSAO-21");
 		avancarParaProximoTurnoDeJ1(partida);
@@ -1979,8 +1999,167 @@ class MissaoEfeitosTest {
 				"preço base 3 + bônus da carta 3");
 		assertEquals(3, venda.resultado().getNumber("bonusMissao").orElseThrow().intValue());
 		assertEquals(ouroAntes + 6, partida.ouro("J1"));
-		assertTrue(venda.resultado().getBoolean("missaoConcluida").orElse(false));
+		assertFalse(venda.resultado().getBoolean("missaoConcluida").orElse(false),
+				"a conclusão só ocorre após a decisão do jogador");
+		assertEquals(Missao.Status.REIVINDICADA, status(partida, "CARTA-MISSAO-21"));
+		assertTrue(venda.resultado().getBoolean("escolhaPendente").orElse(false));
+		assertTrue(venda.resultado().getString("detalhe").orElse("").contains("Contratador de navio"),
+				venda.resultado().getString("detalhe").orElse(""));
+		Partida.DecisaoPendente decisao = partida.decisaoPendente();
+		assertNotNull(decisao);
+		assertTrue(decisao.id().startsWith(Partida.DECISAO_MISSAO_CONCLUIR_VENDA), decisao.id());
+		assertEquals(List.of(ContratadorDeNavio.OPCAO_CONCLUIR, ContratadorDeNavio.OPCAO_CONTINUAR),
+				decisao.opcoes());
+		assertTrue(decisao.descricao().contains("Contratador de navio"), decisao.descricao());
+		int recompensa = partida.missaoDoJogador("J1").orElseThrow().detalhes().recompensaOuro();
+		resolver(partida, ContratadorDeNavio.OPCAO_CONCLUIR);
+		assertNull(partida.decisaoPendente());
 		assertEquals(Missao.Status.CONCLUIDA, status(partida, "CARTA-MISSAO-21"));
+		assertEquals(ouroAntes + 6 + recompensa, partida.ouro("J1"));
+		assertTrue(partida.missaoDoJogador("J1").isEmpty());
+		assertTrue(partida.eventos().stream().anyMatch(evento -> "MISSAO".equals(evento.acao())
+				&& evento.detalhePublico().contains("Contratador de navio")));
+	}
+
+	@Test
+	void carta21ContratadorDeNavioContinuarVendendoMantemMissaoAtivaEOfertaDeNovo() {
+		Partida partida = partidaOficial("CARTA-MISSAO-21", "CARTA-CARGA-49", "CARTA-CARGA-50");
+		List<String> cargas = comprarCargas(partida, "P02", "MADEIRA", 2);
+		avancarParaProximoTurnoDeJ1(partida);
+		reivindicarNoPorto(partida, "P03", "CARTA-MISSAO-21");
+		avancarParaProximoTurnoDeJ1(partida);
+		int ouroAntes = partida.ouro("J1");
+		Partida.ResultadoComando primeiraVenda = enviar(partida, "J1", vender(cargas.get(0)));
+		assertTrue(primeiraVenda.aplicado());
+		assertEquals(3, primeiraVenda.resultado().getNumber("bonusMissao").orElseThrow().intValue());
+		assertNotNull(partida.decisaoPendente());
+		resolver(partida, ContratadorDeNavio.OPCAO_CONTINUAR);
+		assertNull(partida.decisaoPendente());
+		assertEquals(Missao.Status.REIVINDICADA, status(partida, "CARTA-MISSAO-21"));
+		assertEquals(ouroAntes + 6, partida.ouro("J1"));
+		assertTrue(partida.eventos().stream().anyMatch(evento -> "MISSAO".equals(evento.acao())
+				&& evento.detalhePublico().contains("Contratador de navio")
+				&& evento.detalhePublico().contains("continua")));
+		avancarParaProximoTurnoDeJ1(partida);
+		Partida.ResultadoComando segundaVenda = enviar(partida, "J1", vender(cargas.get(1)));
+		assertTrue(segundaVenda.aplicado());
+		assertEquals(6, segundaVenda.resultado().getNumber("totalOuros").orElseThrow().intValue());
+		assertEquals(3, segundaVenda.resultado().getNumber("bonusMissao").orElseThrow().intValue());
+		assertTrue(segundaVenda.resultado().getBoolean("escolhaPendente").orElse(false));
+		assertNotNull(partida.decisaoPendente());
+		assertTrue(partida.decisaoPendente().id().startsWith(Partida.DECISAO_MISSAO_CONCLUIR_VENDA));
+		resolver(partida, ContratadorDeNavio.OPCAO_CONCLUIR);
+		assertEquals(Missao.Status.CONCLUIDA, status(partida, "CARTA-MISSAO-21"));
+	}
+
+	@Test
+	void carta21ContratadorDeNavioMadeiraCompradaEmOldProvidenceNaoRecebeBonusNaoConclui() {
+		Partida partida = partidaOficial("CARTA-MISSAO-21", "CARTA-CARGA-49", "CARTA-CARGA-50");
+		String carga = comprarCarga(partida, "P03", "MADEIRA");
+		avancarParaProximoTurnoDeJ1(partida);
+		reivindicarNoPorto(partida, "P03", "CARTA-MISSAO-21");
+		avancarParaProximoTurnoDeJ1(partida);
+		int ouroAntes = partida.ouro("J1");
+		Partida.ResultadoComando venda = enviar(partida, "J1", vender(carga));
+		assertTrue(venda.aplicado());
+		assertEquals(3, venda.resultado().getNumber("totalOuros").orElseThrow().intValue(),
+				"madeira comprada em Old Providence não recebe bônus");
+		assertEquals(0, venda.resultado().getNumber("bonusMissao").map(BigDecimal::intValue).orElse(0));
+		assertEquals(ouroAntes + 3, partida.ouro("J1"));
+		assertFalse(venda.resultado().getBoolean("missaoConcluida").orElse(false));
+		assertFalse(venda.resultado().getBoolean("escolhaPendente").orElse(false));
+		assertNull(partida.decisaoPendente());
+		assertEquals(Missao.Status.REIVINDICADA, status(partida, "CARTA-MISSAO-21"));
+	}
+
+	@Test
+	void carta21ContratadorDeNavioDemandaNaoAlteraBonusNemElegibilidade() {
+		Partida partida = partidaOficial("CARTA-MISSAO-21", "CARTA-CARGA-49", "CARTA-CARGA-50");
+		String carga = comprarCarga(partida, "P02", "MADEIRA");
+		avancarParaProximoTurnoDeJ1(partida);
+		reivindicarNoPorto(partida, "P03", "CARTA-MISSAO-21");
+		avancarParaProximoTurnoDeJ1(partida);
+		definirDemanda(partida, "P03", "MADEIRA");
+		Partida.ResultadoComando venda = enviar(partida, "J1", vender(carga));
+		assertTrue(venda.aplicado());
+		assertEquals(9, venda.resultado().getNumber("totalOuros").orElseThrow().intValue(),
+				"preço base em demanda 6 + bônus 3");
+		assertEquals(3, venda.resultado().getNumber("bonusMissao").orElseThrow().intValue());
+		assertNotNull(partida.decisaoPendente());
+		assertTrue(partida.decisaoPendente().id().startsWith(Partida.DECISAO_MISSAO_CONCLUIR_VENDA));
+
+		Partida semDemanda = partidaOficial("CARTA-MISSAO-21", "CARTA-CARGA-49", "CARTA-CARGA-50");
+		String cargaSemDemanda = comprarCarga(semDemanda, "P02", "MADEIRA");
+		avancarParaProximoTurnoDeJ1(semDemanda);
+		reivindicarNoPorto(semDemanda, "P03", "CARTA-MISSAO-21");
+		avancarParaProximoTurnoDeJ1(semDemanda);
+		definirDemanda(semDemanda, "P03", null);
+		Partida.ResultadoComando vendaSemDemanda = enviar(semDemanda, "J1", vender(cargaSemDemanda));
+		assertTrue(vendaSemDemanda.aplicado());
+		assertEquals(6, vendaSemDemanda.resultado().getNumber("totalOuros").orElseThrow().intValue(),
+				"preço base sem demanda 3 + bônus 3");
+		assertEquals(3, vendaSemDemanda.resultado().getNumber("bonusMissao").orElseThrow().intValue());
+		assertNotNull(semDemanda.decisaoPendente());
+	}
+
+	@Test
+	void carta21ContratadorDeNavioOutraMercadoriaOuOutroPortoNaoRecebeBonus() {
+		Partida partida = partidaOficial("CARTA-MISSAO-21", "CARTA-CARGA-49", "CARTA-CARGA-50");
+		String madeira = comprarCarga(partida, "P02", "MADEIRA");
+		avancarParaProximoTurnoDeJ1(partida);
+		reivindicarNoPorto(partida, "P03", "CARTA-MISSAO-21");
+		avancarParaProximoTurnoDeJ1(partida);
+		definirDemanda(partida, "P02", null);
+		posicionarNoPorto(partida, "J1", "P02");
+		Partida.ResultadoComando outroPorto = enviar(partida, "J1", vender(madeira));
+		assertTrue(outroPorto.aplicado());
+		assertEquals(3, outroPorto.resultado().getNumber("totalOuros").orElseThrow().intValue());
+		assertEquals(0, outroPorto.resultado().getNumber("bonusMissao").map(BigDecimal::intValue).orElse(0));
+		assertNull(partida.decisaoPendente());
+
+		Partida partidaRum = partidaOficial("CARTA-MISSAO-21", cargaRum());
+		String rum = comprarCarga(partidaRum, "P02", "RUM");
+		avancarParaProximoTurnoDeJ1(partidaRum);
+		reivindicarNoPorto(partidaRum, "P03", "CARTA-MISSAO-21");
+		avancarParaProximoTurnoDeJ1(partidaRum);
+		definirDemanda(partidaRum, "P03", null);
+		Partida.ResultadoComando outraMercadoria = enviar(partidaRum, "J1", vender(rum));
+		assertTrue(outraMercadoria.aplicado());
+		assertEquals(3, outraMercadoria.resultado().getNumber("totalOuros").orElseThrow().intValue());
+		assertEquals(0, outraMercadoria.resultado().getNumber("bonusMissao").map(BigDecimal::intValue)
+				.orElse(0));
+		assertNull(partidaRum.decisaoPendente());
+	}
+
+	@Test
+	void carta21ContratadorDeNavioSemMissaoAtivaNaoOfereceDecisao() {
+		Partida partida = partidaOficial("CARTA-MISSAO-21", "CARTA-CARGA-49", "CARTA-CARGA-50");
+		String carga = comprarCarga(partida, "P02", "MADEIRA");
+		avancarParaProximoTurnoDeJ1(partida);
+		posicionarNoPorto(partida, "J1", "P03");
+		definirDemanda(partida, "P03", null);
+		int ouroAntes = partida.ouro("J1");
+		Partida.ResultadoComando venda = enviar(partida, "J1", vender(carga));
+		assertTrue(venda.aplicado());
+		assertEquals(3, venda.resultado().getNumber("totalOuros").orElseThrow().intValue());
+		assertEquals(0, venda.resultado().getNumber("bonusMissao").map(BigDecimal::intValue).orElse(0));
+		assertEquals(ouroAntes + 3, partida.ouro("J1"));
+		assertNull(partida.decisaoPendente());
+	}
+
+	@Test
+	void carta21ContratadorDeNavioMadeiraSemOrigemRegistradaNaoRecebeBonus() {
+		Partida partida = partidaOficial("CARTA-MISSAO-21", "CARTA-CARGA-49", "CARTA-CARGA-50");
+		definirCargaNoEstado(partida, "J1", "CARTA-CARGA-49");
+		avancarParaProximoTurnoDeJ1(partida);
+		reivindicarNoPorto(partida, "P03", "CARTA-MISSAO-21");
+		avancarParaProximoTurnoDeJ1(partida);
+		Partida.ResultadoComando venda = enviar(partida, "J1", vender("CARTA-CARGA-49"));
+		assertTrue(venda.aplicado());
+		assertEquals(3, venda.resultado().getNumber("totalOuros").orElseThrow().intValue());
+		assertEquals(0, venda.resultado().getNumber("bonusMissao").map(BigDecimal::intValue).orElse(0));
+		assertNull(partida.decisaoPendente());
+		assertEquals(Missao.Status.REIVINDICADA, status(partida, "CARTA-MISSAO-21"));
 	}
 
 	@Test

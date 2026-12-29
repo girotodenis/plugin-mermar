@@ -141,6 +141,7 @@ final class TelaResolucaoMissao extends JPanel implements Notificavel {
 	private boolean cartaGloriaConcedida;
 	private boolean missaoRemovidaDoTabuleiro;
 	private boolean missaoMantida;
+	private boolean decisaoContinuarVenda;
 	private String recompensaNacao = "";
 	private List<String> cargasRecebidas = List.of();
 	private List<String> avisosRecompensa = List.of();
@@ -488,6 +489,8 @@ final class TelaResolucaoMissao extends JPanel implements Notificavel {
 		}
 		adicionarRecompensa(partes, detalhes, "bonus-ouro", " Ouro de bônus");
 		adicionarRecompensa(partes, detalhes, "bonus-por-evento", " Ouro por evento");
+		adicionarRecompensa(partes, detalhes, "bonus-por-carta",
+				" Ouro por carta de madeira elegível em Old Providence");
 		partes.add("+1 Ponto de Glória");
 		partes.add("Carta de Glória");
 		return List.copyOf(partes);
@@ -606,6 +609,13 @@ final class TelaResolucaoMissao extends JPanel implements Notificavel {
 		if (conclusaoPorto || "LIBERTAR_PRISIONEIRO".equalsIgnoreCase(operacao)) {
 			return true;
 		}
+		boolean vendaMissao = Partida.ACAO_RESOLVER_DECISAO
+				.equalsIgnoreCase(resultado.getString("acao").orElse(""))
+				&& ("CONCLUIR_VENDA".equalsIgnoreCase(operacao)
+						|| "CONTINUAR_VENDA".equalsIgnoreCase(operacao));
+		if (vendaMissao) {
+			return true;
+		}
 		boolean rastreio = Partida.ACAO_RASTREAR.equalsIgnoreCase(resultado.getString("acao").orElse(""))
 				&& (resultado.getBoolean("missaoConcluida").orElse(false)
 						|| resultado.getBoolean("missaoFalhada").orElse(false));
@@ -614,7 +624,9 @@ final class TelaResolucaoMissao extends JPanel implements Notificavel {
 
 	private void processarResultado(ObjetoApresentacao resultado) {
 		resultadoProcessado = true;
-		progressoPostos = "PROGRESSO".equalsIgnoreCase(resultado.getString("operacao").orElse(""));
+		String operacaoResultado = resultado.getString("operacao").orElse("");
+		progressoPostos = "PROGRESSO".equalsIgnoreCase(operacaoResultado);
+		decisaoContinuarVenda = "CONTINUAR_VENDA".equalsIgnoreCase(operacaoResultado);
 		mensagemErro = "";
 		sucesso = resultado.getBoolean("sucesso").orElse(false);
 		boolean escolhaAdversario = resultado.getBoolean("escolhaAdversario").orElse(false);
@@ -883,8 +895,10 @@ final class TelaResolucaoMissao extends JPanel implements Notificavel {
 				linhas.add(desfechoCombateTexto);
 			}
 		} else {
-			linhas.add(progressoPostos ? "Posto não estabelecido; missão continua ativa."
-					: "Missão não concluída.");
+			linhas.add(decisaoContinuarVenda
+					? "Contratador de navio: missão mantida ativa; continue vendendo."
+					: (progressoPostos ? "Posto não estabelecido; missão continua ativa."
+							: "Missão não concluída."));
 			if (!desfechoCombateTexto.isBlank()) {
 				linhas.add(desfechoCombateTexto);
 			}
@@ -905,7 +919,7 @@ final class TelaResolucaoMissao extends JPanel implements Notificavel {
 			}
 			if (missaoRemovidaDoTabuleiro) {
 				linhas.add("A carta de missão foi descartada.");
-			} else if (missaoMantida) {
+			} else if (missaoMantida && !decisaoContinuarVenda) {
 				linhas.add("A missão permanece no Tabuleiro do Jogador para nova tentativa.");
 			}
 			if (!posicaoFinalTexto.isBlank()) {

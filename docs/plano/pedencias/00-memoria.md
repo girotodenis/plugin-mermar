@@ -16,11 +16,10 @@ Regras:
 ## Estado atual
 
 - **Etapa atual:** **Ondas 1–6 concluídas** (T35–T45 na Onda 6) e **Onda 7 em
-  andamento** (T46–T49 ✅; **T50–T51 pendentes**). **Próxima tarefa: T50 —
-  `CONTRATADOR_DE_NAVIO`** (ver `00-orquestracao.md` §Onda 7) — **G0 já
-  resolvida (D-67)**, pronta para delegar; T51 também já tem G0 (D-68).
-  **Pausa pedida pelo usuário depois da T49** (a Onda 7 só fecha com T50, T51 e
-  `mvn -B test` na raiz). **Atenção:** o usuário tem mudanças em paralelo
+  andamento** (T46–T50 ✅; **T51 pendente**). **Próxima tarefa: T51 —
+  `O_PERITO`** (ver `00-orquestracao.md` §Onda 7) — **G0 já resolvida (D-68)**,
+  pronta para delegar. Depois de T51: fechamento da Onda 7 (`mvn -B test` na
+  raiz) e versão **0.0.14** com a tag `v0.0.14` (pedido do usuário). **Atenção:** o usuário tem mudanças em paralelo
   (refatoração de rede/zrok) já commitadas em `4832fb52 local` — não são do
   plano e não devem ser tocadas pelos executores.
 - **Fechamento da Onda 5:** `mvn -B test` na raiz esteve **bloqueado** pelo WIP
@@ -29,15 +28,21 @@ Regras:
   para a Onda 6** e fechar a Onda 5 com essa ressalva. Em 2026-12-28, com o WIP
   integrado, o `mvn -B test` da raiz voltou a rodar **verde** (ver
   `[2026-12-28] Onda 6 — fechamento` no Registro de execução).
-- **Última atualização:** 2026-12-29 (T49 concluída no commit `T49: ...`; T48
-  no commit `cb8b4e48`; G0 T48–T51 no commit `56bbdc7d`; `mvn -B test` da raiz
-  verde no fechamento da Onda 6).
-- **Progresso:** 49 de 51 tarefas concluídas (70 de 72 cartas; inclui MISSAO-01,
-  03, 04, 05, 06, 07, 10, 11, 14, 15, 17, 18, 19, 20, 22; MODIFICACAO-13..16,
+- **Última atualização:** 2026-12-29 (T50 concluída no commit `T50: ...`; T49
+  no commit `9b8f0d5b`; T48 no commit `cb8b4e48`; G0 T48–T51 no commit
+  `56bbdc7d`; `mvn -B test` da raiz verde no fechamento da Onda 6).
+- **Ressalva de baseline (2026-12-29):** o trabalho em andamento do usuário na
+  C01 do plano novo (`docs/plano/catalogo-pendencias/`) resolveu os tokens
+  globais no `cartas.xml` e deixou **4 testes vermelhos** (`CatalogoSessao05Test`
+  e `CatalogoTest` no core; 2 em `CartasCatalogoPanelTest` no plugin) — todos
+  por `confirmacao-pendente` ter virado nulo/ausente nas cartas afetadas.
+  Nenhum deles é do plano; as validações das tarefas T48–T51 os excluem.
+- **Progresso:** 50 de 51 tarefas concluídas (71 de 72 cartas; inclui MISSAO-01,
+  03, 04, 05, 06, 07, 10, 11, 14, 15, 17, 18, 19, 20, 21, 22; MODIFICACAO-13..16,
   GLORIA-02, 04, 05, 06, 09, 11, 12, 13, 15, 16, 17, 18, 19, 20, 21, 27, 28, 30,
   31, 32, 33, 34, 35, 36, 37, 39, 40, 41, 42, 43, 44, 45, 46, 47, 49, 52, 55, 56,
-  57, 58, 59, 60, 61, 63, 64, 65, 66, 67, 68, 69, 70); 2 tarefas e 2 cartas
-  restantes (MISSAO-21, 25). Fundação F0 completa (F0.1–F0.5).
+  57, 58, 59, 60, 61, 63, 64, 65, 66, 67, 68, 69, 70); 1 tarefa e 1 carta
+  restante (MISSAO-25). Fundação F0 completa (F0.1–F0.5).
 - **Política de commits (observada nas entregas):** commit local por subtarefa
   concluída, com mensagem descritiva (`Tnn:`/`F0.n:`) e trailer
   `Co-authored-by: Copilot <223556219+Copilot@users.noreply.github.com>`.
@@ -143,7 +148,7 @@ Regras:
 | T47 | `CONTRABANDO_DE_ARMAS` | M-05 | P2 | G1 (carga/capacidade) | ✅ concluída | commit desta entrega (`T47: ...`); carga especial ocupa toda a capacidade, conclusão em P16 paga 5 × capacidade atual, falha dá recompensa ESPANHA e volta ao mar; `ContrabandoDeArmasTest` (+5) e UI/ajuda |
 | T48 | `CARGA_PRECIOSA` | M-19 | P2 | T47 (carga/capacidade) | ✅ concluída | commit desta entrega (`T48: ...`); joias ocupam 1 espaço (não vendáveis), seguro antes do teste sem reembolso, perda das joias fracassa a missão; `CargaPreciosaTest` (+9) e UI/ajuda |
 | T49 | `TRANSPORTE_DE_PRISIONEIRO` | M-22 | P2 | G1 (saída de porto/especialista) | ✅ concluída | commit desta entrega (`T49: ...`); decisão ao sair de Port Royal (`ContinuacaoSaidaPortoMissao`), especialista `PRISIONEIRO_LIBERTADO` (1 impacto de tripulação por batalha/ataque, permanente), +1 recompensa INGLATERRA; `TransporteDePrisioneiroTest` (+4) e UI/ajuda |
-| T50 | `CONTRATADOR_DE_NAVIO` | M-21 | P2 | T32 (hook de venda) | ☐ pendente | ✅ G0 resolvida (D-67) — pronta para delegar (T32 concluída) |
+| T50 | `CONTRATADOR_DE_NAVIO` | M-21 | P2 | T32 (hook de venda) | ✅ concluída | commit desta entrega (`T50: ...`); madeira de outro porto recebe +3, de P03/sem origem não é elegível, demanda não altera; decisão tipada concluir/continuar (`ContinuacaoMissaoConcluirVenda`); `MissaoEfeitosTest` (+7) e UI/ajuda |
 | T51 | `O_PERITO` | M-25 | P2 | T32 (hook de venda) | ☐ pendente | ✅ G0 resolvida (D-68) — pronta para delegar (T32 concluída) |
 
 ## Portões G0 — decisões de catálogo
@@ -789,21 +794,20 @@ Formato ao registrar:
 
 ## Handoff para a próxima subtarefa
 
-- **Próxima tarefa: T50 — `CONTRATADOR_DE_NAVIO` (CARTA-MISSAO-21), Onda 7** (ver
+- **Próxima tarefa: T51 — `O_PERITO` (CARTA-MISSAO-25), Onda 7** (ver
   `00-orquestracao.md` §Onda 7 e a carta
-  [carta-missao-21-contratador-de-navio.md](./carta-missao-21-contratador-de-navio.md)).
+  [carta-missao-25-o-perito.md](./carta-missao-25-o-perito.md)).
   - **Dependências:** T32 (hook de venda) — concluída.
-  - **G0 já resolvida — D-67 (obrigatória):** madeira comprada em Old Providence
-    **não é elegível** (sem +3 e não conclui); a **demanda (atual ou trocada) não
-    altera** o bônus de +3 nem a elegibilidade; cada venda de madeira elegível em
-    Old Providence **oferece uma decisão tipada** (concluir agora ou continuar
-    vendendo).
-  - **Pendência aberta de decisão (não bloqueia T50):** validar ou não os
+  - **G0 já resolvida — D-68 (obrigatória):** na mesma ação de porto, **outras
+    cargas vendem ao preço normal** (só as especiarias de Curaçao rendem 9 ouros
+    e concluem); a **demanda local não altera nem pontua** (9 ouros fixos por
+    carta elegível); a missão **conclui automaticamente** após a venda elegível.
+  - **Pendência aberta de decisão (não bloqueia T51):** validar ou não os
     requisitos `sem-recompensa-<nação>` das missões (ver "Descobertas" —
     observação de T38/T44); se o usuário decidir validar, abrir subtarefa
     corretiva.
-  - **Depois:** T51 (`O_PERITO`, G0 D-68) e o fechamento da Onda 7 (`mvn -B test`
-    na raiz + entrada de fechamento na memória).
+  - **Depois de T51:** fechamento da Onda 7 (`mvn -B test` na raiz + entrada de
+    fechamento na memória) e versão **0.0.14** com a tag `v0.0.14`.
   - Hooks de missão disponíveis (novos em T46–T49):
     `EfeitoMissao.interrompeSequenciaNaFalha`, `capacidadeCargaMissao`,
     `concluirForaDoPorto`, `aposTesteConclusaoForaDoPorto(ctx, jogador, missao,
@@ -3281,3 +3285,42 @@ Entradas append-only, uma por subtarefa, no formato abaixo.
   na opção de usar especialista.
 - Próximo passo: T50 — `CONTRATADOR_DE_NAVIO` (pausa pedida pelo usuário depois
   da T49; retomar por T50, depois T51 e fechamento da Onda 7).
+
+### [2026-12-29] T50 — CONTRATADOR_DE_NAVIO
+
+- Objetivo: implementar a CARTA-MISSAO-21 conforme o texto e a D-67 — só a
+  madeira comprada em outro porto recebe +3 ouros por carta em Old Providence
+  (P03) e é elegível à conclusão; madeira comprada em P03 (ou sem origem
+  registrada) não recebe bônus nem oferece conclusão; a demanda (atual ou
+  trocada) não altera o bônus nem a elegibilidade; cada venda elegível oferece
+  decisão tipada de concluir a missão agora ou continuar vendendo.
+- Pré-requisito (commit `56bbdc7d`): G0 `madeira-recomprada,troca-demanda`
+  resolvida (D-67).
+- Alterações (arquivos):
+  - core: `dominio/efeito/missao/ContratadorDeNavio.java` (`ajusteVenda` exige
+    origem registrada diferente de P03; `ofertaConclusaoVenda`, detalhes
+    privados e `camposConclusaoMissao`), `dominio/efeito/EfeitoMissao.java`
+    (+hook `ofertaConclusaoVenda`, +`OfertaConclusaoVenda`),
+    `dominio/decisao/ContinuacaoDecisao.java` (+`ContinuacaoMissaoConcluirVenda`),
+    `dominio/Partida.java` (`DECISAO_MISSAO_CONCLUIR_VENDA`, venda aditiva não
+    conclui automaticamente, `executarMissaoConcluirVenda`, extras
+    `missaoBonus`/`missaoDecisao`/`escolhaPendente`, textos com o nome da carta
+    em venda/eventos).
+  - plugin: `RotulosMapa.java`, `TelaVendaMercadoria.java`,
+    `TelaRelatorioMissao.java`, `TelaResolucaoMissao.java`, `AjudaContextual.java`,
+    `MermarTelaController.java`.
+  - testes: `MissaoEfeitosTest` (+7 cenários `carta21*`), `TelaVendaMercadoriaTest`,
+    `TelaRelatorioMissaoTest`, `TelaResolucaoMissaoTest`, `AjudaContextualTest`.
+- Comandos/testes e resultado: `mvn -B -pl mermar-core test -Dtest='!CatalogoSessao05Test,!CatalogoTest'`
+  → 1108 testes, 0 falhas; `mvn -B -pl plugin-mermar -am test -Dtest='!CatalogoSessao05Test,!CatalogoTest,!CartasCatalogoPanelTest,!AdaptadorPartidaRemotaTest' -Dsurefire.failIfNoSpecifiedTests=false`
+  → core 1108, rede 52, plugin 552, 0 falhas (excluídas as 4 falhas alheias do
+  trabalho do usuário na C01 e o flake conhecido `AdaptadorPartidaRemotaTest`).
+- Decisões tomadas: nenhuma nova (D-67 cobre a regra).
+- Pendências/riscos: (1) o catálogo da CARTA-MISSAO-21 não tem `recompensa-ouro`
+  (o texto-fonte §21 não indica prêmio em ouro na conclusão; o ganho é o +3 por
+  carta) — mantido 0; (2) se outra decisão já estiver aberta na mesma venda
+  (Contrabando/Motim/Donaldo), a decisão do Contratador não é oferecida e a
+  próxima venda elegível volta a oferecer; (3) madeira sem origem registrada
+  (saque/manual) é tratada como não elegível, coerente com a D-67 ("só madeira
+  comprada em outros portos") e com o `OPerito`.
+- Próximo passo: T51 — `O_PERITO`.
