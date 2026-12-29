@@ -295,8 +295,13 @@ class RastreioMercanteTest {
 		assertEquals("CARGA-02", carga.get(1).id());
 		assertEquals(1, partida.preparacao().cargaNoDescarte(), "carga excedente vai para o descarte");
 		assertTrue(partida.visaoPrivadaPara("J1").paraJson().toString().contains("SAQUE com sucesso"));
-		assertTrue(partida.visaoPrivadaPara("J1").paraJson().getObject("relatorioAtaqueMercante").isEmpty(),
-				"ataque vencido não abre relatório de derrota");
+		ObjetoJson relatorioSucesso = partida.visaoPrivadaPara("J1").paraJson()
+				.getObject("relatorioAtaqueMercante").orElseThrow();
+		assertTrue(relatorioSucesso.getBoolean("sucesso").orElse(false));
+		assertEquals(12, relatorioSucesso.getNumber("ouroRecebido").orElseThrow().intValue());
+		assertEquals(2, relatorioSucesso.getArray("cargasMantidas").orElseThrow().size());
+		assertEquals(1, relatorioSucesso.getArray("cargasPerdidas").orElseThrow().size());
+		assertTrue(relatorioSucesso.getBoolean("gloriaGanha").orElse(false));
 	}
 
 	@Test
