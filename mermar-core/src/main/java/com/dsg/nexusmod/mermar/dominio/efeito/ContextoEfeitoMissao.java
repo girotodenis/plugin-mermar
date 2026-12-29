@@ -222,6 +222,33 @@ public interface ContextoEfeitoMissao {
 	 */
 	Optional<NpcMissao> removerNpcMissao(String jogadorId);
 
+	/**
+	 * Zonas marítimas em que a missão já executou o teste por zona.
+	 *
+	 * @param jogadorId jogador dono da missão
+	 * @param missaoId  missão responsável
+	 * @return zonas testadas na ordem em que foram alcançadas
+	 */
+	Set<String> zonasTestadasMissao(String jogadorId, String missaoId);
+
+	/**
+	 * Registra a zona marítima como já testada pela missão ativa.
+	 *
+	 * @param jogadorId jogador dono da missão
+	 * @param missaoId  missão responsável
+	 * @param zonaId    zona marítima alcançada
+	 * @return {@code true} quando a zona ainda não havia sido testada
+	 */
+	boolean registrarZonaTestadaMissao(String jogadorId, String missaoId, String zonaId);
+
+	/**
+	 * Limpa as zonas testadas da missão ativa.
+	 *
+	 * @param jogadorId jogador dono da missão
+	 * @param missaoId  missão responsável
+	 */
+	void limparZonasTestadasMissao(String jogadorId, String missaoId);
+
 	/** NPCs ativos no tabuleiro. */
 	List<Npc> npcsAtivos();
 

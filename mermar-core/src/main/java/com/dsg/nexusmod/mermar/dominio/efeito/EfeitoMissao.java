@@ -478,6 +478,18 @@ public interface EfeitoMissao extends RegistroEfeitos.EstrategiaEfeito {
 	}
 
 	/**
+	 * Indica se a recompensa de conclusão em cargas e rumor deve sortear o que
+	 * couber nos limites atuais e descartar o excedente com aviso, sem rejeitar
+	 * a conclusão (ex.: Magia negra, D-58). A implementação padrão mantém a
+	 * validação estrita de limites e baralho.
+	 *
+	 * @return {@code true} quando o excedente é descartado com aviso
+	 */
+	default boolean descartaExcedenteRecompensa() {
+		return false;
+	}
+
+	/**
 	 * Acrescenta campos específicos da missão ao JSON da conclusão.
 	 *
 	 * @param builder builder do objeto JSON de conclusão

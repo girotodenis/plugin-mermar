@@ -10,6 +10,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import java.math.BigDecimal;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.concurrent.atomic.AtomicInteger;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
@@ -47,6 +48,16 @@ class MissaoEfeitosTest {
 
 	private static ObjetoJson passar() {
 		return ObjetoJson.builder().put("acao", Partida.ACAO_PASSAR).build();
+	}
+
+	private static ObjetoJson mover(String zona, String porto) {
+		ObjetoJson.Builder builder = ObjetoJson.builder()
+				.put("acao", Partida.ACAO_MOVER)
+				.put("zona", zona);
+		if (porto != null && !porto.isBlank()) {
+			builder.put("porto", porto);
+		}
+		return builder.build();
 	}
 
 	private static ObjetoJson rastrear(String alvo) {
@@ -617,6 +628,232 @@ class MissaoEfeitosTest {
 		assertTrue(partida.rumorDe("J1").isPresent());
 		assertEquals(2, concluiu.resultado().getArray("cargasRecebidas").orElseThrow().size());
 		assertEquals(Missao.Status.CONCLUIDA, status(partida, "CARTA-MISSAO-06"));
+	}
+
+	@Test
+	void carta06MagiaNegraReivindicacaoExpoeEfeitoAtivoSemCodigoCru() {
+		Partida partida = partidaOficial("CARTA-MISSAO-06");
+		posicionarNoPorto(partida, "J1", "P02");
+		Partida.ResultadoComando reivindicou = enviar(partida, "J1", missao(null, "CARTA-MISSAO-06"));
+		assertTrue(reivindicou.aplicado());
+
+		String texto = reivindicou.resultado().getString("efeitoAtivoTexto").orElse("");
+		assertTrue(texto.contains("Magia negra ativo"), texto);
+		assertTrue(texto.contains("Liderança"), texto);
+		assertTrue(texto.contains("nenhuma zona testada"), texto);
+		assertFalse(texto.contains("MAGIA_NEGRA"), texto);
+		assertFalse(texto.contains("CARTA-MISSAO-06"), texto);
+
+		ObjetoJson missaoJson = partida.visaoPrivadaPara("J1").paraJson().getObject("recursos")
+				.orElseThrow().getObject("missao").orElseThrow();
+		assertTrue(missaoJson.getBoolean("efeitoAtivo").orElse(false));
+		assertEquals(0, missaoJson.getNumber("testesLiderancaFeitos").orElseThrow().intValue());
+		assertTrue(missaoJson.getArray("zonasTestadas").orElseThrow().values().isEmpty());
+	}
+
+	@Test
+	void carta06MagiaNegraTestaLiderancaAoSairDoPortoEUmaVezPorZona() {
+		Partida partida = partidaOficial("CARTA-MISSAO-06");
+		reivindicarNoPorto(partida, "P02", "CARTA-MISSAO-06");
+		avancarParaProximoTurnoDeJ1(partida);
+		int testesAntes = partida.testesPericia().size();
+
+		assertTrue(enviar(partida, "J1", mover(Partida.ZONA_HAVANA, "")).aplicado());
+		assertEquals(testesAntes + 1, partida.testesPericia().size(),
+				"o primeiro teste ocorre ao sair do porto de reivindicação para a zona de Havana");
+		TestePericia primeiroTeste = partida.testesPericia().get(partida.testesPericia().size() - 1);
+		assertEquals(Pericia.LIDERANCA, primeiroTeste.pericia());
+		assertEquals("J1", primeiroTeste.jogadorId());
+		assertTrue(primeiroTeste.sucesso());
+		assertEquals(Missao.Status.REIVINDICADA, status(partida, "CARTA-MISSAO-06"));
+		ObjetoJson missaoJson = partida.visaoPrivadaPara("J1").paraJson().getObject("recursos")
+				.orElseThrow().getObject("missao").orElseThrow();
+		assertEquals(1, missaoJson.getNumber("testesLiderancaFeitos").orElseThrow().intValue());
+		assertEquals(1, missaoJson.getArray("zonasTestadas").orElseThrow().values().size());
+		assertTrue(missaoJson.getString("efeitoAtivoTexto").orElse("").contains("Havana"));
+		assertTrue(partida.eventos().stream()
+				.anyMatch(evento -> "MISSAO".equals(evento.acao())
+						&& evento.detalhePublico().contains("Magia negra")
+						&& evento.detalhePublico().contains("Liderança")
+						&& evento.detalhePublico().contains("Havana")
+						&& evento.detalhePublico().contains("SUCESSO")
+						&& !evento.detalhePublico().contains("MAGIA_NEGRA")
+						&& !evento.detalhePublico().contains("CARTA-MISSAO-06")),
+				"evento público deve citar o nome da carta e a zona, sem código cru");
+		assertTrue(partida.mensagensPrivadas().stream()
+				.anyMatch(mensagem -> "J1".equals(mensagem.destinatarioId())
+						&& mensagem.texto().contains("Magia negra")
+						&& mensagem.texto().contains("Havana")),
+				"mensagem privada deve registrar o teste de Liderança");
+
+		assertTrue(enviar(partida, "J1", mover(Partida.ZONA_HAVANA, "P02")).aplicado());
+		assertEquals(testesAntes + 1, partida.testesPericia().size(), "atracar não executa novo teste");
+		assertTrue(enviar(partida, "J1", mover(Partida.ZONA_HAVANA, "")).aplicado());
+		assertEquals(testesAntes + 1, partida.testesPericia().size(),
+				"sair novamente do porto para a mesma zona não repete o teste");
+
+		assertEquals("J2", partida.jogadorAtivo());
+		assertTrue(enviar(partida, "J2", passar()).aplicado());
+		assertEquals("J1", partida.jogadorAtivo());
+		assertTrue(enviar(partida, "J1", mover(Partida.ZONA_NASSAU, "")).aplicado());
+		assertEquals(testesAntes + 2, partida.testesPericia().size(),
+				"nova zona marítima alcançada executa um teste");
+		assertTrue(partida.testesPericia().stream().anyMatch(teste -> teste.pericia() == Pericia.LIDERANCA
+				&& teste.contexto().contains(Partida.ZONA_NASSAU)));
+		assertTrue(enviar(partida, "J1", mover(Partida.ZONA_HAVANA, "")).aplicado());
+		assertEquals(testesAntes + 2, partida.testesPericia().size(),
+				"voltar para zona já testada não duplica o teste");
+		ObjetoJson missaoFinal = partida.visaoPrivadaPara("J1").paraJson().getObject("recursos")
+				.orElseThrow().getObject("missao").orElseThrow();
+		assertEquals(2, missaoFinal.getNumber("testesLiderancaFeitos").orElseThrow().intValue());
+		assertEquals(2, missaoFinal.getArray("zonasTestadas").orElseThrow().values().size());
+	}
+
+	@Test
+	void carta06MagiaNegraFalhaNoTesteDeLiderancaEncerraMissaoSemTravarTurno() {
+		Preparacao preparacao = new Preparacao(CatalogoXml.carregar(), List.of("J1", "J2"),
+				ordenarMissaoECargas("CARTA-MISSAO-06"));
+		preparacao.escolherNavio("J1", TipoNavio.ESCUNA);
+		preparacao.escolherNavio("J2", TipoNavio.CARAVELA);
+		int dadosInfluencia = preparacao.capitao("J1").valor(Pericia.INFLUENCIA);
+		AtomicInteger sucessosRestantes = new AtomicInteger(dadosInfluencia);
+		Dado dado = Dado.comSorteio(() -> sucessosRestantes.getAndDecrement() > 0
+				? FaceDado.SUCESSO_1 : FaceDado.UM);
+		Partida partida = new Partida("M-MISSAO-FALHA-ZONA", List.of("J1", "J2"), preparacao, dado);
+		reivindicarNoPorto(partida, "P02", "CARTA-MISSAO-06");
+		avancarParaProximoTurnoDeJ1(partida);
+		int testesAntes = partida.testesPericia().size();
+
+		Partida.ResultadoComando movimento = enviar(partida, "J1", mover(Partida.ZONA_HAVANA, ""));
+
+		assertTrue(movimento.aplicado());
+		assertEquals(testesAntes + 1, partida.testesPericia().size());
+		TestePericia teste = partida.testesPericia().get(partida.testesPericia().size() - 1);
+		assertEquals(Pericia.LIDERANCA, teste.pericia());
+		assertFalse(teste.sucesso());
+		assertEquals(Missao.Status.DESCARTADA, status(partida, "CARTA-MISSAO-06"));
+		assertTrue(partida.missaoDoJogador("J1").isEmpty(), "a falha encerra a missão sem sucesso");
+		assertEquals(PosicaoNavio.noMar(Partida.ZONA_HAVANA), partida.posicaoNavio("J1"),
+				"o movimento é aplicado e a falha não trava o turno");
+		assertTrue(partida.visaoPrivadaPara("J1").paraJson().getObject("recursos").orElseThrow()
+				.getObject("missao").isEmpty(), "o estado temporário da missão é limpo");
+		assertTrue(partida.eventos().stream()
+				.anyMatch(evento -> "MISSAO".equals(evento.acao())
+						&& evento.detalhePublico().contains("Magia negra")
+						&& evento.detalhePublico().contains("FALHA")),
+				"evento público deve citar a carta e a falha");
+		assertTrue(partida.mensagensPrivadas().stream()
+				.anyMatch(mensagem -> "J1".equals(mensagem.destinatarioId())
+						&& mensagem.texto().contains("Magia negra")
+						&& mensagem.texto().contains("Havana")));
+		assertNull(partida.decisaoPendente());
+		assertTrue(enviar(partida, "J1", passar()).aplicado(), "o turno continua normalmente");
+	}
+
+	@Test
+	void carta06MagiaNegraConclusaoDescartaCargaExcedenteComAviso() {
+		Partida partida = partidaOficial("CARTA-MISSAO-06");
+		String cargaExistente = CatalogoXml.carregar().cartas(TipoCarta.CARGA).get(0).id();
+		definirCargaNoEstado(partida, "J1", cargaExistente);
+		reivindicarNoPorto(partida, "P02", "CARTA-MISSAO-06");
+		avancarParaProximoTurnoDeJ1(partida);
+		posicionarNoPorto(partida, "J1", "P05");
+		int ouroAntes = partida.ouro("J1");
+
+		Partida.ResultadoComando concluiu = enviar(partida, "J1", missao("CONCLUIR", "CARTA-MISSAO-06"));
+
+		assertTrue(concluiu.aplicado());
+		assertEquals(Missao.Status.CONCLUIDA, status(partida, "CARTA-MISSAO-06"));
+		assertEquals(ouroAntes + 5, partida.ouro("J1"));
+		assertEquals(2, partida.carga("J1").size(), "a capacidade do navio limita as cargas recebidas");
+		assertEquals(1, concluiu.resultado().getArray("cargasRecebidas").orElseThrow().size());
+		assertEquals(1, concluiu.resultado().getNumber("cargasDescartadas").orElseThrow().intValue());
+		assertTrue(concluiu.resultado().getArray("avisosRecompensa").isPresent());
+		String avisos = concluiu.resultado().getArray("avisosRecompensa").orElseThrow().toString();
+		assertTrue(avisos.contains("Magia negra") && avisos.contains("capacidade de carga"), avisos);
+		assertTrue(partida.rumorDe("J1").isPresent());
+		assertTrue(partida.eventos().stream().anyMatch(evento -> "MISSAO".equals(evento.acao())
+				&& evento.detalhePublico().contains("Magia negra")
+				&& evento.detalhePublico().contains("capacidade de carga")),
+				"o descarte do excedente deve gerar evento público avisando");
+		assertTrue(partida.mensagensPrivadas().stream()
+				.anyMatch(mensagem -> "J1".equals(mensagem.destinatarioId())
+						&& mensagem.texto().contains("Magia negra")
+						&& mensagem.texto().contains("capacidade de carga")));
+	}
+
+	@Test
+	void carta06MagiaNegraConclusaoDescartaRumorExcedenteComAviso() {
+		Partida partida = partidaOficial("CARTA-MISSAO-06");
+		reivindicarNoPorto(partida, "P02", "CARTA-MISSAO-06");
+		avancarParaProximoTurnoDeJ1(partida);
+		for (int i = 0; i < 2; i++) {
+			Carta carta = partida.preparacao().comprarCarta(TipoCarta.RUMOR).orElseThrow();
+			partida.acessoEfeitos().adicionarRumorSecreto("J1", new Rumor(carta));
+		}
+		posicionarNoPorto(partida, "J1", "P05");
+		int ouroAntes = partida.ouro("J1");
+
+		Partida.ResultadoComando concluiu = enviar(partida, "J1", missao("CONCLUIR", "CARTA-MISSAO-06"));
+
+		assertTrue(concluiu.aplicado());
+		assertEquals(Missao.Status.CONCLUIDA, status(partida, "CARTA-MISSAO-06"));
+		assertEquals(ouroAntes + 5, partida.ouro("J1"));
+		assertEquals(2, partida.rumoresSecretosDe("J1").size(), "o limite de rumores é respeitado");
+		assertEquals(2, partida.carga("J1").size());
+		assertEquals(1, concluiu.resultado().getNumber("rumoresDescartados").orElseThrow().intValue());
+		assertTrue(concluiu.resultado().getObject("rumor").isEmpty());
+		String avisos = concluiu.resultado().getArray("avisosRecompensa").orElseThrow().toString();
+		assertTrue(avisos.contains("Magia negra") && avisos.contains("limite de rumores"), avisos);
+		assertTrue(partida.eventos().stream().anyMatch(evento -> "MISSAO".equals(evento.acao())
+				&& evento.detalhePublico().contains("Magia negra")
+				&& evento.detalhePublico().contains("limite de rumores")));
+		assertTrue(partida.mensagensPrivadas().stream()
+				.anyMatch(mensagem -> "J1".equals(mensagem.destinatarioId())
+						&& mensagem.texto().contains("Magia negra")
+						&& mensagem.texto().contains("limite de rumores")));
+	}
+
+	@Test
+	void carta06MagiaNegraConclusaoSemRumorNoBaralhoConcluiComAviso() {
+		Partida partida = partidaOficial("CARTA-MISSAO-06");
+		while (partida.preparacao().comprarCarta(TipoCarta.RUMOR).isPresent()) {
+			// esgota o baralho de rumores para o cenário sem carta
+		}
+		reivindicarNoPorto(partida, "P02", "CARTA-MISSAO-06");
+		avancarParaProximoTurnoDeJ1(partida);
+		posicionarNoPorto(partida, "J1", "P05");
+		int ouroAntes = partida.ouro("J1");
+
+		Partida.ResultadoComando concluiu = enviar(partida, "J1", missao("CONCLUIR", "CARTA-MISSAO-06"));
+
+		assertTrue(concluiu.aplicado(), "sem carta de rumor a conclusão não é rejeitada");
+		assertEquals(Missao.Status.CONCLUIDA, status(partida, "CARTA-MISSAO-06"));
+		assertEquals(ouroAntes + 5, partida.ouro("J1"));
+		assertEquals(2, partida.carga("J1").size());
+		assertTrue(partida.rumorDe("J1").isEmpty());
+		assertEquals(0, concluiu.resultado().getNumber("rumoresDescartados").orElseThrow().intValue());
+		String avisos = concluiu.resultado().getArray("avisosRecompensa").orElseThrow().toString();
+		assertTrue(avisos.contains("Magia negra") && avisos.contains("baralho de rumores")
+				&& avisos.contains("não recebido"), avisos);
+		assertTrue(partida.eventos().stream().anyMatch(evento -> "MISSAO".equals(evento.acao())
+				&& evento.detalhePublico().contains("baralho de rumores")
+				&& evento.detalhePublico().contains("Magia negra")));
+	}
+
+	@Test
+	void carta06MagiaNegraSemMissaoAtivaMovimentoNaoExecutaTeste() {
+		Partida partida = partidaOficial("CARTA-MISSAO-06");
+		posicionarNoPorto(partida, "J1", "P02");
+		int testesAntes = partida.testesPericia().size();
+
+		assertTrue(enviar(partida, "J1", mover(Partida.ZONA_HAVANA, "")).aplicado());
+
+		assertEquals(testesAntes, partida.testesPericia().size(),
+				"sem missão ativa o movimento não executa teste de Liderança");
+		assertTrue(partida.missaoDoJogador("J1").isEmpty());
+		assertTrue(partida.eventos().stream()
+				.noneMatch(evento -> evento.detalhePublico().contains("Magia negra")));
 	}
 
 	@Test

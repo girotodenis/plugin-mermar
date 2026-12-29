@@ -101,6 +101,31 @@ public final class EfeitosPersistentes {
 		}
 	}
 
+	/**
+	 * Zonas marítimas em que a missão ativa já executou o teste por zona
+	 * (ex.: Magia negra: teste de Liderança em cada zona marítima alcançada).
+	 *
+	 * @param jogadorId jogador dono da missão
+	 * @param missaoId  missão responsável
+	 * @param zonas     zonas testadas, na ordem em que foram alcançadas
+	 */
+	public record ZonasTestadasMissao(String jogadorId, String missaoId, Set<String> zonas) {
+
+		public ZonasTestadasMissao {
+			Objects.requireNonNull(jogadorId, "jogador é obrigatório");
+			missaoId = missaoId == null ? "" : missaoId.trim();
+			Set<String> copia = new LinkedHashSet<>();
+			if (zonas != null) {
+				for (String zona : zonas) {
+					if (zona != null && !zona.isBlank()) {
+						copia.add(zona.trim());
+					}
+				}
+			}
+			zonas = Collections.unmodifiableSet(copia);
+		}
+	}
+
 	// Cada coleção é indexada pelo id do jogador e preserva a ordem de inserção.
 	// Flag true = ativa para o jogador; os conjuntos são usados como marcas.
 	private final Set<String> sobreviventesProtegidos = new LinkedHashSet<>();
@@ -108,6 +133,7 @@ public final class EfeitosPersistentes {
 	private final Map<String, NavioPreservado> naviosPreservados = new LinkedHashMap<>();
 	private final Set<String> acumularOuroQualquerPorto = new LinkedHashSet<>();
 	private final Map<String, NpcMissao> npcsMissao = new LinkedHashMap<>();
+	private final Map<String, ZonasTestadasMissao> zonasTestadasMissao = new LinkedHashMap<>();
 
 	/**
 	 * Ativa a proteção de sobrevivente (efeito de glória Sobrevivente) para o
@@ -311,6 +337,68 @@ public final class EfeitosPersistentes {
 	 */
 	public Optional<NpcMissao> removerNpcMissao(String jogadorId) {
 		return jogadorId == null ? Optional.empty() : Optional.ofNullable(npcsMissao.remove(jogadorId));
+	}
+
+	/**
+	 * Registra a zona marítima como testada pela missão do jogador.
+	 *
+	 * @param jogadorId jogador dono da missão
+	 * @param missaoId  missão responsável
+	 * @param zonaId    zona marítima alcançada
+	 * @return {@code true} quando a zona ainda não havia sido testada
+	 */
+	public boolean registrarZonaTestadaMissao(String jogadorId, String missaoId, String zonaId) {
+		if (jogadorId == null || jogadorId.isBlank() || zonaId == null || zonaId.isBlank()) {
+			return false;
+		}
+		String missaoLimpa = missaoId == null ? "" : missaoId.trim();
+		String zonaLimpa = zonaId.trim();
+		ZonasTestadasMissao atual = zonasTestadasMissao.get(jogadorId);
+		Set<String> zonas = new LinkedHashSet<>();
+		if (atual != null && atual.missaoId().equals(missaoLimpa)) {
+			zonas.addAll(atual.zonas());
+		}
+		if (!zonas.add(zonaLimpa)) {
+			return false;
+		}
+		zonasTestadasMissao.put(jogadorId, new ZonasTestadasMissao(jogadorId, missaoLimpa, zonas));
+		return true;
+	}
+
+	/**
+	 * Zonas marítimas já testadas pela missão informada do jogador.
+	 *
+	 * @param jogadorId jogador dono da missão
+	 * @param missaoId  missão responsável
+	 * @return zonas testadas na ordem de alcance, ou conjunto vazio
+	 */
+	public Set<String> zonasTestadasMissao(String jogadorId, String missaoId) {
+		if (jogadorId == null) {
+			return Set.of();
+		}
+		ZonasTestadasMissao atual = zonasTestadasMissao.get(jogadorId);
+		String missaoLimpa = missaoId == null ? "" : missaoId.trim();
+		if (atual == null || !atual.missaoId().equals(missaoLimpa)) {
+			return Set.of();
+		}
+		return atual.zonas();
+	}
+
+	/**
+	 * Limpa as zonas testadas da missão do jogador.
+	 *
+	 * @param jogadorId jogador dono da missão
+	 * @param missaoId  missão responsável (vazio limpa qualquer missão)
+	 */
+	public void limparZonasTestadasMissao(String jogadorId, String missaoId) {
+		if (jogadorId == null) {
+			return;
+		}
+		ZonasTestadasMissao atual = zonasTestadasMissao.get(jogadorId);
+		String missaoLimpa = missaoId == null ? "" : missaoId.trim();
+		if (atual != null && (missaoLimpa.isEmpty() || atual.missaoId().equals(missaoLimpa))) {
+			zonasTestadasMissao.remove(jogadorId);
+		}
 	}
 
 }

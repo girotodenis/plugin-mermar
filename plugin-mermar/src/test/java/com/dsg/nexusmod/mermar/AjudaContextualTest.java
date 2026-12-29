@@ -90,6 +90,32 @@ class AjudaContextualTest {
 	}
 
 	@Test
+	void ajudaDeMissaoExplicaMagiaNegra() {
+		AjudaContextual.Conteudo relatorio = AjudaContextual.para(contexto(
+				AjudaContextual.Tela.RELATORIO_MISSAO, AjudaContextual.EstadoPreparacao.nenhuma(),
+				AjudaContextual.EstadoPorto.mar("Z02")));
+		assertTrue(relatorio.regra().contains("Magia negra"), relatorio.regra());
+		assertTrue(relatorio.regra().contains("Liderança"), relatorio.regra());
+		assertTrue(relatorio.regra().contains("zona marítima"), relatorio.regra());
+		assertTrue(relatorio.regra().contains("descartado com aviso"), relatorio.regra());
+		assertFalse(relatorio.regra().contains("MAGIA_NEGRA"), relatorio.regra());
+
+		AjudaContextual.Conteudo menu = AjudaContextual.paraFocoMenu(
+				new AjudaContextual.FocoMenu(AjudaContextual.TopicoMenu.MISSAO, "MISSÃO", "", true),
+				contexto(AjudaContextual.Tela.TABULEIRO, AjudaContextual.EstadoPreparacao.nenhuma(),
+						AjudaContextual.EstadoPorto.mar("Z02")));
+		assertTrue(menu.regra().contains("Magia negra"), menu.regra());
+		assertTrue(menu.regra().contains("Petite Goave"), menu.regra());
+
+		AjudaContextual.Conteudo mover = AjudaContextual.paraFocoMenu(
+				new AjudaContextual.FocoMenu(AjudaContextual.TopicoMenu.MOVER, "MOVER", "", true),
+				contexto(AjudaContextual.Tela.TABULEIRO, AjudaContextual.EstadoPreparacao.nenhuma(),
+						AjudaContextual.EstadoPorto.mar("Z02")));
+		assertTrue(mover.regra().contains("Magia negra"), mover.regra());
+		assertTrue(mover.regra().contains("Liderança"), mover.regra());
+	}
+
+	@Test
 	void ajudaDeMissaoExplicaSigaOCaminhoENavioEspanhol() {
 		AjudaContextual.Conteudo relatorio = AjudaContextual.para(contexto(
 				AjudaContextual.Tela.RELATORIO_MISSAO, AjudaContextual.EstadoPreparacao.nenhuma(),

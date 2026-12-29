@@ -133,6 +133,7 @@ final class TelaResolucaoMissao extends JPanel implements Notificavel {
 	private boolean missaoMantida;
 	private String recompensaNacao = "";
 	private List<String> cargasRecebidas = List.of();
+	private List<String> avisosRecompensa = List.of();
 	private boolean rumorRecebido;
 	private String beneficio = "";
 	private int postos;
@@ -574,6 +575,17 @@ final class TelaResolucaoMissao extends JPanel implements Notificavel {
 			}
 		}
 		cargasRecebidas = List.copyOf(cargas);
+		List<String> avisos = new ArrayList<>();
+		for (ValorApresentacao valor : resultado.getArray("avisosRecompensa")
+				.orElse(ListaApresentacao.empty()).values()) {
+			if (valor != null) {
+				String texto = String.valueOf(valor.toJavaObject());
+				if (!texto.isBlank()) {
+					avisos.add(texto);
+				}
+			}
+		}
+		avisosRecompensa = List.copyOf(avisos);
 		if (descarteGloriaPendente(privada)) {
 			descarteGloriaPendente = true;
 		}
@@ -695,6 +707,9 @@ final class TelaResolucaoMissao extends JPanel implements Notificavel {
 			}
 			if (rumorRecebido) {
 				linhas.add("Recebeu 1 Rumor");
+			}
+			for (String aviso : avisosRecompensa) {
+				linhas.add(aviso);
 			}
 			if (EfeitoCarta.INTIMIDAR_ESTALEIRO.equals(beneficio)) {
 				linhas.add("Benefício ativo: modificações por 1 ouro");

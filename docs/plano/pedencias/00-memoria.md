@@ -16,9 +16,10 @@ Regras:
 ## Estado atual
 
 - **Etapa atual:** **Ondas 1–5 concluídas** (T28–T34 na Onda 5) e **Onda 6 em
-  andamento** (T35–T41 concluídas; bloco de corso fechado). **Próxima tarefa:
-  T42 — `MAGIA_NEGRA`** (ver `00-orquestracao.md` §Onda 6) — **G0 já resolvida
-  (D-58)**, pronta para delegar. **Atenção:** o worktree contém mudanças do
+  andamento** (T35–T42 concluídas). **Próxima tarefa: T43 — `FRAUDE_SUJA`**
+  (ver `00-orquestracao.md` §Onda 6) — **G0 (`pagamento-12-ouros,
+  empate-sem-vencedor`) ainda ABERTA**: perguntar ao usuário antes de delegar.
+  **Atenção:** o worktree contém mudanças do
   usuário em paralelo (refatoração de rede/zrok) que deixam
   `MermarEstadoJogoTest` com 2 erros; não são do plano e não devem ser tocadas
   pelos executores.
@@ -27,8 +28,8 @@ Regras:
   nulo"; verde 6/6 no HEAD sem o WIP). O usuário decidiu em 2026-12-27 **seguir
   para a Onda 6** e fechar a Onda 5 com essa ressalva, rodando o `mvn -B test`
   da raiz quando o WIP deixar de quebrar a suíte.
-- **Última atualização:** 2026-12-27 (T41 concluída no commit `2f46cf79`; G0 T42
-  no commit `G0 T42: ...`).
+- **Última atualização:** 2026-12-27 (T42 concluída no commit `T42: ...`; G0 T42
+  no commit `20db82fa`).
 - **Progresso:** 35 de 51 tarefas concluídas (56 de 72 cartas; inclui
   MISSAO-01; MODIFICACAO-13..16,
   GLORIA-02, 04, 05, 06, 09, 11, 12, 13, 15, 16, 17, 18, 19, 20, 21, 27, 28, 30,
@@ -127,7 +128,7 @@ Regras:
 | T39 | `CARTA_FRANCESA_DE_CORSO` | M-07 | P2 | T38 (hook comum) | ✅ concluída | commit desta entrega (`T39: ...`); hook de T38 reutilizado (`CartaCorsaria.FRANCA`); `MissaoEfeitosTest` (+7 FRANCA) e telas |
 | T40 | `CARTA_ESPANHOLA_DE_CORSO` | M-11 | P2 | T38 (hook comum) | ✅ concluída | commit desta entrega (`T40: ...`); hook de T38 reutilizado (`CartaCorsaria.ESPANHA`); `MissaoEfeitosTest` (+7 ESPANHA) e telas |
 | T41 | `CARTA_INGLESA_DE_CORSO` | M-15 | P2 | T38 (hook comum) | ✅ concluída | commit desta entrega (`T41: ...`); hook de T38 reutilizado (`CartaCorsaria.INGLATERRA`); `MissaoEfeitosTest` (+7 INGLATERRA) e telas |
-| T42 | `MAGIA_NEGRA` | M-06 | P2 | G1 (hook de movimento) | ☐ pendente | ✅ G0 resolvida (D-58) — pronta para delegar |
+| T42 | `MAGIA_NEGRA` | M-06 | P2 | G1 (hook de movimento) | ✅ concluída | commit desta entrega (`T42: ...`); teste de Liderança por zona via `aoEntrarEmZonaMaritima`, recompensa com descarte avisado; `MissaoEfeitosTest` (+7) |
 | T43 | `FRAUDE_SUJA` | M-17 | P2 | T12/T13 (combate de tripulação) | ☐ pendente | ⛔ G0: `pagamento-12-ouros,empate-sem-vencedor`; aguarda T12/T13 |
 | T44 | `COLONOS_EM_PERIGO` | M-18 | P2 | T12/T13 | ☐ pendente | G0: confirmação da carta; aguarda T12/T13 |
 | T45 | `LILLY_LIVRE` | M-20 | P2 | T12/T13 | ☐ pendente | G0: confirmação da carta; aguarda T12/T13 |
@@ -717,18 +718,18 @@ Formato ao registrar:
 
 ## Handoff para a próxima subtarefa
 
-- **Próxima tarefa: T42 — `MAGIA_NEGRA` (CARTA-MISSAO-06), Onda 6** (ver
+- **Próxima tarefa: T43 — `FRAUDE_SUJA` (CARTA-MISSAO-17), Onda 6** (ver
   `00-orquestracao.md` §Onda 6 e a carta
-  [carta-missao-06-magia-negra.md](./carta-missao-06-magia-negra.md)).
-  - **Dependências:** G1 (hook de movimento) — os hooks de missão existem
-    (`EfeitoMissao.aoEntrarEmZonaMaritima`, `aoIniciarTurno`, `aoEncerrarMissao`,
-    `camposReivindicacaoMissao`).
-  - **G0 já resolvida — D-58 (obrigatória):** primeiro teste de Liderança **ao
-    sair do porto de reivindicação** (zona de Havana) e depois **um por zona
-    marítima alcançada** (sem repetir na mesma zona); a **falha encerra a missão
-    sem sucesso**; recompensa **sorteada** das pilhas, com **excedente
-    descartado com aviso** e a **missão concluindo normalmente**; valem os
-    **limites atuais** (capacidade do navio e limite de rumores do capitão).
+  [carta-missao-17-fraude-suja.md](./carta-missao-17-fraude-suja.md)).
+  - **Dependências:** T12/T13 (combate de tripulação) — concluídas.
+  - **G0 EM ABERTO:** `pagamento-12-ouros,empate-sem-vencedor` (linha própria na
+    tabela G0 da orquestração) — **perguntar ao usuário (`ask_user`) antes de
+    delegar**: os 12 ouros são exibidos ou debitados? O que ocorre no empate
+    (sem vencedor)?
+  - Hooks disponíveis: combate de tripulação avulso
+    (`Partida.iniciarCombateTripulacao(jogadorId, adversarioId, tripulacao,
+    lideranca)`), `EfeitoMissao` (`validarReivindicacao`, `aoReivindicar`,
+    `aoEncerrarMissao`, `camposReivindicacaoMissao`).
   - Hooks de missão/NPC disponíveis: `EfeitoMissao.aoReivindicar`,
     `aoIniciarTurno`, `aoEncerrarMissao`, `camposReivindicacaoMissao`,
     `aoConcluirRastreioPirata`, `prioridadeEncontroPirata`,
@@ -2655,3 +2656,36 @@ Entradas append-only, uma por subtarefa, no formato abaixo.
   conclusão é **rejeitada** quando o limite de rumores está cheio); a partir de
   T42 a missão conclui normalmente com aviso de descarte.
 - Próximo passo: delegar T42 — `MAGIA_NEGRA`.
+
+### [2026-12-27] T42 — MAGIA_NEGRA
+
+- Objetivo: implementar a CARTA-MISSAO-06 conforme a D-58 — teste de Liderança
+  por zona marítima alcançada (primeiro ao sair do porto de reivindicação), falha
+  encerra a missão, recompensa sorteada com descarte avisado do excedente.
+- Pré-requisito (commit `20db82fa`): G0
+  `momento-primeiro-teste,armazenamento-cartas,limites-carga-rumor` resolvida
+  (D-58).
+- Alterações (arquivos):
+  - core: `dominio/efeito/missao/MagiaNegra.java` (teste por zona, sem repetir
+    na mesma zona, `falharMissao` na falha, efeito ativo com zonas testadas),
+    `dominio/efeito/EfeitoMissao.java` (+`descartaExcedenteRecompensa`),
+    `dominio/efeito/ContextoEfeitoMissao.java` + `contexto/ContextoEfeitoPartida.java`
+    (zonas testadas), `dominio/estado/EfeitosPersistentes.java`
+    (+`ZonasTestadasMissao`), `dominio/Partida.java`
+    (`aplicarEntradaEmZonaMaritimaMissao` em `finalizarMovimento`,
+    `aplicarRecompensaMissaoComDescarte` e `RecompensaMissaoComDescarte` — a
+    conclusão deixa de ser rejeitada por limite de rumores e passa a descartar o
+    excedente com aviso).
+  - plugin: `TelaResolucaoMissao.java` (avisos da recompensa),
+    `AjudaContextual.java`.
+  - testes: `MissaoEfeitosTest` (+7), `EfeitosPersistentesTest` (+1),
+    `AjudaContextualTest`, `TelaRelatorioMissaoTest`, `TelaResolucaoMissaoTest`.
+- Comandos/testes e resultado: `mvn -B -pl mermar-core test` → 1079 testes,
+  0 falhas; dirigidos do plugin → 74 testes, 0 falhas. A suíte completa do
+  plugin segue com os 2 erros de `MermarEstadoJogoTest` do WIP do usuário.
+- Decisões tomadas: nenhuma nova (D-58 cobre a regra).
+- Pendências/riscos: o evento genérico de `falharMissao` continua usando o id da
+  missão (comportamento pré-existente); os eventos/mensagens novos usam o nome
+  da carta. `Acabar com o rum` não é oferecido no teste de zona (a carta/ajuda
+  restringe a reivindicar/concluir).
+- Próximo passo: T43 — `FRAUDE_SUJA` (resolver a G0 aberta antes de delegar).

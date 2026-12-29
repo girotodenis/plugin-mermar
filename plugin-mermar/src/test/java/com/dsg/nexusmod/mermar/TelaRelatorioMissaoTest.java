@@ -244,6 +244,39 @@ class TelaRelatorioMissaoTest {
 	}
 
 	@Test
+	void relatorioDeMagiaNegraMostraEfeitoAtivoSemCodigoCru() {
+		BarramentoRede barramento = new BarramentoRede(Runnable::run);
+		List<Boolean> voltou = new ArrayList<>();
+		TelaRelatorioMissao tela = tela(comando -> {
+		}, barramento, voltou, "CARTA-MISSAO-06");
+		tela.iniciar(ModelosTeste.visao(payload(
+				List.of(missao("CARTA-MISSAO-06", "DISPONIVEL", "P02", "Magia negra")),
+				"P02", null, List.of())));
+		JsonObject resultado = JsonObject.builder()
+				.put("acao", Partida.ACAO_PORTO)
+				.put("atividade", AcaoPorto.ATIVIDADE_MISSAO)
+				.put("operacao", "REIVINDICAR")
+				.put("missao", "CARTA-MISSAO-06")
+				.put("sucesso", true)
+				.put("efeitoAtivo", true)
+				.put("efeitoAtivoTexto",
+						"Magia negra ativo: teste de Liderança em cada zona marítima alcançada (o primeiro ao sair do porto de reivindicação, um por zona); nenhuma zona testada ainda")
+				.build();
+		JsonObject resposta = JsonObject.builder()
+				.put("aplicado", true)
+				.put("duplicado", false)
+				.put("resultado", resultado)
+				.build();
+		barramento.publicar(new Envelope(TipoMensagem.RESULTADO_COMANDO, "P1", "J1", 1, resposta));
+
+		assertTrue(tela.efeitosRelatados().stream()
+				.anyMatch(linha -> linha.contains("Magia negra ativo")
+						&& linha.contains("Liderança") && linha.contains("nenhuma zona testada")));
+		assertTrue(tela.efeitosRelatados().stream()
+				.noneMatch(linha -> linha.contains("CARTA-MISSAO-06") || linha.contains("MAGIA_NEGRA")));
+	}
+
+	@Test
 	void relatorioDeCartaEspanholaDeCorsoMostraEfeitoAtivo() {
 		BarramentoRede barramento = new BarramentoRede(Runnable::run);
 		List<Boolean> voltou = new ArrayList<>();

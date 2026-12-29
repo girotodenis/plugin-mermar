@@ -1681,6 +1681,9 @@ public final class Partida {
 			}
 			revelarModificacaoDoPorto(destino.portoId());
 		}
+		if (!destino.emPorto()) {
+			aplicarEntradaEmZonaMaritimaMissao(jogadorId, destino.zonaId());
+		}
 		TestePericia testeZonaBridgetown = null;
 		boolean danoCascoBridgetown = false;
 		if (destino.emPorto() && zonaOficial(ZONA_BRIDGETOWN)
@@ -6796,6 +6799,14 @@ public final class Partida {
 		}
 	}
 
+	private void aplicarEntradaEmZonaMaritimaMissao(String jogadorId, String zonaId) {
+		Missao missao = missaoAtivaDoJogador(jogadorId);
+		EfeitoMissao estrategia = registroMissao(missao);
+		if (estrategia != null) {
+			estrategia.aoEntrarEmZonaMaritima(new ContextoEfeitoPartida(this), jogadorId, missao, zonaId);
+		}
+	}
+
 	private int prioridadeEncontroPirataMissao(String jogadorId) {
 		Missao missao = missaoAtivaDoJogador(jogadorId);
 		EfeitoMissao estrategia = registroMissao(missao);
@@ -7113,8 +7124,10 @@ public final class Partida {
 				: estrategia.recompensaConclusao(contexto, jogadorId, missao, posicao.portoId(), ouroBase);
 		int ouroRecebido = recompensa.ouro();
 		Nacao nacaoRecompensa = recompensa.nacao();
+		boolean descartaExcedente = estrategia != null && estrategia.descartaExcedenteRecompensa();
 		int rumores = missao.parametroInteiro("recompensa-rumor", 0);
-		if (rumores > 0) {
+		int cargasPedidas = missao.parametroInteiro("recompensa-carga", 0);
+		if (rumores > 0 && !descartaExcedente) {
 			if (rumoresSecretos(jogadorId).size() + rumores > limiteRumores(jogadorId)) {
 				throw registrarRejeicao(jogadorId, sequencia, RegraJogoException.EFEITO_PLACEHOLDER,
 						"Recompensa de rumor da missão " + missaoId
@@ -7127,17 +7140,30 @@ public final class Partida {
 		}
 		acaoPortoAtual.registrar(AcaoPorto.ATIVIDADE_MISSAO);
 		Rumor rumorRecebido = null;
-		if (rumores > 0) {
-			Carta cartaRumor = preparacao.comprarCarta(TipoCarta.RUMOR).orElseThrow(
-					() -> new RegraJogoException(RegraJogoException.CONTEUDO_INSUFICIENTE,
-							"Baralho de rumores esgotado para a recompensa da missão " + missaoId));
-			rumorRecebido = new Rumor(cartaRumor);
-			adicionarRumorSecreto(jogadorId, rumorRecebido);
-			registrarMensagemPrivada(jogadorId,
-					"Recompensa da missão " + missao.id() + ": rumor obtido em segredo");
+		List<String> cargasRecebidas = List.of();
+		List<String> avisosRecompensa = List.of();
+		int cargasDescartadas = 0;
+		int rumoresDescartados = 0;
+		if (descartaExcedente) {
+			RecompensaMissaoComDescarte aplicada = aplicarRecompensaMissaoComDescarte(jogadorId, missao,
+					rumores, cargasPedidas);
+			rumorRecebido = aplicada.rumorRecebido();
+			cargasRecebidas = aplicada.cargasRecebidas();
+			cargasDescartadas = aplicada.cargasDescartadas();
+			rumoresDescartados = aplicada.rumoresDescartados();
+			avisosRecompensa = aplicada.avisos();
+		} else {
+			if (rumores > 0) {
+				Carta cartaRumor = preparacao.comprarCarta(TipoCarta.RUMOR).orElseThrow(
+						() -> new RegraJogoException(RegraJogoException.CONTEUDO_INSUFICIENTE,
+								"Baralho de rumores esgotado para a recompensa da missão " + missaoId));
+				rumorRecebido = new Rumor(cartaRumor);
+				adicionarRumorSecreto(jogadorId, rumorRecebido);
+				registrarMensagemPrivada(jogadorId,
+						"Recompensa da missão " + missao.id() + ": rumor obtido em segredo");
+			}
+			cargasRecebidas = concederCargaMissao(jogadorId, cargasPedidas);
 		}
-		List<String> cargasRecebidas = concederCargaMissao(jogadorId,
-				missao.parametroInteiro("recompensa-carga", 0));
 		if (nacaoRecompensa != null && nacaoRecompensa != Nacao.DESCONHECIDA) {
 			adicionarRecompensa(jogadorId, nacaoRecompensa, 1, "MISSAO:" + missao.id());
 		}
@@ -7153,6 +7179,17 @@ public final class Partida {
 		if (!cargasRecebidas.isEmpty()) {
 			extraBuilder.putStrings("cargasRecebidas", cargasRecebidas);
 		}
+		if (descartaExcedente) {
+			extraBuilder.put("cargasDescartadas", BigDecimal.valueOf(cargasDescartadas))
+					.put("rumoresDescartados", BigDecimal.valueOf(rumoresDescartados));
+			if (!avisosRecompensa.isEmpty()) {
+				extraBuilder.putStrings("avisosRecompensa", avisosRecompensa);
+				for (String aviso : avisosRecompensa) {
+					registrarMensagemPrivada(jogadorId, aviso);
+					registrarEventoPublico(jogadorId, "MISSAO", aviso);
+				}
+			}
+		}
 		if (nacaoRecompensa != null && nacaoRecompensa != Nacao.DESCONHECIDA) {
 			extraBuilder.put("recompensaNacao", nacaoRecompensa.name());
 		}
@@ -7162,6 +7199,82 @@ public final class Partida {
 		return new ResultadoAcao("Missão " + missao.id() + " concluída por " + jogadorId
 				+ (ouroRecebido > 0 ? " (" + ouroRecebido + " ouros)" : ""),
 				extraPorto(extraBuilder.build()), false);
+	}
+
+	private RecompensaMissaoComDescarte aplicarRecompensaMissaoComDescarte(String jogadorId, Missao missao,
+			int rumoresPedidos, int cargasPedidas) {
+		String nomeCarta = nomeMissaoTexto(missao);
+		List<String> avisos = new ArrayList<>();
+		List<String> cargasRecebidas = new ArrayList<>();
+		int cargasDescartadas = 0;
+		int cargasSemBaralho = 0;
+		if (cargasPedidas > 0) {
+			List<Carga> atuais = new ArrayList<>(cargaDe(jogadorId));
+			int limiteCarga = capacidadeDeCarga(jogadorId);
+			for (int i = 0; i < cargasPedidas; i++) {
+				Optional<Carta> carta = preparacao == null ? Optional.empty()
+						: preparacao.comprarCartaCarga();
+				if (carta.isEmpty()) {
+					cargasSemBaralho++;
+					continue;
+				}
+				if (atuais.size() < limiteCarga) {
+					Carga carga = new Carga(carta.get().id(), mercadoriaDaCargaId(carta.get().id()));
+					atuais.add(carga);
+					cargasRecebidas.add(carga.id());
+				} else {
+					cargasDescartadas++;
+					preparacao.descartarCartaCarga(carta.get());
+				}
+			}
+			if (!cargasRecebidas.isEmpty()) {
+				definirCarga(jogadorId, atuais);
+			}
+			if (cargasDescartadas > 0) {
+				avisos.add(nomeCarta + ": capacidade de carga do navio atingida (" + limiteCarga + "); "
+						+ cargasDescartadas + " carta(s) de carga descartada(s)");
+			}
+			if (cargasSemBaralho > 0) {
+				avisos.add(nomeCarta + ": baralho de carga sem cartas suficientes; " + cargasSemBaralho
+						+ " carta(s) de carga não recebida(s)");
+			}
+		}
+		Rumor rumorRecebido = null;
+		int rumoresDescartados = 0;
+		int rumoresSemBaralho = 0;
+		if (rumoresPedidos > 0) {
+			int limite = limiteRumores(jogadorId);
+			for (int i = 0; i < rumoresPedidos; i++) {
+				Optional<Carta> carta = preparacao == null ? Optional.empty()
+						: preparacao.comprarCarta(TipoCarta.RUMOR);
+				if (carta.isEmpty()) {
+					rumoresSemBaralho++;
+					continue;
+				}
+				Rumor rumor = new Rumor(carta.get());
+				if (rumoresSecretos(jogadorId).size() < limite) {
+					adicionarRumorSecreto(jogadorId, rumor);
+					if (rumorRecebido == null) {
+						rumorRecebido = rumor;
+					}
+					registrarMensagemPrivada(jogadorId,
+							"Recompensa da missão " + nomeCarta + ": rumor obtido em segredo");
+				} else {
+					rumoresDescartados++;
+					preparacao.descartarCartaRumor(carta.get());
+				}
+			}
+			if (rumoresDescartados > 0) {
+				avisos.add(nomeCarta + ": limite de rumores atingido (" + limite + "); "
+						+ rumoresDescartados + " rumor(es) descartado(s)");
+			}
+			if (rumoresSemBaralho > 0) {
+				avisos.add(nomeCarta + ": baralho de rumores sem carta; " + rumoresSemBaralho
+						+ " rumor(es) não recebido(s)");
+			}
+		}
+		return new RecompensaMissaoComDescarte(rumorRecebido, List.copyOf(cargasRecebidas),
+				cargasDescartadas, rumoresDescartados, List.copyOf(avisos));
 	}
 
 	private List<String> concederCargaMissao(String jogadorId, int quantidade) {
@@ -7363,6 +7476,10 @@ public final class Partida {
 
 	private record ResultadoConclusaoMissao(int ouroRecebido, boolean gloriaGanha,
 			boolean cartaGloriaConcedida) {
+	}
+
+	private record RecompensaMissaoComDescarte(Rumor rumorRecebido, List<String> cargasRecebidas,
+			int cargasDescartadas, int rumoresDescartados, List<String> avisos) {
 	}
 
 	private ResultadoConclusaoMissao aplicarConclusaoMissao(Missao missao, String jogadorId, int ouroRecebido) {
@@ -18876,6 +18993,18 @@ public final class Partida {
 
 		public Optional<EfeitosPersistentes.NpcMissao> removerNpcMissao(String jogadorId) {
 			return partida.efeitosPersistentes.removerNpcMissao(jogadorId);
+		}
+
+		public Set<String> zonasTestadasMissao(String jogadorId, String missaoId) {
+			return partida.efeitosPersistentes.zonasTestadasMissao(jogadorId, missaoId);
+		}
+
+		public boolean registrarZonaTestadaMissao(String jogadorId, String missaoId, String zonaId) {
+			return partida.efeitosPersistentes.registrarZonaTestadaMissao(jogadorId, missaoId, zonaId);
+		}
+
+		public void limparZonasTestadasMissao(String jogadorId, String missaoId) {
+			partida.efeitosPersistentes.limparZonasTestadasMissao(jogadorId, missaoId);
 		}
 
 		public int saldoDisponivelNoPorto(String jogadorId) {

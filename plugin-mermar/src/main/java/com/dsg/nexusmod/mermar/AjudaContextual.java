@@ -748,6 +748,7 @@ final class AjudaContextual {
 				• Siga o caminho: conclui no Rastrear bem-sucedido de um jogador pirata, pagando 10 ouros; se houver navio naval espanhol ativo em jogo, o primeiro é movido para a zona do pirata e entra em confronto com ele pelo encontro NPC (o pirata controla o próprio navio) e, se sobreviver, permanece na zona. Sem navio naval espanhol em jogo, nada mais acontece.
 				• Reunir poder: exige ao menos uma recompensa de qualquer nação para reivindicar (sem teste de perícia) e conclui ao derrotar uma embarcação naval; no início do combate naval, o primeiro NPC pirata ativo na mesma zona ou em zona adjacente é oferecido como navio Alerta Pirata (se for derrotado, o combate continua com o seu navio).
 				• Cartas de corso (holandesa, francesa, espanhola e inglesa): enquanto ativas, navios navais da nação corsária ignoram você (não o rastreiam nem iniciam combate, registrando o evento); NPCs navais das outras nações passam a perseguir você como pirata (alvo elegível mesmo sem recompensa); ataque mercante bem-sucedido contra outra nação recebe +3 ouros fixos uma vez por ataque, fora do saque; receber recompensa da nação corsária encerra a missão e derrotar uma embarcação conclui.
+				• Magia negra: enquanto ativa, ao sair do porto de reivindicação e alcançar cada zona marítima (uma vez por zona) é feito um teste de Liderança; uma falha encerra a missão. Em Petite Goave, a conclusão paga 5 ouros e sorteia 2 cartas de carga e 1 rumor; o que não couber nos limites atuais (capacidade do navio ou limite de rumores) é descartado com aviso e a missão conclui normalmente.
 				• Em falha a missão é descartada, salvo quando a própria carta indicar que ela permanece. A atividade MISSAO também precisa ainda não ter sido usada no turno.
 				• Acabar com o rum: em falha de teste de Liderança ou Influência fora de combate na missão (reivindicar ou concluir), a carta pode transformar o teste existente em sucesso; descartar uma carga de rum mantém a carta na mão e, sem isso, a carta é descartada.""");
 	}
@@ -876,6 +877,7 @@ final class AjudaContextual {
 	private static final String REGRA_MOVER = """
 			• Use a ação "Mover" para movimentar sua embarcação entre Zonas Marítimas adjacentes, de Zonas Marítimas para portos ou de portos para Zonas Marítimas. Cada um destes movimentos equivale a uma ação.
 			• A quantidade de movimento é a mesma, independentemente do tipo de embarcação.
+			• Com a missão Magia negra ativa, ao sair do porto e alcançar cada zona marítima (uma vez por zona) é feito um teste de Liderança; uma falha encerra a missão.
 			• No mar, só é permitido ir para uma zona adjacente (não a mesma zona), custando 1 ação. Para ir a outra zona estando no porto, primeiro use Desatracar e depois Mover.""";
 
 	private static Conteudo moverMenu() {
@@ -1009,6 +1011,7 @@ final class AjudaContextual {
 				• Siga o caminho: conclui no Rastrear bem-sucedido de um jogador pirata (10 ouros); se houver navio naval espanhol ativo, o primeiro é movido para a zona do pirata e enfrenta-o pelo encontro NPC (o pirata controla o próprio navio), permanecendo na zona se sobreviver; sem navio espanhol em jogo, nada mais acontece.
 				• Reunir poder: exige ao menos uma recompensa de qualquer nação para reivindicar (sem teste de perícia) e conclui ao derrotar uma embarcação naval; no início do combate naval, o primeiro NPC pirata ativo na mesma zona ou em zona adjacente é oferecido como navio Alerta Pirata (se ele for derrotado, o combate continua com o seu navio).
 				• Cartas de corso (holandesa, francesa, espanhola e inglesa): com a missão ativa, navios navais da nação corsária ignoram você e não geram combate, outras nações o perseguem como pirata e ataques mercantes a outras nações recebem +3 ouros fixos por ataque (fora do saque); recompensa da nação corsária encerra a missão.
+				• Magia negra: ao sair do porto de reivindicação e alcançar cada zona marítima (uma vez por zona), teste Liderança; uma falha encerra a missão. Em Petite Goave, a conclusão paga 5 ouros, 2 cartas de carga e 1 rumor, sorteados das pilhas; o excedente que não couber nos limites atuais é descartado com aviso e a missão conclui.
 				• Quando a precondição da missão não estiver satisfeita, o item aparece desabilitado e o motivo é mostrado aqui e no tooltip.""");
 	}
 

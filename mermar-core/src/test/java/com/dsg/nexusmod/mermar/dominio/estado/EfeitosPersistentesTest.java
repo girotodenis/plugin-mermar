@@ -59,4 +59,20 @@ class EfeitosPersistentesTest {
 		assertFalse(efeitos.removerNavioPreservado("J1"));
 		assertFalse(efeitos.confirmarNavioPreservado("J1"));
 	}
+
+	@Test
+	void zonasTestadasMissaoNaoRepetemELimpamAoEncerrar() {
+		EfeitosPersistentes efeitos = new EfeitosPersistentes();
+		assertTrue(efeitos.registrarZonaTestadaMissao("J1", "M1", "Z02"));
+		assertFalse(efeitos.registrarZonaTestadaMissao("J1", "M1", "Z02"));
+		assertTrue(efeitos.registrarZonaTestadaMissao("J1", "M1", "Z01"));
+		assertEquals(java.util.List.of("Z02", "Z01"),
+				new java.util.ArrayList<>(efeitos.zonasTestadasMissao("J1", "M1")));
+		assertTrue(efeitos.zonasTestadasMissao("J1", "M2").isEmpty());
+
+		efeitos.limparZonasTestadasMissao("J1", "M1");
+
+		assertTrue(efeitos.zonasTestadasMissao("J1", "M1").isEmpty());
+		assertTrue(efeitos.registrarZonaTestadaMissao("J1", "M1", "Z02"));
+	}
 }

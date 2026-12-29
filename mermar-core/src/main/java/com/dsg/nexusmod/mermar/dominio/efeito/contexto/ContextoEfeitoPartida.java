@@ -543,6 +543,21 @@ public final class ContextoEfeitoPartida
 		return acesso.removerNpcMissao(jogadorId).map(ContextoEfeitoPartida::npcMissao);
 	}
 
+	@Override
+	public Set<String> zonasTestadasMissao(String jogadorId, String missaoId) {
+		return acesso.zonasTestadasMissao(jogadorId, missaoId);
+	}
+
+	@Override
+	public boolean registrarZonaTestadaMissao(String jogadorId, String missaoId, String zonaId) {
+		return acesso.registrarZonaTestadaMissao(jogadorId, missaoId, zonaId);
+	}
+
+	@Override
+	public void limparZonasTestadasMissao(String jogadorId, String missaoId) {
+		acesso.limparZonasTestadasMissao(jogadorId, missaoId);
+	}
+
 	private static ContextoEfeitoMissao.NpcMissao npcMissao(
 			com.dsg.nexusmod.mermar.dominio.estado.EfeitosPersistentes.NpcMissao registro) {
 		return new ContextoEfeitoMissao.NpcMissao(registro.jogadorId(), registro.missaoId(),

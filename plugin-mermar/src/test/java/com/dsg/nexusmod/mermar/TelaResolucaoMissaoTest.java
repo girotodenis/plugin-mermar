@@ -509,6 +509,95 @@ class TelaResolucaoMissaoTest {
 	}
 
 	@Test
+	void resolucaoDeMagiaNegraExibeZonasTestadasNoObjetivo() {
+		BarramentoRede barramento = new BarramentoRede(Runnable::run);
+		TelaResolucaoMissao tela = tela(comando -> {
+		}, barramento, new ArrayList<>());
+		JsonObject missao = JsonObject.builder()
+				.put("id", "CARTA-MISSAO-06")
+				.put("nome", "Magia negra")
+				.put("texto", "Magia negra — levar passageira a Petite Goave")
+				.put("status", "REIVINDICADA")
+				.put("placeholder", false)
+				.put("dadosProvisorios", true)
+				.put("recompensaOuro", BigDecimal.valueOf(5))
+				.put("porto", "P02")
+				.put("localConclusao", "P05")
+				.put("conclusao", "TRANSPORTE_ENTRE_PORTOS")
+				.put("requisitoPericia", "INFLUENCIA")
+				.put("efeitoAtivo", true)
+				.put("efeitoAtivoTexto",
+						"Magia negra ativo: teste de Liderança em cada zona marítima alcançada (o primeiro ao sair do porto de reivindicação, um por zona); zonas testadas (1): Havana")
+				.put("testesLiderancaFeitos", BigDecimal.ONE)
+				.putStrings("zonasTestadas", List.of("Havana"))
+				.build();
+		tela.iniciar(ModelosTeste.visao(payload(true, "P16", missao)));
+
+		assertTrue(tela.textoObjetivo().contains("Magia negra ativo"), tela.textoObjetivo());
+		assertTrue(tela.textoObjetivo().contains("Liderança"), tela.textoObjetivo());
+		assertTrue(tela.textoObjetivo().contains("Havana"), tela.textoObjetivo());
+		assertFalse(tela.textoObjetivo().contains("MAGIA_NEGRA"), tela.textoObjetivo());
+		assertFalse(tela.textoObjetivo().contains("CARTA-MISSAO-06"), tela.textoObjetivo());
+	}
+
+	@Test
+	void resolucaoDeMagiaNegraExibeAvisoDeDescarteDeExcedente() {
+		BarramentoRede barramento = new BarramentoRede(Runnable::run);
+		TelaResolucaoMissao tela = tela(comando -> {
+		}, barramento, new ArrayList<>());
+		JsonObject missao = JsonObject.builder()
+				.put("id", "CARTA-MISSAO-06")
+				.put("nome", "Magia negra")
+				.put("texto", "Magia negra — levar passageira a Petite Goave")
+				.put("status", "REIVINDICADA")
+				.put("placeholder", false)
+				.put("dadosProvisorios", true)
+				.put("recompensaOuro", BigDecimal.valueOf(5))
+				.put("porto", "P02")
+				.put("localConclusao", "P05")
+				.put("conclusao", "TRANSPORTE_ENTRE_PORTOS")
+				.put("requisitoPericia", "INFLUENCIA")
+				.build();
+		tela.iniciar(ModelosTeste.visao(payload(true, "P16", missao)));
+		JsonObject resultado = JsonObject.builder()
+				.put("acao", Partida.ACAO_PORTO)
+				.put("atividade", AcaoPorto.ATIVIDADE_MISSAO)
+				.put("operacao", "CONCLUIR")
+				.put("missao", "CARTA-MISSAO-06")
+				.put("sucesso", true)
+				.put("missaoCarta", missao)
+				.put("missaoRemovidaDoTabuleiro", true)
+				.put("missaoMantida", false)
+				.put("missaoConcluida", true)
+				.put("ouroRecebido", BigDecimal.valueOf(5))
+				.put("gloriaGanha", true)
+				.put("cartaGloriaConcedida", false)
+				.putStrings("cargasRecebidas", List.of("CARGA-01"))
+				.put("cargasDescartadas", BigDecimal.ONE)
+				.put("rumoresDescartados", BigDecimal.ONE)
+				.putStrings("avisosRecompensa", List.of(
+						"Magia negra: capacidade de carga do navio atingida (2); 1 carta(s) de carga descartada(s)",
+						"Magia negra: limite de rumores atingido (2); 1 rumor(es) descartado(s)"))
+				.put("efeitoEncerradoTexto", "Magia negra encerrado: testes de Liderança por zona concluídos")
+				.build();
+		JsonObject resposta = JsonObject.builder()
+				.put("aplicado", true)
+				.put("duplicado", false)
+				.put("resultado", resultado)
+				.build();
+		barramento.publicar(new Envelope(TipoMensagem.RESULTADO_COMANDO, "P1", "J1", 1, resposta));
+
+		assertTrue(tela.efeitosRelatados().stream().anyMatch(linha -> linha.contains("Missão cumprida")));
+		assertTrue(tela.efeitosRelatados().stream().anyMatch(linha -> linha.contains("Magia negra encerrado")));
+		assertTrue(tela.efeitosRelatados().stream()
+				.anyMatch(linha -> linha.contains("capacidade de carga do navio") && linha.contains("descartada")));
+		assertTrue(tela.efeitosRelatados().stream()
+				.anyMatch(linha -> linha.contains("limite de rumores") && linha.contains("descartado")));
+		assertTrue(tela.efeitosRelatados().stream()
+				.noneMatch(linha -> linha.contains("CARTA-MISSAO-06") || linha.contains("MAGIA_NEGRA")));
+	}
+
+	@Test
 	void telaDeMarUsaTituloDaZonaERequisitoDeRastrear() {
 		BarramentoRede barramento = new BarramentoRede(Runnable::run);
 		TelaResolucaoMissao tela = tela(comando -> {
