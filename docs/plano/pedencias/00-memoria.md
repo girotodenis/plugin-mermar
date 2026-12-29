@@ -17,7 +17,8 @@ Regras:
 
 - **Etapa atual:** **Ondas 1–5 concluídas** (T28–T34 na Onda 5) e **Onda 6 em
   andamento** (T35–T44 concluídas). **Próxima tarefa: T45 — `LILLY_LIVRE`**
-  (ver `00-orquestracao.md` §Onda 6). **Atenção:** o worktree contém mudanças do
+  (ver `00-orquestracao.md` §Onda 6) — **G0 já resolvida (D-61)**, pronta para
+  delegar. **Atenção:** o worktree contém mudanças do
   usuário em paralelo (refatoração de rede/zrok) que deixam
   `MermarEstadoJogoTest` com 2 erros; não são do plano e não devem ser tocadas
   pelos executores.
@@ -26,8 +27,8 @@ Regras:
   nulo"; verde 6/6 no HEAD sem o WIP). O usuário decidiu em 2026-12-27 **seguir
   para a Onda 6** e fechar a Onda 5 com essa ressalva, rodando o `mvn -B test`
   da raiz quando o WIP deixar de quebrar a suíte.
-- **Última atualização:** 2026-12-27 (T44 concluída no commit `T44: ...`; G0 T44
-  no commit `b934b952`).
+- **Última atualização:** 2026-12-27 (T44 concluída no commit `8a49635b`; G0 T45
+  no commit `G0 T45: ...`).
 - **Progresso:** 35 de 51 tarefas concluídas (56 de 72 cartas; inclui
   MISSAO-01; MODIFICACAO-13..16,
   GLORIA-02, 04, 05, 06, 09, 11, 12, 13, 15, 16, 17, 18, 19, 20, 21, 27, 28, 30,
@@ -129,7 +130,7 @@ Regras:
 | T42 | `MAGIA_NEGRA` | M-06 | P2 | G1 (hook de movimento) | ✅ concluída | commit desta entrega (`T42: ...`); teste de Liderança por zona via `aoEntrarEmZonaMaritima`, recompensa com descarte avisado; `MissaoEfeitosTest` (+7) |
 | T43 | `FRAUDE_SUJA` | M-17 | P2 | T12/T13 (combate de tripulação) | ✅ concluída | commit desta entrega (`T43: ...`); adversário fixo 1/2 do catálogo, `concluirMissaoComCombateTripulacao` (vitória/empate/derrota); `MissaoEfeitosTest` |
 | T44 | `COLONOS_EM_PERIGO` | M-18 | P2 | T12/T13 | ✅ concluída | commit desta entrega (`T44: ...`); combate 2/1 na reivindicação, empate sobrevive e conclui, jogador fica no porto; `MissaoEfeitosTest` (+4) |
-| T45 | `LILLY_LIVRE` | M-20 | P2 | T12/T13 | ☐ pendente | G0: confirmação da carta; aguarda T12/T13 |
+| T45 | `LILLY_LIVRE` | M-20 | P2 | T12/T13 | ☐ pendente | ✅ G0 resolvida (D-61) — pronta para delegar |
 
 ### Onda 7 — Missões: porto, carga e comércio
 
@@ -171,7 +172,8 @@ Regras:
 | `alcance-navios-da-franca`/`-espanha`/`-inglaterra`,`bonus-com-saque` | M-07, M-11, M-15 | T39, T40, T41 | ✅ resolvida em 2026-12-27 **por analogia à D-56** (mesma redação da CARTA-MISSAO-03): NPCs navais da nação corsária ignoram o jogador; outras nações o tratam como pirata; +3 ouros fixo no ataque mercante, fora do saque |
 | `momento-primeiro-teste,armazenamento-cartas,limites-carga-rumor` | M-06 | T42 | ✅ resolvida em 2026-12-27 (usuário): primeiro teste **ao sair do porto** (zona de Havana) e um por zona marítima alcançada; recompensa sorteada com **excedente descartado com aviso**; valem os **limites atuais** (capacidade do navio e limite de rumores) (D-58) |
 | `combate-sem-vencedor,ordem-atividades-porto` | M-18 | T44 | ✅ resolvida em 2026-12-27 (usuário): **empate conta como sobrevivência** (missão conclui, 10 ouros); **combate e conclusão na reivindicação** em P07 e o jogador **permanece em Santo Domingo** podendo usar as demais atividades de porto no mesmo turno (D-60) |
-| `confirmacao-pendente` de MISSÃO | M-04..25 | T45–T51 | ☐ aberta (fechar dentro de cada subtarefa ou registrar bloqueio) |
+| `rodadas-combate,detalhes-fuga` | M-20 | T45 | ✅ resolvida em 2026-12-27 (usuário): adversário = **NPC naval ativo escolhido pelo jogador** (usa tripulação/Liderança dele); basta **sobreviver a 1 rodada** para interromper; interromper **conclui a missão** (15 ouros) (D-61) |
+| `confirmacao-pendente` de MISSÃO | M-04..25 | T46–T51 | ☐ aberta (fechar dentro de cada subtarefa ou registrar bloqueio) |
 
 ## Decisões tomadas
 
@@ -237,6 +239,7 @@ Regras:
 | D-58 | 2026-12-27 | `MAGIA_NEGRA`: (1) o primeiro teste de Liderança ocorre **ao sair do porto de reivindicação** e alcançar a primeira zona marítima (a zona de **Havana**); depois, **um teste por zona marítima alcançada**, sem repetir na mesma zona; a **falha encerra a missão sem sucesso**; (2) a recompensa (2 cartas de carga + 1 rumor + 5 ouros) é **sorteada** das pilhas e o que **não couber** (capacidade do navio / limite de rumores) é **descartado com aviso**, com a **missão concluindo normalmente** (deixa de rejeitar a conclusão); (3) valem os **limites atuais** do jogo (capacidade de carga do navio; limite de rumores do capitão, 2 por padrão e ampliável por habilidade); sem carta de rumor no baralho, o rumor não é recebido (com aviso) | Resposta do usuário à pendência G0 `momento-primeiro-teste,armazenamento-cartas,limites-carga-rumor` em 2026-12-27 e texto-fonte `docs/missoes.md` §6 | T42; catálogo (carta 06) e carta atualizados |
 | D-59 | 2026-12-27 | `FRAUDE_SUJA`: (1) os **12 ouros** são apenas **exigidos/exibidos** (precisa ter ≥ 12 na reivindicação) e **não são debitados**; (2) no **empate sem vencedor** a **missão permanece ativa** (o jogador pode tentar de novo), sem 10 ouros, sem remoção de recompensa e **sem morte do capitão**; (3) na ação de porto de conclusão em P09 o **combate de tripulação avulso contra o adversário fixo (tripulação 1, Liderança 2)** começa **direto**, sem decisão do jogador; a **derrota** mantém a regra do texto-fonte (morte do capitão); a vitória paga 10 ouros e remove 1 recompensa INGLATERRA | Resposta do usuário à pendência G0 `pagamento-12-ouros,empate-sem-vencedor` em 2026-12-27 e texto-fonte `docs/missoes.md` §17 | T43; catálogo (carta 17) e carta atualizados |
 | D-60 | 2026-12-27 | `COLONOS_EM_PERIGO`: (1) **"sobreviver" inclui o empate** — se o combate de tripulação terminar sem vencedor o jogador sobrevive e a **missão conclui** com os 10 ouros (sem morte e sem nova tentativa); (2) o **combate e a conclusão ocorrem na reivindicação** (ação de porto em P07 com o teste de Influência) e, ao sobreviver, o jogador **permanece em Santo Domingo**, podendo usar as **demais atividades de porto no mesmo turno** (a atividade `MISSAO` fica marcada como usada) | Resposta do usuário à pendência G0 `combate-sem-vencedor,ordem-atividades-porto` em 2026-12-27 e texto-fonte `docs/missoes.md` §18 | T44; catálogo (carta 18) e carta atualizados |
+| D-61 | 2026-12-27 | `LILLY_LIVRE`: (1) o adversário é um **NPC naval ativo escolhido pelo jogador** em decisão tipada (o "almirante"), e o combate de tripulação usa a **tripulação e a Liderança desse NPC**; (2) basta **sobreviver a 1 rodada** do combate de tripulação para poder interromper; (3) interromper **encerra o combate sem vencedor** e **conclui a missão** pagando 15 ouros (a pessoa é resgatada); vencer o combate também conclui | Resposta do usuário à pendência G0 `rodadas-combate,detalhes-fuga` em 2026-12-27 e texto-fonte `docs/missoes.md` §20 (a tradução não fechava a regra) | T45; catálogo (carta 20) e carta atualizados |
 
 ## Decisões em aberto
 
@@ -244,7 +247,7 @@ Regras:
 |---|---|---|---|
 | A-01 | `G1` é citado por quase todas as tarefas em "Depende de", mas não está definido na orquestração (só G0 e F0 existem). Presumido atendido por F0; confirmar com o usuário se representa outro portão | antes de concluir o planejamento da Onda 2 | aberta |
 | A-02 | Pendências G0 **abertas**: nenhuma (a última, `pagamento-12-ouros,empate-sem-vencedor` de M-17/T43, foi resolvida em 2026-12-27 — D-59). Todas as demais (`um-ou-todos-impactos-tripulacao`, `limites,encadeamento`, `cada-vez-multiplos-impactos`, `identidade-adrien-van-obdam`, `controle-naval,resultados,saque,significado-ocupado`, regra da carta 39, `recompensa,efeitos-ja-disparados`, `participante-pagador,consequencias`, `bens-navio-perdido`, `momento-uso,porto-inicial,descarte-carta`, `sem-ouro,atividades-pendentes`, `momento-perda,venda-na-falha`, `bonus-por-venda-ou-carga`, `frequencia-repeticao,alcance-imunidade`, `limiar,impossibilidade-pagamento`, `npc-criado,se-ja-em-jogo,momento-colocacao`) foram resolvidas com o usuário em 2026-12-27 (D-12, D-15, D-17, D-19, D-25, D-27, D-29, D-31, D-37, D-39, D-41, D-44, D-46, D-34, D-48, D-50, D-52, D-54, D-56, D-58, D-59) | antes de delegar a tarefa bloqueada correspondente | **fechada** (nenhuma G0 aberta) |
-| A-03 | Pendências `confirmacao-pendente` das cartas de MISSÃO (M-01, M-03, M-06, M-07, M-10, M-11, M-14, M-15, M-17 e M-18 já resolvidas em 2026-12-27 — D-50, D-56, D-58, D-54, D-52, D-59, D-60; as de corso 07/11/15 por analogia à D-56) | dentro de cada subtarefa T35–T51 | abertas (10 fechadas) |
+| A-03 | Pendências `confirmacao-pendente` das cartas de MISSÃO (M-01, M-03, M-06, M-07, M-10, M-11, M-14, M-15, M-17, M-18 e M-20 já resolvidas em 2026-12-27 — D-50, D-56, D-58, D-54, D-52, D-59, D-60, D-61; as de corso 07/11/15 por analogia à D-56) | dentro de cada subtarefa T35–T51 | abertas (11 fechadas) |
 
 ## Descobertas
 
@@ -710,8 +713,12 @@ Regras:
   (pendência da CARTA-MISSAO-18): pergunta enviada ao usuário — respostas:
   **sobrevive_conclui** e **combate_na_reivindicacao_e_fica_no_porto** (ver
   D-60). Catálogo (carta 18), carta e orquestração atualizados.
+- **[G0 T45 — 2026-12-27] ✅ resolvida** `rodadas-combate,detalhes-fuga`
+  (pendência da CARTA-MISSAO-20): pergunta enviada ao usuário — respostas:
+  **escolha_npc_naval**, **uma** e **interrompe_conclui** (ver D-61). Catálogo
+  (carta 20), carta e orquestração atualizados.
 - **[G0 MISSÃO — 2026-12-27]** pendências `confirmacao-pendente` das cartas
-  04..25: fechar dentro de cada subtarefa T45–T51 (ou registrar bloqueio
+  04..25: fechar dentro de cada subtarefa T46–T51 (ou registrar bloqueio
   específico).
 - **[OBSERVAÇÃO T05 — 2026-12-27] (não bloqueia)** A carta §6 das cartas 12/36
   pede confirmar se armas especiais/Puas contam como "armas de longo alcance".
@@ -733,8 +740,11 @@ Formato ao registrar:
   [carta-missao-20-lilly-livre.md](./carta-missao-20-lilly-livre.md)).
   - **Dependências:** T12/T13 (combate de tripulação) e T43/T44 (fluxo de
     combate de tripulação de missão) — concluídas.
-  - **G0:** a carta tem `confirmacao-pendente` no catálogo — perguntar ao
-    usuário (`ask_user`) **antes** de delegar.
+  - **G0 já resolvida — D-61 (obrigatória):** adversário = **NPC naval ativo
+    escolhido pelo jogador** (decisão tipada; o combate usa a tripulação e a
+    Liderança desse NPC); basta **sobreviver a 1 rodada** para poder interromper;
+    interromper **encerra o combate sem vencedor e conclui a missão** com os 15
+    ouros (vencer também conclui).
   - **Pendência aberta de decisão (não bloqueia T45):** validar ou não os
     requisitos `sem-recompensa-<nação>` das missões (ver "Descobertas" —
     observação de T38/T44); se o usuário decidir validar, abrir subtarefa
@@ -2839,3 +2849,30 @@ Entradas append-only, uma por subtarefa, no formato abaixo.
   adversário posterior (caso de borda fora da D-60).
 - Próximo passo: T45 — `LILLY_LIVRE` (resolver a G0 da carta 20 antes de
   delegar).
+
+### [2026-12-27] G0 T45 — `rodadas-combate,detalhes-fuga`
+
+- Objetivo: resolver a pendência de catálogo da CARTA-MISSAO-20 (Lilly livre)
+  antes de delegar T45.
+- Alterações (arquivos):
+  `mermar-core/src/main/resources/mermar/catalogos/cartas.xml` (meta
+  `confirmacao-pendente` da carta 20 virou
+  `confirmacao-resolvida="adversario=escolha_npc_naval;rodadas-combate=uma;detalhes-fuga=interrompe_conclui"`),
+  [carta-missao-20-lilly-livre.md](./carta-missao-20-lilly-livre.md)
+  (§Pendências e §6), `00-orquestracao.md` (nova linha na tabela G0; linha
+  "Demais MISSÃO" passou a citar T46–T51), `00-memoria.md` (G0, D-61, A-03,
+  bloqueios, estado atual, handoff), `CatalogoSessao04Test` (12 missões com
+  pendência individual).
+- Pergunta ao usuário (`ask_user`, 3 campos): adversário, número de rodadas e
+  efeito de interromper. Respostas: **escolha_npc_naval**, **uma** e
+  **interrompe_conclui** (ver D-61).
+- Texto-fonte `docs/missoes.md` §20 usado como referência (ele próprio declara
+  que a tradução não fecha a regra).
+- Comandos/testes e resultado: `mvn -B -pl mermar-core test` (verificado no
+  commit desta entrada).
+- Decisões tomadas: D-61.
+- Pendências/riscos: a carta 20 **não** tem metadados de adversário no catálogo
+  — o adversário passa a ser escolhido em decisão tipada entre os NPCs navais
+  ativos; se não houver NPC naval ativo, o executor deve decidir/registrar
+  bloqueio de indisponibilidade (sem inventar adversário).
+- Próximo passo: delegar T45 — `LILLY_LIVRE`.

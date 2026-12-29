@@ -1158,7 +1158,7 @@
 			<efeito-resolvido>false</efeito-resolvido>
 			<detalhes placeholder="false" local="P15" pericia="INFLUENCIA" conclusao="COMBATE_TRIPULACAO" recompensa-ouro="15" efeito="LILLY_LIVRE" efeito-confirmado="true">
 				<meta nome="requisito" valor="influencia" />
-				<meta nome="confirmacao-pendente" valor="rodadas-combate,detalhes-fuga" />
+				<meta nome="confirmacao-resolvida" valor="adversario=escolha_npc_naval;rodadas-combate=uma;detalhes-fuga=interrompe_conclui" />
 			</detalhes>
 		</item>
 		<item id="CARTA-MISSAO-21" data-placeholder="false" fonte="missoes.md (transcrição provisória; conferência e direitos pendentes)">

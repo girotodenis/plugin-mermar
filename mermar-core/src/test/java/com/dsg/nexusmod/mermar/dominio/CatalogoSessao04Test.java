@@ -157,7 +157,7 @@ class CatalogoSessao04Test {
 		}
 		long pendentes = missoes.stream()
 				.filter(missao -> missao.detalhes().metadado("confirmacao-pendente") != null).count();
-		assertEquals(13, pendentes, "13 missões têm pendência individual no backlog §7.4");
+		assertEquals(12, pendentes, "12 missões têm pendência individual no backlog §7.4");
 		assertEquals(25, missoes.stream().filter(missao -> new Missao(missao).efeitoProvisorioAplicavel()).count(),
 				"25 missões possuem dados estruturados no catálogo consolidado");
 		assertNull(carta(catalogo, TipoCarta.MISSAO, "CARTA-MISSAO-02").detalhes()
@@ -214,7 +214,10 @@ class CatalogoSessao04Test {
 
 		Carta lilly = carta(catalogo, TipoCarta.MISSAO, "CARTA-MISSAO-20");
 		assertEquals(15, lilly.detalhes().recompensaOuro());
-		assertNotNull(lilly.detalhes().metadado("confirmacao-pendente"));
+		assertNull(lilly.detalhes().metadado("confirmacao-pendente"),
+				"pendência de Lilly livre resolvida em D-61");
+		assertTrue(lilly.detalhes().metadado("confirmacao-resolvida").contains("rodadas-combate=uma"),
+				"decisão G0 registrada no catálogo");
 	}
 
 	@Test

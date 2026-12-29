@@ -11,7 +11,7 @@
 | Prioridade | **P2** |
 | Janelas de uso | `—` |
 | Cartas gêmeas (mesmo plano) | — |
-| Pendências de catálogo | `rodadas-combate,detalhes-fuga` |
+| Pendências de catálogo | ~~`rodadas-combate,detalhes-fuga`~~ — ✅ resolvida em 2026-12-27 (D-61): o adversário é um **NPC naval ativo escolhido pelo jogador** (almirante; usa a tripulação e a Liderança dele); basta **sobreviver a 1 rodada** para poder interromper; interromper **conclui a missão** com os 15 ouros (resgate bem-sucedido) |
 
 ## Texto da carta e lacuna atual
 - **Texto do catálogo:** Lilly livre — resgatar pessoa de almirante de embarcação naval escolhida; o combate pode ser interrompido após sobreviver a rodadas de combate de tripulação.
@@ -62,7 +62,10 @@
 | UI | Contador e opção | Rodadas, opção e resultado visíveis. |
 
 ## 6. Dependências, riscos e decisões de catálogo
-- Pendências `rodadas-combate,detalhes-fuga`: confirmar quem é o adversário (almirante de embarcação escolhida) e o que interromper significa.
+- ~~Pendências `rodadas-combate,detalhes-fuga`: confirmar quem é o adversário (almirante de embarcação escolhida) e o que interromper significa.~~ ✅ **G0 resolvida em 2026-12-27 (D-61)** (decisão do usuário; a tradução-fonte não fechava a regra):
+  - **Adversário:** um **NPC naval ativo escolhido pelo jogador** em decisão tipada (o "almirante"); o combate de tripulação usa a **tripulação e a Liderança desse NPC**.
+  - **Rodadas:** basta **sobreviver a 1 rodada** do combate de tripulação para poder interromper.
+  - **Fuga/interrupção:** interromper **encerra o combate de tripulação sem vencedor** e **conclui a missão** pagando os **15 ouros** (a pessoa é resgatada); vencer o combate também conclui.
 - Interage com a máquina de combate de tripulação e com empates; não permitir fuga infinita.
 
 ## 7. Checklist de conclusão
