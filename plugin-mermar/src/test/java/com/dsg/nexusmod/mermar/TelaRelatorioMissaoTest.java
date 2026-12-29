@@ -619,4 +619,44 @@ class TelaRelatorioMissaoTest {
 				.anyMatch(linha -> linha.contains("continua disponível em jogo")),
 				"derrota não pode dizer que a missão continua disponível");
 	}
+
+	@Test
+	void relatorioDeLillyLivreMostraAlmiranteRodadaEInterrupcao() {
+		BarramentoRede barramento = new BarramentoRede(Runnable::run);
+		List<Boolean> voltou = new ArrayList<>();
+		TelaRelatorioMissao tela = tela(comando -> {
+		}, barramento, voltou, "CARTA-MISSAO-20");
+		tela.iniciar(ModelosTeste.visao(payload(
+				List.of(missao("CARTA-MISSAO-20", "DISPONIVEL", "P15", "Lilly livre")),
+				"P15", null, List.of())));
+
+		assertTrue(tela.textoRequisito().contains("Influência"), tela.textoRequisito());
+		assertTrue(tela.textoRequisito().contains("almirante"), tela.textoRequisito());
+		assertTrue(tela.textoRequisito().contains("NPC naval ativo"), tela.textoRequisito());
+		assertTrue(tela.textoRequisito().contains("1 rodada"), tela.textoRequisito());
+		assertTrue(tela.textoRequisito().contains("interromper"), tela.textoRequisito());
+		assertFalse(tela.textoRequisito().contains("LILLY_LIVRE"), tela.textoRequisito());
+		assertTrue(tela.textoMissao().contains("Lilly livre"), tela.textoMissao());
+
+		JsonObject reivindicacao = JsonObject.builder()
+				.put("acao", Partida.ACAO_PORTO)
+				.put("atividade", AcaoPorto.ATIVIDADE_MISSAO)
+				.put("operacao", "REIVINDICAR")
+				.put("missao", "CARTA-MISSAO-20")
+				.put("sucesso", true)
+				.put("efeitoAtivoTexto", "Lilly livre ativo: na conclusão em St. John escolha o almirante adversário entre os NPCs navais ativos; após sobreviver a 1 rodada você pode interromper e concluir com +15 ouros ou continuar.")
+				.build();
+		barramento.publicar(new Envelope(TipoMensagem.RESULTADO_COMANDO, "P1", "J1", 1,
+				JsonObject.builder().put("aplicado", true).put("duplicado", false)
+						.put("resultado", reivindicacao).build()));
+
+		assertTrue(tela.efeitosRelatados().stream().anyMatch(linha -> linha.contains("almirante")),
+				tela.efeitosRelatados().toString());
+		assertTrue(tela.efeitosRelatados().stream().anyMatch(linha -> linha.contains("1 rodada")),
+				tela.efeitosRelatados().toString());
+		assertTrue(tela.efeitosRelatados().stream().anyMatch(linha -> linha.contains("interromper")),
+				tela.efeitosRelatados().toString());
+		assertFalse(tela.efeitosRelatados().stream().anyMatch(linha -> linha.contains("LILLY_LIVRE")),
+				tela.efeitosRelatados().toString());
+	}
 }

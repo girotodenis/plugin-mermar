@@ -1,9 +1,11 @@
 package com.dsg.nexusmod.mermar.dominio.combate;
 
 import java.util.List;
+import java.util.Optional;
 
 import com.dsg.nexusmod.mermar.dominio.Dado;
 import com.dsg.nexusmod.mermar.dominio.TestePericia;
+import com.dsg.nexusmod.mermar.dominio.Tripulacao;
 
 /**
  * Porta de efeitos externos usados pelo fluxo de tripulação/abordagem:
@@ -63,5 +65,17 @@ public interface AmbienteCombateTripulacao {
 	 */
 	default boolean podeRerrolarLiderancaEspecialista(String participanteId) {
 		return false;
+	}
+
+	/**
+	 * Permite ao combate de tripulação de missão pausar após aplicar uma rodada
+	 * para oferecer interromper (fugir) ou continuar. Retorna vazio por padrão.
+	 *
+	 * @param tripulacao combate de tripulação em andamento após a rodada
+	 * @return pedido de decisão de interrupção, ou vazio
+	 */
+	default Optional<PassoCombate.PedidoDecisaoInterrupcaoMissao> pausaAposRodada(
+			Tripulacao tripulacao) {
+		return Optional.empty();
 	}
 }

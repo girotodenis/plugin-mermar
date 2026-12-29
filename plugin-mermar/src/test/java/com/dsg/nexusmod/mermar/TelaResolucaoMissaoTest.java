@@ -900,4 +900,106 @@ class TelaResolucaoMissaoTest {
 		assertFalse(tela.textoObjetivo().contains("COLONOS_EM_PERIGO"), tela.textoObjetivo());
 		pintar(tela);
 	}
+
+	@Test
+	void telaDeLillyLivreMostraAlmiranteRodadaInterromperEConclusao() {
+		BarramentoRede barramento = new BarramentoRede(Runnable::run);
+		TelaResolucaoMissao tela = tela(comando -> {
+		}, barramento, new ArrayList<>());
+		JsonObject missao = JsonObject.builder()
+				.put("id", "CARTA-MISSAO-20")
+				.put("nome", "Lilly livre")
+				.put("texto", "Lilly livre — resgatar pessoa de almirante de embarcação naval escolhida.")
+				.put("status", "REIVINDICADA")
+				.put("placeholder", false)
+				.put("dadosProvisorios", true)
+				.put("recompensaOuro", BigDecimal.valueOf(15))
+				.put("porto", "P15")
+				.put("localConclusao", "P15")
+				.put("conclusao", "COMBATE_TRIPULACAO")
+				.put("requisitoPericia", "INFLUENCIA")
+				.put("adversarioEscolhaNpcNaval", true)
+				.put("rodadasParaInterromper", BigDecimal.ONE)
+				.put("efeitoAtivo", true)
+				.put("efeitoAtivoTexto", "Lilly livre ativo: na conclusão em St. John escolha o almirante adversário entre os NPCs navais ativos; após sobreviver a 1 rodada você pode interromper e concluir com +15 ouros ou continuar.")
+				.build();
+		tela.iniciar(ModelosTeste.visao(payload(true, "P15", missao)));
+
+		assertTrue(tela.textoRequisito().contains("Testar Influência"), tela.textoRequisito());
+		assertTrue(tela.textoRequisito().contains("almirante"), tela.textoRequisito());
+		assertTrue(tela.textoRequisito().contains("NPC naval ativo"), tela.textoRequisito());
+		assertTrue(tela.textoRequisito().contains("1 rodada"), tela.textoRequisito());
+		assertTrue(tela.textoRequisito().contains("interromper"), tela.textoRequisito());
+		assertTrue(tela.textoObjetivo().contains("Lilly livre"), tela.textoObjetivo());
+		assertTrue(tela.textoObjetivo().contains("almirante"), tela.textoObjetivo());
+		assertTrue(tela.textoObjetivo().contains("1 rodada"), tela.textoObjetivo());
+		assertTrue(tela.textoObjetivo().contains("interromper"), tela.textoObjetivo());
+		assertFalse(tela.textoObjetivo().contains("LILLY_LIVRE"), tela.textoObjetivo());
+
+		JsonObject escolha = JsonObject.builder()
+				.put("acao", Partida.ACAO_PORTO)
+				.put("atividade", AcaoPorto.ATIVIDADE_MISSAO)
+				.put("operacao", "CONCLUIR")
+				.put("missao", "CARTA-MISSAO-20")
+				.put("sucesso", false)
+				.put("escolhaPendente", true)
+				.put("escolhaAdversario", true)
+				.put("desfechoCombateTexto", "Lilly livre: escolha o almirante adversário entre os NPCs navais ativos.")
+				.build();
+		barramento.publicar(new Envelope(TipoMensagem.RESULTADO_COMANDO, "P1", "J1", 1,
+				JsonObject.builder().put("aplicado", true).put("duplicado", false)
+						.put("resultado", escolha).build()));
+		assertEquals("AGUARDANDO", tela.textoVeredito());
+		assertTrue(tela.efeitosRelatados().stream().anyMatch(linha -> linha.contains("almirante")),
+				tela.efeitosRelatados().toString());
+
+		JsonObject rodada = JsonObject.builder()
+				.put("acao", Partida.ACAO_RESOLVER_DECISAO)
+				.put("atividade", AcaoPorto.ATIVIDADE_MISSAO)
+				.put("operacao", "CONCLUIR")
+				.put("missao", "CARTA-MISSAO-20")
+				.put("sucesso", false)
+				.put("escolhaPendente", true)
+				.put("combateEmAndamento", true)
+				.put("desfechoCombateTexto", "Lilly livre: rodadas sobrevividas: 1 — adversário: Capitão Naval (Fragata, Espanha). Escolha CONTINUAR ou INTERROMPER.")
+				.build();
+		barramento.publicar(new Envelope(TipoMensagem.RESULTADO_COMANDO, "P1", "J1", 2,
+				JsonObject.builder().put("aplicado", true).put("duplicado", false)
+						.put("resultado", rodada).build()));
+		assertEquals("AGUARDANDO", tela.textoVeredito());
+		assertTrue(tela.efeitosRelatados().stream().anyMatch(linha -> linha.contains("rodadas sobrevividas: 1")),
+				tela.efeitosRelatados().toString());
+
+		JsonObject interrompido = JsonObject.builder()
+				.put("acao", Partida.ACAO_RESOLVER_DECISAO)
+				.put("atividade", AcaoPorto.ATIVIDADE_MISSAO)
+				.put("operacao", "CONCLUIR")
+				.put("missao", "CARTA-MISSAO-20")
+				.put("sucesso", true)
+				.put("missaoConcluida", true)
+				.put("missaoRemovidaDoTabuleiro", true)
+				.put("missaoMantida", false)
+				.put("ouroRecebido", BigDecimal.valueOf(15))
+				.put("rodadasSobrevividas", BigDecimal.ONE)
+				.put("decisao", "interromper/fugir")
+				.put("desfechoCombateTexto", "Lilly livre: combate de tripulação contra Capitão Naval (Fragata, Espanha) (tripulação 3, Liderança 2) interrompido; rodadas sobrevividas: 1; decisão: interromper/fugir; a pessoa foi resgatada e a missão concluída com +15 ouros")
+				.put("efeitoEncerradoTexto", "Lilly livre encerrado: +15 ouros recebidos pelo resgate no combate de tripulação (interrompido ou vencido)")
+				.build();
+		barramento.publicar(new Envelope(TipoMensagem.RESULTADO_COMANDO, "P1", "J1", 3,
+				JsonObject.builder().put("aplicado", true).put("duplicado", false)
+						.put("resultado", interrompido).build()));
+		assertEquals("SUCESSO", tela.textoVeredito());
+		assertTrue(tela.efeitosRelatados().stream().anyMatch(linha -> linha.contains("interrompido")),
+				tela.efeitosRelatados().toString());
+		assertTrue(tela.efeitosRelatados().stream()
+				.anyMatch(linha -> linha.contains("rodadas sobrevividas: 1")),
+				tela.efeitosRelatados().toString());
+		assertTrue(tela.efeitosRelatados().stream().anyMatch(linha -> linha.contains("+15 Ouro")),
+				tela.efeitosRelatados().toString());
+		assertTrue(tela.efeitosRelatados().stream().anyMatch(linha -> linha.contains("Lilly livre encerrado")),
+				tela.efeitosRelatados().toString());
+		assertFalse(tela.efeitosRelatados().stream().anyMatch(linha -> linha.contains("LILLY_LIVRE")),
+				tela.efeitosRelatados().toString());
+		pintar(tela);
+	}
 }

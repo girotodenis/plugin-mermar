@@ -110,6 +110,15 @@ public sealed interface PassoCombate {
 	}
 
 	/**
+	 * Pedido de decisão de interromper ou continuar o combate de tripulação de
+	 * missão após sobreviver a uma rodada (ex.: Lilly livre). O anfitrião abre a
+	 * decisão tipada com o adversário, as rodadas sobrevividas e as opções.
+	 */
+	record PedidoDecisaoInterrupcaoMissao(String jogadorId, String adversarioId, int rodada,
+			int tripulacaoJogador, int tripulacaoAdversario) implements PassoCombate {
+	}
+
+	/**
 	 * Indica que o combate aguarda uma decisão externa já aberta pelo anfitrião
 	 * (ex.: combate de tripulação pausado por uma carta de glória). O anfitrião
 	 * não abre nova decisão ao receber este passo.

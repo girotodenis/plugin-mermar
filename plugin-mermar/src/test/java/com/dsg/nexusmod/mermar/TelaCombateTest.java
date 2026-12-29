@@ -29,6 +29,7 @@ import com.dsg.nexusmod.json.JsonValue;
 import com.dsg.nexusmod.mermar.dominio.Catalogo;
 import com.dsg.nexusmod.mermar.dominio.Partida;
 import com.dsg.nexusmod.mermar.dominio.efeito.EfeitoCombateNavioMissao;
+import com.dsg.nexusmod.mermar.dominio.efeito.EfeitoMissao;
 import com.dsg.nexusmod.mermar.dominio.efeito.especialista.EfeitoCombateTripulacaoEspecialista;
 import com.dsg.nexusmod.mermar.dominio.efeito.especialista.EfeitoLocalImpactoEspecialista;
 import com.dsg.nexusmod.mermar.recursos.CatalogoXml;
@@ -1388,4 +1389,70 @@ class TelaCombateTest {
 		pintar(tela, 1180, 760);
 	}
 
+
+	@Test
+	void decisaoDeCombateDeTripulacaoDaMissaoExibeAdversarioRodadasEOpcoes() throws Exception {
+		List<EventoJogo> enviados = Collections.synchronizedList(new ArrayList<>());
+		TelaCombate tela = tela(enviados, new ArrayList<>());
+		JsonObject publica = JsonObject.builder()
+				.put("estado", "EM_ANDAMENTO")
+				.put("jogadorAtivo", "J1")
+				.put("emCombate", true)
+				.put("combateTripulacao", JsonObject.builder()
+						.put("primeiro", "J1")
+						.put("segundo", "Almirante Capitão Naval (Fragata, Espanha)")
+						.put("rodada", BigDecimal.ONE)
+						.put("tripulacaoPrimeiro", BigDecimal.valueOf(2))
+						.put("tripulacaoSegundo", BigDecimal.valueOf(3))
+						.put("liderancaPrimeiro", BigDecimal.valueOf(3))
+						.put("liderancaSegundo", BigDecimal.valueOf(2))
+						.put("encerrado", false)
+						.put("desfecho", "EM_ANDAMENTO")
+						.build())
+				.put("eventos", JsonArray.empty())
+				.put("jogadores", JsonArray.ofStrings(List.of("J1", "J2")))
+				.build();
+		JsonObject privada = JsonObject.builder()
+				.put("jogador", "J1")
+				.put("decisaoPendente", JsonObject.builder()
+						.put("id", Partida.DECISAO_COMBATE_TRIPULACAO_MISSAO + "1")
+						.put("jogador", "J1")
+						.put("descricao", "Lilly livre: rodadas sobrevividas: 1 — adversário: Capitão Naval (Fragata, Espanha) (tripulação 3, Liderança 2). Escolha CONTINUAR ou INTERROMPER.")
+						.putStrings("opcoes", List.of(EfeitoMissao.OPCAO_CONTINUAR_COMBATE_TRIPULACAO,
+								EfeitoMissao.OPCAO_INTERROMPER_COMBATE_TRIPULACAO))
+						.build())
+				.build();
+		JsonObject payload = JsonObject.builder()
+				.put("visaoPublica", publica)
+				.put("visaoPrivada", privada)
+				.build();
+
+		tela.iniciar(ModelosTeste.visao(payload));
+
+		assertEquals(Partida.DECISAO_COMBATE_TRIPULACAO_MISSAO + "1", tela.decisaoIdAtual());
+		assertEquals(List.of(EfeitoMissao.OPCAO_CONTINUAR_COMBATE_TRIPULACAO,
+				EfeitoMissao.OPCAO_INTERROMPER_COMBATE_TRIPULACAO), tela.opcoes());
+		assertTrue(tela.statusRodape().contains("Combate de tripulação"), tela.statusRodape());
+		assertTrue(tela.statusRodape().contains("rodada 1"), tela.statusRodape());
+		assertTrue(tela.statusRodape().contains("Capitão Naval"), tela.statusRodape());
+		assertTrue(tela.textoDecisao().contains("rodadas sobrevividas: 1"), tela.textoDecisao());
+		assertTrue(tela.textoDecisao().contains("Capitão Naval"), tela.textoDecisao());
+		tela.selecionarOpcao(EfeitoMissao.OPCAO_INTERROMPER_COMBATE_TRIPULACAO);
+		assertTrue(tela.botaoPrincipal().getText().contains("INTERROMPER"), tela.botaoPrincipal().getText());
+		assertTrue(tela.subtituloOpcaoParaTestes(EfeitoMissao.OPCAO_INTERROMPER_COMBATE_TRIPULACAO)
+				.contains("conclui a missão"), tela.subtituloOpcaoParaTestes(
+						EfeitoMissao.OPCAO_INTERROMPER_COMBATE_TRIPULACAO));
+		tela.confirmar();
+		esperar(() -> !enviados.isEmpty());
+		assertEquals(EfeitoMissao.OPCAO_INTERROMPER_COMBATE_TRIPULACAO,
+				enviados.get(0).getString("opcao").orElse(""));
+		pintar(tela, 1180, 760);
+
+		Catalogo catalogo = CatalogoXml.carregar();
+		assertEquals("INTERROMPER (RESGATAR A PESSOA E CONCLUIR A MISSÃO)",
+				RotulosMapa.rotuloOpcaoDecisao(catalogo,
+						EfeitoMissao.OPCAO_INTERROMPER_COMBATE_TRIPULACAO));
+		assertEquals("CONTINUAR O COMBATE", RotulosMapa.rotuloOpcaoDecisao(catalogo,
+				EfeitoMissao.OPCAO_CONTINUAR_COMBATE_TRIPULACAO));
+	}
 }

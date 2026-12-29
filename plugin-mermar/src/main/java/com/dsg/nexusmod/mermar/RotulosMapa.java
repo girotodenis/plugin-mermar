@@ -10,6 +10,7 @@ import com.dsg.nexusmod.mermar.dominio.MapaCatalogo;
 import com.dsg.nexusmod.mermar.dominio.TipoCarta;
 import com.dsg.nexusmod.mermar.dominio.ZonaMapa;
 import com.dsg.nexusmod.mermar.dominio.efeito.EfeitoCombateNavioMissao;
+import com.dsg.nexusmod.mermar.dominio.efeito.EfeitoMissao;
 import com.dsg.nexusmod.mermar.dominio.efeito.EfeitoReacaoTeste;
 import com.dsg.nexusmod.mermar.dominio.efeito.EfeitoRecebimentoOuro;
 import com.dsg.nexusmod.mermar.dominio.efeito.EfeitoReacaoAcaoPorto;
@@ -68,6 +69,15 @@ final class RotulosMapa {
 		String limpo = opcao == null ? "" : opcao.trim();
 		if (limpo.isEmpty()) {
 			return "";
+		}
+		if (EfeitoMissao.OPCAO_INTERROMPER_COMBATE_TRIPULACAO.equals(limpo)) {
+			return "INTERROMPER (RESGATAR A PESSOA E CONCLUIR A MISSÃO)";
+		}
+		if (EfeitoMissao.OPCAO_CONTINUAR_COMBATE_TRIPULACAO.equals(limpo)) {
+			return "CONTINUAR O COMBATE";
+		}
+		if (limpo.startsWith("Almirante ")) {
+			return limpo.toUpperCase(Locale.ROOT);
 		}
 		if (limpo.contains("->")) {
 			String[] partes = limpo.split("->", 2);

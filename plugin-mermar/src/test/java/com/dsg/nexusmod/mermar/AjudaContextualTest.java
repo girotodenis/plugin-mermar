@@ -139,6 +139,49 @@ class AjudaContextualTest {
 	}
 
 	@Test
+	void ajudaDeMissaoEDecisaoExplicaLillyLivre() {
+		AjudaContextual.Conteudo relatorio = AjudaContextual.para(contexto(
+				AjudaContextual.Tela.RELATORIO_MISSAO, AjudaContextual.EstadoPreparacao.nenhuma(),
+				AjudaContextual.EstadoPorto.mar("Z15")));
+		assertTrue(relatorio.regra().contains("Lilly livre"), relatorio.regra());
+		assertTrue(relatorio.regra().contains("almirante"), relatorio.regra());
+		assertTrue(relatorio.regra().contains("NPC naval"), relatorio.regra());
+		assertTrue(relatorio.regra().contains("1 rodada"), relatorio.regra());
+		assertTrue(relatorio.regra().contains("interromper"), relatorio.regra());
+		assertTrue(relatorio.regra().contains("15 ouros"), relatorio.regra());
+		assertFalse(relatorio.regra().contains("LILLY_LIVRE"), relatorio.regra());
+
+		AjudaContextual.Conteudo menu = AjudaContextual.paraFocoMenu(
+				new AjudaContextual.FocoMenu(AjudaContextual.TopicoMenu.MISSAO, "MISSÃO", "", true),
+				contexto(AjudaContextual.Tela.TABULEIRO, AjudaContextual.EstadoPreparacao.nenhuma(),
+						AjudaContextual.EstadoPorto.mar("Z15")));
+		assertTrue(menu.regra().contains("Lilly livre"), menu.regra());
+		assertTrue(menu.regra().contains("almirante"), menu.regra());
+		assertTrue(menu.regra().contains("interromper"), menu.regra());
+
+		AjudaContextual.Contexto escolha = new AjudaContextual.Contexto(false, false, false,
+				AjudaContextual.Tela.TABULEIRO, null, true,
+				com.dsg.nexusmod.mermar.dominio.Partida.DECISAO_MISSAO_COMBATE_TRIPULACAO_ALMIRANTE + "1",
+				"Lilly livre: escolha o almirante adversário entre os NPCs navais ativos.", false, "", true,
+				true, 3, AjudaContextual.EstadoPorto.mar("Z15"), "J1");
+		AjudaContextual.Conteudo conteudoEscolha = AjudaContextual.para(escolha);
+		assertTrue(conteudoEscolha.regra().contains("Lilly livre"), conteudoEscolha.regra());
+		assertTrue(conteudoEscolha.regra().contains("NPC naval"), conteudoEscolha.regra());
+		assertTrue(conteudoEscolha.regra().contains("1 rodada"), conteudoEscolha.regra());
+
+		AjudaContextual.Contexto interromper = new AjudaContextual.Contexto(false, false, false,
+				AjudaContextual.Tela.TABULEIRO, null, true,
+				com.dsg.nexusmod.mermar.dominio.Partida.DECISAO_COMBATE_TRIPULACAO_MISSAO + "1",
+				"Lilly livre: rodadas sobrevividas: 1. Escolha CONTINUAR ou INTERROMPER.", false, "", true,
+				true, 3, AjudaContextual.EstadoPorto.mar("Z15"), "J1");
+		AjudaContextual.Conteudo conteudoInterromper = AjudaContextual.para(interromper);
+		assertTrue(conteudoInterromper.regra().contains("INTERROMPER"), conteudoInterromper.regra());
+		assertTrue(conteudoInterromper.regra().contains("15 ouros"), conteudoInterromper.regra());
+		assertTrue(conteudoInterromper.regra().contains("rodadas sobrevividas"),
+				conteudoInterromper.regra());
+	}
+
+	@Test
 	void ajudaDeMissaoExplicaMagiaNegra() {
 		AjudaContextual.Conteudo relatorio = AjudaContextual.para(contexto(
 				AjudaContextual.Tela.RELATORIO_MISSAO, AjudaContextual.EstadoPreparacao.nenhuma(),

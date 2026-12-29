@@ -399,6 +399,16 @@ final class TelaRelatorioMissao extends JPanel implements Notificavel {
 			}
 			partes.add("Adversário: " + String.join(", ", atributos));
 		}
+		String escolhaAdversario = detalhes == null ? "" : detalhes.metadado("adversario-escolha");
+		if ("npc-naval".equalsIgnoreCase(escolhaAdversario == null ? "" : escolhaAdversario.trim())) {
+			int rodadas = inteiroMeta(detalhes, "rodadas-interrupcao");
+			String atributos = "Adversário: escolher almirante (NPC naval ativo)";
+			if (rodadas > 0) {
+				atributos += " · interromper após sobreviver a " + rodadas
+						+ (rodadas == 1 ? " rodada" : " rodadas");
+			}
+			partes.add(atributos);
+		}
 		return partes.isEmpty() ? "Sem requisito de teste" : String.join(" · ", partes);
 	}
 

@@ -77,6 +77,7 @@ import com.dsg.nexusmod.mermar.dominio.efeito.especialista.EfeitoCombateTripulac
 import com.dsg.nexusmod.mermar.dominio.efeito.especialista.EfeitoLocalImpactoEspecialista;
 import com.dsg.nexusmod.mermar.dominio.efeito.EfeitoCombateNavioMissao;
 import com.dsg.nexusmod.mermar.dominio.efeito.EfeitoEscoltaGloria;
+import com.dsg.nexusmod.mermar.dominio.efeito.EfeitoMissao;
 import com.dsg.nexusmod.mermar.recursos.CatalogoXml;
 
 /**
@@ -127,6 +128,7 @@ final class TelaCombate extends JPanel implements Notificavel {
 	private transient ObjetoApresentacao publica = ObjetoApresentacao.empty();
 	private transient ObjetoApresentacao privada = ObjetoApresentacao.empty();
 	private transient ObjetoApresentacao combate = ObjetoApresentacao.empty();
+	private transient ObjetoApresentacao tripulacaoCombate = ObjetoApresentacao.empty();
 	private transient ObjetoApresentacao decision = null;
 	private transient ObjetoApresentacao testeAgressor = null;
 	private transient ObjetoApresentacao testeDefensor = null;
@@ -160,6 +162,7 @@ final class TelaCombate extends JPanel implements Notificavel {
 	private String defensorId = "";
 	private String zonaId = "";
 	private String zonaNome = "Mar das Antilhas";
+	private boolean modoTripulacao;
 	private String aguardandoJogador = "";
 	private String desfecho = "";
 	private String motivoEncerramento = "";
@@ -453,16 +456,27 @@ final class TelaCombate extends JPanel implements Notificavel {
 			meuId = jogador;
 		}
 		combate = publica.getObject("combate").orElse(ObjetoApresentacao.empty());
-		emCombate = publica.getBoolean("emCombate").orElse(!combate.isEmpty()
+		tripulacaoCombate = publica.getObject("combateTripulacao")
+				.orElse(ObjetoApresentacao.empty());
+		modoTripulacao = combate.isEmpty() && !tripulacaoCombate.isEmpty();
+		emCombate = modoTripulacao || publica.getBoolean("emCombate").orElse(!combate.isEmpty()
 				&& !combate.getBoolean("encerrado").orElse(true));
-		encerrado = !emCombate || combate.isEmpty()
-				|| combate.getBoolean("encerrado").orElse(true);
+		encerrado = modoTripulacao ? false
+				: !emCombate || combate.isEmpty() || combate.getBoolean("encerrado").orElse(true);
 		lerCombate();
+		if (modoTripulacao) {
+			rodada = inteiro(tripulacaoCombate, "rodada", 0);
+			agressorId = tripulacaoCombate.getString("primeiro").orElse("");
+			defensorId = tripulacaoCombate.getString("segundo").orElse("");
+			desfecho = tripulacaoCombate.getString("desfecho").orElse("");
+			fase = "TRIPULACAO";
+		}
 
 		decision = payload.getObject("decisaoPendente")
 				.or(() -> privada.getObject("decisaoPendente")).orElse(null);
 		String id = decision == null ? "" : decision.getString("id").orElse("");
-		boolean combateDecisao = id.startsWith("COMBATE_");
+		boolean combateDecisao = id.startsWith("COMBATE_")
+				|| id.startsWith(Partida.DECISAO_MISSAO_COMBATE_TRIPULACAO_ALMIRANTE);
 		decisaoId = combateDecisao ? id : "";
 		decisaoDescricao = combateDecisao ? decision.getString("descricao").orElse("") : "";
 		opcoes = combateDecisao ? lerTextos(decision.getArray("opcoes").orElse(ListaApresentacao.empty()))
@@ -1477,6 +1491,14 @@ final class TelaCombate extends JPanel implements Notificavel {
 			}
 			return "USAR " + nome;
 		}
+		if (decisaoCombateTripulacaoMissao()) {
+			if (EfeitoMissao.OPCAO_INTERROMPER_COMBATE_TRIPULACAO.equals(opcao)) {
+				return "INTERROMPER/FUGIR (CONCLUI A MISSÃO)";
+			}
+			if (EfeitoMissao.OPCAO_CONTINUAR_COMBATE_TRIPULACAO.equals(opcao)) {
+				return "CONTINUAR O COMBATE";
+			}
+		}
 		if (decisaoNavioMissao()) {
 			if (Partida.OPCAO_NAO_USAR.equals(opcao)) {
 				return "USAR MEU NAVIO";
@@ -1598,6 +1620,14 @@ final class TelaCombate extends JPanel implements Notificavel {
 			}
 			if (opcao.contains("@EVITAR@")) {
 				return "Paga 5 ouros; evita a batalha contra o pirata e cancela o encontro";
+			}
+		}
+		if (decisaoCombateTripulacaoMissao()) {
+			if (EfeitoMissao.OPCAO_INTERROMPER_COMBATE_TRIPULACAO.equals(opcao)) {
+				return "Encerra o combate sem vencedor, resgata a pessoa e conclui a missão com +15 ouros";
+			}
+			if (EfeitoMissao.OPCAO_CONTINUAR_COMBATE_TRIPULACAO.equals(opcao)) {
+				return "Disputa a próxima rodada do combate de tripulação";
 			}
 		}
 		if (decisaoNavioMissao()) {
@@ -1756,6 +1786,11 @@ final class TelaCombate extends JPanel implements Notificavel {
 
 	private boolean decisaoNavioMissao() {
 		return decisaoId.startsWith(Partida.DECISAO_COMBATE_NAVIO_MISSAO);
+	}
+
+	private boolean decisaoCombateTripulacaoMissao() {
+		return decisaoId.startsWith(Partida.DECISAO_COMBATE_TRIPULACAO_MISSAO)
+				|| decisaoId.startsWith(Partida.DECISAO_MISSAO_COMBATE_TRIPULACAO_ALMIRANTE);
 	}
 
 	private boolean decisaoGloriaNavegacao() {
@@ -1920,6 +1955,7 @@ final class TelaCombate extends JPanel implements Notificavel {
 		case "IMPACTOS" -> "APLICAR IMPACTOS";
 		case "POS_IMPACTOS" -> "PÓS-IMPACTOS";
 		case "ABORDAGEM" -> "ABORDAGEM";
+		case "TRIPULACAO" -> "COMBATE DE TRIPULAÇÃO";
 		default -> "DECLARAÇÃO DE AÇÕES";
 		};
 	}
@@ -1971,6 +2007,11 @@ final class TelaCombate extends JPanel implements Notificavel {
 	String statusRodape() {
 		String protecao = textoProtecaoInicio();
 		String sufixoProtecao = protecao.isBlank() ? "" : " — " + protecao;
+		if (modoTripulacao) {
+			return "Combate de tripulação — rodada " + Math.max(1, rodada)
+					+ " — adversário: " + defensorId
+					+ (minhaDecisao() ? " — resolva sua decisão." : " — aguardando.");
+		}
 		if (encerrado) {
 			return "Combate naval encerrado — " + desfechoRotulo().toLowerCase(Locale.ROOT)
 					+ ". Volte ao tabuleiro para continuar." + sufixoProtecao;
@@ -2065,8 +2106,9 @@ final class TelaCombate extends JPanel implements Notificavel {
 	}
 
 	private void pintarCabecalho(Graphics2D g2, int largura) {
-		EstiloComercioPorto.pintarPlacaTitulo(g2, largura / 2, 4,
-				"COMBATE NAVAL - " + zonaNome.toUpperCase(Locale.ROOT), 21f);
+		String titulo = modoTripulacao ? "COMBATE DE TRIPULAÇÃO"
+				: "COMBATE NAVAL - " + zonaNome.toUpperCase(Locale.ROOT);
+		EstiloComercioPorto.pintarPlacaTitulo(g2, largura / 2, 4, titulo, 21f);
 		int topoFaixa = 46;
 		g2.setColor(EstiloComercioPorto.cor(0x0B1318, 150));
 		g2.fillRect(0, topoFaixa, largura, ALTURA_CABECALHO - topoFaixa - 4);
@@ -2433,6 +2475,11 @@ final class TelaCombate extends JPanel implements Notificavel {
 				g2.dispose();
 				return;
 			}
+			if (modoTripulacao) {
+				pintarCombateTripulacao(g2, largura);
+				g2.dispose();
+				return;
+			}
 			int margem = 4;
 			int gap = GAP_MESA;
 			int cardW = Math.max(150, (largura - margem * 2 - gap) / 2);
@@ -2451,6 +2498,37 @@ final class TelaCombate extends JPanel implements Notificavel {
 				pintarUltimaRodada(g2, margem, y, largura - margem * 2, ALTURA_ULTIMA_RODADA);
 			}
 			g2.dispose();
+		}
+
+		private void pintarCombateTripulacao(Graphics2D g2, int largura) {
+			int altura = Math.max(240, getHeight() - 8);
+			EstiloComercioPorto.pintarCartaoEscuro(g2, largura - 8, altura, false);
+			int x = 24;
+			int y = 42;
+			g2.setFont(EstiloComercioPorto.fonte(Font.BOLD, 15f));
+			g2.setColor(EstiloComercioPorto.OURO_CLARO);
+			g2.drawString("COMBATE DE TRIPULAÇÃO", x, y);
+			y += 30;
+			g2.setFont(EstiloComercioPorto.fonteSans(Font.BOLD, 12f));
+			g2.setColor(EstiloComercioPorto.CREME);
+			int tripulacaoPrimeiro = inteiro(tripulacaoCombate, "tripulacaoPrimeiro", 0);
+			int tripulacaoSegundo = inteiro(tripulacaoCombate, "tripulacaoSegundo", 0);
+			int liderancaPrimeiro = inteiro(tripulacaoCombate, "liderancaPrimeiro", 0);
+			int liderancaSegundo = inteiro(tripulacaoCombate, "liderancaSegundo", 0);
+			g2.drawString(EstiloComercioPorto.textoQueCabe(g2, "Rodada: " + Math.max(1, rodada),
+					g2.getFont(), largura - 48), x, y);
+			y += 26;
+			g2.drawString(EstiloComercioPorto.textoQueCabe(g2,
+					"Adversário: " + (defensorId.isBlank() ? "almirante" : defensorId),
+					g2.getFont(), largura - 48), x, y);
+			y += 30;
+			g2.setFont(EstiloComercioPorto.fonteSans(Font.PLAIN, 11.5f));
+			g2.setColor(new Color(0xD9C9A4));
+			g2.drawString("Sua tripulação: " + tripulacaoPrimeiro + " • Liderança: " + liderancaPrimeiro,
+					x, y);
+			y += 24;
+			g2.drawString("Tripulação do adversário: " + tripulacaoSegundo + " • Liderança: "
+					+ liderancaSegundo, x, y);
 		}
 
 		private void pintarParticipanteCard(Graphics2D g2, Participante participante, int x, int y,

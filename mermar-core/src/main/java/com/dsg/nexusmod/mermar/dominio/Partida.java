@@ -242,6 +242,11 @@ public final class Partida {
 	public static final String DECISAO_COMBATE_ESCOLTA = "COMBATE_ESCOLTA_";
 	/** Prefixo da decisão de oferta do navio alternativo de missão no início do combate naval. */
 	public static final String DECISAO_COMBATE_NAVIO_MISSAO = "COMBATE_NAVIO_MISSAO_";
+	/** Prefixo da decisão de escolha do almirante/adversário do combate de tripulação de missão. */
+	public static final String DECISAO_MISSAO_COMBATE_TRIPULACAO_ALMIRANTE =
+			"MISSAO_COMBATE_TRIPULACAO_ALMIRANTE_";
+	/** Prefixo da decisão de interromper ou continuar o combate de tripulação de missão. */
+	public static final String DECISAO_COMBATE_TRIPULACAO_MISSAO = "COMBATE_TRIPULACAO_MISSAO_";
 	/** Prefixo da decisão de rerrolagem de dados de Liderança no combate de tripulação. */
 	public static final String DECISAO_COMBATE_TRIPULACAO_GLORIA = "COMBATE_TRIPULACAO_GLORIA_";
 	/** Prefixo da decisão de seleção de dados da rerrolagem de Liderança no combate de tripulação. */
@@ -936,6 +941,10 @@ public final class Partida {
 	private final MaquinaCombateTripulacao maquinaCombateTripulacao = new MaquinaCombateTripulacao(
 			estadoCombateTripulacao, new PortaCombateTripulacao(this));
 	private FluxoTripulacao fluxoTripulacao;
+	private EfeitoMissao.AdversarioCombateTripulacao adversarioCombateMissaoAtual;
+	private String ultimaDecisaoCombateMissao = "";
+	private boolean combateTripulacaoMissaoInterrompido;
+	private ObjetoJson extraResultadoDecisao;
 	private final Set<String> capitaesMortos = new LinkedHashSet<>();
 	private final Map<String, Saque.Oportunidade> saquesPendentes = new LinkedHashMap<>();
 	private final Map<String, SucessaoPendente> sucessoesPendentes = new LinkedHashMap<>();
@@ -1226,8 +1235,15 @@ public final class Partida {
 			encerrarTurnoAtual();
 		}
 		if (decisaoResolvida && decisaoARetomar != null) {
+			extraResultadoDecisao = null;
 			executarContinuacao(decisaoARetomar.continuacao(), opcaoEscolhida == null ? "" : opcaoEscolhida,
 					dadosEscolhidos);
+			if (extraResultadoDecisao != null) {
+				for (String chave : extraResultadoDecisao.keys()) {
+					resultadoBuilder.put(chave, extraResultadoDecisao.get(chave));
+				}
+				extraResultadoDecisao = null;
+			}
 			executarAposResolver(decisaoARetomar.aposResolver());
 		}
 		encerrarTurnoSeJogadorMorto();
@@ -7319,6 +7335,14 @@ public final class Partida {
 		EfeitoMissao.AdversarioCombateTripulacao adversario = estrategia == null ? null
 				: estrategia.adversarioCombateTripulacao(contexto, jogadorId, missao, posicao.portoId())
 						.orElse(null);
+		if (adversario == null && estrategia != null) {
+			Optional<EfeitoMissao.EscolhaAdversarioCombateTripulacao> escolha = estrategia
+					.escolhaAdversarioCombateTripulacao(contexto, jogadorId, missao, posicao.portoId());
+			if (escolha.isPresent()) {
+				return abrirEscolhaAdversarioCombateTripulacaoMissao(jogadorId, sequencia, missao, escolha.get(),
+						posicao);
+			}
+		}
 		if (adversario == null) {
 			throw registrarRejeicao(jogadorId, sequencia, RegraJogoException.EFEITO_NAO_IMPLEMENTADO,
 					"Conclusão da missão " + missaoId + " pelo tipo "
@@ -7402,6 +7426,44 @@ public final class Partida {
 		return new ResultadoAcao(nomeCarta + ": derrota no combate de tripulação contra "
 				+ adversarioDetalhe + "; o capitão morreu",
 				extraPortoCom(posicao.portoId(), posicao.zonaId(), extraBuilder.build()), false);
+	}
+
+	private ResultadoAcao abrirEscolhaAdversarioCombateTripulacaoMissao(String jogadorId, long sequencia,
+			Missao missao, EfeitoMissao.EscolhaAdversarioCombateTripulacao escolha, PosicaoNavio posicao) {
+		if (escolha.adversarios().isEmpty()) {
+			String motivo = escolha.textoIndisponivel().isBlank()
+					? "Missão " + missao.id()
+							+ ": nenhum NPC naval ativo disponível como almirante do combate de tripulação"
+					: escolha.textoIndisponivel();
+			throw registrarRejeicao(jogadorId, sequencia, RegraJogoException.MISSAO_INDISPONIVEL, motivo);
+		}
+		exigirAtividadeNaoUsada(jogadorId, sequencia, AcaoPorto.ATIVIDADE_MISSAO);
+		acaoPortoAtual.registrar(AcaoPorto.ATIVIDADE_MISSAO);
+		List<String> opcoes = escolha.adversarios().stream()
+				.map(EfeitoMissao::opcaoAdversarioCombateTripulacao).toList();
+		String detalhe = escolha.descricao().isBlank()
+				? nomeMissaoTexto(missao)
+						+ ": escolha o almirante adversário do combate de tripulação entre os NPCs navais ativos"
+				: escolha.descricao();
+		String idDecisao = DECISAO_MISSAO_COMBATE_TRIPULACAO_ALMIRANTE + (proximoIdDecisao++);
+		abrirDecisaoTipada(idDecisao, jogadorId, detalhe, opcoes, List.of(),
+				new ContinuacaoDecisao.ContinuacaoMissaoAdversarioCombateTripulacao(jogadorId, missao.id(),
+						escolha.adversarios()),
+				ValidadorDecisao.EXIGIR_OPCAO, AposResolver.AVANCAR_TURNO_SE_SEM_ACOES);
+		ObjetoJson extra = ObjetoJson.builder()
+				.put("atividade", AcaoPorto.ATIVIDADE_MISSAO)
+				.put("operacao", "CONCLUIR")
+				.put("missao", missao.id())
+				.put("sucesso", false)
+				.put("escolhaPendente", true)
+				.put("escolhaAdversario", true)
+				.put("missaoMantida", true)
+				.put("missaoRemovidaDoTabuleiro", false)
+				.put("missaoCarta", missao.paraJson())
+				.put("desfechoCombateTexto", detalhe)
+				.put("ouro", BigDecimal.valueOf(ouroDe(jogadorId)))
+				.build();
+		return new ResultadoAcao(detalhe, extraPortoCom(posicao.portoId(), posicao.zonaId(), extra), false);
 	}
 
 	private RecompensaMissaoComDescarte aplicarRecompensaMissaoComDescarte(String jogadorId, Missao missao,
@@ -10557,6 +10619,10 @@ public final class Partida {
 			case ContinuacaoDecisao.ContinuacaoDescarteGloria escolha ->
 				executarDescarteGloria(escolha, opcao);
 			case ContinuacaoDecisao.ContinuacaoMissaoEscolha escolha -> executarMissaoEscolha(escolha, opcao);
+			case ContinuacaoDecisao.ContinuacaoMissaoAdversarioCombateTripulacao escolha ->
+				executarMissaoAdversarioCombateTripulacao(escolha, opcao);
+			case ContinuacaoDecisao.ContinuacaoMissaoCombateTripulacaoInterromper escolha ->
+				executarMissaoCombateTripulacaoInterromper(escolha, opcao);
 			case ContinuacaoDecisao.ContinuacaoRumorHabilidade escolha ->
 				executarRumorHabilidade(escolha, opcao, dados);
 			case ContinuacaoDecisao.ContinuacaoRumorEscolhaUnico escolha ->
@@ -10786,6 +10852,202 @@ public final class Partida {
 			registrarEventoPublico(escolha.jogadorId(), "MISSAO",
 					"Missão " + novaMissao.id() + " permanece disponível");
 		}
+	}
+
+	private void executarMissaoAdversarioCombateTripulacao(
+			ContinuacaoDecisao.ContinuacaoMissaoAdversarioCombateTripulacao escolha, String opcao) {
+		String jogadorId = escolha.jogadorId();
+		Missao missao = localizarMissao(escolha.missaoId());
+		if (missao == null || !missao.reivindicadaPor(jogadorId)) {
+			throw new RegraJogoException(RegraJogoException.DECISAO_INVALIDA,
+					"Missão do almirante não está mais ativa para " + jogadorId + ": " + escolha.missaoId());
+		}
+		String opcaoNormalizada = opcao == null ? "" : opcao.trim();
+		EfeitoMissao.AdversarioCombateTripulacao adversario = escolha.adversarios().stream()
+				.filter(candidato -> EfeitoMissao.opcaoAdversarioCombateTripulacao(candidato)
+						.equals(opcaoNormalizada))
+				.findFirst().orElse(null);
+		if (adversario == null) {
+			throw new RegraJogoException(RegraJogoException.DECISAO_INVALIDA,
+					"Almirante inválido para " + nomeMissaoTexto(missao) + ": " + opcaoNormalizada);
+		}
+		EfeitoMissao estrategia = registroMissao(missao);
+		if (estrategia == null) {
+			throw new RegraJogoException(RegraJogoException.EFEITO_NAO_IMPLEMENTADO,
+					"Missão " + missao.id() + " sem estratégia de efeito: " + missao.detalhes().efeito().codigo());
+		}
+		Tripulacao combate = iniciarCombateTripulacaoMissao(jogadorId, adversario);
+		extraResultadoDecisao = montarExtraMissaoCombateTripulacao(jogadorId, missao, estrategia, adversario,
+				combate, false, combate == null ? 0 : combate.numeroRodada(), "combate até o fim");
+	}
+
+	private Tripulacao iniciarCombateTripulacaoMissao(String jogadorId,
+			EfeitoMissao.AdversarioCombateTripulacao adversario) {
+		adversarioCombateMissaoAtual = adversario;
+		ultimaDecisaoCombateMissao = "";
+		combateTripulacaoMissaoInterrompido = false;
+		try {
+			return iniciarCombateTripulacao(jogadorId, adversario.id(), adversario.tripulacao(),
+					adversario.lideranca());
+		} catch (RuntimeException e) {
+			limparEstadoCombateMissaoTripulacao();
+			throw e;
+		}
+	}
+
+	private void executarMissaoCombateTripulacaoInterromper(
+			ContinuacaoDecisao.ContinuacaoMissaoCombateTripulacaoInterromper escolha, String opcao) {
+		String jogadorId = escolha.jogadorId();
+		String opcaoNormalizada = opcao == null ? "" : opcao.trim();
+		if (!EfeitoMissao.OPCAO_INTERROMPER_COMBATE_TRIPULACAO.equals(opcaoNormalizada)
+				&& !EfeitoMissao.OPCAO_CONTINUAR_COMBATE_TRIPULACAO.equals(opcaoNormalizada)) {
+			throw new RegraJogoException(RegraJogoException.DECISAO_INVALIDA,
+					"Opção inválida para o combate de tripulação da missão: " + opcaoNormalizada);
+		}
+		Missao missao = localizarMissao(escolha.missaoId());
+		EfeitoMissao estrategia = missao == null ? null : registroMissao(missao);
+		EfeitoMissao.AdversarioCombateTripulacao adversario = escolha.adversario();
+		if (EfeitoMissao.OPCAO_CONTINUAR_COMBATE_TRIPULACAO.equals(opcaoNormalizada)) {
+			ultimaDecisaoCombateMissao = "continuar";
+			continuarCombateTripulacao();
+			Tripulacao atual = estadoCombateTripulacao.atual();
+			extraResultadoDecisao = montarExtraMissaoCombateTripulacao(jogadorId, missao, estrategia,
+					adversario, atual, false, escolha.rodada(), "continuar");
+			return;
+		}
+		ultimaDecisaoCombateMissao = "interromper";
+		Tripulacao tripulacao = estadoCombateTripulacao.atual();
+		int rodadas = tripulacao == null ? escolha.rodada() : tripulacao.numeroRodada();
+		interromperCombateTripulacaoMissao(jogadorId, missao, estrategia, adversario);
+		extraResultadoDecisao = montarExtraMissaoCombateTripulacao(jogadorId, missao, estrategia,
+				adversario, tripulacao, true, rodadas, "interromper/fugir");
+	}
+
+	private void interromperCombateTripulacaoMissao(String jogadorId, Missao missao, EfeitoMissao estrategia,
+			EfeitoMissao.AdversarioCombateTripulacao adversario) {
+		Tripulacao tripulacao = estadoCombateTripulacao.atual();
+		if (tripulacao == null) {
+			return;
+		}
+		int rodadas = tripulacao.numeroRodada();
+		tripulacao.encerrar(Tripulacao.Desfecho.SEM_VENCEDOR, null, null,
+				"Combate interrompido após sobreviver a " + rodadas + " rodada(s)");
+		maquinaCombateTripulacao.avancar();
+		combateTripulacaoMissaoInterrompido = true;
+		if (estrategia != null && missao != null) {
+			estrategia.aoInterromperCombateTripulacao(new ContextoEfeitoPartida(this), jogadorId, missao,
+					adversario, rodadas);
+		}
+		if (missao != null) {
+			aplicarConclusaoMissao(missao, jogadorId, missao.detalhes().recompensaOuro());
+		}
+		concluirFluxoTripulacao(tripulacao, true);
+		versao++;
+	}
+
+	private ObjetoJson montarExtraMissaoCombateTripulacao(String jogadorId, Missao missao,
+			EfeitoMissao estrategia, EfeitoMissao.AdversarioCombateTripulacao adversario, Tripulacao combate,
+			boolean interrompido, int rodadasOferta, String decisaoInformada) {
+		int rodadas = combate == null ? rodadasOferta
+				: Math.max(combate.numeroRodada(), rodadasOferta);
+		boolean encerrado = combate == null || combate.encerrado();
+		boolean vitoria = encerrado && !interrompido && jogadorId.equals(combate.vencedorId());
+		boolean empate = encerrado && !interrompido && combate.vencedorId() == null;
+		boolean derrota = encerrado && !interrompido && !vitoria && !empate;
+		boolean missaoConcluida = missao != null && missao.status() == Missao.Status.CONCLUIDA;
+		boolean missaoRemovida = missao != null && missao.status() != Missao.Status.REIVINDICADA;
+		String nomeCarta = missao == null ? "Missão" : nomeMissaoTexto(missao);
+		String adversarioDetalhe = adversario == null ? "adversário"
+				: adversario.nome() + " (tripulação " + adversario.tripulacao() + ", Liderança "
+						+ adversario.lideranca() + ")";
+		String decisao = decisaoInformada == null || decisaoInformada.isBlank()
+				? decisaoCombateMissaoTexto() : decisaoInformada.trim();
+		ObjetoJson.Builder extra = ObjetoJson.builder()
+				.put("atividade", AcaoPorto.ATIVIDADE_MISSAO)
+				.put("operacao", "CONCLUIR")
+				.put("missao", missao == null ? "" : missao.id())
+				.put("adversarioNome", adversario == null ? "" : adversario.nome())
+				.put("adversarioTripulacao",
+						BigDecimal.valueOf(adversario == null ? 0 : adversario.tripulacao()))
+				.put("adversarioLideranca",
+						BigDecimal.valueOf(adversario == null ? 0 : adversario.lideranca()))
+				.put("rodadasSobrevividas", BigDecimal.valueOf(rodadas))
+				.put("decisao", decisao)
+				.put("combateEncerrado", encerrado)
+				.put("combateDesfecho", combate == null ? "" : combate.desfecho().name())
+				.put("vitoria", vitoria)
+				.put("empate", empate)
+				.put("derrota", derrota)
+				.put("capitaoMorto", capitaesMortos.contains(jogadorId))
+				.put("ouro", BigDecimal.valueOf(ouroDe(jogadorId)));
+		if (missao != null) {
+			extra.put("missaoCarta", missao.paraJson());
+		}
+		if (!encerrado) {
+			DecisaoPendente pendente = decisaoPendente();
+			String texto = pendente == null ? nomeCarta + ": combate de tripulação em andamento"
+					: pendente.descricao();
+			extra.put("sucesso", false)
+					.put("escolhaPendente", true)
+					.put("combateEmAndamento", true)
+					.put("missaoMantida", true)
+					.put("missaoRemovidaDoTabuleiro", false)
+					.put("desfechoCombateTexto", texto);
+			return extra.build();
+		}
+		if (missaoConcluida) {
+			int ouroRecebido = missao.detalhes().recompensaOuro();
+			String desfecho;
+			if (interrompido) {
+				desfecho = nomeCarta + ": combate de tripulação contra " + adversarioDetalhe
+						+ " interrompido após sobreviver a " + rodadas + " rodada(s); a pessoa foi resgatada e a missão concluída com +"
+						+ ouroRecebido + " ouros";
+			} else if (vitoria) {
+				desfecho = nomeCarta + ": vitória no combate de tripulação contra " + adversarioDetalhe
+						+ " após sobreviver a " + rodadas + " rodada(s); missão concluída com +"
+						+ ouroRecebido + " ouros";
+			} else {
+				desfecho = nomeCarta + ": combate de tripulação contra " + adversarioDetalhe
+						+ " terminou sem vencedor; a missão foi concluída com +" + ouroRecebido + " ouros";
+			}
+			extra.put("sucesso", true)
+					.put("missaoConcluida", true)
+					.put("missaoRemovidaDoTabuleiro", true)
+					.put("missaoMantida", false)
+					.put("ouroRecebido", BigDecimal.valueOf(ouroRecebido))
+					.put("ouro", BigDecimal.valueOf(ouroDe(jogadorId)))
+					.put("desfechoCombateTexto", desfecho);
+			if (estrategia != null) {
+				estrategia.camposConclusaoMissao(extra, missao);
+			}
+			return extra.build();
+		}
+		if (empate) {
+			extra.put("sucesso", false)
+					.put("missaoMantida", true)
+					.put("missaoRemovidaDoTabuleiro", false)
+					.put("desfechoCombateTexto", nomeCarta + ": combate de tripulação contra "
+							+ adversarioDetalhe + " empatou sem vencedor; a missão permanece ativa");
+			return extra.build();
+		}
+		extra.put("sucesso", false)
+				.put("missaoFalhada", missaoRemovida)
+				.put("missaoRemovidaDoTabuleiro", missaoRemovida)
+				.put("missaoMantida", !missaoRemovida)
+				.put("desfechoCombateTexto", nomeCarta + ": derrota no combate de tripulação contra "
+						+ adversarioDetalhe + "; o capitão morreu");
+		return extra.build();
+	}
+
+	private String decisaoCombateMissaoTexto() {
+		String decisao = ultimaDecisaoCombateMissao == null ? "" : ultimaDecisaoCombateMissao.trim();
+		return decisao.isEmpty() ? "combate até o fim" : decisao;
+	}
+
+	private void limparEstadoCombateMissaoTripulacao() {
+		adversarioCombateMissaoAtual = null;
+		ultimaDecisaoCombateMissao = "";
+		combateTripulacaoMissaoInterrompido = false;
 	}
 
 	private void executarRumorHabilidade(ContinuacaoDecisao.ContinuacaoRumorHabilidade escolha, String opcao,
@@ -14299,6 +14561,7 @@ public final class Partida {
 			case PassoCombate.PedidoDecisaoAjusteSucessosNavegacao pedido ->
 				abrirJanelaAjusteSucessosNavegacao(pedido);
 			case PassoCombate.PedidoDecisaoGloriaTripulacao pedido -> abrirJanelaGloriaTripulacao(pedido);
+			case PassoCombate.PedidoDecisaoInterrupcaoMissao pedido -> abrirDecisaoInterrupcaoMissao(pedido);
 			case PassoCombate.AguardandoDecisaoExterna ignored -> {
 			}
 		}
@@ -15220,6 +15483,7 @@ public final class Partida {
 				}
 			}
 		}
+		limparEstadoCombateMissaoTripulacao();
 	}
 
 	private void oferecerGloriaPosBatalhaVencedorTripulacao(Tripulacao tripulacao) {
@@ -15243,6 +15507,68 @@ public final class Partida {
 		if (tripulacao != null) {
 			concluirFluxoTripulacao(tripulacao, true);
 		}
+	}
+
+	/**
+	 * Pausa o combate de tripulação de missão após sobreviver a uma rodada para
+	 * oferecer interromper (fugir) ou continuar, quando a estratégia da missão
+	 * ativa o permite.
+	 */
+	private Optional<PassoCombate.PedidoDecisaoInterrupcaoMissao> pausaAposRodadaTripulacao(
+			Tripulacao tripulacao) {
+		if (tripulacao == null || tripulacao.encerrado() || tripulacao.numeroRodada() < 1
+				|| adversarioCombateMissaoAtual == null || fluxoTripulacao == null) {
+			return Optional.empty();
+		}
+		String jogadorId = fluxoTripulacao.primeiroId();
+		if (!jogadores.contains(jogadorId)) {
+			return Optional.empty();
+		}
+		Missao missao = missaoAtivaDoTipo(jogadorId, TipoConclusaoMissao.COMBATE_TRIPULACAO);
+		if (missao == null) {
+			return Optional.empty();
+		}
+		EfeitoMissao estrategia = registroMissao(missao);
+		if (estrategia == null) {
+			return Optional.empty();
+		}
+		EfeitoMissao.AdversarioCombateTripulacao adversario = adversarioCombateMissaoAtual;
+		int tripulacaoJogador = tripulacao.tripulacaoDe(jogadorId);
+		int tripulacaoAdversario = tripulacao.tripulacaoDe(adversario.id());
+		Optional<String> oferta = estrategia.ofertaInterrupcaoCombateTripulacao(new ContextoEfeitoPartida(this),
+				jogadorId, missao, adversario, tripulacao.numeroRodada(), tripulacaoJogador,
+				tripulacaoAdversario);
+		if (oferta.isEmpty()) {
+			return Optional.empty();
+		}
+		return Optional.of(new PassoCombate.PedidoDecisaoInterrupcaoMissao(jogadorId, adversario.id(),
+				tripulacao.numeroRodada(), tripulacaoJogador, tripulacaoAdversario));
+	}
+
+	private void abrirDecisaoInterrupcaoMissao(PassoCombate.PedidoDecisaoInterrupcaoMissao pedido) {
+		String jogadorId = pedido.jogadorId();
+		Missao missao = missaoAtivaDoTipo(jogadorId, TipoConclusaoMissao.COMBATE_TRIPULACAO);
+		EfeitoMissao.AdversarioCombateTripulacao adversario = adversarioCombateMissaoAtual;
+		if (missao == null || registroMissao(missao) == null || adversario == null
+				|| !adversario.id().equals(pedido.adversarioId())) {
+			continuarCombateTripulacao();
+			return;
+		}
+		EfeitoMissao estrategia = registroMissao(missao);
+		Optional<String> oferta = estrategia.ofertaInterrupcaoCombateTripulacao(new ContextoEfeitoPartida(this),
+				jogadorId, missao, adversario, pedido.rodada(), pedido.tripulacaoJogador(),
+				pedido.tripulacaoAdversario());
+		if (oferta.isEmpty()) {
+			continuarCombateTripulacao();
+			return;
+		}
+		List<String> opcoes = List.of(EfeitoMissao.OPCAO_CONTINUAR_COMBATE_TRIPULACAO,
+				EfeitoMissao.OPCAO_INTERROMPER_COMBATE_TRIPULACAO);
+		String idDecisao = DECISAO_COMBATE_TRIPULACAO_MISSAO + (proximoIdDecisao++);
+		abrirDecisaoTipada(idDecisao, jogadorId, oferta.get(), opcoes, List.of(),
+				new ContinuacaoDecisao.ContinuacaoMissaoCombateTripulacaoInterromper(jogadorId, missao.id(),
+						adversario, pedido.rodada()),
+				ValidadorDecisao.EXIGIR_OPCAO, AposResolver.AVANCAR_TURNO_SE_SEM_ACOES);
 	}
 
 	/**
@@ -15570,7 +15896,9 @@ public final class Partida {
 		String vencedor = tripulacao.vencedorId();
 		String perdedor = tripulacao.perdedorId();
 		if (vencedor == null || perdedor == null) {
-			notificarEmpateCombateTripulacao(jogadorId);
+			if (!combateTripulacaoMissaoInterrompido) {
+				notificarEmpateCombateTripulacao(jogadorId);
+			}
 			return;
 		}
 		if (jogadores.contains(vencedor)) {
@@ -15613,7 +15941,13 @@ public final class Partida {
 		}
 		EfeitoMissao estrategia = registroMissao(missao);
 		if (estrategia != null) {
-			estrategia.aoPerderCombateTripulacao(new ContextoEfeitoPartida(this), jogadorId, missao);
+			EfeitoMissao.AdversarioCombateTripulacao adversario = adversarioCombateMissaoAtual;
+			if (adversario != null) {
+				estrategia.aoPerderCombateTripulacao(new ContextoEfeitoPartida(this), jogadorId, missao,
+						adversario, rodadasCombateTripulacao(), decisaoCombateMissaoTexto());
+			} else {
+				estrategia.aoPerderCombateTripulacao(new ContextoEfeitoPartida(this), jogadorId, missao);
+			}
 		}
 	}
 
@@ -15624,9 +15958,20 @@ public final class Partida {
 		}
 		EfeitoMissao estrategia = registroMissao(missao);
 		if (estrategia != null) {
-			estrategia.aoVencerCombateTripulacao(new ContextoEfeitoPartida(this), jogadorId, missao);
+			EfeitoMissao.AdversarioCombateTripulacao adversario = adversarioCombateMissaoAtual;
+			if (adversario != null) {
+				estrategia.aoVencerCombateTripulacao(new ContextoEfeitoPartida(this), jogadorId, missao,
+						adversario, rodadasCombateTripulacao(), decisaoCombateMissaoTexto());
+			} else {
+				estrategia.aoVencerCombateTripulacao(new ContextoEfeitoPartida(this), jogadorId, missao);
+			}
 		}
 		aplicarConclusaoMissao(missao, jogadorId, missao.detalhes().recompensaOuro());
+	}
+
+	private int rodadasCombateTripulacao() {
+		Tripulacao atual = estadoCombateTripulacao.atual();
+		return atual == null ? 0 : atual.numeroRodada();
 	}
 
 	private void processarConsequenciasTripulacaoEntreJogadores(Tripulacao tripulacao) {
@@ -18780,6 +19125,12 @@ public final class Partida {
 		@Override
 		public boolean podeRerrolarLiderancaEspecialista(String participanteId) {
 			return partida.possuiEspecialistaRerrolarLideranca(participanteId);
+		}
+
+		@Override
+		public Optional<PassoCombate.PedidoDecisaoInterrupcaoMissao> pausaAposRodada(
+				Tripulacao tripulacao) {
+			return partida.pausaAposRodadaTripulacao(tripulacao);
 		}
 	}
 

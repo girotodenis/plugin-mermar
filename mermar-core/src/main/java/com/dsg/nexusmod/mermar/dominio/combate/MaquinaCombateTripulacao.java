@@ -194,6 +194,13 @@ public final class MaquinaCombateTripulacao {
 						especialista);
 			}
 			aplicarRodadaPendente(tripulacao);
+			if (!tripulacao.encerrado()) {
+				Optional<PassoCombate.PedidoDecisaoInterrupcaoMissao> pausa = ambiente
+						.pausaAposRodada(tripulacao);
+				if (pausa.isPresent()) {
+					return pausa.get();
+				}
+			}
 		}
 		if (tripulacao.encerrado()) {
 			aplicarResultadoSeNecessario(tripulacao);

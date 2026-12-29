@@ -350,6 +350,18 @@ final class AjudaContextual {
 					• Confirmar preserva o mesmo tipo e dano (fora da tripulação), recupera a tripulação, inicia o novo capitão na mesma zona do combate e descarta a carta.
 					• Recusar mantém o fluxo normal de sucessão/morte; se o adversário reivindicar/capturar o navio, a carta não é oferecida. O uso direto fora dessa janela é recusado.""";
 		}
+		if (id.startsWith(com.dsg.nexusmod.mermar.dominio.Partida.DECISAO_MISSAO_COMBATE_TRIPULACAO_ALMIRANTE)) {
+			return """
+					• Lilly livre: escolha o NPC naval ativo que será o almirante adversário do resgate em St. John.
+					• O combate de tripulação usará a tripulação e a Liderança do NPC escolhido; após sobreviver a 1 rodada você poderá interromper e concluir com 15 ouros ou continuar.
+					• Sem NPC naval ativo em jogo não há almirante disponível e a conclusão é recusada com motivo legível.""";
+		}
+		if (id.startsWith(com.dsg.nexusmod.mermar.dominio.Partida.DECISAO_COMBATE_TRIPULACAO_MISSAO)) {
+			return """
+					• Combate de tripulação da missão: após sobreviver a 1 rodada, escolha CONTINUAR para disputar a próxima rodada ou INTERROMPER para encerrar o combate sem vencedor.
+					• Interromper resgata a pessoa e conclui a missão com 15 ouros (Lilly livre); vencer também conclui com 15 ouros; derrota mata o capitão.
+					• A decisão mostra o adversário (tripulação e Liderança) e o número de rodadas sobrevividas.""";
+		}
 		if (id.startsWith("COMBATE_INICIO_")) {
 			return """
 					• Início do combate naval: cartas como Neblina oferecem escolher a ação de combate que você quer proteger na primeira rodada.
@@ -749,6 +761,7 @@ final class AjudaContextual {
 				• Reunir poder: exige ao menos uma recompensa de qualquer nação para reivindicar (sem teste de perícia) e conclui ao derrotar uma embarcação naval; no início do combate naval, o primeiro NPC pirata ativo na mesma zona ou em zona adjacente é oferecido como navio Alerta Pirata (se for derrotado, o combate continua com o seu navio).
 				• Fraude suja: exige ao menos 12 ouros na reivindicação (os 12 ouros são apenas verificados/exibidos, não debitados) e teste de Influência; na conclusão em Port Royal o combate de tripulação começa direto contra o adversário fixo (tripulação 1, Liderança 2). Vencer paga 10 ouros e remove 1 recompensa inglesa; empate sem vencedor mantém a missão ativa (sem recompensa, sem remoção e sem morte do capitão); derrota mata o capitão.
 				• Colonos em perigo: na reivindicação em Santo Domingo (teste de Influência, sem recompensa espanhola) o combate de tripulação começa direto contra o adversário fixo (tripulação 2, Liderança 1). Sobreviver (vitória ou empate sem vencedor) conclui a missão com 10 ouros e mantém você em Santo Domingo, podendo usar as demais atividades de porto no mesmo turno (a atividade MISSAO fica usada); derrota mata o capitão.
+				• Lilly livre: na conclusão em St. John (teste de Influência) você escolhe em decisão o NPC naval ativo que será o almirante adversário; o combate de tripulação usa a tripulação e a Liderança desse NPC. Após sobreviver a 1 rodada, você pode interromper (encerra o combate sem vencedor, resgata a pessoa e conclui a missão com 15 ouros) ou continuar; vencer também conclui com 15 ouros; derrota mata o capitão. Sem NPC naval ativo, a conclusão fica indisponível.
 				• Cartas de corso (holandesa, francesa, espanhola e inglesa): enquanto ativas, navios navais da nação corsária ignoram você (não o rastreiam nem iniciam combate, registrando o evento); NPCs navais das outras nações passam a perseguir você como pirata (alvo elegível mesmo sem recompensa); ataque mercante bem-sucedido contra outra nação recebe +3 ouros fixos uma vez por ataque, fora do saque; receber recompensa da nação corsária encerra a missão e derrotar uma embarcação conclui.
 				• Magia negra: enquanto ativa, ao sair do porto de reivindicação e alcançar cada zona marítima (uma vez por zona) é feito um teste de Liderança; uma falha encerra a missão. Em Petite Goave, a conclusão paga 5 ouros e sorteia 2 cartas de carga e 1 rumor; o que não couber nos limites atuais (capacidade do navio ou limite de rumores) é descartado com aviso e a missão conclui normalmente.
 				• Em falha a missão é descartada, salvo quando a própria carta indicar que ela permanece. A atividade MISSAO também precisa ainda não ter sido usada no turno.
@@ -1014,6 +1027,7 @@ final class AjudaContextual {
 				• Reunir poder: exige ao menos uma recompensa de qualquer nação para reivindicar (sem teste de perícia) e conclui ao derrotar uma embarcação naval; no início do combate naval, o primeiro NPC pirata ativo na mesma zona ou em zona adjacente é oferecido como navio Alerta Pirata (se ele for derrotado, o combate continua com o seu navio).
 				• Fraude suja: exige ao menos 12 ouros na reivindicação (apenas exigidos/exibidos, não debitados); a conclusão em Port Royal inicia direto o combate de tripulação contra o adversário fixo (tripulação 1, Liderança 2). Vencer paga 10 ouros e remove 1 recompensa inglesa; empate mantém a missão ativa; derrota mata o capitão.
 				• Colonos em perigo: na reivindicação em Santo Domingo (Influência, sem recompensa espanhola) o combate de tripulação começa direto contra o adversário fixo (tripulação 2, Liderança 1); sobreviver (vitória ou empate) conclui a missão com 10 ouros e mantém você no porto com as demais atividades de porto liberadas no mesmo turno; derrota mata o capitão.
+				• Lilly livre: na conclusão em St. John (Influência) você escolhe em decisão o almirante entre os NPCs navais ativos; o combate de tripulação usa a tripulação e a Liderança dele. Após sobreviver a 1 rodada, escolha interromper (encerra o combate sem vencedor e conclui a missão com 15 ouros, resgatando a pessoa) ou continuar; vencer também conclui com 15 ouros e derrota mata o capitão.
 				• Cartas de corso (holandesa, francesa, espanhola e inglesa): com a missão ativa, navios navais da nação corsária ignoram você e não geram combate, outras nações o perseguem como pirata e ataques mercantes a outras nações recebem +3 ouros fixos por ataque (fora do saque); recompensa da nação corsária encerra a missão.
 				• Magia negra: ao sair do porto de reivindicação e alcançar cada zona marítima (uma vez por zona), teste Liderança; uma falha encerra a missão. Em Petite Goave, a conclusão paga 5 ouros, 2 cartas de carga e 1 rumor, sorteados das pilhas; o excedente que não couber nos limites atuais é descartado com aviso e a missão conclui.
 				• Quando a precondição da missão não estiver satisfeita, o item aparece desabilitado e o motivo é mostrado aqui e no tooltip.""");

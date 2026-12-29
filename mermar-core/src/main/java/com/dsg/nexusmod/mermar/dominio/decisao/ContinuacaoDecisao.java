@@ -20,6 +20,7 @@ import com.dsg.nexusmod.mermar.dominio.Rumor;
 import com.dsg.nexusmod.mermar.dominio.TestePericia;
 import com.dsg.nexusmod.mermar.dominio.TipoEspecialista;
 import com.dsg.nexusmod.mermar.dominio.efeito.EfeitoEscoltaGloria;
+import com.dsg.nexusmod.mermar.dominio.efeito.EfeitoMissao;
 import com.dsg.nexusmod.mermar.dominio.efeito.EfeitoPosBatalha;
 import com.dsg.nexusmod.mermar.dominio.efeito.EfeitoRecebimentoOuro;
 import com.dsg.nexusmod.mermar.dominio.efeito.EfeitoVenda;
@@ -93,7 +94,9 @@ public sealed interface ContinuacaoDecisao
 		ContinuacaoDecisao.ContinuacaoRetornoSobrevivente,
 		ContinuacaoDecisao.ContinuacaoGloriaNavioHistoria,
 		ContinuacaoDecisao.ContinuacaoGloriaMotim,
-		ContinuacaoDecisao.ContinuacaoGloriaContrabandoVenda {
+		ContinuacaoDecisao.ContinuacaoGloriaContrabandoVenda,
+		ContinuacaoDecisao.ContinuacaoMissaoAdversarioCombateTripulacao,
+		ContinuacaoDecisao.ContinuacaoMissaoCombateTripulacaoInterromper {
 
 	/**
 	 * Continua a decisão de retorno de {@code SOBREVIVENTE} no início do turno
@@ -1197,4 +1200,45 @@ public sealed interface ContinuacaoDecisao
 
 	/** Instância compartilhada de {@link Nenhuma}. */
 	ContinuacaoDecisao NENHUMA = new Nenhuma();
+	/**
+	 * Continua a escolha do almirante/adversário do combate de tripulação da
+	 * missão em porto: a opção escolhida é o identificador exibível de um
+	 * adversário disponível (ex.: Lilly livre entre os NPCs navais ativos).
+	 *
+	 * @param jogadorId  jogador dono da missão
+	 * @param missaoId   missão em conclusão
+	 * @param adversarios adversários disponíveis na abertura da decisão
+	 */
+	record ContinuacaoMissaoAdversarioCombateTripulacao(String jogadorId, String missaoId,
+			List<EfeitoMissao.AdversarioCombateTripulacao> adversarios) implements ContinuacaoDecisao {
+
+		public ContinuacaoMissaoAdversarioCombateTripulacao {
+			Objects.requireNonNull(jogadorId, "jogador é obrigatório");
+			Objects.requireNonNull(missaoId, "missão é obrigatória");
+			adversarios = List.copyOf(Objects.requireNonNullElse(adversarios, List.of()));
+		}
+	}
+
+	/**
+	 * Continua a oferta de interromper ou continuar após sobreviver a uma rodada
+	 * do combate de tripulação da missão (ex.: Lilly livre): a opção escolhida é
+	 * {@code INTERROMPER} ou {@code CONTINUAR}.
+	 *
+	 * @param jogadorId  jogador dono da missão
+	 * @param missaoId   missão ativa
+	 * @param adversario adversário do combate
+	 * @param rodada     rodada sobrevivida em que a oferta foi feita
+	 */
+	record ContinuacaoMissaoCombateTripulacaoInterromper(String jogadorId, String missaoId,
+			EfeitoMissao.AdversarioCombateTripulacao adversario, int rodada) implements ContinuacaoDecisao {
+
+		public ContinuacaoMissaoCombateTripulacaoInterromper {
+			Objects.requireNonNull(jogadorId, "jogador é obrigatório");
+			Objects.requireNonNull(missaoId, "missão é obrigatória");
+			Objects.requireNonNull(adversario, "adversário é obrigatório");
+			if (rodada < 1) {
+				throw new IllegalArgumentException("Rodada da oferta deve ser positiva: " + rodada);
+			}
+		}
+	}
 }

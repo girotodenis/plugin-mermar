@@ -370,6 +370,41 @@ public interface EfeitoMissao extends RegistroEfeitos.EstrategiaEfeito {
 	record AdversarioCombateTripulacao(String id, String nome, int tripulacao, int lideranca) {
 	}
 
+	/** Opção que interrompe o combate de tripulação da missão (resgata e conclui). */
+	String OPCAO_INTERROMPER_COMBATE_TRIPULACAO = "INTERROMPER";
+
+	/** Opção que segue para a próxima rodada do combate de tripulação da missão. */
+	String OPCAO_CONTINUAR_COMBATE_TRIPULACAO = "CONTINUAR";
+
+	/**
+	 * Escolha tipada de almirante/adversário do combate de tripulação da missão
+	 * entre NPCs navais ativos (ex.: Lilly livre).
+	 *
+	 * @param descricao texto exibível da decisão
+	 * @param adversarios adversários disponíveis em ordem de exibição
+	 * @param textoIndisponivel motivo legível quando não há adversário ativo
+	 */
+	record EscolhaAdversarioCombateTripulacao(String descricao,
+			List<AdversarioCombateTripulacao> adversarios, String textoIndisponivel) {
+
+		public EscolhaAdversarioCombateTripulacao {
+			descricao = descricao == null ? "" : descricao.trim();
+			adversarios = adversarios == null ? List.of() : List.copyOf(adversarios);
+			textoIndisponivel = textoIndisponivel == null ? "" : textoIndisponivel.trim();
+		}
+	}
+
+	/**
+	 * Monta a opção serializável de um adversário escolhido do combate de
+	 * tripulação.
+	 *
+	 * @param adversario adversário disponível
+	 * @return opção exibível e validável
+	 */
+	static String opcaoAdversarioCombateTripulacao(AdversarioCombateTripulacao adversario) {
+		return adversario == null ? "" : adversario.id();
+	}
+
 	/**
 	 * Adversário do combate de tripulação iniciado direto na conclusão em porto.
 	 * Retorna vazio quando a missão não conclui por combate de tripulação
@@ -408,6 +443,59 @@ public interface EfeitoMissao extends RegistroEfeitos.EstrategiaEfeito {
 	}
 
 	/**
+	 * Escolha do adversário (almirante de NPC naval ativo) do combate de
+	 * tripulação iniciado na conclusão da missão em porto (ex.: Lilly livre). A
+	 * implementação padrão retorna vazio (sem escolha; combate fixo ou sem
+	 * combate).
+	 *
+	 * @param contexto  contexto de efeitos da partida
+	 * @param jogadorId jogador concluindo
+	 * @param missao    missão em conclusão
+	 * @param portoId   porto da ação de conclusão
+	 * @return escolha de adversários, ou vazio
+	 */
+	default Optional<EscolhaAdversarioCombateTripulacao> escolhaAdversarioCombateTripulacao(
+			ContextoEfeitoMissao contexto, String jogadorId, Missao missao, String portoId) {
+		return Optional.empty();
+	}
+
+	/**
+	 * Decide se, após sobreviver a uma rodada do combate de tripulação da missão,
+	 * o jogador pode interromper (fugir) para concluir. Retorna a descrição da
+	 * oferta (com adversário, rodadas e efeito de cada opção) ou vazio quando não
+	 * há oferta nesta rodada.
+	 *
+	 * @param contexto            contexto de efeitos da partida
+	 * @param jogadorId           jogador dono da missão
+	 * @param missao              missão ativa
+	 * @param adversario          adversário do combate
+	 * @param rodadas             rodadas sobrevividas até o momento
+	 * @param tripulacaoJogador   tripulação atual do jogador
+	 * @param tripulacaoAdversario tripulação atual do adversário
+	 * @return descrição da oferta, ou vazio
+	 */
+	default Optional<String> ofertaInterrupcaoCombateTripulacao(ContextoEfeitoMissao contexto,
+			String jogadorId, Missao missao, AdversarioCombateTripulacao adversario, int rodadas,
+			int tripulacaoJogador, int tripulacaoAdversario) {
+		return Optional.empty();
+	}
+
+	/**
+	 * Gancho chamado quando o jogador interrompe o combate de tripulação da
+	 * missão sem vencedor após sobreviver a rodadas (ex.: Lilly livre resgata a
+	 * pessoa e conclui com a recompensa do catálogo).
+	 *
+	 * @param contexto   contexto de efeitos da partida
+	 * @param jogadorId  jogador que interrompeu
+	 * @param missao     missão em conclusão
+	 * @param adversario adversário do combate
+	 * @param rodadas    rodadas sobrevividas
+	 */
+	default void aoInterromperCombateTripulacao(ContextoEfeitoMissao contexto, String jogadorId,
+			Missao missao, AdversarioCombateTripulacao adversario, int rodadas) {
+	}
+
+	/**
 	 * Gancho chamado quando o jogador vence um combate de tripulação enquanto
 	 * cumpre a missão (ex.: perda de recompensa de nação).
 	 *
@@ -416,6 +504,23 @@ public interface EfeitoMissao extends RegistroEfeitos.EstrategiaEfeito {
 	 * @param missao missão em andamento
 	 */
 	default void aoVencerCombateTripulacao(ContextoEfeitoMissao contexto, String jogadorId, Missao missao) {
+	}
+
+	/**
+	 * Gancho de vitória com o adversário, as rodadas sobrevividas e a decisão do
+	 * jogador registrados (ex.: Lilly livre). A implementação padrão delega ao
+	 * gancho simples.
+	 *
+	 * @param contexto   contexto de efeitos da partida
+	 * @param jogadorId  jogador vencedor
+	 * @param missao     missão em andamento
+	 * @param adversario adversário do combate
+	 * @param rodadas    rodadas sobrevividas
+	 * @param decisao    decisão tomada nas ofertas de interrupção (ou combate até o fim)
+	 */
+	default void aoVencerCombateTripulacao(ContextoEfeitoMissao contexto, String jogadorId, Missao missao,
+			AdversarioCombateTripulacao adversario, int rodadas, String decisao) {
+		aoVencerCombateTripulacao(contexto, jogadorId, missao);
 	}
 
 	/**
@@ -443,6 +548,22 @@ public interface EfeitoMissao extends RegistroEfeitos.EstrategiaEfeito {
 	 * @param missao missão em andamento
 	 */
 	default void aoPerderCombateTripulacao(ContextoEfeitoMissao contexto, String jogadorId, Missao missao) {
+	}
+
+	/**
+	 * Gancho de derrota com o adversário, as rodadas sobrevividas e a decisão do
+	 * jogador registrados. A implementação padrão delega ao gancho simples.
+	 *
+	 * @param contexto   contexto de efeitos da partida
+	 * @param jogadorId  jogador derrotado
+	 * @param missao     missão em andamento
+	 * @param adversario adversário do combate
+	 * @param rodadas    rodadas sobrevividas
+	 * @param decisao    decisão tomada nas ofertas de interrupção (ou combate até o fim)
+	 */
+	default void aoPerderCombateTripulacao(ContextoEfeitoMissao contexto, String jogadorId, Missao missao,
+			AdversarioCombateTripulacao adversario, int rodadas, String decisao) {
+		aoPerderCombateTripulacao(contexto, jogadorId, missao);
 	}
 
 	/**

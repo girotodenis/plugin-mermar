@@ -138,6 +138,8 @@ final class TelaResolucaoMissao extends JPanel implements Notificavel {
 	private String beneficio = "";
 	private int postos;
 	private boolean progressoPostos;
+	private boolean aguardandoCombateMissao;
+	private boolean combateEmAndamento;
 	private boolean descarteGloriaPendente;
 	private String efeitoEncerradoTexto = "";
 	private String desfechoCombateTexto = "";
@@ -401,6 +403,16 @@ final class TelaResolucaoMissao extends JPanel implements Notificavel {
 		if (lideranca <= 0) {
 			lideranca = inteiroMeta(detalhes, "adversario-lideranca");
 		}
+		String escolhaAdversario = detalhes == null ? "" : metadado(detalhes, "adversario-escolha");
+		if ("npc-naval".equalsIgnoreCase(escolhaAdversario)) {
+			int rodadas = inteiroMeta(detalhes, "rodadas-interrupcao");
+			String texto = "Escolher almirante adversário (NPC naval ativo)";
+			if (rodadas > 0) {
+				texto += "; interromper após sobreviver a " + rodadas
+						+ (rodadas == 1 ? " rodada" : " rodadas");
+			}
+			return texto;
+		}
 		if (tripulacao <= 0 && lideranca <= 0) {
 			return "";
 		}
@@ -568,6 +580,22 @@ final class TelaResolucaoMissao extends JPanel implements Notificavel {
 		progressoPostos = "PROGRESSO".equalsIgnoreCase(resultado.getString("operacao").orElse(""));
 		mensagemErro = "";
 		sucesso = resultado.getBoolean("sucesso").orElse(false);
+		boolean escolhaAdversario = resultado.getBoolean("escolhaAdversario").orElse(false);
+		if (escolhaAdversario) {
+			sucesso = null;
+			aguardandoCombateMissao = true;
+			resultadoProcessado = false;
+		} else if (resultado.getBoolean("escolhaPendente").orElse(false)
+				|| resultado.getBoolean("combateEmAndamento").orElse(false)) {
+			aguardandoCombateMissao = true;
+			resultadoProcessado = false;
+			if (resultado.getBoolean("combateEmAndamento").orElse(false)
+					&& !resultado.getBoolean("missaoConcluida").orElse(false)) {
+				sucesso = null;
+			}
+		} else {
+			aguardandoCombateMissao = false;
+		}
 		ObjetoApresentacao missaoCarta = resultado.getObject("missaoCarta").orElse(null);
 		if (missaoCarta != null && !missaoCarta.isEmpty()) {
 			aplicarMissao(missaoCarta);
@@ -587,6 +615,7 @@ final class TelaResolucaoMissao extends JPanel implements Notificavel {
 		cartaGloriaConcedida = resultado.getBoolean("cartaGloriaConcedida").orElse(false);
 		missaoRemovidaDoTabuleiro = resultado.getBoolean("missaoRemovidaDoTabuleiro").orElse(false);
 		missaoMantida = resultado.getBoolean("missaoMantida").orElse(false);
+		combateEmAndamento = resultado.getBoolean("combateEmAndamento").orElse(false);
 		recompensaNacao = resultado.getString("recompensaNacao").orElse("");
 		beneficio = resultado.getString("beneficio").orElse("");
 		efeitoEncerradoTexto = resultado.getString("efeitoEncerradoTexto").orElse("");
@@ -706,7 +735,9 @@ final class TelaResolucaoMissao extends JPanel implements Notificavel {
 			return;
 		}
 		if (sucesso == null) {
-			efeitos = List.of("Aguardando o resultado do teste...");
+			efeitos = List.of(aguardandoCombateMissao && !desfechoCombateTexto.isBlank()
+					? desfechoCombateTexto
+					: "Aguardando o resultado do teste...");
 			return;
 		}
 		List<String> linhas = new ArrayList<>();
@@ -760,6 +791,11 @@ final class TelaResolucaoMissao extends JPanel implements Notificavel {
 			if (descarteGloriaPendente) {
 				linhas.add("Descarte obrigatório de carta de glória pendente.");
 			}
+		} else if (combateEmAndamento) {
+			linhas.add("Combate de tripulação em andamento.");
+			if (!desfechoCombateTexto.isBlank()) {
+				linhas.add(desfechoCombateTexto);
+			}
 		} else {
 			linhas.add(progressoPostos ? "Posto não estabelecido; missão continua ativa."
 					: "Missão não concluída.");
@@ -797,7 +833,9 @@ final class TelaResolucaoMissao extends JPanel implements Notificavel {
 		if (mensagemErro.isBlank()) {
 			feedbackLabel.setForeground(EstiloComercioPorto.CREME);
 			if (sucesso == null) {
-				feedbackLabel.setText("Rolando os dados...");
+				feedbackLabel.setText(aguardandoCombateMissao
+						? "Aguardando a escolha do combate de tripulação..."
+						: "Rolando os dados...");
 			} else {
 				feedbackLabel.setText("Relatório pronto — confirme para voltar ao mapa.");
 			}

@@ -15,10 +15,9 @@ Regras:
 
 ## Estado atual
 
-- **Etapa atual:** **Ondas 1–5 concluídas** (T28–T34 na Onda 5) e **Onda 6 em
-  andamento** (T35–T44 concluídas). **Próxima tarefa: T45 — `LILLY_LIVRE`**
-  (ver `00-orquestracao.md` §Onda 6) — **G0 já resolvida (D-61)**, pronta para
-  delegar. **Atenção:** o worktree contém mudanças do
+- **Etapa atual:** **Ondas 1–5 concluídas** (T28–T34 na Onda 5) e **Onda 6
+  concluída** (T35–T45). **Próxima tarefa: T46 — `O_PAI_DA_DESCULPA`** (Onda 7,
+  ver `00-orquestracao.md` §Onda 7). **Atenção:** o worktree contém mudanças do
   usuário em paralelo (refatoração de rede/zrok) que deixam
   `MermarEstadoJogoTest` com 2 erros; não são do plano e não devem ser tocadas
   pelos executores.
@@ -27,8 +26,8 @@ Regras:
   nulo"; verde 6/6 no HEAD sem o WIP). O usuário decidiu em 2026-12-27 **seguir
   para a Onda 6** e fechar a Onda 5 com essa ressalva, rodando o `mvn -B test`
   da raiz quando o WIP deixar de quebrar a suíte.
-- **Última atualização:** 2026-12-27 (T44 concluída no commit `8a49635b`; G0 T45
-  no commit `G0 T45: ...`).
+- **Última atualização:** 2026-12-27 (T45 concluída no commit `T45: ...`; G0 T45
+  no commit `fea9c8c1`).
 - **Progresso:** 35 de 51 tarefas concluídas (56 de 72 cartas; inclui
   MISSAO-01; MODIFICACAO-13..16,
   GLORIA-02, 04, 05, 06, 09, 11, 12, 13, 15, 16, 17, 18, 19, 20, 21, 27, 28, 30,
@@ -130,13 +129,13 @@ Regras:
 | T42 | `MAGIA_NEGRA` | M-06 | P2 | G1 (hook de movimento) | ✅ concluída | commit desta entrega (`T42: ...`); teste de Liderança por zona via `aoEntrarEmZonaMaritima`, recompensa com descarte avisado; `MissaoEfeitosTest` (+7) |
 | T43 | `FRAUDE_SUJA` | M-17 | P2 | T12/T13 (combate de tripulação) | ✅ concluída | commit desta entrega (`T43: ...`); adversário fixo 1/2 do catálogo, `concluirMissaoComCombateTripulacao` (vitória/empate/derrota); `MissaoEfeitosTest` |
 | T44 | `COLONOS_EM_PERIGO` | M-18 | P2 | T12/T13 | ✅ concluída | commit desta entrega (`T44: ...`); combate 2/1 na reivindicação, empate sobrevive e conclui, jogador fica no porto; `MissaoEfeitosTest` (+4) |
-| T45 | `LILLY_LIVRE` | M-20 | P2 | T12/T13 | ☐ pendente | ✅ G0 resolvida (D-61) — pronta para delegar |
+| T45 | `LILLY_LIVRE` | M-20 | P2 | T12/T13 | ✅ concluída | commit desta entrega (`T45: ...`); almirante escolhido, pausa por rodada com interromper/continuar, interromper conclui com 15 ouros; `LillyLivreTest` (+5) |
 
 ### Onda 7 — Missões: porto, carga e comércio
 
 | Ordem | Efeito | Cartas | Prio | Depende de | Estado | Evidência / Pendência |
 |---:|---|---|---:|---|---|---|
-| T46 | `O_PAI_DA_DESCULPA` | M-04 | P2 | T30/T31 (hook de ação de porto) | ☐ pendente | G0: confirmação da carta; aguarda T30/T31 |
+| T46 | `O_PAI_DA_DESCULPA` | M-04 | P2 | T30/T31 (hook de ação de porto) | ☐ pendente | G0: confirmação da carta (perguntar antes de delegar); dependências T30/T31 concluídas |
 | T47 | `CONTRABANDO_DE_ARMAS` | M-05 | P2 | G1 (carga/capacidade) | ☐ pendente | G0: confirmação da carta |
 | T48 | `CARGA_PRECIOSA` | M-19 | P2 | T47 (carga/capacidade) | ☐ pendente | G0: confirmação da carta; aguarda T47 |
 | T49 | `TRANSPORTE_DE_PRISIONEIRO` | M-22 | P2 | G1 (saída de porto/especialista) | ☐ pendente | G0: confirmação da carta |
@@ -240,6 +239,7 @@ Regras:
 | D-59 | 2026-12-27 | `FRAUDE_SUJA`: (1) os **12 ouros** são apenas **exigidos/exibidos** (precisa ter ≥ 12 na reivindicação) e **não são debitados**; (2) no **empate sem vencedor** a **missão permanece ativa** (o jogador pode tentar de novo), sem 10 ouros, sem remoção de recompensa e **sem morte do capitão**; (3) na ação de porto de conclusão em P09 o **combate de tripulação avulso contra o adversário fixo (tripulação 1, Liderança 2)** começa **direto**, sem decisão do jogador; a **derrota** mantém a regra do texto-fonte (morte do capitão); a vitória paga 10 ouros e remove 1 recompensa INGLATERRA | Resposta do usuário à pendência G0 `pagamento-12-ouros,empate-sem-vencedor` em 2026-12-27 e texto-fonte `docs/missoes.md` §17 | T43; catálogo (carta 17) e carta atualizados |
 | D-60 | 2026-12-27 | `COLONOS_EM_PERIGO`: (1) **"sobreviver" inclui o empate** — se o combate de tripulação terminar sem vencedor o jogador sobrevive e a **missão conclui** com os 10 ouros (sem morte e sem nova tentativa); (2) o **combate e a conclusão ocorrem na reivindicação** (ação de porto em P07 com o teste de Influência) e, ao sobreviver, o jogador **permanece em Santo Domingo**, podendo usar as **demais atividades de porto no mesmo turno** (a atividade `MISSAO` fica marcada como usada) | Resposta do usuário à pendência G0 `combate-sem-vencedor,ordem-atividades-porto` em 2026-12-27 e texto-fonte `docs/missoes.md` §18 | T44; catálogo (carta 18) e carta atualizados |
 | D-61 | 2026-12-27 | `LILLY_LIVRE`: (1) o adversário é um **NPC naval ativo escolhido pelo jogador** em decisão tipada (o "almirante"), e o combate de tripulação usa a **tripulação e a Liderança desse NPC**; (2) basta **sobreviver a 1 rodada** do combate de tripulação para poder interromper; (3) interromper **encerra o combate sem vencedor** e **conclui a missão** pagando 15 ouros (a pessoa é resgatada); vencer o combate também conclui | Resposta do usuário à pendência G0 `rodadas-combate,detalhes-fuga` em 2026-12-27 e texto-fonte `docs/missoes.md` §20 (a tradução não fechava a regra) | T45; catálogo (carta 20) e carta atualizados |
+| D-62 | 2026-12-27 | `LILLY_LIVRE`: o combate de tripulação da missão usa um **instantâneo** da tripulação e da Liderança do NPC naval escolhido, **sem alterar, remover nem saquear** o NPC no tabuleiro; **empate natural** do combate mantém a missão ativa (comportamento padrão genérico); a oferta `INTERROMPER`/`CONTINUAR` é reapresentada **após cada rodada sobrevivida** enquanto o combate continuar (pausa `PedidoDecisaoInterrupcaoMissao` + `ContinuacaoMissaoCombateTripulacaoInterromper`); sem NPC naval ativo a conclusão é recusada com motivo legível e sem consumir a atividade | D-61 e §7 (decisão tipada, sem `if` de carta em `Partida`) | T45 |
 
 ## Decisões em aberto
 
@@ -735,17 +735,14 @@ Formato ao registrar:
 
 ## Handoff para a próxima subtarefa
 
-- **Próxima tarefa: T45 — `LILLY_LIVRE` (CARTA-MISSAO-20), Onda 6** (ver
-  `00-orquestracao.md` §Onda 6 e a carta
-  [carta-missao-20-lilly-livre.md](./carta-missao-20-lilly-livre.md)).
-  - **Dependências:** T12/T13 (combate de tripulação) e T43/T44 (fluxo de
-    combate de tripulação de missão) — concluídas.
-  - **G0 já resolvida — D-61 (obrigatória):** adversário = **NPC naval ativo
-    escolhido pelo jogador** (decisão tipada; o combate usa a tripulação e a
-    Liderança desse NPC); basta **sobreviver a 1 rodada** para poder interromper;
-    interromper **encerra o combate sem vencedor e conclui a missão** com os 15
-    ouros (vencer também conclui).
-  - **Pendência aberta de decisão (não bloqueia T45):** validar ou não os
+- **Próxima tarefa: T46 — `O_PAI_DA_DESCULPA` (CARTA-MISSAO-04), Onda 7** (ver
+  `00-orquestracao.md` §Onda 7 e a carta
+  [carta-missao-04-o-pai-da-desculpa.md](./carta-missao-04-o-pai-da-desculpa.md)).
+  - **Dependências:** T30/T31 (hook de ação de porto) — concluídas.
+  - **G0:** a carta 04 tem `confirmacao-pendente`
+    (`posicao-resultante,segundo-teste-na-falha`) — perguntar ao usuário
+    (`ask_user`) **antes** de delegar.
+  - **Pendência aberta de decisão (não bloqueia T46):** validar ou não os
     requisitos `sem-recompensa-<nação>` das missões (ver "Descobertas" —
     observação de T38/T44); se o usuário decidir validar, abrir subtarefa
     corretiva.
@@ -2876,3 +2873,39 @@ Entradas append-only, uma por subtarefa, no formato abaixo.
   ativos; se não houver NPC naval ativo, o executor deve decidir/registrar
   bloqueio de indisponibilidade (sem inventar adversário).
 - Próximo passo: delegar T45 — `LILLY_LIVRE`.
+
+### [2026-12-27] T45 — LILLY_LIVRE
+
+- Objetivo: implementar a CARTA-MISSAO-20 conforme a D-61 — escolha do almirante
+  (NPC naval ativo), combate de tripulação com os valores dele e interrupção
+  após sobreviver a 1 rodada concluindo a missão com 15 ouros.
+- Pré-requisito (commit `fea9c8c1`): G0 `rodadas-combate,detalhes-fuga`
+  resolvida (D-61).
+- Alterações (arquivos):
+  - core: `dominio/efeito/missao/LillyLivre.java` (escolha do adversário,
+    oferta de interrupção, desfechos com rodadas/decisão),
+    `dominio/efeito/EfeitoMissao.java` (hooks de escolha de adversário,
+    interrupção e desfechos ricos), `dominio/combate/PassoCombate.java`
+    (+`PedidoDecisaoInterrupcaoMissao`),
+    `dominio/combate/AmbienteCombateTripulacao.java` (+`pausaAposRodada`),
+    `dominio/combate/MaquinaCombateTripulacao.java` (pausa após a rodada),
+    `dominio/decisao/ContinuacaoDecisao.java`
+    (+`ContinuacaoMissaoAdversarioCombateTripulacao`,
+    `ContinuacaoMissaoCombateTripulacaoInterromper`), `dominio/Partida.java`
+    (orquestração das decisões, interrupção, limpeza e extras),
+    `catalogos/cartas.xml` (metadados `adversario-escolha=npc-naval` e
+    `rodadas-interrupcao=1` na carta 20).
+  - plugin: `TelaCombate.java`, `RotulosMapa.java`, `TelaRelatorioMissao.java`,
+    `TelaResolucaoMissao.java`, `AjudaContextual.java`,
+    `MermarTelaController.java`.
+  - testes: `LillyLivreTest.java` (novo, 5 cenários), `AjudaContextualTest`,
+    `TelaCombateTest`, `TelaRelatorioMissaoTest`, `TelaResolucaoMissaoTest`.
+- Comandos/testes e resultado: `mvn -B -pl mermar-core test` → 1091 testes,
+  0 falhas; dirigidos do plugin (7 classes) → 213 testes, 0 falhas. A suíte
+  completa do plugin segue com os 2 erros de `MermarEstadoJogoTest` do WIP do
+  usuário (e o flake conhecido de `MenuAcoesFlutuanteTest`).
+- Decisões tomadas: D-62 (instantâneo do NPC sem mutar o tabuleiro; empate
+  natural mantém a missão; oferta reapresentada a cada rodada sobrevivida).
+- Pendências/riscos: **Onda 6 concluída** (T35–T45). Falta a Onda 7 (T46–T51).
+- Próximo passo: T46 — `O_PAI_DA_DESCULPA` (resolver a G0 da carta 04 antes de
+  delegar).
