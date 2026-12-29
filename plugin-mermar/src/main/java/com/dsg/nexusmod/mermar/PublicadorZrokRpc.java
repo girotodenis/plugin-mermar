@@ -21,6 +21,8 @@ final class PublicadorZrokRpc implements AutoCloseable {
 	private final PluginRpcClient client;
 	private final Subscription assinaturaCapability;
 	private final AtomicBoolean disponivel = new AtomicBoolean();
+	private volatile Runnable aoMudarDisponibilidade = () -> {
+	};
 
 	PublicadorZrokRpc(EventBus events) {
 		if (events == null) {
@@ -30,14 +32,41 @@ final class PublicadorZrokRpc implements AutoCloseable {
 		}
 		client = new PluginRpcClient(events);
 		assinaturaCapability = client.onCapabilityChanged(CAPABILITY, this::aoDisponibilidade);
+		Thread.ofVirtual().name("mermar-zrok-probe").start(this::verificarDisponibilidade);
 	}
 
 	boolean disponivel() {
 		return disponivel.get();
 	}
 
+	void definirAoMudarDisponibilidade(Runnable callback) {
+		aoMudarDisponibilidade = callback == null ? () -> {
+		} : callback;
+	}
+
 	private void aoDisponibilidade(PluginCapabilityChanged evento) {
-		disponivel.set(evento.available());
+		atualizarDisponibilidade(evento.available());
+	}
+
+	private void atualizarDisponibilidade(boolean novoEstado) {
+		if (disponivel.getAndSet(novoEstado) != novoEstado) {
+			aoMudarDisponibilidade.run();
+		}
+	}
+
+	void verificarDisponibilidade() {
+		if (client == null) {
+			return;
+		}
+		try {
+			client.call(CAPABILITY, ACTION_ESTADO, JsonObject.empty(), Duration.ofSeconds(2))
+					.whenComplete((resposta, erro) -> {
+						if (erro == null && resposta != null && resposta.success()) {
+							atualizarDisponibilidade(true);
+						}
+					});
+		} catch (RuntimeException ignored) {
+		}
 	}
 
 	String publicar(int portaLocal, String token) throws Exception {

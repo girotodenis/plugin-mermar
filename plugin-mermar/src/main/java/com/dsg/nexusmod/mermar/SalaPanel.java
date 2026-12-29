@@ -132,6 +132,8 @@ final class SalaPanel extends JPanel implements Notificavel {
 	SalaPanel(ControladorSala controlador, Supplier<ModoCapitaes> modoCapitaes,
 			Supplier<Integer> quantidadeJogadoresTeste, Supplier<Boolean> cardDrafting) {
 		this.controlador = Objects.requireNonNull(controlador, "controller de sala é obrigatório");
+		this.controlador.definirAoMudarPublicacao(
+				() -> SwingUtilities.invokeLater(this::atualizarPublicacaoUi));
 		this.configuracao = controlador.configuracao();
 		this.modoCapitaes = modoCapitaes == null ? () -> ModoCapitaes.SORTEIO_DIRETO : modoCapitaes;
 		this.quantidadeJogadoresTeste = quantidadeJogadoresTeste == null ? () -> 0 : quantidadeJogadoresTeste;
@@ -444,6 +446,7 @@ final class SalaPanel extends JPanel implements Notificavel {
 		}
 		assinatura = controlador.assinar(criarOuvinte());
 		registrado = true;
+		controlador.verificarPublicacaoZrok();
 		atualizarBotoesAcesso();
 		aplicarEstadoAtual();
 	}

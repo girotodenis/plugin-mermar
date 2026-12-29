@@ -70,6 +70,8 @@ final class ControladorSala implements FonteAtualizacoesPartida {
 	private final Runnable aoLimparCache;
 	private final AdaptadorEventosRede adaptador;
 	private volatile PublicadorZrokRpc publicadorZrok;
+	private volatile Runnable aoMudarPublicacao = () -> {
+	};
 	private volatile String enderecoZrok;
 	private volatile String estadoZrok = "PARADO";
 
@@ -88,6 +90,28 @@ final class ControladorSala implements FonteAtualizacoesPartida {
 			anterior.close();
 		}
 		publicadorZrok = publicador;
+		if (publicador != null) {
+			publicador.definirAoMudarDisponibilidade(this::notificarPublicacao);
+			if (publicador.disponivel()) {
+				notificarPublicacao();
+			}
+		}
+	}
+
+	void definirAoMudarPublicacao(Runnable callback) {
+		aoMudarPublicacao = callback == null ? () -> {
+		} : callback;
+	}
+
+	void verificarPublicacaoZrok() {
+		PublicadorZrokRpc publicador = publicadorZrok;
+		if (publicador != null) {
+			publicador.verificarDisponibilidade();
+		}
+	}
+
+	private void notificarPublicacao() {
+		aoMudarPublicacao.run();
 	}
 
 	Configuracao configuracao() {
