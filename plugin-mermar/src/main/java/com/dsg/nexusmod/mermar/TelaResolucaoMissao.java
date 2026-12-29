@@ -125,6 +125,10 @@ final class TelaResolucaoMissao extends JPanel implements Notificavel {
 	private int totalInfluencia;
 	private List<String> modificadores = List.of();
 	private boolean sequenciaTestes;
+	private boolean sequenciaInterrompida;
+	private String testeSequenciaFalho = "";
+	private String testeSequenciaNaoRealizado = "";
+	private String posicaoFinalTexto = "";
 	private Boolean sucesso;
 	private int ouroRecebido;
 	private boolean gloriaGanha;
@@ -377,7 +381,8 @@ final class TelaResolucaoMissao extends JPanel implements Notificavel {
 			porto = "?";
 		}
 		return switch (conclusao) {
-			case "SEQUENCIA_DE_TESTES" -> "Testar Rastrear e Influência em " + porto;
+			case "SEQUENCIA_DE_TESTES" -> "Testar Rastrear e depois Influência em " + porto
+					+ " (se Rastrear falhar, Influência não ocorre)";
 			case "PROGRESSO_EM_PORTOS" -> "Estabelecer " + (postosNecessarios <= 0 ? 4 : postosNecessarios)
 					+ " postos e concluir em " + porto;
 			case "RASTREAR_NO_MAR" -> "Rastrear no mar de "
@@ -602,6 +607,10 @@ final class TelaResolucaoMissao extends JPanel implements Notificavel {
 		}
 		ObjetoApresentacao testeRastrearJson = resultado.getObject("testeRastrear").orElse(null);
 		ObjetoApresentacao testeInfluenciaJson = resultado.getObject("testeInfluencia").orElse(null);
+		sequenciaInterrompida = resultado.getBoolean("sequenciaInterrompida").orElse(false);
+		testeSequenciaFalho = resultado.getString("testeSequenciaFalho").orElse("");
+		testeSequenciaNaoRealizado = resultado.getString("testeSequenciaNaoRealizado").orElse("");
+		lerPosicaoFinal(resultado);
 		if (testeRastrearJson != null || testeInfluenciaJson != null) {
 			sequenciaTestes = true;
 			sequenciaTestes(testeRastrearJson, testeInfluenciaJson);
@@ -676,6 +685,16 @@ final class TelaResolucaoMissao extends JPanel implements Notificavel {
 		modificadores = lerModificadores(teste);
 	}
 
+	private void lerPosicaoFinal(ObjetoApresentacao resultado) {
+		String portoFinal = resultado.getString("portoFinal").orElse("");
+		String posicaoFinal = resultado.getString("posicaoFinal").orElse("");
+		if (!portoFinal.isBlank() && "PORTO".equalsIgnoreCase(posicaoFinal)) {
+			posicaoFinalTexto = "Você permanece no porto de " + rotuloPorto(portoFinal);
+		} else {
+			posicaoFinalTexto = "";
+		}
+	}
+
 	private void sequenciaTestes(ObjetoApresentacao rastrear, ObjetoApresentacao influencia) {
 		dadosRastrear = rastrear == null ? List.of() : lerDados(rastrear);
 		dadosInfluencia = influencia == null ? List.of() : lerDados(influencia);
@@ -694,7 +713,15 @@ final class TelaResolucaoMissao extends JPanel implements Notificavel {
 		sucessosDados = sucessosRastrear + sucessosInfluencia;
 		totalDados = totalRastrear + totalInfluencia;
 		modificadores = List.of();
-		periciaTeste = "Rastrear e Influência";
+		if (rastrear != null && influencia != null) {
+			periciaTeste = "Rastrear e Influência";
+		} else if (rastrear != null) {
+			periciaTeste = "Rastrear";
+		} else if (influencia != null) {
+			periciaTeste = "Influência";
+		} else {
+			periciaTeste = "Sequência de testes";
+		}
 	}
 
 	private static List<TelaRelatorioMissao.DadoUi> lerDados(ObjetoApresentacao teste) {
@@ -750,6 +777,9 @@ final class TelaResolucaoMissao extends JPanel implements Notificavel {
 			if (!efeitoEncerradoTexto.isBlank()) {
 				linhas.add(efeitoEncerradoTexto);
 			}
+			if (!posicaoFinalTexto.isBlank()) {
+				linhas.add(posicaoFinalTexto);
+			}
 			if (ouroRecebido > 0) {
 				linhas.add("+" + ouroRecebido + " Ouro adicionados ao baú!");
 			}
@@ -802,17 +832,41 @@ final class TelaResolucaoMissao extends JPanel implements Notificavel {
 			if (!desfechoCombateTexto.isBlank()) {
 				linhas.add(desfechoCombateTexto);
 			}
+			if (sequenciaInterrompida) {
+				linhas.add(textoSequenciaInterrompida());
+			}
 			linhas.add("Nenhuma recompensa atribuída.");
 			if (missaoRemovidaDoTabuleiro) {
 				linhas.add("A carta de missão foi descartada.");
 			} else if (missaoMantida) {
 				linhas.add("A missão permanece no Tabuleiro do Jogador para nova tentativa.");
 			}
+			if (!posicaoFinalTexto.isBlank()) {
+				linhas.add(posicaoFinalTexto);
+			}
 			if (capitaoMorto) {
 				linhas.add("O capitão morreu.");
 			}
 		}
 		efeitos = List.copyOf(linhas);
+	}
+
+	private String textoSequenciaInterrompida() {
+		String falho = rotuloTeste(testeSequenciaFalho);
+		String naoRealizado = rotuloTeste(testeSequenciaNaoRealizado);
+		StringBuilder texto = new StringBuilder("Sequência interrompida");
+		if (!falho.isBlank()) {
+			texto.append(" na falha do teste de ").append(falho);
+		}
+		if (!naoRealizado.isBlank()) {
+			texto.append("; o teste de ").append(naoRealizado).append(" não ocorreu");
+		}
+		return texto.append('.').toString();
+	}
+
+	private static String rotuloTeste(String pericia) {
+		String rotulo = TelaRelatorioMissao.rotuloPericia(pericia);
+		return rotulo == null ? "" : rotulo.trim();
 	}
 
 	private void mostrarErro(String texto) {
@@ -1341,20 +1395,28 @@ final class TelaResolucaoMissao extends JPanel implements Notificavel {
 
 		private void desenharSequencia(Graphics2D g2, int w, int h) {
 			int y = 74;
-			y = desenharFileira(g2, w, y, "Rastrear", dadosRastrear, sucessosRastrear, totalRastrear);
-			y += 18;
-			y = desenharFileira(g2, w, y, "Influência", dadosInfluencia, sucessosInfluencia,
-					totalInfluencia);
-			y += 8;
+			if (totalRastrear > 0 || !dadosRastrear.isEmpty()) {
+				y = desenharFileira(g2, w, y, "Rastrear", dadosRastrear, sucessosRastrear, totalRastrear);
+				y += 18;
+			}
+			if (totalInfluencia > 0 || !dadosInfluencia.isEmpty()) {
+				y = desenharFileira(g2, w, y, "Influência", dadosInfluencia, sucessosInfluencia,
+						totalInfluencia);
+				y += 8;
+			}
 			g2.setFont(EstiloComercioPorto.fonteSans(Font.BOLD, 12.5f));
-			if (Boolean.TRUE.equals(sucesso)) {
+			int yTexto = Math.min(h - 22, y + 14);
+			if (sequenciaInterrompida) {
+				g2.setColor(EstiloComercioPorto.VERMELHO_ERRO);
+				EstiloComercioPorto.textoCentralizado(g2, textoSequenciaInterrompida(), w / 2, yTexto);
+			} else if (Boolean.TRUE.equals(sucesso)) {
 				g2.setColor(EstiloComercioPorto.VERDE_OK);
 				EstiloComercioPorto.textoCentralizado(g2, "Ambos os testes superados com êxito!", w / 2,
-						Math.min(h - 22, y + 14));
+						yTexto);
 			} else {
 				g2.setColor(EstiloComercioPorto.VERMELHO_ERRO);
 				EstiloComercioPorto.textoCentralizado(g2, "Sequência de testes não concluída.", w / 2,
-						Math.min(h - 22, y + 14));
+						yTexto);
 			}
 		}
 

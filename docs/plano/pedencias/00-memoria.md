@@ -16,25 +16,25 @@ Regras:
 ## Estado atual
 
 - **Etapa atual:** **Ondas 1–6 concluídas** (T35–T45 na Onda 6) e **Onda 7 em
-  andamento** (T46–T51). **Próxima tarefa: T46 — `O_PAI_DA_DESCULPA`** (Onda 7,
-  ver `00-orquestracao.md` §Onda 7) — **G0 já resolvida (D-63)**, pronta para
-  delegar. **Atenção:** o worktree contém mudanças do usuário em paralelo
-  (refatoração de rede/zrok) — não são do plano e não devem ser tocadas nem
-  commitadas pelos executores (a suíte da raiz continua verde com elas).
+  andamento** (T46 ✅; T47–T51 pendentes). **Próxima tarefa: T47 —
+  `CONTRABANDO_DE_ARMAS`** (ver `00-orquestracao.md` §Onda 7) — G0 respondida
+  pelo usuário (ver D-64). **Atenção:** o usuário tem mudanças em paralelo
+  (refatoração de rede/zrok) já commitadas em `4832fb52 local` — não são do
+  plano e não devem ser tocadas pelos executores.
 - **Fechamento da Onda 5:** `mvn -B test` na raiz esteve **bloqueado** pelo WIP
   de rede/zrok do usuário (`MermarEstadoJogoTest`: 2 erros "events não pode ser
   nulo"; verde 6/6 no HEAD sem o WIP). O usuário decidiu em 2026-12-27 **seguir
   para a Onda 6** e fechar a Onda 5 com essa ressalva. Em 2026-12-28, com o WIP
   integrado, o `mvn -B test` da raiz voltou a rodar **verde** (ver
   `[2026-12-28] Onda 6 — fechamento` no Registro de execução).
-- **Última atualização:** 2026-12-28 (T45 concluída no commit `c61cbeaa`; G0 T46
-  no commit `G0 T46: ...`; `mvn -B test` da raiz verde no fechamento da Onda 6).
-- **Progresso:** 45 de 51 tarefas concluídas (66 de 72 cartas; inclui MISSAO-01,
-  03, 06, 07, 10, 11, 14, 15, 17, 18, 20; MODIFICACAO-13..16,
+- **Última atualização:** 2026-12-28 (T46 concluída no commit `T46: ...`; G0 T46
+  no commit `a8121561`; `mvn -B test` da raiz verde no fechamento da Onda 6).
+- **Progresso:** 46 de 51 tarefas concluídas (67 de 72 cartas; inclui MISSAO-01,
+  03, 04, 06, 07, 10, 11, 14, 15, 17, 18, 20; MODIFICACAO-13..16,
   GLORIA-02, 04, 05, 06, 09, 11, 12, 13, 15, 16, 17, 18, 19, 20, 21, 27, 28, 30,
   31, 32, 33, 34, 35, 36, 37, 39, 40, 41, 42, 43, 44, 45, 46, 47, 49, 52, 55, 56,
-  57, 58, 59, 60, 61, 63, 64, 65, 66, 67, 68, 69, 70); 6 tarefas e 6 cartas
-  restantes (MISSAO-04, 05, 19, 21, 22, 25). Fundação F0 completa (F0.1–F0.5).
+  57, 58, 59, 60, 61, 63, 64, 65, 66, 67, 68, 69, 70); 5 tarefas e 5 cartas
+  restantes (MISSAO-05, 19, 21, 22, 25). Fundação F0 completa (F0.1–F0.5).
 - **Política de commits (observada nas entregas):** commit local por subtarefa
   concluída, com mensagem descritiva (`Tnn:`/`F0.n:`) e trailer
   `Co-authored-by: Copilot <223556219+Copilot@users.noreply.github.com>`.
@@ -136,7 +136,7 @@ Regras:
 
 | Ordem | Efeito | Cartas | Prio | Depende de | Estado | Evidência / Pendência |
 |---:|---|---|---:|---|---|---|
-| T46 | `O_PAI_DA_DESCULPA` | M-04 | P2 | T30/T31 (hook de ação de porto) | ☐ pendente | ✅ G0 resolvida (D-63) — pronta para delegar; dependências T30/T31 concluídas |
+| T46 | `O_PAI_DA_DESCULPA` | M-04 | P2 | T30/T31 (hook de ação de porto) | ✅ concluída | commit desta entrega (`T46: ...`); atividade de missão em P12 testa Rastrear e para na falha; 10 ouros e permanece em Curaçao; `OPaiDaDesculpaTest` (+5) e UI/ajuda |
 | T47 | `CONTRABANDO_DE_ARMAS` | M-05 | P2 | G1 (carga/capacidade) | ☐ pendente | G0: confirmação da carta |
 | T48 | `CARGA_PRECIOSA` | M-19 | P2 | T47 (carga/capacidade) | ☐ pendente | G0: confirmação da carta; aguarda T47 |
 | T49 | `TRANSPORTE_DE_PRISIONEIRO` | M-22 | P2 | G1 (saída de porto/especialista) | ☐ pendente | G0: confirmação da carta |
@@ -747,17 +747,16 @@ Formato ao registrar:
 
 ## Handoff para a próxima subtarefa
 
-- **Próxima tarefa: T46 — `O_PAI_DA_DESCULPA` (CARTA-MISSAO-04), Onda 7** (ver
+- **Próxima tarefa: T47 — `CONTRABANDO_DE_ARMAS` (CARTA-MISSAO-05), Onda 7** (ver
   `00-orquestracao.md` §Onda 7 e a carta
-  [carta-missao-04-o-pai-da-desculpa.md](./carta-missao-04-o-pai-da-desculpa.md)).
-  - **Dependências:** T30/T31 (hook de ação de porto) — concluídas.
-  - **G0 já resolvida — D-63 (obrigatória):** depois das rolagens (no sucesso
-    ou na falha) o jogador termina **no porto** de Curaçao (P12); se o teste de
-    **Rastrear falhar** o teste de **Influência não ocorre** (a sequência para e
-    a missão fracassa); a sequência Rastrear→Influência é uma **atividade de
-    missão** escolhida pelo jogador como ação de porto em Curaçao (consome a
-    ação de porto), e não um gatilho automático ao encerrar outra atividade.
-  - **Pendência aberta de decisão (não bloqueia T46):** validar ou não os
+  [carta-missao-05-contrabando-de-armas.md](./carta-missao-05-contrabando-de-armas.md)).
+  - **Dependências:** G1 (carga/capacidade) — presumida atendida por F0 (A-01).
+  - **G0:** a carta 05 tem `confirmacao-pendente`
+    (`destino-missao-armas-na-falha,pagamento-capacidade`) — **resposta do
+    usuário recebida em 2026-12-28** (ver D-64: descarta missão e armas,
+    volta ao mar na zona de Trinidad, pagamento pela capacidade atual); aplicar
+    no catálogo/carta (commit `G0 T47: ...`) antes de delegar.
+  - **Pendência aberta de decisão (não bloqueia T47):** validar ou não os
     requisitos `sem-recompensa-<nação>` das missões (ver "Descobertas" —
     observação de T38/T44); se o usuário decidir validar, abrir subtarefa
     corretiva.
@@ -773,13 +772,10 @@ Formato ao registrar:
     `aoIniciarTurno`, `aoEncerrarMissao`, `camposReivindicacaoMissao`,
     `prioridadeEncontroPirata` (já consumido por `Partida.prioridadeAlvo`),
     `ContextoEfeitoMissao.inserirNpcMissao`/`removerNpc`/`npcsAtivos`.
-- **Estado do worktree (2026-12-28):** o worktree contém mudanças do usuário em
-  paralelo na refatoração de rede/zrok (módulos `plugin-nexusmod-network`,
-  `mermar-rede-adapter`, `plugin-mermar`: `PublicadorZrokRpc`, `SalaPanel`,
-  `pom.xml`, remoção de `BinarioZrok`/`TunelPublico` etc.) e `docs/plano/dados/`
-  não versionado. Essas mudanças **não** são do plano: os executores não devem
-  editá-las nem incluí-las em commits. Os executores continuam proibidos de
-  editar `docs/**` do plano (exceto o orquestrador) e de commitar.
+- **Estado do worktree (2026-12-28):** o WIP de rede/zrok do usuário e
+  `docs/plano/dados/` foram commitados por ele em `4832fb52` ("local"); o
+  worktree está limpo. Os executores continuam proibidos de editar `docs/**` do
+  plano (exceto o orquestrador) e de commitar.
 - **Dependências das MISSÕES:** as cartas de missão têm `confirmacao-pendente`
   individual no catálogo — a regra do plano é fechá-la dentro da própria
   subtarefa (ou registrar bloqueio, se indispensável). Use `docs/missoes.md`
@@ -2967,3 +2963,40 @@ Entradas append-only, uma por subtarefa, no formato abaixo.
   `confirmacao-pendente` no catálogo, mas não têm tarefa no plano (fora do
   backlog de 72 cartas) — registrado como observação; nada foi alterado nelas.
 - Próximo passo: delegar T46 — `O_PAI_DA_DESCULPA`.
+
+### [2026-12-28] T46 — O_PAI_DA_DESCULPA
+
+- Objetivo: implementar a CARTA-MISSAO-04 conforme a D-63 — na ação de porto
+  em Curaçao (P12) a atividade de missão testa Rastrear e, se ele falhar, o
+  teste de Influência **não ocorre** (a missão fracassa); ambos os sucessos
+  pagam 10 ouros; depois das rolagens (sucesso ou falha) o jogador permanece
+  no porto de Curaçao.
+- Pré-requisito (commit `a8121561`): G0 `posicao-resultante,segundo-teste-na-falha`
+  resolvida (D-63).
+- Alterações (arquivos):
+  - core: `dominio/efeito/EfeitoMissao.java` (+hook
+    `interrompeSequenciaNaFalha()`, default `false`),
+    `dominio/efeito/missao/OPaiDaDesculpa.java` (ativa a parada na primeira
+    falha; mensagem de reivindicação, detalhes privados e campos de conclusão
+    com o nome da carta), `dominio/Partida.java`
+    (`continuarSequenciaTestes`/`finalizarSequenciaTestes` param na primeira
+    falha e serializam apenas os testes executados; extras `posicaoFinal`,
+    `portoFinal`, `sequenciaInterrompida`, `testeSequenciaFalho`,
+    `testeSequenciaNaoRealizado`; reação de glória respeita a parada; mensagens
+    de reivindicação/falha com o nome da carta).
+  - plugin: `TelaResolucaoMissao.java` (fileira de Influência só quando o teste
+    ocorreu; texto de sequência interrompida; posição final),
+    `TelaRelatorioMissao.java` (requisito da sequência),
+    `AjudaContextual.java` (tópicos de missão), `CartasCatalogo.java` (rótulo
+    "Sequência de testes (Rastrear → Influência)").
+  - testes: `OPaiDaDesculpaTest.java` (novo, 5 cenários), `TelaResolucaoMissaoTest`,
+    `TelaRelatorioMissaoTest`, `AjudaContextualTest`.
+- Comandos/testes e resultado: `mvn -B -pl mermar-core test` → 1096 testes, 0
+  falhas; `mvn -B -pl plugin-mermar -am test` → BUILD SUCCESS (core 1096,
+  rede-adapter 55, plugin 536; 0 falhas).
+- Decisões tomadas: nenhuma nova (D-63 cobre a regra).
+- Pendências/riscos: `OPaiDaDesculpa` é a única missão com
+  `SEQUENCIA_DE_TESTES` no catálogo — o hook novo mantém o comportamento antigo
+  para qualquer outra estratégia; não há estado temporário novo.
+- Próximo passo: T47 — `CONTRABANDO_DE_ARMAS` (G0 respondida em 2026-12-28;
+  aplicar D-64 no catálogo/carta antes de delegar).

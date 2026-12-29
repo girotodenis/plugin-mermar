@@ -659,4 +659,45 @@ class TelaRelatorioMissaoTest {
 		assertFalse(tela.efeitosRelatados().stream().anyMatch(linha -> linha.contains("LILLY_LIVRE")),
 				tela.efeitosRelatados().toString());
 	}
+
+	@Test
+	void relatorioDeOPaiDaDesculpaMostraSequenciaEPosicaoFinal() {
+		BarramentoRede barramento = new BarramentoRede(Runnable::run);
+		TelaRelatorioMissao tela = tela(comando -> {
+		}, barramento, new ArrayList<>(), "CARTA-MISSAO-04");
+		tela.iniciar(ModelosTeste.visao(payload(
+				List.of(missao("CARTA-MISSAO-04", "DISPONIVEL", "P12", "O pai da desculpa")),
+				"P12", null, List.of())));
+
+		assertTrue(tela.textoRequisito().contains("Rastrear"), tela.textoRequisito());
+		assertTrue(tela.textoRequisito().contains("Influência"), tela.textoRequisito());
+		assertTrue(tela.textoRequisito().contains("não ocorre"), tela.textoRequisito());
+		assertFalse(tela.textoRequisito().contains("O_PAI_DA_DESCULPA"), tela.textoRequisito());
+		assertEquals("Curaçao", tela.textoLugar());
+		assertTrue(tela.textoGanhe().contains("10 Ouro"), tela.textoGanhe());
+
+		JsonObject reivindicacao = JsonObject.builder()
+				.put("acao", Partida.ACAO_PORTO)
+				.put("atividade", AcaoPorto.ATIVIDADE_MISSAO)
+				.put("operacao", "REIVINDICAR")
+				.put("missao", "CARTA-MISSAO-04")
+				.put("sucesso", true)
+				.put("efeitoAtivoTexto",
+						"O pai da desculpa ativo: na atividade de missão em Curaçao teste Rastrear e depois Influência; se Rastrear falhar, o teste de Influência não ocorre e a missão fracassa; ambos os sucessos concluem com +10 ouros e você permanece no porto de Curaçao")
+				.build();
+		barramento.publicar(new Envelope(TipoMensagem.RESULTADO_COMANDO, "P1", "J1", 1,
+				JsonObject.builder().put("aplicado", true).put("duplicado", false)
+						.put("resultado", reivindicacao).build()));
+
+		assertTrue(tela.efeitosRelatados().stream()
+				.anyMatch(linha -> linha.contains("O pai da desculpa ativo")), tela.efeitosRelatados().toString());
+		assertTrue(tela.efeitosRelatados().stream()
+				.anyMatch(linha -> linha.contains("permanece no porto de Curaçao")),
+				tela.efeitosRelatados().toString());
+		assertTrue(tela.efeitosRelatados().stream()
+				.anyMatch(linha -> linha.contains("Influência não ocorre")), tela.efeitosRelatados().toString());
+		assertFalse(tela.efeitosRelatados().stream()
+				.anyMatch(linha -> linha.contains("CARTA-MISSAO-04") || linha.contains("O_PAI_DA_DESCULPA")),
+				tela.efeitosRelatados().toString());
+	}
 }

@@ -7085,8 +7085,8 @@ public final class Partida {
 				return resultadoReivindicacaoComCombate(jogadorId, missao, estrategia, combate,
 						extraBuilder, portoId, zonaId);
 			}
-			return new ResultadoAcao("Missão " + missao.id() + " reivindicada por " + jogadorId, extraPorto(
-					extraBuilder.build()), false);
+			return new ResultadoAcao("Missão " + nomeMissaoTexto(missao) + " reivindicada por " + jogadorId,
+					extraPorto(extraBuilder.build()), false);
 		}
 		String idDecisao = "MISSAO_ESCOLHA_" + (proximoIdDecisao++);
 		abrirDecisaoTipada(idDecisao, jogadorId,
@@ -7095,9 +7095,9 @@ public final class Partida {
 				new ContinuacaoDecisao.ContinuacaoMissaoEscolha(jogadorId, atual.id(), missao.id()),
 				AposResolver.AVANCAR_TURNO_SE_SEM_ACOES);
 		extraBuilder.put("escolhaPendente", true).put("missaoAtual", atual.id());
-		return new ResultadoAcao("Missão " + missao.id()
-				+ " disponível para reivindicação; escolher qual missão conservar", extraPorto(extraBuilder.build()),
-				false);
+		return new ResultadoAcao("Missão " + nomeMissaoTexto(missao)
+				+ " disponível para reivindicação; escolher qual missão conservar",
+				extraPorto(extraBuilder.build()), false);
 	}
 
 	private record ResultadoCombateReivindicacao(EfeitoMissao.AdversarioCombateTripulacao adversario,
@@ -7567,7 +7567,7 @@ public final class Partida {
 
 	private ResultadoAcao concluirSequenciaTestes(String jogadorId, Missao missao, EfeitoMissao estrategia) {
 		List<EfeitoMissao.TesteSequenciaConclusao> definicoes = definicoesSequenciaTestes(estrategia);
-		return continuarSequenciaTestes(jogadorId, missao, definicoes, 0, new ArrayList<>());
+		return continuarSequenciaTestes(jogadorId, missao, estrategia, definicoes, 0, new ArrayList<>());
 	}
 
 	private static List<EfeitoMissao.TesteSequenciaConclusao> definicoesSequenciaTestes(EfeitoMissao estrategia) {
@@ -7582,7 +7582,7 @@ public final class Partida {
 		return definicoes;
 	}
 
-	private ResultadoAcao continuarSequenciaTestes(String jogadorId, Missao missao,
+	private ResultadoAcao continuarSequenciaTestes(String jogadorId, Missao missao, EfeitoMissao estrategia,
 			List<EfeitoMissao.TesteSequenciaConclusao> definicoes, int indice, List<TestePericia> testes) {
 		if (indice < definicoes.size()) {
 			EfeitoMissao.TesteSequenciaConclusao definicao = definicoes.get(indice);
@@ -7605,37 +7605,63 @@ public final class Partida {
 						extraPorto(extraBuilder.build()), false);
 			}
 			testes.add(teste);
-			return continuarSequenciaTestes(jogadorId, missao, definicoes, indice + 1, testes);
+			if (estrategia != null && estrategia.interrompeSequenciaNaFalha() && !teste.sucesso()) {
+				return finalizarSequenciaTestes(jogadorId, missao, estrategia, definicoes, testes);
+			}
+			return continuarSequenciaTestes(jogadorId, missao, estrategia, definicoes, indice + 1, testes);
 		}
-		return finalizarSequenciaTestes(jogadorId, missao, definicoes, testes);
+		return finalizarSequenciaTestes(jogadorId, missao, estrategia, definicoes, testes);
 	}
 
-	private ResultadoAcao finalizarSequenciaTestes(String jogadorId, Missao missao,
+	private ResultadoAcao finalizarSequenciaTestes(String jogadorId, Missao missao, EfeitoMissao estrategia,
 			List<EfeitoMissao.TesteSequenciaConclusao> definicoes, List<TestePericia> testes) {
 		acaoPortoAtual.registrar(AcaoPorto.ATIVIDADE_MISSAO);
+		String nomeCarta = nomeMissaoTexto(missao);
+		String portoFinal = acaoPortoAtual.portoId();
 		ObjetoJson.Builder extraBuilder = ObjetoJson.builder()
 				.put("atividade", AcaoPorto.ATIVIDADE_MISSAO)
-				.put("operacao", "CONCLUIR");
-		for (int i = 0; i < definicoes.size(); i++) {
+				.put("operacao", "CONCLUIR")
+				.put("posicaoFinal", "PORTO")
+				.put("portoFinal", portoFinal);
+		int executados = Math.min(definicoes.size(), testes.size());
+		for (int i = 0; i < executados; i++) {
 			extraBuilder.put(definicoes.get(i).chaveJson(), testes.get(i).paraJson());
 		}
 		boolean sucesso = testes.stream().allMatch(TestePericia::sucesso);
+		boolean interrompida = executados < definicoes.size();
 		if (sucesso) {
 			ResultadoConclusaoMissao resultado = aplicarConclusaoMissao(missao, jogadorId,
 					ouroConclusaoMissao(missao, jogadorId));
 			extraBuilder.put("sucesso", true);
 			preencherConclusaoMissao(extraBuilder, missao, resultado, jogadorId);
-			return new ResultadoAcao("Missão " + missao.id() + " concluída por " + jogadorId,
+			if (estrategia != null) {
+				estrategia.camposConclusaoMissao(extraBuilder, missao);
+			}
+			return new ResultadoAcao(nomeCarta + " concluída por " + jogadorId,
 					extraPorto(extraBuilder.build()), false);
 		}
-		boolean mantida = falharMissao(missao, jogadorId, "sequência de testes não concluída com sucesso");
+		TestePericia testeFalho = testes.isEmpty() ? null : testes.get(testes.size() - 1);
+		String nomeTesteFalho = testeFalho == null ? "" : nomePericiaTeste(testeFalho);
+		String motivo = interrompida
+				? "sequência interrompida na falha do teste de " + nomeTesteFalho
+				: "sequência de testes não concluída com sucesso";
+		boolean mantida = falharMissao(missao, jogadorId, motivo);
 		extraBuilder.put("sucesso", false).put("missao", missao.id()).put("missaoFalhada", true)
 				.put("missaoCarta", missao.paraJson())
 				.put("missaoRemovidaDoTabuleiro", !mantida)
 				.put("missaoMantida", mantida)
-				.put("ouro", BigDecimal.valueOf(ouroDe(jogadorId)));
-		return new ResultadoAcao("Missão " + missao.id() + " fracassou na sequência de testes",
-				extraPorto(extraBuilder.build()), false);
+				.put("ouro", BigDecimal.valueOf(ouroDe(jogadorId)))
+				.put("sequenciaInterrompida", interrompida);
+		if (testeFalho != null) {
+			extraBuilder.put("testeSequenciaFalho", testeFalho.pericia().name());
+		}
+		if (interrompida) {
+			extraBuilder.put("testeSequenciaNaoRealizado", definicoes.get(executados).pericia().name());
+		}
+		String detalhe = interrompida
+				? nomeCarta + " fracassou: sequência interrompida na falha do teste de " + nomeTesteFalho
+				: nomeCarta + " fracassou na sequência de testes";
+		return new ResultadoAcao(detalhe, extraPorto(extraBuilder.build()), false);
 	}
 
 	private ResultadoAcao concluirMissaoForaDoPorto(String jogadorId, long sequencia, Missao missao,
@@ -7824,7 +7850,7 @@ public final class Partida {
 			limparEstadoMissao(jogadorId, missao.id());
 		}
 		sincronizarMissoes();
-		String detalhe = "Missão " + missao.id() + " fracassou: " + motivo
+		String detalhe = nomeMissaoTexto(missao) + " fracassou: " + motivo
 				+ (mantida ? " (missão mantida no Tabuleiro do Jogador)" : "");
 		registrarEventoPublico(jogadorId, "MISSAO", detalhe);
 		registrarMensagemPrivada(jogadorId, detalhe);
@@ -9270,7 +9296,12 @@ public final class Partida {
 				escolha.testeOriginal(), opcao);
 		List<TestePericia> acumulados = new ArrayList<>(escolha.testesAcumulados());
 		acumulados.add(finalTest);
-		continuarSequenciaTestes(escolha.jogadorId(), missao, definicoesSequenciaTestes(estrategia),
+		List<EfeitoMissao.TesteSequenciaConclusao> definicoes = definicoesSequenciaTestes(estrategia);
+		if (estrategia.interrompeSequenciaNaFalha() && !finalTest.sucesso()) {
+			finalizarSequenciaTestes(escolha.jogadorId(), missao, estrategia, definicoes, acumulados);
+			return;
+		}
+		continuarSequenciaTestes(escolha.jogadorId(), missao, estrategia, definicoes,
 				escolha.indice() + 1, acumulados);
 	}
 

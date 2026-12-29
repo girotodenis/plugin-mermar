@@ -59,6 +59,7 @@ import com.dsg.nexusmod.mermar.dominio.DetalhesCarta;
 import com.dsg.nexusmod.mermar.dominio.Pericia;
 import com.dsg.nexusmod.mermar.dominio.Partida;
 import com.dsg.nexusmod.mermar.dominio.TipoCarta;
+import com.dsg.nexusmod.mermar.dominio.TipoConclusaoMissao;
 import com.dsg.nexusmod.mermar.dominio.ZonaMapa;
 import com.dsg.nexusmod.mermar.recursos.CatalogoXml;
 
@@ -369,7 +370,12 @@ final class TelaRelatorioMissao extends JPanel implements Notificavel {
 
 	private static String montarRequisito(DetalhesCarta detalhes, ObjetoApresentacao missaoJson) {
 		List<String> partes = new ArrayList<>();
-		if (detalhes != null && detalhes.pericia() != null) {
+		boolean sequenciaTestes = detalhes != null
+				&& detalhes.conclusaoMissao() == TipoConclusaoMissao.SEQUENCIA_DE_TESTES;
+		if (sequenciaTestes) {
+			partes.add("Testar Rastrear e depois Influência no porto de conclusão (se Rastrear falhar, "
+					+ "Influência não ocorre)");
+		} else if (detalhes != null && detalhes.pericia() != null) {
 			partes.add("Teste de " + rotuloPericia(detalhes.pericia().name()));
 		} else {
 			String pericia = missaoJson.getString("requisitoPericia").orElse("");

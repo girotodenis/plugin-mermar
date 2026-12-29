@@ -568,7 +568,7 @@ final class CartasCatalogo {
 			case COMBATE_TRIPULACAO -> "Combate de tripulação";
 			case VENDA -> "Venda";
 			case TRANSPORTE_ENTRE_PORTOS -> "Transporte entre portos";
-			case SEQUENCIA_DE_TESTES -> "Sequência de testes";
+			case SEQUENCIA_DE_TESTES -> "Sequência de testes (Rastrear → Influência)";
 			case CONTAGEM_DE_BONUS -> "Contagem de bônus";
 			case PROGRESSO_EM_PORTOS -> "Progresso em portos";
 		};

@@ -113,6 +113,31 @@ class AjudaContextualTest {
 	}
 
 	@Test
+	void ajudaDeMissaoExplicaOPaiDaDesculpa() {
+		AjudaContextual.Conteudo relatorio = AjudaContextual.para(contexto(
+				AjudaContextual.Tela.RELATORIO_MISSAO, AjudaContextual.EstadoPreparacao.nenhuma(),
+				AjudaContextual.EstadoPorto.mar("Z12")));
+		assertTrue(relatorio.regra().contains("O pai da desculpa"), relatorio.regra());
+		assertTrue(relatorio.regra().contains("Curaçao"), relatorio.regra());
+		assertTrue(relatorio.regra().contains("Rastrear"), relatorio.regra());
+		assertTrue(relatorio.regra().contains("Influência não ocorre"), relatorio.regra());
+		assertTrue(relatorio.regra().contains("10 ouros"), relatorio.regra());
+		assertTrue(relatorio.regra().contains("permanece no porto"), relatorio.regra());
+		assertFalse(relatorio.regra().contains("O_PAI_DA_DESCULPA"), relatorio.regra());
+
+		AjudaContextual.Conteudo menu = AjudaContextual.paraFocoMenu(
+				new AjudaContextual.FocoMenu(AjudaContextual.TopicoMenu.MISSAO, "MISSÃO", "", true),
+				contexto(AjudaContextual.Tela.TABULEIRO, AjudaContextual.EstadoPreparacao.nenhuma(),
+						AjudaContextual.EstadoPorto.mar("Z12")));
+		assertTrue(menu.regra().contains("O pai da desculpa"), menu.regra());
+		assertTrue(menu.regra().contains("Rastrear"), menu.regra());
+		assertTrue(menu.regra().contains("Influência"), menu.regra());
+		assertTrue(menu.regra().contains("10 ouros"), menu.regra());
+		assertTrue(menu.regra().contains("permanece no porto de Curaçao"), menu.regra());
+		assertFalse(menu.regra().contains("O_PAI_DA_DESCULPA"), menu.regra());
+	}
+
+	@Test
 	void ajudaDeMissaoExplicaColonosEmPerigo() {
 		AjudaContextual.Conteudo relatorio = AjudaContextual.para(contexto(
 				AjudaContextual.Tela.RELATORIO_MISSAO, AjudaContextual.EstadoPreparacao.nenhuma(),

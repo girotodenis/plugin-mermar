@@ -147,7 +147,7 @@ Cada linha é uma subtarefa executável em contexto isolado. O status `☐` deve
 
 | Ordem | Tarefa (efeito) | Cartas | Prio | Depende de | Entrega principal | Status |
 |---:|---|---|---:|---|---|---|
-| T46 | `O_PAI_DA_DESCULPA` | [CARTA-MISSAO-04](./carta-missao-04-o-pai-da-desculpa.md) | P2 | T30/T31 (hook de ação de porto) | Concluir após terminar ação de porto em P12: Rastrear -> Influência; 10 ouros e posição resultante. | ☐ |
+| T46 | `O_PAI_DA_DESCULPA` | [CARTA-MISSAO-04](./carta-missao-04-o-pai-da-desculpa.md) | P2 | T30/T31 (hook de ação de porto) | Concluir após terminar ação de porto em P12: Rastrear -> Influência; 10 ouros e posição resultante. | ✅ 2026-12-28 (D-63): atividade de missão em P12 testa Rastrear e para na falha (Influência não ocorre); ambos OK pagam 10 ouros e o jogador permanece em Curaçao; `EfeitoMissao.interrompeSequenciaNaFalha`, `OPaiDaDesculpaTest` (5), UI/ajuda |
 | T47 | `CONTRABANDO_DE_ARMAS` | [CARTA-MISSAO-05](./carta-missao-05-contrabando-de-armas.md) | P2 | G1 (carga/capacidade) | Carga de armas ocupando toda a capacidade; 5 ouros por espaço de carga em Trinidad. | ☐ |
 | T48 | `CARGA_PRECIOSA` | [CARTA-MISSAO-19](./carta-missao-19-carga-preciosa.md) | P2 | T47 (carga/capacidade) | Joias e perda de capacidade; seguro 15; 35 ouros em P14 ou 25 + recompensa INGLATERRA em porto francês. | ☐ |
 | T49 | `TRANSPORTE_DE_PRISIONEIRO` | [CARTA-MISSAO-22](./carta-missao-22-transporte-de-prisioneiro.md) | P2 | G1 (saída de porto/especialista) | Libertar prisioneiro ao sair do porto e contratá-lo como especialista (recompensa INGLATERRA); 10 ouros em Nassau. | ☐ |

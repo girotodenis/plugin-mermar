@@ -660,6 +660,18 @@ public interface EfeitoMissao extends RegistroEfeitos.EstrategiaEfeito {
 	}
 
 	/**
+	 * Indica se a sequência de testes de conclusão para na primeira falha: quando
+	 * um teste falha, os testes seguintes não são rolados e a missão fracassa
+	 * imediatamente. A implementação padrão executa todos os testes e só então
+	 * avalia o resultado.
+	 *
+	 * @return {@code true} quando a sequência interrompe na primeira falha
+	 */
+	default boolean interrompeSequenciaNaFalha() {
+		return false;
+	}
+
+	/**
 	 * Calcula a recompensa da conclusão da missão no porto informado.
 	 *
 	 * @param contexto contexto de efeitos da partida

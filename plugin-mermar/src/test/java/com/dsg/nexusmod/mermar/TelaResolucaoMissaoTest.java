@@ -680,7 +680,59 @@ class TelaResolucaoMissaoTest {
 	}
 
 	@Test
-	void sequenciaDeTestesExibeDuasFileirasDeDados() {
+	void sequenciaDeTestesComSucessoExibeAsDuasFileirasECuraçao() {
+		BarramentoRede barramento = new BarramentoRede(Runnable::run);
+		TelaResolucaoMissao tela = tela(comando -> {
+		}, barramento, new ArrayList<>());
+		JsonObject missao = missao("CARTA-MISSAO-04", "O pai da desculpa",
+				"[placeholder] Testar Rastrear e depois Influência", "P12", "P12", "SEQUENCIA_DE_TESTES",
+				"INFLUENCIA", 10);
+		tela.iniciar(ModelosTeste.visao(payload(true, "P12", missao)));
+		assertTrue(tela.textoRequisito().contains("Rastrear"), tela.textoRequisito());
+		assertTrue(tela.textoRequisito().contains("Influência"), tela.textoRequisito());
+		assertTrue(tela.textoRequisito().contains("não ocorre"), tela.textoRequisito());
+
+		JsonObject resultado = JsonObject.builder()
+				.put("acao", Partida.ACAO_PORTO)
+				.put("atividade", AcaoPorto.ATIVIDADE_MISSAO)
+				.put("operacao", "CONCLUIR")
+				.put("missao", "CARTA-MISSAO-04")
+				.put("sucesso", true)
+				.put("missaoConcluida", true)
+				.put("missaoCarta", missao)
+				.put("missaoRemovidaDoTabuleiro", true)
+				.put("missaoMantida", false)
+				.put("ouroRecebido", BigDecimal.valueOf(10))
+				.put("gloriaGanha", true)
+				.put("cartaGloriaConcedida", false)
+				.put("testeRastrear", testeSucesso())
+				.put("testeInfluencia", testeSucesso())
+				.put("posicaoFinal", "PORTO")
+				.put("portoFinal", "P12")
+				.put("efeitoEncerradoTexto", "O pai da desculpa encerrado: +10 ouros recebidos")
+				.build();
+		barramento.publicar(new Envelope(TipoMensagem.RESULTADO_COMANDO, "P1", "J1", 1,
+				JsonObject.builder().put("aplicado", true).put("duplicado", false)
+						.put("resultado", resultado).build()));
+
+		assertEquals("SUCESSO", tela.textoVeredito());
+		assertTrue(tela.sequenciaTestes());
+		assertEquals(4, tela.dadosRastrear().size());
+		assertEquals(4, tela.dadosInfluencia().size());
+		assertEquals(8, tela.dados().size());
+		assertTrue(tela.efeitosRelatados().stream()
+				.anyMatch(linha -> linha.contains("+10 Ouro adicionados ao baú")));
+		assertTrue(tela.efeitosRelatados().stream()
+				.anyMatch(linha -> linha.contains("O pai da desculpa encerrado: +10 ouros recebidos")));
+		assertTrue(tela.efeitosRelatados().stream()
+				.anyMatch(linha -> linha.contains("Você permanece no porto de Curaçao")));
+		assertTrue(tela.efeitosRelatados().stream()
+				.noneMatch(linha -> linha.contains("CARTA-MISSAO-04") || linha.contains("O_PAI_DA_DESCULPA")));
+		pintar(tela);
+	}
+
+	@Test
+	void sequenciaDeTestesInterrompidaNaFalhaDeRastrearNaoExibeInfluencia() {
 		BarramentoRede barramento = new BarramentoRede(Runnable::run);
 		TelaResolucaoMissao tela = tela(comando -> {
 		}, barramento, new ArrayList<>());
@@ -704,7 +756,11 @@ class TelaResolucaoMissaoTest {
 				.put("gloriaGanha", false)
 				.put("cartaGloriaConcedida", false)
 				.put("testeRastrear", testeRastrear)
-				.put("testeInfluencia", testeFalha())
+				.put("sequenciaInterrompida", true)
+				.put("testeSequenciaFalho", "RASTREAR")
+				.put("testeSequenciaNaoRealizado", "INFLUENCIA")
+				.put("posicaoFinal", "PORTO")
+				.put("portoFinal", "P12")
 				.build();
 		barramento.publicar(new Envelope(TipoMensagem.RESULTADO_COMANDO, "P1", "J1", 1,
 				JsonObject.builder().put("aplicado", true).put("duplicado", false)
@@ -713,11 +769,18 @@ class TelaResolucaoMissaoTest {
 		assertEquals("FALHA", tela.textoVeredito());
 		assertTrue(tela.sequenciaTestes());
 		assertEquals(2, tela.dadosRastrear().size());
-		assertEquals(2, tela.dadosInfluencia().size());
-		assertEquals(4, tela.dados().size());
+		assertTrue(tela.dadosInfluencia().isEmpty());
+		assertEquals(2, tela.dados().size());
 		assertEquals(0, tela.sucessosDados());
+		assertEquals("Rastrear", tela.periciaTeste());
+		assertTrue(tela.efeitosRelatados().stream()
+				.anyMatch(linha -> linha.contains(
+						"Sequência interrompida na falha do teste de Rastrear; o teste de Influência não ocorreu.")),
+				tela.efeitosRelatados().toString());
 		assertTrue(tela.efeitosRelatados().stream()
 				.anyMatch(linha -> linha.contains("A carta de missão foi descartada")));
+		assertTrue(tela.efeitosRelatados().stream()
+				.anyMatch(linha -> linha.contains("Você permanece no porto de Curaçao")));
 		pintar(tela);
 	}
 
