@@ -47,6 +47,11 @@ class TelaCompraMercadoriaTest {
 
 	private static JsonObject payload(boolean compraEmAndamento, String jogadorAtivo, int ouro,
 			List<JsonObject> oferta, List<JsonObject> carga, String interpretacao) {
+		return payload(compraEmAndamento, jogadorAtivo, ouro, oferta, carga, interpretacao, null);
+	}
+
+	private static JsonObject payload(boolean compraEmAndamento, String jogadorAtivo, int ouro,
+			List<JsonObject> oferta, List<JsonObject> carga, String interpretacao, JsonObject missao) {
 		JsonObject.Builder porto = JsonObject.builder()
 				.put("porto", "P02")
 				.put("compraEmAndamento", compraEmAndamento)
@@ -76,25 +81,41 @@ class TelaCompraMercadoriaTest {
 								.build()))
 						.build())
 				.build();
+		JsonObject.Builder recursos = JsonObject.builder()
+				.put("ouro", BigDecimal.valueOf(ouro))
+				.put("capitao", JsonObject.builder()
+						.put("id", "CAP-01").put("nome", "Edward Taylor")
+						.put("nacionalidade", "ESPANHA").build())
+				.put("navio", JsonObject.builder()
+						.put("id", "NAV-1").put("tipo", "GALEAO").put("tipoRotulo", "Galeão")
+						.put("carga", BigDecimal.valueOf(4)).build())
+				.put("danos", JsonObject.builder().put("carga", BigDecimal.ZERO).build())
+				.put("carga", JsonArray.of(carga.toArray(JsonValue[]::new)));
+		if (missao != null) {
+			recursos.put("missao", missao);
+		}
 		JsonObject privada = JsonObject.builder()
 				.put("jogador", "J1")
-				.put("recursos", JsonObject.builder()
-						.put("ouro", BigDecimal.valueOf(ouro))
-						.put("capitao", JsonObject.builder()
-								.put("id", "CAP-01").put("nome", "Edward Taylor")
-								.put("nacionalidade", "ESPANHA").build())
-						.put("navio", JsonObject.builder()
-								.put("id", "NAV-1").put("tipo", "GALEAO").put("tipoRotulo", "Galeão")
-								.put("carga", BigDecimal.valueOf(4)).build())
-						.put("danos", JsonObject.builder().put("carga", BigDecimal.ZERO).build())
-						.put("carga", JsonArray.of(carga.toArray(JsonValue[]::new)))
-						.build())
+				.put("recursos", recursos.build())
 				.put("porto", porto.build())
 				.build();
 		return JsonObject.builder()
 				.put("visaoPublica", publica)
 				.put("visaoPrivada", privada)
 				.build();
+	}
+
+	private static String textosDeLabels(Container raiz) {
+		StringBuilder textos = new StringBuilder();
+		for (Component componente : raiz.getComponents()) {
+			if (componente instanceof javax.swing.JLabel label && !label.getText().isBlank()) {
+				textos.append(label.getText()).append(" | ");
+			}
+			if (componente instanceof Container container) {
+				textos.append(textosDeLabels(container));
+			}
+		}
+		return textos.toString();
 	}
 
 	private static EventoJogo aguardarComando(List<EventoJogo> enviados, Predicate<EventoJogo> condicao) {
@@ -301,5 +322,34 @@ class TelaCompraMercadoriaTest {
 		assertTrue(tela.textoFeedback().contains("OURO_INSUFICIENTE"));
 		assertTrue(voltas.isEmpty());
 		assertFalse(tela.operacaoConfirmada());
+	}
+
+	@Test
+	void poraoOcupadoPorArmasDaMissaoBloqueiaCompraEAvisa() throws Exception {
+		List<EventoJogo> enviados = new CopyOnWriteArrayList<>();
+		JsonObject missao = JsonObject.builder()
+				.put("id", "CARTA-MISSAO-05")
+				.put("nome", "Contrabando de armas")
+				.put("cargaEspecialNome", "Armas da missão")
+				.put("cargaEspecialTexto", "Armas da missão: ocupa toda a capacidade (4 espaços)")
+				.put("cargaEspecialOcupaTodaCapacidade", true)
+				.put("capacidadeCargaOcupada", BigDecimal.valueOf(4))
+				.build();
+		TelaCompraMercadoria tela = new TelaCompraMercadoria(CatalogoXml.carregar(), enviados::add, null,
+				() -> {
+				});
+		tela.iniciar(ModelosTeste.visao(payload(false, "J1", 100, List.of(), List.of(), "OFERTA", missao)));
+		Thread.sleep(80);
+
+		assertTrue(enviados.isEmpty(), "não deve consultar oferta com o porão ocupado pela missão");
+		assertEquals(0, tela.capacidade());
+		assertTrue(tela.poraoOcupadoPorCargaEspecialMissao());
+		assertTrue(tela.mensagemPoraoOcupadoPorMissao().contains("Armas da missão"));
+		assertTrue(tela.mensagemPoraoOcupadoPorMissao().contains("Contrabando de armas"));
+		String labels = textosDeLabels(tela);
+		assertTrue(labels.contains("Armas da missão") && labels.contains("Contrabando de armas"), labels);
+		tela.confirmar();
+		assertTrue(tela.textoFeedback().contains("Armas da missão"), tela.textoFeedback());
+		assertTrue(enviados.isEmpty());
 	}
 }

@@ -1367,6 +1367,7 @@ final class CartasJogadorPanel extends JPanel {
 			ListaApresentacao cartas = fonte.getArray("cartas").filter(array -> !array.isEmpty())
 					.orElseGet(() -> fonte.getArray("cartasGloria").orElse(ListaApresentacao.empty()));
 			ObjetoApresentacao missao = objeto(fonte, "missao");
+			String cargaEspecialTexto = cargaEspecialMissao(missao);
 			ObjetoApresentacao rumor = objeto(fonte, "rumor");
 			ObjetoApresentacao resolucaoRumor = objeto(fonte, "resolucaoRumor");
 			ObjetoApresentacao resolucaoGloria = objeto(fonte, "resolucaoGloria");
@@ -1378,12 +1379,15 @@ final class CartasJogadorPanel extends JPanel {
 			linhaTesteMissao.setVisible(modoTeste);
 			linhaTesteRumor.setVisible(modoTeste);
 
-			abas.setTitleAt(0, "Carga " + cargas.size());
+			abas.setTitleAt(0, "Carga " + (cargas.size() + (cargaEspecialTexto.isBlank() ? 0 : 1)));
 			abas.setTitleAt(1, "Cartas de glória " + cartas.size());
 			abas.setTitleAt(2, "Missão " + (missao == null ? 0 : 1));
 			abas.setTitleAt(3, "Rumor " + (rumor == null && resolucaoRumor == null ? 0 : 1));
 
 			List<PainelLista.ItemLista> itensCarga = new ArrayList<>();
+			if (!cargaEspecialTexto.isBlank()) {
+				itensCarga.add(new PainelLista.ItemLista(cargaEspecialTexto, null));
+			}
 			for (ValorApresentacao valor : cargas.values()) {
 				itensCarga.add(itemCarga(valor));
 			}
@@ -2436,6 +2440,26 @@ final class CartasJogadorPanel extends JPanel {
 			}
 		}
 		return portoId;
+	}
+
+	private static String cargaEspecialMissao(ObjetoApresentacao missao) {
+		if (missao == null || missao.isEmpty()) {
+			return "";
+		}
+		String texto = missao.getString("cargaEspecialTexto").orElse("").trim();
+		if (!texto.isBlank()) {
+			return texto;
+		}
+		String nome = missao.getString("cargaEspecialNome").orElse("").trim();
+		if (nome.isBlank()) {
+			return "";
+		}
+		int ocupada = missao.getNumber("capacidadeCargaOcupada").map(BigDecimal::intValue).orElse(0);
+		if (ocupada <= 0) {
+			return nome;
+		}
+		return nome + " — ocupa " + ocupada + (ocupada == 1 ? " espaço" : " espaços")
+				+ " da capacidade";
 	}
 
 	private static PainelLista.ItemLista itemCarga(ValorApresentacao valor) {

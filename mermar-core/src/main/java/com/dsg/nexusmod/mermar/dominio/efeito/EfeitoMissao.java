@@ -636,6 +636,40 @@ public interface EfeitoMissao extends RegistroEfeitos.EstrategiaEfeito {
 	}
 
 	/**
+	 * Aplica o efeito de recompensa após o teste de conclusão fora do porto,
+	 * recebendo o resultado do teste. A implementação padrão delega para
+	 * {@link #aposTesteConclusaoForaDoPorto(ContextoEfeitoMissao, String, Missao)},
+	 * preservando o comportamento de quem aplica a recompensa independentemente do
+	 * resultado.
+	 *
+	 * @param contexto  contexto de efeitos da partida
+	 * @param jogadorId jogador concluindo
+	 * @param missao    missão em conclusão
+	 * @param sucesso   resultado do teste de conclusão
+	 * @return nação a registrar na conclusão, ou {@code null} se não houver
+	 */
+	default Nacao aposTesteConclusaoForaDoPorto(ContextoEfeitoMissao contexto, String jogadorId,
+			Missao missao, boolean sucesso) {
+		return aposTesteConclusaoForaDoPorto(contexto, jogadorId, missao);
+	}
+
+	/**
+	 * Indica se o navio deve ser movido para o mar na conclusão fora do porto
+	 * (padrão {@code true}). Estratégias podem permanecer no porto em um dos
+	 * resultados (ex.: Contrabando de armas só volta ao mar na falha).
+	 *
+	 * @param contexto  contexto de efeitos da partida
+	 * @param jogadorId jogador concluindo
+	 * @param missao    missão em conclusão
+	 * @param sucesso   resultado do teste de conclusão
+	 * @return {@code true} quando o navio termina no mar da zona
+	 */
+	default boolean moveParaMarNaConclusaoForaDoPorto(ContextoEfeitoMissao contexto, String jogadorId,
+			Missao missao, boolean sucesso) {
+		return true;
+	}
+
+	/**
 	 * Executa a ação final da conclusão fora do porto (ex.: ativar benefício de
 	 * missão).
 	 *
@@ -705,6 +739,22 @@ public interface EfeitoMissao extends RegistroEfeitos.EstrategiaEfeito {
 	 * @param missao missão em conclusão
 	 */
 	default void camposConclusaoMissao(ObjetoJson.Builder builder, Missao missao) {
+	}
+
+	/**
+	 * Acrescenta campos específicos da missão ao JSON da conclusão fora do porto,
+	 * distinguindo sucesso e falha. A implementação padrão delega para
+	 * {@link #camposConclusaoMissao(ObjetoJson.Builder, Missao)}.
+	 *
+	 * @param contexto  contexto de efeitos da partida
+	 * @param jogadorId jogador concluindo
+	 * @param missao    missão em conclusão
+	 * @param sucesso   resultado do teste de conclusão
+	 * @param builder   builder do objeto JSON de conclusão
+	 */
+	default void camposConclusaoMissao(ContextoEfeitoMissao contexto, String jogadorId, Missao missao,
+			boolean sucesso, ObjetoJson.Builder builder) {
+		camposConclusaoMissao(builder, missao);
 	}
 
 	/**

@@ -7,6 +7,8 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import java.awt.Component;
+import java.awt.Container;
 import java.math.BigDecimal;
 import java.util.ArrayList;
 import java.util.List;
@@ -45,6 +47,19 @@ class TelaVendaMercadoriaTest {
 	private static JsonObject payload(String jogadorAtivo, int ouro, List<JsonObject> carga,
 			boolean vendasBloqueadas, List<String> demandasAtivas, List<JsonObject> cartasGloria,
 			List<JsonObject> especialistas) {
+		return payload(jogadorAtivo, ouro, carga, vendasBloqueadas, demandasAtivas, cartasGloria,
+				especialistas, null);
+	}
+
+	private static JsonObject payloadComMissao(String jogadorAtivo, int ouro, List<JsonObject> carga,
+			boolean vendasBloqueadas, List<String> demandasAtivas, JsonObject missao) {
+		return payload(jogadorAtivo, ouro, carga, vendasBloqueadas, demandasAtivas, List.of(), List.of(),
+				missao);
+	}
+
+	private static JsonObject payload(String jogadorAtivo, int ouro, List<JsonObject> carga,
+			boolean vendasBloqueadas, List<String> demandasAtivas, List<JsonObject> cartasGloria,
+			List<JsonObject> especialistas, JsonObject missao) {
 		JsonObject.Builder porto = JsonObject.builder()
 				.put("porto", "P02")
 				.put("compraEmAndamento", false)
@@ -71,21 +86,24 @@ class TelaVendaMercadoriaTest {
 								.build()))
 						.build())
 				.build();
+		JsonObject.Builder recursos = JsonObject.builder()
+				.put("ouro", BigDecimal.valueOf(ouro))
+				.put("capitao", JsonObject.builder()
+						.put("id", "CAP-01").put("nome", "Edward Taylor")
+						.put("nacionalidade", "ESPANHA").build())
+				.put("navio", JsonObject.builder()
+						.put("id", "NAV-1").put("tipo", "GALEAO").put("tipoRotulo", "Galeão")
+						.put("carga", BigDecimal.valueOf(4)).build())
+				.put("danos", JsonObject.builder().put("carga", BigDecimal.ZERO).build())
+				.put("carga", JsonArray.of(carga.toArray(JsonValue[]::new)))
+				.put("cartasGloria", JsonArray.of(cartasGloria.toArray(JsonValue[]::new)))
+				.put("especialistas", JsonArray.of(especialistas.toArray(JsonValue[]::new)));
+		if (missao != null) {
+			recursos.put("missao", missao);
+		}
 		JsonObject privada = JsonObject.builder()
 				.put("jogador", "J1")
-				.put("recursos", JsonObject.builder()
-						.put("ouro", BigDecimal.valueOf(ouro))
-						.put("capitao", JsonObject.builder()
-								.put("id", "CAP-01").put("nome", "Edward Taylor")
-								.put("nacionalidade", "ESPANHA").build())
-						.put("navio", JsonObject.builder()
-								.put("id", "NAV-1").put("tipo", "GALEAO").put("tipoRotulo", "Galeão")
-								.put("carga", BigDecimal.valueOf(4)).build())
-						.put("danos", JsonObject.builder().put("carga", BigDecimal.ZERO).build())
-						.put("carga", JsonArray.of(carga.toArray(JsonValue[]::new)))
-						.put("cartasGloria", JsonArray.of(cartasGloria.toArray(JsonValue[]::new)))
-						.put("especialistas", JsonArray.of(especialistas.toArray(JsonValue[]::new)))
-						.build())
+				.put("recursos", recursos.build())
 				.put("porto", porto.build())
 				.build();
 		return JsonObject.builder()
@@ -324,5 +342,41 @@ class TelaVendaMercadoriaTest {
 				List.of())));
 		assertFalse(sem.motimDisponivel());
 		assertTrue(sem.resumoMotim().isBlank());
+	}
+
+	private static String textosDeLabels(Container raiz) {
+		StringBuilder textos = new StringBuilder();
+		for (Component componente : raiz.getComponents()) {
+			if (componente instanceof javax.swing.JLabel label && !label.getText().isBlank()) {
+				textos.append(label.getText()).append(" | ");
+			}
+			if (componente instanceof Container container) {
+				textos.append(textosDeLabels(container));
+			}
+		}
+		return textos.toString();
+	}
+
+	@Test
+	void poraoOcupadoPorArmasDaMissaoAvisaQueNaoHaMercadoriasParaVender() {
+		JsonObject missao = JsonObject.builder()
+				.put("id", "CARTA-MISSAO-05")
+				.put("nome", "Contrabando de armas")
+				.put("cargaEspecialNome", "Armas da missão")
+				.put("cargaEspecialTexto", "Armas da missão: ocupa toda a capacidade (4 espaços)")
+				.put("cargaEspecialOcupaTodaCapacidade", true)
+				.put("capacidadeCargaOcupada", BigDecimal.valueOf(4))
+				.build();
+		TelaVendaMercadoria tela = new TelaVendaMercadoria(CatalogoXml.carregar(), comando -> {
+		}, null, () -> {
+		});
+		tela.iniciar(ModelosTeste.visao(payloadComMissao("J1", 100, List.of(), false, List.of(), missao)));
+
+		assertEquals(0, tela.capacidade());
+		assertTrue(tela.poraoOcupadoPorCargaEspecialMissao());
+		String labels = textosDeLabels(tela);
+		assertTrue(labels.contains("Armas da missão"), labels);
+		assertTrue(labels.contains("Contrabando de armas"), labels);
+		assertTrue(labels.contains("não há mercadorias para vender"), labels);
 	}
 }

@@ -108,6 +108,10 @@ final class TelaResolucaoMissao extends JPanel implements Notificavel {
 	private int recompensaOuro;
 	private int postosNecessarios;
 	private int recompensaPorSucesso;
+	private int espacosCargaMissao;
+	private int ouroPorEspacoCarga;
+	private String calculoRecompensa = "";
+	private String destinoArmas = "";
 	private String localId = "";
 	private String localRotulo = "";
 	private String requisito = "";
@@ -268,6 +272,10 @@ final class TelaResolucaoMissao extends JPanel implements Notificavel {
 		missaoLocalConclusao = missaoJson.getString("localConclusao").orElse("");
 		missaoPericia = missaoJson.getString("requisitoPericia").orElse("");
 		recompensaOuro = missaoJson.getNumber("recompensaOuro").map(BigDecimal::intValue).orElse(0);
+		espacosCargaMissao = missaoJson.getNumber("espacosCargaMissao")
+				.map(BigDecimal::intValue).orElse(espacosCargaMissao);
+		ouroPorEspacoCarga = missaoJson.getNumber("ouroPorEspacoCarga")
+				.map(BigDecimal::intValue).orElse(ouroPorEspacoCarga);
 		missaoJson.getNumber("postosNecessarios")
 				.ifPresent(numero -> postosNecessarios = numero.intValue());
 		conclusaoZona = missaoJson.getString("conclusaoZona").orElse(conclusaoZona);
@@ -444,6 +452,11 @@ final class TelaResolucaoMissao extends JPanel implements Notificavel {
 		adicionarRecompensa(partes, detalhes, "valor-por-posto", " Ouro por posto");
 		adicionarRecompensa(partes, detalhes, "recompensa-por-sucesso", " Ouro por sucesso");
 		adicionarRecompensa(partes, detalhes, "recompensa-por-espaco-carga", " Ouro por espaço de carga");
+		if (espacosCargaMissao > 0 && ouroPorEspacoCarga > 0) {
+			partes.add("Cálculo da entrega: " + espacosCargaMissao + " espaço(s) × "
+					+ ouroPorEspacoCarga + " Ouro = " + (espacosCargaMissao * ouroPorEspacoCarga)
+					+ " Ouro");
+		}
 		int cargas = inteiroMeta(detalhes, "recompensa-carga");
 		if (cargas > 0) {
 			partes.add(cargas + (cargas == 1 ? " Carta de Carga" : " Cartas de Carga"));
@@ -626,6 +639,12 @@ final class TelaResolucaoMissao extends JPanel implements Notificavel {
 		missaoMantida = resultado.getBoolean("missaoMantida").orElse(false);
 		combateEmAndamento = resultado.getBoolean("combateEmAndamento").orElse(false);
 		recompensaNacao = resultado.getString("recompensaNacao").orElse("");
+		espacosCargaMissao = resultado.getNumber("espacosCarga")
+				.map(BigDecimal::intValue).orElse(espacosCargaMissao);
+		ouroPorEspacoCarga = resultado.getNumber("ouroPorEspacoCarga")
+				.map(BigDecimal::intValue).orElse(ouroPorEspacoCarga);
+		calculoRecompensa = resultado.getString("calculoRecompensa").orElse(calculoRecompensa);
+		destinoArmas = resultado.getString("destinoArmas").orElse("");
 		beneficio = resultado.getString("beneficio").orElse("");
 		efeitoEncerradoTexto = resultado.getString("efeitoEncerradoTexto").orElse("");
 		desfechoCombateTexto = resultado.getString("desfechoCombateTexto").orElse("");
@@ -687,8 +706,12 @@ final class TelaResolucaoMissao extends JPanel implements Notificavel {
 
 	private void lerPosicaoFinal(ObjetoApresentacao resultado) {
 		String portoFinal = resultado.getString("portoFinal").orElse("");
+		String zonaFinal = resultado.getString("zonaFinal").orElse("");
 		String posicaoFinal = resultado.getString("posicaoFinal").orElse("");
-		if (!portoFinal.isBlank() && "PORTO".equalsIgnoreCase(posicaoFinal)) {
+		if ("MAR".equalsIgnoreCase(posicaoFinal)) {
+			posicaoFinalTexto = "Você voltou ao mar"
+					+ (zonaFinal.isBlank() ? "" : " na zona " + rotuloZona(zonaFinal));
+		} else if (!portoFinal.isBlank() && "PORTO".equalsIgnoreCase(posicaoFinal)) {
 			posicaoFinalTexto = "Você permanece no porto de " + rotuloPorto(portoFinal);
 		} else {
 			posicaoFinalTexto = "";
@@ -783,6 +806,15 @@ final class TelaResolucaoMissao extends JPanel implements Notificavel {
 			if (ouroRecebido > 0) {
 				linhas.add("+" + ouroRecebido + " Ouro adicionados ao baú!");
 			}
+			if (!calculoRecompensa.isBlank()) {
+				linhas.add(calculoRecompensa);
+			} else if (espacosCargaMissao > 0 && ouroPorEspacoCarga > 0) {
+				linhas.add(espacosCargaMissao + " espaço(s) × " + ouroPorEspacoCarga + " Ouro = "
+						+ (espacosCargaMissao * ouroPorEspacoCarga) + " Ouro");
+			}
+			if (!destinoArmas.isBlank()) {
+				linhas.add(destinoArmas);
+			}
 			if (recompensaPorSucesso > 0 && sucessosDados > 0) {
 				linhas.add(sucessosDados + " sucesso(s) × " + recompensaPorSucesso + " Ouro = "
 						+ (sucessosDados * recompensaPorSucesso) + " Ouro");
@@ -835,7 +867,15 @@ final class TelaResolucaoMissao extends JPanel implements Notificavel {
 			if (sequenciaInterrompida) {
 				linhas.add(textoSequenciaInterrompida());
 			}
-			linhas.add("Nenhuma recompensa atribuída.");
+			if (!recompensaNacao.isBlank()) {
+				linhas.add("+1 Recompensa com a " + RecompensasPublicas.rotuloNacao(recompensaNacao));
+			}
+			if (!destinoArmas.isBlank()) {
+				linhas.add(destinoArmas);
+			}
+			if (ouroRecebido <= 0 && recompensaNacao.isBlank()) {
+				linhas.add("Nenhuma recompensa atribuída.");
+			}
 			if (missaoRemovidaDoTabuleiro) {
 				linhas.add("A carta de missão foi descartada.");
 			} else if (missaoMantida) {

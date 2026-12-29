@@ -16,9 +16,9 @@ Regras:
 ## Estado atual
 
 - **Etapa atual:** **Ondas 1–6 concluídas** (T35–T45 na Onda 6) e **Onda 7 em
-  andamento** (T46 ✅; T47–T51 pendentes). **Próxima tarefa: T47 —
-  `CONTRABANDO_DE_ARMAS`** (ver `00-orquestracao.md` §Onda 7) — **G0 já
-  resolvida (D-64)**, pronta para delegar. **Atenção:** o usuário tem mudanças em paralelo
+  andamento** (T46–T47 ✅; T48–T51 pendentes). **Próxima tarefa: T48 —
+  `CARGA_PRECIOSA`** (ver `00-orquestracao.md` §Onda 7) — G0 respondida pelo
+  usuário em 2026-12-28 (D-65, aplicar no catálogo/carta antes de delegar). **Atenção:** o usuário tem mudanças em paralelo
   (refatoração de rede/zrok) já commitadas em `4832fb52 local` — não são do
   plano e não devem ser tocadas pelos executores.
 - **Fechamento da Onda 5:** `mvn -B test` na raiz esteve **bloqueado** pelo WIP
@@ -27,14 +27,14 @@ Regras:
   para a Onda 6** e fechar a Onda 5 com essa ressalva. Em 2026-12-28, com o WIP
   integrado, o `mvn -B test` da raiz voltou a rodar **verde** (ver
   `[2026-12-28] Onda 6 — fechamento` no Registro de execução).
-- **Última atualização:** 2026-12-28 (T46 concluída no commit `c254779a`; G0 T47
-  no commit `G0 T47: ...`; `mvn -B test` da raiz verde no fechamento da Onda 6).
-- **Progresso:** 46 de 51 tarefas concluídas (67 de 72 cartas; inclui MISSAO-01,
-  03, 04, 06, 07, 10, 11, 14, 15, 17, 18, 20; MODIFICACAO-13..16,
+- **Última atualização:** 2026-12-29 (T47 concluída no commit `T47: ...`; G0 T47
+  no commit `330f3577`; `mvn -B test` da raiz verde no fechamento da Onda 6).
+- **Progresso:** 47 de 51 tarefas concluídas (68 de 72 cartas; inclui MISSAO-01,
+  03, 04, 05, 06, 07, 10, 11, 14, 15, 17, 18, 20; MODIFICACAO-13..16,
   GLORIA-02, 04, 05, 06, 09, 11, 12, 13, 15, 16, 17, 18, 19, 20, 21, 27, 28, 30,
   31, 32, 33, 34, 35, 36, 37, 39, 40, 41, 42, 43, 44, 45, 46, 47, 49, 52, 55, 56,
-  57, 58, 59, 60, 61, 63, 64, 65, 66, 67, 68, 69, 70); 5 tarefas e 5 cartas
-  restantes (MISSAO-05, 19, 21, 22, 25). Fundação F0 completa (F0.1–F0.5).
+  57, 58, 59, 60, 61, 63, 64, 65, 66, 67, 68, 69, 70); 4 tarefas e 4 cartas
+  restantes (MISSAO-19, 21, 22, 25). Fundação F0 completa (F0.1–F0.5).
 - **Política de commits (observada nas entregas):** commit local por subtarefa
   concluída, com mensagem descritiva (`Tnn:`/`F0.n:`) e trailer
   `Co-authored-by: Copilot <223556219+Copilot@users.noreply.github.com>`.
@@ -137,8 +137,8 @@ Regras:
 | Ordem | Efeito | Cartas | Prio | Depende de | Estado | Evidência / Pendência |
 |---:|---|---|---:|---|---|---|
 | T46 | `O_PAI_DA_DESCULPA` | M-04 | P2 | T30/T31 (hook de ação de porto) | ✅ concluída | commit desta entrega (`T46: ...`); atividade de missão em P12 testa Rastrear e para na falha; 10 ouros e permanece em Curaçao; `OPaiDaDesculpaTest` (+5) e UI/ajuda |
-| T47 | `CONTRABANDO_DE_ARMAS` | M-05 | P2 | G1 (carga/capacidade) | ☐ pendente | ✅ G0 resolvida (D-64) — pronta para delegar |
-| T48 | `CARGA_PRECIOSA` | M-19 | P2 | T47 (carga/capacidade) | ☐ pendente | G0: confirmação da carta; aguarda T47 |
+| T47 | `CONTRABANDO_DE_ARMAS` | M-05 | P2 | G1 (carga/capacidade) | ✅ concluída | commit desta entrega (`T47: ...`); carga especial ocupa toda a capacidade, conclusão em P16 paga 5 × capacidade atual, falha dá recompensa ESPANHA e volta ao mar; `ContrabandoDeArmasTest` (+5) e UI/ajuda |
+| T48 | `CARGA_PRECIOSA` | M-19 | P2 | T47 (carga/capacidade) | ☐ pendente | G0 respondida pelo usuário (D-65, aplicar no catálogo/carta); T47 concluída |
 | T49 | `TRANSPORTE_DE_PRISIONEIRO` | M-22 | P2 | G1 (saída de porto/especialista) | ☐ pendente | G0: confirmação da carta |
 | T50 | `CONTRATADOR_DE_NAVIO` | M-21 | P2 | T32 (hook de venda) | ☐ pendente | G0: confirmação da carta; aguarda T32 |
 | T51 | `O_PERITO` | M-25 | P2 | T32 (hook de venda) | ☐ pendente | G0: confirmação da carta; aguarda T32 |
@@ -754,19 +754,28 @@ Formato ao registrar:
 
 ## Handoff para a próxima subtarefa
 
-- **Próxima tarefa: T47 — `CONTRABANDO_DE_ARMAS` (CARTA-MISSAO-05), Onda 7** (ver
+- **Próxima tarefa: T48 — `CARGA_PRECIOSA` (CARTA-MISSAO-19), Onda 7** (ver
   `00-orquestracao.md` §Onda 7 e a carta
-  [carta-missao-05-contrabando-de-armas.md](./carta-missao-05-contrabando-de-armas.md)).
-  - **Dependências:** G1 (carga/capacidade) — presumida atendida por F0 (A-01).
-  - **G0 já resolvida — D-64 (obrigatória):** na falha do teste de entrega a
-    **missão fracassa (descartada) e as armas saem do porão** (após a recompensa
-    espanhola); o jogador **volta ao mar** na **zona de Trinidad (P16)**; o
-    pagamento de **5 ouros por espaço de carga** usa a **capacidade atual** do
-    navio (com modificações de porão).
-  - **Pendência aberta de decisão (não bloqueia T47):** validar ou não os
+  [carta-missao-19-carga-preciosa.md](./carta-missao-19-carga-preciosa.md)).
+  - **Dependências:** T47 (carga/capacidade) — concluída.
+  - **G0:** a carta 19 tem `confirmacao-pendente`
+    (`momento-cobranca-seguro,joias-capacidade-perda`) — **resposta do usuário
+    recebida em 2026-12-28** (ver D-65: seguro cobrado antes do teste de
+    Influência sem reembolso na falha; joias ocupam 1 espaço; joias perdem-se
+    como carga comum e a missão fracassa se perdidas); aplicar no
+    catálogo/carta (commit `G0 T48..T51: ...`) antes de delegar.
+  - **Pendência aberta de decisão (não bloqueia T48):** validar ou não os
     requisitos `sem-recompensa-<nação>` das missões (ver "Descobertas" —
     observação de T38/T44); se o usuário decidir validar, abrir subtarefa
     corretiva.
+  - Hooks de missão disponíveis (novos em T46/T47):
+    `EfeitoMissao.interrompeSequenciaNaFalha`, `capacidadeCargaMissao`,
+    `concluirForaDoPorto`, `aposTesteConclusaoForaDoPorto(ctx, jogador, missao,
+    sucesso)`, `moveParaMarNaConclusaoForaDoPorto`, `camposConclusaoMissao(ctx,
+    jogador, missao, sucesso, builder)`, `validarReivindicacao`,
+    `aoReivindicar`, `aoEncerrarMissao`, `camposReivindicacaoMissao`,
+    `detalhesPrivadosMissao`. A capacidade de carga disponível com missão ativa
+    já considera `capacidadeCargaMissao` em compra/venda/saque/descarte.
   - Hooks disponíveis: combate de tripulação avulso
     (`Partida.iniciarCombateTripulacao(jogadorId, adversarioId, tripulacao,
     lideranca)`), `EfeitoMissao` (`validarReivindicacao`, `aoReivindicar`,
@@ -3034,3 +3043,44 @@ Entradas append-only, uma por subtarefa, no formato abaixo.
   outros produtos) continua a ser modelada na própria T47; a falha também move
   o navio para a zona marítima de Trinidad (P16) além da recompensa espanhola.
 - Próximo passo: delegar T47 — `CONTRABANDO_DE_ARMAS`.
+
+### [2026-12-29] T47 — CONTRABANDO_DE_ARMAS
+
+- Objetivo: implementar a CARTA-MISSAO-05 conforme o texto e a D-64 — carga
+  especial "Armas da missão" ocupa toda a capacidade do navio enquanto ativa;
+  conclusão em Trinidad (P16) testa Influência e paga 5 ouros × capacidade
+  atual; na falha concede +1 recompensa ESPANHA, descarta missão e armas e
+  devolve o navio ao mar na zona de Trinidad.
+- Pré-requisito (commit `330f3577`): G0
+  `destino-missao-armas-na-falha,pagamento-capacidade` resolvida (D-64).
+- Alterações (arquivos):
+  - core: `dominio/efeito/missao/ContrabandoDeArmas.java` (capacidade 0 via
+    `capacidadeCargaMissao`, porão vazio na reivindicação,
+    `concluirForaDoPorto` com Influência na entrega, recompensa ESPANHA na
+    falha, `moveParaMarNaConclusaoForaDoPorto`, detalhes privados e textos com o
+    nome da carta), `dominio/efeito/EfeitoMissao.java` (hooks
+    `aposTesteConclusaoForaDoPorto(..., sucesso)`,
+    `moveParaMarNaConclusaoForaDoPorto`, `camposConclusaoMissao(..., sucesso)`,
+    `capacidadeCargaMissao`), `dominio/Partida.java`
+    (`capacidadeCargaDisponivel` aplicada a compra, ataque mercante, habilidades,
+    recompensas e descarte; compra rejeitada com o nome da carta; conclusão fora
+    do porto valida o porto antes de rotear, expõe `posicaoFinal`/`zonaFinal`/
+    `portoFinal`).
+  - plugin: `CartasJogadorPanel.java`, `TelaComercioPorto.java`,
+    `TelaCompraMercadoria.java`, `TelaVendaMercadoria.java`,
+    `TelaRelatorioMissao.java`, `TelaResolucaoMissao.java`, `AjudaContextual.java`.
+  - testes: `ContrabandoDeArmasTest.java` (novo, 5 cenários), `CartasJogadorPanelTest`,
+    `TelaCompraMercadoriaTest`, `TelaVendaMercadoriaTest`, `TelaRelatorioMissaoTest`,
+    `TelaResolucaoMissaoTest`, `AjudaContextualTest`.
+- Comandos/testes e resultado: `mvn -B -pl mermar-core test` → 1101 testes, 0
+  falhas; `mvn -B -pl plugin-mermar -am test` → BUILD SUCCESS (core 1101,
+  rede-adapter 55, plugin 543; 0 falhas).
+- Decisões tomadas: nenhuma nova (D-64 cobre a regra).
+- Pendências/riscos: premissa registrada do executor — **reivindicar Contrabando
+  de armas com qualquer carga no porão é recusado** (`MISSAO_INVALIDA`, porão
+  precisa estar vazio), preservando a carga do jogador; a carga de armas é
+  modelada pelo estado ativo da missão + hook de capacidade (sem flag nova); a
+  validação do porto de conclusão fora do porto também corrigiu o caminho de
+  `Intimidar estaleiro` para P16.
+- Próximo passo: T48 — `CARGA_PRECIOSA` (aplicar D-65 no catálogo/carta antes de
+  delegar).

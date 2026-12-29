@@ -1065,4 +1065,97 @@ class TelaResolucaoMissaoTest {
 				tela.efeitosRelatados().toString());
 		pintar(tela);
 	}
+
+	@Test
+	void contrabandoDeArmasSucessoMostraCalculoCargaEDestinoDasArmas() {
+		BarramentoRede barramento = new BarramentoRede(Runnable::run);
+		TelaResolucaoMissao tela = tela(comando -> {
+		}, barramento, new ArrayList<>());
+		JsonObject missao = missao("CARTA-MISSAO-05", "Contrabando de armas",
+				"Transportar armas a Trinidad ocupando toda a capacidade", "P14", "P16", "ACAO_PORTO",
+				"INFLUENCIA", 0);
+		tela.iniciar(ModelosTeste.visao(payload(true, "P16", missao)));
+
+		JsonObject resultado = JsonObject.builder()
+				.put("acao", Partida.ACAO_PORTO)
+				.put("atividade", AcaoPorto.ATIVIDADE_MISSAO)
+				.put("operacao", "CONCLUIR")
+				.put("missao", "CARTA-MISSAO-05")
+				.put("sucesso", true)
+				.put("missaoConcluida", true)
+				.put("missaoCarta", missao)
+				.put("missaoRemovidaDoTabuleiro", true)
+				.put("missaoMantida", false)
+				.put("ouroRecebido", BigDecimal.valueOf(10))
+				.put("gloriaGanha", false)
+				.put("cartaGloriaConcedida", false)
+				.put("teste", testeSucesso())
+				.put("espacosCarga", BigDecimal.valueOf(2))
+				.put("ouroPorEspacoCarga", BigDecimal.valueOf(5))
+				.put("calculoRecompensa", "2 espaço(s) × 5 Ouro = 10 Ouro")
+				.put("destinoArmas", "Armas da missão entregues em Trinidad; o porão foi liberado.")
+				.put("posicaoFinal", "PORTO")
+				.put("portoFinal", "P16")
+				.build();
+		barramento.publicar(new Envelope(TipoMensagem.RESULTADO_COMANDO, "P1", "J1", 1,
+				JsonObject.builder().put("aplicado", true).put("duplicado", false)
+						.put("resultado", resultado).build()));
+
+		assertEquals("SUCESSO", tela.textoVeredito());
+		String efeitos = String.join(" | ", tela.efeitosRelatados());
+		assertTrue(efeitos.contains("2 espaço(s) × 5 Ouro = 10 Ouro"), efeitos);
+		assertTrue(efeitos.contains("+10 Ouro adicionados ao baú"), efeitos);
+		assertTrue(efeitos.contains("Armas da missão entregues em Trinidad"), efeitos);
+		assertTrue(efeitos.contains("Você permanece no porto de Trinidad"), efeitos);
+		assertFalse(efeitos.contains("CONTRABANDO_DE_ARMAS"), efeitos);
+		assertFalse(efeitos.contains("CARTA-MISSAO-05"), efeitos);
+		pintar(tela);
+	}
+
+	@Test
+	void contrabandoDeArmasFalhaMostraRecompensaEspanholaDestinoDasArmasEMar() {
+		BarramentoRede barramento = new BarramentoRede(Runnable::run);
+		TelaResolucaoMissao tela = tela(comando -> {
+		}, barramento, new ArrayList<>());
+		JsonObject missao = missao("CARTA-MISSAO-05", "Contrabando de armas",
+				"Transportar armas a Trinidad ocupando toda a capacidade", "P14", "P16", "ACAO_PORTO",
+				"INFLUENCIA", 0);
+		tela.iniciar(ModelosTeste.visao(payload(true, "P16", missao)));
+
+		JsonObject resultado = JsonObject.builder()
+				.put("acao", Partida.ACAO_PORTO)
+				.put("atividade", AcaoPorto.ATIVIDADE_MISSAO)
+				.put("operacao", "CONCLUIR")
+				.put("missao", "CARTA-MISSAO-05")
+				.put("sucesso", false)
+				.put("missaoFalhada", true)
+				.put("missaoCarta", missao)
+				.put("missaoRemovidaDoTabuleiro", true)
+				.put("missaoMantida", false)
+				.put("ouroRecebido", BigDecimal.ZERO)
+				.put("gloriaGanha", false)
+				.put("cartaGloriaConcedida", false)
+				.put("teste", testeFalha())
+				.put("recompensaNacao", "ESPANHA")
+				.put("destinoArmas",
+						"Armas da missão descartadas; o porão foi liberado. O navio voltou ao mar na zona de Trinidad.")
+				.put("posicaoFinal", "MAR")
+				.put("zonaFinal", "Z16")
+				.build();
+		barramento.publicar(new Envelope(TipoMensagem.RESULTADO_COMANDO, "P1", "J1", 1,
+				JsonObject.builder().put("aplicado", true).put("duplicado", false)
+						.put("resultado", resultado).build()));
+
+		assertEquals("FALHA", tela.textoVeredito());
+		String efeitos = String.join(" | ", tela.efeitosRelatados());
+		assertTrue(efeitos.contains("+1 Recompensa com a Espanha"), efeitos);
+		assertTrue(efeitos.contains("Armas da missão descartadas"), efeitos);
+		assertTrue(efeitos.contains("porão foi liberado"), efeitos);
+		assertTrue(efeitos.contains("Você voltou ao mar na zona Trinidad"), efeitos);
+		assertTrue(efeitos.contains("A carta de missão foi descartada"), efeitos);
+		assertFalse(efeitos.contains("Nenhuma recompensa atribuída"), efeitos);
+		assertFalse(efeitos.contains("CONTRABANDO_DE_ARMAS"), efeitos);
+		assertFalse(efeitos.contains("CARTA-MISSAO-05"), efeitos);
+		pintar(tela);
+	}
 }

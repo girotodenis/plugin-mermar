@@ -132,7 +132,8 @@ final class AjudaContextual {
 			• A compra exige consultar a oferta secreta antes de escolher as cargas; cada item listado é 1 carta de carga.
 			• Preço unitário: 3 ouros por 1 carta da mesma mercadoria, 2 ouros por 2 e 1 ouro por 3 ou mais.
 			• A quantidade comprada não pode exceder o porão livre nem o ouro disponível. As cargas não escolhidas saem da oferta.
-			• A compra pode ser usada 1 vez por ação de porto. Em Nassau, o preço máximo é 2; em Santo Domingo, é possível rerrolar a oferta uma vez por 1 ouro; em Cartagena, 3 ou mais cargas normais dão desconto na mais cara.""";
+			• A compra pode ser usada 1 vez por ação de porto. Em Nassau, o preço máximo é 2; em Santo Domingo, é possível rerrolar a oferta uma vez por 1 ouro; em Cartagena, 3 ou mais cargas normais dão desconto na mais cara.
+			• Carga especial de missão: enquanto as armas de Contrabando de armas ocupam o porão, não é possível comprar outras mercadorias; conclua ou descarte a missão para liberar a capacidade.""";
 
 	private static final String REGRA_PORTO = """
 			• 1 ação de porto por turno: abrir a ação custa 1 das 3 ações e libera as atividades de porto sem custo extra de ação; cada atividade pode ser usada 1 vez por ação de porto.
@@ -765,6 +766,7 @@ final class AjudaContextual {
 				• Lilly livre: na conclusão em St. John (teste de Influência) você escolhe em decisão o NPC naval ativo que será o almirante adversário; o combate de tripulação usa a tripulação e a Liderança desse NPC. Após sobreviver a 1 rodada, você pode interromper (encerra o combate sem vencedor, resgata a pessoa e conclui a missão com 15 ouros) ou continuar; vencer também conclui com 15 ouros; derrota mata o capitão. Sem NPC naval ativo, a conclusão fica indisponível.
 				• Cartas de corso (holandesa, francesa, espanhola e inglesa): enquanto ativas, navios navais da nação corsária ignoram você (não o rastreiam nem iniciam combate, registrando o evento); NPCs navais das outras nações passam a perseguir você como pirata (alvo elegível mesmo sem recompensa); ataque mercante bem-sucedido contra outra nação recebe +3 ouros fixos uma vez por ataque, fora do saque; receber recompensa da nação corsária encerra a missão e derrotar uma embarcação conclui.
 				• Magia negra: enquanto ativa, ao sair do porto de reivindicação e alcançar cada zona marítima (uma vez por zona) é feito um teste de Liderança; uma falha encerra a missão. Em Petite Goave, a conclusão paga 5 ouros e sorteia 2 cartas de carga e 1 rumor; o que não couber nos limites atuais (capacidade do navio ou limite de rumores) é descartado com aviso e a missão conclui normalmente.
+			• Contrabando de armas: ao reivindicar em Bridgetown (porão vazio), as armas da missão ocupam toda a capacidade atual do porão e impedem carregar outras mercadorias. Em Trinidad, a ação de porto testa Influência: sucesso paga 5 ouros por espaço de carga atual (capacidade × 5), entrega as armas e libera o porão; falha descarta a missão e as armas, concede +1 recompensa espanhola e volta ao mar na zona de Trinidad.
 				• Em falha a missão é descartada, salvo quando a própria carta indicar que ela permanece. A atividade MISSAO também precisa ainda não ter sido usada no turno.
 				• Acabar com o rum: em falha de teste de Liderança ou Influência fora de combate na missão (reivindicar ou concluir), a carta pode transformar o teste existente em sucesso; descartar uma carga de rum mantém a carta na mão e, sem isso, a carta é descartada.""");
 	}
@@ -1032,6 +1034,7 @@ final class AjudaContextual {
 				• Lilly livre: na conclusão em St. John (Influência) você escolhe em decisão o almirante entre os NPCs navais ativos; o combate de tripulação usa a tripulação e a Liderança dele. Após sobreviver a 1 rodada, escolha interromper (encerra o combate sem vencedor e conclui a missão com 15 ouros, resgatando a pessoa) ou continuar; vencer também conclui com 15 ouros e derrota mata o capitão.
 				• Cartas de corso (holandesa, francesa, espanhola e inglesa): com a missão ativa, navios navais da nação corsária ignoram você e não geram combate, outras nações o perseguem como pirata e ataques mercantes a outras nações recebem +3 ouros fixos por ataque (fora do saque); recompensa da nação corsária encerra a missão.
 				• Magia negra: ao sair do porto de reivindicação e alcançar cada zona marítima (uma vez por zona), teste Liderança; uma falha encerra a missão. Em Petite Goave, a conclusão paga 5 ouros, 2 cartas de carga e 1 rumor, sorteados das pilhas; o excedente que não couber nos limites atuais é descartado com aviso e a missão conclui.
+				• Contrabando de armas: reivindique em Bridgetown com o porão vazio; as armas da missão ocupam toda a capacidade atual do porão e não permitem carregar outras mercadorias. Em Trinidad, a ação de porto testa Influência: sucesso paga 5 ouros por espaço de carga atual e entrega as armas; falha descarta a missão e as armas, concede +1 recompensa espanhola e volta ao mar na zona de Trinidad.
 				• Quando a precondição da missão não estiver satisfeita, o item aparece desabilitado e o motivo é mostrado aqui e no tooltip.""");
 	}
 

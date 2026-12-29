@@ -1257,4 +1257,29 @@ class AjudaContextualTest {
 		assertTrue(mercante.regra().contains("pagar 5"), mercante.regra());
 		assertTrue(mercante.regra().contains("Liderança"), mercante.regra());
 	}
+
+	@Test
+	void ajudaExplicaContrabandoDeArmasNaMissaoENaCompra() {
+		AjudaContextual.Conteudo relatorio = AjudaContextual.para(contexto(
+				AjudaContextual.Tela.RELATORIO_MISSAO, AjudaContextual.EstadoPreparacao.nenhuma(),
+				AjudaContextual.EstadoPorto.atracado("Z14", "P14")));
+		assertTrue(relatorio.regra().contains("Contrabando de armas"), relatorio.regra());
+		assertTrue(relatorio.regra().contains("ocupam toda a capacidade"), relatorio.regra());
+		assertTrue(relatorio.regra().contains("5 ouros por espaço de carga"), relatorio.regra());
+		assertTrue(relatorio.regra().contains("recompensa espanhola"), relatorio.regra());
+		assertTrue(relatorio.regra().contains("volta ao mar"), relatorio.regra());
+
+		AjudaContextual.Conteudo menu = AjudaContextual.paraFocoMenu(
+				new AjudaContextual.FocoMenu(AjudaContextual.TopicoMenu.MISSAO, "MISSÃO", "", true),
+				contexto(AjudaContextual.Tela.TABULEIRO, AjudaContextual.EstadoPreparacao.nenhuma(),
+						AjudaContextual.EstadoPorto.atracado("Z14", "P14")));
+		assertTrue(menu.regra().contains("Contrabando de armas"), menu.regra());
+		assertTrue(menu.regra().contains("não permitem carregar outras mercadorias"), menu.regra());
+
+		AjudaContextual.Conteudo compra = AjudaContextual.para(contexto(
+				AjudaContextual.Tela.COMPRA, AjudaContextual.EstadoPreparacao.nenhuma(),
+				AjudaContextual.EstadoPorto.atracado("Z14", "P14")));
+		assertTrue(compra.regra().contains("Contrabando de armas"), compra.regra());
+		assertTrue(compra.regra().contains("não é possível comprar outras mercadorias"), compra.regra());
+	}
 }

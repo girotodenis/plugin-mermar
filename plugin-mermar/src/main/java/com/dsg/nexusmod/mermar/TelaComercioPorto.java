@@ -115,6 +115,9 @@ abstract class TelaComercioPorto extends JPanel implements Notificavel {
 	protected String capitaoNome = "";
 	protected String capitaoNacionalidade = "";
 	protected String navioRotulo = "";
+	protected String missaoAtivaNome = "";
+	protected String cargaEspecialMissaoNome = "";
+	protected int cargaEspecialMissaoOcupacao;
 	protected InterpretacaoPrecoCompra interpretacaoPreco = InterpretacaoPrecoCompra.OFERTA;
 	protected List<CargaUi> carga = List.of();
 	protected List<OfertaUi> oferta = List.of();
@@ -265,6 +268,20 @@ abstract class TelaComercioPorto extends JPanel implements Notificavel {
 		carga = lerCarga(recursos);
 		capacidade = navioCarga > 0 ? Math.max(0, navioCarga - danoCarga) + bonusCarga
 				: Math.max(carga.size(), 0);
+		ObjetoApresentacao missaoAtiva = recursos.getObject("missao").orElse(ObjetoApresentacao.empty());
+		missaoAtivaNome = missaoAtiva.getString("nome").orElse("").trim();
+		cargaEspecialMissaoNome = missaoAtiva.getString("cargaEspecialNome").orElse("").trim();
+		cargaEspecialMissaoOcupacao = 0;
+		boolean ocupaTodaCapacidade = missaoAtiva.getBoolean("cargaEspecialOcupaTodaCapacidade")
+				.orElse(false);
+		int ocupadaMissao = Math.max(0, inteiro(missaoAtiva, "capacidadeCargaOcupada"));
+		if (ocupaTodaCapacidade && capacidade > 0) {
+			cargaEspecialMissaoOcupacao = capacidade;
+			capacidade = 0;
+		} else if (ocupadaMissao > 0) {
+			cargaEspecialMissaoOcupacao = Math.min(capacidade, ocupadaMissao);
+			capacidade = Math.max(0, capacidade - ocupadaMissao);
+		}
 
 		ObjetoApresentacao posicao = publica.getObject("posicoes").flatMap(posicoes -> posicoes.getObject(meuId))
 				.orElse(ObjetoApresentacao.empty());
@@ -378,6 +395,18 @@ abstract class TelaComercioPorto extends JPanel implements Notificavel {
 
 	protected int espacoLivreNoPorao() {
 		return contextoOperacaoPorto().espacoLivreNoPorao();
+	}
+
+	protected boolean poraoOcupadoPorCargaEspecialMissao() {
+		return cargaEspecialMissaoOcupacao > 0 && capacidade <= 0;
+	}
+
+	protected String mensagemPoraoOcupadoPorMissao() {
+		String carga = cargaEspecialMissaoNome.isBlank() ? "carga especial da missão"
+				: cargaEspecialMissaoNome;
+		String missao = missaoAtivaNome.isBlank() ? "" : " (" + missaoAtivaNome + ")";
+		return "O porão está ocupado por " + carga + missao
+				+ ": toda a capacidade está reservada à missão e não é possível carregar outras cargas.";
 	}
 
 	void aoReceberResultado(ModeloResultado resposta) {

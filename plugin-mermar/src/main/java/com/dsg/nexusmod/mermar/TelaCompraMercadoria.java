@@ -217,7 +217,7 @@ final class TelaCompraMercadoria extends TelaComercioPorto {
 	}
 
 	private void tentarConsultaAutomatica() {
-		if (!iniciado() || consultaSolicitada || consultando) {
+		if (!iniciado() || consultaSolicitada || consultando || poraoOcupadoPorCargaEspecialMissao()) {
 			return;
 		}
 		if (PrevisaoPorto.consultaCompra(contextoOperacaoPorto()).disponivel()) {
@@ -231,6 +231,10 @@ final class TelaCompraMercadoria extends TelaComercioPorto {
 		}
 		if (!podeOperar()) {
 			mostrarErro(motivoIndisponivel());
+			return;
+		}
+		if (poraoOcupadoPorCargaEspecialMissao()) {
+			mostrarErro(mensagemPoraoOcupadoPorMissao());
 			return;
 		}
 		if (compraEmAndamento) {
@@ -270,6 +274,10 @@ final class TelaCompraMercadoria extends TelaComercioPorto {
 			mostrarErro(motivoIndisponivel());
 			return;
 		}
+		if (poraoOcupadoPorCargaEspecialMissao()) {
+			mostrarErro(mensagemPoraoOcupadoPorMissao());
+			return;
+		}
 		if (!compraEmAndamento) {
 			if (!consultando) {
 				consultarOferta();
@@ -299,6 +307,8 @@ final class TelaCompraMercadoria extends TelaComercioPorto {
 		String motivo = motivoIndisponivel();
 		if (!motivo.isBlank()) {
 			texto = motivo;
+		} else if (poraoOcupadoPorCargaEspecialMissao()) {
+			texto = mensagemPoraoOcupadoPorMissao();
 		} else if (atividadeUsada(AcaoPorto.ATIVIDADE_COMPRAR)) {
 			texto = "A compra já foi realizada nesta ação de porto.";
 		} else if (compraEmAndamento && grupos.isEmpty()) {

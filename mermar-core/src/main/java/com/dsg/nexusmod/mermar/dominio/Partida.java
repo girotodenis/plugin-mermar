@@ -1953,7 +1953,7 @@ public final class Partida {
 			return 0;
 		}
 		EstadoEmbarcacao.DescarteCarga descarte = estadoEmbarcacao(jogadorId)
-				.descartarExcedenteDeCarga(capacidadeDeCarga(jogadorId));
+				.descartarExcedenteDeCarga(capacidadeCargaDisponivel(jogadorId));
 		if (descarte.descartados() == 0) {
 			return 0;
 		}
@@ -1971,6 +1971,18 @@ public final class Partida {
 		}
 		int capacidade = Math.max(0, navio.carga() - danoDe(jogadorId, LocalImpacto.CARGA));
 		return capacidade + cargaAdicionalHabilidade(jogadorId);
+	}
+
+	private int capacidadeCargaDisponivel(String jogadorId) {
+		int base = capacidadeDeCarga(jogadorId);
+		Missao missao = missaoAtivaDoJogador(jogadorId);
+		EfeitoMissao estrategia = registroMissao(missao);
+		if (estrategia == null) {
+			return base;
+		}
+		int ajustada = estrategia.capacidadeCargaMissao(new ContextoEfeitoPartida(this), jogadorId,
+				missao, base);
+		return Math.max(0, Math.min(base, ajustada));
 	}
 
 	private Optional<HabilidadeCapitao> habilidadeProvisoria(String jogadorId) {
@@ -3785,7 +3797,8 @@ public final class Partida {
 		boolean mercadorEscapou = resolucao.mercadorEscapou();
 		boolean sucesso = resolucao.sucesso();
 		if (sucesso && impactos.getOrDefault(LocalImpacto.CARGA, 0) > 0) {
-			int espacoLivre = Math.max(0, capacidadeDeCarga(jogadorId) - cargaDe(jogadorId).size());
+			int espacoLivre = Math.max(0, capacidadeCargaDisponivel(jogadorId)
+					- cargaDe(jogadorId).size());
 			if (ataque.escolhaCargasMantidas == null && espacoLivre > 0
 					&& ataque.cartas.size() > espacoLivre) {
 				List<String> opcoes = opcoesSelecaoCargasAtaque(ataque, espacoLivre);
@@ -3815,7 +3828,7 @@ public final class Partida {
 				definirOuro(jogadorId, ouroDe(jogadorId) + ouroRecebido);
 			}
 			List<Carga> cargaAtual = cargaDe(jogadorId);
-			int capacidade = capacidadeDeCarga(jogadorId);
+			int capacidade = capacidadeCargaDisponivel(jogadorId);
 			int espacoLivre = Math.max(0, capacidade - cargaAtual.size());
 			List<Integer> indicesEscolhidos = null;
 			if (ataque.escolhaCargasMantidas != null) {
@@ -5017,6 +5030,14 @@ public final class Partida {
 	private ResultadoAcao executarCompraPorto(String jogadorId, long sequencia, ObjetoJson comando,
 			PosicaoNavio posicao) {
 		String portoId = posicao.portoId();
+		Missao missaoCarga = missaoAtivaDoJogador(jogadorId);
+		if (missaoCarga != null && capacidadeDeCarga(jogadorId) > 0
+				&& capacidadeCargaDisponivel(jogadorId) <= 0) {
+			throw registrarRejeicao(jogadorId, sequencia, RegraJogoException.COMPRA_INVALIDA,
+					nomeMissaoTexto(missaoCarga)
+							+ ": a carga especial da missão ocupa toda a capacidade do porão; "
+							+ "não é possível carregar outras cargas");
+		}
 		if (!acaoPortoAtual.compraEmAndamento()) {
 			exigirAtividadeNaoUsada(jogadorId, sequencia, AcaoPorto.ATIVIDADE_COMPRAR);
 			if (comando.contains("cargas")) {
@@ -5069,7 +5090,7 @@ public final class Partida {
 			}
 			escolhidos.add(item);
 		}
-		int capacidadeCarga = capacidadeDeCarga(jogadorId);
+		int capacidadeCarga = capacidadeCargaDisponivel(jogadorId);
 		int cargaAtual = cargaDe(jogadorId).size();
 		if (cargaAtual + escolhidos.size() > capacidadeCarga) {
 			throw registrarRejeicao(jogadorId, sequencia, RegraJogoException.COMPRA_INVALIDA,
@@ -5210,7 +5231,7 @@ public final class Partida {
 			return null;
 		}
 		HabilidadeCapitao habilidade = ativa.get().habilidade();
-		if (cargaDe(jogadorId).size() >= capacidadeDeCarga(jogadorId)) {
+		if (cargaDe(jogadorId).size() >= capacidadeCargaDisponivel(jogadorId)) {
 			registrarMensagemPrivada(jogadorId, "Habilidade do capitão " + habilidade.codigo()
 					+ ": sem espaço livre no porão para a carta de carga extra");
 			return null;
@@ -7221,9 +7242,6 @@ public final class Partida {
 							+ " não é feita pela ação de porto: " + mensagemConclusaoForaDoPorto(tipo));
 		}
 		EfeitoMissao estrategia = registroMissao(missao);
-		if (estrategia != null && estrategia.concluirForaDoPorto()) {
-			return concluirMissaoForaDoPorto(jogadorId, sequencia, missao, posicao, estrategia);
-		}
 		ContextoEfeitoPartida contexto = estrategia == null ? null : new ContextoEfeitoPartida(this);
 		Optional<String> localConclusao = missao.localConclusao();
 		boolean portoValidadoPelaEstrategia = estrategia != null
@@ -7237,6 +7255,9 @@ public final class Partida {
 		if (estrategia != null) {
 			estrategia.validarConclusaoPorto(contexto, jogadorId, sequencia, missaoId, missao,
 					posicao.portoId());
+		}
+		if (estrategia != null && estrategia.concluirForaDoPorto()) {
+			return concluirMissaoForaDoPorto(jogadorId, sequencia, missao, posicao, estrategia);
 		}
 		if (tipo == TipoConclusaoMissao.COMBATE_TRIPULACAO) {
 			return concluirMissaoComCombateTripulacao(jogadorId, sequencia, missaoId, missao, estrategia,
@@ -7475,7 +7496,7 @@ public final class Partida {
 		int cargasSemBaralho = 0;
 		if (cargasPedidas > 0) {
 			List<Carga> atuais = new ArrayList<>(cargaDe(jogadorId));
-			int limiteCarga = capacidadeDeCarga(jogadorId);
+			int limiteCarga = capacidadeCargaDisponivel(jogadorId);
 			for (int i = 0; i < cargasPedidas; i++) {
 				Optional<Carta> carta = preparacao == null ? Optional.empty()
 						: preparacao.comprarCartaCarga();
@@ -7548,7 +7569,7 @@ public final class Partida {
 			return ganhas;
 		}
 		List<Carga> atuais = new ArrayList<>(cargaDe(jogadorId));
-		int espaco = Math.max(0, capacidadeDeCarga(jogadorId) - atuais.size());
+		int espaco = Math.max(0, capacidadeCargaDisponivel(jogadorId) - atuais.size());
 		int adicionar = Math.min(quantidade, espaco);
 		for (int i = 0; i < adicionar; i++) {
 			Optional<Carta> carta = preparacao.comprarCartaCarga();
@@ -7703,7 +7724,12 @@ public final class Partida {
 			EfeitoMissao estrategia, Pericia pericia, String zonaId, TestePericia teste) {
 		ContextoEfeitoPartida contexto = new ContextoEfeitoPartida(this);
 		acaoPortoAtual.registrar(AcaoPorto.ATIVIDADE_MISSAO);
-		Nacao nacaoRecompensa = estrategia.aposTesteConclusaoForaDoPorto(contexto, jogadorId, missao);
+		String portoFinal = acaoPortoAtual.portoId();
+		boolean sucesso = teste.sucesso();
+		Nacao nacaoRecompensa = estrategia.aposTesteConclusaoForaDoPorto(contexto, jogadorId, missao,
+				sucesso);
+		boolean moverParaMar = estrategia.moveParaMarNaConclusaoForaDoPorto(contexto, jogadorId, missao,
+				sucesso);
 		ObjetoJson.Builder extraBuilder = ObjetoJson.builder()
 				.put("atividade", AcaoPorto.ATIVIDADE_MISSAO)
 				.put("operacao", "CONCLUIR")
@@ -7714,7 +7740,7 @@ public final class Partida {
 		}
 		extraBuilder.put("foraDoPorto", true);
 		String detalhe;
-		if (teste.sucesso()) {
+		if (sucesso) {
 			String beneficio = estrategia.aoConcluirConclusaoForaDoPorto(contexto, jogadorId, missao);
 			ResultadoConclusaoMissao resultado = aplicarConclusaoMissao(missao, jogadorId,
 					ouroConclusaoMissao(missao, jogadorId));
@@ -7723,17 +7749,32 @@ public final class Partida {
 				extraBuilder.put("beneficio", beneficio);
 			}
 			preencherConclusaoMissao(extraBuilder, missao, resultado, jogadorId);
-			detalhe = "Missão " + missao.id() + " concluída: modificações custam 1 ouro";
+			detalhe = nomeMissaoTexto(missao) + " concluída"
+					+ (resultado.ouroRecebido() > 0 ? " (+" + resultado.ouroRecebido() + " ouros)" : "")
+					+ (beneficio.isBlank() ? "" : "; benefício ativado");
 		} else {
-			boolean mantida = falharMissao(missao, jogadorId, "teste de " + pericia + " falhou");
+			boolean mantida = falharMissao(missao, jogadorId,
+					"teste de " + nomePericiaTeste(teste) + " falhou");
 			extraBuilder.put("sucesso", false).put("missaoFalhada", true)
 					.put("missaoCarta", missao.paraJson())
 					.put("missaoRemovidaDoTabuleiro", !mantida)
 					.put("missaoMantida", mantida)
 					.put("ouro", BigDecimal.valueOf(ouroDe(jogadorId)));
-			detalhe = "Missão " + missao.id() + " fracassou no teste de " + pericia;
+			detalhe = nomeMissaoTexto(missao) + " fracassou no teste de " + nomePericiaTeste(teste);
+			if (nacaoRecompensa != null && nacaoRecompensa != Nacao.DESCONHECIDA) {
+				detalhe += "; +1 recompensa " + nacaoRecompensa.name();
+			}
 		}
-		frota.moverParaMar(jogadorId, zonaId);
+		estrategia.camposConclusaoMissao(contexto, jogadorId, missao, sucesso, extraBuilder);
+		if (moverParaMar) {
+			frota.moverParaMar(jogadorId, zonaId);
+			extraBuilder.put("posicaoFinal", PosicaoNavio.LOCAL_MAR).put("zonaFinal", zonaId);
+		} else {
+			extraBuilder.put("posicaoFinal", PosicaoNavio.LOCAL_PORTO);
+			if (!portoFinal.isBlank()) {
+				extraBuilder.put("portoFinal", portoFinal);
+			}
+		}
 		ObjetoJson extra = extraPorto(extraBuilder.build());
 		finalizarAcaoPortoAtual();
 		return new ResultadoAcao(detalhe, extra, false);
@@ -15411,7 +15452,7 @@ public final class Partida {
 
 	private int descartarCargaExcedenteAleatoria(String jogadorId) {
 		List<Carga> cargas = new ArrayList<>(cargaDe(jogadorId));
-		int capacidade = capacidadeDeCarga(jogadorId);
+		int capacidade = capacidadeCargaDisponivel(jogadorId);
 		int descartadas = 0;
 		while (cargas.size() > capacidade) {
 			int indice = aleatoriedade().proximoInt(cargas.size());
@@ -17357,7 +17398,7 @@ public final class Partida {
 					"Não há saque pendente para " + vencedorId);
 		}
 		List<Carga> cargaAtual = cargaDe(vencedorId);
-		int espacoCarga = Math.max(0, capacidadeDeCarga(vencedorId) - cargaAtual.size());
+		int espacoCarga = Math.max(0, capacidadeCargaDisponivel(vencedorId) - cargaAtual.size());
 		List<String> cargas = op.cargas().stream().map(Carga::id).limit(espacoCarga).toList();
 		int espacoCartas = Math.max(0, limiteMaoGloria(vencedorId) - cartasGloriaDe(vencedorId).size());
 		List<String> cartas = op.cartasGloria().stream().map(Carta::id).limit(espacoCartas).toList();
@@ -17456,7 +17497,7 @@ public final class Partida {
 		List<Carga> cargaAtual = cargaDe(vencedorId);
 		// Ao capturar, a capacidade é a do navio reivindicado (já considerando danos).
 		int capacidade = capturar ? Captura.capacidadeCarga(op.navio(), op.danosNavio())
-				: capacidadeDeCarga(vencedorId);
+				: capacidadeCargaDisponivel(vencedorId);
 		if (cargaAtual.size() + escolha.cargas().size() > capacidade) {
 			throw new RegraJogoException(RegraJogoException.SAQUE_INVALIDO,
 					"Carga selecionada excede a capacidade do navio: " + capacidade);

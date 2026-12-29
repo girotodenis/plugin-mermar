@@ -135,6 +135,9 @@ final class TelaRelatorioMissao extends JPanel implements Notificavel {
 	private String missaoAnteriorId = "";
 	private String novaMissaoId = "";
 	private String efeitoAtivoTexto = "";
+	private String cargaEspecialTexto = "";
+	private String calculoRecompensa = "";
+	private String destinoArmas = "";
 	private String desfechoCombateTexto = "";
 	private String efeitoEncerradoTexto = "";
 	private boolean missaoConcluida;
@@ -510,6 +513,9 @@ final class TelaRelatorioMissao extends JPanel implements Notificavel {
 		mensagemErro = "";
 		sucesso = resultado.getBoolean("sucesso").orElse(false);
 		efeitoAtivoTexto = resultado.getString("efeitoAtivoTexto").orElse("");
+		cargaEspecialTexto = resultado.getString("cargaEspecialTexto").orElse("");
+		calculoRecompensa = resultado.getString("calculoRecompensa").orElse("");
+		destinoArmas = resultado.getString("destinoArmas").orElse("");
 		desfechoCombateTexto = resultado.getString("desfechoCombateTexto").orElse("");
 		efeitoEncerradoTexto = resultado.getString("efeitoEncerradoTexto").orElse("");
 		missaoConcluida = resultado.getBoolean("missaoConcluida").orElse(false);
@@ -688,6 +694,15 @@ final class TelaRelatorioMissao extends JPanel implements Notificavel {
 			String efeitoAtivo = efeitoAtivoTexto.isBlank() ? efeitoAtivoMissaoPrivada() : efeitoAtivoTexto;
 			if (!efeitoAtivo.isBlank()) {
 				linhas.add(efeitoAtivo);
+			}
+			if (!cargaEspecialTexto.isBlank() && !efeitoAtivo.contains(cargaEspecialTexto)) {
+				linhas.add("Carga especial: " + cargaEspecialTexto);
+			}
+			if (!calculoRecompensa.isBlank()) {
+				linhas.add("Cálculo da entrega: " + calculoRecompensa);
+			}
+			if (!destinoArmas.isBlank()) {
+				linhas.add(destinoArmas);
 			}
 			if (!missaoAnteriorId.isBlank()) {
 				linhas.add("(Antiga missão '" + nomeMissao(missaoAnteriorId) + "' foi descartada)");

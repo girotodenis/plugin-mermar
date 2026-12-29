@@ -259,6 +259,12 @@ final class TelaVendaMercadoria extends TelaComercioPorto {
 		String motivo = motivoVendaIndisponivel();
 		if (!motivo.isBlank()) {
 			texto = motivo;
+		} else if (grupos.isEmpty() && poraoOcupadoPorCargaEspecialMissao()) {
+			String cargaEspecial = cargaEspecialMissaoNome.isBlank() ? "carga especial da missão"
+					: cargaEspecialMissaoNome;
+			String missao = missaoAtivaNome.isBlank() ? "" : " (" + missaoAtivaNome + ")";
+			texto = "O porão está ocupado por " + cargaEspecial + missao
+					+ ": toda a capacidade está reservada à missão e não há mercadorias para vender.";
 		} else if (grupos.isEmpty()) {
 			texto = "Seu porão está vazio — não há mercadorias para vender neste porto.";
 		} else {

@@ -700,4 +700,40 @@ class TelaRelatorioMissaoTest {
 				.anyMatch(linha -> linha.contains("CARTA-MISSAO-04") || linha.contains("O_PAI_DA_DESCULPA")),
 				tela.efeitosRelatados().toString());
 	}
+
+	@Test
+	void relatorioDeContrabandoDeArmasMostraCargaEspecialECalculo() {
+		BarramentoRede barramento = new BarramentoRede(Runnable::run);
+		TelaRelatorioMissao tela = tela(comando -> {
+		}, barramento, new ArrayList<>(), "CARTA-MISSAO-05");
+		tela.iniciar(ModelosTeste.visao(payload(
+				List.of(missao("CARTA-MISSAO-05", "DISPONIVEL", "P14", "Contrabando de armas")),
+				"P14", null, List.of())));
+
+		assertTrue(tela.textoGanhe().contains("5 Ouro por espaço de carga"), tela.textoGanhe());
+		JsonObject resultado = JsonObject.builder()
+				.put("acao", Partida.ACAO_PORTO)
+				.put("atividade", AcaoPorto.ATIVIDADE_MISSAO)
+				.put("operacao", "REIVINDICAR")
+				.put("missao", "CARTA-MISSAO-05")
+				.put("sucesso", true)
+				.put("efeitoAtivo", true)
+				.put("efeitoAtivoTexto",
+						"Contrabando de armas ativo: Armas da missão: ocupa toda a capacidade (2 espaços) e não permite carregar outros produtos.")
+				.put("cargaEspecialTexto", "Armas da missão: ocupa toda a capacidade (2 espaços)")
+				.put("calculoRecompensa", "2 espaço(s) × 5 Ouro = 10 Ouro")
+				.put("destinoArmas", "Armas da missão descartadas em caso de falha")
+				.build();
+		barramento.publicar(new Envelope(TipoMensagem.RESULTADO_COMANDO, "P1", "J1", 1,
+				JsonObject.builder().put("aplicado", true).put("duplicado", false)
+						.put("resultado", resultado).build()));
+
+		String efeitos = String.join(" | ", tela.efeitosRelatados());
+		assertTrue(efeitos.contains("Contrabando de armas ativo"), efeitos);
+		assertTrue(efeitos.contains("Armas da missão"), efeitos);
+		assertTrue(efeitos.contains("ocupa toda a capacidade"), efeitos);
+		assertTrue(efeitos.contains("2 espaço(s) × 5 Ouro = 10 Ouro"), efeitos);
+		assertFalse(efeitos.contains("CONTRABANDO_DE_ARMAS"), efeitos);
+		assertFalse(efeitos.contains("CARTA-MISSAO-05"), efeitos);
+	}
 }

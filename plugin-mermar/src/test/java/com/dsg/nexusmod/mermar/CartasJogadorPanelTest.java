@@ -7,6 +7,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.awt.Component;
 import java.awt.Container;
+import java.math.BigDecimal;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -139,5 +140,50 @@ class CartasJogadorPanelTest {
 				enviados.get(0).getString("carta").orElseThrow());
 		assertEquals("OURO", enviados.get(1).getString("tipo").orElseThrow());
 		assertEquals(12, enviados.get(1).getNumber("quantidade").orElseThrow().intValueExact());
+	}
+
+	@Test
+	void exibeCargaEspecialDeArmasDaMissaoNoPoraoENaMissao() throws Exception {
+		CartasJogadorPanel painel = new CartasJogadorPanel(CatalogoXml.carregar());
+		painel.definirAoEnviarTeste(comando -> {
+		});
+		SwingUtilities.invokeAndWait(() -> {
+			ObjetoApresentacao publica = ObjetoApresentacao.builder().put("modoTeste", false).build();
+			ObjetoApresentacao missao = ObjetoApresentacao.builder()
+					.put("id", "CARTA-MISSAO-05")
+					.put("nome", "Contrabando de armas")
+					.put("texto", "Contrabando de armas — transportar armas a Trinidad")
+					.put("efeitoAtivoTexto",
+							"Contrabando de armas ativo: Armas da missão ocupa toda a capacidade (2 espaços) e não permite carregar outros produtos.")
+					.put("cargaEspecialNome", "Armas da missão")
+					.put("cargaEspecialTexto", "Armas da missão: ocupa toda a capacidade (2 espaços)")
+					.put("capacidadeCargaOcupada", BigDecimal.valueOf(2))
+					.put("cargaEspecialOcupaTodaCapacidade", true)
+					.build();
+			ObjetoApresentacao recursos = ObjetoApresentacao.builder()
+					.put("carga", ListaApresentacao.empty())
+					.put("missao", missao)
+					.build();
+			ObjetoApresentacao privada = ObjetoApresentacao.builder()
+					.put("jogador", "J1")
+					.put("recursos", recursos)
+					.build();
+			ObjetoApresentacao payload = ObjetoApresentacao.builder()
+					.put("visaoPublica", publica)
+					.put("visaoPrivada", privada)
+					.build();
+			painel.atualizar(publica, privada, payload, "J1");
+		});
+
+		assertEquals("Carga 1", painel.abasABordo().getTitleAt(0));
+		String carga = painel.textoAbaABordo(0);
+		assertTrue(carga.contains("Armas da missão"), carga);
+		assertTrue(carga.contains("ocupa toda a capacidade"), carga);
+		assertTrue(carga.contains("2 espaços"), carga);
+		String missao = painel.textoAbaABordo(2);
+		assertTrue(missao.contains("Contrabando de armas ativo"), missao);
+		assertTrue(missao.contains("ocupa toda a capacidade"), missao);
+		assertFalse(missao.contains("CONTRABANDO_DE_ARMAS"), missao);
+		assertFalse(missao.contains("CARTA-MISSAO-05"), missao);
 	}
 }
