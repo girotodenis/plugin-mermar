@@ -16,10 +16,10 @@ Regras:
 ## Estado atual
 
 - **Etapa atual:** **Ondas 1–6 concluídas** (T35–T45 na Onda 6) e **Onda 7 em
-  andamento** (T46–T47 ✅; T48–T51 pendentes). **Próxima tarefa: T48 —
-  `CARGA_PRECIOSA`** (ver `00-orquestracao.md` §Onda 7) — **G0 já resolvida
-  (D-65)**, pronta para delegar. As G0 de T49, T50 e T51 também já estão
-  resolvidas (D-66, D-67 e D-68). **Atenção:** o usuário tem mudanças em paralelo
+  andamento** (T46–T48 ✅; T49–T51 pendentes). **Próxima tarefa: T49 —
+  `TRANSPORTE_DE_PRISIONEIRO`** (ver `00-orquestracao.md` §Onda 7) — **G0 já
+  resolvida (D-66)**, pronta para delegar. As G0 de T50 e T51 também já estão
+  resolvidas (D-67 e D-68). **Atenção:** o usuário tem mudanças em paralelo
   (refatoração de rede/zrok) já commitadas em `4832fb52 local` — não são do
   plano e não devem ser tocadas pelos executores.
 - **Fechamento da Onda 5:** `mvn -B test` na raiz esteve **bloqueado** pelo WIP
@@ -28,15 +28,15 @@ Regras:
   para a Onda 6** e fechar a Onda 5 com essa ressalva. Em 2026-12-28, com o WIP
   integrado, o `mvn -B test` da raiz voltou a rodar **verde** (ver
   `[2026-12-28] Onda 6 — fechamento` no Registro de execução).
-- **Última atualização:** 2026-12-29 (T47 concluída no commit `ab8b101a`; G0
-  T48–T51 no commit `G0 T48–T51: ...`; `mvn -B test` da raiz verde no
-  fechamento da Onda 6).
-- **Progresso:** 47 de 51 tarefas concluídas (68 de 72 cartas; inclui MISSAO-01,
-  03, 04, 05, 06, 07, 10, 11, 14, 15, 17, 18, 20; MODIFICACAO-13..16,
+- **Última atualização:** 2026-12-29 (T48 concluída no commit `T48: ...`; G0
+  T48–T51 no commit `56bbdc7d`; `mvn -B test` da raiz verde no fechamento da
+  Onda 6).
+- **Progresso:** 48 de 51 tarefas concluídas (69 de 72 cartas; inclui MISSAO-01,
+  03, 04, 05, 06, 07, 10, 11, 14, 15, 17, 18, 19, 20; MODIFICACAO-13..16,
   GLORIA-02, 04, 05, 06, 09, 11, 12, 13, 15, 16, 17, 18, 19, 20, 21, 27, 28, 30,
   31, 32, 33, 34, 35, 36, 37, 39, 40, 41, 42, 43, 44, 45, 46, 47, 49, 52, 55, 56,
-  57, 58, 59, 60, 61, 63, 64, 65, 66, 67, 68, 69, 70); 4 tarefas e 4 cartas
-  restantes (MISSAO-19, 21, 22, 25). Fundação F0 completa (F0.1–F0.5).
+  57, 58, 59, 60, 61, 63, 64, 65, 66, 67, 68, 69, 70); 3 tarefas e 3 cartas
+  restantes (MISSAO-21, 22, 25). Fundação F0 completa (F0.1–F0.5).
 - **Política de commits (observada nas entregas):** commit local por subtarefa
   concluída, com mensagem descritiva (`Tnn:`/`F0.n:`) e trailer
   `Co-authored-by: Copilot <223556219+Copilot@users.noreply.github.com>`.
@@ -140,7 +140,7 @@ Regras:
 |---:|---|---|---:|---|---|---|
 | T46 | `O_PAI_DA_DESCULPA` | M-04 | P2 | T30/T31 (hook de ação de porto) | ✅ concluída | commit desta entrega (`T46: ...`); atividade de missão em P12 testa Rastrear e para na falha; 10 ouros e permanece em Curaçao; `OPaiDaDesculpaTest` (+5) e UI/ajuda |
 | T47 | `CONTRABANDO_DE_ARMAS` | M-05 | P2 | G1 (carga/capacidade) | ✅ concluída | commit desta entrega (`T47: ...`); carga especial ocupa toda a capacidade, conclusão em P16 paga 5 × capacidade atual, falha dá recompensa ESPANHA e volta ao mar; `ContrabandoDeArmasTest` (+5) e UI/ajuda |
-| T48 | `CARGA_PRECIOSA` | M-19 | P2 | T47 (carga/capacidade) | ☐ pendente | ✅ G0 resolvida (D-65) — pronta para delegar; T47 concluída |
+| T48 | `CARGA_PRECIOSA` | M-19 | P2 | T47 (carga/capacidade) | ✅ concluída | commit desta entrega (`T48: ...`); joias ocupam 1 espaço (não vendáveis), seguro antes do teste sem reembolso, perda das joias fracassa a missão; `CargaPreciosaTest` (+9) e UI/ajuda |
 | T49 | `TRANSPORTE_DE_PRISIONEIRO` | M-22 | P2 | G1 (saída de porto/especialista) | ☐ pendente | ✅ G0 resolvida (D-66) — pronta para delegar |
 | T50 | `CONTRATADOR_DE_NAVIO` | M-21 | P2 | T32 (hook de venda) | ☐ pendente | ✅ G0 resolvida (D-67) — pronta para delegar (T32 concluída) |
 | T51 | `O_PERITO` | M-25 | P2 | T32 (hook de venda) | ☐ pendente | ✅ G0 resolvida (D-68) — pronta para delegar (T32 concluída) |
@@ -788,18 +788,30 @@ Formato ao registrar:
 
 ## Handoff para a próxima subtarefa
 
-- **Próxima tarefa: T48 — `CARGA_PRECIOSA` (CARTA-MISSAO-19), Onda 7** (ver
-  `00-orquestracao.md` §Onda 7 e a carta
-  [carta-missao-19-carga-preciosa.md](./carta-missao-19-carga-preciosa.md)).
-  - **Dependências:** T47 (carga/capacidade) — concluída.
-  - **G0 já resolvida — D-65 (obrigatória):** os 15 ouros de seguro são
-    cobrados **antes do teste de Influência** na reivindicação (sem reembolso
-    se falhar); as joias ocupam **1 espaço** de carga; as joias **perdem-se
-    como carga comum** (se perdidas, a missão fracassa).
-  - **Pendência aberta de decisão (não bloqueia T48):** validar ou não os
+- **Próxima tarefa: T49 — `TRANSPORTE_DE_PRISIONEIRO` (CARTA-MISSAO-22), Onda 7**
+  (ver `00-orquestracao.md` §Onda 7 e a carta
+  [carta-missao-22-transporte-de-prisioneiro.md](./carta-missao-22-transporte-de-prisioneiro.md)).
+  - **Dependências:** G1 (saída de porto/especialista) — presumida atendida por F0 (A-01).
+  - **G0 já resolvida — D-66 (obrigatória):** o especialista libertado anula 1
+    impacto na tripulação **uma vez por batalha/ataque** (combate de tripulação e
+    ataque mercante), renovando em cada combate, e é **permanente enquanto
+    contratado**; a **libertação é uma decisão tipada oferecida ao sair do
+    porto** (Port Royal) logo após reivindicar; **sem custo**, gera um
+    **especialista da missão** (anula 1 impacto de tripulação) e concede a
+    **recompensa INGLATERRA**.
+  - **Pendência aberta de decisão (não bloqueia T49):** validar ou não os
     requisitos `sem-recompensa-<nação>` das missões (ver "Descobertas" —
     observação de T38/T44); se o usuário decidir validar, abrir subtarefa
     corretiva.
+  - Hooks de missão disponíveis (novos em T46/T47/T48):
+    `EfeitoMissao.interrompeSequenciaNaFalha`, `capacidadeCargaMissao`,
+    `concluirForaDoPorto`, `aposTesteConclusaoForaDoPorto(ctx, jogador, missao,
+    sucesso)`, `moveParaMarNaConclusaoForaDoPorto`, `camposConclusaoMissao(ctx,
+    jogador, missao, sucesso, builder)`, `motivoCargaNaoVendavel`,
+    `aoPerderCarga`, `validarReivindicacao`, `aoReivindicar`, `aoEncerrarMissao`,
+    `camposReivindicacaoMissao`, `detalhesPrivadosMissao`. A perda de carga
+    notifica a missão ativa (`aoPerderCarga`) em `definirCarga`/
+    `descartarExcedenteDeCarga`.
   - Hooks de missão disponíveis (novos em T46/T47):
     `EfeitoMissao.interrompeSequenciaNaFalha`, `capacidadeCargaMissao`,
     `concluirForaDoPorto`, `aposTesteConclusaoForaDoPorto(ctx, jogador, missao,
@@ -3156,3 +3168,48 @@ Entradas append-only, uma por subtarefa, no formato abaixo.
   (fora do backlog e sem tarefa).
 - Próximo passo: T48 — `CARGA_PRECIOSA` (pronta para delegar quando o usuário
   retomar; a implementação foi pausada após a T47 a pedido do usuário).
+
+### [2026-12-29] T48 — CARGA_PRECIOSA
+
+- Objetivo: implementar a CARTA-MISSAO-19 conforme o texto e a D-65 — carga
+  especial de joias ocupando **1 espaço** de carga (não vendável), seguro de
+  15 ouros debitado **antes** do teste de Influência da reivindicação (sem
+  reembolso na falha), joias perdidas como carga comum fracassam a missão;
+  conclusão em Bridgetown (35 ouros) ou porto francês (25 + recompensa
+  INGLATERRA).
+- Pré-requisito (commit `56bbdc7d`): G0
+  `momento-cobranca-seguro,joias-capacidade-perda` resolvida (D-65).
+- Alterações (arquivos):
+  - core: `dominio/efeito/missao/CargaPreciosa.java` (carga especial de joias
+    em `aoReivindicar`/`aoEncerrarMissao`, validação da presença das joias na
+    conclusão, `aoPerderCarga` fracassa a missão, `motivoCargaNaoVendavel`,
+    detalhes privados/resultado com seguro, opções A/B e cálculo),
+    `dominio/efeito/EfeitoMissao.java` (+`motivoCargaNaoVendavel`,
+    +`aoPerderCarga`), `dominio/Partida.java` (seguro debitado antes do teste de
+    Influência em `reivindicarMissaoPorto`, aviso de seguro não reembolsado,
+    `notificarPerdaDeCargas` em `definirCarga`/`descartarExcedenteDeCarga`,
+    descarte de cartas de carga ignorando ids fora do catálogo,
+    `sobreviverADerrota` recalcula `missaoMantida` após a perda de bens).
+  - plugin: `CartasJogadorPanel.java`, `TelaVendaMercadoria.java`,
+    `TelaRelatorioMissao.java`, `TelaResolucaoMissao.java`, `AjudaContextual.java`.
+  - testes: `CargaPreciosaTest.java` (novo, 9 cenários), `AjudaContextualTest`,
+    `CartasJogadorPanelTest`, `TelaCompraMercadoriaTest`,
+    `TelaRelatorioMissaoTest`, `TelaResolucaoMissaoTest`,
+    `TelaVendaMercadoriaTest`.
+- Comandos/testes e resultado: `mvn -B -pl mermar-core test` → 1110 testes, 0
+  falhas; `mvn -B -pl plugin-mermar -am test` → core 1110, rede 55, plugin 551,
+  0 falhas (na 1ª execução houve 1 flake conhecido de
+  `AdaptadorPartidaRemotoTest`, verde no rerun). **Observação:** ao validar o
+  worktree em 2026-12-29 ele já continha o trabalho concorrente do usuário na
+  C01 do plano novo (`cartas.xml` com `direitos`/`grafia-nomes`/
+  `significado-temporal-final-do-turno` resolvidos); por isso 3 testes ficaram
+  vermelhos por causa da C01 (não da T48): `CatalogoSessao05Test` e 2 em
+  `CartasCatalogoPanelTest` — a T48 ficou verde com
+  `-Dtest='!CatalogoSessao05Test'` (1100 core + 551 plugin) e os 3 testes são
+  do trabalho em andamento do usuário.
+- Decisões tomadas: nenhuma nova (D-65 cobre a regra).
+- Pendências/riscos: a carga de joias é criada como carga especial (mercadoria
+  Joias) no porão e não pode ser vendida; o descarte de cartas de carga agora
+  ignora ids fora do catálogo (não polui o baralho). O seguro é pago mesmo se
+  o teste de Influência falhar (decisão D-65).
+- Próximo passo: T49 — `TRANSPORTE_DE_PRISIONEIRO` (delegar; G0 já resolvida).

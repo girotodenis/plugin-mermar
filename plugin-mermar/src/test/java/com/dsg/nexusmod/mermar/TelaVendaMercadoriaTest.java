@@ -379,4 +379,54 @@ class TelaVendaMercadoriaTest {
 		assertTrue(labels.contains("Contrabando de armas"), labels);
 		assertTrue(labels.contains("não há mercadorias para vender"), labels);
 	}
+
+	@Test
+	void joiasDaCargaPreciosaNaoSaoOferecidasParaVendaEAvisam() {
+		JsonObject missao = JsonObject.builder()
+				.put("id", "CARTA-MISSAO-19")
+				.put("nome", "Carga preciosa")
+				.put("cargaEspecialId", "CARGA_PRECIOSA_JOIAS")
+				.put("cargaEspecialNome", "Joias da missão")
+				.put("cargaEspecialTexto",
+						"Joias da missão (Carga preciosa): ocupa 1 espaço da capacidade do porão; não podem ser vendidas")
+				.build();
+		TelaVendaMercadoria tela = new TelaVendaMercadoria(CatalogoXml.carregar(), comando -> {
+		}, null, () -> {
+		});
+		JsonObject payload = payloadComMissao("J1", 100,
+				List.of(cargaItem("CARGA_PRECIOSA_JOIAS", "Joias")), false, List.of(), missao);
+		tela.iniciar(ModelosTeste.visao(payload));
+
+		assertTrue(tela.grupos().isEmpty(), "joias da missão não formam grupo de venda");
+		assertFalse(TelaVendaMercadoria.temMercadoriaParaVender(ModelosTeste.objeto(payload)),
+				"joias da missão não habilitam a venda");
+		String labels = textosDeLabels(tela);
+		assertTrue(labels.contains("Joias da missão"), labels);
+		assertTrue(labels.contains("Carga preciosa"), labels);
+		assertTrue(labels.contains("não pode ser vendida"), labels);
+		assertFalse(labels.contains("CARGA_PRECIOSA_JOIAS"), labels);
+	}
+
+	@Test
+	void joiasDaCargaPreciosaNaoEntramNoGrupoDeVendaComOutrasCargas() {
+		JsonObject missao = JsonObject.builder()
+				.put("id", "CARTA-MISSAO-19")
+				.put("nome", "Carga preciosa")
+				.put("cargaEspecialId", "CARGA_PRECIOSA_JOIAS")
+				.put("cargaEspecialNome", "Joias da missão")
+				.put("cargaEspecialTexto", "Joias da missão (Carga preciosa): ocupa 1 espaço")
+				.build();
+		TelaVendaMercadoria tela = new TelaVendaMercadoria(CatalogoXml.carregar(), comando -> {
+		}, null, () -> {
+		});
+		JsonObject payload = payloadComMissao("J1", 100,
+				List.of(cargaItem("CARGA_PRECIOSA_JOIAS", "Joias"), cargaItem("CARGA-1", "RUM")),
+				false, List.of(), missao);
+		tela.iniciar(ModelosTeste.visao(payload));
+
+		assertEquals(1, tela.grupos().size());
+		TelaVendaMercadoria.GrupoVenda rum = grupo(tela, "Rum");
+		assertEquals(List.of("CARGA-1"), rum.ids());
+		assertTrue(TelaVendaMercadoria.temMercadoriaParaVender(ModelosTeste.objeto(payload)));
+	}
 }

@@ -352,4 +352,26 @@ class TelaCompraMercadoriaTest {
 		assertTrue(tela.textoFeedback().contains("Armas da missão"), tela.textoFeedback());
 		assertTrue(enviados.isEmpty());
 	}
+
+	@Test
+	void joiasDaCargaPreciosaOcupamUmEspacoDaCapacidadeDoPorao() {
+		JsonObject missao = JsonObject.builder()
+				.put("id", "CARTA-MISSAO-19")
+				.put("nome", "Carga preciosa")
+				.put("cargaEspecialId", "CARGA_PRECIOSA_JOIAS")
+				.put("cargaEspecialNome", "Joias da missão")
+				.put("cargaEspecialTexto",
+						"Joias da missão (Carga preciosa): ocupa 1 espaço da capacidade do porão")
+				.build();
+		TelaCompraMercadoria tela = new TelaCompraMercadoria(CatalogoXml.carregar(), comando -> {
+		}, null, () -> {
+		});
+		tela.iniciar(ModelosTeste.visao(payload(false, "J1", 100, List.of(),
+				List.of(cargaItem("CARGA_PRECIOSA_JOIAS", "Joias")), "OFERTA", missao)));
+
+		assertEquals(4, tela.capacidade());
+		assertEquals(1, tela.carga().size());
+		assertEquals("Joias", tela.carga().get(0).nome());
+		assertEquals(3, tela.espacoLivreNoPorao(), "as joias ocupam 1 espaço da capacidade");
+	}
 }

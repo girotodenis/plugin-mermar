@@ -186,4 +186,60 @@ class CartasJogadorPanelTest {
 		assertFalse(missao.contains("CONTRABANDO_DE_ARMAS"), missao);
 		assertFalse(missao.contains("CARTA-MISSAO-05"), missao);
 	}
+
+	@Test
+	void exibeJoiasDeCargaPreciosaNoPoraoENaMissao() throws Exception {
+		CartasJogadorPanel painel = new CartasJogadorPanel(CatalogoXml.carregar());
+		painel.definirAoEnviarTeste(comando -> {
+		});
+		SwingUtilities.invokeAndWait(() -> {
+			ObjetoApresentacao publica = ObjetoApresentacao.builder().put("modoTeste", false).build();
+			ObjetoApresentacao missao = ObjetoApresentacao.builder()
+					.put("id", "CARTA-MISSAO-19")
+					.put("nome", "Carga preciosa")
+					.put("texto", "Carga preciosa — transportar joias a Bridgetown")
+					.put("efeitoAtivoTexto",
+							"Carga preciosa ativa: as joias da missão ocupam 1 espaço do porão e perdem-se como carga comum.")
+					.put("cargaEspecialId", "CARGA_PRECIOSA_JOIAS")
+					.put("cargaEspecialNome", "Joias da missão")
+					.put("cargaEspecialTexto",
+							"Joias da missão (Carga preciosa): ocupa 1 espaço da capacidade do porão; não podem ser vendidas e perdem-se como carga comum")
+					.build();
+			ObjetoApresentacao joias = ObjetoApresentacao.builder()
+					.put("id", "CARGA_PRECIOSA_JOIAS")
+					.put("mercadoria", "Joias")
+					.build();
+			ObjetoApresentacao rum = ObjetoApresentacao.builder()
+					.put("id", "CARGA-1")
+					.put("mercadoria", "RUM")
+					.build();
+			ObjetoApresentacao recursos = ObjetoApresentacao.builder()
+					.put("carga", ListaApresentacao.of(joias, rum))
+					.put("missao", missao)
+					.build();
+			ObjetoApresentacao privada = ObjetoApresentacao.builder()
+					.put("jogador", "J1")
+					.put("recursos", recursos)
+					.build();
+			ObjetoApresentacao payload = ObjetoApresentacao.builder()
+					.put("visaoPublica", publica)
+					.put("visaoPrivada", privada)
+					.build();
+			painel.atualizar(publica, privada, payload, "J1");
+		});
+
+		assertEquals("Carga 2", painel.abasABordo().getTitleAt(0));
+		String carga = painel.textoAbaABordo(0);
+		assertTrue(carga.contains("Joias da missão"), carga);
+		assertTrue(carga.contains("Carga preciosa"), carga);
+		assertTrue(carga.contains("1 espaço"), carga);
+		assertTrue(carga.contains("Rum"), carga);
+		assertFalse(carga.contains("CARGA_PRECIOSA_JOIAS"), carga);
+		assertFalse(carga.contains("CARGA-1"), carga);
+		String missao = painel.textoAbaABordo(2);
+		assertTrue(missao.contains("Carga preciosa ativa"), missao);
+		assertTrue(missao.contains("1 espaço"), missao);
+		assertFalse(missao.contains("CARGA_PRECIOSA"), missao);
+		assertFalse(missao.contains("CARTA-MISSAO-19"), missao);
+	}
 }

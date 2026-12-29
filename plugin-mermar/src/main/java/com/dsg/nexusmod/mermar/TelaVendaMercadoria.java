@@ -69,21 +69,28 @@ final class TelaVendaMercadoria extends TelaComercioPorto {
 		if (visaoPrivada == null) {
 			return false;
 		}
-		ListaApresentacao carga = visaoPrivada.getObject("recursos")
-				.flatMap(recursos -> recursos.getArray("carga")).orElse(ListaApresentacao.empty());
+		ObjetoApresentacao recursos = visaoPrivada.getObject("recursos")
+				.orElse(ObjetoApresentacao.empty());
+		String cargaEspecialId = recursos.getObject("missao")
+				.flatMap(missao -> missao.getString("cargaEspecialId"))
+				.map(String::trim).orElse("");
+		ListaApresentacao carga = recursos.getArray("carga").orElse(ListaApresentacao.empty());
 		List<String> ids = new ArrayList<>();
 		for (ValorApresentacao valor : carga.values()) {
 			if (valor instanceof ObjetoApresentacao objeto) {
 				String id = objeto.getString("id").orElse("");
-				if (!id.isBlank()) {
+				if (!id.isBlank() && !id.equals(cargaEspecialId)) {
 					ids.add(id);
 				}
 			} else if (valor instanceof TextoApresentacao texto) {
-				if (!texto.value().isBlank()) {
+				if (!texto.value().isBlank() && !texto.value().equals(cargaEspecialId)) {
 					ids.add(texto.value());
 				}
 			} else if (valor != null && !"null".equals(String.valueOf(valor.toJavaObject()))) {
-				ids.add(String.valueOf(valor.toJavaObject()));
+				String id = String.valueOf(valor.toJavaObject());
+				if (!id.equals(cargaEspecialId)) {
+					ids.add(id);
+				}
 			}
 		}
 		return PrevisaoPorto.temMercadoriaParaVender(ids);
@@ -171,8 +178,12 @@ final class TelaVendaMercadoria extends TelaComercioPorto {
 	}
 
 	private List<GrupoVenda> montarGrupos() {
+		String cargaEspecialId = cargaEspecialId();
 		Map<String, List<CargaUi>> porChave = new LinkedHashMap<>();
 		for (CargaUi item : carga) {
+			if (!cargaEspecialId.isBlank() && cargaEspecialId.equals(item.id())) {
+				continue;
+			}
 			String mercadoria = item.mercadoria() == null ? "" : item.mercadoria();
 			porChave.computeIfAbsent(normalizar(mercadoria), chave -> new ArrayList<>()).add(item);
 		}
@@ -265,6 +276,12 @@ final class TelaVendaMercadoria extends TelaComercioPorto {
 			String missao = missaoAtivaNome.isBlank() ? "" : " (" + missaoAtivaNome + ")";
 			texto = "O porão está ocupado por " + cargaEspecial + missao
 					+ ": toda a capacidade está reservada à missão e não há mercadorias para vender.";
+		} else if (grupos.isEmpty() && !carga.isEmpty()) {
+			String cargaEspecial = cargaEspecialMissaoNome.isBlank() ? "carga especial da missão"
+					: cargaEspecialMissaoNome;
+			String missao = missaoAtivaNome.isBlank() ? "" : " (" + missaoAtivaNome + ")";
+			texto = "O porão contém " + cargaEspecial + missao
+					+ ": essa carga não pode ser vendida. Conclua ou devolva a missão para liberar o espaço.";
 		} else if (grupos.isEmpty()) {
 			texto = "Seu porão está vazio — não há mercadorias para vender neste porto.";
 		} else {
@@ -282,6 +299,12 @@ final class TelaVendaMercadoria extends TelaComercioPorto {
 
 	private String motivoVendaIndisponivel() {
 		return PrevisaoPorto.venda(contextoOperacaoPorto()).motivoOuVazio();
+	}
+
+	private String cargaEspecialId() {
+		return recursos.getObject("missao")
+				.flatMap(missao -> missao.getString("cargaEspecialId"))
+				.map(String::trim).orElse("");
 	}
 
 	private boolean podeVender() {

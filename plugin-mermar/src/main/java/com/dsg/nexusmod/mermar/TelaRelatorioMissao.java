@@ -138,6 +138,9 @@ final class TelaRelatorioMissao extends JPanel implements Notificavel {
 	private String cargaEspecialTexto = "";
 	private String calculoRecompensa = "";
 	private String destinoArmas = "";
+	private String destinoJoias = "";
+	private String opcoesConclusao = "";
+	private int seguroPago;
 	private String desfechoCombateTexto = "";
 	private String efeitoEncerradoTexto = "";
 	private boolean missaoConcluida;
@@ -444,6 +447,13 @@ final class TelaRelatorioMissao extends JPanel implements Notificavel {
 			if (rumores > 0) {
 				partes.add(rumores + (rumores == 1 ? " Rumor" : " Rumores"));
 			}
+			adicionarRecompensaMeta(partes, detalhes, "recompensa-opcao-a", " Ouro (opção A)");
+			adicionarRecompensaMeta(partes, detalhes, "recompensa-opcao-b", " Ouro (opção B)");
+			String nacaoOpcaoB = detalhes.metadado("recompensa-opcao-b-nacao");
+			if (nacaoOpcaoB != null && !nacaoOpcaoB.isBlank()) {
+				partes.add("Recompensa " + RecompensasPublicas.rotuloNacao(nacaoOpcaoB.trim())
+						+ " (opção B)");
+			}
 			adicionarRecompensaMeta(partes, detalhes, "bonus-ouro", " Ouro de bônus");
 		}
 		partes.add("+1 Ponto de Glória");
@@ -516,6 +526,9 @@ final class TelaRelatorioMissao extends JPanel implements Notificavel {
 		cargaEspecialTexto = resultado.getString("cargaEspecialTexto").orElse("");
 		calculoRecompensa = resultado.getString("calculoRecompensa").orElse("");
 		destinoArmas = resultado.getString("destinoArmas").orElse("");
+		destinoJoias = resultado.getString("destinoJoias").orElse("");
+		opcoesConclusao = resultado.getString("opcoesConclusao").orElse("");
+		seguroPago = resultado.getNumber("seguroPago").map(BigDecimal::intValue).orElse(0);
 		desfechoCombateTexto = resultado.getString("desfechoCombateTexto").orElse("");
 		efeitoEncerradoTexto = resultado.getString("efeitoEncerradoTexto").orElse("");
 		missaoConcluida = resultado.getBoolean("missaoConcluida").orElse(false);
@@ -695,6 +708,12 @@ final class TelaRelatorioMissao extends JPanel implements Notificavel {
 			if (!efeitoAtivo.isBlank()) {
 				linhas.add(efeitoAtivo);
 			}
+			if (seguroPago > 0) {
+				linhas.add("Seguro pago na reivindicação: " + seguroPago + " Ouro.");
+			}
+			if (!opcoesConclusao.isBlank()) {
+				linhas.add(opcoesConclusao);
+			}
 			if (!cargaEspecialTexto.isBlank() && !efeitoAtivo.contains(cargaEspecialTexto)) {
 				linhas.add("Carga especial: " + cargaEspecialTexto);
 			}
@@ -703,6 +722,9 @@ final class TelaRelatorioMissao extends JPanel implements Notificavel {
 			}
 			if (!destinoArmas.isBlank()) {
 				linhas.add(destinoArmas);
+			}
+			if (!destinoJoias.isBlank()) {
+				linhas.add(destinoJoias);
 			}
 			if (!missaoAnteriorId.isBlank()) {
 				linhas.add("(Antiga missão '" + nomeMissao(missaoAnteriorId) + "' foi descartada)");
@@ -727,6 +749,12 @@ final class TelaRelatorioMissao extends JPanel implements Notificavel {
 			} else {
 				linhas.add("A missão continua disponível em jogo. Você poderá tentar novamente apenas no "
 						+ "próximo turno, durante uma nova ação de Aportar.");
+				if (seguroPago > 0) {
+					linhas.add("Seguro de " + seguroPago + " Ouro pago e não reembolsado.");
+				}
+				if (!destinoJoias.isBlank()) {
+					linhas.add(destinoJoias);
+				}
 			}
 		}
 		efeitos = List.copyOf(linhas);

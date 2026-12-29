@@ -1282,4 +1282,40 @@ class AjudaContextualTest {
 		assertTrue(compra.regra().contains("Contrabando de armas"), compra.regra());
 		assertTrue(compra.regra().contains("não é possível comprar outras mercadorias"), compra.regra());
 	}
+
+	@Test
+	void ajudaDeMissaoExplicaCargaPreciosa() {
+		AjudaContextual.Conteudo relatorio = AjudaContextual.para(contexto(
+				AjudaContextual.Tela.RELATORIO_MISSAO, AjudaContextual.EstadoPreparacao.nenhuma(),
+				AjudaContextual.EstadoPorto.atracado("Z02", "P01")));
+		assertTrue(relatorio.regra().contains("Carga preciosa"), relatorio.regra());
+		assertTrue(relatorio.regra().contains("15 ouros"), relatorio.regra());
+		assertTrue(relatorio.regra().contains("não é reembolsado"), relatorio.regra());
+		assertTrue(relatorio.regra().contains("1 espaço"), relatorio.regra());
+		assertTrue(relatorio.regra().contains("perdem-se como carga comum"), relatorio.regra());
+		assertTrue(relatorio.regra().contains("35 ouros"), relatorio.regra());
+		assertTrue(relatorio.regra().contains("25 ouros"), relatorio.regra());
+		assertTrue(relatorio.regra().contains("recompensa inglesa"), relatorio.regra());
+		assertFalse(relatorio.regra().contains("CARGA_PRECIOSA"), relatorio.regra());
+
+		AjudaContextual.Conteudo menu = AjudaContextual.paraFocoMenu(
+				new AjudaContextual.FocoMenu(AjudaContextual.TopicoMenu.MISSAO, "MISSÃO", "", true),
+				contexto(AjudaContextual.Tela.TABULEIRO, AjudaContextual.EstadoPreparacao.nenhuma(),
+						AjudaContextual.EstadoPorto.atracado("Z02", "P01")));
+		assertTrue(menu.regra().contains("Carga preciosa"), menu.regra());
+		assertTrue(menu.regra().contains("joias"), menu.regra());
+		assertTrue(menu.regra().contains("perdem-se como carga comum"), menu.regra());
+
+		AjudaContextual.Conteudo compra = AjudaContextual.para(contexto(
+				AjudaContextual.Tela.COMPRA, AjudaContextual.EstadoPreparacao.nenhuma(),
+				AjudaContextual.EstadoPorto.atracado("Z02", "P01")));
+		assertTrue(compra.regra().contains("Carga preciosa"), compra.regra());
+		assertTrue(compra.regra().contains("1 espaço"), compra.regra());
+
+		AjudaContextual.Conteudo venda = AjudaContextual.para(contexto(
+				AjudaContextual.Tela.VENDA, AjudaContextual.EstadoPreparacao.nenhuma(),
+				AjudaContextual.EstadoPorto.atracado("Z02", "P01")));
+		assertTrue(venda.regra().contains("Carga preciosa"), venda.regra());
+		assertTrue(venda.regra().contains("não podem ser vendidas"), venda.regra());
+	}
 }

@@ -1158,4 +1158,60 @@ class TelaResolucaoMissaoTest {
 		assertFalse(efeitos.contains("CARTA-MISSAO-05"), efeitos);
 		pintar(tela);
 	}
+
+	@Test
+	void cargaPreciosaMostraSeguroOpcoesCalculoEDestinoDasJoias() {
+		BarramentoRede barramento = new BarramentoRede(Runnable::run);
+		TelaResolucaoMissao tela = tela(comando -> {
+		}, barramento, new ArrayList<>());
+		JsonObject missao = missao("CARTA-MISSAO-19", "Carga preciosa",
+				"Carga preciosa — pagar seguro de 15 ouros antes de reivindicar; transportar joias a Bridgetown rende 35 ouros, ou devolvê-las em porto francês rende 25 ouros e recompensa inglesa.",
+				"P01", "P14", "TRANSPORTE_ENTRE_PORTOS", "INFLUENCIA", 0);
+		tela.iniciar(ModelosTeste.visao(payload(true, "P14", missao)));
+
+		assertTrue(tela.textoRecompensa().contains("35 Ouro (opção A)"), tela.textoRecompensa());
+		assertTrue(tela.textoRecompensa().contains("25 Ouro (opção B)"), tela.textoRecompensa());
+		assertTrue(tela.textoRecompensa().contains("Recompensa Inglaterra (opção B)"),
+				tela.textoRecompensa());
+		assertTrue(tela.textoRequisito().contains("Pagar seguro de 15 Ouro na reivindicação"),
+				tela.textoRequisito());
+		assertTrue(tela.textoRequisito().contains("não reembolsável"), tela.textoRequisito());
+
+		JsonObject resultado = JsonObject.builder()
+				.put("acao", Partida.ACAO_PORTO)
+				.put("atividade", AcaoPorto.ATIVIDADE_MISSAO)
+				.put("operacao", "CONCLUIR")
+				.put("missao", "CARTA-MISSAO-19")
+				.put("sucesso", true)
+				.put("missaoConcluida", true)
+				.put("missaoCarta", missao)
+				.put("missaoRemovidaDoTabuleiro", true)
+				.put("missaoMantida", false)
+				.put("ouroRecebido", BigDecimal.valueOf(35))
+				.put("gloriaGanha", false)
+				.put("cartaGloriaConcedida", false)
+				.put("teste", testeSucesso())
+				.put("calculoRecompensa",
+						"Opção A: 35 ouros (líquido de 20 após o seguro de 15 ouros); Opção B: 25 ouros + recompensa INGLATERRA (líquido de 10)")
+				.put("destinoJoias",
+						"Joias da missão entregues/devolvidas e removidas do porão; a capacidade foi liberada.")
+				.put("efeitoEncerradoTexto",
+						"Carga preciosa encerrada: joias entregues ou devolvidas; o porão foi liberado")
+				.put("posicaoFinal", "PORTO")
+				.put("portoFinal", "P14")
+				.build();
+		barramento.publicar(new Envelope(TipoMensagem.RESULTADO_COMANDO, "P1", "J1", 1,
+				JsonObject.builder().put("aplicado", true).put("duplicado", false)
+						.put("resultado", resultado).build()));
+
+		assertEquals("SUCESSO", tela.textoVeredito());
+		String efeitos = String.join(" | ", tela.efeitosRelatados());
+		assertTrue(efeitos.contains("Carga preciosa encerrada"), efeitos);
+		assertTrue(efeitos.contains("Joias da missão entregues/devolvidas"), efeitos);
+		assertTrue(efeitos.contains("capacidade foi liberada"), efeitos);
+		assertTrue(efeitos.contains("+35 Ouro adicionados ao baú"), efeitos);
+		assertTrue(efeitos.contains("Opção A: 35 ouros"), efeitos);
+		assertFalse(efeitos.contains("CARGA_PRECIOSA"), efeitos);
+		assertFalse(efeitos.contains("CARTA-MISSAO-19"), efeitos);
+	}
 }

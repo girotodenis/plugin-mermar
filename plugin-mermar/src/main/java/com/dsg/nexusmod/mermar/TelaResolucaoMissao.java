@@ -112,6 +112,8 @@ final class TelaResolucaoMissao extends JPanel implements Notificavel {
 	private int ouroPorEspacoCarga;
 	private String calculoRecompensa = "";
 	private String destinoArmas = "";
+	private String destinoJoias = "";
+	private String cargaEspecialTexto = "";
 	private String localId = "";
 	private String localRotulo = "";
 	private String requisito = "";
@@ -276,6 +278,9 @@ final class TelaResolucaoMissao extends JPanel implements Notificavel {
 				.map(BigDecimal::intValue).orElse(espacosCargaMissao);
 		ouroPorEspacoCarga = missaoJson.getNumber("ouroPorEspacoCarga")
 				.map(BigDecimal::intValue).orElse(ouroPorEspacoCarga);
+		cargaEspecialTexto = missaoJson.getString("cargaEspecialTexto").orElse(cargaEspecialTexto);
+		calculoRecompensa = missaoJson.getString("calculoRecompensa").orElse(calculoRecompensa);
+		destinoJoias = missaoJson.getString("destinoJoias").orElse(destinoJoias);
 		missaoJson.getNumber("postosNecessarios")
 				.ifPresent(numero -> postosNecessarios = numero.intValue());
 		conclusaoZona = missaoJson.getString("conclusaoZona").orElse(conclusaoZona);
@@ -379,6 +384,9 @@ final class TelaResolucaoMissao extends JPanel implements Notificavel {
 		requisito = montarRequisito();
 		String efeitoAtivo = missao.getString("efeitoAtivoTexto").orElse("").trim();
 		objetivo = efeitoAtivo.isBlank() ? missaoTexto : missaoTexto + "\n\n" + efeitoAtivo;
+		if (!cargaEspecialTexto.isBlank() && !objetivo.contains(cargaEspecialTexto)) {
+			objetivo = objetivo + "\n\n" + cargaEspecialTexto;
+		}
 		recompensas = montarRecompensas();
 	}
 
@@ -400,8 +408,15 @@ final class TelaResolucaoMissao extends JPanel implements Notificavel {
 				String adversario = textoAdversario();
 				yield adversario.isBlank() ? base : base + " & " + adversario;
 			}
-			default -> pericia.isBlank() ? "Aportar em " + porto
-					: "Ir a " + porto + " & Testar " + pericia;
+			default -> {
+				Carta carta = localizarCarta(missaoId);
+				DetalhesCarta detalhes = carta == null ? null : carta.detalhes();
+				int seguro = inteiroMeta(detalhes, "seguro-ouro");
+				String base = pericia.isBlank() ? "Aportar em " + porto
+						: "Ir a " + porto + " & Testar " + pericia;
+				yield seguro > 0 ? base + " · Pagar seguro de " + seguro
+						+ " Ouro na reivindicação (não reembolsável)" : base;
+			}
 		};
 	}
 
@@ -467,6 +482,10 @@ final class TelaResolucaoMissao extends JPanel implements Notificavel {
 		}
 		adicionarRecompensa(partes, detalhes, "recompensa-opcao-a", " Ouro (opção A)");
 		adicionarRecompensa(partes, detalhes, "recompensa-opcao-b", " Ouro (opção B)");
+		String nacaoOpcaoB = metadado(detalhes, "recompensa-opcao-b-nacao");
+		if (!nacaoOpcaoB.isBlank()) {
+			partes.add("Recompensa " + RecompensasPublicas.rotuloNacao(nacaoOpcaoB) + " (opção B)");
+		}
 		adicionarRecompensa(partes, detalhes, "bonus-ouro", " Ouro de bônus");
 		adicionarRecompensa(partes, detalhes, "bonus-por-evento", " Ouro por evento");
 		partes.add("+1 Ponto de Glória");
@@ -645,6 +664,8 @@ final class TelaResolucaoMissao extends JPanel implements Notificavel {
 				.map(BigDecimal::intValue).orElse(ouroPorEspacoCarga);
 		calculoRecompensa = resultado.getString("calculoRecompensa").orElse(calculoRecompensa);
 		destinoArmas = resultado.getString("destinoArmas").orElse("");
+		destinoJoias = resultado.getString("destinoJoias").orElse(destinoJoias);
+		cargaEspecialTexto = resultado.getString("cargaEspecialTexto").orElse(cargaEspecialTexto);
 		beneficio = resultado.getString("beneficio").orElse("");
 		efeitoEncerradoTexto = resultado.getString("efeitoEncerradoTexto").orElse("");
 		desfechoCombateTexto = resultado.getString("desfechoCombateTexto").orElse("");
@@ -815,6 +836,9 @@ final class TelaResolucaoMissao extends JPanel implements Notificavel {
 			if (!destinoArmas.isBlank()) {
 				linhas.add(destinoArmas);
 			}
+			if (!destinoJoias.isBlank()) {
+				linhas.add(destinoJoias);
+			}
 			if (recompensaPorSucesso > 0 && sucessosDados > 0) {
 				linhas.add(sucessosDados + " sucesso(s) × " + recompensaPorSucesso + " Ouro = "
 						+ (sucessosDados * recompensaPorSucesso) + " Ouro");
@@ -872,6 +896,9 @@ final class TelaResolucaoMissao extends JPanel implements Notificavel {
 			}
 			if (!destinoArmas.isBlank()) {
 				linhas.add(destinoArmas);
+			}
+			if (!destinoJoias.isBlank()) {
+				linhas.add(destinoJoias);
 			}
 			if (ouroRecebido <= 0 && recompensaNacao.isBlank()) {
 				linhas.add("Nenhuma recompensa atribuída.");

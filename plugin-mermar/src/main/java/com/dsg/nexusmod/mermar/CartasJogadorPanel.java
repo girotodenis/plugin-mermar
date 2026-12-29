@@ -1368,6 +1368,8 @@ final class CartasJogadorPanel extends JPanel {
 					.orElseGet(() -> fonte.getArray("cartasGloria").orElse(ListaApresentacao.empty()));
 			ObjetoApresentacao missao = objeto(fonte, "missao");
 			String cargaEspecialTexto = cargaEspecialMissao(missao);
+			String cargaEspecialId = missao == null ? ""
+					: missao.getString("cargaEspecialId").orElse("").trim();
 			ObjetoApresentacao rumor = objeto(fonte, "rumor");
 			ObjetoApresentacao resolucaoRumor = objeto(fonte, "resolucaoRumor");
 			ObjetoApresentacao resolucaoGloria = objeto(fonte, "resolucaoGloria");
@@ -1379,7 +1381,12 @@ final class CartasJogadorPanel extends JPanel {
 			linhaTesteMissao.setVisible(modoTeste);
 			linhaTesteRumor.setVisible(modoTeste);
 
-			abas.setTitleAt(0, "Carga " + (cargas.size() + (cargaEspecialTexto.isBlank() ? 0 : 1)));
+			boolean especialNaLista = !cargaEspecialTexto.isBlank() && !cargaEspecialId.isBlank()
+					&& cargas.values().stream().anyMatch(valor -> valor instanceof ObjetoApresentacao objeto
+							&& cargaEspecialId.equals(objeto.getString("id").orElse("")));
+			int totalCarga = cargas.size() + (cargaEspecialTexto.isBlank() ? 0 : 1)
+					- (especialNaLista ? 1 : 0);
+			abas.setTitleAt(0, "Carga " + totalCarga);
 			abas.setTitleAt(1, "Cartas de glória " + cartas.size());
 			abas.setTitleAt(2, "Missão " + (missao == null ? 0 : 1));
 			abas.setTitleAt(3, "Rumor " + (rumor == null && resolucaoRumor == null ? 0 : 1));
@@ -1389,6 +1396,10 @@ final class CartasJogadorPanel extends JPanel {
 				itensCarga.add(new PainelLista.ItemLista(cargaEspecialTexto, null));
 			}
 			for (ValorApresentacao valor : cargas.values()) {
+				if (especialNaLista && valor instanceof ObjetoApresentacao objeto
+						&& cargaEspecialId.equals(objeto.getString("id").orElse(""))) {
+					continue;
+				}
 				itensCarga.add(itemCarga(valor));
 			}
 			if (itensCarga.isEmpty()) {

@@ -126,6 +126,7 @@ final class AjudaContextual {
 			• Comissário de bordo: com o especialista a bordo, cada venda no porto recebe +2 ouros extras (uma vez por venda, não por carga); o portador é imune a cartas de glória que afetam negativamente sua carga ou ouro (como Malandragem).
 			• Acabar com o rum: depois de falhar em teste de Liderança ou Influência fora de combate (como o teste de Influência de Donaldo Doze Bolsos na venda), a carta pode transformar o teste em sucesso; descartar uma carga de rum mantém a carta na mão e, sem isso, a carta é descartada.
 			• Contrabando: ao vender mercadorias, o dono da carta pode testar Influência; cada sucesso soma 2 ouros por carga vendida. Em falha, a venda prossegue sem bônus e o jogador perde o ouro ganho na venda de uma das cartas vendidas (sorteada entre elas); recusar mantém a carta na mão.
+			• Carga preciosa: as joias da missão ocupam 1 espaço do porão e não podem ser vendidas; conclua ou devolva a missão para liberar o espaço.
 			• Motim: após receber ao menos 12 ouros de ouro base numa venda, o dono da carta escolhe pagar 5 ouros ou testar Liderança; em sucesso não paga, em falha deve pagar 10 ouros ou, sem ouro suficiente, o capitão morre. Sem 5 ouros para a escolha, o capitão também morre; a carta é descartada ao confirmar.""";
 
 	private static final String REGRA_COMPRA = """
@@ -133,7 +134,7 @@ final class AjudaContextual {
 			• Preço unitário: 3 ouros por 1 carta da mesma mercadoria, 2 ouros por 2 e 1 ouro por 3 ou mais.
 			• A quantidade comprada não pode exceder o porão livre nem o ouro disponível. As cargas não escolhidas saem da oferta.
 			• A compra pode ser usada 1 vez por ação de porto. Em Nassau, o preço máximo é 2; em Santo Domingo, é possível rerrolar a oferta uma vez por 1 ouro; em Cartagena, 3 ou mais cargas normais dão desconto na mais cara.
-			• Carga especial de missão: enquanto as armas de Contrabando de armas ocupam o porão, não é possível comprar outras mercadorias; conclua ou descarte a missão para liberar a capacidade.""";
+			• Carga especial de missão: enquanto as armas de Contrabando de armas ocupam o porão, não é possível comprar outras mercadorias; conclua ou descarte a missão para liberar a capacidade. As joias de Carga preciosa ocupam 1 espaço do porão e não podem ser vendidas; conclua ou devolva a missão para liberar a capacidade.""";
 
 	private static final String REGRA_PORTO = """
 			• 1 ação de porto por turno: abrir a ação custa 1 das 3 ações e libera as atividades de porto sem custo extra de ação; cada atividade pode ser usada 1 vez por ação de porto.
@@ -767,6 +768,7 @@ final class AjudaContextual {
 				• Cartas de corso (holandesa, francesa, espanhola e inglesa): enquanto ativas, navios navais da nação corsária ignoram você (não o rastreiam nem iniciam combate, registrando o evento); NPCs navais das outras nações passam a perseguir você como pirata (alvo elegível mesmo sem recompensa); ataque mercante bem-sucedido contra outra nação recebe +3 ouros fixos uma vez por ataque, fora do saque; receber recompensa da nação corsária encerra a missão e derrotar uma embarcação conclui.
 				• Magia negra: enquanto ativa, ao sair do porto de reivindicação e alcançar cada zona marítima (uma vez por zona) é feito um teste de Liderança; uma falha encerra a missão. Em Petite Goave, a conclusão paga 5 ouros e sorteia 2 cartas de carga e 1 rumor; o que não couber nos limites atuais (capacidade do navio ou limite de rumores) é descartado com aviso e a missão conclui normalmente.
 			• Contrabando de armas: ao reivindicar em Bridgetown (porão vazio), as armas da missão ocupam toda a capacidade atual do porão e impedem carregar outras mercadorias. Em Trinidad, a ação de porto testa Influência: sucesso paga 5 ouros por espaço de carga atual (capacidade × 5), entrega as armas e libera o porão; falha descarta a missão e as armas, concede +1 recompensa espanhola e volta ao mar na zona de Trinidad.
+				• Carga preciosa: pagar seguro de 15 ouros antes do teste de Influência na reivindicação (em falha o seguro não é reembolsado); as joias ocupam 1 espaço do porão, perdem-se como carga comum (se perdidas, a missão fracassa) e não podem ser vendidas. Conclua em Bridgetown para receber 35 ouros ou devolva as joias em porto francês para receber 25 ouros + recompensa inglesa.
 				• Em falha a missão é descartada, salvo quando a própria carta indicar que ela permanece. A atividade MISSAO também precisa ainda não ter sido usada no turno.
 				• Acabar com o rum: em falha de teste de Liderança ou Influência fora de combate na missão (reivindicar ou concluir), a carta pode transformar o teste existente em sucesso; descartar uma carga de rum mantém a carta na mão e, sem isso, a carta é descartada.""");
 	}
@@ -1035,6 +1037,7 @@ final class AjudaContextual {
 				• Cartas de corso (holandesa, francesa, espanhola e inglesa): com a missão ativa, navios navais da nação corsária ignoram você e não geram combate, outras nações o perseguem como pirata e ataques mercantes a outras nações recebem +3 ouros fixos por ataque (fora do saque); recompensa da nação corsária encerra a missão.
 				• Magia negra: ao sair do porto de reivindicação e alcançar cada zona marítima (uma vez por zona), teste Liderança; uma falha encerra a missão. Em Petite Goave, a conclusão paga 5 ouros, 2 cartas de carga e 1 rumor, sorteados das pilhas; o excedente que não couber nos limites atuais é descartado com aviso e a missão conclui.
 				• Contrabando de armas: reivindique em Bridgetown com o porão vazio; as armas da missão ocupam toda a capacidade atual do porão e não permitem carregar outras mercadorias. Em Trinidad, a ação de porto testa Influência: sucesso paga 5 ouros por espaço de carga atual e entrega as armas; falha descarta a missão e as armas, concede +1 recompensa espanhola e volta ao mar na zona de Trinidad.
+				• Carga preciosa: pagar seguro de 15 ouros antes do teste de Influência na reivindicação (em falha o seguro não é reembolsado); as joias ocupam 1 espaço do porão, perdem-se como carga comum (se perdidas, a missão fracassa) e não podem ser vendidas. Conclua em Bridgetown para receber 35 ouros ou devolva as joias em porto francês para receber 25 ouros + recompensa inglesa.
 				• Quando a precondição da missão não estiver satisfeita, o item aparece desabilitado e o motivo é mostrado aqui e no tooltip.""");
 	}
 

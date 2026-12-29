@@ -1952,12 +1952,14 @@ public final class Partida {
 		if (estadosPrivados.get(jogadorId) == null) {
 			return 0;
 		}
+		List<Carga> antes = cargaDe(jogadorId);
 		EstadoEmbarcacao.DescarteCarga descarte = estadoEmbarcacao(jogadorId)
 				.descartarExcedenteDeCarga(capacidadeCargaDisponivel(jogadorId));
 		if (descarte.descartados() == 0) {
 			return 0;
 		}
 		salvarEstadoEmbarcacao(jogadorId, descarte.estado());
+		notificarPerdaDeCargas(jogadorId, antes, cargaDe(jogadorId));
 		return descarte.descartados();
 	}
 
@@ -4366,7 +4368,7 @@ public final class Partida {
 			return;
 		}
 		for (AcaoPorto.ItemOferta item : acaoPortoAtual.fecharOferta()) {
-			preparacao.descartarCartaCarga(cartaCargaPorId(item.id()));
+			descartarCartaCargaSeCatalogo(item.id());
 		}
 		acaoPortoAtual = null;
 		recrutamentoPendente = null;
@@ -4508,6 +4510,10 @@ public final class Partida {
 		}
 		Set<String> vendidasIds = new LinkedHashSet<>();
 		List<Carga> vendidas = new ArrayList<>();
+		Missao missaoAtivaVenda = missaoAtivaDoJogador(jogadorId);
+		EfeitoMissao estrategiaAtivaVenda = registroMissao(missaoAtivaVenda);
+		ContextoEfeitoPartida contextoAtivaVenda = estrategiaAtivaVenda == null ? null
+				: new ContextoEfeitoPartida(this);
 		for (String id : ids) {
 			if (id == null || id.isBlank() || !vendidasIds.add(id)) {
 				throw registrarRejeicao(jogadorId, sequencia, RegraJogoException.VENDA_INVALIDA,
@@ -4517,6 +4523,13 @@ public final class Partida {
 			if (carga == null) {
 				throw registrarRejeicao(jogadorId, sequencia, RegraJogoException.VENDA_INVALIDA,
 						"Carga não pertence ao jogador: " + id);
+			}
+			String motivoProtegida = estrategiaAtivaVenda == null ? ""
+					: estrategiaAtivaVenda.motivoCargaNaoVendavel(contextoAtivaVenda, jogadorId,
+							missaoAtivaVenda, carga.id());
+			if (!motivoProtegida.isBlank()) {
+				throw registrarRejeicao(jogadorId, sequencia, RegraJogoException.VENDA_INVALIDA,
+						motivoProtegida);
 			}
 			vendidas.add(carga);
 		}
@@ -4642,7 +4655,7 @@ public final class Partida {
 		int ouroDepois = ouroDe(jogadorId) + total;
 		definirOuro(jogadorId, ouroDepois);
 		for (Carga carga : vendidas) {
-			preparacao.descartarCartaCarga(cartaCargaPorId(carga.id()));
+			descartarCartaCargaSeCatalogo(carga.id());
 			removerOrigemCarga(jogadorId, carga.id());
 		}
 		if (ofertaReacaoDonaldo == null && testeDonaldo != null && !testeDonaldo.sucesso()) {
@@ -4651,7 +4664,7 @@ public final class Partida {
 				Carga perdida = cargasRestantes.get(0);
 				definirCarga(jogadorId, List.of());
 				if (preparacao != null) {
-					preparacao.descartarCartaCarga(cartaCargaPorId(perdida.id()));
+					descartarCartaCargaSeCatalogo(perdida.id());
 				}
 				cargaPerdidaDonaldo = perdida.id();
 				registrarMensagemPrivada(jogadorId,
@@ -5021,7 +5034,7 @@ public final class Partida {
 		cargas.remove(removida);
 		definirCarga(jogadorId, cargas);
 		if (preparacao != null) {
-			preparacao.descartarCartaCarga(cartaCargaPorId(removida.id()));
+			descartarCartaCargaSeCatalogo(removida.id());
 		}
 		registrarMensagemPrivada(jogadorId, "Rumor " + rumorId
 				+ " (Donaldo Doze Bolsos): carga perdida " + removida.id());
@@ -5172,7 +5185,7 @@ public final class Partida {
 		definirCarga(jogadorId, carga);
 		for (AcaoPorto.ItemOferta item : acaoPortoAtual.fecharOferta()) {
 			if (!escolhidosIds.contains(item.id())) {
-				preparacao.descartarCartaCarga(cartaCargaPorId(item.id()));
+				descartarCartaCargaSeCatalogo(item.id());
 			}
 		}
 		ultimaCompraPorJogador.put(jogadorId,
@@ -5269,7 +5282,7 @@ public final class Partida {
 		}
 		debitarOuroNoPorto(jogadorId, custo);
 		for (AcaoPorto.ItemOferta item : acaoPortoAtual.fecharOferta()) {
-			preparacao.descartarCartaCarga(cartaCargaPorId(item.id()));
+			descartarCartaCargaSeCatalogo(item.id());
 		}
 		List<AcaoPorto.ItemOferta> nova = montarOfertaCompra(portoId, 6);
 		acaoPortoAtual.abrirOferta(nova);
@@ -6499,7 +6512,37 @@ public final class Partida {
 	}
 
 	private void definirCarga(String jogadorId, List<Carga> cargas) {
+		List<Carga> antes = cargaDe(jogadorId);
 		salvarEstadoEmbarcacao(jogadorId, estadoEmbarcacao(jogadorId).comCargas(cargas));
+		notificarPerdaDeCargas(jogadorId, antes, cargas);
+	}
+
+	private void notificarPerdaDeCargas(String jogadorId, List<Carga> antes, List<Carga> depois) {
+		if (antes.isEmpty() || depois == null) {
+			return;
+		}
+		List<String> perdidas = new ArrayList<>();
+		for (Carga carga : antes) {
+			boolean aindaPresente = depois.stream().anyMatch(atual -> atual.id().equals(carga.id()));
+			if (!aindaPresente) {
+				perdidas.add(carga.id());
+			}
+		}
+		if (perdidas.isEmpty()) {
+			return;
+		}
+		Missao missao = missaoAtivaDoJogador(jogadorId);
+		EfeitoMissao estrategia = registroMissao(missao);
+		if (missao == null || estrategia == null) {
+			return;
+		}
+		ContextoEfeitoPartida contexto = new ContextoEfeitoPartida(this);
+		for (String cargaId : perdidas) {
+			if (missao.status() != Missao.Status.REIVINDICADA) {
+				break;
+			}
+			estrategia.aoPerderCarga(contexto, jogadorId, missao, cargaId);
+		}
 	}
 
 	private void adicionarCarga(String jogadorId, Carga carga) {
@@ -6683,6 +6726,18 @@ public final class Partida {
 
 	private Carta cartaCargaPorId(String id) {
 		return cartaPorId(TipoCarta.CARGA, id);
+	}
+
+	/**
+	 * Descarta ao monte de carga somente quando o id corresponde a uma carta de
+	 * carga do catálogo; cargas especiais de missão (ex.: joias) não poluem o
+	 * baralho.
+	 */
+	private void descartarCartaCargaSeCatalogo(String cargaId) {
+		if (preparacao == null || cargaId == null) {
+			return;
+		}
+		cartaDoCatalogo(TipoCarta.CARGA, cargaId).ifPresent(preparacao::descartarCartaCarga);
 	}
 
 	private Carta cartaPorId(TipoCarta tipo, String id) {
@@ -7028,6 +7083,8 @@ public final class Partida {
 		if (estrategia != null) {
 			estrategia.validarReivindicacao(contexto, jogadorId, sequencia, missaoId, missao);
 		}
+		int seguroPago = estrategia == null ? 0
+				: estrategia.pagarSeguroReivindicacao(contexto, jogadorId, missao);
 		boolean visitaMarques = missao.requisito() == Pericia.INFLUENCIA
 				&& portoEhFrances(posicao.portoId())
 				&& possuiEfeitoRumorVisivel(jogadorId, EfeitoCarta.VISITA_AO_MARQUES);
@@ -7039,43 +7096,53 @@ public final class Partida {
 				abrirDecisaoReacaoTeste(jogadorId, reacao,
 						new ContinuacaoDecisao.ContinuacaoGloriaReacaoMissaoReivindicar(jogadorId,
 								reacao.carta().id(), reacao.gloria(), missao.id(), teste));
-				ObjetoJson extra = extraPorto(ObjetoJson.builder()
+				ObjetoJson.Builder extraReacao = ObjetoJson.builder()
 						.put("atividade", AcaoPorto.ATIVIDADE_MISSAO)
 						.put("operacao", "REIVINDICAR")
 						.put("missao", missao.id())
 						.put("teste", teste.paraJson())
 						.put("escolhaPendente", true)
-						.put("reacaoGloria", reacao.gloria().efeitoCodigo())
-						.build());
+						.put("reacaoGloria", reacao.gloria().efeitoCodigo());
+				if (seguroPago > 0) {
+					extraReacao.put("seguroPago", BigDecimal.valueOf(seguroPago))
+							.put("ouro", BigDecimal.valueOf(ouroDe(jogadorId)));
+				}
+				ObjetoJson extra = extraPorto(extraReacao.build());
 				return new ResultadoAcao("Tentativa de reivindicar a missão " + missao.id()
 						+ ": oferta de reação ao teste de " + nomePericiaTeste(teste), extra, false);
 			}
 		}
-		return finalizarReivindicacaoMissao(jogadorId, missao, teste, visitaMarques);
+		return finalizarReivindicacaoMissao(jogadorId, missao, teste, visitaMarques, seguroPago);
 	}
 
 	private ResultadoAcao finalizarReivindicacaoMissao(String jogadorId, Missao missao, TestePericia teste,
-			boolean visitaMarques) {
+			boolean visitaMarques, int seguroPago) {
 		int turnoDoJogador = turnosJogados.getOrDefault(jogadorId, 0);
 		if (teste != null && !teste.sucesso()) {
 			missao.registrarFalha(jogadorId, turnoDoJogador);
 			acaoPortoAtual.registrar(AcaoPorto.ATIVIDADE_MISSAO);
-			ObjetoJson extra = extraPorto(ObjetoJson.builder()
+			ObjetoJson.Builder extraFalha = ObjetoJson.builder()
 					.put("atividade", AcaoPorto.ATIVIDADE_MISSAO)
 					.put("operacao", "REIVINDICAR")
 					.put("missao", missao.id())
 					.put("sucesso", false)
 					.put("teste", teste.paraJson())
-					.put("missaoMantidaDisponivel", true)
-					.build());
-			return new ResultadoAcao("Tentativa de reivindicar a missão " + missao.id()
-					+ " frustrada; missão continua disponível", extra, false);
+					.put("missaoMantidaDisponivel", true);
+			if (seguroPago > 0) {
+				extraFalha.put("seguroPago", BigDecimal.valueOf(seguroPago))
+						.put("ouro", BigDecimal.valueOf(ouroDe(jogadorId)));
+			}
+			ObjetoJson extra = extraPorto(extraFalha.build());
+			String detalheFalha = "Tentativa de reivindicar a missão " + missao.id()
+					+ " frustrada; missão continua disponível";
+			if (seguroPago > 0) {
+				detalheFalha += " (seguro de " + seguroPago + " ouros pago e não reembolsado)";
+			}
+			return new ResultadoAcao(detalheFalha, extra, false);
 		}
 		EfeitoMissao estrategia = registroMissao(missao);
 		ContextoEfeitoPartida contexto = estrategia == null ? null : new ContextoEfeitoPartida(this);
 		acaoPortoAtual.registrar(AcaoPorto.ATIVIDADE_MISSAO);
-		int seguroPago = estrategia == null ? 0
-				: estrategia.pagarSeguroReivindicacao(contexto, jogadorId, missao);
 		Missao atual = missaoAtivaDoJogador(jogadorId);
 		ObjetoJson.Builder extraBuilder = ObjetoJson.builder()
 				.put("atividade", AcaoPorto.ATIVIDADE_MISSAO)
@@ -8816,7 +8883,7 @@ public final class Partida {
 		Carga perdida = cargas.remove(indice);
 		definirCarga(jogadorId, cargas);
 		if (preparacao != null) {
-			preparacao.descartarCartaCarga(cartaCargaPorId(perdida.id()));
+			descartarCartaCargaSeCatalogo(perdida.id());
 		}
 		return perdida;
 	}
@@ -9308,7 +9375,7 @@ public final class Partida {
 		}
 		TestePericia finalTest = resolverReacaoTeste(escolha.jogadorId(), escolha.cartaId(), escolha.gloria(),
 				escolha.testeOriginal(), opcao);
-		finalizarReivindicacaoMissao(escolha.jogadorId(), missao, finalTest, false);
+		finalizarReivindicacaoMissao(escolha.jogadorId(), missao, finalTest, false, 0);
 	}
 
 	private void executarGloriaReacaoMissaoConcluir(
@@ -9365,7 +9432,7 @@ public final class Partida {
 			Carga perdida = cargasRestantes.get(0);
 			definirCarga(jogadorId, List.of());
 			if (preparacao != null) {
-				preparacao.descartarCartaCarga(cartaCargaPorId(perdida.id()));
+				descartarCartaCargaSeCatalogo(perdida.id());
 			}
 			registrarMensagemPrivada(jogadorId,
 					"Donaldo Doze Bolsos: falha no teste de Influência; carga perdida " + perdida.id());
@@ -15458,7 +15525,7 @@ public final class Partida {
 			int indice = aleatoriedade().proximoInt(cargas.size());
 			Carga descartada = cargas.remove(indice);
 			if (preparacao != null) {
-				preparacao.descartarCartaCarga(cartaCargaPorId(descartada.id()));
+				descartarCartaCargaSeCatalogo(descartada.id());
 			}
 			descartadas++;
 		}
@@ -16587,10 +16654,10 @@ public final class Partida {
 		int cartasGloriaMantidas = preparacao == null ? 0 : preparacao.cartasGloria(jogadorId).size();
 		int rumoresMantidos = rumoresSecretos(jogadorId).size()
 				+ estadoRumores.rumoresVisiveis(jogadorId).size();
-		boolean missaoMantida = missaoAtivaDoJogador(jogadorId) != null;
 		int recompensasMantidas = tabuleiro == null ? 0 : tabuleiro.recompensaTotal(jogadorId);
 
 		aplicarPerdaDeBensSobrevivente(jogadorId, cargasPerdidas);
+		boolean missaoMantida = missaoAtivaDoJogador(jogadorId) != null;
 		efeitosPersistentes.registrarRetornoPortoOrigem(jogadorId, portoOrigem);
 
 		String portoNome = nomePorto(portoOrigem);
@@ -16659,7 +16726,7 @@ public final class Partida {
 		definirCarga(jogadorId, List.of());
 		if (preparacao != null) {
 			for (Carga carga : cargasPerdidas) {
-				preparacao.descartarCartaCarga(cartaCargaPorId(carga.id()));
+				descartarCartaCargaSeCatalogo(carga.id());
 			}
 			preparacao.definirOuroInicial(jogadorId, 0);
 		}
@@ -16837,7 +16904,7 @@ public final class Partida {
 		definirCarga(jogadorId, List.of());
 		if (!preservarParaSaque && preparacao != null) {
 			for (Carga carga : cargas) {
-				preparacao.descartarCartaCarga(cartaCargaPorId(carga.id()));
+				descartarCartaCargaSeCatalogo(carga.id());
 			}
 		}
 		definirArmas(jogadorId, List.of());
@@ -17707,7 +17774,7 @@ public final class Partida {
 		}
 		for (Carga carga : op.cargas()) {
 			if (!escolha.cargas().contains(carga.id())) {
-				preparacao.descartarCartaCarga(cartaCargaPorId(carga.id()));
+				descartarCartaCargaSeCatalogo(carga.id());
 			}
 		}
 		for (Carta carta : op.cartasGloria()) {
@@ -19529,7 +19596,7 @@ public final class Partida {
 
 		public void descartarCartaCarga(String cargaId) {
 			if (partida.preparacao != null) {
-				partida.preparacao.descartarCartaCarga(partida.cartaCargaPorId(cargaId));
+				partida.descartarCartaCargaSeCatalogo(cargaId);
 			}
 		}
 

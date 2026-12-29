@@ -736,4 +736,82 @@ class TelaRelatorioMissaoTest {
 		assertFalse(efeitos.contains("CONTRABANDO_DE_ARMAS"), efeitos);
 		assertFalse(efeitos.contains("CARTA-MISSAO-05"), efeitos);
 	}
+
+	@Test
+	void relatorioDeCargaPreciosaMostraSeguroOpcoesECalculo() {
+		BarramentoRede barramento = new BarramentoRede(Runnable::run);
+		TelaRelatorioMissao tela = tela(comando -> {
+		}, barramento, new ArrayList<>(), "CARTA-MISSAO-19");
+		tela.iniciar(ModelosTeste.visao(payload(
+				List.of(missao("CARTA-MISSAO-19", "DISPONIVEL", "P01", "Carga preciosa")),
+				"P01", null, List.of())));
+
+		assertTrue(tela.textoRequisito().contains("Influência"), tela.textoRequisito());
+		assertTrue(tela.textoRequisito().contains("seguro 15 ouros"), tela.textoRequisito());
+		assertTrue(tela.textoGanhe().contains("35 Ouro (opção A)"), tela.textoGanhe());
+		assertTrue(tela.textoGanhe().contains("25 Ouro (opção B)"), tela.textoGanhe());
+		assertTrue(tela.textoGanhe().contains("Inglaterra"), tela.textoGanhe());
+
+		JsonObject resultado = JsonObject.builder()
+				.put("acao", Partida.ACAO_PORTO)
+				.put("atividade", AcaoPorto.ATIVIDADE_MISSAO)
+				.put("operacao", "REIVINDICAR")
+				.put("missao", "CARTA-MISSAO-19")
+				.put("sucesso", true)
+				.put("seguroPago", BigDecimal.valueOf(15))
+				.put("ouro", BigDecimal.valueOf(5))
+				.put("efeitoAtivoTexto",
+						"Carga preciosa ativa: as joias da missão ocupam 1 espaço do porão e perdem-se como carga comum.")
+				.put("cargaEspecialTexto",
+						"Joias da missão (Carga preciosa): ocupa 1 espaço da capacidade do porão; não podem ser vendidas")
+				.put("opcoesConclusao",
+						"Opção A — Bridgetown (P14): 35 ouros; Opção B — porto francês: 25 ouros + recompensa INGLATERRA")
+				.put("calculoRecompensa",
+						"Opção A: 35 ouros (líquido de 20 após o seguro de 15 ouros); Opção B: 25 ouros + recompensa INGLATERRA (líquido de 10)")
+				.build();
+		barramento.publicar(new Envelope(TipoMensagem.RESULTADO_COMANDO, "P1", "J1", 1,
+				JsonObject.builder().put("aplicado", true).put("duplicado", false)
+						.put("resultado", resultado).build()));
+
+		String efeitos = String.join(" | ", tela.efeitosRelatados());
+		assertTrue(efeitos.contains("Seguro pago na reivindicação: 15 Ouro."), efeitos);
+		assertTrue(efeitos.contains("Opção A — Bridgetown (P14): 35 ouros"), efeitos);
+		assertTrue(efeitos.contains("recompensa INGLATERRA"), efeitos);
+		assertTrue(efeitos.contains("Joias da missão"), efeitos);
+		assertTrue(efeitos.contains("1 espaço"), efeitos);
+		assertTrue(efeitos.contains("Cálculo da entrega: Opção A: 35 ouros"), efeitos);
+		assertFalse(efeitos.contains("CARGA_PRECIOSA"), efeitos);
+		assertFalse(efeitos.contains("CARTA-MISSAO-19"), efeitos);
+	}
+
+	@Test
+	void relatorioDeCargaPreciosaComTesteFalhoMostraSeguroNaoReembolsado() {
+		BarramentoRede barramento = new BarramentoRede(Runnable::run);
+		TelaRelatorioMissao tela = tela(comando -> {
+		}, barramento, new ArrayList<>(), "CARTA-MISSAO-19");
+		tela.iniciar(ModelosTeste.visao(payload(
+				List.of(missao("CARTA-MISSAO-19", "DISPONIVEL", "P01", "Carga preciosa")),
+				"P01", null, List.of())));
+
+		JsonObject resultado = JsonObject.builder()
+				.put("acao", Partida.ACAO_PORTO)
+				.put("atividade", AcaoPorto.ATIVIDADE_MISSAO)
+				.put("operacao", "REIVINDICAR")
+				.put("missao", "CARTA-MISSAO-19")
+				.put("sucesso", false)
+				.put("missaoMantidaDisponivel", true)
+				.put("seguroPago", BigDecimal.valueOf(15))
+				.put("ouro", BigDecimal.valueOf(5))
+				.put("teste", testeFalha())
+				.build();
+		barramento.publicar(new Envelope(TipoMensagem.RESULTADO_COMANDO, "P1", "J1", 1,
+				JsonObject.builder().put("aplicado", true).put("duplicado", false)
+						.put("resultado", resultado).build()));
+
+		assertEquals("FALHA", tela.textoVeredito());
+		String efeitos = String.join(" | ", tela.efeitosRelatados());
+		assertTrue(efeitos.contains("Seguro de 15 Ouro pago e não reembolsado."), efeitos);
+		assertTrue(efeitos.contains("A missão continua disponível em jogo."), efeitos);
+		assertFalse(efeitos.contains("CARTA-MISSAO-19"), efeitos);
+	}
 }

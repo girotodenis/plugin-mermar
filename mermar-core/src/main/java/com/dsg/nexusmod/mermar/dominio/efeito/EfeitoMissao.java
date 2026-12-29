@@ -204,6 +204,36 @@ public interface EfeitoMissao extends RegistroEfeitos.EstrategiaEfeito {
 	}
 
 	/**
+	 * Indica o motivo pelo qual a carga informada não pode ser vendida enquanto
+	 * a missão estiver ativa (ex.: joias de Carga preciosa). Devolve texto vazio
+	 * quando a venda é permitida.
+	 *
+	 * @param contexto  contexto de efeitos da partida
+	 * @param jogadorId jogador tentando vender
+	 * @param missao    missão ativa do jogador
+	 * @param cargaId   id da carga selecionada para venda
+	 * @return mensagem de bloqueio, ou texto vazio quando a venda é permitida
+	 */
+	default String motivoCargaNaoVendavel(ContextoEfeitoMissao contexto, String jogadorId, Missao missao,
+			String cargaId) {
+		return "";
+	}
+
+	/**
+	 * Gancho chamado quando uma carga sai do porão do jogador por perda ou
+	 * descarte enquanto a missão está ativa (ex.: joias perdidas como carga
+	 * comum fracassam a missão).
+	 *
+	 * @param contexto  contexto de efeitos da partida
+	 * @param jogadorId jogador dono da carga perdida
+	 * @param missao    missão ativa do jogador
+	 * @param cargaId   id da carga perdida
+	 */
+	default void aoPerderCarga(ContextoEfeitoMissao contexto, String jogadorId, Missao missao,
+			String cargaId) {
+	}
+
+	/**
 	 * Executa o passo de progresso da missão em um porto.
 	 *
 	 * @param contexto contexto de efeitos da partida
