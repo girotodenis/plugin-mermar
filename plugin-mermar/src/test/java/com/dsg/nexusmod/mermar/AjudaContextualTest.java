@@ -1318,4 +1318,48 @@ class AjudaContextualTest {
 		assertTrue(venda.regra().contains("Carga preciosa"), venda.regra());
 		assertTrue(venda.regra().contains("não podem ser vendidas"), venda.regra());
 	}
+
+	@Test
+	void ajudaDeMissaoEDecisaoExplicaTransporteDePrisioneiro() {
+		AjudaContextual.Conteudo relatorio = AjudaContextual.para(contexto(
+				AjudaContextual.Tela.RELATORIO_MISSAO, AjudaContextual.EstadoPreparacao.nenhuma(),
+				AjudaContextual.EstadoPorto.atracado("Z09", "P09")));
+		assertTrue(relatorio.regra().contains("Transporte de prisioneiro"), relatorio.regra());
+		assertTrue(relatorio.regra().contains("Prisioneiro libertado"), relatorio.regra());
+		assertTrue(relatorio.regra().contains("INGLATERRA"), relatorio.regra());
+		assertTrue(relatorio.regra().contains("1 impacto na tripulação"), relatorio.regra());
+		assertFalse(relatorio.regra().contains("TRANSPORTE_DE_PRISIONEIRO"), relatorio.regra());
+
+		AjudaContextual.Conteudo menu = AjudaContextual.paraFocoMenu(
+				new AjudaContextual.FocoMenu(AjudaContextual.TopicoMenu.MISSAO, "MISSÃO", "", true),
+				contexto(AjudaContextual.Tela.TABULEIRO, AjudaContextual.EstadoPreparacao.nenhuma(),
+						AjudaContextual.EstadoPorto.atracado("Z09", "P09")));
+		assertTrue(menu.regra().contains("Transporte de prisioneiro"), menu.regra());
+		assertTrue(menu.regra().contains("Nassau"), menu.regra());
+		assertTrue(menu.regra().contains("Prisioneiro libertado"), menu.regra());
+
+		AjudaContextual.Conteudo mover = AjudaContextual.paraFocoMenu(
+				new AjudaContextual.FocoMenu(AjudaContextual.TopicoMenu.MOVER, "MOVER", "", true),
+				contexto(AjudaContextual.Tela.TABULEIRO, AjudaContextual.EstadoPreparacao.nenhuma(),
+						AjudaContextual.EstadoPorto.atracado("Z09", "P09")));
+		assertTrue(mover.regra().contains("Transporte de prisioneiro"), mover.regra());
+		assertTrue(mover.regra().contains("Port Royal"), mover.regra());
+
+		AjudaContextual.Contexto decisao = new AjudaContextual.Contexto(false, false, false,
+				AjudaContextual.Tela.TABULEIRO, null, true,
+				com.dsg.nexusmod.mermar.dominio.Partida.DECISAO_MISSAO_SAIDA_PORTO + "1",
+				"Transporte de prisioneiro: Libertar o prisioneiro e contratá-lo como especialista?",
+				false, "", true, true, 3, AjudaContextual.EstadoPorto.mar("Z09"), "J1");
+		AjudaContextual.Conteudo conteudo = AjudaContextual.para(decisao);
+		assertTrue(conteudo.regra().contains("Transporte de prisioneiro"), conteudo.regra());
+		assertTrue(conteudo.regra().contains("Prisioneiro libertado"), conteudo.regra());
+		assertTrue(conteudo.regra().contains("INGLATERRA"), conteudo.regra());
+		assertTrue(conteudo.regra().contains("Nassau"), conteudo.regra());
+		assertFalse(conteudo.regra().contains("TRANSPORTE_DE_PRISIONEIRO"), conteudo.regra());
+
+		AjudaContextual.Conteudo combate = AjudaContextual.para(contexto(AjudaContextual.Tela.COMBATE,
+				AjudaContextual.EstadoPreparacao.nenhuma(), AjudaContextual.EstadoPorto.mar("Z09")));
+		assertTrue(combate.regra().contains("Prisioneiro libertado"), combate.regra());
+		assertTrue(combate.regra().contains("tripulação"), combate.regra());
+	}
 }

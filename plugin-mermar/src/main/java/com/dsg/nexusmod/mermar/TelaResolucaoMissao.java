@@ -599,11 +599,11 @@ final class TelaResolucaoMissao extends JPanel implements Notificavel {
 	}
 
 	private boolean resultadoDaMissao(ObjetoApresentacao resultado) {
+		String operacao = resultado.getString("operacao").orElse("");
 		boolean conclusaoPorto = AcaoPorto.ATIVIDADE_MISSAO
 				.equalsIgnoreCase(resultado.getString("atividade").orElse(""))
-				&& ("CONCLUIR".equalsIgnoreCase(resultado.getString("operacao").orElse(""))
-						|| "PROGRESSO".equalsIgnoreCase(resultado.getString("operacao").orElse("")));
-		if (conclusaoPorto) {
+				&& ("CONCLUIR".equalsIgnoreCase(operacao) || "PROGRESSO".equalsIgnoreCase(operacao));
+		if (conclusaoPorto || "LIBERTAR_PRISIONEIRO".equalsIgnoreCase(operacao)) {
 			return true;
 		}
 		boolean rastreio = Partida.ACAO_RASTREAR.equalsIgnoreCase(resultado.getString("acao").orElse(""))

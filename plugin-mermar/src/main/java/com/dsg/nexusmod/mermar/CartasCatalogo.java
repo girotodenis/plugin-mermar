@@ -583,6 +583,8 @@ final class CartasCatalogo {
 					+ com.dsg.nexusmod.mermar.dominio.efeito.especialista.ComissarioDeBordo.BONUS_POR_VENDA
 					+ " ouros extras por venda no porto (uma vez por venda) e é imune a cartas de "
 					+ "glória que afetam negativamente sua carga ou ouro (como Malandragem).";
+			case PRISIONEIRO_LIBERTADO -> "Anula 1 impacto na tripulação uma vez por batalha/ataque "
+					+ "(combate de tripulação e ataque mercante), permanente enquanto contratado.";
 			default -> "";
 		};
 	}
@@ -609,6 +611,7 @@ final class CartasCatalogo {
 			case OBSERVADOR -> "Observador";
 			case CAPITAO_ATIRADOR -> "Capitão atirador";
 			case DONALDO_DOZE_BOLSOS -> "Donaldo Doze Bolsos";
+			case PRISIONEIRO_LIBERTADO -> "Prisioneiro libertado";
 		};
 	}
 

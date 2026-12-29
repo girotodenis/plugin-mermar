@@ -18,6 +18,7 @@ import org.junit.jupiter.api.Test;
 
 import com.dsg.nexusmod.mermar.dominio.efeito.EfeitoReacaoTeste;
 import com.dsg.nexusmod.mermar.dominio.efeito.missao.Cacado;
+import com.dsg.nexusmod.mermar.dominio.efeito.missao.TransporteDePrisioneiro;
 import com.dsg.nexusmod.mermar.dominio.efeito.gloria.AcabarComORum;
 import com.dsg.nexusmod.mermar.dominio.json.ListaJson;
 import com.dsg.nexusmod.mermar.dominio.json.ObjetoJson;
@@ -1994,6 +1995,121 @@ class MissaoEfeitosTest {
 		assertEquals(10, concluiu.resultado().getNumber("ouroRecebido").orElseThrow().intValue());
 		assertEquals(ouroAntes + 10, partida.ouro("J1"));
 		assertEquals(Missao.Status.CONCLUIDA, status(partida, "CARTA-MISSAO-22"));
+	}
+
+	@Test
+	void carta22TransporteDePrisioneiroLibertaAoSairDePortRoyalEContrataEspecialista() {
+		Partida partida = partidaOficial("CARTA-MISSAO-22");
+		posicionarNoPorto(partida, "J1", "P09");
+		Partida.ResultadoComando reivindicou = enviar(partida, "J1", missao(null, "CARTA-MISSAO-22"));
+		assertTrue(reivindicou.aplicado());
+		String efeitoAtivo = reivindicou.resultado().getString("efeitoAtivoTexto").orElse("");
+		assertTrue(efeitoAtivo.contains("Transporte de prisioneiro"), efeitoAtivo);
+		assertTrue(efeitoAtivo.contains("Prisioneiro libertado"), efeitoAtivo);
+		assertTrue(efeitoAtivo.contains("INGLATERRA"), efeitoAtivo);
+		avancarParaProximoTurnoDeJ1(partida);
+		int ouroAntes = partida.ouro("J1");
+
+		Partida.ResultadoComando mov = enviar(partida, "J1", mover("Z09", null));
+
+		assertTrue(mov.aplicado());
+		assertTrue(mov.resultado().getBoolean("escolhaPendente").orElse(false));
+		Partida.DecisaoPendente decisao = partida.decisaoPendente();
+		assertNotNull(decisao);
+		assertTrue(decisao.id().startsWith(Partida.DECISAO_MISSAO_SAIDA_PORTO), decisao.id());
+		assertEquals(List.of(TransporteDePrisioneiro.OPCAO_LIBERTAR,
+				TransporteDePrisioneiro.OPCAO_RECUSAR), decisao.opcoes());
+		assertTrue(decisao.descricao().contains("Transporte de prisioneiro"), decisao.descricao());
+		assertTrue(decisao.descricao().contains("Prisioneiro libertado"), decisao.descricao());
+		assertTrue(decisao.descricao().contains("INGLATERRA"), decisao.descricao());
+		assertFalse(partida.posicaoNavio("J1").emPorto());
+
+		resolver(partida, TransporteDePrisioneiro.OPCAO_LIBERTAR);
+
+		assertNull(partida.decisaoPendente());
+		assertEquals(Missao.Status.CONCLUIDA, status(partida, "CARTA-MISSAO-22"));
+		assertTrue(partida.missaoDoJogador("J1").isEmpty());
+		assertEquals(1, partida.especialistasDe("J1").size());
+		Especialista especialista = partida.especialistasDe("J1").get(0);
+		assertEquals(TipoEspecialista.PRISIONEIRO_LIBERTADO, especialista.tipo());
+		assertEquals("Prisioneiro libertado", especialista.detalhes().nome());
+		assertEquals(1, partida.tabuleiro().recompensa("J1", Nacao.INGLATERRA));
+		assertEquals(ouroAntes, partida.ouro("J1"));
+		assertTrue(partida.eventos().stream().anyMatch(evento -> "MISSAO".equals(evento.acao())
+				&& evento.detalhePublico().contains("Transporte de prisioneiro")
+				&& evento.detalhePublico().contains("Prisioneiro libertado")),
+				"evento público com o nome da carta e do especialista");
+		assertTrue(partida.mensagensPrivadas().stream().anyMatch(mensagem -> "J1".equals(
+				mensagem.destinatarioId())
+				&& mensagem.texto().contains("Transporte de prisioneiro")
+				&& mensagem.texto().contains("Prisioneiro libertado")),
+				"mensagem privada com o nome da carta e do especialista");
+
+		posicionarNoPorto(partida, "J1", "P09");
+		Partida.ResultadoComando movNovamente = enviar(partida, "J1", mover("Z09", null));
+		assertTrue(movNovamente.aplicado());
+		assertFalse(movNovamente.resultado().getBoolean("escolhaPendente").orElse(false),
+				"missão encerrada não oferece a decisão de novo");
+		assertNull(partida.decisaoPendente());
+		assertEquals(1, partida.especialistasDe("J1").size(),
+				"especialista não é criado duas vezes");
+		assertEquals(1, partida.tabuleiro().recompensa("J1", Nacao.INGLATERRA),
+				"recompensa INGLATERRA não é concedida duas vezes");
+	}
+
+	@Test
+	void carta22TransporteDePrisioneiroRecusaMantemMissaoEConcluiEmNassau() {
+		Partida partida = partidaOficial("CARTA-MISSAO-22");
+		reivindicarNoPorto(partida, "P09", "CARTA-MISSAO-22");
+		avancarParaProximoTurnoDeJ1(partida);
+
+		Partida.ResultadoComando mov = enviar(partida, "J1", mover("Z09", null));
+		assertTrue(mov.aplicado());
+		assertNotNull(partida.decisaoPendente());
+		resolver(partida, TransporteDePrisioneiro.OPCAO_RECUSAR);
+
+		assertNull(partida.decisaoPendente());
+		assertTrue(partida.especialistasDe("J1").isEmpty());
+		assertEquals(0, partida.tabuleiro().recompensa("J1", Nacao.INGLATERRA));
+		assertEquals(Missao.Status.REIVINDICADA, status(partida, "CARTA-MISSAO-22"));
+		assertFalse(partida.posicaoNavio("J1").emPorto());
+
+		posicionarNoPorto(partida, "J1", "P01");
+		int ouroAntes = partida.ouro("J1");
+		Partida.ResultadoComando concluiu = enviar(partida, "J1", missao("CONCLUIR", "CARTA-MISSAO-22"));
+		assertTrue(concluiu.aplicado());
+		assertEquals(10, concluiu.resultado().getNumber("ouroRecebido").orElseThrow().intValue());
+		assertEquals(ouroAntes + 10, partida.ouro("J1"));
+		assertEquals(Missao.Status.CONCLUIDA, status(partida, "CARTA-MISSAO-22"));
+		assertTrue(partida.especialistasDe("J1").isEmpty());
+		assertEquals(0, partida.tabuleiro().recompensa("J1", Nacao.INGLATERRA));
+	}
+
+	@Test
+	void carta22TransporteDePrisioneiroSemMissaoAtivaNaoOfereceDecisaoNaSaidaDoPorto() {
+		Partida partida = partidaOficial("CARTA-MISSAO-22");
+		posicionarNoPorto(partida, "J1", "P09");
+
+		Partida.ResultadoComando mov = enviar(partida, "J1", mover("Z09", null));
+
+		assertTrue(mov.aplicado());
+		assertFalse(mov.resultado().getBoolean("escolhaPendente").orElse(false));
+		assertNull(partida.decisaoPendente());
+	}
+
+	@Test
+	void carta22TransporteDePrisioneiroNaoOfereceDecisaoSoSaiDoPortoDeOrigem() {
+		Partida partida = partidaOficial("CARTA-MISSAO-22");
+		reivindicarNoPorto(partida, "P09", "CARTA-MISSAO-22");
+		avancarParaProximoTurnoDeJ1(partida);
+		posicionarNoPorto(partida, "J1", "P01");
+
+		Partida.ResultadoComando mov = enviar(partida, "J1", mover("Z01", null));
+
+		assertTrue(mov.aplicado());
+		assertFalse(mov.resultado().getBoolean("escolhaPendente").orElse(false));
+		assertNull(partida.decisaoPendente());
+		assertEquals(Missao.Status.REIVINDICADA, status(partida, "CARTA-MISSAO-22"));
 	}
 
 	@Test

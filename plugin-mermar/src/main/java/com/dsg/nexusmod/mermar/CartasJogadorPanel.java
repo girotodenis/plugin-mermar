@@ -2759,6 +2759,9 @@ final class CartasJogadorPanel extends JPanel {
 		if ("COMISSARIO_DE_BORDO".equals(chave)) {
 			return "Comissário de bordo";
 		}
+		if ("PRISIONEIRO_LIBERTADO".equals(chave)) {
+			return "Prisioneiro libertado";
+		}
 		return CartasCatalogo.humanizarCodigo(chave);
 	}
 }

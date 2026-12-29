@@ -1,8 +1,10 @@
 package com.dsg.nexusmod.mermar.dominio.efeito;
 
 import java.util.List;
+import java.util.Objects;
 import java.util.Optional;
 
+import com.dsg.nexusmod.mermar.dominio.Carta;
 import com.dsg.nexusmod.mermar.dominio.Missao;
 import com.dsg.nexusmod.mermar.dominio.Nacao;
 import com.dsg.nexusmod.mermar.dominio.Pericia;
@@ -893,16 +895,46 @@ public interface EfeitoMissao extends RegistroEfeitos.EstrategiaEfeito {
 	}
 
 	/**
+	 * Oferta tipada de decisão ao sair de um porto durante a missão: ao aceitar,
+	 * o agregado concede o especialista da missão ({@code cartaEspecialista}),
+	 * acrescenta a recompensa de nação informada e encerra a missão como
+	 * concluída; recusar mantém o fluxo normal da missão.
+	 *
+	 * @param descricao          texto exibível da decisão
+	 * @param opcoes             opções exibíveis em ordem
+	 * @param opcaoAceitar       opção que liberta o prisioneiro e aplica o efeito
+	 * @param cartaEspecialista  carta sintética do especialista concedido
+	 * @param nomeEspecialista   nome legível do especialista concedido
+	 * @param nacaoRecompensa    nação que recebe +1 recompensa ao aceitar, ou
+	 *                           {@code null} quando não há recompensa
+	 */
+	record OfertaSaidaPorto(String descricao, List<String> opcoes, String opcaoAceitar,
+			Carta cartaEspecialista, String nomeEspecialista, Nacao nacaoRecompensa) {
+
+		public OfertaSaidaPorto {
+			descricao = Objects.requireNonNullElse(descricao, "").trim();
+			opcoes = opcoes == null ? List.of() : List.copyOf(opcoes);
+			opcaoAceitar = Objects.requireNonNullElse(opcaoAceitar, "").trim();
+			Objects.requireNonNull(cartaEspecialista, "carta do especialista é obrigatória");
+			nomeEspecialista = Objects.requireNonNullElse(nomeEspecialista, "").trim();
+		}
+	}
+
+	/**
 	 * Gancho chamado quando o jogador sai de um porto durante a missão
 	 * (ex.: Transporte de prisioneiro: libertar o prisioneiro ao sair).
+	 * Devolve a oferta de decisão a ser aberta pelo agregado, ou vazio quando
+	 * não há decisão a oferecer.
 	 *
 	 * @param contexto  contexto de efeitos da partida
 	 * @param jogadorId jogador dono da missão
 	 * @param missao    missão ativa
 	 * @param portoId   porto do qual o jogador saiu
+	 * @return oferta de decisão ao sair do porto, ou vazio
 	 */
-	default void aoSairDoPorto(ContextoEfeitoMissao contexto, String jogadorId, Missao missao,
-			String portoId) {
+	default Optional<OfertaSaidaPorto> aoSairDoPorto(ContextoEfeitoMissao contexto, String jogadorId,
+			Missao missao, String portoId) {
+		return Optional.empty();
 	}
 
 	/**

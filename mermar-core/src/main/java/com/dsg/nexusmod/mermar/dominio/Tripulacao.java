@@ -181,10 +181,28 @@ public final class Tripulacao {
 	public static Rodada calcularRodada(int numero, String primeiroId, int tripulacaoAntesPrimeiro,
 			int liderancaPrimeiro, String segundoId, int tripulacaoAntesSegundo, int liderancaSegundo,
 			TestePericia testePrimeiro, TestePericia testeSegundo) {
+		return calcularRodada(numero, primeiroId, tripulacaoAntesPrimeiro, liderancaPrimeiro, segundoId,
+				tripulacaoAntesSegundo, liderancaSegundo, testePrimeiro, testeSegundo, 0, 0);
+	}
+
+	/**
+	 * Calcula a rodada simultânea com mitigação opcional de 1 impacto sofrido por
+	 * cada lado (ex.: especialista que anula 1 impacto na tripulação por batalha).
+	 *
+	 * @param mitigacaoSofridaPrimeiro impactos cancelados contra o primeiro combatente
+	 * @param mitigacaoSofridaSegundo impactos cancelados contra o segundo combatente
+	 * @return rodada calculada com os impactos efetivos após a mitigação
+	 */
+	public static Rodada calcularRodada(int numero, String primeiroId, int tripulacaoAntesPrimeiro,
+			int liderancaPrimeiro, String segundoId, int tripulacaoAntesSegundo, int liderancaSegundo,
+			TestePericia testePrimeiro, TestePericia testeSegundo, int mitigacaoSofridaPrimeiro,
+			int mitigacaoSofridaSegundo) {
 		Objects.requireNonNull(testePrimeiro, "teste do primeiro combatente é obrigatório");
 		Objects.requireNonNull(testeSegundo, "teste do segundo combatente é obrigatório");
 		int impactosPrimeiro = Math.min(testePrimeiro.sucessos(), Math.max(0, tripulacaoAntesPrimeiro));
 		int impactosSegundo = Math.min(testeSegundo.sucessos(), Math.max(0, tripulacaoAntesSegundo));
+		impactosPrimeiro = Math.max(0, impactosPrimeiro - Math.max(0, mitigacaoSofridaSegundo));
+		impactosSegundo = Math.max(0, impactosSegundo - Math.max(0, mitigacaoSofridaPrimeiro));
 		int depoisPrimeiro = Math.max(0, tripulacaoAntesPrimeiro - impactosSegundo);
 		int depoisSegundo = Math.max(0, tripulacaoAntesSegundo - impactosPrimeiro);
 		String vencedor = null;

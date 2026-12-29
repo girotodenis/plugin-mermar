@@ -38,7 +38,8 @@ class RegistroEspecialistasTest {
 			TipoEspecialista.MESTRE_ATIRADOR,
 			TipoEspecialista.CAPITAO_ATIRADOR,
 			TipoEspecialista.MEDICO_DO_NAVIO,
-			TipoEspecialista.OBSERVADOR);
+			TipoEspecialista.OBSERVADOR,
+			TipoEspecialista.PRISIONEIRO_LIBERTADO);
 
 	@Test
 	void registroContemSomenteTiposComComportamentoConcreto() {
@@ -103,6 +104,10 @@ class RegistroEspecialistasTest {
 		assertTrue(registro.capacidade(TipoEspecialista.OBSERVADOR,
 				ImunidadeEfeitoEspecialista.class).isPresent());
 		assertTrue(registro.capacidade(TipoEspecialista.OBSERVADOR,
+				EfeitoCombateEspecialista.class).isEmpty());
+		assertTrue(registro.capacidade(TipoEspecialista.PRISIONEIRO_LIBERTADO,
+				EfeitoMitigacaoImpactoEspecialista.class).isPresent());
+		assertTrue(registro.capacidade(TipoEspecialista.PRISIONEIRO_LIBERTADO,
 				EfeitoCombateEspecialista.class).isEmpty());
 		assertTrue(registro.capacidade(TipoEspecialista.MESTRE_ATIRADOR,
 				EfeitoLocalImpactoEspecialista.class).isEmpty());

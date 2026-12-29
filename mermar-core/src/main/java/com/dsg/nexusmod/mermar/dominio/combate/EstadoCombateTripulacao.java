@@ -19,6 +19,7 @@ public final class EstadoCombateTripulacao {
 	private Tripulacao atual;
 	private final List<Tripulacao> historico = new ArrayList<>();
 	private final Set<String> especialistasRerrolaramNaRodada = new LinkedHashSet<>();
+	private final Set<String> especialistasImpactoUsados = new LinkedHashSet<>();
 
 	public Tripulacao atual() {
 		return atual;
@@ -26,12 +27,14 @@ public final class EstadoCombateTripulacao {
 
 	public void registrar(Tripulacao tripulacao) {
 		limparEspecialistasDaRodada();
+		limparEspecialistasImpactoUsados();
 		historico.add(tripulacao);
 		atual = tripulacao;
 	}
 
 	public void limparAtual() {
 		limparEspecialistasDaRodada();
+		limparEspecialistasImpactoUsados();
 		atual = null;
 	}
 
@@ -54,5 +57,22 @@ public final class EstadoCombateTripulacao {
 	/** Limpa o uso por rodada dos especialistas de Liderança. */
 	public void limparEspecialistasDaRodada() {
 		especialistasRerrolaramNaRodada.clear();
+	}
+
+	/** Indica se o participante já usou nesta batalha o especialista de cancelamento de impacto na tripulação. */
+	public boolean especialistaImpactoUsado(String participanteId) {
+		return participanteId != null && especialistasImpactoUsados.contains(participanteId);
+	}
+
+	/** Marca o uso por batalha do especialista de cancelamento de impacto na tripulação. */
+	public void marcarEspecialistaImpactoUsado(String participanteId) {
+		if (participanteId != null) {
+			especialistasImpactoUsados.add(participanteId);
+		}
+	}
+
+	/** Limpa o uso por batalha dos especialistas de cancelamento de impacto na tripulação. */
+	public void limparEspecialistasImpactoUsados() {
+		especialistasImpactoUsados.clear();
 	}
 }

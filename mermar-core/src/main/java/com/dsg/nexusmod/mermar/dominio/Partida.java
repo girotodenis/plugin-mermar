@@ -247,6 +247,8 @@ public final class Partida {
 			"MISSAO_COMBATE_TRIPULACAO_ALMIRANTE_";
 	/** Prefixo da decisão de interromper ou continuar o combate de tripulação de missão. */
 	public static final String DECISAO_COMBATE_TRIPULACAO_MISSAO = "COMBATE_TRIPULACAO_MISSAO_";
+	/** Prefixo da decisão de oferta ao sair do porto de origem de uma missão ativa (ex.: Transporte de prisioneiro). */
+	public static final String DECISAO_MISSAO_SAIDA_PORTO = "MISSAO_SAIDA_PORTO_";
 	/** Prefixo da decisão de rerrolagem de dados de Liderança no combate de tripulação. */
 	public static final String DECISAO_COMBATE_TRIPULACAO_GLORIA = "COMBATE_TRIPULACAO_GLORIA_";
 	/** Prefixo da decisão de seleção de dados da rerrolagem de Liderança no combate de tripulação. */
@@ -1717,6 +1719,7 @@ public final class Partida {
 			}
 		}
 		turnoAtual.consumirAcao();
+		boolean decisaoSaidaPorto = abrirDecisaoSaidaPortoMissao(jogadorId, origem, destino);
 		String detalhe = destino.emPorto()
 				? "Zona " + destino.zonaId() + ", porto " + destino.portoId()
 				: "Zona " + destino.zonaId() + ", no mar";
@@ -1749,8 +1752,11 @@ public final class Partida {
 					.put("teste", testeAporte.paraJson())
 					.put("habilidade", habilidadeAporte);
 		}
-		boolean movimentoInterrompido = false;
-		if (!destino.emPorto()) {
+		boolean movimentoInterrompido = decisaoSaidaPorto;
+		if (decisaoSaidaPorto) {
+			extraMovimento.put("escolhaPendente", true);
+		}
+		if (!destino.emPorto() && !decisaoSaidaPorto) {
 			boolean abriuSuspensao = verificarRastreioNpcs(jogadorId, "ENTRADA_MAR");
 			if (!abriuSuspensao) {
 				Optional<JanelaSuspensao> suspensao = ganchos.aoEntrarNoMar(this, jogadorId, origem, destino);
@@ -3108,6 +3114,32 @@ public final class Partida {
 	}
 
 	/**
+	 * Consome (uma vez por combate de tripulação) a mitigação de 1 impacto na
+	 * tripulação do participante, quando possui especialista com capacidade para
+	 * {@code TRIPULACAO} no contexto {@code COMBATE_TRIPULACAO}.
+	 */
+	private boolean consumirMitigacaoImpactoTripulacao(String participanteId) {
+		if (participanteId == null || !jogadores.contains(participanteId) || preparacao == null) {
+			return false;
+		}
+		if (estadoCombateTripulacao.especialistaImpactoUsado(participanteId)) {
+			return false;
+		}
+		Optional<EfeitoMitigacaoImpactoEspecialista> capacidade = mitigacaoImpactoEspecialistaDe(
+				participanteId, LocalImpacto.TRIPULACAO, ContextoUso.COMBATE_TRIPULACAO);
+		if (capacidade.isEmpty()) {
+			return false;
+		}
+		estadoCombateTripulacao.marcarEspecialistaImpactoUsado(participanteId);
+		String nome = capacidade.get().rotuloMitigacaoImpacto();
+		String detalhe = nome + ": 1 impacto na tripulação cancelado no combate de tripulação "
+				+ "(1 uso por batalha)";
+		registrarEventoCombate(participanteId, "COMBATE_ESPECIALISTA", detalhe);
+		registrarMensagemPrivada(participanteId, detalhe);
+		return true;
+	}
+
+	/**
 	 * Localiza a capacidade de cancelamento de impacto de especialista do jogador
 	 * para o local e contexto informados (ex.: Mestre atirador em {@code CANHOES}).
 	 */
@@ -3670,34 +3702,47 @@ public final class Partida {
 	}
 
 	/**
-	 * Oferece ao especialista do jogador cancelar 1 impacto nos canhões no ataque
-	 * mercante (ex.: Mestre atirador). Só abre quando ainda há impacto em
-	 * {@code CANHOES} disponível, o uso do ataque não foi decidido e a
+	 * Oferece ao especialista do jogador cancelar 1 impacto no local aceito pela
+	 * capacidade no ataque mercante (ex.: Mestre atirador em {@code CANHOES},
+	 * Prisioneiro libertado em {@code TRIPULACAO}). Só abre quando ainda há
+	 * impacto disponível no local, o uso do ataque não foi decidido e a
 	 * capacidade aceita o contexto {@code ATAQUE_MERCANTE}.
 	 */
 	private boolean abrirJanelaMitigacaoImpactoEspecialistaMercante(AtaqueMercante ataque) {
 		if (ataque.especialistaImpactoDecidido || ataque.especialistaImpactoUsado) {
 			return false;
 		}
-		if (impactosDisponiveisAtaque(ataque).getOrDefault(LocalImpacto.CANHOES, 0) <= 0) {
+		Map<LocalImpacto, Integer> disponiveis = impactosDisponiveisAtaque(ataque);
+		LocalImpacto local = null;
+		EfeitoMitigacaoImpactoEspecialista capacidade = null;
+		for (LocalImpacto candidato : ordemDanosAtaque()) {
+			if (disponiveis.getOrDefault(candidato, 0) <= 0) {
+				continue;
+			}
+			Optional<EfeitoMitigacaoImpactoEspecialista> encontrada = mitigacaoImpactoEspecialistaDe(
+					ataque.jogadorId, candidato, ContextoUso.ATAQUE_MERCANTE);
+			if (encontrada.isPresent()) {
+				local = candidato;
+				capacidade = encontrada.get();
+				break;
+			}
+		}
+		if (capacidade == null) {
 			return false;
 		}
-		Optional<EfeitoMitigacaoImpactoEspecialista> capacidade = mitigacaoImpactoEspecialistaDe(
-				ataque.jogadorId, LocalImpacto.CANHOES, ContextoUso.ATAQUE_MERCANTE);
-		if (capacidade.isEmpty()) {
-			return false;
-		}
-		String nome = capacidade.get().rotuloMitigacaoImpacto();
+		String nome = capacidade.rotuloMitigacaoImpacto();
 		String imunidades = nomesImunidadesEspecialista(ataque.jogadorId);
 		String sufixoImunidade = imunidades.isBlank() ? ""
 				: " O portador é imune a " + imunidades + ".";
-		String descricao = nome + ": cancelar 1 impacto nos canhões no ataque mercante"
+		String localTexto = local == LocalImpacto.CANHOES ? "nos canhões"
+				: "em " + rotuloLocalImpacto(local).toLowerCase(Locale.ROOT);
+		String descricao = nome + ": cancelar 1 impacto " + localTexto + " no ataque mercante"
 				+ " (1 uso por ataque mercante; uso restante: 1)?" + sufixoImunidade;
 		List<String> opcoes = List.of(OPCAO_USAR_ESPECIALISTA_IMPACTO, OPCAO_NAO_USAR);
 		abrirDecisaoTipada(DECISAO_MERCANTE_ESPECIALISTA_IMPACTO + (proximoIdDecisao++), ataque.jogadorId,
 				descricao, opcoes, List.of(),
 				new ContinuacaoDecisao.ContinuacaoMercanteMitigacaoImpactoEspecialista(ataque.identidade,
-						ataque.jogadorId, LocalImpacto.CANHOES, nome),
+						ataque.jogadorId, local, nome),
 				ValidadorDecisao.EXIGIR_OPCAO,
 				AposResolver.AVANCAR_TURNO_SE_SEM_ACOES);
 		return true;
@@ -6903,6 +6948,102 @@ public final class Partida {
 		}
 	}
 
+	private boolean abrirDecisaoSaidaPortoMissao(String jogadorId, PosicaoNavio origem,
+			PosicaoNavio destino) {
+		if (!origem.emPorto() || destino.emPorto() || decisaoEmAberto != null) {
+			return false;
+		}
+		Missao missao = missaoAtivaDoJogador(jogadorId);
+		if (missao == null || !missao.reivindicadaPor(jogadorId)) {
+			return false;
+		}
+		EfeitoMissao estrategia = registroMissao(missao);
+		if (estrategia == null) {
+			return false;
+		}
+		Optional<EfeitoMissao.OfertaSaidaPorto> oferta = estrategia.aoSairDoPorto(
+				new ContextoEfeitoPartida(this), jogadorId, missao, origem.portoId());
+		if (oferta.isEmpty()) {
+			return false;
+		}
+		EfeitoMissao.OfertaSaidaPorto dados = oferta.get();
+		abrirDecisaoTipada(DECISAO_MISSAO_SAIDA_PORTO + (proximoIdDecisao++), jogadorId,
+				dados.descricao(), dados.opcoes(), List.of(),
+				new ContinuacaoDecisao.ContinuacaoSaidaPortoMissao(jogadorId, missao.id(),
+						origem.portoId(), dados),
+				ValidadorDecisao.EXIGIR_OPCAO, AposResolver.AVANCAR_TURNO_SE_SEM_ACOES);
+		return true;
+	}
+
+	private void executarSaidaPortoMissao(ContinuacaoDecisao.ContinuacaoSaidaPortoMissao escolha,
+			String opcao) {
+		String jogadorId = escolha.jogadorId();
+		Missao missao = localizarMissao(escolha.missaoId());
+		String nomeCarta = nomeMissaoTexto(missao);
+		if (missao == null || !missao.reivindicadaPor(jogadorId)) {
+			registrarMensagemPrivada(jogadorId,
+					nomeCarta + ": decisão de libertação ignorada; a missão não está mais ativa");
+			return;
+		}
+		EfeitoMissao.OfertaSaidaPorto oferta = escolha.oferta();
+		String opcaoNormalizada = opcao == null ? "" : opcao.trim();
+		if (!oferta.opcaoAceitar().equals(opcaoNormalizada)) {
+			String detalhe = nomeCarta + ": prisioneiro mantido a bordo; a missão continua ativa para "
+					+ "conclusão em Nassau (" + missao.detalhes().recompensaOuro() + " ouros)";
+			registrarEventoPublico(jogadorId, "MISSAO", detalhe);
+			registrarMensagemPrivada(jogadorId, detalhe);
+			return;
+		}
+		aplicarLibertacaoPrisioneiro(missao, jogadorId, oferta);
+	}
+
+	private void aplicarLibertacaoPrisioneiro(Missao missao, String jogadorId,
+			EfeitoMissao.OfertaSaidaPorto oferta) {
+		String nomeCarta = nomeMissaoTexto(missao);
+		Carta cartaEspecialista = oferta.cartaEspecialista();
+		TipoEspecialista tipo = new Especialista(jogadorId, cartaEspecialista, cartaEspecialista.detalhes())
+				.tipo();
+		String nomeEspecialista = oferta.nomeEspecialista().isBlank() ? nomeTipoEspecialista(tipo)
+				: oferta.nomeEspecialista();
+		boolean especialistaAdicionado = false;
+		if (!possuiEspecialista(jogadorId, tipo)) {
+			contratarEspecialista(jogadorId, cartaEspecialista);
+			especialistaAdicionado = true;
+		}
+		Nacao nacaoRecompensa = oferta.nacaoRecompensa();
+		boolean recompensaConcedida = nacaoRecompensa != null && nacaoRecompensa != Nacao.DESCONHECIDA;
+		if (recompensaConcedida) {
+			adicionarRecompensa(jogadorId, nacaoRecompensa, 1, "MISSAO:" + missao.id());
+		}
+		ResultadoConclusaoMissao resultado = aplicarConclusaoMissao(missao, jogadorId, 0);
+		String detalhe = nomeCarta + ": prisioneiro libertado e contratado como especialista "
+				+ nomeEspecialista + " (anula 1 impacto na tripulação uma vez por batalha/ataque, "
+				+ "permanente enquanto contratado)"
+				+ (recompensaConcedida ? "; +1 recompensa " + nacaoRecompensa.name() : "")
+				+ "; missão concluída";
+		registrarEventoPublico(jogadorId, "MISSAO", detalhe);
+		registrarMensagemPrivada(jogadorId, detalhe);
+		ObjetoJson.Builder extra = ObjetoJson.builder()
+				.put("missao", missao.id())
+				.put("operacao", "LIBERTAR_PRISIONEIRO")
+				.put("sucesso", true)
+				.put("prisioneiroLibertado", true)
+				.put("especialista", nomeEspecialista)
+				.put("especialistaConcedido", especialistaAdicionado);
+		preencherConclusaoMissao(extra, missao, resultado, jogadorId);
+		if (recompensaConcedida) {
+			extra.put("recompensaNacao", nacaoRecompensa.name());
+		}
+		EfeitoMissao estrategia = registroMissao(missao);
+		if (estrategia != null) {
+			estrategia.camposConclusaoMissao(extra, missao);
+		}
+		extra.put("efeitoEncerradoTexto", nomeCarta + " encerrado: prisioneiro libertado e contratado "
+				+ "como especialista " + nomeEspecialista);
+		extraResultadoDecisao = extra.build();
+		versao++;
+	}
+
 	private int prioridadeEncontroPirataMissao(String jogadorId) {
 		Missao missao = missaoAtivaDoJogador(jogadorId);
 		EfeitoMissao estrategia = registroMissao(missao);
@@ -9044,6 +9185,7 @@ public final class Partida {
 			case COMISSARIO_DE_BORDO -> "Comissário de bordo";
 			case CAPITAO_ATIRADOR -> "Capitão atirador";
 			case DONALDO_DOZE_BOLSOS -> "Donaldo Doze Bolsos";
+			case PRISIONEIRO_LIBERTADO -> "Prisioneiro libertado";
 		};
 	}
 
@@ -10758,6 +10900,8 @@ public final class Partida {
 			case ContinuacaoDecisao.ContinuacaoDescarteGloria escolha ->
 				executarDescarteGloria(escolha, opcao);
 			case ContinuacaoDecisao.ContinuacaoMissaoEscolha escolha -> executarMissaoEscolha(escolha, opcao);
+			case ContinuacaoDecisao.ContinuacaoSaidaPortoMissao escolha ->
+				executarSaidaPortoMissao(escolha, opcao);
 			case ContinuacaoDecisao.ContinuacaoMissaoAdversarioCombateTripulacao escolha ->
 				executarMissaoAdversarioCombateTripulacao(escolha, opcao);
 			case ContinuacaoDecisao.ContinuacaoMissaoCombateTripulacaoInterromper escolha ->
@@ -11491,8 +11635,9 @@ public final class Partida {
 			}
 			ataque.especialistaImpactoUsado = true;
 			ataque.impactosCancelados.merge(escolha.local(), 1, Integer::sum);
-			String detalhe = escolha.nomeEspecialista() + ": 1 impacto nos "
-					+ rotuloLocalImpacto(escolha.local())
+			String localTexto = escolha.local() == LocalImpacto.TRIPULACAO ? "na tripulação"
+					: "nos " + rotuloLocalImpacto(escolha.local()).toLowerCase(Locale.ROOT);
+			String detalhe = escolha.nomeEspecialista() + ": 1 impacto " + localTexto
 					+ " cancelado no ataque mercante (1 uso por ataque mercante)";
 			registrarEventoPublico(ataque.jogadorId, "ESPECIALISTA", detalhe);
 			registrarMensagemPrivada(ataque.jogadorId, detalhe);
@@ -19264,6 +19409,11 @@ public final class Partida {
 		@Override
 		public boolean podeRerrolarLiderancaEspecialista(String participanteId) {
 			return partida.possuiEspecialistaRerrolarLideranca(participanteId);
+		}
+
+		@Override
+		public boolean consumirMitigacaoImpactoTripulacao(String participanteId) {
+			return partida.consumirMitigacaoImpactoTripulacao(participanteId);
 		}
 
 		@Override

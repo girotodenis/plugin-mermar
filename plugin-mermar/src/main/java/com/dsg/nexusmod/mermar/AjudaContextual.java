@@ -358,6 +358,12 @@ final class AjudaContextual {
 					• O combate de tripulação usará a tripulação e a Liderança do NPC escolhido; após sobreviver a 1 rodada você poderá interromper e concluir com 15 ouros ou continuar.
 					• Sem NPC naval ativo em jogo não há almirante disponível e a conclusão é recusada com motivo legível.""";
 		}
+		if (id.startsWith(com.dsg.nexusmod.mermar.dominio.Partida.DECISAO_MISSAO_SAIDA_PORTO)) {
+			return """
+					• Transporte de prisioneiro: ao sair de Port Royal com a missão ativa, você escolhe se liberta o prisioneiro e o contrata como especialista.
+					• Libertar não tem custo: concede o especialista Prisioneiro libertado (anula 1 impacto na tripulação uma vez por batalha/ataque, permanente enquanto contratado), +1 recompensa INGLATERRA e encerra a missão como concluída.
+					• Recusar mantém a missão ativa para ser concluída em Nassau por 10 ouros.""";
+		}
 		if (id.startsWith(com.dsg.nexusmod.mermar.dominio.Partida.DECISAO_COMBATE_TRIPULACAO_MISSAO)) {
 			return """
 					• Combate de tripulação da missão: após sobreviver a 1 rodada, escolha CONTINUAR para disputar a próxima rodada ou INTERROMPER para encerrar o combate sem vencedor.
@@ -399,7 +405,8 @@ final class AjudaContextual {
 		if (id.startsWith("MERCANTE_ESPECIALISTA_IMPACTO_")) {
 			return """
 					• Mestre atirador no ataque mercante: uma vez por ataque mercante, cancela 1 impacto nos próprios canhões (CANHOES) antes de aplicar o dano.
-					• A decisão mostra o uso restante e avisa que o portador é imune a Rerrolar canhão e Tiro frouxo.
+					• Prisioneiro libertado (missão Transporte de prisioneiro): uma vez por ataque mercante, cancela 1 impacto na tripulação (TRIPULACAO) antes de aplicar o dano, enquanto contratado.
+					• A decisão mostra o uso restante e avisa que o portador é imune a Rerrolar canhão e Tiro frouxo (Mestre atirador).
 					• Confirmar o uso marca o recurso como usado neste ataque; recusar aplica o impacto normalmente.""";
 		}
 		if (id.startsWith("COMBATE_EVITAR_ABORDAGEM_")) {
@@ -769,6 +776,7 @@ final class AjudaContextual {
 				• Magia negra: enquanto ativa, ao sair do porto de reivindicação e alcançar cada zona marítima (uma vez por zona) é feito um teste de Liderança; uma falha encerra a missão. Em Petite Goave, a conclusão paga 5 ouros e sorteia 2 cartas de carga e 1 rumor; o que não couber nos limites atuais (capacidade do navio ou limite de rumores) é descartado com aviso e a missão conclui normalmente.
 			• Contrabando de armas: ao reivindicar em Bridgetown (porão vazio), as armas da missão ocupam toda a capacidade atual do porão e impedem carregar outras mercadorias. Em Trinidad, a ação de porto testa Influência: sucesso paga 5 ouros por espaço de carga atual (capacidade × 5), entrega as armas e libera o porão; falha descarta a missão e as armas, concede +1 recompensa espanhola e volta ao mar na zona de Trinidad.
 				• Carga preciosa: pagar seguro de 15 ouros antes do teste de Influência na reivindicação (em falha o seguro não é reembolsado); as joias ocupam 1 espaço do porão, perdem-se como carga comum (se perdidas, a missão fracassa) e não podem ser vendidas. Conclua em Bridgetown para receber 35 ouros ou devolva as joias em porto francês para receber 25 ouros + recompensa inglesa.
+				• Transporte de prisioneiro: reivindique em Port Royal (teste de Influência) e leve o prisioneiro a Nassau para concluir por 10 ouros. Ao sair de Port Royal com a missão ativa, você pode libertar o prisioneiro e contratá-lo como especialista Prisioneiro libertado (sem custo): ele anula 1 impacto na tripulação uma vez por batalha/ataque (combate de tripulação e ataque mercante), é permanente enquanto contratado, concede +1 recompensa INGLATERRA e conclui a missão; recusar mantém a viagem para Nassau.
 				• Em falha a missão é descartada, salvo quando a própria carta indicar que ela permanece. A atividade MISSAO também precisa ainda não ter sido usada no turno.
 				• Acabar com o rum: em falha de teste de Liderança ou Influência fora de combate na missão (reivindicar ou concluir), a carta pode transformar o teste existente em sucesso; descartar uma carga de rum mantém a carta na mão e, sem isso, a carta é descartada.""");
 	}
@@ -785,6 +793,7 @@ final class AjudaContextual {
 				• Após causar impactos de canhão, Recarga rápida oferece rolar 1 dado por impacto recém-causado (até 5 dados); cada sucesso gera um novo impacto no oponente com nova localização (rolada ou escolhida pelo alvo), sem dano direto no casco.
 				• Os impactos gerados pela Recarga rápida não encadeiam nova recarga; o impacto de Canhões giratórios antes do combate de tripulação também dispara a recarga, e a carta é descartada ao confirmar.
 				• Mestre atirador cancela 1 impacto nos próprios canhões uma vez por batalha (inclusive ataque mercante) e é imune a Rerrolar canhão e Tiro frouxo; o uso é restaurado em uma nova batalha.
+				• Prisioneiro libertado (especialista da missão Transporte de prisioneiro) cancela 1 impacto na tripulação uma vez por batalha/ataque no combate de tripulação e no ataque mercante, enquanto contratado.
 				• Observador: o portador é imune a Neblina e Escolta de qualquer origem; Neblina e Escolta contra ele são bloqueadas por inteiro com motivo legível.
 				• Capitão atirador: ao acertar com canhões (ATIRAR e Armas de longo alcance) ou com Puas, o dono pode repetir 1 dado de localização de impacto por acerto (1 por disparo que causa impacto(s)), não por impacto nem por batalha; a nova localização substitui a sorteada e, se o novo dado der sucesso/caveira, o alvo escolhe o local. Impactos da Recarga rápida e de Canhões giratórios não geram repetição.
 				• Médico do navio: ao fim da batalha (inclusive ataque mercante e combate de tripulação), testa Liderança e recupera 1 tripulação por sucesso, limitado à tripulação máxima do navio; é imune à Praga (não sofre o impacto nem o bloqueio de porto).
@@ -821,6 +830,7 @@ final class AjudaContextual {
 				• Tiro frouxo cancela um ícone de impacto na janela de ícones do ataque mercante.
 				• Recarga rápida não se aplica ao ataque mercante: ela exige impactos de canhão causados pelo jogador no combate naval; usar a carta aqui é recusado.
 				• Mestre atirador cancela 1 impacto nos canhões uma vez por ataque mercante (e é imune a Rerrolar canhão e Tiro frouxo no combate naval).
+				• Prisioneiro libertado (especialista da missão Transporte de prisioneiro) cancela 1 impacto na tripulação uma vez por ataque mercante, enquanto contratado.
 				• Capitão atirador não se aplica ao ataque mercante: o ataque não possui dado de localização de impacto; o efeito vale para os acertos com canhões e Puas no combate naval.
 				• Médico do navio: ao fim do ataque mercante, testa Liderança e recupera 1 tripulação por sucesso, limitado à tripulação máxima do navio; é imune à Praga.
 				• Salve o que puder: após vencer o ataque mercante, oferece reparar até 3 pontos de dano distribuídos entre casco, carga, mastros, canhões e tripulação; recusar mantém a carta.
@@ -898,6 +908,7 @@ final class AjudaContextual {
 			• Use a ação "Mover" para movimentar sua embarcação entre Zonas Marítimas adjacentes, de Zonas Marítimas para portos ou de portos para Zonas Marítimas. Cada um destes movimentos equivale a uma ação.
 			• A quantidade de movimento é a mesma, independentemente do tipo de embarcação.
 			• Com a missão Magia negra ativa, ao sair do porto e alcançar cada zona marítima (uma vez por zona) é feito um teste de Liderança; uma falha encerra a missão.
+			• Com a missão Transporte de prisioneiro ativa, ao sair de Port Royal você decide se liberta o prisioneiro e o contrata como especialista (sem custo; +1 recompensa INGLATERRA; anula 1 impacto na tripulação uma vez por batalha/ataque) ou mantém a viagem para Nassau.
 			• No mar, só é permitido ir para uma zona adjacente (não a mesma zona), custando 1 ação. Para ir a outra zona estando no porto, primeiro use Desatracar e depois Mover.""";
 
 	private static Conteudo moverMenu() {
@@ -1038,6 +1049,7 @@ final class AjudaContextual {
 				• Magia negra: ao sair do porto de reivindicação e alcançar cada zona marítima (uma vez por zona), teste Liderança; uma falha encerra a missão. Em Petite Goave, a conclusão paga 5 ouros, 2 cartas de carga e 1 rumor, sorteados das pilhas; o excedente que não couber nos limites atuais é descartado com aviso e a missão conclui.
 				• Contrabando de armas: reivindique em Bridgetown com o porão vazio; as armas da missão ocupam toda a capacidade atual do porão e não permitem carregar outras mercadorias. Em Trinidad, a ação de porto testa Influência: sucesso paga 5 ouros por espaço de carga atual e entrega as armas; falha descarta a missão e as armas, concede +1 recompensa espanhola e volta ao mar na zona de Trinidad.
 				• Carga preciosa: pagar seguro de 15 ouros antes do teste de Influência na reivindicação (em falha o seguro não é reembolsado); as joias ocupam 1 espaço do porão, perdem-se como carga comum (se perdidas, a missão fracassa) e não podem ser vendidas. Conclua em Bridgetown para receber 35 ouros ou devolva as joias em porto francês para receber 25 ouros + recompensa inglesa.
+				• Transporte de prisioneiro: reivindique em Port Royal (teste de Influência); leve o prisioneiro a Nassau para receber 10 ouros ou, ao sair de Port Royal com a missão ativa, liberte-o e contrate-o como especialista Prisioneiro libertado (sem custo; anula 1 impacto na tripulação uma vez por batalha/ataque, permanente enquanto contratado; +1 recompensa INGLATERRA e conclui a missão).
 				• Quando a precondição da missão não estiver satisfeita, o item aparece desabilitado e o motivo é mostrado aqui e no tooltip.""");
 	}
 

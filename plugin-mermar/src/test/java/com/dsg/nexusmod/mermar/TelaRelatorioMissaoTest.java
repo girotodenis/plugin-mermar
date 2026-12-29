@@ -814,4 +814,46 @@ class TelaRelatorioMissaoTest {
 		assertTrue(efeitos.contains("A missão continua disponível em jogo."), efeitos);
 		assertFalse(efeitos.contains("CARTA-MISSAO-19"), efeitos);
 	}
+
+	@Test
+	void relatorioDeTransporteDePrisioneiroMostraEfeitoAtivoEOpcoes() {
+		BarramentoRede barramento = new BarramentoRede(Runnable::run);
+		List<Boolean> voltou = new ArrayList<>();
+		TelaRelatorioMissao tela = tela(comando -> {
+		}, barramento, voltou, "CARTA-MISSAO-22");
+		tela.iniciar(ModelosTeste.visao(payload(List.of(
+				missao("CARTA-MISSAO-22", "DISPONIVEL", "P09", "Transporte de prisioneiro")),
+				"P09", null, List.of())));
+		JsonObject resultado = JsonObject.builder()
+				.put("acao", Partida.ACAO_PORTO)
+				.put("atividade", AcaoPorto.ATIVIDADE_MISSAO)
+				.put("operacao", "REIVINDICAR")
+				.put("missao", "CARTA-MISSAO-22")
+				.put("sucesso", true)
+				.put("efeitoAtivo", true)
+				.put("efeitoAtivoTexto",
+						"Transporte de prisioneiro ativa: leve o prisioneiro a Nassau para concluir por 10 ouros ou, "
+								+ "ao sair de Port Royal com a missão ativa, liberte-o e contrate-o como especialista "
+								+ "Prisioneiro libertado (sem custo; +1 recompensa INGLATERRA; anula 1 impacto na "
+								+ "tripulação uma vez por batalha/ataque, permanente enquanto contratado; conclui a missão).")
+				.put("opcoesConclusao",
+						"Opção A — Nassau (P01): 10 ouros; Opção B — sair de Port Royal: libertar o prisioneiro como "
+								+ "especialista (+1 recompensa INGLATERRA, missão concluída sem ouro).")
+				.build();
+		JsonObject resposta = JsonObject.builder()
+				.put("aplicado", true)
+				.put("duplicado", false)
+				.put("resultado", resultado)
+				.build();
+		barramento.publicar(new Envelope(TipoMensagem.RESULTADO_COMANDO, "P1", "J1", 1, resposta));
+
+		assertTrue(tela.efeitosRelatados().stream()
+				.anyMatch(linha -> linha.contains("Transporte de prisioneiro ativa")));
+		assertTrue(tela.efeitosRelatados().stream()
+				.anyMatch(linha -> linha.contains("Prisioneiro libertado")));
+		assertTrue(tela.efeitosRelatados().stream()
+				.anyMatch(linha -> linha.contains("Opção A") && linha.contains("Nassau")));
+		assertTrue(tela.efeitosRelatados().stream()
+				.noneMatch(linha -> linha.contains("TRANSPORTE_DE_PRISIONEIRO")));
+	}
 }

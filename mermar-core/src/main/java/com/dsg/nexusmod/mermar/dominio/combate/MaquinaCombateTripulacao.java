@@ -247,6 +247,16 @@ public final class MaquinaCombateTripulacao {
 				tripulacao.primeiroId(), antesPrimeiro, tripulacao.liderancaDe(tripulacao.primeiroId()),
 				tripulacao.segundoId(), antesSegundo, tripulacao.liderancaDe(tripulacao.segundoId()),
 				testePrimeiroPendente, testeSegundoPendente);
+		int mitigacaoPrimeiro = rodada.impactosSegundo() > 0
+				&& ambiente.consumirMitigacaoImpactoTripulacao(tripulacao.primeiroId()) ? 1 : 0;
+		int mitigacaoSegundo = rodada.impactosPrimeiro() > 0
+				&& ambiente.consumirMitigacaoImpactoTripulacao(tripulacao.segundoId()) ? 1 : 0;
+		if (mitigacaoPrimeiro > 0 || mitigacaoSegundo > 0) {
+			rodada = Tripulacao.calcularRodada(tripulacao.numeroRodada() + 1,
+					tripulacao.primeiroId(), antesPrimeiro, tripulacao.liderancaDe(tripulacao.primeiroId()),
+					tripulacao.segundoId(), antesSegundo, tripulacao.liderancaDe(tripulacao.segundoId()),
+					testePrimeiroPendente, testeSegundoPendente, mitigacaoPrimeiro, mitigacaoSegundo);
+		}
 		tripulacao.aplicarRodada(rodada);
 		ambiente.registrarEventoCombate(tripulacao.primeiroId(), "COMBATE_TRIPULACAO",
 				"Liderança: " + tripulacao.primeiroId() + " " + testePrimeiroPendente.sucessos()

@@ -68,6 +68,20 @@ public interface AmbienteCombateTripulacao {
 	}
 
 	/**
+	 * Consome (uma vez por batalha) a mitigação de 1 impacto na tripulação do
+	 * participante, quando ele possui um especialista com
+	 * {@code EfeitoMitigacaoImpactoEspecialista} para {@code TRIPULACAO} no
+	 * contexto {@code COMBATE_TRIPULACAO} (ex.: Prisioneiro libertado).
+	 * Falso por padrão.
+	 *
+	 * @param participanteId participante que sofreria o impacto
+	 * @return {@code true} quando a mitigação foi consumida e 1 impacto deve ser cancelado
+	 */
+	default boolean consumirMitigacaoImpactoTripulacao(String participanteId) {
+		return false;
+	}
+
+	/**
 	 * Permite ao combate de tripulação de missão pausar após aplicar uma rodada
 	 * para oferecer interromper (fugir) ou continuar. Retorna vazio por padrão.
 	 *

@@ -242,4 +242,47 @@ class CartasJogadorPanelTest {
 		assertFalse(missao.contains("CARGA_PRECIOSA"), missao);
 		assertFalse(missao.contains("CARTA-MISSAO-19"), missao);
 	}
+
+	@Test
+	void exibeEspecialistaPrisioneiroLibertadoComNomeEPassivo() throws Exception {
+		CartasJogadorPanel painel = new CartasJogadorPanel(CatalogoXml.carregar());
+		painel.definirAoEnviarTeste(comando -> {
+		});
+		SwingUtilities.invokeAndWait(() -> {
+			ObjetoApresentacao publica = ObjetoApresentacao.builder().put("modoTeste", false).build();
+			ObjetoApresentacao especialista = ObjetoApresentacao.builder()
+					.put("id", "CARTA-MISSAO-22-ESPECIALISTA")
+					.put("tipo", "PRISIONEIRO_LIBERTADO")
+					.put("nome", "Prisioneiro libertado")
+					.put("texto", "Prisioneiro libertado (Transporte de prisioneiro): anula 1 impacto na "
+							+ "tripulação uma vez por batalha/ataque, permanente enquanto contratado.")
+					.put("jogador", "J1")
+					.put("porto", "P09")
+					.put("placeholder", false)
+					.put("efeitoConfirmado", true)
+					.put("dadosProvisorios", true)
+					.put("efeitoCodigo", "TRANSPORTE_DE_PRISIONEIRO")
+					.build();
+			ObjetoApresentacao recursos = ObjetoApresentacao.builder()
+					.put("especialistas", ListaApresentacao.of(especialista))
+					.build();
+			ObjetoApresentacao privada = ObjetoApresentacao.builder()
+					.put("jogador", "J1")
+					.put("recursos", recursos)
+					.build();
+			ObjetoApresentacao payload = ObjetoApresentacao.builder()
+					.put("visaoPublica", publica)
+					.put("visaoPrivada", privada)
+					.build();
+			painel.atualizar(publica, privada, payload, "J1");
+		});
+
+		assertEquals("Cartas de glória 0", painel.abasABordo().getTitleAt(1));
+		String cartas = painel.textoAbaABordo(1);
+		assertTrue(cartas.contains("Prisioneiro libertado"), cartas);
+		assertTrue(cartas.contains("anula 1 impacto na tripulação"), cartas);
+		assertTrue(cartas.contains("combate de tripulação e ataque mercante"), cartas);
+		assertFalse(cartas.contains("PRISIONEIRO_LIBERTADO"), cartas);
+		assertFalse(cartas.contains("CARTA-MISSAO-22-ESPECIALISTA"), cartas);
+	}
 }

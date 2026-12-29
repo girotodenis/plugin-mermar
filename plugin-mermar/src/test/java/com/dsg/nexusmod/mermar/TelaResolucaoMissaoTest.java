@@ -1214,4 +1214,80 @@ class TelaResolucaoMissaoTest {
 		assertFalse(efeitos.contains("CARGA_PRECIOSA"), efeitos);
 		assertFalse(efeitos.contains("CARTA-MISSAO-19"), efeitos);
 	}
+
+	@Test
+	void resolucaoDeTransporteDePrisioneiroExibeOpcaoEResultadoDeLibertacao() {
+		BarramentoRede barramento = new BarramentoRede(Runnable::run);
+		TelaResolucaoMissao tela = tela(comando -> {
+		}, barramento, new ArrayList<>());
+		JsonObject missao = JsonObject.builder()
+				.put("id", "CARTA-MISSAO-22")
+				.put("nome", "Transporte de prisioneiro")
+				.put("texto", "Transporte de prisioneiro — levar prisioneiro a Nassau por 10 ouros ou "
+						+ "libertá-lo após sair do porto e contratá-lo como especialista gerando recompensa inglesa.")
+				.put("status", "REIVINDICADA")
+				.put("placeholder", false)
+				.put("dadosProvisorios", true)
+				.put("recompensaOuro", BigDecimal.valueOf(10))
+				.put("porto", "P09")
+				.put("localConclusao", "P01")
+				.put("conclusao", "TRANSPORTE_ENTRE_PORTOS")
+				.put("requisitoPericia", "INFLUENCIA")
+				.put("efeitoAtivo", true)
+				.put("efeitoAtivoTexto",
+						"Transporte de prisioneiro ativa: leve o prisioneiro a Nassau para concluir por 10 ouros "
+								+ "ou, ao sair de Port Royal com a missão ativa, liberte-o e contrate-o como "
+								+ "especialista Prisioneiro libertado (sem custo; +1 recompensa INGLATERRA; anula "
+								+ "1 impacto na tripulação uma vez por batalha/ataque, permanente enquanto "
+								+ "contratado; conclui a missão).")
+				.put("opcoesConclusao",
+						"Opção A — Nassau (P01): 10 ouros; Opção B — sair de Port Royal: libertar o prisioneiro "
+								+ "como especialista (+1 recompensa INGLATERRA, missão concluída sem ouro).")
+				.build();
+		tela.iniciar(ModelosTeste.visao(payload(true, "P16", missao)));
+
+		assertTrue(tela.textoObjetivo().contains("Transporte de prisioneiro ativa"), tela.textoObjetivo());
+		assertTrue(tela.textoObjetivo().contains("Prisioneiro libertado"), tela.textoObjetivo());
+		assertTrue(tela.textoObjetivo().contains("INGLATERRA"), tela.textoObjetivo());
+		assertTrue(tela.textoRecompensa().contains("10"), tela.textoRecompensa());
+		assertFalse(tela.textoObjetivo().contains("TRANSPORTE_DE_PRISIONEIRO"), tela.textoObjetivo());
+
+		JsonObject resultado = JsonObject.builder()
+				.put("acao", Partida.ACAO_RESOLVER_DECISAO)
+				.put("operacao", "LIBERTAR_PRISIONEIRO")
+				.put("missao", "CARTA-MISSAO-22")
+				.put("sucesso", true)
+				.put("missaoConcluida", true)
+				.put("missaoRemovidaDoTabuleiro", true)
+				.put("missaoMantida", false)
+				.put("ouroRecebido", BigDecimal.ZERO)
+				.put("gloriaGanha", true)
+				.put("cartaGloriaConcedida", false)
+				.put("recompensaNacao", "INGLATERRA")
+				.put("prisioneiroLibertado", true)
+				.put("especialista", "Prisioneiro libertado")
+				.put("especialistaConcedido", true)
+				.put("efeitoEncerradoTexto",
+						"Transporte de prisioneiro encerrado: prisioneiro libertado e contratado como "
+								+ "especialista Prisioneiro libertado")
+				.put("missaoCarta", missao)
+				.build();
+		JsonObject resposta = JsonObject.builder()
+				.put("aplicado", true)
+				.put("duplicado", false)
+				.put("resultado", resultado)
+				.build();
+		barramento.publicar(new Envelope(TipoMensagem.RESULTADO_COMANDO, "P1", "J1", 1, resposta));
+
+		assertTrue(tela.efeitosRelatados().stream()
+				.anyMatch(linha -> linha.contains("Transporte de prisioneiro encerrado")), tela.efeitosRelatados().toString());
+		assertTrue(tela.efeitosRelatados().stream()
+				.anyMatch(linha -> linha.contains("Prisioneiro libertado")), tela.efeitosRelatados().toString());
+		assertTrue(tela.efeitosRelatados().stream()
+				.anyMatch(linha -> linha.contains("Recompensa com a Inglaterra")),
+				tela.efeitosRelatados().toString());
+		assertTrue(tela.efeitosRelatados().stream()
+				.noneMatch(linha -> linha.contains("TRANSPORTE_DE_PRISIONEIRO")),
+				tela.efeitosRelatados().toString());
+	}
 }

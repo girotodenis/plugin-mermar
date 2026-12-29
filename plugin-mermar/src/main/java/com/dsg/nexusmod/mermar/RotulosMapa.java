@@ -19,6 +19,7 @@ import com.dsg.nexusmod.mermar.dominio.efeito.gloria.Traido;
 import com.dsg.nexusmod.mermar.dominio.efeito.EfeitoRecompensaVitoriaGloria;
 import com.dsg.nexusmod.mermar.dominio.efeito.especialista.EfeitoCombateTripulacaoEspecialista;
 import com.dsg.nexusmod.mermar.dominio.efeito.especialista.EfeitoReacaoTesteEspecialista;
+import com.dsg.nexusmod.mermar.dominio.efeito.missao.TransporteDePrisioneiro;
 
 /**
  * Resolve os rótulos exibidos no mapa: códigos de zona/porto viram o nome da
@@ -75,6 +76,12 @@ final class RotulosMapa {
 		}
 		if (EfeitoMissao.OPCAO_CONTINUAR_COMBATE_TRIPULACAO.equals(limpo)) {
 			return "CONTINUAR O COMBATE";
+		}
+		if (TransporteDePrisioneiro.OPCAO_LIBERTAR.equals(limpo)) {
+			return "LIBERTAR O PRISIONEIRO E CONTRATÁ-LO COMO ESPECIALISTA";
+		}
+		if (TransporteDePrisioneiro.OPCAO_RECUSAR.equals(limpo)) {
+			return "NÃO LIBERTAR (CONCLUIR EM NASSAU POR 10 OUROS)";
 		}
 		if (limpo.startsWith("Almirante ")) {
 			return limpo.toUpperCase(Locale.ROOT);

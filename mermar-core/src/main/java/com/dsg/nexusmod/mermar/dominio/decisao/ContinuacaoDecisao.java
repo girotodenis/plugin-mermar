@@ -41,7 +41,8 @@ public sealed interface ContinuacaoDecisao
 		ContinuacaoDecisao.ContinuacaoGloriaReativa,
 		ContinuacaoDecisao.ContinuacaoRastrearHabilidade, ContinuacaoDecisao.ContinuacaoDonaldoCarga,
 		ContinuacaoDecisao.ContinuacaoGloriaRecolha, ContinuacaoDecisao.ContinuacaoDescarteGloria,
-		ContinuacaoDecisao.ContinuacaoMissaoEscolha, ContinuacaoDecisao.ContinuacaoRumorHabilidade,
+		ContinuacaoDecisao.ContinuacaoMissaoEscolha,
+		ContinuacaoDecisao.ContinuacaoSaidaPortoMissao, ContinuacaoDecisao.ContinuacaoRumorHabilidade,
 		ContinuacaoDecisao.ContinuacaoRumorEscolhaUnico, ContinuacaoDecisao.ContinuacaoRumorEscolhaMultiplo,
 		ContinuacaoDecisao.ContinuacaoEspecialistaPagamento, ContinuacaoDecisao.ContinuacaoNpcEspanhol,
 		ContinuacaoDecisao.ContinuacaoMercanteNacionalidade, ContinuacaoDecisao.ContinuacaoMercanteAtaque,
@@ -764,6 +765,23 @@ public sealed interface ContinuacaoDecisao
 			Objects.requireNonNull(jogadorId, "jogador é obrigatório");
 			Objects.requireNonNull(missaoAtualId, "missão atual é obrigatória");
 			Objects.requireNonNull(novaMissaoId, "nova missão é obrigatória");
+		}
+	}
+
+	/**
+	 * Continua a oferta de decisão ao sair do porto de origem da missão (ex.:
+	 * Transporte de prisioneiro): aceitar concede o especialista da missão, a
+	 * recompensa de nação e encerra a missão como concluída; recusar mantém a
+	 * missão ativa para conclusão normal.
+	 */
+	record ContinuacaoSaidaPortoMissao(String jogadorId, String missaoId, String portoId,
+			EfeitoMissao.OfertaSaidaPorto oferta) implements ContinuacaoDecisao {
+
+		public ContinuacaoSaidaPortoMissao {
+			Objects.requireNonNull(jogadorId, "jogador é obrigatório");
+			Objects.requireNonNull(missaoId, "missão é obrigatória");
+			portoId = portoId == null ? "" : portoId.trim();
+			Objects.requireNonNull(oferta, "oferta é obrigatória");
 		}
 	}
 

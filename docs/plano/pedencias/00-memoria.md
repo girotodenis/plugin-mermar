@@ -16,10 +16,11 @@ Regras:
 ## Estado atual
 
 - **Etapa atual:** **Ondas 1–6 concluídas** (T35–T45 na Onda 6) e **Onda 7 em
-  andamento** (T46–T48 ✅; T49–T51 pendentes). **Próxima tarefa: T49 —
-  `TRANSPORTE_DE_PRISIONEIRO`** (ver `00-orquestracao.md` §Onda 7) — **G0 já
-  resolvida (D-66)**, pronta para delegar. As G0 de T50 e T51 também já estão
-  resolvidas (D-67 e D-68). **Atenção:** o usuário tem mudanças em paralelo
+  andamento** (T46–T49 ✅; **T50–T51 pendentes**). **Próxima tarefa: T50 —
+  `CONTRATADOR_DE_NAVIO`** (ver `00-orquestracao.md` §Onda 7) — **G0 já
+  resolvida (D-67)**, pronta para delegar; T51 também já tem G0 (D-68).
+  **Pausa pedida pelo usuário depois da T49** (a Onda 7 só fecha com T50, T51 e
+  `mvn -B test` na raiz). **Atenção:** o usuário tem mudanças em paralelo
   (refatoração de rede/zrok) já commitadas em `4832fb52 local` — não são do
   plano e não devem ser tocadas pelos executores.
 - **Fechamento da Onda 5:** `mvn -B test` na raiz esteve **bloqueado** pelo WIP
@@ -28,15 +29,15 @@ Regras:
   para a Onda 6** e fechar a Onda 5 com essa ressalva. Em 2026-12-28, com o WIP
   integrado, o `mvn -B test` da raiz voltou a rodar **verde** (ver
   `[2026-12-28] Onda 6 — fechamento` no Registro de execução).
-- **Última atualização:** 2026-12-29 (T48 concluída no commit `T48: ...`; G0
-  T48–T51 no commit `56bbdc7d`; `mvn -B test` da raiz verde no fechamento da
-  Onda 6).
-- **Progresso:** 48 de 51 tarefas concluídas (69 de 72 cartas; inclui MISSAO-01,
-  03, 04, 05, 06, 07, 10, 11, 14, 15, 17, 18, 19, 20; MODIFICACAO-13..16,
+- **Última atualização:** 2026-12-29 (T49 concluída no commit `T49: ...`; T48
+  no commit `cb8b4e48`; G0 T48–T51 no commit `56bbdc7d`; `mvn -B test` da raiz
+  verde no fechamento da Onda 6).
+- **Progresso:** 49 de 51 tarefas concluídas (70 de 72 cartas; inclui MISSAO-01,
+  03, 04, 05, 06, 07, 10, 11, 14, 15, 17, 18, 19, 20, 22; MODIFICACAO-13..16,
   GLORIA-02, 04, 05, 06, 09, 11, 12, 13, 15, 16, 17, 18, 19, 20, 21, 27, 28, 30,
   31, 32, 33, 34, 35, 36, 37, 39, 40, 41, 42, 43, 44, 45, 46, 47, 49, 52, 55, 56,
-  57, 58, 59, 60, 61, 63, 64, 65, 66, 67, 68, 69, 70); 3 tarefas e 3 cartas
-  restantes (MISSAO-21, 22, 25). Fundação F0 completa (F0.1–F0.5).
+  57, 58, 59, 60, 61, 63, 64, 65, 66, 67, 68, 69, 70); 2 tarefas e 2 cartas
+  restantes (MISSAO-21, 25). Fundação F0 completa (F0.1–F0.5).
 - **Política de commits (observada nas entregas):** commit local por subtarefa
   concluída, com mensagem descritiva (`Tnn:`/`F0.n:`) e trailer
   `Co-authored-by: Copilot <223556219+Copilot@users.noreply.github.com>`.
@@ -141,7 +142,7 @@ Regras:
 | T46 | `O_PAI_DA_DESCULPA` | M-04 | P2 | T30/T31 (hook de ação de porto) | ✅ concluída | commit desta entrega (`T46: ...`); atividade de missão em P12 testa Rastrear e para na falha; 10 ouros e permanece em Curaçao; `OPaiDaDesculpaTest` (+5) e UI/ajuda |
 | T47 | `CONTRABANDO_DE_ARMAS` | M-05 | P2 | G1 (carga/capacidade) | ✅ concluída | commit desta entrega (`T47: ...`); carga especial ocupa toda a capacidade, conclusão em P16 paga 5 × capacidade atual, falha dá recompensa ESPANHA e volta ao mar; `ContrabandoDeArmasTest` (+5) e UI/ajuda |
 | T48 | `CARGA_PRECIOSA` | M-19 | P2 | T47 (carga/capacidade) | ✅ concluída | commit desta entrega (`T48: ...`); joias ocupam 1 espaço (não vendáveis), seguro antes do teste sem reembolso, perda das joias fracassa a missão; `CargaPreciosaTest` (+9) e UI/ajuda |
-| T49 | `TRANSPORTE_DE_PRISIONEIRO` | M-22 | P2 | G1 (saída de porto/especialista) | ☐ pendente | ✅ G0 resolvida (D-66) — pronta para delegar |
+| T49 | `TRANSPORTE_DE_PRISIONEIRO` | M-22 | P2 | G1 (saída de porto/especialista) | ✅ concluída | commit desta entrega (`T49: ...`); decisão ao sair de Port Royal (`ContinuacaoSaidaPortoMissao`), especialista `PRISIONEIRO_LIBERTADO` (1 impacto de tripulação por batalha/ataque, permanente), +1 recompensa INGLATERRA; `TransporteDePrisioneiroTest` (+4) e UI/ajuda |
 | T50 | `CONTRATADOR_DE_NAVIO` | M-21 | P2 | T32 (hook de venda) | ☐ pendente | ✅ G0 resolvida (D-67) — pronta para delegar (T32 concluída) |
 | T51 | `O_PERITO` | M-25 | P2 | T32 (hook de venda) | ☐ pendente | ✅ G0 resolvida (D-68) — pronta para delegar (T32 concluída) |
 
@@ -788,21 +789,34 @@ Formato ao registrar:
 
 ## Handoff para a próxima subtarefa
 
-- **Próxima tarefa: T49 — `TRANSPORTE_DE_PRISIONEIRO` (CARTA-MISSAO-22), Onda 7**
-  (ver `00-orquestracao.md` §Onda 7 e a carta
-  [carta-missao-22-transporte-de-prisioneiro.md](./carta-missao-22-transporte-de-prisioneiro.md)).
-  - **Dependências:** G1 (saída de porto/especialista) — presumida atendida por F0 (A-01).
-  - **G0 já resolvida — D-66 (obrigatória):** o especialista libertado anula 1
-    impacto na tripulação **uma vez por batalha/ataque** (combate de tripulação e
-    ataque mercante), renovando em cada combate, e é **permanente enquanto
-    contratado**; a **libertação é uma decisão tipada oferecida ao sair do
-    porto** (Port Royal) logo após reivindicar; **sem custo**, gera um
-    **especialista da missão** (anula 1 impacto de tripulação) e concede a
-    **recompensa INGLATERRA**.
-  - **Pendência aberta de decisão (não bloqueia T49):** validar ou não os
+- **Próxima tarefa: T50 — `CONTRATADOR_DE_NAVIO` (CARTA-MISSAO-21), Onda 7** (ver
+  `00-orquestracao.md` §Onda 7 e a carta
+  [carta-missao-21-contratador-de-navio.md](./carta-missao-21-contratador-de-navio.md)).
+  - **Dependências:** T32 (hook de venda) — concluída.
+  - **G0 já resolvida — D-67 (obrigatória):** madeira comprada em Old Providence
+    **não é elegível** (sem +3 e não conclui); a **demanda (atual ou trocada) não
+    altera** o bônus de +3 nem a elegibilidade; cada venda de madeira elegível em
+    Old Providence **oferece uma decisão tipada** (concluir agora ou continuar
+    vendendo).
+  - **Pendência aberta de decisão (não bloqueia T50):** validar ou não os
     requisitos `sem-recompensa-<nação>` das missões (ver "Descobertas" —
     observação de T38/T44); se o usuário decidir validar, abrir subtarefa
     corretiva.
+  - **Depois:** T51 (`O_PERITO`, G0 D-68) e o fechamento da Onda 7 (`mvn -B test`
+    na raiz + entrada de fechamento na memória).
+  - Hooks de missão disponíveis (novos em T46–T49):
+    `EfeitoMissao.interrompeSequenciaNaFalha`, `capacidadeCargaMissao`,
+    `concluirForaDoPorto`, `aposTesteConclusaoForaDoPorto(ctx, jogador, missao,
+    sucesso)`, `moveParaMarNaConclusaoForaDoPorto`, `camposConclusaoMissao(ctx,
+    jogador, missao, sucesso, builder)`, `motivoCargaNaoVendavel`,
+    `aoPerderCarga`, `aoSairDoPorto` (agora devolve
+    `Optional<OfertaSaidaPorto>`), `validarReivindicacao`, `aoReivindicar`,
+    `aoEncerrarMissao`, `camposReivindicacaoMissao`, `detalhesPrivadosMissao`.
+    Especialistas: `TipoEspecialista.PRISIONEIRO_LIBERTADO` (anula 1 impacto de
+    tripulação por batalha/ataque) e `EfeitoMitigacaoImpactoEspecialista` aceita
+    `TRIPULACAO` no combate de tripulação e no ataque mercante.
+  - **Pausa:** o usuário pediu pausa na implementação **depois da T49**; T50/T51
+    ficam prontas para retomar.
   - Hooks de missão disponíveis (novos em T46/T47/T48):
     `EfeitoMissao.interrompeSequenciaNaFalha`, `capacidadeCargaMissao`,
     `concluirForaDoPorto`, `aposTesteConclusaoForaDoPorto(ctx, jogador, missao,
@@ -3213,3 +3227,57 @@ Entradas append-only, uma por subtarefa, no formato abaixo.
   ignora ids fora do catálogo (não polui o baralho). O seguro é pago mesmo se
   o teste de Influência falhar (decisão D-65).
 - Próximo passo: T49 — `TRANSPORTE_DE_PRISIONEIRO` (delegar; G0 já resolvida).
+
+### [2026-12-29] T49 — TRANSPORTE_DE_PRISIONEIRO
+
+- Objetivo: implementar a CARTA-MISSAO-22 conforme o texto e a D-66 — ao sair do
+  porto de origem (Port Royal/P09) com a missão reivindicada, oferecer decisão
+  tipada para libertar e contratar o prisioneiro como especialista; aceitar
+  concede o especialista (`PRISIONEIRO_LIBERTADO`) que anula 1 impacto na
+  tripulação uma vez por batalha/ataque (combate de tripulação e ataque
+  mercante), permanente enquanto contratado, concede +1 recompensa INGLATERRA e
+  encerra a missão como concluída; recusar mantém a missão para Nassau (10
+  ouros).
+- Pré-requisito (commit `56bbdc7d`): G0
+  `frequencia-duracao-protecao,custos-limites` resolvida (D-66).
+- Alterações (arquivos):
+  - core: `dominio/efeito/missao/TransporteDePrisioneiro.java` (oferta
+    `aoSairDoPorto` no porto de origem com a missão reivindicada, opções
+    `LIBERTAR_PRISIONEIRO`/`NAO_LIBERTAR`, textos da carta),
+    `dominio/efeito/EfeitoMissao.java` (`OfertaSaidaPorto` e `aoSairDoPorto`
+    retornando `Optional<OfertaSaidaPorto>`),
+    `dominio/efeito/especialista/PrisioneiroLibertado.java` (novo),
+    `dominio/TipoEspecialista.java` (+`PRISIONEIRO_LIBERTADO`),
+    `dominio/efeito/especialista/RegistroEspecialistas.java` (+registro),
+    `dominio/decisao/ContinuacaoDecisao.java` (+`ContinuacaoSaidaPortoMissao`),
+    `dominio/Partida.java` (`DECISAO_MISSAO_SAIDA_PORTO`, gatilho em
+    `finalizarMovimento`, `abrirDecisaoSaidaPortoMissao`,
+    `executarSaidaPortoMissao`, `aplicarLibertacaoPrisioneiro`,
+    `consumirMitigacaoImpactoTripulacao` no combate de tripulação e no ataque
+    mercante), `dominio/Tripulacao.java` (`calcularRodada` com mitigação),
+    `dominio/combate/EstadoCombateTripulacao.java`,
+    `AmbienteCombateTripulacao.java`, `MaquinaCombateTripulacao.java`.
+  - plugin: `AjudaContextual.java`, `CartasCatalogo.java`,
+    `CartasJogadorPanel.java`, `RotulosMapa.java`, `TelaResolucaoMissao.java`,
+    `MermarTelaController.java` (detecção da decisão `MISSAO_SAIDA_PORTO`).
+  - testes: `TransporteDePrisioneiroTest.java` (novo, 4 cenários),
+    `MissaoEfeitosTest` (+4), `RegistroEspecialistasTest` (+1),
+    `AjudaContextualTest`, `CartasJogadorPanelTest`, `TelaRelatorioMissaoTest`,
+    `TelaResolucaoMissaoTest`.
+- Comandos/testes e resultado: **estado exato do commit** (cópia do índice em
+  `/tmp`, sem o trabalho concorrente do usuário) → `mvn -B -pl mermar-core test`
+  **1118 testes, 0 falhas**; `mvn -B -pl plugin-mermar -am test` → core 1118,
+  rede 55, plugin **555**, 0 falhas. No worktree misto (com o trabalho do
+  usuário) o agente viu 1120 core com 2 falhas alheias (`CatalogoSessao05Test` e
+  `CatalogoTest`, do `cartas.xml` da C01) e plugin 542/542 verdes com as
+  exclusões. `FronteiraDominioTest`, `FronteiraEfeitoTest`, `MovimentoTest`,
+  `RegraAcoesTurnoTest`, `MestreAtiradorTest` verdes.
+- Decisões tomadas: nenhuma nova (D-66 cobre a regra).
+- Pendências/riscos: o worktree tem trabalho concorrente do usuário (fim de
+  jogo/rebaralhar eventos e `cartas.xml` da C01) em `Partida.java` e
+  `MermarTelaController.java` — no commit da T49 foram stageados **apenas os
+  hunks da T49** desses dois arquivos (o restante ficou no worktree). Cosmético
+  fora do escopo: `TelaAtaqueMercante` ainda rotula fixamente "MESTRE ATIRADOR"
+  na opção de usar especialista.
+- Próximo passo: T50 — `CONTRATADOR_DE_NAVIO` (pausa pedida pelo usuário depois
+  da T49; retomar por T50, depois T51 e fechamento da Onda 7).
