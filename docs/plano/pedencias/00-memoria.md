@@ -17,8 +17,9 @@ Regras:
 
 - **Etapa atual:** **Ondas 1–6 concluídas** (T35–T45 na Onda 6) e **Onda 7 em
   andamento** (T46–T47 ✅; T48–T51 pendentes). **Próxima tarefa: T48 —
-  `CARGA_PRECIOSA`** (ver `00-orquestracao.md` §Onda 7) — G0 respondida pelo
-  usuário em 2026-12-28 (D-65, aplicar no catálogo/carta antes de delegar). **Atenção:** o usuário tem mudanças em paralelo
+  `CARGA_PRECIOSA`** (ver `00-orquestracao.md` §Onda 7) — **G0 já resolvida
+  (D-65)**, pronta para delegar. As G0 de T49, T50 e T51 também já estão
+  resolvidas (D-66, D-67 e D-68). **Atenção:** o usuário tem mudanças em paralelo
   (refatoração de rede/zrok) já commitadas em `4832fb52 local` — não são do
   plano e não devem ser tocadas pelos executores.
 - **Fechamento da Onda 5:** `mvn -B test` na raiz esteve **bloqueado** pelo WIP
@@ -27,8 +28,9 @@ Regras:
   para a Onda 6** e fechar a Onda 5 com essa ressalva. Em 2026-12-28, com o WIP
   integrado, o `mvn -B test` da raiz voltou a rodar **verde** (ver
   `[2026-12-28] Onda 6 — fechamento` no Registro de execução).
-- **Última atualização:** 2026-12-29 (T47 concluída no commit `T47: ...`; G0 T47
-  no commit `330f3577`; `mvn -B test` da raiz verde no fechamento da Onda 6).
+- **Última atualização:** 2026-12-29 (T47 concluída no commit `ab8b101a`; G0
+  T48–T51 no commit `G0 T48–T51: ...`; `mvn -B test` da raiz verde no
+  fechamento da Onda 6).
 - **Progresso:** 47 de 51 tarefas concluídas (68 de 72 cartas; inclui MISSAO-01,
   03, 04, 05, 06, 07, 10, 11, 14, 15, 17, 18, 20; MODIFICACAO-13..16,
   GLORIA-02, 04, 05, 06, 09, 11, 12, 13, 15, 16, 17, 18, 19, 20, 21, 27, 28, 30,
@@ -138,10 +140,10 @@ Regras:
 |---:|---|---|---:|---|---|---|
 | T46 | `O_PAI_DA_DESCULPA` | M-04 | P2 | T30/T31 (hook de ação de porto) | ✅ concluída | commit desta entrega (`T46: ...`); atividade de missão em P12 testa Rastrear e para na falha; 10 ouros e permanece em Curaçao; `OPaiDaDesculpaTest` (+5) e UI/ajuda |
 | T47 | `CONTRABANDO_DE_ARMAS` | M-05 | P2 | G1 (carga/capacidade) | ✅ concluída | commit desta entrega (`T47: ...`); carga especial ocupa toda a capacidade, conclusão em P16 paga 5 × capacidade atual, falha dá recompensa ESPANHA e volta ao mar; `ContrabandoDeArmasTest` (+5) e UI/ajuda |
-| T48 | `CARGA_PRECIOSA` | M-19 | P2 | T47 (carga/capacidade) | ☐ pendente | G0 respondida pelo usuário (D-65, aplicar no catálogo/carta); T47 concluída |
-| T49 | `TRANSPORTE_DE_PRISIONEIRO` | M-22 | P2 | G1 (saída de porto/especialista) | ☐ pendente | G0: confirmação da carta |
-| T50 | `CONTRATADOR_DE_NAVIO` | M-21 | P2 | T32 (hook de venda) | ☐ pendente | G0: confirmação da carta; aguarda T32 |
-| T51 | `O_PERITO` | M-25 | P2 | T32 (hook de venda) | ☐ pendente | G0: confirmação da carta; aguarda T32 |
+| T48 | `CARGA_PRECIOSA` | M-19 | P2 | T47 (carga/capacidade) | ☐ pendente | ✅ G0 resolvida (D-65) — pronta para delegar; T47 concluída |
+| T49 | `TRANSPORTE_DE_PRISIONEIRO` | M-22 | P2 | G1 (saída de porto/especialista) | ☐ pendente | ✅ G0 resolvida (D-66) — pronta para delegar |
+| T50 | `CONTRATADOR_DE_NAVIO` | M-21 | P2 | T32 (hook de venda) | ☐ pendente | ✅ G0 resolvida (D-67) — pronta para delegar (T32 concluída) |
+| T51 | `O_PERITO` | M-25 | P2 | T32 (hook de venda) | ☐ pendente | ✅ G0 resolvida (D-68) — pronta para delegar (T32 concluída) |
 
 ## Portões G0 — decisões de catálogo
 
@@ -175,7 +177,11 @@ Regras:
 | `rodadas-combate,detalhes-fuga` | M-20 | T45 | ✅ resolvida em 2026-12-27 (usuário): adversário = **NPC naval ativo escolhido pelo jogador** (usa tripulação/Liderança dele); basta **sobreviver a 1 rodada** para interromper; interromper **conclui a missão** (15 ouros) (D-61) |
 | `posicao-resultante,segundo-teste-na-falha` | M-04 | T46 | ✅ resolvida em 2026-12-28 (usuário): depois das rolagens o jogador termina **no porto** de Curaçao; se o teste de Rastrear falhar o teste de Influência **não ocorre** (a missão fracassa); Rastrear→Influência é uma **atividade de missão** escolhida como ação de porto (D-63) |
 | `destino-missao-armas-na-falha,pagamento-capacidade` | M-05 | T47 | ✅ resolvida em 2026-12-28 (usuário): na falha a **missão fracassa e as armas saem do porão**; o jogador **volta ao mar** na **zona de Trinidad (P16)**; o pagamento usa a **capacidade atual** do navio (D-64) |
-| `confirmacao-pendente` de MISSÃO | M-08, 09, 13, 16, 19, 21..25 | T48–T51 | ☐ aberta (fechar dentro de cada subtarefa ou registrar bloqueio; as cartas 08, 09, 13, 16, 23 e 24 não têm tarefa no plano — ver "Descobertas") |
+| `momento-cobranca-seguro,joias-capacidade-perda` | M-19 | T48 | ✅ resolvida em 2026-12-28 (usuário): seguro de 15 ouros cobrado **antes do teste de Influência** na reivindicação (sem reembolso se falhar); joias ocupam **1 espaço**; joias **perdem-se como carga comum** (se perdidas, a missão fracassa) (D-65) |
+| `frequencia-duracao-protecao,custos-limites` | M-22 | T49 | ✅ resolvida em 2026-12-28 (usuário): anula 1 impacto de tripulação **uma vez por batalha/ataque**, **permanente enquanto contratado**; libertação por **decisão ao sair do porto** (Port Royal); **sem custo**, gera especialista da missão e recompensa inglesa (D-66) |
+| `madeira-recomprada,troca-demanda` | M-21 | T50 | ✅ resolvida em 2026-12-28 (usuário): madeira comprada em Old Providence **não é elegível** (sem +3, não conclui); a **demanda não altera** o bônus; cada venda elegível **oferece decisão tipada** (concluir ou continuar vendendo) (D-67) |
+| `venda-outras-cargas,pontuacao-demanda` | M-25 | T51 | ✅ resolvida em 2026-12-28 (usuário): outras cargas **vendem normalmente**; a **demanda não pontua** (9 ouros fixos por carta); conclusão **automática** após a venda elegível (D-68) |
+| `confirmacao-pendente` de MISSÃO sem tarefa no plano | M-08, 09, 13, 16, 23, 24 | — | Fora do backlog de 72 cartas e sem tarefa em T01–T51 (ver "Descobertas"); nada a fechar nas tarefas do plano |
 
 ## Decisões tomadas
 
@@ -245,14 +251,18 @@ Regras:
 | D-62 | 2026-12-27 | `LILLY_LIVRE`: o combate de tripulação da missão usa um **instantâneo** da tripulação e da Liderança do NPC naval escolhido, **sem alterar, remover nem saquear** o NPC no tabuleiro; **empate natural** do combate mantém a missão ativa (comportamento padrão genérico); a oferta `INTERROMPER`/`CONTINUAR` é reapresentada **após cada rodada sobrevivida** enquanto o combate continuar (pausa `PedidoDecisaoInterrupcaoMissao` + `ContinuacaoMissaoCombateTripulacaoInterromper`); sem NPC naval ativo a conclusão é recusada com motivo legível e sem consumir a atividade | D-61 e §7 (decisão tipada, sem `if` de carta em `Partida`) | T45 |
 | D-63 | 2026-12-28 | `O_PAI_DA_DESCULPA`: (1) depois das rolagens (no sucesso ou na falha) o jogador termina **no porto** de Curaçao (P12); (2) se o teste de **Rastrear falhar** o teste de **Influência não ocorre** — a sequência para e a missão fracassa (a falha em qualquer teste descarta a missão, como já ocorria); (3) a sequência Rastrear→Influência é uma **atividade de missão** escolhida pelo jogador como ação de porto em Curaçao (consome a ação de porto), e não um gatilho automático ao encerrar outra atividade de porto | Resposta do usuário à pendência G0 `posicao-resultante,segundo-teste-na-falha` em 2026-12-28 e texto-fonte `docs/missoes.md` §4 | T46; catálogo (carta 04) e carta atualizados |
 | D-64 | 2026-12-28 | `CONTRABANDO_DE_ARMAS`: (1) na **falha do teste de entrega** a missão **fracassa (descartada)** e as **armas saem do porão** (o jogador recebe a recompensa espanhola do texto-fonte); (2) "voltar ao mar" = o navio vai para a **zona marítima de Trinidad (P16)**; (3) os **5 ouros por espaço de carga** usam a **capacidade atual** do navio (com modificações de porão) | Resposta do usuário à pendência G0 `destino-missao-armas-na-falha,pagamento-capacidade` em 2026-12-28 e texto-fonte `docs/missoes.md` §5 | T47; catálogo (carta 05) e carta atualizados |
+| D-65 | 2026-12-28 | `CARGA_PRECIOSA`: (1) os **15 ouros de seguro** são cobrados **antes do teste de Influência** na reivindicação; se o teste falhar, o seguro fica pago e **não é reembolsado**; (2) as **joias da missão ocupam 1 espaço de carga** enquanto ativas; (3) as joias **perdem-se como carga comum** (dano/perda de carga pode descartá-las) e, se as joias se perderem, a **missão fracassa** | Resposta do usuário à pendência G0 `momento-cobranca-seguro,joias-capacidade-perda` em 2026-12-28 e texto-fonte `docs/missoes.md` §19 | T48; catálogo (carta 19) e carta atualizados |
+| D-66 | 2026-12-28 | `TRANSPORTE_DE_PRISIONEIRO`: o especialista libertado **anula 1 impacto na tripulação uma vez por batalha/ataque** (combate de tripulação e ataque mercante), renovando em cada combate, e é **permanente enquanto estiver contratado**; a **libertação é uma decisão tipada oferecida ao sair do porto** (Port Royal) logo após reivindicar; **sem custo**, gera um **especialista da missão** e concede a **recompensa inglesa** | Resposta do usuário à pendência G0 `frequencia-duracao-protecao,custos-limites` em 2026-12-28 e texto-fonte `docs/missoes.md` §22 | T49; catálogo (carta 22) e carta atualizados |
+| D-67 | 2026-12-28 | `CONTRATADOR_DE_NAVIO`: (1) **madeira comprada em Old Providence não é elegível** — sem +3 ouros e não conclui (só a madeira comprada em outros portos bonifica); (2) a **demanda (atual ou trocada) não altera** o bônus de +3 nem a elegibilidade — o bônus é fixo pela carta; (3) cada venda de madeira elegível em Old Providence **oferece uma decisão tipada** (concluir agora ou continuar vendendo) | Resposta do usuário à pendência G0 `madeira-recomprada,troca-demanda` em 2026-12-28 e texto-fonte `docs/missoes.md` §21 | T50; catálogo (carta 21) e carta atualizados |
+| D-68 | 2026-12-28 | `O_PERITO`: (1) na mesma ação de porto, **outras cargas vendem ao preço normal** — só as especiarias de Curaçao rendem 9 ouros e concluem; (2) a **demanda local não altera nem pontua** — 9 ouros fixos por carta elegível; (3) a missão **conclui automaticamente** após a venda elegível | Resposta do usuário à pendência G0 `venda-outras-cargas,pontuacao-demanda` em 2026-12-28 e texto-fonte `docs/missoes.md` §25 | T51; catálogo (carta 25) e carta atualizados |
 
 ## Decisões em aberto
 
 | ID | Pergunta | Quando decidir | Estado |
 |---|---|---|---|
 | A-01 | `G1` é citado por quase todas as tarefas em "Depende de", mas não está definido na orquestração (só G0 e F0 existem). Presumido atendido por F0; confirmar com o usuário se representa outro portão | antes de concluir o planejamento da Onda 2 | aberta |
-| A-02 | Pendências G0 **abertas**: nenhuma (a última, `pagamento-12-ouros,empate-sem-vencedor` de M-17/T43, foi resolvida em 2026-12-27 — D-59). Todas as demais (`um-ou-todos-impactos-tripulacao`, `limites,encadeamento`, `cada-vez-multiplos-impactos`, `identidade-adrien-van-obdam`, `controle-naval,resultados,saque,significado-ocupado`, regra da carta 39, `recompensa,efeitos-ja-disparados`, `participante-pagador,consequencias`, `bens-navio-perdido`, `momento-uso,porto-inicial,descarte-carta`, `sem-ouro,atividades-pendentes`, `momento-perda,venda-na-falha`, `bonus-por-venda-ou-carga`, `frequencia-repeticao,alcance-imunidade`, `limiar,impossibilidade-pagamento`, `npc-criado,se-ja-em-jogo,momento-colocacao`, `posicao-resultante,segundo-teste-na-falha`, `destino-missao-armas-na-falha,pagamento-capacidade`) foram resolvidas com o usuário (D-12, D-15, D-17, D-19, D-25, D-27, D-29, D-31, D-37, D-39, D-41, D-44, D-46, D-34, D-48, D-50, D-52, D-54, D-56, D-58, D-59, D-61, D-63, D-64; a última em 2026-12-28) | antes de delegar a tarefa bloqueada correspondente | **fechada** (nenhuma G0 aberta) |
-| A-03 | Pendências `confirmacao-pendente` das cartas de MISSÃO (M-01, M-03, M-04, M-05, M-06, M-07, M-10, M-11, M-14, M-15, M-17, M-18 e M-20 já resolvidas — D-50, D-56, D-63, D-64, D-58, D-54, D-52, D-59, D-60, D-61; as de corso 07/11/15 por analogia à D-56) | dentro de cada subtarefa T47–T51 | abertas (13 fechadas) |
+| A-02 | Pendências G0 **abertas**: nenhuma (a última, `pagamento-12-ouros,empate-sem-vencedor` de M-17/T43, foi resolvida em 2026-12-27 — D-59). Todas as demais (`um-ou-todos-impactos-tripulacao`, `limites,encadeamento`, `cada-vez-multiplos-impactos`, `identidade-adrien-van-obdam`, `controle-naval,resultados,saque,significado-ocupado`, regra da carta 39, `recompensa,efeitos-ja-disparados`, `participante-pagador,consequencias`, `bens-navio-perdido`, `momento-uso,porto-inicial,descarte-carta`, `sem-ouro,atividades-pendentes`, `momento-perda,venda-na-falha`, `bonus-por-venda-ou-carga`, `frequencia-repeticao,alcance-imunidade`, `limiar,impossibilidade-pagamento`, `npc-criado,se-ja-em-jogo,momento-colocacao`, `posicao-resultante,segundo-teste-na-falha`, `destino-missao-armas-na-falha,pagamento-capacidade`, `momento-cobranca-seguro,joias-capacidade-perda`, `frequencia-duracao-protecao,custos-limites`, `madeira-recomprada,troca-demanda`, `venda-outras-cargas,pontuacao-demanda`) foram resolvidas com o usuário (D-12, D-15, D-17, D-19, D-25, D-27, D-29, D-31, D-37, D-39, D-41, D-44, D-46, D-34, D-48, D-50, D-52, D-54, D-56, D-58, D-59, D-61, D-63, D-64, D-65, D-66, D-67, D-68; as últimas em 2026-12-28) | antes de delegar a tarefa bloqueada correspondente | **fechada** (nenhuma G0 aberta) |
+| A-03 | Pendências `confirmacao-pendente` das cartas de MISSÃO (M-01, M-03, M-04, M-05, M-06, M-07, M-10, M-11, M-14, M-15, M-17, M-18, M-19, M-20, M-21, M-22 e M-25 já resolvidas — D-50, D-56, D-63, D-64, D-65, D-66, D-67, D-68, D-58, D-54, D-52, D-59, D-60, D-61; as de corso 07/11/15 por analogia à D-56). As 6 cartas restantes (M-08, 09, 13, 16, 23, 24) não têm tarefa no plano | — | fechada para as tarefas do plano (17 fechadas; 6 fora do plano) |
 
 ## Descobertas
 
@@ -731,9 +741,26 @@ Regras:
   CARTA-MISSAO-05): pergunta enviada ao usuário — respostas:
   **descarta_armas_saem**, **mar_zona_trinidad** e **capacidade_atual** (ver
   D-64). Catálogo (carta 05), carta e orquestração atualizados.
-- **[G0 MISSÃO — 2026-12-28]** pendências `confirmacao-pendente` das cartas de
-  MISSÃO: fechar dentro de cada subtarefa T48–T51 (ou registrar bloqueio
-  específico) para as cartas que têm tarefa (19, 21, 22, 25).
+- **[G0 T48 — 2026-12-28] ✅ resolvida** `momento-cobranca-seguro,joias-capacidade-perda`
+  (pendência da CARTA-MISSAO-19): pergunta enviada ao usuário — respostas:
+  **antes_do_teste_sem_reembolso**, **um_espaco** e **perde_como_carga** (ver
+  D-65). Catálogo (carta 19), carta e orquestração atualizados.
+- **[G0 T49 — 2026-12-28] ✅ resolvida** `frequencia-duracao-protecao,custos-limites`
+  (pendência da CARTA-MISSAO-22): pergunta enviada ao usuário — respostas:
+  **uma_por_batalha**, **permanente_enquanto_contratado**,
+  **decisao_ao_sair_do_porto** e **sem_custo_especialista_da_missao** (ver
+  D-66). Catálogo (carta 22), carta e orquestração atualizados.
+- **[G0 T50 — 2026-12-28] ✅ resolvida** `madeira-recomprada,troca-demanda`
+  (pendência da CARTA-MISSAO-21): pergunta enviada ao usuário — respostas:
+  **sem_bonus**, **nao_altera_bonus** e **oferece_decisao** (ver D-67). Catálogo
+  (carta 21), carta e orquestração atualizados.
+- **[G0 T51 — 2026-12-28] ✅ resolvida** `venda-outras-cargas,pontuacao-demanda`
+  (pendência da CARTA-MISSAO-25): pergunta enviada ao usuário — respostas:
+  **outras_cargas_normal**, **demanda_nao_pontua** e **automatica** (ver D-68).
+  Catálogo (carta 25), carta e orquestração atualizados.
+- **[G0 MISSÃO — 2026-12-28]** todas as cartas de MISSÃO com tarefa no plano
+  (T01–T51) estão resolvidas; as 6 restantes (M-08, 09, 13, 16, 23, 24) não têm
+  tarefa no plano (ver observação acima).
 - **[OBSERVAÇÃO — 2026-12-28] (não bloqueia)** O catálogo ainda tem
   `confirmacao-pendente` nas cartas de MISSÃO **08, 09, 13, 16, 23 e 24**, que
   **não** fazem parte do backlog de 72 cartas nem têm tarefa no plano (T01–T51).
@@ -758,12 +785,10 @@ Formato ao registrar:
   `00-orquestracao.md` §Onda 7 e a carta
   [carta-missao-19-carga-preciosa.md](./carta-missao-19-carga-preciosa.md)).
   - **Dependências:** T47 (carga/capacidade) — concluída.
-  - **G0:** a carta 19 tem `confirmacao-pendente`
-    (`momento-cobranca-seguro,joias-capacidade-perda`) — **resposta do usuário
-    recebida em 2026-12-28** (ver D-65: seguro cobrado antes do teste de
-    Influência sem reembolso na falha; joias ocupam 1 espaço; joias perdem-se
-    como carga comum e a missão fracassa se perdidas); aplicar no
-    catálogo/carta (commit `G0 T48..T51: ...`) antes de delegar.
+  - **G0 já resolvida — D-65 (obrigatória):** os 15 ouros de seguro são
+    cobrados **antes do teste de Influência** na reivindicação (sem reembolso
+    se falhar); as joias ocupam **1 espaço** de carga; as joias **perdem-se
+    como carga comum** (se perdidas, a missão fracassa).
   - **Pendência aberta de decisão (não bloqueia T48):** validar ou não os
     requisitos `sem-recompensa-<nação>` das missões (ver "Descobertas" —
     observação de T38/T44); se o usuário decidir validar, abrir subtarefa
@@ -3084,3 +3109,43 @@ Entradas append-only, uma por subtarefa, no formato abaixo.
   `Intimidar estaleiro` para P16.
 - Próximo passo: T48 — `CARGA_PRECIOSA` (aplicar D-65 no catálogo/carta antes de
   delegar).
+
+### [2026-12-29] G0 T48, T49, T50, T51 — decisões das cartas 19, 22, 21 e 25
+
+- Objetivo: resolver as 4 últimas pendências de catálogo da Onda 7 antes de
+  delegar T48–T51 (decisões pedidas em conjunto enquanto a T47 rodava).
+- Alterações (arquivos):
+  `mermar-core/src/main/resources/mermar/catalogos/cartas.xml` (metas
+  `confirmacao-pendente` das cartas 19, 22, 21 e 25 viraram
+  `confirmacao-resolvida`:
+  - carta 19 — `momento-cobranca-seguro=antes_do_teste_sem_reembolso;joias-capacidade=um_espaco;joias-perda-carga=perde_como_carga`
+  - carta 22 — `frequencia-protecao=uma_por_batalha;duracao-protecao=permanente_enquanto_contratado;momento-libertacao=decisao_ao_sair_do_porto;custos-limites=sem_custo_especialista_da_missao`
+  - carta 21 — `madeira-recomprada=sem_bonus;troca-demanda=nao_altera_bonus;conclusao-em-cada-venda=oferece_decisao`
+  - carta 25 — `venda-outras-cargas=outras_cargas_normal;pontuacao-demanda=demanda_nao_pontua;conclusao-apos-venda=automatica`),
+  [carta-missao-19-carga-preciosa.md](./carta-missao-19-carga-preciosa.md),
+  [carta-missao-21-contratador-de-navio.md](./carta-missao-21-contratador-de-navio.md),
+  [carta-missao-22-transporte-de-prisioneiro.md](./carta-missao-22-transporte-de-prisioneiro.md),
+  [carta-missao-25-o-perito.md](./carta-missao-25-o-perito.md) (§Pendências e
+  §6), `00-orquestracao.md` (4 linhas novas na tabela G0; linha "Demais MISSÃO"
+  virou a observação das cartas sem tarefa), `00-memoria.md` (G0, D-65..D-68,
+  A-02, A-03, bloqueios, estado atual, handoff), `CatalogoSessao04Test`
+  (6 missões com pendência individual — só as 6 sem tarefa; cartas 19/21/22/25
+  com `confirmacao-resolvida` verificada).
+- Perguntas ao usuário (`ask_user`, uma por carta) e respostas:
+  - T48 (carta 19): **antes_do_teste_sem_reembolso**, **um_espaco**,
+    **perde_como_carga** (D-65).
+  - T49 (carta 22): **uma_por_batalha**, **permanente_enquanto_contratado**,
+    **decisao_ao_sair_do_porto**, **sem_custo_especialista_da_missao** (D-66).
+  - T50 (carta 21): **sem_bonus**, **nao_altera_bonus**, **oferece_decisao**
+    (D-67).
+  - T51 (carta 25): **outras_cargas_normal**, **demanda_nao_pontua**,
+    **automatica** (D-68).
+- Texto-fonte `docs/missoes.md` §§19, 22, 21 e 25 usado como referência.
+- Comandos/testes e resultado: `mvn -B -pl mermar-core test` (verificado no
+  commit desta entrada).
+- Decisões tomadas: D-65, D-66, D-67 e D-68.
+- Pendências/riscos: nenhuma G0 aberta para as tarefas T01–T51; as cartas de
+  MISSÃO 08, 09, 13, 16, 23 e 24 seguem com `confirmacao-pendente` no catálogo
+  (fora do backlog e sem tarefa).
+- Próximo passo: T48 — `CARGA_PRECIOSA` (pronta para delegar quando o usuário
+  retomar; a implementação foi pausada após a T47 a pedido do usuário).

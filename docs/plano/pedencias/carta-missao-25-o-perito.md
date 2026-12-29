@@ -11,7 +11,7 @@
 | Prioridade | **P2** |
 | Janelas de uso | `—` |
 | Cartas gêmeas (mesmo plano) | — |
-| Pendências de catálogo | `venda-outras-cargas,pontuacao-demanda` |
+| Pendências de catálogo | ~~`venda-outras-cargas,pontuacao-demanda`~~ — ✅ resolvida em 2026-12-28 (D-68): outras cargas **vendem normalmente** na mesma ação; a **demanda não pontua** (9 ouros fixos por carta); a missão **conclui automaticamente** após a venda elegível |
 
 ## Texto da carta e lacuna atual
 - **Texto do catálogo:** O perito — vender em Basse-Terre especiarias compradas em Curaçao durante ação de porto, recebendo 9 ouros por carta elegível antes de concluir.
@@ -62,7 +62,10 @@
 | UI | Detalhe da venda | Preço especial e origem visíveis. |
 
 ## 6. Dependências, riscos e decisões de catálogo
-- Pendências `venda-outras-cargas,pontuacao-demanda`: confirmar se a demanda altera o preço de 9 ou pontua separadamente.
+- ~~Pendências `venda-outras-cargas,pontuacao-demanda`: confirmar se a demanda altera o preço de 9 ou pontua separadamente.~~ ✅ **G0 resolvida em 2026-12-28 (D-68)** (decisão do usuário):
+  - **Venda de outras cargas:** na mesma ação de porto, outras cargas **vendem ao preço normal**; só as especiarias elegíveis rendem 9 ouros e concluem.
+  - **Pontuação de demanda:** a demanda local **não altera nem pontua** — 9 ouros fixos por carta elegível.
+  - **Conclusão:** **automática** após a venda elegível.
 - Depende do registro de origem da carga; garantir que compra/troca de demanda não apaguem a elegibilidade indevidamente.
 
 ## 7. Checklist de conclusão

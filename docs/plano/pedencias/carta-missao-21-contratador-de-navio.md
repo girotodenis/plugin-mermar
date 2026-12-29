@@ -11,7 +11,7 @@
 | Prioridade | **P2** |
 | Janelas de uso | `—` |
 | Cartas gêmeas (mesmo plano) | — |
-| Pendências de catálogo | `madeira-recomprada,troca-demanda` |
+| Pendências de catálogo | ~~`madeira-recomprada,troca-demanda`~~ — ✅ resolvida em 2026-12-28 (D-67): madeira comprada em Old Providence **não é elegível** (sem +3 e não conclui); a **demanda não altera** o bônus; cada venda elegível **oferece decisão** (concluir ou continuar vendendo) |
 
 ## Texto da carta e lacuna atual
 - **Texto do catálogo:** Contratador de navio — em Old Providence, receber 3 ouros extras por carta de madeira vendida e poder concluir a missão a cada venda; tratamento especial da madeira comprada está pendente.
@@ -62,7 +62,10 @@
 | UI | Detalhe na venda | Bônus e motivo de elegibilidade visíveis. |
 
 ## 6. Dependências, riscos e decisões de catálogo
-- Pendências `madeira-recomprada,troca-demanda`: definir o que é madeira legítima e como a demanda trocada afeta a venda.
+- ~~Pendências `madeira-recomprada,troca-demanda`: definir o que é madeira legítima e como a demanda trocada afeta a venda.~~ ✅ **G0 resolvida em 2026-12-28 (D-67)** (decisão do usuário):
+  - **Madeira recomprada:** madeira comprada em Old Providence **não é elegível** — sem +3 e não conclui (só a madeira comprada em outros portos bonifica).
+  - **Troca de demanda:** a demanda (atual ou trocada) **não altera** o bônus de +3 nem a elegibilidade — o bônus é fixo pela carta.
+  - **Conclusão a cada venda:** cada venda de madeira elegível em Old Providence **oferece uma decisão tipada** (concluir agora ou continuar vendendo).
 - Interage com demanda do porto e troca de demanda; não duplicar bônus.
 
 ## 7. Checklist de conclusão

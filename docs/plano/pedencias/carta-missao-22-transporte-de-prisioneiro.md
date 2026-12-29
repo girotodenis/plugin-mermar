@@ -11,7 +11,7 @@
 | Prioridade | **P2** |
 | Janelas de uso | `—` |
 | Cartas gêmeas (mesmo plano) | — |
-| Pendências de catálogo | `frequencia-duracao-protecao,custos-limites` |
+| Pendências de catálogo | ~~`frequencia-duracao-protecao,custos-limites`~~ — ✅ resolvida em 2026-12-28 (D-66): o especialista anula 1 impacto de tripulação **uma vez por batalha/ataque**, **permanente enquanto contratado**; a libertação é **decisão ao sair do porto** (Port Royal); **sem custo**, gera especialista da missão e a recompensa inglesa |
 
 ## Texto da carta e lacuna atual
 - **Texto do catálogo:** Transporte de prisioneiro — levar prisioneiro a Nassau por 10 ouros ou libertá-lo após sair do porto e contratá-lo como especialista gerando recompensa inglesa.
@@ -62,7 +62,11 @@
 | UI | Diálogo e especialista | Opção, resultado e especialista visíveis. |
 
 ## 6. Dependências, riscos e decisões de catálogo
-- Pendências `frequencia-duracao-protecao,custos-limites`: confirmar momento exato da libertação e qual especialista é gerado.
+- ~~Pendências `frequencia-duracao-protecao,custos-limites`: confirmar momento exato da libertação e qual especialista é gerado.~~ ✅ **G0 resolvida em 2026-12-28 (D-66)** (decisão do usuário):
+  - **Frequência da proteção:** o especialista anula 1 impacto na tripulação **uma vez por batalha/ataque** (combate de tripulação e ataque mercante), renovando em cada combate.
+  - **Duração:** **permanente enquanto o especialista estiver contratado**.
+  - **Momento da libertação:** **decisão tipada ao sair do porto** (Port Royal), logo após reivindicar.
+  - **Custos/limites:** **sem custo**; gera um **especialista da missão** (anula 1 impacto de tripulação) e concede a **recompensa inglesa**.
 - Evitar criar especialista duplicado ou conceder recompensa múltiplas vezes.
 
 ## 7. Checklist de conclusão

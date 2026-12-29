@@ -11,7 +11,7 @@
 | Prioridade | **P2** |
 | Janelas de uso | `—` |
 | Cartas gêmeas (mesmo plano) | — |
-| Pendências de catálogo | `momento-cobranca-seguro,joias-capacidade-perda` |
+| Pendências de catálogo | ~~`momento-cobranca-seguro,joias-capacidade-perda`~~ — ✅ resolvida em 2026-12-28 (D-65): seguro de 15 ouros cobrado **antes do teste de Influência** na reivindicação (sem reembolso se o teste falhar); joias ocupam **1 espaço** de carga; joias **perdem-se como carga comum** (se perdidas, a missão fracassa) |
 
 ## Texto da carta e lacuna atual
 - **Texto do catálogo:** Carga preciosa — pagar seguro de 15 ouros antes de reivindicar; transportar joias a Bridgetown rende 35 ouros, ou devolvê-las em porto francês rende 25 ouros e recompensa inglesa.
@@ -62,7 +62,10 @@
 | UI | Porão e relatório | Joias, capacidade e opções visíveis. |
 
 ## 6. Dependências, riscos e decisões de catálogo
-- Pendências `momento-cobranca-seguro,joias-capacidade-perda`: confirmar se o seguro é pago na reivindicação ou depois e como as joias ocupam capacidade.
+- ~~Pendências `momento-cobranca-seguro,joias-capacidade-perda`: confirmar se o seguro é pago na reivindicação ou depois e como as joias ocupam capacidade.~~ ✅ **G0 resolvida em 2026-12-28 (D-65)** (decisão do usuário):
+  - **Momento do seguro:** os 15 ouros são cobrados **antes do teste de Influência** na reivindicação; se o teste falhar, o seguro fica pago e **não é reembolsado**.
+  - **Capacidade:** as joias da missão ocupam **1 espaço** de carga enquanto ativas.
+  - **Perda de carga:** as joias **perdem-se como carga comum** (dano/perda de carga pode descartá-las; se as joias se perderem, a **missão fracassa**).
 - Interage com modificações de porão, compra/venda e troca de demanda.
 
 ## 7. Checklist de conclusão

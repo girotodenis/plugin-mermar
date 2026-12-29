@@ -157,7 +157,7 @@ class CatalogoSessao04Test {
 		}
 		long pendentes = missoes.stream()
 				.filter(missao -> missao.detalhes().metadado("confirmacao-pendente") != null).count();
-		assertEquals(10, pendentes, "10 missões têm pendência individual no backlog §7.4");
+		assertEquals(6, pendentes, "6 missões têm pendência individual no backlog §7.4");
 		assertEquals(25, missoes.stream().filter(missao -> new Missao(missao).efeitoProvisorioAplicavel()).count(),
 				"25 missões possuem dados estruturados no catálogo consolidado");
 		assertNull(carta(catalogo, TipoCarta.MISSAO, "CARTA-MISSAO-02").detalhes()
@@ -206,6 +206,34 @@ class CatalogoSessao04Test {
 				"pendência de Contrabando de armas resolvida em D-64");
 		assertTrue(contrabandoArmas.detalhes().metadado("confirmacao-resolvida")
 				.contains("pagamento-capacidade=capacidade_atual"),
+				"decisão G0 registrada no catálogo");
+
+		Carta cartaCargaPreciosa = carta(catalogo, TipoCarta.MISSAO, "CARTA-MISSAO-19");
+		assertNull(cartaCargaPreciosa.detalhes().metadado("confirmacao-pendente"),
+				"pendência de Carga preciosa resolvida em D-65");
+		assertTrue(cartaCargaPreciosa.detalhes().metadado("confirmacao-resolvida")
+				.contains("joias-capacidade=um_espaco"),
+				"decisão G0 registrada no catálogo");
+
+		Carta cartaContratador = carta(catalogo, TipoCarta.MISSAO, "CARTA-MISSAO-21");
+		assertNull(cartaContratador.detalhes().metadado("confirmacao-pendente"),
+				"pendência de Contratador de navio resolvida em D-67");
+		assertTrue(cartaContratador.detalhes().metadado("confirmacao-resolvida")
+				.contains("madeira-recomprada=sem_bonus"),
+				"decisão G0 registrada no catálogo");
+
+		Carta cartaPrisioneiro = carta(catalogo, TipoCarta.MISSAO, "CARTA-MISSAO-22");
+		assertNull(cartaPrisioneiro.detalhes().metadado("confirmacao-pendente"),
+				"pendência de Transporte de prisioneiro resolvida em D-66");
+		assertTrue(cartaPrisioneiro.detalhes().metadado("confirmacao-resolvida")
+				.contains("frequencia-protecao=uma_por_batalha"),
+				"decisão G0 registrada no catálogo");
+
+		Carta cartaPerito = carta(catalogo, TipoCarta.MISSAO, "CARTA-MISSAO-25");
+		assertNull(cartaPerito.detalhes().metadado("confirmacao-pendente"),
+				"pendência de O perito resolvida em D-68");
+		assertTrue(cartaPerito.detalhes().metadado("confirmacao-resolvida")
+				.contains("pontuacao-demanda=demanda_nao_pontua"),
 				"decisão G0 registrada no catálogo");
 
 		Carta matarPirata = carta(catalogo, TipoCarta.MISSAO, "CARTA-MISSAO-12");

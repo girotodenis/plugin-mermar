@@ -1145,7 +1145,7 @@
 			<efeito-resolvido>false</efeito-resolvido>
 			<detalhes placeholder="false" local="P01" local-conclusao="P14" pericia="INFLUENCIA" conclusao="TRANSPORTE_ENTRE_PORTOS" efeito="CARGA_PRECIOSA" efeito-confirmado="true">
 				<meta nome="requisito" valor="influencia+sem-recompensa+seguro-15-ouros" />
-				<meta nome="confirmacao-pendente" valor="momento-cobranca-seguro,joias-capacidade-perda" />
+				<meta nome="confirmacao-resolvida" valor="momento-cobranca-seguro=antes_do_teste_sem_reembolso;joias-capacidade=um_espaco;joias-perda-carga=perde_como_carga" />
 				<meta nome="seguro-ouro" valor="15" />
 				<meta nome="recompensa-opcao-a" valor="35" />
 				<meta nome="recompensa-opcao-b" valor="25" />
@@ -1169,7 +1169,7 @@
 			<efeito-resolvido>false</efeito-resolvido>
 			<detalhes placeholder="false" local="P03" conclusao="VENDA" efeito="CONTRATADOR_DE_NAVIO" efeito-confirmado="true">
 				<meta nome="requisito" valor="sem-recompensa-inglesa" />
-				<meta nome="confirmacao-pendente" valor="madeira-recomprada,troca-demanda" />
+				<meta nome="confirmacao-resolvida" valor="madeira-recomprada=sem_bonus;troca-demanda=nao_altera_bonus;conclusao-em-cada-venda=oferece_decisao" />
 				<meta nome="bonus-por-carta" valor="3" />
 			</detalhes>
 		</item>
@@ -1179,7 +1179,7 @@
 			<efeito-resolvido>false</efeito-resolvido>
 			<detalhes placeholder="false" local="P09" local-conclusao="P01" pericia="INFLUENCIA" conclusao="TRANSPORTE_ENTRE_PORTOS" recompensa-ouro="10" efeito="TRANSPORTE_DE_PRISIONEIRO" efeito-confirmado="true">
 				<meta nome="requisito" valor="influencia+sem-recompensa-inglesa" />
-				<meta nome="confirmacao-pendente" valor="frequencia-duracao-protecao,custos-limites" />
+				<meta nome="confirmacao-resolvida" valor="frequencia-protecao=uma_por_batalha;duracao-protecao=permanente_enquanto_contratado;momento-libertacao=decisao_ao_sair_do_porto;custos-limites=sem_custo_especialista_da_missao" />
 			</detalhes>
 		</item>
 		<item id="CARTA-MISSAO-23" data-placeholder="false" fonte="missoes.md (transcrição provisória; conferência e direitos pendentes)">
@@ -1208,7 +1208,7 @@
 			<efeito-resolvido>false</efeito-resolvido>
 			<detalhes placeholder="false" local="P06" local-conclusao="P06" conclusao="VENDA" efeito="O_PERITO" efeito-confirmado="true">
 				<meta nome="requisito" valor="sem-recompensa-francesa" />
-				<meta nome="confirmacao-pendente" valor="venda-outras-cargas,pontuacao-demanda" />
+				<meta nome="confirmacao-resolvida" valor="venda-outras-cargas=outras_cargas_normal;pontuacao-demanda=demanda_nao_pontua;conclusao-apos-venda=automatica" />
 				<meta nome="valor-por-carta" valor="9" />
 				<meta nome="origem-carga" valor="P12" />
 			</detalhes>
