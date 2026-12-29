@@ -11,7 +11,7 @@
 | Prioridade | **P2** |
 | Janelas de uso | `—` |
 | Cartas gêmeas (mesmo plano) | — |
-| Pendências de catálogo | `destino-missao-armas-na-falha,pagamento-capacidade` |
+| Pendências de catálogo | ~~`destino-missao-armas-na-falha,pagamento-capacidade`~~ — ✅ resolvida em 2026-12-28 (D-64): na falha do teste de entrega a **missão fracassa e as armas saem do porão**; o jogador **volta ao mar** (zona de Trinidad); o pagamento usa a **capacidade atual** do navio |
 
 ## Texto da carta e lacuna atual
 - **Texto do catálogo:** Contrabando de armas — transportar armas a Trinidad ocupando toda a capacidade; em ação de porto em Trinidad, sucesso em Influência concede 5 ouros por espaço de carga.
@@ -62,7 +62,10 @@
 | UI | Porão e relatório | Carga especial, capacidade e cálculo visíveis. |
 
 ## 6. Dependências, riscos e decisões de catálogo
-- Pendências `destino-missao-armas-na-falha,pagamento-capacidade`: confirmar se as armas são cartas reais ou marcador e quem paga a capacidade (inclui modificações de porão?).
+- ~~Pendências `destino-missao-armas-na-falha,pagamento-capacidade`: confirmar se as armas são cartas reais ou marcador e quem paga a capacidade (inclui modificações de porão?).~~ ✅ **G0 resolvida em 2026-12-28 (D-64)** (decisão do usuário):
+  - **Destino na falha:** a missão **fracassa (descartada)** e as **armas saem do porão** (recebida a recompensa espanhola do texto-fonte).
+  - **Posição após a falha:** "voltar ao mar" = o navio vai para a **zona marítima de Trinidad (P16)**.
+  - **Pagamento:** 5 ouros por espaço de carga usando a **capacidade atual** do navio (com modificações de porão).
 - Interage com venda/compra e troca de demanda; evitar bloqueio permanente após falha.
 
 ## 7. Checklist de conclusão

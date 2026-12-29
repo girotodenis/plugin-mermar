@@ -157,7 +157,7 @@ class CatalogoSessao04Test {
 		}
 		long pendentes = missoes.stream()
 				.filter(missao -> missao.detalhes().metadado("confirmacao-pendente") != null).count();
-		assertEquals(11, pendentes, "11 missões têm pendência individual no backlog §7.4");
+		assertEquals(10, pendentes, "10 missões têm pendência individual no backlog §7.4");
 		assertEquals(25, missoes.stream().filter(missao -> new Missao(missao).efeitoProvisorioAplicavel()).count(),
 				"25 missões possuem dados estruturados no catálogo consolidado");
 		assertNull(carta(catalogo, TipoCarta.MISSAO, "CARTA-MISSAO-02").detalhes()
@@ -199,6 +199,13 @@ class CatalogoSessao04Test {
 		assertNull(sequencia.detalhes().metadado("confirmacao-pendente"),
 				"pendência de O pai da desculpa resolvida em D-63");
 		assertTrue(sequencia.detalhes().metadado("confirmacao-resolvida").contains("posicao-resultante=no_porto"),
+				"decisão G0 registrada no catálogo");
+
+		Carta contrabandoArmas = carta(catalogo, TipoCarta.MISSAO, "CARTA-MISSAO-05");
+		assertNull(contrabandoArmas.detalhes().metadado("confirmacao-pendente"),
+				"pendência de Contrabando de armas resolvida em D-64");
+		assertTrue(contrabandoArmas.detalhes().metadado("confirmacao-resolvida")
+				.contains("pagamento-capacidade=capacidade_atual"),
 				"decisão G0 registrada no catálogo");
 
 		Carta matarPirata = carta(catalogo, TipoCarta.MISSAO, "CARTA-MISSAO-12");

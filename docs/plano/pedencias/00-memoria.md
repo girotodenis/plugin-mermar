@@ -17,8 +17,8 @@ Regras:
 
 - **Etapa atual:** **Ondas 1–6 concluídas** (T35–T45 na Onda 6) e **Onda 7 em
   andamento** (T46 ✅; T47–T51 pendentes). **Próxima tarefa: T47 —
-  `CONTRABANDO_DE_ARMAS`** (ver `00-orquestracao.md` §Onda 7) — G0 respondida
-  pelo usuário (ver D-64). **Atenção:** o usuário tem mudanças em paralelo
+  `CONTRABANDO_DE_ARMAS`** (ver `00-orquestracao.md` §Onda 7) — **G0 já
+  resolvida (D-64)**, pronta para delegar. **Atenção:** o usuário tem mudanças em paralelo
   (refatoração de rede/zrok) já commitadas em `4832fb52 local` — não são do
   plano e não devem ser tocadas pelos executores.
 - **Fechamento da Onda 5:** `mvn -B test` na raiz esteve **bloqueado** pelo WIP
@@ -27,8 +27,8 @@ Regras:
   para a Onda 6** e fechar a Onda 5 com essa ressalva. Em 2026-12-28, com o WIP
   integrado, o `mvn -B test` da raiz voltou a rodar **verde** (ver
   `[2026-12-28] Onda 6 — fechamento` no Registro de execução).
-- **Última atualização:** 2026-12-28 (T46 concluída no commit `T46: ...`; G0 T46
-  no commit `a8121561`; `mvn -B test` da raiz verde no fechamento da Onda 6).
+- **Última atualização:** 2026-12-28 (T46 concluída no commit `c254779a`; G0 T47
+  no commit `G0 T47: ...`; `mvn -B test` da raiz verde no fechamento da Onda 6).
 - **Progresso:** 46 de 51 tarefas concluídas (67 de 72 cartas; inclui MISSAO-01,
   03, 04, 06, 07, 10, 11, 14, 15, 17, 18, 20; MODIFICACAO-13..16,
   GLORIA-02, 04, 05, 06, 09, 11, 12, 13, 15, 16, 17, 18, 19, 20, 21, 27, 28, 30,
@@ -137,7 +137,7 @@ Regras:
 | Ordem | Efeito | Cartas | Prio | Depende de | Estado | Evidência / Pendência |
 |---:|---|---|---:|---|---|---|
 | T46 | `O_PAI_DA_DESCULPA` | M-04 | P2 | T30/T31 (hook de ação de porto) | ✅ concluída | commit desta entrega (`T46: ...`); atividade de missão em P12 testa Rastrear e para na falha; 10 ouros e permanece em Curaçao; `OPaiDaDesculpaTest` (+5) e UI/ajuda |
-| T47 | `CONTRABANDO_DE_ARMAS` | M-05 | P2 | G1 (carga/capacidade) | ☐ pendente | G0: confirmação da carta |
+| T47 | `CONTRABANDO_DE_ARMAS` | M-05 | P2 | G1 (carga/capacidade) | ☐ pendente | ✅ G0 resolvida (D-64) — pronta para delegar |
 | T48 | `CARGA_PRECIOSA` | M-19 | P2 | T47 (carga/capacidade) | ☐ pendente | G0: confirmação da carta; aguarda T47 |
 | T49 | `TRANSPORTE_DE_PRISIONEIRO` | M-22 | P2 | G1 (saída de porto/especialista) | ☐ pendente | G0: confirmação da carta |
 | T50 | `CONTRATADOR_DE_NAVIO` | M-21 | P2 | T32 (hook de venda) | ☐ pendente | G0: confirmação da carta; aguarda T32 |
@@ -174,7 +174,8 @@ Regras:
 | `combate-sem-vencedor,ordem-atividades-porto` | M-18 | T44 | ✅ resolvida em 2026-12-27 (usuário): **empate conta como sobrevivência** (missão conclui, 10 ouros); **combate e conclusão na reivindicação** em P07 e o jogador **permanece em Santo Domingo** podendo usar as demais atividades de porto no mesmo turno (D-60) |
 | `rodadas-combate,detalhes-fuga` | M-20 | T45 | ✅ resolvida em 2026-12-27 (usuário): adversário = **NPC naval ativo escolhido pelo jogador** (usa tripulação/Liderança dele); basta **sobreviver a 1 rodada** para interromper; interromper **conclui a missão** (15 ouros) (D-61) |
 | `posicao-resultante,segundo-teste-na-falha` | M-04 | T46 | ✅ resolvida em 2026-12-28 (usuário): depois das rolagens o jogador termina **no porto** de Curaçao; se o teste de Rastrear falhar o teste de Influência **não ocorre** (a missão fracassa); Rastrear→Influência é uma **atividade de missão** escolhida como ação de porto (D-63) |
-| `confirmacao-pendente` de MISSÃO | M-05, 08, 09, 13, 16, 19, 21..25 | T47–T51 | ☐ aberta (fechar dentro de cada subtarefa ou registrar bloqueio; as cartas 08, 09, 13, 16, 23 e 24 não têm tarefa no plano — ver "Descobertas") |
+| `destino-missao-armas-na-falha,pagamento-capacidade` | M-05 | T47 | ✅ resolvida em 2026-12-28 (usuário): na falha a **missão fracassa e as armas saem do porão**; o jogador **volta ao mar** na **zona de Trinidad (P16)**; o pagamento usa a **capacidade atual** do navio (D-64) |
+| `confirmacao-pendente` de MISSÃO | M-08, 09, 13, 16, 19, 21..25 | T48–T51 | ☐ aberta (fechar dentro de cada subtarefa ou registrar bloqueio; as cartas 08, 09, 13, 16, 23 e 24 não têm tarefa no plano — ver "Descobertas") |
 
 ## Decisões tomadas
 
@@ -243,14 +244,15 @@ Regras:
 | D-61 | 2026-12-27 | `LILLY_LIVRE`: (1) o adversário é um **NPC naval ativo escolhido pelo jogador** em decisão tipada (o "almirante"), e o combate de tripulação usa a **tripulação e a Liderança desse NPC**; (2) basta **sobreviver a 1 rodada** do combate de tripulação para poder interromper; (3) interromper **encerra o combate sem vencedor** e **conclui a missão** pagando 15 ouros (a pessoa é resgatada); vencer o combate também conclui | Resposta do usuário à pendência G0 `rodadas-combate,detalhes-fuga` em 2026-12-27 e texto-fonte `docs/missoes.md` §20 (a tradução não fechava a regra) | T45; catálogo (carta 20) e carta atualizados |
 | D-62 | 2026-12-27 | `LILLY_LIVRE`: o combate de tripulação da missão usa um **instantâneo** da tripulação e da Liderança do NPC naval escolhido, **sem alterar, remover nem saquear** o NPC no tabuleiro; **empate natural** do combate mantém a missão ativa (comportamento padrão genérico); a oferta `INTERROMPER`/`CONTINUAR` é reapresentada **após cada rodada sobrevivida** enquanto o combate continuar (pausa `PedidoDecisaoInterrupcaoMissao` + `ContinuacaoMissaoCombateTripulacaoInterromper`); sem NPC naval ativo a conclusão é recusada com motivo legível e sem consumir a atividade | D-61 e §7 (decisão tipada, sem `if` de carta em `Partida`) | T45 |
 | D-63 | 2026-12-28 | `O_PAI_DA_DESCULPA`: (1) depois das rolagens (no sucesso ou na falha) o jogador termina **no porto** de Curaçao (P12); (2) se o teste de **Rastrear falhar** o teste de **Influência não ocorre** — a sequência para e a missão fracassa (a falha em qualquer teste descarta a missão, como já ocorria); (3) a sequência Rastrear→Influência é uma **atividade de missão** escolhida pelo jogador como ação de porto em Curaçao (consome a ação de porto), e não um gatilho automático ao encerrar outra atividade de porto | Resposta do usuário à pendência G0 `posicao-resultante,segundo-teste-na-falha` em 2026-12-28 e texto-fonte `docs/missoes.md` §4 | T46; catálogo (carta 04) e carta atualizados |
+| D-64 | 2026-12-28 | `CONTRABANDO_DE_ARMAS`: (1) na **falha do teste de entrega** a missão **fracassa (descartada)** e as **armas saem do porão** (o jogador recebe a recompensa espanhola do texto-fonte); (2) "voltar ao mar" = o navio vai para a **zona marítima de Trinidad (P16)**; (3) os **5 ouros por espaço de carga** usam a **capacidade atual** do navio (com modificações de porão) | Resposta do usuário à pendência G0 `destino-missao-armas-na-falha,pagamento-capacidade` em 2026-12-28 e texto-fonte `docs/missoes.md` §5 | T47; catálogo (carta 05) e carta atualizados |
 
 ## Decisões em aberto
 
 | ID | Pergunta | Quando decidir | Estado |
 |---|---|---|---|
 | A-01 | `G1` é citado por quase todas as tarefas em "Depende de", mas não está definido na orquestração (só G0 e F0 existem). Presumido atendido por F0; confirmar com o usuário se representa outro portão | antes de concluir o planejamento da Onda 2 | aberta |
-| A-02 | Pendências G0 **abertas**: nenhuma (a última, `pagamento-12-ouros,empate-sem-vencedor` de M-17/T43, foi resolvida em 2026-12-27 — D-59). Todas as demais (`um-ou-todos-impactos-tripulacao`, `limites,encadeamento`, `cada-vez-multiplos-impactos`, `identidade-adrien-van-obdam`, `controle-naval,resultados,saque,significado-ocupado`, regra da carta 39, `recompensa,efeitos-ja-disparados`, `participante-pagador,consequencias`, `bens-navio-perdido`, `momento-uso,porto-inicial,descarte-carta`, `sem-ouro,atividades-pendentes`, `momento-perda,venda-na-falha`, `bonus-por-venda-ou-carga`, `frequencia-repeticao,alcance-imunidade`, `limiar,impossibilidade-pagamento`, `npc-criado,se-ja-em-jogo,momento-colocacao`, `posicao-resultante,segundo-teste-na-falha`) foram resolvidas com o usuário (D-12, D-15, D-17, D-19, D-25, D-27, D-29, D-31, D-37, D-39, D-41, D-44, D-46, D-34, D-48, D-50, D-52, D-54, D-56, D-58, D-59, D-61, D-63; a última em 2026-12-28) | antes de delegar a tarefa bloqueada correspondente | **fechada** (nenhuma G0 aberta) |
-| A-03 | Pendências `confirmacao-pendente` das cartas de MISSÃO (M-01, M-03, M-04, M-06, M-07, M-10, M-11, M-14, M-15, M-17, M-18 e M-20 já resolvidas — D-50, D-56, D-63, D-58, D-54, D-52, D-59, D-60, D-61; as de corso 07/11/15 por analogia à D-56) | dentro de cada subtarefa T46–T51 | abertas (12 fechadas) |
+| A-02 | Pendências G0 **abertas**: nenhuma (a última, `pagamento-12-ouros,empate-sem-vencedor` de M-17/T43, foi resolvida em 2026-12-27 — D-59). Todas as demais (`um-ou-todos-impactos-tripulacao`, `limites,encadeamento`, `cada-vez-multiplos-impactos`, `identidade-adrien-van-obdam`, `controle-naval,resultados,saque,significado-ocupado`, regra da carta 39, `recompensa,efeitos-ja-disparados`, `participante-pagador,consequencias`, `bens-navio-perdido`, `momento-uso,porto-inicial,descarte-carta`, `sem-ouro,atividades-pendentes`, `momento-perda,venda-na-falha`, `bonus-por-venda-ou-carga`, `frequencia-repeticao,alcance-imunidade`, `limiar,impossibilidade-pagamento`, `npc-criado,se-ja-em-jogo,momento-colocacao`, `posicao-resultante,segundo-teste-na-falha`, `destino-missao-armas-na-falha,pagamento-capacidade`) foram resolvidas com o usuário (D-12, D-15, D-17, D-19, D-25, D-27, D-29, D-31, D-37, D-39, D-41, D-44, D-46, D-34, D-48, D-50, D-52, D-54, D-56, D-58, D-59, D-61, D-63, D-64; a última em 2026-12-28) | antes de delegar a tarefa bloqueada correspondente | **fechada** (nenhuma G0 aberta) |
+| A-03 | Pendências `confirmacao-pendente` das cartas de MISSÃO (M-01, M-03, M-04, M-05, M-06, M-07, M-10, M-11, M-14, M-15, M-17, M-18 e M-20 já resolvidas — D-50, D-56, D-63, D-64, D-58, D-54, D-52, D-59, D-60, D-61; as de corso 07/11/15 por analogia à D-56) | dentro de cada subtarefa T47–T51 | abertas (13 fechadas) |
 
 ## Descobertas
 
@@ -724,9 +726,14 @@ Regras:
   (pendência da CARTA-MISSAO-04): pergunta enviada ao usuário — respostas:
   **no_porto**, **nao_ocorre** e **atividade_missao** (ver D-63). Catálogo
   (carta 04), carta e orquestração atualizados.
+- **[G0 T47 — 2026-12-28] ✅ resolvida**
+  `destino-missao-armas-na-falha,pagamento-capacidade` (pendência da
+  CARTA-MISSAO-05): pergunta enviada ao usuário — respostas:
+  **descarta_armas_saem**, **mar_zona_trinidad** e **capacidade_atual** (ver
+  D-64). Catálogo (carta 05), carta e orquestração atualizados.
 - **[G0 MISSÃO — 2026-12-28]** pendências `confirmacao-pendente` das cartas de
-  MISSÃO: fechar dentro de cada subtarefa T47–T51 (ou registrar bloqueio
-  específico) para as cartas que têm tarefa (05, 19, 21, 22, 25).
+  MISSÃO: fechar dentro de cada subtarefa T48–T51 (ou registrar bloqueio
+  específico) para as cartas que têm tarefa (19, 21, 22, 25).
 - **[OBSERVAÇÃO — 2026-12-28] (não bloqueia)** O catálogo ainda tem
   `confirmacao-pendente` nas cartas de MISSÃO **08, 09, 13, 16, 23 e 24**, que
   **não** fazem parte do backlog de 72 cartas nem têm tarefa no plano (T01–T51).
@@ -751,11 +758,11 @@ Formato ao registrar:
   `00-orquestracao.md` §Onda 7 e a carta
   [carta-missao-05-contrabando-de-armas.md](./carta-missao-05-contrabando-de-armas.md)).
   - **Dependências:** G1 (carga/capacidade) — presumida atendida por F0 (A-01).
-  - **G0:** a carta 05 tem `confirmacao-pendente`
-    (`destino-missao-armas-na-falha,pagamento-capacidade`) — **resposta do
-    usuário recebida em 2026-12-28** (ver D-64: descarta missão e armas,
-    volta ao mar na zona de Trinidad, pagamento pela capacidade atual); aplicar
-    no catálogo/carta (commit `G0 T47: ...`) antes de delegar.
+  - **G0 já resolvida — D-64 (obrigatória):** na falha do teste de entrega a
+    **missão fracassa (descartada) e as armas saem do porão** (após a recompensa
+    espanhola); o jogador **volta ao mar** na **zona de Trinidad (P16)**; o
+    pagamento de **5 ouros por espaço de carga** usa a **capacidade atual** do
+    navio (com modificações de porão).
   - **Pendência aberta de decisão (não bloqueia T47):** validar ou não os
     requisitos `sem-recompensa-<nação>` das missões (ver "Descobertas" —
     observação de T38/T44); se o usuário decidir validar, abrir subtarefa
@@ -3000,3 +3007,30 @@ Entradas append-only, uma por subtarefa, no formato abaixo.
   para qualquer outra estratégia; não há estado temporário novo.
 - Próximo passo: T47 — `CONTRABANDO_DE_ARMAS` (G0 respondida em 2026-12-28;
   aplicar D-64 no catálogo/carta antes de delegar).
+
+### [2026-12-28] G0 T47 — `destino-missao-armas-na-falha,pagamento-capacidade`
+
+- Objetivo: resolver a pendência de catálogo da CARTA-MISSAO-05 (Contrabando de
+  armas) antes de delegar T47.
+- Alterações (arquivos):
+  `mermar-core/src/main/resources/mermar/catalogos/cartas.xml` (meta
+  `confirmacao-pendente` da carta 05 virou
+  `confirmacao-resolvida="destino-missao-armas-na-falha=descarta_armas_saem;posicao-falha=mar_zona_trinidad;pagamento-capacidade=capacidade_atual"`),
+  [carta-missao-05-contrabando-de-armas.md](./carta-missao-05-contrabando-de-armas.md)
+  (§Pendências e §6), `00-orquestracao.md` (nova linha na tabela G0; linha
+  "Demais MISSÃO" ajustada para cartas 08,09,13,16,19,21..25 e T48–T51),
+  `00-memoria.md` (G0, D-64, A-02, A-03, bloqueios, estado atual, handoff),
+  `CatalogoSessao04Test` (10 missões com pendência individual; carta 05 sem
+  pendência e com a decisão registrada).
+- Pergunta ao usuário (`ask_user`, 3 campos): destino da missão e das armas na
+  falha, posição após a falha e base do pagamento. Respostas:
+  **descarta_armas_saem**, **mar_zona_trinidad** e **capacidade_atual** (ver
+  D-64).
+- Texto-fonte `docs/missoes.md` §5 usado como referência.
+- Comandos/testes e resultado: `mvn -B -pl mermar-core test` (verificado no
+  commit desta entrada).
+- Decisões tomadas: D-64.
+- Pendências/riscos: a carga de armas (ocupar toda a capacidade e bloquear
+  outros produtos) continua a ser modelada na própria T47; a falha também move
+  o navio para a zona marítima de Trinidad (P16) além da recompensa espanhola.
+- Próximo passo: delegar T47 — `CONTRABANDO_DE_ARMAS`.

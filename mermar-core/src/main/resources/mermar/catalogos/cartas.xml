@@ -1005,7 +1005,7 @@
 			<efeito-resolvido>false</efeito-resolvido>
 			<detalhes placeholder="false" local="P14" local-conclusao="P16" pericia="INFLUENCIA" conclusao="ACAO_PORTO" efeito="CONTRABANDO_DE_ARMAS" efeito-confirmado="true">
 				<meta nome="requisito" valor="influencia" />
-				<meta nome="confirmacao-pendente" valor="destino-missao-armas-na-falha,pagamento-capacidade" />
+				<meta nome="confirmacao-resolvida" valor="destino-missao-armas-na-falha=descarta_armas_saem;posicao-falha=mar_zona_trinidad;pagamento-capacidade=capacidade_atual" />
 				<meta nome="recompensa-por-espaco-carga" valor="5" />
 			</detalhes>
 		</item>
