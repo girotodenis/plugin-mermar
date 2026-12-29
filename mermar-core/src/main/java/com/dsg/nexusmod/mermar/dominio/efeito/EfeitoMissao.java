@@ -387,6 +387,27 @@ public interface EfeitoMissao extends RegistroEfeitos.EstrategiaEfeito {
 	}
 
 	/**
+	 * Adversário do combate de tripulação iniciado já na reivindicação da missão
+	 * em porto (combate e conclusão na própria reivindicação). Quando presente, a
+	 * reivindicação bem-sucedida inicia o combate direto contra o adversário
+	 * fixo; ao sobreviver (vitória ou empate) a missão é concluída com a
+	 * recompensa do catálogo, mantendo o jogador no porto com as demais
+	 * atividades disponíveis no turno; a derrota segue o fluxo de morte do
+	 * capitão. A implementação padrão retorna vazio (sem combate na
+	 * reivindicação).
+	 *
+	 * @param contexto contexto de efeitos da partida
+	 * @param jogadorId jogador reivindicando
+	 * @param missao missão reivindicada
+	 * @param portoId porto da reivindicação
+	 * @return adversário fixo, ou vazio
+	 */
+	default Optional<AdversarioCombateTripulacao> adversarioCombateTripulacaoNaReivindicacao(
+			ContextoEfeitoMissao contexto, String jogadorId, Missao missao, String portoId) {
+		return Optional.empty();
+	}
+
+	/**
 	 * Gancho chamado quando o jogador vence um combate de tripulação enquanto
 	 * cumpre a missão (ex.: perda de recompensa de nação).
 	 *
@@ -404,8 +425,13 @@ public interface EfeitoMissao extends RegistroEfeitos.EstrategiaEfeito {
 	 * @param contexto contexto de efeitos da partida
 	 * @param jogadorId jogador dono da missão
 	 * @param missao missão em andamento
+	 * @return {@code true} quando, no empate, o jogador sobrevive e a missão deve
+	 *         ser concluída com a recompensa do catálogo (ex.: Colonos em perigo);
+	 *         {@code false} para manter a missão ativa (comportamento padrão)
 	 */
-	default void aoEmpatarCombateTripulacao(ContextoEfeitoMissao contexto, String jogadorId, Missao missao) {
+	default boolean aoEmpatarCombateTripulacao(ContextoEfeitoMissao contexto, String jogadorId,
+			Missao missao) {
+		return false;
 	}
 
 	/**

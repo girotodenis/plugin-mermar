@@ -475,4 +475,148 @@ class TelaRelatorioMissaoTest {
 		assertFalse(tela.textoRequisito().contains("FRAUDE_SUJA"), tela.textoRequisito());
 		assertTrue(tela.textoMissao().contains("Fraude suja"), tela.textoMissao());
 	}
+
+	@Test
+	void relatorioDeColonosEmPerigoMostraRequisitoEAdversarioFixo() {
+		BarramentoRede barramento = new BarramentoRede(Runnable::run);
+		List<Boolean> voltou = new ArrayList<>();
+		TelaRelatorioMissao tela = tela(comando -> {
+		}, barramento, voltou, "CARTA-MISSAO-18");
+		tela.iniciar(ModelosTeste.visao(payload(
+				List.of(missao("CARTA-MISSAO-18", "DISPONIVEL", "P07", "Colonos em perigo")),
+				"P07", null, List.of())));
+
+		assertTrue(tela.textoRequisito().contains("Influência"), tela.textoRequisito());
+		assertTrue(tela.textoRequisito().contains("sem recompensa espanhola"), tela.textoRequisito());
+		assertTrue(tela.textoRequisito().contains("Adversário"), tela.textoRequisito());
+		assertTrue(tela.textoRequisito().contains("tripulação 2"), tela.textoRequisito());
+		assertTrue(tela.textoRequisito().contains("Liderança 1"), tela.textoRequisito());
+		assertFalse(tela.textoRequisito().contains("COLONOS_EM_PERIGO"), tela.textoRequisito());
+		assertTrue(tela.textoMissao().contains("Colonos em perigo"), tela.textoMissao());
+	}
+
+	@Test
+	void relatorioDeColonosEmPerigoMostraDesfechoDeSobrevivenciaEPermanenciaNoPorto() {
+		BarramentoRede barramento = new BarramentoRede(Runnable::run);
+		List<Boolean> voltou = new ArrayList<>();
+		TelaRelatorioMissao tela = tela(comando -> {
+		}, barramento, voltou, "CARTA-MISSAO-18");
+		tela.iniciar(ModelosTeste.visao(payload(
+				List.of(missao("CARTA-MISSAO-18", "DISPONIVEL", "P07", "Colonos em perigo")),
+				"P07", null, List.of())));
+
+		JsonObject vitoria = JsonObject.builder()
+				.put("acao", Partida.ACAO_PORTO)
+				.put("atividade", AcaoPorto.ATIVIDADE_MISSAO)
+				.put("operacao", "REIVINDICAR")
+				.put("missao", "CARTA-MISSAO-18")
+				.put("sucesso", true)
+				.put("missaoConcluida", true)
+				.put("missaoRemovidaDoTabuleiro", true)
+				.put("missaoMantida", false)
+				.put("ouroRecebido", BigDecimal.valueOf(10))
+				.put("vitoria", true)
+				.put("adversarioNome", "Grupo")
+				.put("adversarioTripulacao", BigDecimal.valueOf(2))
+				.put("adversarioLideranca", BigDecimal.ONE)
+				.put("combateDesfecho", "VITORIA_PRIMEIRO")
+				.put("desfechoCombateTexto", "Colonos em perigo: vitória no combate de tripulação contra Grupo (tripulação 2, Liderança 1); sobreviveu e a missão foi concluída com +10 ouros")
+				.put("efeitoEncerradoTexto", "Colonos em perigo encerrado: +10 ouros recebidos; você permanece em Santo Domingo e as demais atividades de porto seguem disponíveis neste turno")
+				.build();
+		barramento.publicar(new Envelope(TipoMensagem.RESULTADO_COMANDO, "P1", "J1", 1,
+				JsonObject.builder().put("aplicado", true).put("duplicado", false)
+						.put("resultado", vitoria).build()));
+
+		assertEquals("SUCESSO", tela.textoVeredito());
+		assertTrue(tela.efeitosRelatados().stream()
+				.anyMatch(linha -> linha.contains("vitória no combate de tripulação")),
+				tela.efeitosRelatados().toString());
+		assertTrue(tela.efeitosRelatados().stream()
+				.anyMatch(linha -> linha.contains("Santo Domingo")),
+				tela.efeitosRelatados().toString());
+		assertTrue(tela.efeitosRelatados().stream()
+				.anyMatch(linha -> linha.contains("+10 Ouro")),
+				tela.efeitosRelatados().toString());
+		assertTrue(tela.efeitosRelatados().stream()
+				.anyMatch(linha -> linha.contains("removida do Tabuleiro do Jogador")),
+				tela.efeitosRelatados().toString());
+		assertFalse(tela.efeitosRelatados().stream()
+				.anyMatch(linha -> linha.contains("COLONOS_EM_PERIGO")),
+				tela.efeitosRelatados().toString());
+	}
+
+	@Test
+	void relatorioDeColonosEmPerigoMostraEmpateESobrevivencia() {
+		BarramentoRede barramento = new BarramentoRede(Runnable::run);
+		TelaRelatorioMissao tela = tela(comando -> {
+		}, barramento, new ArrayList<>(), "CARTA-MISSAO-18");
+		tela.iniciar(ModelosTeste.visao(payload(
+				List.of(missao("CARTA-MISSAO-18", "DISPONIVEL", "P07", "Colonos em perigo")),
+				"P07", null, List.of())));
+
+		JsonObject empate = JsonObject.builder()
+				.put("acao", Partida.ACAO_PORTO)
+				.put("atividade", AcaoPorto.ATIVIDADE_MISSAO)
+				.put("operacao", "REIVINDICAR")
+				.put("missao", "CARTA-MISSAO-18")
+				.put("sucesso", true)
+				.put("missaoConcluida", true)
+				.put("missaoRemovidaDoTabuleiro", true)
+				.put("missaoMantida", false)
+				.put("ouroRecebido", BigDecimal.valueOf(10))
+				.put("empate", true)
+				.put("combateDesfecho", "SEM_VENCEDOR")
+				.put("desfechoCombateTexto", "Colonos em perigo: combate de tripulação contra Grupo (tripulação 2, Liderança 1) empatou sem vencedor; sobreviveu e a missão foi concluída com +10 ouros")
+				.put("efeitoEncerradoTexto", "Colonos em perigo encerrado: +10 ouros recebidos; você permanece em Santo Domingo e as demais atividades de porto seguem disponíveis neste turno")
+				.build();
+		barramento.publicar(new Envelope(TipoMensagem.RESULTADO_COMANDO, "P1", "J1", 1,
+				JsonObject.builder().put("aplicado", true).put("duplicado", false)
+						.put("resultado", empate).build()));
+
+		assertEquals("SUCESSO", tela.textoVeredito());
+		assertTrue(tela.efeitosRelatados().stream()
+				.anyMatch(linha -> linha.contains("empatou sem vencedor")),
+				tela.efeitosRelatados().toString());
+		assertTrue(tela.efeitosRelatados().stream()
+				.anyMatch(linha -> linha.contains("Santo Domingo")),
+				tela.efeitosRelatados().toString());
+	}
+
+	@Test
+	void relatorioDeColonosEmPerigoMostraDerrotaEMorteDoCapitao() {
+		BarramentoRede barramento = new BarramentoRede(Runnable::run);
+		TelaRelatorioMissao tela = tela(comando -> {
+		}, barramento, new ArrayList<>(), "CARTA-MISSAO-18");
+		tela.iniciar(ModelosTeste.visao(payload(
+				List.of(missao("CARTA-MISSAO-18", "DISPONIVEL", "P07", "Colonos em perigo")),
+				"P07", null, List.of())));
+
+		JsonObject derrota = JsonObject.builder()
+				.put("acao", Partida.ACAO_PORTO)
+				.put("atividade", AcaoPorto.ATIVIDADE_MISSAO)
+				.put("operacao", "REIVINDICAR")
+				.put("missao", "CARTA-MISSAO-18")
+				.put("sucesso", false)
+				.put("missaoFalhada", true)
+				.put("missaoRemovidaDoTabuleiro", true)
+				.put("missaoMantida", false)
+				.put("derrota", true)
+				.put("capitaoMorto", true)
+				.put("combateDesfecho", "VITORIA_SEGUNDO")
+				.put("desfechoCombateTexto", "Colonos em perigo: derrota no combate de tripulação contra Grupo (tripulação 2, Liderança 1); o capitão morreu")
+				.build();
+		barramento.publicar(new Envelope(TipoMensagem.RESULTADO_COMANDO, "P1", "J1", 1,
+				JsonObject.builder().put("aplicado", true).put("duplicado", false)
+						.put("resultado", derrota).build()));
+
+		assertEquals("FALHA", tela.textoVeredito());
+		assertTrue(tela.efeitosRelatados().stream()
+				.anyMatch(linha -> linha.contains("derrota no combate de tripulação")),
+				tela.efeitosRelatados().toString());
+		assertTrue(tela.efeitosRelatados().stream().anyMatch(linha -> linha.contains("capitão morreu")),
+				tela.efeitosRelatados().toString());
+		assertFalse(tela.efeitosRelatados().stream()
+				.anyMatch(linha -> linha.contains("continua disponível em jogo")),
+				"derrota não pode dizer que a missão continua disponível");
+	}
 }

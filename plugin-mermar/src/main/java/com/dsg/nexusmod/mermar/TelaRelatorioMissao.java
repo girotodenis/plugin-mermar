@@ -134,6 +134,13 @@ final class TelaRelatorioMissao extends JPanel implements Notificavel {
 	private String missaoAnteriorId = "";
 	private String novaMissaoId = "";
 	private String efeitoAtivoTexto = "";
+	private String desfechoCombateTexto = "";
+	private String efeitoEncerradoTexto = "";
+	private boolean missaoConcluida;
+	private boolean missaoRemovidaDoTabuleiro;
+	private boolean capitaoMorto;
+	private boolean combateEmAndamento;
+	private int ouroRecebido;
 	private boolean resultadoProcessado;
 	private boolean aguardandoEscolha;
 	private boolean escolhaEnviada;
@@ -487,6 +494,13 @@ final class TelaRelatorioMissao extends JPanel implements Notificavel {
 		mensagemErro = "";
 		sucesso = resultado.getBoolean("sucesso").orElse(false);
 		efeitoAtivoTexto = resultado.getString("efeitoAtivoTexto").orElse("");
+		desfechoCombateTexto = resultado.getString("desfechoCombateTexto").orElse("");
+		efeitoEncerradoTexto = resultado.getString("efeitoEncerradoTexto").orElse("");
+		missaoConcluida = resultado.getBoolean("missaoConcluida").orElse(false);
+		missaoRemovidaDoTabuleiro = resultado.getBoolean("missaoRemovidaDoTabuleiro").orElse(false);
+		capitaoMorto = resultado.getBoolean("capitaoMorto").orElse(false);
+		combateEmAndamento = resultado.getBoolean("combateEmAndamento").orElse(false);
+		ouroRecebido = resultado.getNumber("ouroRecebido").map(BigDecimal::intValue).orElse(0);
 		ObjetoApresentacao teste = resultado.getObject("teste").orElse(null);
 		if (teste != null) {
 			periciaTeste = rotuloPericia(teste.getString("pericia").orElse(periciaTeste));
@@ -521,9 +535,18 @@ final class TelaRelatorioMissao extends JPanel implements Notificavel {
 		atualizarEfeitos();
 		revalidarRelatorio();
 		if (Boolean.TRUE.equals(sucesso)) {
-			notificador.resultadoTeste(aguardandoEscolha && !escolhaResolvida
-					? "Missão reivindicada — verificando o limite de uma missão por jogador."
-					: "Missão reivindicada com sucesso!", true);
+			if (missaoConcluida) {
+				notificador.resultadoTeste("Missão concluída ao sobreviver ao combate de tripulação!", true);
+			} else if (combateEmAndamento) {
+				notificador.resultadoTeste("Combate de tripulação em andamento.", true);
+			} else {
+				notificador.resultadoTeste(aguardandoEscolha && !escolhaResolvida
+						? "Missão reivindicada — verificando o limite de uma missão por jogador."
+						: "Missão reivindicada com sucesso!", true);
+			}
+		} else if (!desfechoCombateTexto.isBlank() || capitaoMorto) {
+			notificador.resultadoTeste(capitaoMorto ? "O capitão morreu."
+					: "Derrota no combate de tripulação.", false);
 		} else {
 			notificador.resultadoTeste("A missão continua disponível em jogo.", false);
 		}
@@ -606,6 +629,39 @@ final class TelaRelatorioMissao extends JPanel implements Notificavel {
 		}
 		List<String> linhas = new ArrayList<>();
 		if (Boolean.TRUE.equals(sucesso)) {
+			if (missaoConcluida) {
+				linhas.add(desfechoCombateTexto.isBlank()
+						? "Missão reivindicada e concluída com sucesso!"
+						: "Missão reivindicada e concluída ao sobreviver ao combate de tripulação!");
+				if (!desfechoCombateTexto.isBlank()) {
+					linhas.add(desfechoCombateTexto);
+				}
+				if (!efeitoEncerradoTexto.isBlank()) {
+					linhas.add(efeitoEncerradoTexto);
+				}
+				if (ouroRecebido > 0) {
+					linhas.add("+" + ouroRecebido + " Ouro adicionados ao baú!");
+				}
+				if (missaoRemovidaDoTabuleiro) {
+					linhas.add("Carta de Missão removida do Tabuleiro do Jogador");
+				}
+				if (!novaMissaoId.isBlank()) {
+					String nomeNova = nomeMissao(novaMissaoId);
+					String portoNova = portoDaMissao(novaMissaoId);
+					linhas.add("Nova missão revelada no tabuleiro: " + nomeNova
+							+ (portoNova.isBlank() ? "" : " — " + portoNova));
+				}
+				efeitos = List.copyOf(linhas);
+				return;
+			}
+			if (combateEmAndamento) {
+				linhas.add("Missão reivindicada; combate de tripulação em andamento.");
+				if (!desfechoCombateTexto.isBlank()) {
+					linhas.add(desfechoCombateTexto);
+				}
+				efeitos = List.copyOf(linhas);
+				return;
+			}
 			linhas.add("Missão reivindicada com sucesso!");
 			if (aguardandoEscolha && !escolhaResolvida) {
 				linhas.add("Verificando o limite de uma missão por jogador...");
@@ -627,8 +683,20 @@ final class TelaRelatorioMissao extends JPanel implements Notificavel {
 						+ (portoNova.isBlank() ? "" : " — " + portoNova));
 			}
 		} else {
-			linhas.add("A missão continua disponível em jogo. Você poderá tentar novamente apenas no "
-					+ "próximo turno, durante uma nova ação de Aportar.");
+			if (!desfechoCombateTexto.isBlank() || capitaoMorto) {
+				if (!desfechoCombateTexto.isBlank()) {
+					linhas.add(desfechoCombateTexto);
+				}
+				if (missaoRemovidaDoTabuleiro) {
+					linhas.add("A carta de missão foi descartada.");
+				}
+				if (capitaoMorto) {
+					linhas.add("O capitão morreu.");
+				}
+			} else {
+				linhas.add("A missão continua disponível em jogo. Você poderá tentar novamente apenas no "
+						+ "próximo turno, durante uma nova ação de Aportar.");
+			}
 		}
 		efeitos = List.copyOf(linhas);
 	}

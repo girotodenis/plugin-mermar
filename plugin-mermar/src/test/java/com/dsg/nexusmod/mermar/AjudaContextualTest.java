@@ -113,6 +113,32 @@ class AjudaContextualTest {
 	}
 
 	@Test
+	void ajudaDeMissaoExplicaColonosEmPerigo() {
+		AjudaContextual.Conteudo relatorio = AjudaContextual.para(contexto(
+				AjudaContextual.Tela.RELATORIO_MISSAO, AjudaContextual.EstadoPreparacao.nenhuma(),
+				AjudaContextual.EstadoPorto.mar("Z06")));
+		assertTrue(relatorio.regra().contains("Colonos em perigo"), relatorio.regra());
+		assertTrue(relatorio.regra().contains("Santo Domingo"), relatorio.regra());
+		assertTrue(relatorio.regra().contains("tripulação 2"), relatorio.regra());
+		assertTrue(relatorio.regra().contains("Liderança 1"), relatorio.regra());
+		assertTrue(relatorio.regra().contains("vitória ou empate sem vencedor"), relatorio.regra());
+		assertTrue(relatorio.regra().contains("10 ouros"), relatorio.regra());
+		assertTrue(relatorio.regra().contains("demais atividades de porto"), relatorio.regra());
+		assertTrue(relatorio.regra().contains("derrota mata o capitão"), relatorio.regra());
+		assertFalse(relatorio.regra().contains("COLONOS_EM_PERIGO"), relatorio.regra());
+
+		AjudaContextual.Conteudo menu = AjudaContextual.paraFocoMenu(
+				new AjudaContextual.FocoMenu(AjudaContextual.TopicoMenu.MISSAO, "MISSÃO", "", true),
+				contexto(AjudaContextual.Tela.TABULEIRO, AjudaContextual.EstadoPreparacao.nenhuma(),
+						AjudaContextual.EstadoPorto.mar("Z06")));
+		assertTrue(menu.regra().contains("Colonos em perigo"), menu.regra());
+		assertTrue(menu.regra().contains("tripulação 2"), menu.regra());
+		assertTrue(menu.regra().contains("Liderança 1"), menu.regra());
+		assertTrue(menu.regra().contains("empate"), menu.regra());
+		assertFalse(menu.regra().contains("COLONOS_EM_PERIGO"), menu.regra());
+	}
+
+	@Test
 	void ajudaDeMissaoExplicaMagiaNegra() {
 		AjudaContextual.Conteudo relatorio = AjudaContextual.para(contexto(
 				AjudaContextual.Tela.RELATORIO_MISSAO, AjudaContextual.EstadoPreparacao.nenhuma(),

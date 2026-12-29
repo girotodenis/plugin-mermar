@@ -1794,14 +1794,136 @@ class MissaoEfeitosTest {
 	}
 
 	@Test
-	void carta18ColonosEmPerigoConcluiSobrevivendoAoCombateDeTripulacao() {
-		Partida partida = partidaOficial("CARTA-MISSAO-18");
-		reivindicarNoPorto(partida, "P07", "CARTA-MISSAO-18");
+	void carta18ColonosEmPerigoReivindicarIniciaCombateFixoEVitoriaConcluiCom10Ouros() {
+		Partida partida = partidaComCapitaes("CARTA-MISSAO-18", "CAP-01", "CAP-02",
+				Dado.comSorteio(() -> FaceDado.SUCESSO_1));
 		int ouroAntes = partida.ouro("J1");
-		Tripulacao tripulacao = partida.iniciarCombateTripulacao("J1", "COLONOS", 2, 1);
-		assertEquals("J1", tripulacao.vencedorId());
+		posicionarNoPorto(partida, "J1", "P07");
+
+		Partida.ResultadoComando reivindicou = enviar(partida, "J1", missao(null, "CARTA-MISSAO-18"));
+
+		assertTrue(reivindicou.aplicado());
+		assertTrue(reivindicou.resultado().getBoolean("sucesso").orElse(false));
+		assertTrue(reivindicou.resultado().getBoolean("vitoria").orElse(false));
+		assertFalse(reivindicou.resultado().getBoolean("empate").orElse(true));
+		assertTrue(reivindicou.resultado().getBoolean("missaoConcluida").orElse(false));
+		assertEquals(2, reivindicou.resultado().getNumber("adversarioTripulacao").orElseThrow().intValue());
+		assertEquals(1, reivindicou.resultado().getNumber("adversarioLideranca").orElseThrow().intValue());
+		assertEquals(10, reivindicou.resultado().getNumber("ouroRecebido").orElseThrow().intValue());
 		assertEquals(ouroAntes + 10, partida.ouro("J1"));
 		assertEquals(Missao.Status.CONCLUIDA, status(partida, "CARTA-MISSAO-18"));
+		assertFalse(partida.capitaoMorto("J1"));
+		assertEquals("P07", partida.posicaoNavio("J1").portoId(),
+				"o jogador permanece em Santo Domingo");
+		String desfecho = reivindicou.resultado().getString("desfechoCombateTexto").orElse("");
+		assertTrue(desfecho.contains("Colonos em perigo"), desfecho);
+		assertTrue(desfecho.contains("vitória no combate de tripulação"), desfecho);
+		assertTrue(desfecho.contains("tripulação 2") && desfecho.contains("Liderança 1"), desfecho);
+		assertFalse(desfecho.contains(EfeitoCarta.COLONOS_EM_PERIGO), desfecho);
+		String efeitoAtivo = reivindicou.resultado().getString("efeitoAtivoTexto").orElse("");
+		assertTrue(efeitoAtivo.contains("Colonos em perigo"), efeitoAtivo);
+		assertTrue(reivindicou.resultado().getString("efeitoEncerradoTexto").orElse("")
+				.contains("Santo Domingo"), "o relatório deve mostrar o benefício em Santo Domingo");
+		assertTrue(partida.eventos().stream().anyMatch(evento -> "MISSAO".equals(evento.acao())
+				&& evento.detalhePublico().contains("Colonos em perigo")
+				&& evento.detalhePublico().contains("vitória no combate de tripulação")),
+				"evento público deve usar o nome da carta no desfecho");
+		assertTrue(partida.mensagensPrivadas().stream().anyMatch(mensagem -> "J1".equals(mensagem.destinatarioId())
+				&& mensagem.texto().contains("Colonos em perigo")
+				&& mensagem.texto().contains("vitória no combate de tripulação")),
+				"mensagem privada deve usar o nome da carta no desfecho");
+		assertFalse(partida.eventos().stream().anyMatch(evento -> evento.detalhePublico()
+				.contains(EfeitoCarta.COLONOS_EM_PERIGO)), "evento não deve expor o código cru da carta");
+		assertFalse(partida.mensagensPrivadas().stream().anyMatch(mensagem -> mensagem.texto()
+				.contains(EfeitoCarta.COLONOS_EM_PERIGO)), "mensagem não deve expor o código cru da carta");
+		List<String> atividades = partida.acessoVisao().acaoPortoAtual("J1").orElseThrow()
+				.atividadesUtilizadas();
+		assertTrue(atividades.contains(AcaoPorto.ATIVIDADE_MISSAO), atividades.toString());
+		assertTrue(enviar(partida, "J1", comprar()).aplicado(),
+				"demais atividades de porto seguem liberadas no mesmo turno");
+		assertTrue(partida.acessoVisao().acaoPortoAtual("J1").orElseThrow().compraEmAndamento(),
+				"a atividade de compra segue disponível no mesmo turno");
+		assertEquals("J1", partida.jogadorAtivo(), "o turno continua com o jogador em Santo Domingo");
+	}
+
+	@Test
+	void carta18ColonosEmPerigoEmpateSobreviveEConcluiCom10Ouros() {
+		Partida partida = partidaComCapitaes("CARTA-MISSAO-18", "CAP-14", "CAP-01",
+				Dado.comSorteio(() -> FaceDado.SUCESSO_1));
+		definirTripulacao(partida, "J1", 2);
+		int ouroAntes = partida.ouro("J1");
+		posicionarNoPorto(partida, "J1", "P07");
+
+		Partida.ResultadoComando reivindicou = enviar(partida, "J1", missao(null, "CARTA-MISSAO-18"));
+
+		assertTrue(reivindicou.aplicado());
+		assertTrue(reivindicou.resultado().getBoolean("empate").orElse(false));
+		assertEquals("SEM_VENCEDOR", reivindicou.resultado().getString("combateDesfecho").orElse(""));
+		assertTrue(reivindicou.resultado().getBoolean("sucesso").orElse(false));
+		assertTrue(reivindicou.resultado().getBoolean("missaoConcluida").orElse(false));
+		assertEquals(ouroAntes + 10, partida.ouro("J1"), "empate sobrevive e paga 10 ouros");
+		assertEquals(Missao.Status.CONCLUIDA, status(partida, "CARTA-MISSAO-18"));
+		assertFalse(partida.capitaoMorto("J1"), "empate não mata o capitão");
+		assertEquals("P07", partida.posicaoNavio("J1").portoId(),
+				"o jogador permanece em Santo Domingo");
+		String desfecho = reivindicou.resultado().getString("desfechoCombateTexto").orElse("");
+		assertTrue(desfecho.contains("Colonos em perigo") && desfecho.contains("empatou sem vencedor"),
+				desfecho);
+		assertTrue(partida.eventos().stream().anyMatch(evento -> "MISSAO".equals(evento.acao())
+				&& evento.detalhePublico().contains("Colonos em perigo")
+				&& evento.detalhePublico().contains("empatou sem vencedor")),
+				"evento público deve registrar o empate com o nome da carta");
+		assertTrue(partida.mensagensPrivadas().stream().anyMatch(mensagem -> "J1".equals(mensagem.destinatarioId())
+				&& mensagem.texto().contains("Colonos em perigo")
+				&& mensagem.texto().contains("empatou sem vencedor")),
+				"mensagem privada deve registrar o empate com o nome da carta");
+		assertTrue(enviar(partida, "J1", comprar()).aplicado(),
+				"demais atividades de porto seguem liberadas no mesmo turno");
+	}
+
+	@Test
+	void carta18ColonosEmPerigoDerrotaMataCapitaoEDescartaMissao() {
+		Partida partida = partidaComCapitaes("CARTA-MISSAO-18", "CAP-14", "CAP-01",
+				Dado.comSorteio(() -> FaceDado.SUCESSO_1));
+		definirTripulacao(partida, "J1", 1);
+		posicionarNoPorto(partida, "J1", "P07");
+
+		Partida.ResultadoComando reivindicou = enviar(partida, "J1", missao(null, "CARTA-MISSAO-18"));
+
+		assertTrue(reivindicou.aplicado());
+		assertTrue(reivindicou.resultado().getBoolean("derrota").orElse(false));
+		assertFalse(reivindicou.resultado().getBoolean("sucesso").orElse(true));
+		assertTrue(reivindicou.resultado().getBoolean("capitaoMorto").orElse(false));
+		assertTrue(reivindicou.resultado().getBoolean("missaoFalhada").orElse(false));
+		assertTrue(reivindicou.resultado().getNumber("ouroRecebido").isEmpty(),
+				"derrota não paga a recompensa");
+		assertTrue(partida.capitaoMorto("J1"), "derrota no combate de tripulação mata o capitão");
+		assertTrue(partida.missaoDoJogador("J1").isEmpty(), "morte descarta a missão ativa");
+		String desfecho = reivindicou.resultado().getString("desfechoCombateTexto").orElse("");
+		assertTrue(desfecho.contains("Colonos em perigo")
+				&& desfecho.contains("derrota no combate de tripulação"), desfecho);
+		assertTrue(partida.eventos().stream().anyMatch(evento -> "MISSAO".equals(evento.acao())
+				&& evento.detalhePublico().contains("Colonos em perigo")
+				&& evento.detalhePublico().contains("derrota no combate de tripulação")),
+				"evento público deve registrar a derrota com o nome da carta");
+		assertTrue(partida.mensagensPrivadas().stream().anyMatch(mensagem -> "J1".equals(mensagem.destinatarioId())
+				&& mensagem.texto().contains("Colonos em perigo")
+				&& mensagem.texto().contains("derrota no combate de tripulação")),
+				"mensagem privada deve registrar a derrota com o nome da carta");
+	}
+
+	@Test
+	void carta18ColonosEmPerigoSemMissaoAtivaNaoConcluiNada() {
+		Partida partida = partidaComCapitaes("CARTA-MISSAO-18", "CAP-01", "CAP-02",
+				Dado.comSorteio(() -> FaceDado.SUCESSO_1));
+		int ouroAntes = partida.ouro("J1");
+
+		Tripulacao tripulacao = partida.iniciarCombateTripulacao("J1", "Grupo", 2, 1);
+
+		assertEquals("J1", tripulacao.vencedorId());
+		assertEquals(ouroAntes, partida.ouro("J1"), "sem missão ativa nada é pago");
+		assertEquals(Missao.Status.DISPONIVEL, status(partida, "CARTA-MISSAO-18"));
+		assertTrue(partida.missaoDoJogador("J1").isEmpty());
 	}
 
 	@Test

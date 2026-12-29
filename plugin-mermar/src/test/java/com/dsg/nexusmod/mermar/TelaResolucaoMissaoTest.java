@@ -865,4 +865,39 @@ class TelaResolucaoMissaoTest {
 				vitoria.efeitosRelatados().toString());
 		pintar(vitoria);
 	}
+
+	@Test
+	void telaDeColonosEmPerigoMostraAdversarioERequisitoEBeneficioNoPorto() {
+		BarramentoRede barramento = new BarramentoRede(Runnable::run);
+		TelaResolucaoMissao tela = tela(comando -> {
+		}, barramento, new ArrayList<>());
+		JsonObject missao = JsonObject.builder()
+				.put("id", "CARTA-MISSAO-18")
+				.put("nome", "Colonos em perigo")
+				.put("texto", "Colonos em perigo — após reivindicar, enfrentar grupo com tripulação 2 e Liderança 1; sobreviver conclui com 10 ouros e permite atividades em Santo Domingo.")
+				.put("status", "REIVINDICADA")
+				.put("placeholder", false)
+				.put("dadosProvisorios", true)
+				.put("recompensaOuro", BigDecimal.valueOf(10))
+				.put("porto", "P07")
+				.put("localConclusao", "P07")
+				.put("conclusao", "COMBATE_TRIPULACAO")
+				.put("requisitoPericia", "INFLUENCIA")
+				.put("adversarioNome", "Grupo")
+				.put("adversarioTripulacao", BigDecimal.valueOf(2))
+				.put("adversarioLideranca", BigDecimal.ONE)
+				.put("efeitoAtivo", true)
+				.put("efeitoAtivoTexto", "Colonos em perigo ativo: na reivindicação em Santo Domingo o combate de tripulação começa direto contra Grupo (tripulação 2, Liderança 1)")
+				.build();
+		tela.iniciar(ModelosTeste.visao(payload(true, "P07", missao)));
+
+		assertTrue(tela.textoRequisito().contains("Testar Influência"), tela.textoRequisito());
+		assertTrue(tela.textoRequisito().contains("adversário"), tela.textoRequisito());
+		assertTrue(tela.textoRequisito().contains("tripulação 2"), tela.textoRequisito());
+		assertTrue(tela.textoRequisito().contains("Liderança 1"), tela.textoRequisito());
+		assertTrue(tela.textoObjetivo().contains("Santo Domingo"), tela.textoObjetivo());
+		assertTrue(tela.textoObjetivo().contains("tripulação 2"), tela.textoObjetivo());
+		assertFalse(tela.textoObjetivo().contains("COLONOS_EM_PERIGO"), tela.textoObjetivo());
+		pintar(tela);
+	}
 }

@@ -16,9 +16,8 @@ Regras:
 ## Estado atual
 
 - **Etapa atual:** **Ondas 1–5 concluídas** (T28–T34 na Onda 5) e **Onda 6 em
-  andamento** (T35–T43 concluídas). **Próxima tarefa: T44 —
-  `COLONOS_EM_PERIGO`** (ver `00-orquestracao.md` §Onda 6) — **G0 já resolvida
-  (D-60)**, pronta para delegar. **Atenção:** o worktree contém mudanças do
+  andamento** (T35–T44 concluídas). **Próxima tarefa: T45 — `LILLY_LIVRE`**
+  (ver `00-orquestracao.md` §Onda 6). **Atenção:** o worktree contém mudanças do
   usuário em paralelo (refatoração de rede/zrok) que deixam
   `MermarEstadoJogoTest` com 2 erros; não são do plano e não devem ser tocadas
   pelos executores.
@@ -27,8 +26,8 @@ Regras:
   nulo"; verde 6/6 no HEAD sem o WIP). O usuário decidiu em 2026-12-27 **seguir
   para a Onda 6** e fechar a Onda 5 com essa ressalva, rodando o `mvn -B test`
   da raiz quando o WIP deixar de quebrar a suíte.
-- **Última atualização:** 2026-12-27 (T43 concluída no commit `c5640d9d`; G0 T44
-  no commit `G0 T44: ...`).
+- **Última atualização:** 2026-12-27 (T44 concluída no commit `T44: ...`; G0 T44
+  no commit `b934b952`).
 - **Progresso:** 35 de 51 tarefas concluídas (56 de 72 cartas; inclui
   MISSAO-01; MODIFICACAO-13..16,
   GLORIA-02, 04, 05, 06, 09, 11, 12, 13, 15, 16, 17, 18, 19, 20, 21, 27, 28, 30,
@@ -129,7 +128,7 @@ Regras:
 | T41 | `CARTA_INGLESA_DE_CORSO` | M-15 | P2 | T38 (hook comum) | ✅ concluída | commit desta entrega (`T41: ...`); hook de T38 reutilizado (`CartaCorsaria.INGLATERRA`); `MissaoEfeitosTest` (+7 INGLATERRA) e telas |
 | T42 | `MAGIA_NEGRA` | M-06 | P2 | G1 (hook de movimento) | ✅ concluída | commit desta entrega (`T42: ...`); teste de Liderança por zona via `aoEntrarEmZonaMaritima`, recompensa com descarte avisado; `MissaoEfeitosTest` (+7) |
 | T43 | `FRAUDE_SUJA` | M-17 | P2 | T12/T13 (combate de tripulação) | ✅ concluída | commit desta entrega (`T43: ...`); adversário fixo 1/2 do catálogo, `concluirMissaoComCombateTripulacao` (vitória/empate/derrota); `MissaoEfeitosTest` |
-| T44 | `COLONOS_EM_PERIGO` | M-18 | P2 | T12/T13 | ☐ pendente | ✅ G0 resolvida (D-60) — pronta para delegar |
+| T44 | `COLONOS_EM_PERIGO` | M-18 | P2 | T12/T13 | ✅ concluída | commit desta entrega (`T44: ...`); combate 2/1 na reivindicação, empate sobrevive e conclui, jogador fica no porto; `MissaoEfeitosTest` (+4) |
 | T45 | `LILLY_LIVRE` | M-20 | P2 | T12/T13 | ☐ pendente | G0: confirmação da carta; aguarda T12/T13 |
 
 ### Onda 7 — Missões: porto, carga e comércio
@@ -729,19 +728,17 @@ Formato ao registrar:
 
 ## Handoff para a próxima subtarefa
 
-- **Próxima tarefa: T44 — `COLONOS_EM_PERIGO` (CARTA-MISSAO-18), Onda 6** (ver
+- **Próxima tarefa: T45 — `LILLY_LIVRE` (CARTA-MISSAO-20), Onda 6** (ver
   `00-orquestracao.md` §Onda 6 e a carta
-  [carta-missao-18-colonos-em-perigo.md](./carta-missao-18-colonos-em-perigo.md)).
-  - **Dependências:** T12/T13 (combate de tripulação) e T43 (fluxo
-    `concluirMissaoComCombateTripulacao` + `EfeitoMissao.adversarioCombateTripulacao`)
-    — concluídas.
-  - **G0 já resolvida — D-60 (obrigatória):** **empate conta como
-    sobrevivência** (a missão conclui com 10 ouros); o **combate e a conclusão
-    ocorrem na reivindicação** (ação de porto em P07, com o teste de Influência)
-    e, ao sobreviver, o jogador **permanece em Santo Domingo** podendo usar as
-    demais atividades de porto no mesmo turno (a atividade `MISSAO` fica usada).
-  - Reutilizar o fluxo de T43 (`EfeitoMissao.adversarioCombateTripulacao`,
-    catálogo `adversario-tripulacao=2`/`adversario-lideranca=1`).
+  [carta-missao-20-lilly-livre.md](./carta-missao-20-lilly-livre.md)).
+  - **Dependências:** T12/T13 (combate de tripulação) e T43/T44 (fluxo de
+    combate de tripulação de missão) — concluídas.
+  - **G0:** a carta tem `confirmacao-pendente` no catálogo — perguntar ao
+    usuário (`ask_user`) **antes** de delegar.
+  - **Pendência aberta de decisão (não bloqueia T45):** validar ou não os
+    requisitos `sem-recompensa-<nação>` das missões (ver "Descobertas" —
+    observação de T38/T44); se o usuário decidir validar, abrir subtarefa
+    corretiva.
   - Hooks disponíveis: combate de tripulação avulso
     (`Partida.iniciarCombateTripulacao(jogadorId, adversarioId, tripulacao,
     lideranca)`), `EfeitoMissao` (`validarReivindicacao`, `aoReivindicar`,
@@ -2807,3 +2804,38 @@ Entradas append-only, uma por subtarefa, no formato abaixo.
 - Pendências/riscos: a decisão move o combate/conclusão para a **reivindicação**
   (hoje a conclusão é por `COMBATE_TRIPULACAO` numa ação de porto posterior).
 - Próximo passo: delegar T44 — `COLONOS_EM_PERIGO`.
+
+### [2026-12-27] T44 — COLONOS_EM_PERIGO
+
+- Objetivo: implementar a CARTA-MISSAO-18 conforme a D-60 — combate de
+  tripulação contra tripulação 2 / Liderança 1 já na reivindicação em P07;
+  vitória **ou empate** conclui com 10 ouros; o jogador permanece em Santo
+  Domingo com as demais atividades de porto liberadas no turno.
+- Pré-requisito (commit `b934b952`): G0
+  `combate-sem-vencedor,ordem-atividades-porto` resolvida (D-60).
+- Alterações (arquivos):
+  - core: `dominio/efeito/missao/ColonosEmPerigo.java` (estratégia com
+    adversário do catálogo, sobrevivência por vitória ou empate, efeito
+    ativo/detalhes), `dominio/efeito/missao/FraudeSuja.java` (adere ao novo
+    retorno de `aoEmpatarCombateTripulacao`), `dominio/efeito/EfeitoMissao.java`
+    (+`adversarioCombateTripulacaoNaReivindicacao`,
+    `aoEmpatarCombateTripulacao` agora retorna `boolean`),
+    `dominio/Partida.java` (`combaterNaReivindicacaoMissao`,
+    `resultadoReivindicacaoComCombate`, disparo também na escolha de nova missão,
+    conclusão no empate via `notificarEmpateCombateTripulacao`).
+  - plugin: `TelaRelatorioMissao.java` (desfecho de combate da missão),
+    `AjudaContextual.java`.
+  - testes: `MissaoEfeitosTest` (+4 cenários `carta18*`),
+    `TelaRelatorioMissaoTest`, `TelaResolucaoMissaoTest`, `AjudaContextualTest`.
+- Comandos/testes e resultado: `mvn -B -pl mermar-core test` → 1086 testes,
+  0 falhas; dirigidos do plugin (`AjudaContextualTest`, `TelaCombateTest`,
+  `TelaRelatorioMissaoTest`, `TelaResolucaoMissaoTest`) → 118 testes, 0 falhas.
+  A suíte completa do plugin segue com os 2 erros de `MermarEstadoJogoTest` do
+  WIP do usuário (e o flake conhecido de `MenuAcoesFlutuanteTest`).
+- Decisões tomadas: nenhuma nova (D-60 cobre a regra).
+- Pendências/riscos: requisito `sem-recompensa-espanhola` do catálogo continua
+  **sem validação** (gap pré-existente e geral — ver "Descobertas"); proteção de
+  morte (`Sobrevivente`) em derrota de Colonos deixa a missão ativa sem
+  adversário posterior (caso de borda fora da D-60).
+- Próximo passo: T45 — `LILLY_LIVRE` (resolver a G0 da carta 20 antes de
+  delegar).

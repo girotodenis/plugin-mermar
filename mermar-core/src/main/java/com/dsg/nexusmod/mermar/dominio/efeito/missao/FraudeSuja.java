@@ -88,11 +88,13 @@ public enum FraudeSuja implements EfeitoMissao {
 	}
 
 	@Override
-	public void aoEmpatarCombateTripulacao(ContextoEfeitoMissao contexto, String jogadorId, Missao missao) {
+	public boolean aoEmpatarCombateTripulacao(ContextoEfeitoMissao contexto, String jogadorId,
+			Missao missao) {
 		String detalhe = nomeMissao(missao) + ": combate de tripulação contra " + adversarioTexto(missao)
 				+ " empatou sem vencedor; a missão permanece ativa para nova tentativa";
 		contexto.registrarMensagemPrivada(jogadorId, detalhe);
 		contexto.registrarEventoPublico(jogadorId, "MISSAO", detalhe);
+		return false;
 	}
 
 	@Override
