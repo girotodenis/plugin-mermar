@@ -3330,3 +3330,18 @@ Entradas append-only, uma por subtarefa, no formato abaixo.
   verde em 2026-12-28 (1722 testes); Onda 7 fechada com a ressalva acima das
   falhas alheias da C01.
 - Próximo passo: versão 0.0.14 + tag `v0.0.14`.
+
+### [2026-12-29] Versão 0.0.14 — tag `v0.0.14`
+
+- Objetivo: fechar o ciclo do plano de pedências com a versão `0.0.14`
+  (pedido do usuário), no padrão da `v0.0.13`.
+- Alterações (arquivos): versão `0.0.13` → `0.0.14` em `pom.xml` (reator),
+  `mermar-core/pom.xml`, `nexusmod-network-api/pom.xml`,
+  `nexusmod-network-rpc/pom.xml`, `plugin-nexusmod-network/pom.xml`,
+  `mermar-rede-adapter/pom.xml`, `plugin-mermar/pom.xml`,
+  `consumidor-teste/pom.xml`, `consumidor-rede-teste/pom.xml`, `README.md` e
+  `docs/arquitetura-api-rede.md`.
+- Conteúdo da versão: plano de pedências concluído (T01–T51; 72 cartas),
+  plano de pendências de catálogo aberto (Sessão 05) e mudanças do usuário
+  (fim de jogo configurável, rebaralhar eventos, rede/zrok).
+- Tag: `v0.0.14` anexada ao commit da versão.
