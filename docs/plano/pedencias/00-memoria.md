@@ -17,9 +17,8 @@ Regras:
 
 - **Etapa atual:** **Ondas 1–5 concluídas** (T28–T34 na Onda 5) e **Onda 6 em
   andamento** (T35–T42 concluídas). **Próxima tarefa: T43 — `FRAUDE_SUJA`**
-  (ver `00-orquestracao.md` §Onda 6) — **G0 (`pagamento-12-ouros,
-  empate-sem-vencedor`) ainda ABERTA**: perguntar ao usuário antes de delegar.
-  **Atenção:** o worktree contém mudanças do
+  (ver `00-orquestracao.md` §Onda 6) — **G0 já resolvida (D-59)**, pronta para
+  delegar. **Atenção:** o worktree contém mudanças do
   usuário em paralelo (refatoração de rede/zrok) que deixam
   `MermarEstadoJogoTest` com 2 erros; não são do plano e não devem ser tocadas
   pelos executores.
@@ -28,8 +27,8 @@ Regras:
   nulo"; verde 6/6 no HEAD sem o WIP). O usuário decidiu em 2026-12-27 **seguir
   para a Onda 6** e fechar a Onda 5 com essa ressalva, rodando o `mvn -B test`
   da raiz quando o WIP deixar de quebrar a suíte.
-- **Última atualização:** 2026-12-27 (T42 concluída no commit `T42: ...`; G0 T42
-  no commit `20db82fa`).
+- **Última atualização:** 2026-12-27 (T42 concluída no commit `e2a5e0e8`; G0 T43
+  no commit `G0 T43: ...`).
 - **Progresso:** 35 de 51 tarefas concluídas (56 de 72 cartas; inclui
   MISSAO-01; MODIFICACAO-13..16,
   GLORIA-02, 04, 05, 06, 09, 11, 12, 13, 15, 16, 17, 18, 19, 20, 21, 27, 28, 30,
@@ -129,7 +128,7 @@ Regras:
 | T40 | `CARTA_ESPANHOLA_DE_CORSO` | M-11 | P2 | T38 (hook comum) | ✅ concluída | commit desta entrega (`T40: ...`); hook de T38 reutilizado (`CartaCorsaria.ESPANHA`); `MissaoEfeitosTest` (+7 ESPANHA) e telas |
 | T41 | `CARTA_INGLESA_DE_CORSO` | M-15 | P2 | T38 (hook comum) | ✅ concluída | commit desta entrega (`T41: ...`); hook de T38 reutilizado (`CartaCorsaria.INGLATERRA`); `MissaoEfeitosTest` (+7 INGLATERRA) e telas |
 | T42 | `MAGIA_NEGRA` | M-06 | P2 | G1 (hook de movimento) | ✅ concluída | commit desta entrega (`T42: ...`); teste de Liderança por zona via `aoEntrarEmZonaMaritima`, recompensa com descarte avisado; `MissaoEfeitosTest` (+7) |
-| T43 | `FRAUDE_SUJA` | M-17 | P2 | T12/T13 (combate de tripulação) | ☐ pendente | ⛔ G0: `pagamento-12-ouros,empate-sem-vencedor`; aguarda T12/T13 |
+| T43 | `FRAUDE_SUJA` | M-17 | P2 | T12/T13 (combate de tripulação) | ☐ pendente | ✅ G0 resolvida (D-59); dependências T12/T13 concluídas — pronta para delegar |
 | T44 | `COLONOS_EM_PERIGO` | M-18 | P2 | T12/T13 | ☐ pendente | G0: confirmação da carta; aguarda T12/T13 |
 | T45 | `LILLY_LIVRE` | M-20 | P2 | T12/T13 | ☐ pendente | G0: confirmação da carta; aguarda T12/T13 |
 
@@ -165,7 +164,7 @@ Regras:
 | `frequencia-repeticao,alcance-imunidade` | G-67, G-68 | T26 | ✅ resolvida em 2026-12-27 (usuário): 1 dado por teste de Rastrear; imunidade de qualquer origem (cartas de glória, eventos/NPC e modificações) bloqueando o efeito por inteiro de Neblina e Escolta (D-34) |
 | `cada-vez-multiplos-impactos` | G-69, G-70 | T15 | ✅ resolvida em 2026-12-27 (usuário): por acerto (1 dado por disparo que causa impacto); canhões + Puas; catálogo/cartas 69/70 atualizados |
 | `limiar,impossibilidade-pagamento` | G-05, G-09 | T34 | ✅ resolvida em 2026-12-27 (usuário): limiar de 12 ouros conta só o **ouro base** da venda/saque; sem ouro para pagar o **capitão morre** (D-48) |
-| `pagamento-12-ouros,empate-sem-vencedor` | M-17 | T43 | ☐ aberta |
+| `pagamento-12-ouros,empate-sem-vencedor` | M-17 | T43 | ✅ resolvida em 2026-12-27 (usuário): 12 ouros **exigidos sem débito**; **empate mantém a missão ativa** (sem ouro, sem remoção de recompensa, sem morte); combate de tripulação avulso (adversário fixo 1/2) **direto na conclusão** em P09 (D-59) |
 | `npc-criado,se-ja-em-jogo,momento-colocacao` | M-01 | T35 | ✅ resolvida em 2026-12-27 (usuário): NPC pirata **dedicado** da missão (`CACADO-PIRATA`, escuna, perícias 2/2/2/2); **não cria** outro se já houver pirata na zona; colocado no **início do próximo turno**; prioridade de caça vale para **qualquer NPC pirata** (D-50) |
 | `quem-luta-sem-navio-espanhol,criacao-controle-batalha` | M-14 | T36 | ✅ resolvida em 2026-12-27 (usuário): **encontro NPC padrão** (pirata controla o próprio navio; combate aberto na sequência do Rastrear); **sem navio espanhol em jogo nada mais acontece** (só os 10 ouros e a conclusão); **qualquer NPC naval espanhol ativo** é movido para a zona do pirata e ali permanece se sobreviver (D-52) |
 | `identificar-alerta-pirata,movimento-controle,expressao-reivindicacao` | M-10 | T37 | ✅ resolvida em 2026-12-27 (usuário): "Alerta Pirata" = **qualquer NPC pirata em jogo** (o primeiro na ordem); movido para a zona do jogador só se estiver na **mesma zona ou adjacente**; **decisão no início do combate** (NPC pirata ou navio próprio; se o NPC for derrotado o combate continua com o navio próprio); reivindicação = **ao menos uma recompensa**, sem teste (D-54) |
@@ -236,13 +235,14 @@ Regras:
 | D-56 | 2026-12-27 | `CARTA_HOLANDESA_DE_CORSO` (e demais cartas de corso por reutilização do hook): (1) "navios holandeses ignoram o jogador" = **NPCs navais da nação corsária** deixam de **rastrear** e de **gerar encontro/combate** com o jogador enquanto a missão estiver ativa, registrando o evento "ignora você" (mercadores não mudam); (2) "outras nações o tratam como pirata" = NPCs navais das **outras nações** passam a perseguir/caçar o jogador como pirata (alvo elegível mesmo sem recompensa), sem outras regras de nacionalidade (porto, prêmios, recompensas); (3) o **+3 ouros** do bônus é **ouro fixo** no resumo do ataque mercante bem-sucedido contra nação ≠ corsária, **uma vez por ataque**, sem multiplicar por carga e **fora do saque** (não vale para saque de combate naval) | Resposta do usuário à pendência G0 `alcance-navios-da-holanda,bonus-com-saque` em 2026-12-27 e texto-fonte `docs/missoes.md` §3 | T38; catálogo (carta 03) e carta atualizados; base reutilizada por T39–T41 |
 | D-57 | 2026-12-27 | `CARTA_HOLANDESA_DE_CORSO`: implementação do hook comum — três métodos novos em `EfeitoMissao` (`npcNavalIgnoraJogador`, `textoNpcNavalIgnoraJogador`, `npcNavalTrataJogadorComoPirata`) implementados em `CartaCorsaria` por nação; `ContextoNpc` ganha `npcNavalIgnoraJogador`/`jogadorTratadoComoPirataPelaMissao`; `NavalNpc.elegivel` retorna `false` quando o NPC é da nação corsária e trata o dono da missão como pirata nas outras nações (4º critério `pirataMissao` no vetor de prioridade); `Partida.verificarRastreioNpcs` registra evento público + mensagem privada `Navio <NAÇÃO> ignora você (<nome da carta>)` e não inicia encontro; o bônus `bonus-ouro` continua como ouro fixo no resumo do ataque mercante (fora do saque); `CartaCorsaria` expõe `efeitoAtivoTexto`/`efeitoEncerradoTexto` e detalhes de reivindicação | D-56 e §7 (capacidade no contrato da missão, sem `if` de carta em `Partida`) | T38; base reutilizada por T39–T41 |
 | D-58 | 2026-12-27 | `MAGIA_NEGRA`: (1) o primeiro teste de Liderança ocorre **ao sair do porto de reivindicação** e alcançar a primeira zona marítima (a zona de **Havana**); depois, **um teste por zona marítima alcançada**, sem repetir na mesma zona; a **falha encerra a missão sem sucesso**; (2) a recompensa (2 cartas de carga + 1 rumor + 5 ouros) é **sorteada** das pilhas e o que **não couber** (capacidade do navio / limite de rumores) é **descartado com aviso**, com a **missão concluindo normalmente** (deixa de rejeitar a conclusão); (3) valem os **limites atuais** do jogo (capacidade de carga do navio; limite de rumores do capitão, 2 por padrão e ampliável por habilidade); sem carta de rumor no baralho, o rumor não é recebido (com aviso) | Resposta do usuário à pendência G0 `momento-primeiro-teste,armazenamento-cartas,limites-carga-rumor` em 2026-12-27 e texto-fonte `docs/missoes.md` §6 | T42; catálogo (carta 06) e carta atualizados |
+| D-59 | 2026-12-27 | `FRAUDE_SUJA`: (1) os **12 ouros** são apenas **exigidos/exibidos** (precisa ter ≥ 12 na reivindicação) e **não são debitados**; (2) no **empate sem vencedor** a **missão permanece ativa** (o jogador pode tentar de novo), sem 10 ouros, sem remoção de recompensa e **sem morte do capitão**; (3) na ação de porto de conclusão em P09 o **combate de tripulação avulso contra o adversário fixo (tripulação 1, Liderança 2)** começa **direto**, sem decisão do jogador; a **derrota** mantém a regra do texto-fonte (morte do capitão); a vitória paga 10 ouros e remove 1 recompensa INGLATERRA | Resposta do usuário à pendência G0 `pagamento-12-ouros,empate-sem-vencedor` em 2026-12-27 e texto-fonte `docs/missoes.md` §17 | T43; catálogo (carta 17) e carta atualizados |
 
 ## Decisões em aberto
 
 | ID | Pergunta | Quando decidir | Estado |
 |---|---|---|---|
 | A-01 | `G1` é citado por quase todas as tarefas em "Depende de", mas não está definido na orquestração (só G0 e F0 existem). Presumido atendido por F0; confirmar com o usuário se representa outro portão | antes de concluir o planejamento da Onda 2 | aberta |
-| A-02 | Pendências G0 **abertas**: apenas `pagamento-12-ouros,empate-sem-vencedor` (M-17, T43). Todas as demais (`um-ou-todos-impactos-tripulacao`, `limites,encadeamento`, `cada-vez-multiplos-impactos`, `identidade-adrien-van-obdam`, `controle-naval,resultados,saque,significado-ocupado`, regra da carta 39, `recompensa,efeitos-ja-disparados`, `participante-pagador,consequencias`, `bens-navio-perdido`, `momento-uso,porto-inicial,descarte-carta`, `sem-ouro,atividades-pendentes`, `momento-perda,venda-na-falha`, `bonus-por-venda-ou-carga`, `frequencia-repeticao,alcance-imunidade`, `limiar,impossibilidade-pagamento`, `npc-criado,se-ja-em-jogo,momento-colocacao`) foram resolvidas com o usuário em 2026-12-27 (D-12, D-15, D-17, D-19, D-25, D-27, D-29, D-31, D-37, D-39, D-41, D-44, D-46, D-34, D-48, D-50) | antes de delegar a tarefa bloqueada correspondente | aberta (só a de T43) |
+| A-02 | Pendências G0 **abertas**: nenhuma (a última, `pagamento-12-ouros,empate-sem-vencedor` de M-17/T43, foi resolvida em 2026-12-27 — D-59). Todas as demais (`um-ou-todos-impactos-tripulacao`, `limites,encadeamento`, `cada-vez-multiplos-impactos`, `identidade-adrien-van-obdam`, `controle-naval,resultados,saque,significado-ocupado`, regra da carta 39, `recompensa,efeitos-ja-disparados`, `participante-pagador,consequencias`, `bens-navio-perdido`, `momento-uso,porto-inicial,descarte-carta`, `sem-ouro,atividades-pendentes`, `momento-perda,venda-na-falha`, `bonus-por-venda-ou-carga`, `frequencia-repeticao,alcance-imunidade`, `limiar,impossibilidade-pagamento`, `npc-criado,se-ja-em-jogo,momento-colocacao`) foram resolvidas com o usuário em 2026-12-27 (D-12, D-15, D-17, D-19, D-25, D-27, D-29, D-31, D-37, D-39, D-41, D-44, D-46, D-34, D-48, D-50, D-52, D-54, D-56, D-58, D-59) | antes de delegar a tarefa bloqueada correspondente | **fechada** (nenhuma G0 aberta) |
 | A-03 | Pendências `confirmacao-pendente` das cartas de MISSÃO (M-01, M-03, M-06, M-07, M-10, M-11, M-14 e M-15 já resolvidas em 2026-12-27 — D-50, D-56, D-58, D-54, D-52; as de corso 07/11/15 por analogia à D-56) | dentro de cada subtarefa T35–T51 | abertas (8 fechadas) |
 
 ## Descobertas
@@ -650,8 +650,13 @@ Regras:
   **ouro_base** (só o ouro base da venda/saque entra no limiar de 12) e **morre**
   (sem ouro para pagar 5 ou 10, o capitão morre) (ver D-48). Catálogo (cartas 05
   e 09), cartas e orquestração atualizados.
-- **[G0 T43 — 2026-12-27]** `pagamento-12-ouros,empate-sem-vencedor` em aberto:
-  os 12 ouros são exibidos ou debitados? O que ocorre no empate? Afeta T43.
+- **[G0 T43 — 2026-12-27] ✅ resolvida** `pagamento-12-ouros,empate-sem-vencedor`
+  (pendência da CARTA-MISSAO-17): pergunta enviada ao usuário — respostas:
+  **exigir_sem_debitar** (12 ouros exigidos e não debitados),
+  **missao_permanece** (empate mantém a missão ativa, sem ouro/remoção/morte) e
+  **conclusao_direta** (combate de tripulação avulso com adversário fixo 1/2
+  começa direto na conclusão em P09) (ver D-59). Catálogo (carta 17), carta e
+  orquestração atualizados. **Não há mais nenhuma G0 aberta no plano.**
 - **[G0 T35 — 2026-12-27] ✅ resolvida** `npc-criado,se-ja-em-jogo,momento-colocacao`
   (pendência da CARTA-MISSAO-01, listada na tabela G0 como "Demais MISSÃO"):
   pergunta enviada ao usuário — respostas: **dedicado_escuna** (NPC pirata
@@ -722,10 +727,12 @@ Formato ao registrar:
   `00-orquestracao.md` §Onda 6 e a carta
   [carta-missao-17-fraude-suja.md](./carta-missao-17-fraude-suja.md)).
   - **Dependências:** T12/T13 (combate de tripulação) — concluídas.
-  - **G0 EM ABERTO:** `pagamento-12-ouros,empate-sem-vencedor` (linha própria na
-    tabela G0 da orquestração) — **perguntar ao usuário (`ask_user`) antes de
-    delegar**: os 12 ouros são exibidos ou debitados? O que ocorre no empate
-    (sem vencedor)?
+  - **G0 já resolvida — D-59 (obrigatória):** os 12 ouros são **exigidos e não
+    debitados**; no **empate a missão permanece ativa** (sem 10 ouros, sem
+    remoção de recompensa e sem morte do capitão); o **combate de tripulação
+    avulso contra o adversário fixo (tripulação 1, Liderança 2)** começa
+    **direto** na ação de porto de conclusão em P09; a derrota mata o capitão
+    (texto-fonte).
   - Hooks disponíveis: combate de tripulação avulso
     (`Partida.iniciarCombateTripulacao(jogadorId, adversarioId, tripulacao,
     lideranca)`), `EfeitoMissao` (`validarReivindicacao`, `aoReivindicar`,
@@ -2689,3 +2696,51 @@ Entradas append-only, uma por subtarefa, no formato abaixo.
   da carta. `Acabar com o rum` não é oferecido no teste de zona (a carta/ajuda
   restringe a reivindicar/concluir).
 - Próximo passo: T43 — `FRAUDE_SUJA` (resolver a G0 aberta antes de delegar).
+
+### [2026-12-27] G0 T43 — `pagamento-12-ouros,empate-sem-vencedor`
+
+- Objetivo: resolver a última pendência G0 aberta do plano (CARTA-MISSAO-17,
+  Fraude suja) antes de delegar T43.
+- Alterações (arquivos):
+  `mermar-core/src/main/resources/mermar/catalogos/cartas.xml` (meta
+  `confirmacao-pendente` da carta 17 virou
+  `confirmacao-resolvida="pagamento-12-ouros=exigir_sem_debitar;empate-sem-vencedor=missao_permanece;inicio-combate=conclusao_direta"`),
+  [carta-missao-17-fraude-suja.md](./carta-missao-17-fraude-suja.md)
+  (§Pendências e §6), `00-orquestracao.md` (linha da tabela G0 marcada como
+  resolvida), `00-memoria.md` (G0, D-59, A-02 fechada, bloqueios, estado atual,
+  handoff), `CatalogoSessao04Test` (14 missões com pendência individual).
+- Pergunta ao usuário (`ask_user`, 3 campos): débito dos 12 ouros, tratamento do
+  empate e como o adversário é enfrentado. Respostas: **exigir_sem_debitar**,
+  **missao_permanece** e **conclusao_direta** (ver D-59).
+- Texto-fonte `docs/missoes.md` §17 usado como referência.
+- Comandos/testes e resultado: `mvn -B -pl mermar-core test` (verificado no
+  commit desta entrada).
+- Decisões tomadas: D-59.
+- Pendências/riscos: **nenhuma G0 aberta no plano** (A-03 segue apenas com as
+  pendências das cartas 04, 05, 08, 09, 12, 13, 16 e 18..25, a fechar dentro das
+  subtarefas T44–T51).
+- Próximo passo: delegar T43 — `FRAUDE_SUJA`.
+
+### [2026-12-27] G0 T43 — `pagamento-12-ouros,empate-sem-vencedor`
+
+- Objetivo: resolver a última pendência G0 aberta do plano (CARTA-MISSAO-17,
+  Fraude suja) antes de delegar T43.
+- Alterações (arquivos):
+  `mermar-core/src/main/resources/mermar/catalogos/cartas.xml` (meta
+  `confirmacao-pendente` da carta 17 virou
+  `confirmacao-resolvida="pagamento-12-ouros=exigir_sem_debitar;empate-sem-vencedor=missao_permanece;inicio-combate=conclusao_direta"`),
+  [carta-missao-17-fraude-suja.md](./carta-missao-17-fraude-suja.md)
+  (§Pendências e §6), `00-orquestracao.md` (linha da tabela G0 marcada como
+  resolvida), `00-memoria.md` (G0, D-59, A-02 fechada, bloqueios, estado atual,
+  handoff), `CatalogoSessao04Test` (14 missões com pendência individual).
+- Pergunta ao usuário (`ask_user`, 3 campos): débito dos 12 ouros, tratamento do
+  empate e como o adversário é enfrentado. Respostas: **exigir_sem_debitar**,
+  **missao_permanece** e **conclusao_direta** (ver D-59).
+- Texto-fonte `docs/missoes.md` §17 usado como referência.
+- Comandos/testes e resultado: `mvn -B -pl mermar-core test` (verificado no
+  commit desta entrada).
+- Decisões tomadas: D-59.
+- Pendências/riscos: **nenhuma G0 aberta no plano**; A-03 segue apenas com as
+  pendências individuais das cartas 04, 05, 08, 09, 12, 13, 16 e 18..25, a
+  fechar dentro das subtarefas T44–T51.
+- Próximo passo: delegar T43 — `FRAUDE_SUJA`.

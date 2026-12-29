@@ -1123,7 +1123,7 @@
 			<efeito-resolvido>false</efeito-resolvido>
 			<detalhes placeholder="false" local="P09" pericia="INFLUENCIA" conclusao="COMBATE_TRIPULACAO" recompensa-ouro="10" efeito="FRAUDE_SUJA" efeito-confirmado="true">
 				<meta nome="requisito" valor="influencia+12-ouros" />
-				<meta nome="confirmacao-pendente" valor="pagamento-12-ouros,empate-sem-vencedor" />
+				<meta nome="confirmacao-resolvida" valor="pagamento-12-ouros=exigir_sem_debitar;empate-sem-vencedor=missao_permanece;inicio-combate=conclusao_direta" />
 				<meta nome="adversario-tripulacao" valor="1" />
 				<meta nome="adversario-lideranca" valor="2" />
 			</detalhes>

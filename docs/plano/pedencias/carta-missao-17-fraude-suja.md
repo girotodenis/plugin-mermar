@@ -11,7 +11,7 @@
 | Prioridade | **P2** |
 | Janelas de uso | `—` |
 | Cartas gêmeas (mesmo plano) | — |
-| Pendências de catálogo | `pagamento-12-ouros,empate-sem-vencedor` |
+| Pendências de catálogo | ~~`pagamento-12-ouros,empate-sem-vencedor`~~ — ✅ resolvida em 2026-12-27 (D-59): os 12 ouros são **exigidos e não debitados**; no **empate sem vencedor a missão permanece ativa** (sem 10 ouros, sem remoção de recompensa e sem morte do capitão); o combate de tripulação (adversário fixo 1/2) começa **direto na ação de porto de conclusão** em P09 |
 
 ## Texto da carta e lacuna atual
 - **Texto do catálogo:** Fraude suja — mostrar 12 ouros para enfrentar adversário com tripulação 1 e Liderança 2 em combate de tripulação; vence recebendo 10 ouros e removendo recompensa inglesa.
@@ -62,8 +62,11 @@
 | UI | Adversário e relatório | Atributos fixos e requisito visíveis. |
 
 ## 6. Dependências, riscos e decisões de catálogo
-- Pendências `pagamento-12-ouros,empate-sem-vencedor`: confirmar se os 12 ouros são pagos ou apenas exibidos.
-- O texto diz 'enfrentar adversário' — confirmar se é combate de tripulação contra grupo fixo e se o jogador escolhe.
+- ~~Pendências `pagamento-12-ouros,empate-sem-vencedor`: confirmar se os 12 ouros são pagos ou apenas exibidos.~~ ✅ **G0 resolvida em 2026-12-27 (D-59)** (decisão do usuário):
+  - **12 ouros:** apenas **exigidos/exibidos** (precisa ter ≥ 12 na reivindicação) — **não são debitados**.
+  - **Empate sem vencedor:** a **missão permanece ativa** e o jogador pode tentar de novo; **não** concede 10 ouros, **não** remove recompensa e o **capitão não morre**.
+  - **Início do combate:** na ação de porto de conclusão em P09 o **combate de tripulação avulso contra o adversário fixo (tripulação 1, Liderança 2)** começa **direto**, sem decisão do jogador; a **derrota** mantém a regra do texto-fonte (morte do capitão).
+- O texto diz 'enfrentar adversário' — confirmado (D-59): combate de tripulação avulso contra grupo fixo, sem escolha do jogador.
 
 ## 7. Checklist de conclusão
 - [ ] Regra implementada na estratégia/capacidade correta, sem lógica de carta espalhada em `Partida`.
