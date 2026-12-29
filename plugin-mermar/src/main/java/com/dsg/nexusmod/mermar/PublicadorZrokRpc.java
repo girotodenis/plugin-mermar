@@ -23,6 +23,11 @@ final class PublicadorZrokRpc implements AutoCloseable {
 	private final AtomicBoolean disponivel = new AtomicBoolean();
 
 	PublicadorZrokRpc(EventBus events) {
+		if (events == null) {
+			client = null;
+			assinaturaCapability = null;
+			return;
+		}
 		client = new PluginRpcClient(events);
 		assinaturaCapability = client.onCapabilityChanged(CAPABILITY, this::aoDisponibilidade);
 	}
@@ -36,7 +41,7 @@ final class PublicadorZrokRpc implements AutoCloseable {
 	}
 
 	String publicar(int portaLocal, String token) throws Exception {
-		if (!disponivel.get()) {
+		if (client == null || !disponivel.get()) {
 			throw new IllegalStateException(
 					"Para publicar para internet, instale o plugin-zrok.");
 		}
@@ -54,7 +59,7 @@ final class PublicadorZrokRpc implements AutoCloseable {
 	}
 
 	void parar() throws Exception {
-		if (!disponivel.get()) {
+		if (client == null || !disponivel.get()) {
 			return;
 		}
 		PluginRpcResponse resposta = client.call(CAPABILITY, ACTION_PARAR, JsonObject.empty(),
@@ -66,7 +71,7 @@ final class PublicadorZrokRpc implements AutoCloseable {
 	}
 
 	CompletableFuture<PluginRpcResponse> estado() {
-		if (!disponivel.get()) {
+		if (client == null || !disponivel.get()) {
 			return CompletableFuture.failedFuture(
 					new IllegalStateException("Para publicar para internet, instale o plugin-zrok."));
 		}
@@ -75,7 +80,11 @@ final class PublicadorZrokRpc implements AutoCloseable {
 
 	@Override
 	public void close() {
-		assinaturaCapability.unsubscribe();
-		client.close();
+		if (assinaturaCapability != null) {
+			assinaturaCapability.unsubscribe();
+		}
+		if (client != null) {
+			client.close();
+		}
 	}
 }

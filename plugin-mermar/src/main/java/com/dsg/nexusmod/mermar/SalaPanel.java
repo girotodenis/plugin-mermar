@@ -4,6 +4,7 @@ import java.awt.BorderLayout;
 import java.awt.Color;
 import java.awt.Component;
 import java.awt.Dimension;
+import java.awt.FlowLayout;
 import java.awt.Font;
 import java.awt.Graphics;
 import java.awt.Graphics2D;
@@ -59,7 +60,7 @@ import com.dsg.nexusmod.mermar.dominio.SalaSnapshot;
 final class SalaPanel extends JPanel implements Notificavel {
 
 	private static final long serialVersionUID = 1L;
-	static final int LARGURA_CARTAO = 560;
+	static final int LARGURA_CARTAO = 360;
 
 	@FunctionalInterface
 	private interface AcaoRede {
@@ -156,12 +157,8 @@ final class SalaPanel extends JPanel implements Notificavel {
 		add(avisoIntervalo);
 		add(Box.createVerticalStrut(12));
 
-		add(criarSecaoCriar());
+		add(criarLinhaCartoes());
 		add(Box.createVerticalStrut(10));
-		add(criarSecaoEntrar());
-		add(Box.createVerticalStrut(10));
-		add(criarSecaoLobby());
-		add(Box.createVerticalStrut(8));
 
 		statusArea.setEditable(false);
 		statusArea.setLineWrap(true);
@@ -171,7 +168,7 @@ final class SalaPanel extends JPanel implements Notificavel {
 		statusArea.setFont(EstiloComercioPorto.fonteSans(Font.PLAIN, 12f));
 		statusArea.setForeground(EstiloComercioPorto.CREME);
 		statusArea.setAlignmentX(Component.CENTER_ALIGNMENT);
-		statusArea.setMaximumSize(new Dimension(LARGURA_CARTAO, 84));
+		statusArea.setMaximumSize(new Dimension(LARGURA_CARTAO * 3 + 20, 84));
 		corNormal = statusArea.getForeground();
 		add(statusArea);
 		add(Box.createVerticalGlue());
@@ -193,6 +190,14 @@ final class SalaPanel extends JPanel implements Notificavel {
 		prontoButton.setEnabled(false);
 		iniciarButton.setEnabled(false);
 		atualizarStatus("Sem conexão — crie uma sala como anfitrião ou entre em uma sala existente.", corNormal);
+	}
+
+	private JPanel criarLinhaCartoes() {
+		LinhaCartoes linha = new LinhaCartoes();
+		linha.add(criarSecaoCriar());
+		linha.add(criarSecaoEntrar());
+		linha.add(criarSecaoLobby());
+		return linha;
 	}
 
 	private JPanel criarSecaoCriar() {
@@ -913,7 +918,7 @@ final class SalaPanel extends JPanel implements Notificavel {
 		}
 	}
 
-	private static String detalheErro(Exception e) {
+	private static String detalheErro(Throwable e) {
 		return e.getMessage() == null || e.getMessage().isBlank()
 				? e.getClass().getSimpleName()
 				: e.getMessage();
@@ -1007,7 +1012,7 @@ final class SalaPanel extends JPanel implements Notificavel {
 						aoConcluir.run();
 					}
 				});
-			} catch (Exception e) {
+			} catch (Throwable e) {
 				String mensagem = detalheErro(e);
 				SwingUtilities.invokeLater(() -> {
 					operacaoEmAndamento = false;
@@ -1078,6 +1083,23 @@ final class SalaPanel extends JPanel implements Notificavel {
 		}
 	}
 
+	private static final class LinhaCartoes extends JPanel {
+
+		private static final long serialVersionUID = 1L;
+
+		LinhaCartoes() {
+			super(new FlowLayout(FlowLayout.CENTER, 10, 0));
+			setOpaque(false);
+			setAlignmentX(Component.CENTER_ALIGNMENT);
+		}
+
+		@Override
+		public Dimension getMaximumSize() {
+			Dimension dimensao = getPreferredSize();
+			return new Dimension(Integer.MAX_VALUE, dimensao.height);
+		}
+	}
+
 	static final class CartaoSala extends JPanel {
 
 		private static final long serialVersionUID = 1L;
@@ -1086,6 +1108,7 @@ final class SalaPanel extends JPanel implements Notificavel {
 			setOpaque(false);
 			setLayout(new BoxLayout(this, BoxLayout.Y_AXIS));
 			setAlignmentX(Component.CENTER_ALIGNMENT);
+			setAlignmentY(Component.TOP_ALIGNMENT);
 			setBorder(new BordaSecao(titulo));
 		}
 

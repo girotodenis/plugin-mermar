@@ -31,7 +31,6 @@ import com.dsg.nexusmod.network.OuvinteRede;
 import com.dsg.nexusmod.network.SessaoRede;
 import com.dsg.nexusmod.network.VersaoProtocolo;
 import com.dsg.nexusmod.network.provedor.ConfiguracaoProvedorRede;
-import com.dsg.nexusmod.network.provedor.ConfiguracaoPublicacao;
 import com.dsg.nexusmod.network.provedor.ProvedorRedeTcp;
 import com.dsg.nexusmod.rpc.PluginRpcRequest;
 
@@ -40,8 +39,7 @@ class PonteRpcRedeTest {
 	private static final VersaoProtocolo V1 = new VersaoProtocolo(1, 0);
 
 	private static ConfiguracaoProvedorRede configuracao() {
-		return new ConfiguracaoProvedorRede(3000, 200, 1000,
-				new ConfiguracaoPublicacao(false, "", 2000, ""));
+		return new ConfiguracaoProvedorRede(3000, 200, 1000);
 	}
 
 	private static void aguardar(BooleanSupplier condicao, long timeoutMs) throws InterruptedException {

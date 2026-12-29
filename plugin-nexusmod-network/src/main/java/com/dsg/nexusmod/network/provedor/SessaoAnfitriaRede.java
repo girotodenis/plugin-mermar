@@ -10,7 +10,6 @@ import java.util.concurrent.Executor;
 import java.util.concurrent.atomic.AtomicBoolean;
 
 import com.dsg.nexusmod.network.AssinaturaRede;
-import com.dsg.nexusmod.network.CapacidadeRede;
 import com.dsg.nexusmod.network.EnderecoPublico;
 import com.dsg.nexusmod.network.EstadoConexaoRede;
 import com.dsg.nexusmod.network.EstadoPublicacao;
@@ -30,7 +29,6 @@ final class SessaoAnfitriaRede implements SessaoRede {
 	private final OpcoesSala opcoes;
 	private final Executor executor;
 	private final ProvedorRedeTcp provedor;
-	private final TunelPublico tunelPublico;
 	private final Object ouvintesLock = new Object();
 	private final List<Inscricao> ouvintes = new CopyOnWriteArrayList<>();
 	private final List<java.util.function.Consumer<OuvinteRede>> pendentes = new ArrayList<>();
@@ -38,14 +36,13 @@ final class SessaoAnfitriaRede implements SessaoRede {
 	private volatile SalaServidorRede servidor;
 	private volatile EstadoConexaoRede estadoConexao = EstadoConexaoRede.CONECTADO;
 
-	SessaoAnfitriaRede(String id, String salaId, OpcoesSala opcoes, Executor executor, ProvedorRedeTcp provedor,
-			TunelPublico tunelPublico) {
+	SessaoAnfitriaRede(String id, String salaId, OpcoesSala opcoes, Executor executor,
+			ProvedorRedeTcp provedor) {
 		this.id = Objects.requireNonNull(id, "id da sessão é obrigatório");
 		this.salaId = Objects.requireNonNull(salaId, "id da sala é obrigatório");
 		this.opcoes = Objects.requireNonNull(opcoes, "opções são obrigatórias");
 		this.executor = Objects.requireNonNull(executor, "executor é obrigatório");
 		this.provedor = Objects.requireNonNull(provedor, "provedor é obrigatório");
-		this.tunelPublico = Objects.requireNonNull(tunelPublico, "túnel público é obrigatório");
 	}
 
 	void anexarServidor(SalaServidorRede servidor) {
@@ -192,7 +189,6 @@ final class SessaoAnfitriaRede implements SessaoRede {
 			return;
 		}
 		estadoConexao = EstadoConexaoRede.DESCONECTADO;
-		tunelPublico.parar();
 		servidor().close();
 		disparar(ouvinte -> ouvinte.aoMudarConexao(EstadoConexaoRede.DESCONECTADO, "Sala encerrada"));
 	}
@@ -216,41 +212,23 @@ final class SessaoAnfitriaRede implements SessaoRede {
 			return CompletableFuture.failedFuture(
 					new FalhaRedeException(FalhaRedeException.NAO_CONECTADO, "Sala encerrada"));
 		}
-		if (!provedor.capacidadesContem(CapacidadeRede.PUBLICACAO_INTERNET)) {
-			return CompletableFuture.failedFuture(
-					new FalhaRedeException(FalhaRedeException.OPERACAO_NAO_SUPORTADA,
-							"Publicação para internet não está habilitada no provedor"));
-		}
-		SalaServidorRede atual = servidor;
-		if (atual == null) {
-			return CompletableFuture.failedFuture(
-					new FalhaRedeException(FalhaRedeException.ERRO_INTERNO, "Sala não foi inicializada"));
-		}
-		ConfiguracaoPublicacao configuracao = provedor.configuracao().publicacao();
-		ConfiguracaoPublicacao efetiva = token == null || token.isBlank() ? configuracao
-				: configuracao.comToken(token);
-		if (!efetiva.habilitada()) {
-			return CompletableFuture.failedFuture(
-					new FalhaRedeException(FalhaRedeException.OPERACAO_NAO_SUPORTADA,
-							"Publicação para internet está desabilitada na configuração"));
-		}
-		return tunelPublico.publicar(atual.portaLocal(), efetiva);
+		return CompletableFuture.failedFuture(
+				new FalhaRedeException(FalhaRedeException.OPERACAO_NAO_SUPORTADA,
+						"Publicação para internet deve ser feita pelo plugin-zrok"));
 	}
 
 	@Override
 	public void pararPublicacao() {
-		tunelPublico.parar();
 	}
 
 	@Override
 	public EnderecoPublico enderecoPublico() {
-		return tunelPublico.endereco();
+		return null;
 	}
 
 	@Override
 	public EstadoPublicacao estadoPublicacao() {
-		TunelPublico.Estado estado = tunelPublico.estado();
-		return estado == null ? EstadoPublicacao.PARADO : EstadoPublicacao.valueOf(estado.name());
+		return EstadoPublicacao.PARADO;
 	}
 
 	void receberAtualizacao(EstadoSalaRede estado) {

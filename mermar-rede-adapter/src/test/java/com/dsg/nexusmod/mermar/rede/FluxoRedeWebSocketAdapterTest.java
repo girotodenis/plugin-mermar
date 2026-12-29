@@ -8,7 +8,6 @@ import org.junit.jupiter.api.Test;
 import com.dsg.nexusmod.mermar.dominio.ModoCapitaes;
 import com.dsg.nexusmod.mermar.dominio.Sala;
 import com.dsg.nexusmod.network.provedor.ConfiguracaoProvedorRede;
-import com.dsg.nexusmod.network.provedor.ConfiguracaoPublicacao;
 import com.dsg.nexusmod.network.provedor.GatewayWebSocket;
 import com.dsg.nexusmod.network.provedor.ProvedorRedeTcp;
 
@@ -19,8 +18,7 @@ class FluxoRedeWebSocketAdapterTest {
 	void convidadoEntraPeloGatewayWebSocketDoProvedor() throws Exception {
 		ConfiguracaoRede configuracao = RedeFase14Fixture.configuracao();
 		ProvedorRedeTcp provedor = new ProvedorRedeTcp(
-				new ConfiguracaoProvedorRede(3000, 500, 3000,
-						new ConfiguracaoPublicacao(false, "", 2000, "")),
+				new ConfiguracaoProvedorRede(3000, 500, 3000),
 				Runnable::run);
 		RedeFase14Fixture.Coletor hostBus = new RedeFase14Fixture.Coletor();
 		RedeFase14Fixture.Coletor guestBus = new RedeFase14Fixture.Coletor();

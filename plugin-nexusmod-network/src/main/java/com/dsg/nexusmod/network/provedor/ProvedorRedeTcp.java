@@ -26,7 +26,6 @@ public final class ProvedorRedeTcp implements ProvedorRede {
 	private final ConfiguracaoProvedorRede config;
 	private final Executor eventos;
 	private final ExecutorService executorProprio;
-	private final TunelPublico tunelPublico;
 	private final Set<SessaoRede> sessoes = ConcurrentHashMap.newKeySet();
 	private final AtomicBoolean fechado = new AtomicBoolean();
 
@@ -39,14 +38,9 @@ public final class ProvedorRedeTcp implements ProvedorRede {
 	}
 
 	public ProvedorRedeTcp(ConfiguracaoProvedorRede config, Executor eventos) {
-		this(config, eventos, null);
-	}
-
-	public ProvedorRedeTcp(ConfiguracaoProvedorRede config, Executor eventos, TunelPublico tunelPublico) {
 		this.config = config == null ? ConfiguracaoProvedorRede.padrao() : config;
 		this.executorProprio = null;
 		this.eventos = eventos == null ? Runnable::run : eventos;
-		this.tunelPublico = tunelPublico == null ? new TunelPublico() : tunelPublico;
 	}
 
 	@Override
@@ -75,8 +69,7 @@ public final class ProvedorRedeTcp implements ProvedorRede {
 		}
 		String salaId = "S" + UUID.randomUUID().toString().substring(0, 8);
 		String sessaoId = "sessao-" + UUID.randomUUID();
-		SessaoAnfitriaRede anfitriao = new SessaoAnfitriaRede(sessaoId, salaId, opcoes, eventos, this,
-				tunelPublico);
+		SessaoAnfitriaRede anfitriao = new SessaoAnfitriaRede(sessaoId, salaId, opcoes, eventos, this);
 		try {
 			SalaServidorRede servidor = new SalaServidorRede(salaId, opcoes, config, anfitriao);
 			anfitriao.anexarServidor(servidor);
@@ -118,7 +111,6 @@ public final class ProvedorRedeTcp implements ProvedorRede {
 			}
 		}
 		sessoes.clear();
-		tunelPublico.close();
 		if (executorProprio != null) {
 			executorProprio.shutdownNow();
 		}

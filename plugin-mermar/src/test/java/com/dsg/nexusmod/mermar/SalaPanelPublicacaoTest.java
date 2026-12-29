@@ -3,21 +3,15 @@ package com.dsg.nexusmod.mermar;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.awt.Component;
 import java.awt.Container;
-import java.io.ByteArrayInputStream;
+import java.awt.FlowLayout;
 import java.io.IOException;
-import java.io.InputStream;
-import java.io.OutputStream;
 import java.net.ServerSocket;
-import java.nio.charset.StandardCharsets;
-import java.nio.file.Files;
-import java.nio.file.Path;
-import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.TimeUnit;
-import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.function.BooleanSupplier;
 
 import javax.swing.JButton;
@@ -25,7 +19,6 @@ import javax.swing.JTextField;
 import javax.swing.border.TitledBorder;
 
 import org.junit.jupiter.api.Test;
-import org.junit.jupiter.api.io.TempDir;
 
 import com.dsg.nexusmod.mermar.apresentacao.controlador.ControladorPartida;
 import com.dsg.nexusmod.mermar.dominio.Catalogo;
@@ -34,52 +27,19 @@ import com.dsg.nexusmod.mermar.rede.ConfiguracaoRede;
 import com.dsg.nexusmod.mermar.rede.SessaoRede;
 import com.dsg.nexusmod.mermar.recursos.CatalogoXml;
 import com.dsg.nexusmod.network.provedor.ConfiguracaoProvedorRede;
-import com.dsg.nexusmod.network.provedor.ConfiguracaoPublicacao;
-import com.dsg.nexusmod.network.provedor.GatewayLocal;
 import com.dsg.nexusmod.network.provedor.ProvedorRedeTcp;
-import com.dsg.nexusmod.network.provedor.TunelPublico;
 
 class SalaPanelPublicacaoTest {
 
-	@TempDir
-	Path tempDir;
-
-	private static ProvedorRedeTcp provedor(ConfiguracaoPublicacao publicacao, TunelPublico tunel) {
-		return new ProvedorRedeTcp(new ConfiguracaoProvedorRede(2000, 2000, 10_000, publicacao),
-				Runnable::run, tunel);
-	}
-
-	private Path zrokHabilitado() throws IOException {
-		Path dir = tempDir.resolve("zrok-home");
-		Files.createDirectories(dir);
-		Files.writeString(dir.resolve("environment.json"), "{\"zrok_token\":\"x\"}");
-		return dir;
-	}
-
-	private static final class GatewayFalso implements GatewayLocal {
-
-		private final int porta;
-
-		private GatewayFalso(int porta) {
-			this.porta = porta;
-		}
-
-		@Override
-		public int porta() {
-			return porta;
-		}
-
-		@Override
-		public void parar() {
-		}
+	private static ProvedorRedeTcp provedor() {
+		return new ProvedorRedeTcp(new ConfiguracaoProvedorRede(2000, 2000, 10_000), Runnable::run);
 	}
 
 	@Test
 	void hospedarEmRedeLocalSemPluginZrokInformaComoPublicar() throws Exception {
 		int porta = portaDisponivel();
 		ConfiguracaoRede configuracao = new ConfiguracaoRede(porta, 2, 2, false, 2000, 10_000, 30_000);
-		ProvedorRedeTcp provedor = provedor(new ConfiguracaoPublicacao(false, "", 2000, ""),
-				new TunelPublico());
+		ProvedorRedeTcp provedor = provedor();
 		SessaoRede sessao = new SessaoRede(provedor, configuracao, new BarramentoRede(Runnable::run),
 				CatalogoXml.carregar(), limite -> 0);
 		SalaPanel panel = new SalaPanel(controladorSala(sessao));
@@ -124,6 +84,23 @@ class SalaPanelPublicacaoTest {
 	}
 
 	@Test
+	void cardsDeCriarEntrarESalaFicamNaMesmaLinha() {
+		SessaoRede sessao = new SessaoRede(new ConfiguracaoRede(0, 2, 5, false, 2000, 10_000, 30_000),
+				Runnable::run);
+		try {
+			SalaPanel panel = new SalaPanel(controladorSala(sessao));
+			Container criar = secao(panel, "Criar sala (anfitrião)");
+			Container entrar = secao(panel, "Entrar em sala (convidado)");
+			Container sala = secao(panel, "Sala");
+			assertSame(criar.getParent(), entrar.getParent());
+			assertSame(criar.getParent(), sala.getParent());
+			assertTrue(criar.getParent().getLayout() instanceof FlowLayout);
+		} finally {
+			sessao.close();
+		}
+	}
+
+	@Test
 	void colarConvitePreencheHostPortaESenha() {
 		SessaoRede sessao = new SessaoRede(new ConfiguracaoRede(0, 2, 5, false, 2000, 10_000, 30_000), Runnable::run);
 		try {
@@ -146,8 +123,7 @@ class SalaPanelPublicacaoTest {
 	void publicacaoMostraInstalacaoQuandoPluginZrokNaoDisponivel() throws Exception {
 		int porta = portaDisponivel();
 		ConfiguracaoRede configuracao = new ConfiguracaoRede(porta, 2, 2, false, 2000, 10_000, 30_000);
-		ConfiguracaoPublicacao desabilitada = new ConfiguracaoPublicacao(false, "", 1000, "");
-		ProvedorRedeTcp provedor = provedor(desabilitada, new TunelPublico());
+		ProvedorRedeTcp provedor = provedor();
 		SessaoRede sessao = new SessaoRede(provedor, configuracao, new BarramentoRede(Runnable::run),
 				CatalogoXml.carregar(), limite -> 0);
 		try {
@@ -269,121 +245,4 @@ class SalaPanelPublicacaoTest {
 		return null;
 	}
 
-	private static final class EntradaBloqueante extends InputStream {
-
-		private final ByteArrayInputStream base;
-		private final CountDownLatch fechada = new CountDownLatch(1);
-
-		private EntradaBloqueante(String texto) {
-			this.base = new ByteArrayInputStream(texto.getBytes(StandardCharsets.UTF_8));
-		}
-
-		@Override
-		public int read() throws IOException {
-			int valor = base.read();
-			if (valor >= 0) {
-				return valor;
-			}
-			aguardarFechamento();
-			return -1;
-		}
-
-		@Override
-		public int read(byte[] destino, int deslocamento, int tamanho) throws IOException {
-			if (tamanho == 0) {
-				return 0;
-			}
-			int lidos = base.read(destino, deslocamento, tamanho);
-			if (lidos != -1) {
-				return lidos;
-			}
-			aguardarFechamento();
-			return -1;
-		}
-
-		@Override
-		public void close() {
-			fechada.countDown();
-		}
-
-		private void aguardarFechamento() throws IOException {
-			try {
-				fechada.await();
-			} catch (InterruptedException e) {
-				Thread.currentThread().interrupt();
-				throw new IOException("leitura interrompida", e);
-			}
-		}
-	}
-
-	private static final class ProcessoFalso extends Process {
-
-		private final InputStream entrada;
-		private final CountDownLatch destruido = new CountDownLatch(1);
-		private final AtomicBoolean foiDestruido = new AtomicBoolean();
-
-		private ProcessoFalso(InputStream entrada) {
-			this.entrada = entrada;
-		}
-
-		private boolean foiDestruido() {
-			return foiDestruido.get();
-		}
-
-		@Override
-		public OutputStream getOutputStream() {
-			return OutputStream.nullOutputStream();
-		}
-
-		@Override
-		public InputStream getInputStream() {
-			return entrada;
-		}
-
-		@Override
-		public InputStream getErrorStream() {
-			return InputStream.nullInputStream();
-		}
-
-		@Override
-		public int waitFor() throws InterruptedException {
-			destruido.await();
-			return 143;
-		}
-
-		@Override
-		public boolean waitFor(long timeout, TimeUnit unit) throws InterruptedException {
-			return destruido.await(timeout, unit);
-		}
-
-		@Override
-		public int exitValue() {
-			if (!foiDestruido.get()) {
-				throw new IllegalThreadStateException();
-			}
-			return 143;
-		}
-
-		@Override
-		public void destroy() {
-			if (foiDestruido.compareAndSet(false, true)) {
-				try {
-					entrada.close();
-				} catch (IOException ignored) {
-				}
-				destruido.countDown();
-			}
-		}
-
-		@Override
-		public Process destroyForcibly() {
-			destroy();
-			return this;
-		}
-
-		@Override
-		public boolean isAlive() {
-			return !foiDestruido.get();
-		}
-	}
 }
