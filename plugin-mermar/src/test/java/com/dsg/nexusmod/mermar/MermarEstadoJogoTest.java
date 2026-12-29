@@ -209,6 +209,11 @@ class MermarEstadoJogoTest {
 			valores.put("mermar:rede.quantidadeJogadoresTeste", invalido);
 			assertThrows(IllegalArgumentException.class, estado::quantidadeJogadoresTeste);
 		}
+		assertTrue(estado.rolagemDadosAnimacao());
+		valores.put("mermar:dados.rolagemAnimacao", "false");
+		assertFalse(estado.rolagemDadosAnimacao());
+		valores.put("mermar:dados.rolagemAnimacao", "true");
+		assertTrue(estado.rolagemDadosAnimacao());
 		estado.encerrar();
 		escopo.close();
 	}

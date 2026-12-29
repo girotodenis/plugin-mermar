@@ -18,7 +18,7 @@ class MermarSettingsContributorTest {
 		assertEquals("mermar", contributor.id());
 		assertEquals("Mermar", contributor.title());
 		List<SettingsField> fields = contributor.fields();
-		assertEquals(5, fields.size());
+		assertEquals(6, fields.size());
 		SettingsField campo = fields.get(0);
 		assertEquals(MermarSettingsContributor.CHAVE_MODO_CAPITAES, campo.key());
 		assertEquals("preparacao.capitaesPorLote", campo.key());
@@ -44,6 +44,12 @@ class MermarSettingsContributorTest {
 		assertEquals(MermarSettingsContributor.CHAVE_REBARALHAR_EVENTOS, rebaralhar.key());
 		assertEquals(SettingsField.Type.BOOLEAN, rebaralhar.type());
 		assertEquals("false", rebaralhar.defaultValue());
+
+		SettingsField rolagemDados = fields.get(5);
+		assertEquals(MermarSettingsContributor.CHAVE_ROLAGEM_DADOS_ANIMACAO, rolagemDados.key());
+		assertEquals("Rolar Dados Animação", rolagemDados.label());
+		assertEquals(SettingsField.Type.BOOLEAN, rolagemDados.type());
+		assertEquals("true", rolagemDados.defaultValue());
 	}
 
 	@Test

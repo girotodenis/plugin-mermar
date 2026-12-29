@@ -20,6 +20,7 @@ public final class MermarSettingsContributor implements SettingsContributor {
 	public static final String CHAVE_QUANTIDADE_JOGADORES_TESTE = "rede.quantidadeJogadoresTeste";
 	public static final String CHAVE_META_GLORIA = "partida.metaGloria";
 	public static final String CHAVE_REBARALHAR_EVENTOS = "partida.rebaralharEventos";
+	public static final String CHAVE_ROLAGEM_DADOS_ANIMACAO = "dados.rolagemAnimacao";
 
 	@Override
 	public String id() {
@@ -44,6 +45,8 @@ public final class MermarSettingsContributor implements SettingsContributor {
 				SettingsField.text(CHAVE_META_GLORIA,
 						"Quantidade de glórias para finalizar o jogo", "10"),
 				SettingsField.bool(CHAVE_REBARALHAR_EVENTOS,
-						"Rebaralhar eventos", false));
+						"Rebaralhar eventos", false),
+				SettingsField.bool(CHAVE_ROLAGEM_DADOS_ANIMACAO,
+						"Rolar Dados Animação", true));
 	}
 }

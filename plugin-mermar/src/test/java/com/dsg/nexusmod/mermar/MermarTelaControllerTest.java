@@ -38,6 +38,45 @@ class MermarTelaControllerTest {
 				new BarramentoRede(Runnable::run));
 	}
 
+	@Test
+	void resultadoComDadosAbreTelaDeRolagemEnquantoConfiguracaoEstaAtiva() throws Exception {
+		MermarEstadoJogo estado = estadoSincrono();
+		MermarTelaController controller = new MermarTelaController(estado);
+		controller.onInit(new UiHostFake());
+
+		JsonObject dado = JsonObject.builder()
+				.put("face", "SUCESSO_1")
+				.put("sucesso", true)
+				.put("valorNumerico", BigDecimal.ZERO)
+				.build();
+		JsonObject resultado = JsonObject.builder()
+				.put("acao", "TESTAR")
+				.put("teste", JsonObject.builder()
+						.put("id", "teste-controller")
+						.put("pericia", "NAVEGACAO")
+						.put("quantidadeDados", BigDecimal.ONE)
+						.put("sucessos", BigDecimal.ONE)
+						.put("sucesso", true)
+						.put("dados", JsonArray.of(dado))
+						.build())
+				.build();
+		JsonObject envelope = JsonObject.builder()
+				.put("aplicado", true)
+				.put("duplicado", false)
+				.put("sequencia", BigDecimal.ONE)
+				.put("resultado", resultado)
+				.build();
+		estado.rede().barramento().publicar(
+				new Envelope(TipoMensagem.RESULTADO_COMANDO, "P1", "J1", 1, envelope));
+
+		SwingUtilities.invokeAndWait(() -> {
+			assertNotNull(controller.telaRolagemDados());
+		});
+		SwingUtilities.invokeAndWait(controller::fecharTelaRolagemDados);
+		controller.onDispose();
+		estado.encerrar();
+	}
+
 	private static JsonObject payloadPartida() {
 		return JsonObject.builder()
 				.put("visaoPublica", JsonObject.builder()

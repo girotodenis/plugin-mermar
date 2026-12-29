@@ -1,6 +1,7 @@
 package com.dsg.nexusmod.mermar;
 
 import java.awt.BorderLayout;
+import java.awt.Component;
 import java.awt.Dimension;
 import java.awt.GraphicsEnvironment;
 import java.awt.Window;
@@ -86,6 +87,10 @@ public class MermarTelaController implements ControllerContent<JPanel> {
 	private TelaDraft telaDraft;
 	private TelaSelecaoEvento telaSelecaoEvento;
 	private TelaFimDeJogo telaFimDeJogo;
+	private TelaRolagemDados telaRolagemDados;
+	private Component telaAnteriorRolagemDados;
+	private long ultimaSequenciaRolagemDados;
+	private String ultimoTesteRolagemDados = "";
 	private transient Assinatura assinaturaPartida;
 	private final CoordenadorFluxoJogo fluxoJogo = new CoordenadorFluxoJogo();
 	private String decisaoReativaApresentada = "";
@@ -960,6 +965,113 @@ public class MermarTelaController implements ControllerContent<JPanel> {
 		return AjudaContextual.Tela.TABULEIRO;
 	}
 
+	private void abrirRolagemDadosSeNecessario(ModeloResultado resultado) {
+		if (resultado == null || !resultado.aplicado() || resultado.duplicado()
+				|| !estado.rolagemDadosAnimacao()) {
+			return;
+		}
+		ObjetoApresentacao teste = buscarTeste(resultado.dados());
+		if (teste == null || teste.isEmpty() || !teste.getArray("dados").isPresent()) {
+			return;
+		}
+		if (telaRolagemDados != null) {
+			telaRolagemDados.configurarResultado(teste, contextoTeste(resultado.dados()));
+			return;
+		}
+		String testeId = teste.getString("id").orElse("");
+		if (!testeId.isBlank() && testeId.equals(ultimoTesteRolagemDados)) {
+			return;
+		}
+		if (resultado.sequencia() > 0 && resultado.sequencia() == ultimaSequenciaRolagemDados) {
+			return;
+		}
+		ultimoTesteRolagemDados = testeId;
+		ultimaSequenciaRolagemDados = resultado.sequencia();
+		SwingUtilities.invokeLater(() -> mostrarTelaRolagemDados(teste, contextoTeste(resultado.dados())));
+	}
+
+	private void mostrarTelaRolagemDados(ObjetoApresentacao teste, String contexto) {
+		if (telaRolagemDados != null) {
+			telaRolagemDados.configurarResultado(teste, contexto);
+			return;
+		}
+		telaAnteriorRolagemDados = panel.getComponentCount() > 0 ? panel.getComponent(0) : tabuleiro;
+		panel.removeAll();
+		telaRolagemDados = new TelaRolagemDados(teste, contexto);
+		telaRolagemDados.aoContinuar(this::fecharTelaRolagemDados);
+		panel.add(telaRolagemDados, BorderLayout.CENTER);
+		panel.revalidate();
+		panel.repaint();
+		statusLabel.setText("Aguardando a rolagem dos dados.");
+	}
+
+	void fecharTelaRolagemDados() {
+		if (telaRolagemDados == null) {
+			return;
+		}
+		panel.remove(telaRolagemDados);
+		telaRolagemDados = null;
+		if (telaAnteriorRolagemDados != null && telaAnteriorRolagemDados.getParent() == null) {
+			panel.add(telaAnteriorRolagemDados, BorderLayout.CENTER);
+		}
+		telaAnteriorRolagemDados = null;
+		panel.revalidate();
+		panel.repaint();
+		statusLabel.setText(STATUS_PADRAO);
+	}
+
+	private static ObjetoApresentacao buscarTeste(ObjetoApresentacao dados) {
+		if (dados == null || dados.isEmpty()) {
+			return null;
+		}
+		for (String chave : List.of("teste", "testeAgressor", "testeDefensor", "testeRastrear",
+				"testeInfluencia", "testeAtaque", "testeAporte", "testeNavioFantasma",
+				"testeAgressorNavegacao", "testeDefensorNavegacao")) {
+			ObjetoApresentacao candidato = dados.getObject(chave).orElse(null);
+			if (ehTesteComDados(candidato)) {
+				return candidato;
+			}
+		}
+		if (ehTesteComDados(dados)) {
+			return dados;
+		}
+		return null;
+	}
+
+	private static boolean ehTesteComDados(ObjetoApresentacao candidato) {
+		return candidato != null && !candidato.isEmpty()
+				&& candidato.getArray("dados").isPresent()
+				&& !candidato.getArray("dados").orElse(ListaApresentacao.empty()).isEmpty();
+	}
+
+	private static String contextoTeste(ObjetoApresentacao dados) {
+		if (dados == null) {
+			return "Teste com dados";
+		}
+		String atividade = dados.getString("atividade").orElse("");
+		String operacao = dados.getString("operacao").orElse("");
+		String acao = dados.getString("acao").orElse("");
+		if (!atividade.isBlank()) {
+			return formatarContexto(atividade);
+		}
+		if (!operacao.isBlank()) {
+			return formatarContexto(operacao);
+		}
+		if (!acao.isBlank()) {
+			return formatarContexto(acao);
+		}
+		return "Teste com dados";
+	}
+
+	private static String formatarContexto(String contexto) {
+		String normalizado = contexto.replace('_', ' ').trim();
+		if (normalizado.isBlank()) {
+			return "Teste com dados";
+		}
+		normalizado = normalizado.toLowerCase(Locale.ROOT);
+		return Character.toUpperCase(normalizado.charAt(0)) + normalizado.substring(1);
+	}
+
 	private void iniciarOuvinte() {
 		if (assinaturaPartida != null) {
 			return;
@@ -976,6 +1088,7 @@ public class MermarTelaController implements ControllerContent<JPanel> {
 					tratarEventosRota(rotaMovimento.aoReceberResultado(
 							AdaptadorRotaRede.resultado(resultado)));
 				}
+				abrirRolagemDadosSeNecessario(resultado);
 			}
 
 			@Override
@@ -1584,6 +1697,11 @@ public class MermarTelaController implements ControllerContent<JPanel> {
 	}
 
 	void voltarAoTabuleiro() {
+		if (telaRolagemDados != null) {
+			panel.remove(telaRolagemDados);
+			telaRolagemDados = null;
+			telaAnteriorRolagemDados = null;
+		}
 		if (telaFimDeJogo != null) {
 			panel.remove(telaFimDeJogo);
 			telaFimDeJogo = null;
@@ -1782,6 +1900,10 @@ public class MermarTelaController implements ControllerContent<JPanel> {
 
 	TelaFeedbackEvento telaFeedbackEvento() {
 		return telaFeedbackEvento;
+	}
+
+	TelaRolagemDados telaRolagemDados() {
+		return telaRolagemDados;
 	}
 
 	TelaSelecaoCapitaes telaSelecaoCapitaes() {
