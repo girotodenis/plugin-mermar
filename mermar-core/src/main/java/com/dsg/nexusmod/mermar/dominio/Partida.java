@@ -926,7 +926,7 @@ public final class Partida {
 	private List<Carta> selecaoEventoPendente = List.of();
 	private AcaoPorto acaoPortoAtual;
 	private RecrutamentoPendente recrutamentoPendente;
-	private InterpretacaoPrecoCompra interpretacaoPreco = InterpretacaoPrecoCompra.OFERTA;
+	private InterpretacaoPrecoCompra interpretacaoPreco = InterpretacaoPrecoCompra.COMPRA;
 	private PoliticaRevelacaoPorto politicaRevelacaoPorto = PoliticaRevelacaoPorto.PADRAO;
 	private int metaVitoria = DeclaracaoVitoria.META_PADRAO;
 	private boolean rebaralharEventosAoEsgotar;
@@ -5244,7 +5244,7 @@ public final class Partida {
 			int tamanho = milhares != null ? milhares.parametroInteiro("quantidade", 5)
 					: tamanhoOfertaCompra(jogadorId, portoId);
 			List<AcaoPorto.ItemOferta> oferta = new ArrayList<>(
-					montarOfertaCompra(portoId, tamanho, milhares != null));
+					montarOfertaCompra(portoId, tamanho));
 			AcaoPorto.ItemOferta ofertaExtraIngles = criarOfertaCargaExtraIngles(jogadorId, portoId);
 			if (ofertaExtraIngles != null) {
 				oferta.add(0, ofertaExtraIngles);
@@ -20351,6 +20351,23 @@ public final class Partida {
 
 		public int cartasRestantes(TipoCarta tipo) {
 			return partida.preparacao == null ? 0 : partida.preparacao.cartasRestantes(tipo);
+		}
+
+		public boolean cartaArmaEspecialDisponivel(String id) {
+			return partida.preparacao != null
+					&& partida.preparacao.cartaDisponivel(TipoCarta.ARMA_ESPECIAL, id);
+		}
+
+		public List<String> catalogoCartasArmaEspecialDisponiveis() {
+			synchronized (partida) {
+				if (partida.preparacao == null) {
+					return List.of();
+				}
+				return partida.preparacao.catalogo().cartas(TipoCarta.ARMA_ESPECIAL).stream()
+						.map(Carta::id)
+						.filter(id -> partida.preparacao.cartaDisponivel(TipoCarta.ARMA_ESPECIAL, id))
+						.toList();
+			}
 		}
 
 		public List<Ficha> retirarFichasDemandaReserva(int quantidade) {
