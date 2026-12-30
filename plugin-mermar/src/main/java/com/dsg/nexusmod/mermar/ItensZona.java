@@ -34,6 +34,7 @@ final class ItensZona {
 		ObjetoApresentacao mesa = visaoPublica.getObject("tabuleiro").orElse(visaoPublica);
 		List<ModeloItemZona> itens = new ArrayList<>();
 
+		coletarHabilidadeZona(visaoPublica, mesa, zonaId, catalogo, itens);
 		coletarNavios(visaoPublica, mesa, zonaId, nomes, itens);
 		coletarNpcs(visaoPublica, mesa, zonaId, itens);
 		coletarMercador(visaoPublica, mesa, zonaId, itens);
@@ -41,6 +42,73 @@ final class ItensZona {
 		coletarMissoes(visaoPublica, mesa, zonaId, catalogo, itens);
 		coletarEvento(visaoPublica, mesa, zonaId, catalogo, itens);
 		return List.copyOf(itens);
+	}
+
+	private static void coletarHabilidadeZona(ObjetoApresentacao visaoPublica, ObjetoApresentacao mesa,
+			String zonaId, Catalogo catalogo, List<ModeloItemZona> itens) {
+		String efeito = "";
+		String nomeZona = "";
+		String nacionalidade = "";
+		boolean confirmado = false;
+
+		for (ValorApresentacao valor : array(visaoPublica, mesa, "zonas").values()) {
+			if (valor instanceof ObjetoApresentacao zona
+					&& zonaId.equals(zona.getString("id").orElse(""))) {
+				nomeZona = zona.getString("nome").orElse("");
+				efeito = zona.getString("efeitoLocal").orElse("");
+				confirmado = zona.getBoolean("efeitoConfirmado").orElse(false);
+				nacionalidade = zona.getString("nacionalidade").orElse("");
+				break;
+			}
+		}
+		if (catalogo != null && catalogo.mapa() != null) {
+			ZonaMapa zonaCatalogo = catalogo.mapa().zona(zonaId).orElse(null);
+			if (zonaCatalogo != null) {
+				if (nomeZona.isBlank()) {
+					nomeZona = zonaCatalogo.nome();
+				}
+				if (efeito.isBlank()) {
+					efeito = zonaCatalogo.efeitoLocal();
+					confirmado = zonaCatalogo.efeitoConfirmado();
+				}
+				if (nacionalidade.isBlank()) {
+					nacionalidade = zonaCatalogo.nacao().name();
+				}
+			}
+		}
+		if (efeito.isBlank()) {
+			return;
+		}
+		if (nomeZona.isBlank()) {
+			nomeZona = zonaId;
+		}
+		String numeroZona = numeroZona(zonaId);
+		String titulo = numeroZona.isBlank() ? nomeZona
+				: "Zona " + numeroZona + " - " + nomeZona;
+		ObjetoApresentacao dados = ObjetoApresentacao.builder()
+				.put("zona", zonaId)
+				.put("nome", nomeZona)
+				.put("efeitoLocal", efeito)
+				.put("efeitoConfirmado", confirmado)
+				.put("nacionalidade", nacionalidade)
+				.build();
+		itens.add(new ModeloItemZona(ModeloItemZona.Tipo.ZONA, "zona:" + zonaId,
+				titulo, "Habilidade da zona", zonaId, false, true, 2, dados));
+	}
+
+	private static String numeroZona(String zonaId) {
+		if (zonaId == null) {
+			return "";
+		}
+		String id = zonaId.trim();
+		if (!id.regionMatches(true, 0, "Z", 0, 1) || id.length() <= 1) {
+			return "";
+		}
+		String numero = id.substring(1);
+		if (!numero.matches("\\d+")) {
+			return "";
+		}
+		return String.valueOf(Integer.parseInt(numero));
 	}
 
 	private static void coletarNavios(ObjetoApresentacao visaoPublica, ObjetoApresentacao mesa, String zonaId,

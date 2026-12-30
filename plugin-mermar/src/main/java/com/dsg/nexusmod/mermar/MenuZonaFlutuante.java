@@ -701,6 +701,7 @@ final class MenuZonaFlutuante {
 			g.setStroke(new BasicStroke(1.6f));
 			g.draw(new Ellipse2D.Double(cx - raio, cy - raio, raio * 2, raio * 2));
 			switch (item.tipo()) {
+			case ZONA -> desenharZona(g, item, cx, cy, raio);
 			case NAVIO, NPC -> desenharEmbarcacao(g, item, cx, cy, raio);
 			case DEMANDA -> desenharDemanda(g, item, cx, cy, raio);
 			case MERCADOR -> desenharTokenVirado(g, cx, cy, raio);
@@ -710,6 +711,15 @@ final class MenuZonaFlutuante {
 		} finally {
 			g.dispose();
 		}
+	}
+
+	private static void desenharZona(Graphics2D g, ModeloItemZona item, double cx, double cy, double raio) {
+		g.setColor(new Color(0xD8B27A));
+		g.setFont(new Font(Font.SERIF, Font.BOLD, (int) Math.max(10, raio * 1.25)));
+		String texto = item.zona().length() > 1 ? item.zona().substring(1) : "Z";
+		FontMetrics fm = g.getFontMetrics();
+		g.drawString(texto, (float) (cx - fm.stringWidth(texto) / 2.0),
+				(float) (cy + fm.getAscent() * 0.35));
 	}
 
 	private static void desenharEmbarcacao(Graphics2D g, ModeloItemZona item, double cx, double cy, double raio) {

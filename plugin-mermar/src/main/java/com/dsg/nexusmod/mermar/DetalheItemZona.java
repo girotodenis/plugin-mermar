@@ -89,12 +89,24 @@ final class DetalheItemZona {
 			return new Detalhe("", "", "", Imagem.NENHUMA, null, List.of());
 		}
 		return switch (item.tipo()) {
+		case ZONA -> zona(item);
 		case NAVIO -> navio(item, catalogo);
 		case NPC -> npc(item, catalogo);
 		case EVENTO, MODIFICACAO, MISSAO -> carta(item, catalogo);
 		case MERCADOR -> mercador(item, catalogo);
 		case DEMANDA -> demanda(item, catalogo);
 		};
+	}
+
+	private static Detalhe zona(ModeloItemZona item) {
+		ObjetoApresentacao dados = item.dados();
+		List<String> linhas = new ArrayList<>();
+		linhas.add(dados.getString("efeitoLocal").orElse(item.titulo()));
+		String nacionalidade = dados.getString("nacionalidade").orElse("");
+		BufferedImage imagemPorto = ArtesMermar.porto(nacionalidade);
+		return new Detalhe("Habilidade da zona", dados.getString("nome").orElse(item.zona()),
+				item.titulo(), Imagem.ARTE, imagemPorto,
+				List.of(new Secao("Descrição", linhas)));
 	}
 
 	private static Detalhe navio(ModeloItemZona item, Catalogo catalogo) {

@@ -259,10 +259,20 @@ class MenuZonaFlutuanteTest {
 		MenuZonaFlutuante menu = panel.menuZona();
 		assertTrue(menu.isAberto(), "clique na zona deve abrir o menu flutuante");
 		assertEquals("Z01", menu.zonaId());
-		assertEquals(List.of(ModeloItemZona.Tipo.NAVIO, ModeloItemZona.Tipo.NPC, ModeloItemZona.Tipo.MERCADOR,
+		assertEquals(List.of(ModeloItemZona.Tipo.ZONA, ModeloItemZona.Tipo.NAVIO, ModeloItemZona.Tipo.NPC, ModeloItemZona.Tipo.MERCADOR,
 				ModeloItemZona.Tipo.DEMANDA, ModeloItemZona.Tipo.MODIFICACAO, ModeloItemZona.Tipo.MISSAO,
 				ModeloItemZona.Tipo.EVENTO),
 				menu.itens().stream().map(ModeloItemZona::tipo).toList());
+		ModeloItemZona habilidadeZona = menu.itens().get(0);
+		assertEquals(ModeloItemZona.Tipo.ZONA, habilidadeZona.tipo());
+		assertEquals("Zona 1 - Nassau", habilidadeZona.titulo());
+		assertEquals("Habilidade da zona", habilidadeZona.subtitulo());
+		assertTrue(habilidadeZona.clicavel());
+
+		DetalheItemZona.Detalhe detalheZona = DetalheItemZona.construir(habilidadeZona, CatalogoXml.carregar());
+		assertEquals(DetalheItemZona.Imagem.ARTE, detalheZona.imagemTipo());
+		assertNotNull(detalheZona.imagem());
+		assertTrue(detalheZona.textoConteudo().contains("preço inicial"));
 
 		ModeloItemZona navio = menu.itens().stream()
 				.filter(item -> item.tipo() == ModeloItemZona.Tipo.NAVIO).findFirst().orElseThrow();
@@ -291,6 +301,37 @@ class MenuZonaFlutuanteTest {
 		assertTrue(evento.clicavel());
 
 		panel.liberarRecursos();
+	}
+
+	@Test
+	void habilidadeDaZonaUsaTituloDaZonaECardComImagemDoPorto() {
+		Catalogo catalogo = CatalogoXml.carregar();
+		JsonObject visao = JsonObject.builder()
+				.put("tabuleiro", JsonObject.builder()
+						.put("zonas", JsonArray.of(JsonObject.builder()
+								.put("id", "Z16")
+								.put("nome", "Trinidad")
+								.put("nacionalidade", "ESPANHA")
+								.put("efeitoLocal", "Todos os capitães nesta Zona de Mar são invisíveis para todos os Navios das Marinhas.")
+								.put("efeitoConfirmado", true)
+								.build()))
+						.build())
+				.build();
+
+		ModeloItemZona habilidade = ItensZona.coletar(ModelosTeste.objeto(visao), "Z16", Map.of(), catalogo)
+				.stream()
+				.filter(item -> item.tipo() == ModeloItemZona.Tipo.ZONA)
+				.findFirst()
+				.orElseThrow();
+
+		assertEquals("Zona 16 - Trinidad", habilidade.titulo());
+		assertEquals("Habilidade da zona", habilidade.subtitulo());
+		assertTrue(habilidade.clicavel());
+
+		DetalheItemZona.Detalhe detalhe = DetalheItemZona.construir(habilidade, catalogo);
+		assertEquals(DetalheItemZona.Imagem.ARTE, detalhe.imagemTipo());
+		assertNotNull(detalhe.imagem(), "zona portuária deve usar a imagem do porto");
+		assertTrue(detalhe.textoConteudo().contains("invisíveis"));
 	}
 
 	@Test

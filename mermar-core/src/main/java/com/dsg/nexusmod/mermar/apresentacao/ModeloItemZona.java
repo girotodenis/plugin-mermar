@@ -18,7 +18,7 @@ public record ModeloItemZona(Tipo tipo, String id, String titulo, String subtitu
 
 	/** Categoria visual do item exibido em uma zona. */
 	public enum Tipo {
-		NAVIO, NPC, MERCADOR, DEMANDA, MODIFICACAO, MISSAO, EVENTO
+		ZONA, NAVIO, NPC, MERCADOR, DEMANDA, MODIFICACAO, MISSAO, EVENTO
 	}
 
 	/**
