@@ -451,6 +451,8 @@ public class MermarTelaController implements ControllerContent<JPanel> {
 		if (etapa == EtapaFluxo.ATAQUE_MERCANTE) {
 			if (acao == AcaoFluxo.ABRIR) {
 				abrirTelaAtaqueMercante(payload);
+			} else if (telaAtaque != null) {
+				telaAtaque.atualizar(payload);
 			}
 			return;
 		}

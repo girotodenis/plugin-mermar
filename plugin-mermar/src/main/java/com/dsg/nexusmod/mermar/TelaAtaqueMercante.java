@@ -1783,6 +1783,11 @@ final class TelaAtaqueMercante extends JPanel implements Notificavel {
 			return "";
 		}
 		StringBuilder texto = new StringBuilder("Motivo: ").append(motivoDerrota);
+		if (testeAtaque != null) {
+			texto.append("\nTeste de ataque: ")
+					.append(inteiro(testeAtaque, "sucessos")).append(" sucesso(s) em ")
+					.append(inteiro(testeAtaque, "quantidadeDados")).append(" dado(s)");
+		}
 		for (DanoRelatorio dano : danosDerrota) {
 			texto.append("\n").append(dano.rotulo()).append(": ").append(dano.dano()).append("/")
 					.append(dano.valorInicial());
@@ -1808,6 +1813,11 @@ final class TelaAtaqueMercante extends JPanel implements Notificavel {
 		}
 		StringBuilder texto = new StringBuilder("Ataque mercante bem-sucedido")
 				.append("\nSaque recebido: ").append(ouroRecebidoSucesso).append(" ouros");
+		if (testeAtaque != null) {
+			texto.append("\nTeste de ataque: ")
+					.append(inteiro(testeAtaque, "sucessos")).append(" sucesso(s) em ")
+					.append(inteiro(testeAtaque, "quantidadeDados")).append(" dado(s)");
+		}
 		if (ouroSaqueSucesso != ouroRecebidoSucesso) {
 			texto.append(" (saque disponível: ").append(ouroSaqueSucesso).append(")");
 		}

@@ -384,6 +384,49 @@ class MermarTelaControllerTest {
 	}
 
 	@Test
+	void resultadoMercanteAtualizaTelaJaAbertaEmAtaque() {
+		MermarEstadoJogo estado = estadoSincrono();
+		MermarTelaController controller = new MermarTelaController(estado);
+		controller.onInit(new UiHostFake());
+
+		estado.rede().barramento().publicar(new Envelope(TipoMensagem.ESTADO_PARTIDA, "P1", "J1", 1,
+				payloadDecisaoMercante("MERCANTE_ATAQUE_1",
+						List.of(Partida.OPCAO_ATACAR_MERCANTE, Partida.OPCAO_DEIXAR_PARTIR_MERCANTE))));
+		TelaAtaqueMercante tela = controller.telaAtaque();
+		assertNotNull(tela);
+
+		JsonObject payloadAberto = payloadDecisaoMercante(null, List.of());
+		JsonObject privada = payloadAberto.getObject("visaoPrivada").orElse(JsonObject.empty());
+		JsonObject.Builder novaPrivada = JsonObject.builder();
+		for (String chave : privada.keys()) {
+			novaPrivada.put(chave, privada.get(chave));
+		}
+		novaPrivada.put("relatorioAtaqueMercante", JsonObject.builder()
+				.put("jogador", "J1")
+				.put("venceu", false)
+				.put("sucesso", false)
+				.put("motivo", "Embarcação afundada")
+				.put("danos", JsonArray.empty())
+				.put("perdas", JsonObject.empty())
+				.put("estadoFicha", "Afundada")
+				.build());
+		JsonObject.Builder novoPayload = JsonObject.builder();
+		for (String chave : payloadAberto.keys()) {
+			novoPayload.put(chave, payloadAberto.get(chave));
+		}
+		novoPayload.put("visaoPrivada", novaPrivada.build());
+
+		estado.rede().barramento().publicar(new Envelope(TipoMensagem.ESTADO_PARTIDA, "P1", "J1", 2,
+				novoPayload.build()));
+
+		assertNotNull(controller.telaAtaque());
+		assertTrue(tela.emResultadoDerrota());
+		assertEquals("CONFIRMAR", tela.textoBotaoPrincipal());
+		controller.onDispose();
+		estado.encerrar();
+	}
+
+	@Test
 	void decisaoMercanteAbreTelaDeAtaqueEVoltaAoTabuleiroAoResolver() {
 		MermarEstadoJogo estado = estadoSincrono();
 		MermarTelaController controller = new MermarTelaController(estado);

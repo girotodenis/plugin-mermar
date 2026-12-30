@@ -139,6 +139,7 @@ final class TelaCombate extends JPanel implements Notificavel {
 	private List<String> eventos = List.of();
 	private List<String> posBatalha = List.of();
 	private List<ProtecaoInicio> protecoesInicio = List.of();
+	private List<String> relatorioBatalha = List.of();
 
 	record ProtecaoInicio(String jogador, String carta, String acao) {
 	}
@@ -601,6 +602,7 @@ final class TelaCombate extends JPanel implements Notificavel {
 		lerDeclaracoes();
 		lerImpactos();
 		lerEventos();
+		lerRelatorioBatalha();
 		corAgressor = ArtesMermar.corJogador(publica, agressorId);
 		corDefensor = ArtesMermar.corJogador(publica, defensorId);
 	}
@@ -770,6 +772,87 @@ final class TelaCombate extends JPanel implements Notificavel {
 		}
 		eventos = List.copyOf(lidos);
 		posBatalha = List.copyOf(posBatalhaLidos);
+	}
+
+	private void lerRelatorioBatalha() {
+		List<String> linhas = new ArrayList<>();
+		for (ValorApresentacao valor : combate.getArray("rodadas")
+				.orElse(ListaApresentacao.empty()).values()) {
+			if (!(valor instanceof ObjetoApresentacao rodadaJson)) {
+				continue;
+			}
+			int numero = inteiro(rodadaJson, "rodada", 1);
+			String acaoA = rodadaJson.getString("acaoAgressor").orElse("");
+			String acaoD = rodadaJson.getString("acaoDefensor").orElse("");
+			linhas.add("Rodada " + numero + ": " + nomeParticipante(agressorId) + " "
+					+ rotuloAcao(acaoA) + " • " + nomeParticipante(defensorId) + " "
+					+ rotuloAcao(acaoD));
+
+			ObjetoApresentacao testeA = rodadaJson.getObject("testeAgressor").orElse(null);
+			ObjetoApresentacao testeD = rodadaJson.getObject("testeDefensor").orElse(null);
+			if (testeA != null) {
+				linhas.add("  Teste de " + periciaRotulo(testeA.getString("pericia").orElse("NAVEGACAO"))
+						+ " - " + nomeParticipante(agressorId) + ": "
+						+ inteiro(testeA, "sucessos", 0) + " sucesso(s)");
+			}
+			if (testeD != null) {
+				linhas.add("  Teste de " + periciaRotulo(testeD.getString("pericia").orElse("NAVEGACAO"))
+						+ " - " + nomeParticipante(defensorId) + ": "
+						+ inteiro(testeD, "sucessos", 0) + " sucesso(s)");
+			}
+			int danosA = inteiro(rodadaJson, "impactosAgressor", 0);
+			int danosD = inteiro(rodadaJson, "impactosDefensor", 0);
+			linhas.add("  Danos: " + nomeParticipante(agressorId) + " causou " + danosA
+					+ " • " + nomeParticipante(defensorId) + " causou " + danosD);
+		}
+
+		for (ObjetoApresentacao impacto : impactos) {
+			String origem = impacto.getString("origem").orElse("");
+			String alvo = impacto.getString("alvo").orElse("");
+			String local = impacto.getString("localFinal")
+					.or(() -> impacto.getString("localRolado")).orElse("");
+			boolean anulado = impacto.getBoolean("anulado").orElse(false);
+			boolean absorvido = impacto.getBoolean("absorvido").orElse(false);
+			boolean refletido = impacto.getBoolean("refletido").orElse(false);
+			String status = anulado ? " dano evitado" : (absorvido ? " dano absorvido" : " dano aplicado");
+			linhas.add("  Impacto: " + nomeParticipante(refletido ? alvo : origem) + " -> "
+					+ nomeParticipante(refletido ? origem : alvo) + " • "
+					+ rotuloLocal(local) + status);
+		}
+
+		for (ValorApresentacao valor : publica.getArray("eventos").orElse(ListaApresentacao.empty()).values()) {
+			if (!(valor instanceof ObjetoApresentacao evento)) {
+				continue;
+			}
+			String acao = evento.getString("acao").orElse("");
+			String detalhe = evento.getString("detalhe").filter(texto -> !texto.isBlank())
+					.orElseGet(() -> rotuloEventoCombate(acao));
+			String texto = textoEventoAmigavel(detalhe);
+			if (texto.isBlank() || acao.equals("COMBATE_INICIO")
+					|| acao.equals("COMBATE_DECLARACAO") || acao.equals("COMBATE_FINALIZADO")) {
+				continue;
+			}
+			String categoria;
+			String chave = acao.toUpperCase(Locale.ROOT);
+			String textoBaixo = texto.toLowerCase(Locale.ROOT);
+			if (chave.contains("GLORIA") || acao.equals("USAR_CARTA_GLORIA")
+					|| textoBaixo.contains("carta de glória") || textoBaixo.contains("gloria")) {
+				categoria = "Carta de glória";
+			} else if (chave.contains("ARMA_ESPECIAL") || chave.contains("MODIFICACAO")
+					|| chave.contains("CASCO_REFORCADO") || textoBaixo.contains("arma especial")
+					|| textoBaixo.contains("ganchos") || textoBaixo.contains("modificação")
+					|| textoBaixo.contains("casco reforçado")) {
+				categoria = "Melhoria / arma";
+			} else {
+				categoria = "Efeito";
+			}
+			linhas.add("  " + categoria + ": " + texto);
+		}
+		if (linhas.isEmpty() && encerrado) {
+			linhas.add("Nenhum detalhe de rodadas registrado.");
+		}
+		relatorioBatalha = List.copyOf(linhas);
+		painelResultado.atualizarConteudo();
 	}
 
 	private String linhaNavioPreservado(ObjetoApresentacao navio) {
@@ -1015,6 +1098,10 @@ final class TelaCombate extends JPanel implements Notificavel {
 
 	List<String> posBatalhaRegistro() {
 		return posBatalha;
+	}
+
+	List<String> relatorioBatalha() {
+		return relatorioBatalha;
 	}
 
 	private void atualizarOpcoes() {
@@ -3004,124 +3091,216 @@ final class TelaCombate extends JPanel implements Notificavel {
 	private final class PainelResultado extends JPanel {
 
 		private static final long serialVersionUID = 1L;
+		private final JPanel cabecalho = new JPanel() {
+			private static final long serialVersionUID = 1L;
+
+			@Override
+			protected void paintComponent(Graphics g) {
+				super.paintComponent(g);
+				Graphics2D g2 = EstiloComercioPorto.preparar(g);
+				int largura = getWidth();
+				int centro = largura / 2;
+				g2.setFont(EstiloComercioPorto.fonte(Font.BOLD, 22f));
+				g2.setColor(EstiloComercioPorto.OURO_CLARO);
+				EstiloComercioPorto.textoCentralizado(g2, desfechoRotulo(), centro, 34);
+				g2.setFont(EstiloComercioPorto.fonteSans(Font.BOLD, 11f));
+				g2.setColor(new Color(0xD8C9A8));
+				EstiloComercioPorto.textoCentralizado(g2,
+						nomeParticipante(agressorId).toUpperCase(Locale.ROOT) + " × "
+								+ nomeParticipante(defensorId).toUpperCase(Locale.ROOT),
+						centro, 58);
+				g2.setColor(EstiloComercioPorto.OURO_ESCURO);
+				g2.drawLine(24, 70, largura - 24, 70);
+				g2.setFont(EstiloComercioPorto.fonteSans(Font.PLAIN, 11f));
+				g2.setColor(EstiloComercioPorto.CREME);
+				String resultado = resultadoParaMim();
+				String linha = vencedor.isBlank() ? "" : "Vencedor: " + nomeParticipante(vencedor);
+				if (!resultado.isBlank()) {
+					linha += linha.isBlank() ? "Seu resultado: " + resultado
+							: "  •  Seu resultado: " + resultado;
+				}
+				if (!motivoEncerramento.isBlank()) {
+					linha += (linha.isBlank() ? "" : "  •  ") + motivoEncerramento;
+				}
+				EstiloComercioPorto.textoCentralizado(g2,
+						EstiloComercioPorto.textoQueCabe(g2, linha, g2.getFont(), largura - 48),
+						centro, 92);
+				g2.dispose();
+			}
+		};
+		private final JPanel conteudo = new JPanel();
+		private final JScrollPane rolagem;
 
 		PainelResultado() {
 			setOpaque(false);
+			setLayout(new BorderLayout(0, 8));
 			setPreferredSize(new Dimension(760, 380));
+			setBorder(BorderFactory.createEmptyBorder(16, 24, 16, 24));
+
+			cabecalho.setOpaque(false);
+			cabecalho.setPreferredSize(new Dimension(720, 112));
+			cabecalho.setMinimumSize(new Dimension(360, 112));
+			add(cabecalho, BorderLayout.NORTH);
+
+			conteudo.setOpaque(false);
+			conteudo.setLayout(new BoxLayout(conteudo, BoxLayout.Y_AXIS));
+			conteudo.setBorder(BorderFactory.createEmptyBorder(8, 8, 8, 8));
+			rolagem = new JScrollPane(conteudo);
+			rolagem.setBorder(null);
+			rolagem.setOpaque(false);
+			rolagem.getViewport().setOpaque(false);
+			rolagem.setHorizontalScrollBarPolicy(JScrollPane.HORIZONTAL_SCROLLBAR_NEVER);
+			rolagem.setVerticalScrollBarPolicy(JScrollPane.VERTICAL_SCROLLBAR_AS_NEEDED);
+			rolagem.getVerticalScrollBar().setUnitIncrement(18);
+			add(rolagem, BorderLayout.CENTER);
 		}
 
 		@Override
 		protected void paintComponent(Graphics g) {
 			Graphics2D g2 = EstiloComercioPorto.preparar(g);
-			int largura = Math.max(640, getWidth());
-			int altura = Math.max(320, getHeight());
-			int cardX = Math.max(24, (largura - 720) / 2);
-			int cardW = Math.min(720, largura - 48);
-			int cardY = 16;
-			int cardH = Math.max(280, Math.min(altura - 32, 420));
-			g2.translate(cardX, cardY);
-			EstiloComercioPorto.pintarCartaoEscuro(g2, cardW, cardH, true);
-			int centro = cardW / 2;
-			desenharEspadasCruzadas(g2, 44, 46, 32);
-			g2.setFont(EstiloComercioPorto.fonte(Font.BOLD, 24f));
-			g2.setColor(EstiloComercioPorto.OURO_CLARO);
-			EstiloComercioPorto.textoCentralizado(g2, desfechoRotulo(), centro, 58);
-			g2.setFont(EstiloComercioPorto.fonteSans(Font.BOLD, 12f));
-			g2.setColor(new Color(0xD8C9A8));
-			EstiloComercioPorto.textoCentralizado(g2,
-					"COMBATE ENTRE " + nomeParticipante(agressorId).toUpperCase(Locale.ROOT)
-							+ " (AGRESSOR) E " + nomeParticipante(defensorId).toUpperCase(Locale.ROOT)
-							+ " (DEFENSOR)",
-					centro, 86);
-			g2.setColor(EstiloComercioPorto.OURO_ESCURO);
-			g2.setStroke(new BasicStroke(1.2f));
-			g2.drawLine(30, 102, cardW - 30, 102);
-
-			int y = 132;
-			g2.setFont(EstiloComercioPorto.fonte(Font.BOLD, 15f));
-			g2.setColor(EstiloComercioPorto.CREME);
-			if (vencedor != null && !vencedor.isBlank()) {
-				EstiloComercioPorto.textoCentralizado(g2,
-						"VENCEDOR: " + nomeParticipante(vencedor).toUpperCase(Locale.ROOT), centro, y);
-				y += 28;
-			}
-			if (perdedor != null && !perdedor.isBlank()) {
-				g2.setFont(EstiloComercioPorto.fonteSans(Font.PLAIN, 12.5f));
-				g2.setColor(new Color(0xD9C9A4));
-				EstiloComercioPorto.textoCentralizado(g2,
-						"Perdedor: " + nomeParticipante(perdedor), centro, y);
-				y += 22;
-			}
-			if (fugitivo != null && !fugitivo.isBlank()) {
-				g2.setFont(EstiloComercioPorto.fonteSans(Font.PLAIN, 12.5f));
-				g2.setColor(new Color(0xD9C9A4));
-				EstiloComercioPorto.textoCentralizado(g2,
-						"Fugitivo: " + nomeParticipante(fugitivo), centro, y);
-				y += 22;
-			}
-			if (motivoEncerramento != null && !motivoEncerramento.isBlank()) {
-				g2.setFont(EstiloComercioPorto.fonteSans(Font.PLAIN, 12f));
-				g2.setColor(new Color(0xCBBE9F));
-				g2.setFont(g2.getFont().deriveFont(Font.PLAIN, 12f));
-				y += 6;
-				// quebra o motivo em até duas linhas centralizadas
-				List<String> linhas = quebrarTexto(g2, motivoEncerramento, cardW - 80);
-				for (String linha : linhas.subList(0, Math.min(3, linhas.size()))) {
-					EstiloComercioPorto.textoCentralizado(g2, linha, centro, y);
-					y += 17;
-				}
-			}
-			if (!posBatalha.isEmpty() && y < cardH - 62) {
-				g2.setFont(EstiloComercioPorto.fonteSans(Font.BOLD, 12f));
-				g2.setColor(EstiloComercioPorto.OURO_CLARO);
-				EstiloComercioPorto.textoCentralizado(g2, "PÓS-BATALHA", centro, y);
-				y += 18;
-				g2.setFont(EstiloComercioPorto.fonteSans(Font.PLAIN, 11.5f));
-				g2.setColor(EstiloComercioPorto.CREME);
-				for (String linha : posBatalha) {
-					for (String parte : quebrarTexto(g2, linha, cardW - 80)) {
-						if (y > cardH - 62) {
-							break;
-						}
-						EstiloComercioPorto.textoCentralizado(g2, parte, centro, y);
-						y += 16;
-					}
-				}
-			}
-			String resultado = resultadoParaMim();
-			if (!resultado.isBlank()) {
-				g2.setFont(EstiloComercioPorto.fonte(Font.BOLD, 18f));
-				g2.setColor("VITÓRIA".equals(resultado) ? EstiloComercioPorto.VERDE_OK
-						: EstiloComercioPorto.VERMELHO_ERRO);
-				EstiloComercioPorto.textoCentralizado(g2, "SEU RESULTADO: " + resultado, centro,
-						cardH - 30);
-			}
-			g2.translate(-cardX, -cardY);
+			EstiloComercioPorto.pintarCartaoEscuro(g2, getWidth(), getHeight(), true);
 			g2.dispose();
+			super.paintComponent(g);
 		}
 
-		private List<String> quebrarTexto(Graphics2D g2, String texto, int larguraMax) {
-			List<String> linhas = new ArrayList<>();
-			if (texto == null || texto.isBlank()) {
-				return linhas;
+		void atualizarConteudo() {
+			conteudo.removeAll();
+			Map<Integer, List<String>> linhasPorRodada = new LinkedHashMap<>();
+			for (ValorApresentacao valor : combate.getArray("rodadas")
+					.orElse(ListaApresentacao.empty()).values()) {
+				if (!(valor instanceof ObjetoApresentacao rodada)) {
+					continue;
+				}
+				int numero = inteiro(rodada, "rodada", 1);
+				List<String> linhas = new ArrayList<>();
+				String acaoA = rodada.getString("acaoAgressor").orElse("");
+				String acaoD = rodada.getString("acaoDefensor").orElse("");
+				linhas.add("Ações: " + nomeParticipante(agressorId) + " — " + rotuloAcao(acaoA)
+						+ "  •  " + nomeParticipante(defensorId) + " — " + rotuloAcao(acaoD));
+
+				ObjetoApresentacao testeA = rodada.getObject("testeAgressor").orElse(null);
+				ObjetoApresentacao testeD = rodada.getObject("testeDefensor").orElse(null);
+				if (testeA != null) {
+					linhas.add("Teste - " + nomeParticipante(agressorId) + ": "
+							+ inteiro(testeA, "sucessos", 0) + " sucesso(s) em "
+							+ inteiro(testeA, "quantidadeDados", 0) + " dado(s)");
+				}
+				if (testeD != null) {
+					linhas.add("Teste - " + nomeParticipante(defensorId) + ": "
+							+ inteiro(testeD, "sucessos", 0) + " sucesso(s) em "
+							+ inteiro(testeD, "quantidadeDados", 0) + " dado(s)");
+				}
+				int danosA = inteiro(rodada, "impactosAgressor", 0);
+				int danosD = inteiro(rodada, "impactosDefensor", 0);
+				linhas.add("Danos causados: " + nomeParticipante(agressorId) + " " + danosA
+						+ "  •  " + nomeParticipante(defensorId) + " " + danosD);
+				linhasPorRodada.put(numero, linhas);
 			}
-			FontMetrics fm = g2.getFontMetrics();
-			StringBuilder linha = new StringBuilder();
-			for (String palavra : texto.split("\\s+")) {
-				String tentativa = linha.length() == 0 ? palavra : linha + " " + palavra;
-				if (fm.stringWidth(tentativa) > larguraMax && linha.length() > 0) {
-					linhas.add(linha.toString());
-					linha.setLength(0);
-					linha.append(palavra);
-				} else {
-					linha.setLength(0);
-					linha.append(tentativa);
+
+			for (ObjetoApresentacao impacto : impactos) {
+				String origem = impacto.getString("origem").orElse("");
+				String alvo = impacto.getString("alvo").orElse("");
+				String local = impacto.getString("localFinal")
+						.or(() -> impacto.getString("localRolado")).orElse("");
+				boolean refletido = impacto.getBoolean("refletido").orElse(false);
+				String linha = "Impacto: " + nomeParticipante(refletido ? alvo : origem) + " → "
+						+ nomeParticipante(refletido ? origem : alvo) + " — " + rotuloLocal(local);
+				if (impacto.getBoolean("anulado").orElse(false)) {
+					linha += " (evitado)";
+				} else if (impacto.getBoolean("absorvido").orElse(false)) {
+					linha += " (absorvido)";
+				}
+				int rodada = Math.max(1, inteiro(combate, "rodada", 1));
+				linhasPorRodada.computeIfAbsent(rodada, chave -> new ArrayList<>()).add(linha);
+			}
+
+			List<String> efeitos = new ArrayList<>();
+			for (ValorApresentacao valor : publica.getArray("eventos").orElse(ListaApresentacao.empty()).values()) {
+				if (!(valor instanceof ObjetoApresentacao evento)) {
+					continue;
+				}
+				String acao = evento.getString("acao").orElse("");
+				String chave = acao.toUpperCase(Locale.ROOT);
+				if (!chave.contains("GLORIA") && !chave.contains("ARMA_ESPECIAL")
+						&& !chave.contains("MODIFICACAO") && !chave.contains("ESPECIALISTA")
+						&& !chave.contains("CASCO_REFORCADO") && !chave.contains("GANCHOS")
+						&& !chave.contains("RECARGA")) {
+					continue;
+				}
+				String detalhe = evento.getString("detalhe").filter(texto -> !texto.isBlank())
+						.orElseGet(() -> rotuloEventoCombate(acao));
+				efeitos.add(textoEventoAmigavel(detalhe));
+			}
+			if (!efeitos.isEmpty()) {
+				int rodada = linhasPorRodada.isEmpty()
+						? 1 : linhasPorRodada.keySet().stream().mapToInt(Integer::intValue).max().orElse(1);
+				List<String> linhas = linhasPorRodada.computeIfAbsent(rodada, chave -> new ArrayList<>());
+				linhas.add("Carta / melhoria / arma:");
+				linhas.addAll(efeitos.stream().map(texto -> "• " + texto).toList());
+			}
+
+			if (linhasPorRodada.isEmpty()) {
+				addCard("Rodada: 1", List.of("Nenhum detalhe de rodada registrado."));
+			} else {
+				for (Map.Entry<Integer, List<String>> entrada : linhasPorRodada.entrySet()) {
+					addCard("Rodada: " + entrada.getKey(), entrada.getValue());
 				}
 			}
-			if (linha.length() > 0) {
-				linhas.add(linha.toString());
+			if (!posBatalha.isEmpty()) {
+				addCard("Pós-batalha", posBatalha);
 			}
-			return linhas;
+			conteudo.revalidate();
+			conteudo.repaint();
+			cabecalho.repaint();
+			revalidate();
+			repaint();
+		}
+
+		private void addCard(String titulo, List<String> linhas) {
+			JPanel card = new JPanel() {
+				private static final long serialVersionUID = 1L;
+
+				@Override
+				protected void paintComponent(Graphics g) {
+					super.paintComponent(g);
+					Graphics2D g2 = EstiloComercioPorto.preparar(g);
+					RoundRectangle2D forma = new RoundRectangle2D.Double(1, 1, getWidth() - 2,
+							getHeight() - 2, 12, 12);
+					g2.setColor(new Color(0x1B2B34, true));
+					g2.fill(forma);
+					g2.setColor(new Color(0x5F7078));
+					g2.setStroke(new BasicStroke(1f));
+					g2.draw(forma);
+					g2.dispose();
+				}
+			};
+			card.setOpaque(false);
+			card.setLayout(new BoxLayout(card, BoxLayout.Y_AXIS));
+			card.setBorder(BorderFactory.createEmptyBorder(12, 14, 12, 14));
+			card.setAlignmentX(Component.LEFT_ALIGNMENT);
+			card.setMaximumSize(new Dimension(Integer.MAX_VALUE, Integer.MAX_VALUE));
+
+			JLabel tituloLabel = new JLabel(titulo, SwingConstants.LEFT);
+			tituloLabel.setFont(EstiloComercioPorto.fonte(Font.BOLD, 14f));
+			tituloLabel.setForeground(EstiloComercioPorto.OURO_CLARO);
+			tituloLabel.setAlignmentX(Component.LEFT_ALIGNMENT);
+			card.add(tituloLabel);
+			card.add(Box.createVerticalStrut(6));
+
+			for (String linha : linhas) {
+				JTextArea texto = new JTextArea(linha);
+				texto.setEditable(false);
+				texto.setFocusable(false);
+				texto.setLineWrap(true);
+				texto.setWrapStyleWord(true);
+				texto.setOpaque(false);
+				texto.setFont(EstiloComercioPorto.fonteSans(Font.PLAIN, 11.5f));
+				texto.setForeground(EstiloComercioPorto.CREME);
+				texto.setAlignmentX(Component.LEFT_ALIGNMENT);
+				card.add(texto);
+			}
+			conteudo.add(card);
+			conteudo.add(Box.createVerticalStrut(8));
 		}
 	}
 }

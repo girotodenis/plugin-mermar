@@ -238,6 +238,27 @@ class TelaCombateTest {
 				.put("visaoPrivada", payload.get("visaoPrivada")).build();
 	}
 
+	private static JsonObject comRelatorioCombate(JsonObject payload, JsonObject rodada,
+			JsonObject... impactos) {
+		JsonObject publica = payload.getObject("visaoPublica").orElseThrow();
+		JsonObject combate = publica.getObject("combate").orElseThrow();
+		JsonObject.Builder novoCombate = JsonObject.builder();
+		for (String chave : combate.keys()) {
+			novoCombate.put(chave, combate.get(chave));
+		}
+		novoCombate.put("rodadas", JsonArray.of(rodada));
+		if (impactos.length > 0) {
+			novoCombate.put("impactos", JsonArray.of(impactos));
+		}
+		JsonObject.Builder novaPublica = JsonObject.builder();
+		for (String chave : publica.keys()) {
+			novaPublica.put(chave, publica.get(chave));
+		}
+		novaPublica.put("combate", novoCombate.build());
+		return JsonObject.builder().put("visaoPublica", novaPublica.build())
+				.put("visaoPrivada", payload.get("visaoPrivada")).build();
+	}
+
 	private static JsonObject comNavioPreservado(JsonObject payload, String navio, String navioRotulo,
 			String zona, String zonaNome, int danoTotal, boolean escolhaPendente) {
 		JsonObject privada = payload.getObject("visaoPrivada").orElseThrow();
@@ -964,6 +985,48 @@ class TelaCombateTest {
 		assertEquals(List.of("Combate naval entre Denis (agressor) e Sikuma (defensor)",
 				"Habilidade de Capitão: Teste de Influência aprovado para aportar em P13"),
 				tela.eventosRegistro());
+	}
+
+	@Test
+	void resultadoDoCombateIncluiRelatorioDasFasesTestesDanosERecursoUsado() {
+		TelaCombate tela = tela(new ArrayList<>(), new ArrayList<>());
+		JsonObject base = payload("AGRESSOR", false, true, null, List.of(), List.of(), "J1", "", null);
+		JsonObject rodada = JsonObject.builder()
+				.put("rodada", BigDecimal.ONE)
+				.put("acaoAgressor", "ATIRAR")
+				.put("acaoDefensor", "ATIRAR")
+				.put("impactosAgressor", BigDecimal.valueOf(2))
+				.put("impactosDefensor", BigDecimal.ONE)
+				.put("testeAgressor", testeComDados())
+				.build();
+		JsonObject impacto = JsonObject.builder()
+				.put("origem", "J1")
+				.put("alvo", "J2")
+				.put("localFinal", "MASTROS")
+				.put("anulado", false)
+				.put("absorvido", false)
+				.build();
+		JsonObject com = comEventos(
+				comRelatorioCombate(base, rodada, impacto),
+				evento("COMBATE_INICIO", "Combate naval entre J1 (agressor) e J2 (defensor)"),
+				evento("COMBATE_REACAO_GLORIA", "J2 usou Presa fácil"),
+				evento("COMBATE_ARMA_ESPECIAL", "J1 usou Ganchos"),
+				evento("COMBATE_MODIFICACAO", "J1 usou Casco reforçado"));
+		tela.iniciar(ModelosTeste.visao(com));
+
+		List<String> relatorio = tela.relatorioBatalha();
+		assertTrue(relatorio.stream().anyMatch(linha -> linha.contains("Rodada 1")),
+				relatorio.toString());
+		assertTrue(relatorio.stream().anyMatch(linha -> linha.contains("1 sucesso(s)")),
+				relatorio.toString());
+		assertTrue(relatorio.stream().anyMatch(linha -> linha.contains("Danos")),
+				relatorio.toString());
+		assertTrue(relatorio.stream().anyMatch(linha -> linha.contains("Carta de glória")),
+				relatorio.toString());
+		assertTrue(relatorio.stream().anyMatch(linha -> linha.contains("Melhoria / arma")),
+				relatorio.toString());
+		assertTrue(relatorio.stream().anyMatch(linha -> linha.contains("Velame")),
+				relatorio.toString());
 	}
 
 	@Test
