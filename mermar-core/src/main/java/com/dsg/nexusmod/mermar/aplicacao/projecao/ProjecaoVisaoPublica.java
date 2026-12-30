@@ -3,13 +3,16 @@ package com.dsg.nexusmod.mermar.aplicacao.projecao;
 import java.math.BigDecimal;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
 
 import com.dsg.nexusmod.mermar.dominio.Capitao;
 import com.dsg.nexusmod.mermar.dominio.Carta;
+import com.dsg.nexusmod.mermar.dominio.Carga;
 import com.dsg.nexusmod.mermar.dominio.Especialista;
+import com.dsg.nexusmod.mermar.dominio.LocalImpacto;
 import com.dsg.nexusmod.mermar.dominio.Missao;
 import com.dsg.nexusmod.mermar.dominio.Nacao;
 import com.dsg.nexusmod.mermar.dominio.Navio;
@@ -28,6 +31,7 @@ import com.dsg.nexusmod.mermar.dominio.VisaoPublica;
 import com.dsg.nexusmod.mermar.dominio.json.ListaJson;
 import com.dsg.nexusmod.mermar.dominio.json.NuloJson;
 import com.dsg.nexusmod.mermar.dominio.json.ObjetoJson;
+import com.dsg.nexusmod.mermar.dominio.json.TextoJson;
 import com.dsg.nexusmod.mermar.dominio.json.ValorJson;
 import com.dsg.nexusmod.mermar.dominio.valor.JogadorId;
 
@@ -249,6 +253,7 @@ public final class ProjecaoVisaoPublica {
 					.put("posicao", posicao.paraJson())
 					.put("capitao", capitaoPublicoJson(capitao))
 					.put("navio", navioPublicoJson(navio))
+					.put("danos", navioEstadoPublicoJson(acesso, jogador, navio))
 					.put("gloriaPublica", BigDecimal.valueOf(acesso.gloriaPublicaDe(jogador)))
 					.put("recompensas", ListaJson.empty())
 					.build());
@@ -287,6 +292,38 @@ public final class ProjecaoVisaoPublica {
 				.put("canhoes", BigDecimal.valueOf(navio.canhoes()))
 				.put("manobrabilidade", BigDecimal.valueOf(navio.manobrabilidade()))
 				.put("placeholder", navio.placeholder())
+				.build();
+	}
+
+	private static ObjetoJson navioEstadoPublicoJson(Partida.AcessoVisao acesso, String jogador, Navio navio) {
+		ObjetoJson.Builder danos = ObjetoJson.builder();
+		for (LocalImpacto local : LocalImpacto.values()) {
+			danos.put(local.name().toLowerCase(Locale.ROOT),
+					BigDecimal.valueOf(acesso.danoDe(jogador, local)));
+		}
+
+		List<Carga> cargas = acesso.cargasDe(jogador);
+		List<ValorJson> cargasJson = cargas.stream()
+				.map(Carga::paraJson)
+				.map(valor -> (ValorJson) valor)
+				.toList();
+		List<ValorJson> modificacoesJson = acesso.modificacoesDe(jogador).stream()
+				.map(modificacao -> (ValorJson) new TextoJson(modificacao.name()))
+				.toList();
+		List<ValorJson> armasJson = acesso.armasEspeciaisDe(jogador).stream()
+				.map(id -> (ValorJson) new TextoJson(id))
+				.toList();
+
+		return ObjetoJson.builder()
+				.put("danos", danos.build())
+				.put("tripulacaoAtual", BigDecimal.valueOf(acesso.tripulacaoAtualDe(jogador)))
+				.put("canhoesAtuais", BigDecimal.valueOf(Math.max(0,
+						navio.canhoes() - acesso.danoDe(jogador, LocalImpacto.CANHOES))))
+				.put("cargaAtual", BigDecimal.valueOf(cargas.size()))
+				.put("cargaCapacidade", BigDecimal.valueOf(acesso.capacidadeCargaDe(jogador)))
+				.put("cargas", ListaJson.of(cargasJson.toArray(ValorJson[]::new)))
+				.put("modificacoes", ListaJson.of(modificacoesJson.toArray(ValorJson[]::new)))
+				.put("armasEspeciais", ListaJson.of(armasJson.toArray(ValorJson[]::new)))
 				.build();
 	}
 

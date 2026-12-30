@@ -110,6 +110,25 @@ class MenuZonaFlutuanteTest {
 						.put("manobrabilidade", BigDecimal.valueOf(3))
 						.put("placeholder", false)
 						.build())
+				.put("danos", JsonObject.builder()
+						.put("danos", JsonObject.builder()
+								.put("casco", BigDecimal.valueOf(1))
+								.put("mastros", BigDecimal.ZERO)
+								.put("carga", BigDecimal.valueOf(1))
+								.put("tripulacao", BigDecimal.ONE)
+								.put("canhoes", BigDecimal.ZERO)
+								.build())
+						.put("tripulacaoAtual", BigDecimal.valueOf(2))
+						.put("canhoesAtuais", BigDecimal.valueOf(2))
+						.put("cargaAtual", BigDecimal.valueOf(2))
+						.put("cargaCapacidade", BigDecimal.valueOf(3))
+						.put("cargas", JsonArray.of(JsonObject.builder()
+								.put("id", "CARGA-01")
+								.put("mercadoria", "acucar")
+								.build()))
+						.put("modificacoes", JsonArray.ofStrings(List.of("CASCO_REFORCADO")))
+						.put("armasEspeciais", JsonArray.ofStrings(List.of("ARMA-GANCHOS")))
+						.build())
 				.put("gloriaPublica", BigDecimal.valueOf(4))
 				.put("recompensas", JsonArray.empty())
 				.build();
@@ -129,6 +148,24 @@ class MenuZonaFlutuanteTest {
 				.put("lideranca", BigDecimal.valueOf(2))
 				.put("placeholder", true)
 				.put("danos", JsonObject.builder().build())
+				.put("navio", JsonObject.builder()
+						.put("tipo", "FRAGATA")
+						.put("tipoRotulo", "Fragata")
+						.put("rigidez", BigDecimal.valueOf(5))
+						.put("carga", BigDecimal.valueOf(4))
+						.put("tripulacao", BigDecimal.valueOf(4))
+						.put("canhoes", BigDecimal.valueOf(3))
+						.put("manobrabilidade", BigDecimal.valueOf(2))
+						.build())
+				.put("estado", JsonObject.builder()
+						.put("tripulacaoAtual", BigDecimal.valueOf(4))
+						.put("canhoesAtuais", BigDecimal.valueOf(3))
+						.put("cargaAtual", BigDecimal.ZERO)
+						.put("cargaCapacidade", BigDecimal.valueOf(4))
+						.put("cargas", JsonArray.empty())
+						.put("modificacoes", JsonArray.empty())
+						.put("armasEspeciais", JsonArray.empty())
+						.build())
 				.build();
 	}
 
@@ -381,7 +418,13 @@ class MenuZonaFlutuanteTest {
 		assertTrue(texto.contains("Navegação 3 · Rastrear 2 · Liderança 1 · Influência 2"));
 		assertTrue(texto.contains("Habilidade pública de teste"));
 		assertTrue(texto.contains("Tipo: Caravela"));
-		assertTrue(texto.contains("Rigidez 5 · Carga 4 · Tripulação 3 · Canhões 2 · Manobrabilidade 3"));
+		assertTrue(texto.contains("Progresso: Casco 4/5"));
+		assertTrue(texto.contains("Carga 2/3"));
+		assertTrue(texto.contains("Tripulação 2/3"));
+		assertTrue(texto.contains("Canhões 2/2"));
+		assertTrue(texto.contains("Carga a bordo: Açúcar"));
+		assertTrue(texto.contains("Melhorias: Casco reforçado"));
+		assertTrue(texto.contains("Armas especiais: Ganchos"));
 		assertTrue(texto.contains("Glória pública: 4"));
 		assertTrue(texto.contains("Pirataria: Não pirata"));
 	}
@@ -508,6 +551,11 @@ class MenuZonaFlutuanteTest {
 		String texto = detalhe.textoConteudo();
 		assertTrue(texto.contains("Philip van Almonde"));
 		assertTrue(texto.contains("Holanda"));
+		assertTrue(texto.contains("Progresso: Casco 5/5"));
+		assertTrue(texto.contains("Carga 0/4"));
+		assertTrue(texto.contains("Carga a bordo: Nenhuma"));
+		assertTrue(texto.contains("Melhorias: Nenhuma"));
+		assertTrue(texto.contains("Armas especiais: Nenhuma"));
 		assertTrue(texto.contains("NPC em placeholder"));
 
 		ModeloItemZona desconhecido = new ModeloItemZona(ModeloItemZona.Tipo.NPC, "npc:N99", "NPC Fragata",

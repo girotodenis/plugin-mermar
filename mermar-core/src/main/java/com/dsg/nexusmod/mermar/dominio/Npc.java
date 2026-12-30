@@ -5,6 +5,7 @@ import java.util.EnumMap;
 import java.util.Map;
 import java.util.Objects;
 
+import com.dsg.nexusmod.mermar.dominio.json.ListaJson;
 import com.dsg.nexusmod.mermar.dominio.json.ObjetoJson;
 
 /**
@@ -153,6 +154,7 @@ public final class Npc {
 		for (Map.Entry<LocalImpacto, Integer> entrada : danos.entrySet()) {
 			danosJson.put(entrada.getKey().name(), BigDecimal.valueOf(entrada.getValue()));
 		}
+		Navio base = navioBase();
 		return ObjetoJson.builder()
 				.put("id", id)
 				.put("capitao", capitao)
@@ -166,6 +168,25 @@ public final class Npc {
 				.put("lideranca", BigDecimal.valueOf(pericias.lideranca()))
 				.put("placeholder", placeholder)
 				.put("danos", danosJson.build())
+				.put("navio", ObjetoJson.builder()
+						.put("tipo", base.tipo().name())
+						.put("tipoRotulo", base.tipo().rotulo())
+						.put("rigidez", BigDecimal.valueOf(base.rigidez()))
+						.put("carga", BigDecimal.valueOf(base.carga()))
+						.put("tripulacao", BigDecimal.valueOf(base.tripulacao()))
+						.put("canhoes", BigDecimal.valueOf(base.canhoes()))
+						.put("manobrabilidade", BigDecimal.valueOf(base.manobrabilidade()))
+						.build())
+				.put("estado", ObjetoJson.builder()
+						.put("tripulacaoAtual", BigDecimal.valueOf(tripulacaoAtual()))
+						.put("canhoesAtuais", BigDecimal.valueOf(canhoesAtuais()))
+						.put("cargaAtual", BigDecimal.ZERO)
+						.put("cargaCapacidade", BigDecimal.valueOf(
+								Math.max(0, base.carga() - dano(LocalImpacto.CARGA))))
+						.put("cargas", ListaJson.empty())
+						.put("modificacoes", ListaJson.empty())
+						.put("armasEspeciais", ListaJson.empty())
+						.build())
 				.build();
 	}
 

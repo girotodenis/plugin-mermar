@@ -20804,6 +20804,30 @@ public final class Partida {
 			}
 		}
 
+		public List<Carga> cargasDe(String jogadorId) {
+			synchronized (partida) {
+				return List.copyOf(partida.cargaDe(jogadorId));
+			}
+		}
+
+		public int capacidadeCargaDe(String jogadorId) {
+			synchronized (partida) {
+				return partida.capacidadeCargaDisponivel(jogadorId);
+			}
+		}
+
+		public List<TipoModificacao> modificacoesDe(String jogadorId) {
+			synchronized (partida) {
+				return List.copyOf(partida.modificacoesDe(jogadorId));
+			}
+		}
+
+		public List<String> armasEspeciaisDe(String jogadorId) {
+			synchronized (partida) {
+				return List.copyOf(partida.armasDe(jogadorId));
+			}
+		}
+
 		public int canhoesAtuaisParticipante(String participanteId) {
 			synchronized (partida) {
 				return partida.canhoesAtuaisParticipante(participanteId);

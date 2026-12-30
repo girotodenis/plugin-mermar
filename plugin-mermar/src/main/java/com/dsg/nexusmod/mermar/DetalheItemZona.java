@@ -9,6 +9,8 @@ import java.util.Locale;
 import com.dsg.nexusmod.mermar.apresentacao.ModeloItemZona;
 import com.dsg.nexusmod.mermar.apresentacao.ObjetoApresentacao;
 import com.dsg.nexusmod.mermar.apresentacao.ValorApresentacao;
+import com.dsg.nexusmod.mermar.apresentacao.ListaApresentacao;
+import com.dsg.nexusmod.mermar.dominio.ArmasEspeciais;
 import com.dsg.nexusmod.mermar.dominio.Carta;
 import com.dsg.nexusmod.mermar.dominio.Catalogo;
 import com.dsg.nexusmod.mermar.dominio.TipoModificacao;
@@ -123,11 +125,30 @@ final class DetalheItemZona {
 		List<String> linhasNavio = new ArrayList<>();
 		String tipoRotulo = navio.getString("tipoRotulo").or(() -> navio.getString("tipo")).orElse("—");
 		linhasNavio.add("Tipo: " + tipoRotulo);
-		linhasNavio.add("Atributos: Rigidez " + inteiro(navio, "rigidez")
-				+ " · Carga " + inteiro(navio, "carga")
-				+ " · Tripulação " + inteiro(navio, "tripulacao")
-				+ " · Canhões " + inteiro(navio, "canhoes")
-				+ " · Manobrabilidade " + inteiro(navio, "manobrabilidade"));
+		ObjetoApresentacao estado = dados.getObject("danos").orElse(ObjetoApresentacao.empty());
+		ObjetoApresentacao danos = estado.getObject("danos").orElse(ObjetoApresentacao.empty());
+		int rigidez = inteiro(navio, "rigidez");
+		int cargaMax = inteiro(navio, "carga");
+		int tripulacaoMax = inteiro(navio, "tripulacao");
+		int canhoesMax = inteiro(navio, "canhoes");
+		int cascoAtual = Math.max(0, rigidez - inteiro(danos, "casco"));
+		int mastrosAtual = Math.max(0, rigidez - inteiro(danos, "mastros"));
+		int cargaAtual = estado.getNumber("cargaAtual").map(BigDecimal::intValue)
+				.orElse(Math.max(0, cargaMax - inteiro(danos, "carga")));
+		int cargaCapacidade = estado.getNumber("cargaCapacidade").map(BigDecimal::intValue).orElse(cargaMax);
+		int tripulacaoAtual = estado.getNumber("tripulacaoAtual").map(BigDecimal::intValue)
+				.orElse(Math.max(0, tripulacaoMax - inteiro(danos, "tripulacao")));
+		int canhoesAtual = estado.getNumber("canhoesAtuais").map(BigDecimal::intValue)
+				.orElse(Math.max(0, canhoesMax - inteiro(danos, "canhoes")));
+		linhasNavio.add("Progresso: Casco " + cascoAtual + "/" + rigidez
+				+ " · Mastros " + mastrosAtual + "/" + rigidez
+				+ " · Carga " + cargaAtual + "/" + cargaCapacidade
+				+ " · Tripulação " + tripulacaoAtual + "/" + tripulacaoMax
+				+ " · Canhões " + canhoesAtual + "/" + canhoesMax);
+		linhasNavio.add("Manobrabilidade: " + inteiro(navio, "manobrabilidade"));
+		linhasNavio.add("Carga a bordo: " + formatarCarga(estado));
+		linhasNavio.add("Melhorias: " + formatarLista(estado, "modificacoes", catalogo));
+		linhasNavio.add("Armas especiais: " + formatarLista(estado, "armasEspeciais", catalogo));
 		if (navio.getBoolean("placeholder").orElse(false)) {
 			linhasNavio.add("Conferência: embarcação em placeholder (conteúdo provisório)");
 		}
@@ -168,20 +189,38 @@ final class DetalheItemZona {
 		linhas.add("Capitão: " + dados.getString("capitao").orElse("—"));
 		linhas.add("Categoria: " + rotuloCategoria(dados.getString("categoria").orElse("")));
 		linhas.add("Nação: " + rotuloNacionalidade(dados.getString("nacao").orElse("")));
-		linhas.add("Embarcação: " + dados.getString("embarcacaoRotulo")
-				.or(() -> dados.getString("embarcacao")).orElse("—"));
+		String embarcacaoNome = dados.getString("embarcacaoRotulo")
+				.or(() -> dados.getString("embarcacao")).orElse("—");
+		linhas.add("Embarcação: " + embarcacaoNome);
 		linhas.add("Zona: " + nomeZona(catalogo, dados.getString("zona").orElse(item.zona())));
 		linhas.add("Perícias: Navegação " + inteiro(dados, "navegacao")
 				+ " · Rastrear " + inteiro(dados, "rastrear")
 				+ " · Liderança " + inteiro(dados, "lideranca"));
 		ObjetoApresentacao danos = dados.getObject("danos").orElse(ObjetoApresentacao.empty());
-		if (!danos.isEmpty()) {
-			List<String> partes = new ArrayList<>();
-			for (String chave : danos.keys()) {
-				partes.add(rotuloLocalImpacto(chave) + " " + inteiro(danos, chave));
-			}
-			linhas.add("Danos: " + String.join(" · ", partes));
-		}
+		ObjetoApresentacao navio = dados.getObject("navio").orElse(ObjetoApresentacao.empty());
+		ObjetoApresentacao estado = dados.getObject("estado").orElse(ObjetoApresentacao.empty());
+		int rigidez = inteiro(navio, "rigidez");
+		int cargaMax = inteiro(navio, "carga");
+		int tripulacaoMax = inteiro(navio, "tripulacao");
+		int canhoesMax = inteiro(navio, "canhoes");
+		int cascoAtual = rigidez > 0 ? Math.max(0, rigidez - inteiro(danos, "casco")) : 0;
+		int mastrosAtual = rigidez > 0 ? Math.max(0, rigidez - inteiro(danos, "mastros")) : 0;
+		int cargaAtual = estado.getNumber("cargaAtual").map(BigDecimal::intValue)
+				.orElse(Math.max(0, cargaMax - inteiro(danos, "carga")));
+		int cargaCapacidade = estado.getNumber("cargaCapacidade").map(BigDecimal::intValue).orElse(cargaMax);
+		int tripulacaoAtual = estado.getNumber("tripulacaoAtual").map(BigDecimal::intValue)
+				.orElse(Math.max(0, tripulacaoMax - inteiro(danos, "tripulacao")));
+		int canhoesAtual = estado.getNumber("canhoesAtuais").map(BigDecimal::intValue)
+				.orElse(Math.max(0, canhoesMax - inteiro(danos, "canhoes")));
+		linhas.add("Progresso: Casco " + cascoAtual + "/" + rigidez
+				+ " · Mastros " + mastrosAtual + "/" + rigidez
+				+ " · Carga " + cargaAtual + "/" + cargaCapacidade
+				+ " · Tripulação " + tripulacaoAtual + "/" + tripulacaoMax
+				+ " · Canhões " + canhoesAtual + "/" + canhoesMax);
+		linhas.add("Manobrabilidade: " + inteiro(navio, "manobrabilidade"));
+		linhas.add("Carga a bordo: " + formatarCarga(estado));
+		linhas.add("Melhorias: " + formatarLista(estado, "modificacoes", catalogo));
+		linhas.add("Armas especiais: " + formatarLista(estado, "armasEspeciais", catalogo));
 		if (dados.getBoolean("placeholder").orElse(false)) {
 			linhas.add("Conferência: NPC em placeholder (conteúdo provisório)");
 		}
@@ -354,6 +393,86 @@ final class DetalheItemZona {
 				+ " · Rastrear " + inteiro(pericias, "rastrear")
 				+ " · Liderança " + inteiro(pericias, "lideranca")
 				+ " · Influência " + inteiro(pericias, "influencia");
+	}
+
+	private static String formatarCarga(ObjetoApresentacao estado) {
+		if (estado == null) {
+			return "Nenhuma";
+		}
+		ListaApresentacao cargas = estado.getArray("cargas").orElse(ListaApresentacao.empty());
+		if (cargas.isEmpty()) {
+			return "Nenhuma";
+		}
+		List<String> nomes = new ArrayList<>();
+		for (ValorApresentacao valor : cargas.values()) {
+			if (valor instanceof ObjetoApresentacao carga) {
+				String nome = carga.getString("mercadoria").filter(texto -> !texto.isBlank())
+						.or(() -> carga.getString("nome"))
+						.or(() -> carga.getString("id"))
+						.orElse("");
+				nome = TokensCarga.nome(nome);
+				if (!nome.isBlank()) {
+					nomes.add(nome);
+				}
+			} else if (valor instanceof com.dsg.nexusmod.mermar.apresentacao.TextoApresentacao texto
+					&& !texto.value().isBlank()) {
+				nomes.add(TokensCarga.nome(texto.value()));
+			}
+		}
+		return nomes.isEmpty() ? "Carga a bordo" : String.join(" · ", nomes);
+	}
+
+	private static String formatarLista(ObjetoApresentacao estado, String chave, Catalogo catalogo) {
+		if (estado == null) {
+			return "Nenhuma";
+		}
+		ListaApresentacao itens = estado.getArray(chave).orElse(ListaApresentacao.empty());
+		if (itens.isEmpty()) {
+			return "Nenhuma";
+		}
+		List<String> nomes = new ArrayList<>();
+		for (ValorApresentacao valor : itens.values()) {
+			String id = "";
+			String nome = "";
+			if (valor instanceof ObjetoApresentacao objeto) {
+				nome = objeto.getString("rotulo").or(() -> objeto.getString("nome")).orElse("");
+				id = objeto.getString("id").or(() -> objeto.getString("tipo")).orElse("");
+			} else if (valor instanceof com.dsg.nexusmod.mermar.apresentacao.TextoApresentacao texto) {
+				id = texto.value();
+			}
+			String rotulo = !nome.isBlank() ? nome : id;
+			if ("modificacoes".equals(chave) && !id.isBlank()) {
+				try {
+					rotulo = TipoModificacao.valueOf(id.toUpperCase(Locale.ROOT)).rotulo();
+				} catch (IllegalArgumentException ignorada) {
+					// Mantém o rótulo informado ou o identificador abaixo.
+				}
+			}
+			if ("armasEspeciais".equals(chave) && catalogo != null && !id.isBlank()) {
+				Carta carta = buscarCarta(catalogo, id);
+				if (carta != null) {
+					java.util.Optional<ArmasEspeciais.Tipo> tipo = ArmasEspeciais.classificar(carta);
+					if (tipo.isPresent()) {
+						rotulo = tipo.get().rotulo();
+					}
+				}
+				if (rotulo.equals(id)) {
+					String chaveArma = id.toUpperCase(Locale.ROOT);
+					if (chaveArma.contains("GANCH")) {
+						rotulo = "Ganchos";
+					} else if (chaveArma.contains("CORRENTE")) {
+						rotulo = "Tiros de corrente";
+					} else if (chaveArma.contains("ESTILH")) {
+						rotulo = "Tiros de estilhaços";
+					}
+				}
+			}
+			if (rotulo.isBlank()) {
+				continue;
+			}
+			nomes.add(rotulo);
+		}
+		return nomes.isEmpty() ? "Nenhuma" : String.join(" · ", nomes);
 	}
 
 	private static int inteiro(ObjetoApresentacao objeto, String chave) {
