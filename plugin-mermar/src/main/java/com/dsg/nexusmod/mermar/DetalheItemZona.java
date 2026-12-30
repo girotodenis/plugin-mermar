@@ -146,7 +146,7 @@ final class DetalheItemZona {
 				+ " · Tripulação " + tripulacaoAtual + "/" + tripulacaoMax
 				+ " · Canhões " + canhoesAtual + "/" + canhoesMax);
 		linhasNavio.add("Manobrabilidade: " + inteiro(navio, "manobrabilidade"));
-		linhasNavio.add("Carga a bordo: " + formatarCarga(estado));
+		linhasNavio.add("Carga: " + (cargaAtual > 0 ? "Tem carga" : "Sem carga"));
 		linhasNavio.add("Melhorias: " + formatarLista(estado, "modificacoes", catalogo));
 		linhasNavio.add("Armas especiais: " + formatarLista(estado, "armasEspeciais", catalogo));
 		if (navio.getBoolean("placeholder").orElse(false)) {
@@ -218,7 +218,7 @@ final class DetalheItemZona {
 				+ " · Tripulação " + tripulacaoAtual + "/" + tripulacaoMax
 				+ " · Canhões " + canhoesAtual + "/" + canhoesMax);
 		linhas.add("Manobrabilidade: " + inteiro(navio, "manobrabilidade"));
-		linhas.add("Carga a bordo: " + formatarCarga(estado));
+		linhas.add("Carga: " + (cargaAtual > 0 ? "Tem carga" : "Sem carga"));
 		linhas.add("Melhorias: " + formatarLista(estado, "modificacoes", catalogo));
 		linhas.add("Armas especiais: " + formatarLista(estado, "armasEspeciais", catalogo));
 		if (dados.getBoolean("placeholder").orElse(false)) {
@@ -393,33 +393,6 @@ final class DetalheItemZona {
 				+ " · Rastrear " + inteiro(pericias, "rastrear")
 				+ " · Liderança " + inteiro(pericias, "lideranca")
 				+ " · Influência " + inteiro(pericias, "influencia");
-	}
-
-	private static String formatarCarga(ObjetoApresentacao estado) {
-		if (estado == null) {
-			return "Nenhuma";
-		}
-		ListaApresentacao cargas = estado.getArray("cargas").orElse(ListaApresentacao.empty());
-		if (cargas.isEmpty()) {
-			return "Nenhuma";
-		}
-		List<String> nomes = new ArrayList<>();
-		for (ValorApresentacao valor : cargas.values()) {
-			if (valor instanceof ObjetoApresentacao carga) {
-				String nome = carga.getString("mercadoria").filter(texto -> !texto.isBlank())
-						.or(() -> carga.getString("nome"))
-						.or(() -> carga.getString("id"))
-						.orElse("");
-				nome = TokensCarga.nome(nome);
-				if (!nome.isBlank()) {
-					nomes.add(nome);
-				}
-			} else if (valor instanceof com.dsg.nexusmod.mermar.apresentacao.TextoApresentacao texto
-					&& !texto.value().isBlank()) {
-				nomes.add(TokensCarga.nome(texto.value()));
-			}
-		}
-		return nomes.isEmpty() ? "Carga a bordo" : String.join(" · ", nomes);
 	}
 
 	private static String formatarLista(ObjetoApresentacao estado, String chave, Catalogo catalogo) {

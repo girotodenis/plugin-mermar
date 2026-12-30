@@ -422,7 +422,8 @@ class MenuZonaFlutuanteTest {
 		assertTrue(texto.contains("Carga 2/3"));
 		assertTrue(texto.contains("Tripulação 2/3"));
 		assertTrue(texto.contains("Canhões 2/2"));
-		assertTrue(texto.contains("Carga a bordo: Açúcar"));
+		assertTrue(texto.contains("Carga: Tem carga"));
+		assertFalse(texto.contains("Açúcar"));
 		assertTrue(texto.contains("Melhorias: Casco reforçado"));
 		assertTrue(texto.contains("Armas especiais: Ganchos"));
 		assertTrue(texto.contains("Glória pública: 4"));
@@ -553,7 +554,7 @@ class MenuZonaFlutuanteTest {
 		assertTrue(texto.contains("Holanda"));
 		assertTrue(texto.contains("Progresso: Casco 5/5"));
 		assertTrue(texto.contains("Carga 0/4"));
-		assertTrue(texto.contains("Carga a bordo: Nenhuma"));
+		assertTrue(texto.contains("Carga: Sem carga"));
 		assertTrue(texto.contains("Melhorias: Nenhuma"));
 		assertTrue(texto.contains("Armas especiais: Nenhuma"));
 		assertTrue(texto.contains("NPC em placeholder"));
