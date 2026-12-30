@@ -175,12 +175,12 @@ class CartasJogadorPanelTest {
 			painel.atualizar(publica, privada, payload, "J1");
 		});
 
-		assertEquals("Carga 1", painel.abasABordo().getTitleAt(0));
-		String carga = painel.textoAbaABordo(0);
+		assertEquals("Carga 1", painel.abasABordo().getTitleAt(1));
+		String carga = painel.textoAbaABordo(1);
 		assertTrue(carga.contains("Armas da missão"), carga);
 		assertTrue(carga.contains("ocupa toda a capacidade"), carga);
 		assertTrue(carga.contains("2 espaços"), carga);
-		String missao = painel.textoAbaABordo(2);
+		String missao = painel.textoAbaABordo(3);
 		assertTrue(missao.contains("Contrabando de armas ativo"), missao);
 		assertTrue(missao.contains("ocupa toda a capacidade"), missao);
 		assertFalse(missao.contains("CONTRABANDO_DE_ARMAS"), missao);
@@ -228,15 +228,15 @@ class CartasJogadorPanelTest {
 			painel.atualizar(publica, privada, payload, "J1");
 		});
 
-		assertEquals("Carga 2", painel.abasABordo().getTitleAt(0));
-		String carga = painel.textoAbaABordo(0);
+		assertEquals("Carga 2", painel.abasABordo().getTitleAt(1));
+		String carga = painel.textoAbaABordo(1);
 		assertTrue(carga.contains("Joias da missão"), carga);
 		assertTrue(carga.contains("Carga preciosa"), carga);
 		assertTrue(carga.contains("1 espaço"), carga);
 		assertTrue(carga.contains("Rum"), carga);
 		assertFalse(carga.contains("CARGA_PRECIOSA_JOIAS"), carga);
 		assertFalse(carga.contains("CARGA-1"), carga);
-		String missao = painel.textoAbaABordo(2);
+		String missao = painel.textoAbaABordo(3);
 		assertTrue(missao.contains("Carga preciosa ativa"), missao);
 		assertTrue(missao.contains("1 espaço"), missao);
 		assertFalse(missao.contains("CARGA_PRECIOSA"), missao);
@@ -277,8 +277,8 @@ class CartasJogadorPanelTest {
 			painel.atualizar(publica, privada, payload, "J1");
 		});
 
-		assertEquals("Cartas de glória 0", painel.abasABordo().getTitleAt(1));
-		String cartas = painel.textoAbaABordo(1);
+		assertEquals("Cartas de glória 0", painel.abasABordo().getTitleAt(2));
+		String cartas = painel.textoAbaABordo(2);
 		assertTrue(cartas.contains("Prisioneiro libertado"), cartas);
 		assertTrue(cartas.contains("anula 1 impacto na tripulação"), cartas);
 		assertTrue(cartas.contains("combate de tripulação e ataque mercante"), cartas);

@@ -937,15 +937,18 @@ class AcoesPanelTest {
 				"miniatura ausente não é exibida como se existisse");
 
 		var abasABordo = painel.cartasJogador().abasABordo();
-		assertEquals(4, abasABordo.getTabCount());
-		assertEquals("Carga 2", abasABordo.getTitleAt(0));
-		assertEquals("Cartas de glória 1", abasABordo.getTitleAt(1));
-		assertEquals("Missão 0", abasABordo.getTitleAt(2));
-		assertEquals("Rumor 0", abasABordo.getTitleAt(3));
-		String rumor = painel.cartasJogador().textoAbaABordo(3);
+		assertEquals(5, abasABordo.getTabCount());
+		assertEquals("Sua embarcação", abasABordo.getTitleAt(0));
+		assertEquals("Carga 2", abasABordo.getTitleAt(1));
+		assertEquals("Cartas de glória 1", abasABordo.getTitleAt(2));
+		assertEquals("Missão 0", abasABordo.getTitleAt(3));
+		assertEquals("Rumor 0", abasABordo.getTitleAt(4));
+		assertTrue(painel.cartasJogador().textoAbaABordo(0).contains("Escuna"),
+				"a primeira aba traz os dados da embarcação");
+		String rumor = painel.cartasJogador().textoAbaABordo(4);
 		assertTrue(rumor.contains("Nenhum rumor em mãos"));
 		assertTrue(rumor.contains("Rumores descobertos aparecerão aqui, em sua área privada."));
-		String carga = painel.cartasJogador().textoAbaABordo(0);
+		String carga = painel.cartasJogador().textoAbaABordo(1);
 		assertTrue(carga.contains("Açúcar"));
 		assertTrue(carga.contains("Rum"));
 	}
@@ -1058,10 +1061,10 @@ class AcoesPanelTest {
 		assertTrue(embarcacao.contains("Tripulação 1/2"));
 
 		var abasABordo = painel.cartasJogador().abasABordo();
-		assertEquals("Missão 1", abasABordo.getTitleAt(2));
-		assertEquals("Rumor 1", abasABordo.getTitleAt(3));
-		assertTrue(painel.cartasJogador().textoAbaABordo(2).contains("Entrega em Nassau"));
-		assertTrue(painel.cartasJogador().textoAbaABordo(3).contains("Mapa do tesouro em Port Royal."));
+		assertEquals("Missão 1", abasABordo.getTitleAt(3));
+		assertEquals("Rumor 1", abasABordo.getTitleAt(4));
+		assertTrue(painel.cartasJogador().textoAbaABordo(3).contains("Entrega em Nassau"));
+		assertTrue(painel.cartasJogador().textoAbaABordo(4).contains("Mapa do tesouro em Port Royal."));
 	}
 
 	@Test
@@ -1083,7 +1086,7 @@ class AcoesPanelTest {
 		painel.atualizar(ModelosTeste.visao(comCartasGloria(payloadCartasJogador(0, 2, false, false), cartas,
 				resolucao)));
 
-		String texto = painel.cartasJogador().textoAbaABordo(1);
+		String texto = painel.cartasJogador().textoAbaABordo(2);
 		assertTrue(texto.contains("Navegar perfeitamente"));
 		assertFalse(texto.contains("Última carta de glória: CARTA-GLORIA-24"));
 	}
@@ -1116,7 +1119,7 @@ class AcoesPanelTest {
 		AcoesPanel painel = new AcoesPanel(comando -> { });
 		painel.atualizar(ModelosTeste.visao(comCartasGloria(payloadCartasJogador(0, 2, false, false), cartas, resolucao)));
 
-		String texto = painel.cartasJogador().textoAbaABordo(1);
+		String texto = painel.cartasJogador().textoAbaABordo(2);
 		assertTrue(texto.contains("efeito provisório aplicável"));
 		assertTrue(texto.contains("efeito provisório bloqueado (não implementado)"));
 		assertTrue(texto.contains("bloqueado: janelas de uso não transcritas"));
@@ -1398,7 +1401,7 @@ class AcoesPanelTest {
 		painel.atualizar(ModelosTeste.objeto(JsonObject.empty()), ModelosTeste.objeto(JsonObject.builder()
 				.put("recursos", JsonObject.builder().put("missao", missao).build()).build()),
 				ModelosTeste.objeto(JsonObject.empty()), "J1");
-		assertTrue(painel.textoAbaABordo(2).contains("1/4"));
+		assertTrue(painel.textoAbaABordo(3).contains("1/4"));
 		JButton botao = acharPorNome(painel, JButton.class, "acaoMissao");
 		assertNotNull(botao);
 		assertEquals("Estabelecer posto", botao.getText());
@@ -1577,6 +1580,47 @@ class AcoesPanelTest {
 		assertTrue(embarcacao.contains("Armas especiais: Nenhuma"));
 	}
 
+	@Test
+	void cartaoDaEmbarcacaoExibeTokensDeEquipamentoComTooltip() {
+		JsonObject payload = comEquipamento(payloadCartasJogador(0, 2, false, false),
+				JsonArray.ofStrings(List.of("DORMITORIOS_EXTRAS", "CASCO_REFORCADO")),
+				JsonArray.ofStrings(List.of("CARTA-ARMA_ESPECIAL-01", "TIROS_DE_CORRENTE")));
+		AcoesPanel painel = new AcoesPanel(comando -> { });
+		painel.atualizar(ModelosTeste.visao(payload));
+
+		JComponent dormitorios = acharPorNome(painel, JComponent.class,
+				"tokenMelhoria:DORMITORIOS_EXTRAS");
+		JComponent casco = acharPorNome(painel, JComponent.class, "tokenMelhoria:CASCO_REFORCADO");
+		JComponent ganchos = acharPorNome(painel, JComponent.class, "tokenArmaEspecial:GANCHOS");
+		JComponent corrente = acharPorNome(painel, JComponent.class,
+				"tokenArmaEspecial:TIROS_DE_CORRENTE");
+		assertNotNull(dormitorios, "melhoria instalada aparece como token com imagem");
+		assertNotNull(casco, "melhoria instalada aparece como token com imagem");
+		assertNotNull(ganchos, "arma especial a bordo aparece como token com imagem");
+		assertNotNull(corrente, "arma especial a bordo aparece como token com imagem");
+		assertTrue(dormitorios.getToolTipText().contains("Dormitórios extras"));
+		assertTrue(dormitorios.getToolTipText().contains("tripulação"));
+		assertTrue(casco.getToolTipText().contains("Casco reforçado"));
+		assertTrue(casco.getToolTipText().contains("absorver"));
+		assertTrue(ganchos.getToolTipText().contains("Ganchos"));
+		assertTrue(ganchos.getToolTipText().contains("abordar"));
+		assertTrue(corrente.getToolTipText().contains("Tiros de corrente"));
+		assertTrue(corrente.getToolTipText().contains("mastros"));
+	}
+
+	@Test
+	void cartaoDaEmbarcacaoSemEquipamentoOcultaTokensDeEquipamento() {
+		AcoesPanel painel = new AcoesPanel(comando -> { });
+		painel.atualizar(ModelosTeste.visao(payloadCartasJogador(0, 2, false, false)));
+
+		JComponent melhorias = acharPorNome(painel, JComponent.class, "tokensMelhorias");
+		JComponent armas = acharPorNome(painel, JComponent.class, "tokensArmasEspeciais");
+		assertNotNull(melhorias);
+		assertNotNull(armas);
+		assertFalse(melhorias.isVisible(), "sem melhorias a faixa de tokens fica oculta");
+		assertFalse(armas.isVisible(), "sem armas a faixa de tokens fica oculta");
+	}
+
 	private static JsonObject comEquipamento(JsonObject payload, JsonArray modificacoes, JsonArray armasEspeciais) {
 		JsonObject privada = payload.getObject("visaoPrivada").orElseThrow();
 		JsonObject recursos = privada.getObject("recursos").orElseThrow();
@@ -1643,11 +1687,11 @@ class AcoesPanelTest {
 		painel.atualizar(ModelosTeste.visao(payloadCartasJogador(0, 2, true, true)));
 
 		var abas = painel.cartasJogador().abasABordo();
-		assertEquals(1, contarPorNome(abas.getComponentAt(1), "cartaPequena"),
-				"cartas de glória aparecem como cartas pequenas");
 		assertEquals(1, contarPorNome(abas.getComponentAt(2), "cartaPequena"),
-				"missão aparece como carta pequena");
+				"cartas de glória aparecem como cartas pequenas");
 		assertEquals(1, contarPorNome(abas.getComponentAt(3), "cartaPequena"),
+				"missão aparece como carta pequena");
+		assertEquals(1, contarPorNome(abas.getComponentAt(4), "cartaPequena"),
 				"rumor aparece como carta pequena");
 	}
 
