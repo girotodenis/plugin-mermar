@@ -23,11 +23,13 @@ import java.util.Comparator;
 import java.util.EnumMap;
 import java.util.EnumSet;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Objects;
+import java.util.Optional;
 import java.util.Set;
 
 import javax.swing.BorderFactory;
@@ -124,6 +126,7 @@ final class TelaEstaleiro extends TelaComercioPorto {
 	private final Map<String, ItemCarrinho> carrinho = new LinkedHashMap<>();
 	private final List<ItemCarrinho> filaEnvio = new ArrayList<>();
 	private final Set<String> servicosConcluidos = new java.util.HashSet<>();
+	private Set<String> armasEspeciaisDisponiveis;
 	private final PainelResumoNavio painelResumoNavio = new PainelResumoNavio();
 	private final PainelCarrinho painelCarrinho = new PainelCarrinho();
 	private final CardLayout cartasNavio = new CardLayout();
@@ -333,6 +336,7 @@ final class TelaEstaleiro extends TelaComercioPorto {
 		modificacoes.clear();
 		modificacoes.addAll(lerModificacoes(recursos));
 		armasEspeciais = lerArmas(recursos);
+		armasEspeciaisDisponiveis = lerArmasDisponiveis(recursos);
 		cascoReforcadoUsado = recursos.getBoolean("cascoReforcadoUsado").orElse(false);
 		lerModificacaoDoPorto();
 		custoModificacao = calcularCustoModificacao();
@@ -832,6 +836,22 @@ final class TelaEstaleiro extends TelaComercioPorto {
 		return List.copyOf(lidas);
 	}
 
+	private Set<String> lerArmasDisponiveis(ObjetoApresentacao fonte) {
+		Optional<ListaApresentacao> disponiveis = fonte.getArray("armasEspeciaisDisponiveis");
+		if (disponiveis.isEmpty()) {
+			return null;
+		}
+		Set<String> lidas = new HashSet<>();
+		for (ValorApresentacao valor : disponiveis.orElse(ListaApresentacao.empty()).values()) {
+			String id = valor instanceof TextoApresentacao texto ? texto.value()
+					: valor instanceof ObjetoApresentacao objeto ? objeto.getString("id").orElse("") : "";
+			if (!id.isBlank()) {
+				lidas.add(id);
+			}
+		}
+		return Set.copyOf(lidas);
+	}
+
 	private int calcularCustoModificacao() {
 		ObjetoApresentacao habilidade = habilidadeDoCapitao();
 		if (HabilidadeCapitao.MODIFICACOES_POR_UM_OURO.equalsIgnoreCase(
@@ -936,8 +956,27 @@ final class TelaEstaleiro extends TelaComercioPorto {
 		return null;
 	}
 
+	private String idArmaDisponivelParaCompra(ArmasEspeciais.Tipo tipo) {
+		if (armasEspeciaisDisponiveis != null) {
+			for (String id : armasEspeciaisDisponiveis) {
+				Carta carta = cartasArmaPorId.get(id);
+				if (carta != null
+						&& ArmasEspeciais.classificarEstruturado(carta).orElse(null) == tipo) {
+					return id;
+				}
+			}
+			return null;
+		}
+		return idCompraArma.get(tipo);
+	}
+
 	private boolean modificacaoDoPortoDisponivel(TipoModificacao tipo) {
 		return modificacaoDoPortoRevelada && modificacaoDoPorto == tipo;
+	}
+
+	private boolean armaDisponivelParaCompra(String id) {
+		return id != null
+				&& (armasEspeciaisDisponiveis == null || armasEspeciaisDisponiveis.contains(id));
 	}
 
 	private TipoNavio tipoNavioNoCarrinho() {
@@ -1007,7 +1046,7 @@ final class TelaEstaleiro extends TelaComercioPorto {
 					"ARMA:" + tipo.name() + ":VENDER:" + possuida,
 					"Vender arma " + tipo.rotulo(), -VALOR_VENDA_ARMA, ORDEM_ARMA, tipo.name(), 1, comando);
 		}
-		String compra = idCompraArma.get(tipo);
+		String compra = idArmaDisponivelParaCompra(tipo);
 		if (compra == null) {
 			return null;
 		}
@@ -1055,6 +1094,12 @@ final class TelaEstaleiro extends TelaComercioPorto {
 		ItemCarrinho item = itemArmaEspecial(tipo);
 		if (item == null) {
 			mostrarErro("Nenhuma carta de " + tipo.rotulo() + " disponível no catálogo.");
+			return;
+		}
+		if (idArmaPossuida(tipo) == null
+				&& !armaDisponivelParaCompra(idArmaDisponivelParaCompra(tipo))) {
+			mostrarErro("A arma especial " + tipo.rotulo()
+					+ " está indisponível: não há cópia dessa carta no baralho.");
 			return;
 		}
 		alternarItem(item);
@@ -1656,7 +1701,7 @@ final class TelaEstaleiro extends TelaComercioPorto {
 			String possuida = idArmaPossuida(tipo);
 			String chaveSelecao = possui && possuida != null
 					? "ARMA:" + tipo.name() + ":VENDER:" + possuida
-					: "ARMA:" + tipo.name() + ":COMPRAR:" + idCompraArma.get(tipo);
+					: "ARMA:" + tipo.name() + ":COMPRAR:" + idArmaDisponivelParaCompra(tipo);
 			boolean selecionado = estaNoCarrinho(CHAVE_ARMA_ESPECIAL, chaveSelecao);
 			if (possui) {
 				botao.setText(selecionado ? "NO CARRINHO ✓" : usado ? "JÁ NEGOCIADO" : "VENDER");
@@ -1667,14 +1712,18 @@ final class TelaEstaleiro extends TelaComercioPorto {
 										: selecionado ? "Clique para remover do carrinho"
 												: "Vende a arma possuída por " + VALOR_VENDA_ARMA + " Ouro");
 			} else {
-				boolean existe = idCompraArma.get(tipo) != null;
+				String idCompra = idArmaDisponivelParaCompra(tipo);
+				boolean existe = armaDisponivelParaCompra(idCompra);
+				boolean existeCatalogo = idCompra != null;
 				boolean cabe = cabeNoOuro(CHAVE_ARMA_ESPECIAL, CUSTO_COMPRA_ARMA);
-				botao.setText(selecionado ? "NO CARRINHO ✓" : usado ? "JÁ NEGOCIADO" : "COMPRAR");
+				botao.setText(selecionado ? "NO CARRINHO ✓" : usado ? "JÁ NEGOCIADO"
+						: existe ? "COMPRAR" : "INDISPONÍVEL");
 				botao.setEnabled(podeBase && existe && (selecionado || cabe));
 				botao.setToolTipText(!podeOperar() ? motivoIndisponivel()
 						: aplicando ? "Aguarde as operações do carrinho terminarem."
 								: usado ? "A operação de arma especial já foi realizada nesta ação de porto."
-										: !existe ? "Nenhuma carta desta arma disponível no catálogo."
+										: !existeCatalogo ? "Nenhuma carta desta arma disponível no catálogo."
+												: !existe ? "Indisponível: não há cópia desta arma no baralho."
 												: selecionado ? "Clique para remover do carrinho"
 														: !cabe ? "Ouro insuficiente para comprar a arma especial"
 																: "Compra a arma especial por "

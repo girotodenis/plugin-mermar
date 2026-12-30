@@ -6030,6 +6030,10 @@ public final class Partida {
 				throw registrarRejeicao(jogadorId, sequencia, RegraJogoException.ARMA_INVALIDA,
 						"Arma especial indisponível: " + armaId);
 			}
+			if (preparacao == null || !preparacao.cartaDisponivel(TipoCarta.ARMA_ESPECIAL, armaId)) {
+				throw registrarRejeicao(jogadorId, sequencia, RegraJogoException.ARMA_INVALIDA,
+						"Arma especial indisponível: não há cópia de " + armaId + " no baralho");
+			}
 			if (!ArmasEspeciais.possuiDadosProvisorios(carta.get())) {
 				throw registrarRejeicao(jogadorId, sequencia, RegraJogoException.ARMA_INVALIDA,
 						"Arma especial sem classificação de tipo: " + armaId);
@@ -20353,23 +20357,6 @@ public final class Partida {
 			return partida.preparacao == null ? 0 : partida.preparacao.cartasRestantes(tipo);
 		}
 
-		public boolean cartaArmaEspecialDisponivel(String id) {
-			return partida.preparacao != null
-					&& partida.preparacao.cartaDisponivel(TipoCarta.ARMA_ESPECIAL, id);
-		}
-
-		public List<String> catalogoCartasArmaEspecialDisponiveis() {
-			synchronized (partida) {
-				if (partida.preparacao == null) {
-					return List.of();
-				}
-				return partida.preparacao.catalogo().cartas(TipoCarta.ARMA_ESPECIAL).stream()
-						.map(Carta::id)
-						.filter(id -> partida.preparacao.cartaDisponivel(TipoCarta.ARMA_ESPECIAL, id))
-						.toList();
-			}
-		}
-
 		public List<Ficha> retirarFichasDemandaReserva(int quantidade) {
 			return partida.preparacao == null ? List.of()
 					: partida.preparacao.retirarFichasDemandaReserva(quantidade);
@@ -20544,6 +20531,18 @@ public final class Partida {
 
 		private AcessoVisao(Partida partida) {
 			this.partida = partida;
+		}
+
+		public List<String> catalogoCartasArmaEspecialDisponiveis() {
+			synchronized (partida) {
+				if (partida.preparacao == null) {
+					return List.of();
+				}
+				return partida.preparacao.catalogo().cartas(TipoCarta.ARMA_ESPECIAL).stream()
+						.map(Carta::id)
+						.filter(id -> partida.preparacao.cartaDisponivel(TipoCarta.ARMA_ESPECIAL, id))
+						.toList();
+			}
 		}
 
 		/** Identificador da partida (imutável). */

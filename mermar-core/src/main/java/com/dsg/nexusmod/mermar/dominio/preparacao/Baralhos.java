@@ -65,6 +65,17 @@ public final class Baralhos {
 		return baralho == null ? 0 : baralho.tamanhoMonte();
 	}
 
+	/** Informa se uma cópia específica da carta ainda está no monte. */
+	public boolean cartaDisponivel(TipoCarta tipo, String id) {
+		Objects.requireNonNull(tipo, "tipo de carta é obrigatório");
+		if (id == null || id.isBlank()) {
+			return false;
+		}
+		Baralho<Carta> baralho = cartas.get(tipo);
+		return baralho != null && baralho.copiaMonte().stream()
+				.anyMatch(carta -> id.equals(carta.id()));
+	}
+
 	/**
 	 * Quantidade de fichas restantes no monte do tipo informado.
 	 *
