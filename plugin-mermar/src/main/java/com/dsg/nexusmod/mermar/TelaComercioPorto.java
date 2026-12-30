@@ -118,7 +118,7 @@ abstract class TelaComercioPorto extends JPanel implements Notificavel {
 	protected String missaoAtivaNome = "";
 	protected String cargaEspecialMissaoNome = "";
 	protected int cargaEspecialMissaoOcupacao;
-	protected InterpretacaoPrecoCompra interpretacaoPreco = InterpretacaoPrecoCompra.OFERTA;
+	protected InterpretacaoPrecoCompra interpretacaoPreco = InterpretacaoPrecoCompra.COMPRA;
 	protected List<CargaUi> carga = List.of();
 	protected List<OfertaUi> oferta = List.of();
 	protected Set<String> atividadesUtilizadas = Set.of();
@@ -312,7 +312,7 @@ abstract class TelaComercioPorto extends JPanel implements Notificavel {
 		compraEmAndamento = portoPrivado.getBoolean("compraEmAndamento").orElse(false);
 		vendasBloqueadas = portoPrivado.getBoolean("vendasBloqueadas").orElse(false);
 		interpretacaoPreco = "COMPRA".equalsIgnoreCase(
-				portoPrivado.getString("interpretacaoPreco").orElse("OFERTA"))
+				portoPrivado.getString("interpretacaoPreco").orElse("COMPRA"))
 						? InterpretacaoPrecoCompra.COMPRA
 						: InterpretacaoPrecoCompra.OFERTA;
 		atividadesUtilizadas = lerAtividades(portoPrivado);

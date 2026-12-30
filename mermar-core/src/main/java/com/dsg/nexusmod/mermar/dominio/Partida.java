@@ -926,7 +926,7 @@ public final class Partida {
 	private List<Carta> selecaoEventoPendente = List.of();
 	private AcaoPorto acaoPortoAtual;
 	private RecrutamentoPendente recrutamentoPendente;
-	private InterpretacaoPrecoCompra interpretacaoPreco = InterpretacaoPrecoCompra.OFERTA;
+	private InterpretacaoPrecoCompra interpretacaoPreco = InterpretacaoPrecoCompra.COMPRA;
 	private PoliticaRevelacaoPorto politicaRevelacaoPorto = PoliticaRevelacaoPorto.PADRAO;
 	private int metaVitoria = DeclaracaoVitoria.META_PADRAO;
 	private boolean rebaralharEventosAoEsgotar;
@@ -3939,8 +3939,27 @@ public final class Partida {
 				aplicarConclusaoMissao(missaoBonus, jogadorId, 0);
 			}
 		}
+		Set<String> cartasGloriaAntes = preparacao == null ? Set.of()
+				: preparacao.cartasGloria(jogadorId).stream().map(Carta::id).collect(java.util.stream.Collectors.toSet());
+		int registrosGloriaAntes = registrosGloria.size();
+		boolean gloriaGanha = false;
+		String cartaGloriaId = "";
+		String cartaGloriaNome = "";
 		if (sucesso && ouroRecebido >= 12 && !excecaoDataProibida) {
-			concederGloriaPublica(jogadorId, MotivoGloria.SAQUE_MERCANTE);
+			gloriaGanha = concederGloriaPublica(jogadorId, MotivoGloria.SAQUE_MERCANTE);
+			if (gloriaGanha && preparacao != null) {
+				for (Carta carta : preparacao.cartasGloria(jogadorId)) {
+					if (!cartasGloriaAntes.contains(carta.id())) {
+						cartaGloriaId = carta.id();
+						cartaGloriaNome = nomeCartaGloria(new Gloria(carta));
+						break;
+					}
+				}
+				if (registrosGloria.size() > registrosGloriaAntes) {
+					RegistroGloria registro = registrosGloria.get(registrosGloria.size() - 1);
+					gloriaGanha = registro.cartaConcedida() || !cartaGloriaId.isBlank();
+				}
+			}
 		}
 		StringBuilder detalhe = new StringBuilder("Ataque mercante em ").append(ataque.zonaId).append(": ");
 		if (sucesso) {
@@ -4002,7 +4021,10 @@ public final class Partida {
 		privado.append("; cartas restantes: ").append(cargasRestantes);
 		registrarMensagemPrivada(jogadorId, privado.toString());
 		if (sucesso) {
-			relatoriosAtaqueMercante.remove(jogadorId);
+			relatoriosAtaqueMercante.put(jogadorId, relatorioAtaqueMercanteSucessoJson(
+					jogadorId, ataque, navio, impactos, fuga, manobrabilidade, ouroSaque, ouroRecebido,
+					bonusMissao, bonusZona, cargasMantidas, cargasPerdidas, locaisDestruidos,
+					gloriaGanha, cartaGloriaId, cartaGloriaNome));
 		} else {
 			relatoriosAtaqueMercante.put(jogadorId, relatorioAtaqueMercanteJson(jogadorId, ataque, navio,
 					impactos, fuga, manobrabilidade, ouroSaque, ouroRecebido, locaisDestruidos, cargasPerdidas,
@@ -4066,6 +4088,71 @@ public final class Partida {
 		} catch (IllegalArgumentException e) {
 			return local + " destruído";
 		}
+	}
+
+	private ObjetoJson relatorioAtaqueMercanteSucessoJson(String jogadorId, AtaqueMercante ataque, Navio navio,
+			Map<LocalImpacto, Integer> impactos, int fuga, int manobrabilidade, int ouroSaque,
+			int ouroRecebido, int bonusMissao, int bonusZona, List<Carga> cargasMantidas,
+			List<Carta> cargasPerdidas, List<String> locaisDestruidos, boolean gloriaGanha,
+			String cartaGloriaId, String cartaGloriaNome) {
+		List<ValorJson> danosJson = new ArrayList<>();
+		for (LocalImpacto local : ordemDanosAtaque()) {
+			int valorInicial = navio == null ? 0 : navio.valorInicial(local);
+			int danoFinal = danoDe(jogadorId, local);
+			boolean destruido = locaisDestruidos.contains(local.name());
+			boolean critico = !destruido && valorInicial > 0 && danoFinal > 0
+					&& danoFinal >= valorInicial - 1;
+			danosJson.add(ObjetoJson.builder()
+					.put("local", local.name())
+					.put("rotulo", rotuloLocalImpacto(local))
+					.put("dano", BigDecimal.valueOf(danoFinal))
+					.put("valorInicial", BigDecimal.valueOf(valorInicial))
+					.put("impactoAtaque", BigDecimal.valueOf(impactos.getOrDefault(local, 0)))
+					.put("destruido", destruido)
+					.put("critico", critico)
+					.build());
+		}
+		List<ValorJson> cargasMantidasJson = new ArrayList<>();
+		for (Carga carga : cargasMantidas) {
+			cargasMantidasJson.add(ObjetoJson.builder()
+					.put("id", carga.id())
+					.put("mercadoria", carga.mercadoria())
+					.build());
+		}
+		List<ValorJson> cargasPerdidasJson = new ArrayList<>();
+		for (Carta carta : cargasPerdidas) {
+			cargasPerdidasJson.add(ObjetoJson.builder()
+					.put("id", carta.id())
+					.put("mercadoria", mercadoriaDaCargaId(carta.id()))
+					.build());
+		}
+		ObjetoJson.Builder cartaGloria = ObjetoJson.builder()
+				.put("id", cartaGloriaId)
+				.put("nome", cartaGloriaNome);
+		return ObjetoJson.builder()
+				.put("jogador", jogadorId)
+				.put("zona", ataque.zonaId)
+				.put("ficha", ataque.ficha.id())
+				.put("nacionalidade", ataque.nacionalidade.name())
+				.put("venceu", true)
+				.put("sucesso", true)
+				.put("motivoCodigo", "SAQUE_SUCESSO")
+				.put("motivo", "Ataque mercante bem-sucedido")
+				.put("fuga", BigDecimal.valueOf(fuga))
+				.put("manobrabilidade", BigDecimal.valueOf(manobrabilidade))
+				.put("ouroSaque", BigDecimal.valueOf(ouroSaque))
+				.put("ouroRecebido", BigDecimal.valueOf(ouroRecebido))
+				.put("bonusMissao", BigDecimal.valueOf(bonusMissao))
+				.put("bonusZona", BigDecimal.valueOf(bonusZona))
+				.put("danos", ListaJson.of(danosJson.toArray(ValorJson[]::new)))
+				.put("cargasMantidas", ListaJson.of(cargasMantidasJson.toArray(ValorJson[]::new)))
+				.put("cargasPerdidas", ListaJson.of(cargasPerdidasJson.toArray(ValorJson[]::new)))
+				.put("gloriaGanha", gloriaGanha)
+				.put("cartaGloriaConcedida", !cartaGloriaId.isBlank())
+				.put("cartaGloria", cartaGloria.build())
+				.put("gloriaMotivo", gloriaGanha ? MotivoGloria.SAQUE_MERCANTE.descricao() : "")
+				.put("estadoFicha", "Ficha de Mercador devolvida virada para baixo à trilha")
+				.build();
 	}
 
 	private ObjetoJson relatorioAtaqueMercanteJson(String jogadorId, AtaqueMercante ataque, Navio navio,
@@ -5157,7 +5244,7 @@ public final class Partida {
 			int tamanho = milhares != null ? milhares.parametroInteiro("quantidade", 5)
 					: tamanhoOfertaCompra(jogadorId, portoId);
 			List<AcaoPorto.ItemOferta> oferta = new ArrayList<>(
-					montarOfertaCompra(portoId, tamanho, milhares != null));
+					montarOfertaCompra(portoId, tamanho));
 			AcaoPorto.ItemOferta ofertaExtraIngles = criarOfertaCargaExtraIngles(jogadorId, portoId);
 			if (ofertaExtraIngles != null) {
 				oferta.add(0, ofertaExtraIngles);
@@ -5942,6 +6029,10 @@ public final class Partida {
 			if (carta.isEmpty()) {
 				throw registrarRejeicao(jogadorId, sequencia, RegraJogoException.ARMA_INVALIDA,
 						"Arma especial indisponível: " + armaId);
+			}
+			if (preparacao == null || !preparacao.cartaDisponivel(TipoCarta.ARMA_ESPECIAL, armaId)) {
+				throw registrarRejeicao(jogadorId, sequencia, RegraJogoException.ARMA_INVALIDA,
+						"Arma especial indisponível: não há cópia de " + armaId + " no baralho");
 			}
 			if (!ArmasEspeciais.possuiDadosProvisorios(carta.get())) {
 				throw registrarRejeicao(jogadorId, sequencia, RegraJogoException.ARMA_INVALIDA,
@@ -20440,6 +20531,18 @@ public final class Partida {
 
 		private AcessoVisao(Partida partida) {
 			this.partida = partida;
+		}
+
+		public List<String> catalogoCartasArmaEspecialDisponiveis() {
+			synchronized (partida) {
+				if (partida.preparacao == null) {
+					return List.of();
+				}
+				return partida.preparacao.catalogo().cartas(TipoCarta.ARMA_ESPECIAL).stream()
+						.map(Carta::id)
+						.filter(id -> partida.preparacao.cartaDisponivel(TipoCarta.ARMA_ESPECIAL, id))
+						.toList();
+			}
 		}
 
 		/** Identificador da partida (imutável). */

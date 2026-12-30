@@ -20,11 +20,11 @@ public final class RegrasComercioPorto {
 
 	/**
 	 * Preço unitário de compra conforme a interpretação em vigor (padrão
-	 * {@link InterpretacaoPrecoCompra#OFERTA} quando {@code null}).
+	 * {@link InterpretacaoPrecoCompra#COMPRA} quando {@code null}).
 	 */
 	public static int precoUnitarioCompra(InterpretacaoPrecoCompra interpretacao, int quantidadeNaOferta,
 			int quantidadeComprada) {
-		InterpretacaoPrecoCompra efetiva = interpretacao == null ? InterpretacaoPrecoCompra.OFERTA : interpretacao;
+		InterpretacaoPrecoCompra efetiva = interpretacao == null ? InterpretacaoPrecoCompra.COMPRA : interpretacao;
 		return efetiva.precoUnitario(quantidadeNaOferta, quantidadeComprada);
 	}
 }

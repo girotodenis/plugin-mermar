@@ -147,6 +147,7 @@ final class TelaAtaqueMercante extends JPanel implements Notificavel {
 	private boolean voltando;
 	private boolean iniciado;
 	private boolean resultadoDerrota;
+	private boolean resultadoSucesso;
 	private boolean resultadoConfirmado;
 	private transient ObjetoApresentacao relatorioDerrota = ObjetoApresentacao.empty();
 	private String motivoDerrota = "";
@@ -154,6 +155,14 @@ final class TelaAtaqueMercante extends JPanel implements Notificavel {
 	private List<String> perdasDerrota = List.of();
 	private String estadoFichaDerrota = "";
 	private List<String> posBatalha = List.of();
+	private int ouroSaqueSucesso;
+	private int ouroRecebidoSucesso;
+	private int bonusMissaoSucesso;
+	private int bonusZonaSucesso;
+	private List<String> cargasMantidasSucesso = List.of();
+	private List<String> cargasPerdidasSucesso = List.of();
+	private boolean gloriaGanhaSucesso;
+	private String cartaGloriaSucesso = "";
 
 	private final JLabel feedbackLabel = new JLabel(" ", SwingConstants.LEFT);
 	private final EstiloComercioPorto.BotaoPorto botaoPrincipal = new EstiloComercioPorto.BotaoPorto(
@@ -250,6 +259,7 @@ final class TelaAtaqueMercante extends JPanel implements Notificavel {
 	void iniciar(ModeloPartida estadoInicial) {
 		iniciado = true;
 		resultadoDerrota = false;
+		resultadoSucesso = false;
 		resultadoConfirmado = false;
 		relatorioDerrota = ObjetoApresentacao.empty();
 		motivoDerrota = "";
@@ -318,12 +328,18 @@ final class TelaAtaqueMercante extends JPanel implements Notificavel {
 			if (voltando || resultadoConfirmado) {
 				return;
 			}
-			ObjetoApresentacao relatorio = lerRelatorioDerrota();
+			ObjetoApresentacao relatorio = lerRelatorioAtaque();
 			if (relatorio != null) {
-				aplicarResultadoDerrota(relatorio);
+				boolean venceu = relatorio.getBoolean("venceu").orElse(false);
+				boolean sucesso = relatorio.getBoolean("sucesso").orElse(false);
+				if (venceu || sucesso) {
+					aplicarResultadoSucesso(relatorio);
+				} else {
+					aplicarResultadoDerrota(relatorio);
+				}
 				return;
 			}
-			if (resultadoDerrota) {
+			if (resultadoDerrota || resultadoSucesso) {
 				return;
 			}
 			if (iniciado) {
@@ -332,7 +348,7 @@ final class TelaAtaqueMercante extends JPanel implements Notificavel {
 			return;
 		}
 
-		if (resultadoDerrota) {
+		if (resultadoDerrota || resultadoSucesso) {
 			sairDoResultadoDerrota();
 		}
 		ataque = publica.getObject("ataqueMercante")
@@ -388,7 +404,7 @@ final class TelaAtaqueMercante extends JPanel implements Notificavel {
 		return linha.toString();
 	}
 
-	private ObjetoApresentacao lerRelatorioDerrota() {
+	private ObjetoApresentacao lerRelatorioAtaque() {
 		ObjetoApresentacao relatorio = privada.getObject("relatorioAtaqueMercante").orElse(null);
 		if (relatorio == null) {
 			relatorio = publica.getObject("relatorioAtaqueMercante").orElse(null);
@@ -403,13 +419,12 @@ final class TelaAtaqueMercante extends JPanel implements Notificavel {
 		if (!jogador.isBlank() && !meuId.isBlank() && !jogador.equals(meuId)) {
 			return null;
 		}
-		boolean venceu = relatorio.getBoolean("venceu").orElse(false);
-		boolean sucesso = relatorio.getBoolean("sucesso").orElse(false);
-		return venceu || sucesso ? null : relatorio;
+		return relatorio;
 	}
 
 	private void aplicarResultadoDerrota(ObjetoApresentacao relatorio) {
 		resultadoDerrota = true;
+		resultadoSucesso = false;
 		relatorioDerrota = relatorio;
 		motivoDerrota = lerMotivoDerrota(relatorio);
 		danosDerrota = lerDanosDerrota(relatorio);
@@ -442,14 +457,75 @@ final class TelaAtaqueMercante extends JPanel implements Notificavel {
 		repaint();
 	}
 
+	private void aplicarResultadoSucesso(ObjetoApresentacao relatorio) {
+		resultadoSucesso = true;
+		resultadoDerrota = false;
+		resultadoConfirmado = false;
+		motivoDerrota = "Ataque mercante bem-sucedido";
+		ouroSaqueSucesso = inteiro(relatorio, "ouroSaque");
+		ouroRecebidoSucesso = inteiro(relatorio, "ouroRecebido");
+		bonusMissaoSucesso = inteiro(relatorio, "bonusMissao");
+		bonusZonaSucesso = inteiro(relatorio, "bonusZona");
+		danosDerrota = lerDanosDerrota(relatorio);
+		cargasMantidasSucesso = lerCargaRelatorio(relatorio, "cargasMantidas");
+		cargasPerdidasSucesso = lerCargaRelatorio(relatorio, "cargasPerdidas");
+		gloriaGanhaSucesso = relatorio.getBoolean("gloriaGanha").orElse(false);
+		ObjetoApresentacao cartaGloria = relatorio.getObject("cartaGloria")
+				.orElse(ObjetoApresentacao.empty());
+		String nomeCarta = cartaGloria.getString("nome").orElse("");
+		String idCarta = cartaGloria.getString("id").orElse("");
+		cartaGloriaSucesso = nomeCarta.isBlank() ? idCarta : nomeCarta;
+		opcoes = List.of();
+		opcaoSelecionada = "";
+		painelListaOpcoes.removeAll();
+		linhasOpcao.clear();
+		botaoDesistir.setVisible(false);
+		botaoDesistir.setEnabled(false);
+		botaoPrincipal.setText("CONFIRMAR");
+		botaoPrincipal.setEnabled(!resultadoConfirmado && !voltando);
+		botaoPrincipal.setToolTipText("Aceitar o resultado e voltar ao tabuleiro");
+		mostrarFeedback("Ataque mercante concluído com sucesso", EstiloComercioPorto.VERDE_OK);
+		layoutCentro.show(painelCentro, "derrota");
+		painelResultado.repaint();
+		painelCentro.revalidate();
+		painelCentro.repaint();
+		revalidate();
+		repaint();
+	}
+
+	private List<String> lerCargaRelatorio(ObjetoApresentacao relatorio, String chave) {
+		List<String> linhas = new ArrayList<>();
+		for (ValorApresentacao valor : relatorio.getArray(chave).orElse(ListaApresentacao.empty()).values()) {
+			if (!(valor instanceof ObjetoApresentacao carga)) {
+				continue;
+			}
+			String mercadoria = carga.getString("mercadoria").orElse("");
+			String id = carga.getString("id").orElse("");
+			String rotulo = mercadoria.isBlank() ? id : mercadoria;
+			if (!rotulo.isBlank()) {
+				linhas.add(rotulo);
+			}
+		}
+		return List.copyOf(linhas);
+	}
+
 	private void sairDoResultadoDerrota() {
 		resultadoDerrota = false;
+		resultadoSucesso = false;
 		resultadoConfirmado = false;
 		relatorioDerrota = ObjetoApresentacao.empty();
 		motivoDerrota = "";
 		danosDerrota = List.of();
 		perdasDerrota = List.of();
 		estadoFichaDerrota = "";
+		ouroSaqueSucesso = 0;
+		ouroRecebidoSucesso = 0;
+		bonusMissaoSucesso = 0;
+		bonusZonaSucesso = 0;
+		cargasMantidasSucesso = List.of();
+		cargasPerdidasSucesso = List.of();
+		gloriaGanhaSucesso = false;
+		cartaGloriaSucesso = "";
 		botaoDesistir.setVisible(true);
 		botaoPrincipal.setToolTipText(null);
 		layoutCentro.show(painelCentro, "combate");
@@ -871,7 +947,7 @@ final class TelaAtaqueMercante extends JPanel implements Notificavel {
 	}
 
 	private void atualizarBotoes() {
-		if (resultadoDerrota) {
+		if (resultadoDerrota || resultadoSucesso) {
 			botaoPrincipal.setText("CONFIRMAR");
 			botaoPrincipal.setEnabled(!resultadoConfirmado && !voltando);
 			botaoDesistir.setEnabled(false);
@@ -949,7 +1025,7 @@ final class TelaAtaqueMercante extends JPanel implements Notificavel {
 	}
 
 	private void confirmar() {
-		if (resultadoDerrota) {
+		if (resultadoDerrota || resultadoSucesso) {
 			confirmarResultadoDerrota();
 			return;
 		}
@@ -975,7 +1051,7 @@ final class TelaAtaqueMercante extends JPanel implements Notificavel {
 	}
 
 	private void cancelar() {
-		if (resultadoDerrota || voltando) {
+		if (resultadoDerrota || resultadoSucesso || voltando) {
 			return;
 		}
 		if (opcoes.contains(Partida.OPCAO_DEIXAR_PARTIR_MERCANTE)) {
@@ -1032,7 +1108,7 @@ final class TelaAtaqueMercante extends JPanel implements Notificavel {
 	}
 
 	private boolean resultaoIgnorado(ModeloResultado resultado) {
-		return resultado == null || resultadoDerrota;
+		return resultado == null || resultadoDerrota || resultadoSucesso;
 	}
 
 	private void concluirEVoltar() {
@@ -1694,6 +1770,10 @@ final class TelaAtaqueMercante extends JPanel implements Notificavel {
 		return resultadoDerrota;
 	}
 
+	boolean emResultadoSucesso() {
+		return resultadoSucesso;
+	}
+
 	boolean resultadoConfirmado() {
 		return resultadoConfirmado;
 	}
@@ -1722,6 +1802,45 @@ final class TelaAtaqueMercante extends JPanel implements Notificavel {
 		return texto.toString();
 	}
 
+	String textoRelatorioSucesso() {
+		if (!resultadoSucesso) {
+			return "";
+		}
+		StringBuilder texto = new StringBuilder("Ataque mercante bem-sucedido")
+				.append("\nSaque recebido: ").append(ouroRecebidoSucesso).append(" ouros");
+		if (ouroSaqueSucesso != ouroRecebidoSucesso) {
+			texto.append(" (saque disponível: ").append(ouroSaqueSucesso).append(")");
+		}
+		if (bonusMissaoSucesso > 0) {
+			texto.append("\nBônus de missão: +").append(bonusMissaoSucesso).append(" ouros");
+		}
+		if (bonusZonaSucesso > 0) {
+			texto.append("\nBônus da zona: +").append(bonusZonaSucesso).append(" ouros");
+		}
+		texto.append("\nCargas levadas: ");
+		texto.append(cargasMantidasSucesso.isEmpty() ? "nenhuma"
+				: String.join(", ", cargasMantidasSucesso));
+		texto.append("\nCargas perdidas: ");
+		texto.append(cargasPerdidasSucesso.isEmpty() ? "nenhuma"
+				: String.join(", ", cargasPerdidasSucesso));
+		for (DanoRelatorio dano : danosDerrota) {
+			texto.append("\n").append(dano.rotulo()).append(": ").append(dano.dano()).append("/")
+					.append(dano.valorInicial()).append(dano.destruido() ? " DESTRUÍDO"
+							: (dano.critico() ? " CRÍTICO" : ""));
+		}
+		if (gloriaGanhaSucesso) {
+			texto.append("\nGlória: ganhou +1");
+			if (!cartaGloriaSucesso.isBlank()) {
+				texto.append("; carta de glória: ").append(cartaGloriaSucesso);
+			} else {
+				texto.append("; carta de glória não disponível");
+			}
+		} else {
+			texto.append("\nGlória: não ganhou nesta ação");
+		}
+		return texto.toString();
+	}
+
 	List<String> posBatalhaRegistro() {
 		return posBatalha;
 	}
@@ -1746,7 +1865,7 @@ final class TelaAtaqueMercante extends JPanel implements Notificavel {
 		@Override
 		protected void paintComponent(Graphics g) {
 			super.paintComponent(g);
-			if (!resultadoDerrota) {
+			if (!resultadoDerrota && !resultadoSucesso) {
 				return;
 			}
 			int largura = getWidth();
@@ -1762,10 +1881,14 @@ final class TelaAtaqueMercante extends JPanel implements Notificavel {
 				int cardA = altura - margem * 2;
 				EstiloComercioPorto.pintarCartaoEscuro(g2, cardL, cardA, true);
 				g2.setFont(EstiloComercioPorto.fonte(Font.BOLD, 21f));
-				g2.setColor(EstiloComercioPorto.VERMELHO_ERRO);
+				g2.setColor(resultadoSucesso ? EstiloComercioPorto.VERDE_OK
+						: EstiloComercioPorto.VERMELHO_ERRO);
 				EstiloComercioPorto.textoCentralizado(g2,
-						EstiloComercioPorto.textoQueCabe(g2, "RESULTADO DO ATAQUE — DERROTA",
-								g2.getFont(), cardL - 60), cardL / 2, 44);
+						EstiloComercioPorto.textoQueCabe(g2,
+								resultadoSucesso ? "RESULTADO DO ATAQUE — SUCESSO"
+										: "RESULTADO DO ATAQUE — DERROTA",
+								g2.getFont(), cardL - 60),
+						cardL / 2, 44);
 				Font fonteMotivo = EstiloComercioPorto.fonte(Font.BOLD, 15f);
 				g2.setFont(fonteMotivo);
 				g2.setColor(EstiloComercioPorto.OURO_CLARO);
@@ -1790,17 +1913,45 @@ final class TelaAtaqueMercante extends JPanel implements Notificavel {
 					}
 				}
 				y += 8;
-				y = desenharTituloSecao(g2, "PERDAS", x, y);
-				g2.setFont(EstiloComercioPorto.fonteSans(Font.PLAIN, 11.5f));
-				g2.setColor(EstiloComercioPorto.CREME);
-				for (String linha : perdasDerrota) {
-					y = desenharTextoQuebrado(g2, linha, x + 12, y, cardL - 58, 17) + 3;
+				if (resultadoSucesso) {
+					y = desenharTituloSecao(g2, "SAQUE E CARGAS", x, y);
+					g2.setFont(EstiloComercioPorto.fonteSans(Font.PLAIN, 11.5f));
+					g2.setColor(EstiloComercioPorto.CREME);
+					y = desenharTextoQuebrado(g2, "Saque recebido: " + ouroRecebidoSucesso + " ouros",
+							x + 12, y, cardL - 58, 17) + 3;
+					if (bonusMissaoSucesso > 0) {
+						y = desenharTextoQuebrado(g2, "Bônus de missão: +" + bonusMissaoSucesso + " ouros",
+								x + 12, y, cardL - 58, 17) + 3;
+					}
+					if (bonusZonaSucesso > 0) {
+						y = desenharTextoQuebrado(g2, "Bônus da zona: +" + bonusZonaSucesso + " ouros",
+								x + 12, y, cardL - 58, 17) + 3;
+					}
+					y = desenharTextoQuebrado(g2, "Cargas levadas: "
+							+ (cargasMantidasSucesso.isEmpty() ? "nenhuma" : String.join(", ", cargasMantidasSucesso)),
+							x + 12, y, cardL - 58, 17) + 3;
+					y = desenharTextoQuebrado(g2, "Cargas perdidas: "
+							+ (cargasPerdidasSucesso.isEmpty() ? "nenhuma" : String.join(", ", cargasPerdidasSucesso)),
+							x + 12, y, cardL - 58, 17) + 3;
+					y += 8;
+					y = desenharTituloSecao(g2, "GLÓRIA", x, y);
+					String gloria = gloriaGanhaSucesso
+							? ("Ganhou +1" + (cartaGloriaSucesso.isBlank() ? "" : " — carta: " + cartaGloriaSucesso))
+							: "Não ganhou glória nesta ação";
+					y = desenharTextoQuebrado(g2, gloria, x + 12, y, cardL - 58, 17);
+				} else {
+					y = desenharTituloSecao(g2, "PERDAS", x, y);
+					g2.setFont(EstiloComercioPorto.fonteSans(Font.PLAIN, 11.5f));
+					g2.setColor(EstiloComercioPorto.CREME);
+					for (String linha : perdasDerrota) {
+						y = desenharTextoQuebrado(g2, linha, x + 12, y, cardL - 58, 17) + 3;
+					}
+					y += 8;
+					y = desenharTituloSecao(g2, "ESTADO DA FICHA", x, y);
+					g2.setFont(EstiloComercioPorto.fonteSans(Font.PLAIN, 11.5f));
+					g2.setColor(EstiloComercioPorto.OURO_CLARO);
+					y = desenharTextoQuebrado(g2, estadoFichaDerrota, x + 12, y, cardL - 58, 17);
 				}
-				y += 8;
-				y = desenharTituloSecao(g2, "ESTADO DA FICHA", x, y);
-				g2.setFont(EstiloComercioPorto.fonteSans(Font.PLAIN, 11.5f));
-				g2.setColor(EstiloComercioPorto.OURO_CLARO);
-				y = desenharTextoQuebrado(g2, estadoFichaDerrota, x + 12, y, cardL - 58, 17);
 				if (!posBatalha.isEmpty()) {
 					y += 8;
 					y = desenharTituloSecao(g2, "PÓS-BATALHA", x, y);

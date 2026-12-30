@@ -613,6 +613,11 @@ public final class Preparacao {
 		return baralhos.cartasRestantes(tipo);
 	}
 
+	public synchronized boolean cartaDisponivel(TipoCarta tipo, String id) {
+		Objects.requireNonNull(tipo, "tipo de carta é obrigatório");
+		return baralhos.cartaDisponivel(tipo, id);
+	}
+
 	/**
 	 * Compra (remove do topo) a próxima carta do baralho do tipo informado.
 	 * Usado no início da rodada para o evento; vazio encerra a partida.

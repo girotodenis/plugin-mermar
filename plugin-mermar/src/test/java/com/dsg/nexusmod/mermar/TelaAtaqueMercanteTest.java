@@ -181,6 +181,47 @@ class TelaAtaqueMercanteTest {
 		return total.build();
 	}
 
+	private static JsonObject comRelatorioDeSucesso(JsonObject payload) {
+		JsonObject privada = payload.getObject("visaoPrivada").orElse(JsonObject.empty());
+		JsonObject.Builder novaPrivada = JsonObject.builder();
+		for (String chave : privada.keys()) {
+			novaPrivada.put(chave, privada.get(chave));
+		}
+		JsonObject relatorio = JsonObject.builder()
+				.put("jogador", "J1")
+				.put("zona", "Z01")
+				.put("ficha", "FICHA-MERCADOR-01")
+				.put("nacionalidade", "INGLATERRA")
+				.put("venceu", true)
+				.put("sucesso", true)
+				.put("ouroSaque", BigDecimal.valueOf(12))
+				.put("ouroRecebido", BigDecimal.valueOf(12))
+				.put("bonusMissao", BigDecimal.ZERO)
+				.put("bonusZona", BigDecimal.ZERO)
+				.put("danos", JsonArray.of(
+						JsonObject.builder().put("local", "MASTROS").put("rotulo", "Mastros")
+								.put("dano", BigDecimal.ONE).put("valorInicial", BigDecimal.valueOf(2))
+								.put("impactoAtaque", BigDecimal.ONE).put("destruido", false)
+								.put("critico", true).build()))
+				.put("cargasMantidas", JsonArray.of(
+						JsonObject.builder().put("id", "CARTA-CARGA-01").put("mercadoria", "COMIDA").build(),
+						JsonObject.builder().put("id", "CARTA-CARGA-02").put("mercadoria", "RUM").build()))
+				.put("cargasPerdidas", JsonArray.of(
+						JsonObject.builder().put("id", "CARTA-CARGA-03").put("mercadoria", "AÇÚCAR").build()))
+				.put("gloriaGanha", true)
+				.put("cartaGloriaConcedida", true)
+				.put("cartaGloria", JsonObject.builder()
+						.put("id", "GLORIA-01").put("nome", "Presa fácil").build())
+				.build();
+		novaPrivada.put("relatorioAtaqueMercante", relatorio);
+		JsonObject.Builder total = JsonObject.builder();
+		for (String chave : payload.keys()) {
+			total.put(chave, payload.get(chave));
+		}
+		total.put("visaoPrivada", novaPrivada.build());
+		return total.build();
+	}
+
 	private static JsonObject comSobreviventeNoRelatorio(JsonObject payload, String portoOrigem) {
 		JsonObject relatorioOriginal = relatorioDerrotaJson();
 		JsonObject perdasOriginais = relatorioOriginal.getObject("perdas").orElseThrow();
@@ -638,6 +679,31 @@ class TelaAtaqueMercanteTest {
 
 		tela.atualizar(ModelosTeste.visao(new Envelope(TipoMensagem.ESTADO_PARTIDA, "P1", "J1", 3,
 				payload(null, List.of(), null))));
+		assertEquals(1, voltas.size());
+	}
+
+	@Test
+	void sucessoMantemRelatorioComSaqueECargasAteConfirmar() {
+		List<Integer> voltas = new ArrayList<>();
+		TelaAtaqueMercante tela = new TelaAtaqueMercante(CatalogoXml.carregar(), evento -> {
+		}, null, () -> voltas.add(1));
+		tela.iniciar(ModelosTeste.visao(payload("MERCANTE_CARGA_2", List.of(Partida.OPCAO_PARAR), ataqueJson())));
+
+		JsonObject sucesso = comRelatorioDeSucesso(payload(null, List.of(), null));
+		tela.atualizar(ModelosTeste.visao(new Envelope(TipoMensagem.ESTADO_PARTIDA, "P1", "J1", 2, sucesso)));
+
+		assertTrue(tela.emResultadoSucesso());
+		assertTrue(voltas.isEmpty(), "sucesso não volta ao mapa antes da confirmação");
+		assertEquals("CONFIRMAR", tela.textoBotaoPrincipal());
+		String relatorio = tela.textoRelatorioSucesso();
+		assertTrue(relatorio.contains("Saque recebido: 12 ouros"), relatorio);
+		assertTrue(relatorio.contains("Cargas levadas: COMIDA, RUM"), relatorio);
+		assertTrue(relatorio.contains("Cargas perdidas: AÇÚCAR"), relatorio);
+		assertTrue(relatorio.contains("Mastros: 1/2 CRÍTICO"), relatorio);
+		assertTrue(relatorio.contains("Glória: ganhou +1"), relatorio);
+		assertTrue(relatorio.contains("carta de glória: Presa fácil"), relatorio);
+
+		tela.botaoPrincipal().doClick();
 		assertEquals(1, voltas.size());
 	}
 

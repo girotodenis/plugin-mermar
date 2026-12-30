@@ -279,16 +279,17 @@ class ComercioPortoTest {
 	}
 
 	@Test
-	void precosDaCompraDistinguemAsDuasInterpretacoesFlagadas() {
+	void precoDaCompraPadraoUsaQuantidadeComprada() {
 		Partida oferta = FixtureFase07.partida();
 		posicionarEm(oferta, "J1", "P05");
-		oferta.definirInterpretacaoPrecoCompra(InterpretacaoPrecoCompra.OFERTA);
+		assertEquals(InterpretacaoPrecoCompra.COMPRA, oferta.interpretacaoPrecoCompra(),
+				"COMPRA é o padrão: o desconto usa a quantidade escolhida");
 		definir(oferta, "J1", List.of(), 100);
 		assertTrue(enviar(oferta, "J1", abrirCompra()).aplicado());
 		Partida.ResultadoComando compraOferta = enviar(oferta, "J1", selecionarCompra("CARGA-05"));
-		assertEquals(1, compraOferta.resultado().getNumber("totalOuros").orElseThrow().intValue(),
-				"OFERTA: 3 RUM na oferta → 1 ouro unitário");
-		assertEquals(99, oferta.ouro("J1"));
+		assertEquals(3, compraOferta.resultado().getNumber("totalOuros").orElseThrow().intValue(),
+				"COMPRA padrão: comprar 1 carta custa 3 ouros");
+		assertEquals(97, oferta.ouro("J1"));
 
 		Partida compra = FixtureFase07.partida();
 		posicionarEm(compra, "J1", "P05");
@@ -302,15 +303,15 @@ class ComercioPortoTest {
 	}
 
 	@Test
-	void tabelaDePrecosTresDoisUmFuncionaNasDuasInterpretacoes() {
+	void tabelaDePrecosTresDoisUmFuncionaPorQuantidadeComprada() {
 		Partida oferta = FixtureFase07.partida();
 		posicionarEm(oferta, "J1", "P05");
 		definir(oferta, "J1", List.of(), 100);
 		assertTrue(enviar(oferta, "J1", abrirCompra()).aplicado());
-		// OFERTA: CAFE aparece 2 vezes → 2 ouros; CACAU aparece 1 vez → 3 ouros
+		// Compra padrão: uma carta custa 3 ouros, independentemente da quantidade na oferta.
 		Partida.ResultadoComando cafe = enviar(oferta, "J1", selecionarCompra("CARGA-08"));
-		assertEquals(2, cafe.resultado().getNumber("totalOuros").orElseThrow().intValue());
-		assertEquals(98, oferta.ouro("J1"));
+		assertEquals(3, cafe.resultado().getNumber("totalOuros").orElseThrow().intValue());
+		assertEquals(97, oferta.ouro("J1"));
 
 		Partida cacau = FixtureFase07.partida();
 		posicionarEm(cacau, "J1", "P05");

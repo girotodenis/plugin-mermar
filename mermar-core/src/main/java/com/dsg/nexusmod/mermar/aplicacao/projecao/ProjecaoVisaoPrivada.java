@@ -211,6 +211,8 @@ public final class ProjecaoVisaoPrivada {
 		}
 		valores.putIfAbsent("modificacoes", ListaJson.empty());
 		valores.putIfAbsent("armasEspeciais", ListaJson.empty());
+		valores.put("armasEspeciaisDisponiveis", ListaJson.ofStrings(
+				acesso.catalogoCartasArmaEspecialDisponiveis()));
 		List<Especialista> especialistas = acesso.especialistasPorJogador()
 				.getOrDefault(jogadorId, List.of());
 		if (!especialistas.isEmpty()) {

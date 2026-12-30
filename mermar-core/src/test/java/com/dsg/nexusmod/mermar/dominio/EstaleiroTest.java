@@ -556,6 +556,22 @@ class EstaleiroTest {
 	}
 
 	@Test
+	void jogadorPodeTerTresArmasEspeciaisDeTiposDiferentes() {
+		Partida partida = FixtureFase07.partida();
+		definir(partida, "J1", ObjetoJson.builder().put("ouro", BigDecimal.valueOf(20)).build());
+
+		assertTrue(enviar(partida, "J1", arma("COMPRAR", "ARMA-01")).aplicado());
+		avancarParaProximoTurnoDeJ1(partida);
+		assertTrue(enviar(partida, "J1", arma("COMPRAR", "ARMA-02")).aplicado());
+		avancarParaProximoTurnoDeJ1(partida);
+		assertTrue(enviar(partida, "J1", arma("COMPRAR", "ARMA-03")).aplicado());
+
+		assertEquals(List.of("ARMA-01", "ARMA-02", "ARMA-03"),
+				partida.armasEspeciais("J1"));
+		assertEquals(11, partida.ouro("J1"));
+	}
+
+	@Test
 	void armaSemClassificacaoDeTipoFicaBloqueadaComoInvalida() {
 		Partida partida = FixtureFase07.partidaSemClassificacaoArma();
 		definir(partida, "J1", ObjetoJson.builder().put("ouro", BigDecimal.valueOf(20)).build());
