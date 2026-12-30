@@ -426,6 +426,10 @@ final class CapitaesPanel extends JPanel implements Scrollable {
 		private final JLabel jogadorLabel = new JLabel();
 		private final TextoQuebrado situacaoTexto = new TextoQuebrado("", fonteBase(Font.BOLD, 10f),
 				Paleta.atual().suave());
+		private final Catalogo catalogoDoCartao;
+		private final Capitao capitaoDoCartao;
+		private final RetratoView retrato;
+		private final BufferedImage retratoNormal;
 		private boolean emJogo;
 		private boolean esmaecido;
 		private String nomeJogador;
@@ -435,6 +439,8 @@ final class CapitaesPanel extends JPanel implements Scrollable {
 
 		CardCapitao(Catalogo catalogo, Capitao capitao) {
 			this.capitaoId = capitao.id();
+			this.catalogoDoCartao = catalogo;
+			this.capitaoDoCartao = capitao;
 			setOpaque(false);
 			setLayout(new BorderLayout());
 			setBorder(BorderFactory.createEmptyBorder(10, 11, 10, 11));
@@ -447,9 +453,10 @@ final class CapitaesPanel extends JPanel implements Scrollable {
 			JPanel identidade = new JPanel(new BorderLayout(10, 0));
 			identidade.setOpaque(false);
 			identidade.setAlignmentX(Component.LEFT_ALIGNMENT);
-			RetratoView retrato = new RetratoView();
+			retrato = new RetratoView();
 			BufferedImage imagem = ArtesMermar.retratoCapitao(catalogo, capitao.id(), capitao.nome(),
 					capitao.nacionalidade().name());
+			retratoNormal = imagem;
 			retrato.definirRetrato(capitao.nome(), imagem);
 			retrato.setAlignmentY(Component.CENTER_ALIGNMENT);
 			identidade.add(retrato, BorderLayout.WEST);
@@ -457,25 +464,25 @@ final class CapitaesPanel extends JPanel implements Scrollable {
 			JPanel textos = new JPanel();
 			textos.setLayout(new BoxLayout(textos, BoxLayout.Y_AXIS));
 			textos.setOpaque(false);
-			JLabel nomeLabel = new JLabel(capitao.nome());
-			nomeLabel.setFont(new Font(Font.SERIF, Font.PLAIN, 16));
-			nomeLabel.setForeground(p.texto());
+			TextoQuebrado nomeLabel = new TextoQuebrado(capitao.nome(),
+					new Font(Font.SERIF, Font.BOLD, 18), p.texto());
 			nomeLabel.setAlignmentX(Component.LEFT_ALIGNMENT);
+			nomeLabel.setMaximumSize(new Dimension(Integer.MAX_VALUE, Integer.MAX_VALUE));
 			JLabel origemLabel = new JLabel(
 					rotuloNacionalidade(capitao.nacionalidade()) + " · Porto de origem: "
 							+ nomePorto(catalogo, capitao.portoOrigem()));
 			origemLabel.setFont(fonteBase(Font.PLAIN, 10.5f));
 			origemLabel.setForeground(p.suave());
 			origemLabel.setAlignmentX(Component.LEFT_ALIGNMENT);
-			jogadorLabel.setFont(fonteBase(Font.BOLD, 10.5f));
+			jogadorLabel.setFont(fonteBase(Font.PLAIN, 9.5f));
 			jogadorLabel.setForeground(p.ouro());
 			jogadorLabel.setAlignmentX(Component.LEFT_ALIGNMENT);
 			jogadorLabel.setVisible(false);
 			textos.add(nomeLabel);
 			textos.add(Box.createVerticalStrut(2));
-			textos.add(origemLabel);
-			textos.add(Box.createVerticalStrut(2));
 			textos.add(jogadorLabel);
+			textos.add(Box.createVerticalStrut(2));
+			textos.add(origemLabel);
 			situacaoTexto.setAlignmentX(Component.LEFT_ALIGNMENT);
 			textos.add(situacaoTexto);
 			identidade.add(textos, BorderLayout.CENTER);
@@ -522,13 +529,18 @@ final class CapitaesPanel extends JPanel implements Scrollable {
 			emJogo = nome != null && !nome.isBlank();
 			Paleta p = Paleta.atual();
 			if (emJogo) {
-				jogadorLabel.setText("Jogador: " + nome);
+				jogadorLabel.setText(nome);
 				jogadorLabel.setVisible(true);
 				situacaoPirata = situacao == null || situacao.isBlank() ? "—" : situacao;
 				cacadoPor = cacadoPorTexto == null || cacadoPorTexto.isBlank() ? "nenhuma nação" : cacadoPorTexto;
 				String texto = situacaoPirata + " · Caçado por: " + cacadoPor;
 				boolean pirata = "Pirata".equals(situacaoPirata);
 				situacaoTexto.definir(texto, fonteBase(Font.BOLD, 10f), pirata ? p.vermelho() : p.suave());
+				BufferedImage imagem = pirata
+						? ArtesMermar.retratoCapitaoPirata(catalogoDoCartao, capitaoDoCartao.id(),
+								capitaoDoCartao.nome(), capitaoDoCartao.nacionalidade().name())
+						: retratoNormal;
+				retrato.definirRetrato(capitaoDoCartao.nome(), imagem);
 				setToolTipText("Capitão em jogo — " + nome + " · " + texto);
 			} else {
 				jogadorLabel.setText("");
@@ -536,6 +548,7 @@ final class CapitaesPanel extends JPanel implements Scrollable {
 				situacaoPirata = "";
 				cacadoPor = "";
 				situacaoTexto.definir("", fonteBase(Font.BOLD, 10f), p.suave());
+				retrato.definirRetrato(capitaoDoCartao.nome(), retratoNormal);
 				setToolTipText(null);
 			}
 			revalidate();
@@ -612,9 +625,9 @@ final class CapitaesPanel extends JPanel implements Scrollable {
 		private BufferedImage retrato;
 
 		RetratoView() {
-			setPreferredSize(new Dimension(50, 50));
-			setMinimumSize(new Dimension(50, 50));
-			setMaximumSize(new Dimension(50, 50));
+			setPreferredSize(new Dimension(72, 72));
+			setMinimumSize(new Dimension(72, 72));
+			setMaximumSize(new Dimension(72, 72));
 		}
 
 		void definirRetrato(String nome, BufferedImage novoRetrato) {

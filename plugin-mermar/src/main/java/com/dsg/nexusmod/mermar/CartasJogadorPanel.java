@@ -166,7 +166,8 @@ final class CartasJogadorPanel extends JPanel {
 		String id = jogadorId == null || jogadorId.isBlank()
 				? privada.getString("jogador").orElse("")
 				: jogadorId;
-		cartaoCapitao.atualizar(publica, privada, recursos, prepPrivada, prepPublica, id);
+		String nomeJogador = nomeJogador(payload, privada, id);
+		cartaoCapitao.atualizar(publica, privada, recursos, prepPrivada, prepPublica, id, nomeJogador);
 		cartaoEmbarcacao.atualizar(publica, recursos, prepPrivada, prepPublica, id);
 		cartaoZona.atualizar(publica, privada, recursos, id);
 		revalidate();
@@ -239,6 +240,7 @@ final class CartasJogadorPanel extends JPanel {
 		private final Avatar avatar = new Avatar();
 		private final EstatisticasTurno estatisticas = new EstatisticasTurno();
 		private final JLabel nomeLabel = new JLabel("Aguardando capitão");
+		private final JLabel jogadorLabel = new JLabel();
 		private final JLabel origemLabel = new JLabel("Porto de origem · —");
 		private final TextoQuebrado habilidadeTexto = new TextoQuebrado();
 		private final Habilidades habilidades = new Habilidades();
@@ -278,17 +280,26 @@ final class CartasJogadorPanel extends JPanel {
 			JPanel textos = new JPanel();
 			textos.setLayout(new BoxLayout(textos, BoxLayout.Y_AXIS));
 			textos.setOpaque(false);
-			nomeLabel.setFont(new Font(Font.SERIF, Font.PLAIN, 16));
+			nomeLabel.setFont(new Font(Font.SERIF, Font.BOLD, 18));
 			nomeLabel.setForeground(p.texto());
 			nomeLabel.setAlignmentX(Component.LEFT_ALIGNMENT);
+			nomeLabel.setName("nomeCapitao");
+			jogadorLabel.setFont(fonteBase(Font.PLAIN, 9.5f));
+			jogadorLabel.setForeground(p.ouro());
+			jogadorLabel.setAlignmentX(Component.LEFT_ALIGNMENT);
+			jogadorLabel.setName("nomeJogador");
+			jogadorLabel.setVisible(false);
 			origemLabel.setFont(fonteBase(Font.PLAIN, 10f));
 			origemLabel.setForeground(p.suave());
 			origemLabel.setAlignmentX(Component.LEFT_ALIGNMENT);
+			origemLabel.setName("origemCapitao");
 			textos.add(nomeLabel);
+			textos.add(Box.createVerticalStrut(1));
+			textos.add(jogadorLabel);
 			textos.add(Box.createVerticalStrut(1));
 			textos.add(origemLabel);
 			textos.setAlignmentY(Component.CENTER_ALIGNMENT);
-			textos.setMaximumSize(new Dimension(132, Integer.MAX_VALUE));
+			textos.setMaximumSize(new Dimension(220, Integer.MAX_VALUE));
 			identidade.add(textos);
 			identidade.add(Box.createHorizontalGlue());
 			estatisticas.setAlignmentY(Component.CENTER_ALIGNMENT);
@@ -346,7 +357,7 @@ final class CartasJogadorPanel extends JPanel {
 		}
 
 		void atualizar(ObjetoApresentacao publica, ObjetoApresentacao privada, ObjetoApresentacao recursos, ObjetoApresentacao prepPrivada, ObjetoApresentacao prepPublica,
-				String jogadorId) {
+				String jogadorId, String nomeJogador) {
 			ObjetoApresentacao capitao = objeto(recursos, "capitao");
 			if (capitao == null) {
 				capitao = objeto(prepPrivada, "capitao");
@@ -365,6 +376,8 @@ final class CartasJogadorPanel extends JPanel {
 				habilidade = "Dados do capitão aparecerão quando a preparação for revelada.";
 				habilidadeTexto.definir(habilidade, fonteBase(Font.PLAIN, 10f), p.suave());
 				nomeLabel.setText("Aguardando capitão");
+				jogadorLabel.setText("");
+				jogadorLabel.setVisible(false);
 				origemLabel.setText("Porto de origem · —");
 				avatar.definirRetrato("", null);
 				pericias = new int[] { 0, 0, 0, 0 };
@@ -386,10 +399,17 @@ final class CartasJogadorPanel extends JPanel {
 				habilidade = habilidade + " [" + statusHabilidade + "]";
 			}
 			habilidadeTexto.definir(habilidade, fonteBase(Font.PLAIN, 10f), p.texto());
-			nomeLabel.setText(elidir(nome, nomeLabel.getFont(), 128));
-			origemLabel.setText(elidir("Porto de origem · " + origem, origemLabel.getFont(), 128));
-			BufferedImage retrato = ArtesMermar.retratoCapitao(catalogo, capitao.getString("id").orElse(""), nome,
-					capitao.getString("nacionalidade").orElse(""));
+			nomeLabel.setText(nome);
+			jogadorLabel.setText(nomeJogador == null || nomeJogador.isBlank() ? "" : nomeJogador);
+			jogadorLabel.setVisible(!jogadorLabel.getText().isBlank());
+			origemLabel.setText("Porto de origem · " + origem);
+			String capitaoId = capitao.getString("id").orElse("");
+			String nacionalidade = capitao.getString("nacionalidade").orElse("");
+			BufferedImage retratoNormal = ArtesMermar.retratoCapitao(catalogo, capitaoId, nome, nacionalidade);
+			situacaoPirata = RecompensasPublicas.situacao(RecompensasPublicas.doJogador(publica, jogadorId));
+			BufferedImage retrato = "Pirata".equalsIgnoreCase(situacaoPirata)
+					? ArtesMermar.retratoCapitaoPirata(catalogo, capitaoId, nome, nacionalidade)
+					: retratoNormal;
 			avatar.definirRetrato(nome, retrato);
 			ObjetoApresentacao periciasJson = capitao.getObject("pericias").orElse(ObjetoApresentacao.empty());
 			pericias = new int[4];
@@ -1971,9 +1991,9 @@ final class CartasJogadorPanel extends JPanel {
 
 		Avatar() {
 			setName("avatarCapitao");
-			setPreferredSize(new Dimension(46, 46));
-			setMinimumSize(new Dimension(46, 46));
-			setMaximumSize(new Dimension(46, 46));
+			setPreferredSize(new Dimension(72, 72));
+			setMinimumSize(new Dimension(72, 72));
+			setMaximumSize(new Dimension(72, 72));
 		}
 
 		void definirAoClique(Runnable aoClicar) {
@@ -2506,6 +2526,38 @@ final class CartasJogadorPanel extends JPanel {
 		Map<TextAttribute, Object> atributos = new HashMap<>();
 		atributos.put(TextAttribute.TRACKING, tracking);
 		return fonteBase(estilo, tamanho).deriveFont(atributos);
+	}
+
+	private static String nomeJogador(ObjetoApresentacao payload, ObjetoApresentacao privada, String jogadorId) {
+		if (jogadorId != null && !jogadorId.isBlank()) {
+			ObjetoApresentacao sala = payload.getObject("sala").orElse(null);
+			String nome = nomeParticipante(sala, jogadorId);
+			if (!nome.isBlank()) {
+				return nome;
+			}
+		}
+		if (privada != null) {
+			String nome = privada.getString("nome")
+					.or(() -> privada.getString("jogadorNome"))
+					.orElse("");
+			if (!nome.isBlank()) {
+				return nome;
+			}
+		}
+		return "";
+	}
+
+	private static String nomeParticipante(ObjetoApresentacao sala, String jogadorId) {
+		if (sala == null) {
+			return "";
+		}
+		for (ValorApresentacao valor : sala.getArray("participantes").orElse(ListaApresentacao.empty()).values()) {
+			if (valor instanceof ObjetoApresentacao participante
+					&& jogadorId.equals(participante.getString("id").orElse(""))) {
+				return participante.getString("nome").orElse("");
+			}
+		}
+		return "";
 	}
 
 	private static String elidir(String texto, Font fonte, int larguraMaxima) {

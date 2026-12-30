@@ -43,6 +43,7 @@ final class ArtesMermar {
 	private static final String RECURSO_PORTOS = "mermar/arte/porto.jpeg";
 	private static final String RECURSO_CARGA = "mermar/arte/carga.jpeg";
 	private static final String RECURSO_ESPECIAIS = "mermar/arte/especiais.jpeg";
+	private static final String RECURSO_PIRATAS = "mermar/arte/piratas.jpeg";
 
 	// capitaes.jpeg: grade 4x4; colunas por nação (Inglaterra/Pirata, Espanha,
 	// França, Holanda) e linhas por ordem dos capitães da mesma nação.
@@ -122,6 +123,8 @@ final class ArtesMermar {
 	private static volatile boolean folhaCargaCarregada;
 	private static volatile BufferedImage folhaEspeciais;
 	private static volatile boolean folhaEspeciaisCarregada;
+	private static volatile BufferedImage folhaPiratas;
+	private static volatile boolean folhaPiratasCarregada;
 
 	private ArtesMermar() {
 	}
@@ -144,6 +147,25 @@ final class ArtesMermar {
 			return null;
 		}
 		BufferedImage retrato = recortarRetrato(folha, linhaEfetiva, colunaEfetiva);
+		CACHE_RETRATOS.put(chave, retrato);
+		return retrato;
+	}
+
+	static BufferedImage retratoCapitaoPirata(Catalogo catalogo, String capitaoId, String nome,
+			String nacionalidade) {
+		int[] posicao = posicaoRetrato(catalogo, capitaoId, nome, nacionalidade);
+		int linha = Math.floorMod(posicao[0], CAP_CENTROS_Y.length);
+		int coluna = Math.floorMod(posicao[1], CAP_CENTROS_X.length);
+		String chave = "pirata:" + linha + ":" + coluna;
+		BufferedImage cache = CACHE_RETRATOS.get(chave);
+		if (cache != null) {
+			return cache;
+		}
+		BufferedImage folha = obterFolhaPiratas();
+		if (folha == null) {
+			return null;
+		}
+		BufferedImage retrato = recortarRetrato(folha, linha, coluna);
 		CACHE_RETRATOS.put(chave, retrato);
 		return retrato;
 	}
@@ -1037,6 +1059,14 @@ final class ArtesMermar {
 			folhaEspeciaisCarregada = true;
 		}
 		return folhaEspeciais;
+	}
+
+	private static BufferedImage obterFolhaPiratas() {
+		if (!folhaPiratasCarregada) {
+			folhaPiratas = carregarFolha(RECURSO_PIRATAS);
+			folhaPiratasCarregada = true;
+		}
+		return folhaPiratas;
 	}
 
 	private static BufferedImage recortarTokenCarga(BufferedImage folha, int linha, int coluna) {

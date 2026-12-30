@@ -55,6 +55,22 @@ class ArtesMermarTest {
 	}
 
 	@Test
+	void retratoPirataRecortaAmesmaPosicaoDaFolhaPirata() {
+		Catalogo catalogo = CatalogoXml.carregar();
+		BufferedImage retrato = ArtesMermar.retratoCapitaoPirata(catalogo, "CAP-01",
+				"Edward Drummond", "INGLATERRA");
+		assertNotNull(retrato);
+		assertEquals(104, retrato.getWidth());
+		assertEquals(104, retrato.getHeight());
+		assertEquals(0, retrato.getRGB(0, 0) >>> 24, "canto do retrato pirata deve ser transparente");
+		assertTrue((retrato.getRGB(52, 52) >>> 24) > 0, "centro do retrato pirata deve ser opaco");
+		BufferedImage normal = ArtesMermar.retratoCapitao(catalogo, "CAP-01",
+				"Edward Drummond", "INGLATERRA");
+		assertTrue(diferentes(normal, retrato),
+				"o retrato pirata deve ser diferente da versão normal do mesmo capitão");
+	}
+
+	@Test
 	void spriteDoNavioRecortaPorCorETipo() {
 		BufferedImage escunaVermelha = ArtesMermar.navio(0, "Escuna");
 		BufferedImage escunaAzul = ArtesMermar.navio(1, "ESCUNA");

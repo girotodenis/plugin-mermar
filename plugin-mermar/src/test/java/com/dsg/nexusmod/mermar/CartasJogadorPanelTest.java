@@ -14,6 +14,7 @@ import java.util.List;
 import javax.swing.JButton;
 import javax.swing.JComboBox;
 import javax.swing.JSpinner;
+import javax.swing.JLabel;
 import javax.swing.SwingUtilities;
 
 import org.junit.jupiter.api.Test;
@@ -54,6 +55,63 @@ class CartasJogadorPanelTest {
 				.put("visaoPublica", publica)
 				.put("visaoPrivada", privada)
 				.build();
+	}
+
+	@Test
+	void cardDoCapitaoExibeNomeJogadorERetratoMaior() throws Exception {
+		Catalogo catalogo = CatalogoXml.carregar();
+		CartasJogadorPanel painel = new CartasJogadorPanel(catalogo);
+		ObjetoApresentacao capitao = ObjetoApresentacao.builder()
+				.put("id", "CAP-11")
+				.put("nome", "Dominique de Richery")
+				.put("nacionalidade", "FRANCA")
+				.put("portoOrigem", "P06")
+				.put("habilidadeEspecial", "Habilidade de teste")
+				.put("pericias", ObjetoApresentacao.builder()
+						.put("navegacao", BigDecimal.valueOf(2))
+						.put("rastrear", BigDecimal.valueOf(3))
+						.put("lideranca", BigDecimal.valueOf(2))
+						.put("influencia", BigDecimal.valueOf(3))
+						.build())
+				.build();
+		ObjetoApresentacao privada = ObjetoApresentacao.builder()
+				.put("jogador", "J1")
+				.put("recursos", ObjetoApresentacao.builder()
+						.put("ouro", BigDecimal.valueOf(12))
+						.put("capitao", capitao)
+						.build())
+				.build();
+		ObjetoApresentacao sala = ObjetoApresentacao.builder()
+				.put("participantes", ListaApresentacao.of(ObjetoApresentacao.builder()
+						.put("id", "J1")
+						.put("nome", "Ana")
+						.build()))
+				.build();
+		ObjetoApresentacao publica = ObjetoApresentacao.builder()
+				.put("estado", "EM_ANDAMENTO")
+				.build();
+		ObjetoApresentacao payload = ObjetoApresentacao.builder()
+				.put("visaoPublica", publica)
+				.put("visaoPrivada", privada)
+				.put("sala", sala)
+				.build();
+
+		SwingUtilities.invokeAndWait(() -> painel.atualizar(publica, privada, payload, "J1"));
+
+		JLabel nome = (JLabel) encontrar(painel, "nomeCapitao");
+		JLabel jogador = (JLabel) encontrar(painel, "nomeJogador");
+		JLabel origem = (JLabel) encontrar(painel, "origemCapitao");
+		Component avatar = encontrar(painel, "avatarCapitao");
+		assertNotNull(nome);
+		assertNotNull(jogador);
+		assertNotNull(origem);
+		assertNotNull(avatar);
+		assertEquals("Dominique de Richery", nome.getText());
+		assertEquals("Ana", jogador.getText());
+		assertTrue(jogador.isVisible());
+		assertTrue(origem.getText().startsWith("Porto de origem"));
+		assertTrue(avatar.getPreferredSize().width >= 72);
+		assertTrue(avatar.getPreferredSize().height >= 72);
 	}
 
 	@Test
