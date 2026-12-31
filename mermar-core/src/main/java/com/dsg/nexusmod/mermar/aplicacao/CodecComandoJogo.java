@@ -67,6 +67,9 @@ public final class CodecComandoJogo {
 		if (acao.equals(Partida.ACAO_CONFIRMAR_FEEDBACK)) {
 			return new ComandoJogo.ConfirmarFeedback(documento);
 		}
+		if (acao.equals(Partida.ACAO_CONFIRMAR_RELATORIO_BATALHA)) {
+			return new ComandoJogo.ConfirmarRelatorioBatalha(documento);
+		}
 		if (acao.equals(Partida.ACAO_RESOLVER_DECISAO)) {
 			return new ComandoJogo.ResolverDecisao(documento);
 		}

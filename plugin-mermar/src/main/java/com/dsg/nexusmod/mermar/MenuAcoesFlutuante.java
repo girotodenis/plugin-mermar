@@ -355,7 +355,15 @@ final class MenuAcoesFlutuante {
 		}
 
 		boolean podePassar() {
-			return podeAgir() && (modoTeste || !acoesDisponiveis);
+			if (modoTeste) {
+				return podeAgir();
+			}
+			if (acoesDisponiveis) {
+				return false;
+			}
+			return podeAgir()
+					|| "Sem ações restantes".equals(aviso)
+					|| "Decisão pendente".equals(aviso);
 		}
 
 		String motivoPassarIndisponivel() {

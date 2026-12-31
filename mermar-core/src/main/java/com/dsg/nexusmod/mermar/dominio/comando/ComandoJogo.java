@@ -35,6 +35,7 @@ public sealed interface ComandoJogo permits
 		ComandoJogo.AdicionarRecursoTeste,
 		ComandoJogo.ConfirmarResumo,
 		ComandoJogo.ConfirmarFeedback,
+		ComandoJogo.ConfirmarRelatorioBatalha,
 		ComandoJogo.ResolverDecisao,
 		ComandoJogo.Mover,
 		ComandoJogo.Rastrear,
@@ -229,6 +230,11 @@ public sealed interface ComandoJogo permits
 
 		/** Identificador do feedback confirmado. */
 		public Optional<String> feedbackId() { return texto("feedbackId"); }
+	}
+
+	/** Confirmação do relatório final de combate mercante ou naval. */
+	record ConfirmarRelatorioBatalha(ObjetoJson documento) implements ComandoJogo {
+		public ConfirmarRelatorioBatalha { documento = copiar(documento); }
 	}
 
 	/**

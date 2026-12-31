@@ -245,6 +245,12 @@ public final class IntencaoJogo {
 		return new IntencaoJogo(CodecComandoJogo.decodificar(builder.build()));
 	}
 
+	/** Confirma o relatório final de uma batalha antes de continuar o turno. */
+	public static IntencaoJogo confirmarRelatorioBatalha() {
+		return new IntencaoJogo(CodecComandoJogo.decodificar(
+				base(Partida.ACAO_CONFIRMAR_RELATORIO_BATALHA).build()));
+	}
+
 	/** Resolve a decisão pendente sem dados adicionais de seleção. */
 	public static IntencaoJogo resolverDecisao(String decisaoId, String opcao) {
 		return resolverDecisao(decisaoId, opcao, List.of());

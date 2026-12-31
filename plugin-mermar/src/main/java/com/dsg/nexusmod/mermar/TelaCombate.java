@@ -41,10 +41,12 @@ import javax.swing.Box;
 import javax.swing.BoxLayout;
 import javax.swing.JButton;
 import javax.swing.JComponent;
+import javax.swing.JCheckBox;
 import javax.swing.JLabel;
 import javax.swing.JPanel;
 import javax.swing.JScrollPane;
 import javax.swing.JTextArea;
+import javax.swing.JTextField;
 import javax.swing.JToggleButton;
 import javax.swing.KeyStroke;
 import javax.swing.Scrollable;
@@ -129,6 +131,7 @@ final class TelaCombate extends JPanel implements Notificavel {
 	private transient ObjetoApresentacao privada = ObjetoApresentacao.empty();
 	private transient ObjetoApresentacao combate = ObjetoApresentacao.empty();
 	private transient ObjetoApresentacao tripulacaoCombate = ObjetoApresentacao.empty();
+	private transient ObjetoApresentacao saquePendente = ObjetoApresentacao.empty();
 	private transient ObjetoApresentacao decision = null;
 	private transient ObjetoApresentacao testeAgressor = null;
 	private transient ObjetoApresentacao testeDefensor = null;
@@ -459,6 +462,7 @@ final class TelaCombate extends JPanel implements Notificavel {
 		combate = publica.getObject("combate").orElse(ObjetoApresentacao.empty());
 		tripulacaoCombate = publica.getObject("combateTripulacao")
 				.orElse(ObjetoApresentacao.empty());
+		saquePendente = privada.getObject("saquePendente").orElse(ObjetoApresentacao.empty());
 		modoTripulacao = combate.isEmpty() && !tripulacaoCombate.isEmpty();
 		emCombate = modoTripulacao || publica.getBoolean("emCombate").orElse(!combate.isEmpty()
 				&& !combate.getBoolean("encerrado").orElse(true));
@@ -1497,6 +1501,49 @@ final class TelaCombate extends JPanel implements Notificavel {
 		});
 	}
 
+	private void enviarSaqueResultado(String modo) {
+		if (enviador == null) {
+			mostrarErro("Sem conexão ativa para reivindicar o espólio.");
+			return;
+		}
+		EventoJogo payloadComando = new EventoJogo.AplicarSaque(modo);
+		mostrarFeedback("Enviando: " + ("CAPTURAR".equals(modo)
+				? "reivindicar embarcação" : "reivindicar espólio") + "...",
+				EstiloComercioPorto.CREME);
+		Thread.ofVirtual().name("mermar-combate-saque").start(() -> {
+			try {
+				enviador.enviar(payloadComando);
+			} catch (Exception e) {
+				String mensagem = e.getMessage() == null || e.getMessage().isBlank()
+						? e.getClass().getSimpleName() : e.getMessage();
+				LOG.debug("Falha ao enviar saque do combate naval", e);
+				SwingUtilities.invokeLater(() -> mostrarErro("Falha ao reivindicar espólio: " + mensagem));
+			}
+		});
+	}
+
+	private void enviarSaqueSelecaoResultado(int ouro, List<String> cargas, List<String> cartas,
+			boolean rumor, List<String> armas, List<String> especialistas) {
+		if (enviador == null) {
+			mostrarErro("Sem conexão ativa para reivindicar o espólio.");
+			return;
+		}
+		EventoJogo payloadComando = new EventoJogo.AplicarSaqueSelecao(ouro, cargas, cartas, rumor,
+				armas, especialistas, false);
+		mostrarFeedback("Enviando seleção do espólio...", EstiloComercioPorto.CREME);
+		Thread.ofVirtual().name("mermar-combate-saque").start(() -> {
+			try {
+				enviador.enviar(payloadComando);
+			} catch (Exception e) {
+				String mensagem = e.getMessage() == null || e.getMessage().isBlank()
+						? e.getClass().getSimpleName() : e.getMessage();
+				LOG.debug("Falha ao enviar seleção de saque do combate naval", e);
+				SwingUtilities.invokeLater(() -> mostrarErro(
+						"Falha ao reivindicar espólio: " + mensagem));
+			}
+		});
+	}
+
 	void ocultar() {
 		if (encerrado) {
 			concluirEVoltar();
@@ -1515,6 +1562,15 @@ final class TelaCombate extends JPanel implements Notificavel {
 		voltando = true;
 		atualizarBotoes();
 		desativar();
+		if (encerrado && enviador != null) {
+			Thread.ofVirtual().name("mermar-confirmar-relatorio-combate").start(() -> {
+				try {
+					enviador.enviar(new EventoJogo.ConfirmarRelatorioBatalha());
+				} catch (Exception e) {
+					LOG.debug("Falha ao confirmar relatório do combate naval", e);
+				}
+			});
+		}
 		aoVoltar.run();
 	}
 
@@ -2164,6 +2220,15 @@ final class TelaCombate extends JPanel implements Notificavel {
 
 	boolean emResultado() {
 		return encerrado;
+	}
+
+	boolean saquePendenteDisponivel() {
+		return !saquePendente.isEmpty();
+	}
+
+	boolean podeReivindicarEmbarcacao() {
+		return saquePendenteDisponivel()
+				&& saquePendente.getBoolean("podeCapturarNavio").orElse(false);
 	}
 
 	int numeroCombate() {
@@ -3249,11 +3314,227 @@ final class TelaCombate extends JPanel implements Notificavel {
 			if (!posBatalha.isEmpty()) {
 				addCard("Pós-batalha", posBatalha);
 			}
+			addCardSaque();
 			conteudo.revalidate();
 			conteudo.repaint();
 			cabecalho.repaint();
 			revalidate();
 			repaint();
+		}
+
+		private void addCardSaque() {
+			if (saquePendente.isEmpty()) {
+				return;
+			}
+			String alvo = saquePendente.getString("alvo").orElse("");
+			String tipoAlvo = saquePendente.getString("tipoAlvo").orElse("");
+			int ouroDisponivel = inteiro(saquePendente, "ouroDisponivel", 0);
+			boolean podeCapturar = saquePendente.getBoolean("podeCapturarNavio").orElse(false);
+			boolean possuiItens = ouroDisponivel > 0
+					|| saquePendente.getArray("cargas").orElse(ListaApresentacao.empty()).size() > 0
+					|| saquePendente.getArray("cartasGloria").orElse(ListaApresentacao.empty()).size() > 0
+					|| !saquePendente.getString("rumor").orElse("").isBlank()
+					|| saquePendente.getArray("armas").orElse(ListaApresentacao.empty()).size() > 0
+					|| saquePendente.getArray("especialistas").orElse(ListaApresentacao.empty()).size() > 0;
+			if (!podeCapturar && !possuiItens) {
+				return;
+			}
+
+			JPanel card = criarCardFundo();
+			JLabel titulo = new JLabel("REIVINDICAR ESPÓLIO", SwingConstants.LEFT);
+			titulo.setFont(EstiloComercioPorto.fonte(Font.BOLD, 14f));
+			titulo.setForeground(EstiloComercioPorto.OURO_CLARO);
+			titulo.setAlignmentX(Component.LEFT_ALIGNMENT);
+			card.add(titulo);
+			card.add(Box.createVerticalStrut(6));
+
+			JTextArea alvoArea = new JTextArea("Derrotado: " + nomeParticipante(alvo)
+					+ (tipoAlvo.isBlank() ? "" : " • " + humanizarCodigo(tipoAlvo)));
+			alvoArea.setEditable(false);
+			alvoArea.setFocusable(false);
+			alvoArea.setOpaque(false);
+			alvoArea.setLineWrap(true);
+			alvoArea.setWrapStyleWord(true);
+			alvoArea.setFont(EstiloComercioPorto.fonteSans(Font.PLAIN, 11.5f));
+			alvoArea.setForeground(EstiloComercioPorto.CREME);
+			alvoArea.setAlignmentX(Component.LEFT_ALIGNMENT);
+			card.add(alvoArea);
+
+			if (podeCapturar) {
+				EstiloComercioPorto.BotaoPorto reivindicar = new EstiloComercioPorto.BotaoPorto(
+						"REIVINDICAR EMBARCAÇÃO", true);
+				reivindicar.setName("reivindicarEmbarcacaoCombate");
+				reivindicar.setAlignmentX(Component.LEFT_ALIGNMENT);
+				reivindicar.setMaximumSize(new Dimension(Integer.MAX_VALUE, 38));
+				reivindicar.addActionListener(evento -> enviarSaqueResultado("CAPTURAR"));
+				card.add(Box.createVerticalStrut(8));
+				card.add(reivindicar);
+			}
+
+			if (!possuiItens) {
+				conteudo.add(card);
+				conteudo.add(Box.createVerticalStrut(8));
+				return;
+			}
+
+			JTextField ouro = new JTextField("0", 6);
+			ouro.setName("ouroSaqueCombate");
+			ouro.setToolTipText("Máximo disponível: " + ouroDisponivel);
+			ouro.setMaximumSize(new Dimension(160, 32));
+			ouro.setAlignmentX(Component.LEFT_ALIGNMENT);
+			card.add(Box.createVerticalStrut(8));
+			card.add(rotuloCampo("Ouro a reivindicar (máximo " + ouroDisponivel + "):"));
+			card.add(ouro);
+
+			List<JCheckBox> caixas = new ArrayList<>();
+			adicionarSelecaoSaque(card, caixas, "Cargas", saquePendente
+					.getArray("cargas").orElse(ListaApresentacao.empty()), "id", true);
+			adicionarSelecaoSaque(card, caixas, "Cartas de Glória", saquePendente
+					.getArray("cartasGloria").orElse(ListaApresentacao.empty()), "id", false);
+			adicionarSelecaoSaque(card, caixas, "Armas especiais", saquePendente
+					.getArray("armas").orElse(ListaApresentacao.empty()), "texto", false);
+			adicionarSelecaoSaque(card, caixas, "Especialistas", saquePendente
+					.getArray("especialistas").orElse(ListaApresentacao.empty()), "id", false);
+
+			String rumor = saquePendente.getString("rumor").orElse("");
+			if (!rumor.isBlank()) {
+				JCheckBox rumorBox = new JCheckBox("Rumor: " + rumor);
+				rumorBox.setName("rumorSaqueCombate");
+				rumorBox.setActionCommand(rumor);
+				rumorBox.setOpaque(false);
+				rumorBox.setForeground(EstiloComercioPorto.CREME);
+				rumorBox.setAlignmentX(Component.LEFT_ALIGNMENT);
+				caixas.add(rumorBox);
+				card.add(rumorBox);
+			}
+
+			EstiloComercioPorto.BotaoPorto confirmar = new EstiloComercioPorto.BotaoPorto(
+					"CONFIRMAR SELEÇÃO", true);
+			confirmar.setName("confirmarSelecaoSaqueCombate");
+			confirmar.setAlignmentX(Component.LEFT_ALIGNMENT);
+			confirmar.setMaximumSize(new Dimension(Integer.MAX_VALUE, 38));
+			confirmar.addActionListener(evento -> confirmarSelecaoSaqueResultado(ouro, caixas));
+			card.add(Box.createVerticalStrut(8));
+			card.add(confirmar);
+
+			conteudo.add(card);
+			conteudo.add(Box.createVerticalStrut(8));
+		}
+
+		private JPanel criarCardFundo() {
+			JPanel card = new JPanel() {
+				private static final long serialVersionUID = 1L;
+
+				@Override
+				protected void paintComponent(Graphics g) {
+					super.paintComponent(g);
+					Graphics2D g2 = EstiloComercioPorto.preparar(g);
+					RoundRectangle2D forma = new RoundRectangle2D.Double(1, 1, getWidth() - 2,
+							getHeight() - 2, 12, 12);
+					g2.setColor(new Color(0x1B2B34, true));
+					g2.fill(forma);
+					g2.setColor(new Color(0x5F7078));
+					g2.setStroke(new BasicStroke(1f));
+					g2.draw(forma);
+					g2.dispose();
+				}
+			};
+			card.setOpaque(false);
+			card.setLayout(new BoxLayout(card, BoxLayout.Y_AXIS));
+			card.setBorder(BorderFactory.createEmptyBorder(12, 14, 12, 14));
+			card.setAlignmentX(Component.LEFT_ALIGNMENT);
+			card.setMaximumSize(new Dimension(Integer.MAX_VALUE, Integer.MAX_VALUE));
+			return card;
+		}
+
+		private JLabel rotuloCampo(String texto) {
+			JLabel label = new JLabel(texto);
+			label.setFont(EstiloComercioPorto.fonteSans(Font.BOLD, 11f));
+			label.setForeground(new Color(0xD8C9A8));
+			label.setAlignmentX(Component.LEFT_ALIGNMENT);
+			return label;
+		}
+
+		private void adicionarSelecaoSaque(JPanel card, List<JCheckBox> caixas, String titulo,
+				ListaApresentacao itens, String chaveId, boolean carga) {
+			if (itens == null || itens.isEmpty()) {
+				return;
+			}
+			card.add(Box.createVerticalStrut(8));
+			card.add(rotuloCampo(titulo + ":"));
+			for (ValorApresentacao valor : itens.values()) {
+				String id = "";
+				String rotulo = "";
+				if (valor instanceof ObjetoApresentacao objeto) {
+					id = objeto.getString("id").orElse("");
+					String nome = objeto.getString("nome").orElse("");
+					String mercadoria = objeto.getString("mercadoria").orElse("");
+					rotulo = carga && !mercadoria.isBlank()
+							? mercadoria + " (" + id + ")"
+							: (!nome.isBlank() ? nome : id);
+				} else if (valor instanceof TextoApresentacao texto) {
+					id = texto.value();
+					rotulo = chaveId.equals("texto") ? rotuloArmaCurto(id) : nomeCartaGloriaOuId(id);
+				}
+				if (id.isBlank()) {
+					continue;
+				}
+				JCheckBox caixa = new JCheckBox(rotulo.isBlank() ? id : rotulo);
+				caixa.setActionCommand(id);
+				caixa.setName(titulo);
+				caixa.setOpaque(false);
+				caixa.setForeground(EstiloComercioPorto.CREME);
+				caixa.setAlignmentX(Component.LEFT_ALIGNMENT);
+				caixas.add(caixa);
+				card.add(caixa);
+			}
+		}
+
+		private String nomeCartaGloriaOuId(String id) {
+			try {
+				String nome = CartasCatalogo.nomeCartaGloria(catalogo, id);
+				return nome == null || nome.isBlank() || nome.equals(id) ? id : nome;
+			} catch (RuntimeException e) {
+				return id;
+			}
+		}
+
+		private void confirmarSelecaoSaqueResultado(JTextField ouroField, List<JCheckBox> caixas) {
+			int ouro;
+			try {
+				ouro = Integer.parseInt(ouroField.getText().trim());
+			} catch (RuntimeException e) {
+				mostrarErro("Informe uma quantidade válida de ouro.");
+				return;
+			}
+			if (ouro < 0) {
+				mostrarErro("O ouro não pode ser negativo.");
+				return;
+			}
+			List<String> cargas = new ArrayList<>();
+			List<String> cartas = new ArrayList<>();
+			List<String> armas = new ArrayList<>();
+			List<String> especialistas = new ArrayList<>();
+			boolean rumor = false;
+			for (JCheckBox caixa : caixas) {
+				if (!caixa.isSelected()) {
+					continue;
+				}
+				String categoria = caixa.getName() == null ? "" : caixa.getName();
+				String id = caixa.getActionCommand();
+				if ("rumorSaqueCombate".equals(categoria)) {
+					rumor = true;
+				} else if ("Cargas".equals(categoria)) {
+					cargas.add(id);
+				} else if ("Cartas de Glória".equals(categoria)) {
+					cartas.add(id);
+				} else if ("Armas especiais".equals(categoria)) {
+					armas.add(id);
+				} else if ("Especialistas".equals(categoria)) {
+					especialistas.add(id);
+				}
+			}
+			enviarSaqueSelecaoResultado(ouro, cargas, cartas, rumor, armas, especialistas);
 		}
 
 		private void addCard(String titulo, List<String> linhas) {

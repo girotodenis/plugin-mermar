@@ -1412,7 +1412,7 @@ final class AcoesPanel extends JPanel implements Notificavel {
 		rastrearButton.setEnabled(podeConsumirAcao && !emPorto());
 		investigarRumorMarButton.setEnabled(podeConsumirAcao && !emPorto()
 				&& motivoResolverRumor("RASTREAR").isBlank());
-		passarButton.setEnabled(podeAgir && modoTesteOuSemAcoes());
+		passarButton.setEnabled(emPartida && meuTurno && modoTesteOuSemAcoes());
 		aposentarButton.setEnabled(podeConsumirAcao);
 		usarGloriaButton.setEnabled(podeConsumirAcao && gloriaCombo.getSelectedItem() != null);
 		boolean podeEnterrarAgora = podeAgir && podeEnterrarOuro;

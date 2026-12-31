@@ -216,6 +216,28 @@ class TelaCombateTest {
 				.put("visaoPrivada", novaPrivada.build()).build();
 	}
 
+	private static JsonObject comSaquePendente(JsonObject payload, boolean capturar,
+			JsonObject... cargas) {
+		JsonObject privada = payload.getObject("visaoPrivada").orElse(JsonObject.empty());
+		JsonObject.Builder novaPrivada = JsonObject.builder();
+		for (String chave : privada.keys()) {
+			novaPrivada.put(chave, privada.get(chave));
+		}
+		novaPrivada.put("saquePendente", JsonObject.builder()
+				.put("alvo", "J2")
+				.put("tipoAlvo", "JOGADOR")
+				.put("ouroDisponivel", BigDecimal.valueOf(7))
+				.put("cargas", JsonArray.of(cargas))
+				.put("cartasGloria", JsonArray.ofStrings(List.of("CARTA-GLORIA-01")))
+				.put("rumor", "CARTA-RUMOR-01")
+				.put("armas", JsonArray.ofStrings(List.of("ARMA-01")))
+				.put("especialistas", JsonArray.ofStrings(List.of("CARTA-GLORIA-63")))
+				.put("podeCapturarNavio", capturar)
+				.build());
+		return JsonObject.builder().put("visaoPublica", payload.get("visaoPublica"))
+				.put("visaoPrivada", novaPrivada.build()).build();
+	}
+
 	private static JsonObject comNpcsPublicos(JsonObject payload, JsonObject... npcs) {
 		JsonObject publica = payload.getObject("visaoPublica").orElseThrow();
 		JsonObject.Builder novaPublica = JsonObject.builder();
@@ -1027,6 +1049,24 @@ class TelaCombateTest {
 				relatorio.toString());
 		assertTrue(relatorio.stream().anyMatch(linha -> linha.contains("Velame")),
 				relatorio.toString());
+	}
+
+	@Test
+	void resultadoCombateExibeOpcaoDeReivindicarEmbarcacaoESelecionarEspolio() {
+		TelaCombate tela = tela(new ArrayList<>(), new ArrayList<>());
+		JsonObject base = payload("AGRESSOR", false, true, null, List.of(), List.of(), "J1", "", null);
+		JsonObject carga = JsonObject.builder()
+				.put("id", "CARGA-01")
+				.put("mercadoria", "Açúcar")
+				.build();
+		JsonObject com = comSaquePendente(base, true, carga);
+
+		tela.iniciar(ModelosTeste.visao(com));
+
+		assertTrue(tela.emResultado());
+		assertTrue(tela.saquePendenteDisponivel());
+		assertTrue(tela.podeReivindicarEmbarcacao());
+		pintar(tela, 1180, 760);
 	}
 
 	@Test

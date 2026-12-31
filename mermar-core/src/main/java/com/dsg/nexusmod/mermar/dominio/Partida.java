@@ -147,6 +147,7 @@ public final class Partida {
 	public static final String ACAO_CONFIRMAR_RESUMO = "CONFIRMAR_RESUMO";
 	/** Confirmação do feedback de evento (rolagem/dano) exibido a todos. */
 	public static final String ACAO_CONFIRMAR_FEEDBACK = "CONFIRMAR_FEEDBACK";
+	public static final String ACAO_CONFIRMAR_RELATORIO_BATALHA = "CONFIRMAR_RELATORIO_BATALHA";
 	public static final String ACAO_ESCOLHER_EVENTO = AcoesModoTeste.ESCOLHER_EVENTO;
 	public static final String ACAO_ADICIONAR_CARTA_TESTE = AcoesModoTeste.ADICIONAR_CARTA_TESTE;
 	public static final String ACAO_ADICIONAR_RECURSO_TESTE = AcoesModoTeste.ADICIONAR_RECURSO_TESTE;
@@ -918,6 +919,7 @@ public final class Partida {
 	private SolicitacaoDecisao decisaoEmAberto;
 	private AtaqueMercante ataqueMercante;
 	private final Map<String, ObjetoJson> relatoriosAtaqueMercante = new LinkedHashMap<>();
+	private final Map<String, String> relatoriosBatalhaPendentes = new LinkedHashMap<>();
 	private Rodada rodadaAtual;
 	private Turno turnoAtual;
 	private final ModoTeste modoTeste = new ModoTeste();
@@ -1130,6 +1132,10 @@ public final class Partida {
 				|| (despachoLegado && ACAO_CONFIRMAR_FEEDBACK.equals(acao))) {
 			return aplicarConfirmarFeedback(jogadorId, sequencia, comando);
 		}
+		if (tipada instanceof ConfirmarRelatorioBatalha
+				|| (despachoLegado && ACAO_CONFIRMAR_RELATORIO_BATALHA.equals(acao))) {
+			return aplicarConfirmarRelatorioBatalha(jogadorId, sequencia);
+		}
 		if (feedbackEventoPendente != null && feedbackEventoPendente.visivelPara(jogadorId)) {
 			throw registrarRejeicao(jogadorId, sequencia, RegraJogoException.AGUARDANDO_DECISAO,
 					"Aguardando confirmação do feedback do evento para continuar");
@@ -1192,7 +1198,8 @@ public final class Partida {
 						"Não existe decisão pendente para resolver");
 			}
 			boolean acaoLivre = ACAO_DECLARAR_VITORIA.equals(acao) || ACAO_APLICAR_SAQUE.equals(acao)
-					|| ACAO_PAGAR_PERDAO.equals(acao);
+					|| ACAO_PAGAR_PERDAO.equals(acao)
+					|| ACAO_CONFIRMAR_RELATORIO_BATALHA.equals(acao);
 			boolean permiteSemAcoes = sessaoAportarAtiva(jogadorId)
 					&& (ACAO_PASSAR.equals(acao) || comandoDeAtividadePortuaria(acao, comando));
 			if (!acaoLivre
@@ -1324,6 +1331,7 @@ public final class Partida {
 				case AdicionarRecursoTeste _ -> ACAO_ADICIONAR_RECURSO_TESTE;
 				case ConfirmarResumo _ -> ACAO_CONFIRMAR_RESUMO;
 				case ConfirmarFeedback _ -> ACAO_CONFIRMAR_FEEDBACK;
+				case ConfirmarRelatorioBatalha _ -> ACAO_CONFIRMAR_RELATORIO_BATALHA;
 				case ResolverDecisao _ -> ACAO_RESOLVER_DECISAO;
 				case Mover _ -> ACAO_MOVER;
 				case Rastrear _ -> ACAO_RASTREAR;
@@ -1364,7 +1372,8 @@ public final class Partida {
 						AcaoPortoDesconhecida _ -> executarAcaoPorto(jogadorId, sequencia, comando, tipada);
 				case EscolherNavio _, EscolherCapitaoDraft _, EscolherSucessor _, EscolherEvento _,
 						AdicionarCartaTeste _, AdicionarRecursoTeste _, ConfirmarResumo _, ConfirmarFeedback _,
-						ResolverDecisao _, Desconhecida _ -> throw registrarRejeicao(jogadorId, sequencia,
+						ConfirmarRelatorioBatalha _, ResolverDecisao _, Desconhecida _ ->
+						throw registrarRejeicao(jogadorId, sequencia,
 								RegraJogoException.COMANDO_INVALIDO, "Ação desconhecida no turno: " + acao);
 			};
 		}
@@ -4030,6 +4039,7 @@ public final class Partida {
 					impactos, fuga, manobrabilidade, ouroSaque, ouroRecebido, locaisDestruidos, cargasPerdidas,
 					detalhe.toString()));
 		}
+		registrarRelatorioBatalhaPendente(jogadorId, "MERCANTE");
 		repararCanhaoAlanMacCall(jogadorId);
 		aplicarEspecialistasPosBatalha(jogadorId);
 		if (sucesso) {
@@ -10369,11 +10379,31 @@ public final class Partida {
 	}
 
 	private ResultadoAcao executarPassar(String jogadorId) {
+		if (relatorioBatalhaPendentePara(jogadorId)) {
+			String tipo = relatoriosBatalhaPendentes.get(jogadorId);
+			relatoriosBatalhaPendentes.remove(jogadorId);
+			if ("MERCANTE".equals(tipo)) {
+				relatoriosAtaqueMercante.remove(jogadorId);
+			}
+			aoTerminarCombate = null;
+		} else {
+			if (emCombate()) {
+				throw new RegraJogoException(RegraJogoException.COMBATE_EM_ANDAMENTO,
+						"Não é possível passar a vez durante combate ativo");
+			}
+			if (decisaoEmAberto != null) {
+				throw new RegraJogoException(RegraJogoException.DECISAO_INVALIDA,
+						"Resolva a decisão pendente antes de passar a vez");
+			}
+		}
 		turnoAtual.encerrar();
 		return new ResultadoAcao("Passou o turno (ações restantes encerradas)", ObjetoJson.empty(), true);
 	}
 
 	private void avancarTurnoSeSemAcoes() {
+		if (turnoAtual != null && relatorioBatalhaPendentePara(turnoAtual.jogadorId())) {
+			return;
+		}
 		if (!encerrada && turnoAtual != null && turnoAtual.acoesRestantes() == 0
 				&& !sessaoAportarAtiva(turnoAtual.jogadorId())) {
 			encerrarTurnoAtual();
@@ -10381,6 +10411,9 @@ public final class Partida {
 	}
 
 	private void encerrarTurnoAtual() {
+		if (turnoAtual != null && relatorioBatalhaPendentePara(turnoAtual.jogadorId())) {
+			return;
+		}
 		finalizarAcaoPortoAtual();
 		String encerrandoId = turnoAtual == null ? null : turnoAtual.jogadorId();
 		if (turnoAtual != null) {
@@ -10657,6 +10690,54 @@ public final class Partida {
 				.put("acao", ACAO_CONFIRMAR_RESUMO)
 				.put("resumoId", resumo.id())
 				.put("lido", true)
+				.put("rodada", BigDecimal.valueOf(rodadaAtual == null ? 0 : rodadaAtual.numero()))
+				.put("jogadorAtivo", turnoAtual == null ? "" : turnoAtual.jogadorId())
+				.put("acoesRestantes", BigDecimal.valueOf(turnoAtual == null ? 0 : turnoAtual.acoesRestantes()))
+				.build();
+		diarioComandos.registrarResultado(jogadorId, sequencia, resultado);
+		versao++;
+		return new ResultadoComando(true, false, sequencia, resultado);
+	}
+
+	private boolean relatorioBatalhaPendentePara(String jogadorId) {
+		return jogadorId != null && relatoriosBatalhaPendentes.containsKey(jogadorId);
+	}
+
+	private void registrarRelatorioBatalhaPendente(String jogadorId, String tipo) {
+		if (jogadorId == null || jogadorId.isBlank()) {
+			return;
+		}
+		relatoriosBatalhaPendentes.put(jogadorId, tipo);
+		versao++;
+	}
+
+	private ResultadoComando aplicarConfirmarRelatorioBatalha(String jogadorId, long sequencia) {
+		if (turnoAtual != null && !turnoAtual.jogadorId().equals(jogadorId)) {
+			throw registrarRejeicao(jogadorId, sequencia, RegraJogoException.FORA_DO_TURNO,
+					"Não é o turno de " + jogadorId);
+		}
+		String tipo = relatoriosBatalhaPendentes.remove(jogadorId);
+		if (tipo == null) {
+			throw registrarRejeicao(jogadorId, sequencia, RegraJogoException.COMANDO_INVALIDO,
+					"Não há relatório de batalha pendente para " + jogadorId);
+		}
+		if ("MERCANTE".equals(tipo)) {
+			relatoriosAtaqueMercante.remove(jogadorId);
+		}
+		Runnable continuacao = aoTerminarCombate;
+		if ("NAVAL".equals(tipo) && continuacao != null
+				&& (combateNaval() == null || combateNaval().encerrado())) {
+			aoTerminarCombate = null;
+			continuacao.run();
+		} else {
+			avancarTurnoSeSemAcoes();
+		}
+		ObjetoJson resultado = ObjetoJson.builder()
+				.put("sequencia", BigDecimal.valueOf(sequencia))
+				.put("jogador", jogadorId)
+				.put("acao", ACAO_CONFIRMAR_RELATORIO_BATALHA)
+				.put("tipo", tipo)
+				.put("confirmado", true)
 				.put("rodada", BigDecimal.valueOf(rodadaAtual == null ? 0 : rodadaAtual.numero()))
 				.put("jogadorAtivo", turnoAtual == null ? "" : turnoAtual.jogadorId())
 				.put("acoesRestantes", BigDecimal.valueOf(turnoAtual == null ? 0 : turnoAtual.acoesRestantes()))
@@ -16182,8 +16263,14 @@ public final class Partida {
 			aoTerminarCombate = null;
 		}
 		versao++;
-		if (!posBatalhaGloriaPendente && continuacao != null) {
-			continuacao.run();
+		if (!posBatalhaGloriaPendente) {
+			String jogadorAtivo = turnoAtual == null ? "" : turnoAtual.jogadorId();
+			if (!jogadorAtivo.isBlank()) {
+				registrarRelatorioBatalhaPendente(jogadorAtivo, "NAVAL");
+				aoTerminarCombate = continuacao;
+			} else if (continuacao != null) {
+				continuacao.run();
+			}
 		}
 		encerrarTurnoSeJogadorMorto();
 	}

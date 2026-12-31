@@ -1047,6 +1047,15 @@ final class TelaAtaqueMercante extends JPanel implements Notificavel {
 		}
 		resultadoConfirmado = true;
 		atualizarBotoes();
+		if (enviador != null) {
+			Thread.ofVirtual().name("mermar-confirmar-relatorio-mercante").start(() -> {
+				try {
+					enviador.enviar(new EventoJogo.ConfirmarRelatorioBatalha());
+				} catch (Exception e) {
+					LOG.debug("Falha ao confirmar relatório do ataque mercante", e);
+				}
+			});
+		}
 		concluirEVoltar();
 	}
 

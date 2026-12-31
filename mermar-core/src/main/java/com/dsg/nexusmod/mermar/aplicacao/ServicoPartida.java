@@ -214,6 +214,11 @@ public final class ServicoPartida {
 		return decisoes.confirmarResumo(jogadorId, sequencia, resumoId);
 	}
 
+	public ResultadoJogo confirmarRelatorioBatalha(String jogadorId, long sequencia) {
+		return comandos.executar(jogadorId, sequencia,
+				IntencaoJogo.confirmarRelatorioBatalha());
+	}
+
 	public ResultadoJogo resolverDecisao(String jogadorId, long sequencia, String decisaoId, String opcao) {
 		return decisoes.resolverDecisao(jogadorId, sequencia, decisaoId, opcao);
 	}

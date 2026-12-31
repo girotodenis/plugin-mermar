@@ -247,6 +247,16 @@ public interface EventoJogo {
 		}
 	}
 
+	/** Confirmação do relatório final de combate mercante ou naval. */
+	record ConfirmarRelatorioBatalha() implements EventoJogo {
+		@Override
+		public ObjetoApresentacao dados() {
+			return ObjetoApresentacao.builder()
+					.put("acao", Partida.ACAO_CONFIRMAR_RELATORIO_BATALHA)
+					.build();
+		}
+	}
+
 	/**
 	 * Evento de uso de uma carta de glória.
 	 *
