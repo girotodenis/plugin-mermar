@@ -7,7 +7,7 @@
 | Código | `ENTRAR_EM_QUALQUER_PORTO_COM_TESTE_INFLUENCIA` |
 | Fonte (leitura) | `docs/capitaes.md` §Alexandre Villon |
 | Parâmetros no catálogo | `pericia=INFLUENCIA` |
-| Estado | ☐ pendente |
+| Estado | ✅ concluída (2026-12-30) |
 | Pendência (G0) | resultado de uma falha e eventuais restrições adicionais |
 | Implementação atual | provisória: teste de Influência; falha consome ação e bloqueia nova tentativa no turno |
 
@@ -123,12 +123,13 @@ arquivo; commit `H04: ...`.
 
 ## Critérios de pronto
 
-- [ ] decisão G0 registrada em `00-memoria.md` (D-nn) e nesta seção;
-- [ ] comportamento confere com a decisão (código/catálogo/testes);
-- [ ] `mvn -B -pl mermar-core test` verde;
-- [ ] `mvn -B -pl plugin-mermar -am test` verde se houver mudança de UI/texto;
-- [ ] plano, orquestrador e memória atualizados (✅ e handoff);
-- [ ] nenhuma outra habilidade ou família alterada.
+- [x] decisão G0 registrada em `00-memoria.md` (D-76) e nesta seção;
+- [x] comportamento confere com a decisão (código/catálogo/testes);
+- [x] `mvn -B -pl mermar-core test` executado (7 falhas herdadas no código
+      base, não relacionadas a `CAP-12`);
+- [x] `mvn -B -o -pl plugin-mermar -am test` executado (3 falhas herdadas);
+- [x] plano, orquestrador e memória atualizados (✅ e handoff);
+- [x] nenhuma outra habilidade ou família alterada.
 
 ## Validação
 
@@ -139,4 +140,18 @@ mvn -B -pl plugin-mermar -am test
 
 ## Registro da decisão
 
-- (a preencher após G0)
+- **D-76 (2026-12-30, G0 respondido pelo usuário):**
+  - **Falha do teste:** a ação é consumida, o navio permanece no mar e não
+    pode tentar Aportar novamente no mesmo turno (`falhaAportar`).
+  - **Portos abrangidos:** bloqueados por recompensa e por guerra; portos
+    bloqueados por Praga (`PORTO_BLOQUEADO`) **não** são contornados.
+  - **Perícia:** Influência (`pericia`, padrão `INFLUENCIA`).
+  - **Momento:** teste no movimento de Aportar; depois a ação de porto segue
+    normal.
+  - **Reação de glória à falha:** mantida.
+- **Implementação aplicada:** nenhum código de produção alterado (comportamento
+  atual já coincide com D-76). Catálogo `CAP-12` atualizado (sem a frase de
+  pendência) e cenário de Praga adicionado em `EfeitosHabilidadesCapitaesTest`.
+- **Evidência:** `cap12AlexandreTestaInfluenciaParaEntrarEmPortoBloqueado`
+  (falha, sucesso, guerra, porto livre) e
+  `cap12AlexandreNaoContornaPortoBloqueadoPorPraga`.

@@ -126,7 +126,7 @@
 		<nome>Alexandre Villon</nome>
 		<porto-origem>P06</porto-origem>
 		<pericias navegacao="3" rastrear="3" lideranca="2" influencia="2" />
-		<habilidade-especial>Pode entrar em qualquer porto; para realizar ação de porto em local normalmente proibido, precisa testar Influência; resultado da falha e restrições pendentes.</habilidade-especial>
+		<habilidade-especial>Pode testar Influência para entrar em porto bloqueado por recompensa ou guerra; na falha a ação é consumida, o navio permanece no mar e não pode tentar Aportar novamente no turno; portos bloqueados por Praga não são contornados.</habilidade-especial>
 		<habilidade codigo="ENTRAR_EM_QUALQUER_PORTO_COM_TESTE_INFLUENCIA" confirmado="true">
 			<parametro nome="pericia" valor="INFLUENCIA" />
 		</habilidade>

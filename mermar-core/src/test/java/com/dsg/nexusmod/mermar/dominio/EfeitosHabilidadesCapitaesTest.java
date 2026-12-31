@@ -862,6 +862,23 @@ class EfeitosHabilidadesCapitaesTest {
 	}
 
 	@Test
+	void cap12AlexandreNaoContornaPortoBloqueadoPorPraga() {
+		String praga = FixtureFase10.evento("EV-PRAGA", EfeitoCarta.PRAGA,
+				"momento=\"DURANTE_TURNOS\"", FixtureFase10.parametro("fichas", "4"));
+		Partida partida = FixtureFase10.partida(praga);
+		definirCapitao(partida, "CAP-12");
+
+		partida.rodada();
+		partida.registrarMovimento("J1", "Z01", "");
+		RegraJogoException bloqueio = assertThrows(RegraJogoException.class,
+				() -> enviar(partida, "J1", mover("Z01", "P01")));
+
+		assertEquals(RegraJogoException.PORTO_BLOQUEADO, bloqueio.codigo());
+		assertEquals(PosicaoNavio.noMar("Z01"), partida.posicaoNavio("J1"));
+		assertTrue(partida.testesPericia().isEmpty(), "Praga não é contornada pela habilidade");
+	}
+
+	@Test
 	void cap13NicolasRecebeCargaExtraEmPortoFrancesEGanhaOuroExtraPorAcucar() {
 		Partida baseline = FixtureFase07.partida();
 		baseline.registrarMovimento("J1", "Z05", "P05");
