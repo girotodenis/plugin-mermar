@@ -179,11 +179,12 @@ class MermarCabecalhoPanelTest {
 		assertEquals(nomeEvento, painel.eventoLabel().getToolTipText());
 		assertEquals("2º rodada", painel.rodadaLabel().getText());
 		assertEquals(new Dimension(290, 480), painel.eventoLabel().createToolTip().getPreferredSize());
-		assertEquals(2, painel.missoesPainel().getComponentCount());
+		assertEquals(3, painel.missoesPainel().getComponentCount());
 		assertEquals(nomeMissaoUm + " · " + zonaUm,
 				((JLabel) painel.missoesPainel().getComponent(0)).getToolTipText());
+		assertEquals("|", ((JLabel) painel.missoesPainel().getComponent(1)).getText());
 		assertEquals(nomeMissaoDois + " · " + zonaDois,
-				((JLabel) painel.missoesPainel().getComponent(1)).getToolTipText());
+				((JLabel) painel.missoesPainel().getComponent(2)).getToolTipText());
 		assertEquals(new Dimension(290, 480),
 				((JLabel) painel.missoesPainel().getComponent(0)).createToolTip().getPreferredSize());
 		assertEquals(MermarCabecalhoPanel.COR_FUNDO_GUERRA, painel.portosPainel().getBackground());

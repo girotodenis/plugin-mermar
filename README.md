@@ -1175,7 +1175,7 @@ O cabeçalho do Mermar organiza em quatro divisões o indicador de vez/ações,
 carta de evento e rodada, cartas de missão com suas zonas e estado de guerra.
 Cada divisão ocupa duas linhas (título e conteúdo); o restante fica no lado
 direito da linha de conteúdo — “Ações usadas” ao lado do indicador de vez, a
-rodada ao lado do evento e a segunda missão ao lado da primeira. Em guerra, a
+rodada ao lado do evento e as missões lado a lado separadas por “|”. Em guerra, a
 divisão exibe em fundo vermelho os ícones das nações em conflito, separados
 por “×”; em paz, exibe “PAZ” em amarelo sobre fundo azul. Ao passar o mouse
 sobre ou clicar no nome de uma carta, a prévia ilustrada da própria carta

@@ -661,4 +661,84 @@ class TabuleiroPanelVisaoTest {
 				"o tabuleiro deve refletir a nova zona do NPC após a decisão de Ele foi por ali");
 		panel.liberarRecursos();
 	}
+
+	private static TabuleiroPanel.NavioTela localizarNavioNaTela(TabuleiroPanel panel, String jogador) {
+		return panel.calcularNaviosTela(900, 600).stream()
+				.filter(item -> item.navio().jogador().equals(jogador))
+				.findFirst().orElseThrow();
+	}
+
+	@Test
+	void navioDeOutroJogadorAnimaDeslocamentoEntreZonas() throws InterruptedException {
+		JsonObject antes = JsonObject.builder()
+				.put("mapaPlaceholder", false)
+				.put("avisoMapa", "")
+				.put("navios", JsonArray.of(
+						navioPublico("J1", "Z01", "", "MAR"),
+						navioPublico("J2", "Z01", "", "MAR")))
+				.build();
+		JsonObject depois = JsonObject.builder()
+				.put("mapaPlaceholder", false)
+				.put("avisoMapa", "")
+				.put("navios", JsonArray.of(
+						navioPublico("J1", "Z01", "", "MAR"),
+						navioPublico("J2", "Z02", "", "MAR")))
+				.build();
+		TabuleiroPanel panel = new TabuleiroPanel();
+		panel.setSize(900, 600);
+		panel.atualizarVisaoPublica(ModelosTeste.objeto(antes), "J1");
+		TabuleiroPanel.NavioTela origem = localizarNavioNaTela(panel, "J2");
+
+		panel.atualizarVisaoPublica(ModelosTeste.objeto(depois), "J1");
+		TabuleiroPanel.NavioTela durante = localizarNavioNaTela(panel, "J2");
+		assertTrue(Math.hypot(durante.px() - origem.px(), durante.py() - origem.py()) < 5.0,
+				"barco do oponente deve iniciar o deslocamento na posição anterior");
+
+		Thread.sleep(800);
+		TabuleiroPanel.NavioTela fim = localizarNavioNaTela(panel, "J2");
+		double[] ancoraZ02 = panel.posicaoAncoraZona("Z02", 900, 600);
+		assertTrue(Math.hypot(fim.px() - ancoraZ02[0], fim.py() - ancoraZ02[1]) < 40.0,
+				"barco do oponente deve terminar o deslocamento na nova zona");
+		assertTrue(Math.hypot(fim.px() - origem.px(), fim.py() - origem.py()) > 50.0,
+				"o deslocamento deve mudar a posição do barco");
+		panel.liberarRecursos();
+	}
+
+	@Test
+	void npcAnimaDeslocamentoEntreZonas() throws InterruptedException {
+		JsonObject antes = JsonObject.builder()
+				.put("mapaPlaceholder", false)
+				.put("avisoMapa", "")
+				.put("navios", JsonArray.of())
+				.put("npcs", JsonArray.of(
+						npcPublico("NPC-ANIMA", "Capitão Pirata", "PIRATA", "DESCONHECIDA", "ESCUNA", "Chalupa",
+								"Z01")))
+				.build();
+		JsonObject depois = JsonObject.builder()
+				.put("mapaPlaceholder", false)
+				.put("avisoMapa", "")
+				.put("navios", JsonArray.of())
+				.put("npcs", JsonArray.of(
+						npcPublico("NPC-ANIMA", "Capitão Pirata", "PIRATA", "DESCONHECIDA", "ESCUNA", "Chalupa",
+								"Z02")))
+				.build();
+		TabuleiroPanel panel = new TabuleiroPanel();
+		panel.setSize(900, 600);
+		panel.atualizarVisaoPublica(ModelosTeste.objeto(antes), "J1");
+		TabuleiroPanel.NpcTela origem = panel.calcularNpcsTela(900, 600).get(0);
+
+		panel.atualizarVisaoPublica(ModelosTeste.objeto(depois), "J1");
+		TabuleiroPanel.NpcTela durante = panel.calcularNpcsTela(900, 600).get(0);
+		assertTrue(Math.hypot(durante.px() - origem.px(), durante.py() - origem.py()) < 5.0,
+				"NPC deve iniciar o deslocamento na posição anterior");
+
+		Thread.sleep(800);
+		TabuleiroPanel.NpcTela fim = panel.calcularNpcsTela(900, 600).get(0);
+		double[] ancoraZ02 = panel.posicaoAncoraZona("Z02", 900, 600);
+		assertTrue(Math.hypot(fim.px() - ancoraZ02[0], fim.py() - ancoraZ02[1]) < 60.0,
+				"NPC deve terminar o deslocamento na nova zona");
+		assertTrue(Math.hypot(fim.px() - origem.px(), fim.py() - origem.py()) > 50.0,
+				"o deslocamento deve mudar a posição do NPC");
+		panel.liberarRecursos();
+	}
 }

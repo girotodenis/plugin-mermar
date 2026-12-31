@@ -376,6 +376,7 @@ final class MermarCabecalhoPanel extends JPanel {
 
 	private void atualizarMissoes(ObjetoApresentacao visaoPublica, ObjetoApresentacao mesa) {
 		missoesPainel.removeAll();
+		int missoesAdicionadas = 0;
 		for (ValorApresentacao valor : array(visaoPublica, mesa, "missoesReveladas").values()) {
 			if (!(valor instanceof ObjetoApresentacao missao)) {
 				continue;
@@ -387,13 +388,16 @@ final class MermarCabecalhoPanel extends JPanel {
 					.orElse(cartaMissao == null ? "" : cartaMissao.detalhes().local());
 			String zona = nomeZonaDoLocal(local, visaoPublica, mesa);
 			String linha = nome + (zona.isBlank() ? "" : " · " + zona);
+			if (missoesAdicionadas > 0) {
+				adicionarSeparadorMissoes();
+			}
 			CartasCatalogoPanel.RotuloCarta rotulo = new CartasCatalogoPanel.RotuloCarta();
 			rotulo.setFont(EstiloComercioPorto.fonteSans(Font.PLAIN, 10f));
 			rotulo.setForeground(EstiloComercioPorto.CREME);
 			rotulo.setAlignmentY(Component.CENTER_ALIGNMENT);
-			rotulo.setBorder(BorderFactory.createEmptyBorder(0, 0, 0, 12));
 			rotulo.definirCarta(encurtar(linha, 38), dadosCarta(cartaMissao), linha);
 			missoesPainel.add(rotulo);
+			missoesAdicionadas++;
 		}
 		if (missoesPainel.getComponentCount() == 0) {
 			JLabel vazio = new JLabel("Nenhuma missão");
@@ -460,6 +464,15 @@ final class MermarCabecalhoPanel extends JPanel {
 		int altura = Math.max(1, (int) Math.round(
 				TAMANHO_ICONE_PORTO * imagem.getHeight() / (double) imagem.getWidth()));
 		return new ImageIcon(imagem.getScaledInstance(TAMANHO_ICONE_PORTO, altura, Image.SCALE_SMOOTH));
+	}
+
+	private void adicionarSeparadorMissoes() {
+		JLabel separador = new JLabel("|");
+		separador.setFont(EstiloComercioPorto.fonteSans(Font.BOLD, 11f));
+		separador.setForeground(EstiloComercioPorto.OURO_CLARO);
+		separador.setAlignmentY(Component.CENTER_ALIGNMENT);
+		separador.setBorder(BorderFactory.createEmptyBorder(0, 6, 0, 6));
+		missoesPainel.add(separador);
 	}
 
 	private void adicionarSeparador(String texto, Color cor, float tamanho) {
