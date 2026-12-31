@@ -5215,17 +5215,26 @@ public final class Partida {
 			}
 			Rumor milhares = efeitoRumorTurnoNoPorto(jogadorId,
 					EfeitoCarta.MILHARES_DE_PRODUTOS, portoId);
-			int tamanho = milhares != null ? milhares.parametroInteiro("quantidade", 5)
-					: tamanhoOfertaCompra(jogadorId, portoId);
+			Optional<HabilidadeCapitao> habilidadeOfertaExtra = habilidadeOfertaCompraAdicional(jogadorId,
+					portoId);
+			int tamanho = (milhares != null ? milhares.parametroInteiro("quantidade", 5)
+					: tamanhoOfertaCompra(jogadorId, portoId))
+					+ (habilidadeOfertaExtra.isPresent() ? 1 : 0);
 			List<AcaoPorto.ItemOferta> oferta = new ArrayList<>(
 					montarOfertaCompra(portoId, tamanho));
 			AcaoPorto.ItemOferta ofertaExtraIngles = criarOfertaCargaExtraIngles(jogadorId, portoId);
 			if (ofertaExtraIngles != null) {
 				oferta.add(0, ofertaExtraIngles);
 			}
-			Carta cargaExtraFrancesa = concederCargaExtraFrancesa(jogadorId, portoId);
 			acaoPortoAtual.abrirOferta(oferta);
-			return consultaAbertaResultado(portoId, cargaExtraFrancesa,
+			if (habilidadeOfertaExtra.isPresent()) {
+				String detalhe = "Habilidade do capitão " + habilidadeOfertaExtra.get().codigo()
+						+ ": oferta de compra com uma carta adicional em " + portoId;
+				registrarEventoPublico(jogadorId, "HABILIDADE_CAPITAO", detalhe);
+				registrarMensagemPrivada(jogadorId, detalhe);
+			}
+			return consultaAbertaResultado(portoId,
+					habilidadeOfertaExtra.map(HabilidadeCapitao::codigo).orElse(""),
 					milhares == null ? "" : EfeitoCarta.MILHARES_DE_PRODUTOS);
 		}
 		if (comando.getBoolean("rerrolar").orElse(false)
@@ -5392,34 +5401,19 @@ public final class Partida {
 		return new AcaoPorto.ItemOferta(carta.get().id(), mercadoria, custo, habilidade.codigo());
 	}
 
-	private Carta concederCargaExtraFrancesa(String jogadorId, String portoId) {
+	/**
+	 * Habilidade {@code CARGA_ADICIONAL_PORTO_FRANCES_E_OURO_EXTRA_ACUCAR}
+	 * (D-77): em porto elegível, a oferta de compra mostra uma carta de carga
+	 * adicional vinda do baralho, comprável pelas regras e preços normais.
+	 */
+	private Optional<HabilidadeCapitao> habilidadeOfertaCompraAdicional(String jogadorId, String portoId) {
 		Optional<HabilidadeAtiva<CargaExtraGratuitaPortoHabilidade>> ativa = habilidadeAtiva(jogadorId,
 				CargaExtraGratuitaPortoHabilidade.class);
 		if (ativa.isEmpty() || !ativa.get().estrategia().portoElegivel(contextoHabilidadeCapitao,
 				ativa.get().habilidade(), portoId)) {
-			return null;
+			return Optional.empty();
 		}
-		HabilidadeCapitao habilidade = ativa.get().habilidade();
-		if (cargaDe(jogadorId).size() >= capacidadeCargaDisponivel(jogadorId)) {
-			registrarMensagemPrivada(jogadorId, "Habilidade do capitão " + habilidade.codigo()
-					+ ": sem espaço livre no porão para a carta de carga extra");
-			return null;
-		}
-		Optional<Carta> carta = preparacao.comprarCartaCarga();
-		if (carta.isEmpty()) {
-			registrarMensagemPrivada(jogadorId, "Habilidade do capitão " + habilidade.codigo()
-					+ ": baralho de carga esgotado para a carta extra");
-			return null;
-		}
-		String mercadoria = preparacao.catalogo().mercadoriaDaCarta(carta.get().id()).orElse("");
-		adicionarCarga(jogadorId, new Carga(carta.get().id(), mercadoria));
-		registrarEventoPublico(jogadorId, "HABILIDADE_CAPITAO",
-				"Habilidade do capitão " + habilidade.codigo() + ": carta de carga extra recebida em "
-						+ portoId + " (" + carta.get().id() + ")");
-		registrarMensagemPrivada(jogadorId,
-				"Habilidade do capitão " + habilidade.codigo() + ": carta de carga extra recebida ("
-						+ carta.get().id() + ", " + mercadoria + ")");
-		return carta.get();
+		return Optional.of(ativa.get().habilidade());
 	}
 
 	private ResultadoAcao executarRerolarOfertaCompra(String jogadorId, long sequencia, String portoId) {
@@ -5440,7 +5434,8 @@ public final class Partida {
 		for (AcaoPorto.ItemOferta item : acaoPortoAtual.fecharOferta()) {
 			descartarCartaCargaSeCatalogo(item.id());
 		}
-		List<AcaoPorto.ItemOferta> nova = montarOfertaCompra(portoId, 6);
+		int tamanho = 6 + (habilidadeOfertaCompraAdicional(jogadorId, portoId).isPresent() ? 1 : 0);
+		List<AcaoPorto.ItemOferta> nova = montarOfertaCompra(portoId, tamanho);
 		acaoPortoAtual.abrirOferta(nova);
 		acaoPortoAtual.marcarOfertaRerrolada();
 		ObjetoJson extra = extraPorto(ObjetoJson.builder()
@@ -5457,14 +5452,14 @@ public final class Partida {
 	}
 
 	private ResultadoAcao consultaAbertaResultado(String portoId) {
-		return consultaAbertaResultado(portoId, null);
+		return consultaAbertaResultado(portoId, "");
 	}
 
-	private ResultadoAcao consultaAbertaResultado(String portoId, Carta cargaExtraFrancesa) {
-		return consultaAbertaResultado(portoId, cargaExtraFrancesa, "");
+	private ResultadoAcao consultaAbertaResultado(String portoId, String habilidadeOfertaExtra) {
+		return consultaAbertaResultado(portoId, habilidadeOfertaExtra, "");
 	}
 
-	private ResultadoAcao consultaAbertaResultado(String portoId, Carta cargaExtraFrancesa,
+	private ResultadoAcao consultaAbertaResultado(String portoId, String habilidadeOfertaExtra,
 			String efeitoRumor) {
 		List<AcaoPorto.ItemOferta> oferta = acaoPortoAtual.ofertaAberta().orElse(List.of());
 		ObjetoJson.Builder extraBuilder = ObjetoJson.builder()
@@ -5476,14 +5471,8 @@ public final class Partida {
 		if (!efeitoRumor.isBlank()) {
 			extraBuilder.put("efeitoRumor", efeitoRumor);
 		}
-		if (cargaExtraFrancesa != null) {
-			extraBuilder.put("cargaExtra", ObjetoJson.builder()
-					.put("id", cargaExtraFrancesa.id())
-					.put("mercadoria", preparacao.catalogo().mercadoriaDaCarta(cargaExtraFrancesa.id())
-							.orElse(""))
-					.put("habilidade", HabilidadeCapitao.CARGA_ADICIONAL_PORTO_FRANCES_E_OURO_EXTRA_ACUCAR)
-					.build())
-					.put("habilidade", HabilidadeCapitao.CARGA_ADICIONAL_PORTO_FRANCES_E_OURO_EXTRA_ACUCAR);
+		if (habilidadeOfertaExtra != null && !habilidadeOfertaExtra.isBlank()) {
+			extraBuilder.put("habilidade", habilidadeOfertaExtra);
 		}
 		ObjetoJson extra = extraPorto(extraBuilder.build());
 		return new ResultadoAcao("Consulta de compra secreta no porto " + portoId, extra, false);

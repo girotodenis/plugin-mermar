@@ -5,9 +5,10 @@ import com.dsg.nexusmod.mermar.dominio.Nacao;
 
 /**
  * Habilidade do capitão Nicolas Jaurés
- * ({@code CARGA_ADICIONAL_PORTO_FRANCES_E_OURO_EXTRA_ACUCAR}): concede carga
- * extra gratuita em portos franceses e 1 ouro extra por carta de açúcar
- * vendida.
+ * ({@code CARGA_ADICIONAL_PORTO_FRANCES_E_OURO_EXTRA_ACUCAR}): ao abrir a
+ * compra em porto francês, a oferta mostra uma carta de carga adicional do
+ * baralho (comprada pelas regras e preços normais) e concede 1 ouro extra por
+ * carta de açúcar vendida.
  *
  * <p>Elegibilidade do porto: usa {@code nacao} da habilidade (padrão
  * {@code FRANCA}); como em {@code ParametrosHabilidadeCapitao.portoDaNacao},

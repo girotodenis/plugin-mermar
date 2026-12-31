@@ -879,7 +879,7 @@ class EfeitosHabilidadesCapitaesTest {
 	}
 
 	@Test
-	void cap13NicolasRecebeCargaExtraEmPortoFrancesEGanhaOuroExtraPorAcucar() {
+	void cap13NicolasVeCartaAdicionalNaOfertaDePortoFrancesEGanhaOuroExtraPorAcucar() {
 		Partida baseline = FixtureFase07.partida();
 		baseline.registrarMovimento("J1", "Z05", "P05");
 		assertTrue(enviar(baseline, "J1", ObjetoJson.builder()
@@ -887,6 +887,7 @@ class EfeitosHabilidadesCapitaesTest {
 		Partida.ResultadoComando compraBase = enviar(baseline, "J1", abrirCompra());
 		assertTrue(compraBase.aplicado());
 		List<String> ofertaNormal = idsOferta(compraBase.resultado());
+		assertEquals(6, ofertaNormal.size());
 
 		Partida partida = FixtureFase07.partida();
 		definirCapitao(partida, "CAP-13");
@@ -895,19 +896,28 @@ class EfeitosHabilidadesCapitaesTest {
 		Partida.ResultadoComando compra = enviar(partida, "J1", abrirCompra());
 		assertTrue(compra.aplicado());
 		assertTrue(compra.resultado().getBoolean("consulta").orElse(false));
-		assertEquals(ofertaNormal, idsOferta(compra.resultado()),
-				"carta extra não retira opções da montra normal");
-		assertEquals(1, partida.carga("J1").size(), "carta extra recebida ao abrir a compra");
-		ObjetoJson cargaExtra = compra.resultado().getObject("cargaExtra").orElseThrow();
-		assertEquals(cargaExtra.getString("id").orElse(""), partida.carga("J1").get(0).id());
+		List<String> oferta = idsOferta(compra.resultado());
+		assertEquals(7, oferta.size(), "porto francês mostra uma carta de carga adicional na oferta");
+		assertEquals(7, compra.resultado().getNumber("tamanhoOferta").orElseThrow().intValue());
+		assertEquals(ofertaNormal, oferta.subList(0, 6),
+				"as cartas normais da oferta permanecem as mesmas");
 		assertEquals(HabilidadeCapitao.CARGA_ADICIONAL_PORTO_FRANCES_E_OURO_EXTRA_ACUCAR,
 				compra.resultado().getString("habilidade").orElse(""));
+		assertTrue(compra.resultado().getObject("cargaExtra").isEmpty(),
+				"a carta adicional entra na oferta, não no porão");
+		assertTrue(partida.carga("J1").isEmpty(), "nenhuma carga gratuita no porão");
 
-		assertTrue(enviar(partida, "J1", selecionarCompra()).aplicado());
+		Partida.ResultadoComando compraExtra = enviar(partida, "J1", selecionarCompra(oferta.get(6)));
+		assertTrue(compraExtra.aplicado());
+		assertEquals(1, partida.carga("J1").size());
+		assertEquals(oferta.get(6), partida.carga("J1").get(0).id(),
+				"a sétima carta pode ser comprada pelas regras normais");
+		assertTrue(compraExtra.resultado().getNumber("custoExtra").isEmpty(),
+				"carta adicional é item normal da oferta, sem custo fixo de habilidade");
+
 		RegraJogoException repetida = assertThrows(RegraJogoException.class,
 				() -> enviar(partida, "J1", abrirCompra()));
 		assertEquals(RegraJogoException.ATIVIDADE_REPETIDA, repetida.codigo());
-		assertEquals(1, partida.carga("J1").size(), "carta extra não é duplicada na visita");
 
 		Partida cheia = FixtureFase07.partida();
 		definirCapitao(cheia, "CAP-13");
@@ -917,18 +927,19 @@ class EfeitosHabilidadesCapitaesTest {
 		assertTrue(enviar(cheia, "J1", ObjetoJson.builder()
 				.put("acao", Partida.ACAO_PORTO).build()).aplicado());
 		Partida.ResultadoComando compraCheia = enviar(cheia, "J1", abrirCompra());
-		assertEquals(2, cheia.carga("J1").size(), "sem espaço livre a carta extra não entra");
-		assertTrue(compraCheia.resultado().getObject("cargaExtra").isEmpty());
+		assertEquals(7, idsOferta(compraCheia.resultado()).size(),
+				"porão cheio não impede a carta adicional na oferta");
+		assertEquals(2, cheia.carga("J1").size(), "nenhuma carga é adicionada ao porão");
 
-		Partida liberada = FixtureFase07.partida();
-		definirCapitao(liberada, "CAP-13");
-		liberada.definirEstadoPrivado("J1", ObjetoJson.builder()
-				.put("carga", ListaJson.ofStrings(List.of("CARGA-05", "CARGA-06")))
-				.build());
-		assertTrue(enviar(liberada, "J1", vender("CARGA-05")).aplicado());
-		assertTrue(enviar(liberada, "J1", abrirCompra()).aplicado());
-		assertEquals(2, liberada.carga("J1").size(),
-				"libertação prévia de carga permite receber a carta extra");
+		Partida estrangeiro = FixtureFase07.partida();
+		definirCapitao(estrangeiro, "CAP-13");
+		estrangeiro.registrarMovimento("J1", "Z02", "P02");
+		assertTrue(enviar(estrangeiro, "J1", ObjetoJson.builder()
+				.put("acao", Partida.ACAO_PORTO).build()).aplicado());
+		Partida.ResultadoComando compraEstrangeira = enviar(estrangeiro, "J1", abrirCompra());
+		assertEquals(6, idsOferta(compraEstrangeira.resultado()).size(),
+				"porto não francês não recebe a carta adicional");
+		assertTrue(compraEstrangeira.resultado().getString("habilidade").isEmpty());
 
 		Partida baseVenda = FixtureFase07.partida();
 		baseVenda.registrarMovimento("J1", "Z05", "P05");

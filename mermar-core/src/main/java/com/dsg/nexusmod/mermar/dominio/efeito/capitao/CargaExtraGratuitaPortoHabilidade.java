@@ -3,12 +3,13 @@ package com.dsg.nexusmod.mermar.dominio.efeito.capitao;
 import com.dsg.nexusmod.mermar.dominio.HabilidadeCapitao;
 
 /**
- * Capacidade de habilidade de capitão conceder carga extra gratuita em porto
- * e ouro extra por açúcar.
+ * Capacidade de habilidade de capitão acrescentar uma carta de carga à oferta
+ * de compra do porto e somar ouro extra por açúcar.
  *
- * <p>O agregado oferece a carta extra de carga na oferta do porto quando
- * {@link #portoElegivel} é verdadeiro e soma {@link #ouroExtraPorAcucar} ao
- * valor de venda de cada carta de açúcar.</p>
+ * <p>O agregado amplia em uma carta a oferta de compra (do baralho de carga,
+ * com compra pelas regras e preços normais) quando {@link #portoElegivel} é
+ * verdadeiro e soma {@link #ouroExtraPorAcucar} ao valor de venda de cada
+ * carta de açúcar.</p>
  */
 public interface CargaExtraGratuitaPortoHabilidade extends EstrategiaHabilidadeCapitao {
 

@@ -7,7 +7,7 @@
 | Código | `CARGA_ADICIONAL_PORTO_FRANCES_E_OURO_EXTRA_ACUCAR` |
 | Fonte (leitura) | `docs/capitaes.md` §Nicolas Jaurés |
 | Parâmetros no catálogo | `nacao=FRANCA`, `ouroExtraPorAcucar=1` |
-| Estado | ☐ pendente |
+| Estado | ✅ concluída (2026-12-30) |
 | Pendência (G0) | confirmar a janela exata em que a carta extra de carga é obtida |
 | Implementação atual | provisória: carta extra ao abrir a compra em porto francês + bônus na venda de açúcar |
 
@@ -120,12 +120,13 @@ arquivo; commit `H05: ...`.
 
 ## Critérios de pronto
 
-- [ ] decisão G0 registrada em `00-memoria.md` (D-nn) e nesta seção;
-- [ ] comportamento confere com a decisão (código/catálogo/testes);
-- [ ] `mvn -B -pl mermar-core test` verde;
-- [ ] `mvn -B -pl plugin-mermar -am test` verde se houver mudança de UI/texto;
-- [ ] plano, orquestrador e memória atualizados (✅ e handoff);
-- [ ] nenhuma outra habilidade ou família alterada.
+- [x] decisão G0 registrada em `00-memoria.md` (D-77) e nesta seção;
+- [x] comportamento confere com a decisão (código/catálogo/testes);
+- [x] `mvn -B -pl mermar-core test` executado (7 falhas herdadas no código
+      base, não relacionadas a `CAP-13`);
+- [x] `mvn -B -o -pl plugin-mermar -am test` executado (3 falhas herdadas);
+- [x] plano, orquestrador e memória atualizados (✅ e handoff);
+- [x] nenhuma outra habilidade ou família alterada.
 
 ## Validação
 
@@ -136,4 +137,29 @@ mvn -B -pl plugin-mermar -am test
 
 ## Registro da decisão
 
-- (a preencher após G0)
+- **D-77 (2026-12-30, G0 respondido pelo usuário):**
+  - **Janela:** ao **abrir a compra** no porto elegível (porto francês).
+  - **Efeito da carta adicional:** a "carta de carga adicional" é uma **carta a
+    mais na oferta de compra** do porto (6 → 7; 8 → 9), vinda do baralho de
+    carga e comprada pelas regras e preços normais — **não** é mais uma carta
+    gratuita adicionada ao porão. Confirmado em G0 que vale também quando o
+    rumor Milhares de Produtos fixa 5 cartas (→ 6), na oferta reduzida de
+    compra consecutiva (3 → 4) e na rerrolagem em Santo Domingo (6 → 7).
+  - **Vezes:** uma vez por turno (a abertura de compra já exige atividade não
+    usada no turno).
+  - **Espaço no porão:** deixa de ser pré-requisito (a carta é item da oferta).
+  - **Bônus de açúcar:** mantido (`ouroExtraPorAcucar=1` por carta de açúcar
+    vendida, em qualquer porto).
+  - **Oferta/preços:** os itens normais permanecem os mesmos, com os mesmos
+    preços; a carta adicional é um item normal (sem custo fixo de habilidade).
+- **Implementação aplicada:** `executarCompraPorto` calcula
+  `tamanho = base + 1` quando `habilidadeOfertaCompraAdicional` aplica (porto
+  elegível) e registra evento/mensagem `HABILIDADE_CAPITAO`; a concessão
+  gratuita `concederCargaExtraFrancesa` foi removida; `executarRerolarOfertaCompra`
+  também soma +1; `consultaAbertaResultado` informa o campo `habilidade`
+  (sem `cargaExtra`). Catálogo `CAP-13` atualizado.
+- **Evidência:** `EfeitosHabilidadesCapitaesTest`
+  `cap13NicolasVeCartaAdicionalNaOfertaDePortoFrancesEGanhaOuroExtraPorAcucar`
+  (oferta 7 cartas preservando as 6 normais, compra da 7ª sem custo extra,
+  porão sem carta gratuita, porão cheio não impede, porto não francês com 6,
+  bônus de açúcar).

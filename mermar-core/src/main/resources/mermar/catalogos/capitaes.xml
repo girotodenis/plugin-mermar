@@ -135,7 +135,7 @@
 		<nome>Nicolas Jaurés</nome>
 		<porto-origem>P05</porto-origem>
 		<pericias navegacao="3" rastrear="2" lideranca="2" influencia="3" />
-		<habilidade-especial>Recebe uma carta de carga adicional em portos franceses e ganha 1 ouro extra por carta de açúcar vendida; janela da carta extra pendente.</habilidade-especial>
+		<habilidade-especial>Ao abrir a compra em porto francês, a oferta mostra uma carta de carga adicional do baralho, comprável pelas regras normais, e ganha 1 ouro extra por carta de açúcar vendida.</habilidade-especial>
 		<habilidade codigo="CARGA_ADICIONAL_PORTO_FRANCES_E_OURO_EXTRA_ACUCAR" confirmado="true">
 			<parametro nome="nacao" valor="FRANCA" />
 			<parametro nome="ouroExtraPorAcucar" valor="1" />
