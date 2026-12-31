@@ -5,10 +5,14 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.awt.Dimension;
+import java.io.IOException;
 import java.math.BigDecimal;
+import java.util.concurrent.atomic.AtomicInteger;
+import java.util.function.BooleanSupplier;
 
 import javax.swing.BoxLayout;
 import javax.swing.JLabel;
+import javax.swing.SwingUtilities;
 
 import org.junit.jupiter.api.Test;
 
@@ -22,6 +26,7 @@ import com.dsg.nexusmod.mermar.rede.ConfiguracaoRede;
 import com.dsg.nexusmod.mermar.rede.Envelope;
 import com.dsg.nexusmod.mermar.rede.TipoMensagem;
 import com.dsg.nexusmod.mermar.recursos.CatalogoXml;
+import com.dsg.nexusmod.ui.TaskNotificationType;
 
 class MermarCabecalhoPanelTest {
 
@@ -193,6 +198,10 @@ class MermarCabecalhoPanelTest {
 	}
 
 	private void publicarSala() {
+		publicarSala(barramento);
+	}
+
+	private void publicarSala(BarramentoRede alvo) {
 		JsonObject sala = JsonObject.builder()
 				.put("id", "SALA-1")
 				.put("nome", "Sala Teste")
@@ -207,11 +216,11 @@ class MermarCabecalhoPanelTest {
 						JsonObject.builder().put("id", "J2").put("nome", "Bruno").put("anfitriao", false)
 								.put("pronto", true).put("conectado", true).build()))
 				.build();
-		barramento.publicar(new Envelope(TipoMensagem.ESTADO_SALA, "SALA-1", "J1", 1, sala));
+		alvo.publicar(new Envelope(TipoMensagem.ESTADO_SALA, "SALA-1", "J1", 1, sala));
 	}
 
 	private void publicarPartida(String jogadorAtivo, int acoesRestantes, String estadoPartida) {
-		publicarPartida(jogadorAtivo, acoesRestantes, estadoPartida, null);
+		publicarPartida(barramento, jogadorAtivo, acoesRestantes, estadoPartida, null);
 	}
 
 	private void publicarPartidaComTeste(String jogadorAtivo, int acoesRestantes, String estadoPartida,
@@ -223,11 +232,11 @@ class MermarCabecalhoPanelTest {
 				.put("sucessos", java.math.BigDecimal.valueOf(sucessos))
 				.put("sucesso", sucesso)
 				.build();
-		publicarPartida(jogadorAtivo, acoesRestantes, estadoPartida, JsonArray.of(teste));
+		publicarPartida(barramento, jogadorAtivo, acoesRestantes, estadoPartida, JsonArray.of(teste));
 	}
 
-	private void publicarPartida(String jogadorAtivo, int acoesRestantes, String estadoPartida,
-			JsonArray testesPericia) {
+	private void publicarPartida(BarramentoRede alvo, String jogadorAtivo, int acoesRestantes,
+			String estadoPartida, JsonArray testesPericia) {
 		JsonObject.Builder publica = JsonObject.builder()
 				.put("estado", estadoPartida)
 				.put("jogadorAtivo", jogadorAtivo)
@@ -239,6 +248,112 @@ class MermarCabecalhoPanelTest {
 				.put("visaoPublica", publica.build())
 				.put("visaoPrivada", JsonObject.builder().put("jogador", "J1").build())
 				.build();
-		barramento.publicar(new Envelope(TipoMensagem.ESTADO_PARTIDA, "P1", "J1", 2, payload));
+		alvo.publicar(new Envelope(TipoMensagem.ESTADO_PARTIDA, "P1", "J1", 2, payload));
+	}
+
+	private static void dormir(long millis) {
+		try {
+			Thread.sleep(millis);
+		} catch (InterruptedException e) {
+			Thread.currentThread().interrupt();
+			throw new AssertionError("Interrompido durante a espera", e);
+		}
+	}
+
+	private static boolean aguardar(BooleanSupplier condicao, long limiteMs) {
+		long prazo = System.nanoTime() + limiteMs * 1_000_000L;
+		while (System.nanoTime() < prazo) {
+			if (condicao.getAsBoolean()) {
+				return true;
+			}
+			dormir(10);
+		}
+		return condicao.getAsBoolean();
+	}
+
+	private static final class ReconexaoFake implements MermarCabecalhoPanel.Reconexao {
+
+		final AtomicInteger tentativas = new AtomicInteger();
+		volatile IOException falha;
+
+		@Override
+		public boolean disponivel() {
+			return true;
+		}
+
+		@Override
+		public void reconectar() throws IOException {
+			tentativas.incrementAndGet();
+			IOException atual = falha;
+			if (atual != null) {
+				throw atual;
+			}
+		}
+	}
+
+	@Test
+	void perdaDeConexaoNotificaTentaReconectarEApareceBotaoNoPainel() throws Exception {
+		BarramentoRede alvo = new BarramentoRede(Runnable::run);
+		MermarEstadoJogo estadoRede = new MermarEstadoJogo(CatalogoXml.carregar(),
+				ConfiguracaoRede.carregar(), alvo);
+		NotificacoesFake notificacoes = new NotificacoesFake();
+		estadoRede.notificador().conectar(notificacoes);
+		ReconexaoFake reconexao = new ReconexaoFake();
+		MermarCabecalhoPanel painelRede = new MermarCabecalhoPanel(estadoRede, reconexao);
+		publicarSala(alvo);
+		publicarPartida(alvo, "J1", 3, "EM_ANDAMENTO", null);
+		assertTrue(painelRede.isVisible());
+		assertFalse(painelRede.alertaConexaoVisivel());
+
+		SwingUtilities.invokeAndWait(() -> alvo.publicarEstado(BarramentoRede.EstadoConexao.DESCONECTADO,
+				"Conexão perdida: EOF"));
+		assertTrue(aguardar(() -> reconexao.tentativas.get() == 1, 3000),
+				"perda de conexão deve disparar reconexão automática");
+		assertTrue(painelRede.isVisible(), "painel deve ficar visível com o alerta de rede");
+		assertTrue(painelRede.alertaConexaoVisivel());
+		assertTrue(notificacoes.enviadas.stream().anyMatch(e -> e.tipo() == TaskNotificationType.ERROR
+				&& e.mensagem().contains("Falha na conexão de rede")));
+
+		SwingUtilities.invokeAndWait(() -> alvo.publicarEstado(BarramentoRede.EstadoConexao.CONECTADO,
+				"Reconectado"));
+		assertTrue(notificacoes.enviadas.stream().anyMatch(e -> e.tipo() == TaskNotificationType.SUCCESS
+				&& e.mensagem().contains("Conexão de rede restabelecida")));
+		assertFalse(painelRede.alertaConexaoVisivel());
+		assertTrue(painelRede.isVisible());
+		painelRede.dispor();
+	}
+
+	@Test
+	void botaoReconectarRefazTentativaEInformaSucessoAposFalha() throws Exception {
+		BarramentoRede alvo = new BarramentoRede(Runnable::run);
+		MermarEstadoJogo estadoRede = new MermarEstadoJogo(CatalogoXml.carregar(),
+				ConfiguracaoRede.carregar(), alvo);
+		NotificacoesFake notificacoes = new NotificacoesFake();
+		estadoRede.notificador().conectar(notificacoes);
+		ReconexaoFake reconexao = new ReconexaoFake();
+		reconexao.falha = new IOException("anfitrião fora do ar");
+		MermarCabecalhoPanel painelRede = new MermarCabecalhoPanel(estadoRede, reconexao);
+		publicarSala(alvo);
+		publicarPartida(alvo, "J1", 3, "EM_ANDAMENTO", null);
+
+		SwingUtilities.invokeAndWait(() -> alvo.publicarEstado(BarramentoRede.EstadoConexao.DESCONECTADO,
+				"Conexão perdida"));
+		assertTrue(aguardar(painelRede.reconectarButton()::isEnabled, 3000),
+				"após a tentativa automática falhar o botão deve ficar habilitado");
+		assertEquals("Sem conexão: anfitrião fora do ar", painelRede.conexaoLabel().getText());
+		assertTrue(notificacoes.enviadas.stream().anyMatch(e -> e.tipo() == TaskNotificationType.ERROR
+				&& e.mensagem().contains("Falha ao reconectar: anfitrião fora do ar")));
+
+		reconexao.falha = null;
+		notificacoes.enviadas.clear();
+		SwingUtilities.invokeAndWait(() -> painelRede.reconectarButton().doClick());
+		assertTrue(aguardar(() -> reconexao.tentativas.get() == 2, 3000),
+				"botão Reconectar deve disparar nova tentativa");
+		SwingUtilities.invokeAndWait(() -> alvo.publicarEstado(BarramentoRede.EstadoConexao.CONECTADO,
+				"Reconectado como J1"));
+		assertTrue(notificacoes.enviadas.stream().anyMatch(e -> e.tipo() == TaskNotificationType.SUCCESS
+				&& e.mensagem().contains("Conexão de rede restabelecida")));
+		assertFalse(painelRede.alertaConexaoVisivel());
+		painelRede.dispor();
 	}
 }

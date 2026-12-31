@@ -11,6 +11,7 @@ import java.awt.Graphics2D;
 import java.awt.Image;
 import java.awt.RenderingHints;
 import java.awt.geom.RoundRectangle2D;
+import java.io.IOException;
 import java.math.BigDecimal;
 import java.util.LinkedHashMap;
 import java.util.Map;
@@ -20,9 +21,11 @@ import javax.swing.BorderFactory;
 import javax.swing.Box;
 import javax.swing.BoxLayout;
 import javax.swing.ImageIcon;
+import javax.swing.JButton;
 import javax.swing.JComponent;
 import javax.swing.JLabel;
 import javax.swing.JPanel;
+import javax.swing.SwingUtilities;
 
 import com.dsg.nexusmod.mermar.apresentacao.ListaApresentacao;
 import com.dsg.nexusmod.mermar.apresentacao.ModeloPartida;
@@ -54,7 +57,16 @@ final class MermarCabecalhoPanel extends JPanel {
 
 	private static final int TAMANHO_ICONE_PORTO = 36;
 
+	/** Ação de reconexão injetada no painel; permite testar sem sessão de rede real. */
+	interface Reconexao {
+
+		boolean disponivel();
+
+		void reconectar() throws IOException;
+	}
+
 	private final MermarEstadoJogo estado;
+	private final Reconexao reconexao;
 	private final JLabel statusLabel = new JLabel();
 	private final JLabel acoesLabel = new JLabel();
 	private final JLabel resultadoLabel = new JLabel();
@@ -63,12 +75,24 @@ final class MermarCabecalhoPanel extends JPanel {
 	private final JLabel rodadaLabel = new JLabel();
 	private final JPanel missoesPainel = new JPanel();
 	private final JPanel portosPainel = new JPanel(new FlowLayout(FlowLayout.LEFT, 2, 0));
+	private final JLabel conexaoLabel = new JLabel();
+	private final JButton reconectarButton = new EstiloComercioPorto.BotaoPorto("Reconectar", true, false, 10f);
+	private final JPanel conexaoSecao;
+	private final java.util.concurrent.atomic.AtomicBoolean tentativaEmAndamento =
+			new java.util.concurrent.atomic.AtomicBoolean();
 	private transient Assinatura assinatura;
 	private boolean desconectado;
+	private boolean falhaAtiva;
+	private boolean autoTentativaJaFeita;
 
 	MermarCabecalhoPanel(MermarEstadoJogo estado) {
+		this(estado, reconexaoPadrao(estado));
+	}
+
+	MermarCabecalhoPanel(MermarEstadoJogo estado, Reconexao reconexao) {
 		super();
 		this.estado = estado;
+		this.reconexao = reconexao == null ? reconexaoPadrao(estado) : reconexao;
 		setLayout(new BoxLayout(this, BoxLayout.X_AXIS));
 		setOpaque(false);
 		setBorder(BorderFactory.createEmptyBorder(1, 12, 1, 14));
@@ -92,12 +116,40 @@ final class MermarCabecalhoPanel extends JPanel {
 		missoesPainel.setOpaque(false);
 		portosPainel.setOpaque(false);
 		portosPainel.setBorder(BorderFactory.createEmptyBorder(3, 4, 3, 4));
+		conexaoLabel.setFont(EstiloComercioPorto.fonteSans(Font.BOLD, 10.5f));
+		conexaoLabel.setForeground(COR_FRACASSO);
+		reconectarButton.addActionListener(evento -> reconectarManualmente());
+		JPanel conexaoLinha = new JPanel();
+		conexaoLinha.setLayout(new BoxLayout(conexaoLinha, BoxLayout.X_AXIS));
+		conexaoLinha.setOpaque(false);
+		conexaoLinha.add(conexaoLabel);
+		conexaoLinha.add(Box.createHorizontalStrut(8));
+		conexaoLinha.add(reconectarButton);
+		conexaoSecao = criarSecao("REDE", true, conexaoLinha, null);
+		conexaoSecao.setVisible(false);
 		add(criarSecao("VEZ", false, statusLabel, acoesPainel));
 		add(criarSecao("EVENTO", true, eventoLabel, rodadaLabel));
 		add(criarSecao("MISSÕES", true, missoesPainel, null));
 		add(criarSecao("PORTOS", true, portosPainel, null));
+		add(conexaoSecao);
 		iniciarOuvinte();
 		atualizar();
+	}
+
+	private static Reconexao reconexaoPadrao(MermarEstadoJogo estado) {
+		return new Reconexao() {
+			@Override
+			public boolean disponivel() {
+				ControladorSala sala = estado.controladorSala();
+				String id = sala.meuId();
+				return id != null && !id.isBlank() && !sala.clienteFechado();
+			}
+
+			@Override
+			public void reconectar() throws IOException {
+				estado.controladorSala().reconectar();
+			}
+		};
 	}
 
 	private OuvinteTelaPartida criarOuvinte() {
@@ -114,14 +166,115 @@ final class MermarCabecalhoPanel extends JPanel {
 
 			@Override
 			public void aoMudarConexao(EstadoConexao conexao, String detalhe) {
-				desconectado = conexao == EstadoConexao.DESCONECTADO || conexao == EstadoConexao.ERRO;
-				if (desconectado) {
-					setVisible(false);
-				} else {
-					atualizar();
-				}
+				tratarConexao(conexao, detalhe);
 			}
 		};
+	}
+
+	private void tratarConexao(EstadoConexao conexao, String detalhe) {
+		EstadoConexao atual = conexao == null ? EstadoConexao.DESCONECTADO : conexao;
+		switch (atual) {
+		case CONECTANDO -> {
+			falhaAtiva = false;
+			autoTentativaJaFeita = false;
+			tentativaEmAndamento.set(false);
+			desconectado = false;
+			conexaoSecao.setVisible(false);
+			atualizar();
+		}
+		case RECONECTANDO -> {
+			desconectado = true;
+			conexaoSecao.setVisible(true);
+			atualizarSecaoConexao("Reconectando...", false);
+		}
+		case CONECTADO -> {
+			tentativaEmAndamento.set(false);
+			boolean restabelecida = falhaAtiva;
+			falhaAtiva = false;
+			autoTentativaJaFeita = false;
+			desconectado = false;
+			conexaoSecao.setVisible(false);
+			if (restabelecida) {
+				estado.notificador().sucesso("Conexão de rede restabelecida.");
+			}
+			atualizar();
+		}
+		case DESCONECTADO, ERRO -> tratarFalhaConexao(detalhe);
+		}
+	}
+
+	private void tratarFalhaConexao(String detalhe) {
+		desconectado = true;
+		if (!reconexao.disponivel()) {
+			falhaAtiva = false;
+			autoTentativaJaFeita = false;
+			tentativaEmAndamento.set(false);
+			conexaoSecao.setVisible(false);
+			setVisible(false);
+			return;
+		}
+		boolean novaFalha = !falhaAtiva;
+		falhaAtiva = true;
+		conexaoSecao.setVisible(true);
+		if (novaFalha) {
+			estado.notificador().erro(mensagemFalha(detalhe));
+			if (!autoTentativaJaFeita) {
+				autoTentativaJaFeita = true;
+				iniciarReconexao();
+				return;
+			}
+		}
+		if (!tentativaEmAndamento.get()) {
+			atualizarSecaoConexao("Sem conexão: " + textoDetalhe(detalhe), true);
+		} else {
+			atualizar();
+		}
+	}
+
+	private void reconectarManualmente() {
+		if (tentativaEmAndamento.get()) {
+			return;
+		}
+		autoTentativaJaFeita = true;
+		iniciarReconexao();
+	}
+
+	private void iniciarReconexao() {
+		if (!tentativaEmAndamento.compareAndSet(false, true)) {
+			return;
+		}
+		atualizarSecaoConexao("Reconectando...", false);
+		Thread.ofVirtual().name("mermar-cabecalho-reconexao").start(() -> {
+			try {
+				reconexao.reconectar();
+			} catch (Exception e) {
+				String mensagem = textoDetalhe(e.getMessage() == null || e.getMessage().isBlank()
+						? e.getClass().getSimpleName() : e.getMessage());
+				SwingUtilities.invokeLater(() -> {
+					tentativaEmAndamento.set(false);
+					atualizarSecaoConexao("Sem conexão: " + mensagem, true);
+					estado.notificador().erro("Falha ao reconectar: " + mensagem);
+				});
+				return;
+			}
+			SwingUtilities.invokeLater(() -> tentativaEmAndamento.set(false));
+		});
+	}
+
+	private void atualizarSecaoConexao(String texto, boolean botaoHabilitado) {
+		conexaoLabel.setText(texto == null ? "" : texto);
+		conexaoSecao.setVisible(true);
+		reconectarButton.setEnabled(botaoHabilitado && !tentativaEmAndamento.get());
+		atualizar();
+	}
+
+	private static String mensagemFalha(String detalhe) {
+		String motivo = textoDetalhe(detalhe);
+		return motivo.isEmpty() ? "Falha na conexão de rede." : "Falha na conexão de rede: " + motivo;
+	}
+
+	private static String textoDetalhe(String detalhe) {
+		return detalhe == null ? "" : detalhe.trim();
 	}
 
 	void iniciarOuvinte() {
@@ -140,7 +293,8 @@ final class MermarCabecalhoPanel extends JPanel {
 
 	void atualizar() {
 		if (desconectado) {
-			setVisible(false);
+			boolean exibeAlerta = falhaAtiva && estado.partidaAtiva() && estado.ultimoEstadoPartida() != null;
+			setVisible(exibeAlerta);
 			return;
 		}
 		ModeloPartida payload = estado.ultimoEstadoPartida();
@@ -515,5 +669,17 @@ final class MermarCabecalhoPanel extends JPanel {
 
 	JPanel portosPainel() {
 		return portosPainel;
+	}
+
+	JButton reconectarButton() {
+		return reconectarButton;
+	}
+
+	JLabel conexaoLabel() {
+		return conexaoLabel;
+	}
+
+	boolean alertaConexaoVisivel() {
+		return conexaoSecao.isVisible();
 	}
 }

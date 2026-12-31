@@ -32,6 +32,10 @@ final class Notificador {
 		enviar(mensagem, TaskNotificationType.WARN);
 	}
 
+	void sucesso(String mensagem) {
+		enviar(mensagem, TaskNotificationType.SUCCESS);
+	}
+
 	void resultadoTeste(String mensagem, boolean sucesso) {
 		enviar(mensagem, sucesso ? TaskNotificationType.SUCCESS : TaskNotificationType.WARN);
 	}

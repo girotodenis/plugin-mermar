@@ -1181,6 +1181,12 @@ por “×”; em paz, exibe “PAZ” em amarelo sobre fundo azul. Ao passar o m
 sobre ou clicar no nome de uma carta, a prévia ilustrada da própria carta
 aparece.
 
+Quando o jogador perde a conexão de rede, o cabeçalho notifica a falha
+(`ERROR`), tenta reconectar automaticamente com a identidade/token salvos e
+exibe a divisão **REDE** com o estado da tentativa e o botão **Reconectar**
+para nova tentativa manual; o restabelecimento gera notificação de sucesso
+(`SUCCESS`) e oculta o alerta.
+
 O plugin contribui ainda o tema **Mermar Estaleiro** (`mermar-estaleiro`,
 `MermarTemaProvider` + `MermarLookAndFeel`) para o NexusMod. Ele aparece em
 **Configurações → Aparência** junto dos temas nativos do FlatLaf e aplica no

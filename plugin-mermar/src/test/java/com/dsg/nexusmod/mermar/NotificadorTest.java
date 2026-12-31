@@ -19,6 +19,7 @@ class NotificadorTest {
 
 		SwingUtilities.invokeAndWait(() -> {
 			notificador.erro("falha");
+			notificador.sucesso("reconectado");
 			notificador.resultadoTeste("Teste de Influência: sucesso", true);
 			notificador.resultadoTeste("Teste de Influência: falhou", false);
 		});
@@ -26,6 +27,9 @@ class NotificadorTest {
 		List<NotificacoesFake.Enviada> enviadas = notificacoes.enviadas;
 		assertTrue(enviadas.stream()
 				.anyMatch(e -> e.tipo() == TaskNotificationType.ERROR && e.mensagem().equals("falha")));
+		assertTrue(enviadas.stream()
+				.anyMatch(e -> e.tipo() == TaskNotificationType.SUCCESS
+						&& e.mensagem().equals("reconectado")));
 		assertTrue(enviadas.stream()
 				.anyMatch(e -> e.tipo() == TaskNotificationType.SUCCESS
 						&& e.mensagem().equals("Teste de Influência: sucesso")));
