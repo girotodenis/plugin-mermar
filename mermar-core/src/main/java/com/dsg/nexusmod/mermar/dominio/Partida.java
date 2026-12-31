@@ -16366,6 +16366,7 @@ public final class Partida {
 		if (desfecho == Combate.Desfecho.VITORIA_TRIPULACAO
 				|| desfecho == Combate.Desfecho.VITORIA_NAVAL) {
 			boolean porAbordagem = desfecho == Combate.Desfecho.VITORIA_TRIPULACAO;
+			boolean permiteSaqueECaptura = perdedor != null && !participanteAfundado(perdedor);
 			List<EfeitoPosBatalha.Momento> momentosVencedor = porAbordagem
 					? List.of(EfeitoPosBatalha.Momento.APOS_COMBATE_TRIPULACAO,
 							EfeitoPosBatalha.Momento.APOS_COMBATE_NAVAL)
@@ -16386,13 +16387,14 @@ public final class Partida {
 						// Caminho defensivo: o navio alternativo de missão é removido e o jogador não é morto.
 						derrotarNavioMissaoCombate(perdedor, navioMissaoPerdedor.get());
 					} else {
-						processarMorteJogador(perdedor, vencedor, porAbordagem,
-								desfecho == Combate.Desfecho.VITORIA_NAVAL, porAbordagem);
+						processarMorteJogador(perdedor, vencedor, permiteSaqueECaptura,
+								participanteAfundado(perdedor),
+								desfecho == Combate.Desfecho.VITORIA_TRIPULACAO);
 					}
 				} else {
 					Npc npc = npcPorId(perdedor).orElse(null);
 					if (npc != null) {
-						processarDerrotaNpc(vencedor, npc, porAbordagem, momentosVencedor);
+						processarDerrotaNpc(vencedor, npc, permiteSaqueECaptura, momentosVencedor);
 					}
 				}
 			}
