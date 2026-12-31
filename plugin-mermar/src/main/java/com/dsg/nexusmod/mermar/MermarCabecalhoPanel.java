@@ -17,6 +17,7 @@ import java.util.Map;
 import java.util.Optional;
 
 import javax.swing.BorderFactory;
+import javax.swing.Box;
 import javax.swing.BoxLayout;
 import javax.swing.ImageIcon;
 import javax.swing.JComponent;
@@ -57,6 +58,7 @@ final class MermarCabecalhoPanel extends JPanel {
 	private final JLabel statusLabel = new JLabel();
 	private final JLabel acoesLabel = new JLabel();
 	private final JLabel resultadoLabel = new JLabel();
+	private final JPanel acoesPainel = new JPanel();
 	private final CartasCatalogoPanel.RotuloCarta eventoLabel = new CartasCatalogoPanel.RotuloCarta();
 	private final JLabel rodadaLabel = new JLabel();
 	private final JPanel missoesPainel = new JPanel();
@@ -81,14 +83,19 @@ final class MermarCabecalhoPanel extends JPanel {
 		eventoLabel.setForeground(EstiloComercioPorto.CREME);
 		rodadaLabel.setFont(EstiloComercioPorto.fonteSans(Font.PLAIN, 9.5f));
 		rodadaLabel.setForeground(EstiloComercioPorto.OURO_CLARO);
-		missoesPainel.setLayout(new BoxLayout(missoesPainel, BoxLayout.Y_AXIS));
+		acoesPainel.setLayout(new BoxLayout(acoesPainel, BoxLayout.X_AXIS));
+		acoesPainel.setOpaque(false);
+		acoesPainel.add(acoesLabel);
+		acoesPainel.add(Box.createHorizontalStrut(10));
+		acoesPainel.add(resultadoLabel);
+		missoesPainel.setLayout(new BoxLayout(missoesPainel, BoxLayout.X_AXIS));
 		missoesPainel.setOpaque(false);
 		portosPainel.setOpaque(false);
 		portosPainel.setBorder(BorderFactory.createEmptyBorder(3, 4, 3, 4));
-		add(criarSecao("VEZ", false, statusLabel, acoesLabel, resultadoLabel));
+		add(criarSecao("VEZ", false, statusLabel, acoesPainel));
 		add(criarSecao("EVENTO", true, eventoLabel, rodadaLabel));
-		add(criarSecao("MISSÕES", true, missoesPainel));
-		add(criarSecao("PORTOS", true, portosPainel));
+		add(criarSecao("MISSÕES", true, missoesPainel, null));
+		add(criarSecao("PORTOS", true, portosPainel, null));
 		iniciarOuvinte();
 		atualizar();
 	}
@@ -166,7 +173,7 @@ final class MermarCabecalhoPanel extends JPanel {
 		setVisible(true);
 	}
 
-	private JPanel criarSecao(String titulo, boolean divisoria, JComponent... conteudos) {
+	private JPanel criarSecao(String titulo, boolean divisoria, JComponent esquerda, JComponent direita) {
 		JPanel secao = new JPanel();
 		secao.setLayout(new BoxLayout(secao, BoxLayout.Y_AXIS));
 		secao.setOpaque(false);
@@ -180,10 +187,20 @@ final class MermarCabecalhoPanel extends JPanel {
 		rotulo.setForeground(EstiloComercioPorto.OURO);
 		rotulo.setAlignmentX(Component.LEFT_ALIGNMENT);
 		secao.add(rotulo);
-		for (JComponent conteudo : conteudos) {
-			conteudo.setAlignmentX(Component.LEFT_ALIGNMENT);
-			secao.add(conteudo);
+		JPanel linha = new JPanel();
+		linha.setLayout(new BoxLayout(linha, BoxLayout.X_AXIS));
+		linha.setOpaque(false);
+		linha.setAlignmentX(Component.LEFT_ALIGNMENT);
+		esquerda.setAlignmentX(Component.LEFT_ALIGNMENT);
+		esquerda.setAlignmentY(Component.CENTER_ALIGNMENT);
+		linha.add(esquerda);
+		if (direita != null) {
+			linha.add(Box.createHorizontalStrut(12));
+			direita.setAlignmentX(Component.LEFT_ALIGNMENT);
+			direita.setAlignmentY(Component.CENTER_ALIGNMENT);
+			linha.add(direita);
 		}
+		secao.add(linha);
 		return secao;
 	}
 
@@ -219,7 +236,8 @@ final class MermarCabecalhoPanel extends JPanel {
 			CartasCatalogoPanel.RotuloCarta rotulo = new CartasCatalogoPanel.RotuloCarta();
 			rotulo.setFont(EstiloComercioPorto.fonteSans(Font.PLAIN, 10f));
 			rotulo.setForeground(EstiloComercioPorto.CREME);
-			rotulo.setAlignmentX(Component.LEFT_ALIGNMENT);
+			rotulo.setAlignmentY(Component.CENTER_ALIGNMENT);
+			rotulo.setBorder(BorderFactory.createEmptyBorder(0, 0, 0, 12));
 			rotulo.definirCarta(encurtar(linha, 38), dadosCarta(cartaMissao), linha);
 			missoesPainel.add(rotulo);
 		}
@@ -227,7 +245,7 @@ final class MermarCabecalhoPanel extends JPanel {
 			JLabel vazio = new JLabel("Nenhuma missão");
 			vazio.setFont(EstiloComercioPorto.fonteSans(Font.PLAIN, 10f));
 			vazio.setForeground(EstiloComercioPorto.CREME);
-			vazio.setAlignmentX(Component.LEFT_ALIGNMENT);
+			vazio.setAlignmentY(Component.CENTER_ALIGNMENT);
 			missoesPainel.add(vazio);
 		}
 		missoesPainel.revalidate();

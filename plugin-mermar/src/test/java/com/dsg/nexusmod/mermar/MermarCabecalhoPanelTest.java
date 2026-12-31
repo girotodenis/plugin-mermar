@@ -7,6 +7,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import java.awt.Dimension;
 import java.math.BigDecimal;
 
+import javax.swing.BoxLayout;
 import javax.swing.JLabel;
 
 import org.junit.jupiter.api.Test;
@@ -104,6 +105,22 @@ class MermarCabecalhoPanelTest {
 		assertEquals("Perícia NAVEGACAO: 2 dado(s), 0 sucesso(s), resultado Fracasso",
 				painel.resultadoLabel().getText());
 		assertEquals(MermarCabecalhoPanel.COR_FRACASSO, painel.resultadoLabel().getForeground());
+		painel.dispor();
+	}
+
+	@Test
+	void secoesFicamComDuasLinhasEConteudoExtraVaiParaOLadoDireito() {
+		publicarSala();
+		publicarPartida("J1", 3, "EM_ANDAMENTO");
+
+		for (java.awt.Component secao : painel.getComponents()) {
+			assertEquals(2, ((java.awt.Container) secao).getComponentCount());
+		}
+		assertEquals(painel.statusLabel().getParent(), painel.acoesLabel().getParent().getParent());
+		assertEquals(BoxLayout.X_AXIS, ((BoxLayout) painel.acoesLabel().getParent().getLayout()).getAxis());
+		assertEquals(painel.eventoLabel().getParent(), painel.rodadaLabel().getParent());
+		assertEquals(BoxLayout.X_AXIS, ((BoxLayout) painel.rodadaLabel().getParent().getLayout()).getAxis());
+		assertEquals(BoxLayout.X_AXIS, ((BoxLayout) painel.missoesPainel().getLayout()).getAxis());
 		painel.dispor();
 	}
 
