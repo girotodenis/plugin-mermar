@@ -26,6 +26,7 @@ import java.math.BigDecimal;
 import java.text.Normalizer;
 import java.util.ArrayList;
 import java.util.Comparator;
+import java.util.HashMap;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -244,11 +245,16 @@ public class TabuleiroPanel extends JPanel {
 	private boolean podeEnterrarOuro = true;
 	private String motivoEnterrarOuro = "";
 	private String aguardandoJogador = "";
-	private AnimacaoNavio animacaoNavio;
+	private AnimacaoDeslocamento animacaoNavio;
+	private final Map<String, AnimacaoDeslocamento> animacoesNavios = new HashMap<>();
+	private final Map<String, AnimacaoDeslocamento> animacoesNpcs = new HashMap<>();
 	private Runnable aoTerminarMovimento;
 	private boolean movimentoEmAndamento;
 
-	private record AnimacaoNavio(double origemX, double origemY, long inicio) {
+	private record AnimacaoDeslocamento(double origemX, double origemY, long inicio) {
+	}
+
+	private record PosicaoAnterior(String chavePosicao, double x, double y) {
 	}
 
 	private static final long DURACAO_MOVIMENTO_NS = 600_000_000L;
@@ -418,7 +424,8 @@ public class TabuleiroPanel extends JPanel {
 
 	void avancarQuadro() {
 		distanciaPercorrida = (distanciaPercorrida + PASSO_POR_QUADRO) % perimetroRota;
-		if (animacaoNavio != null && System.nanoTime() - animacaoNavio.inicio() >= DURACAO_MOVIMENTO_NS) {
+		long agora = System.nanoTime();
+		if (animacaoNavio != null && agora - animacaoNavio.inicio() >= DURACAO_MOVIMENTO_NS) {
 			animacaoNavio = null;
 			Runnable concluido = aoTerminarMovimento;
 			aoTerminarMovimento = null;
@@ -426,7 +433,103 @@ public class TabuleiroPanel extends JPanel {
 				concluido.run();
 			}
 		}
+		animacoesNavios.values().removeIf(animacao -> agora - animacao.inicio() >= DURACAO_MOVIMENTO_NS);
+		animacoesNpcs.values().removeIf(animacao -> agora - animacao.inicio() >= DURACAO_MOVIMENTO_NS);
 		repaint();
+	}
+
+	private static double progressoAnimacao(AnimacaoDeslocamento animacao) {
+		return Math.max(0, Math.min(1,
+				(System.nanoTime() - animacao.inicio()) / (double) DURACAO_MOVIMENTO_NS));
+	}
+
+	private Map<String, PosicaoAnterior> posicoesAnterioresNavios(LayoutBarcosTela layoutAnterior, int largura,
+			int altura) {
+		if (layoutAnterior == null) {
+			return Map.of();
+		}
+		Map<String, PosicaoAnterior> posicoes = new HashMap<>();
+		for (NavioTela item : layoutAnterior.navios()) {
+			String jogador = item.navio().jogador();
+			if (!item.posicionado() || jogador == null || jogador.isBlank()) {
+				continue;
+			}
+			posicoes.put(jogador, new PosicaoAnterior(chavePosicaoNavio(item.navio()),
+					item.px() / largura, item.py() / altura));
+		}
+		return posicoes;
+	}
+
+	private Map<String, PosicaoAnterior> posicoesAnterioresNpcs(LayoutBarcosTela layoutAnterior, int largura,
+			int altura) {
+		if (layoutAnterior == null) {
+			return Map.of();
+		}
+		Map<String, PosicaoAnterior> posicoes = new HashMap<>();
+		for (NpcTela item : layoutAnterior.npcs()) {
+			String id = item.npc().id();
+			if (!item.posicionado() || id == null || id.isBlank()) {
+				continue;
+			}
+			posicoes.put(id, new PosicaoAnterior(chavePosicaoNpc(item.npc()),
+					item.px() / largura, item.py() / altura));
+		}
+		return posicoes;
+	}
+
+	private void atualizarAnimacoesDeslocamento(Map<String, PosicaoAnterior> posicoesAnterioresNavios,
+			Map<String, PosicaoAnterior> posicoesAnterioresNpcs) {
+		long agora = System.nanoTime();
+		Set<String> jogadoresAtuais = new HashSet<>();
+		for (NavioRender navio : naviosRender) {
+			String jogador = navio.jogador();
+			if (navio.proprio() || jogador == null || jogador.isBlank()) {
+				continue;
+			}
+			jogadoresAtuais.add(jogador);
+			PosicaoAnterior anterior = posicoesAnterioresNavios.get(jogador);
+			if (anterior == null) {
+				animacoesNavios.remove(jogador);
+				continue;
+			}
+			if (chavePosicaoNavio(navio).equals(anterior.chavePosicao())) {
+				continue;
+			}
+			animacoesNavios.put(jogador, new AnimacaoDeslocamento(anterior.x(), anterior.y(), agora));
+		}
+		animacoesNavios.keySet().removeIf(jogador -> !jogadoresAtuais.contains(jogador));
+
+		Set<String> npcsAtuais = new HashSet<>();
+		for (NpcRender npc : npcsRender) {
+			String id = npc.id();
+			if (id == null || id.isBlank()) {
+				continue;
+			}
+			npcsAtuais.add(id);
+			PosicaoAnterior anterior = posicoesAnterioresNpcs.get(id);
+			if (anterior == null) {
+				animacoesNpcs.remove(id);
+				continue;
+			}
+			if (chavePosicaoNpc(npc).equals(anterior.chavePosicao())) {
+				continue;
+			}
+			animacoesNpcs.put(id, new AnimacaoDeslocamento(anterior.x(), anterior.y(), agora));
+		}
+		animacoesNpcs.keySet().removeIf(id -> !npcsAtuais.contains(id));
+	}
+
+	private static String chavePosicaoNavio(NavioRender navio) {
+		return normalizarChave(navio.zona()) + "|" + normalizarChave(navio.porto()) + "|"
+				+ normalizarChave(navio.local());
+	}
+
+	private static String chavePosicaoNpc(NpcRender npc) {
+		return normalizarChave(npc.zona());
+	}
+
+	private static String normalizarChave(String valor) {
+		return valor == null ? "" : valor.trim().toUpperCase(Locale.ROOT);
 	}
 
 	void definirMovimentoEmAndamento(boolean ativo) {
@@ -568,7 +671,15 @@ public class TabuleiroPanel extends JPanel {
 			limparVisao();
 			return;
 		}
-		NavioTela navioAnterior = localizarMeuNavio(calcularNaviosTela(getWidth(), getHeight()));
+		int largura = getWidth();
+		int altura = getHeight();
+		LayoutBarcosTela layoutAnterior = largura > 0 && altura > 0
+				? calcularLayoutBarcosTela(largura, altura)
+				: null;
+		NavioTela navioAnterior = layoutAnterior == null ? null : localizarMeuNavio(layoutAnterior.navios());
+		Map<String, PosicaoAnterior> posicoesAnterioresNavios = posicoesAnterioresNavios(layoutAnterior, largura,
+				altura);
+		Map<String, PosicaoAnterior> posicoesAnterioresNpcs = posicoesAnterioresNpcs(layoutAnterior, largura, altura);
 		this.atividadesPortoUtilizadas = atividadesPortoUtilizadas == null ? Set.of()
 				: Set.copyOf(atividadesPortoUtilizadas);
 		lerTripulacao(visaoPrivada);
@@ -719,12 +830,16 @@ public class TabuleiroPanel extends JPanel {
 		npcsRender.clear();
 		npcsRender.addAll(novosNpcs);
 
+		if (largura > 0 && altura > 0) {
+			atualizarAnimacoesDeslocamento(posicoesAnterioresNavios, posicoesAnterioresNpcs);
+		}
+
 		NavioTela navioAtual = localizarMeuNavio(calcularNaviosTela(getWidth(), getHeight()));
 		if (movimentoEmAndamento && navioAnterior != null && navioAtual != null
 				&& navioAnterior.navio().jogador().equals(navioAtual.navio().jogador())
 				&& !navioAnterior.navio().zona().equals(navioAtual.navio().zona())
 				&& navioAnterior.posicionado() && navioAtual.posicionado() && getWidth() > 0 && getHeight() > 0) {
-			animacaoNavio = new AnimacaoNavio(navioAnterior.px() / getWidth(),
+			animacaoNavio = new AnimacaoDeslocamento(navioAnterior.px() / getWidth(),
 					navioAnterior.py() / getHeight(), System.nanoTime());
 		}
 
@@ -761,6 +876,8 @@ public class TabuleiroPanel extends JPanel {
 
 	public void limparVisao() {
 		animacaoNavio = null;
+		animacoesNavios.clear();
+		animacoesNpcs.clear();
 		aoTerminarMovimento = null;
 		movimentoEmAndamento = false;
 		jogadoresOrdem = List.of();
@@ -1385,7 +1502,17 @@ public class TabuleiroPanel extends JPanel {
 
 		List<NpcTela> npcsTela = new ArrayList<>(totalNpcs);
 		for (int i = 0; i < totalNpcs; i++) {
-			npcsTela.add(new NpcTela(i, npcsRender.get(i), npcPx[i], npcPy[i], sNpc, npcPosicionado[i]));
+			double px = npcPx[i];
+			double py = npcPy[i];
+			if (npcPosicionado[i]) {
+				AnimacaoDeslocamento animacao = animacoesNpcs.get(npcsRender.get(i).id());
+				if (animacao != null) {
+					double progresso = progressoAnimacao(animacao);
+					px = animacao.origemX() * largura * (1 - progresso) + px * progresso;
+					py = animacao.origemY() * altura * (1 - progresso) + py * progresso;
+				}
+			}
+			npcsTela.add(new NpcTela(i, npcsRender.get(i), px, py, sNpc, npcPosicionado[i]));
 		}
 
 		List<NavioTela> naviosTela = new ArrayList<>(bases.size());
@@ -1393,11 +1520,14 @@ public class TabuleiroPanel extends JPanel {
 			int i = baseNavio.indice();
 			double px = navioPx[i];
 			double py = navioPy[i];
-			if (baseNavio.posicionado() && baseNavio.navio().proprio() && animacaoNavio != null) {
-				double progresso = Math.max(0, Math.min(1,
-						(System.nanoTime() - animacaoNavio.inicio()) / (double) DURACAO_MOVIMENTO_NS));
-				px = animacaoNavio.origemX() * largura * (1 - progresso) + px * progresso;
-				py = animacaoNavio.origemY() * altura * (1 - progresso) + py * progresso;
+			if (baseNavio.posicionado()) {
+				AnimacaoDeslocamento animacao = baseNavio.navio().proprio() ? animacaoNavio
+						: animacoesNavios.get(baseNavio.navio().jogador());
+				if (animacao != null) {
+					double progresso = progressoAnimacao(animacao);
+					px = animacao.origemX() * largura * (1 - progresso) + px * progresso;
+					py = animacao.origemY() * altura * (1 - progresso) + py * progresso;
+				}
 			}
 			naviosTela.add(new NavioTela(i, baseNavio.navio(), px, py, sNavio, baseNavio.posicionado()));
 		}
