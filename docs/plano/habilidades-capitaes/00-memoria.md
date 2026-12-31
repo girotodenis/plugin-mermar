@@ -1,0 +1,159 @@
+# Memória de execução — habilidades especiais de capitão
+
+Memória viva do plano em `docs/plano/habilidades-capitaes` (orquestrador:
+[00-orquestracao.md](./00-orquestracao.md)). O orquestrador lê este arquivo
+antes de abrir o próximo plano e consolida aqui **após cada subtarefa**; cada
+executor devolve o bloco de atualização no formato da seção "Registro de
+execução".
+
+Regras:
+
+- Atualizar ao final de toda subtarefa; **uma subtarefa (um arquivo de plano)
+  por vez**.
+- Não apagar histórico: corrigir com nova entrada e referência.
+- Manter a seção "Handoff para a próxima subtarefa" curta e atualizada.
+- Sem segredos ou dados sensíveis.
+- Estados possíveis: `pendente`, `em andamento`, `bloqueada`, `concluída`.
+- Decisões deste plano continuam a numeração global: **D-73+** (as últimas
+  registradas são D-69..D-72 em
+  [../catalogo-pendencias/00-memoria.md](../catalogo-pendencias/00-memoria.md)).
+
+## Estado atual
+
+- **Etapa atual:** plano **aberto em 2026-12-30**. **7 habilidades** com
+  pendência de confirmação/implementação (H01..H07); **9 habilidades** já
+  consideradas 100% implementadas e **sem plano** (ver tabela abaixo).
+- **Ordem de execução:** H01 → H02 → H03 → H04 → H05 → H06 → H07, um arquivo
+  de plano por subtarefa. Nenhuma tarefa iniciada.
+- **Última atualização:** 2026-12-30 (abertura do plano).
+- **Decisões tomadas neste plano:** nenhuma; próxima numeração livre: **D-73**.
+
+## Status das tarefas
+
+| Ordem | Tarefa | Capitão / Código | Arquivo do plano | Estado | Evidência / Pendência |
+|---:|---|---|---|---|---|
+| H01 | `CAP-07` | Sikuma — `REPETIR_SUCESSOS_RASTREAR_PIRATAS` | [cap-07-sikuma.md](./cap-07-sikuma.md) | ☐ pendente | aguarda G0 (abrangência de piratas/momento) |
+| H02 | `CAP-08` | Gaspar de Rivera — `CONTROLAR_MOVIMENTO_NAVIO_ESPANHOL` | [cap-08-gaspar-de-rivera.md](./cap-08-gaspar-de-rivera.md) | ☐ pendente | aguarda G0 (condição/alcance) |
+| H03 | `CAP-09` | Frederico de Silva — `DOIS_RUMORES_E_REPETIR_INFLUENCIA` | [cap-09-frederico-de-silva.md](./cap-09-frederico-de-silva.md) | ☐ pendente | aguarda G0 (todos os dados ou seleção) |
+| H04 | `CAP-12` | Alexandre Villon — `ENTRAR_EM_QUALQUER_PORTO_COM_TESTE_INFLUENCIA` | [cap-12-alexandre-villon.md](./cap-12-alexandre-villon.md) | ☐ pendente | aguarda G0 (resultado da falha/restrições) |
+| H05 | `CAP-13` | Nicolas Jaurés — `CARGA_ADICIONAL_PORTO_FRANCES_E_OURO_EXTRA_ACUCAR` | [cap-13-nicolas-jaures.md](./cap-13-nicolas-jaures.md) | ☐ pendente | aguarda G0 (janela da carta extra) |
+| H06 | `CAP-15` | Percival Whitewood — `COMPRAR_CARGA_EXTRA_PORTO_INGLES` | [cap-15-percival-whitewood.md](./cap-15-percival-whitewood.md) | ☐ pendente | aguarda G0 (interação com oferta/preços) |
+| H07 | `CAP-16` | Thomas Nelson — `PEGAR_CARTAS_GLORIA_DESCARTADAS` | [cap-16-thomas-nelson.md](./cap-16-thomas-nelson.md) | ☐ pendente | aguarda G0 (momento/limite de mão) |
+
+## Habilidades 100% implementadas (sem plano)
+
+| Capitão | Código | Evidência principal |
+|---|---|---|
+| `CAP-01` Yu Quan | `MODIFICACOES_POR_UM_OURO` | `ModificacoesPorUmOuro`; `EfeitosHabilidadesCapitaesTest.cap01YuQuanCompraModificacaoPorUmOuro` |
+| `CAP-02` Pepijn van Avezaath | `CARGA_ADICIONAL_E_MUNICOES_INICIAIS` | `CargaAdicionalEMunicoesIniciais`; `EfeitosHabilidadesCapitaesTest.cap02PepijnAplicaCargaAdicionalEMunicoesIniciaisUmaUnicaVez` |
+| `CAP-03` Frances Wright | `REPARO_GRATUITO_PORTO_INGLES` | `ReparoGratuitoPortoIngles`; `EfeitosHabilidadesCapitaesTest.cap03FrancesReparaGratuitamenteSoEmPortoIngles` |
+| `CAP-04` Cinco de Irapuato | `OURO_ENTERRADO_PORTO_ADICIONAL` | `OuroEnterradoPortoAdicional`; `EfeitosHabilidadesCapitaesTest.cap04CincoDeIrapuatoEnterraERecuperaOuroEmPortosAdicionais` |
+| `CAP-05` Meike Beerens | `DADO_ADICIONAL_NAVEGACAO_NAO_PIRATAS` | `DadoAdicionalNavegacaoNaoPiratas`; `EfeitosHabilidadesCapitaesTest.cap05MeikeRecebeDadoAdicionalDeNavegacaoEmAtaqueMercante` |
+| `CAP-06` Felipe de los Reyes | `MUDAR_LOCAL_IMPACTO_UMA_VEZ_POR_BATALHA` | `MudarLocalImpactoUmaVezPorBatalha`; `EfeitosHabilidadesCapitaesTest.cap06FelipeMudaLocalDeUmImpactoRecebidoUmaVezPorBatalha` |
+| `CAP-10` Machiel van Riebeeck | `EVITAR_IMPACTO_CANHAO_PIRATA_UMA_VEZ_POR_BATALHA` | `EvitarImpactoCanhaoPirataUmaVezPorBatalha`; `EfeitosHabilidadesCapitaesTest.cap10MachielEvitaImpactoDePirataUmaVezPorBatalhaAntesDosLocais` |
+| `CAP-11` Dominique de Richery | `DUAS_CARTAS_GLORIA_SEM_LIMITE_MAO` | `DuasCartasGloriaSemLimiteMao`; `EfeitosHabilidadesCapitaesTest.cap11DominiqueComecaSemCartasEContinuaSemLimiteDeMao` |
+| `CAP-14` Christian Marquis | `IGNORAR_TEMPESTADES` | `IgnorarTempestades`; `EfeitosHabilidadesCapitaesTest.cap14ChristianIgnoraReducaoDeAcaoEImpactosDeTempestade` |
+
+> Esse conjunto é a base de "100% implementada" do plano. Não criar plano para
+> esses capitães; alteração neles exige tarefa própria fora deste escopo.
+
+## Perguntas abertas (G0)
+
+| Tarefa | Pergunta (resumo) | Estado |
+|---|---|---|
+| H01 | O que conta como "pirata"; quem repete os dados; qual o momento da decisão? | ☐ aberta |
+| H02 | O que é "ausência de recompensas"; quem satisfaz; quais movimentos de navio espanhol e de qual navio? | ☐ aberta |
+| H03 | A repetição cobre todos os dados ou uma seleção; como o limite de dois rumores se comporta? | ☐ aberta |
+| H04 | O que acontece na falha do teste de aporte; quais portos/restrições a habilidade abrange? | ☐ aberta |
+| H05 | Em qual janela a carta extra de carga é obtida em porto francês; depende de espaço/porto? | ☐ aberta |
+| H06 | A carta extra entra na oferta como item separado ou muda a oferta/preço; quando? | ☐ aberta |
+| H07 | Quando escolher/recolher cartas descartadas; como interage com o limite de mão; quais descartes? | ☐ aberta |
+
+## Decisões tomadas
+
+| ID | Data | Decisão | Motivo | Impacto |
+|---|---|---|---|---|
+| — | — | (primeira decisão deste plano será **D-73**) | — | — |
+
+## Descobertas
+
+- **[2026-12-30]** Estado inicial: as 16 habilidades têm estratégia em
+  `RegistroHabilidadesCapitao` e `EfeitosHabilidadesCapitaesTest` verde; as 7
+  pendências são de **regra/interpretação** (texto-fonte em `docs/capitaes.md`).
+- **[2026-12-30]** H01 (Sikuma) — o código atual, em
+  `Partida.continuarFluxoAposTesteRastreio`/`executarRastrearHabilidade`,
+  **repete os dados bem-sucedidos do próprio teste de Rastrear de Sikuma**
+  quando o alvo é pirata. O texto-fonte ("obrigar piratas a repetir os dados
+  bem-sucedidos em um teste de Rastrear") pode significar fazer o **pirata**
+  repetir os sucessos do teste dele. Confirmar em G0 antes de decidir o ajuste.
+- **[2026-12-30]** H02 (Gaspar) — o gancho `jogadorControladorNavioEspanhol`
+  só é chamado em `processarAtivacoesDoEvento` (ativação de NPC por evento). A
+  API pública `Partida.ativarNpc`/`ativarNpcPorChave` e o caminho de ganchos
+  movem NPCs sem esse controle. Confirmar se "quando um navio espanhol se
+  move" cobre todos os caminhos.
+- **[2026-12-30]** H03 (Frederico) — a decisão `RUMOR_HABILIDADE_n` oferece
+  todos os índices de dados como selecionáveis (qualquer subconjunto, inclusive
+  todos) e repete uma vez; no terceiro rumor bem-sucedido abre
+  `RUMOR_ESCOLHA_n` para escolher qual descartar (mantendo dois).
+- **[2026-12-30]** H04 (Alexandre) — falha do aporte consome a ação, bloqueia
+  nova tentativa de Aportar no mesmo turno (`falhaAportar`) e mantém o navio no
+  mar; o bloqueio por Praga (`PORTO_BLOQUEADO`) não é contornado pela
+  habilidade.
+- **[2026-12-30]** H05 (Nicolas) — a carta extra é concedida ao **abrir a
+  compra** em porto francês, uma vez por ação, somente se houver espaço livre
+  no porão; o bônus de açúcar é aplicado na venda.
+- **[2026-12-30]** H06 (Percival) — a carta extra é inserida como primeiro item
+  da oferta de compra, custo fixo de 1 ouro, sem alterar os preços normais; sem
+  espaço no porão a compra do item extra é rejeitada.
+- **[2026-12-30]** H07 (Thomas) — a recolha é processada no **início do turno**
+  de Thomas: coleta automática se houver 1 carta, escolha `GLORIA_RECOLHA_n`
+  se houver várias (uma por turno); excedente acima do limite abre descarte
+  obrigatório e a carta descartada não volta para a fila de recolha.
+
+## Bloqueios e perguntas abertas
+
+Formato ao registrar:
+
+- **[BLOQUEIO HNNN — AAAA-MM-DD]** descrição, evidência, pergunta objetiva,
+  opções consideradas, impacto de cada opção.
+
+## Handoff para a próxima subtarefa
+
+- **Próxima tarefa: H01 — `CAP-07` Sikuma**
+  ([cap-07-sikuma.md](./cap-07-sikuma.md)).
+  - **Ler primeiro:** [README.md](./README.md),
+    [00-orquestracao.md](./00-orquestracao.md) (§2–§5), o plano de H01 e
+    `docs/capitaes.md` §Sikuma (somente leitura).
+  - **G0 a perguntar:** abrangência de "piratas", quem repete os dados e
+    momento da decisão (ver perguntas no plano).
+  - **Atenção:** confirmar a divergência semântica registrada em Descobertas
+    antes de alterar `Partida`.
+  - **Depois:** H02 (Gaspar de Rivera), H03 (Frederico), H04 (Alexandre),
+    H05 (Nicolas), H06 (Percival), H07 (Thomas).
+- **Validação:** `mvn -B -pl mermar-core test`,
+  `mvn -B -pl plugin-mermar -am test`; `mvn -B test` na raiz no fechamento de
+  onda.
+
+## Registro de execução
+
+Entradas append-only, uma por subtarefa, no formato abaixo.
+
+### [2026-12-30] Abertura do plano
+
+- Objetivo: criar o plano de implementação das habilidades especiais de capitão
+  com pendência de confirmação, um arquivo de plano por habilidade, orquestrador
+  sequencial e memória viva.
+- Alterações (arquivos): novo diretório
+  `docs/plano/habilidades-capitaes/` com `README.md`,
+  `00-orquestracao.md`, `00-memoria.md` e 7 arquivos de plano (`H01..H07`).
+  Nenhum código de produção/teste ou catálogo alterado.
+- Inventário usado: `docs/capitaes.md` (16 capitães; 7 com pendência explícita;
+  9 sem pendência), `capitaes.xml`, estratégias em
+  `dominio/efeito/capitao`, `Partida`/`Preparacao` e
+  `EfeitosHabilidadesCapitaesTest`.
+- Decisões tomadas: nenhuma (D-73+ reservadas; a primeira é de H01).
+- Pendências/riscos: as 7 decisões são de regra e precisam de `ask_user`; H01
+  tem indício de divergência semântica que pode exigir reescrita do fluxo de
+  rastreio.
+- Próximo passo: H01 — perguntar G0 de Sikuma e comparar com o comportamento
+  atual.
