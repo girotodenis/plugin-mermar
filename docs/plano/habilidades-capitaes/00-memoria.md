@@ -23,16 +23,18 @@ Regras:
 - **Etapa atual:** plano **aberto em 2026-12-30**. **7 habilidades** com
   pendência de confirmação/implementação (H01..H07); **9 habilidades** já
   consideradas 100% implementadas e **sem plano** (ver tabela abaixo).
+  **H01 concluída**; próximas: H02..H07.
 - **Ordem de execução:** H01 → H02 → H03 → H04 → H05 → H06 → H07, um arquivo
-  de plano por subtarefa. Nenhuma tarefa iniciada.
-- **Última atualização:** 2026-12-30 (abertura do plano).
-- **Decisões tomadas neste plano:** nenhuma; próxima numeração livre: **D-73**.
+  de plano por subtarefa.
+- **Última atualização:** 2026-12-30 (H01 concluída).
+- **Decisões tomadas neste plano:** **D-73** (H01); próxima numeração livre:
+  **D-74**.
 
 ## Status das tarefas
 
 | Ordem | Tarefa | Capitão / Código | Arquivo do plano | Estado | Evidência / Pendência |
 |---:|---|---|---|---|---|
-| H01 | `CAP-07` | Sikuma — `REPETIR_SUCESSOS_RASTREAR_PIRATAS` | [cap-07-sikuma.md](./cap-07-sikuma.md) | ☐ pendente | aguarda G0 (abrangência de piratas/momento) |
+| H01 | `CAP-07` | Sikuma — `REPETIR_SUCESSOS_RASTREAR_PIRATAS` | [cap-07-sikuma.md](./cap-07-sikuma.md) | ✅ concluída | D-73; `verificarRastreioNpcs`/`ContinuacaoRastrearPirataHabilidade`; 4 testes em `EfeitosHabilidadesCapitaesTest` |
 | H02 | `CAP-08` | Gaspar de Rivera — `CONTROLAR_MOVIMENTO_NAVIO_ESPANHOL` | [cap-08-gaspar-de-rivera.md](./cap-08-gaspar-de-rivera.md) | ☐ pendente | aguarda G0 (condição/alcance) |
 | H03 | `CAP-09` | Frederico de Silva — `DOIS_RUMORES_E_REPETIR_INFLUENCIA` | [cap-09-frederico-de-silva.md](./cap-09-frederico-de-silva.md) | ☐ pendente | aguarda G0 (todos os dados ou seleção) |
 | H04 | `CAP-12` | Alexandre Villon — `ENTRAR_EM_QUALQUER_PORTO_COM_TESTE_INFLUENCIA` | [cap-12-alexandre-villon.md](./cap-12-alexandre-villon.md) | ☐ pendente | aguarda G0 (resultado da falha/restrições) |
@@ -61,7 +63,7 @@ Regras:
 
 | Tarefa | Pergunta (resumo) | Estado |
 |---|---|---|
-| H01 | O que conta como "pirata"; quem repete os dados; qual o momento da decisão? | ☐ aberta |
+| H01 | O que conta como "pirata"; quem repete os dados; qual o momento da decisão? | ✅ decidida (D-73) |
 | H02 | O que é "ausência de recompensas"; quem satisfaz; quais movimentos de navio espanhol e de qual navio? | ☐ aberta |
 | H03 | A repetição cobre todos os dados ou uma seleção; como o limite de dois rumores se comporta? | ☐ aberta |
 | H04 | O que acontece na falha do teste de aporte; quais portos/restrições a habilidade abrange? | ☐ aberta |
@@ -73,7 +75,7 @@ Regras:
 
 | ID | Data | Decisão | Motivo | Impacto |
 |---|---|---|---|---|
-| — | — | (primeira decisão deste plano será **D-73**) | — | — |
+| D-73 | 2026-12-30 | `CAP-07` Sikuma: vale quando um **NPC da categoria `PIRATA`** realiza qualquer teste de Rastrear (qualquer alvo/zona); o **próprio pirata** repete os dados bem-sucedidos do teste dele, **uma vez por teste**, com uso **opcional** decidido pelo dono da habilidade (`USAR_HABILIDADE`/`NAO_USAR`). | Resposta G0 do usuário ao texto-fonte ("obrigar piratas a repetir os dados bem-sucedidos em um teste de Rastrear"). | Gancho movido do rastreio do jogador ativo (`RASTREAR_HABILIDADE_n`/`ContinuacaoRastrearHabilidade` removidos) para o rastreio de NPCs (`verificarRastreioNpcs`, decisão `RASTREAR_PIRATA_HABILIDADE_n`, `ContinuacaoRastrearPirataHabilidade`); catálogo `CAP-07` atualizado. |
 
 ## Descobertas
 
@@ -105,6 +107,11 @@ Regras:
 - **[2026-12-30]** H06 (Percival) — a carta extra é inserida como primeiro item
   da oferta de compra, custo fixo de 1 ouro, sem alterar os preços normais; sem
   espaço no porão a compra do item extra é rejeitada.
+- **[2026-12-30]** H01 (Sikuma) — decisão D-73 aplicada: o teste de Rastrear
+  de um NPC pirata é interceptado em `Partida.processarRastreioNpcs`; a
+  decisão `RASTREAR_PIRATA_HABILIDADE_n` é aberta ao dono da habilidade e a
+  continuação retoma o loop no próximo candidato. O rastreio do próprio
+  jogador não oferece mais a habilidade.
 - **[2026-12-30]** H07 (Thomas) — a recolha é processada no **início do turno**
   de Thomas: coleta automática se houver 1 carta, escolha `GLORIA_RECOLHA_n`
   se houver várias (uma por turno); excedente acima do limite abre descarte
@@ -119,20 +126,23 @@ Formato ao registrar:
 
 ## Handoff para a próxima subtarefa
 
-- **Próxima tarefa: H01 — `CAP-07` Sikuma**
-  ([cap-07-sikuma.md](./cap-07-sikuma.md)).
+- **Próxima tarefa: H02 — `CAP-08` Gaspar de Rivera**
+  ([cap-08-gaspar-de-rivera.md](./cap-08-gaspar-de-rivera.md)).
   - **Ler primeiro:** [README.md](./README.md),
-    [00-orquestracao.md](./00-orquestracao.md) (§2–§5), o plano de H01 e
-    `docs/capitaes.md` §Sikuma (somente leitura).
-  - **G0 a perguntar:** abrangência de "piratas", quem repete os dados e
-    momento da decisão (ver perguntas no plano).
-  - **Atenção:** confirmar a divergência semântica registrada em Descobertas
-    antes de alterar `Partida`.
-  - **Depois:** H02 (Gaspar de Rivera), H03 (Frederico), H04 (Alexandre),
-    H05 (Nicolas), H06 (Percival), H07 (Thomas).
+    [00-orquestracao.md](./00-orquestracao.md) (§2–§5), o plano de H02 e
+    `docs/capitaes.md` §Gaspar de Rivera (somente leitura).
+  - **G0 a perguntar:** condição "ausência de recompensas", quem a satisfaz e
+    alcance do movimento espanhol (ver perguntas no plano).
+  - **Atenção:** o gancho `jogadorControladorNavioEspanhol` hoje só é chamado
+    em `processarAtivacoesDoEvento` (ver Descobertas).
+  - **Depois:** H03 (Frederico), H04 (Alexandre), H05 (Nicolas),
+    H06 (Percival), H07 (Thomas).
 - **Validação:** `mvn -B -pl mermar-core test`,
-  `mvn -B -pl plugin-mermar -am test`; `mvn -B test` na raiz no fechamento de
-  onda.
+  `mvn -B -o -pl plugin-mermar -am test`; `mvn -B test` na raiz no fechamento
+  de onda. Falhas herdadas no código base (não relacionadas a este plano):
+  `CatalogoSessao05Test`, `CatalogoTest`, `EventoNpcTest`, `MovimentoTest` (2),
+  `PartidaVisaoTest`, `RumorEfeitosTest` (core); `CartasCatalogoPanelTest` (2)
+  e `MenuAcoesFlutuanteTest` (plugin).
 
 ## Registro de execução
 
@@ -157,3 +167,31 @@ Entradas append-only, uma por subtarefa, no formato abaixo.
   rastreio.
 - Próximo passo: H01 — perguntar G0 de Sikuma e comparar com o comportamento
   atual.
+
+### [2026-12-30] H01 — `CAP-07` Sikuma (`REPETIR_SUCESSOS_RASTREAR_PIRATAS`)
+
+- Objetivo: decidir (G0) e implementar a regra da habilidade de Sikuma.
+- Decisão: **D-73** — NPC `PIRATA` realizando qualquer teste de Rastrear;
+  o pirata repete os dados bem-sucedidos do próprio teste, uma vez por teste,
+  com uso opcional do dono da habilidade.
+- Alterações (arquivos):
+  - `Partida`: `verificarRastreioNpcs` desdobrado em `processarRastreioNpcs`,
+    `abrirDecisaoRepetirSucessosRastrearPirata`, `processarSucessoRastreioNpc`
+    e `concluirRastreioNpcs`; novo handler
+    `executarRastrearPirataHabilidade`; removidos
+    `habilidadeRepetirSucessosRastrear`, `executarRastrearHabilidade` e o
+    gancho em `continuarFluxoAposTesteRastreio`.
+  - `ContinuacaoDecisao`: `ContinuacaoRastrearHabilidade` substituída por
+    `ContinuacaoRastrearPirataHabilidade` (candidatos, próximo índice,
+    encontros já confirmados, teste original e índices de sucessos).
+  - Estratégia `RepetirSucessosRastrearPiratas`/`RastrearPirataHabilidade`:
+    assinatura mantida; documentação atualizada (alvo = NPC pirata).
+  - `capitaes.xml` item `CAP-07`: texto sem a frase de pendência.
+  - `EfeitosHabilidadesCapitaesTest`: 4 cenários de `CAP-07` (usar, recusar,
+    sem sucesso, rastreio do próprio jogador não dispara).
+- Validação: `mvn -B -pl mermar-core test` (5 falhas herdadas no código base,
+  não relacionadas); `mvn -B -o -pl plugin-mermar -am test` (3 falhas herdadas).
+- Evidência: cenários acima verdes em `EfeitosHabilidadesCapitaesTest`.
+- Riscos/pendências: nenhum bloqueio.
+- Próximo passo: H02 — `CAP-08` Gaspar de Rivera (G0 sobre condição
+  "ausência de recompensas").

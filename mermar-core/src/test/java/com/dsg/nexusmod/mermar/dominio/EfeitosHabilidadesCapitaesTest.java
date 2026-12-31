@@ -508,10 +508,74 @@ class EfeitosHabilidadesCapitaesTest {
 				.contains(HabilidadeCapitao.IGNORAR_TEMPESTADES));
 	}
 	@Test
-	void cap07SikumaObrigaPirataARepetirDadosBemSucedidosNoRastrear() {
+	void cap07SikumaObrigaPirataNpcARepetirDadosBemSucedidosDoProprioRastrear() {
 		Partida partida = FixtureFase10.partida(Dado.comResultadosFixos(
 				FaceDado.SUCESSO_1, FaceDado.UM,
 				FaceDado.UM), FixtureFase10.EVENTO_NEUTRO);
+		definirCapitao(partida, "CAP-07");
+		partida.rodada();
+		partida.inserirNpc(FixtureFase11.npcPirata("NPC-PI", "Z12"));
+
+		Partida.ResultadoComando movimento = enviar(partida, "J1", mover("Z12", ""));
+		assertTrue(movimento.aplicado());
+		Partida.DecisaoPendente decisao = partida.decisaoPendente();
+		assertNotNull(decisao);
+		assertTrue(decisao.id().startsWith("RASTREAR_PIRATA_HABILIDADE_"));
+		assertEquals("J1", decisao.jogadorId(), "a decisão é do dono da habilidade");
+		assertEquals(List.of(Partida.OPCAO_USAR_HABILIDADE, Partida.OPCAO_NAO_USAR), decisao.opcoes());
+		assertEquals(1, partida.testesPericia().size());
+		TestePericia original = partida.testesPericia().get(0);
+		assertEquals("NPC:NPC-PI", original.jogadorId(), "quem rola o teste é o pirata");
+		assertEquals(List.of(FaceDado.SUCESSO_1, FaceDado.UM), original.rolagem().dados());
+
+		responder(partida, Partida.OPCAO_USAR_HABILIDADE);
+		assertNull(partida.decisaoPendente());
+		assertEquals(2, partida.testesPericia().size());
+		TestePericia repetido = partida.testesPericia().get(1);
+		assertEquals("NPC:NPC-PI", repetido.jogadorId(), "o pirata repete o próprio teste");
+		assertEquals(List.of(FaceDado.UM, FaceDado.UM), repetido.rolagem().dados(),
+				"apenas o dado bem-sucedido do pirata foi repetido uma vez");
+		assertEquals(0, repetido.sucessos());
+		assertTrue(partida.encontrosNpc().isEmpty(), "sem sucesso o pirata não encontra o jogador");
+		assertTrue(partida.visaoPublicaPara("J1").paraJson().toString()
+				.contains(HabilidadeCapitao.REPETIR_SUCESSOS_RASTREAR_PIRATAS));
+	}
+
+	@Test
+	void cap07SikumaRecusarMantemRastreioBemSucedidoDoPirata() {
+		Partida partida = FixtureFase10.partida(Dado.comResultadosFixos(
+				FaceDado.SUCESSO_1, FaceDado.UM), FixtureFase10.EVENTO_NEUTRO);
+		definirCapitao(partida, "CAP-07");
+		partida.rodada();
+		partida.inserirNpc(FixtureFase11.npcPirata("NPC-PI", "Z12"));
+
+		enviar(partida, "J1", mover("Z12", ""));
+		assertNotNull(partida.decisaoPendente());
+		responder(partida, Partida.OPCAO_NAO_USAR);
+		assertEquals(1, partida.testesPericia().size(), "o teste original do pirata é mantido");
+		assertEquals(1, partida.encontrosNpc().size(),
+				"com o sucesso original o pirata encontra o jogador");
+	}
+
+	@Test
+	void cap07SikumaNaoOfereceQuandoPirataNaoTemSucesso() {
+		Partida partida = FixtureFase10.partida(Dado.comResultadosFixos(FaceDado.UM, FaceDado.UM),
+				FixtureFase10.EVENTO_NEUTRO);
+		definirCapitao(partida, "CAP-07");
+		partida.rodada();
+		partida.inserirNpc(FixtureFase11.npcPirata("NPC-PI", "Z12"));
+
+		enviar(partida, "J1", mover("Z12", ""));
+
+		assertNull(partida.decisaoPendente());
+		assertEquals(1, partida.testesPericia().size());
+		assertTrue(partida.encontrosNpc().isEmpty());
+	}
+
+	@Test
+	void cap07SikumaNaoDisparaQuandoProprioJogadorRastreiaPirata() {
+		Partida partida = FixtureFase10.partida(Dado.comSorteio(() -> FaceDado.SUCESSO_1),
+				FixtureFase10.EVENTO_NEUTRO);
 		definirCapitao(partida, "CAP-07");
 		partida.rodada();
 		partida.registrarMovimento("J1", "Z01", "");
@@ -521,25 +585,11 @@ class EfeitosHabilidadesCapitaesTest {
 				.put("acao", Partida.ACAO_RASTREAR)
 				.put("alvo", "NPC-PI")
 				.build());
+
 		assertTrue(rastreio.aplicado());
 		Partida.DecisaoPendente decisao = partida.decisaoPendente();
-		assertNotNull(decisao);
-		assertTrue(decisao.id().startsWith("RASTREAR_HABILIDADE_"));
-		assertEquals("J1", decisao.jogadorId());
-		assertEquals(List.of(Partida.OPCAO_USAR_HABILIDADE, Partida.OPCAO_NAO_USAR), decisao.opcoes());
-		assertEquals(1, partida.testesPericia().size());
-		TestePericia original = partida.testesPericia().get(0);
-		assertEquals(List.of(FaceDado.SUCESSO_1, FaceDado.UM), original.rolagem().dados());
-
-		responder(partida, Partida.OPCAO_USAR_HABILIDADE);
-		assertNull(partida.decisaoPendente());
-		assertEquals(2, partida.testesPericia().size());
-		TestePericia repetido = partida.testesPericia().get(1);
-		assertEquals(List.of(FaceDado.UM, FaceDado.UM), repetido.rolagem().dados(),
-				"apenas o dado bem-sucedido foi repetido uma vez");
-		assertEquals(0, repetido.sucessos());
-		assertTrue(partida.visaoPublicaPara("J1").paraJson().toString()
-				.contains(HabilidadeCapitao.REPETIR_SUCESSOS_RASTREAR_PIRATAS));
+		assertTrue(decisao == null || !decisao.id().startsWith("RASTREAR_PIRATA_HABILIDADE_"),
+				"o rastreio do próprio jogador não é mais gatilho da habilidade");
 	}
 
 	@Test

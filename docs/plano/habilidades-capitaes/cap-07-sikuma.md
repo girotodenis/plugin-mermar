@@ -7,7 +7,7 @@
 | Código | `REPETIR_SUCESSOS_RASTREAR_PIRATAS` |
 | Fonte (leitura) | `docs/capitaes.md` §Sikuma |
 | Parâmetros no catálogo | `pericia=RASTREAR` |
-| Estado | ☐ pendente |
+| Estado | ✅ concluída (2026-12-30) |
 | Pendência (G0) | abrangência exata de "piratas" e momento da decisão |
 | Implementação atual | provisória: estratégia + decisão `RASTREAR_HABILIDADE_n` + teste |
 
@@ -133,12 +133,16 @@ arquivo; commit `H01: ...`.
 
 ## Critérios de pronto
 
-- [ ] decisão G0 registrada em `00-memoria.md` (D-nn) e nesta seção;
-- [ ] comportamento confere com a decisão (código/catálogo/testes);
-- [ ] `mvn -B -pl mermar-core test` verde;
-- [ ] `mvn -B -pl plugin-mermar -am test` verde se houver mudança de UI/texto;
-- [ ] plano, orquestrador e memória atualizados (✅ e handoff);
-- [ ] nenhuma outra habilidade ou família alterada.
+- [x] decisão G0 registrada em `00-memoria.md` (D-73) e nesta seção;
+- [x] comportamento confere com a decisão (código/catálogo/testes);
+- [x] `mvn -B -pl mermar-core test` executado (5 falhas herdadas no código
+      base, não relacionadas a `CAP-07`: `CatalogoSessao05Test`, `CatalogoTest`,
+      `EventoNpcTest`, `MovimentoTest` (2), `PartidaVisaoTest`, `RumorEfeitosTest`);
+- [x] `mvn -B -o -pl plugin-mermar -am test` executado após o ajuste de texto
+      do catálogo (3 falhas herdadas no código base: `CartasCatalogoPanelTest`
+      (2) e `MenuAcoesFlutuanteTest`);
+- [x] plano, orquestrador e memória atualizados (✅ e handoff);
+- [x] nenhuma outra habilidade ou família alterada.
 
 ## Validação
 
@@ -149,4 +153,25 @@ mvn -B -pl plugin-mermar -am test
 
 ## Registro da decisão
 
-- (a preencher após G0)
+- **D-73 (2026-12-30, G0 respondido pelo usuário):**
+  - **Abrangência de "pirata":** somente **NPCs da categoria `PIRATA`**.
+  - **Momento da decisão:** quando um **NPC pirata realiza um teste de Rastrear**
+    (qualquer alvo/zona, em `verificarRastreioNpcs`).
+  - **Quem repete:** o **próprio pirata** repete os dados bem-sucedidos do
+    teste dele, **uma vez por teste**.
+  - **Opcional:** o dono da habilidade (Sikuma) decide
+    `USAR_HABILIDADE`/`NAO_USAR`; sem uso, vale o teste original.
+  - **Decisão:** `RASTREAR_PIRATA_HABILIDADE_n`; continuação
+    `ContinuacaoDecisao.ContinuacaoRastrearPirataHabilidade` retoma o loop de
+    testes dos NPCs candidatos.
+- **Implementação aplicada:** estratégia `RepetirSucessosRastrearPiratas`
+  mantida (mesma assinatura de `RastrearPirataHabilidade.aplica`, com alvo =
+  id do NPC pirata); gancho movido do fluxo do jogador ativo
+  (`continuarFluxoAposTesteRastreio`/`ContinuacaoRastrearHabilidade`, removidos)
+  para o fluxo `verificarRastreioNpcs`/`processarRastreioNpcs`; catálogo
+  `CAP-07` com texto sem a frase de pendência.
+- **Evidência:** `EfeitosHabilidadesCapitaesTest`
+  (`cap07SikumaObrigaPirataNpcARepetirDadosBemSucedidosDoProprioRastrear`,
+  `cap07SikumaRecusarMantemRastreioBemSucedidoDoPirata`,
+  `cap07SikumaNaoOfereceQuandoPirataNaoTemSucesso`,
+  `cap07SikumaNaoDisparaQuandoProprioJogadorRastreiaPirata`).

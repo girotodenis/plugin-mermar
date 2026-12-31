@@ -5,26 +5,26 @@ import com.dsg.nexusmod.mermar.dominio.Pericia;
 
 /**
  * Habilidade do capitão Sikuma ({@code REPETIR_SUCESSOS_RASTREAR_PIRATAS}):
- * obriga um alvo pirata a repetir os dados bem-sucedidos em um teste de
+ * obriga um NPC pirata a repetir os dados bem-sucedidos do próprio teste de
  * Rastrear.
  *
- * <p>Aplica-se somente quando há ao menos um sucesso, o alvo é pirata e o
- * parâmetro {@code pericia} (se presente) é {@code RASTREAR}. O agregado abre
- * a decisão de usar a habilidade na ação de rastreio. Estratégia sem
- * estado.</p>
+ * <p>Aplica-se somente quando o NPC que realiza o teste é da categoria
+ * {@code PIRATA}, há ao menos um sucesso e o parâmetro {@code pericia} (se
+ * presente) é {@code RASTREAR}. O dono da habilidade decide se o pirata repete
+ * os dados bem-sucedidos uma vez por teste. Estratégia sem estado.</p>
  */
 public enum RepetirSucessosRastrearPiratas implements RastrearPirataHabilidade {
 	INSTANCIA;
 
 	/**
-	 * Verifica se a habilidade se aplica ao rastreio: alvo informado e pirata,
-	 * {@code sucessos > 0} e {@code pericia} ausente/em branco ou
+	 * Verifica se a habilidade se aplica ao teste de Rastrear do NPC pirata:
+	 * alvo pirata, {@code sucessos > 0} e {@code pericia} ausente/em branco ou
 	 * {@code RASTREAR}.
 	 *
 	 * @param contexto operações de habilidade no agregado
 	 * @param habilidade habilidade com o parâmetro opcional {@code pericia}
-	 * @param alvoId id do alvo rastreado
-	 * @param sucessos sucessos obtidos no teste de Rastrear
+	 * @param alvoId id do NPC pirata que realizou o teste de Rastrear
+	 * @param sucessos sucessos obtidos no teste de Rastrear do pirata
 	 * @return {@code true} quando a habilidade pode ser oferecida
 	 */
 	@Override

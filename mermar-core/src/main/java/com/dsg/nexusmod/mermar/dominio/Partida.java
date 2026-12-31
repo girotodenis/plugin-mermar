@@ -2412,17 +2412,6 @@ public final class Partida {
 		return alvo;
 	}
 
-	private Optional<HabilidadeCapitao> habilidadeRepetirSucessosRastrear(String jogadorId,
-			AlvoRastreio alvo, TestePericia teste) {
-		if (alvo == null || teste == null || teste.sucessos() <= 0) {
-			return Optional.empty();
-		}
-		return habilidadeAtiva(jogadorId, RastrearPirataHabilidade.class)
-				.filter(ativa -> ativa.estrategia().aplica(contextoHabilidadeCapitao, ativa.habilidade(),
-						alvo.identificador(), teste.sucessos()))
-				.map(HabilidadeAtiva::habilidade);
-	}
-
 	private String detalheTesteRastreio(String alvo, TestePericia teste) {
 		String detalhe = "Perícia RASTREAR: " + teste.quantidadeDados() + " dado(s), "
 				+ teste.sucessos() + " sucesso(s), resultado " + (teste.sucesso() ? "SUCESSO" : "FALHA");
@@ -2492,32 +2481,6 @@ public final class Partida {
 
 	private ResultadoAcao continuarFluxoAposTesteRastreio(String jogadorId, String alvo, AlvoRastreio alvoValidado,
 			TestePericia teste) {
-		Optional<HabilidadeCapitao> habilidade = habilidadeRepetirSucessosRastrear(jogadorId, alvoValidado, teste);
-		if (habilidade.isPresent()) {
-			String detalhe = detalheTesteRastreio(alvo, teste);
-			ObjetoJson.Builder extraBuilder = extraBaseRastreio(alvo, alvoValidado, teste)
-					.put("escolhaPendente", true)
-					.put("habilidade", habilidade.get().codigo());
-			String idDecisao = "RASTREAR_HABILIDADE_" + (proximoIdDecisao++);
-			final TestePericia testeOriginal = teste;
-			List<Integer> indiceSucessos = new ArrayList<>();
-			List<FaceDado> faces = teste.rolagem().dados();
-			for (int i = 0; i < faces.size(); i++) {
-				if (faces.get(i).sucesso()) {
-					indiceSucessos.add(i);
-				}
-			}
-			abrirDecisaoTipada(idDecisao, jogadorId,
-					"Habilidade do capitão " + habilidade.get().codigo() + ": obrigar o alvo pirata " + alvo
-							+ " a repetir os " + indiceSucessos.size() + " dado(s) bem-sucedido(s) uma vez?",
-					List.of(OPCAO_USAR_HABILIDADE, OPCAO_NAO_USAR),
-					new ContinuacaoDecisao.ContinuacaoRastrearHabilidade(jogadorId, alvo,
-							alvoValidado == null ? null : alvoValidado.tipo().name(),
-							alvoValidado == null ? null : alvoValidado.identificador(),
-							testeOriginal, indiceSucessos),
-					AposResolver.AVANCAR_TURNO_SE_SEM_ACOES);
-			return new ResultadoAcao(detalhe, extraBuilder.build(), false);
-		}
 		if (!teste.sucesso() && !espiarDispensadoZona(jogadorId, alvoValidado)) {
 			ReacaoRastreio reacao = localizarReacaoRastreio(jogadorId, teste);
 			if (reacao != null) {
@@ -11169,8 +11132,8 @@ public final class Partida {
 					opcao, dados);
 			case ContinuacaoDecisao.ContinuacaoGloriaReativa escolha -> executarGloriaReativa(escolha, opcao,
 					dados);
-			case ContinuacaoDecisao.ContinuacaoRastrearHabilidade escolha ->
-				executarRastrearHabilidade(escolha, opcao);
+			case ContinuacaoDecisao.ContinuacaoRastrearPirataHabilidade escolha ->
+				executarRastrearPirataHabilidade(escolha, opcao);
 			case ContinuacaoDecisao.ContinuacaoDonaldoCarga escolha -> executarDonaldoCarga(escolha, opcao);
 			case ContinuacaoDecisao.ContinuacaoGloriaRecolha escolha -> executarGloriaRecolha(escolha, opcao);
 			case ContinuacaoDecisao.ContinuacaoDescarteGloria escolha ->
@@ -11348,26 +11311,31 @@ public final class Partida {
 				});
 	}
 
-	private void executarRastrearHabilidade(ContinuacaoDecisao.ContinuacaoRastrearHabilidade escolha,
+	private void executarRastrearPirataHabilidade(ContinuacaoDecisao.ContinuacaoRastrearPirataHabilidade escolha,
 			String opcao) {
-		TestePericia testeOriginal = escolha.testeOriginal();
-		TestePericia testeFinal = testeOriginal;
-		List<Integer> indices = escolha.indicesSucessos();
+		TestePericia testeFinal = escolha.testeOriginal();
 		if (OPCAO_USAR_HABILIDADE.equals(opcao)) {
-			TestePericia repetido = repetirTesteComNovoId(ArmasEspeciais.repetirDados(
-					testeOriginal, indices, dado));
+			List<Integer> indices = escolha.indicesSucessos();
+			TestePericia repetido = repetirTesteComNovoId(ArmasEspeciais.repetirDados(testeFinal, indices, dado));
 			testesPericia.add(repetido);
 			testeFinal = repetido;
 			String detalheHab = "Habilidade do capitão "
-					+ HabilidadeCapitao.REPETIR_SUCESSOS_RASTREAR_PIRATAS
-					+ ": dados bem-sucedidos repetidos (" + indices.size() + "/"
-					+ testeOriginal.quantidadeDados() + "; " + repetido.sucessos()
-					+ " sucesso(s))";
+					+ HabilidadeCapitao.REPETIR_SUCESSOS_RASTREAR_PIRATAS + ": pirata " + escolha.npcId()
+					+ " repetiu os dados bem-sucedidos do teste de Rastrear (" + indices.size() + "/"
+					+ escolha.testeOriginal().quantidadeDados() + "; " + repetido.sucessos() + " sucesso(s))";
 			registrarEventoPublico(escolha.jogadorId(), "HABILIDADE_CAPITAO", detalheHab);
 			registrarMensagemPrivada(escolha.jogadorId(), detalheHab);
 		}
-		concluirRastreio(escolha.jogadorId(), escolha.alvo(),
-				alvoRastreioDe(escolha.alvoValidadoTipo(), escolha.alvoValidadoIdentificador()), testeFinal);
+		List<Npc> encontraram = new ArrayList<>(escolha.encontraram());
+		Npc npc = npcPorId(escolha.npcId()).orElse(null);
+		EncontroRastreioNpc encontro = npc == null ? null
+				: capacidadeNpc(npc, EncontroRastreioNpc.class).orElse(null);
+		if (encontro != null && processarSucessoRastreioNpc(escolha.jogadorRastreadoId(), escolha.contexto(), npc,
+				encontro, testeFinal, valorRastreioNpc(npc.id(), escolha.jogadorRastreadoId()))) {
+			encontraram.add(npc);
+		}
+		processarRastreioNpcs(escolha.jogadorRastreadoId(), escolha.contexto(), escolha.candidatos(),
+				escolha.proximoIndice(), encontraram);
 	}
 
 	private static AlvoRastreio alvoRastreioDe(String tipo, String identificador) {
@@ -14227,8 +14195,19 @@ public final class Partida {
 		if (candidatos.isEmpty()) {
 			return false;
 		}
-		List<Npc> encontraram = new ArrayList<>();
-		for (Npc npc : candidatos) {
+		return processarRastreioNpcs(jogadorId, contexto, candidatos, 0, new ArrayList<>());
+	}
+
+	/**
+	 * Processa os testes de Rastrear dos NPCs candidatos a partir do índice
+	 * informado. Quando um pirata obtém sucesso e o dono da habilidade
+	 * {@code REPETIR_SUCESSOS_RASTREAR_PIRATAS} decide repetir os dados, a
+	 * verificação é retomada pela continuação da decisão no mesmo índice.
+	 */
+	private boolean processarRastreioNpcs(String jogadorId, String contexto, List<Npc> candidatos, int inicio,
+			List<Npc> encontraram) {
+		for (int i = inicio; i < candidatos.size(); i++) {
+			Npc npc = candidatos.get(i);
 			EncontroRastreioNpc encontro = capacidadeNpc(npc, EncontroRastreioNpc.class).orElse(null);
 			if (encontro == null) {
 				continue;
@@ -14238,39 +14217,102 @@ public final class Partida {
 			TestePericia teste = TestePericia.executar(idTeste, "NPC:" + npc.id(), Pericia.RASTREAR, valor,
 					List.of(), TestePericia.Criterio.SUCESSO, "NPC_RASTREIO:" + contexto, dado);
 			testesPericia.add(teste);
-			boolean sucessoTeste = teste.sucesso();
-			boolean coresFalsas = encontro.coresFalsasAplicavel(contextoNpc, npc, jogadorId);
-			boolean exigeDoisSucessos = encontro.exigeDoisSucessos(contextoNpc, npc, jogadorId);
-			if (sucessoTeste && exigeDoisSucessos) {
-				sucessoTeste = teste.sucessos() >= 2;
+			if (abrirDecisaoRepetirSucessosRastrearPirata(jogadorId, contexto, candidatos, i + 1, encontraram, npc,
+					teste)) {
+				return true;
 			}
-			if (!sucessoTeste && encontro.permiteRerrolagemBasseTerre(contextoNpc, npc, jogadorId)) {
-				String idRerrolagem = "T" + (proximoTesteId++);
-				TestePericia rerrolagem = TestePericia.executar(idRerrolagem, "NPC:" + npc.id(),
-						Pericia.RASTREAR, valor, List.of(), TestePericia.Criterio.SUCESSO,
-						"NPC_RASTREIO:" + contexto + ":Z06", dado);
-				testesPericia.add(rerrolagem);
-				sucessoTeste = rerrolagem.sucesso()
-						&& (!exigeDoisSucessos || rerrolagem.sucessos() >= 2);
-			}
-			if (sucessoTeste) {
-				if (encontro.consumirNobresEspanhois(contextoNpc, npc, jogadorId)) {
-					registrarEventoPublico(jogadorId, "RUMOR",
-							"Nobres espanhóis: combate naval espanhol evitado e carta descartada");
-					continue;
-				}
-				if (coresFalsas && consumirRumorVisivel(jogadorId, EfeitoCarta.CORES_FALSAS)) {
-					int antes = recompensaDe(jogadorId, npc.nacao());
-					int depois = definirRecompensaRumor(jogadorId, npc.nacao(), antes + 1);
-					registrarEventoPublico(jogadorId, "RUMOR", "Cores falsas: navio naval " + npc.id()
-							+ " encontrou " + jogadorId + "; carta descartada e recompensa "
-							+ npc.nacao().name() + " nível " + depois);
-				}
+			if (processarSucessoRastreioNpc(jogadorId, contexto, npc, encontro, teste, valor)) {
 				encontraram.add(npc);
-				registrarEventoPublico(jogadores.get(0), "NPC_RASTREIO",
-						"NPC " + npc.id() + " rastreou " + jogadorId + " (" + contexto + ")");
 			}
 		}
+		return concluirRastreioNpcs(jogadorId, contexto, encontraram);
+	}
+
+	/**
+	 * Habilidade do capitão Sikuma ({@code REPETIR_SUCESSOS_RASTREAR_PIRATAS}):
+	 * quando um NPC pirata realiza um teste de Rastrear com ao menos um sucesso,
+	 * o dono da habilidade decide se o pirata repete os dados bem-sucedidos do
+	 * próprio teste. Devolve {@code true} quando a decisão foi aberta.
+	 */
+	private boolean abrirDecisaoRepetirSucessosRastrearPirata(String jogadorId, String contexto,
+			List<Npc> candidatos, int proximoIndice, List<Npc> encontraram, Npc npc, TestePericia teste) {
+		if (npc.categoria() != CategoriaNpc.PIRATA || teste.sucessos() <= 0) {
+			return false;
+		}
+		for (String dono : ordemDeTurnos()) {
+			if (capitaesMortos.contains(dono)) {
+				continue;
+			}
+			Optional<HabilidadeAtiva<RastrearPirataHabilidade>> ativa = habilidadeAtiva(dono,
+					RastrearPirataHabilidade.class);
+			if (ativa.isEmpty() || !ativa.get().estrategia().aplica(contextoHabilidadeCapitao,
+					ativa.get().habilidade(), npc.id(), teste.sucessos())) {
+				continue;
+			}
+			List<Integer> indicesSucessos = indicesSucesso(teste);
+			String idDecisao = "RASTREAR_PIRATA_HABILIDADE_" + (proximoIdDecisao++);
+			abrirDecisaoTipada(idDecisao, dono,
+					"Habilidade do capitão " + ativa.get().habilidade().codigo() + ": obrigar o pirata "
+							+ npc.id() + " a repetir os " + indicesSucessos.size()
+							+ " dado(s) bem-sucedido(s) do teste de Rastrear uma vez?",
+					List.of(OPCAO_USAR_HABILIDADE, OPCAO_NAO_USAR),
+					new ContinuacaoDecisao.ContinuacaoRastrearPirataHabilidade(dono, jogadorId, contexto,
+							npc.id(), candidatos, proximoIndice, encontraram, teste, indicesSucessos),
+					AposResolver.AVANCAR_TURNO_SE_SEM_ACOES);
+			return true;
+		}
+		return false;
+	}
+
+	private static List<Integer> indicesSucesso(TestePericia teste) {
+		List<Integer> indices = new ArrayList<>();
+		List<FaceDado> faces = teste.rolagem().dados();
+		for (int i = 0; i < faces.size(); i++) {
+			if (faces.get(i).sucesso()) {
+				indices.add(i);
+			}
+		}
+		return indices;
+	}
+
+	private boolean processarSucessoRastreioNpc(String jogadorId, String contexto, Npc npc,
+			EncontroRastreioNpc encontro, TestePericia teste, int valor) {
+		boolean sucessoTeste = teste.sucesso();
+		boolean coresFalsas = encontro.coresFalsasAplicavel(contextoNpc, npc, jogadorId);
+		boolean exigeDoisSucessos = encontro.exigeDoisSucessos(contextoNpc, npc, jogadorId);
+		if (sucessoTeste && exigeDoisSucessos) {
+			sucessoTeste = teste.sucessos() >= 2;
+		}
+		if (!sucessoTeste && encontro.permiteRerrolagemBasseTerre(contextoNpc, npc, jogadorId)) {
+			String idRerrolagem = "T" + (proximoTesteId++);
+			TestePericia rerrolagem = TestePericia.executar(idRerrolagem, "NPC:" + npc.id(),
+					Pericia.RASTREAR, valor, List.of(), TestePericia.Criterio.SUCESSO,
+					"NPC_RASTREIO:" + contexto + ":Z06", dado);
+			testesPericia.add(rerrolagem);
+			sucessoTeste = rerrolagem.sucesso()
+					&& (!exigeDoisSucessos || rerrolagem.sucessos() >= 2);
+		}
+		if (!sucessoTeste) {
+			return false;
+		}
+		if (encontro.consumirNobresEspanhois(contextoNpc, npc, jogadorId)) {
+			registrarEventoPublico(jogadorId, "RUMOR",
+					"Nobres espanhóis: combate naval espanhol evitado e carta descartada");
+			return false;
+		}
+		if (coresFalsas && consumirRumorVisivel(jogadorId, EfeitoCarta.CORES_FALSAS)) {
+			int antes = recompensaDe(jogadorId, npc.nacao());
+			int depois = definirRecompensaRumor(jogadorId, npc.nacao(), antes + 1);
+			registrarEventoPublico(jogadorId, "RUMOR", "Cores falsas: navio naval " + npc.id()
+					+ " encontrou " + jogadorId + "; carta descartada e recompensa "
+					+ npc.nacao().name() + " nível " + depois);
+		}
+		registrarEventoPublico(jogadores.get(0), "NPC_RASTREIO",
+				"NPC " + npc.id() + " rastreou " + jogadorId + " (" + contexto + ")");
+		return true;
+	}
+
+	private boolean concluirRastreioNpcs(String jogadorId, String contexto, List<Npc> encontraram) {
 		if (encontraram.isEmpty()) {
 			return false;
 		}

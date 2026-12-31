@@ -13,6 +13,7 @@ import com.dsg.nexusmod.mermar.dominio.HabilidadeCapitao;
 import com.dsg.nexusmod.mermar.dominio.LocalImpacto;
 import com.dsg.nexusmod.mermar.dominio.LocalizacaoDano;
 import com.dsg.nexusmod.mermar.dominio.Nacao;
+import com.dsg.nexusmod.mermar.dominio.Npc;
 import com.dsg.nexusmod.mermar.dominio.Pericia;
 import com.dsg.nexusmod.mermar.dominio.PosicaoNavio;
 import com.dsg.nexusmod.mermar.dominio.Rodada;
@@ -39,7 +40,7 @@ public sealed interface ContinuacaoDecisao
 		permits ContinuacaoDecisao.Nenhuma, ContinuacaoDecisao.Legada,
 		ContinuacaoDecisao.ContinuacaoEfeitoRumor, ContinuacaoDecisao.ContinuacaoEfeitoGloria,
 		ContinuacaoDecisao.ContinuacaoGloriaReativa,
-		ContinuacaoDecisao.ContinuacaoRastrearHabilidade, ContinuacaoDecisao.ContinuacaoDonaldoCarga,
+		ContinuacaoDecisao.ContinuacaoRastrearPirataHabilidade, ContinuacaoDecisao.ContinuacaoDonaldoCarga,
 		ContinuacaoDecisao.ContinuacaoGloriaRecolha, ContinuacaoDecisao.ContinuacaoDescarteGloria,
 		ContinuacaoDecisao.ContinuacaoMissaoEscolha,
 		ContinuacaoDecisao.ContinuacaoSaidaPortoMissao,
@@ -718,16 +719,26 @@ public sealed interface ContinuacaoDecisao
 	}
 
 	/**
-	 * Continua o rastreio por habilidade com o alvo validado (tipo/identificador),
-	 * o teste original e os índices de sucessos selecionados (lista imutável).
+	 * Continua a verificação de rastreio dos NPCs após a decisão do dono da
+	 * habilidade {@code REPETIR_SUCESSOS_RASTREAR_PIRATAS} sobre o teste do NPC
+	 * pirata: o teste original (e os índices de sucessos), os candidatos a
+	 * partir do próximo índice e os encontros já confirmados (listas imutáveis).
 	 */
-	record ContinuacaoRastrearHabilidade(String jogadorId, String alvo, String alvoValidadoTipo,
-			String alvoValidadoIdentificador, TestePericia testeOriginal, List<Integer> indicesSucessos)
-			implements ContinuacaoDecisao {
+	record ContinuacaoRastrearPirataHabilidade(String jogadorId, String jogadorRastreadoId, String contexto,
+			String npcId, List<Npc> candidatos, int proximoIndice, List<Npc> encontraram,
+			TestePericia testeOriginal, List<Integer> indicesSucessos) implements ContinuacaoDecisao {
 
-		public ContinuacaoRastrearHabilidade {
+		public ContinuacaoRastrearPirataHabilidade {
 			Objects.requireNonNull(jogadorId, "jogador é obrigatório");
+			Objects.requireNonNull(jogadorRastreadoId, "jogador rastreado é obrigatório");
+			Objects.requireNonNull(contexto, "contexto é obrigatório");
+			Objects.requireNonNull(npcId, "NPC é obrigatório");
 			Objects.requireNonNull(testeOriginal, "teste é obrigatório");
+			if (proximoIndice < 0) {
+				throw new IllegalArgumentException("Índice de rastreio inválido: " + proximoIndice);
+			}
+			candidatos = List.copyOf(Objects.requireNonNullElse(candidatos, List.of()));
+			encontraram = List.copyOf(Objects.requireNonNullElse(encontraram, List.of()));
 			indicesSucessos = List.copyOf(Objects.requireNonNullElse(indicesSucessos, List.of()));
 		}
 	}

@@ -78,7 +78,7 @@
 		<nome>Sikuma</nome>
 		<porto-origem>P12</porto-origem>
 		<pericias navegacao="3" rastrear="2" lideranca="3" influencia="2" />
-		<habilidade-especial>Pode obrigar piratas a repetir os dados bem-sucedidos em um teste de Rastrear; abrangência e momento da decisão pendentes.</habilidade-especial>
+		<habilidade-especial>Quando um pirata realiza um teste de Rastrear, pode obrigá-lo a repetir os dados bem-sucedidos do próprio teste, uma vez por teste.</habilidade-especial>
 		<habilidade codigo="REPETIR_SUCESSOS_RASTREAR_PIRATAS" confirmado="true">
 			<parametro nome="pericia" valor="RASTREAR" />
 		</habilidade>
