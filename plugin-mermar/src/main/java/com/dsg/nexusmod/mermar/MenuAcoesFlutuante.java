@@ -362,8 +362,7 @@ final class MenuAcoesFlutuante {
 				return false;
 			}
 			return podeAgir()
-					|| "Sem ações restantes".equals(aviso)
-					|| "Decisão pendente".equals(aviso);
+					|| "Sem ações restantes".equals(aviso);
 		}
 
 		String motivoPassarIndisponivel() {

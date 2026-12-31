@@ -1474,6 +1474,36 @@ class AcoesPanelTest {
 	}
 
 	@Test
+	void semAcoesForaDoPortoMantemPassarHabilitadoNoTurnoAtual() {
+		Partida partida = partidaRevelada();
+		List<EventoJogo> enviados = new CopyOnWriteArrayList<>();
+		AcoesPanel painel = new AcoesPanel(enviados::add);
+		JsonObject payload = AdaptadorProtocoloJson.paraHost(partida.visaoPara("J1"));
+		JsonObject publica = payload.getObject("visaoPublica").orElse(JsonObject.empty());
+		JsonObject.Builder novaPublica = JsonObject.builder();
+		for (String chave : publica.keys()) {
+			novaPublica.put(chave, publica.get(chave));
+		}
+		novaPublica.put("acoesRestantes", BigDecimal.ZERO);
+		JsonObject.Builder novaRaiz = JsonObject.builder();
+		for (String chave : payload.keys()) {
+			if (!"visaoPublica".equals(chave)) {
+				novaRaiz.put(chave, payload.get(chave));
+			}
+		}
+		novaRaiz.put("visaoPublica", novaPublica.build());
+		painel.atualizar(ModelosTeste.visao(novaRaiz.build()));
+
+		JButton passar = achar(painel, JButton.class, "Passar");
+		assertNotNull(passar);
+		assertTrue(passar.isEnabled());
+		passar.doClick();
+		assertEquals(Partida.ACAO_PASSAR, aguardarComando(enviados,
+				comando -> Partida.ACAO_PASSAR.equals(comando.getString("acao").orElse("")))
+				.getString("acao").orElse(""));
+	}
+
+	@Test
 	void modoTesteHabilitaPassarMesmoComAcoesRestantes() {
 		Partida partida = partidaRevelada();
 		assertEquals(3, partida.acoesRestantes(), "turno inicia com três ações");

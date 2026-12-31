@@ -514,6 +514,19 @@ class MenuAcoesFlutuanteTest {
 	}
 
 	@Test
+	void semAcoesRestantesMantemPassarHabilitadoNoContextoDoMeuTurno() {
+		MenuAcoesFlutuante menu = new MenuAcoesFlutuante();
+		MenuAcoesFlutuante.Contexto contexto = new MenuAcoesFlutuante.Contexto(
+				true, false, "Sem ações restantes", List.of(), "", "", "", List.of(),
+				List.of(), "", "", null, null, false, null, "", false, true, "");
+		MenuAcoesFlutuante.Layout layout = menu.calcularLayout(LARGURA, ALTURA, 450, 300, contexto);
+		MenuAcoesFlutuante.ItemPrincipal passar = layout.itens().stream()
+				.filter(item -> item.acao() == MenuAcoesFlutuante.AcaoPrincipal.PASSAR)
+				.findFirst().orElseThrow();
+		assertTrue(passar.habilitado());
+	}
+
+	@Test
 	void modoTesteHabilitaPassarComAcoesRestantes() {
 		Partida partida = partida();
 		TabuleiroPanel panel = painelComModoTeste(partida);

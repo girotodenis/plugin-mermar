@@ -1200,8 +1200,9 @@ public final class Partida {
 			boolean acaoLivre = ACAO_DECLARAR_VITORIA.equals(acao) || ACAO_APLICAR_SAQUE.equals(acao)
 					|| ACAO_PAGAR_PERDAO.equals(acao)
 					|| ACAO_CONFIRMAR_RELATORIO_BATALHA.equals(acao);
-			boolean permiteSemAcoes = sessaoAportarAtiva(jogadorId)
-					&& (ACAO_PASSAR.equals(acao) || comandoDeAtividadePortuaria(acao, comando));
+			boolean permiteSemAcoes = ACAO_PASSAR.equals(acao)
+					|| (sessaoAportarAtiva(jogadorId)
+							&& (ACAO_PASSAR.equals(acao) || comandoDeAtividadePortuaria(acao, comando)));
 			if (!acaoLivre
 					&& !(ACAO_USAR_CARTA_GLORIA.equals(acao) && contextoUso != ContextoUso.FORA_COMBATE)) {
 				exigirTurnoDe(jogadorId, sequencia, permiteSemAcoes);

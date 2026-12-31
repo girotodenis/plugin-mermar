@@ -860,7 +860,7 @@ final class AcoesPanel extends JPanel implements Notificavel {
 		sessaoPortoAtiva = ehMeuTurno && emPorto() && privada.getObject("porto")
 				.flatMap(porto -> porto.getString("porto"))
 				.filter(id -> !id.isBlank()).isPresent();
-		meuTurno = ehMeuTurno && (acoesRestantes > 0 || sessaoPortoAtiva);
+		meuTurno = ehMeuTurno;
 		int rodada = publica.getNumber("rodada").map(BigDecimal::intValue).orElse(0);
 		turnoLabel.setText(encerrada ? "Partida encerrada."
 				: "Rodada " + rodada + " | Jogador ativo: " + (jogadorAtivo.isBlank() ? "-" : jogadorAtivo)

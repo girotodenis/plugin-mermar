@@ -1855,7 +1855,10 @@ public class TabuleiroPanel extends JPanel {
 		} else if (acoesRestantes <= 0 && !portoAberto) {
 			aviso = "Sem ações restantes";
 		}
-		boolean podeAgir = aviso == null && !meuJogadorId.isBlank();
+		boolean podeAgir = !meuJogadorId.isBlank()
+				&& !partidaEncerrada
+				&& meuJogadorId.equals(jogadorAtivo)
+				&& aguardandoJogador.isBlank();
 		String zonaId = navio.zona() == null ? "" : navio.zona();
 		String portoZonaId = "";
 		String nomePortoZona = "";
