@@ -87,7 +87,7 @@
 		<nome>Gaspar de Rivera</nome>
 		<porto-origem>P10</porto-origem>
 		<pericias navegacao="2" rastrear="1" lideranca="3" influencia="4" />
-		<habilidade-especial>Quando um navio espanhol se move, pode escolher sua direção ou cancelar o movimento, sob condição ainda não confirmada.</habilidade-especial>
+		<habilidade-especial>Quando um navio espanhol se move, pode escolher sua direção ou cancelar o movimento, desde que o capitão não tenha recompensa contra a Espanha.</habilidade-especial>
 		<habilidade codigo="CONTROLAR_MOVIMENTO_NAVIO_ESPANHOL" confirmado="true">
 			<parametro nome="navio" valor="ESPANHOL" />
 		</habilidade>

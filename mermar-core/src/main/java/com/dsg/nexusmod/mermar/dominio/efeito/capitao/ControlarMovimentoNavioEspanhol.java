@@ -12,8 +12,9 @@ import com.dsg.nexusmod.mermar.dominio.Npc;
  *
  * <p>Pré-condições: o alvo deve ser NPC da categoria {@code NAVAL} da nação
  * {@code ESPANHA}; o parâmetro {@code navio}, quando presente, deve ser
- * {@code ESPANHOL}; e o jogador não pode ter recompensa espanhola positiva
- * ({@code recompensaDe(..., ESPANHA) <= 0}). Estratégia sem estado.</p>
+ * {@code ESPANHOL}; e o dono da habilidade não pode ter recompensa espanhola
+ * positiva ({@code recompensaDe(..., ESPANHA) <= 0}). Aplica-se a qualquer
+ * ativação/movimento de NPC espanhol pelo agregado. Estratégia sem estado.</p>
  */
 public enum ControlarMovimentoNavioEspanhol implements ControlarNavioEspanholHabilidade {
 	INSTANCIA;

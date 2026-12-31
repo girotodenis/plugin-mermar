@@ -135,7 +135,7 @@ arquivo; commit `H01: ...`.
 
 - [x] decisão G0 registrada em `00-memoria.md` (D-73) e nesta seção;
 - [x] comportamento confere com a decisão (código/catálogo/testes);
-- [x] `mvn -B -pl mermar-core test` executado (5 falhas herdadas no código
+- [x] `mvn -B -pl mermar-core test` executado (7 falhas herdadas no código
       base, não relacionadas a `CAP-07`: `CatalogoSessao05Test`, `CatalogoTest`,
       `EventoNpcTest`, `MovimentoTest` (2), `PartidaVisaoTest`, `RumorEfeitosTest`);
 - [x] `mvn -B -o -pl plugin-mermar -am test` executado após o ajuste de texto

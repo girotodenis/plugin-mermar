@@ -7,7 +7,7 @@
 | Código | `CONTROLAR_MOVIMENTO_NAVIO_ESPANHOL` |
 | Fonte (leitura) | `docs/capitaes.md` §Gaspar de Rivera e "Pendências para implementação" §1 |
 | Parâmetros no catálogo | `navio=ESPANHOL` |
-| Estado | ☐ pendente |
+| Estado | ✅ concluída (2026-12-30) |
 | Pendência (G0) | condição "ausência de recompensas" (versão anterior: "vantagem"), a quem se refere e qual navio espanhol aciona |
 | Implementação atual | provisória: estratégia + decisão `NPC_ESPANHOL_n` + teste |
 
@@ -137,12 +137,13 @@ arquivo; commit `H02: ...`.
 
 ## Critérios de pronto
 
-- [ ] decisão G0 registrada em `00-memoria.md` (D-nn) e nesta seção;
-- [ ] comportamento confere com a decisão (código/catálogo/testes);
-- [ ] `mvn -B -pl mermar-core test` verde;
-- [ ] `mvn -B -pl plugin-mermar -am test` verde se houver mudança de UI/texto;
-- [ ] plano, orquestrador e memória atualizados (✅ e handoff);
-- [ ] nenhuma outra habilidade ou família alterada.
+- [x] decisão G0 registrada em `00-memoria.md` (D-74) e nesta seção;
+- [x] comportamento confere com a decisão (código/catálogo/testes);
+- [x] `mvn -B -pl mermar-core test` executado (7 falhas herdadas no código
+      base, não relacionadas a `CAP-08`);
+- [x] `mvn -B -o -pl plugin-mermar -am test` executado (3 falhas herdadas);
+- [x] plano, orquestrador e memória atualizados (✅ e handoff);
+- [x] nenhuma outra habilidade ou família alterada.
 
 ## Validação
 
@@ -153,4 +154,37 @@ mvn -B -pl plugin-mermar -am test
 
 ## Registro da decisão
 
-- (a preencher após G0)
+- **D-74 (2026-12-30, G0 respondido pelo usuário):**
+  - **Condição:** "ausência de recompensas" = o **jogador dono da habilidade**
+    (Gaspar) não tem recompensa contra a Espanha
+    (`recompensaDe(jogador, ESPANHA) <= 0`).
+  - **Navio que aciona:** qualquer **NPC naval espanhol** (`CategoriaNpc.NAVAL`
+    + `Nacao.ESPANHA`).
+  - **Movimento controlável:** **qualquer ativação/movimento de NPC espanhol**
+    pelo agregado — evento da rodada, `Partida.ativarNpc`/`ativarNpcPorChave`
+    (API pública e ganchos `GanchosPartida.ativarNpcs`).
+  - **Opções:** zonas adjacentes à origem (sem a própria) ou
+    `CANCELAR_MOVIMENTO`.
+  - **Prioridade:** primeiro jogador vivo na ordem de turnos que satisfaz a
+    condição.
+  - **Exclusão confirmada em G0:** movimentos causados por efeitos de carta
+    (`ContextoEfeitoRumor#moverNpc`: Ele foi por ali, Diário do capitão,
+    Atividade naval, Siga o caminho) **não** são controláveis pela habilidade.
+- **Implementação aplicada:** consulta ao controlador centralizada em
+  `ativarNpcPorChaveInterno` (cobre `ativarNpc`/`ativarNpcPorChave` e a
+  ativação de evento, que mantém `ContinuacaoNpcEspanhol`); nova continuação
+  `ContinuacaoNpcEspanholMovimento` para a ativação avulsa; helpers
+  `opcoesControleNpcEspanhol`/`abrirDecisaoControleNpcEspanhol` e
+  `aplicarMovimentoNpcEspanhol` compartilhados. Catálogo `CAP-08` sem a frase
+  de condição não confirmada.
+- **Limitação técnica registrada:** ativações de NPC disparadas **dentro do
+  efeito do evento** (`ativarNpcsDoEvento`, usado por "Muito quieto") não
+  suspendem para a decisão (`permitirControle=false`) porque o pipeline de
+  `EfeitoEvento` é síncrono; suspender exigiria refatorar esse pipeline (fora
+  do escopo mínimo). Registrar em `00-memoria.md` se for necessário evoluir.
+- **Evidência:** `EfeitosHabilidadesCapitaesTest`
+  (`cap08GasparAlteraDirecaoOuCancelaMovimentoDeNavioEspanhol`,
+  `cap08GasparControlaAtivacaoAvulsaDeNpcEspanhol`,
+  `cap08GasparCancelaAtivacaoAvulsaDeNpcEspanhol`,
+  `cap08GasparNaoControlaNpcNaoEspanhol`,
+  `cap08GasparDecidePeloPrimeiroJogadorSemRecompensaNaOrdemDeTurnos`).

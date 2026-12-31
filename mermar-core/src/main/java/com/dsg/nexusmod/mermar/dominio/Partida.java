@@ -11156,6 +11156,8 @@ public final class Partida {
 			case ContinuacaoDecisao.ContinuacaoEspecialistaPagamento escolha ->
 				executarEspecialistaPagamento(escolha, opcao);
 			case ContinuacaoDecisao.ContinuacaoNpcEspanhol escolha -> executarNpcEspanhol(escolha, opcao);
+			case ContinuacaoDecisao.ContinuacaoNpcEspanholMovimento escolha ->
+				executarNpcEspanholMovimento(escolha, opcao);
 			case ContinuacaoDecisao.ContinuacaoMercanteNacionalidade escolha ->
 				executarMercanteNacionalidade(escolha, opcao);
 			case ContinuacaoDecisao.ContinuacaoMercanteAtaque escolha ->
@@ -12217,29 +12219,43 @@ public final class Partida {
 		List<String> ativacoes = new ArrayList<>(escolha.ativacoes());
 		Npc npc = npcPorId(escolha.npcId()).orElse(null);
 		if (npc != null) {
-			if (OPCAO_CANCELAR_MOVIMENTO.equals(opcao)) {
-				ativacoes.add(npc.id() + ":" + escolha.origem());
-				String detalhe = "Habilidade do capitão "
-						+ HabilidadeCapitao.CONTROLAR_MOVIMENTO_NAVIO_ESPANHOL
-						+ ": movimento do navio espanhol " + npc.id() + " cancelado neste turno";
-				registrarEventoPublico(escolha.jogadorId(), "HABILIDADE_CAPITAO", detalhe);
-				registrarMensagemPrivada(escolha.jogadorId(), detalhe);
-			} else {
-				npc.moverPara(opcao);
-				ativacoes.add(npc.id() + ":" + opcao);
-				String detalhe = "Habilidade do capitão "
-						+ HabilidadeCapitao.CONTROLAR_MOVIMENTO_NAVIO_ESPANHOL
-						+ ": navio espanhol " + npc.id() + " movido para " + opcao;
-				registrarEventoPublico(escolha.jogadorId(), "HABILIDADE_CAPITAO", detalhe);
-				registrarMensagemPrivada(escolha.jogadorId(), detalhe);
-				registrarEventoPublico(jogadores.get(0), "NPC_MOVIMENTO",
-						"NPC " + npc.id() + " moveu para " + npc.zonaId());
-			}
+			aplicarMovimentoNpcEspanhol(escolha.jogadorId(), npc, opcao);
+			ativacoes.add(npc.id() + ":"
+					+ (OPCAO_CANCELAR_MOVIMENTO.equals(opcao) ? escolha.origem() : opcao));
 			versao++;
 		}
 		com.dsg.nexusmod.mermar.dominio.Evento evento = escolha.evento();
 		processarAtivacoesDoEvento(evento, evento.carta(), escolha.indice() + 1, ativacoes,
 				escolha.rodada());
+	}
+
+	private void executarNpcEspanholMovimento(ContinuacaoDecisao.ContinuacaoNpcEspanholMovimento escolha,
+			String opcao) {
+		Npc npc = npcPorId(escolha.npcId()).orElse(null);
+		if (npc == null) {
+			return;
+		}
+		aplicarMovimentoNpcEspanhol(escolha.jogadorId(), npc, opcao);
+		versao++;
+	}
+
+	private void aplicarMovimentoNpcEspanhol(String jogadorId, Npc npc, String opcao) {
+		if (OPCAO_CANCELAR_MOVIMENTO.equals(opcao)) {
+			String detalhe = "Habilidade do capitão "
+					+ HabilidadeCapitao.CONTROLAR_MOVIMENTO_NAVIO_ESPANHOL
+					+ ": movimento do navio espanhol " + npc.id() + " cancelado neste turno";
+			registrarEventoPublico(jogadorId, "HABILIDADE_CAPITAO", detalhe);
+			registrarMensagemPrivada(jogadorId, detalhe);
+			return;
+		}
+		npc.moverPara(opcao);
+		String detalhe = "Habilidade do capitão "
+				+ HabilidadeCapitao.CONTROLAR_MOVIMENTO_NAVIO_ESPANHOL
+				+ ": navio espanhol " + npc.id() + " movido para " + opcao;
+		registrarEventoPublico(jogadorId, "HABILIDADE_CAPITAO", detalhe);
+		registrarMensagemPrivada(jogadorId, detalhe);
+		registrarEventoPublico(jogadores.get(0), "NPC_MOVIMENTO",
+				"NPC " + npc.id() + " moveu para " + npc.zonaId());
 	}
 
 	private void executarCombateDeclaracao(ContinuacaoDecisao.ContinuacaoCombateDeclaracao escolha,
@@ -13519,6 +13535,30 @@ public final class Partida {
 		return null;
 	}
 
+	private List<String> opcoesControleNpcEspanhol(String origem) {
+		List<String> opcoes = new ArrayList<>();
+		ZonaMaritima zona = tabuleiro == null ? null : tabuleiro.zona(origem);
+		if (zona != null) {
+			for (String adjacente : zona.adjacentes()) {
+				if (!adjacente.equals(origem) && tabuleiro.zona(adjacente) != null) {
+					opcoes.add(adjacente);
+				}
+			}
+		}
+		opcoes.add(OPCAO_CANCELAR_MOVIMENTO);
+		return opcoes;
+	}
+
+	private void abrirDecisaoControleNpcEspanhol(String controlador, Npc npc, String origem,
+			ContinuacaoDecisao continuacao) {
+		String idDecisao = "NPC_ESPANHOL_" + (proximoIdDecisao++);
+		abrirDecisaoTipada(idDecisao, controlador,
+				"Habilidade do capitão " + HabilidadeCapitao.CONTROLAR_MOVIMENTO_NAVIO_ESPANHOL
+						+ ": escolher direção alternativa ou cancelar o movimento do navio espanhol "
+						+ npc.id() + " em " + origem,
+				opcoesControleNpcEspanhol(origem), continuacao, AposResolver.NENHUM);
+	}
+
 	private void processarAtivacoesDoEvento(com.dsg.nexusmod.mermar.dominio.Evento evento, Carta cartaEvento,
 			int indice, List<String> resultado, Rodada rodada) {
 		if (evento == null || indice >= evento.ativacoes().size()) {
@@ -13534,25 +13574,9 @@ public final class Partida {
 		String controlador = jogadorControladorNavioEspanhol(npc);
 		if (controlador != null && tabuleiro != null) {
 			String origem = npc.zonaId();
-			ZonaMaritima zona = tabuleiro.zona(origem);
-			List<String> opcoes = new ArrayList<>();
-			if (zona != null) {
-				for (String adjacente : zona.adjacentes()) {
-					if (!adjacente.equals(origem) && tabuleiro.zona(adjacente) != null) {
-						opcoes.add(adjacente);
-					}
-				}
-			}
-			opcoes.add(OPCAO_CANCELAR_MOVIMENTO);
-			String idDecisao = "NPC_ESPANHOL_" + (proximoIdDecisao++);
-			abrirDecisaoTipada(idDecisao, controlador,
-					"Habilidade do capitão " + HabilidadeCapitao.CONTROLAR_MOVIMENTO_NAVIO_ESPANHOL
-							+ ": escolher direção alternativa ou cancelar o movimento do navio espanhol "
-							+ npc.id() + " em " + origem,
-					opcoes,
+			abrirDecisaoControleNpcEspanhol(controlador, npc, origem,
 					new ContinuacaoDecisao.ContinuacaoNpcEspanhol(controlador, npc.id(), origem, evento,
-							indice, resultado, rodada),
-					AposResolver.NENHUM);
+							indice, resultado, rodada));
 			return;
 		}
 		ResultadoAtivacaoNpc movimentacao = ativarNpcPorChaveInterno(ativacao.chaveNpc(), ativacao.direcao());
@@ -13585,7 +13609,10 @@ public final class Partida {
 			if (npc == null) {
 				continue;
 			}
-			ResultadoAtivacaoNpc movimentacao = ativarNpcPorChaveInterno(ativacao.chaveNpc(), ativacao.direcao());
+			// Ativação disparada dentro do efeito do evento (ex.: Muito quieto): o efeito
+			// em andamento não pode ser suspenso por uma decisão de habilidade.
+			ResultadoAtivacaoNpc movimentacao = ativarNpcPorChaveInterno(ativacao.chaveNpc(), ativacao.direcao(),
+					false);
 			if (movimentacao != null) {
 				resultado.add(movimentacao.npcId() + ":" + movimentacao.zonaDestino());
 			}
@@ -13986,6 +14013,16 @@ public final class Partida {
 	}
 
 	private ResultadoAtivacaoNpc ativarNpcPorChaveInterno(String chave, Direcao direcao) {
+		return ativarNpcPorChaveInterno(chave, direcao, true);
+	}
+
+	/**
+	 * Ativa um NPC pelo id, consultando o dono da habilidade
+	 * {@code CONTROLAR_MOVIMENTO_NAVIO_ESPANHOL} quando o movimento é permitido
+	 * ({@code permiteControle}); nesse caso a ativação é suspensa pela decisão
+	 * {@code NPC_ESPANHOL_n} e o resultado devolve o NPC ainda na origem.
+	 */
+	private ResultadoAtivacaoNpc ativarNpcPorChaveInterno(String chave, Direcao direcao, boolean permiteControle) {
 		Npc npc = estadoNpcs.porChave(chave).orElse(null);
 		if (npc == null) {
 			return null;
@@ -14017,6 +14054,13 @@ public final class Partida {
 			return new ResultadoAtivacaoNpc(npc.id(), origem, origem, null, alvo);
 		}
 		if (!destino.equals(origem)) {
+			String controlador = permiteControle && tabuleiro != null ? jogadorControladorNavioEspanhol(npc)
+					: null;
+			if (controlador != null) {
+				abrirDecisaoControleNpcEspanhol(controlador, npc, origem,
+						new ContinuacaoDecisao.ContinuacaoNpcEspanholMovimento(controlador, npc.id(), origem));
+				return new ResultadoAtivacaoNpc(npc.id(), origem, origem, null, alvo);
+			}
 			npc.moverPara(destino);
 		}
 		String detalhe = alvo != null

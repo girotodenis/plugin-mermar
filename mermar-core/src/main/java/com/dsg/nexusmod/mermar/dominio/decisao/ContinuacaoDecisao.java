@@ -47,6 +47,7 @@ public sealed interface ContinuacaoDecisao
 		ContinuacaoDecisao.ContinuacaoMissaoConcluirVenda, ContinuacaoDecisao.ContinuacaoRumorHabilidade,
 		ContinuacaoDecisao.ContinuacaoRumorEscolhaUnico, ContinuacaoDecisao.ContinuacaoRumorEscolhaMultiplo,
 		ContinuacaoDecisao.ContinuacaoEspecialistaPagamento, ContinuacaoDecisao.ContinuacaoNpcEspanhol,
+		ContinuacaoDecisao.ContinuacaoNpcEspanholMovimento,
 		ContinuacaoDecisao.ContinuacaoMercanteNacionalidade, ContinuacaoDecisao.ContinuacaoMercanteAtaque,
 		ContinuacaoDecisao.ContinuacaoMercanteGloriaNavegacao, ContinuacaoDecisao.ContinuacaoMercanteArma,
 		ContinuacaoDecisao.ContinuacaoMercanteCarga, ContinuacaoDecisao.ContinuacaoMercanteGloriaIcones,
@@ -873,6 +874,21 @@ public sealed interface ContinuacaoDecisao
 				throw new IllegalArgumentException("Índice de ativação inválido: " + indice);
 			}
 			ativacoes = List.copyOf(Objects.requireNonNullElse(ativacoes, List.of()));
+		}
+	}
+
+	/**
+	 * Continua a ativação avulsa de NPC ({@code ativarNpc}/{@code ativarNpcPorChave})
+	 * após a decisão do dono da habilidade {@code CONTROLAR_MOVIMENTO_NAVIO_ESPANHOL}:
+	 * aplica a direção escolhida ou cancela o movimento do navio espanhol.
+	 */
+	record ContinuacaoNpcEspanholMovimento(String jogadorId, String npcId, String origem)
+			implements ContinuacaoDecisao {
+
+		public ContinuacaoNpcEspanholMovimento {
+			Objects.requireNonNull(jogadorId, "jogador é obrigatório");
+			Objects.requireNonNull(npcId, "NPC é obrigatório");
+			Objects.requireNonNull(origem, "origem é obrigatória");
 		}
 	}
 

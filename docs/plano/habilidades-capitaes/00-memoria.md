@@ -23,19 +23,19 @@ Regras:
 - **Etapa atual:** plano **aberto em 2026-12-30**. **7 habilidades** com
   pendência de confirmação/implementação (H01..H07); **9 habilidades** já
   consideradas 100% implementadas e **sem plano** (ver tabela abaixo).
-  **H01 concluída**; próximas: H02..H07.
+  **H01 e H02 concluídas**; próximas: H03..H07.
 - **Ordem de execução:** H01 → H02 → H03 → H04 → H05 → H06 → H07, um arquivo
   de plano por subtarefa.
-- **Última atualização:** 2026-12-30 (H01 concluída).
-- **Decisões tomadas neste plano:** **D-73** (H01); próxima numeração livre:
-  **D-74**.
+- **Última atualização:** 2026-12-30 (H02 concluída).
+- **Decisões tomadas neste plano:** **D-73** (H01) e **D-74** (H02); próxima
+  numeração livre: **D-75**.
 
 ## Status das tarefas
 
 | Ordem | Tarefa | Capitão / Código | Arquivo do plano | Estado | Evidência / Pendência |
 |---:|---|---|---|---|---|
 | H01 | `CAP-07` | Sikuma — `REPETIR_SUCESSOS_RASTREAR_PIRATAS` | [cap-07-sikuma.md](./cap-07-sikuma.md) | ✅ concluída | D-73; `verificarRastreioNpcs`/`ContinuacaoRastrearPirataHabilidade`; 4 testes em `EfeitosHabilidadesCapitaesTest` |
-| H02 | `CAP-08` | Gaspar de Rivera — `CONTROLAR_MOVIMENTO_NAVIO_ESPANHOL` | [cap-08-gaspar-de-rivera.md](./cap-08-gaspar-de-rivera.md) | ☐ pendente | aguarda G0 (condição/alcance) |
+| H02 | `CAP-08` | Gaspar de Rivera — `CONTROLAR_MOVIMENTO_NAVIO_ESPANHOL` | [cap-08-gaspar-de-rivera.md](./cap-08-gaspar-de-rivera.md) | ✅ concluída | D-74; controle em `ativarNpcPorChaveInterno` + `ContinuacaoNpcEspanholMovimento`; 5 testes em `EfeitosHabilidadesCapitaesTest` |
 | H03 | `CAP-09` | Frederico de Silva — `DOIS_RUMORES_E_REPETIR_INFLUENCIA` | [cap-09-frederico-de-silva.md](./cap-09-frederico-de-silva.md) | ☐ pendente | aguarda G0 (todos os dados ou seleção) |
 | H04 | `CAP-12` | Alexandre Villon — `ENTRAR_EM_QUALQUER_PORTO_COM_TESTE_INFLUENCIA` | [cap-12-alexandre-villon.md](./cap-12-alexandre-villon.md) | ☐ pendente | aguarda G0 (resultado da falha/restrições) |
 | H05 | `CAP-13` | Nicolas Jaurés — `CARGA_ADICIONAL_PORTO_FRANCES_E_OURO_EXTRA_ACUCAR` | [cap-13-nicolas-jaures.md](./cap-13-nicolas-jaures.md) | ☐ pendente | aguarda G0 (janela da carta extra) |
@@ -64,7 +64,7 @@ Regras:
 | Tarefa | Pergunta (resumo) | Estado |
 |---|---|---|
 | H01 | O que conta como "pirata"; quem repete os dados; qual o momento da decisão? | ✅ decidida (D-73) |
-| H02 | O que é "ausência de recompensas"; quem satisfaz; quais movimentos de navio espanhol e de qual navio? | ☐ aberta |
+| H02 | O que é "ausência de recompensas"; quem satisfaz; quais movimentos de navio espanhol e de qual navio? | ✅ decidida (D-74) |
 | H03 | A repetição cobre todos os dados ou uma seleção; como o limite de dois rumores se comporta? | ☐ aberta |
 | H04 | O que acontece na falha do teste de aporte; quais portos/restrições a habilidade abrange? | ☐ aberta |
 | H05 | Em qual janela a carta extra de carga é obtida em porto francês; depende de espaço/porto? | ☐ aberta |
@@ -76,6 +76,7 @@ Regras:
 | ID | Data | Decisão | Motivo | Impacto |
 |---|---|---|---|---|
 | D-73 | 2026-12-30 | `CAP-07` Sikuma: vale quando um **NPC da categoria `PIRATA`** realiza qualquer teste de Rastrear (qualquer alvo/zona); o **próprio pirata** repete os dados bem-sucedidos do teste dele, **uma vez por teste**, com uso **opcional** decidido pelo dono da habilidade (`USAR_HABILIDADE`/`NAO_USAR`). | Resposta G0 do usuário ao texto-fonte ("obrigar piratas a repetir os dados bem-sucedidos em um teste de Rastrear"). | Gancho movido do rastreio do jogador ativo (`RASTREAR_HABILIDADE_n`/`ContinuacaoRastrearHabilidade` removidos) para o rastreio de NPCs (`verificarRastreioNpcs`, decisão `RASTREAR_PIRATA_HABILIDADE_n`, `ContinuacaoRastrearPirataHabilidade`); catálogo `CAP-07` atualizado. |
+| D-74 | 2026-12-30 | `CAP-08` Gaspar de Rivera: condição = **jogador dono da habilidade** sem recompensa contra a Espanha (`recompensaDe <= 0`); alvo = **NPC naval espanhol** (`NAVAL` + `ESPANHA`); controle em **qualquer ativação/movimento** de NPC espanhol (evento da rodada, `ativarNpc`/`ativarNpcPorChave`, ganchos); opções = adjacentes + `CANCELAR_MOVIMENTO`; prioridade = primeiro na ordem de turnos. **Não** cobre movimentos de efeitos de carta (`moverNpc`). | Resposta G0 do usuário às perguntas de condição, alvo, alcance e prioridade. | Consulta ao controlador centralizada em `ativarNpcPorChaveInterno`; nova continuação `ContinuacaoNpcEspanholMovimento`; catálogo `CAP-08` atualizado. |
 
 ## Descobertas
 
@@ -107,6 +108,13 @@ Regras:
 - **[2026-12-30]** H06 (Percival) — a carta extra é inserida como primeiro item
   da oferta de compra, custo fixo de 1 ouro, sem alterar os preços normais; sem
   espaço no porão a compra do item extra é rejeitada.
+- **[2026-12-30]** H02 (Gaspar) — decisão D-74 aplicada: a consulta ao
+  controlador foi centralizada em `ativarNpcPorChaveInterno`, cobrindo
+  `ativarNpc`/`ativarNpcPorChave` e ganchos; o caminho do evento da rodada
+  mantém `ContinuacaoNpcEspanhol`. **Limitação:** ativações disparadas dentro
+  do efeito do evento (`ativarNpcsDoEvento`, "Muito quieto") rodam com
+  `permitirControle=false` porque o pipeline de `EfeitoEvento` é síncrono e
+  não pode ser suspenso; evoluir exige refatorar esse pipeline.
 - **[2026-12-30]** H01 (Sikuma) — decisão D-73 aplicada: o teste de Rastrear
   de um NPC pirata é interceptado em `Partida.processarRastreioNpcs`; a
   decisão `RASTREAR_PIRATA_HABILIDADE_n` é aberta ao dono da habilidade e a
@@ -126,17 +134,16 @@ Formato ao registrar:
 
 ## Handoff para a próxima subtarefa
 
-- **Próxima tarefa: H02 — `CAP-08` Gaspar de Rivera**
-  ([cap-08-gaspar-de-rivera.md](./cap-08-gaspar-de-rivera.md)).
+- **Próxima tarefa: H03 — `CAP-09` Frederico de Silva**
+  ([cap-09-frederico-de-silva.md](./cap-09-frederico-de-silva.md)).
   - **Ler primeiro:** [README.md](./README.md),
-    [00-orquestracao.md](./00-orquestracao.md) (§2–§5), o plano de H02 e
-    `docs/capitaes.md` §Gaspar de Rivera (somente leitura).
-  - **G0 a perguntar:** condição "ausência de recompensas", quem a satisfaz e
-    alcance do movimento espanhol (ver perguntas no plano).
-  - **Atenção:** o gancho `jogadorControladorNavioEspanhol` hoje só é chamado
-    em `processarAtivacoesDoEvento` (ver Descobertas).
-  - **Depois:** H03 (Frederico), H04 (Alexandre), H05 (Nicolas),
-    H06 (Percival), H07 (Thomas).
+    [00-orquestracao.md](./00-orquestracao.md) (§2–§5), o plano de H03 e
+    `docs/capitaes.md` §Frederico de Silva (somente leitura).
+  - **G0 a perguntar:** repetição de todos os dados ou de uma seleção; como o
+    limite de dois rumores se comporta.
+  - **Atenção:** o código atual já oferece seleção de dados e descarte no
+    terceiro rumor (ver Descobertas).
+  - **Depois:** H04 (Alexandre), H05 (Nicolas), H06 (Percival), H07 (Thomas).
 - **Validação:** `mvn -B -pl mermar-core test`,
   `mvn -B -o -pl plugin-mermar -am test`; `mvn -B test` na raiz no fechamento
   de onda. Falhas herdadas no código base (não relacionadas a este plano):
@@ -189,9 +196,32 @@ Entradas append-only, uma por subtarefa, no formato abaixo.
   - `capitaes.xml` item `CAP-07`: texto sem a frase de pendência.
   - `EfeitosHabilidadesCapitaesTest`: 4 cenários de `CAP-07` (usar, recusar,
     sem sucesso, rastreio do próprio jogador não dispara).
-- Validação: `mvn -B -pl mermar-core test` (5 falhas herdadas no código base,
+- Validação: `mvn -B -pl mermar-core test` (7 falhas herdadas no código base,
   não relacionadas); `mvn -B -o -pl plugin-mermar -am test` (3 falhas herdadas).
 - Evidência: cenários acima verdes em `EfeitosHabilidadesCapitaesTest`.
 - Riscos/pendências: nenhum bloqueio.
 - Próximo passo: H02 — `CAP-08` Gaspar de Rivera (G0 sobre condição
   "ausência de recompensas").
+
+### [2026-12-30] H02 — `CAP-08` Gaspar de Rivera (`CONTROLAR_MOVIMENTO_NAVIO_ESPANHOL`)
+
+- Objetivo: decidir (G0) e centralizar o controle do movimento de NPC
+  espanhol.
+- Decisão: **D-74** (ver tabela de decisões). Exclusão: movimentos de efeitos
+  de carta (`moverNpc`).
+- Alterações (arquivos):
+  - `Partida`: `ativarNpcPorChaveInterno(chave, direcao, permiteControle)`
+    consulta o controlador e abre `NPC_ESPANHOL_n`;
+    `opcoesControleNpcEspanhol`/`abrirDecisaoControleNpcEspanhol` e
+    `aplicarMovimentoNpcEspanhol` compartilhados; handler
+    `executarNpcEspanholMovimento`; `ativarNpcsDoEvento` com
+    `permiteControle=false` (limitação do efeito de evento).
+  - `ContinuacaoDecisao`: nova `ContinuacaoNpcEspanholMovimento`.
+  - `capitaes.xml` item `CAP-08`: texto sem a frase de pendência.
+  - `EfeitosHabilidadesCapitaesTest`: 4 cenários novos de `CAP-08` (ativação
+    avulsa com direção, cancelamento avulso, NPC não espanhol, prioridade).
+- Validação: `mvn -B -o -pl mermar-core test` (7 falhas herdadas no código
+  base, não relacionadas); mesmo conjunto de falhas do baseline.
+- Riscos/pendências: Muito quieto (`ativarNpcsDoEvento`) não suspende para a
+  decisão; registrado como limitação.
+- Próximo passo: H03 — `CAP-09` Frederico de Silva.

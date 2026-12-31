@@ -642,6 +642,82 @@ class EfeitosHabilidadesCapitaesTest {
 	}
 
 	@Test
+	void cap08GasparControlaAtivacaoAvulsaDeNpcEspanhol() {
+		Partida partida = FixtureFase10.partida(Dado.comSorteio(() -> FaceDado.SUCESSO_1),
+				FixtureFase10.EVENTO_NEUTRO);
+		partida.inserirNpc(navalEspanhol("NPC-ES", "Z01"));
+		definirCapitao(partida, "CAP-08");
+
+		Partida.ResultadoAtivacaoNpc pendente = partida.ativarNpc("NPC-ES", Direcao.LESTE);
+
+		assertNotNull(pendente);
+		assertEquals("Z01", partida.npcPorId("NPC-ES").orElseThrow().zonaId(),
+				"o movimento aguarda a decisão do dono da habilidade");
+		Partida.DecisaoPendente decisao = partida.decisaoPendente();
+		assertNotNull(decisao);
+		assertTrue(decisao.id().startsWith("NPC_ESPANHOL_"));
+		assertEquals("J1", decisao.jogadorId());
+		String destino = partida.tabuleiro().zona("Z01").adjacentes().stream()
+				.filter(zona -> partida.tabuleiro().zona(zona) != null)
+				.findFirst().orElseThrow();
+		assertTrue(decisao.opcoes().contains(destino));
+		assertTrue(decisao.opcoes().contains(Partida.OPCAO_CANCELAR_MOVIMENTO));
+
+		responder(partida, destino);
+		assertNull(partida.decisaoPendente());
+		assertEquals(destino, partida.npcPorId("NPC-ES").orElseThrow().zonaId());
+	}
+
+	@Test
+	void cap08GasparCancelaAtivacaoAvulsaDeNpcEspanhol() {
+		Partida partida = FixtureFase10.partida(Dado.comSorteio(() -> FaceDado.SUCESSO_1),
+				FixtureFase10.EVENTO_NEUTRO);
+		partida.inserirNpc(navalEspanhol("NPC-ES", "Z01"));
+		definirCapitao(partida, "CAP-08");
+
+		partida.ativarNpc("NPC-ES", Direcao.LESTE);
+		responder(partida, Partida.OPCAO_CANCELAR_MOVIMENTO);
+
+		assertNull(partida.decisaoPendente());
+		assertEquals("Z01", partida.npcPorId("NPC-ES").orElseThrow().zonaId(),
+				"movimento cancelado pela habilidade");
+		assertTrue(partida.visaoPublicaPara("J1").paraJson().toString()
+				.contains(HabilidadeCapitao.CONTROLAR_MOVIMENTO_NAVIO_ESPANHOL));
+	}
+
+	@Test
+	void cap08GasparNaoControlaNpcNaoEspanhol() {
+		Partida partida = FixtureFase10.partida(Dado.comSorteio(() -> FaceDado.SUCESSO_1),
+				FixtureFase10.EVENTO_NEUTRO);
+		partida.inserirNpc(new Npc("NPC-EN", "Capitão NPC-EN", CategoriaNpc.NAVAL, Nacao.INGLATERRA,
+				TipoNavio.FRAGATA, new Pericias(2, 2, 2, 0), "Z01", false));
+		definirCapitao(partida, "CAP-08");
+
+		partida.ativarNpc("NPC-EN", Direcao.LESTE);
+
+		assertNull(partida.decisaoPendente(), "somente navios espanhóis são controláveis");
+		assertFalse("Z01".equals(partida.npcPorId("NPC-EN").orElseThrow().zonaId()),
+				"o navio não espanhol se move sem a habilidade");
+	}
+
+	@Test
+	void cap08GasparDecidePeloPrimeiroJogadorSemRecompensaNaOrdemDeTurnos() {
+		Partida partida = FixtureFase10.partida(Dado.comSorteio(() -> FaceDado.SUCESSO_1),
+				FixtureFase10.EVENTO_NEUTRO);
+		partida.inserirNpc(navalEspanhol("NPC-ES", "Z01"));
+		definirCapitao(partida, "CAP-08");
+		partida.preparacao().definirCapitao("J2", capitao("CAP-08"));
+		partida.definirRecompensa("J1", Nacao.ESPANHA, 1);
+
+		partida.ativarNpc("NPC-ES", Direcao.LESTE);
+
+		Partida.DecisaoPendente decisao = partida.decisaoPendente();
+		assertNotNull(decisao);
+		assertEquals("J2", decisao.jogadorId(),
+				"J1 tem recompensa contra a Espanha; J2 é o próximo na ordem de turnos");
+	}
+
+	@Test
 	void cap09FredericoRepeteDadosSelecionadosNoTesteDeInfluenciaParaRumor() {
 		Partida partida = FixtureFase08.partida(Dado.comResultadosFixos(
 				FaceDado.UM, FaceDado.DOIS,
