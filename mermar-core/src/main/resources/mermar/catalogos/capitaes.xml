@@ -96,7 +96,7 @@
 		<nome>Frederico de Silva</nome>
 		<porto-origem>P08</porto-origem>
 		<pericias navegacao="2" rastrear="4" lideranca="2" influencia="2" />
-		<habilidade-especial>Pode manter dois rumores e repetir dados em testes de Influência ao tentar obter rumores; abrangência da repetição pendente.</habilidade-especial>
+		<habilidade-especial>Pode manter dois rumores e, ao tentar obter um rumor em porto, escolher dados do teste de Influência para repetir uma vez.</habilidade-especial>
 		<habilidade codigo="DOIS_RUMORES_E_REPETIR_INFLUENCIA" confirmado="true">
 			<parametro nome="limiteRumores" valor="2" />
 			<parametro nome="pericia" valor="INFLUENCIA" />

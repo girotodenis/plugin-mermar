@@ -18,7 +18,7 @@ Cada linha corresponde a **um arquivo de plano** dentro desta pasta.
 |---:|---|---|---|---|---|
 | H01 | `CAP-07` | Sikuma — `REPETIR_SUCESSOS_RASTREAR_PIRATAS` | abrangência de "piratas", quem repete e momento da decisão | [cap-07-sikuma.md](./cap-07-sikuma.md) | ✅ |
 | H02 | `CAP-08` | Gaspar de Rivera — `CONTROLAR_MOVIMENTO_NAVIO_ESPANHOL` | condição "ausência de recompensas", quem a satisfaz e alcance do movimento espanhol | [cap-08-gaspar-de-rivera.md](./cap-08-gaspar-de-rivera.md) | ✅ |
-| H03 | `CAP-09` | Frederico de Silva — `DOIS_RUMORES_E_REPETIR_INFLUENCIA` | repetição de todos os dados ou de uma seleção; limite de dois rumores | [cap-09-frederico-de-silva.md](./cap-09-frederico-de-silva.md) | ☐ |
+| H03 | `CAP-09` | Frederico de Silva — `DOIS_RUMORES_E_REPETIR_INFLUENCIA` | repetição de todos os dados ou de uma seleção; limite de dois rumores | [cap-09-frederico-de-silva.md](./cap-09-frederico-de-silva.md) | ✅ |
 | H04 | `CAP-12` | Alexandre Villon — `ENTRAR_EM_QUALQUER_PORTO_COM_TESTE_INFLUENCIA` | consequência da falha e restrições de portos abrangidos | [cap-12-alexandre-villon.md](./cap-12-alexandre-villon.md) | ☐ |
 | H05 | `CAP-13` | Nicolas Jaurés — `CARGA_ADICIONAL_PORTO_FRANCES_E_OURO_EXTRA_ACUCAR` | janela exata da carta extra de carga em porto francês | [cap-13-nicolas-jaures.md](./cap-13-nicolas-jaures.md) | ☐ |
 | H06 | `CAP-15` | Percival Whitewood — `COMPRAR_CARGA_EXTRA_PORTO_INGLES` | interação da carta extra com a oferta e com os preços | [cap-15-percival-whitewood.md](./cap-15-percival-whitewood.md) | ☐ |

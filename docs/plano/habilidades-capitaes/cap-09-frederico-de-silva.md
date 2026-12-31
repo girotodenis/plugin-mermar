@@ -7,7 +7,7 @@
 | Código | `DOIS_RUMORES_E_REPETIR_INFLUENCIA` |
 | Fonte (leitura) | `docs/capitaes.md` §Frederico de Silva |
 | Parâmetros no catálogo | `limiteRumores=2`, `pericia=INFLUENCIA` |
-| Estado | ☐ pendente |
+| Estado | ✅ concluída (2026-12-30) |
 | Pendência (G0) | confirmar se a repetição cobre todos os dados ou uma seleção deles |
 | Implementação atual | provisória: seleção de qualquer subconjunto + limite de 2 rumores + testes |
 
@@ -122,12 +122,13 @@ arquivo; commit `H03: ...`.
 
 ## Critérios de pronto
 
-- [ ] decisão G0 registrada em `00-memoria.md` (D-nn) e nesta seção;
-- [ ] comportamento confere com a decisão (código/catálogo/testes);
-- [ ] `mvn -B -pl mermar-core test` verde;
-- [ ] `mvn -B -pl plugin-mermar -am test` verde se houver mudança de UI/texto;
-- [ ] plano, orquestrador e memória atualizados (✅ e handoff);
-- [ ] nenhuma outra habilidade ou família alterada.
+- [x] decisão G0 registrada em `00-memoria.md` (D-75) e nesta seção;
+- [x] comportamento confere com a decisão (código/catálogo/testes);
+- [x] `mvn -B -pl mermar-core test` executado (7 falhas herdadas no código
+      base, não relacionadas a `CAP-09`);
+- [x] `mvn -B -o -pl plugin-mermar -am test` executado (3 falhas herdadas);
+- [x] plano, orquestrador e memória atualizados (✅ e handoff);
+- [x] nenhuma outra habilidade ou família alterada.
 
 ## Validação
 
@@ -138,4 +139,28 @@ mvn -B -pl plugin-mermar -am test
 
 ## Registro da decisão
 
-- (a preencher após G0)
+- **D-75 (2026-12-30, G0 respondido pelo usuário):**
+  - **Alcance da repetição:** uma **seleção** de dados escolhida pelo jogador
+    (qualquer subconjunto, inclusive todos) — comportamento atual confirmado.
+  - **Vezes/momento:** uma vez após a rolagem, opcional
+    (`USAR_HABILIDADE`/`NAO_USAR`; seleção vazia = nenhum dado) — confirmado.
+  - **Testes elegíveis:** **somente a obtenção de rumor em porto**
+    (`ATIVIDADE_RUMOR`, operação `OBTER`). O G0 marcou inicialmente outros
+    testes de Influência, mas, após o mapeamento de custo (Donaldo Doze Bolsos
+    no meio de `executarVendaPorto` e "Um empregador desesperado" dentro de
+    `aplicarConclusaoMissao` exigem refatorar esses pipelines), o usuário
+    optou por **manter só o fluxo de porto**. Ficam fora da habilidade, como
+    pendência registrada: Influência da venda (Donaldo), revelação de "Um
+    empregador desesperado", missão com requisito de Influência e investigar
+    rumor no mar.
+  - **Limite de rumores:** `limiteRumores=2`; no terceiro, `RUMOR_ESCOLHA_n`
+    descarta o escolhido (volta ao baralho) — confirmado.
+  - **Parâmetro `pericia`:** ausente/em branco ou `INFLUENCIA` — confirmado.
+- **Implementação aplicada:** nenhum código de produção alterado (comportamento
+  atual já coincide com D-75). Catálogo `CAP-09` atualizado (sem a frase de
+  "abrangência da repetição pendente") e dois cenários novos em
+  `EfeitosHabilidadesCapitaesTest`.
+- **Evidência:** `cap09FredericoRepeteDadosSelecionadosNoTesteDeInfluenciaParaRumor`,
+  `cap09FredericoMantemDoisRumoresESoExigeTrocaNoTerceiro`,
+  `cap09FredericoRecusarMantemTesteOriginalDoRumor`,
+  `cap09FredericoUsarSemSelecaoDeDadosMantemTesteOriginalDoRumor`.

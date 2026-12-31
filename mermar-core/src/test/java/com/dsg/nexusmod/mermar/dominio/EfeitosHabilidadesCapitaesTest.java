@@ -746,6 +746,35 @@ class EfeitosHabilidadesCapitaesTest {
 	}
 
 	@Test
+	void cap09FredericoRecusarMantemTesteOriginalDoRumor() {
+		Partida partida = FixtureFase08.partida(Dado.comResultadosFixos(
+				FaceDado.SUCESSO_1, FaceDado.UM));
+		definirCapitao(partida, "CAP-09");
+
+		enviar(partida, "J1", atividadeRumor());
+		assertNotNull(partida.decisaoPendente());
+		responder(partida, Partida.OPCAO_NAO_USAR);
+
+		assertNull(partida.decisaoPendente());
+		assertEquals(1, partida.testesPericia().size(), "recusar a habilidade não repete dados");
+		assertEquals(List.of(FaceDado.SUCESSO_1, FaceDado.UM),
+				partida.testesPericia().get(0).rolagem().dados());
+	}
+
+	@Test
+	void cap09FredericoUsarSemSelecaoDeDadosMantemTesteOriginalDoRumor() {
+		Partida partida = FixtureFase08.partida(Dado.comResultadosFixos(
+				FaceDado.SUCESSO_1, FaceDado.UM));
+		definirCapitao(partida, "CAP-09");
+
+		enviar(partida, "J1", atividadeRumor());
+		assertNotNull(partida.decisaoPendente());
+		responder(partida, Partida.OPCAO_USAR_HABILIDADE);
+
+		assertEquals(1, partida.testesPericia().size(), "seleção vazia não repete dados");
+	}
+
+	@Test
 	void cap09FredericoMantemDoisRumoresESoExigeTrocaNoTerceiro() {
 		Partida partida = FixtureFase08.partida(Dado.comSorteio(() -> FaceDado.SUCESSO_1));
 		definirCapitao(partida, "CAP-09");
