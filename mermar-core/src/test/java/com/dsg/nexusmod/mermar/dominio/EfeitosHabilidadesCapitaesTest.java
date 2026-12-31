@@ -1053,13 +1053,22 @@ class EfeitosHabilidadesCapitaesTest {
 		assertTrue(enviar(partida, "J1", passar()).aplicado());
 		assertTrue(enviar(partida, "J2", passar()).aplicado());
 		assertEquals("J1", partida.jogadorAtivo());
+		Partida.DecisaoPendente recolha = partida.decisaoPendente();
+		assertNotNull(recolha);
+		assertTrue(recolha.id().startsWith("GLORIA_RECOLHA_"));
+		assertEquals("J1", recolha.jogadorId());
+		assertTrue(recolha.opcoes().contains(descartada));
+		assertTrue(recolha.opcoes().contains(Partida.OPCAO_NAO_USAR),
+				"decisão permite recusar a recolha");
+		responder(partida, descartada);
+		assertNull(partida.decisaoPendente());
 		assertEquals(cartasAntes + 1, partida.preparacao().cartasGloria("J1").size());
 		assertTrue(possuiCartaGloria(partida, "J1", descartada));
 		assertTrue(partida.cartasGloriaDescartadasParaRecolher("J1").isEmpty());
 	}
 
 	@Test
-	void cap16ThomasEscolheEntreDescartesEDescartaExcedenteSemReenfileirar() {
+	void cap16ThomasRecolheTodasEnquantoHouverEspacoNoLimite() {
 		Partida partida = FixtureFase12.partida(5, Dado.comSorteio(() -> FaceDado.SUCESSO_1));
 		definirCapitao(partida, "CAP-16");
 		partida.rodada();
@@ -1080,7 +1089,7 @@ class EfeitosHabilidadesCapitaesTest {
 			responder(partida, id);
 		}
 		assertEquals(2, partida.cartasGloriaDescartadasParaRecolher("J1").size());
-		while (partida.preparacao().cartasGloria("J1").size() < Partida.LIMITE_MAO_GLORIA) {
+		while (partida.preparacao().cartasGloria("J1").size() < Partida.LIMITE_MAO_GLORIA - 1) {
 			Carta carta = partida.preparacao().comprarCarta(TipoCarta.GLORIA).orElseThrow();
 			partida.preparacao().adicionarCartaGloria("J1", carta);
 		}
@@ -1088,24 +1097,51 @@ class EfeitosHabilidadesCapitaesTest {
 		assertTrue(enviar(partida, "J1", passar()).aplicado());
 		assertTrue(enviar(partida, "J2", passar()).aplicado());
 		assertEquals("J1", partida.jogadorAtivo());
-		Partida.DecisaoPendente escolha = partida.decisaoPendente();
-		assertNotNull(escolha);
-		assertTrue(escolha.id().startsWith("GLORIA_RECOLHA_"));
-		assertTrue(escolha.opcoes().containsAll(descartadas));
-		String escolhida = descartadas.get(0);
-		responder(partida, escolhida);
+		Partida.DecisaoPendente primeira = partida.decisaoPendente();
+		assertNotNull(primeira);
+		assertTrue(primeira.id().startsWith("GLORIA_RECOLHA_"));
+		assertTrue(primeira.opcoes().containsAll(descartadas));
+		responder(partida, descartadas.get(0));
 
-		Partida.DecisaoPendente excesso = partida.decisaoPendente();
-		assertNotNull(excesso);
-		assertTrue(excesso.id().startsWith("DESCARTE_GLORIA_"));
-		responder(partida, escolhida);
-		assertNull(partida.decisaoPendente());
+		assertNull(partida.decisaoPendente(),
+				"sem espaço restante no limite, a próxima recolha não é oferecida");
 		assertEquals(Partida.LIMITE_MAO_GLORIA, partida.preparacao().cartasGloria("J1").size());
 		List<Carta> restantes = partida.cartasGloriaDescartadasParaRecolher("J1");
 		assertEquals(1, restantes.size());
-		assertEquals(descartadas.get(1), restantes.get(0).id(),
-				"a própria carta recém-descartada não volta ao ciclo de coleta");
-		assertFalse(restantes.stream().anyMatch(carta -> carta.id().equals(escolhida)));
+		assertEquals(descartadas.get(1), restantes.get(0).id());
+
+		assertTrue(enviar(partida, "J1", passar()).aplicado());
+		assertTrue(enviar(partida, "J2", passar()).aplicado());
+		assertNull(partida.decisaoPendente(), "mão no limite: nenhuma nova oferta");
+		assertEquals(1, partida.cartasGloriaDescartadasParaRecolher("J1").size());
+	}
+
+	@Test
+	void cap16ThomasRecusaRemoveCartasDaFila() {
+		Partida partida = FixtureFase12.partida(5, Dado.comSorteio(() -> FaceDado.SUCESSO_1));
+		definirCapitao(partida, "CAP-16");
+		partida.rodada();
+
+		Carta cartaJ2 = partida.preparacao().comprarCarta(TipoCarta.GLORIA).orElseThrow();
+		partida.preparacao().adicionarCartaGloria("J2", cartaJ2);
+		for (int i = 0; i < 4; i++) {
+			partida.concederGloriaPublica("J2", MotivoGloria.COMBATE_VENCIDO);
+		}
+		Partida.DecisaoPendente descarte = partida.decisaoPendente();
+		responder(partida, descarte.opcoes().get(0));
+		assertEquals(1, partida.cartasGloriaDescartadasParaRecolher("J1").size());
+
+		int cartasAntes = partida.preparacao().cartasGloria("J1").size();
+		assertTrue(enviar(partida, "J1", passar()).aplicado());
+		assertTrue(enviar(partida, "J2", passar()).aplicado());
+		Partida.DecisaoPendente recolha = partida.decisaoPendente();
+		assertNotNull(recolha);
+		responder(partida, Partida.OPCAO_NAO_USAR);
+
+		assertNull(partida.decisaoPendente());
+		assertEquals(cartasAntes, partida.preparacao().cartasGloria("J1").size());
+		assertTrue(partida.cartasGloriaDescartadasParaRecolher("J1").isEmpty(),
+				"recusa retira as cartas da fila de recolha");
 	}
 
 }

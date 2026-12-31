@@ -6394,6 +6394,12 @@ public final class Partida {
 		}
 	}
 
+	/**
+	 * Habilidade do capitão Thomas Nelson (D-79): no início do turno oferece a
+	 * recolha das cartas de glória descartadas por outros jogadores, uma de cada
+	 * vez e até esgotar o espaço no limite de mão, com opção de recusar (a
+	 * recusa retira as cartas da fila de recolha).
+	 */
 	private void processarRecolhaGloriaDescartada(String jogadorId) {
 		if (habilidadeAtiva(jogadorId, RecolhaCartaGloriaHabilidade.class).isEmpty()) {
 			return;
@@ -6402,22 +6408,24 @@ public final class Partida {
 		if (disponiveis.isEmpty() || decisaoEmAberto != null) {
 			return;
 		}
-		List<Carta> copia = disponiveis;
-		if (copia.size() == 1) {
-			coletarCartaGloriaDescartada(jogadorId, copia.get(0));
+		if (preparacao == null || preparacao.cartasGloria(jogadorId).size() >= limiteMaoGloria(jogadorId)) {
+			registrarMensagemPrivada(jogadorId, "Habilidade do capitão "
+					+ HabilidadeCapitao.PEGAR_CARTAS_GLORIA_DESCARTADAS
+					+ ": sem espaço no limite de cartas de glória; nenhuma carta recolhida");
 			return;
 		}
-		List<String> opcoes = copia.stream().map(Carta::id).toList();
+		List<String> opcoes = new ArrayList<>(disponiveis.stream().map(Carta::id).toList());
+		opcoes.add(OPCAO_NAO_USAR);
 		String idDecisao = "GLORIA_RECOLHA_" + (proximoIdDecisao++);
 		registrarMensagemPrivada(jogadorId, "Habilidade do capitão "
 				+ HabilidadeCapitao.PEGAR_CARTAS_GLORIA_DESCARTADAS
 				+ ": cartas de glória descartadas disponíveis para recolha: "
-				+ String.join(", ", opcoes));
+				+ String.join(", ", disponiveis.stream().map(Carta::id).toList()));
 		abrirDecisaoTipada(idDecisao, jogadorId,
 				"Habilidade do capitão " + HabilidadeCapitao.PEGAR_CARTAS_GLORIA_DESCARTADAS
-						+ ": escolher qual carta de glória descartada recolher",
+						+ ": escolher uma carta de glória descartada para recolher ou recusar",
 				opcoes,
-				new ContinuacaoDecisao.ContinuacaoGloriaRecolha(jogadorId, copia),
+				new ContinuacaoDecisao.ContinuacaoGloriaRecolha(jogadorId, disponiveis),
 				AposResolver.AVANCAR_TURNO_SE_SEM_ACOES);
 	}
 
@@ -11292,10 +11300,22 @@ public final class Partida {
 	}
 
 	private void executarGloriaRecolha(ContinuacaoDecisao.ContinuacaoGloriaRecolha escolha, String opcao) {
+		if (OPCAO_NAO_USAR.equals(opcao)) {
+			for (Carta carta : escolha.cartas()) {
+				estadoRumores.removerCartaGloriaParaRecolher(escolha.jogadorId(), carta);
+			}
+			registrarMensagemPrivada(escolha.jogadorId(), "Habilidade do capitão "
+					+ HabilidadeCapitao.PEGAR_CARTAS_GLORIA_DESCARTADAS
+					+ ": recolha recusada; cartas descartadas permanecem no descarte");
+			return;
+		}
 		Carta escolhida = escolha.cartas().stream().filter(carta -> carta.id().equals(opcao))
 				.findFirst().orElse(null);
 		if (escolhida != null) {
 			coletarCartaGloriaDescartada(escolha.jogadorId(), escolhida);
+		}
+		if (decisaoEmAberto == null) {
+			processarRecolhaGloriaDescartada(escolha.jogadorId());
 		}
 	}
 

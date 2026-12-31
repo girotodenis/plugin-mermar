@@ -161,7 +161,7 @@
 		<nome>Thomas Nelson</nome>
 		<porto-origem>P09</porto-origem>
 		<pericias navegacao="3" rastrear="1" lideranca="2" influencia="4" />
-		<habilidade-especial>Pode pegar cartas de glória descartadas por outros jogadores, inclusive em consequência de mortes; momento e limite pendentes.</habilidade-especial>
+		<habilidade-especial>No início do turno, pode recolher cartas de glória descartadas por outros jogadores, inclusive em consequência de mortes, uma de cada vez até o limite de mão, com opção de recusar; a carta descartada pelo próprio Thomas não volta para a fila.</habilidade-especial>
 		<habilidade codigo="PEGAR_CARTAS_GLORIA_DESCARTADAS" confirmado="true">
 		</habilidade>
 	</item>

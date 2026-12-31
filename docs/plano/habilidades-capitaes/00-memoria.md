@@ -23,13 +23,13 @@ Regras:
 - **Etapa atual:** plano **aberto em 2026-12-30**. **7 habilidades** com
   pendência de confirmação/implementação (H01..H07); **9 habilidades** já
   consideradas 100% implementadas e **sem plano** (ver tabela abaixo).
-  **H01 a H06 concluídas**; próxima: H07 (última).
+  **H01 a H07 concluídas** — plano fechado (todas as 7 habilidades decididas e
+  implementadas).
 - **Ordem de execução:** H01 → H02 → H03 → H04 → H05 → H06 → H07, um arquivo
   de plano por subtarefa.
-- **Última atualização:** 2026-12-30 (H06 concluída).
-- **Decisões tomadas neste plano:** **D-73** (H01), **D-74** (H02), **D-75**
-  (H03), **D-76** (H04), **D-77** (H05) e **D-78** (H06); próxima numeração
-  livre: **D-79**.
+- **Última atualização:** 2026-12-30 (H07 concluída — plano fechado).
+- **Decisões tomadas neste plano:** **D-73** a **D-79** (uma por tarefa);
+  próxima numeração livre: **D-80**.
 
 ## Status das tarefas
 
@@ -41,7 +41,7 @@ Regras:
 | H04 | `CAP-12` | Alexandre Villon — `ENTRAR_EM_QUALQUER_PORTO_COM_TESTE_INFLUENCIA` | [cap-12-alexandre-villon.md](./cap-12-alexandre-villon.md) | ✅ concluída | D-76; comportamento atual confirmado; catálogo + teste de Praga |
 | H05 | `CAP-13` | Nicolas Jaurés — `CARGA_ADICIONAL_PORTO_FRANCES_E_OURO_EXTRA_ACUCAR` | [cap-13-nicolas-jaures.md](./cap-13-nicolas-jaures.md) | ✅ concluída | D-77; carta adicional passa a ser +1 na oferta do porto francês; catálogo + teste |
 | H06 | `CAP-15` | Percival Whitewood — `COMPRAR_CARGA_EXTRA_PORTO_INGLES` | [cap-15-percival-whitewood.md](./cap-15-percival-whitewood.md) | ✅ concluída | D-78; carta extra vira +1 na oferta do porto inglês (preço normal); custo fixo removido; catálogo + teste |
-| H07 | `CAP-16` | Thomas Nelson — `PEGAR_CARTAS_GLORIA_DESCARTADAS` | [cap-16-thomas-nelson.md](./cap-16-thomas-nelson.md) | ☐ pendente | aguarda G0 (momento/limite de mão) |
+| H07 | `CAP-16` | Thomas Nelson — `PEGAR_CARTAS_GLORIA_DESCARTADAS` | [cap-16-thomas-nelson.md](./cap-16-thomas-nelson.md) | ✅ concluída | D-79; recolha no início do turno, só com espaço, todas encadeadas e com recusa; catálogo + 3 testes |
 
 ## Habilidades 100% implementadas (sem plano)
 
@@ -70,13 +70,14 @@ Regras:
 | H04 | O que acontece na falha do teste de aporte; quais portos/restrições a habilidade abrange? | ✅ decidida (D-76) |
 | H05 | Em qual janela a carta extra de carga é obtida em porto francês; depende de espaço/porto? | ✅ decidida (D-77) |
 | H06 | A carta extra entra na oferta como item separado ou muda a oferta/preço; quando? | ✅ decidida (D-78) |
-| H07 | Quando escolher/recolher cartas descartadas; como interage com o limite de mão; quais descartes? | ☐ aberta |
+| H07 | Quando escolher/recolher cartas descartadas; como interage com o limite de mão; quais descartes? | ✅ decidida (D-79) |
 
 ## Decisões tomadas
 
 | ID | Data | Decisão | Motivo | Impacto |
 |---|---|---|---|---|
 | D-73 | 2026-12-30 | `CAP-07` Sikuma: vale quando um **NPC da categoria `PIRATA`** realiza qualquer teste de Rastrear (qualquer alvo/zona); o **próprio pirata** repete os dados bem-sucedidos do teste dele, **uma vez por teste**, com uso **opcional** decidido pelo dono da habilidade (`USAR_HABILIDADE`/`NAO_USAR`). | Resposta G0 do usuário ao texto-fonte ("obrigar piratas a repetir os dados bem-sucedidos em um teste de Rastrear"). | Gancho movido do rastreio do jogador ativo (`RASTREAR_HABILIDADE_n`/`ContinuacaoRastrearHabilidade` removidos) para o rastreio de NPCs (`verificarRastreioNpcs`, decisão `RASTREAR_PIRATA_HABILIDADE_n`, `ContinuacaoRastrearPirataHabilidade`); catálogo `CAP-07` atualizado. |
+| D-79 | 2026-12-30 | `CAP-16` Thomas Nelson: recolha no **início do turno** (mantido); todos os descartes de outros jogadores, inclusive mortes; **só com espaço** no limite de mão (sem descarte obrigatório gerado pela recolha); **pode recolher todas** (decisão encadeada, uma por vez); opção de **recusar** (`NAO_USAR`) que retira as cartas da fila; descarte do próprio Thomas não reentra. | Resposta G0 do usuário; reação imediata foi descartada por exigir refatorar ~25 pontos de descarte. | `processarRecolhaGloriaDescartada`/`executarGloriaRecolha` reescritos; catálogo `CAP-16` e 3 testes atualizados. |
 | D-78 | 2026-12-30 | `CAP-15` Percival Whitewood: ao abrir a compra em porto inglês, a oferta mostra **+1 carta** do baralho, comprada pelo **preço normal** (custo fixo de 1 ouro removido); janela = abrir a compra; porão cheio segue regra normal (`COMPRA_INVALIDA`); descontos normais. | G0 do usuário (desambiguado: "oferta normal + 1 carta, todas pelo preço normal"). | `habilidadeOfertaCompraAdicional` considera também `CAP-15`; removido suporte a item de oferta com custo fixo e o parâmetro `custo`; catálogo e teste atualizados. |
 | D-77 | 2026-12-30 | `CAP-13` Nicolas Jaurés: ao abrir a compra em porto francês, a oferta mostra **+1 carta** do baralho (6→7; 8→9; 5→6 com Milhares de Produtos; 3→4 na oferta consecutiva; 6→7 na rerrolagem em Santo Domingo), comprável pelas regras/preços normais; não há mais carta gratuita no porão; bônus de 1 ouro por açúcar vendido mantido. | G0 do usuário: a carta adicional é carta extra na oferta, não carga gratuita. | `Partida` passa a ampliar a oferta em 1 e deixa de conceder carga gratuita; catálogo e teste de `CAP-13` atualizados. |
 | D-76 | 2026-12-30 | `CAP-12` Alexandre Villon: falha consome a ação, mantém o navio no mar e bloqueia nova tentativa de Aportar no turno; abrange portos bloqueados por recompensa e guerra; Praga (`PORTO_BLOQUEADO`) não é contornada; perícia Influência; teste no movimento de Aportar; reação de glória à falha mantida. | Resposta G0 do usuário confirmando o comportamento atual. | Sem mudança de código; catálogo `CAP-12` atualizado; 1 teste novo (Praga). |
@@ -113,6 +114,10 @@ Regras:
 - **[2026-12-30]** H06 (Percival) — a carta extra é inserida como primeiro item
   da oferta de compra, custo fixo de 1 ouro, sem alterar os preços normais; sem
   espaço no porão a compra do item extra é rejeitada.
+- **[2026-12-30]** H07 (Thomas) — D-79: a recolha deixa de ser automática
+  (1 carta) ou de exceder o limite: sempre decide, só com espaço no limite,
+  encadeando até encher; recusa remove da fila. Reação imediata ao descarte
+  foi descartada pelo usuário (exigiria suspender ~25 fluxos de descarte).
 - **[2026-12-30]** H06 (Percival) — D-78 alinhou o `CAP-15` ao modelo do
   `CAP-13`: +1 carta na oferta de compra do porto inglês a preço normal; o
   item de oferta com custo fixo (`AcaoPorto.ItemOferta.custoFixo/habilidade`)
@@ -157,17 +162,19 @@ Formato ao registrar:
 
 ## Handoff para a próxima subtarefa
 
-- **Próxima tarefa: H07 — `CAP-16` Thomas Nelson**
-  ([cap-16-thomas-nelson.md](./cap-16-thomas-nelson.md)) — **última** do plano.
-  - **Ler primeiro:** [README.md](./README.md),
-    [00-orquestracao.md](./00-orquestracao.md) (§2–§5), o plano de H07 e
-    `docs/capitaes.md` §Thomas Nelson (somente leitura).
-  - **G0 a perguntar:** momento da escolha/recolha e interação com o limite de
-    mão; quais descartes são recolhíveis.
-  - **Atenção:** hoje a recolha é processada no início do turno de Thomas
-    (automática com 1 carta; `GLORIA_RECOLHA_n` com várias), uma por turno, e
-    excedente acima do limite abre descarte obrigatório.
-  - **Depois:** fechamento de onda (`mvn -B test`), versão v0.0.22 e tag.
+- **Plano fechado:** H01..H07 concluídas (D-73..D-79). Nenhuma subtarefa
+  pendente.
+- **Fechamento de onda:** `mvn -B -o test` na raiz (falhas herdadas no código
+  base: 7 no `mermar-core` e 3 no `plugin-mermar`, todas pré-existentes em
+  `HEAD~7`); versão `0.0.22` e tag `v0.0.22`.
+- **Pendências registradas fora do escopo:**
+  - `CAP-08`: ativações dentro do efeito "Muito quieto" não suspendem
+    (`permitirControle=false`).
+  - `CAP-09`: Influência fora da obtenção de rumor (Donaldo na venda,
+    "Um empregador desesperado", missão com requisito de Influência,
+    investigar rumor no mar) não usa a habilidade.
+  - `CAP-13`/`CAP-15`: cenários de Milhares de Produtos/compra consecutiva
+    não têm teste dedicado (a fórmula de ampliação é única).
 - **Validação:** `mvn -B -pl mermar-core test`,
   `mvn -B -o -pl plugin-mermar -am test`; `mvn -B test` na raiz no fechamento
   de onda. Falhas herdadas no código base (não relacionadas a este plano):
@@ -320,3 +327,19 @@ Entradas append-only, uma por subtarefa, no formato abaixo.
   base, não relacionadas).
 - Riscos/pendências: nenhum bloqueio.
 - Próximo passo: H07 — `CAP-16` Thomas Nelson.
+
+### [2026-12-30] H07 — `CAP-16` Thomas Nelson (`PEGAR_CARTAS_GLORIA_DESCARTADAS`)
+
+- Objetivo: decidir (G0) momento, limite de mão e alcance da recolha.
+- Decisão: **D-79** — início do turno; só com espaço no limite; pode recolher
+  todas (encadeado); opção de recusar (sai da fila).
+- Alterações (arquivos):
+  - `Partida`: `processarRecolhaGloriaDescartada` (sempre decisão com
+    `NAO_USAR`, checagem de espaço no limite) e `executarGloriaRecolha`
+    (recusa remove da fila; encadeia próxima oferta).
+  - `capitaes.xml` item `CAP-16` e javadoc de `PegarCartasGloriaDescartadas`.
+  - `EfeitosHabilidadesCapitaesTest`: 3 cenários de `CAP-16` reescritos.
+- Validação: `mvn -B -o -pl mermar-core test` (7 falhas herdadas no código
+  base, não relacionadas).
+- Riscos/pendências: nenhum bloqueio.
+- Próximo passo: fechamento de onda (versão v0.0.22 e tag).

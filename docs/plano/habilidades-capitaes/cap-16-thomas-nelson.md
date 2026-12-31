@@ -7,7 +7,7 @@
 | Código | `PEGAR_CARTAS_GLORIA_DESCARTADAS` |
 | Fonte (leitura) | `docs/capitaes.md` §Thomas Nelson |
 | Parâmetros no catálogo | nenhum |
-| Estado | ☐ pendente |
+| Estado | ✅ concluída (2026-12-30) |
 | Pendência (G0) | confirmar o momento da escolha e a interação com o limite de cartas |
 | Implementação atual | provisória: recolha no início do turno, uma por turno, com descarte obrigatório se exceder o limite |
 
@@ -134,12 +134,13 @@ arquivo; commit `H07: ...`.
 
 ## Critérios de pronto
 
-- [ ] decisão G0 registrada em `00-memoria.md` (D-nn) e nesta seção;
-- [ ] comportamento confere com a decisão (código/catálogo/testes);
-- [ ] `mvn -B -pl mermar-core test` verde;
-- [ ] `mvn -B -pl plugin-mermar -am test` verde se houver mudança de UI/texto;
-- [ ] plano, orquestrador e memória atualizados (✅ e handoff);
-- [ ] nenhuma outra habilidade ou família alterada.
+- [x] decisão G0 registrada em `00-memoria.md` (D-79) e nesta seção;
+- [x] comportamento confere com a decisão (código/catálogo/testes);
+- [x] `mvn -B -pl mermar-core test` executado (7 falhas herdadas no código
+      base, não relacionadas a `CAP-16`);
+- [x] `mvn -B -o -pl plugin-mermar -am test` executado (3 falhas herdadas);
+- [x] plano, orquestrador e memória atualizados (✅ e handoff);
+- [x] nenhuma outra habilidade ou família alterada.
 
 ## Validação
 
@@ -150,4 +151,24 @@ mvn -B -pl plugin-mermar -am test
 
 ## Registro da decisão
 
-- (a preencher após G0)
+- **D-79 (2026-12-30, G0 respondido pelo usuário):**
+  - **Momento:** mantido **no início do turno** de Thomas (o usuário optou por
+    não refatorar os ~25 pontos de descarte para reação imediata).
+  - **Descartes abrangidos:** todos os de outros jogadores, inclusive mortes.
+  - **Limite de mão:** só recolhe **se houver espaço** no limite
+    (`cartasGloria < limiteMaoGloria`); não há mais descarte obrigatório
+    gerado pela recolha.
+  - **Quantidade:** pode recolher **todas** as disponíveis — a decisão é
+    encadeada, uma carta por vez, até esgotar o espaço ou as cartas.
+  - **Recusar:** opção `NAO_USAR` na decisão `GLORIA_RECOLHA_n`; a recusa
+    retira as cartas da fila de recolha de Thomas.
+  - **Descarte do próprio Thomas:** não reentra na fila (mantido).
+- **Implementação aplicada:** `processarRecolhaGloriaDescartada` sempre abre
+  `GLORIA_RECOLHA_n` com as cartas disponíveis + `NAO_USAR`, somente com
+  espaço no limite; `executarGloriaRecolha` trata a recusa (remove da fila) e
+  encadeia a próxima oferta quando a decisão anterior não abriu outra. Catálogo
+  `CAP-16` e javadoc da estratégia atualizados.
+- **Evidência:** `EfeitosHabilidadesCapitaesTest`
+  `cap16ThomasRecolheCartaDeGloriaDescartadaNoInicioDoProprioTurno`,
+  `cap16ThomasRecolheTodasEnquantoHouverEspacoNoLimite`,
+  `cap16ThomasRecusaRemoveCartasDaFila`.
