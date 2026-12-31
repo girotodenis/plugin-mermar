@@ -12,6 +12,15 @@ Os IDs abaixo identificam exemplares na página examinada; não são números or
 - Especialistas são mantidos visíveis depois da contratação; normalmente não se pode empregar dois do mesmo tipo.
 - Quando a tradução não determina claramente uma condição ou um efeito, a pendência está registrada. Não inventar regras para completar a implementação.
 
+## Declaração de vitória (regra da partida)
+
+- O total de glória do jogador é **glória pública + pontos secretos**, onde cada 10 de ouro enterrado vale 1 ponto secreto, até o teto de 5 pontos na meta padrão. A meta é a configurada para a partida (padrão 10).
+- A opção **Declarar vitória** fica no **menu flutuante do próprio navio** (aberto ao clicar no navio) e também no botão **Declarar vitória** da aba Turno, como alternativa de acessibilidade.
+- Ela aparece/habilita somente quando, cumulativamente: a partida está ativa e a preparação já foi revelada; é a vez do jogador; não há decisão nem sucessão pendente; o jogador ainda não declarou vitória nesta partida; e glória pública + pontos secretos >= meta. Fora da vez a opção não aparece no menu flutuante e o botão da aba Turno fica desabilitado. Depois de declarar, ela não aparece mais para aquele jogador.
+- Declarar vitória é **ação livre**: não consome ações do turno, não encerra o turno e pode ser usada mesmo com 0 ações restantes. O domínio/servidor é a fonte da verdade e recusa declarações fora da vez ou nas demais condições não atendidas.
+- A partida **não encerra no instante da declaração**: continua até todos os jogadores concluírem seus turnos daquela rodada. Quem mais atingir a meta na própria vez também pode declarar, uma única vez. Ao fim da rodada em que houve ao menos uma declaração, a partida encerra e aplica-se o desempate: maior glória pública, depois maior ouro enterrado; persistindo o empate, vencedores conjuntos. Meta, teto de pontos secretos e critérios de desempate permanecem os do manual.
+- Na tela de vitória, **apenas o(s) vencedor(es)** têm o detalhamento em `resultado.detalhesVencedores`: rodada da declaração (quando houve), cada glória pública obtida com descrição e rodada, e cada origem de ponto oculto em `ouroEnterradoPorRodada` (rodada, valor com sinal — depósito positivo, retirada/gasto/sucessão negativo — e total acumulado após a rodada), além da pontuação. Os demais jogadores aparecem somente com nome e pontuação (glória pública, ouro enterrado, pontos secretos e total). Sem vencedor, a tela mostra "Sem vencedor" e as pontuações.
+
 ## 1. Identificação dos exemplares
 
 ### Página 1

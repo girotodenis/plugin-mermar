@@ -497,17 +497,55 @@ public final class Partida {
 		}
 	}
 
+	/** Glória pública concedida, com a rodada em que foi obtida. */
 	public record RegistroGloria(int ordem, String jogadorId, MotivoGloria motivo, int gloriaPublica,
-			boolean cartaConcedida) {
+			boolean cartaConcedida, int rodada) {
 
 		public ObjetoJson paraJson() {
 			return ObjetoJson.builder()
 					.put("ordem", BigDecimal.valueOf(ordem))
+					.put("rodada", BigDecimal.valueOf(rodada))
 					.put("jogador", jogadorId)
 					.put("motivo", motivo.name())
 					.put("descricao", motivo.descricao())
 					.put("gloriaPublica", BigDecimal.valueOf(gloriaPublica))
 					.put("cartaConcedida", cartaConcedida)
+					.build();
+		}
+	}
+
+	/**
+	 * Movimento de ouro enterrado para auditoria e detalhamento final. A
+	 * {@code quantidade} é assinada (positiva em depósitos/enterros, negativa em
+	 * retiradas, gastos e sucessão) e {@code totalAcumulado} é o saldo após o
+	 * movimento.
+	 */
+	public record RegistroOuroEnterrado(int rodada, String jogadorId, String tipo, int quantidade,
+			int totalAcumulado) {
+
+		public ObjetoJson paraJson() {
+			return ObjetoJson.builder()
+					.put("rodada", BigDecimal.valueOf(rodada))
+					.put("jogador", jogadorId)
+					.put("tipo", tipo)
+					.put("quantidade", BigDecimal.valueOf(quantidade))
+					.put("totalAcumulado", BigDecimal.valueOf(totalAcumulado))
+					.build();
+		}
+	}
+
+	/**
+	 * Variação consolidada do ouro enterrado em uma rodada: {@code delta} é
+	 * assinado (depósitos positivos; retiradas, gastos e sucessão negativos) e
+	 * {@code totalAcumulado} é o saldo após a rodada.
+	 */
+	public record RegistroOuroEnterradoConsolidado(int rodada, int delta, int totalAcumulado) {
+
+		public ObjetoJson paraJson() {
+			return ObjetoJson.builder()
+					.put("rodada", BigDecimal.valueOf(rodada))
+					.put("delta", BigDecimal.valueOf(delta))
+					.put("totalAcumulado", BigDecimal.valueOf(totalAcumulado))
 					.build();
 		}
 	}
@@ -633,10 +671,43 @@ public final class Partida {
 		}
 	}
 
+	/**
+	 * Detalhamento final de um vencedor: rodada da declaração (0 se não
+	 * declarou), glórias com causa e rodada, ouro enterrado consolidado por
+	 * rodada e a pontuação final.
+	 */
+	public record DetalheVencedor(String jogadorId, int rodadaDeclaracao, List<RegistroGloria> glorias,
+			List<RegistroOuroEnterradoConsolidado> ouroEnterrado, PontuacaoFinal pontuacao) {
+
+		public DetalheVencedor {
+			jogadorId = jogadorId == null ? "" : jogadorId;
+			glorias = List.copyOf(glorias == null ? List.of() : glorias);
+			ouroEnterrado = List.copyOf(ouroEnterrado == null ? List.of() : ouroEnterrado);
+		}
+
+		public ObjetoJson paraJson() {
+			List<ValorJson> gloriasJson = new ArrayList<>(glorias.size());
+			for (RegistroGloria gloria : glorias) {
+				gloriasJson.add(gloria.paraJson());
+			}
+			List<ValorJson> ouroJson = new ArrayList<>(ouroEnterrado.size());
+			for (RegistroOuroEnterradoConsolidado ouro : ouroEnterrado) {
+				ouroJson.add(ouro.paraJson());
+			}
+			return ObjetoJson.builder()
+					.put("jogador", jogadorId)
+					.put("rodadaDeclaracao", BigDecimal.valueOf(rodadaDeclaracao))
+					.put("glorias", ListaJson.of(gloriasJson.toArray(ValorJson[]::new)))
+					.put("ouroEnterradoPorRodada", ListaJson.of(ouroJson.toArray(ValorJson[]::new)))
+					.put("pontuacao", pontuacao == null ? NuloJson.INSTANCE : pontuacao.paraJson())
+					.build();
+		}
+	}
+
 	/** Resultado final com condição de encerramento, desempate e vencedores. */
 	public record ResultadoPartida(String condicaoEncerramento, String motivoEncerramento, String desempate,
 			List<String> vencedores, List<PontuacaoFinal> pontuacoes, int meta, int rodada,
-			List<String> declarantes, String detalhe) {
+			List<String> declarantes, String detalhe, List<DetalheVencedor> detalhesVencedores) {
 
 		public ResultadoPartida {
 			condicaoEncerramento = condicaoEncerramento == null ? "" : condicaoEncerramento;
@@ -646,12 +717,17 @@ public final class Partida {
 			pontuacoes = List.copyOf(pontuacoes == null ? List.of() : pontuacoes);
 			declarantes = List.copyOf(declarantes == null ? List.of() : declarantes);
 			detalhe = detalhe == null ? "" : detalhe;
+			detalhesVencedores = List.copyOf(detalhesVencedores == null ? List.of() : detalhesVencedores);
 		}
 
 		public ObjetoJson paraJson() {
 			List<ValorJson> pontuacoesJson = new ArrayList<>(pontuacoes.size());
 			for (PontuacaoFinal pontuacao : pontuacoes) {
 				pontuacoesJson.add(pontuacao.paraJson());
+			}
+			List<ValorJson> detalhesJson = new ArrayList<>(detalhesVencedores.size());
+			for (DetalheVencedor detalheVencedor : detalhesVencedores) {
+				detalhesJson.add(detalheVencedor.paraJson());
 			}
 			return ObjetoJson.builder()
 					.put("condicaoEncerramento", condicaoEncerramento)
@@ -660,6 +736,7 @@ public final class Partida {
 					.putStrings("vencedores", vencedores)
 					.put("vencedor", vencedores.isEmpty() ? "" : vencedores.get(0))
 					.put("pontuacoes", ListaJson.of(pontuacoesJson.toArray(ValorJson[]::new)))
+					.put("detalhesVencedores", ListaJson.of(detalhesJson.toArray(ValorJson[]::new)))
 					.put("meta", BigDecimal.valueOf(meta))
 					.put("rodada", BigDecimal.valueOf(rodada))
 					.putStrings("declarantes", declarantes)
@@ -907,6 +984,7 @@ public final class Partida {
 	private final EstadoRumores estadoRumores = new EstadoRumores();
 	private final EfeitosPersistentes efeitosPersistentes = new EfeitosPersistentes();
 	private final List<RegistroGloria> registrosGloria = new ArrayList<>();
+	private final List<RegistroOuroEnterrado> registrosOuroEnterrado = new ArrayList<>();
 	private final EstadoGuerras estadoGuerras = new EstadoGuerras();
 	private final EstadoNpcs estadoNpcs = new EstadoNpcs();
 	private final EstadoEventos estadoEventos = new EstadoEventos();
@@ -1104,6 +1182,16 @@ public final class Partida {
 			return aplicarEscolhaSucessor(jogadorId, sequencia, comando);
 		}
 		boolean jogoEmTurnos = preparacao != null && preparacao.revelada();
+		if (ACAO_DECLARAR_VITORIA.equals(acao)) {
+			// Valida em modo somente-leitura antes de qualquer sincronização: a recusa
+			// não pode iniciar rodada/turno, mudar a vez nem incrementar versão,
+			// eventos ou ações, tanto no jogo em turnos quanto fora dele.
+			ValidacaoDeclaracao validacaoDeclaracao = validarDeclaracaoVitoria(jogadorId);
+			if (!validacaoDeclaracao.valida()) {
+				rejeitarDeclaracao(jogadorId, sequencia, validacaoDeclaracao.codigo(),
+						validacaoDeclaracao.mensagem());
+			}
+		}
 		if ((tipada instanceof PagarPerdao || (despachoLegado && ACAO_PAGAR_PERDAO.equals(acao)))
 				&& !jogoEmTurnos) {
 			throw registrarRejeicao(jogadorId, sequencia, RegraJogoException.FORA_DO_TURNO,
@@ -4344,7 +4432,9 @@ public final class Partida {
 			definirOuro(jogadorId, aBordo - quantidade);
 			cavernas += quantidade;
 			ouroCavernasPorJogador.put(jogadorId, cavernas);
-			ouroEnterrado.merge(jogadorId, quantidade, Integer::sum);
+			int total = ouroEnterrado.getOrDefault(jogadorId, 0) + quantidade;
+			ouroEnterrado.put(jogadorId, total);
+			registrarMovimentoOuroEnterrado(jogadorId, "DEPOSITO", quantidade, total);
 		} else {
 			if (quantidade > cavernas) {
 				throw registrarRejeicao(jogadorId, sequencia, CodigoErro.OURO_INSUFICIENTE,
@@ -4358,11 +4448,15 @@ public final class Partida {
 				ouroCavernasPorJogador.put(jogadorId, cavernas);
 			}
 			definirOuro(jogadorId, ouroDe(jogadorId) + quantidade);
-			int enterrado = Math.max(0, ouroEnterrado.getOrDefault(jogadorId, 0) - quantidade);
+			int anterior = ouroEnterrado.getOrDefault(jogadorId, 0);
+			int enterrado = Math.max(0, anterior - quantidade);
 			if (enterrado == 0) {
 				ouroEnterrado.remove(jogadorId);
 			} else {
 				ouroEnterrado.put(jogadorId, enterrado);
+			}
+			if (enterrado != anterior) {
+				registrarMovimentoOuroEnterrado(jogadorId, "RETIRADA", enterrado - anterior, enterrado);
 			}
 		}
 		turnoAtual.consumirAcao();
@@ -4404,6 +4498,7 @@ public final class Partida {
 		}
 		int total = ouroEnterrado.getOrDefault(jogadorId, 0) + quantidade;
 		ouroEnterrado.put(jogadorId, total);
+		registrarMovimentoOuroEnterrado(jogadorId, "ENTERRO", quantidade, total);
 		definirOuro(jogadorId, aBordo - quantidade - taxaZona);
 		efeitosPersistentes.removerAcumularOuroQualquerPorto(jogadorId);
 		acaoPortoAtual.registrar(AcaoPorto.ATIVIDADE_ENTERRAR_OURO);
@@ -5221,7 +5316,7 @@ public final class Partida {
 					: tamanhoOfertaCompra(jogadorId, portoId))
 					+ (habilidadeOfertaExtra.isPresent() ? 1 : 0);
 			List<AcaoPorto.ItemOferta> oferta = new ArrayList<>(
-					montarOfertaCompra(portoId, tamanho));
+					montarOfertaCompra(portoId, tamanho, milhares != null));
 			acaoPortoAtual.abrirOferta(oferta);
 			if (habilidadeOfertaExtra.isPresent()) {
 				String detalhe = "Habilidade do capitão " + habilidadeOfertaExtra.get().codigo()
@@ -6362,7 +6457,7 @@ public final class Partida {
 		}
 		int total = tabuleiro == null ? 0 : tabuleiro.gloriaPorJogador().getOrDefault(jogadorId, 0);
 		registrosGloria.add(new RegistroGloria(registrosGloria.size() + 1, jogadorId, motivo, total,
-				carta.isPresent()));
+				carta.isPresent(), rodadaAtual == null ? 0 : rodadaAtual.numero()));
 		registrarMensagemPrivada(jogadorId, "Glória +1 (" + motivo.name() + ")"
 				+ (carta.isPresent() ? " e carta de glória" : " (sem cartas de glória disponíveis)"));
 		if (carta.isPresent() && preparacao != null
@@ -17490,6 +17585,10 @@ public final class Partida {
 		int enterrado = ouroEnterrado.getOrDefault(jogadorId, 0);
 		Sucessao.OuroInicial regra = Sucessao.ouroInicial(enterrado);
 		ouroEnterrado.put(jogadorId, regra.ouroEnterradoRestante());
+		if (regra.ouroEnterradoRestante() != enterrado) {
+			registrarMovimentoOuroEnterrado(jogadorId, "SUCESSAO",
+					regra.ouroEnterradoRestante() - enterrado, regra.ouroEnterradoRestante());
+		}
 		portoOuroEnterrado.put(jogadorId, novo.portoOrigem());
 		preparacao.definirOuroInicial(jogadorId, regra.ouroABordo());
 		for (Carta restante : preparacao.removerTodasCartasGloria(jogadorId)) {
@@ -17591,6 +17690,37 @@ public final class Partida {
 		return "Encerramento (" + condicao + "): vencedor(es) " + vencedor + "; desempate " + desempate.name();
 	}
 
+	private List<DetalheVencedor> detalhesVencedoresDe(List<String> vencedores,
+			List<PontuacaoFinal> pontuacoes) {
+		List<DetalheVencedor> detalhes = new ArrayList<>(vencedores.size());
+		for (String vencedor : vencedores) {
+			PontuacaoFinal pontuacao = pontuacoes.stream()
+					.filter(p -> p.jogadorId().equals(vencedor)).findFirst().orElse(null);
+			int rodadaDeclaracao = declaracoesVitoria.stream()
+					.filter(declaracao -> declaracao.jogadorId().equals(vencedor))
+					.mapToInt(DeclaracaoRegistrada::rodada).findFirst().orElse(0);
+			List<RegistroGloria> glorias = registrosGloria.stream()
+					.filter(registro -> registro.jogadorId().equals(vencedor)).toList();
+			detalhes.add(new DetalheVencedor(vencedor, rodadaDeclaracao, glorias,
+					consolidarOuroEnterradoPorRodada(vencedor), pontuacao));
+		}
+		return List.copyOf(detalhes);
+	}
+
+	private List<RegistroOuroEnterradoConsolidado> consolidarOuroEnterradoPorRodada(String jogadorId) {
+		Map<Integer, RegistroOuroEnterradoConsolidado> porRodada = new LinkedHashMap<>();
+		for (RegistroOuroEnterrado registro : registrosOuroEnterrado) {
+			if (!registro.jogadorId().equals(jogadorId)) {
+				continue;
+			}
+			RegistroOuroEnterradoConsolidado atual = porRodada.get(registro.rodada());
+			int delta = (atual == null ? 0 : atual.delta()) + registro.quantidade();
+			porRodada.put(registro.rodada(),
+					new RegistroOuroEnterradoConsolidado(registro.rodada(), delta, registro.totalAcumulado()));
+		}
+		return List.copyOf(porRodada.values());
+	}
+
 	private String detalheDeclaracao(DeclaracaoRegistrada declaracao) {
 		return "Declarou vitória: glória pública " + declaracao.gloriaPublica() + " + "
 				+ declaracao.pontosSecretos() + " ponto(s) secreto(s) = " + declaracao.pontosTotais()
@@ -17605,7 +17735,8 @@ public final class Partida {
 				resolucao.vencedores());
 		resultado = new ResultadoPartida(CONDICAO_DECLARACAO_VITORIA, CONDICAO_DECLARACAO_VITORIA,
 				resolucao.desempate().name(), resolucao.vencedores(), pontuacoes, metaVitoria,
-				numeroRodada, declarantesAtuais(), detalhe);
+				numeroRodada, declarantesAtuais(), detalhe,
+				detalhesVencedoresDe(resolucao.vencedores(), pontuacoes));
 		motivoEncerramento = CONDICAO_DECLARACAO_VITORIA;
 		encerrada = true;
 		turnoAtual = null;
@@ -17620,7 +17751,8 @@ public final class Partida {
 		String detalhe = detalheResultado(resolucao.condicao().name(), resolucao.desempate(),
 				resolucao.vencedores());
 		resultado = new ResultadoPartida(resolucao.condicao().name(), motivo, resolucao.desempate().name(),
-				resolucao.vencedores(), pontuacoes, metaVitoria, numeroRodada, declarantesAtuais(), detalhe);
+				resolucao.vencedores(), pontuacoes, metaVitoria, numeroRodada, declarantesAtuais(), detalhe,
+				detalhesVencedoresDe(resolucao.vencedores(), pontuacoes));
 		motivoEncerramento = motivo;
 		encerrada = true;
 		turnoAtual = null;
@@ -17823,17 +17955,41 @@ public final class Partida {
 		return new ResultadoAcao(detalheDeclaracao(declaracao), extra, false);
 	}
 
-	private DeclaracaoRegistrada registrarDeclaracaoVitoria(String jogadorId, Long sequencia) {
+	/**
+	 * Validação única da declaração de vitória, somente-leitura, usada tanto
+	 * pela consulta ({@code podeDeclararVitoria}) quanto pelo registro. A ordem
+	 * das recusas espelha o caminho de comando: encerrada, preparação não
+	 * revelada, fora da vez, feedback de evento pendente visível ao jogador,
+	 * decisão pendente, sucessão pendente do próprio jogador, já declarou e
+	 * total abaixo da meta.
+	 */
+	private ValidacaoDeclaracao validarDeclaracaoVitoria(String jogadorId) {
 		if (encerrada || resultado != null) {
-			rejeitarDeclaracao(jogadorId, sequencia, RegraJogoException.PARTIDA_ENCERRADA,
+			return ValidacaoDeclaracao.recusa(RegraJogoException.PARTIDA_ENCERRADA,
 					"A partida já foi encerrada");
 		}
 		if (preparacao != null && !preparacao.revelada()) {
-			rejeitarDeclaracao(jogadorId, sequencia, RegraJogoException.DECLARACAO_INVALIDA,
+			return ValidacaoDeclaracao.recusa(RegraJogoException.DECLARACAO_INVALIDA,
 					"Declaração de vitória exige preparação revelada");
 		}
+		if (turnoAtual == null || !turnoAtual.jogadorId().equals(jogadorId)) {
+			return ValidacaoDeclaracao.recusa(RegraJogoException.FORA_DO_TURNO,
+					"Só pode declarar vitória na sua vez");
+		}
+		if (feedbackEventoPendente != null && feedbackEventoPendente.visivelPara(jogadorId)) {
+			return ValidacaoDeclaracao.recusa(RegraJogoException.AGUARDANDO_DECISAO,
+					"Aguardando confirmação do feedback do evento para continuar");
+		}
+		if (decisaoEmAberto != null) {
+			return ValidacaoDeclaracao.recusa(RegraJogoException.AGUARDANDO_DECISAO,
+					"Partida aguarda decisão pendente de " + decisaoEmAberto.decisao().jogadorId());
+		}
+		if (sucessoesPendentes.containsKey(jogadorId)) {
+			return ValidacaoDeclaracao.recusa(RegraJogoException.DECLARACAO_INVALIDA,
+					"Jogador não pode declarar vitória com sucessão pendente: " + jogadorId);
+		}
 		if (declaracoesVitoria.stream().anyMatch(declaracao -> declaracao.jogadorId().equals(jogadorId))) {
-			rejeitarDeclaracao(jogadorId, sequencia, RegraJogoException.DECLARACAO_INVALIDA,
+			return ValidacaoDeclaracao.recusa(RegraJogoException.DECLARACAO_INVALIDA,
 					"Jogador já declarou vitória nesta partida: " + jogadorId);
 		}
 		int gloria = gloriaPublica(jogadorId);
@@ -17841,13 +17997,30 @@ public final class Partida {
 		int secretos = OuroEnterrado.pontosSecretos(enterrado);
 		int total = gloria + secretos;
 		if (!DeclaracaoVitoria.elegivel(gloria, enterrado, metaVitoria)) {
-			rejeitarDeclaracao(jogadorId, sequencia, RegraJogoException.DECLARACAO_INVALIDA,
+			return ValidacaoDeclaracao.recusa(RegraJogoException.DECLARACAO_INVALIDA,
 					"Jogador ainda não atingiu a meta " + metaVitoria + ": glória pública " + gloria
 							+ " + pontos secretos " + secretos + " = " + total);
 		}
+		return new ValidacaoDeclaracao(true, "", "", gloria, enterrado, secretos, total);
+	}
+
+	/** Resultado somente-leitura da validação central da declaração de vitória. */
+	private record ValidacaoDeclaracao(boolean valida, String codigo, String mensagem, int gloriaPublica,
+			int ouroEnterrado, int pontosSecretos, int pontosTotais) {
+
+		static ValidacaoDeclaracao recusa(String codigo, String mensagem) {
+			return new ValidacaoDeclaracao(false, codigo, mensagem, 0, 0, 0, 0);
+		}
+	}
+
+	private DeclaracaoRegistrada registrarDeclaracaoVitoria(String jogadorId, Long sequencia) {
+		ValidacaoDeclaracao validacao = validarDeclaracaoVitoria(jogadorId);
+		if (!validacao.valida()) {
+			rejeitarDeclaracao(jogadorId, sequencia, validacao.codigo(), validacao.mensagem());
+		}
 		DeclaracaoRegistrada declaracao = new DeclaracaoRegistrada(
-				rodadaAtual == null ? 0 : rodadaAtual.numero(), jogadorId, gloria, enterrado, secretos,
-				total, metaVitoria);
+				rodadaAtual == null ? 0 : rodadaAtual.numero(), jogadorId, validacao.gloriaPublica(),
+				validacao.ouroEnterrado(), validacao.pontosSecretos(), validacao.pontosTotais(), metaVitoria);
 		declaracoesVitoria.add(declaracao);
 		return declaracao;
 	}
@@ -17866,10 +18039,8 @@ public final class Partida {
 	 */
 	public synchronized DeclaracaoRegistrada declararVitoria(String jogadorId) {
 		validarJogador(jogadorId);
-		if (encerrada || resultado != null) {
-			throw new RegraJogoException(RegraJogoException.PARTIDA_ENCERRADA, "A partida já foi encerrada");
-		}
-		sincronizarAndamentoComPreparacao();
+		// Valida com o estado já existente, antes de qualquer sincronização: a
+		// recusa não pode sincronizar, iniciar turno/rodada nem alterar estado.
 		DeclaracaoRegistrada declaracao = registrarDeclaracaoVitoria(jogadorId, null);
 		eventos.add(new Evento(0, jogadorId, ACAO_DECLARAR_VITORIA, detalheDeclaracao(declaracao)));
 		versao++;
@@ -18556,7 +18727,9 @@ public final class Partida {
 			throw new RegraJogoException(RegraJogoException.COMANDO_INVALIDO,
 					"Quantidade enterrada deve ser maior que zero");
 		}
-		ouroEnterrado.merge(jogadorId, quantidade, Integer::sum);
+		int total = ouroEnterrado.getOrDefault(jogadorId, 0) + quantidade;
+		ouroEnterrado.put(jogadorId, total);
+		registrarMovimentoOuroEnterrado(jogadorId, "ENTERRO", quantidade, total);
 		eventos.add(new Evento(0, jogadorId, "ENTERRO_OURO",
 				"Anúncio público: enterro de ouro (quantia não revelada)"));
 		versao++;
@@ -18593,6 +18766,7 @@ public final class Partida {
 		}
 		int total = ouroEnterrado.getOrDefault(jogadorId, 0) + quantidade;
 		ouroEnterrado.put(jogadorId, total);
+		registrarMovimentoOuroEnterrado(jogadorId, "ENTERRO", quantidade, total);
 		definirOuro(jogadorId, aBordo - quantidade);
 		int pontos = OuroEnterrado.pontosSecretos(total);
 		boolean portoAdicional = !OuroEnterrado.podeEnterrar(posicao.portoId(), portoOrigem);
@@ -18642,6 +18816,8 @@ public final class Partida {
 		definirOuro(jogadorId, gasto.ouroABordoRestante());
 		if (gasto.usouOuroEnterrado()) {
 			ouroEnterrado.put(jogadorId, gasto.ouroEnterradoRestante());
+			registrarMovimentoOuroEnterrado(jogadorId, "GASTO",
+					gasto.ouroEnterradoRestante() - enterrado, gasto.ouroEnterradoRestante());
 		}
 		return gasto.ouroABordoRestante();
 	}
@@ -18681,6 +18857,8 @@ public final class Partida {
 		definirOuro(jogadorId, gasto.ouroABordoRestante());
 		if (gasto.usouOuroEnterrado()) {
 			ouroEnterrado.put(jogadorId, gasto.ouroEnterradoRestante());
+			registrarMovimentoOuroEnterrado(jogadorId, "GASTO",
+					gasto.ouroEnterradoRestante() - enterrado, gasto.ouroEnterradoRestante());
 		}
 		versao++;
 		return gasto;
@@ -18810,18 +18988,15 @@ public final class Partida {
 	}
 
 	/**
-	 * Indica se o jogador pode declarar vitória: partida ativa, ainda não
-	 * declarou e atingiu glória pública + pontos secretos >= meta.
+	 * Indica se o jogador pode declarar vitória: partida ativa, preparação
+	 * revelada, é a vez dele, sem decisão nem sucessão pendente, ainda não
+	 * declarou e atingiu glória pública + pontos secretos >= meta. Consulta
+	 * somente-leitura: não sincroniza, não inicia turno/rodada e não altera o
+	 * estado nem a versão da partida.
 	 */
 	public synchronized boolean podeDeclararVitoria(String jogadorId) {
 		validarJogador(jogadorId);
-		if (encerrada || resultado != null) {
-			return false;
-		}
-		boolean jaDeclarou = declaracoesVitoria.stream()
-				.anyMatch(declaracao -> declaracao.jogadorId().equals(jogadorId));
-		return !jaDeclarou && DeclaracaoVitoria.elegivel(gloriaPublica(jogadorId),
-				ouroEnterrado.getOrDefault(jogadorId, 0), metaVitoria);
+		return validarDeclaracaoVitoria(jogadorId).valida();
 	}
 
 	/**
@@ -19297,6 +19472,26 @@ public final class Partida {
 	public synchronized List<RegistroGloria> registrosGloriaDe(String jogadorId) {
 		validarJogador(jogadorId);
 		return registrosGloria.stream().filter(registro -> registro.jogadorId().equals(jogadorId)).toList();
+	}
+
+	/** Movimentos de ouro enterrado registrados (ordem cronológica). */
+	public synchronized List<RegistroOuroEnterrado> registrosOuroEnterrado() {
+		return List.copyOf(registrosOuroEnterrado);
+	}
+
+	/** Movimentos de ouro enterrado do jogador informado. */
+	public synchronized List<RegistroOuroEnterrado> registrosOuroEnterradoDe(String jogadorId) {
+		validarJogador(jogadorId);
+		return registrosOuroEnterrado.stream()
+				.filter(registro -> registro.jogadorId().equals(jogadorId)).toList();
+	}
+
+	private void registrarMovimentoOuroEnterrado(String jogadorId, String tipo, int delta, int totalAcumulado) {
+		if (delta == 0) {
+			return;
+		}
+		registrosOuroEnterrado.add(new RegistroOuroEnterrado(
+				rodadaAtual == null ? 0 : rodadaAtual.numero(), jogadorId, tipo, delta, totalAcumulado));
 	}
 
 	/** Define o contexto de uso corrente (fora de combate, navegação, tripulação). */
@@ -21028,6 +21223,24 @@ public final class Partida {
 		public List<RegistroGloria> registrosGloria() {
 			synchronized (partida) {
 				return List.copyOf(partida.registrosGloria);
+			}
+		}
+
+		public List<RegistroOuroEnterrado> registrosOuroEnterrado() {
+			synchronized (partida) {
+				return List.copyOf(partida.registrosOuroEnterrado);
+			}
+		}
+
+		public List<RegistroOuroEnterrado> registrosOuroEnterradoDe(String jogadorId) {
+			synchronized (partida) {
+				return partida.registrosOuroEnterradoDe(jogadorId);
+			}
+		}
+
+		public boolean podeDeclararVitoria(String jogadorId) {
+			synchronized (partida) {
+				return partida.podeDeclararVitoria(jogadorId);
 			}
 		}
 

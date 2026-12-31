@@ -312,7 +312,8 @@ class ConsumidorIsoladoTest {
 			sincronizar(j1, j2, servico);
 
 			// Conclusão: declaração de vitória por autoridade e fim da rodada.
-			String declarante = ativo;
+			// A declaração só é aceita na vez do próprio jogador.
+			String declarante = servico.jogadorAtivo();
 			partida.tabuleiro().adicionarGloria(declarante, 5);
 			partida.anunciarEnterroOuro(declarante, 100);
 			sincronizar(j1, j2, servico);

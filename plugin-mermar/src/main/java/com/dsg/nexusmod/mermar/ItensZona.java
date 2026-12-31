@@ -27,15 +27,29 @@ final class ItensZona {
 
 	static List<ModeloItemZona> coletar(ObjetoApresentacao visaoPublica, String zonaId, Map<String, String> nomesJogadores,
 			Catalogo catalogo) {
+		return coletar(visaoPublica, zonaId, nomesJogadores, catalogo, ObjetoApresentacao.empty(), "");
+	}
+
+	/**
+	 * Coleta os itens da zona usando também a visão privada do próprio jogador:
+	 * armas especiais do navio próprio vêm de
+	 * {@code visaoPrivada.recursos.armasEspeciais}; navios de terceiros nunca
+	 * expõem armas (o campo público foi removido por privacidade) e as
+	 * modificações continuam sendo lidas da visão pública.
+	 */
+	static List<ModeloItemZona> coletar(ObjetoApresentacao visaoPublica, String zonaId, Map<String, String> nomesJogadores,
+			Catalogo catalogo, ObjetoApresentacao visaoPrivada, String meuJogadorId) {
 		if (visaoPublica == null || zonaId == null || zonaId.isBlank()) {
 			return List.of();
 		}
 		Map<String, String> nomes = nomesJogadores == null ? Map.of() : nomesJogadores;
+		ObjetoApresentacao privada = visaoPrivada == null ? ObjetoApresentacao.empty() : visaoPrivada;
+		String meuId = meuJogadorId == null ? "" : meuJogadorId;
 		ObjetoApresentacao mesa = visaoPublica.getObject("tabuleiro").orElse(visaoPublica);
 		List<ModeloItemZona> itens = new ArrayList<>();
 
 		coletarHabilidadeZona(visaoPublica, mesa, zonaId, catalogo, itens);
-		coletarNavios(visaoPublica, mesa, zonaId, nomes, itens);
+		coletarNavios(visaoPublica, mesa, zonaId, nomes, privada, meuId, itens);
 		coletarNpcs(visaoPublica, mesa, zonaId, itens);
 		coletarMercador(visaoPublica, mesa, zonaId, itens);
 		coletarPorto(visaoPublica, mesa, zonaId, catalogo, itens);
@@ -112,7 +126,8 @@ final class ItensZona {
 	}
 
 	private static void coletarNavios(ObjetoApresentacao visaoPublica, ObjetoApresentacao mesa, String zonaId,
-			Map<String, String> nomes, List<ModeloItemZona> itens) {
+			Map<String, String> nomes, ObjetoApresentacao visaoPrivada, String meuJogadorId,
+			List<ModeloItemZona> itens) {
 		for (ValorApresentacao valor : array(visaoPublica, mesa, "navios").values()) {
 			if (!(valor instanceof ObjetoApresentacao navio)) {
 				continue;
@@ -133,12 +148,16 @@ final class ItensZona {
 			boolean emPorto = !"MAR".equalsIgnoreCase(posicao.getString("local").orElse("MAR"));
 			String subtitulo = "Jogador " + nomeJogador + (emPorto ? " · porto" : " · mar");
 			Map<String, Integer> recompensas = RecompensasPublicas.doJogador(visaoPublica, jogador);
-			ObjetoApresentacao dados = copiar(navio)
+			ObjetoApresentacao.Builder dadosBuilder = copiar(navio)
 					.put("jogadorNome", nomeJogador)
 					.put("situacaoPirata", RecompensasPublicas.situacao(recompensas))
 					.put("recompensasTexto", RecompensasPublicas.descrever(recompensas))
-					.put("zona", zonaId)
-					.build();
+					.put("zona", zonaId);
+			ObjetoApresentacao estadoComArmas = estadoNavioComArmas(navio, jogador, visaoPrivada, meuJogadorId);
+			if (estadoComArmas != null) {
+				dadosBuilder.put("danos", estadoComArmas);
+			}
+			ObjetoApresentacao dados = dadosBuilder.build();
 			itens.add(new ModeloItemZona(ModeloItemZona.Tipo.NAVIO, "navio:" + jogador, tipoRotulo, subtitulo, zonaId, false, true,
 					ArtesMermar.corJogador(visaoPublica, jogador), dados));
 		}
@@ -415,6 +434,37 @@ final class ItensZona {
 			return direto.get();
 		}
 		return mesa.getArray(chave).orElse(ListaApresentacao.empty());
+	}
+
+	/**
+	 * Monta uma cópia do estado do navio ({@code dados.danos}) sem mutar o
+	 * objeto original. Para o próprio jogador, substitui {@code armasEspeciais}
+	 * pela lista da visão privada ({@code recursos.armasEspeciais}); para os
+	 * demais, remove qualquer {@code armasEspeciais} legado do objeto público,
+	 * pois armas são privadas e nunca devem vazar para terceiros. As demais
+	 * propriedades públicas ({@code modificacoes} etc.) são preservadas.
+	 */
+	private static ObjetoApresentacao estadoNavioComArmas(ObjetoApresentacao navio, String jogador,
+			ObjetoApresentacao visaoPrivada, String meuJogadorId) {
+		ObjetoApresentacao estado = navio.getObject("danos").orElse(ObjetoApresentacao.empty());
+		boolean proprio = meuJogadorId != null && !meuJogadorId.isBlank() && meuJogadorId.equals(jogador);
+		if (!proprio && estado.isEmpty()) {
+			return null;
+		}
+		ObjetoApresentacao.Builder copia = ObjetoApresentacao.builder();
+		for (String chave : estado.keys()) {
+			if (!"armasEspeciais".equals(chave)) {
+				copia.put(chave, estado.get(chave));
+			}
+		}
+		if (proprio) {
+			ListaApresentacao armas = visaoPrivada == null ? ListaApresentacao.empty()
+					: visaoPrivada.getObject("recursos")
+							.flatMap(recursos -> recursos.getArray("armasEspeciais"))
+							.orElse(ListaApresentacao.empty());
+			copia.put("armasEspeciais", armas);
+		}
+		return copia.build();
 	}
 
 	private static ObjetoApresentacao.Builder copiar(ObjetoApresentacao origem) {

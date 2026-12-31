@@ -1767,4 +1767,122 @@ class AcoesPanelTest {
 		assertFalse(painel.abas().getParent().isVisible(),
 				"abas antigas de ação permanecem ocultas, pois foram substituídas");
 	}
+	private static JsonObject comCampoBooleano(JsonObject original, String chave, boolean valor) {
+		JsonObject.Builder builder = JsonObject.builder();
+		for (String campo : original.keys()) {
+			builder.put(campo, original.get(campo));
+		}
+		return builder.put(chave, valor).build();
+	}
+
+	private static JsonObject comCampoTexto(JsonObject original, String chave, String valor) {
+		JsonObject.Builder builder = JsonObject.builder();
+		for (String campo : original.keys()) {
+			builder.put(campo, original.get(campo));
+		}
+		return builder.put(chave, valor).build();
+	}
+
+	private static JsonObject comCampoNumero(JsonObject original, String chave, int valor) {
+		JsonObject.Builder builder = JsonObject.builder();
+		for (String campo : original.keys()) {
+			builder.put(campo, original.get(campo));
+		}
+		return builder.put(chave, BigDecimal.valueOf(valor)).build();
+	}
+
+	private static JsonObject comCampoObjeto(JsonObject original, String chave, JsonObject valor) {
+		JsonObject.Builder builder = JsonObject.builder();
+		for (String campo : original.keys()) {
+			builder.put(campo, original.get(campo));
+		}
+		return builder.put(chave, valor).build();
+	}
+
+	/**
+	 * Injeta de forma sintética {@code visaoPrivada.recursos.podeDeclararVitoria}
+	 * no payload autorizado real, enquanto o contrato do core está em validação.
+	 */
+	private static JsonObject payloadComFlagVitoria(Partida partida, String jogador, boolean flag) {
+		JsonObject documento = AdaptadorProtocoloJson.paraHost(partida.visaoPara(jogador));
+		JsonObject privada = documento.getObject("visaoPrivada").orElse(JsonObject.empty());
+		JsonObject recursos = privada.getObject("recursos").orElse(JsonObject.empty());
+		JsonObject novaPrivada = comCampoObjeto(privada, "recursos",
+				comCampoBooleano(recursos, "podeDeclararVitoria", flag));
+		return comCampoObjeto(documento, "visaoPrivada", novaPrivada);
+	}
+
+	private static JsonObject comPublica(JsonObject documento,
+			java.util.function.UnaryOperator<JsonObject> mudanca) {
+		JsonObject publica = documento.getObject("visaoPublica").orElse(JsonObject.empty());
+		return comCampoObjeto(documento, "visaoPublica", mudanca.apply(publica));
+	}
+
+	@Test
+	void declararVitoriaLegadoUsaFlagPrivadaDoDominio() {
+		Partida partida = partidaRevelada();
+		AcoesPanel painel = new AcoesPanel(comando -> { });
+
+		painel.atualizar(ModelosTeste.visao(payloadComFlagVitoria(partida, "J1", true)));
+		assertTrue(achar(painel, JButton.class, "Declarar vitória").isEnabled(),
+				"botão legado habilita quando recursos.podeDeclararVitoria é true");
+
+		painel.atualizar(ModelosTeste.visao(payloadComFlagVitoria(partida, "J1", false)));
+		assertFalse(achar(painel, JButton.class, "Declarar vitória").isEnabled(),
+				"botão legado desabilita quando a flag privada é false");
+
+		painel.atualizar(ModelosTeste.visao(AdaptadorProtocoloJson.paraHost(partida.visaoPara("J1"))));
+		assertFalse(achar(painel, JButton.class, "Declarar vitória").isEnabled(),
+				"payload antigo sem a flag equivale a não elegível");
+	}
+
+	@Test
+	void declararVitoriaLegadoNaoExigeAcoesRestantesEDesabilitaForaDaVezOuEncerrada() {
+		Partida partida = partidaRevelada();
+		AcoesPanel painel = new AcoesPanel(comando -> { });
+		JsonObject comFlag = payloadComFlagVitoria(partida, "J1", true);
+
+		painel.atualizar(ModelosTeste.visao(comPublica(comFlag,
+				publica -> comCampoNumero(publica, "acoesRestantes", 0))));
+		assertTrue(achar(painel, JButton.class, "Declarar vitória").isEnabled(),
+				"declaração é ação livre: não exige acoesRestantes > 0");
+
+		JsonObject semFlag = payloadComFlagVitoria(partida, "J1", false);
+		painel.atualizar(ModelosTeste.visao(comPublica(semFlag,
+				publica -> comCampoTexto(publica, "jogadorAtivo", "J2"))));
+		assertFalse(achar(painel, JButton.class, "Declarar vitória").isEnabled(), "fora da vez");
+
+		painel.atualizar(ModelosTeste.visao(comPublica(semFlag,
+				publica -> comCampoTexto(publica, "aguardandoJogador", "J2"))));
+		assertFalse(achar(painel, JButton.class, "Declarar vitória").isEnabled(),
+				"com decisão pendente");
+
+		painel.atualizar(ModelosTeste.visao(comPublica(comFlag,
+				publica -> comCampoTexto(publica, "estado", "ENCERRADA"))));
+		assertFalse(achar(painel, JButton.class, "Declarar vitória").isEnabled(),
+				"partida encerrada desabilita o botão mesmo que a flag chegue true");
+	}
+
+	@Test
+	void acionarDeclararVitoriaMenuEEnviarPeloBotaoLegadoUsamOMesmoComando() {
+		Partida partida = partidaRevelada();
+		List<EventoJogo> enviados = new CopyOnWriteArrayList<>();
+		AcoesPanel painel = new AcoesPanel(enviados::add);
+
+		painel.acionarDeclararVitoriaMenu();
+		EventoJogo peloMenu = aguardarComando(enviados,
+				comando -> Partida.ACAO_DECLARAR_VITORIA.equals(comando.getString("acao").orElse("")));
+		assertEquals(Partida.ACAO_DECLARAR_VITORIA, peloMenu.getString("acao").orElse(""));
+
+		enviados.clear();
+		painel.atualizar(ModelosTeste.visao(payloadComFlagVitoria(partida, "J1", true)));
+		JButton botao = achar(painel, JButton.class, "Declarar vitória");
+		assertNotNull(botao);
+		botao.doClick();
+		EventoJogo peloBotao = aguardarComando(enviados,
+				comando -> Partida.ACAO_DECLARAR_VITORIA.equals(comando.getString("acao").orElse("")));
+		assertEquals(peloMenu.dados(), peloBotao.dados(),
+				"menu flutuante e botão legado enviam o mesmo comando DeclararVitoria");
+	}
+
 }

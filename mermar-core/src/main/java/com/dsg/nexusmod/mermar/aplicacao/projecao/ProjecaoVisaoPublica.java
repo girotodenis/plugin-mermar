@@ -10,7 +10,6 @@ import java.util.Optional;
 
 import com.dsg.nexusmod.mermar.dominio.Capitao;
 import com.dsg.nexusmod.mermar.dominio.Carta;
-import com.dsg.nexusmod.mermar.dominio.Carga;
 import com.dsg.nexusmod.mermar.dominio.Especialista;
 import com.dsg.nexusmod.mermar.dominio.LocalImpacto;
 import com.dsg.nexusmod.mermar.dominio.Missao;
@@ -302,16 +301,14 @@ public final class ProjecaoVisaoPublica {
 					BigDecimal.valueOf(acesso.danoDe(jogador, local)));
 		}
 
-		List<Carga> cargas = acesso.cargasDe(jogador);
-		List<ValorJson> cargasJson = cargas.stream()
-				.map(Carga::paraJson)
-				.map(valor -> (ValorJson) valor)
-				.toList();
+		// O conteúdo do porão (IDs das cartas de carga) e as armas especiais
+		// possuídas são privados do dono: a visão pública expõe apenas a
+		// contagem ocupada do porão (cargaAtual) e a capacidade; armas ficam
+		// somente em recursos.armasEspeciais da visão privada. Modificações são
+		// melhorias instaladas e visíveis do navio e permanecem públicas.
+		int cargaAtual = acesso.cargasDe(jogador).size();
 		List<ValorJson> modificacoesJson = acesso.modificacoesDe(jogador).stream()
 				.map(modificacao -> (ValorJson) new TextoJson(modificacao.name()))
-				.toList();
-		List<ValorJson> armasJson = acesso.armasEspeciaisDe(jogador).stream()
-				.map(id -> (ValorJson) new TextoJson(id))
 				.toList();
 
 		return ObjetoJson.builder()
@@ -319,11 +316,9 @@ public final class ProjecaoVisaoPublica {
 				.put("tripulacaoAtual", BigDecimal.valueOf(acesso.tripulacaoAtualDe(jogador)))
 				.put("canhoesAtuais", BigDecimal.valueOf(Math.max(0,
 						navio.canhoes() - acesso.danoDe(jogador, LocalImpacto.CANHOES))))
-				.put("cargaAtual", BigDecimal.valueOf(cargas.size()))
+				.put("cargaAtual", BigDecimal.valueOf(cargaAtual))
 				.put("cargaCapacidade", BigDecimal.valueOf(acesso.capacidadeCargaDe(jogador)))
-				.put("cargas", ListaJson.of(cargasJson.toArray(ValorJson[]::new)))
 				.put("modificacoes", ListaJson.of(modificacoesJson.toArray(ValorJson[]::new)))
-				.put("armasEspeciais", ListaJson.of(armasJson.toArray(ValorJson[]::new)))
 				.build();
 	}
 

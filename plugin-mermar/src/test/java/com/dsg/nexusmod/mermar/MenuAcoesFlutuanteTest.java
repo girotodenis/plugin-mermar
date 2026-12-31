@@ -518,7 +518,7 @@ class MenuAcoesFlutuanteTest {
 		MenuAcoesFlutuante menu = new MenuAcoesFlutuante();
 		MenuAcoesFlutuante.Contexto contexto = new MenuAcoesFlutuante.Contexto(
 				true, false, "Sem ações restantes", List.of(), "", "", "", List.of(),
-				List.of(), "", "", null, null, false, null, "", false, true, "");
+				List.of(), "", "", null, null, false, null, "", false, true, "", false);
 		MenuAcoesFlutuante.Layout layout = menu.calcularLayout(LARGURA, ALTURA, 450, 300, contexto);
 		MenuAcoesFlutuante.ItemPrincipal passar = layout.itens().stream()
 				.filter(item -> item.acao() == MenuAcoesFlutuante.AcaoPrincipal.PASSAR)
@@ -2633,4 +2633,185 @@ class MenuAcoesFlutuanteTest {
 				"todas as ações ficam desabilitadas aguardando a decisão do outro jogador");
 		panel.liberarRecursos();
 	}
+	private static JsonObject privadaComFlag(boolean flag) {
+		return JsonObject.builder()
+				.put("recursos", JsonObject.builder()
+						.put("carga", JsonArray.of(JsonObject.builder()
+								.put("id", "CARGA-1").put("mercadoria", "RUM").build()))
+						.put("podeDeclararVitoria", flag)
+						.build())
+				.build();
+	}
+
+	private static TabuleiroPanel painelComFlag(Partida partida, boolean flag) {
+		TabuleiroPanel panel = new TabuleiroPanel();
+		panel.setSize(LARGURA, ALTURA);
+		panel.atualizarVisaoPublica(
+				ModelosTeste.objeto(AdaptadorProtocoloJson.paraHost(partida.visaoPublicaPara("J1"))), "J1",
+				Map.of(), Set.of(), ModelosTeste.objeto(privadaComFlag(flag)));
+		return panel;
+	}
+
+	private static JsonObject comCampoBooleano(JsonObject original, String chave, boolean valor) {
+		JsonObject.Builder builder = JsonObject.builder();
+		for (String campo : original.keys()) {
+			builder.put(campo, original.get(campo));
+		}
+		return builder.put(chave, valor).build();
+	}
+
+	private static JsonObject comCampoObjeto(JsonObject original, String chave, JsonObject valor) {
+		JsonObject.Builder builder = JsonObject.builder();
+		for (String campo : original.keys()) {
+			builder.put(campo, original.get(campo));
+		}
+		return builder.put(chave, valor).build();
+	}
+
+	@Test
+	void declararVitoriaApareceNoMenuComFlagVerdadeiraEDisparaOuvinteUmaVez() {
+		Partida partida = partida();
+		TabuleiroPanel panel = painelComFlag(partida, true);
+		assertTrue(panel.contextoMenuAtual().podeDeclararVitoria(),
+				"flag recursos.podeDeclararVitoria da visão privada deve chegar ao contexto do menu");
+		List<String> eventos = new ArrayList<>();
+		panel.definirOuvinteMenuAcoes(new MenuAcoesFlutuante.Ouvinte() {
+			@Override
+			public void aoMover(MenuAcoesFlutuante.OpcaoMover destino) {
+			}
+
+			@Override
+			public void aoRastrear() {
+			}
+
+			@Override
+			public void aoPorto(String atividade) {
+			}
+
+			@Override
+			public void aoDeclararVitoria() {
+				eventos.add("declarar");
+			}
+		});
+		abrirMenuPeloNavio(panel);
+		BufferedImage imagem = new BufferedImage(LARGURA, ALTURA, BufferedImage.TYPE_INT_ARGB);
+		Graphics2D g = imagem.createGraphics();
+		try {
+			panel.paint(g);
+		} finally {
+			g.dispose();
+		}
+		MenuAcoesFlutuante.ItemPrincipal item = itemPrincipal(panel,
+				MenuAcoesFlutuante.AcaoPrincipal.DECLARAR_VITORIA);
+		assertEquals("DECLARAR VITÓRIA", item.titulo());
+		assertTrue(item.subtitulo().contains("Declarar vitória (ação livre)"));
+		assertTrue(item.habilitado(), "item só é listado quando elegível e fica habilitado");
+		MenuAcoesFlutuante.Layout layout = layoutAtual(panel);
+		assertEquals(1, layout.itens().stream()
+				.filter(opcao -> opcao.acao() == MenuAcoesFlutuante.AcaoPrincipal.DECLARAR_VITORIA)
+				.count());
+		assertTrue(item.area().y() + item.area().altura()
+						<= layout.caixaPrincipal().y() + layout.caixaPrincipal().altura() + 0.01,
+				"a altura do layout acomoda o item extra de vitória");
+
+		clicarEm(panel, item.area().centroX(), item.area().centroY());
+		assertEquals(List.of("declarar"), eventos, "clique dispara o ouvinte uma única vez");
+		assertFalse(panel.menuAcoes().isAberto(), "clicar em Declarar vitória fecha o menu");
+		panel.liberarRecursos();
+	}
+
+	@Test
+	void flagFalsaAusenteOuAtualizadaControlaAExibicaoDoItemDeVitoria() {
+		Partida partida = partida();
+		TabuleiroPanel panel = painelComFlag(partida, false);
+		assertFalse(panel.contextoMenuAtual().podeDeclararVitoria());
+		abrirMenuPeloNavio(panel);
+		assertTrue(layoutAtual(panel).itens().stream()
+				.noneMatch(item -> item.acao() == MenuAcoesFlutuante.AcaoPrincipal.DECLARAR_VITORIA),
+				"com a flag falsa (abaixo da meta, fora da vez, já declarou etc.) o menu não lista o item");
+
+		// Simula o payload do domínio passando a flag para true no meio do turno.
+		panel.atualizarVisaoPublica(
+				ModelosTeste.objeto(AdaptadorProtocoloJson.paraHost(partida.visaoPublicaPara("J1"))), "J1",
+				Map.of(), Set.of(), ModelosTeste.objeto(privadaComFlag(true)));
+		assertTrue(panel.contextoMenuAtual().podeDeclararVitoria());
+		abrirMenuPeloNavio(panel);
+		assertTrue(layoutAtual(panel).itens().stream()
+				.anyMatch(item -> item.acao() == MenuAcoesFlutuante.AcaoPrincipal.DECLARAR_VITORIA),
+				"atualização de payload com a flag true faz o item aparecer");
+
+		// Simula o payload após declarar: a flag volta a false e o item some.
+		panel.atualizarVisaoPublica(
+				ModelosTeste.objeto(AdaptadorProtocoloJson.paraHost(partida.visaoPublicaPara("J1"))), "J1",
+				Map.of(), Set.of(), ModelosTeste.objeto(privadaComFlag(false)));
+		assertFalse(panel.contextoMenuAtual().podeDeclararVitoria());
+		assertTrue(layoutAtual(panel).itens().stream()
+				.noneMatch(item -> item.acao() == MenuAcoesFlutuante.AcaoPrincipal.DECLARAR_VITORIA),
+				"depois de declarar (flag false) o item some na próxima atualização");
+		panel.liberarRecursos();
+
+		TabuleiroPanel legado = painelSemCarga(partida);
+		assertFalse(legado.contextoMenuAtual().podeDeclararVitoria(),
+				"payload antigo sem recursos.podeDeclararVitoria equivale a não elegível");
+		assertTrue(layoutAtual(legado).itens().stream()
+				.noneMatch(item -> item.acao() == MenuAcoesFlutuante.AcaoPrincipal.DECLARAR_VITORIA));
+		legado.liberarRecursos();
+	}
+
+	@Test
+	void contextoComFlagDeVitoriaMantemItemMesmoSemAcoesERespeitaFlagFalsa() {
+		MenuAcoesFlutuante menu = new MenuAcoesFlutuante();
+		MenuAcoesFlutuante.Contexto semAcoes = new MenuAcoesFlutuante.Contexto(
+				true, false, "Sem ações restantes", List.of(), "", "", "", List.of(),
+				List.of(), "", "", null, null, false, null, "", false, true, "", true);
+		MenuAcoesFlutuante.Layout layout = menu.calcularLayout(LARGURA, ALTURA, 450, 300, semAcoes);
+		MenuAcoesFlutuante.ItemPrincipal item = layout.itens().stream()
+				.filter(opcao -> opcao.acao() == MenuAcoesFlutuante.AcaoPrincipal.DECLARAR_VITORIA)
+				.findFirst().orElseThrow();
+		assertTrue(item.habilitado(), "declaração é ação livre: aparece habilitada mesmo com 0 ações");
+		assertTrue(item.subtitulo().contains("Declarar vitória (ação livre)"));
+		assertEquals(6, layout.itens().size());
+
+		MenuAcoesFlutuante.DecisaoMenu decisao = new MenuAcoesFlutuante.DecisaoMenu(
+				"D1", "Escolha uma opção", List.of("A"), List.of());
+		List<MenuAcoesFlutuante.Contexto> bloqueados = List.of(
+				new MenuAcoesFlutuante.Contexto(false, false, "Aguardando sua vez", List.of(),
+						"Z01", "", "", List.of(), List.of(), "", "", null, null, true, null, "", false, true, "", false),
+				new MenuAcoesFlutuante.Contexto(true, false, "Decisão pendente", List.of(),
+						"Z01", "", "", List.of(), List.of(), "", "", null, null, true, decisao, "", false, true, "", false),
+				new MenuAcoesFlutuante.Contexto(false, false, "Partida encerrada", List.of(),
+						"Z01", "", "", List.of(), List.of(), "", "", null, null, false, null, "", false, true, "", false),
+				new MenuAcoesFlutuante.Contexto(true, false, "Sem ações restantes", List.of(),
+						"Z01", "", "", List.of(), List.of(), "", "", null, null, false, null, "", false, true, "", false));
+		for (MenuAcoesFlutuante.Contexto ctx : bloqueados) {
+			assertTrue(menu.calcularLayout(LARGURA, ALTURA, 450, 300, ctx).itens().stream()
+					.noneMatch(opcao -> opcao.acao() == MenuAcoesFlutuante.AcaoPrincipal.DECLARAR_VITORIA),
+					"sem a flag do domínio o menu não inventa a opção: aviso=" + ctx.aviso());
+		}
+	}
+
+	@Test
+	void flagDeVitoriaELidaDoPayloadAutorizadoRealComCampoSinteticoInjetado() {
+		Partida partida = partida();
+		JsonObject documento = AdaptadorProtocoloJson.paraHost(partida.visaoPara("J1"));
+		// O contrato do core ainda pode não expor a flag nesta frente; injetamos o
+		// campo no payload autorizado real para validar a leitura do TabuleiroPanel.
+		JsonObject privada = documento.getObject("visaoPrivada").orElseThrow();
+		JsonObject recursos = privada.getObject("recursos").orElse(JsonObject.empty());
+		JsonObject novaPrivada = comCampoObjeto(privada, "recursos",
+				comCampoBooleano(recursos, "podeDeclararVitoria", true));
+		JsonObject novoDocumento = comCampoObjeto(documento, "visaoPrivada", novaPrivada);
+		var modelo = ModelosTeste.visao(novoDocumento);
+
+		TabuleiroPanel panel = new TabuleiroPanel();
+		panel.setSize(LARGURA, ALTURA);
+		panel.atualizarVisaoPublica(modelo.publica(), "J1", modelo.nomesJogadores(),
+				modelo.atividadesPortoUtilizadas(), modelo.privada());
+		assertTrue(panel.contextoMenuAtual().podeDeclararVitoria());
+		abrirMenuPeloNavio(panel);
+		assertTrue(layoutAtual(panel).itens().stream()
+				.anyMatch(item -> item.acao() == MenuAcoesFlutuante.AcaoPrincipal.DECLARAR_VITORIA));
+		panel.liberarRecursos();
+	}
+
 }

@@ -261,6 +261,9 @@ class InformacoesPanelTest {
 		partida.anunciarEnterroOuro("J1", 20);
 		partida.tabuleiro().adicionarGloria("J2", 8);
 		partida.anunciarEnterroOuro("J2", 29);
+		// Sincroniza o início da rodada/turno com a preparação revelada antes de
+		// declarar (o domínio só aceita declaração na vez do jogador).
+		partida.jogadorAtivo();
 		partida.declararVitoria("J1");
 
 		InformacoesPanel painel = new InformacoesPanel();

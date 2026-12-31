@@ -19,7 +19,8 @@ import com.dsg.nexusmod.mermar.dominio.Catalogo;
 /**
  * Menu flutuante de ações do jogador desenhado sobre o tabuleiro: aberto ao
  * clicar no navio, mostra Mover, Atracar/Desatracar, Rastrear, Porto, Missão e
- * Rumor (quando aplicáveis) e Passar a vez; ao passar o mouse em Mover lista
+ * Rumor (quando aplicáveis), Declarar vitória (quando o jogador é elegível e
+ * está na sua vez) e Passar a vez; ao passar o mouse em Mover lista
  * as zonas adjacentes, em Porto lista as atividades de porto, em Missão lista
  * as ações de obter/resolver missão e em Rumor a ação de investigar o rumor
  * ativo.
@@ -27,7 +28,7 @@ import com.dsg.nexusmod.mermar.dominio.Catalogo;
 final class MenuAcoesFlutuante {
 
 	enum AcaoPrincipal {
-		MOVER, ATRACAR, RASTREAR, PORTO, MISSAO, RUMOR, PASSAR, DECISAO
+		MOVER, ATRACAR, RASTREAR, PORTO, MISSAO, RUMOR, PASSAR, DECISAO, DECLARAR_VITORIA
 	}
 
 	enum TipoAlvoRastrear {
@@ -179,7 +180,8 @@ final class MenuAcoesFlutuante {
 			String zona, String portoZona, String nomePortoZona, List<OpcaoRastrear> alvosRastrear,
 			List<OpcaoMissao> missoesPorto, String motivoMissao, String motivoRecrutar,
 			RumorMenu rumorMenu, MissaoMenu missaoMenu, boolean acoesDisponiveis, DecisaoMenu decisaoMenu,
-			String motivoVender, boolean modoTeste, boolean podeEnterrarOuro, String motivoEnterrarOuro) {
+			String motivoVender, boolean modoTeste, boolean podeEnterrarOuro, String motivoEnterrarOuro,
+			boolean podeDeclararVitoria) {
 
 		Contexto {
 			aviso = aviso == null ? "" : aviso;
@@ -202,7 +204,7 @@ final class MenuAcoesFlutuante {
 				String motivoVender, boolean modoTeste) {
 			this(podeAgir, emPorto, aviso, destinos, zona, portoZona, nomePortoZona, alvosRastrear,
 					missoesPorto, motivoMissao, motivoRecrutar, rumorMenu, missaoMenu, acoesDisponiveis,
-					decisaoMenu, motivoVender, modoTeste, true, "");
+					decisaoMenu, motivoVender, modoTeste, true, "", false);
 		}
 
 		Contexto(boolean podeAgir, boolean emPorto, String aviso, List<OpcaoMover> destinos,
@@ -211,7 +213,7 @@ final class MenuAcoesFlutuante {
 				RumorMenu rumorMenu, MissaoMenu missaoMenu, boolean acoesDisponiveis) {
 			this(podeAgir, emPorto, aviso, destinos, zona, portoZona, nomePortoZona, alvosRastrear,
 					missoesPorto, motivoMissao, motivoRecrutar, rumorMenu, missaoMenu, acoesDisponiveis,
-					null, "", false, true, "");
+					null, "", false, true, "", false);
 		}
 
 		Contexto(boolean podeAgir, boolean emPorto, String aviso, List<OpcaoMover> destinos,
@@ -220,7 +222,7 @@ final class MenuAcoesFlutuante {
 				RumorMenu rumorMenu, MissaoMenu missaoMenu) {
 			this(podeAgir, emPorto, aviso, destinos, zona, portoZona, nomePortoZona, alvosRastrear,
 					missoesPorto, motivoMissao, motivoRecrutar, rumorMenu, missaoMenu, true, null, "", false,
-					true, "");
+					true, "", false);
 		}
 
 		Contexto(boolean podeAgir, boolean emPorto, String aviso, List<OpcaoMover> destinos,
@@ -229,7 +231,7 @@ final class MenuAcoesFlutuante {
 				RumorMenu rumorMenu) {
 			this(podeAgir, emPorto, aviso, destinos, zona, portoZona, nomePortoZona, alvosRastrear,
 					missoesPorto, motivoMissao, motivoRecrutar, rumorMenu, null, true, null, "", false,
-					true, "");
+					true, "", false);
 		}
 
 		Contexto(boolean podeAgir, boolean emPorto, String aviso, List<OpcaoMover> destinos,
@@ -237,20 +239,20 @@ final class MenuAcoesFlutuante {
 				List<OpcaoMissao> missoesPorto, String motivoMissao, String motivoRecrutar) {
 			this(podeAgir, emPorto, aviso, destinos, zona, portoZona, nomePortoZona, alvosRastrear,
 					missoesPorto, motivoMissao, motivoRecrutar, null, null, true, null, "", false,
-					true, "");
+					true, "", false);
 		}
 
 		Contexto(boolean podeAgir, boolean emPorto, String aviso, List<OpcaoMover> destinos,
 				String zona, String portoZona, String nomePortoZona, List<OpcaoRastrear> alvosRastrear,
 				List<OpcaoMissao> missoesPorto, String motivoMissao) {
 			this(podeAgir, emPorto, aviso, destinos, zona, portoZona, nomePortoZona, alvosRastrear,
-					missoesPorto, motivoMissao, "", null, null, true, null, "", false, true, "");
+					missoesPorto, motivoMissao, "", null, null, true, null, "", false, true, "", false);
 		}
 
 		Contexto(boolean podeAgir, boolean emPorto, String aviso, List<OpcaoMover> destinos,
 				String zona, String portoZona, String nomePortoZona, List<OpcaoRastrear> alvosRastrear) {
 			this(podeAgir, emPorto, aviso, destinos, zona, portoZona, nomePortoZona, alvosRastrear,
-					List.of(), "", "", null, null, true, null, "", false, true, "");
+					List.of(), "", "", null, null, true, null, "", false, true, "", false);
 		}
 
 		Contexto(boolean podeAgir, boolean emPorto, String aviso, List<OpcaoMover> destinos,
@@ -592,6 +594,9 @@ final class MenuAcoesFlutuante {
 
 		default void aoResolverDecisao(String decisaoId, String opcao) {
 		}
+
+		default void aoDeclararVitoria() {
+		}
 	}
 
 	record Retangulo(double x, double y, double largura, double altura) {
@@ -894,6 +899,12 @@ final class MenuAcoesFlutuante {
 				}
 				fechar();
 			}
+			case DECLARAR_VITORIA -> {
+				if (item.habilitado() && ouvinte != null) {
+					ouvinte.aoDeclararVitoria();
+				}
+				fechar();
+			}
 			case ATRACAR -> {
 				if (item.habilitado() && ouvinte != null) {
 					if (ctx.emPorto()) {
@@ -1081,6 +1092,7 @@ final class MenuAcoesFlutuante {
 		case RUMOR -> AjudaContextual.TopicoMenu.RUMOR;
 		case PASSAR -> AjudaContextual.TopicoMenu.PASSAR;
 		case DECISAO -> AjudaContextual.TopicoMenu.DECISAO;
+		case DECLARAR_VITORIA -> AjudaContextual.TopicoMenu.DECLARAR_VITORIA;
 		};
 	}
 
@@ -1105,8 +1117,9 @@ final class MenuAcoesFlutuante {
 		boolean mostrarDecisao = ctx.mostrarDecisao();
 		boolean mostrarMissao = ctx.mostrarMissao();
 		boolean mostrarRumor = ctx.mostrarRumor();
+		boolean mostrarDeclararVitoria = ctx.podeDeclararVitoria();
 		int quantidadeItens = 5 + (mostrarMissao ? 1 : 0) + (mostrarRumor ? 1 : 0)
-				+ (mostrarDecisao ? 1 : 0);
+				+ (mostrarDecisao ? 1 : 0) + (mostrarDeclararVitoria ? 1 : 0);
 		double alturaPrincipal = PADDING_PRINCIPAL * 2 + quantidadeItens * ALTURA_ITEM_PRINCIPAL
 				+ (quantidadeItens - 1) * ESPACO_PRINCIPAL;
 		double larguraPainel = Math.max(1, largura);
@@ -1177,6 +1190,11 @@ final class MenuAcoesFlutuante {
 			itens.add(new ItemPrincipal(AcaoPrincipal.RUMOR, "RUMOR", "Investigar rumor ativo",
 					areaItem(x, y, indiceItem++, LARGURA_PRINCIPAL, ALTURA_ITEM_PRINCIPAL), rumorHabilitado,
 					dicaRumor));
+		}
+		if (mostrarDeclararVitoria) {
+			itens.add(new ItemPrincipal(AcaoPrincipal.DECLARAR_VITORIA, "DECLARAR VITÓRIA",
+					"Declarar vitória (ação livre)",
+					areaItem(x, y, indiceItem++, LARGURA_PRINCIPAL, ALTURA_ITEM_PRINCIPAL), true));
 		}
 		String dicaPassar = ctx.motivoPassarIndisponivel();
 		itens.add(new ItemPrincipal(AcaoPrincipal.PASSAR, "PASSAR A VEZ", "Encerrar o turno",
@@ -1808,6 +1826,19 @@ final class MenuAcoesFlutuante {
 				g.draw(losango);
 				g.draw(new java.awt.geom.Line2D.Double(cx, cy - r * 0.45, cx, cy + r * 0.15));
 				g.fill(new Ellipse2D.Double(cx - r * 0.13, cy + r * 0.36, r * 0.26, r * 0.26));
+			}
+			case DECLARAR_VITORIA -> {
+				Path2D.Double taca = new Path2D.Double();
+				taca.moveTo(cx - r * 0.62, cy - r * 0.85);
+				taca.lineTo(cx + r * 0.62, cy - r * 0.85);
+				taca.lineTo(cx + r * 0.42, cy - r * 0.08);
+				taca.quadTo(cx, cy + r * 0.22, cx - r * 0.42, cy - r * 0.08);
+				taca.closePath();
+				g.draw(taca);
+				g.draw(new java.awt.geom.Line2D.Double(cx, cy + r * 0.22, cx, cy + r * 0.62));
+				g.draw(new java.awt.geom.Line2D.Double(cx - r * 0.45, cy + r * 0.85, cx + r * 0.45,
+						cy + r * 0.85));
+				g.draw(new java.awt.geom.Line2D.Double(cx, cy + r * 0.62, cx, cy + r * 0.85));
 			}
 			}
 		} finally {

@@ -168,6 +168,11 @@ public class MermarTelaController implements ControllerContent<JPanel> {
 			}
 
 			@Override
+			public void aoDeclararVitoria() {
+				executarDeclararVitoriaMenu();
+			}
+
+			@Override
 			public void aoResolverRumor() {
 				abrirTelaResolucaoRumor();
 			}
@@ -1262,6 +1267,15 @@ public class MermarTelaController implements ControllerContent<JPanel> {
 			return;
 		}
 		enviarEventoMenu(new EventoJogo.Passar());
+	}
+
+	private void executarDeclararVitoriaMenu() {
+		AcoesPanel acoes = estado.acoesPanel();
+		if (acoes != null) {
+			acoes.acionarDeclararVitoriaMenu();
+			return;
+		}
+		enviarEventoMenu(new EventoJogo.DeclararVitoria());
 	}
 
 	private void executarPortoMenu(String atividade) {

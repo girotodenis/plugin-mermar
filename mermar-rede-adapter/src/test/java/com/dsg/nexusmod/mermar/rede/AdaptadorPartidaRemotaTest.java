@@ -36,6 +36,7 @@ import com.dsg.nexusmod.mermar.dominio.RegraJogoException;
 import com.dsg.nexusmod.mermar.dominio.TipoNavio;
 import com.dsg.nexusmod.mermar.dominio.VisaoJogador;
 import com.dsg.nexusmod.mermar.dominio.VisaoPreparacao;
+import com.dsg.nexusmod.mermar.dominio.json.ObjetoJson;
 
 class AdaptadorPartidaRemotaTest {
 
@@ -106,6 +107,22 @@ class AdaptadorPartidaRemotaTest {
 		}
 	}
 
+	/**
+	 * Copia o objeto JSON de nível superior sem o campo {@code versao}, que é um
+	 * contador interno de estado: o serviço/servidor o incrementa em pontos extras
+	 * da preparação, portanto local e remoto podem ter versões diferentes mesmo
+	 * com o restante da visão pública idêntico.
+	 */
+	private static ObjetoJson semVersao(ObjetoJson original) {
+		ObjetoJson.Builder copia = ObjetoJson.builder();
+		for (String chave : original.keys()) {
+			if (!"versao".equals(chave)) {
+				copia.put(chave, original.get(chave));
+			}
+		}
+		return copia.build();
+	}
+
 	private static void assertResultadoEquivalente(ResultadoJogo local, ResultadoJogo remoto) {
 		assertEquals(local.aplicado(), remoto.aplicado());
 		assertEquals(local.duplicado(), remoto.duplicado());
@@ -153,8 +170,9 @@ class AdaptadorPartidaRemotaTest {
 			assertEquals(localPartida.posicaoNavio("J1"), PosicaoNavio.noMar("Z01"));
 			assertEquals(localPartida.posicaoNavio("J1"),
 					cenario.servidor.partida().posicaoNavio(cenario.hostId()));
-			assertEquals(localPartida.visaoPublicaPara("J1").paraJson(),
-					hostRemoto.visao().orElseThrow().visaoPublica().paraJson());
+			assertEquals(semVersao(localPartida.visaoPublicaPara("J1").paraJson()),
+					semVersao(hostRemoto.visao().orElseThrow().visaoPublica().paraJson()),
+					"visão pública local e remota devem ser idênticas exceto pelo contador interno de versão");
 			assertEquals(cenario.guestId(), guestRemoto.jogadorId(),
 					"a identidade da porta vem sempre do cliente autenticado");
 

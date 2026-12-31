@@ -1429,4 +1429,30 @@ class AjudaContextualTest {
 		assertTrue(menu.regra().contains("O perito"), menu.regra());
 		assertTrue(menu.regra().contains("Basse-Terre"), menu.regra());
 	}
+	@Test
+	void declararVitoriaFicaNoMenuFlutuanteComBotaoLegadoAlternativoECondicoes() {
+		AjudaContextual.Contexto ctx = contexto(AjudaContextual.Tela.TABULEIRO,
+				AjudaContextual.EstadoPreparacao.nenhuma(), AjudaContextual.EstadoPorto.mar("Z01"));
+		AjudaContextual.Conteudo noMar = AjudaContextual.para(ctx);
+		assertTrue(noMar.oQueFazer().contains("Declarar vitória"),
+				"menu do mar deve citar Declarar vitória");
+		assertTrue(noMar.oQueFazer().contains("aba Turno")
+				&& noMar.oQueFazer().contains("alternativa"));
+		assertTrue(noMar.regra().contains("menu flutuante do navio"));
+		assertTrue(noMar.regra().contains("ação livre"));
+		assertTrue(noMar.regra().contains("glória pública + pontos secretos >= meta"));
+		assertTrue(noMar.regra().contains("fim da rodada"));
+
+		AjudaContextual.Conteudo foco = AjudaContextual.paraFocoMenu(
+				new AjudaContextual.FocoMenu(AjudaContextual.TopicoMenu.DECLARAR_VITORIA,
+						"Declarar vitória", "", true),
+				ctx);
+		assertEquals("Declarar vitória", foco.topico());
+		assertTrue(foco.oQueFazer().contains("ação livre"));
+		assertTrue(foco.regra().contains("menu flutuante do próprio navio"));
+		assertTrue(foco.regra().contains("botão Declarar vitória da aba Turno"));
+		assertTrue(foco.regra().contains("glória pública + pontos secretos >= meta"));
+		assertTrue(foco.regra().contains("fim da rodada"));
+	}
+
 }

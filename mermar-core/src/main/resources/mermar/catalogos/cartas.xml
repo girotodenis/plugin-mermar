@@ -36,8 +36,7 @@
 				<ativacao tipo="NAVAL" nacao="INGLATERRA" direcao="OESTE" />
 				<ativacao tipo="PIRATA" embarcacao="ESCUNA" direcao="NORTE" />
 				<meta nome="posicao-carta" valor="página 1 / linha 1, coluna 1" />
-				<meta nome="confirmacao-pendente" valor="navios-ausentes-capturados,mudanca-controle-porto,efeitos-concorrentes" />
-				<meta nome="confirmacao-resolvida" valor="direitos" />
+				<meta nome="confirmacao-pendente" valor="navios-ausentes-capturados,mudanca-controle-porto,efeitos-concorrentes,direitos" />
 				<meta nome="confirmacao-resolvida" valor="grafia-nomes" />
 				<meta nome="confirmacao-resolvida" valor="significado-temporal-final-do-turno" />
 			</detalhes>
@@ -51,8 +50,7 @@
 				<ativacao tipo="NAVAL" nacao="ESPANHA" direcao="SUL" />
 				<ativacao tipo="NAVAL" nacao="FRANCA" direcao="LESTE" />
 				<meta nome="posicao-carta" valor="página 1 / linha 1, coluna 2" />
-				<meta nome="confirmacao-pendente" valor="navios-ausentes-capturados,mudanca-controle-porto,efeitos-concorrentes" />
-				<meta nome="confirmacao-resolvida" valor="direitos" />
+				<meta nome="confirmacao-pendente" valor="navios-ausentes-capturados,mudanca-controle-porto,efeitos-concorrentes,direitos" />
 				<meta nome="confirmacao-resolvida" valor="grafia-nomes" />
 				<meta nome="confirmacao-resolvida" valor="significado-temporal-final-do-turno" />
 			</detalhes>
@@ -66,8 +64,7 @@
 				<ativacao tipo="NAVAL" nacao="HOLANDA" direcao="SUL" />
 				<ativacao tipo="NAVAL" nacao="INGLATERRA" direcao="LESTE" />
 				<meta nome="posicao-carta" valor="página 1 / linha 1, coluna 3" />
-				<meta nome="confirmacao-pendente" valor="momento-pagamento,condicao-zero-recompensa,interacao-perdoes-cartas" />
-				<meta nome="confirmacao-resolvida" valor="direitos" />
+				<meta nome="confirmacao-pendente" valor="momento-pagamento,condicao-zero-recompensa,interacao-perdoes-cartas,direitos" />
 				<meta nome="confirmacao-resolvida" valor="grafia-nomes" />
 				<meta nome="confirmacao-resolvida" valor="significado-temporal-final-do-turno" />
 			</detalhes>
@@ -81,8 +78,7 @@
 				<ativacao tipo="NAVAL" nacao="ESPANHA" direcao="OESTE" />
 				<ativacao tipo="PIRATA" embarcacao="FRAGATA" direcao="NORTE" />
 				<meta nome="posicao-carta" valor="página 1 / linha 1, coluna 4" />
-				<meta nome="confirmacao-pendente" valor="navios-ausentes-capturados,mudanca-controle-porto,efeitos-concorrentes" />
-				<meta nome="confirmacao-resolvida" valor="direitos" />
+				<meta nome="confirmacao-pendente" valor="navios-ausentes-capturados,mudanca-controle-porto,efeitos-concorrentes,direitos" />
 				<meta nome="confirmacao-resolvida" valor="grafia-nomes" />
 				<meta nome="confirmacao-resolvida" valor="significado-temporal-final-do-turno" />
 			</detalhes>
@@ -96,8 +92,7 @@
 				<ativacao tipo="NAVAL" nacao="ESPANHA" direcao="OESTE" />
 				<ativacao tipo="NAVAL" nacao="INGLATERRA" direcao="NORTE" />
 				<meta nome="posicao-carta" valor="página 1 / linha 2, coluna 1" />
-				<meta nome="confirmacao-pendente" valor="duracao-controle,recompensas,capitaes-no-mar-npcs" />
-				<meta nome="confirmacao-resolvida" valor="direitos" />
+				<meta nome="confirmacao-pendente" valor="duracao-controle,recompensas,capitaes-no-mar-npcs,direitos" />
 				<meta nome="confirmacao-resolvida" valor="grafia-nomes" />
 				<meta nome="confirmacao-resolvida" valor="significado-temporal-final-do-turno" />
 			</detalhes>
@@ -111,8 +106,7 @@
 				<ativacao tipo="NAVAL" nacao="HOLANDA" direcao="OESTE" />
 				<ativacao tipo="NAVAL" nacao="ESPANHA" direcao="NORTE" />
 				<meta nome="posicao-carta" valor="página 1 / linha 2, coluna 2" />
-				<meta nome="confirmacao-pendente" valor="comparacao-tempestades-iguais,eventos-aninhados,baralho-esgotado-entre-compras" />
-				<meta nome="confirmacao-resolvida" valor="direitos" />
+				<meta nome="confirmacao-pendente" valor="comparacao-tempestades-iguais,eventos-aninhados,baralho-esgotado-entre-compras,direitos" />
 				<meta nome="confirmacao-resolvida" valor="grafia-nomes" />
 				<meta nome="confirmacao-resolvida" valor="significado-temporal-final-do-turno" />
 			</detalhes>
@@ -126,7 +120,7 @@
 				<ativacao tipo="NAVAL" nacao="HOLANDA" direcao="NORTE" />
 				<ativacao tipo="PIRATA" embarcacao="ESCUNA" direcao="SUL" />
 				<meta nome="posicao-carta" valor="página 1 / linha 2, coluna 3" />
-				<meta nome="confirmacao-resolvida" valor="direitos" />
+				<meta nome="confirmacao-pendente" valor="direitos" />
 				<meta nome="confirmacao-resolvida" valor="grafia-nomes" />
 				<meta nome="confirmacao-resolvida" valor="significado-temporal-final-do-turno" />
 			</detalhes>
@@ -140,8 +134,7 @@
 				<ativacao tipo="NAVAL" nacao="HOLANDA" direcao="LESTE" />
 				<ativacao tipo="NAVAL" nacao="FRANCA" direcao="OESTE" />
 				<meta nome="posicao-carta" valor="página 1 / linha 2, coluna 4" />
-				<meta nome="confirmacao-pendente" valor="navios-ausentes-capturados,mudanca-controle-porto,efeitos-concorrentes" />
-				<meta nome="confirmacao-resolvida" valor="direitos" />
+				<meta nome="confirmacao-pendente" valor="navios-ausentes-capturados,mudanca-controle-porto,efeitos-concorrentes,direitos" />
 				<meta nome="confirmacao-resolvida" valor="grafia-nomes" />
 				<meta nome="confirmacao-resolvida" valor="significado-temporal-final-do-turno" />
 			</detalhes>
@@ -156,8 +149,7 @@
 				<ativacao tipo="NAVAL" nacao="HOLANDA" direcao="OESTE" />
 				<parametro nome="fichas" valor="4" />
 				<meta nome="posicao-carta" valor="página 1 / linha 3, coluna 1" />
-				<meta nome="confirmacao-pendente" valor="duracao,tratamento-fichas-sorteadas,porto-bloqueado-tripulacao-destruida" />
-				<meta nome="confirmacao-resolvida" valor="direitos" />
+				<meta nome="confirmacao-pendente" valor="duracao,tratamento-fichas-sorteadas,porto-bloqueado-tripulacao-destruida,direitos" />
 				<meta nome="confirmacao-resolvida" valor="grafia-nomes" />
 				<meta nome="confirmacao-resolvida" valor="significado-temporal-final-do-turno" />
 			</detalhes>
@@ -171,7 +163,7 @@
 				<ativacao tipo="NAVAL" nacao="FRANCA" direcao="NORTE" />
 				<ativacao tipo="PIRATA" embarcacao="FRAGATA" direcao="SUL" />
 				<meta nome="posicao-carta" valor="página 1 / linha 3, coluna 2" />
-				<meta nome="confirmacao-resolvida" valor="direitos" />
+				<meta nome="confirmacao-pendente" valor="direitos" />
 				<meta nome="confirmacao-resolvida" valor="grafia-nomes" />
 				<meta nome="confirmacao-resolvida" valor="significado-temporal-final-do-turno" />
 			</detalhes>
@@ -186,8 +178,7 @@
 				<ativacao tipo="NAVAL" nacao="INGLATERRA" direcao="SUL" />
 				<parametro nome="intensidade" valor="1" />
 				<meta nome="posicao-carta" valor="página 1 / linha 3, coluna 3" />
-				<meta nome="confirmacao-pendente" valor="momento-condicao-no-mar,locais-aleatorios-oficiais,imunidades-vs-reducao-por-sucessos" />
-				<meta nome="confirmacao-resolvida" valor="direitos" />
+				<meta nome="confirmacao-pendente" valor="momento-condicao-no-mar,locais-aleatorios-oficiais,imunidades-vs-reducao-por-sucessos,direitos" />
 				<meta nome="confirmacao-resolvida" valor="grafia-nomes" />
 				<meta nome="confirmacao-resolvida" valor="significado-temporal-final-do-turno" />
 			</detalhes>
@@ -202,8 +193,7 @@
 				<ativacao tipo="NAVAL" nacao="ESPANHA" direcao="SUL" />
 				<parametro nome="intensidade" valor="3" />
 				<meta nome="posicao-carta" valor="página 1 / linha 3, coluna 4" />
-				<meta nome="confirmacao-pendente" valor="momento-condicao-no-mar,locais-aleatorios-oficiais,imunidades-vs-reducao-por-sucessos" />
-				<meta nome="confirmacao-resolvida" valor="direitos" />
+				<meta nome="confirmacao-pendente" valor="momento-condicao-no-mar,locais-aleatorios-oficiais,imunidades-vs-reducao-por-sucessos,direitos" />
 				<meta nome="confirmacao-resolvida" valor="grafia-nomes" />
 				<meta nome="confirmacao-resolvida" valor="significado-temporal-final-do-turno" />
 			</detalhes>
@@ -218,8 +208,7 @@
 				<ativacao tipo="PIRATA" embarcacao="ESCUNA" direcao="LESTE" />
 				<parametro nome="intensidade" valor="5" />
 				<meta nome="posicao-carta" valor="página 1 / linha 4, coluna 1" />
-				<meta nome="confirmacao-pendente" valor="momento-condicao-no-mar,locais-aleatorios-oficiais,imunidades-vs-reducao-por-sucessos" />
-				<meta nome="confirmacao-resolvida" valor="direitos" />
+				<meta nome="confirmacao-pendente" valor="momento-condicao-no-mar,locais-aleatorios-oficiais,imunidades-vs-reducao-por-sucessos,direitos" />
 				<meta nome="confirmacao-resolvida" valor="grafia-nomes" />
 				<meta nome="confirmacao-resolvida" valor="significado-temporal-final-do-turno" />
 			</detalhes>
@@ -234,8 +223,7 @@
 				<ativacao tipo="PIRATA" embarcacao="FRAGATA" direcao="LESTE" />
 				<parametro nome="intensidade" valor="4" />
 				<meta nome="posicao-carta" valor="página 1 / linha 4, coluna 2" />
-				<meta nome="confirmacao-pendente" valor="momento-condicao-no-mar,locais-aleatorios-oficiais,imunidades-vs-reducao-por-sucessos" />
-				<meta nome="confirmacao-resolvida" valor="direitos" />
+				<meta nome="confirmacao-pendente" valor="momento-condicao-no-mar,locais-aleatorios-oficiais,imunidades-vs-reducao-por-sucessos,direitos" />
 				<meta nome="confirmacao-resolvida" valor="grafia-nomes" />
 				<meta nome="confirmacao-resolvida" valor="significado-temporal-final-do-turno" />
 			</detalhes>
@@ -250,8 +238,7 @@
 				<ativacao tipo="PIRATA" embarcacao="FRAGATA" direcao="OESTE" />
 				<parametro nome="intensidade" valor="2" />
 				<meta nome="posicao-carta" valor="página 1 / linha 4, coluna 3" />
-				<meta nome="confirmacao-pendente" valor="momento-condicao-no-mar,locais-aleatorios-oficiais,imunidades-vs-reducao-por-sucessos" />
-				<meta nome="confirmacao-resolvida" valor="direitos" />
+				<meta nome="confirmacao-pendente" valor="momento-condicao-no-mar,locais-aleatorios-oficiais,imunidades-vs-reducao-por-sucessos,direitos" />
 				<meta nome="confirmacao-resolvida" valor="grafia-nomes" />
 				<meta nome="confirmacao-resolvida" valor="significado-temporal-final-do-turno" />
 			</detalhes>
@@ -265,8 +252,7 @@
 				<ativacao tipo="NAVAL" nacao="ESPANHA" direcao="LESTE" />
 				<ativacao tipo="PIRATA" embarcacao="ESCUNA" direcao="OESTE" />
 				<meta nome="posicao-carta" valor="página 1 / linha 4, coluna 4" />
-				<meta nome="confirmacao-pendente" valor="momento-pagamento,condicao-zero-recompensa,interacao-perdoes-cartas" />
-				<meta nome="confirmacao-resolvida" valor="direitos" />
+				<meta nome="confirmacao-pendente" valor="momento-pagamento,condicao-zero-recompensa,interacao-perdoes-cartas,direitos" />
 				<meta nome="confirmacao-resolvida" valor="grafia-nomes" />
 				<meta nome="confirmacao-resolvida" valor="significado-temporal-final-do-turno" />
 			</detalhes>
@@ -279,8 +265,7 @@
 				<npc id="N01" capitao="Philip van Almonde" tipo="NAVAL" nacao="HOLANDA" embarcacao="FRAGATA" zona="Z12" navegacao="3" rastrear="3" lideranca="2" rodada="0" placeholder="false" />
 				<meta nome="posicao-carta" valor="seção 4.1 navais holandeses" />
 				<meta nome="regra-especial" valor="rastrear-elevado-por-recompensa-da-nacao" />
-				<meta nome="confirmacao-pendente" valor="aplicacao-rastrear-por-recompensa,pilha-oficial,momento-retorno-apos-derrota,rodada-de-entrada-na-carta" />
-				<meta nome="confirmacao-resolvida" valor="direitos" />
+				<meta nome="confirmacao-pendente" valor="aplicacao-rastrear-por-recompensa,pilha-oficial,momento-retorno-apos-derrota,rodada-de-entrada-na-carta,direitos" />
 				<meta nome="confirmacao-resolvida" valor="grafia-nomes" />
 				<meta nome="confirmacao-resolvida" valor="significado-temporal-final-do-turno" />
 			</detalhes>
@@ -293,8 +278,7 @@
 				<npc id="N02" capitao="Hendrick Gravê" tipo="NAVAL" nacao="HOLANDA" embarcacao="FRAGATA" zona="Z13" navegacao="3" rastrear="2" lideranca="3" rodada="0" placeholder="false" />
 				<meta nome="posicao-carta" valor="seção 4.1 navais holandeses" />
 				<meta nome="regra-especial" valor="rastrear-elevado-por-recompensa-da-nacao" />
-				<meta nome="confirmacao-pendente" valor="aplicacao-rastrear-por-recompensa,pilha-oficial,momento-retorno-apos-derrota,rodada-de-entrada-na-carta" />
-				<meta nome="confirmacao-resolvida" valor="direitos" />
+				<meta nome="confirmacao-pendente" valor="aplicacao-rastrear-por-recompensa,pilha-oficial,momento-retorno-apos-derrota,rodada-de-entrada-na-carta,direitos" />
 				<meta nome="confirmacao-resolvida" valor="grafia-nomes" />
 				<meta nome="confirmacao-resolvida" valor="significado-temporal-final-do-turno" />
 			</detalhes>
@@ -307,8 +291,7 @@
 				<npc id="N03" capitao="Pieter Gilles Schey" tipo="NAVAL" nacao="HOLANDA" embarcacao="FRAGATA" zona="Z12" navegacao="2" rastrear="2" lideranca="3" rodada="0" placeholder="false" />
 				<meta nome="posicao-carta" valor="seção 4.1 navais holandeses" />
 				<meta nome="regra-especial" valor="rastrear-elevado-por-recompensa-da-nacao" />
-				<meta nome="confirmacao-pendente" valor="aplicacao-rastrear-por-recompensa,pilha-oficial,momento-retorno-apos-derrota,rodada-de-entrada-na-carta" />
-				<meta nome="confirmacao-resolvida" valor="direitos" />
+				<meta nome="confirmacao-pendente" valor="aplicacao-rastrear-por-recompensa,pilha-oficial,momento-retorno-apos-derrota,rodada-de-entrada-na-carta,direitos" />
 				<meta nome="confirmacao-resolvida" valor="grafia-nomes" />
 				<meta nome="confirmacao-resolvida" valor="significado-temporal-final-do-turno" />
 			</detalhes>
@@ -320,8 +303,7 @@
 			<detalhes placeholder="false" efeito="NPC_ENTRADA" efeito-confirmado="true">
 				<npc id="N04" capitao="Barba Negra" tipo="PIRATA" nacao="DESCONHECIDA" embarcacao="FRAGATA" zona="Z09" navegacao="3" rastrear="3" lideranca="3" rodada="0" placeholder="false" />
 				<meta nome="posicao-carta" valor="seção 4.2 piratas" />
-				<meta nome="confirmacao-pendente" valor="pilha-oficial,momento-retorno-apos-derrota,rodada-de-entrada-na-carta" />
-				<meta nome="confirmacao-resolvida" valor="direitos" />
+				<meta nome="confirmacao-pendente" valor="pilha-oficial,momento-retorno-apos-derrota,rodada-de-entrada-na-carta,direitos" />
 				<meta nome="confirmacao-resolvida" valor="grafia-nomes" />
 				<meta nome="confirmacao-resolvida" valor="significado-temporal-final-do-turno" />
 			</detalhes>
@@ -333,8 +315,7 @@
 			<detalhes placeholder="false" efeito="NPC_ENTRADA" efeito-confirmado="true">
 				<npc id="N05" capitao="Laurens de Graaf" tipo="PIRATA" nacao="DESCONHECIDA" embarcacao="ESCUNA" zona="Z12" navegacao="3" rastrear="1" lideranca="3" rodada="0" placeholder="false" />
 				<meta nome="posicao-carta" valor="seção 4.2 piratas" />
-				<meta nome="confirmacao-pendente" valor="identidade-laurens-de-graaf,pilha-oficial,momento-retorno-apos-derrota,rodada-de-entrada-na-carta" />
-				<meta nome="confirmacao-resolvida" valor="direitos" />
+				<meta nome="confirmacao-pendente" valor="identidade-laurens-de-graaf,pilha-oficial,momento-retorno-apos-derrota,rodada-de-entrada-na-carta,direitos" />
 				<meta nome="confirmacao-resolvida" valor="grafia-nomes" />
 				<meta nome="confirmacao-resolvida" valor="significado-temporal-final-do-turno" />
 			</detalhes>
@@ -346,8 +327,7 @@
 			<detalhes placeholder="false" efeito="NPC_ENTRADA" efeito-confirmado="true">
 				<npc id="N06" capitao="“Grande Bem” Avery" tipo="PIRATA" nacao="DESCONHECIDA" embarcacao="ESCUNA" zona="Z15" navegacao="2" rastrear="3" lideranca="3" rodada="0" placeholder="false" />
 				<meta nome="posicao-carta" valor="seção 4.2 piratas" />
-				<meta nome="confirmacao-pendente" valor="pilha-oficial,momento-retorno-apos-derrota,rodada-de-entrada-na-carta" />
-				<meta nome="confirmacao-resolvida" valor="direitos" />
+				<meta nome="confirmacao-pendente" valor="pilha-oficial,momento-retorno-apos-derrota,rodada-de-entrada-na-carta,direitos" />
 				<meta nome="confirmacao-resolvida" valor="grafia-nomes" />
 				<meta nome="confirmacao-resolvida" valor="significado-temporal-final-do-turno" />
 			</detalhes>
@@ -359,8 +339,7 @@
 			<detalhes placeholder="false" efeito="NPC_ENTRADA" efeito-confirmado="true">
 				<npc id="N07" capitao="Juan Guartem" tipo="PIRATA" nacao="DESCONHECIDA" embarcacao="FRAGATA" zona="Z07" navegacao="3" rastrear="2" lideranca="3" rodada="0" placeholder="false" />
 				<meta nome="posicao-carta" valor="seção 4.2 piratas" />
-				<meta nome="confirmacao-pendente" valor="pilha-oficial,momento-retorno-apos-derrota,rodada-de-entrada-na-carta" />
-				<meta nome="confirmacao-resolvida" valor="direitos" />
+				<meta nome="confirmacao-pendente" valor="pilha-oficial,momento-retorno-apos-derrota,rodada-de-entrada-na-carta,direitos" />
 				<meta nome="confirmacao-resolvida" valor="grafia-nomes" />
 				<meta nome="confirmacao-resolvida" valor="significado-temporal-final-do-turno" />
 			</detalhes>
@@ -372,8 +351,7 @@
 			<detalhes placeholder="false" efeito="NPC_ENTRADA" efeito-confirmado="true">
 				<npc id="N08" capitao="Benjamim Hornigold" tipo="PIRATA" nacao="DESCONHECIDA" embarcacao="FRAGATA" zona="Z06" navegacao="2" rastrear="3" lideranca="2" rodada="0" placeholder="false" />
 				<meta nome="posicao-carta" valor="seção 4.2 piratas" />
-				<meta nome="confirmacao-pendente" valor="pilha-oficial,momento-retorno-apos-derrota,rodada-de-entrada-na-carta" />
-				<meta nome="confirmacao-resolvida" valor="direitos" />
+				<meta nome="confirmacao-pendente" valor="pilha-oficial,momento-retorno-apos-derrota,rodada-de-entrada-na-carta,direitos" />
 				<meta nome="confirmacao-resolvida" valor="grafia-nomes" />
 				<meta nome="confirmacao-resolvida" valor="significado-temporal-final-do-turno" />
 			</detalhes>
@@ -385,8 +363,7 @@
 			<detalhes placeholder="false" efeito="NPC_ENTRADA" efeito-confirmado="true">
 				<npc id="N09" capitao="Laurens de Graaf" tipo="PIRATA" nacao="DESCONHECIDA" embarcacao="ESCUNA" zona="Z01" navegacao="3" rastrear="2" lideranca="2" rodada="0" placeholder="false" />
 				<meta nome="posicao-carta" valor="seção 4.2 piratas" />
-				<meta nome="confirmacao-pendente" valor="identidade-laurens-de-graaf,pilha-oficial,momento-retorno-apos-derrota,rodada-de-entrada-na-carta" />
-				<meta nome="confirmacao-resolvida" valor="direitos" />
+				<meta nome="confirmacao-pendente" valor="identidade-laurens-de-graaf,pilha-oficial,momento-retorno-apos-derrota,rodada-de-entrada-na-carta,direitos" />
 				<meta nome="confirmacao-resolvida" valor="grafia-nomes" />
 				<meta nome="confirmacao-resolvida" valor="significado-temporal-final-do-turno" />
 			</detalhes>
@@ -399,8 +376,7 @@
 				<npc id="N10" capitao="Manuel de Velasco" tipo="NAVAL" nacao="ESPANHA" embarcacao="FRAGATA" zona="Z10" navegacao="3" rastrear="3" lideranca="3" rodada="0" placeholder="false" />
 				<meta nome="posicao-carta" valor="seção 4.3 navais espanhóis" />
 				<meta nome="regra-especial" valor="rastrear-elevado-por-recompensa-da-nacao" />
-				<meta nome="confirmacao-pendente" valor="aplicacao-rastrear-por-recompensa,pilha-oficial,momento-retorno-apos-derrota,rodada-de-entrada-na-carta" />
-				<meta nome="confirmacao-resolvida" valor="direitos" />
+				<meta nome="confirmacao-pendente" valor="aplicacao-rastrear-por-recompensa,pilha-oficial,momento-retorno-apos-derrota,rodada-de-entrada-na-carta,direitos" />
 				<meta nome="confirmacao-resolvida" valor="grafia-nomes" />
 				<meta nome="confirmacao-resolvida" valor="significado-temporal-final-do-turno" />
 			</detalhes>
@@ -413,8 +389,7 @@
 				<npc id="N11" capitao="José Chacon" tipo="NAVAL" nacao="ESPANHA" embarcacao="FRAGATA" zona="Z02" navegacao="3" rastrear="2" lideranca="1" rodada="0" placeholder="false" />
 				<meta nome="posicao-carta" valor="seção 4.3 navais espanhóis" />
 				<meta nome="regra-especial" valor="rastrear-elevado-por-recompensa-da-nacao" />
-				<meta nome="confirmacao-pendente" valor="aplicacao-rastrear-por-recompensa,pilha-oficial,momento-retorno-apos-derrota,rodada-de-entrada-na-carta" />
-				<meta nome="confirmacao-resolvida" valor="direitos" />
+				<meta nome="confirmacao-pendente" valor="aplicacao-rastrear-por-recompensa,pilha-oficial,momento-retorno-apos-derrota,rodada-de-entrada-na-carta,direitos" />
 				<meta nome="confirmacao-resolvida" valor="grafia-nomes" />
 				<meta nome="confirmacao-resolvida" valor="significado-temporal-final-do-turno" />
 			</detalhes>
@@ -427,8 +402,7 @@
 				<npc id="N12" capitao="Blas de Lezo y Olavarrieta" tipo="NAVAL" nacao="ESPANHA" embarcacao="FRAGATA" zona="Z11" navegacao="2" rastrear="3" lideranca="4" rodada="0" placeholder="false" />
 				<meta nome="posicao-carta" valor="seção 4.3 navais espanhóis" />
 				<meta nome="regra-especial" valor="rastrear-elevado-por-recompensa-da-nacao" />
-				<meta nome="confirmacao-pendente" valor="aplicacao-rastrear-por-recompensa,pilha-oficial,momento-retorno-apos-derrota,rodada-de-entrada-na-carta" />
-				<meta nome="confirmacao-resolvida" valor="direitos" />
+				<meta nome="confirmacao-pendente" valor="aplicacao-rastrear-por-recompensa,pilha-oficial,momento-retorno-apos-derrota,rodada-de-entrada-na-carta,direitos" />
 				<meta nome="confirmacao-resolvida" valor="grafia-nomes" />
 				<meta nome="confirmacao-resolvida" valor="significado-temporal-final-do-turno" />
 			</detalhes>
@@ -441,8 +415,7 @@
 				<npc id="N13" capitao="Abraham Guitton" tipo="NAVAL" nacao="FRANCA" embarcacao="FRAGATA" zona="Z05" navegacao="3" rastrear="2" lideranca="2" rodada="0" placeholder="false" />
 				<meta nome="posicao-carta" valor="seção 4.4 navais franceses" />
 				<meta nome="regra-especial" valor="rastrear-elevado-por-recompensa-da-nacao" />
-				<meta nome="confirmacao-pendente" valor="aplicacao-rastrear-por-recompensa,pilha-oficial,momento-retorno-apos-derrota,rodada-de-entrada-na-carta" />
-				<meta nome="confirmacao-resolvida" valor="direitos" />
+				<meta nome="confirmacao-pendente" valor="aplicacao-rastrear-por-recompensa,pilha-oficial,momento-retorno-apos-derrota,rodada-de-entrada-na-carta,direitos" />
 				<meta nome="confirmacao-resolvida" valor="grafia-nomes" />
 				<meta nome="confirmacao-resolvida" valor="significado-temporal-final-do-turno" />
 			</detalhes>
@@ -455,8 +428,7 @@
 				<npc id="N14" capitao="Pierre LeMoyne" tipo="NAVAL" nacao="FRANCA" embarcacao="FRAGATA" zona="Z06" navegacao="3" rastrear="3" lideranca="2" rodada="0" placeholder="false" />
 				<meta nome="posicao-carta" valor="seção 4.4 navais franceses" />
 				<meta nome="regra-especial" valor="rastrear-elevado-por-recompensa-da-nacao" />
-				<meta nome="confirmacao-pendente" valor="aplicacao-rastrear-por-recompensa,pilha-oficial,momento-retorno-apos-derrota,rodada-de-entrada-na-carta" />
-				<meta nome="confirmacao-resolvida" valor="direitos" />
+				<meta nome="confirmacao-pendente" valor="aplicacao-rastrear-por-recompensa,pilha-oficial,momento-retorno-apos-derrota,rodada-de-entrada-na-carta,direitos" />
 				<meta nome="confirmacao-resolvida" valor="grafia-nomes" />
 				<meta nome="confirmacao-resolvida" valor="significado-temporal-final-do-turno" />
 			</detalhes>
@@ -469,8 +441,7 @@
 				<npc id="N15" capitao="Jean Bart" tipo="NAVAL" nacao="FRANCA" embarcacao="FRAGATA" zona="Z04" navegacao="2" rastrear="2" lideranca="4" rodada="0" placeholder="false" />
 				<meta nome="posicao-carta" valor="seção 4.4 navais franceses" />
 				<meta nome="regra-especial" valor="rastrear-elevado-por-recompensa-da-nacao" />
-				<meta nome="confirmacao-pendente" valor="aplicacao-rastrear-por-recompensa,pilha-oficial,momento-retorno-apos-derrota,rodada-de-entrada-na-carta" />
-				<meta nome="confirmacao-resolvida" valor="direitos" />
+				<meta nome="confirmacao-pendente" valor="aplicacao-rastrear-por-recompensa,pilha-oficial,momento-retorno-apos-derrota,rodada-de-entrada-na-carta,direitos" />
 				<meta nome="confirmacao-resolvida" valor="grafia-nomes" />
 				<meta nome="confirmacao-resolvida" valor="significado-temporal-final-do-turno" />
 			</detalhes>
@@ -483,8 +454,7 @@
 				<npc id="N16" capitao="Chaloner Ogle" tipo="NAVAL" nacao="INGLATERRA" embarcacao="FRAGATA" zona="Z03" navegacao="4" rastrear="1" lideranca="2" rodada="0" placeholder="false" />
 				<meta nome="posicao-carta" valor="seção 4.5 navais ingleses" />
 				<meta nome="regra-especial" valor="rastrear-elevado-por-recompensa-da-nacao" />
-				<meta nome="confirmacao-pendente" valor="aplicacao-rastrear-por-recompensa,pilha-oficial,momento-retorno-apos-derrota,rodada-de-entrada-na-carta" />
-				<meta nome="confirmacao-resolvida" valor="direitos" />
+				<meta nome="confirmacao-pendente" valor="aplicacao-rastrear-por-recompensa,pilha-oficial,momento-retorno-apos-derrota,rodada-de-entrada-na-carta,direitos" />
 				<meta nome="confirmacao-resolvida" valor="grafia-nomes" />
 				<meta nome="confirmacao-resolvida" valor="significado-temporal-final-do-turno" />
 			</detalhes>
@@ -497,8 +467,7 @@
 				<npc id="N17" capitao="Willian Rhett" tipo="NAVAL" nacao="INGLATERRA" embarcacao="FRAGATA" zona="Z14" navegacao="2" rastrear="2" lideranca="4" rodada="0" placeholder="false" />
 				<meta nome="posicao-carta" valor="seção 4.5 navais ingleses" />
 				<meta nome="regra-especial" valor="rastrear-elevado-por-recompensa-da-nacao" />
-				<meta nome="confirmacao-pendente" valor="aplicacao-rastrear-por-recompensa,pilha-oficial,momento-retorno-apos-derrota,rodada-de-entrada-na-carta" />
-				<meta nome="confirmacao-resolvida" valor="direitos" />
+				<meta nome="confirmacao-pendente" valor="aplicacao-rastrear-por-recompensa,pilha-oficial,momento-retorno-apos-derrota,rodada-de-entrada-na-carta,direitos" />
 				<meta nome="confirmacao-resolvida" valor="grafia-nomes" />
 				<meta nome="confirmacao-resolvida" valor="significado-temporal-final-do-turno" />
 			</detalhes>
@@ -511,8 +480,7 @@
 				<npc id="N18" capitao="Robert Maynard" tipo="NAVAL" nacao="INGLATERRA" embarcacao="FRAGATA" zona="Z01" navegacao="3" rastrear="3" lideranca="3" rodada="0" placeholder="false" />
 				<meta nome="posicao-carta" valor="seção 4.5 navais ingleses" />
 				<meta nome="regra-especial" valor="rastrear-elevado-por-recompensa-da-nacao" />
-				<meta nome="confirmacao-pendente" valor="aplicacao-rastrear-por-recompensa,pilha-oficial,momento-retorno-apos-derrota,rodada-de-entrada-na-carta" />
-				<meta nome="confirmacao-resolvida" valor="direitos" />
+				<meta nome="confirmacao-pendente" valor="aplicacao-rastrear-por-recompensa,pilha-oficial,momento-retorno-apos-derrota,rodada-de-entrada-na-carta,direitos" />
 				<meta nome="confirmacao-resolvida" valor="grafia-nomes" />
 				<meta nome="confirmacao-resolvida" valor="significado-temporal-final-do-turno" />
 			</detalhes>
@@ -1956,7 +1924,7 @@
 				<meta nome="incremento-tripulacao" valor="1" />
 				<meta nome="copia" valor="1/2" />
 				<meta nome="confirmacao-resolvida" valor="classificacao-individual,excecoes-locais" />
-				<meta nome="confirmacao-resolvida" valor="direitos" />
+				<meta nome="confirmacao-pendente" valor="direitos" />
 			</detalhes>
 		</item>
 		<item id="CARTA-MODIFICACAO-02" data-placeholder="false" fonte="regras-e-mecanicas.md §8.4 (transcrição provisória; classificação individual, exceções locais e direitos pendentes)">
@@ -1968,7 +1936,7 @@
 				<meta nome="incremento-tripulacao" valor="1" />
 				<meta nome="copia" valor="2/2" />
 				<meta nome="confirmacao-resolvida" valor="classificacao-individual,excecoes-locais" />
-				<meta nome="confirmacao-resolvida" valor="direitos" />
+				<meta nome="confirmacao-pendente" valor="direitos" />
 			</detalhes>
 		</item>
 		<item id="CARTA-MODIFICACAO-03" data-placeholder="false" fonte="regras-e-mecanicas.md §8.4 (transcrição provisória; classificação individual, exceções locais e direitos pendentes)">
@@ -1980,7 +1948,7 @@
 				<meta nome="incremento-manobrabilidade" valor="1" />
 				<meta nome="copia" valor="1/2" />
 				<meta nome="confirmacao-resolvida" valor="classificacao-individual,excecoes-locais" />
-				<meta nome="confirmacao-resolvida" valor="direitos" />
+				<meta nome="confirmacao-pendente" valor="direitos" />
 			</detalhes>
 		</item>
 		<item id="CARTA-MODIFICACAO-04" data-placeholder="false" fonte="regras-e-mecanicas.md §8.4 (transcrição provisória; classificação individual, exceções locais e direitos pendentes)">
@@ -1992,7 +1960,7 @@
 				<meta nome="incremento-manobrabilidade" valor="1" />
 				<meta nome="copia" valor="2/2" />
 				<meta nome="confirmacao-resolvida" valor="classificacao-individual,excecoes-locais" />
-				<meta nome="confirmacao-resolvida" valor="direitos" />
+				<meta nome="confirmacao-pendente" valor="direitos" />
 			</detalhes>
 		</item>
 		<item id="CARTA-MODIFICACAO-05" data-placeholder="false" fonte="regras-e-mecanicas.md §8.4 (transcrição provisória; classificação individual, exceções locais e direitos pendentes)">
@@ -2005,7 +1973,7 @@
 				<meta nome="custo-reativacao" valor="3" />
 				<meta nome="copia" valor="1/2" />
 				<meta nome="confirmacao-resolvida" valor="classificacao-individual,excecoes-locais,momento-reativacao" />
-				<meta nome="confirmacao-resolvida" valor="direitos" />
+				<meta nome="confirmacao-pendente" valor="direitos" />
 			</detalhes>
 		</item>
 		<item id="CARTA-MODIFICACAO-06" data-placeholder="false" fonte="regras-e-mecanicas.md §8.4 (transcrição provisória; classificação individual, exceções locais e direitos pendentes)">
@@ -2018,7 +1986,7 @@
 				<meta nome="custo-reativacao" valor="3" />
 				<meta nome="copia" valor="2/2" />
 				<meta nome="confirmacao-resolvida" valor="classificacao-individual,excecoes-locais,momento-reativacao" />
-				<meta nome="confirmacao-resolvida" valor="direitos" />
+				<meta nome="confirmacao-pendente" valor="direitos" />
 			</detalhes>
 		</item>
 		<item id="CARTA-MODIFICACAO-07" data-placeholder="false" fonte="regras-e-mecanicas.md §8.4 (transcrição provisória; classificação individual, exceções locais e direitos pendentes)">
@@ -2030,7 +1998,7 @@
 				<meta nome="incremento-carga" valor="1" />
 				<meta nome="copia" valor="1/2" />
 				<meta nome="confirmacao-resolvida" valor="classificacao-individual,excecoes-locais" />
-				<meta nome="confirmacao-resolvida" valor="direitos" />
+				<meta nome="confirmacao-pendente" valor="direitos" />
 			</detalhes>
 		</item>
 		<item id="CARTA-MODIFICACAO-08" data-placeholder="false" fonte="regras-e-mecanicas.md §8.4 (transcrição provisória; classificação individual, exceções locais e direitos pendentes)">
@@ -2042,7 +2010,7 @@
 				<meta nome="incremento-carga" valor="1" />
 				<meta nome="copia" valor="2/2" />
 				<meta nome="confirmacao-resolvida" valor="classificacao-individual,excecoes-locais" />
-				<meta nome="confirmacao-resolvida" valor="direitos" />
+				<meta nome="confirmacao-pendente" valor="direitos" />
 			</detalhes>
 		</item>
 		<item id="CARTA-MODIFICACAO-09" data-placeholder="false" fonte="regras-e-mecanicas.md §8.4 (transcrição provisória; classificação individual, exceções locais e direitos pendentes)">
@@ -2054,7 +2022,7 @@
 				<meta nome="impacto-apos-fuga" valor="1" />
 				<meta nome="copia" valor="1/2" />
 				<meta nome="confirmacao-resolvida" valor="classificacao-individual,excecoes-locais" />
-				<meta nome="confirmacao-resolvida" valor="direitos" />
+				<meta nome="confirmacao-pendente" valor="direitos" />
 			</detalhes>
 		</item>
 		<item id="CARTA-MODIFICACAO-10" data-placeholder="false" fonte="regras-e-mecanicas.md §8.4 (transcrição provisória; classificação individual, exceções locais e direitos pendentes)">
@@ -2066,7 +2034,7 @@
 				<meta nome="impacto-apos-fuga" valor="1" />
 				<meta nome="copia" valor="2/2" />
 				<meta nome="confirmacao-resolvida" valor="classificacao-individual,excecoes-locais" />
-				<meta nome="confirmacao-resolvida" valor="direitos" />
+				<meta nome="confirmacao-pendente" valor="direitos" />
 			</detalhes>
 		</item>
 		<item id="CARTA-MODIFICACAO-11" data-placeholder="false" fonte="regras-e-mecanicas.md §8.4 (transcrição provisória; classificação individual, exceções locais e direitos pendentes)">
@@ -2078,7 +2046,7 @@
 				<meta nome="incremento-canhoes" valor="1" />
 				<meta nome="copia" valor="1/2" />
 				<meta nome="confirmacao-resolvida" valor="classificacao-individual,excecoes-locais" />
-				<meta nome="confirmacao-resolvida" valor="direitos" />
+				<meta nome="confirmacao-pendente" valor="direitos" />
 			</detalhes>
 		</item>
 		<item id="CARTA-MODIFICACAO-12" data-placeholder="false" fonte="regras-e-mecanicas.md §8.4 (transcrição provisória; classificação individual, exceções locais e direitos pendentes)">
@@ -2090,7 +2058,7 @@
 				<meta nome="incremento-canhoes" valor="1" />
 				<meta nome="copia" valor="2/2" />
 				<meta nome="confirmacao-resolvida" valor="classificacao-individual,excecoes-locais" />
-				<meta nome="confirmacao-resolvida" valor="direitos" />
+				<meta nome="confirmacao-pendente" valor="direitos" />
 			</detalhes>
 		</item>
 		<item id="CARTA-MODIFICACAO-13" data-placeholder="false" fonte="manual_de_regras_merchants_marauders.md (Canhões Giratórios)">
@@ -2154,8 +2122,7 @@
 				<meta nome="gatilho" valor="apos-disputa-abordagem" />
 				<meta nome="acao" valor="repetir-qualquer-quantidade-de-dados" />
 				<meta nome="copia" valor="1/4" />
-				<meta nome="confirmacao-pendente" valor="distribuicao-por-tipo,detalhes-individuais" />
-				<meta nome="confirmacao-resolvida" valor="direitos" />
+				<meta nome="confirmacao-pendente" valor="distribuicao-por-tipo,detalhes-individuais,direitos" />
 			</detalhes>
 		</item>
 		<item id="CARTA-ARMA_ESPECIAL-02" data-placeholder="false" fonte="regras-e-mecanicas.md §13.3 (transcrição provisória; distribuição por tipo, detalhes individuais e direitos pendentes)">
@@ -2166,8 +2133,7 @@
 				<meta nome="gatilho" valor="apos-disputa-abordagem" />
 				<meta nome="acao" valor="repetir-qualquer-quantidade-de-dados" />
 				<meta nome="copia" valor="2/4" />
-				<meta nome="confirmacao-pendente" valor="distribuicao-por-tipo,detalhes-individuais" />
-				<meta nome="confirmacao-resolvida" valor="direitos" />
+				<meta nome="confirmacao-pendente" valor="distribuicao-por-tipo,detalhes-individuais,direitos" />
 			</detalhes>
 		</item>
 		<item id="CARTA-ARMA_ESPECIAL-03" data-placeholder="false" fonte="regras-e-mecanicas.md §13.3 (transcrição provisória; distribuição por tipo, detalhes individuais e direitos pendentes)">
@@ -2178,8 +2144,7 @@
 				<meta nome="gatilho" valor="apos-disputa-abordagem" />
 				<meta nome="acao" valor="repetir-qualquer-quantidade-de-dados" />
 				<meta nome="copia" valor="3/4" />
-				<meta nome="confirmacao-pendente" valor="distribuicao-por-tipo,detalhes-individuais" />
-				<meta nome="confirmacao-resolvida" valor="direitos" />
+				<meta nome="confirmacao-pendente" valor="distribuicao-por-tipo,detalhes-individuais,direitos" />
 			</detalhes>
 		</item>
 		<item id="CARTA-ARMA_ESPECIAL-04" data-placeholder="false" fonte="regras-e-mecanicas.md §13.3 (transcrição provisória; distribuição por tipo, detalhes individuais e direitos pendentes)">
@@ -2190,8 +2155,7 @@
 				<meta nome="gatilho" valor="apos-disputa-abordagem" />
 				<meta nome="acao" valor="repetir-qualquer-quantidade-de-dados" />
 				<meta nome="copia" valor="4/4" />
-				<meta nome="confirmacao-pendente" valor="distribuicao-por-tipo,detalhes-individuais" />
-				<meta nome="confirmacao-resolvida" valor="direitos" />
+				<meta nome="confirmacao-pendente" valor="distribuicao-por-tipo,detalhes-individuais,direitos" />
 			</detalhes>
 		</item>
 		<item id="CARTA-ARMA_ESPECIAL-05" data-placeholder="false" fonte="regras-e-mecanicas.md §13.3 (transcrição provisória; distribuição por tipo, detalhes individuais e direitos pendentes)">
@@ -2203,8 +2167,7 @@
 				<meta nome="acao" valor="redirecionar-sucessos" />
 				<meta nome="local-impacto" valor="MASTROS" />
 				<meta nome="copia" valor="1/4" />
-				<meta nome="confirmacao-pendente" valor="distribuicao-por-tipo,detalhes-individuais" />
-				<meta nome="confirmacao-resolvida" valor="direitos" />
+				<meta nome="confirmacao-pendente" valor="distribuicao-por-tipo,detalhes-individuais,direitos" />
 			</detalhes>
 		</item>
 		<item id="CARTA-ARMA_ESPECIAL-06" data-placeholder="false" fonte="regras-e-mecanicas.md §13.3 (transcrição provisória; distribuição por tipo, detalhes individuais e direitos pendentes)">
@@ -2216,8 +2179,7 @@
 				<meta nome="acao" valor="redirecionar-sucessos" />
 				<meta nome="local-impacto" valor="MASTROS" />
 				<meta nome="copia" valor="2/4" />
-				<meta nome="confirmacao-pendente" valor="distribuicao-por-tipo,detalhes-individuais" />
-				<meta nome="confirmacao-resolvida" valor="direitos" />
+				<meta nome="confirmacao-pendente" valor="distribuicao-por-tipo,detalhes-individuais,direitos" />
 			</detalhes>
 		</item>
 		<item id="CARTA-ARMA_ESPECIAL-07" data-placeholder="false" fonte="regras-e-mecanicas.md §13.3 (transcrição provisória; distribuição por tipo, detalhes individuais e direitos pendentes)">
@@ -2229,8 +2191,7 @@
 				<meta nome="acao" valor="redirecionar-sucessos" />
 				<meta nome="local-impacto" valor="MASTROS" />
 				<meta nome="copia" valor="3/4" />
-				<meta nome="confirmacao-pendente" valor="distribuicao-por-tipo,detalhes-individuais" />
-				<meta nome="confirmacao-resolvida" valor="direitos" />
+				<meta nome="confirmacao-pendente" valor="distribuicao-por-tipo,detalhes-individuais,direitos" />
 			</detalhes>
 		</item>
 		<item id="CARTA-ARMA_ESPECIAL-08" data-placeholder="false" fonte="regras-e-mecanicas.md §13.3 (transcrição provisória; distribuição por tipo, detalhes individuais e direitos pendentes)">
@@ -2242,8 +2203,7 @@
 				<meta nome="acao" valor="redirecionar-sucessos" />
 				<meta nome="local-impacto" valor="MASTROS" />
 				<meta nome="copia" valor="4/4" />
-				<meta nome="confirmacao-pendente" valor="distribuicao-por-tipo,detalhes-individuais" />
-				<meta nome="confirmacao-resolvida" valor="direitos" />
+				<meta nome="confirmacao-pendente" valor="distribuicao-por-tipo,detalhes-individuais,direitos" />
 			</detalhes>
 		</item>
 		<item id="CARTA-ARMA_ESPECIAL-09" data-placeholder="false" fonte="regras-e-mecanicas.md §13.3 (transcrição provisória; distribuição por tipo, detalhes individuais e direitos pendentes)">
@@ -2255,8 +2215,7 @@
 				<meta nome="acao" valor="redirecionar-sucessos" />
 				<meta nome="local-impacto" valor="TRIPULACAO" />
 				<meta nome="copia" valor="1/4" />
-				<meta nome="confirmacao-pendente" valor="distribuicao-por-tipo,detalhes-individuais" />
-				<meta nome="confirmacao-resolvida" valor="direitos" />
+				<meta nome="confirmacao-pendente" valor="distribuicao-por-tipo,detalhes-individuais,direitos" />
 			</detalhes>
 		</item>
 		<item id="CARTA-ARMA_ESPECIAL-10" data-placeholder="false" fonte="regras-e-mecanicas.md §13.3 (transcrição provisória; distribuição por tipo, detalhes individuais e direitos pendentes)">
@@ -2268,8 +2227,7 @@
 				<meta nome="acao" valor="redirecionar-sucessos" />
 				<meta nome="local-impacto" valor="TRIPULACAO" />
 				<meta nome="copia" valor="2/4" />
-				<meta nome="confirmacao-pendente" valor="distribuicao-por-tipo,detalhes-individuais" />
-				<meta nome="confirmacao-resolvida" valor="direitos" />
+				<meta nome="confirmacao-pendente" valor="distribuicao-por-tipo,detalhes-individuais,direitos" />
 			</detalhes>
 		</item>
 		<item id="CARTA-ARMA_ESPECIAL-11" data-placeholder="false" fonte="regras-e-mecanicas.md §13.3 (transcrição provisória; distribuição por tipo, detalhes individuais e direitos pendentes)">
@@ -2281,8 +2239,7 @@
 				<meta nome="acao" valor="redirecionar-sucessos" />
 				<meta nome="local-impacto" valor="TRIPULACAO" />
 				<meta nome="copia" valor="3/4" />
-				<meta nome="confirmacao-pendente" valor="distribuicao-por-tipo,detalhes-individuais" />
-				<meta nome="confirmacao-resolvida" valor="direitos" />
+				<meta nome="confirmacao-pendente" valor="distribuicao-por-tipo,detalhes-individuais,direitos" />
 			</detalhes>
 		</item>
 		<item id="CARTA-ARMA_ESPECIAL-12" data-placeholder="false" fonte="regras-e-mecanicas.md §13.3 (transcrição provisória; distribuição por tipo, detalhes individuais e direitos pendentes)">
@@ -2294,8 +2251,7 @@
 				<meta nome="acao" valor="redirecionar-sucessos" />
 				<meta nome="local-impacto" valor="TRIPULACAO" />
 				<meta nome="copia" valor="4/4" />
-				<meta nome="confirmacao-pendente" valor="distribuicao-por-tipo,detalhes-individuais" />
-				<meta nome="confirmacao-resolvida" valor="direitos" />
+				<meta nome="confirmacao-pendente" valor="distribuicao-por-tipo,detalhes-individuais,direitos" />
 			</detalhes>
 		</item>
 	</familia>

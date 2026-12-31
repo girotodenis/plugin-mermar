@@ -260,6 +260,7 @@ public final class ProjecaoVisaoPrivada {
 		if (!motivoEnterro.isEmpty()) {
 			builder.put("motivoEnterrarOuro", motivoEnterro);
 		}
+		builder.put("podeDeclararVitoria", acesso.podeDeclararVitoria(jogadorId));
 		return builder.build();
 	}
 

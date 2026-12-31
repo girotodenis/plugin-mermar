@@ -877,7 +877,16 @@ O plugin Mermar possui nove telas no grupo `Mermar`:
     (`transparencia` por zona e `transparencia-padrao` na raiz) são
     configuráveis no `mapa.xml`;
   - **menu flutuante de ações do jogador** sobre o tabuleiro: clicar no próprio
-    navio abre Mover, Atracar/Desatracar, Rastrear, Porto e Passar a vez. Quando
+    navio abre Mover, Atracar/Desatracar, Rastrear, Porto e Passar a vez, além de
+    **Declarar vitória** quando o jogador é elegível e é a sua vez (ação livre,
+    que não consome ações e aparece mesmo com 0 ações restantes; a condição é
+    partida ativa, preparação revelada, ser a vez do jogador, sem decisão nem
+    sucessão pendente, ainda não ter declarado e glória pública + pontos
+    secretos >= meta). O botão **Declarar vitória** da aba Turno continua como
+    alternativa de acessibilidade, habilitado pela mesma condição. A partida
+    encerra ao fim da rodada em que houve ao menos uma declaração, com
+    desempate por glória pública, depois ouro enterrado e, persistindo,
+    vencedores conjuntos; a tela final detalha apenas o(s) vencedor(es). Quando
     o turno passa para o jogador, o próprio navio é selecionado
     automaticamente e o menu abre como se tivesse sido clicado (atualizações do
     mesmo turno não reabrem o menu que o jogador fechou); pairar

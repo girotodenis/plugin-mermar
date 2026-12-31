@@ -223,6 +223,7 @@ public class TabuleiroPanel extends JPanel {
 	private Consumer<AjudaContextual.FocoMenu> ouvinteFocoAjuda;
 	private final MenuZonaFlutuante menuZona = new MenuZonaFlutuante();
 	private ObjetoApresentacao ultimaVisaoPublica = ObjetoApresentacao.empty();
+	private ObjetoApresentacao ultimaVisaoPrivada = ObjetoApresentacao.empty();
 	private Map<String, String> nomesJogadores = Map.of();
 	private Set<String> alvosRastreadosTurno = Set.of();
 	private Set<String> atividadesPortoUtilizadas = Set.of();
@@ -243,6 +244,7 @@ public class TabuleiroPanel extends JPanel {
 	private boolean modoTeste;
 	private boolean sessaoPortoAtiva;
 	private boolean podeEnterrarOuro = true;
+	private boolean podeDeclararVitoria;
 	private String motivoEnterrarOuro = "";
 	private String aguardandoJogador = "";
 	private AnimacaoDeslocamento animacaoNavio;
@@ -688,12 +690,14 @@ public class TabuleiroPanel extends JPanel {
 		lerMissao(visaoPrivada);
 		lerDecisao(visaoPrivada);
 		lerEnterroOuro(visaoPrivada);
+		lerDeclararVitoria(visaoPrivada);
 		sessaoPortoAtiva = visaoPrivada != null && visaoPrivada.getObject("porto")
 				.flatMap(porto -> porto.getString("porto"))
 				.filter(id -> !id.isBlank()).isPresent();
 		String jogadorAtivoAnterior = this.jogadorAtivo;
 		String meuJogadorAnterior = this.meuJogadorId;
 		this.ultimaVisaoPublica = visaoPublica;
+		this.ultimaVisaoPrivada = visaoPrivada == null ? ObjetoApresentacao.empty() : visaoPrivada;
 		this.nomesJogadores = nomesJogadores == null ? Map.of() : Map.copyOf(nomesJogadores);
 		final ObjetoApresentacao mesa = visaoPublica.getObject("tabuleiro").orElse(visaoPublica);
 		meuJogadorId = jogadorId == null ? "" : jogadorId;
@@ -859,7 +863,7 @@ public class TabuleiroPanel extends JPanel {
 				menuZona.fechar();
 			} else {
 				menuZona.atualizarItens(ItensZona.coletar(ultimaVisaoPublica, menuZona.zonaId(),
-						this.nomesJogadores, catalogo));
+						this.nomesJogadores, catalogo, ultimaVisaoPrivada, meuJogadorId));
 				menuZona.atualizarRotas(rotasParaZona(menuZona.zonaId()));
 			}
 		}
@@ -889,6 +893,7 @@ public class TabuleiroPanel extends JPanel {
 		modoTeste = false;
 		sessaoPortoAtiva = false;
 		ultimaVisaoPublica = ObjetoApresentacao.empty();
+		ultimaVisaoPrivada = ObjetoApresentacao.empty();
 		nomesJogadores = Map.of();
 		alvosRastreadosTurno = Set.of();
 		atividadesPortoUtilizadas = Set.of();
@@ -898,6 +903,7 @@ public class TabuleiroPanel extends JPanel {
 		decisaoPendente = ObjetoApresentacao.empty();
 		decisaoAnteriorId = "";
 		tripulacaoDisponivel = false;
+		podeDeclararVitoria = false;
 		temMercadoriaParaVender = false;
 		tripulacaoAtual = 0;
 		capacidadeTripulacao = 0;
@@ -1779,7 +1785,8 @@ public class TabuleiroPanel extends JPanel {
 	private void abrirMenuZona(ZonaRender zona) {
 		int indice = indiceDaZona(zona.id());
 		String nome = rotuloZona(zona, Math.max(0, indice));
-		List<ModeloItemZona> itens = ItensZona.coletar(ultimaVisaoPublica, zona.id(), nomesJogadores, catalogo);
+		List<ModeloItemZona> itens = ItensZona.coletar(ultimaVisaoPublica, zona.id(), nomesJogadores, catalogo,
+				ultimaVisaoPrivada, meuJogadorId);
 		menuAcoes.fechar();
 		menuZona.abrir(zona.id(), nome, itens);
 		menuZona.atualizarRotas(rotasParaZona(zona.id()));
@@ -1969,6 +1976,16 @@ public class TabuleiroPanel extends JPanel {
 		motivoEnterrarOuro = recursos.getString("motivoEnterrarOuro").orElse("");
 	}
 
+	/**
+	 * Lê da visão privada a marcação de elegibilidade calculada pelo domínio
+	 * ({@code recursos.podeDeclararVitoria}); ausente equivale a não elegível.
+	 */
+	private void lerDeclararVitoria(ObjetoApresentacao visaoPrivada) {
+		ObjetoApresentacao recursos = visaoPrivada == null ? ObjetoApresentacao.empty()
+				: visaoPrivada.getObject("recursos").orElse(ObjetoApresentacao.empty());
+		podeDeclararVitoria = recursos.getBoolean("podeDeclararVitoria").orElse(false);
+	}
+
 	private MenuAcoesFlutuante.Contexto construirContextoMenu(NavioTela meu) {
 		NavioRender navio = meu.navio();
 		boolean emPorto = "PORTO".equalsIgnoreCase(navio.local());
@@ -2009,7 +2026,7 @@ public class TabuleiroPanel extends JPanel {
 		return new MenuAcoesFlutuante.Contexto(podeAgir, emPorto, aviso, destinosMenu(navio), zonaId,
 				portoZonaId, nomePortoZona, alvosRastrearMenu(navio, zonaId), missoesPorto, motivoMissao,
 				motivoRecrutar, rumorMenu, missaoMenu, acoesRestantes > 0, montarDecisaoMenu(),
-				motivoVender, modoTeste, podeEnterrarOuro, motivoEnterrarOuro);
+				motivoVender, modoTeste, podeEnterrarOuro, motivoEnterrarOuro, podeDeclararVitoria);
 	}
 
 	private void lerRumor(ObjetoApresentacao visaoPrivada) {

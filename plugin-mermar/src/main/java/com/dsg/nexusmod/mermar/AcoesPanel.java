@@ -1403,6 +1403,13 @@ final class AcoesPanel extends JPanel implements Notificavel {
 		return modoTeste || acoesRestantes == 0;
 	}
 
+	/** Flag de elegibilidade calculada pelo domínio e exposta só na visão privada. */
+	private boolean podeDeclararVitoria() {
+		return privada.getObject("recursos")
+				.flatMap(recursos -> recursos.getBoolean("podeDeclararVitoria"))
+				.orElse(false);
+	}
+
 	private void habilitarControles() {
 		boolean clientePronto = enviador != null;
 		boolean emPartida = clientePronto && !meuId.isBlank() && !encerrada;
@@ -1422,8 +1429,7 @@ final class AcoesPanel extends JPanel implements Notificavel {
 		enterrarPortoButton.setEnabled(podeAgir && portoAberto && podeEnterrarOuro);
 		enterrarPortoButton.setToolTipText(podeEnterrarOuro ? "Enterrar ouro no porto"
 				: motivoEnterrarOuro.isBlank() ? "Não é possível enterrar ouro agora" : motivoEnterrarOuro);
-		declararButton.setEnabled(emPartida && !decisaoMinha
-				&& payload.getString("aguardandoJogador").orElse("").isBlank());
+		declararButton.setEnabled(emPartida && podeDeclararVitoria());
 		zonaCombo.setEnabled(podeConsumirAcao);
 		portoCombo.setEnabled(podeConsumirAcao);
 		alvoCombo.setEnabled(podeConsumirAcao && !emPorto());
@@ -1771,6 +1777,10 @@ final class AcoesPanel extends JPanel implements Notificavel {
 
 	void acionarPassarMenu() {
 		enviar(new EventoJogo.Passar(), "Passar turno");
+	}
+
+	void acionarDeclararVitoriaMenu() {
+		enviar(new EventoJogo.DeclararVitoria(), "Declarar vitória");
 	}
 
 	void acionarReivindicarMissaoMenu(String missaoId) {

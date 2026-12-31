@@ -76,6 +76,7 @@ class VitoriaEncerramentoTest {
 	}
 
 	private static void concluirRodadaComJ1Declarando(Partida partida) {
+		partida.visaoPublicaPara("J1");
 		assertTrue(enviar(partida, "J1", declarar()).aplicado());
 		assertFalse(partida.encerrada(), "declaração não encerra antes dos demais turnos");
 		assertTrue(enviar(partida, "J1", passar()).aplicado());
@@ -230,6 +231,7 @@ class VitoriaEncerramentoTest {
 	@Test
 	void declaracaoExigeMetaRevelaNecessarioESoConcluiNoFimDaRodada() {
 		Partida partida = FixtureFase12.partida(5, dadoSucesso());
+		partida.visaoPublicaPara("J1");
 		partida.tabuleiro().adicionarGloria("J1", 8);
 		partida.anunciarEnterroOuro("J1", 20);
 		partida.tabuleiro().adicionarGloria("J2", 7);
@@ -288,6 +290,7 @@ class VitoriaEncerramentoTest {
 	@Test
 	void declaracaoInvalidaComNovePontosEAceitaComDez() {
 		Partida partida = FixtureFase12.partida(5, dadoSucesso());
+		partida.visaoPublicaPara("J1");
 		partida.tabuleiro().adicionarGloria("J1", 9);
 		partida.anunciarEnterroOuro("J1", 9);
 		assertFalse(partida.podeDeclararVitoria("J1"));

@@ -95,7 +95,7 @@ final class AjudaContextual {
 	}
 
 	enum TopicoMenu {
-		MOVER, ATRACAR, DESATRACAR, RASTREAR, PORTO, MISSAO, RUMOR, PASSAR, DECISAO, MOVER_DESTINO,
+		MOVER, ATRACAR, DESATRACAR, RASTREAR, PORTO, MISSAO, RUMOR, PASSAR, DECISAO, DECLARAR_VITORIA, MOVER_DESTINO,
 		PORTO_VENDER, PORTO_COMPRAR, PORTO_ESTALEIRO, PORTO_RECRUTAR, PORTO_OBTER_RUMOR,
 		PORTO_REIVINDICAR_MISSAO, PORTO_ENTERRAR_OURO, INVESTIGAR_RUMOR, RESOLVER_MISSAO,
 		RASTREAR_JOGADOR, RASTREAR_NPC, RASTREAR_MERCADOR, DECISAO_OPCAO
@@ -163,7 +163,9 @@ final class AjudaContextual {
 			• Acabar com o rum: depois de falhar em teste de Liderança ou Influência fora de combate (movimento, aporte, rumor), a carta pode transformar o teste em sucesso; descartar uma carga de rum mantém a carta na mão e, sem isso, a carta é descartada.
 			• Investigar rumor (mar): só na zona do rumor ativo quando o rumor pede RASTREAR.
 			• Com Clemência ativa, use o ícone junto à recompensa de nível 1 para confirmar o pagamento de 5 ouros e obter perdão de uma nação.
-			• Passar encerra seu turno e só fica disponível após usar todas as 3 ações (0 restantes), exceto no modo teste. As demais ações (usar carta de glória, enterrar ouro, declarar vitória, aposentar) ficam na aba Turno.""";
+			• Passar encerra seu turno e só fica disponível após usar todas as 3 ações (0 restantes), exceto no modo teste.
+			• Declarar vitória fica no menu flutuante do navio (aberto ao clicar no próprio navio); o botão Declarar vitória da aba Turno é apenas uma alternativa de acessibilidade. É ação livre: não consome ação nem encerra o turno. A opção aparece/habilita apenas na sua vez, com a partida ativa e a preparação revelada, sem decisão ou sucessão pendente, ainda não tendo declarado e com glória pública + pontos secretos >= meta. A partida não encerra na declaração: encerra ao fim da rodada em que houve ao menos uma declaração.
+			• As demais ações (usar carta de glória, enterrar ouro, aposentar) ficam na aba Turno.""";
 
 	private AjudaContextual() {
 	}
@@ -612,7 +614,7 @@ final class AjudaContextual {
 		if (!vez.isBlank()) {
 			oQueFazer.append(vez).append('\n');
 		}
-		oQueFazer.append("Clique no seu navio (ou na imagem do capitão) para abrir o menu: Mover para uma zona adjacente, Atracar no porto da zona, Rastrear um alvo, Porto, Missão, Rumor (quando houver rumor ativo) e Passar. Na aba Turno ficam também Investigar rumor (mar), Declarar vitória, Aposentar, Usar carta de glória e Enterrar ouro.");
+		oQueFazer.append("Clique no seu navio (ou na imagem do capitão) para abrir o menu: Mover para uma zona adjacente, Atracar no porto da zona, Rastrear um alvo, Porto, Missão, Rumor (quando houver rumor ativo), Declarar vitória (quando você é elegível e é a sua vez) e Passar. Na aba Turno ficam também Investigar rumor (mar), Declarar vitória (alternativa), Aposentar, Usar carta de glória e Enterrar ouro.");
 		return new Conteudo("No mapa (mar)", oQueFazer.toString(), REGRA_MAR);
 	}
 
@@ -884,6 +886,7 @@ final class AjudaContextual {
 			case MISSAO -> missaoMenu();
 			case RUMOR -> rumorMenu();
 			case PASSAR -> passarMenu();
+			case DECLARAR_VITORIA -> declararVitoriaMenu();
 			case DECISAO -> decisaoMenu(c);
 			case DECISAO_OPCAO -> decisaoOpcaoMenu(f, c);
 			case MOVER_DESTINO -> moverDestinoMenu(f);
@@ -1020,6 +1023,21 @@ final class AjudaContextual {
 				• Toda vez que for a sua vez de jogar, você pode fazer três Ações, escolhendo entre Mover, Rastrear e Ação de Porto (Aportar).
 				• Você pode combinar diferentes ações, permitindo, por exemplo, gastar duas ações para "mover" duas vezes e, com a terceira ação, "rastrear" uma embarcação.
 				• Passar encerra seu turno e só fica disponível com 0 ações restantes (exceto no modo teste); com uma ação de porto aberta, use Passar para encerrar o turno depois de concluir as atividades.""");
+	}
+
+
+	private static final String REGRA_DECLARAR_VITORIA = """
+			• Declarar vitória é uma ação livre: não consome ações do turno, não encerra o turno e pode ser usada mesmo com 0 ações restantes.
+			• Fica no menu flutuante do próprio navio e também no botão Declarar vitória da aba Turno, como alternativa de acessibilidade.
+			• Aparece/habilita somente quando, cumulativamente: a partida está ativa e a preparação já foi revelada; é a sua vez; não há decisão nem sucessão pendente; você ainda não declarou vitória nesta partida; e glória pública + pontos secretos >= meta de vitória da partida (cada 10 de ouro enterrado vale 1 ponto secreto, até 5 pontos na meta padrão).
+			• Fora da sua vez a opção não aparece no menu flutuante e o botão da aba Turno fica desabilitado. Depois de declarar, a opção não aparece mais para você.
+			• A partida não encerra no instante da declaração: continua até todos os jogadores concluírem seus turnos naquela rodada; quem mais atingir a meta na própria vez também pode declarar. Ao fim da rodada, aplica-se o desempate (maior glória pública, depois maior ouro enterrado; persistindo, vencedores conjuntos).
+			• Na tela final, apenas o(s) vencedor(es) têm o detalhamento das glórias públicas e da origem dos pontos ocultos, com as rodadas; os demais aparecem somente com a pontuação.""";
+
+	private static Conteudo declararVitoriaMenu() {
+		return new Conteudo("Declarar vitória",
+				"Clique em Declarar vitória para registrar sua declaração. É uma ação livre: não gasta ações e o turno continua; a partida encerra ao fim da rodada em que houve declaração.",
+				REGRA_DECLARAR_VITORIA);
 	}
 
 	private static Conteudo decisaoMenu(Contexto c) {

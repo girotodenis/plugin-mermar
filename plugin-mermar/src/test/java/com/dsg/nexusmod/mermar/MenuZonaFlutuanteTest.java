@@ -127,7 +127,6 @@ class MenuZonaFlutuanteTest {
 								.put("mercadoria", "acucar")
 								.build()))
 						.put("modificacoes", JsonArray.ofStrings(List.of("CASCO_REFORCADO")))
-						.put("armasEspeciais", JsonArray.ofStrings(List.of("ARMA-GANCHOS")))
 						.build())
 				.put("gloriaPublica", BigDecimal.valueOf(4))
 				.put("recompensas", JsonArray.empty())
@@ -170,7 +169,11 @@ class MenuZonaFlutuanteTest {
 	}
 
 	private static ObjetoApresentacao visaoPublica() {
-		return ModelosTeste.objeto(JsonObject.builder()
+		return ModelosTeste.objeto(visaoPublicaJson());
+	}
+
+	private static JsonObject visaoPublicaJson() {
+		return JsonObject.builder()
 				.put("estado", "EM_ANDAMENTO")
 				.put("jogadores", JsonArray.ofStrings(List.of("J1", "J2")))
 				.put("mapaPlaceholder", false)
@@ -214,7 +217,7 @@ class MenuZonaFlutuanteTest {
 										.put("local", "P02")
 										.build())
 								.build()))
-				.build());
+				.build();
 	}
 
 	private static TabuleiroPanel painelComVisao() {
@@ -466,7 +469,8 @@ class MenuZonaFlutuanteTest {
 		assertTrue(texto.contains("Carga: Tem carga"));
 		assertFalse(texto.contains("Açúcar"));
 		assertTrue(texto.contains("Melhorias: Casco reforçado"));
-		assertTrue(texto.contains("Armas especiais: Ganchos"));
+		assertTrue(texto.contains("Armas especiais: Nenhuma"),
+				"armas são privadas: sem visão privada (ou para terceiros) não há armas no detalhe");
 		assertTrue(texto.contains("Glória pública: 4"));
 		assertTrue(texto.contains("Pirataria: Não pirata"));
 	}
@@ -620,4 +624,83 @@ class MenuZonaFlutuanteTest {
 		assertFalse(panel.menuZona().isAberto());
 		panel.liberarRecursos();
 	}
+	private static JsonObject navioComJogador(JsonObject original, String jogador) {
+		JsonObject.Builder builder = JsonObject.builder();
+		for (String chave : original.keys()) {
+			builder.put(chave, original.get(chave));
+		}
+		return builder.put("jogador", jogador).build();
+	}
+
+	private static JsonObject visaoPublicaComNavioProprio() {
+		JsonObject base = visaoPublicaJson();
+		JsonObject.Builder builder = JsonObject.builder();
+		for (String chave : base.keys()) {
+			builder.put(chave, base.get(chave));
+		}
+		return builder.put("navios", JsonArray.of(
+				navioComJogador(navioJson(), "J1"),
+				navioJson())).build();
+	}
+
+	private static JsonObject visaoPrivadaComArmas(String... armas) {
+		return JsonObject.builder()
+				.put("jogador", "J1")
+				.put("recursos", JsonObject.builder()
+						.put("armasEspeciais", JsonArray.ofStrings(List.of(armas)))
+						.build())
+				.build();
+	}
+
+	private static ModeloItemZona navioDoJogador(List<ModeloItemZona> itens, String jogador) {
+		return itens.stream()
+				.filter(item -> item.tipo() == ModeloItemZona.Tipo.NAVIO
+						&& jogador.equals(item.dados().getString("jogador").orElse("")))
+				.findFirst().orElseThrow();
+	}
+
+	@Test
+	void navioProprioUsaArmasDaVisaoPrivadaSemVazarParaTerceiros() {
+		Catalogo catalogo = CatalogoXml.carregar();
+		ObjetoApresentacao publica = ModelosTeste.objeto(visaoPublicaComNavioProprio());
+		ObjetoApresentacao privada = ModelosTeste.objeto(visaoPrivadaComArmas("ARMA-GANCHOS"));
+		Map<String, String> nomes = Map.of("J1", "Eu", "J2", "Ana");
+
+		List<ModeloItemZona> comPrivada = ItensZona.coletar(publica, "Z01", nomes, catalogo, privada, "J1");
+		ModeloItemZona proprio = navioDoJogador(comPrivada, "J1");
+		String textoProprio = DetalheItemZona.construir(proprio, catalogo).textoConteudo();
+		assertTrue(textoProprio.contains("Armas especiais: Ganchos"),
+				"navio do próprio jogador lê recursos.armasEspeciais da visão privada");
+		assertTrue(textoProprio.contains("Melhorias: Casco reforçado"),
+				"modificações continuam vindo da visão pública");
+
+		ModeloItemZona terceiro = navioDoJogador(comPrivada, "J2");
+		String textoTerceiro = DetalheItemZona.construir(terceiro, catalogo).textoConteudo();
+		assertTrue(textoTerceiro.contains("Armas especiais: Nenhuma"),
+				"armas da visão privada não vazam para o navio de outro jogador");
+		assertFalse(textoTerceiro.contains("Ganchos"));
+
+		List<ModeloItemZona> semPrivada = ItensZona.coletar(publica, "Z01", nomes, catalogo);
+		String textoProprioSemPrivada = DetalheItemZona.construir(
+				navioDoJogador(semPrivada, "J1"), catalogo).textoConteudo();
+		assertTrue(textoProprioSemPrivada.contains("Armas especiais: Nenhuma"),
+				"chamada sem visão privada não expõe armas do próprio nem de terceiros");
+		assertFalse(textoProprioSemPrivada.contains("Ganchos"));
+
+		TabuleiroPanel panel = new TabuleiroPanel();
+		panel.setSize(LARGURA, ALTURA);
+		panel.atualizarVisaoPublica(publica, "J1", nomes, java.util.Set.of(), privada);
+		assertTrue(panel.abrirMenuZona("Z01"));
+		assertTrue(DetalheItemZona.construir(navioDoJogador(panel.menuZona().itens(), "J1"), catalogo)
+				.textoConteudo().contains("Armas especiais: Ganchos"));
+		assertTrue(DetalheItemZona.construir(navioDoJogador(panel.menuZona().itens(), "J2"), catalogo)
+				.textoConteudo().contains("Armas especiais: Nenhuma"));
+
+		// Atualização de payload com o menu de zona aberto também reflete a visão privada.
+		panel.atualizarVisaoPublica(publica, "J1", nomes, java.util.Set.of(), ObjetoApresentacao.empty());
+		assertTrue(DetalheItemZona.construir(navioDoJogador(panel.menuZona().itens(), "J1"), catalogo)
+				.textoConteudo().contains("Armas especiais: Nenhuma"));
+		panel.liberarRecursos();
+	}
+
 }
