@@ -20,6 +20,7 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 import java.util.concurrent.CopyOnWriteArrayList;
+import java.util.concurrent.TimeUnit;
 import java.util.function.Predicate;
 
 import javax.swing.SwingUtilities;
@@ -825,9 +826,15 @@ class MenuAcoesFlutuanteTest {
 			Partida partida = servidor.partida();
 			String jogador = partida.jogadorAtivo();
 			MermarEstadoJogo ativo = jogador.equals(host.rede().cliente().idJogador()) ? host : convidado;
+			assertTrue(aguardarCondicao(() -> ativo.ultimoEstadoPartida() != null
+					&& ativo.ultimoEstadoPartida().privada().getObject("resumoTurno").isPresent(), 5000),
+					"o jogador ativo deve receber o resumo de início de turno antes de confirmar");
 			long sequenciaResumo = ativo.rede().cliente().enviarComando(
 					JsonObject.builder().put("acao", Partida.ACAO_CONFIRMAR_RESUMO).build()).sequencia();
-			assertTrue(aguardarCondicao(() -> partida.ultimaSequencia(jogador) >= sequenciaResumo, 5000));
+			assertTrue(aguardarCondicao(() -> partida.ultimaSequencia(jogador) >= sequenciaResumo
+					&& ativo.ultimoEstadoPartida() != null
+					&& ativo.ultimoEstadoPartida().privada().getObject("resumoTurno").isEmpty(), 5000),
+					"a confirmação do resumo deve ser publicada antes de reconfigurar a partida");
 			partida.definirModoTeste(true);
 			while (!partida.npcs().isEmpty()) {
 				partida.removerNpcDerrotado(partida.npcs().get(0).id());
@@ -881,37 +888,66 @@ class MenuAcoesFlutuanteTest {
 					clicarEm(panel, escolhido.area().centroX(), escolhido.area().centroY());
 				}
 			});
-			assertTrue(aguardarCondicao(() -> partida.posicaoNavio(jogador).zonaId()
-					.equals(interromper ? destinos[0] : destinos[trechos - 1]), 6000));
 			if (interromper) {
-				assertTrue(aguardarCondicao(() -> partida.decisaoPendente() != null, 3000));
-				boolean[] animando = new boolean[1];
-				for (int tentativa = 0; tentativa < 300 && !animando[0]; tentativa++) {
-					SwingUtilities.invokeAndWait(() -> animando[0] = controller[0].tabuleiro().animandoMovimento());
-					if (!animando[0]) {
-						Thread.sleep(10);
+				List<double[]> amostras = new ArrayList<>();
+				boolean animou = false;
+				boolean posicaoConfirmada = false;
+				boolean decisaoConfirmada = false;
+				long prazo = System.nanoTime() + TimeUnit.SECONDS.toNanos(8);
+				while (System.nanoTime() < prazo) {
+					posicaoConfirmada = partida.posicaoNavio(jogador).zonaId().equals(destinos[0]);
+					decisaoConfirmada = partida.decisaoPendente() != null;
+					boolean[] animando = new boolean[1];
+					double[] atual = new double[] { Double.NaN, Double.NaN };
+					SwingUtilities.invokeAndWait(() -> {
+						TabuleiroPanel panel = controller[0].tabuleiro();
+						animando[0] = panel.animandoMovimento();
+						if (animando[0]) {
+							TabuleiroPanel.PosicaoNavioProprio durante = panel.posicaoNavioProprio();
+							if (durante != null) {
+								atual[0] = durante.x();
+								atual[1] = durante.y();
+							}
+						}
+					});
+					if (animando[0]) {
+						animou = true;
+						if (Double.isFinite(atual[0]) && Double.isFinite(atual[1])) {
+							amostras.add(atual);
+						}
+						Thread.sleep(5);
+						continue;
 					}
+					if (animou && posicaoConfirmada && decisaoConfirmada) {
+						break;
+					}
+					Thread.sleep(5);
 				}
-				assertTrue(animando[0], "o trecho confirmado deve ser animado");
-				Thread.sleep(150);
-				SwingUtilities.invokeAndWait(() -> {
-					TabuleiroPanel.PosicaoNavioProprio durante = controller[0].tabuleiro().posicaoNavioProprio();
-					posicoes[2] = durante.x();
-					posicoes[3] = durante.y();
-				});
-				Thread.sleep(1000);
+				assertTrue(posicaoConfirmada, "posição confirmada não foi observada");
+				assertTrue(decisaoConfirmada, "decisão pendente não foi observada");
+				assertTrue(animou, "o trecho confirmado deve ser animado");
 				SwingUtilities.invokeAndWait(() -> {
 					TabuleiroPanel.PosicaoNavioProprio fim = controller[0].tabuleiro().posicaoNavioProprio();
 					posicoes[4] = fim.x();
 					posicoes[5] = fim.y();
 				});
 				double percurso = Math.hypot(posicoes[4] - posicoes[0], posicoes[5] - posicoes[1]);
-				double percorrido = Math.hypot(posicoes[2] - posicoes[0], posicoes[3] - posicoes[1]);
-				assertTrue(percorrido > 0 && percorrido < percurso, "barco deve estar entre origem e destino");
+				assertTrue(percurso > 0, "percurso da animação deve ser positivo");
+				boolean intermediaria = false;
+				for (double[] amostra : amostras) {
+					double percorrido = Math.hypot(amostra[0] - posicoes[0], amostra[1] - posicoes[1]);
+					if (percorrido > 0 && percorrido < percurso) {
+						intermediaria = true;
+						break;
+					}
+				}
+				assertTrue(intermediaria, "barco deve estar entre origem e destino durante a animação");
 				assertEquals(destinos[0], partida.posicaoNavio(jogador).zonaId());
 				assertEquals(2, partida.acoesRestantes());
 				assertEquals(sequenciaResumo + 1, partida.ultimaSequencia(jogador));
 			} else {
+				assertTrue(aguardarCondicao(() -> partida.posicaoNavio(jogador).zonaId()
+						.equals(destinos[trechos - 1]), 6000));
 				if (trechos == 2) {
 					assertEquals(1, partida.acoesRestantes());
 				}

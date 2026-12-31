@@ -52,6 +52,32 @@ class AjudaContextualTest {
 
 
 	@Test
+	void ajudaDoTabuleiroMencionaViewIsometricaEControlesDeCamera() {
+		AjudaContextual.Conteudo mar = AjudaContextual.para(contexto(AjudaContextual.Tela.TABULEIRO,
+				AjudaContextual.EstadoPreparacao.nenhuma(), AjudaContextual.EstadoPorto.mar("Z01")));
+		assertTrue(mar.regra().contains("Tabuleiro isométrico"), mar.regra());
+		assertTrue(mar.regra().contains("roda do mouse"), mar.regra());
+		assertTrue(mar.regra().contains("0 ou Home"), mar.regra());
+		assertTrue(mar.regra().contains("setas"), mar.regra());
+		assertTrue(mar.regra().contains("fit cover"), mar.regra());
+		assertTrue(mar.regra().contains("sem faixas vazias"), mar.regra());
+		assertTrue(mar.regra().contains("pode cortar temporariamente as bordas"), mar.regra());
+		assertTrue(mar.regra().contains("não se sobrepõem a portos"), mar.regra());
+		assertTrue(mar.regra().contains("profundidade"), mar.regra());
+		assertTrue(mar.regra().contains("Jogador 1 vermelho"), mar.regra());
+		assertTrue(mar.regra().contains("Jogador 2 verde"), mar.regra());
+		assertTrue(mar.regra().contains("Jogador 3 amarelo"), mar.regra());
+		assertTrue(mar.regra().contains("Jogador 4 azul"), mar.regra());
+		assertTrue(mar.regra().contains("NPC pirata preto"), mar.regra());
+		assertTrue(mar.regra().contains("NPC não pirata branco"), mar.regra());
+		assertTrue(mar.regra().contains("sombra"), mar.regra());
+
+		AjudaContextual.Conteudo porto = AjudaContextual.para(contexto(AjudaContextual.Tela.TABULEIRO,
+				AjudaContextual.EstadoPreparacao.nenhuma(), AjudaContextual.EstadoPorto.atracado("Z01", "P01")));
+		assertTrue(porto.regra().contains("Tabuleiro isométrico"), porto.regra());
+	}
+
+	@Test
 	void ajudaDeMissaoExplicaCaçadoEPrioridadeDeCacaPirata() {
 		AjudaContextual.Conteudo relatorio = AjudaContextual.para(contexto(
 				AjudaContextual.Tela.RELATORIO_MISSAO, AjudaContextual.EstadoPreparacao.nenhuma(),

@@ -11,9 +11,13 @@ import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Set;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.RejectedExecutionException;
 
 import javax.swing.BorderFactory;
+import javax.swing.JComponent;
 import javax.swing.JLabel;
 import javax.swing.JOptionPane;
 import javax.swing.JPanel;
@@ -68,11 +72,16 @@ public class MermarTelaController implements ControllerContent<JPanel> {
 
 	private final JPanel panel = new JPanel(new BorderLayout());
 	private final JPanel telaCompleta = new JPanel(new BorderLayout());
-	private final TabuleiroPanel tabuleiro = new TabuleiroPanel();
+	private SuperficieTabuleiro superficie;
+	private JComponent componenteTabuleiro;
+	private TabuleiroPanel tabuleiro;
 	private final MermarAcoesController acoesController;
 	private final JSplitPane painelJogo;
 	private final JLabel statusLabel = new JLabel(STATUS_SEM_PARTIDA);
 	private final MermarEstadoJogo estado;
+	private final FabricaTabuleiroJogo.Dependencias dependenciasTabuleiro;
+	private final ExecutorService executorCarregamento;
+	private volatile boolean descartado;
 	private TelaComercioPorto telaComercio;
 	private TelaAtaqueMercante telaAtaque;
 	private TelaCombate telaCombate;
@@ -103,14 +112,33 @@ public class MermarTelaController implements ControllerContent<JPanel> {
 	}
 
 	MermarTelaController(MermarEstadoJogo estado) {
+		this(estado, FabricaTabuleiroJogo.dependenciasPadrao());
+	}
+
+	MermarTelaController(MermarEstadoJogo estado, FabricaTabuleiroJogo.Dependencias dependencias) {
+		this(estado, dependencias, FabricaTabuleiroJogo.criarExecutorCarregamento());
+	}
+
+	MermarTelaController(MermarEstadoJogo estado, FabricaTabuleiroJogo.Dependencias dependencias,
+			ExecutorService executorCarregamento) {
 		this.estado = estado;
+		this.dependenciasTabuleiro = dependencias == null ? FabricaTabuleiroJogo.dependenciasPadrao()
+				: dependencias;
+		this.executorCarregamento = Objects.requireNonNull(executorCarregamento,
+				"executor de carregamento é obrigatório");
+		boolean carregarIsometrico = estado.tabuleiroIsometricoAtivo();
 		AcoesPanel acoesExistentes = estado.acoesPanel();
 		acoesController = acoesExistentes == null
 				? new MermarAcoesController(estado)
 				: new MermarAcoesController(estado, acoesExistentes);
-		panel.add(tabuleiro, BorderLayout.CENTER);
+		FabricaTabuleiroJogo.Resultado criado = FabricaTabuleiroJogo.classico();
+		superficie = criado.superficie();
+		componenteTabuleiro = criado.componente();
+		tabuleiro = criado.classico();
+		ligarFalhaPaintIsometrico();
+		panel.add(componenteTabuleiro, BorderLayout.CENTER);
 		JPanel painelAcoes = acoesController.getPanel();
-		Dimension tamanhoTabuleiro = tabuleiro.getPreferredSize();
+		Dimension tamanhoTabuleiro = componenteTabuleiro.getPreferredSize();
 		painelAcoes.setPreferredSize(new Dimension(420, tamanhoTabuleiro.height));
 		painelAcoes.setMinimumSize(new Dimension(320, 0));
 		painelJogo = new JSplitPane(JSplitPane.HORIZONTAL_SPLIT, panel, painelAcoes);
@@ -125,8 +153,135 @@ public class MermarTelaController implements ControllerContent<JPanel> {
 		JPanel rodape = new JPanel(new BorderLayout());
 		rodape.add(statusLabel, BorderLayout.CENTER);
 		telaCompleta.add(rodape, BorderLayout.SOUTH);
-		tabuleiro.definirOuvinteFocoAjuda(foco -> acoesController.acoesPanel().definirFocoAjudaMenu(foco));
-		tabuleiro.definirOuvinteMenuAcoes(new MenuAcoesFlutuante.Ouvinte() {
+		configurarOuvintesSuperficie();
+		if (carregarIsometrico) {
+			agendarCarregamentoIsometrico();
+		}
+	}
+
+	private void agendarCarregamentoIsometrico() {
+		if (descartado) {
+			return;
+		}
+		try {
+			executorCarregamento.execute(() -> {
+				if (descartado) {
+					return;
+				}
+				FabricaTabuleiroJogo.PreparacaoIsometrica preparacao;
+				try {
+					preparacao = FabricaTabuleiroJogo.prepararIsometrico(estado.catalogo(),
+							dependenciasTabuleiro);
+				} catch (RuntimeException e) {
+					log.warn("Falha ao carregar o tabuleiro isométrico; mantendo o tabuleiro clássico", e);
+					return;
+				}
+				if (descartado) {
+					return;
+				}
+				FabricaTabuleiroJogo.PreparacaoIsometrica preparacaoFinal = preparacao;
+				SwingUtilities.invokeLater(() -> instalarIsometricoCarregado(preparacaoFinal));
+			});
+		} catch (RejectedExecutionException e) {
+			log.warn("Carregamento do tabuleiro isométrico não pôde ser agendado; mantendo o clássico", e);
+		}
+	}
+
+	private void instalarIsometricoCarregado(FabricaTabuleiroJogo.PreparacaoIsometrica preparacao) {
+		if (descartado) {
+			return;
+		}
+		if (!SwingUtilities.isEventDispatchThread()) {
+			SwingUtilities.invokeLater(() -> instalarIsometricoCarregado(preparacao));
+			return;
+		}
+		if (!(superficie instanceof TabuleiroPanel)) {
+			return;
+		}
+		FabricaTabuleiroJogo.Resultado criado;
+		try {
+			criado = FabricaTabuleiroJogo.montarIsometrico(preparacao, estado.catalogo(),
+					dependenciasTabuleiro);
+		} catch (RuntimeException e) {
+			log.warn("Falha ao instalar o tabuleiro isométrico; mantendo o tabuleiro clássico", e);
+			return;
+		}
+		boolean estavaVisivel = componenteTabuleiro.getParent() == panel;
+		JComponent anterior = componenteTabuleiro;
+		encerrarSuperficie(superficie);
+		superficie = criado.superficie();
+		componenteTabuleiro = criado.componente();
+		tabuleiro = criado.classico();
+		ligarFalhaPaintIsometrico();
+		configurarOuvintesSuperficie();
+		estado.definirAbridorMenuAcoes(superficie::abrirMenuAcoes);
+		estado.definirAbridorMenuZona(superficie::abrirMenuZona);
+		if (estavaVisivel) {
+			panel.remove(anterior);
+			panel.add(componenteTabuleiro, BorderLayout.CENTER);
+		}
+		superficie.iniciarAnimacao();
+		aplicarEstadoCache();
+		panel.revalidate();
+		panel.repaint();
+	}
+
+	private void ligarFalhaPaintIsometrico() {
+		if (superficie instanceof SuperficieTabuleiroIsometrica isometrica) {
+			isometrica.definirAoFalharPaint(this::substituirPorClassicoAposFalhaPaint);
+		}
+	}
+
+	void substituirPorClassicoAposFalhaPaint(RuntimeException erro) {
+		if (!(superficie instanceof SuperficieTabuleiroIsometrica)) {
+			return;
+		}
+		if (!SwingUtilities.isEventDispatchThread()) {
+			SwingUtilities.invokeLater(() -> substituirPorClassicoAposFalhaPaint(erro));
+			return;
+		}
+		boolean estavaVisivel = componenteTabuleiro.getParent() == panel;
+		JComponent anterior = componenteTabuleiro;
+		encerrarSuperficie(superficie);
+		FabricaTabuleiroJogo.Resultado classico = FabricaTabuleiroJogo.classico();
+		superficie = classico.superficie();
+		componenteTabuleiro = classico.componente();
+		tabuleiro = classico.classico();
+		ligarFalhaPaintIsometrico();
+		configurarOuvintesSuperficie();
+		estado.definirAbridorMenuAcoes(superficie::abrirMenuAcoes);
+		estado.definirAbridorMenuZona(superficie::abrirMenuZona);
+		if (estavaVisivel) {
+			panel.remove(anterior);
+			panel.add(componenteTabuleiro, BorderLayout.CENTER);
+		}
+		superficie.iniciarAnimacao();
+		aplicarEstadoCache();
+		panel.revalidate();
+		panel.repaint();
+	}
+
+	private void encerrarSuperficie(SuperficieTabuleiro anterior) {
+		if (anterior == null) {
+			return;
+		}
+		try {
+			anterior.fecharMenuAcoes();
+			anterior.fecharMenuZona();
+		} catch (RuntimeException e) {
+			log.debug("Falha ao fechar menus da superfície anterior do tabuleiro", e);
+		}
+		try {
+			anterior.pararAnimacao();
+			anterior.liberarRecursos();
+		} catch (RuntimeException e) {
+			log.debug("Falha ao liberar recursos da superfície anterior do tabuleiro", e);
+		}
+	}
+
+	private void configurarOuvintesSuperficie() {
+		superficie.definirOuvinteFocoAjuda(foco -> acoesController.acoesPanel().definirFocoAjudaMenu(foco));
+		superficie.definirOuvinteMenuAcoes(new MenuAcoesFlutuante.Ouvinte() {
 			@Override
 			public void aoMover(MenuAcoesFlutuante.OpcaoMover destino) {
 				executarMoverMenu(destino);
@@ -198,6 +353,14 @@ public class MermarTelaController implements ControllerContent<JPanel> {
 		return tabuleiro;
 	}
 
+	SuperficieTabuleiro superficieTabuleiro() {
+		return superficie;
+	}
+
+	JComponent componenteTabuleiro() {
+		return componenteTabuleiro;
+	}
+
 	JSplitPane painelJogo() {
 		return painelJogo;
 	}
@@ -231,10 +394,10 @@ public class MermarTelaController implements ControllerContent<JPanel> {
 		estado.definirAbridorResolucaoMissao(this::resolverMissaoPelaCarta);
 		estado.definirAbridorObterRumor(this::abrirTelaObterRumor);
 		estado.definirAbridorEnterrarOuro(this::abrirTelaEnterrarOuro);
-		estado.definirAbridorMenuAcoes(tabuleiro::abrirMenuAcoes);
-		estado.definirAbridorMenuZona(tabuleiro::abrirMenuZona);
+		estado.definirAbridorMenuAcoes(superficie::abrirMenuAcoes);
+		estado.definirAbridorMenuZona(superficie::abrirMenuZona);
 		estado.definirTelaJogoVisivel(true);
-		tabuleiro.iniciarAnimacao();
+		superficie.iniciarAnimacao();
 		iniciarOuvinte();
 		aplicarEstadoCache();
 		acoesController.onInit();
@@ -257,10 +420,10 @@ public class MermarTelaController implements ControllerContent<JPanel> {
 		estado.definirAbridorResolucaoMissao(this::resolverMissaoPelaCarta);
 		estado.definirAbridorObterRumor(this::abrirTelaObterRumor);
 		estado.definirAbridorEnterrarOuro(this::abrirTelaEnterrarOuro);
-		estado.definirAbridorMenuAcoes(tabuleiro::abrirMenuAcoes);
-		estado.definirAbridorMenuZona(tabuleiro::abrirMenuZona);
+		estado.definirAbridorMenuAcoes(superficie::abrirMenuAcoes);
+		estado.definirAbridorMenuZona(superficie::abrirMenuZona);
 		estado.definirTelaJogoVisivel(true);
-		tabuleiro.iniciarAnimacao();
+		superficie.iniciarAnimacao();
 		iniciarOuvinte();
 		aplicarEstadoCache();
 		acoesController.onChange();
@@ -275,15 +438,15 @@ public class MermarTelaController implements ControllerContent<JPanel> {
 		if (meuId == null || meuId.isBlank()) {
 			meuId = estado.controladorSala().meuId() == null ? "" : estado.controladorSala().meuId();
 		}
-		tabuleiro.atualizarVisaoPublica(payload.publica(), meuId, payload.nomesJogadores(),
+		superficie.atualizarVisao(payload.publica(), meuId, payload.nomesJogadores(),
 				payload.atividadesPortoUtilizadas(), payload.privada());
 		String jogador = meuId;
 		if (rotaMovimento.ativa()) {
 			EstadoRota estadoRota = AdaptadorRotaRede.estado(payload, rotaMovimento.jogadorId());
-			if (tabuleiro.animandoMovimento()) {
+			if (superficie.animandoMovimento()) {
 				rotaMovimento.aguardarAnimacao();
 				tratarEventosRota(rotaMovimento.aoReceberEstado(estadoRota));
-				tabuleiro.aoTerminarMovimento(() -> {
+				superficie.aoTerminarMovimento(() -> {
 					tratarEventosRota(rotaMovimento.aoTerminarAnimacao());
 					apresentarVisaoPartida(payload, jogador);
 				});
@@ -480,9 +643,9 @@ public class MermarTelaController implements ControllerContent<JPanel> {
 		fecharTelasDedicadas();
 		telaSelecaoEvento = comNotificador(new TelaSelecaoEvento(this::enviarEvento,
 				this::fecharTelaSelecaoEvento));
-		tabuleiro.pararAnimacao();
-		if (tabuleiro.getParent() == panel) {
-			panel.remove(tabuleiro);
+		superficie.pararAnimacao();
+		if (componenteTabuleiro.getParent() == panel) {
+			panel.remove(componenteTabuleiro);
 		}
 		panel.add(telaSelecaoEvento, BorderLayout.CENTER);
 		telaSelecaoEvento.iniciar(payload != null ? payload : estado.ultimoEstadoPartida());
@@ -499,9 +662,9 @@ public class MermarTelaController implements ControllerContent<JPanel> {
 			return;
 		}
 		panel.remove(tela);
-		if (tabuleiro.getParent() != panel) {
-			panel.add(tabuleiro, BorderLayout.CENTER);
-			tabuleiro.iniciarAnimacao();
+		if (componenteTabuleiro.getParent() != panel) {
+			panel.add(componenteTabuleiro, BorderLayout.CENTER);
+			superficie.iniciarAnimacao();
 		}
 		statusLabel.setText(estado.ultimoEstadoPartida() == null ? STATUS_SEM_PARTIDA : STATUS_PADRAO);
 		panel.revalidate();
@@ -523,9 +686,9 @@ public class MermarTelaController implements ControllerContent<JPanel> {
 		}
 		telaDraft = comNotificador(new TelaDraft(estado.catalogo(), this::enviarEvento,
 				estado.controlador(), this::fecharTelaDraft));
-		tabuleiro.pararAnimacao();
-		if (tabuleiro.getParent() == panel) {
-			panel.remove(tabuleiro);
+		superficie.pararAnimacao();
+		if (componenteTabuleiro.getParent() == panel) {
+			panel.remove(componenteTabuleiro);
 		}
 		panel.add(telaDraft, BorderLayout.CENTER);
 		telaDraft.iniciar(payload != null ? payload : estado.ultimoEstadoPartida());
@@ -543,9 +706,9 @@ public class MermarTelaController implements ControllerContent<JPanel> {
 		}
 		tela.desativar();
 		panel.remove(tela);
-		if (tabuleiro.getParent() != panel) {
-			panel.add(tabuleiro, BorderLayout.CENTER);
-			tabuleiro.iniciarAnimacao();
+		if (componenteTabuleiro.getParent() != panel) {
+			panel.add(componenteTabuleiro, BorderLayout.CENTER);
+			superficie.iniciarAnimacao();
 		}
 		statusLabel.setText(estado.ultimoEstadoPartida() == null ? STATUS_SEM_PARTIDA : STATUS_PADRAO);
 		panel.revalidate();
@@ -592,9 +755,9 @@ public class MermarTelaController implements ControllerContent<JPanel> {
 		}
 		telaSelecaoCapitaes = comNotificador(new TelaSelecaoCapitaes(estado.catalogo(),
 				this::enviarEvento, estado.controlador(), this::fecharTelaSelecaoCapitaes));
-		tabuleiro.pararAnimacao();
-		if (tabuleiro.getParent() == panel) {
-			panel.remove(tabuleiro);
+		superficie.pararAnimacao();
+		if (componenteTabuleiro.getParent() == panel) {
+			panel.remove(componenteTabuleiro);
 		}
 		panel.add(telaSelecaoCapitaes, BorderLayout.CENTER);
 		telaSelecaoCapitaes.iniciar(payload != null ? payload : estado.ultimoEstadoPartida());
@@ -612,9 +775,9 @@ public class MermarTelaController implements ControllerContent<JPanel> {
 		}
 		tela.desativar();
 		panel.remove(tela);
-		if (tabuleiro.getParent() != panel) {
-			panel.add(tabuleiro, BorderLayout.CENTER);
-			tabuleiro.iniciarAnimacao();
+		if (componenteTabuleiro.getParent() != panel) {
+			panel.add(componenteTabuleiro, BorderLayout.CENTER);
+			superficie.iniciarAnimacao();
 		}
 		statusLabel.setText(estado.ultimoEstadoPartida() == null ? STATUS_SEM_PARTIDA : STATUS_PADRAO);
 		panel.revalidate();
@@ -630,9 +793,9 @@ public class MermarTelaController implements ControllerContent<JPanel> {
 		fecharTelasDedicadasExcetoResumo();
 		telaResumoInicioTurno = new TelaResumoInicioTurno(estado.catalogo(),
 				this::confirmarResumoInicioTurno, estado.controlador());
-		tabuleiro.pararAnimacao();
-		if (tabuleiro.getParent() == panel) {
-			panel.remove(tabuleiro);
+		superficie.pararAnimacao();
+		if (componenteTabuleiro.getParent() == panel) {
+			panel.remove(componenteTabuleiro);
 		}
 		panel.add(telaResumoInicioTurno, BorderLayout.CENTER);
 		telaResumoInicioTurno.iniciar(payload != null ? payload : estado.ultimoEstadoPartida());
@@ -645,9 +808,9 @@ public class MermarTelaController implements ControllerContent<JPanel> {
 	void abrirTelaFeedbackEvento(ModeloPartida payload) {
 		fecharTelasDedicadas();
 		telaFeedbackEvento = new TelaFeedbackEvento(this::confirmarFeedbackEvento);
-		tabuleiro.pararAnimacao();
-		if (tabuleiro.getParent() == panel) {
-			panel.remove(tabuleiro);
+		superficie.pararAnimacao();
+		if (componenteTabuleiro.getParent() == panel) {
+			panel.remove(componenteTabuleiro);
 		}
 		panel.add(telaFeedbackEvento, BorderLayout.CENTER);
 		telaFeedbackEvento.iniciar(payload != null ? payload : estado.ultimoEstadoPartida());
@@ -815,9 +978,9 @@ public class MermarTelaController implements ControllerContent<JPanel> {
 		}
 		telaCombate = comNotificador(new TelaCombate(estado.catalogo(), this::enviarEvento,
 				estado.controlador(), this::fecharTelaCombate));
-		tabuleiro.pararAnimacao();
-		if (tabuleiro.getParent() == panel) {
-			panel.remove(tabuleiro);
+		superficie.pararAnimacao();
+		if (componenteTabuleiro.getParent() == panel) {
+			panel.remove(componenteTabuleiro);
 		}
 		panel.add(telaCombate, BorderLayout.CENTER);
 		telaCombate.iniciar(payload != null ? payload : estado.ultimoEstadoPartida());
@@ -887,9 +1050,9 @@ public class MermarTelaController implements ControllerContent<JPanel> {
 		}
 		telaAtaque = comNotificador(new TelaAtaqueMercante(estado.catalogo(),
 				this::enviarEvento, estado.controlador(), this::voltarAoTabuleiro));
-		tabuleiro.pararAnimacao();
-		if (tabuleiro.getParent() == panel) {
-			panel.remove(tabuleiro);
+		superficie.pararAnimacao();
+		if (componenteTabuleiro.getParent() == panel) {
+			panel.remove(componenteTabuleiro);
 		}
 		panel.add(telaAtaque, BorderLayout.CENTER);
 		statusLabel.setText("Ataque mercante em andamento — resolva a decisão ou desista para voltar ao tabuleiro.");
@@ -905,7 +1068,7 @@ public class MermarTelaController implements ControllerContent<JPanel> {
 		if (partida != null) {
 			atualizarVisaoPartida(partida);
 		} else {
-			tabuleiro.limparVisao();
+			superficie.limparVisao();
 			statusLabel.setText(STATUS_SEM_PARTIDA);
 		}
 	}
@@ -999,7 +1162,7 @@ public class MermarTelaController implements ControllerContent<JPanel> {
 			telaRolagemDados.configurarResultado(teste, contexto);
 			return;
 		}
-		telaAnteriorRolagemDados = panel.getComponentCount() > 0 ? panel.getComponent(0) : tabuleiro;
+		telaAnteriorRolagemDados = panel.getComponentCount() > 0 ? panel.getComponent(0) : componenteTabuleiro;
 		panel.removeAll();
 		telaRolagemDados = new TelaRolagemDados(teste, contexto);
 		telaRolagemDados.aoContinuar(this::fecharTelaRolagemDados);
@@ -1015,10 +1178,17 @@ public class MermarTelaController implements ControllerContent<JPanel> {
 		}
 		panel.remove(telaRolagemDados);
 		telaRolagemDados = null;
-		if (telaAnteriorRolagemDados != null && telaAnteriorRolagemDados.getParent() == null) {
-			panel.add(telaAnteriorRolagemDados, BorderLayout.CENTER);
-		}
+		Component anterior = telaAnteriorRolagemDados;
 		telaAnteriorRolagemDados = null;
+		if (anterior != null && anterior != componenteTabuleiro && anterior.getParent() == panel) {
+			panel.remove(anterior);
+		}
+		if (anterior != null && anterior != componenteTabuleiro
+				&& !(anterior instanceof SuperficieTabuleiro) && anterior.getParent() == null) {
+			panel.add(anterior, BorderLayout.CENTER);
+		} else if (componenteTabuleiro.getParent() != panel) {
+			panel.add(componenteTabuleiro, BorderLayout.CENTER);
+		}
 		panel.revalidate();
 		panel.repaint();
 		statusLabel.setText(STATUS_PADRAO);
@@ -1123,8 +1293,8 @@ public class MermarTelaController implements ControllerContent<JPanel> {
 		if (destino == null || rotaMovimento.ativa()) {
 			return;
 		}
-		String origem = tabuleiro.contextoMenuAtual().zona();
-		if (!tabuleiro.modoTeste()) {
+		String origem = superficie.contextoMenuAtual().zona();
+		if (!superficie.modoTeste()) {
 			if (GraphicsEnvironment.isHeadless()) {
 				mostrarAvisoStatus("Não é possível confirmar o movimento sem interface gráfica.");
 				return;
@@ -1137,7 +1307,7 @@ public class MermarTelaController implements ControllerContent<JPanel> {
 				return;
 			}
 		}
-		MenuAcoesFlutuante.Contexto contexto = tabuleiro.contextoMenuAtual();
+		MenuAcoesFlutuante.Contexto contexto = superficie.contextoMenuAtual();
 		if (!contexto.podeConsumirAcao() || contexto.emPorto() || !origem.equals(contexto.zona())
 				|| !rotaDisponivel(contexto.destinos(), destino.rota(), 0)) {
 			mostrarAvisoStatus("A rota não está mais disponível. Escolha o destino novamente.");
@@ -1149,7 +1319,7 @@ public class MermarTelaController implements ControllerContent<JPanel> {
 			return;
 		}
 		List<EventoRota> eventos = rotaMovimento.iniciar(meuId, destino.rota());
-		tabuleiro.definirMovimentoEmAndamento(true);
+		superficie.definirMovimentoEmAndamento(true);
 		tratarEventosRota(eventos);
 	}
 
@@ -1174,9 +1344,9 @@ public class MermarTelaController implements ControllerContent<JPanel> {
 			if (evento instanceof EventoRota.EnviarTrecho trecho) {
 				enviarComandoRota(trecho);
 			} else if (evento instanceof EventoRota.RotaConcluida) {
-				tabuleiro.definirMovimentoEmAndamento(false);
+				superficie.definirMovimentoEmAndamento(false);
 			} else if (evento instanceof EventoRota.RotaInterrompida interrupcao) {
-				tabuleiro.definirMovimentoEmAndamento(false);
+				superficie.definirMovimentoEmAndamento(false);
 				if (interrupcao.tipo() == EventoRota.TipoInterrupcao.AVISO) {
 					statusLabel.setText(interrupcao.motivo());
 					estado.notificador().aviso(interrupcao.motivo());
@@ -1212,7 +1382,7 @@ public class MermarTelaController implements ControllerContent<JPanel> {
 
 	private void cancelarRota() {
 		rotaMovimento.cancelar();
-		tabuleiro.definirMovimentoEmAndamento(false);
+		superficie.definirMovimentoEmAndamento(false);
 	}
 
 	private void executarRastrearMenu(String alvo) {
@@ -1314,7 +1484,7 @@ public class MermarTelaController implements ControllerContent<JPanel> {
 	void executarReivindicarMissaoMenu(String missaoId) {
 		String id = missaoId == null ? "" : missaoId.trim();
 		if (id.isBlank()) {
-			List<MenuAcoesFlutuante.OpcaoMissao> missoes = tabuleiro.contextoMenuAtual().missoesPorto();
+			List<MenuAcoesFlutuante.OpcaoMissao> missoes = superficie.contextoMenuAtual().missoesPorto();
 			if (missoes.size() != 1) {
 				return;
 			}
@@ -1366,9 +1536,9 @@ public class MermarTelaController implements ControllerContent<JPanel> {
 		telaRelatorio = comNotificador(new TelaRelatorioMissao(estado.catalogo(),
 				this::enviarEvento, estado.controlador(), this::voltarAoTabuleiro,
 				missaoId));
-		tabuleiro.pararAnimacao();
-		if (tabuleiro.getParent() == panel) {
-			panel.remove(tabuleiro);
+		superficie.pararAnimacao();
+		if (componenteTabuleiro.getParent() == panel) {
+			panel.remove(componenteTabuleiro);
 		}
 		panel.add(telaRelatorio, BorderLayout.CENTER);
 		telaRelatorio.iniciar(estado.ultimoEstadoPartida());
@@ -1393,8 +1563,8 @@ public class MermarTelaController implements ControllerContent<JPanel> {
 		voltarAoTabuleiro();
 		telaResolucaoGloria = comNotificador(new TelaResolucaoGloria(estado.catalogo(), cartaId,
 				this::enviarEvento, estado.controlador(), this::voltarAoTabuleiro));
-		tabuleiro.pararAnimacao();
-		panel.remove(tabuleiro);
+		superficie.pararAnimacao();
+		panel.remove(componenteTabuleiro);
 		panel.add(telaResolucaoGloria, BorderLayout.CENTER);
 		telaResolucaoGloria.iniciar(estado.ultimoEstadoPartida());
 		panel.revalidate();
@@ -1438,9 +1608,9 @@ public class MermarTelaController implements ControllerContent<JPanel> {
 		}
 		telaResolucaoRumor = comNotificador(new TelaResolucaoRumor(estado.catalogo(),
 				this::enviarEvento, estado.controlador(), this::voltarAoTabuleiro));
-		tabuleiro.pararAnimacao();
-		if (tabuleiro.getParent() == panel) {
-			panel.remove(tabuleiro);
+		superficie.pararAnimacao();
+		if (componenteTabuleiro.getParent() == panel) {
+			panel.remove(componenteTabuleiro);
 		}
 		panel.add(telaResolucaoRumor, BorderLayout.CENTER);
 		telaResolucaoRumor.iniciar(estado.ultimoEstadoPartida(), rumor);
@@ -1467,11 +1637,11 @@ public class MermarTelaController implements ControllerContent<JPanel> {
 	}
 
 	private void resolverMissaoPelaCarta() {
-		if (tabuleiro.getParent() != panel) {
+		if (componenteTabuleiro.getParent() != panel) {
 			mostrarAvisoStatus("Volte ao mapa antes de executar a ação da missão.");
 			return;
 		}
-		MenuAcoesFlutuante.Contexto contexto = tabuleiro.contextoMenuAtual();
+		MenuAcoesFlutuante.Contexto contexto = superficie.contextoMenuAtual();
 		if (!contexto.podeResolverMissaoNoPorto()) {
 			String motivo = contexto.motivoResolverMissao();
 			mostrarAvisoStatus(motivo.isBlank() ? "A ação da missão exige estar em um porto válido." : motivo);
@@ -1525,9 +1695,9 @@ public class MermarTelaController implements ControllerContent<JPanel> {
 		}
 		telaResolucaoMissao = comNotificador(new TelaResolucaoMissao(estado.catalogo(),
 				this::enviarEvento, estado.controlador(), this::voltarAoTabuleiro));
-		tabuleiro.pararAnimacao();
-		if (tabuleiro.getParent() == panel) {
-			panel.remove(tabuleiro);
+		superficie.pararAnimacao();
+		if (componenteTabuleiro.getParent() == panel) {
+			panel.remove(componenteTabuleiro);
 		}
 		panel.add(telaResolucaoMissao, BorderLayout.CENTER);
 		telaResolucaoMissao.iniciar(estado.ultimoEstadoPartida(), missao);
@@ -1590,9 +1760,9 @@ public class MermarTelaController implements ControllerContent<JPanel> {
 		}
 		telaRecrutamento = comNotificador(new TelaRecrutamentoTripulacao(estado.catalogo(),
 				enviadorTela(), estado.controlador(), this::voltarAoTabuleiro));
-		tabuleiro.pararAnimacao();
-		if (tabuleiro.getParent() == panel) {
-			panel.remove(tabuleiro);
+		superficie.pararAnimacao();
+		if (componenteTabuleiro.getParent() == panel) {
+			panel.remove(componenteTabuleiro);
 		}
 		panel.add(telaRecrutamento, BorderLayout.CENTER);
 		telaRecrutamento.iniciar(estado.ultimoEstadoPartida());
@@ -1681,9 +1851,9 @@ public class MermarTelaController implements ControllerContent<JPanel> {
 			telaResolucaoMissao = null;
 		}
 		telaComercio = tela;
-		tabuleiro.pararAnimacao();
-		if (tabuleiro.getParent() == panel) {
-			panel.remove(tabuleiro);
+		superficie.pararAnimacao();
+		if (componenteTabuleiro.getParent() == panel) {
+			panel.remove(componenteTabuleiro);
 		}
 		panel.add(telaComercio, BorderLayout.CENTER);
 		telaComercio.iniciar(estado.ultimoEstadoPartida());
@@ -1699,9 +1869,9 @@ public class MermarTelaController implements ControllerContent<JPanel> {
 		}
 		telaFimDeJogo = new TelaFimDeJogo(this::voltarAoTabuleiro);
 		telaFimDeJogo.atualizar(payload);
-		tabuleiro.pararAnimacao();
-		if (tabuleiro.getParent() == panel) {
-			panel.remove(tabuleiro);
+		superficie.pararAnimacao();
+		if (componenteTabuleiro.getParent() == panel) {
+			panel.remove(componenteTabuleiro);
 		}
 		panel.add(telaFimDeJogo, BorderLayout.CENTER);
 		panel.revalidate();
@@ -1713,6 +1883,11 @@ public class MermarTelaController implements ControllerContent<JPanel> {
 		if (telaRolagemDados != null) {
 			panel.remove(telaRolagemDados);
 			telaRolagemDados = null;
+		}
+		if (telaAnteriorRolagemDados != null) {
+			if (telaAnteriorRolagemDados.getParent() == panel) {
+				panel.remove(telaAnteriorRolagemDados);
+			}
 			telaAnteriorRolagemDados = null;
 		}
 		if (telaFimDeJogo != null) {
@@ -1799,10 +1974,10 @@ public class MermarTelaController implements ControllerContent<JPanel> {
 			comercio.desativar();
 			panel.remove(comercio);
 		}
-		if (tabuleiro.getParent() != panel) {
-			panel.add(tabuleiro, BorderLayout.CENTER);
+		if (componenteTabuleiro.getParent() != panel) {
+			panel.add(componenteTabuleiro, BorderLayout.CENTER);
 		}
-		tabuleiro.iniciarAnimacao();
+		superficie.iniciarAnimacao();
 		statusLabel.setText(estado.ultimoEstadoPartida() == null ? STATUS_SEM_PARTIDA : STATUS_PADRAO);
 		panel.revalidate();
 		panel.repaint();
@@ -1871,8 +2046,8 @@ public class MermarTelaController implements ControllerContent<JPanel> {
 				&& telaResolucaoRumor == null && telaResolucaoMissao == null
 				&& telaResumoInicioTurno == null && telaFeedbackEvento == null
 				&& telaSelecaoCapitaes == null
-				&& tabuleiro.getParent() != panel) {
-			panel.add(tabuleiro, BorderLayout.CENTER);
+				&& componenteTabuleiro.getParent() != panel) {
+			panel.add(componenteTabuleiro, BorderLayout.CENTER);
 		}
 		panel.revalidate();
 		panel.repaint();
@@ -1966,9 +2141,9 @@ public class MermarTelaController implements ControllerContent<JPanel> {
 		estado.definirAbridorResolucaoMissao(null);
 		estado.definirAbridorObterRumor(null);
 		fecharTelasDedicadas();
-		tabuleiro.fecharMenuAcoes();
-		tabuleiro.fecharMenuZona();
-		tabuleiro.pararAnimacao();
+		superficie.fecharMenuAcoes();
+		superficie.fecharMenuZona();
+		superficie.pararAnimacao();
 		pararOuvinte();
 		acoesController.onHide();
 		log.debug("Tela Mermar oculta; animação do tabuleiro parada");
@@ -1976,6 +2151,8 @@ public class MermarTelaController implements ControllerContent<JPanel> {
 
 	@OnDispose
 	public void onDispose() {
+		descartado = true;
+		executorCarregamento.shutdownNow();
 		cancelarRota();
 		estado.definirTelaJogoVisivel(false);
 		estado.definirAbridorResolucaoRumor(null);
@@ -1983,11 +2160,11 @@ public class MermarTelaController implements ControllerContent<JPanel> {
 		estado.definirAbridorResolucaoMissao(null);
 		estado.definirAbridorObterRumor(null);
 		fecharTelasDedicadas();
-		tabuleiro.fecharMenuAcoes();
-		tabuleiro.fecharMenuZona();
+		superficie.fecharMenuAcoes();
+		superficie.fecharMenuZona();
 		pararOuvinte();
-		tabuleiro.pararAnimacao();
-		tabuleiro.liberarRecursos();
+		superficie.pararAnimacao();
+		superficie.liberarRecursos();
 		acoesController.onDispose();
 		log.debug("Tela Mermar descartada; recursos do tabuleiro liberados");
 	}

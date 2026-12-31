@@ -194,10 +194,15 @@ class AdaptadorPartidaRemotaTest {
 			cenario.servidor.publicarEstadoPartida();
 			aguardarVisao(hostRemoto, visao -> visao.decisaoPendente().isPresent()
 					&& visao.paraDocumento().toString().contains(segredoHost), 3000);
-			aguardarVisao(guestRemoto, visao -> visao.paraDocumento().toString().contains("J2"), 3000);
+			aguardarVisao(guestRemoto, visao -> visao.visaoPublica().paraJson()
+					.getString("aguardandoDecisaoDe")
+					.map(cenario.hostId()::equals)
+					.orElse(false), 3000);
 			VisaoJogador visaoHost = hostRemoto.visao().orElseThrow();
 			VisaoJogador visaoGuest = guestRemoto.visao().orElseThrow();
-			assertEquals(visaoHost.visaoPublica().paraJson(), visaoGuest.visaoPublica().paraJson());
+			assertEquals(semVersao(visaoHost.visaoPublica().paraJson()),
+					semVersao(visaoGuest.visaoPublica().paraJson()),
+					"visões públicas do host e do guest devem ser idênticas exceto pelo contador interno de versão");
 			assertTrue(visaoHost.decisaoPendente().isPresent());
 			assertTrue(visaoGuest.decisaoPendente().isEmpty());
 			assertFalse(visaoGuest.paraDocumento().toString().contains(segredoHost));

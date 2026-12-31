@@ -150,6 +150,9 @@ final class AjudaContextual {
 			• Com Clemência ativa, use o ícone junto à recompensa de nível 1 para confirmar o pagamento de 5 ouros e obter perdão de uma nação.
 			• Passar encerra o turno e só fica disponível após usar todas as 3 ações (0 restantes), exceto no modo teste. Com uma ação de porto aberta, use Passar depois de zerar as ações para encerrar o turno.""";
 
+	private static final String REGRA_VISUALIZACAO_ISOMETRICA = """
+			• Visualização do tabuleiro: o tabuleiro clássico é o padrão. Com "Tabuleiro isométrico" ativado nas configurações do Mermar, a câmera usa fit cover: o mapa cobre toda a tela sem faixas vazias (o fit pode cortar temporariamente as bordas; use pan/arrastar ou as setas para alcançá-las). A roda do mouse dá zoom ancorado no cursor; arrastar ou as setas fazem pan; os botões/atalhos + e - controlam o zoom, 0 ou Home resetam no fit e os botões +, - e fit ficam no canto do painel. Os barcos não se sobrepõem a portos nem a outros barcos (posições em porto ao lado do porto, separação em zona, ordem de desenho por profundidade e animação também respeitam a separação); cada barco tem um anel colorido: Jogador 1 vermelho, Jogador 2 verde, Jogador 3 amarelo e Jogador 4 azul; NPC pirata preto e NPC não pirata branco, com sombra e mar em aquarela contínuo mais contrastado (zonas e portos seguem a disposição do mapa clássico). Os menus flutuantes continuam ancorados em navios e zonas. Se o layout ou a arte isométrica faltarem/falharem, a tela volta automaticamente ao tabuleiro clássico sem alterar a configuração.""";
+
 	private static final String REGRA_MAR = """
 			• Mover: no mar, só é permitido ir para uma zona adjacente (não a mesma zona), custando 1 ação.
 			• Atracar: entra no porto da sua zona atual e custa 1 ação. Só funciona se a zona tiver porto e o porto aceitar seu navio: o porto de origem do capitão e Port Royal sempre aceitam; recompensa ativa ou guerra contra a nação do porto bloqueiam a entrada, salvo habilidade.
@@ -615,7 +618,8 @@ final class AjudaContextual {
 			oQueFazer.append(vez).append('\n');
 		}
 		oQueFazer.append("Clique no seu navio (ou na imagem do capitão) para abrir o menu: Mover para uma zona adjacente, Atracar no porto da zona, Rastrear um alvo, Porto, Missão, Rumor (quando houver rumor ativo), Declarar vitória (quando você é elegível e é a sua vez) e Passar. Na aba Turno ficam também Investigar rumor (mar), Declarar vitória (alternativa), Aposentar, Usar carta de glória e Enterrar ouro.");
-		return new Conteudo("No mapa (mar)", oQueFazer.toString(), REGRA_MAR);
+		return new Conteudo("No mapa (mar)", oQueFazer.toString(),
+				REGRA_MAR + "\n" + REGRA_VISUALIZACAO_ISOMETRICA);
 	}
 
 	private static Conteudo noPorto(Contexto c) {
@@ -631,7 +635,8 @@ final class AjudaContextual {
 		} else {
 			oQueFazer.append("Clique em \"Abrir ação de porto\" (aba Porto) ou no menu do navio → Porto para iniciar. Atividades: Vender, Comprar, Estaleiro, Recrutar, Obter rumor, Especialista e Enterrar ouro. As ações de missão ficam no menu de primeiro nível Missão e a investigação do rumor ativo no menu de primeiro nível Rumor. Para sair do porto, use Desatracar (1 ação) ou Passar após usar todas as ações.");
 		}
-		return new Conteudo("No porto", oQueFazer.toString(), REGRA_PORTO);
+		return new Conteudo("No porto", oQueFazer.toString(),
+				REGRA_PORTO + "\n" + REGRA_VISUALIZACAO_ISOMETRICA);
 	}
 
 	private static Conteudo porAbaPorto(Contexto c) {

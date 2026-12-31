@@ -200,6 +200,11 @@ class MermarEstadoJogoTest {
 				"alteração na configuração vale sem recarregar o plugin");
 		valores.put("mermar:preparacao.capitaesPorLote", "false");
 		assertEquals(ModoCapitaes.SORTEIO_DIRETO, estado.modoCapitaes());
+		assertFalse(estado.tabuleiroIsometricoAtivo(), "tabuleiro isométrico começa desligado");
+		valores.put("mermar:visualizacao.tabuleiroIsometrico", "true");
+		assertTrue(estado.tabuleiroIsometricoAtivo());
+		valores.put("mermar:visualizacao.tabuleiroIsometrico", "false");
+		assertFalse(estado.tabuleiroIsometricoAtivo());
 		assertEquals(0, estado.quantidadeJogadoresTeste());
 		for (int quantidade = 0; quantidade <= 4; quantidade++) {
 			valores.put("mermar:rede.quantidadeJogadoresTeste", String.valueOf(quantidade));
@@ -214,6 +219,37 @@ class MermarEstadoJogoTest {
 		assertFalse(estado.rolagemDadosAnimacao());
 		valores.put("mermar:dados.rolagemAnimacao", "true");
 		assertTrue(estado.rolagemDadosAnimacao());
+		estado.encerrar();
+		escopo.close();
+	}
+
+	@Test
+	void tabuleiroIsometricoRetornaFalsoSemSettingsOuComExcecao() {
+		SimplePluginScope escopo = new SimplePluginScope("mermar");
+		PluginServices semSettings = (PluginServices) Proxy.newProxyInstance(
+				getClass().getClassLoader(), new Class<?>[] { PluginServices.class }, (proxy, method, args) -> {
+					if ("scope".equals(method.getName())) {
+						return escopo;
+					}
+					return null;
+				});
+		MermarEstadoJogo estado = MermarEstadoJogo.obter(semSettings);
+		assertFalse(estado.tabuleiroIsometricoAtivo(), "sem settings usa fallback clássico");
+
+		PluginServices falhaSettings = (PluginServices) Proxy.newProxyInstance(
+				getClass().getClassLoader(), new Class<?>[] { PluginServices.class }, (proxy, method, args) -> {
+					if ("scope".equals(method.getName())) {
+						return escopo;
+					}
+					if ("settings".equals(method.getName())) {
+						throw new IllegalStateException("settings indisponível");
+					}
+					return null;
+				});
+		MermarEstadoJogo estadoComFalha = MermarEstadoJogo.obter(falhaSettings);
+		assertSame(estado, estadoComFalha);
+		assertFalse(estadoComFalha.tabuleiroIsometricoAtivo(),
+				"exceção ao ler settings usa fallback clássico");
 		estado.encerrar();
 		escopo.close();
 	}

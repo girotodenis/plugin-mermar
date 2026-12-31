@@ -215,6 +215,25 @@ final class MermarEstadoJogo {
 		}
 	}
 
+	/**
+	 * Indica se a tela do jogo deve usar a view isométrica do tabuleiro. Padrão
+	 * desligado; qualquer ausência de configuração ou erro de leitura mantém o
+	 * tabuleiro clássico como fallback.
+	 */
+	boolean tabuleiroIsometricoAtivo() {
+		PluginServices atuais = services;
+		if (atuais == null) {
+			return false;
+		}
+		try {
+			com.dsg.nexusmod.ui.SettingsService settings = atuais.settings();
+			return settings != null && Boolean.parseBoolean(settings.get(MermarSettingsContributor.ID,
+					MermarSettingsContributor.CHAVE_TABULEIRO_ISOMETRICO, "false"));
+		} catch (RuntimeException e) {
+			return false;
+		}
+	}
+
 	boolean draftCapitaesAtivo() {
 		return modoCapitaes() == ModoCapitaes.LOTE_ESCOLHA && cardDrafting();
 	}

@@ -11,8 +11,9 @@ Documento de referência da arquitetura implementada a partir do
 | `nexusmod-network-api` | contratos neutros de sala, sessão, mensagem opaca, eventos e publicação; testes de contrato com provedor em memória | somente JDK; JUnit em `test` | `nexusmod-network-api-0.0.18.jar` (incorporado por shade no plugin Mermar) |
 | `nexusmod-network-rpc` | ponte RPC sobre o `EventBus` do NexusMod: capability `nexusmod.network`, notificações e mapeamento `JsonObject` | `nexusmod-network-api`, `nexusmod-api` | `nexusmod-network-rpc-0.0.18.jar` (incorporado por shade no plugin Mermar) |
 | `plugin-nexusmod-network` | provedor genérico: TCP, WebSocket/gateway, heartbeat, salas e reconexão; sem binário zrok | `nexusmod-network-api`, `nexusmod-network-rpc`, `nexusmod-api`, `slf4j-api` | `plugin-nexusmod-network-0.0.18.jar` (módulo mantido para futura publicação independente; classes incorporadas por shade no plugin Mermar) |
+| `mermar-apresentacao-isometrica` | layout geométrico isométrico (17 zonas/16 portos), câmera, hit-test, `FornecedorArtes` e painel Java2D/Swing da view isométrica; sem regras de jogo | somente `mermar-core` + JDK/Swing/Java2D; JUnit em `test`; sem `plugin-mermar`, `SLF4J` ou host | `mermar-apresentacao-isometrica-0.0.22.jar` (incorporado por shade no JAR do plugin Mermar) |
 | `mermar-rede-adapter` | adaptação do protocolo Mermar, servidor autoritativo, bots, regras de sala, `BarramentoRede` e `AdaptadorPartidaRemota`; consome apenas a API genérica | `nexusmod-network-api`, `mermar-core`, `nexusmod-api`, `slf4j-api` | `mermar-rede-adapter-0.0.18.jar` (sombreado no JAR do plugin Mermar) |
-| `plugin-mermar` | UI Swing, controllers de borda, providers PF4J e integração com o host; usa o provedor de rede embutido via `ServiceLoader` | `mermar-core`, `mermar-rede-adapter`, `nexusmod-network-api`, `nexusmod-network-rpc`, `plugin-nexusmod-network`, `nexusmod-api` | `plugin-mermar-0.0.18.jar` (shade incorpora core, adaptador, provedor e API/RPC neutros) |
+| `plugin-mermar` | UI Swing (clássica e isométrica), controllers de borda, providers PF4J e integração com o host; implementa `FornecedorArtes`/`SuperficieTabuleiro`; usa o provedor de rede embutido via `ServiceLoader` | `mermar-core`, `mermar-apresentacao-isometrica`, `mermar-rede-adapter`, `nexusmod-network-api`, `nexusmod-network-rpc`, `plugin-nexusmod-network`, `nexusmod-api` | `plugin-mermar-0.0.18.jar` (shade incorpora core, apresentação isométrica, adaptador, provedor e API/RPC neutros) |
 | `consumidor-rede-teste` | consumidor independente que compila usando apenas `nexusmod-network-api` e exercita dois formatos de payload opaco | `nexusmod-network-api`, JUnit (`test`) | projeto Maven independente, fora do reator |
 
 ```text
@@ -22,7 +23,10 @@ nexusmod-network-rpc                   mermar-rede-adapter
   (capability nexusmod.network)          (protocolo e partida do Mermar; depende de mermar-core)
         ↑                                     ↑
 plugin-nexusmod-network (TCP/WebSocket)       |
-        ↑  (embutido no plugin-mermar nesta fase)
+        ↑  (embutido no plugin-mermar nesta fase)   |
+mermar-core ──→ mermar-apresentacao-isometrica (layout/câmera/hit-test/painel; só depende de mermar-core)
+                      ↑
+                      |  (adaptadores FornecedorArtes/SuperficieTabuleiro no plugin)
         └────────────── plugin-mermar ────────┘
 ```
 
@@ -31,6 +35,12 @@ Regras de fronteira:
 - `plugin-nexusmod-network` e `nexusmod-network-api` não importam
   `com.dsg.nexusmod.mermar.*` nem dependem de `mermar-core`.
 - `mermar-rede-adapter` depende da API genérica e do núcleo, nunca o inverso.
+- `mermar-apresentacao-isometrica` depende somente de `mermar-core` e do
+  JDK/Swing/Java2D; não depende de `plugin-mermar`, `SLF4J`, host ou rede. O
+  `plugin-mermar` implementa `FornecedorArtes` (`ArtesMermarFornecedor`) e
+  `SuperficieTabuleiro` (`TabuleiroPanel` clássico e
+  `SuperficieTabuleiroIsometrica` com overlay de menus) e incorpora o módulo
+  por shade; a view isométrica nunca conhece regras de jogo nem comandos.
 - `plugin-mermar` é autocontido nesta fase: incorpora por shade
   `nexusmod-network-api`, `nexusmod-network-rpc` e as classes/recursos do
   provedor `plugin-nexusmod-network` (excluindo descritor PF4J e extensão RPC),
@@ -106,6 +116,7 @@ Regras de fronteira:
 mvn -B -N install
 mvn -B -pl nexusmod-network-api install -DskipTests
 mvn -B -pl nexusmod-network-rpc,plugin-nexusmod-network,mermar-rede-adapter test
+mvn -B -pl mermar-apresentacao-isometrica test
 mvn -B -pl plugin-mermar test
 
 # Consumidor independente da API (somente nexusmod-network-api + JUnit)

@@ -114,11 +114,12 @@ identidade.
 | Módulo | Conteúdo | Dependências de compilação | Artefato |
 |---|---|---|---|
 | `mermar-core` | domínio, aplicação/casos de uso, fluxo, rota, previsões, apresentação neutra, catálogo e `CatalogoXml` | somente JDK (`java.base` e `java.xml`); JUnit em `test` | `mermar-core-0.0.18.jar` e `mermar-core-0.0.18-tests.jar` |
+| `mermar-apresentacao-isometrica` | layout geométrico isométrico (17 zonas/16 portos), câmera, hit-test e painel Java2D/Swing da view isométrica; sem regras de jogo | `mermar-core`; JUnit em `test` (somente JDK/Swing/Java2D) | `mermar-apresentacao-isometrica-0.0.22.jar` (incorporado por shade no JAR do plugin Mermar) |
 | `nexusmod-network-api` | contratos neutros de sala/sessão/mensagem/eventos, versão da API e testes de contrato em memória | somente JDK; JUnit em `test` | `nexusmod-network-api-0.0.18.jar` (incorporado por shade no JAR do plugin Mermar) |
 | `nexusmod-network-rpc` | ponte RPC sobre `EventBus` (`PluginRpcRequest`/`PluginRpcResponse`/`PluginNotification`) | `nexusmod-network-api`, `nexusmod-api` | `nexusmod-network-rpc-0.0.18.jar` (incorporado por shade no JAR do plugin Mermar) |
 | `plugin-nexusmod-network` | provedor genérico: TCP/WebSocket/gateway, heartbeat, salas, reconexão, publicação zrok opcional | `nexusmod-network-api`, `nexusmod-network-rpc`, `nexusmod-api`, `slf4j-api` (`provided`) | `plugin-nexusmod-network-0.0.18.jar` (módulo mantido para publicação futura como plugin independente; incorporado por shade no plugin Mermar) |
 | `mermar-rede-adapter` | protocolo Mermar em payload opaco, `ServidorPartida`/`ClientePartida`, `SessaoRede`, `BarramentoRede`, adaptadores de protocolo e porta remota | `nexusmod-network-api`, `mermar-core`, `nexusmod-api`, `slf4j-api` (`provided`) | `mermar-rede-adapter-0.0.18.jar` (sombreado no JAR do plugin Mermar) |
-| `plugin-mermar` | views Swing/Java2D, controllers e adaptadores de borda, providers PF4J, recursos de arte | `mermar-core`, `mermar-rede-adapter`, `nexusmod-network-api`, `nexusmod-network-rpc`, `plugin-nexusmod-network`, `nexusmod-api`; `slf4j-api` e `flatlaf` (`provided`) | `plugin-mermar-0.0.18.jar` (shade incorpora core, adaptador, provedor de rede e API/RPC neutros, sem APIs do host) |
+| `plugin-mermar` | views Swing/Java2D (clássica e isométrica), controllers e adaptadores de borda, providers PF4J, recursos de arte | `mermar-core`, `mermar-apresentacao-isometrica`, `mermar-rede-adapter`, `nexusmod-network-api`, `nexusmod-network-rpc`, `plugin-nexusmod-network`, `nexusmod-api`; `slf4j-api` e `flatlaf` (`provided`) | `plugin-mermar-0.0.18.jar` (shade incorpora core, apresentação isométrica, adaptador, provedor de rede e API/RPC neutros, sem APIs do host) |
 | `consumidor-teste` | prova de reutilização do núcleo sem plugin/host/rede | `mermar-core` + JUnit (`test`) | projeto Maven independente, fora do reator |
 | `consumidor-rede-teste` | consumidor independente da API genérica com dois formatos de payload opaco | `nexusmod-network-api` + JUnit (`test`) | projeto Maven independente, fora do reator |
 
@@ -133,6 +134,10 @@ nexusmod-network-api (contratos neutros, sem host/Mermar)
 nexusmod-network-rpc (capability RPC nexusmod.network sobre o EventBus do host)
 plugin-nexusmod-network (provedor TCP/WebSocket/heartbeat; sala genérica e zrok opcional)
 
+mermar-apresentacao-isometrica (layout/câmera/hit-test/painel da view isométrica; depende só de mermar-core)
+├── LayoutIsometrico, CameraIsometrica, HitTestIsometrico, FornecedorArtes
+└── TabuleiroIsometricoPanel (sem plugin-mermar, SLF4J ou host)
+
 mermar-rede-adapter (adaptador do Mermar; consome apenas nexusmod-network-api)
 ├── ProtocoloJogo/Envelope/TipoMensagem  envelope Mermar em payload opaco
 ├── ServidorPartida/ClientePartida/SessaoRede/BarramentoRede(Executor)
@@ -143,6 +148,7 @@ plugin-mermar (apresentação Swing + integração PF4J)
 ├── MermarPlugin / providers PF4J / plugin.properties / arte
 ├── MermarEstadoJogo, MermarTelaController, MermarAcoesController, MermarSalaController
 ├── AdaptadorEventosRede, ControladorSala   (única borda com protocolo/JSON)
+├── SuperficieTabuleiro/SuperficieTabuleiroIsometrica, ArtesMermarFornecedor, SnapshotMenuIsometrico
 ├── ExecutorEdtSwing, AgendadorEdtSwing, AdaptadorVisaoFluxo, AdaptadorRotaRede
 └── telas Swing, tabuleiro/menus, catálogos visuais, editor de mapa
 ```
@@ -176,6 +182,7 @@ plugin-mermar: views Swing, AdaptadorEventosRede/ControladorSala, PF4J e arte
   runtime). `mermar-rede-adapter` e o plugin ficam fora do caminho necessário
   para jogar em uma apresentação local; a rede entra por `PortaPartida`/
   `AdaptadorPartidaRemota` quando o consumidor quiser usá-la.
+- `mermar-apresentacao-isometrica` depende apenas de `mermar-core` e do JDK/Swing/Java2D; não importa `plugin-mermar`, `SLF4J`, host ou rede. O `plugin-mermar` implementa `FornecedorArtes` (`ArtesMermarFornecedor`) e `SuperficieTabuleiro` (clássico e isométrico) e incorpora o módulo por shade.
 - `mermar-core` não pode importar `com.dsg.nexusmod.json.*` (JSON do host),
   `javax.swing`/`java.awt`, `org.pf4j`, `java.net`/sockets, `org.slf4j` nem
   classes do plugin. A conversão de/para o JSON do host vive somente em
@@ -826,6 +833,29 @@ Avisos e limitações da publicação:
   `nexusmod.network.timeoutConexaoMs`, `nexusmod.network.intervaloHeartbeatMs`
   e `nexusmod.network.timeoutInatividadeMs`.
 
+### Configurações do Mermar
+
+As configurações globais do plugin ficam em **Configurações → Mermar** no
+NexusMod (seção `mermar`):
+
+- `preparacao.capitaesPorLote` (booleano, padrão `true`): seleção manual de
+  capitães em lotes;
+- `preparacao.cardDrafting` (booleano, padrão `false`): Card Drafting / Pick
+  and Pass quando a seleção manual também está ativa;
+- `rede.quantidadeJogadoresTeste` (texto, padrão `0`): quantidade de jogadores
+  automáticos para teste (0 a 4; 0 desativa);
+- `partida.metaGloria` (texto, padrão `10`): quantidade de glórias para
+  finalizar o jogo;
+- `partida.rebaralharEventos` (booleano, padrão `false`): rebaralhar eventos;
+- `dados.rolagemAnimacao` (booleano, padrão `true`): animação de rolagem de
+  dados;
+- `visualizacao.tabuleiroIsometrico` (booleano, padrão `false`, rótulo
+  **Tabuleiro isométrico**): usa a view isométrica na tela **Jogo**. Para
+  ativar, marque **Tabuleiro isométrico** nas configurações globais do Mermar
+  e reabra a tela **Jogo**; o tabuleiro clássico continua sendo o padrão quando
+  a chave está desmarcada ou quando o layout/arte isométrica falha (fallback
+  automático sem alterar a chave).
+
 ## O que a tela atual faz (e o que não faz)
 
 O plugin Mermar possui nove telas no grupo `Mermar`:
@@ -876,6 +906,41 @@ O plugin Mermar possui nove telas no grupo `Mermar`:
     (`x`, `y`, `porto-x`, `porto-y`) e transparência da bola com o nome da zona
     (`transparencia` por zona e `transparencia-padrao` na raiz) são
     configuráveis no `mapa.xml`;
+  - **view isométrica opcional (o tabuleiro clássico é o padrão):** com a
+    chave booleana `visualizacao.tabuleiroIsometrico` marcada como `true` nas
+    configurações globais do Mermar, a tela **Jogo** constrói a view
+    isométrica 2.5D do módulo `mermar-apresentacao-isometrica` no lugar do
+    tabuleiro clássico. As artes reais ficam em
+    `plugin-mermar/src/main/resources/mermar/isometrico/`: mapa-base
+    `mapa_base_iso_2560x1440.png` (2560×1440, estilo 2D com mar em aquarela
+    contínuo e contraste; sem portos, poços, elipses, quadrantes ou ilhas
+    pintados — zonas e portos vêm do `mapa.xml`/layout na disposição do mapa
+    clássico), portos
+    `portos/porto_<nacao>_iso.png` (Inglaterra, Espanha, França e Holanda),
+    sprites NPC/pirata/naval em `sprites/npc/` e kit Corsários em
+    `sprites/corsarios/`. O mar usa tratamento de contraste próprio e cada
+    barco recebe sombra/halo e um anel colorido: Jogador 1 vermelho, Jogador 2
+    verde, Jogador 3 amarelo e Jogador 4 azul (paleta existente); NPC pirata
+    preto e NPC não pirata branco. Os barcos nunca se sobrepõem a portos nem a
+    outros barcos: em porto ficam ao lado do porto, em zona passam por separação
+    determinística, a pintura ordena por profundidade (base Y) e a animação
+    também respeita a separação. Controles de câmera: o fit é **cover** — o mapa
+    cobre toda a tela sem faixas vazias, podendo cortar temporariamente as
+    bordas; use pan/arrastar ou as setas para alcançá-las. A roda do mouse dá
+    zoom ancorado no cursor; arrastar faz pan; os botões `+`, `-` e `fit` ficam
+    no canto do painel e os atalhos `+`/`-` dão zoom, `0`/`Home` resetam no fit
+    e as setas fazem pan; o zoom varia de `fitZoom` a `4 × fitZoom`, o pan é
+    limitado às bordas do mapa (no fit o mapa cobre o viewport e o pan permite
+    alcançar as bordas). Os mesmos menus flutuantes (ações do navio e da zona)
+    são desenhados em overlay e ancorados pelas âncoras de tela do painel
+    isométrico; com um menu aberto, clique/hover/roda são consumidos pelo
+    overlay (a roda rola o menu de zona e não dá zoom; clique fora fecha o menu
+    sem agir no tabuleiro) e o hit-test prioriza navio/NPC > porto > zona. A
+    chave é lida na construção da
+    tela (reabra **Jogo** após alterar). Se o layout ou a arte-base faltarem, ou
+    se a inicialização/pintura do painel isométrico lançar exceção, o plugin
+    registra o erro com stack trace e usa automaticamente o tabuleiro clássico
+    naquela tela/sessão, sem alterar a configuração;
   - **menu flutuante de ações do jogador** sobre o tabuleiro: clicar no próprio
     navio abre Mover, Atracar/Desatracar, Rastrear, Porto e Passar a vez, além de
     **Declarar vitória** quando o jogador é elegível e é a sua vez (ação livre,
@@ -1268,6 +1333,12 @@ base.
   provisórias, com direitos de distribuição pendentes conforme o relatório de
   pendências); as demais famílias do catálogo foram consolidadas sem marcação
   de placeholder, mantendo as pendências de conferência nos metadados.
+- A view isométrica empacota arte própria em
+  `plugin-mermar/src/main/resources/mermar/isometrico/`: mapa-base 2560×1440
+  em estilo 2D (mar em aquarela contínuo, sem portos/poços/elipses/quadrantes/
+  ilhas pintados, com contraste), portos por nação, sprites NPC/pirata/naval e o
+  kit Corsários das embarcações; o tabuleiro clássico continua usando as artes
+  em `mermar/arte/`.
 - As ilustrações de topo das telas de catálogo
   (`mermar/arte/cartas_evento.jpeg`, `cartas_gloria.jpeg`, `cartas_carga.jpeg`,
   `cartas_missao.jpeg`, `cartas_rumor.jpeg` e `cartas_barcos.jpeg`) foram
@@ -1334,6 +1405,10 @@ Além dos testes de domínio das fases 01–13, a fase 14 acrescentou:
   (zonas do catálogo sem partida, demanda vigente com nome/token, demanda
   oculta, zona sem porto, partida encerrada, resumo e sincronização com o
   estado da partida);
+- `IntegracaoIsometricaTest`, `ArtesMermarFornecedorTest`, `SuperficieTabuleiroTest`
+  e `mermar-apresentacao-isometrica` — seleção clássico × isométrico, fallback
+  automático sem alterar a setting, artes reais (mapa-base 2560×1440, portos e
+  sprites), smoke headless de pintura, câmera/hit-test/layout e menus ancorados;
 - `AjudaContextualTest` e `AcoesPanelTest` — aba **Ajuda** do painel de ações
   (preparação de capitão/embarcação, mar com movimento/atracar/desatracar,
   porto e subabas Vender/Comprar/Estaleiro/Tripulação-Rumor/Especialista,

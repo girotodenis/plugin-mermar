@@ -20,6 +20,10 @@
 		</dependency>
 		<dependency>
 			<groupId>com.dsg.nexusmod</groupId>
+			<artifactId>mermar-apresentacao-isometrica</artifactId>
+		</dependency>
+		<dependency>
+			<groupId>com.dsg.nexusmod</groupId>
 			<artifactId>mermar-core</artifactId>
 			<type>test-jar</type>
 			<classifier>tests</classifier>
@@ -91,6 +95,7 @@
 							<artifactSet>
 								<includes>
 									<include>com.dsg.nexusmod:mermar-core</include>
+									<include>com.dsg.nexusmod:mermar-apresentacao-isometrica</include>
 									<include>com.dsg.nexusmod:mermar-rede-adapter</include>
 									<include>com.dsg.nexusmod:nexusmod-network-api</include>
 									<include>com.dsg.nexusmod:nexusmod-network-rpc</include>
@@ -100,6 +105,13 @@
 							<filters>
 								<filter>
 									<artifact>com.dsg.nexusmod:mermar-core</artifact>
+									<excludes>
+										<exclude>META-INF/MANIFEST.MF</exclude>
+										<exclude>META-INF/maven/**</exclude>
+									</excludes>
+								</filter>
+								<filter>
+									<artifact>com.dsg.nexusmod:mermar-apresentacao-isometrica</artifact>
 									<excludes>
 										<exclude>META-INF/MANIFEST.MF</exclude>
 										<exclude>META-INF/maven/**</exclude>

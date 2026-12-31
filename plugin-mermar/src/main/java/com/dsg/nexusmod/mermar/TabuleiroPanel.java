@@ -22,10 +22,8 @@ import java.awt.geom.RoundRectangle2D;
 import java.awt.image.BufferedImage;
 import java.io.IOException;
 import java.io.InputStream;
-import java.math.BigDecimal;
 import java.text.Normalizer;
 import java.util.ArrayList;
-import java.util.Comparator;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
@@ -37,6 +35,7 @@ import java.util.Set;
 import java.util.function.Consumer;
 
 import javax.imageio.ImageIO;
+import javax.swing.JComponent;
 import javax.swing.JPanel;
 import javax.swing.SwingUtilities;
 import javax.swing.Timer;
@@ -49,15 +48,9 @@ import com.dsg.nexusmod.mermar.apresentacao.ListaApresentacao;
 import com.dsg.nexusmod.mermar.apresentacao.ObjetoApresentacao;
 import com.dsg.nexusmod.mermar.apresentacao.TextoApresentacao;
 import com.dsg.nexusmod.mermar.apresentacao.ValorApresentacao;
-import com.dsg.nexusmod.mermar.aplicacao.previsao.Disponibilidade;
-import com.dsg.nexusmod.mermar.aplicacao.previsao.PrevisaoPorto;
-import com.dsg.nexusmod.mermar.dominio.AcaoPorto;
 import com.dsg.nexusmod.mermar.dominio.Carta;
 import com.dsg.nexusmod.mermar.dominio.Catalogo;
-import com.dsg.nexusmod.mermar.dominio.DetalhesCarta;
-import com.dsg.nexusmod.mermar.dominio.EfeitoCarta;
 import com.dsg.nexusmod.mermar.dominio.MapaCatalogo;
-import com.dsg.nexusmod.mermar.dominio.Nacao;
 import com.dsg.nexusmod.mermar.dominio.Tabuleiro;
 import com.dsg.nexusmod.mermar.dominio.TipoCarta;
 import com.dsg.nexusmod.mermar.dominio.TipoModificacao;
@@ -71,7 +64,7 @@ import com.dsg.nexusmod.mermar.recursos.CatalogoXml;
  * cacheada em {@link BufferedImage}; os NPCs, os navios e o aviso de mapa
  * placeholder são redesenhados conforme a visão recebida.
  */
-public class TabuleiroPanel extends JPanel {
+public class TabuleiroPanel extends JPanel implements SuperficieTabuleiro {
 
 	private static final long serialVersionUID = 1L;
 
@@ -237,6 +230,8 @@ public class TabuleiroPanel extends JPanel {
 	private int tripulacaoAtual;
 	private int capacidadeTripulacao;
 	private Catalogo catalogo;
+	private ContextoMenuTabuleiro menuTabuleiro;
+	private ContextoMenuTabuleiro.Estado estadoMenu = ContextoMenuTabuleiro.Estado.vazio();
 	private String meuJogadorId = "";
 	private boolean partidaEncerrada;
 	private String jogadorAtivo = "";
@@ -259,7 +254,7 @@ public class TabuleiroPanel extends JPanel {
 	private record PosicaoAnterior(String chavePosicao, double x, double y) {
 	}
 
-	private static final long DURACAO_MOVIMENTO_NS = 600_000_000L;
+	private static final long DURACAO_MOVIMENTO_NS = 900_000_000L;
 
 	private double distanciaPercorrida;
 	private BufferedImage cacheMapa;
@@ -334,59 +329,54 @@ public class TabuleiroPanel extends JPanel {
 		MouseAdapter interacao = new MouseAdapter() {
 			@Override
 			public void mousePressed(MouseEvent e) {
-				tratarCliqueMenu(e);
+				receberClique(e.getX(), e.getY(), SwingUtilities.isLeftMouseButton(e));
 			}
 
 			@Override
 			public void mouseMoved(MouseEvent e) {
-				tratarMovimentoMenu(e);
+				receberHover(e.getX(), e.getY());
 			}
 
 			@Override
 			public void mouseWheelMoved(MouseWheelEvent e) {
-				if (menuZona.isAberto()) {
-					double[] ancora = posicaoAncoraZona(menuZona.zonaId(), getWidth(), getHeight());
-					if (ancora != null && menuZona.rolar(e.getX(), e.getY(), e.getWheelRotation(),
-							getWidth(), getHeight(), (int) Math.round(ancora[0]), (int) Math.round(ancora[1]))) {
-						repaint();
-					}
-				}
+				receberRoda(e.getX(), e.getY(), e.getWheelRotation());
 			}
 
 			@Override
 			public void mouseExited(MouseEvent e) {
-				if (menuAcoes.isAberto()) {
-					menuAcoes.limparHover();
-					repaint();
-				}
-				if (menuZona.isAberto()) {
-					menuZona.limparHover();
-					repaint();
-				}
+				receberSaidaMouse();
 			}
 		};
 		addMouseListener(interacao);
 		addMouseMotionListener(interacao);
 		addMouseWheelListener(interacao);
 		inicializarMapaPadrao();
+		menuTabuleiro = new ContextoMenuTabuleiro(catalogo,
+				zona -> rotuloZona(zona.id(), zona.nome(), indiceDaZona(zona.id())),
+				porto -> rotuloPorto(porto.id(), porto.nome(), porto.zona()));
+		atualizarEstadoMenu();
 	}
 
-	void definirOuvinteMenuAcoes(MenuAcoesFlutuante.Ouvinte ouvinte) {
+	@Override
+	public void definirOuvinteMenuAcoes(MenuAcoesFlutuante.Ouvinte ouvinte) {
 		this.ouvinteMenuAcoes = ouvinte;
 	}
 
-	void definirOuvinteFocoAjuda(Consumer<AjudaContextual.FocoMenu> ouvinte) {
+	@Override
+	public void definirOuvinteFocoAjuda(Consumer<AjudaContextual.FocoMenu> ouvinte) {
 		this.ouvinteFocoAjuda = ouvinte;
 	}
 
-	void fecharMenuAcoes() {
+	@Override
+	public void fecharMenuAcoes() {
 		if (menuAcoes.isAberto()) {
 			menuAcoes.fechar();
 			repaint();
 		}
 	}
 
-	void fecharMenuZona() {
+	@Override
+	public void fecharMenuZona() {
 		if (menuZona.isAberto()) {
 			menuZona.fechar();
 			repaint();
@@ -401,12 +391,19 @@ public class TabuleiroPanel extends JPanel {
 		return menuZona;
 	}
 
+	@Override
+	public JComponent componente() {
+		return this;
+	}
+
+	@Override
 	public void iniciarAnimacao() {
 		if (!timer.isRunning()) {
 			timer.start();
 		}
 	}
 
+	@Override
 	public void pararAnimacao() {
 		if (timer.isRunning()) {
 			timer.stop();
@@ -417,6 +414,7 @@ public class TabuleiroPanel extends JPanel {
 		return timer.isRunning();
 	}
 
+	@Override
 	public void liberarRecursos() {
 		pararAnimacao();
 		cacheMapa = null;
@@ -534,7 +532,8 @@ public class TabuleiroPanel extends JPanel {
 		return valor == null ? "" : valor.trim().toUpperCase(Locale.ROOT);
 	}
 
-	void definirMovimentoEmAndamento(boolean ativo) {
+	@Override
+	public void definirMovimentoEmAndamento(boolean ativo) {
 		movimentoEmAndamento = ativo;
 		if (ativo) {
 			menuAcoes.fechar();
@@ -545,15 +544,18 @@ public class TabuleiroPanel extends JPanel {
 		}
 	}
 
-	boolean modoTeste() {
+	@Override
+	public boolean modoTeste() {
 		return modoTeste;
 	}
 
-	boolean animandoMovimento() {
+	@Override
+	public boolean animandoMovimento() {
 		return animacaoNavio != null && timer.isRunning();
 	}
 
-	void aoTerminarMovimento(Runnable acao) {
+	@Override
+	public void aoTerminarMovimento(Runnable acao) {
 		if (animacaoNavio == null || !timer.isRunning()) {
 			animacaoNavio = null;
 			acao.run();
@@ -645,6 +647,13 @@ public class TabuleiroPanel extends JPanel {
 		mapaPlaceholder = true;
 		avisoMapa = Tabuleiro.AVISO_MAPA_PLACEHOLDER;
 		cacheMapa = null;
+	}
+
+	@Override
+	public void atualizarVisao(ObjetoApresentacao visaoPublica, String jogadorId,
+			Map<String, String> nomesJogadores, Set<String> atividadesPortoUtilizadas,
+			ObjetoApresentacao visaoPrivada) {
+		atualizarVisaoPublica(visaoPublica, jogadorId, nomesJogadores, atividadesPortoUtilizadas, visaoPrivada);
 	}
 
 	/**
@@ -847,6 +856,7 @@ public class TabuleiroPanel extends JPanel {
 					navioAnterior.py() / getHeight(), System.nanoTime());
 		}
 
+		atualizarEstadoMenu();
 		boolean temNavioProprio = naviosRender.stream().anyMatch(NavioRender::proprio);
 		String decisaoId = decisaoPendente.getString("id").orElse("");
 		boolean novaDecisao = !decisaoId.isBlank() && !decisaoId.equals(decisaoAnteriorId);
@@ -862,13 +872,43 @@ public class TabuleiroPanel extends JPanel {
 			if (indiceDaZona(menuZona.zonaId()) < 0) {
 				menuZona.fechar();
 			} else {
-				menuZona.atualizarItens(ItensZona.coletar(ultimaVisaoPublica, menuZona.zonaId(),
-						this.nomesJogadores, catalogo, ultimaVisaoPrivada, meuJogadorId));
+				menuZona.atualizarItens(menuTabuleiro.itensZona(estadoMenu, menuZona.zonaId()));
 				menuZona.atualizarRotas(rotasParaZona(menuZona.zonaId()));
 			}
 		}
 		cacheMapa = null;
 		repaint();
+	}
+
+	private void atualizarEstadoMenu() {
+		List<ContextoMenuTabuleiro.ZonaMenu> zonas = new ArrayList<>(zonasRender.size());
+		for (ZonaRender zona : zonasRender) {
+			zonas.add(new ContextoMenuTabuleiro.ZonaMenu(zona.id(), zona.nome(), zona.adjacentes()));
+		}
+		List<ContextoMenuTabuleiro.PortoMenu> portos = new ArrayList<>(portosRender.size());
+		for (PortoRender porto : portosRender) {
+			portos.add(new ContextoMenuTabuleiro.PortoMenu(porto.id(), porto.nome(), porto.zona(),
+					porto.nacionalidade()));
+		}
+		List<ContextoMenuTabuleiro.NavioMenu> navios = new ArrayList<>(naviosRender.size());
+		for (NavioRender navio : naviosRender) {
+			navios.add(new ContextoMenuTabuleiro.NavioMenu(navio.jogador(), navio.zona(), navio.porto(),
+					navio.local(), navio.proprio()));
+		}
+		List<ContextoMenuTabuleiro.NpcMenu> npcs = new ArrayList<>(npcsRender.size());
+		for (NpcRender npc : npcsRender) {
+			npcs.add(new ContextoMenuTabuleiro.NpcMenu(npc.id(), npc.capitao(), npc.categoria(),
+					npc.embarcacaoRotulo(), npc.zona()));
+		}
+		estadoMenu = new ContextoMenuTabuleiro.Estado(
+				new ContextoMenuTabuleiro.Visao(ultimaVisaoPublica, ultimaVisaoPrivada, meuJogadorId,
+						nomesJogadores, zonas, portos, navios, npcs),
+				new ContextoMenuTabuleiro.Turno(partidaEncerrada, jogadorAtivo, aguardandoJogador,
+						acoesRestantes, modoTeste, sessaoPortoAtiva, alvosRastreadosTurno,
+						atividadesPortoUtilizadas),
+				new ContextoMenuTabuleiro.Privado(tripulacaoDisponivel, tripulacaoAtual,
+						capacidadeTripulacao, temMercadoriaParaVender, rumorAtivo, missaoAtiva,
+						decisaoPendente, podeEnterrarOuro, motivoEnterrarOuro, podeDeclararVitoria));
 	}
 
 	private boolean entrouNaMinhaVez(String jogadorAtivoAnterior, String meuJogadorAnterior) {
@@ -878,6 +918,7 @@ public class TabuleiroPanel extends JPanel {
 		return !meuJogadorId.equals(jogadorAtivoAnterior) || !meuJogadorId.equals(meuJogadorAnterior);
 	}
 
+	@Override
 	public void limparVisao() {
 		animacaoNavio = null;
 		animacoesNavios.clear();
@@ -910,6 +951,7 @@ public class TabuleiroPanel extends JPanel {
 		menuAcoes.fechar();
 		menuZona.fechar();
 		inicializarMapaPadrao();
+		atualizarEstadoMenu();
 		repaint();
 	}
 
@@ -1785,8 +1827,7 @@ public class TabuleiroPanel extends JPanel {
 	private void abrirMenuZona(ZonaRender zona) {
 		int indice = indiceDaZona(zona.id());
 		String nome = rotuloZona(zona, Math.max(0, indice));
-		List<ModeloItemZona> itens = ItensZona.coletar(ultimaVisaoPublica, zona.id(), nomesJogadores, catalogo,
-				ultimaVisaoPrivada, meuJogadorId);
+		List<ModeloItemZona> itens = menuTabuleiro.itensZona(estadoMenu, zona.id());
 		menuAcoes.fechar();
 		menuZona.abrir(zona.id(), nome, itens);
 		menuZona.atualizarRotas(rotasParaZona(zona.id()));
@@ -1797,7 +1838,8 @@ public class TabuleiroPanel extends JPanel {
 	 * atalhos do painel lateral (imagem do capitão) e equivale ao clique no
 	 * próprio navio no tabuleiro.
 	 */
-	boolean abrirMenuAcoes() {
+	@Override
+	public boolean abrirMenuAcoes() {
 		if (movimentoEmAndamento) {
 			return false;
 		}
@@ -1815,7 +1857,8 @@ public class TabuleiroPanel extends JPanel {
 	 * Abre o menu flutuante da zona indicada. Usado pelo card "Zona atual" do
 	 * painel lateral e equivale ao clique na zona no tabuleiro.
 	 */
-	boolean abrirMenuZona(String zonaId) {
+	@Override
+	public boolean abrirMenuZona(String zonaId) {
 		if (zonaId == null || zonaId.isBlank()) {
 			return false;
 		}
@@ -1828,7 +1871,8 @@ public class TabuleiroPanel extends JPanel {
 		return true;
 	}
 
-	private void tratarCliqueMenu(MouseEvent e) {
+	@Override
+	public void receberClique(int x, int y, boolean botaoEsquerdo) {
 		if (movimentoEmAndamento) {
 			return;
 		}
@@ -1837,7 +1881,7 @@ public class TabuleiroPanel extends JPanel {
 		if (largura <= 0 || altura <= 0) {
 			return;
 		}
-		if (!SwingUtilities.isLeftMouseButton(e)) {
+		if (!botaoEsquerdo) {
 			if (menuAcoes.isAberto()) {
 				menuAcoes.fechar();
 				repaint();
@@ -1853,7 +1897,7 @@ public class TabuleiroPanel extends JPanel {
 		if (menuAcoes.isAberto()) {
 			if (meu != null) {
 				MenuAcoesFlutuante.Contexto contexto = construirContextoMenu(meu);
-				menuAcoes.clicar(e.getX(), e.getY(), largura, altura, (int) Math.round(meu.px()),
+				menuAcoes.clicar(x, y, largura, altura, (int) Math.round(meu.px()),
 						(int) Math.round(meu.py()), contexto, ouvinteMenuAcoes);
 			} else {
 				menuAcoes.fechar();
@@ -1866,7 +1910,7 @@ public class TabuleiroPanel extends JPanel {
 			double[] ancora = posicaoAncoraZona(menuZona.zonaId(), largura, altura);
 			int ax = ancora == null ? 0 : (int) Math.round(ancora[0]);
 			int ay = ancora == null ? 0 : (int) Math.round(ancora[1]);
-			menuZona.clicar(e.getX(), e.getY(), largura, altura, ax, ay, destino -> {
+			menuZona.clicar(x, y, largura, altura, ax, ay, destino -> {
 				boolean disponivel = rotasParaZona(zonaDestino).stream()
 						.anyMatch(rota -> rota.destino().rota().equals(destino.rota()));
 				if (disponivel && ouvinteMenuAcoes != null) {
@@ -1878,12 +1922,12 @@ public class TabuleiroPanel extends JPanel {
 			repaint();
 			return;
 		}
-		if (meu != null && sobreNavio(meu, e.getX(), e.getY())) {
+		if (meu != null && sobreNavio(meu, x, y)) {
 			menuAcoes.abrir();
 			repaint();
 			return;
 		}
-		PortoRender porto = portoNoPonto(e.getX(), e.getY(), largura, altura);
+		PortoRender porto = portoNoPonto(x, y, largura, altura);
 		if (porto != null) {
 			int indiceZona = indiceDaZona(porto.zona());
 			if (indiceZona >= 0) {
@@ -1892,7 +1936,7 @@ public class TabuleiroPanel extends JPanel {
 				return;
 			}
 		}
-		NpcTela npc = npcNoPonto(e.getX(), e.getY(), largura, altura);
+		NpcTela npc = npcNoPonto(x, y, largura, altura);
 		if (npc != null) {
 			int indiceZona = indiceDaZona(npc.npc().zona());
 			if (indiceZona >= 0) {
@@ -1901,14 +1945,15 @@ public class TabuleiroPanel extends JPanel {
 				return;
 			}
 		}
-		ZonaRender zona = zonaNoPonto(e.getX(), e.getY(), largura, altura);
+		ZonaRender zona = zonaNoPonto(x, y, largura, altura);
 		if (zona != null) {
 			abrirMenuZona(zona);
 			repaint();
 		}
 	}
 
-	private void tratarMovimentoMenu(MouseEvent e) {
+	@Override
+	public void receberHover(int x, int y) {
 		int largura = getWidth();
 		int altura = getHeight();
 		if (largura <= 0 || altura <= 0) {
@@ -1923,7 +1968,7 @@ public class TabuleiroPanel extends JPanel {
 				return;
 			}
 			MenuAcoesFlutuante.Contexto contexto = construirContextoMenu(meu);
-			if (menuAcoes.moverMouse(e.getX(), e.getY(), largura, altura, (int) Math.round(meu.px()),
+			if (menuAcoes.moverMouse(x, y, largura, altura, (int) Math.round(meu.px()),
 					(int) Math.round(meu.py()), contexto)) {
 				repaint();
 			}
@@ -1933,34 +1978,98 @@ public class TabuleiroPanel extends JPanel {
 			double[] ancora = posicaoAncoraZona(menuZona.zonaId(), largura, altura);
 			int ax = ancora == null ? 0 : (int) Math.round(ancora[0]);
 			int ay = ancora == null ? 0 : (int) Math.round(ancora[1]);
-			if (menuZona.moverMouse(e.getX(), e.getY(), largura, altura, ax, ay)) {
+			if (menuZona.moverMouse(x, y, largura, altura, ax, ay)) {
 				repaint();
 			}
 			int indice = menuZona.itemSobMouse();
 			boolean sobreItemClicavel = indice >= 0 && indice < menuZona.itens().size()
 					&& menuZona.itens().get(indice).clicavel();
 			MenuZonaFlutuante.Layout layout = menuZona.calcularLayout(largura, altura, ax, ay);
-			sobreItemClicavel |= layout.acaoMover() != null && layout.acaoMover().contem(e.getX(), e.getY());
-			sobreItemClicavel |= layout.rotas().stream().anyMatch(item -> item.area().contem(e.getX(), e.getY()));
-			setToolTipText(layout.rotas().stream().filter(item -> item.area().contem(e.getX(), e.getY()))
+			sobreItemClicavel |= layout.acaoMover() != null && layout.acaoMover().contem(x, y);
+			sobreItemClicavel |= layout.rotas().stream().anyMatch(item -> item.area().contem(x, y));
+			setToolTipText(layout.rotas().stream().filter(item -> item.area().contem(x, y))
 					.map(item -> String.join(" → ", item.rota().etapas())).findFirst().orElse(null));
 			setCursor(sobreItemClicavel ? Cursor.getPredefinedCursor(Cursor.HAND_CURSOR)
 					: Cursor.getDefaultCursor());
 			return;
 		}
-		ZonaRender zonaSobMouse = zonaNoPonto(e.getX(), e.getY(), largura, altura);
-		NpcTela npcSobMouse = npcNoPonto(e.getX(), e.getY(), largura, altura);
+		ZonaRender zonaSobMouse = zonaNoPonto(x, y, largura, altura);
+		NpcTela npcSobMouse = npcNoPonto(x, y, largura, altura);
 		setToolTipText(tooltipNpcOuZona(npcSobMouse, zonaSobMouse));
-		boolean sobre = (meu != null && sobreNavio(meu, e.getX(), e.getY()))
-				|| portoNoPonto(e.getX(), e.getY(), largura, altura) != null
-				|| npcNoPonto(e.getX(), e.getY(), largura, altura) != null
+		boolean sobre = (meu != null && sobreNavio(meu, x, y))
+				|| portoNoPonto(x, y, largura, altura) != null
+				|| npcNoPonto(x, y, largura, altura) != null
 				|| zonaSobMouse != null;
 		setCursor(sobre ? Cursor.getPredefinedCursor(Cursor.HAND_CURSOR) : Cursor.getDefaultCursor());
 	}
 
-	MenuAcoesFlutuante.Contexto contextoMenuAtual() {
+	@Override
+	public void receberSaidaMouse() {
+		if (menuAcoes.isAberto()) {
+			menuAcoes.limparHover();
+			repaint();
+		}
+		if (menuZona.isAberto()) {
+			menuZona.limparHover();
+			repaint();
+		}
+	}
+
+	@Override
+	public boolean receberRoda(int x, int y, int rotacao) {
+		if (menuZona.isAberto()) {
+			double[] ancora = posicaoAncoraZona(menuZona.zonaId(), getWidth(), getHeight());
+			if (ancora != null && menuZona.rolar(x, y, rotacao,
+					getWidth(), getHeight(), (int) Math.round(ancora[0]), (int) Math.round(ancora[1]))) {
+				repaint();
+				return true;
+			}
+		}
+		return false;
+	}
+
+	@Override
+	public MenuAcoesFlutuante.Contexto contextoMenuAtual() {
 		NavioTela meu = localizarMeuNavio(calcularNaviosTela(getWidth(), getHeight()));
 		return meu == null ? MenuAcoesFlutuante.Contexto.vazio() : construirContextoMenu(meu);
+	}
+
+	@Override
+	public List<ModeloItemZona> itensZona(String zonaId) {
+		return menuTabuleiro.itensZona(estadoMenu, zonaId);
+	}
+
+	@Override
+	public AncoraTela ancoraNavioProprio() {
+		PosicaoNavioProprio posicao = posicaoNavioProprio();
+		return posicao == null ? null : new AncoraTela(posicao.x(), posicao.y());
+	}
+
+	@Override
+	public AncoraTela ancoraZona(String zonaId) {
+		double[] posicao = posicaoAncoraZona(zonaId, getWidth(), getHeight());
+		return posicao == null ? null : new AncoraTela(posicao[0], posicao[1]);
+	}
+
+	@Override
+	public AncoraTela ancoraPorto(String portoId) {
+		if (portoId == null || portoId.isBlank()) {
+			return null;
+		}
+		PortoRender porto = null;
+		for (PortoRender candidato : portosRender) {
+			if (candidato.id().equals(portoId)) {
+				porto = candidato;
+				break;
+			}
+		}
+		if (porto == null) {
+			return null;
+		}
+		int largura = getWidth();
+		int altura = getHeight();
+		PortoMapa posicao = posicaoPorto(porto, areaImagem(largura, altura), Math.min(largura, altura));
+		return posicao == null ? null : new AncoraTela(posicao.px(), posicao.py());
 	}
 
 	PosicaoNavioProprio posicaoNavioProprio() {
@@ -1988,45 +2097,13 @@ public class TabuleiroPanel extends JPanel {
 
 	private MenuAcoesFlutuante.Contexto construirContextoMenu(NavioTela meu) {
 		NavioRender navio = meu.navio();
-		boolean emPorto = "PORTO".equalsIgnoreCase(navio.local());
-		boolean portoAberto = sessaoPortoAtiva && emPorto;
-		String aviso = null;
-		if (partidaEncerrada) {
-			aviso = "Partida encerrada";
-		} else if (meuJogadorId.isBlank()) {
-			aviso = "Aguardando partida";
-		} else if (!aguardandoJogador.isBlank()) {
-			aviso = "Decisão pendente";
-		} else if (!meuJogadorId.equals(jogadorAtivo)) {
-			aviso = "Aguardando sua vez";
-		} else if (acoesRestantes <= 0 && !portoAberto) {
-			aviso = "Sem ações restantes";
-		}
-		boolean podeAgir = !meuJogadorId.isBlank()
-				&& !partidaEncerrada
-				&& meuJogadorId.equals(jogadorAtivo)
-				&& aguardandoJogador.isBlank();
-		String zonaId = navio.zona() == null ? "" : navio.zona();
-		String portoZonaId = "";
-		String nomePortoZona = "";
-		if (!emPorto) {
-			PortoRender portoDaZona = portoDaZona(navio, zonaId);
-			if (portoDaZona != null) {
-				portoZonaId = portoDaZona.id();
-				nomePortoZona = rotuloPorto(portoDaZona);
-			}
-		}
-		String portoAtualId = portoAtualId(navio, emPorto);
-		List<MenuAcoesFlutuante.OpcaoMissao> missoesPorto = missoesDisponiveisNoPorto(portoAtualId);
-		String motivoMissao = motivoMissaoIndisponivel(missoesPorto);
-		String motivoRecrutar = motivoRecrutarIndisponivel();
-		String motivoVender = motivoVenderIndisponivel();
-		MenuAcoesFlutuante.RumorMenu rumorMenu = montarRumorMenu(emPorto, portoAtualId, zonaId);
-		MenuAcoesFlutuante.MissaoMenu missaoMenu = montarMissaoMenu(emPorto, portoAtualId, zonaId);
-		return new MenuAcoesFlutuante.Contexto(podeAgir, emPorto, aviso, destinosMenu(navio), zonaId,
-				portoZonaId, nomePortoZona, alvosRastrearMenu(navio, zonaId), missoesPorto, motivoMissao,
-				motivoRecrutar, rumorMenu, missaoMenu, acoesRestantes > 0, montarDecisaoMenu(),
-				motivoVender, modoTeste, podeEnterrarOuro, motivoEnterrarOuro, podeDeclararVitoria);
+		return menuTabuleiro.contexto(estadoMenu, new ContextoMenuTabuleiro.NavioMenu(
+				navio.jogador(), navio.zona(), navio.porto(), navio.local(), navio.proprio()));
+	}
+
+	@Override
+	public List<MenuZonaFlutuante.Rota> rotasParaZona(String zonaId) {
+		return menuTabuleiro.rotasParaZona(estadoMenu, contextoMenuAtual(), zonaId, movimentoEmAndamento);
 	}
 
 	private void lerRumor(ObjetoApresentacao visaoPrivada) {
@@ -2034,59 +2111,6 @@ public class TabuleiroPanel extends JPanel {
 				: visaoPrivada.getObject("recursos")
 						.flatMap(recursos -> recursos.getObject("rumor")).orElse(null);
 		rumorAtivo = rumor == null ? ObjetoApresentacao.empty() : rumor;
-	}
-
-	private MenuAcoesFlutuante.RumorMenu montarRumorMenu(boolean emPorto, String portoAtualId, String zonaId) {
-		if (rumorAtivo == null || rumorAtivo.isEmpty()) {
-			return null;
-		}
-		String id = rumorAtivo.getString("id").orElse("");
-		if (id.isBlank()) {
-			return null;
-		}
-		String acao = rumorAtivo.getString("acao").orElse("");
-		String local = rumorAtivo.getString("local").orElse("");
-		boolean paraPorto = "PORTO".equalsIgnoreCase(acao);
-		boolean paraRastrear = "RASTREAR".equalsIgnoreCase(acao);
-		if (!paraPorto && !paraRastrear) {
-			return null;
-		}
-		String nome = rumorAtivo.getString("nome").orElse("");
-		String pericia = rumorAtivo.getString("pericia").orElse("");
-		String motivo = motivoRumorBloqueado(paraPorto);
-		if (motivo.isBlank()) {
-			if (paraPorto) {
-				if (local.isBlank()) {
-					motivo = "Rumor sem porto informado";
-				} else if (!emPorto) {
-					motivo = "Investigar exige atracar em " + rotuloPortoMissao(local);
-				} else if (!local.equals(portoAtualId)) {
-					motivo = "Investigar exige estar no porto " + rotuloPortoMissao(local);
-				}
-			} else {
-				String nomeZona = RotulosMapa.nomeZona(catalogo, local, local);
-				if (local.isBlank()) {
-					motivo = "Rumor sem zona informada";
-				} else if (emPorto || !local.equals(zonaId)) {
-					motivo = "Investigar exige estar no mar da zona "
-							+ (nomeZona.isBlank() ? local : nomeZona);
-				}
-			}
-		}
-		return new MenuAcoesFlutuante.RumorMenu(id, nome, local, acao, pericia, motivo, true);
-	}
-
-	private String motivoRumorBloqueado(boolean paraPorto) {
-		if (!rumorAtivo.getBoolean("dadosProvisorios").orElse(true)) {
-			String motivo = rumorAtivo.getString("motivoPlaceholder").orElse("");
-			return motivo.isBlank() ? "Rumor sem dados estruturados (placeholder)"
-					: "Rumor placeholder: " + motivo;
-		}
-		if (paraPorto && atividadesPortoUtilizadas.stream()
-				.anyMatch(chave -> chave.equalsIgnoreCase(AcaoPorto.ATIVIDADE_INVESTIGAR_RUMOR))) {
-			return "Já investigou um rumor neste turno";
-		}
-		return "";
 	}
 
 	private void lerMissao(ObjetoApresentacao visaoPrivada) {
@@ -2101,196 +2125,6 @@ public class TabuleiroPanel extends JPanel {
 		ObjetoApresentacao decisao = visaoPrivada == null ? null
 				: visaoPrivada.getObject("decisaoPendente").orElse(null);
 		decisaoPendente = decisao == null ? ObjetoApresentacao.empty() : decisao;
-	}
-
-	private MenuAcoesFlutuante.DecisaoMenu montarDecisaoMenu() {
-		if (decisaoPendente == null || decisaoPendente.isEmpty()) {
-			return null;
-		}
-		String id = decisaoPendente.getString("id").orElse("");
-		if (id.isBlank()) {
-			return null;
-		}
-		List<String> opcoes = new ArrayList<>();
-		for (ValorApresentacao valor : decisaoPendente.getArray("opcoes").orElse(ListaApresentacao.empty()).values()) {
-			String opcao = valor instanceof TextoApresentacao texto ? texto.value()
-					: valor == null ? "" : String.valueOf(valor.toJavaObject());
-			if (!opcao.isBlank()) {
-				opcoes.add(opcao.trim());
-			}
-		}
-		List<Integer> dados = new ArrayList<>();
-		for (ValorApresentacao valor : decisaoPendente.getArray("dadosSelecionaveis")
-				.orElse(ListaApresentacao.empty()).values()) {
-			if (valor instanceof com.dsg.nexusmod.mermar.apresentacao.NumeroApresentacao numero) {
-				dados.add(numero.value().intValue());
-			} else if (valor != null) {
-				try {
-					dados.add(Integer.parseInt(String.valueOf(valor.toJavaObject()).trim()));
-				} catch (NumberFormatException ignorada) {
-					// índice inválido ignorado
-				}
-			}
-		}
-		return new MenuAcoesFlutuante.DecisaoMenu(id,
-				decisaoPendente.getString("descricao").orElse(""), opcoes, dados);
-	}
-
-	private MenuAcoesFlutuante.MissaoMenu montarMissaoMenu(boolean emPorto, String portoAtualId,
-			String zonaId) {
-		if (missaoAtiva == null || missaoAtiva.isEmpty()) {
-			return null;
-		}
-		String id = missaoAtiva.getString("id").orElse("");
-		if (id.isBlank()) {
-			return null;
-		}
-		Carta carta = localizarCartaMissao(id);
-		DetalhesCarta detalhes = carta == null ? null : carta.detalhes();
-		String conclusao = missaoAtiva.getString("conclusao").orElse("");
-		if (conclusao.isBlank() && detalhes != null && detalhes.conclusaoMissao() != null) {
-			conclusao = detalhes.conclusaoMissao().name();
-		}
-		boolean paraPorto = switch (conclusao) {
-			case "ACAO_PORTO", "TRANSPORTE_ENTRE_PORTOS", "SEQUENCIA_DE_TESTES", "PROGRESSO_EM_PORTOS" -> true;
-			default -> false;
-		};
-		boolean paraRastrear = "RASTREAR_NO_MAR".equals(conclusao);
-		if (!paraPorto && !paraRastrear) {
-			return null;
-		}
-		String nome = missaoAtiva.getString("nome").orElse("");
-		if (nome.isBlank() && detalhes != null) {
-			nome = detalhes.nome();
-		}
-		if (nome.isBlank()) {
-			nome = id;
-		}
-		String localConclusao = missaoAtiva.getString("localConclusao").orElse("");
-		if (localConclusao.isBlank() && detalhes != null) {
-			localConclusao = detalhes.localConclusao();
-		}
-		String pericia = missaoAtiva.getString("requisitoPericia").orElse("");
-		if (pericia.isBlank() && detalhes != null && detalhes.pericia() != null) {
-			pericia = detalhes.pericia().name();
-		}
-		boolean dadosProvisorios = missaoAtiva.getBoolean("dadosProvisorios").orElse(true);
-		int postos = missaoAtiva.getNumber("postosEstabelecidos").map(BigDecimal::intValue).orElse(0);
-		int postosNecessarios = missaoAtiva.getNumber("postosNecessarios").map(BigDecimal::intValue)
-				.orElse(detalhes == null ? 0 : inteiroMeta(detalhes, "postos", 0));
-		String motivo = "";
-		if (!dadosProvisorios) {
-			String motivoPlaceholder = missaoAtiva.getString("motivoPlaceholder").orElse("");
-			motivo = motivoPlaceholder.isBlank() ? "Missão sem dados para jogar (placeholder)"
-					: "Missão placeholder: " + motivoPlaceholder;
-		} else if (paraPorto) {
-			if (!emPorto) {
-				motivo = "Atracar em " + rotuloPortoMissao(localConclusao);
-			} else {
-				boolean progressoPostos = "PROGRESSO_EM_PORTOS".equals(conclusao)
-						&& postosNecessarios > 0 && postos < postosNecessarios;
-				if (atividadesPortoUtilizadas.stream()
-						.anyMatch(chave -> chave.equalsIgnoreCase(AcaoPorto.ATIVIDADE_MISSAO))) {
-					motivo = "Atividade de porto já usada";
-				} else if (!sessaoPortoAtiva
-						&& ultimaVisaoPublica.getBoolean("acaoPortoUtilizada").orElse(false)) {
-					motivo = "Ação de porto já utilizada neste turno";
-				} else if (progressoPostos) {
-					ZonaMapa porto = catalogo == null || catalogo.mapa() == null ? null
-							: catalogo.mapa().portosPorId().get(portoAtualId);
-					if (porto == null || porto.nacao() == Nacao.HOLANDA) {
-						motivo = "Estabeleça postos em portos não holandeses";
-					} else if (missaoAtiva.getArray("portosComPostos").orElse(ListaApresentacao.empty()).values().stream()
-							.anyMatch(valor -> portoAtualId.equals(String.valueOf(valor.toJavaObject())))) {
-						motivo = "Já existe um posto neste porto";
-					}
-				} else if (!portoCasaConclusao(portoAtualId, localConclusao, detalhes)) {
-					motivo = "Concluir em " + rotuloPortoMissao(localConclusao);
-				}
-			}
-		} else if (paraRastrear) {
-			String zonaConclusao = missaoAtiva.getString("conclusaoZona").orElse("");
-			if (zonaConclusao.isBlank() && detalhes != null) {
-				zonaConclusao = detalhes.metadado("conclusao-zona");
-			}
-			zonaConclusao = zonaConclusao == null ? "" : zonaConclusao.trim();
-			if (zonaConclusao.isBlank()) {
-				return null;
-			}
-			if (emPorto || zonaId == null || !zonaConclusao.equals(zonaId)) {
-				motivo = "Rastrear exige estar no mar da zona "
-						+ RotulosMapa.nomeZona(catalogo, zonaConclusao, zonaConclusao);
-			}
-		}
-		return new MenuAcoesFlutuante.MissaoMenu(id, nome, conclusao, localConclusao, pericia,
-				dadosProvisorios, postos, postosNecessarios, motivo);
-	}
-
-	private boolean portoCasaConclusao(String portoAtualId, String localConclusao, DetalhesCarta detalhes) {
-		if (localConclusao == null || localConclusao.isBlank()) {
-			return portoAtualId != null && !portoAtualId.isBlank();
-		}
-		if (localConclusao.equals(portoAtualId)) {
-			return true;
-		}
-		return detalhes != null
-				&& EfeitoCarta.CARGA_PRECIOSA.equals(detalhes.efeito().codigo())
-				&& portoEhFrances(portoAtualId);
-	}
-
-	private boolean portoEhFrances(String portoId) {
-		if (portoId == null || portoId.isBlank()) {
-			return false;
-		}
-		for (PortoRender porto : portosRender) {
-			if (porto.id().equals(portoId)) {
-				return "FRANCA".equalsIgnoreCase(porto.nacionalidade());
-			}
-		}
-		return false;
-	}
-
-	private Carta localizarCartaMissao(String id) {
-		if (catalogo == null || id == null || id.isBlank()) {
-			return null;
-		}
-		for (Carta carta : catalogo.cartas(TipoCarta.MISSAO)) {
-			if (carta.id().equals(id)) {
-				return carta;
-			}
-		}
-		return null;
-	}
-
-	private String rotuloPortoMissao(String portoId) {
-		if (portoId == null || portoId.isBlank()) {
-			return "?";
-		}
-		for (PortoRender porto : portosRender) {
-			if (porto.id().equals(portoId)) {
-				return rotuloPorto(porto);
-			}
-		}
-		if (catalogo != null && catalogo.mapa() != null) {
-			ZonaMapa zona = catalogo.mapa().portosPorId().get(portoId);
-			if (zona != null) {
-				String nome = zona.porto().isBlank() ? zona.nome() : zona.porto();
-				return nome.replaceAll("\\s+", " ").trim();
-			}
-		}
-		return portoId;
-	}
-
-	private static int inteiroMeta(DetalhesCarta detalhes, String chave, int padrao) {
-		String valor = detalhes == null ? null : detalhes.metadado(chave);
-		if (valor == null || valor.isBlank()) {
-			return padrao;
-		}
-		try {
-			return Integer.parseInt(valor.trim());
-		} catch (NumberFormatException e) {
-			return padrao;
-		}
 	}
 
 	private void lerTripulacao(ObjetoApresentacao visaoPrivada) {
@@ -2317,83 +2151,6 @@ public class TabuleiroPanel extends JPanel {
 		temMercadoriaParaVender = TelaVendaMercadoria.temMercadoriaParaVenderNaVisao(visaoPrivada);
 	}
 
-	private String motivoVenderIndisponivel() {
-		Disponibilidade disponibilidade = PrevisaoPorto.venderNoMenu(
-				atividadesPortoUtilizadas.stream().anyMatch(chave -> chave.equalsIgnoreCase("VENDER")),
-				temMercadoriaParaVender);
-		return disponibilidade.motivoOuVazio();
-	}
-
-	private String motivoRecrutarIndisponivel() {
-		Disponibilidade disponibilidade = PrevisaoPorto.recrutarNoMenu(
-				atividadesPortoUtilizadas.stream().anyMatch(chave -> chave.equalsIgnoreCase("RECRUTAR")),
-				tripulacaoDisponivel, capacidadeTripulacao, tripulacaoAtual);
-		return disponibilidade.motivoOuVazio();
-	}
-
-	private String portoAtualId(NavioRender navio, boolean emPorto) {
-		if (!emPorto) {
-			return "";
-		}
-		if (navio.porto() != null && !navio.porto().isBlank()) {
-			return navio.porto();
-		}
-		return ultimaVisaoPublica.getObject("posicoes")
-				.flatMap(posicoes -> posicoes.getObject(meuJogadorId))
-				.flatMap(posicao -> posicao.getString("porto"))
-				.orElse("");
-	}
-
-	private List<MenuAcoesFlutuante.OpcaoMissao> missoesDisponiveisNoPorto(String portoId) {
-		if (portoId == null || portoId.isBlank()) {
-			return List.of();
-		}
-		List<MenuAcoesFlutuante.OpcaoMissao> lista = new ArrayList<>();
-		for (ValorApresentacao valor : ultimaVisaoPublica.getArray("missoes").orElse(ListaApresentacao.empty()).values()) {
-			if (!(valor instanceof ObjetoApresentacao missao)) {
-				continue;
-			}
-			if (!"DISPONIVEL".equalsIgnoreCase(missao.getString("status").orElse(""))) {
-				continue;
-			}
-			if (!portoId.equals(missao.getString("porto").orElse(""))) {
-				continue;
-			}
-			if (!missao.getBoolean("dadosProvisorios").orElse(true)) {
-				continue;
-			}
-			String id = missao.getString("id").orElse("");
-			if (id.isBlank()) {
-				continue;
-			}
-			String nome = missao.getString("nome").orElse("");
-			if (nome.isBlank()) {
-				nome = id;
-			}
-			String pericia = missao.getString("requisitoPericia").orElse("");
-			String detalhe = pericia.isBlank() ? "" : "Teste de " + rotuloPericia(pericia);
-			lista.add(new MenuAcoesFlutuante.OpcaoMissao(id, nome, detalhe));
-		}
-		return List.copyOf(lista);
-	}
-
-	private String motivoMissaoIndisponivel(List<MenuAcoesFlutuante.OpcaoMissao> missoesPorto) {
-		Disponibilidade disponibilidade = PrevisaoPorto.reivindicarMissaoNoMenu(
-				atividadesPortoUtilizadas.stream().anyMatch(chave -> chave.equalsIgnoreCase("MISSAO")),
-				missoesPorto == null ? 0 : missoesPorto.size());
-		return disponibilidade.motivoOuVazio();
-	}
-
-	private static String rotuloPericia(String pericia) {
-		return switch (pericia == null ? "" : pericia.trim().toUpperCase(Locale.ROOT)) {
-			case "NAVEGACAO" -> "Navegação";
-			case "RASTREAR" -> "Rastrear";
-			case "LIDERANCA" -> "Liderança";
-			case "INFLUENCIA" -> "Influência";
-			default -> pericia == null ? "" : pericia;
-		};
-	}
-
 	private static Set<String> lerAlvosRastreados(ObjetoApresentacao visaoPublica) {
 		ObjetoApresentacao turno = visaoPublica.getObject("turno").orElse(ObjetoApresentacao.empty());
 		ListaApresentacao array = turno.getArray("alvosRastreados").orElse(ListaApresentacao.empty());
@@ -2409,133 +2166,6 @@ public class TabuleiroPanel extends JPanel {
 			}
 		}
 		return Set.copyOf(alvos);
-	}
-
-	private boolean alvoBloqueado(String alvo, String chave) {
-		return alvosRastreadosTurno.contains(alvo) || alvosRastreadosTurno.contains(chave);
-	}
-
-	private List<MenuAcoesFlutuante.OpcaoRastrear> alvosRastrearMenu(NavioRender navio, String zonaId) {
-		if (zonaId == null || zonaId.isBlank()) {
-			return List.of();
-		}
-		List<MenuAcoesFlutuante.OpcaoRastrear> alvos = new ArrayList<>();
-		for (NavioRender outro : naviosRender) {
-			if (outro.proprio() || !zonaId.equals(outro.zona())
-					|| !"MAR".equalsIgnoreCase(outro.local())) {
-				continue;
-			}
-			String id = outro.jogador();
-			if (id.isBlank()) {
-				continue;
-			}
-			boolean bloqueado = alvoBloqueado(id, "JOGADOR:" + id);
-			String nome = nomesJogadores.getOrDefault(id, id);
-			alvos.add(new MenuAcoesFlutuante.OpcaoRastrear(MenuAcoesFlutuante.TipoAlvoRastrear.JOGADOR, id,
-					nome, bloqueado ? "Já rastreado neste turno" : "Em mar", !bloqueado));
-		}
-		for (NpcRender npc : npcsRender) {
-			if (!zonaId.equals(npc.zona()) || npc.id().isBlank()) {
-				continue;
-			}
-			boolean bloqueado = alvoBloqueado(npc.id(), "NPC:" + npc.id());
-			String rotulo = npc.capitao().isBlank() ? npc.id() : npc.capitao();
-			String detalhe = bloqueado ? "Já rastreado neste turno"
-					: (npc.embarcacaoRotulo().isBlank() ? npc.categoria() : npc.embarcacaoRotulo());
-			alvos.add(new MenuAcoesFlutuante.OpcaoRastrear(MenuAcoesFlutuante.TipoAlvoRastrear.NPC, npc.id(),
-					rotulo, detalhe, !bloqueado));
-		}
-		ObjetoApresentacao mesa = ultimaVisaoPublica.getObject("tabuleiro").orElse(ultimaVisaoPublica);
-		ListaApresentacao mercadores = ultimaVisaoPublica.getArray("mercadoresPorZona").isPresent()
-				? ultimaVisaoPublica.getArray("mercadoresPorZona").get()
-				: mesa.getArray("mercadoresPorZona").orElse(ListaApresentacao.empty());
-		for (ValorApresentacao valor : mercadores.values()) {
-			if (!(valor instanceof ObjetoApresentacao mercador)) {
-				continue;
-			}
-			if (!zonaId.equals(mercador.getString("zona").orElse(""))
-					|| !mercador.getBoolean("presente").orElse(false)) {
-				continue;
-			}
-			String alvo = "MERCADOR-" + zonaId;
-			boolean bloqueado = alvoBloqueado(alvo, "MERCADOR:" + zonaId);
-			alvos.add(new MenuAcoesFlutuante.OpcaoRastrear(MenuAcoesFlutuante.TipoAlvoRastrear.MERCADOR,
-					alvo, "Ficha de Mercador",
-					bloqueado ? "Já rastreado neste turno" : "Carga desconhecida", !bloqueado));
-		}
-		return List.copyOf(alvos);
-	}
-
-	private PortoRender portoDaZona(NavioRender navio, String zonaId) {
-		String portoAtual = navio.porto() == null ? "" : navio.porto();
-		for (PortoRender porto : portosRender) {
-			if ((!portoAtual.isBlank() && porto.id().equals(portoAtual))
-					|| (!zonaId.isBlank() && porto.zona().equals(zonaId))) {
-				return porto;
-			}
-		}
-		return null;
-	}
-
-	private List<MenuAcoesFlutuante.OpcaoMover> destinosMenu(NavioRender navio) {
-		String zonaId = navio.zona() == null ? "" : navio.zona();
-		boolean emPorto = "PORTO".equalsIgnoreCase(navio.local());
-		if (emPorto) {
-			return List.of();
-		}
-		return destinosMenu(zonaId, List.of(zonaId), Math.min(3, acoesRestantes));
-	}
-
-	private List<MenuZonaFlutuante.Rota> rotasParaZona(String zonaId) {
-		MenuAcoesFlutuante.Contexto contexto = contextoMenuAtual();
-		if (movimentoEmAndamento || !contexto.podeConsumirAcao() || contexto.emPorto()) {
-			return List.of();
-		}
-		List<MenuZonaFlutuante.Rota> rotas = new ArrayList<>();
-		coletarRotas(contexto.destinos(), zonaId, rotas);
-		rotas.sort(Comparator.comparingInt((MenuZonaFlutuante.Rota rota) -> rota.destino().rota().size())
-				.thenComparing(rota -> String.join("/", rota.destino().rota())));
-		return List.copyOf(rotas);
-	}
-
-	private void coletarRotas(List<MenuAcoesFlutuante.OpcaoMover> opcoes, String zonaId,
-			List<MenuZonaFlutuante.Rota> rotas) {
-		for (MenuAcoesFlutuante.OpcaoMover opcao : opcoes) {
-			if (opcao.zona().equals(zonaId)) {
-				List<String> etapas = new ArrayList<>();
-				for (String id : opcao.rota()) {
-					int indice = indiceDaZona(id);
-					etapas.add(id + " — " + (indice < 0 ? id : rotuloZona(zonasRender.get(indice), indice)));
-				}
-				rotas.add(new MenuZonaFlutuante.Rota(opcao, etapas));
-			}
-			coletarRotas(opcao.proximas(), zonaId, rotas);
-		}
-	}
-
-	private List<MenuAcoesFlutuante.OpcaoMover> destinosMenu(String zonaId, List<String> visitadas, int restantes) {
-		List<MenuAcoesFlutuante.OpcaoMover> destinos = new ArrayList<>();
-		if (restantes <= 0) {
-			return List.of();
-		}
-		int indiceZona = indiceDaZona(zonaId);
-		ZonaRender zonaAtual = indiceZona >= 0 ? zonasRender.get(indiceZona) : null;
-		if (zonaAtual != null) {
-			for (String adjacente : zonaAtual.adjacentes()) {
-				int indiceAdjacente = indiceDaZona(adjacente);
-				if (indiceAdjacente < 0 || visitadas.contains(adjacente)) {
-					continue;
-				}
-				ZonaRender zonaAdjacente = zonasRender.get(indiceAdjacente);
-				List<String> caminho = new ArrayList<>(visitadas);
-				caminho.add(adjacente);
-				destinos.add(new MenuAcoesFlutuante.OpcaoMover(zonaAdjacente.id(), "",
-						rotuloZona(zonaAdjacente, indiceAdjacente), "Mar",
-						List.copyOf(caminho.subList(1, caminho.size())),
-						destinosMenu(adjacente, caminho, restantes - 1)));
-			}
-		}
-		return List.copyOf(destinos);
 	}
 
 	private int indiceCorJogador(String jogador, int fallback) {
@@ -2680,11 +2310,15 @@ public class TabuleiroPanel extends JPanel {
 	}
 
 	String rotuloZona(ZonaRender zona, int indice) {
-		String nome = RotulosMapa.nomeZona(catalogo, zona.id(), zona.nome());
-		if (!RotulosMapa.textoInvalido(nome, zona.id())) {
+		return rotuloZona(zona.id(), zona.nome(), indice);
+	}
+
+	String rotuloZona(String zonaId, String nomeZonaOriginal, int indice) {
+		String nome = RotulosMapa.nomeZona(catalogo, zonaId, nomeZonaOriginal);
+		if (!RotulosMapa.textoInvalido(nome, zonaId)) {
 			return nome;
 		}
-		LayoutZona layout = localizarLayout(zona.id(), null);
+		LayoutZona layout = localizarLayout(zonaId, null);
 		if (layout != null) {
 			return layout.nome();
 		}
@@ -2695,17 +2329,21 @@ public class TabuleiroPanel extends JPanel {
 	}
 
 	String rotuloPorto(PortoRender porto) {
-		int indiceZona = indiceDaZona(porto.zona());
+		return rotuloPorto(porto.id(), porto.nome(), porto.zona());
+	}
+
+	String rotuloPorto(String portoId, String portoNome, String portoZona) {
+		int indiceZona = indiceDaZona(portoZona);
 		String nomeZona = indiceZona >= 0 ? zonasRender.get(indiceZona).nome() : "";
-		nomeZona = RotulosMapa.nomeZona(catalogo, porto.zona(), nomeZona);
-		if (RotulosMapa.textoInvalido(nomeZona, porto.zona())) {
-			LayoutZona layout = localizarLayout(porto.zona(), porto.nome());
+		nomeZona = RotulosMapa.nomeZona(catalogo, portoZona, nomeZona);
+		if (RotulosMapa.textoInvalido(nomeZona, portoZona)) {
+			LayoutZona layout = localizarLayout(portoZona, portoNome);
 			if (layout != null) {
 				nomeZona = layout.nome();
 			}
 		}
-		if (RotulosMapa.textoInvalido(nomeZona, porto.zona())) {
-			return porto.nome();
+		if (RotulosMapa.textoInvalido(nomeZona, portoZona)) {
+			return portoNome;
 		}
 		return nomeZona;
 	}

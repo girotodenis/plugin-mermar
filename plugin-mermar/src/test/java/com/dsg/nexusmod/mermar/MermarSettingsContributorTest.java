@@ -18,7 +18,7 @@ class MermarSettingsContributorTest {
 		assertEquals("mermar", contributor.id());
 		assertEquals("Mermar", contributor.title());
 		List<SettingsField> fields = contributor.fields();
-		assertEquals(6, fields.size());
+		assertEquals(7, fields.size());
 		SettingsField campo = fields.get(0);
 		assertEquals(MermarSettingsContributor.CHAVE_MODO_CAPITAES, campo.key());
 		assertEquals("preparacao.capitaesPorLote", campo.key());
@@ -50,6 +50,13 @@ class MermarSettingsContributorTest {
 		assertEquals("Rolar Dados Animação", rolagemDados.label());
 		assertEquals(SettingsField.Type.BOOLEAN, rolagemDados.type());
 		assertEquals("true", rolagemDados.defaultValue());
+
+		SettingsField tabuleiroIsometrico = fields.get(6);
+		assertEquals(MermarSettingsContributor.CHAVE_TABULEIRO_ISOMETRICO, tabuleiroIsometrico.key());
+		assertEquals("visualizacao.tabuleiroIsometrico", tabuleiroIsometrico.key());
+		assertEquals("Tabuleiro isométrico", tabuleiroIsometrico.label());
+		assertEquals(SettingsField.Type.BOOLEAN, tabuleiroIsometrico.type());
+		assertEquals("false", tabuleiroIsometrico.defaultValue());
 	}
 
 	@Test
