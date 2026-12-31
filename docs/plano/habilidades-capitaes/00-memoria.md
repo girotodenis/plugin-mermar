@@ -164,9 +164,11 @@ Formato ao registrar:
 
 - **Plano fechado:** H01..H07 concluídas (D-73..D-79). Nenhuma subtarefa
   pendente.
-- **Fechamento de onda:** `mvn -B -o test` na raiz (falhas herdadas no código
-  base: 7 no `mermar-core` e 3 no `plugin-mermar`, todas pré-existentes em
-  `HEAD~7`); versão `0.0.22` e tag `v0.0.22`.
+- **Fechamento de onda:** `mvn -B -o test -Dmaven.test.failure.ignore=true` na
+  raiz — versão `0.0.22` e tag `v0.0.22`. Falhas pré-existentes em `f1fc1411`
+  (verificadas em worktree do commit base): 7 no `mermar-core`, 3 no
+  `mermar-rede-adapter` e 2 no `plugin-mermar` (`CartasCatalogoPanelTest`);
+  `MenuAcoesFlutuanteTest` falha de forma intermitente (animação).
 - **Pendências registradas fora do escopo:**
   - `CAP-08`: ativações dentro do efeito "Muito quieto" não suspendem
     (`permitirControle=false`).
@@ -343,3 +345,24 @@ Entradas append-only, uma por subtarefa, no formato abaixo.
   base, não relacionadas).
 - Riscos/pendências: nenhum bloqueio.
 - Próximo passo: fechamento de onda (versão v0.0.22 e tag).
+
+### [2026-12-30] Fechamento de onda — versão v0.0.22 e tag
+
+- Objetivo: validar o plano completo e publicar a versão localmente.
+- Alterações (arquivos): poms dos 9 módulos/reator (`0.0.21` → `0.0.22`).
+- Validação (`mvn -B -o test -Dmaven.test.failure.ignore=true`):
+  - `nexusmod-network-api` 13/13, `nexusmod-network-rpc` 32/32,
+    `plugin-nexusmod-network` ok;
+  - `mermar-core` 1144 testes, 7 falhas pré-existentes (`CatalogoSessao05Test`,
+    `CatalogoTest`, `EventoNpcTest`, `MovimentoTest` (2), `PartidaVisaoTest`,
+    `RumorEfeitosTest`);
+  - `mermar-rede-adapter` 57 testes, 3 falhas pré-existentes
+    (`AdaptadorPartidaRemotaTest`, `ConsistenciaRedeFase14Test`,
+    `TabuleiroRedeTest`);
+  - `plugin-mermar` 586 testes, 2 falhas pré-existentes
+    (`CartasCatalogoPanelTest`); `MenuAcoesFlutuanteTest` intermitente.
+  - Todas as falhas acima foram confirmadas no worktree de `f1fc1411`.
+- Decisões: D-73..D-79 registradas; nenhuma nova.
+- Riscos/pendências: itens listados no Handoff (CAP-08 Muito quieto, CAP-09
+  Influência fora de porto, CAP-13/15 sem testes de borda dedicados).
+- Próximo passo: nenhum (plano fechado).
