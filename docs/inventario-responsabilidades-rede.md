@@ -83,6 +83,8 @@ do núcleo).
 - Comandos/estado: intenção do cliente → mensagem opaca → processamento
   autoritativo → visão autorizada por destinatário.
 - Reconexão: provedor reabre transporte com identidade/token; adaptador
-  reaplica estado e reenvia mensagens pendentes.
+  reaplica estado e reenvia mensagens pendentes, realinhando a sequência do
+  cliente à última sequência aceita pelo anfitrião (`ultimaSequencia` no
+  `BEM_VINDO`), que é a fonte autoritativa.
 - Saída: `SAIR` → desconexão/remoção do membro → atualização da sala.
 - Publicação: gateway WebSocket + túnel zrok como capacidade do provedor.

@@ -1215,7 +1215,10 @@ base.
   sequência retorna `duplicado=true` sem aplicar o comando duas vezes.
 - **Reconexão:** restaura a visão autorizada e a decisão pendente no servidor
   sem avançar nem rerrolar dados. Decisões pendentes aguardam pelo jogador;
-  não há avanço automático.
+  não há avanço automático. O `BEM_VINDO` carrega a última sequência aceita
+  pelo anfitrião (`ultimaSequencia`) e o cliente realinha o contador local ao
+  reconectar — o host é a fonte autoritativa da sequência; envios que falham
+  não consomem sequência, evitando `FORA_DE_ORDEM` permanente após a queda.
 - **Perda do anfitrião (limitação real):** o anfitrião é o servidor. Se o
   processo do anfitrião cair ou sair, os clientes detectam a desconexão e não
   conseguem reconectar; **não há migração de anfitrião nem persistência da

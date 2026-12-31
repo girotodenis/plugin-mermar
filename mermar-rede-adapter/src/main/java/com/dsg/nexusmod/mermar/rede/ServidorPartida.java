@@ -1,6 +1,7 @@
 package com.dsg.nexusmod.mermar.rede;
 
 import java.io.IOException;
+import java.math.BigDecimal;
 import java.net.Inet4Address;
 import java.net.InetAddress;
 import java.net.NetworkInterface;
@@ -528,10 +529,17 @@ public final class ServidorPartida implements AutoCloseable {
 				.put("tokenReconexao", membro.tokenReconexao())
 				.put("anfitriao", membro.anfitriao())
 				.put("partida", partidaId)
+				.put("ultimaSequencia", BigDecimal.valueOf(ultimaSequencia(membro.id())))
 				.put("sala", AdaptadorProtocoloJson.paraHost(sala.snapshot()))
 				.build();
 		Envelope envelope = new Envelope(TipoMensagem.BEM_VINDO, partidaId, membro.id(), 0, payload);
 		enviarParaProvedor(providerJogadorId, envelope);
+	}
+
+	/** Última sequência aceita do jogador no diário autoritativo (0 antes de comandos). */
+	private long ultimaSequencia(String jogadorId) {
+		Partida atual = partida;
+		return atual == null || jogadorId == null ? 0L : atual.ultimaSequencia(jogadorId);
 	}
 
 	private void enviarErroProvedor(String providerJogadorId, String mermarId, String codigo, String mensagem) {
@@ -695,6 +703,7 @@ public final class ServidorPartida implements AutoCloseable {
 				.put("tokenReconexao", membro.tokenReconexao())
 				.put("anfitriao", membro.anfitriao())
 				.put("partida", partidaId)
+				.put("ultimaSequencia", BigDecimal.valueOf(ultimaSequencia(membro.id())))
 				.put("sala", AdaptadorProtocoloJson.paraHost(sala.snapshot()))
 				.build();
 		return new Envelope(TipoMensagem.BEM_VINDO, partidaId, membro.id(), 0, payload);

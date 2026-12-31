@@ -49,6 +49,7 @@ public final class ClientePartida implements AutoCloseable {
 	private final ConfiguracaoRede configuracao;
 	private final BarramentoRede barramento;
 	private final Object lock = new Object();
+	private final Object envioLock = new Object();
 	private final AtomicLong sequenciaComandos = new AtomicLong();
 
 	private ProvedorRede provedor;
@@ -255,6 +256,7 @@ public final class ClientePartida implements AutoCloseable {
 				if (!partidaRecebida.isEmpty()) {
 					partidaId = partidaRecebida;
 				}
+				sincronizarSequenciaAutorizada(envelope.payload());
 				autenticado = true;
 			} catch (FalhaConexaoException e) {
 				barramento.publicarEstado(EstadoConexao.ERRO, ProtocoloJogo.detalheErro(e));
@@ -294,7 +296,23 @@ public final class ClientePartida implements AutoCloseable {
 		if (fechado) {
 			return;
 		}
+		if (envelope.tipo() == TipoMensagem.BEM_VINDO) {
+			sincronizarSequenciaAutorizada(envelope.payload());
+		}
 		barramento.publicar(envelope);
+	}
+
+	/**
+	 * Adota a última sequência aceita pelo anfitrião: o servidor é a fonte
+	 * autoritativa e, ao restaurar a identidade (conexão inicial ou reconexão),
+	 * o contador local volta a coincidir com o diário do host mesmo que algum
+	 * comando tenha se perdido durante a desconexão.
+	 */
+	private void sincronizarSequenciaAutorizada(JsonObject payload) {
+		long ultima = payload.getNumber("ultimaSequencia").map(BigDecimal::longValue).orElse(-1L);
+		if (ultima >= 0) {
+			sequenciaComandos.set(ultima);
+		}
 	}
 
 	public void reconectar() throws IOException {
@@ -315,6 +333,7 @@ public final class ClientePartida implements AutoCloseable {
 				throw new FalhaConexaoException("Não há sessão ativa para reconectar");
 			}
 			fechado = false;
+			autenticado = false;
 			nomeAtual = nome;
 			idAtual = idJogador;
 			tokenAtual = tokenReconexao;
@@ -545,23 +564,35 @@ public final class ClientePartida implements AutoCloseable {
 
 	private Envelope enviarEnvelope(JsonObject comando) throws IOException {
 		if (servidorLocal != null) {
-			if (!hostConectado) {
-				throw new FalhaConexaoException("Cliente não está conectado");
+			synchronized (envioLock) {
+				if (!hostConectado) {
+					throw new FalhaConexaoException("Cliente não está conectado");
+				}
+				long sequencia = sequenciaComandos.incrementAndGet();
+				Envelope envelope = new Envelope(TipoMensagem.COMANDO, partidaId, idJogador, sequencia, comando);
+				try {
+					servidorLocal.processarEnvelopeLocal(envelope);
+				} catch (RuntimeException e) {
+					sequenciaComandos.set(sequencia - 1);
+					throw e;
+				}
+				return envelope;
 			}
+		}
+		synchronized (envioLock) {
+			SessaoRede sessao = exigirSessaoConectada();
 			long sequencia = sequenciaComandos.incrementAndGet();
 			Envelope envelope = new Envelope(TipoMensagem.COMANDO, partidaId, idJogador, sequencia, comando);
-			servidorLocal.processarEnvelopeLocal(envelope);
+			try {
+				sessao.enviar(ProtocoloJogo.paraMensagem(envelope));
+			} catch (FalhaRedeException e) {
+				// Um comando que não saiu do cliente não pode deixar buraco na
+				// numeração: o anfitrião exige sequências contínuas por jogador.
+				sequenciaComandos.set(sequencia - 1);
+				throw ProtocoloJogo.falhaConexao(e);
+			}
 			return envelope;
 		}
-		SessaoRede sessao = exigirSessaoConectada();
-		long sequencia = sequenciaComandos.incrementAndGet();
-		Envelope envelope = new Envelope(TipoMensagem.COMANDO, partidaId, idJogador, sequencia, comando);
-		try {
-			sessao.enviar(ProtocoloJogo.paraMensagem(envelope));
-		} catch (FalhaRedeException e) {
-			throw ProtocoloJogo.falhaConexao(e);
-		}
-		return envelope;
 	}
 
 	public Envelope escolherNavio(TipoNavio navio) throws IOException {

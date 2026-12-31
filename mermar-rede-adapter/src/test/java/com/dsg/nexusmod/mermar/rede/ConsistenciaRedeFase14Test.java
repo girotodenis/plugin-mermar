@@ -10,6 +10,9 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import java.io.IOException;
 import java.math.BigDecimal;
 import java.util.List;
+import java.util.Optional;
+import java.util.Set;
+import java.util.concurrent.atomic.AtomicBoolean;
 
 import org.junit.jupiter.api.Test;
 
@@ -27,6 +30,18 @@ import com.dsg.nexusmod.mermar.dominio.RegraJogoException;
 import com.dsg.nexusmod.mermar.dominio.SalaSnapshot;
 import com.dsg.nexusmod.mermar.dominio.TipoNavio;
 import com.dsg.nexusmod.mermar.rede.RedeFase14Fixture.Coletor;
+import com.dsg.nexusmod.network.AssinaturaRede;
+import com.dsg.nexusmod.network.CapacidadeRede;
+import com.dsg.nexusmod.network.EnderecoPublico;
+import com.dsg.nexusmod.network.EstadoConexaoRede;
+import com.dsg.nexusmod.network.EstadoPublicacao;
+import com.dsg.nexusmod.network.EstadoSalaRede;
+import com.dsg.nexusmod.network.FalhaRedeException;
+import com.dsg.nexusmod.network.MensagemRede;
+import com.dsg.nexusmod.network.OpcoesEntrada;
+import com.dsg.nexusmod.network.OpcoesSala;
+import com.dsg.nexusmod.network.OuvinteRede;
+import com.dsg.nexusmod.network.ProvedorRede;
 
 class ConsistenciaRedeFase14Test {
 
@@ -665,6 +680,281 @@ class ConsistenciaRedeFase14Test {
 
 			guest.fechar();
 			host.fechar();
+		}
+	}
+
+	private static ClientePartida novoClienteComProvedor(ProvedorRede provedor, int porta,
+			ConfiguracaoRede configuracao, Coletor coletor) {
+		BarramentoRede barramento = new BarramentoRede(Runnable::run);
+		barramento.adicionarOuvinte(coletor);
+		return new ClientePartida(provedor, "127.0.0.1", porta, configuracao, barramento);
+	}
+
+	private static void dormir(long millis) {
+		try {
+			Thread.sleep(millis);
+		} catch (InterruptedException e) {
+			Thread.currentThread().interrupt();
+			throw new AssertionError("Interrompido durante a espera", e);
+		}
+	}
+
+	@Test
+	void falhaDeEnvioNaoConsomeSequenciaENaoBloqueiaAcoesSeguintes() throws Exception {
+		ConfiguracaoRede configuracao = RedeFase14Fixture.configuracao();
+		Coletor hostBus = new Coletor();
+		Coletor guestBus = new Coletor();
+		ProvedorComFalhas provedor = new ProvedorComFalhas(ProvedorRedePadrao.novo());
+		try (ServidorPartida servidor = servidor("P-14-SEQ1", configuracao)) {
+			ClientePartida host = RedeFase14Fixture.novoCliente(servidor.portaLocal(), configuracao, hostBus);
+			host.conectar("Anfitriao", servidor.anfitriaoId(), servidor.anfitriaoToken());
+			ClientePartida guest = novoClienteComProvedor(provedor, servidor.portaLocal(), configuracao,
+					guestBus);
+			guest.conectar("Convidado");
+			String guestId = guest.idJogador();
+			iniciarComPreparacaoRevelada(servidor, host, guest, hostBus, guestBus);
+			long sequenciaPreparacao = servidor.partida().ultimaSequencia(guestId);
+
+			host.passar();
+			hostBus.aguardarPartida(payload -> guestId.equals(RedeFase14Fixture.publica(payload)
+					.getString("jogadorAtivo").orElse("")), 3000);
+
+			provedor.falharEnvio.set(true);
+			assertThrows(FalhaConexaoException.class, () -> guest.mover("Z02", ""));
+			provedor.falharEnvio.set(false);
+			assertEquals(sequenciaPreparacao, servidor.partida().ultimaSequencia(guestId),
+					"envio falho não pode consumir sequência no anfitrião");
+
+			guestBus.limpar();
+			Envelope movimento = guest.mover("Z02", "");
+			assertEquals(sequenciaPreparacao + 1, movimento.sequencia(),
+					"próximo envio deve reutilizar a sequência devolvida pela falha");
+			guestBus.aguardar(TipoMensagem.RESULTADO_COMANDO,
+					envelope -> envelope.payload().getNumber("sequencia")
+							.map(numero -> numero.longValue() == movimento.sequencia()).orElse(false)
+							&& envelope.payload().getBoolean("aplicado").orElse(false), 3000);
+			assertEquals(movimento.sequencia(), servidor.partida().ultimaSequencia(guestId));
+
+			guest.fechar();
+			host.fechar();
+		} finally {
+			provedor.fechar();
+		}
+	}
+
+	@Test
+	void comandoPerdidoNoTransitoEhCorrigidoPelaReconexaoComSequenciaDoAnfitriao() throws Exception {
+		ConfiguracaoRede configuracao = RedeFase14Fixture.configuracao();
+		Coletor hostBus = new Coletor();
+		Coletor guestBus = new Coletor();
+		ProvedorComFalhas provedor = new ProvedorComFalhas(ProvedorRedePadrao.novo());
+		try (ServidorPartida servidor = servidor("P-14-SEQ2", configuracao)) {
+			ClientePartida host = RedeFase14Fixture.novoCliente(servidor.portaLocal(), configuracao, hostBus);
+			host.conectar("Anfitriao", servidor.anfitriaoId(), servidor.anfitriaoToken());
+			ClientePartida guest = novoClienteComProvedor(provedor, servidor.portaLocal(), configuracao,
+					guestBus);
+			guest.conectar("Convidado");
+			String guestId = guest.idJogador();
+			iniciarComPreparacaoRevelada(servidor, host, guest, hostBus, guestBus);
+			long sequenciaPreparacao = servidor.partida().ultimaSequencia(guestId);
+
+			host.passar();
+			hostBus.aguardarPartida(payload -> guestId.equals(RedeFase14Fixture.publica(payload)
+					.getString("jogadorAtivo").orElse("")), 3000);
+
+			provedor.descartarProximo.set(true);
+			Envelope perdido = guest.mover("Z02", "");
+			assertEquals(sequenciaPreparacao + 1, perdido.sequencia());
+			dormir(200);
+			assertEquals(sequenciaPreparacao, servidor.partida().ultimaSequencia(guestId),
+					"comando perdido no trânsito não pode chegar ao anfitrião");
+
+			guestBus.limpar();
+			guest.mover("Z02", "");
+			JsonObject erro = guestBus.aguardarErro(envelope -> RegraJogoException.FORA_DE_ORDEM
+					.equals(envelope.payload().getString("codigo").orElse("")), 3000);
+			assertEquals(RegraJogoException.FORA_DE_ORDEM, erro.getString("codigo").orElse(""));
+
+			guestBus.limpar();
+			guest.desconectar();
+			guest.reconectar();
+			Envelope retomado = guest.mover("Z02", "");
+			assertEquals(sequenciaPreparacao + 1, retomado.sequencia(),
+					"reconexão deve realinhar a sequência local à última aceita pelo anfitrião");
+			guestBus.aguardar(TipoMensagem.RESULTADO_COMANDO,
+					envelope -> envelope.payload().getNumber("sequencia")
+							.map(numero -> numero.longValue() == retomado.sequencia()).orElse(false)
+							&& envelope.payload().getBoolean("aplicado").orElse(false), 3000);
+			assertEquals(retomado.sequencia(), servidor.partida().ultimaSequencia(guestId));
+
+			guest.fechar();
+			host.fechar();
+		} finally {
+			provedor.fechar();
+		}
+	}
+
+	/** Provedor de teste: delega ao real e permite simular falha/perda de envio. */
+	private static final class ProvedorComFalhas implements ProvedorRede {
+
+		private final ProvedorRede delegado;
+		private final AtomicBoolean falharEnvio = new AtomicBoolean();
+		private final AtomicBoolean descartarProximo = new AtomicBoolean();
+
+		private ProvedorComFalhas(ProvedorRede delegado) {
+			this.delegado = delegado;
+		}
+
+		@Override
+		public String idProvedor() {
+			return delegado.idProvedor();
+		}
+
+		@Override
+		public Set<CapacidadeRede> capacidades() throws FalhaRedeException {
+			return delegado.capacidades();
+		}
+
+		@Override
+		public com.dsg.nexusmod.network.SessaoRede criarSala(OpcoesSala opcoes) throws FalhaRedeException {
+			return delegado.criarSala(opcoes);
+		}
+
+		@Override
+		public com.dsg.nexusmod.network.SessaoRede entrar(OpcoesEntrada opcoes) throws FalhaRedeException {
+			return new SessaoComFalhas(delegado.entrar(opcoes), this);
+		}
+
+		@Override
+		public void fechar() {
+			delegado.fechar();
+		}
+	}
+
+	private static final class SessaoComFalhas implements com.dsg.nexusmod.network.SessaoRede {
+
+		private final com.dsg.nexusmod.network.SessaoRede delegado;
+		private final ProvedorComFalhas provedor;
+
+		private SessaoComFalhas(com.dsg.nexusmod.network.SessaoRede delegado, ProvedorComFalhas provedor) {
+			this.delegado = delegado;
+			this.provedor = provedor;
+		}
+
+		@Override
+		public String id() {
+			return delegado.id();
+		}
+
+		@Override
+		public String idJogador() {
+			return delegado.idJogador();
+		}
+
+		@Override
+		public String idSala() {
+			return delegado.idSala();
+		}
+
+		@Override
+		public boolean anfitriao() {
+			return delegado.anfitriao();
+		}
+
+		@Override
+		public boolean conectada() {
+			return delegado.conectada();
+		}
+
+		@Override
+		public EstadoConexaoRede estadoConexao() {
+			return delegado.estadoConexao();
+		}
+
+		@Override
+		public Optional<EstadoSalaRede> sala() {
+			return delegado.sala();
+		}
+
+		@Override
+		public List<String> enderecosLocais() {
+			return delegado.enderecosLocais();
+		}
+
+		@Override
+		public int portaLocal() {
+			return delegado.portaLocal();
+		}
+
+		@Override
+		public AssinaturaRede assinar(OuvinteRede ouvinte) {
+			return delegado.assinar(ouvinte);
+		}
+
+		@Override
+		public void marcarPronto(boolean pronto) throws FalhaRedeException {
+			delegado.marcarPronto(pronto);
+		}
+
+		@Override
+		public void iniciar() throws FalhaRedeException {
+			delegado.iniciar();
+		}
+
+		@Override
+		public void enviar(MensagemRede mensagem) throws FalhaRedeException {
+			if (provedor.falharEnvio.get()) {
+				throw new FalhaRedeException(FalhaRedeException.NAO_CONECTADO, "falha simulada no envio");
+			}
+			if (provedor.descartarProximo.compareAndSet(true, false)) {
+				return;
+			}
+			delegado.enviar(mensagem);
+		}
+
+		@Override
+		public void enviarPara(String idJogadorDestino, MensagemRede mensagem) throws FalhaRedeException {
+			delegado.enviarPara(idJogadorDestino, mensagem);
+		}
+
+		@Override
+		public void desconectar() throws FalhaRedeException {
+			delegado.desconectar();
+		}
+
+		@Override
+		public void reconectar() throws FalhaRedeException {
+			delegado.reconectar();
+		}
+
+		@Override
+		public void sair() throws FalhaRedeException {
+			delegado.sair();
+		}
+
+		@Override
+		public void fechar() {
+			delegado.fechar();
+		}
+
+		@Override
+		public java.util.concurrent.CompletableFuture<EnderecoPublico> publicar(String token) {
+			return delegado.publicar(token);
+		}
+
+		@Override
+		public void pararPublicacao() {
+			delegado.pararPublicacao();
+		}
+
+		@Override
+		public EnderecoPublico enderecoPublico() {
+			return delegado.enderecoPublico();
+		}
+
+		@Override
+		public EstadoPublicacao estadoPublicacao() {
+			return delegado.estadoPublicacao();
 		}
 	}
 }
