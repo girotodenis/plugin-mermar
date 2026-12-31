@@ -23,12 +23,13 @@ Regras:
 - **Etapa atual:** plano **aberto em 2026-12-30**. **7 habilidades** com
   pendência de confirmação/implementação (H01..H07); **9 habilidades** já
   consideradas 100% implementadas e **sem plano** (ver tabela abaixo).
-  **H01 a H05 concluídas**; próximas: H06..H07.
+  **H01 a H06 concluídas**; próxima: H07 (última).
 - **Ordem de execução:** H01 → H02 → H03 → H04 → H05 → H06 → H07, um arquivo
   de plano por subtarefa.
-- **Última atualização:** 2026-12-30 (H05 concluída).
+- **Última atualização:** 2026-12-30 (H06 concluída).
 - **Decisões tomadas neste plano:** **D-73** (H01), **D-74** (H02), **D-75**
-  (H03), **D-76** (H04) e **D-77** (H05); próxima numeração livre: **D-78**.
+  (H03), **D-76** (H04), **D-77** (H05) e **D-78** (H06); próxima numeração
+  livre: **D-79**.
 
 ## Status das tarefas
 
@@ -39,7 +40,7 @@ Regras:
 | H03 | `CAP-09` | Frederico de Silva — `DOIS_RUMORES_E_REPETIR_INFLUENCIA` | [cap-09-frederico-de-silva.md](./cap-09-frederico-de-silva.md) | ✅ concluída | D-75; comportamento atual mantido (só porto); catálogo + 2 testes em `EfeitosHabilidadesCapitaesTest` |
 | H04 | `CAP-12` | Alexandre Villon — `ENTRAR_EM_QUALQUER_PORTO_COM_TESTE_INFLUENCIA` | [cap-12-alexandre-villon.md](./cap-12-alexandre-villon.md) | ✅ concluída | D-76; comportamento atual confirmado; catálogo + teste de Praga |
 | H05 | `CAP-13` | Nicolas Jaurés — `CARGA_ADICIONAL_PORTO_FRANCES_E_OURO_EXTRA_ACUCAR` | [cap-13-nicolas-jaures.md](./cap-13-nicolas-jaures.md) | ✅ concluída | D-77; carta adicional passa a ser +1 na oferta do porto francês; catálogo + teste |
-| H06 | `CAP-15` | Percival Whitewood — `COMPRAR_CARGA_EXTRA_PORTO_INGLES` | [cap-15-percival-whitewood.md](./cap-15-percival-whitewood.md) | ☐ pendente | aguarda G0 (interação com oferta/preços) |
+| H06 | `CAP-15` | Percival Whitewood — `COMPRAR_CARGA_EXTRA_PORTO_INGLES` | [cap-15-percival-whitewood.md](./cap-15-percival-whitewood.md) | ✅ concluída | D-78; carta extra vira +1 na oferta do porto inglês (preço normal); custo fixo removido; catálogo + teste |
 | H07 | `CAP-16` | Thomas Nelson — `PEGAR_CARTAS_GLORIA_DESCARTADAS` | [cap-16-thomas-nelson.md](./cap-16-thomas-nelson.md) | ☐ pendente | aguarda G0 (momento/limite de mão) |
 
 ## Habilidades 100% implementadas (sem plano)
@@ -68,7 +69,7 @@ Regras:
 | H03 | A repetição cobre todos os dados ou uma seleção; como o limite de dois rumores se comporta? | ✅ decidida (D-75) |
 | H04 | O que acontece na falha do teste de aporte; quais portos/restrições a habilidade abrange? | ✅ decidida (D-76) |
 | H05 | Em qual janela a carta extra de carga é obtida em porto francês; depende de espaço/porto? | ✅ decidida (D-77) |
-| H06 | A carta extra entra na oferta como item separado ou muda a oferta/preço; quando? | ☐ aberta |
+| H06 | A carta extra entra na oferta como item separado ou muda a oferta/preço; quando? | ✅ decidida (D-78) |
 | H07 | Quando escolher/recolher cartas descartadas; como interage com o limite de mão; quais descartes? | ☐ aberta |
 
 ## Decisões tomadas
@@ -76,6 +77,7 @@ Regras:
 | ID | Data | Decisão | Motivo | Impacto |
 |---|---|---|---|---|
 | D-73 | 2026-12-30 | `CAP-07` Sikuma: vale quando um **NPC da categoria `PIRATA`** realiza qualquer teste de Rastrear (qualquer alvo/zona); o **próprio pirata** repete os dados bem-sucedidos do teste dele, **uma vez por teste**, com uso **opcional** decidido pelo dono da habilidade (`USAR_HABILIDADE`/`NAO_USAR`). | Resposta G0 do usuário ao texto-fonte ("obrigar piratas a repetir os dados bem-sucedidos em um teste de Rastrear"). | Gancho movido do rastreio do jogador ativo (`RASTREAR_HABILIDADE_n`/`ContinuacaoRastrearHabilidade` removidos) para o rastreio de NPCs (`verificarRastreioNpcs`, decisão `RASTREAR_PIRATA_HABILIDADE_n`, `ContinuacaoRastrearPirataHabilidade`); catálogo `CAP-07` atualizado. |
+| D-78 | 2026-12-30 | `CAP-15` Percival Whitewood: ao abrir a compra em porto inglês, a oferta mostra **+1 carta** do baralho, comprada pelo **preço normal** (custo fixo de 1 ouro removido); janela = abrir a compra; porão cheio segue regra normal (`COMPRA_INVALIDA`); descontos normais. | G0 do usuário (desambiguado: "oferta normal + 1 carta, todas pelo preço normal"). | `habilidadeOfertaCompraAdicional` considera também `CAP-15`; removido suporte a item de oferta com custo fixo e o parâmetro `custo`; catálogo e teste atualizados. |
 | D-77 | 2026-12-30 | `CAP-13` Nicolas Jaurés: ao abrir a compra em porto francês, a oferta mostra **+1 carta** do baralho (6→7; 8→9; 5→6 com Milhares de Produtos; 3→4 na oferta consecutiva; 6→7 na rerrolagem em Santo Domingo), comprável pelas regras/preços normais; não há mais carta gratuita no porão; bônus de 1 ouro por açúcar vendido mantido. | G0 do usuário: a carta adicional é carta extra na oferta, não carga gratuita. | `Partida` passa a ampliar a oferta em 1 e deixa de conceder carga gratuita; catálogo e teste de `CAP-13` atualizados. |
 | D-76 | 2026-12-30 | `CAP-12` Alexandre Villon: falha consome a ação, mantém o navio no mar e bloqueia nova tentativa de Aportar no turno; abrange portos bloqueados por recompensa e guerra; Praga (`PORTO_BLOQUEADO`) não é contornada; perícia Influência; teste no movimento de Aportar; reação de glória à falha mantida. | Resposta G0 do usuário confirmando o comportamento atual. | Sem mudança de código; catálogo `CAP-12` atualizado; 1 teste novo (Praga). |
 | D-75 | 2026-12-30 | `CAP-09` Frederico de Silva: repetição = **seleção** de dados pelo jogador, uma vez após a rolagem, opcional (seleção vazia = nenhum dado); **somente** na obtenção de rumor em porto (`ATIVIDADE_RUMOR`/`OBTER`); `limiteRumores=2` com troca no terceiro (`RUMOR_ESCOLHA_n`); `pericia` ausente/branco ou `INFLUENCIA`. | Resposta G0 do usuário: confirmou seleção, limite e parâmetro; marcou outros testes de Influência, mas após o mapeamento de custo escolheu manter somente o fluxo de porto. | Sem mudança de código; catálogo `CAP-09` atualizado; 2 testes novos. Outros testes de Influência permanecem fora da habilidade (pendência registrada). |
@@ -111,6 +113,10 @@ Regras:
 - **[2026-12-30]** H06 (Percival) — a carta extra é inserida como primeiro item
   da oferta de compra, custo fixo de 1 ouro, sem alterar os preços normais; sem
   espaço no porão a compra do item extra é rejeitada.
+- **[2026-12-30]** H06 (Percival) — D-78 alinhou o `CAP-15` ao modelo do
+  `CAP-13`: +1 carta na oferta de compra do porto inglês a preço normal; o
+  item de oferta com custo fixo (`AcaoPorto.ItemOferta.custoFixo/habilidade`)
+  e o parâmetro `custo` foram removidos por não terem mais produtor.
 - **[2026-12-30]** H05 (Nicolas) — D-77 mudou a semântica da habilidade: a
   carta extra é um item a mais na oferta de compra do porto francês
   (`tamanhoOfertaCompra`/Milhares de Produtos/rerrolagem + 1), não carga
@@ -151,16 +157,17 @@ Formato ao registrar:
 
 ## Handoff para a próxima subtarefa
 
-- **Próxima tarefa: H06 — `CAP-15` Percival Whitewood**
-  ([cap-15-percival-whitewood.md](./cap-15-percival-whitewood.md)).
+- **Próxima tarefa: H07 — `CAP-16` Thomas Nelson**
+  ([cap-16-thomas-nelson.md](./cap-16-thomas-nelson.md)) — **última** do plano.
   - **Ler primeiro:** [README.md](./README.md),
-    [00-orquestracao.md](./00-orquestracao.md) (§2–§5), o plano de H06 e
-    `docs/capitaes.md` §Percival Whitewood (somente leitura).
-  - **G0 a perguntar:** interação da carta extra com a oferta e com os preços.
-  - **Atenção:** hoje a carta extra é o primeiro item da oferta de compra em
-    porto inglês, custo fixo de 1 ouro, sem alterar os preços normais (ver
-    Descobertas).
-  - **Depois:** H07 (Thomas).
+    [00-orquestracao.md](./00-orquestracao.md) (§2–§5), o plano de H07 e
+    `docs/capitaes.md` §Thomas Nelson (somente leitura).
+  - **G0 a perguntar:** momento da escolha/recolha e interação com o limite de
+    mão; quais descartes são recolhíveis.
+  - **Atenção:** hoje a recolha é processada no início do turno de Thomas
+    (automática com 1 carta; `GLORIA_RECOLHA_n` com várias), uma por turno, e
+    excedente acima do limite abre descarte obrigatório.
+  - **Depois:** fechamento de onda (`mvn -B test`), versão v0.0.22 e tag.
 - **Validação:** `mvn -B -pl mermar-core test`,
   `mvn -B -o -pl plugin-mermar -am test`; `mvn -B test` na raiz no fechamento
   de onda. Falhas herdadas no código base (não relacionadas a este plano):
@@ -293,3 +300,23 @@ Entradas append-only, uma por subtarefa, no formato abaixo.
 - Riscos/pendências: cenários de Milhares de Produtos/compra consecutiva não
   têm teste dedicado (a fórmula é única).
 - Próximo passo: H06 — `CAP-15` Percival Whitewood.
+
+### [2026-12-30] H06 — `CAP-15` Percival Whitewood (`COMPRAR_CARGA_EXTRA_PORTO_INGLES`)
+
+- Objetivo: decidir (G0) a interação da carta extra com a oferta e preços.
+- Decisão: **D-78** — oferta normal +1 carta no porto inglês a preço normal;
+  custo fixo de 1 ouro removido.
+- Alterações (arquivos):
+  - `Partida`: `habilidadeOfertaCompraAdicional` cobre `CAP-13` e `CAP-15`;
+    removidos `criarOfertaCargaExtraIngles`, `custoExtra`/`habilidadeExtra` do
+    JSON de compra e o branch de item extra em `ofertaJson`.
+  - `AcaoPorto.ItemOferta`: sem `custoFixo`/`habilidade`/`ofertaExtra`.
+  - `CompraCargaExtraPortoHabilidade`/`ComprarCargaExtraPortoIngles`: sem
+    `custo`.
+  - `HabilidadeCapitao.EfeitoProvisorio` e `capitaes.xml` (`CAP-15`): sem o
+    parâmetro `custo`; texto da decisão.
+  - `EfeitosHabilidadesCapitaesTest`: cenário de `CAP-15` reescrito.
+- Validação: `mvn -B -o -pl mermar-core test` (7 falhas herdadas no código
+  base, não relacionadas).
+- Riscos/pendências: nenhum bloqueio.
+- Próximo passo: H07 — `CAP-16` Thomas Nelson.

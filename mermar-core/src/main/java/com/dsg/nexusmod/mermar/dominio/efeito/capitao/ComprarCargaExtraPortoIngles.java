@@ -5,8 +5,9 @@ import com.dsg.nexusmod.mermar.dominio.Nacao;
 
 /**
  * Habilidade do capitão Percival Whitewood
- * ({@code COMPRAR_CARGA_EXTRA_PORTO_INGLES}): permite comprar uma carta de
- * carga extra em portos ingleses por {@code custo} (padrão 1 ouro).
+ * ({@code COMPRAR_CARGA_EXTRA_PORTO_INGLES}): ao abrir a compra em porto
+ * inglês, a oferta mostra uma carta de carga adicional do baralho, comprada
+ * pelas regras e preços normais.
  *
  * <p>Elegibilidade do porto via {@code ParametrosHabilidadeCapitao.portoDaNacao}
  * com padrão {@code INGLATERRA}: porto nulo/em branco é aceito sem restrição;
@@ -29,17 +30,5 @@ public enum ComprarCargaExtraPortoIngles implements CompraCargaExtraPortoHabilid
 	public boolean portoElegivel(ContextoHabilidadeCapitao contexto, HabilidadeCapitao habilidade,
 			String portoId) {
 		return ParametrosHabilidadeCapitao.portoDaNacao(contexto, habilidade, portoId, Nacao.INGLATERRA);
-	}
-
-	/**
-	 * Custo da carta de carga extra: {@code custo} (padrão 1), limitado a zero
-	 * quando negativo.
-	 *
-	 * @param habilidade habilidade com o parâmetro {@code custo}
-	 * @return custo em ouros
-	 */
-	@Override
-	public int custo(HabilidadeCapitao habilidade) {
-		return Math.max(0, habilidade.parametroInteiro("custo", 1));
 	}
 }

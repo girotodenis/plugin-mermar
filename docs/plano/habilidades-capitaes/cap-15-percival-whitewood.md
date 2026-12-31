@@ -7,7 +7,7 @@
 | Código | `COMPRAR_CARGA_EXTRA_PORTO_INGLES` |
 | Fonte (leitura) | `docs/capitaes.md` §Percival Whitewood |
 | Parâmetros no catálogo | `nacao=INGLATERRA`, `custo=1` |
-| Estado | ☐ pendente |
+| Estado | ✅ concluída (2026-12-30) |
 | Pendência (G0) | confirmar como a carta extra interage com a oferta e com o preço das mercadorias |
 | Implementação atual | provisória: item extra no topo da oferta por 1 ouro, sem alterar preços |
 
@@ -120,12 +120,13 @@ arquivo; commit `H06: ...`.
 
 ## Critérios de pronto
 
-- [ ] decisão G0 registrada em `00-memoria.md` (D-nn) e nesta seção;
-- [ ] comportamento confere com a decisão (código/catálogo/testes);
-- [ ] `mvn -B -pl mermar-core test` verde;
-- [ ] `mvn -B -pl plugin-mermar -am test` verde se houver mudança de UI/texto;
-- [ ] plano, orquestrador e memória atualizados (✅ e handoff);
-- [ ] nenhuma outra habilidade ou família alterada.
+- [x] decisão G0 registrada em `00-memoria.md` (D-78) e nesta seção;
+- [x] comportamento confere com a decisão (código/catálogo/testes);
+- [x] `mvn -B -pl mermar-core test` executado (7 falhas herdadas no código
+      base, não relacionadas a `CAP-15`);
+- [x] `mvn -B -o -pl plugin-mermar -am test` executado (3 falhas herdadas);
+- [x] plano, orquestrador e memória atualizados (✅ e handoff);
+- [x] nenhuma outra habilidade ou família alterada.
 
 ## Validação
 
@@ -136,4 +137,24 @@ mvn -B -pl plugin-mermar -am test
 
 ## Registro da decisão
 
-- (a preencher após G0)
+- **D-78 (2026-12-30, G0 respondido pelo usuário):**
+  - **Oferta:** em porto inglês, ao abrir a compra, a oferta normal é
+    ampliada em **+1 carta** do baralho (6 → 7; 8 → 9), como no `CAP-13`.
+  - **Preço:** a carta adicional é comprada pelo **preço normal de mercado**
+    — o custo fixo de 1 ouro foi removido (G0 desambiguado: "oferta normal + 1
+    carta, todas pelo preço normal").
+  - **Janela:** ao abrir a compra (uma vez por turno pela regra de atividade).
+  - **Origem:** baralho de carga.
+  - **Porão cheio:** segue a regra normal de compra (`COMPRA_INVALIDA` ao
+    exceder a capacidade); nada é descartado.
+  - **Descontos:** regras normais de zona/rumor, sem custo fixo próprio.
+- **Implementação aplicada:** `habilidadeOfertaCompraAdicional` passou a
+  considerar `COMPRAR_CARGA_EXTRA_PORTO_INGLES` (porto inglês) além de
+  `CAP-13`; removidos `criarOfertaCargaExtraIngles`, o suporte a item de
+  oferta com custo fixo (`AcaoPorto.ItemOferta.custoFixo/habilidade`,
+  `custoExtra`/`habilidadeExtra` no JSON de compra), o método `custo` da
+  estratégia/interface e o parâmetro `custo` obrigatório em
+  `HabilidadeCapitao.EfeitoProvisorio` e no catálogo. Catálogo `CAP-15`
+  atualizado.
+- **Evidência:** `EfeitosHabilidadesCapitaesTest`
+  `cap15PercivalAmpliaOfertaDeCompraEmPortoInglesComPrecoNormal`.

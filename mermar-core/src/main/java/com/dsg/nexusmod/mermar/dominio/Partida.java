@@ -5222,10 +5222,6 @@ public final class Partida {
 					+ (habilidadeOfertaExtra.isPresent() ? 1 : 0);
 			List<AcaoPorto.ItemOferta> oferta = new ArrayList<>(
 					montarOfertaCompra(portoId, tamanho));
-			AcaoPorto.ItemOferta ofertaExtraIngles = criarOfertaCargaExtraIngles(jogadorId, portoId);
-			if (ofertaExtraIngles != null) {
-				oferta.add(0, ofertaExtraIngles);
-			}
 			acaoPortoAtual.abrirOferta(oferta);
 			if (habilidadeOfertaExtra.isPresent()) {
 				String detalhe = "Habilidade do capitão " + habilidadeOfertaExtra.get().codigo()
@@ -5277,15 +5273,11 @@ public final class Partida {
 		}
 		Map<String, Integer> quantidadeOferta = new LinkedHashMap<>();
 		for (AcaoPorto.ItemOferta item : oferta) {
-			if (!item.ofertaExtra()) {
-				quantidadeOferta.merge(item.mercadoria(), 1, Integer::sum);
-			}
+			quantidadeOferta.merge(item.mercadoria(), 1, Integer::sum);
 		}
 		Map<String, Integer> quantidadeCompra = new LinkedHashMap<>();
 		for (AcaoPorto.ItemOferta item : escolhidos) {
-			if (!item.ofertaExtra()) {
-				quantidadeCompra.merge(item.mercadoria(), 1, Integer::sum);
-			}
+			quantidadeCompra.merge(item.mercadoria(), 1, Integer::sum);
 		}
 		EfeitoRumorAtivo grandeSuprimento = efeitoRumorAtivo(jogadorId, EfeitoCarta.GRANDE_SUPRIMENTO);
 		boolean aplicaGrandeSuprimento = grandeSuprimento != null
@@ -5293,43 +5285,29 @@ public final class Partida {
 		int custoGrandeSuprimento = aplicaGrandeSuprimento
 				? grandeSuprimento.rumor().parametroInteiro("custo-por-carta", 1) : 0;
 		int total = 0;
-		int custoExtra = 0;
 		int descontoZona = 0;
 		int itensNormais = 0;
-		String habilidadeExtra = "";
 		List<ValorJson> detalhesCompra = new ArrayList<>();
 		for (AcaoPorto.ItemOferta item : escolhidos) {
 			int qtdOferta = quantidadeOferta.getOrDefault(item.mercadoria(), 0);
 			int qtdCompra = quantidadeCompra.getOrDefault(item.mercadoria(), 0);
-			int preco;
-			if (item.ofertaExtra()) {
-				preco = item.custoFixo();
-				custoExtra += preco;
-				if (habilidadeExtra.isEmpty()) {
-					habilidadeExtra = item.habilidade();
-				}
-			} else {
-				preco = aplicaGrandeSuprimento ? custoGrandeSuprimento
-						: interpretacaoPreco.precoUnitario(qtdOferta, qtdCompra);
-				if (jogadorNaZona(jogadorId, ZONA_NASSAU)) {
-					preco = Math.min(preco, 2);
-				}
-				itensNormais++;
-				if (preco > descontoZona) {
-					descontoZona = preco;
-				}
+			int preco = aplicaGrandeSuprimento ? custoGrandeSuprimento
+					: interpretacaoPreco.precoUnitario(qtdOferta, qtdCompra);
+			if (jogadorNaZona(jogadorId, ZONA_NASSAU)) {
+				preco = Math.min(preco, 2);
+			}
+			itensNormais++;
+			if (preco > descontoZona) {
+				descontoZona = preco;
 			}
 			total += preco;
-			ObjetoJson.Builder detalheItem = ObjetoJson.builder()
+			detalhesCompra.add(ObjetoJson.builder()
 					.put("id", item.id())
 					.put("mercadoria", item.mercadoria())
 					.put("quantidadeNaOferta", BigDecimal.valueOf(qtdOferta))
 					.put("quantidadeComprada", BigDecimal.valueOf(qtdCompra))
-					.put("precoUnitario", BigDecimal.valueOf(preco));
-			if (item.ofertaExtra()) {
-				detalheItem.put("ofertaExtra", true).put("habilidade", item.habilidade());
-			}
-			detalhesCompra.add(detalheItem.build());
+					.put("precoUnitario", BigDecimal.valueOf(preco))
+					.build());
 		}
 		if (jogadorNaZona(jogadorId, ZONA_CARTAGENA) && itensNormais >= 3 && descontoZona > 0) {
 			total = Math.max(0, total - descontoZona);
@@ -5363,10 +5341,6 @@ public final class Partida {
 				.put("totalOuros", BigDecimal.valueOf(total))
 				.put("interpretacaoPreco", interpretacaoPreco.name())
 				.put("ouro", BigDecimal.valueOf(ouroDepois));
-		if (!habilidadeExtra.isEmpty()) {
-			extraBuilder.put("custoExtra", BigDecimal.valueOf(custoExtra))
-					.put("habilidade", habilidadeExtra);
-		}
 		if (descontoZona > 0) {
 			extraBuilder.put("descontoZona", BigDecimal.valueOf(descontoZona))
 					.put("efeitoZona", ZONA_CARTAGENA);
@@ -5376,44 +5350,29 @@ public final class Partida {
 		if (total > 0) {
 			detalhe += " (" + total + " ouros)";
 		}
-		if (!habilidadeExtra.isEmpty()) {
-			detalhe += " — inclui carga extra da habilidade " + habilidadeExtra;
-		}
 		return new ResultadoAcao(detalhe, extra, false);
 	}
 
-	private AcaoPorto.ItemOferta criarOfertaCargaExtraIngles(String jogadorId, String portoId) {
-		Optional<HabilidadeAtiva<CompraCargaExtraPortoHabilidade>> ativa = habilidadeAtiva(jogadorId,
-				CompraCargaExtraPortoHabilidade.class);
-		if (ativa.isEmpty() || !ativa.get().estrategia().portoElegivel(contextoHabilidadeCapitao,
-				ativa.get().habilidade(), portoId)) {
-			return null;
-		}
-		HabilidadeCapitao habilidade = ativa.get().habilidade();
-		Optional<Carta> carta = preparacao.comprarCartaCarga();
-		if (carta.isEmpty()) {
-			return null;
-		}
-		int custo = ativa.get().estrategia().custo(habilidade);
-		String mercadoria = preparacao.catalogo().mercadoriaDaCarta(carta.get().id()).orElse("");
-		registrarMensagemPrivada(jogadorId, "Habilidade do capitão " + habilidade.codigo()
-				+ ": oferta de carga extra por " + custo + " ouro(s) antes das compras normais");
-		return new AcaoPorto.ItemOferta(carta.get().id(), mercadoria, custo, habilidade.codigo());
-	}
-
 	/**
-	 * Habilidade {@code CARGA_ADICIONAL_PORTO_FRANCES_E_OURO_EXTRA_ACUCAR}
-	 * (D-77): em porto elegível, a oferta de compra mostra uma carta de carga
-	 * adicional vinda do baralho, comprável pelas regras e preços normais.
+	 * Habilidades que ampliam a oferta de compra em uma carta de carga do
+	 * baralho, comprável pelas regras e preços normais:
+	 * {@code CARGA_ADICIONAL_PORTO_FRANCES_E_OURO_EXTRA_ACUCAR} em porto francês
+	 * (D-77) e {@code COMPRAR_CARGA_EXTRA_PORTO_INGLES} em porto inglês (D-78).
 	 */
 	private Optional<HabilidadeCapitao> habilidadeOfertaCompraAdicional(String jogadorId, String portoId) {
-		Optional<HabilidadeAtiva<CargaExtraGratuitaPortoHabilidade>> ativa = habilidadeAtiva(jogadorId,
+		Optional<HabilidadeAtiva<CargaExtraGratuitaPortoHabilidade>> francesa = habilidadeAtiva(jogadorId,
 				CargaExtraGratuitaPortoHabilidade.class);
-		if (ativa.isEmpty() || !ativa.get().estrategia().portoElegivel(contextoHabilidadeCapitao,
-				ativa.get().habilidade(), portoId)) {
-			return Optional.empty();
+		if (francesa.isPresent() && francesa.get().estrategia().portoElegivel(contextoHabilidadeCapitao,
+				francesa.get().habilidade(), portoId)) {
+			return Optional.of(francesa.get().habilidade());
 		}
-		return Optional.of(ativa.get().habilidade());
+		Optional<HabilidadeAtiva<CompraCargaExtraPortoHabilidade>> inglesa = habilidadeAtiva(jogadorId,
+				CompraCargaExtraPortoHabilidade.class);
+		if (inglesa.isPresent() && inglesa.get().estrategia().portoElegivel(contextoHabilidadeCapitao,
+				inglesa.get().habilidade(), portoId)) {
+			return Optional.of(inglesa.get().habilidade());
+		}
+		return Optional.empty();
 	}
 
 	private ResultadoAcao executarRerolarOfertaCompra(String jogadorId, long sequencia, String portoId) {
@@ -5529,24 +5488,16 @@ public final class Partida {
 	private static ListaJson ofertaJson(List<AcaoPorto.ItemOferta> oferta) {
 		Map<String, Integer> quantidade = new LinkedHashMap<>();
 		for (AcaoPorto.ItemOferta item : oferta) {
-			if (!item.ofertaExtra()) {
-				quantidade.merge(item.mercadoria(), 1, Integer::sum);
-			}
+			quantidade.merge(item.mercadoria(), 1, Integer::sum);
 		}
 		List<ValorJson> valores = new ArrayList<>(oferta.size());
 		for (AcaoPorto.ItemOferta item : oferta) {
-			ObjetoJson.Builder builder = ObjetoJson.builder()
+			valores.add(ObjetoJson.builder()
 					.put("id", item.id())
-					.put("mercadoria", item.mercadoria());
-			if (item.ofertaExtra()) {
-				builder.put("quantidadeNaOferta", BigDecimal.ONE)
-						.put("custo", BigDecimal.valueOf(item.custoFixo()))
-						.put("habilidade", item.habilidade());
-			} else {
-				builder.put("quantidadeNaOferta",
-						BigDecimal.valueOf(quantidade.getOrDefault(item.mercadoria(), 0)));
-			}
-			valores.add(builder.build());
+					.put("mercadoria", item.mercadoria())
+					.put("quantidadeNaOferta",
+							BigDecimal.valueOf(quantidade.getOrDefault(item.mercadoria(), 0)))
+					.build());
 		}
 		return ListaJson.of(valores.toArray(ValorJson[]::new));
 	}

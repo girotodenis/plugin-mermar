@@ -38,48 +38,26 @@ public final class AcaoPorto {
 	public static final String RECRUTAMENTO_CANCELAR = "CANCELAR";
 
 	/**
-	 * Item da consulta secreta de compra aberta ao jogador. Quando {@code custoFixo}
-	 * é informado, o item é uma oferta extra com preço fixo e habilidade associada;
-	 * caso contrário, representa uma mercadoria comum sem custo fechado.
+	 * Item da consulta secreta de compra aberta ao jogador.
 	 *
 	 * @param id identificador do item da oferta (obrigatório)
 	 * @param mercadoria mercadoria vinculada ao item (normalizada; pode ser vazia)
-	 * @param custoFixo custo fixo em ouros ou {@code null} para oferta comum
-	 * @param habilidade habilidade vinculada à oferta extra (normalizada; pode ser vazia)
 	 */
-	public record ItemOferta(String id, String mercadoria, Integer custoFixo, String habilidade) {
-
-		/** Cria uma oferta comum, sem custo fixo nem habilidade. */
-		public ItemOferta(String id, String mercadoria) {
-			this(id, mercadoria, null, "");
-		}
+	public record ItemOferta(String id, String mercadoria) {
 
 		public ItemOferta {
 			if (id == null || id.isBlank()) {
 				throw new IllegalArgumentException("id do item da oferta é obrigatório");
 			}
 			mercadoria = mercadoria == null ? "" : mercadoria.trim();
-			habilidade = habilidade == null ? "" : habilidade.trim();
-			if (custoFixo != null && custoFixo < 0) {
-				throw new IllegalArgumentException("custo fixo da oferta não pode ser negativo");
-			}
 		}
 
-		/** Indica se o item é uma oferta extra (possui custo fixo definido). */
-		public boolean ofertaExtra() {
-			return custoFixo != null;
-		}
-
-		/** Serializa o item; os campos {@code custo} e {@code habilidade} só aparecem em ofertas extras. */
+		/** Serializa o item da oferta. */
 		public ObjetoJson paraJson() {
-			ObjetoJson.Builder builder = ObjetoJson.builder()
+			return ObjetoJson.builder()
 					.put("id", id)
-					.put("mercadoria", mercadoria);
-			if (custoFixo != null) {
-				builder.put("custo", java.math.BigDecimal.valueOf(custoFixo))
-						.put("habilidade", habilidade);
-			}
-			return builder.build();
+					.put("mercadoria", mercadoria)
+					.build();
 		}
 	}
 

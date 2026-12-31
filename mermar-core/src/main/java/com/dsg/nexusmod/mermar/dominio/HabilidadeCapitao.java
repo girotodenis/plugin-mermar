@@ -49,7 +49,7 @@ public record HabilidadeCapitao(String codigo, Map<String, String> parametros, b
 		DOIS_RUMORES_E_REPETIR_INFLUENCIA(List.of("limiteRumores", "pericia")),
 		ENTRAR_EM_QUALQUER_PORTO_COM_TESTE_INFLUENCIA(List.of("pericia")),
 		CARGA_ADICIONAL_PORTO_FRANCES_E_OURO_EXTRA_ACUCAR(List.of("nacao", "ouroExtraPorAcucar")),
-		COMPRAR_CARGA_EXTRA_PORTO_INGLES(List.of("nacao", "custo")),
+		COMPRAR_CARGA_EXTRA_PORTO_INGLES(List.of("nacao")),
 		PEGAR_CARTAS_GLORIA_DESCARTADAS(List.of());
 
 		private final List<String> parametrosObrigatorios;

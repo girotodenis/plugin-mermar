@@ -152,10 +152,9 @@
 		<nome>Percival Whitewood</nome>
 		<porto-origem>P03</porto-origem>
 		<pericias navegacao="3" rastrear="3" lideranca="2" influencia="2" />
-		<habilidade-especial>Em portos ingleses, antes de comprar mercadorias, pode pagar 1 ouro para obter uma carta de carga extra; interação com a oferta pendente.</habilidade-especial>
+		<habilidade-especial>Ao abrir a compra em porto inglês, a oferta mostra uma carta de carga adicional do baralho, comprável pelas regras e preços normais.</habilidade-especial>
 		<habilidade codigo="COMPRAR_CARGA_EXTRA_PORTO_INGLES" confirmado="true">
 			<parametro nome="nacao" valor="INGLATERRA" />
-			<parametro nome="custo" valor="1" />
 		</habilidade>
 	</item>
 	<item id="CAP-16" data-placeholder="false" fonte="capitaes.md (provisório)">

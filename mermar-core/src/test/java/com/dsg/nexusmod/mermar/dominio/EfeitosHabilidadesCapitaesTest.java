@@ -963,7 +963,7 @@ class EfeitosHabilidadesCapitaesTest {
 	}
 
 	@Test
-	void cap15PercivalOfertaCargaExtraPorUmOuroNoTopoSemAlterarMercado() {
+	void cap15PercivalAmpliaOfertaDeCompraEmPortoInglesComPrecoNormal() {
 		Partida baseline = FixtureFase07.partida();
 		baseline.registrarMovimento("J1", "Z03", "P03");
 		assertTrue(enviar(baseline, "J1", ObjetoJson.builder()
@@ -977,26 +977,30 @@ class EfeitosHabilidadesCapitaesTest {
 		assertTrue(enviar(partida, "J1", ObjetoJson.builder()
 				.put("acao", Partida.ACAO_PORTO).build()).aplicado());
 		Partida.ResultadoComando compra = enviar(partida, "J1", abrirCompra());
-		List<ValorJson> oferta = itensOferta(compra.resultado());
-		assertEquals(7, oferta.size());
-		ObjetoJson primeiro = (ObjetoJson) oferta.get(0);
-		assertEquals(1, primeiro.getNumber("custo").orElseThrow().intValue());
+		List<String> oferta = idsOferta(compra.resultado());
+		assertEquals(7, oferta.size(), "porto inglês mostra uma carta de carga adicional");
+		assertEquals(ofertaNormal, oferta.subList(0, 6),
+				"as cartas normais da oferta permanecem as mesmas");
 		assertEquals(HabilidadeCapitao.COMPRAR_CARGA_EXTRA_PORTO_INGLES,
-				primeiro.getString("habilidade").orElse(""));
-		assertEquals(ofertaNormal, idsOferta(compra.resultado()).subList(1, 7));
-		String extraId = idsOferta(compra.resultado()).get(0);
+				compra.resultado().getString("habilidade").orElse(""));
+		assertTrue(compra.resultado().getObject("cargaExtra").isEmpty(),
+				"a carta adicional entra na oferta, não no porão");
+		assertTrue(partida.carga("J1").isEmpty());
+		assertTrue(itensOferta(compra.resultado()).stream()
+				.allMatch(valor -> valor instanceof ObjetoJson item && item.getNumber("custo").isEmpty()),
+				"nenhum item tem custo fixo de habilidade");
 
-		String normalId = ofertaNormal.get(4);
-		Partida.ResultadoComando compraBaseUma = enviar(baseline, "J1", selecionarCompra(normalId));
+		Partida.ResultadoComando compraBaseUma = enviar(baseline, "J1", selecionarCompra(ofertaNormal.get(4)));
 		int precoNormal = compraBaseUma.resultado().getNumber("totalOuros").orElseThrow().intValue();
-		Partida.ResultadoComando compraComExtra = enviar(partida, "J1",
-				selecionarCompra(extraId, normalId));
-		assertTrue(compraComExtra.aplicado());
-		assertEquals(precoNormal + 1,
-				compraComExtra.resultado().getNumber("totalOuros").orElseThrow().intValue(),
-				"carga extra custa 1 ouro fixo e não altera o preço de mercado");
-		assertEquals(1, compraComExtra.resultado().getNumber("custoExtra").orElseThrow().intValue());
-		assertEquals(2, partida.carga("J1").size());
+		Partida.ResultadoComando compraExtra = enviar(partida, "J1", selecionarCompra(oferta.get(6)));
+		assertTrue(compraExtra.aplicado());
+		assertEquals(1, partida.carga("J1").size());
+		assertEquals(oferta.get(6), partida.carga("J1").get(0).id(),
+				"a sétima carta pode ser comprada pelas regras normais");
+		assertTrue(compraExtra.resultado().getNumber("custoExtra").isEmpty(),
+				"sem custo fixo de 1 ouro");
+		assertTrue(compraExtra.resultado().getNumber("totalOuros").orElseThrow().intValue() > 0,
+				"a carta adicional é paga pelo preço normal de mercado");
 
 		Partida cheia = FixtureFase07.partida();
 		definirCapitao(cheia, "CAP-15");
@@ -1006,7 +1010,7 @@ class EfeitosHabilidadesCapitaesTest {
 		assertTrue(enviar(cheia, "J1", ObjetoJson.builder()
 				.put("acao", Partida.ACAO_PORTO).build()).aplicado());
 		Partida.ResultadoComando compraCheia = enviar(cheia, "J1", abrirCompra());
-		String extraCheio = idsOferta(compraCheia.resultado()).get(0);
+		String extraCheio = idsOferta(compraCheia.resultado()).get(6);
 		RegraJogoException semEspaco = assertThrows(RegraJogoException.class,
 				() -> enviar(cheia, "J1", selecionarCompra(extraCheio)));
 		assertEquals(RegraJogoException.COMPRA_INVALIDA, semEspaco.codigo());
@@ -1018,9 +1022,9 @@ class EfeitosHabilidadesCapitaesTest {
 		assertTrue(enviar(naoIngles, "J1", ObjetoJson.builder()
 				.put("acao", Partida.ACAO_PORTO).build()).aplicado());
 		Partida.ResultadoComando compraNaoIngles = enviar(naoIngles, "J1", abrirCompra());
-		assertEquals(6, itensOferta(compraNaoIngles.resultado()).size());
-		assertTrue(itensOferta(compraNaoIngles.resultado()).stream()
-				.allMatch(valor -> valor instanceof ObjetoJson item && item.getNumber("custo").isEmpty()));
+		assertEquals(6, itensOferta(compraNaoIngles.resultado()).size(),
+				"porto não inglês não recebe a carta adicional");
+		assertTrue(compraNaoIngles.resultado().getString("habilidade").isEmpty());
 	}
 
 	@Test

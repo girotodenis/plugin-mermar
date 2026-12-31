@@ -3,11 +3,11 @@ package com.dsg.nexusmod.mermar.dominio.efeito.capitao;
 import com.dsg.nexusmod.mermar.dominio.HabilidadeCapitao;
 
 /**
- * Capacidade de habilidade de capitão oferecer a compra de uma carta de carga
- * extra em porto elegível.
+ * Capacidade de habilidade de capitão acrescentar uma carta de carga à oferta
+ * de compra em porto elegível.
  *
- * <p>O agregado apresenta a oferta extra antes da compra de mercadorias no
- * porto e debita {@link #custo} ouros ao escolher a carta.</p>
+ * <p>O agregado amplia em uma carta a oferta de compra do porto (do baralho de
+ * carga, com compra pelas regras e preços normais).</p>
  */
 public interface CompraCargaExtraPortoHabilidade extends EstrategiaHabilidadeCapitao {
 
@@ -21,12 +21,4 @@ public interface CompraCargaExtraPortoHabilidade extends EstrategiaHabilidadeCap
 	 * @return {@code true} quando o porto existe e pertence à nação esperada
 	 */
 	boolean portoElegivel(ContextoHabilidadeCapitao contexto, HabilidadeCapitao habilidade, String portoId);
-
-	/**
-	 * Custo em ouros da carta de carga extra.
-	 *
-	 * @param habilidade habilidade com o parâmetro {@code custo}
-	 * @return custo não negativo (padrão 1)
-	 */
-	int custo(HabilidadeCapitao habilidade);
 }
