@@ -41,6 +41,11 @@ class ArtesMermarFornecedorTest {
 		assertTrue(fornecedor.porto("", Nacao.ESPANHA).isEmpty());
 		assertTrue(fornecedor.embarcacaoNpc(TipoNavio.ESCUNA, 0, Nacao.ESPANHA, true).isEmpty());
 		assertTrue(fornecedor.embarcacaoNpc(TipoNavio.FRAGATA, 3, Nacao.FRANCA, false).isEmpty());
+		assertTrue(fornecedor.mercador(Nacao.ESPANHA).isEmpty());
+		assertTrue(fornecedor.mercador(null).isEmpty());
+		assertTrue(fornecedor.mercador(Nacao.DESCONHECIDA).isEmpty());
+		assertTrue(fornecedor.naufragio().isEmpty());
+		assertTrue(fornecedor.caixasCarga().isEmpty());
 	}
 
 	@Test
@@ -63,6 +68,31 @@ class ArtesMermarFornecedorTest {
 		var npc = fornecedor.embarcacaoNpc(TipoNavio.ESCUNA, 1, Nacao.ESPANHA, true).orElseThrow();
 		assertSame(npc, fornecedor.embarcacaoNpc(TipoNavio.ESCUNA, 1, Nacao.ESPANHA, true).orElseThrow());
 		assertTrue(fornecedor.embarcacaoNpc(TipoNavio.FRAGATA, 3, Nacao.FRANCA, false).isPresent());
+	}
+
+	@Test
+	void carregaArtesReaisDeMercantesENaufragioECaixas() {
+		ArtesMermarFornecedor fornecedor = new ArtesMermarFornecedor();
+
+		for (Nacao nacao : new Nacao[] { Nacao.INGLATERRA, Nacao.ESPANHA, Nacao.FRANCA, Nacao.HOLANDA }) {
+			var imagem = fornecedor.mercador(nacao).orElseThrow();
+			assertEquals(256, imagem.getWidth(null), "mercador " + nacao);
+			assertEquals(256, imagem.getHeight(null), "mercador " + nacao);
+			assertSame(imagem, fornecedor.mercador(nacao).orElseThrow(),
+					"cache deve reutilizar a arte do mercador " + nacao);
+		}
+		assertTrue(fornecedor.mercador(Nacao.DESCONHECIDA).isEmpty());
+		assertTrue(fornecedor.mercador(null).isEmpty());
+
+		var naufragio = fornecedor.naufragio().orElseThrow();
+		assertEquals(256, naufragio.getWidth(null));
+		assertEquals(256, naufragio.getHeight(null));
+		assertSame(naufragio, fornecedor.naufragio().orElseThrow());
+
+		var caixas = fornecedor.caixasCarga().orElseThrow();
+		assertEquals(224, caixas.getWidth(null));
+		assertEquals(224, caixas.getHeight(null));
+		assertSame(caixas, fornecedor.caixasCarga().orElseThrow());
 	}
 
 	@Test

@@ -22,6 +22,7 @@ import com.dsg.nexusmod.mermar.apresentacao.isometrica.LayoutIsometrico;
 import com.dsg.nexusmod.mermar.apresentacao.isometrica.PoligonoIsometrico;
 import com.dsg.nexusmod.mermar.apresentacao.isometrica.Ponto2D;
 import com.dsg.nexusmod.mermar.apresentacao.isometrica.PortoIsometrico;
+import com.dsg.nexusmod.mermar.apresentacao.isometrica.ZonaIsometrica;
 import com.dsg.nexusmod.mermar.recursos.CatalogoXml;
 
 class MapaIsometricoEditorTest {
@@ -58,10 +59,10 @@ class MapaIsometricoEditorTest {
 		assertEquals("Nassau", z01.nome());
 		assertEquals("P01", z01.portoId());
 		assertTrue(z01.possuiPorto());
-		assertEquals(592.0891, z01.x(), 1e-9);
-		assertEquals(312.8691, z01.y(), 1e-9);
-		assertEquals(579.61, z01.portoX(), 1e-9);
-		assertEquals(160, z01.portoY(), 1e-9);
+		assertEquals(555.7572222707423, z01.x(), 1e-9);
+		assertEquals(55.751196069869025, z01.y(), 1e-9);
+		assertEquals(548.8676419213973, z01.portoX(), 1e-9);
+		assertEquals(179.56331877729258, z01.portoY(), 1e-9);
 		for (MapaIsometricoEditor.ZonaEditor zona : editor.zonas()) {
 			assertEquals(4, zona.ancorasNavio().size(), "4 slots de jogador/navio em " + zona.id());
 			assertEquals(6, zona.ancorasNpc().size(), "6 slots de NPC em " + zona.id());
@@ -77,6 +78,14 @@ class MapaIsometricoEditorTest {
 				assertTrue(slot.x() >= 0 && slot.y() >= 0
 						&& slot.x() <= editor.layout().mundoLargura() && slot.y() <= editor.layout().mundoAltura());
 			}
+			assertTrue(editor.layout().ancoraMercador(zona.id()).isPresent(),
+					"âncora de mercador (fixa/fallback) em " + zona.id());
+			Ponto2D mercador = editor.layout().ancoraMercador(zona.id()).orElseThrow();
+			assertTrue(zona.poligono().contem(mercador), "mercador dentro do polígono em " + zona.id());
+			assertTrue(mercador.x() >= 0 && mercador.y() >= 0
+					&& mercador.x() <= editor.layout().mundoLargura()
+					&& mercador.y() <= editor.layout().mundoAltura());
+			assertEquals(mercador, zona.ancoraMercador());
 			assertFalse(zona.alterada());
 		}
 		MapaIsometricoEditor.ZonaEditor z17 = editor.zona("Z17");
@@ -252,6 +261,49 @@ class MapaIsometricoEditorTest {
 		assertEquals(valido, editor.gerarConteudo());
 		assertEquals(4, editor.layout().ancorasNavio("Z02").size());
 		assertEquals(6, editor.layout().ancorasNpc("Z02").size());
+	}
+
+	@Test
+	void moverAncoraMercadorValidaSnapSalvaERoundTripPreservandoRestante() throws Exception {
+		Path arquivo = copiarLayout();
+		MapaIsometricoEditor editor = new MapaIsometricoEditor(arquivo);
+		ZonaIsometrica antes = editor.layout().zona("Z01").orElseThrow();
+		Ponto2D mercadorAntes = editor.zona("Z01").ancoraMercador();
+
+		assertTrue(editor.moverAncoraMercador("Z01", 600, 280));
+		assertEquals(new Ponto2D(600, 280), editor.zona("Z01").ancoraMercador());
+		assertEquals(600, editor.zona("Z01").mercadorX(), 1e-9);
+		assertEquals(280, editor.zona("Z01").mercadorY(), 1e-9);
+		assertTrue(editor.alterado());
+		assertEquals(antes.poligono(), editor.layout().zona("Z01").orElseThrow().poligono());
+		assertEquals(antes.ancora(), editor.layout().zona("Z01").orElseThrow().ancora());
+		assertEquals(antes.ancorasNavio(), editor.layout().zona("Z01").orElseThrow().ancorasNavio());
+		assertEquals(antes.ancorasNpc(), editor.layout().zona("Z01").orElseThrow().ancorasNpc());
+
+		String valido = editor.gerarConteudo();
+		assertFalse(editor.moverAncoraMercador("Z01", 2559, 1), "fora da zona");
+		assertFalse(editor.ultimoErro().isBlank());
+		assertEquals(valido, editor.gerarConteudo());
+		assertFalse(editor.moverAncoraMercador("Z99", 100, 100));
+		assertEquals(600, editor.zona("Z01").mercadorX(), 1e-9);
+
+		editor.definirSnapAtivo(true);
+		assertTrue(editor.moverAncoraMercador("Z01", 603.7, 277.3));
+		assertEquals(600, editor.zona("Z01").mercadorX(), 1e-9);
+		assertEquals(280, editor.zona("Z01").mercadorY(), 1e-9);
+		editor.definirSnapAtivo(false);
+		assertTrue(editor.moverAncoraMercador("Z01", 581.3, 281.9));
+		assertEquals(581.3, editor.zona("Z01").mercadorX(), 1e-9);
+
+		editor.salvar();
+		LayoutIsometrico relido = reler(arquivo);
+		assertEquals(new Ponto2D(581.3, 281.9), relido.ancoraMercador("Z01").orElseThrow());
+		assertEquals(new Ponto2D(581.3, 281.9), relido.zona("Z01").orElseThrow().ancoraMercador());
+		assertEquals(antes.poligono(), relido.zona("Z01").orElseThrow().poligono());
+		assertEquals(antes.ancorasNavio(), relido.zona("Z01").orElseThrow().ancorasNavio());
+		assertTrue(Files.readString(arquivo, StandardCharsets.UTF_8).contains("ancoraMercador"));
+		assertTrue(Files.readString(arquivo, StandardCharsets.UTF_8).contains("581.3"));
+		assertFalse(mercadorAntes.equals(relido.ancoraMercador("Z01").orElseThrow()));
 	}
 
 	@Test

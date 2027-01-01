@@ -74,6 +74,10 @@ class AjudaContextualTest {
 		assertTrue(mar.regra().contains("NPC não pirata branco"), mar.regra());
 		assertTrue(mar.regra().contains("sombra"), mar.regra());
 		assertTrue(mar.regra().contains("qualquer ponto do anel colorido do próprio barco"), mar.regra());
+		assertTrue(mar.regra().contains("anel vermelho único"), mar.regra());
+		assertTrue(mar.regra().contains("naufrágio") && mar.regra().contains("caixas de carga"), mar.regra());
+		assertTrue(mar.regra().contains("R+2"), mar.regra());
+		assertTrue(mar.regra().contains("clássico é fallback"), mar.regra());
 
 		AjudaContextual.Conteudo porto = AjudaContextual.para(contexto(AjudaContextual.Tela.TABULEIRO,
 				AjudaContextual.EstadoPreparacao.nenhuma(), AjudaContextual.EstadoPorto.atracado("Z01", "P01")));

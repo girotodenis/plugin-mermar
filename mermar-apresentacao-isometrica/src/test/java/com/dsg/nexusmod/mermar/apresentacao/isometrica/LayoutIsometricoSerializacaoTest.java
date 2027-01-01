@@ -48,6 +48,8 @@ class LayoutIsometricoSerializacaoTest {
 			assertEquals(zona.ancora(), relida.ancora());
 			assertEquals(zona.ancorasNavio(), relida.ancorasNavio());
 			assertEquals(zona.ancorasNpc(), relida.ancorasNpc());
+			assertEquals(zona.ancoraMercador(), relida.ancoraMercador());
+			assertEquals(esperado.ancoraMercador(zona.id()), atual.ancoraMercador(zona.id()));
 		}
 		for (PortoIsometrico porto : esperado.portos()) {
 			PortoIsometrico relido = atual.porto(porto.id()).orElseThrow();
@@ -94,19 +96,65 @@ class LayoutIsometricoSerializacaoTest {
 
 	@Test
 	void preservaPrecisaoDeDoubleNoRoundTrip() {
-		String base = LayoutIsometrico.carregar().paraJson();
-		// Mantém o polígono válido substituindo apenas a âncora de Z01, que fica
-		// dentro da célula.
-		String mutado = base.replaceFirst("\"ancora\": \\[592\\.0891, 312\\.8691\\]",
-				"\"ancora\": [592.089123456789, 312.869123456789]");
-		assertTrue(!mutado.equals(base));
-		LayoutIsometrico lido = LayoutIsometrico.deJson(mutado, MAPA);
-		Ponto2D ancora = lido.zona("Z01").orElseThrow().ancora();
-		assertEquals(Double.doubleToLongBits(592.089123456789), Double.doubleToLongBits(ancora.x()));
-		assertEquals(Double.doubleToLongBits(312.869123456789), Double.doubleToLongBits(ancora.y()));
+		LayoutIsometrico base = LayoutIsometrico.carregar();
+		List<ZonaIsometrica> zonas = copiarZonas(base);
+		ZonaIsometrica z = zonas.get(0);
+		Ponto2D centro = z.poligono().centroide();
+		double fx = 0.8123456789;
+		double fy = 0.7123456789;
+		Ponto2D altaPrecisao = new Ponto2D(
+				centro.x() * fx + z.ancora().x() * (1.0 - fx),
+				centro.y() * fy + z.ancora().y() * (1.0 - fy));
+		zonas.set(0, new ZonaIsometrica(z.id(), z.poligono(), altaPrecisao, z.ancorasNavio(),
+				z.ancorasNpc(), z.ancoraMercador()));
+		LayoutIsometrico lido = montar(base, zonas, copiarPortos(base));
+		Ponto2D ancora = lido.zona(z.id()).orElseThrow().ancora();
+		assertEquals(altaPrecisao, ancora);
+		assertEquals(Double.doubleToLongBits(altaPrecisao.x()),
+				Double.doubleToLongBits(ancora.x()));
+		assertEquals(Double.doubleToLongBits(altaPrecisao.y()),
+				Double.doubleToLongBits(ancora.y()));
 		LayoutIsometrico relido = LayoutIsometrico.deJson(lido.paraJson(), MAPA);
-		assertEquals(ancora, relido.zona("Z01").orElseThrow().ancora());
+		assertEquals(ancora, relido.zona(z.id()).orElseThrow().ancora());
 		assertEquals(lido.paraJson(), relido.paraJson());
+	}
+
+	@Test
+	void ancoraMercadorOpcionalFazFallbackParaAncoraEPreservaRoundTrip() {
+		LayoutIsometrico base = LayoutIsometrico.carregar();
+		List<ZonaIsometrica> zonas = copiarZonas(base);
+		ZonaIsometrica z01 = zonas.get(0);
+		// Construtor de 5 argumentos (sem ancoraMercador) continua compatível.
+		zonas.set(0, new ZonaIsometrica(z01.id(), z01.poligono(), z01.ancora(),
+				z01.ancorasNavio(), z01.ancorasNpc()));
+		// Sem exigir desigualdade de slots: mercador pode coincidir com um slot.
+		ZonaIsometrica z02 = zonas.get(1);
+		zonas.set(1, new ZonaIsometrica(z02.id(), z02.poligono(), z02.ancora(),
+				z02.ancorasNavio(), z02.ancorasNpc(), z02.ancorasNavio().get(0)));
+		LayoutIsometrico layout = montar(base, zonas, copiarPortos(base));
+		assertEquals(z01.ancora(), layout.ancoraMercador("Z01").orElseThrow());
+		assertEquals(z02.ancorasNavio().get(0), layout.ancoraMercador("Z02").orElseThrow());
+		assertTrue(layout.ancoraMercador("Z99").isEmpty());
+		String json = layout.paraJson();
+		int ocorrencias = json.split("\"ancoraMercador\"", -1).length - 1;
+		assertEquals(16, ocorrencias, "Z01 sem ancoraMercador no JSON; demais 16 presentes");
+		LayoutIsometrico relido = LayoutIsometrico.deJson(json, MAPA);
+		assertLayoutIgual(layout, relido);
+		assertEquals(json, relido.paraJson());
+	}
+
+	@Test
+	void ancoraMercadorInvalidaForaDoPoligonoERejeitada() {
+		LayoutIsometrico base = LayoutIsometrico.carregar();
+		List<ZonaIsometrica> zonas = copiarZonas(base);
+		ZonaIsometrica z = zonas.get(0);
+		Ponto2D fora = new Ponto2D(3000.0, 2000.0);
+		zonas.set(0, new ZonaIsometrica(z.id(), z.poligono(), z.ancora(), z.ancorasNavio(),
+				z.ancorasNpc(), fora));
+		LayoutIsometricoException erro = assertThrows(LayoutIsometricoException.class,
+				() -> montar(base, zonas, copiarPortos(base)));
+		assertTrue(erro.getMessage().contains("mercador"), erro.getMessage());
+		assertTrue(erro.getMessage().contains("fora"), erro.getMessage());
 	}
 
 	@Test
@@ -151,7 +199,8 @@ class LayoutIsometricoSerializacaoTest {
 		for (ZonaIsometrica zona : layout.zonas()) {
 			PoligonoIsometrico poligono = new PoligonoIsometrico(copiarPontos(zona.poligono().vertices()));
 			zonas.add(new ZonaIsometrica(zona.id(), poligono, copiar(zona.ancora()),
-					copiarPontos(zona.ancorasNavio()), copiarPontos(zona.ancorasNpc())));
+					copiarPontos(zona.ancorasNavio()), copiarPontos(zona.ancorasNpc()),
+					zona.ancoraMercador() == null ? null : copiar(zona.ancoraMercador())));
 		}
 		return zonas;
 	}
@@ -176,6 +225,8 @@ class LayoutIsometricoSerializacaoTest {
 		assertNotNull(PoligonoIsometrico.class.getConstructor(List.class));
 		assertNotNull(ZonaIsometrica.class.getConstructor(String.class, PoligonoIsometrico.class,
 				Ponto2D.class, List.class, List.class));
+		assertNotNull(ZonaIsometrica.class.getConstructor(String.class, PoligonoIsometrico.class,
+				Ponto2D.class, List.class, List.class, Ponto2D.class));
 		assertNotNull(PortoIsometrico.class.getConstructor(String.class, String.class,
 				PoligonoIsometrico.class, Ponto2D.class));
 		// As classes são records públicos (construtores canônicos públicos).

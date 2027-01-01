@@ -43,7 +43,8 @@ import com.dsg.nexusmod.mermar.recursos.CatalogoXml;
  * âncora principal da zona (polígono de hit e slots de navio/NPC ficam fixos);
  * mover um handle existente de navio (até 4 slots de jogador por zona) ou NPC
  * (6 slots por zona: 4 nacionalidades + 2 piratas), sem adicionar/remover;
- * snap opcional em grade de 10 unidades de mundo (padrão
+ * mover a âncora do mercador de cada zona ({@code ancoraMercador}, com fallback
+ * para {@code ancora}); snap opcional em grade de 10 unidades de mundo (padrão
  * desligado). Movimentos inválidos são recusados sem mutar o estado.
  *
  * <p>Salvar revalida o texto com {@link LayoutIsometrico#deJson(String, MapaCatalogo)},
@@ -148,6 +149,18 @@ class MapaIsometricoEditor {
 
 		PortoIsometrico portoGeometria() {
 			return portoAtual().orElse(null);
+		}
+
+		Ponto2D ancoraMercador() {
+			return layout.ancoraMercador(id).orElse(zonaAtual().ancora());
+		}
+
+		double mercadorX() {
+			return ancoraMercador().x();
+		}
+
+		double mercadorY() {
+			return ancoraMercador().y();
 		}
 
 		private ZonaIsometrica zonaAtual() {
@@ -281,7 +294,7 @@ class MapaIsometricoEditor {
 			for (ZonaIsometrica atual : layout.zonas()) {
 				if (atual.id().equals(zona.id())) {
 					zonasNovas.add(new ZonaIsometrica(atual.id(), atual.poligono(), novaAncora,
-							atual.ancorasNavio(), atual.ancorasNpc()));
+							atual.ancorasNavio(), atual.ancorasNpc(), atual.ancoraMercador()));
 				} else {
 					zonasNovas.add(atual);
 				}
@@ -297,6 +310,42 @@ class MapaIsometricoEditor {
 	/** Alias compatível com o editor clássico para {@link #moverAncoraZona}. */
 	boolean moverZona(String id, double x, double y) {
 		return moverAncoraZona(id, x, y);
+	}
+
+	/**
+	 * Move a âncora preferencial do mercador ({@code ancoraMercador}) da zona
+	 * para as coordenadas de mundo informadas, validando pelo
+	 * {@link LayoutIsometrico#deGeometria} dentro do polígono da zona e do mundo.
+	 * Polígono, âncora principal e slots de navio/NPC permanecem intactos.
+	 */
+	boolean moverAncoraMercador(String zonaId, double x, double y) {
+		ZonaEditor zona = zona(zonaId);
+		if (zona == null) {
+			ultimoErro = "Zona desconhecida: " + zonaId;
+			return false;
+		}
+		double[] alvo = aplicarSnap(x, y);
+		try {
+			Ponto2D novaAncora = new Ponto2D(alvo[0], alvo[1]);
+			if (zona.ancoraMercador().equals(novaAncora)
+					&& zonaAtual(zona.id()).ancoraMercador() != null) {
+				ultimoErro = "";
+				return true;
+			}
+			List<ZonaIsometrica> zonasNovas = new ArrayList<>(layout.zonas().size());
+			for (ZonaIsometrica atual : layout.zonas()) {
+				if (atual.id().equals(zona.id())) {
+					zonasNovas.add(new ZonaIsometrica(atual.id(), atual.poligono(), atual.ancora(),
+							atual.ancorasNavio(), atual.ancorasNpc(), novaAncora));
+				} else {
+					zonasNovas.add(atual);
+				}
+			}
+			return aplicar(zonasNovas, layout.portos(), Set.of(zona.id()), Set.of(), null);
+		} catch (RuntimeException e) {
+			ultimoErro = mensagemErro(e);
+			return false;
+		}
 	}
 
 	/**
@@ -398,8 +447,10 @@ class MapaIsometricoEditor {
 			for (ZonaIsometrica z : layout.zonas()) {
 				if (z.id().equals(zona.id())) {
 					zonasNovas.add(navio
-							? new ZonaIsometrica(z.id(), z.poligono(), z.ancora(), novaLista, z.ancorasNpc())
-							: new ZonaIsometrica(z.id(), z.poligono(), z.ancora(), z.ancorasNavio(), novaLista));
+							? new ZonaIsometrica(z.id(), z.poligono(), z.ancora(), novaLista, z.ancorasNpc(),
+									z.ancoraMercador())
+							: new ZonaIsometrica(z.id(), z.poligono(), z.ancora(), z.ancorasNavio(), novaLista,
+									z.ancoraMercador()));
 				} else {
 					zonasNovas.add(z);
 				}

@@ -159,7 +159,7 @@ public final class TabuleiroIsometricoPanel extends JPanel {
 	/** Escala do navio atracado: 40% menor que o navio em alto-mar. */
 	static final double ESCALA_NAVIO_ATRACADO = 0.6;
 	private static final double SEPARACAO_EPS = 0.01;
-	private static final int SEPARACAO_MAX_ITERACOES = 512;
+	private static final int SEPARACAO_MAX_ITERACOES = 1024;
 	private static final double ANEL_NAVIO_RAIO_X_MUNDO = 76.0;
 	private static final double ANEL_NAVIO_RAIO_Y_MUNDO = 32.0;
 	private static final double ANEL_NPC_RAIO_X_MUNDO = 62.0;
@@ -169,6 +169,14 @@ public final class TabuleiroIsometricoPanel extends JPanel {
 	private static final double SOMBRA_NAVIO_RAIO_Y_MUNDO = 22.0;
 	private static final double SOMBRA_NPC_RAIO_X_MUNDO = 54.0;
 	private static final double SOMBRA_NPC_RAIO_Y_MUNDO = 19.0;
+	// Marcadores estáticos de mercador e cenas de desfecho (mesmo porte dos navios).
+	private static final double MARCADOR_TAMANHO_MUNDO = NAVIO_TAMANHO_MUNDO;
+	private static final Color COR_ANEL_MERCADOR = new Color(0xC62828);
+	private static final float ESPESSURA_ANEL_MERCADOR_FIT_PX = 3.5f;
+	private static final String CHAVE_NAUFRAGIO = "naufragio";
+	private static final String CHAVE_CAIXAS_CARGA = "caixasCarga";
+	private static final List<Nacao> NACOES_MERCADOR = List.of(Nacao.ESPANHA, Nacao.INGLATERRA,
+			Nacao.FRANCA, Nacao.HOLANDA);
 
 	private static final Color COR_ANEL_J1 = new Color(0xE27D7D);
 	private static final Color COR_ANEL_J2 = new Color(0x7DD99A);
@@ -197,6 +205,7 @@ public final class TabuleiroIsometricoPanel extends JPanel {
 	private final boolean timerAutomatico;
 	private final Map<String, EstadoEntidade> navios = new LinkedHashMap<>();
 	private final Map<String, EstadoEntidade> npcs = new LinkedHashMap<>();
+	private final List<Marcador> marcadores = new ArrayList<>();
 	private final Map<String, Optional<Image>> cacheArtes = new HashMap<>();
 	private final Map<String, RetanguloRenderizado> cacheCaixaEncostoPorto = new HashMap<>();
 	private final Map<String, String> nomesJogadores = new LinkedHashMap<>();
@@ -356,6 +365,7 @@ public final class TabuleiroIsometricoPanel extends JPanel {
 		}
 		navios.clear();
 		npcs.clear();
+		marcadores.clear();
 		nomesJogadores.clear();
 		ordemJogadores.clear();
 		atividadesPortoUtilizadas = Set.of();
@@ -626,6 +636,7 @@ public final class TabuleiroIsometricoPanel extends JPanel {
 			desenharFundo(g2);
 			desenharZonas(g2);
 			desenharPortos(g2);
+			desenharMarcadores(g2, posicoes);
 			desenharEntidades(g2, posicoes, agora);
 			desenharRotulos(g2, posicoes);
 			desenharBotoesCamera(g2);
@@ -794,6 +805,179 @@ public final class TabuleiroIsometricoPanel extends JPanel {
 		g.draw(losango);
 		g.fillRect((int) Math.round(x - largura * 0.08), (int) Math.round(topo + altura * 0.12),
 				Math.max(2, (int) Math.round(largura * 0.16)), Math.max(2, (int) Math.round(altura * 0.32)));
+	}
+
+	/**
+	 * Desenha os marcadores estáticos (mercador revelado e cenas de desfecho):
+	 * sombra sob todos; somente o mercador recebe UM anel elíptico vermelho
+	 * ({@code #C62828}, contorno apenas, sem preenchimento/segundo anel); cenas
+	 * não têm anel nem rótulo; nenhum marcador tem texto persistente.
+	 */
+	private void desenharMarcadores(Graphics2D g, Map<String, Ponto2D> posicoes) {
+		if (marcadores.isEmpty()) {
+			return;
+		}
+		double zoom = camera.zoom();
+		List<Marcador> ordenados = new ArrayList<>(marcadores);
+		ordenados.sort(Comparator.comparingDouble((Marcador m) -> {
+			Ponto2D mundo = posicoes.get(m.chave());
+			return mundo == null ? Double.MAX_VALUE : camera.mundoParaTela(mundo).y();
+		}).thenComparing(Marcador::chave));
+		for (Marcador marcador : ordenados) {
+			Ponto2D mundo = posicoes.get(marcador.chave());
+			if (mundo == null) {
+				continue;
+			}
+			Ponto2D tela = camera.mundoParaTela(mundo);
+			desenharSombraMarcador(g, marcador, tela, zoom);
+			if (marcador.tipo() == TipoMarcador.MERCADOR) {
+				desenharAnelMercador(g, tela, zoom);
+			}
+		}
+		for (Marcador marcador : ordenados) {
+			Ponto2D mundo = posicoes.get(marcador.chave());
+			if (mundo == null) {
+				continue;
+			}
+			desenharSpriteMarcador(g, marcador, camera.mundoParaTela(mundo), zoom);
+		}
+	}
+
+	private void desenharSombraMarcador(Graphics2D g, Marcador marcador, Ponto2D tela, double zoom) {
+		double rx = (marcador.tipo() == TipoMarcador.MERCADOR ? SOMBRA_NAVIO_RAIO_X_MUNDO
+				: SOMBRA_NPC_RAIO_X_MUNDO) * zoom;
+		double ry = (marcador.tipo() == TipoMarcador.MERCADOR ? SOMBRA_NAVIO_RAIO_Y_MUNDO
+				: SOMBRA_NPC_RAIO_Y_MUNDO) * zoom;
+		double cy = tela.y() - 4.0 * zoom;
+		g.setColor(new Color(0, 0, 0, 70));
+		g.fill(new Ellipse2D.Double(tela.x() - rx * 1.18, cy - ry * 1.25, rx * 2.36, ry * 2.5));
+		g.setColor(new Color(0, 0, 0, 105));
+		g.fill(new Ellipse2D.Double(tela.x() - rx * 0.90, cy - ry * 0.90, rx * 1.80, ry * 1.80));
+	}
+
+	/** Único anel do mercador: contorno elíptico vermelho #C62828, sem halo/preenchimento. */
+	private void desenharAnelMercador(Graphics2D g, Ponto2D tela, double zoom) {
+		double rx = ANEL_NAVIO_RAIO_X_MUNDO * zoom;
+		double ry = ANEL_NAVIO_RAIO_Y_MUNDO * zoom;
+		double cy = tela.y() - ANEL_DESLOCAMENTO_Y_MUNDO * zoom;
+		Ellipse2D elipse = new Ellipse2D.Double(tela.x() - rx, cy - ry, rx * 2.0, ry * 2.0);
+		double fit = camera.fitZoom();
+		float traco = fit > 0.0
+				? Math.max(3.0f, (float) (ESPESSURA_ANEL_MERCADOR_FIT_PX * zoom / fit))
+				: ESPESSURA_ANEL_MERCADOR_FIT_PX;
+		g.setColor(COR_ANEL_MERCADOR);
+		g.setStroke(new BasicStroke(traco, BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND));
+		g.draw(elipse);
+	}
+
+	private void desenharSpriteMarcador(Graphics2D g, Marcador marcador, Ponto2D tela, double zoom) {
+		Image sprite;
+		if (marcador.tipo() == TipoMarcador.MERCADOR) {
+			sprite = imagemCache(chaveMercador(marcador.nacao()),
+					() -> artes == null ? Optional.empty() : artes.mercador(marcador.nacao()));
+		} else if (marcador.tipo() == TipoMarcador.NAUFRAGIO) {
+			sprite = imagemCache(chaveNaufragio(),
+					() -> artes == null ? Optional.empty() : artes.naufragio());
+		} else {
+			sprite = imagemCache(chaveCaixasCarga(),
+					() -> artes == null ? Optional.empty() : artes.caixasCarga());
+		}
+		int ladoBase = Math.max(1, (int) Math.round(MARCADOR_TAMANHO_MUNDO * zoom));
+		boolean desenhou = false;
+		if (sprite != null) {
+			int iw = sprite.getWidth(null);
+			int ih = sprite.getHeight(null);
+			if (iw > 0 && ih > 0) {
+				int dw = Math.max(1, (int) Math.round(ladoBase * iw / (double) Math.max(iw, ih)));
+				int dh = Math.max(1, (int) Math.round(ladoBase * ih / (double) Math.max(iw, ih)));
+				Ponto2D pivo = pivoPadrao(iw, ih);
+				int x = (int) Math.round(tela.x() - dw * limitarPivo(pivo.x(), iw) / iw);
+				int y = (int) Math.round(tela.y() - dh * limitarPivo(pivo.y(), ih) / ih);
+				g.drawImage(sprite, x, y, dw, dh, null);
+				desenhou = true;
+			}
+		}
+		if (!desenhou) {
+			desenharMarcadorFallback(g, marcador, tela, ladoBase);
+		}
+	}
+
+	/** Cores do fallback do mercador sem coincidir com o vermelho do anel (#C62828). */
+	private static Color corMercadorFallback(Nacao nacao) {
+		if (nacao == Nacao.ESPANHA) {
+			return new Color(176, 120, 40);
+		}
+		return corNacao(nacao);
+	}
+
+	private void desenharMarcadorFallback(Graphics2D g, Marcador marcador, Ponto2D tela, int lado) {
+		Graphics2D gb = (Graphics2D) g.create();
+		try {
+			double x = tela.x();
+			double y = tela.y();
+			double meia = lado * 0.32;
+			gb.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
+			if (marcador.tipo() == TipoMarcador.MERCADOR) {
+				Color cor = corMercadorFallback(marcador.nacao());
+				Path2D casco = new Path2D.Double();
+				casco.moveTo(x, y - lado * 0.10);
+				casco.lineTo(x + meia, y - lado * 0.32);
+				casco.lineTo(x + meia * 0.55, y);
+				casco.lineTo(x - meia * 0.55, y);
+				casco.lineTo(x - meia, y - lado * 0.32);
+				casco.closePath();
+				gb.setColor(new Color(112, 72, 40));
+				gb.fill(casco);
+				gb.setColor(cor);
+				gb.setStroke(new BasicStroke(Math.max(1.0f, (float) (lado * 0.03))));
+				gb.draw(casco);
+				Path2D vela = new Path2D.Double();
+				vela.moveTo(x, y - lado * 0.95);
+				vela.lineTo(x + meia * 0.62, y - lado * 0.45);
+				vela.lineTo(x, y - lado * 0.35);
+				vela.closePath();
+				gb.setColor(new Color(232, 214, 170));
+				gb.fill(vela);
+				gb.setColor(cor);
+				gb.fillRect((int) Math.round(x - meia * 0.12), (int) Math.round(y - lado * 0.98),
+						Math.max(2, (int) Math.round(lado * 0.20)),
+						Math.max(2, (int) Math.round(lado * 0.12)));
+			} else if (marcador.tipo() == TipoMarcador.NAUFRAGIO) {
+				Path2D casco = new Path2D.Double();
+				casco.moveTo(x - lado * 0.36, y - lado * 0.12);
+				casco.lineTo(x - lado * 0.12, y - lado * 0.30);
+				casco.lineTo(x + lado * 0.10, y - lado * 0.24);
+				casco.lineTo(x + lado * 0.38, y - lado * 0.15);
+				casco.lineTo(x + lado * 0.22, y);
+				casco.lineTo(x - lado * 0.28, y);
+				casco.closePath();
+				gb.setColor(new Color(88, 60, 40));
+				gb.fill(casco);
+				gb.setStroke(new BasicStroke(Math.max(1.5f, (float) (lado * 0.045))));
+				gb.drawLine((int) Math.round(x - lado * 0.05), (int) Math.round(y - lado * 0.24),
+						(int) Math.round(x + lado * 0.16), (int) Math.round(y - lado * 0.68));
+				gb.setColor(new Color(210, 196, 170));
+				gb.setStroke(new BasicStroke(Math.max(1f, (float) (lado * 0.025))));
+				gb.drawArc((int) Math.round(x - lado * 0.5), (int) Math.round(y - lado * 0.02),
+						(int) Math.round(lado), (int) Math.round(lado * 0.22), 200, 140);
+			} else {
+				int caixa = Math.max(6, (int) Math.round(lado * 0.30));
+				gb.setStroke(new BasicStroke(Math.max(1f, (float) (lado * 0.025))));
+				int[][] posicoes = { { -caixa, -caixa }, { 0, -caixa }, { -caixa / 2, -2 * caixa } };
+				for (int[] pos : posicoes) {
+					int rx = (int) Math.round(x + pos[0]);
+					int ry = (int) Math.round(y + pos[1]);
+					gb.setColor(new Color(176, 137, 84));
+					gb.fillRect(rx, ry, caixa, caixa);
+					gb.setColor(new Color(96, 66, 36));
+					gb.drawRect(rx, ry, caixa, caixa);
+					gb.drawLine(rx, ry, rx + caixa, ry + caixa);
+					gb.drawLine(rx + caixa, ry, rx, ry + caixa);
+				}
+			}
+		} finally {
+			gb.dispose();
+		}
 	}
 
 	/**
@@ -1322,6 +1506,7 @@ public final class TabuleiroIsometricoPanel extends JPanel {
 		Map<String, Ponto2D> renderAtual = posicoesRenderizadas(agora);
 		List<DadosEntidade> dadosNavios = lerNavios(publica);
 		List<DadosEntidade> dadosNpcs = lerNpcs(publica);
+		List<Marcador> dadosMarcadores = lerMarcadores(publica);
 		Map<String, DadosPosicao> desejadas = new LinkedHashMap<>();
 		for (DadosEntidade dado : dadosNavios) {
 			desejadas.put(chaveEntidade(dado.tipo(), dado.id()), new DadosPosicao(dado.tipo(),
@@ -1331,6 +1516,8 @@ public final class TabuleiroIsometricoPanel extends JPanel {
 			desejadas.put(chaveEntidade(dado.tipo(), dado.id()),
 					new DadosPosicao(dado.tipo(), dado.alvoMundo(), null, 1.0));
 		}
+		marcadores.clear();
+		marcadores.addAll(dadosMarcadores);
 		Map<String, Ponto2D> repouso = resolverSeparacao(desejadas);
 		Map<String, EstadoEntidade> novosNavios = construirEstados(dadosNavios, navios, agora, renderAtual,
 				repouso);
@@ -1876,6 +2063,67 @@ public final class TabuleiroIsometricoPanel extends JPanel {
 		return resultado;
 	}
 
+	/**
+	 * Lê os marcadores públicos: mercadores por zona somente quando
+	 * {@code presente && revelada && !viradaParaBaixo}; cenas de
+	 * {@code desfechosMercador} para cada item (naufrágio ou cargas). Sem novo
+	 * {@link TipoAlvo}/hit-test: os marcadores são apenas visuais e entram no
+	 * resolvedor como obstáculos de alta prioridade.
+	 */
+	private List<Marcador> lerMarcadores(ObjetoApresentacao publica) {
+		List<Marcador> lista = new ArrayList<>();
+		Set<String> zonasComMercador = new LinkedHashSet<>();
+		publica.getArray("mercadoresPorZona").ifPresent(array -> {
+			for (ValorApresentacao valor : array.values()) {
+				if (!(valor instanceof ObjetoApresentacao item)) {
+					continue;
+				}
+				String zona = item.getString("zona").orElse("").trim();
+				if (zona.isEmpty() || layout.zona(zona).isEmpty()) {
+					continue;
+				}
+				boolean presente = item.getBoolean("presente").orElse(false);
+				boolean revelada = item.getBoolean("revelada").orElse(false);
+				boolean viradaParaBaixo = item.getBoolean("viradaParaBaixo").orElse(false);
+				if (!presente || !revelada || viradaParaBaixo || !zonasComMercador.add(zona)) {
+					continue;
+				}
+				Nacao nacionalidade = parseNacao(item.getString("nacionalidade").orElse(""));
+				Ponto2D ancora = layout.ancoraMercador(zona)
+						.orElseGet(() -> layout.zona(zona).orElseThrow().ancora());
+				lista.add(new Marcador("MERCADOR:" + zona, zona, TipoMarcador.MERCADOR, ancora,
+						nacionalidade));
+			}
+		});
+		Map<String, Integer> cenasPorZona = new LinkedHashMap<>();
+		publica.getArray("desfechosMercador").ifPresent(array -> {
+			for (ValorApresentacao valor : array.values()) {
+				if (!(valor instanceof ObjetoApresentacao item)) {
+					continue;
+				}
+				String zona = item.getString("zona").orElse("").trim();
+				if (zona.isEmpty() || layout.zona(zona).isEmpty()) {
+					continue;
+				}
+				String tipoTexto = item.getString("tipo").orElse("").trim().toUpperCase(Locale.ROOT);
+				TipoMarcador tipo;
+				if ("NAUFRAGIO".equals(tipoTexto)) {
+					tipo = TipoMarcador.NAUFRAGIO;
+				} else if ("CARGAS".equals(tipoTexto) || "CAIXAS".equals(tipoTexto)) {
+					tipo = TipoMarcador.CAIXAS;
+				} else {
+					continue;
+				}
+				int indice = cenasPorZona.merge(zona, 1, Integer::sum);
+				String chave = indice == 1 ? "CENA:" + zona : "CENA:" + zona + "#" + indice;
+				Ponto2D ancora = layout.ancoraMercador(zona)
+						.orElseGet(() -> layout.zona(zona).orElseThrow().ancora());
+				lista.add(new Marcador(chave, zona, tipo, ancora, Nacao.DESCONHECIDA));
+			}
+		});
+		return lista;
+	}
+
 	private Map<String, EstadoEntidade> construirEstados(List<DadosEntidade> dados,
 			Map<String, EstadoEntidade> antigos, long agora, Map<String, Ponto2D> renderAtual,
 			Map<String, Ponto2D> repouso) {
@@ -1933,7 +2181,9 @@ public final class TabuleiroIsometricoPanel extends JPanel {
 			desejadas.put(chaveEntidade(TipoAlvo.NPC, estado.id),
 					new DadosPosicao(TipoAlvo.NPC, estado.posicaoBruta(agora), null, estado.escala()));
 		}
-		return resolverSeparacao(desejadas);
+		Map<String, Ponto2D> posicoes = resolverSeparacao(desejadas);
+		posicoes.putAll(posicoesMarcadores());
+		return posicoes;
 	}
 
 	/**
@@ -1958,8 +2208,24 @@ public final class TabuleiroIsometricoPanel extends JPanel {
 		for (PortoIsometrico porto : portos) {
 			portosRect.put(porto.id(), retanguloPorto(porto.ancora()));
 		}
+		Map<String, RetanguloRenderizado> marcadoresRect = new LinkedHashMap<>();
+		for (Map.Entry<String, Ponto2D> entrada : posicoesMarcadores().entrySet()) {
+			Marcador marcador = marcadorPorChave(entrada.getKey());
+			if (marcador != null) {
+				marcadoresRect.put(entrada.getKey(), retanguloMarcador(marcador, entrada.getValue()));
+			}
+		}
+		Map<String, List<RetanguloRenderizado>> obstaculosPorChave = new LinkedHashMap<>();
 		for (String chave : chaves) {
 			DadosPosicao dado = desejadas.get(chave);
+			List<RetanguloRenderizado> obstaculos = new ArrayList<>();
+			for (PortoIsometrico porto : portos) {
+				if (!porto.id().equals(dado.portoAtracado())) {
+					obstaculos.add(portosRect.get(porto.id()));
+				}
+			}
+			obstaculos.addAll(marcadoresRect.values());
+			obstaculosPorChave.put(chave, obstaculos);
 			posicoes.put(chave, limitarEntidadeNoMundo(dado.tipo(), dado.posicao(), dado.escala()));
 		}
 		for (int iteracao = 0; iteracao < SEPARACAO_MAX_ITERACOES; iteracao++) {
@@ -1967,47 +2233,12 @@ public final class TabuleiroIsometricoPanel extends JPanel {
 			for (String chave : chaves) {
 				DadosPosicao dado = desejadas.get(chave);
 				Ponto2D ponto = posicoes.get(chave);
-				for (PortoIsometrico porto : portos) {
-					if (porto.id().equals(dado.portoAtracado())) {
-						continue;
-					}
-					RetanguloRenderizado ent = dado.retangulo(ponto);
-					RetanguloRenderizado pr = portosRect.get(porto.id());
-					double overlapX = Math.min(ent.maxX(), pr.maxX()) - Math.max(ent.minX(), pr.minX())
-							+ SEPARACAO_GAP;
-					double overlapY = Math.min(ent.maxY(), pr.maxY()) - Math.max(ent.minY(), pr.minY())
-							+ SEPARACAO_GAP;
-					if (overlapX > SEPARACAO_EPS && overlapY > SEPARACAO_EPS) {
-						double entCx = (ent.minX() + ent.maxX()) / 2.0;
-						double entCy = (ent.minY() + ent.maxY()) / 2.0;
-						double portoCx = (pr.minX() + pr.maxX()) / 2.0;
-						double portoCy = (pr.minY() + pr.maxY()) / 2.0;
-						double sinalX = entCx - portoCx >= 0.0 ? 1.0 : -1.0;
-						double sinalY = entCy - portoCy >= 0.0 ? 1.0 : -1.0;
-						Ponto2D candX = limitarEntidadeNoMundo(dado.tipo(),
-								new Ponto2D(ponto.x() + sinalX * (overlapX + SEPARACAO_EPS), ponto.y()),
-								dado.escala());
-						Ponto2D candY = limitarEntidadeNoMundo(dado.tipo(),
-								new Ponto2D(ponto.x(), ponto.y() + sinalY * (overlapY + SEPARACAO_EPS)),
-								dado.escala());
-						double penX = penetracao(dado.retangulo(candX), pr);
-						double penY = penetracao(dado.retangulo(candY), pr);
-						Ponto2D escolhido;
-						if (penX <= SEPARACAO_EPS && penY <= SEPARACAO_EPS) {
-							escolhido = overlapX <= overlapY ? candX : candY;
-						} else if (penX <= SEPARACAO_EPS) {
-							escolhido = candX;
-						} else if (penY <= SEPARACAO_EPS) {
-							escolhido = candY;
-						} else {
-							escolhido = penX <= penY ? candX : candY;
-						}
-						if (!mesmoPonto(ponto, escolhido)) {
-							moveu = true;
-						}
-						ponto = escolhido;
-						posicoes.put(chave, ponto);
-					}
+				Ponto2D escolhido = resolverEntidadeContraObstaculosFixos(dado, ponto,
+						obstaculosPorChave.get(chave));
+				if (!mesmoPonto(ponto, escolhido)) {
+					moveu = true;
+					ponto = escolhido;
+					posicoes.put(chave, ponto);
 				}
 			}
 			for (int i = 0; i < chaves.size(); i++) {
@@ -2033,18 +2264,20 @@ public final class TabuleiroIsometricoPanel extends JPanel {
 						double sinalY = cjY - ciY >= 0.0 ? 1.0 : -1.0;
 						double sepX = overlapX / 2.0 + SEPARACAO_EPS / 2.0;
 						double sepY = overlapY / 2.0 + SEPARACAO_EPS / 2.0;
+						List<RetanguloRenderizado> obstaculosI = obstaculosPorChave.get(chaveI);
+						List<RetanguloRenderizado> obstaculosJ = obstaculosPorChave.get(chaveJ);
 						List<CandidatoPar> candidatos = new ArrayList<>();
-						candidatos.add(criarCandidatoPar(dadoI, dadoJ,
+						candidatos.add(criarCandidatoPar(dadoI, dadoJ, obstaculosI, obstaculosJ,
 								pi.somar(-sinalX * sepX, 0.0), pj.somar(sinalX * sepX, 0.0), pi, pj));
-						candidatos.add(criarCandidatoPar(dadoI, dadoJ,
+						candidatos.add(criarCandidatoPar(dadoI, dadoJ, obstaculosI, obstaculosJ,
 								pi.somar(0.0, -sinalY * sepY), pj.somar(0.0, sinalY * sepY), pi, pj));
-						candidatos.add(criarCandidatoPar(dadoI, dadoJ,
+						candidatos.add(criarCandidatoPar(dadoI, dadoJ, obstaculosI, obstaculosJ,
 								pi.somar(-sinalX * (overlapX + SEPARACAO_EPS), 0.0), pj, pi, pj));
-						candidatos.add(criarCandidatoPar(dadoI, dadoJ,
+						candidatos.add(criarCandidatoPar(dadoI, dadoJ, obstaculosI, obstaculosJ,
 								pi, pj.somar(sinalX * (overlapX + SEPARACAO_EPS), 0.0), pi, pj));
-						candidatos.add(criarCandidatoPar(dadoI, dadoJ,
+						candidatos.add(criarCandidatoPar(dadoI, dadoJ, obstaculosI, obstaculosJ,
 								pi.somar(0.0, -sinalY * (overlapY + SEPARACAO_EPS)), pj, pi, pj));
-						candidatos.add(criarCandidatoPar(dadoI, dadoJ,
+						candidatos.add(criarCandidatoPar(dadoI, dadoJ, obstaculosI, obstaculosJ,
 								pi, pj.somar(0.0, sinalY * (overlapY + SEPARACAO_EPS)), pi, pj));
 						CandidatoPar melhor = null;
 						for (CandidatoPar candidato : candidatos) {
@@ -2071,17 +2304,81 @@ public final class TabuleiroIsometricoPanel extends JPanel {
 		return posicoes;
 	}
 
+	private Ponto2D resolverEntidadeContraObstaculosFixos(DadosPosicao dado, Ponto2D ponto,
+			List<RetanguloRenderizado> obstaculos) {
+		RetanguloRenderizado atual = dado.retangulo(ponto);
+		double penalidadeAtual = 0.0;
+		for (RetanguloRenderizado obstaculo : obstaculos) {
+			penalidadeAtual += penetracao(atual, obstaculo);
+		}
+		if (penalidadeAtual <= SEPARACAO_EPS) {
+			return ponto;
+		}
+		List<Ponto2D> candidatos = new ArrayList<>();
+		double folga = SEPARACAO_GAP + SEPARACAO_EPS;
+		for (RetanguloRenderizado obstaculo : obstaculos) {
+			if (penetracao(atual, obstaculo) <= SEPARACAO_EPS) {
+				continue;
+			}
+			double dxDireita = obstaculo.maxX() - atual.minX() + folga;
+			double dxEsquerda = atual.maxX() - obstaculo.minX() + folga;
+			double dyBaixo = obstaculo.maxY() - atual.minY() + folga;
+			double dyCima = atual.maxY() - obstaculo.minY() + folga;
+			candidatos.add(limitarEntidadeNoMundo(dado.tipo(),
+					new Ponto2D(ponto.x() + dxDireita, ponto.y()), dado.escala()));
+			candidatos.add(limitarEntidadeNoMundo(dado.tipo(),
+					new Ponto2D(ponto.x() - dxEsquerda, ponto.y()), dado.escala()));
+			candidatos.add(limitarEntidadeNoMundo(dado.tipo(),
+					new Ponto2D(ponto.x(), ponto.y() + dyBaixo), dado.escala()));
+			candidatos.add(limitarEntidadeNoMundo(dado.tipo(),
+					new Ponto2D(ponto.x(), ponto.y() - dyCima), dado.escala()));
+		}
+		Ponto2D melhor = ponto;
+		double melhorPenalidade = penalidadeAtual;
+		double melhorCusto = Double.POSITIVE_INFINITY;
+		for (Ponto2D candidato : candidatos) {
+			RetanguloRenderizado rc = dado.retangulo(candidato);
+			double penalidade = 0.0;
+			for (RetanguloRenderizado obstaculo : obstaculos) {
+				penalidade += penetracao(rc, obstaculo);
+			}
+			double custo = Math.hypot(candidato.x() - ponto.x(), candidato.y() - ponto.y());
+			if (penalidade < melhorPenalidade - SEPARACAO_EPS
+					|| (Math.abs(penalidade - melhorPenalidade) <= SEPARACAO_EPS
+							&& penalidade < penalidadeAtual - SEPARACAO_EPS && custo < melhorCusto)) {
+				melhor = candidato;
+				melhorPenalidade = penalidade;
+				melhorCusto = custo;
+			}
+		}
+		return melhor;
+	}
+
 	private record CandidatoPar(Ponto2D pi, Ponto2D pj, double penetracao, double custo) {
 	}
 
-	private CandidatoPar criarCandidatoPar(DadosPosicao dadoI, DadosPosicao dadoJ, Ponto2D ni,
-			Ponto2D nj, Ponto2D piOriginal, Ponto2D pjOriginal) {
+	private CandidatoPar criarCandidatoPar(DadosPosicao dadoI, DadosPosicao dadoJ,
+			List<RetanguloRenderizado> obstaculosI, List<RetanguloRenderizado> obstaculosJ,
+			Ponto2D ni, Ponto2D nj, Ponto2D piOriginal, Ponto2D pjOriginal) {
 		Ponto2D ci = limitarEntidadeNoMundo(dadoI.tipo(), ni, dadoI.escala());
 		Ponto2D cj = limitarEntidadeNoMundo(dadoJ.tipo(), nj, dadoJ.escala());
-		double pen = penetracao(dadoI.retangulo(ci), dadoJ.retangulo(cj));
+		RetanguloRenderizado ri = dadoI.retangulo(ci);
+		RetanguloRenderizado rj = dadoJ.retangulo(cj);
+		double pen = penetracao(ri, rj);
+		pen += penalidadeTotal(ri, obstaculosI);
+		pen += penalidadeTotal(rj, obstaculosJ);
 		double custo = Math.hypot(ci.x() - piOriginal.x(), ci.y() - piOriginal.y())
 				+ Math.hypot(cj.x() - pjOriginal.x(), cj.y() - pjOriginal.y());
 		return new CandidatoPar(ci, cj, pen, custo);
+	}
+
+	private static double penalidadeTotal(RetanguloRenderizado retangulo,
+			List<RetanguloRenderizado> obstaculos) {
+		double total = 0.0;
+		for (RetanguloRenderizado obstaculo : obstaculos) {
+			total += penetracao(retangulo, obstaculo);
+		}
+		return total;
 	}
 
 	/** Penetração entre dois retângulos considerando a folga; 0 se já separados. */
@@ -2106,6 +2403,189 @@ public final class TabuleiroIsometricoPanel extends JPanel {
 		double x = Math.max(minX, Math.min(maxX, ponto.x()));
 		double y = Math.max(minY, Math.min(maxY, ponto.y()));
 		return new Ponto2D(x, y);
+	}
+
+	private Marcador marcadorPorChave(String chave) {
+		if (chave == null) {
+			return null;
+		}
+		for (Marcador marcador : marcadores) {
+			if (marcador.chave().equals(chave)) {
+				return marcador;
+			}
+		}
+		return null;
+	}
+
+	/**
+	 * Posições estáticas e determinísticas dos marcadores (mercador e cenas):
+	 * mercador tem prioridade na âncora preferencial; cenas são afastadas do
+	 * mercador/portos/outras cenas com o mesmo critério de folga do resolvedor.
+	 */
+	Map<String, Ponto2D> posicoesMarcadores() {
+		Map<String, Ponto2D> resultado = new LinkedHashMap<>();
+		if (marcadores.isEmpty()) {
+			return resultado;
+		}
+		List<Marcador> ordenados = new ArrayList<>(marcadores);
+		ordenados.sort(Comparator.comparingInt((Marcador m) -> m.tipo() == TipoMarcador.MERCADOR ? 0 : 1)
+				.thenComparing(Marcador::chave));
+		List<RetanguloRenderizado> portosRect = new ArrayList<>();
+		for (PortoIsometrico porto : layout.portos()) {
+			portosRect.add(retanguloPorto(porto.ancora()));
+		}
+		for (Marcador marcador : ordenados) {
+			Ponto2D desejado = limitarMarcadorNoMundo(marcador, marcador.ancoraPreferencial());
+			ZonaIsometrica zona = layout.zona(marcador.zonaId()).orElse(null);
+			Ponto2D posicao = encontrarPosicaoMarcador(marcador, desejado, resultado, portosRect, zona);
+			resultado.put(marcador.chave(), posicao);
+		}
+		return resultado;
+	}
+
+	/**
+	 * Encontra a posição livre mais próxima da âncora preferencial para um
+	 * marcador: prioridade para permanecer dentro da zona e no mundo, sem
+	 * sobrepor portos nem marcadores já posicionados (com a folga do resolvedor).
+	 */
+	private Ponto2D encontrarPosicaoMarcador(Marcador marcador, Ponto2D desejado,
+			Map<String, Ponto2D> posicoesAnteriores, List<RetanguloRenderizado> portosRect,
+			ZonaIsometrica zona) {
+		if (posicaoLivreMarcador(marcador, desejado, posicoesAnteriores, portosRect, zona, false)) {
+			return desejado;
+		}
+		double passo = 12.0;
+		double raioMaximo = 360.0;
+		for (int tentativa = 0; tentativa < 2; tentativa++) {
+			boolean exigirZona = tentativa == 0;
+			for (double raio = passo; raio <= raioMaximo + 1e-9; raio += passo) {
+				Ponto2D melhor = null;
+				double melhorDistancia = Double.POSITIVE_INFINITY;
+				long passos = Math.round(raio / passo);
+				for (long i = -passos; i <= passos; i++) {
+					for (long j = -passos; j <= passos; j++) {
+						if (Math.max(Math.abs(i), Math.abs(j)) != passos) {
+							continue;
+						}
+						double dx = i * passo;
+						double dy = j * passo;
+						Ponto2D candidato = new Ponto2D(desejado.x() + dx, desejado.y() + dy);
+						if (!posicaoLivreMarcador(marcador, candidato, posicoesAnteriores, portosRect, zona,
+								exigirZona)) {
+							continue;
+						}
+						double distancia = Math.hypot(dx, dy);
+						if (distancia < melhorDistancia - 1e-9
+								|| (Math.abs(distancia - melhorDistancia) <= 1e-9
+										&& (melhor == null || candidato.x() < melhor.x()
+												|| (candidato.x() == melhor.x()
+														&& candidato.y() < melhor.y())))) {
+							melhor = candidato;
+							melhorDistancia = distancia;
+						}
+					}
+				}
+				if (melhor != null) {
+					return melhor;
+				}
+			}
+		}
+		return desejado;
+	}
+
+	private boolean posicaoLivreMarcador(Marcador marcador, Ponto2D ancora,
+			Map<String, Ponto2D> posicoesAnteriores, List<RetanguloRenderizado> portosRect,
+			ZonaIsometrica zona, boolean exigirZona) {
+		RetanguloRenderizado retangulo = retanguloMarcador(marcador, ancora);
+		if (retangulo.minX() < 0.0 || retangulo.minY() < 0.0
+				|| retangulo.maxX() > layout.mundoLargura()
+				|| retangulo.maxY() > layout.mundoAltura()) {
+			return false;
+		}
+		if (exigirZona && zona != null && !zona.poligono().contem(ancora)) {
+			return false;
+		}
+		for (RetanguloRenderizado portoRect : portosRect) {
+			if (penetracao(retangulo, portoRect) > SEPARACAO_EPS) {
+				return false;
+			}
+		}
+		for (Map.Entry<String, Ponto2D> anterior : posicoesAnteriores.entrySet()) {
+			Marcador marcadorAnterior = marcadorPorChave(anterior.getKey());
+			if (marcadorAnterior == null) {
+				continue;
+			}
+			if (penetracao(retangulo, retanguloMarcador(marcadorAnterior, anterior.getValue()))
+					> SEPARACAO_EPS) {
+				return false;
+			}
+		}
+		return true;
+	}
+
+	private Ponto2D limitarMarcadorNoMundo(Marcador marcador, Ponto2D ponto) {
+		double meiaLargura = marcador.tipo() == TipoMarcador.MERCADOR
+				? Math.max(NAVIO_TAMANHO_MUNDO / 2.0, ANEL_NAVIO_RAIO_X_MUNDO)
+				: NAVIO_TAMANHO_MUNDO / 2.0;
+		double topo = NAVIO_TAMANHO_MUNDO - NAVIO_MARGEM_BASE_MUNDO;
+		double base = marcador.tipo() == TipoMarcador.MERCADOR
+				? Math.max(NAVIO_MARGEM_BASE_MUNDO,
+						ANEL_NAVIO_RAIO_Y_MUNDO - ANEL_DESLOCAMENTO_Y_MUNDO)
+				: NAVIO_MARGEM_BASE_MUNDO;
+		double minX = meiaLargura;
+		double maxX = layout.mundoLargura() - meiaLargura;
+		double minY = topo;
+		double maxY = layout.mundoAltura() - base;
+		double x = Math.max(minX, Math.min(maxX, ponto.x()));
+		double y = Math.max(minY, Math.min(maxY, ponto.y()));
+		return new Ponto2D(x, y);
+	}
+
+	private RetanguloRenderizado retanguloMarcador(Marcador marcador, Ponto2D ancora) {
+		RetanguloRenderizado base = retanguloEntidade(TipoAlvo.NAVIO, ancora);
+		if (marcador.tipo() != TipoMarcador.MERCADOR) {
+			return base;
+		}
+		double raioX = ANEL_NAVIO_RAIO_X_MUNDO;
+		double raioY = ANEL_NAVIO_RAIO_Y_MUNDO;
+		double centroY = ancora.y() - ANEL_DESLOCAMENTO_Y_MUNDO;
+		return new RetanguloRenderizado(Math.min(base.minX(), ancora.x() - raioX),
+				Math.min(base.minY(), centroY - raioY), Math.max(base.maxX(), ancora.x() + raioX),
+				Math.max(base.maxY(), centroY + raioY));
+	}
+
+	private Ponto2D empurrarMarcadorParaFora(Marcador marcador, Ponto2D ponto,
+			RetanguloRenderizado obstaculo) {
+		RetanguloRenderizado rm = retanguloMarcador(marcador, ponto);
+		double overlapX = Math.min(rm.maxX(), obstaculo.maxX()) - Math.max(rm.minX(), obstaculo.minX())
+				+ SEPARACAO_GAP;
+		double overlapY = Math.min(rm.maxY(), obstaculo.maxY()) - Math.max(rm.minY(), obstaculo.minY())
+				+ SEPARACAO_GAP;
+		if (overlapX <= SEPARACAO_EPS || overlapY <= SEPARACAO_EPS) {
+			return ponto;
+		}
+		double cx = (rm.minX() + rm.maxX()) / 2.0;
+		double cy = (rm.minY() + rm.maxY()) / 2.0;
+		double ocx = (obstaculo.minX() + obstaculo.maxX()) / 2.0;
+		double ocy = (obstaculo.minY() + obstaculo.maxY()) / 2.0;
+		double sinalX = cx - ocx >= 0.0 ? 1.0 : -1.0;
+		double sinalY = cy - ocy >= 0.0 ? 1.0 : -1.0;
+		Ponto2D candX = limitarMarcadorNoMundo(marcador,
+				new Ponto2D(ponto.x() + sinalX * (overlapX + SEPARACAO_EPS), ponto.y()));
+		Ponto2D candY = limitarMarcadorNoMundo(marcador,
+				new Ponto2D(ponto.x(), ponto.y() + sinalY * (overlapY + SEPARACAO_EPS)));
+		double penX = penetracao(retanguloMarcador(marcador, candX), obstaculo);
+		double penY = penetracao(retanguloMarcador(marcador, candY), obstaculo);
+		if (penX <= SEPARACAO_EPS && penY <= SEPARACAO_EPS) {
+			return overlapX <= overlapY ? candX : candY;
+		}
+		if (penX <= SEPARACAO_EPS) {
+			return candX;
+		}
+		if (penY <= SEPARACAO_EPS) {
+			return candY;
+		}
+		return penX <= penY ? candX : candY;
 	}
 
 	static RetanguloRenderizado retanguloPorto(Ponto2D ancora) {
@@ -2185,6 +2665,12 @@ public final class TabuleiroIsometricoPanel extends JPanel {
 						retanguloEntidade(TipoAlvo.NPC, mundo));
 			}
 		}
+		for (Marcador marcador : marcadores) {
+			Ponto2D mundo = posicoes.get(marcador.chave());
+			if (mundo != null) {
+				retangulos.put(marcador.chave(), retanguloMarcador(marcador, mundo));
+			}
+		}
 		return Collections.unmodifiableMap(retangulos);
 	}
 
@@ -2192,6 +2678,18 @@ public final class TabuleiroIsometricoPanel extends JPanel {
 	ElipseRenderizada elipseAnelRenderizada(String chave, long agora) {
 		if (chave == null) {
 			return null;
+		}
+		if (chave.startsWith("MERCADOR:")) {
+			Ponto2D mundo = posicoesMarcadores().get(chave);
+			if (mundo == null) {
+				return null;
+			}
+			sincronizarViewport();
+			Ponto2D tela = camera.mundoParaTela(mundo);
+			double zoom = camera.zoom();
+			return new ElipseRenderizada(tela.x(),
+					tela.y() - ANEL_DESLOCAMENTO_Y_MUNDO * zoom,
+					ANEL_NAVIO_RAIO_X_MUNDO * zoom, ANEL_NAVIO_RAIO_Y_MUNDO * zoom);
 		}
 		EstadoEntidade estado = null;
 		TipoAlvo tipo = null;
@@ -2559,6 +3057,12 @@ public final class TabuleiroIsometricoPanel extends JPanel {
 				}
 			}
 		}
+		for (Nacao nacao : NACOES_MERCADOR) {
+			carregarImagemPreCarregada(imagens, chaveMercador(nacao),
+					() -> artes.mercador(nacao));
+		}
+		carregarImagemPreCarregada(imagens, chaveNaufragio(), () -> artes.naufragio());
+		carregarImagemPreCarregada(imagens, chaveCaixasCarga(), () -> artes.caixasCarga());
 		return Collections.unmodifiableMap(imagens);
 	}
 
@@ -2588,6 +3092,18 @@ public final class TabuleiroIsometricoPanel extends JPanel {
 
 	private static String chaveEmbarcacaoNpc(TipoNavio tipo, int direcao, Nacao nacao, boolean pirata) {
 		return "embNpc:" + tipo.name() + ":" + direcao + ":" + nacao.name() + ":" + pirata;
+	}
+
+	private static String chaveMercador(Nacao nacao) {
+		return "mercador:" + (nacao == null ? Nacao.DESCONHECIDA : nacao).name();
+	}
+
+	private static String chaveNaufragio() {
+		return CHAVE_NAUFRAGIO;
+	}
+
+	private static String chaveCaixasCarga() {
+		return CHAVE_CAIXAS_CARGA;
 	}
 
 	private static Ponto2D pivoPadrao(int largura, int altura) {
@@ -2771,6 +3287,12 @@ public final class TabuleiroIsometricoPanel extends JPanel {
 
 	/** Elipse em pixels de tela do anel colorido de uma entidade. */
 	record ElipseRenderizada(double centroX, double centroY, double raioX, double raioY) {
+	}
+
+	private enum TipoMarcador { MERCADOR, NAUFRAGIO, CAIXAS }
+
+	private record Marcador(String chave, String zonaId, TipoMarcador tipo, Ponto2D ancoraPreferencial,
+			Nacao nacao) {
 	}
 
 	private record DadosPosicao(TipoAlvo tipo, Ponto2D posicao, String portoAtracado, double escala) {

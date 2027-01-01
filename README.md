@@ -674,7 +674,11 @@ procurado a partir do diretório atual; se não existir, uma mensagem clara
   NPC (4 nacionalidades + 2 piratas)** por zona (o JSON mantém as listas sem
   tipagem; a atribuição de quem ocupa cada slot é feita pelo jogo). Os handles
   podem ser reposicionados dentro da respectiva zona; não é possível
-  adicionar/remover slots.
+  adicionar/remover slots. Cada uma das 17 zonas também tem **1 âncora de
+  mercador** (`ancoraMercador`, com fallback para `ancora`), exibida com uma
+  alça Distinta em forma de bandeira e selecionável na lista como `Zona ... ·
+  mercador (slot fixo)`; move-se dentro do polígono/mundo, sem exigir posição
+  diferente da âncora da zona.
 - **Snap opcional:** caixa **Snap grade 10** (padrão **desligado**) arredonda
   os movimentos para múltiplos de 10 unidades de mundo.
 - **Câmera e seleção:** a prévia usa o mapa-base real
@@ -1017,8 +1021,24 @@ O plugin Mermar possui nove telas no grupo `Mermar`:
     pintados — zonas e portos vêm do `mapa.xml`/layout na disposição do mapa
     clássico), portos
     `portos/porto_<nacao>_iso.png` (Inglaterra, Espanha, França e Holanda),
-    sprites NPC/pirata/naval em `sprites/npc/` e kit Corsários em
-    `sprites/corsarios/`. O mar usa tratamento de contraste próprio e cada
+    sprites NPC/pirata/naval em `sprites/npc/`, kit Corsários em
+    `sprites/corsarios/` e artes dos mercantes em `mermar/isometrico/mercantes/`
+    (`ship_mercante_<nacao>_SW.png` 256×256, pivô 128,240, padding 16, para
+    Espanha/Inglaterra/França/Holanda; `naufragio_SW.png` 256×256, pivô
+    128,240; `carga_flutuante.png` 224×224, pivô 112,208; nomes originais do
+    Artista mantidos e todas RGBA; revisão final com faixa lateral do casco
+    branca/marfim e bandeira nacional também na vela principal). O anel vermelho `#C62828` é desenhado em
+    Java2D no painel (os sprites não contêm anel/sombra/texto).
+    Após **Rastrear** e escolher deixar o mercador partir, o mercador revelado
+    aparece na zona com bandeira e **anel vermelho único** (`#C62828`) sem
+    rótulo adicional, sem sobrepor portos ou outros barcos. Após o ataque
+    mercante: sucesso → cena de **naufrágio**; fuga (`mercadorEscapou`) →
+    **caixas de carga**; local destruído → **nenhuma cena**. As cenas ficam
+    visíveis em R e R+1 e são expurgadas no início de R+2 (criadas em R,
+    `rodadaExpiracao = R+2`), lidas de `mercadoresPorZona` + `desfechosMercador`.
+    O tabuleiro clássico (`TabuleiroPanel`) permanece como fallback e **não**
+    desenha mercador nem cenas (o estado continua no domínio/visão pública).
+    O mar usa tratamento de contraste próprio e cada
     barco recebe sombra/halo e um anel colorido: Jogador 1 vermelho, Jogador 2
     verde, Jogador 3 amarelo e Jogador 4 azul (paleta existente); NPC pirata
     preto e NPC não pirata branco. Durante o deslocamento cada barco (jogador e

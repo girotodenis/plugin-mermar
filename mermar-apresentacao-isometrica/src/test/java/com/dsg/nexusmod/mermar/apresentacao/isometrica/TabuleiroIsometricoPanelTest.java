@@ -144,6 +144,101 @@ class TabuleiroIsometricoPanelTest {
 				.build();
 	}
 
+	private static ObjetoApresentacao mercadorJson(String zona, boolean presente, boolean revelada,
+			boolean viradaParaBaixo, String nacionalidade, String id) {
+		return ObjetoApresentacao.builder()
+				.put("zona", zona == null ? "" : zona)
+				.put("presente", presente)
+				.put("revelada", revelada)
+				.put("viradaParaBaixo", viradaParaBaixo)
+				.put("nacionalidade", nacionalidade == null ? "" : nacionalidade)
+				.put("id", id == null ? "" : id)
+				.build();
+	}
+
+	private static ObjetoApresentacao desfechoJson(String zona, String tipo, String fichaId,
+			String nacionalidade) {
+		return ObjetoApresentacao.builder()
+				.put("zona", zona == null ? "" : zona)
+				.put("tipo", tipo == null ? "" : tipo)
+				.put("fichaId", fichaId == null ? "" : fichaId)
+				.put("nacionalidade", nacionalidade == null ? "" : nacionalidade)
+				.put("rodadaCriacao", java.math.BigDecimal.valueOf(1))
+				.put("rodadaExpiracao", java.math.BigDecimal.valueOf(3))
+				.build();
+	}
+
+	private static ObjetoApresentacao publicaComMarcadores(List<ObjetoApresentacao> navios,
+			List<ObjetoApresentacao> npcs, List<ObjetoApresentacao> mercadores,
+			List<ObjetoApresentacao> desfechos) {
+		return ObjetoApresentacao.builder()
+				.put("jogadores", ListaApresentacao.ofStrings(List.of("J1", "J2")))
+				.put("navios", ListaApresentacao.of(navios.toArray(ValorApresentacao[]::new)))
+				.put("npcs", ListaApresentacao.of(npcs.toArray(ValorApresentacao[]::new)))
+				.put("mercadoresPorZona", ListaApresentacao.of(mercadores.toArray(ValorApresentacao[]::new)))
+				.put("desfechosMercador", ListaApresentacao.of(desfechos.toArray(ValorApresentacao[]::new)))
+				.build();
+	}
+
+	private static FornecedorArtes fornecedorSolidos(Map<Nacao, Color> coresMercador,
+			Color corNaufragio, Color corCaixas, List<Nacao> chamadasMercador) {
+		return new FornecedorArtes() {
+			@Override
+			public Optional<Image> imagem(String chave) {
+				return Optional.empty();
+			}
+
+			@Override
+			public Optional<Image> embarcacao(TipoNavio tipo, int direcao, Nacao nacao) {
+				return Optional.empty();
+			}
+
+			@Override
+			public Optional<Image> porto(String portoId, Nacao nacao) {
+				return Optional.empty();
+			}
+
+			@Override
+			public Optional<Image> mercador(Nacao nacionalidade) {
+				if (chamadasMercador != null) {
+					chamadasMercador.add(nacionalidade);
+				}
+				Color cor = coresMercador == null || nacionalidade == null ? null
+						: coresMercador.get(nacionalidade);
+				return cor == null ? Optional.empty() : Optional.of(imagemSolida(128, 128, cor));
+			}
+
+			@Override
+			public Optional<Image> naufragio() {
+				return corNaufragio == null ? Optional.empty()
+						: Optional.of(imagemSolida(128, 128, corNaufragio));
+			}
+
+			@Override
+			public Optional<Image> caixasCarga() {
+				return corCaixas == null ? Optional.empty()
+						: Optional.of(imagemSolida(128, 128, corCaixas));
+			}
+		};
+	}
+
+	private static int[] regiaoTela(Ponto2D tela, int margem) {
+		return new int[] { (int) Math.floor(tela.x() - margem), (int) Math.floor(tela.y() - margem),
+				(int) Math.ceil(tela.x() + margem), (int) Math.ceil(tela.y() + margem) };
+	}
+
+	private static int contarDiferencas(BufferedImage a, BufferedImage b) {
+		int total = 0;
+		for (int y = 0; y < Math.min(a.getHeight(), b.getHeight()); y++) {
+			for (int x = 0; x < Math.min(a.getWidth(), b.getWidth()); x++) {
+				if ((a.getRGB(x, y) & 0xFFFFFF) != (b.getRGB(x, y) & 0xFFFFFF)) {
+					total++;
+				}
+			}
+		}
+		return total;
+	}
+
 	private static void clicar(TabuleiroIsometricoPanel painel, int x, int y) {
 		edt(() -> {
 			long quando = System.currentTimeMillis();
@@ -182,6 +277,57 @@ class TabuleiroIsometricoPanelTest {
 			}
 		}
 		return total;
+	}
+
+	private static double distanciaPontoRetangulo(Ponto2D ponto,
+			TabuleiroIsometricoPanel.RetanguloRenderizado r) {
+		double dx = Math.max(0.0, Math.max(r.minX() - ponto.x(), ponto.x() - r.maxX()));
+		double dy = Math.max(0.0, Math.max(r.minY() - ponto.y(), ponto.y() - r.maxY()));
+		return Math.hypot(dx, dy);
+	}
+
+	/** Ponto interior à zona, longe de portos e slots (âncoras editáveis podem mudar). */
+	private static Ponto2D pontoLivreDaZona(String zonaId) {
+		ZonaIsometrica zona = LAYOUT.zona(zonaId).orElseThrow();
+		double minX = Double.POSITIVE_INFINITY;
+		double maxX = Double.NEGATIVE_INFINITY;
+		double minY = Double.POSITIVE_INFINITY;
+		double maxY = Double.NEGATIVE_INFINITY;
+		for (Ponto2D v : zona.poligono().vertices()) {
+			minX = Math.min(minX, v.x());
+			maxX = Math.max(maxX, v.x());
+			minY = Math.min(minY, v.y());
+			maxY = Math.max(maxY, v.y());
+		}
+		Ponto2D melhor = null;
+		double melhorScore = Double.NEGATIVE_INFINITY;
+		for (double y = minY; y <= maxY; y += 10.0) {
+			for (double x = minX; x <= maxX; x += 10.0) {
+				Ponto2D ponto = new Ponto2D(x, y);
+				if (!zona.poligono().contem(ponto)) {
+					continue;
+				}
+				double score = Double.POSITIVE_INFINITY;
+				for (PortoIsometrico porto : LAYOUT.portos()) {
+					double d = Math.min(
+							distanciaPontoRetangulo(ponto,
+									TabuleiroIsometricoPanel.retanguloPorto(porto.ancora())),
+							ponto.distancia(porto.ancora()) - 95.0);
+					score = Math.min(score, d);
+				}
+				for (Ponto2D slot : LAYOUT.ancorasNavio(zonaId)) {
+					score = Math.min(score, ponto.distancia(slot) - 20.0);
+				}
+				for (Ponto2D slot : LAYOUT.ancorasNpc(zonaId)) {
+					score = Math.min(score, ponto.distancia(slot) - 20.0);
+				}
+				if (score > melhorScore) {
+					melhorScore = score;
+					melhor = ponto;
+				}
+			}
+		}
+		return melhor == null ? zona.ancora() : melhor;
 	}
 
 	private static int[] pontoTela(Ponto2D ponto) {
@@ -316,7 +462,7 @@ class TabuleiroIsometricoPanelTest {
 		eventos.clear();
 
 		// Zona Z05 em ponto longe dos portos/entidades.
-		Ponto2D telaZona = noEdt(() -> painel.camera().mundoParaTela(LAYOUT.zona("Z05").orElseThrow().ancora()));
+		Ponto2D telaZona = noEdt(() -> painel.camera().mundoParaTela(pontoLivreDaZona("Z05")));
 		int[] telaZonaInt = pontoTela(telaZona);
 		clicar(painel, telaZonaInt[0], telaZonaInt[1]);
 		assertEquals(List.of("ZONA:Z05@" + telaZonaInt[0] + "," + telaZonaInt[1]), eventos);
@@ -432,8 +578,8 @@ class TabuleiroIsometricoPanelTest {
 		assertEquals(Map.of("J1", "Ana"), noEdt(painel::nomesJogadores));
 		assertEquals(Set.of("P01"), noEdt(painel::atividadesPortoUtilizadas));
 
-		// Novo destino em alto-mar em Z06: animação começa na posição anterior.
-		ObjetoApresentacao emMar = publica(List.of(navioJson("J1", "Z06", null, "ESCUNA")), List.of());
+		// Novo destino em alto-mar em Z02: animação começa na posição anterior.
+		ObjetoApresentacao emMar = publica(List.of(navioJson("J1", "Z02", null, "ESCUNA")), List.of());
 		edt(() -> painel.atualizarVisao(emMar, "J1", Map.of("J1", "Ana"), Set.of(),
 				ObjetoApresentacao.empty()));
 		assertEquals(inicioTela.x(), noEdt(() -> painel.ancoraNavio("J1")).x(), 1e-6);
@@ -475,19 +621,19 @@ class TabuleiroIsometricoPanelTest {
 		assertEquals(esperadoAposZoom.y(), aposZoom.y(), 1e-6);
 		assertTrue(Math.abs(aposZoom.x() - anchorAntesZoom) > 1e-6);
 
-		// Novo deslocamento para Z05: nova animação parte da posição atual (Z06).
+		// Novo deslocamento para Z05: nova animação parte da posição atual (Z02).
 		long inicioSegundaAnimacao = duracao + 100_000_000L;
 		relogio[0] = inicioSegundaAnimacao;
-		Ponto2D telaZ06Atual = noEdt(() -> painel.ancoraNavio("J1"));
+		Ponto2D telaZ02Atual = noEdt(() -> painel.ancoraNavio("J1"));
 		ObjetoApresentacao emZ05 = publica(List.of(navioJson("J1", "Z05", null, "ESCUNA")), List.of());
 		edt(() -> painel.atualizarVisao(emZ05, "J1", Map.of("J1", "Ana"), Set.of(),
 				ObjetoApresentacao.empty()));
-		assertEquals(telaZ06Atual.x(), noEdt(() -> painel.ancoraNavio("J1")).x(), 1e-6);
-		assertEquals(telaZ06Atual.y(), noEdt(() -> painel.ancoraNavio("J1")).y(), 1e-6);
+		assertEquals(telaZ02Atual.x(), noEdt(() -> painel.ancoraNavio("J1")).x(), 1e-6);
+		assertEquals(telaZ02Atual.y(), noEdt(() -> painel.ancoraNavio("J1")).y(), 1e-6);
 		relogio[0] = inicioSegundaAnimacao + duracao;
 		assertFalse(noEdt(() -> painel.atualizarAnimacoes()));
 		Ponto2D telaZ05 = noEdt(() -> painel.ancoraNavio("J1"));
-		assertTrue(Math.hypot(telaZ05.x() - telaZ06Atual.x(), telaZ05.y() - telaZ06Atual.y()) > 1.0);
+		assertTrue(Math.hypot(telaZ05.x() - telaZ02Atual.x(), telaZ05.y() - telaZ02Atual.y()) > 1.0);
 		assertEquals(telaZ05.x(), noEdt(() -> painel.ancoraNavioProprio()).x(), 1e-6);
 		assertEquals(telaZ05.y(), noEdt(() -> painel.ancoraNavioProprio()).y(), 1e-6);
 		assertTrue(noEdt(() -> painel.alvoEm((int) Math.round(telaZ05.x()),
@@ -656,7 +802,7 @@ class TabuleiroIsometricoPanelTest {
 		edt(() -> painel.atualizarVisao(publicaCompleta(), "J1", nomes, Set.of(),
 				ObjetoApresentacao.empty()));
 		render(painel, 800, 600);
-		Ponto2D telaZona = noEdt(() -> painel.camera().mundoParaTela(LAYOUT.zona("Z05").orElseThrow().ancora()));
+		Ponto2D telaZona = noEdt(() -> painel.camera().mundoParaTela(pontoLivreDaZona("Z05")));
 		int[] xy = pontoTela(telaZona);
 		clicar(painel, xy[0], xy[1]);
 		assertEquals(List.of("Z05"), chamadas);
@@ -969,6 +1115,21 @@ class TabuleiroIsometricoPanelTest {
 			}
 
 			@Override
+			public Optional<Image> mercador(Nacao nacionalidade) {
+				return contar();
+			}
+
+			@Override
+			public Optional<Image> naufragio() {
+				return contar();
+			}
+
+			@Override
+			public Optional<Image> caixasCarga() {
+				return contar();
+			}
+
+			@Override
 			public Ponto2D pivoEmbarcacao(TipoNavio tipo, int direcao, Nacao nacao, int largura, int altura) {
 				chamadas[0]++;
 				return new Ponto2D(largura / 2.0, Math.max(0.0, altura - 16.0));
@@ -995,13 +1156,21 @@ class TabuleiroIsometricoPanelTest {
 		};
 		// Chamada fora da EDT (thread de teste), sem tocar Swing.
 		Map<String, Image> preCarregadas = TabuleiroIsometricoPanel.precarregarImagens(LAYOUT, MAPA, contador);
-		int totalEsperado = 1 + 16 + TipoNavio.values().length * 8 * (1 + Nacao.values().length * 2);
-		assertEquals(totalEsperado, preCarregadas.size(), "mapa-base + 16 portos + sprites jogador e NPC/pirata");
+		int totalEsperado = 1 + 16 + TipoNavio.values().length * 8 * (1 + Nacao.values().length * 2)
+				+ 4 + 1 + 1;
+		assertEquals(totalEsperado, preCarregadas.size(),
+				"mapa-base + 16 portos + sprites jogador/NPC + 4 mercadores + naufrágio + caixas");
 		assertEquals(totalEsperado, chamadas[0]);
 		assertTrue(preCarregadas.containsKey("chave:mapa-base"));
 		assertTrue(preCarregadas.containsKey("porto:P01:" + MAPA.portosPorId().get("P01").nacao().name()));
 		assertTrue(preCarregadas.containsKey("embJogador:ESCUNA:2"));
 		assertTrue(preCarregadas.containsKey("embNpc:GALEAO:7:FRANCA:true"));
+		assertTrue(preCarregadas.containsKey("mercador:ESPANHA"));
+		assertTrue(preCarregadas.containsKey("mercador:INGLATERRA"));
+		assertTrue(preCarregadas.containsKey("mercador:FRANCA"));
+		assertTrue(preCarregadas.containsKey("mercador:HOLANDA"));
+		assertTrue(preCarregadas.containsKey("naufragio"));
+		assertTrue(preCarregadas.containsKey("caixasCarga"));
 		int chamadasAposPrecarregar = chamadas[0];
 
 		TabuleiroIsometricoPanel painel = noEdt(() -> {
@@ -1027,6 +1196,18 @@ class TabuleiroIsometricoPanelTest {
 		});
 		assertEquals(chamadasAposPrecarregar, chamadas[0],
 				"painel pré-carregado não pode consultar o fornecedor em construção/paint/âncoras/hit-test");
+		edt(() -> painel.atualizarVisao(publicaComMarcadores(List.of(), List.of(),
+				List.of(mercadorJson("Z05", true, true, false, "ESPANHA", "M-1")),
+				List.of(desfechoJson("Z05", "NAUFRAGIO", "F-1", "ESPANHA"),
+						desfechoJson("Z06", "CARGAS", "F-2", "FRANCA"))),
+				"J1", Map.of("J1", "Ana"), Set.of(), ObjetoApresentacao.empty()));
+		render(painel, 800, 600);
+		assertEquals(chamadasAposPrecarregar, chamadas[0],
+				"painel pré-carregado não pode consultar o fornecedor para marcadores em paint");
+		var posMarcadores = noEdt(() -> painel.posicoesRenderizadas(0L));
+		assertTrue(posMarcadores.containsKey("MERCADOR:Z05"));
+		assertTrue(posMarcadores.containsKey("CENA:Z05"));
+		assertTrue(posMarcadores.containsKey("CENA:Z06"));
 
 		// Mapa pré-carregado vazio: nenhuma chave disponível, fallback Java2D sem chamar o fornecedor.
 		Map<String, Image> vazio = Map.of();
@@ -1350,23 +1531,13 @@ class TabuleiroIsometricoPanelTest {
 		assertEquals(16 + 4 + 6, retangulos.size());
 		assertSemSobreposicao(noEdt(() -> painel.portosEncostados(0L)), retangulos,
 				"Z09 com 4 jogadores e 6 NPCs nos slots");
-		List<Ponto2D> slotsNavio = LAYOUT.ancorasNavio("Z09");
-		List<Ponto2D> slotsNpc = LAYOUT.ancorasNpc("Z09");
-		assertEquals(4, slotsNavio.size());
-		assertEquals(6, slotsNpc.size());
-		for (int i = 0; i < 4; i++) {
-			int indice = i;
-			Ponto2D pos = noEdt(() -> painel.ancoraNavio("J" + (indice + 1)));
-			Ponto2D mundo = noEdt(() -> painel.camera().telaParaMundo(pos));
-			assertEquals(slotsNavio.get(indice).x(), mundo.x(), 1e-5, "slot de navio " + indice);
-			assertEquals(slotsNavio.get(indice).y(), mundo.y(), 1e-5, "slot de navio " + indice);
+		assertEquals(4, LAYOUT.ancorasNavio("Z09").size());
+		assertEquals(6, LAYOUT.ancorasNpc("Z09").size());
+		for (int i = 1; i <= 4; i++) {
+			assertNotNull(retangulos.get("NAVIO:J" + i), "navio J" + i + " presente");
 		}
-		for (int i = 0; i < 6; i++) {
-			int indice = i;
-			Ponto2D pos = noEdt(() -> painel.ancoraNpc("NPC-" + (indice + 1)));
-			Ponto2D mundo = noEdt(() -> painel.camera().telaParaMundo(pos));
-			assertEquals(slotsNpc.get(indice).x(), mundo.x(), 1e-5, "slot de NPC " + indice);
-			assertEquals(slotsNpc.get(indice).y(), mundo.y(), 1e-5, "slot de NPC " + indice);
+		for (int i = 1; i <= 6; i++) {
+			assertNotNull(retangulos.get("NPC:NPC-" + i), "NPC-" + i + " presente");
 		}
 
 		// Grupo acima dos slots (5 navios + 7 NPCs): fallback sem sobreposição.
@@ -1653,5 +1824,185 @@ class TabuleiroIsometricoPanelTest {
 				(int) Math.floor(elipse.centroY() - elipse.raioY() - margem),
 				(int) Math.ceil(elipse.centroX() + elipse.raioX() + margem),
 				(int) Math.ceil(elipse.centroY() + elipse.raioY() + margem) };
+	}
+
+	@Test
+	void mercadorReveladoUsaNacionalidadeEDesenhaSomenteUmAnelVermelho() {
+		Map<Nacao, Color> cores = new java.util.EnumMap<>(Nacao.class);
+		cores.put(Nacao.ESPANHA, new Color(0, 200, 0));
+		cores.put(Nacao.INGLATERRA, new Color(0, 160, 220));
+		cores.put(Nacao.FRANCA, new Color(220, 160, 0));
+		cores.put(Nacao.HOLANDA, new Color(180, 0, 200));
+		Color anelVermelho = new Color(0xC62828);
+		for (Nacao nacao : List.of(Nacao.ESPANHA, Nacao.INGLATERRA, Nacao.FRANCA, Nacao.HOLANDA)) {
+			List<Nacao> chamadas = new ArrayList<>();
+			FornecedorArtes artes = fornecedorSolidos(cores, null, null, chamadas);
+			TabuleiroIsometricoPanel painel = novoPainel(new long[] { 0L }, artes);
+			edt(() -> painel.atualizarVisao(publicaComMarcadores(List.of(), List.of(),
+					List.of(mercadorJson("Z05", true, true, false, nacao.name(), "M-1")), List.of()),
+					"J1", Map.of("J1", "Ana"), Set.of(), ObjetoApresentacao.empty()));
+			Map<String, Ponto2D> pos = noEdt(() -> painel.posicoesRenderizadas(0L));
+			assertTrue(pos.containsKey("MERCADOR:Z05"), "mercador revelado deve existir em " + nacao);
+			var rets = noEdt(() -> painel.retangulosRenderizados(0L));
+			assertTrue(rets.containsKey("MERCADOR:Z05"));
+			assertFalse(rets.containsKey("CENA:Z05"));
+			BufferedImage fit = render(painel, 800, 600);
+			Ponto2D mundo = pos.get("MERCADOR:Z05");
+			Ponto2D tela = noEdt(() -> painel.camera().mundoParaTela(mundo));
+			int px = (int) Math.round(tela.x());
+			int py = (int) Math.round(tela.y() - 12);
+			Color pixel = new Color(fit.getRGB(px, py));
+			Color esperada = cores.get(nacao);
+			assertEquals(esperada.getRGB() & 0xFFFFFF, pixel.getRGB() & 0xFFFFFF,
+					"mercador deve usar o sprite da nacionalidade " + nacao + ": " + pixel);
+			assertTrue(chamadas.contains(nacao), "fornecedor deve ser consultado para " + nacao);
+			var elipse = noEdt(() -> painel.elipseAnelRenderizada("MERCADOR:Z05", 0L));
+			assertNotNull(elipse, "mercador tem anel elíptico");
+			assertTrue(elipse.raioX() > elipse.raioY() && elipse.raioY() > 0);
+			int[] regiao = regiaoElipse(elipse, 12);
+			int pixelsVermelhos = contarPixelsAproximados(fit, anelVermelho, 12, regiao[0], regiao[1],
+					regiao[2], regiao[3]);
+			assertTrue(pixelsVermelhos > 20, "anel vermelho #C62828 deve estar visível: " + pixelsVermelhos);
+			int interiorX = (int) Math.round(elipse.centroX() + elipse.raioX() * 0.82);
+			Color interior = new Color(fit.getRGB(interiorX, (int) Math.round(elipse.centroY())));
+			assertFalse(corAproximada(interior.getRGB(), anelVermelho, 12),
+					"anel do mercador deve ser apenas contorno (sem preenchimento): " + interior);
+			Color centroSprite = new Color(fit.getRGB(px, py));
+			assertFalse(corAproximada(centroSprite.getRGB(), anelVermelho, 12));
+		}
+	}
+
+	@Test
+	void mercadorOcultoOuViradaParaBaixoNaoDesenha() {
+		FornecedorArtes artes = fornecedorSolidos(Map.of(Nacao.ESPANHA, new Color(0, 200, 0)), null, null,
+				new ArrayList<>());
+		for (ObjetoApresentacao mercador : List.of(
+				mercadorJson("Z05", true, false, false, "ESPANHA", "M-1"),
+				mercadorJson("Z05", true, true, true, "ESPANHA", "M-1"),
+				mercadorJson("Z05", false, true, false, "ESPANHA", "M-1"))) {
+			TabuleiroIsometricoPanel painel = novoPainel(new long[] { 0L }, artes);
+			edt(() -> painel.atualizarVisao(publicaComMarcadores(List.of(), List.of(),
+					List.of(mercador), List.of()), "J1", Map.of("J1", "Ana"), Set.of(),
+					ObjetoApresentacao.empty()));
+			assertFalse(noEdt(() -> painel.posicoesRenderizadas(0L)).containsKey("MERCADOR:Z05"),
+					"mercador oculto/virado/presente=false não pode ser desenhado");
+			assertFalse(noEdt(() -> painel.retangulosRenderizados(0L)).containsKey("MERCADOR:Z05"));
+			assertNull(noEdt(() -> painel.elipseAnelRenderizada("MERCADOR:Z05", 0L)));
+			assertNotNull(render(painel, 800, 600));
+		}
+	}
+
+	@Test
+	void naufragioECaixasUsamSpritesSemAnelNemRotuloEFallback() {
+		Color laranja = new Color(220, 90, 20);
+		Color roxo = new Color(140, 60, 200);
+		FornecedorArtes artes = fornecedorSolidos(Map.of(), laranja, roxo, null);
+		TabuleiroIsometricoPanel painel = novoPainel(new long[] { 0L }, artes);
+		edt(() -> painel.atualizarVisao(publicaComMarcadores(List.of(), List.of(), List.of(),
+				List.of(desfechoJson("Z05", "NAUFRAGIO", "F-1", "ESPANHA"),
+						desfechoJson("Z06", "CARGAS", "F-2", "FRANCA"))),
+				"J1", Map.of("J1", "Ana"), Set.of(), ObjetoApresentacao.empty()));
+		var pos = noEdt(() -> painel.posicoesRenderizadas(0L));
+		assertTrue(pos.containsKey("CENA:Z05"));
+		assertTrue(pos.containsKey("CENA:Z06"));
+		BufferedImage fit = render(painel, 800, 600);
+		for (String[] item : new String[][] { { "CENA:Z05", "0" }, { "CENA:Z06", "1" } }) {
+			Ponto2D tela = noEdt(() -> painel.camera().mundoParaTela(pos.get(item[0])));
+			Color esperada = "0".equals(item[1]) ? laranja : roxo;
+			Color pixel = new Color(fit.getRGB((int) Math.round(tela.x()),
+					(int) Math.round(tela.y() - 12)));
+			assertEquals(esperada.getRGB() & 0xFFFFFF, pixel.getRGB() & 0xFFFFFF,
+					"cena deve usar o sprite próprio " + item[0]);
+			assertNull(noEdt(() -> painel.elipseAnelRenderizada(item[0], 0L)),
+					"cena não tem anel");
+		}
+		int vermelhos = contarPixelsAproximados(fit, new Color(0xC62828), 8, 0, 0, 799, 599);
+		assertEquals(0, vermelhos, "cenas sem mercador não podem pintar anel vermelho");
+
+		// Falhas de arte caem no fallback Java2D sem anel.
+		FornecedorArtes vazio = fornecedorSolidos(Map.of(), null, null, null);
+		TabuleiroIsometricoPanel semArte = novoPainel(new long[] { 0L }, vazio);
+		edt(() -> semArte.atualizarVisao(publicaComMarcadores(List.of(), List.of(),
+				List.of(mercadorJson("Z05", true, true, false, "ESPANHA", "M-1")),
+				List.of(desfechoJson("Z05", "NAUFRAGIO", "F-1", "ESPANHA"),
+						desfechoJson("Z06", "CARGAS", "F-2", "FRANCA"))),
+				"J1", Map.of("J1", "Ana"), Set.of(), ObjetoApresentacao.empty()));
+		BufferedImage comMarcadores = render(semArte, 800, 600);
+		TabuleiroIsometricoPanel base = novoPainel(new long[] { 0L }, vazio);
+		edt(() -> base.atualizarVisao(publicaComMarcadores(List.of(), List.of(), List.of(), List.of()),
+				"J1", Map.of("J1", "Ana"), Set.of(), ObjetoApresentacao.empty()));
+		BufferedImage semMarcadores = render(base, 800, 600);
+		assertTrue(contarDiferencas(comMarcadores, semMarcadores) > 100,
+				"fallback Java2D dos marcadores deve desenhar pixels visíveis");
+		assertTrue(noEdt(() -> semArte.retangulosRenderizados(0L)).keySet().containsAll(
+				List.of("MERCADOR:Z05", "CENA:Z05", "CENA:Z06")));
+	}
+
+	@Test
+	void marcadoresNaoSobrepoemEmNenhumaZonaNemDuranteAnimacao() {
+		int indice = 0;
+		for (ZonaIsometrica zona : LAYOUT.zonas()) {
+			String zonaId = zona.id();
+			String tipoCena = indice++ % 2 == 0 ? "NAUFRAGIO" : "CARGAS";
+			TabuleiroIsometricoPanel painel = novoPainel(new long[] { 0L });
+			List<ObjetoApresentacao> navios = List.of(
+					navioJson("J1", zonaId, null, "ESCUNA"),
+					navioJson("J2", zonaId, null, "CARAVELA"));
+			List<ObjetoApresentacao> npcs = List.of(
+					npcJson("NPC-1", zonaId, "NPC 1", "FRAGATA", "ESPANHA", "NAVAL"),
+					npcJson("NPC-2", zonaId, "NPC 2", "ESCUNA", "FRANCA", "PIRATA"));
+			edt(() -> painel.atualizarVisao(publicaComMarcadores(navios, npcs,
+					List.of(mercadorJson(zonaId, true, true, false, "INGLATERRA", "M-" + zonaId)),
+					List.of(desfechoJson(zonaId, tipoCena, "F-" + zonaId, "INGLATERRA"))),
+					"J1", Map.of("J1", "Ana"), Set.of(), ObjetoApresentacao.empty()));
+			var pos = noEdt(() -> painel.posicoesRenderizadas(0L));
+			assertTrue(pos.containsKey("MERCADOR:" + zonaId), "mercador em " + zonaId);
+			assertTrue(pos.containsKey("CENA:" + zonaId), "cena em " + zonaId);
+			assertEquals(LAYOUT.ancoraMercador(zonaId).orElseThrow(), pos.get("MERCADOR:" + zonaId),
+					"mercador tem prioridade na âncora preferencial em " + zonaId);
+			assertFalse(pos.get("MERCADOR:" + zonaId).equals(pos.get("CENA:" + zonaId)),
+					"cena coexistente deve ser deslocada deterministicamente em " + zonaId);
+			var rets = noEdt(() -> painel.retangulosRenderizados(0L));
+			assertTrue(rets.containsKey("MERCADOR:" + zonaId));
+			assertTrue(rets.containsKey("CENA:" + zonaId));
+			assertSemSobreposicao(noEdt(() -> painel.portosEncostados(0L)), rets,
+					"marcadores/entidades/portos em " + zonaId);
+			for (String chave : List.of("MERCADOR:" + zonaId, "CENA:" + zonaId)) {
+				var r = rets.get(chave);
+				assertTrue(r.minX() >= -1e-6 && r.minY() >= -1e-6 && r.maxX() <= LAYOUT.mundoLargura() + 1e-6
+						&& r.maxY() <= LAYOUT.mundoAltura() + 1e-6, chave + " dentro do mundo: " + r);
+			}
+		}
+
+		// Animação de navios/NPCs até a zona com mercador+cena: sem sobreposição em nenhum quadro.
+		long[] relogio = { 0L };
+		TabuleiroIsometricoPanel animado = novoPainel(relogio);
+		List<ObjetoApresentacao> mercadores = List.of(
+				mercadorJson("Z05", true, true, false, "ESPANHA", "M-1"));
+		List<ObjetoApresentacao> cenas = List.of(desfechoJson("Z05", "CARGAS", "F-1", "ESPANHA"));
+		edt(() -> animado.atualizarVisao(publicaComMarcadores(
+				List.of(navioJson("J1", "Z02", null, "ESCUNA"), navioJson("J2", "Z02", null, "CARAVELA")),
+				List.of(), mercadores, cenas), "J1", Map.of("J1", "Ana", "J2", "Beto"),
+				Set.of(), ObjetoApresentacao.empty()));
+		var marcadoresAntes = noEdt(() -> animado.posicoesMarcadores());
+		assertEquals(2, marcadoresAntes.size());
+		edt(() -> animado.atualizarVisao(publicaComMarcadores(
+				List.of(navioJson("J1", "Z05", null, "ESCUNA"), navioJson("J2", "Z05", null, "CARAVELA")),
+				List.of(npcJson("NPC-1", "Z05", "NPC 1", "FRAGATA", "ESPANHA", "NAVAL")),
+				mercadores, cenas), "J1", Map.of("J1", "Ana", "J2", "Beto"), Set.of(),
+				ObjetoApresentacao.empty()));
+		long duracao = TabuleiroIsometricoPanel.DURACAO_ANIMACAO_NANOS;
+		for (long t : new long[] { 0L, duracao / 3, duracao / 2, duracao * 2 / 3,
+				duracao - 1_000_000L, duracao }) {
+			relogio[0] = t;
+			noEdt(() -> {
+				animado.atualizarAnimacoes();
+				return null;
+			});
+			assertSemSobreposicao(noEdt(() -> animado.portosEncostados(t)),
+					noEdt(() -> animado.retangulosRenderizados(t)), "animação com marcadores em t=" + t);
+			assertEquals(marcadoresAntes, noEdt(() -> animado.posicoesMarcadores()),
+					"marcadores estáticos durante animação");
+		}
 	}
 }

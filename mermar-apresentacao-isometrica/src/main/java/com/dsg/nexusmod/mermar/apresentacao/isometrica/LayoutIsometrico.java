@@ -26,8 +26,9 @@ import com.dsg.nexusmod.mermar.recursos.CatalogoXml;
  * ({@link MapaCatalogo}).
  *
  * <p>O JSON contém apenas geometria (versão, dimensões do mundo 2:1, polígonos
- * e âncoras das 17 zonas {@code Z01..Z17}, polígonos/âncoras dos 16 portos
- * {@code P01..P16} na zona correta e slots de navios/NPCs por zona). As
+ * e âncoras das 17 zonas {@code Z01..Z17} (incluindo {@code ancoraMercador}
+ * opcional), polígonos/âncoras dos 16 portos {@code P01..P16} na zona correta
+ * e slots de navios/NPCs por zona). As
  * posições relativas acompanham as coordenadas 2D de {@code mapa.xml}
  * ({@code x}/{@code y} e {@code porto-x}/{@code porto-y}); os polígonos das
  * zonas são células de Voronoi recortadas no retângulo do mundo. Nomes,
@@ -322,7 +323,12 @@ public final class LayoutIsometrico {
 			List<Ponto2D> ancorasNpc = lerPontos(
 					comoLista(obter(objeto, "ancorasNpc", contexto), contexto + ".ancorasNpc"),
 					contexto + ".ancorasNpc");
-			zonas.add(new ZonaIsometrica(id, poligono, ancora, ancorasNavio, ancorasNpc));
+			Ponto2D ancoraMercador = null;
+			Object valorMercador = objeto.get("ancoraMercador");
+			if (valorMercador != null) {
+				ancoraMercador = lerPonto(valorMercador, contexto + ".ancoraMercador");
+			}
+			zonas.add(new ZonaIsometrica(id, poligono, ancora, ancorasNavio, ancorasNpc, ancoraMercador));
 		}
 		return zonas;
 	}
@@ -386,6 +392,16 @@ public final class LayoutIsometrico {
 						+ " âncoras de NPC (recebidas " + ancorasNpc.size() + ")");
 			}
 			validarAncoras(ancorasNpc, poligono, id, "NPC");
+			Ponto2D ancoraMercador = zona.ancoraMercador();
+			if (ancoraMercador != null) {
+				if (!poligono.contem(ancoraMercador)) {
+					throw erro("Âncora de mercador da zona " + id + " fora do polígono");
+				}
+				if (ancoraMercador.x() < 0.0 || ancoraMercador.y() < 0.0
+						|| ancoraMercador.x() > mundoLargura || ancoraMercador.y() > mundoAltura) {
+					throw erro("Âncora de mercador da zona " + id + " fora do mundo");
+				}
+			}
 			validadas.add(zona);
 		}
 		return validadas;
@@ -683,8 +699,11 @@ public final class LayoutIsometrico {
 					.append(", \"poligono\": ").append(poligonoJson(zona.poligono()))
 					.append(", \"ancora\": ").append(pontoJson(zona.ancora()))
 					.append(", \"ancorasNavio\": ").append(pontosJson(zona.ancorasNavio()))
-					.append(", \"ancorasNpc\": ").append(pontosJson(zona.ancorasNpc()))
-					.append('}');
+					.append(", \"ancorasNpc\": ").append(pontosJson(zona.ancorasNpc()));
+			if (zona.ancoraMercador() != null) {
+				sb.append(", \"ancoraMercador\": ").append(pontoJson(zona.ancoraMercador()));
+			}
+			sb.append('}');
 			if (i < zonas.size() - 1) {
 				sb.append(',');
 			}
@@ -857,6 +876,23 @@ public final class LayoutIsometrico {
 	/** Âncora do porto informado, se existir. */
 	public Optional<Ponto2D> ancoraPorto(String portoId) {
 		return porto(portoId).map(PortoIsometrico::ancora);
+	}
+
+	/**
+	 * Âncora preferencial do mercador/marcador da zona informada: usa
+	 * {@link ZonaIsometrica#ancoraMercador()} quando presente ou faz fallback
+	 * para {@link ZonaIsometrica#ancora()}; devolve vazio para zona inexistente
+	 * ou {@code null}.
+	 *
+	 * @param zonaId id canônico da zona ({@code Z01..Z17})
+	 * @return ponto em coordenadas de mundo, ou vazio se a zona não existir
+	 */
+	public Optional<Ponto2D> ancoraMercador(String zonaId) {
+		ZonaIsometrica zona = zonaId == null ? null : zonasPorId.get(zonaId);
+		if (zona == null) {
+			return Optional.empty();
+		}
+		return Optional.of(zona.ancoraMercador() != null ? zona.ancoraMercador() : zona.ancora());
 	}
 
 	/**

@@ -80,6 +80,37 @@ public interface FornecedorArtes {
 	}
 
 	/**
+	 * Sprite estático do mercador/ficha de mercador para a nacionalidade
+	 * informada. Por padrão devolve vazio (o painel desenha fallback Java2D).
+	 *
+	 * @param nacionalidade nação do mercador (pode ser nula/desconhecida)
+	 * @return imagem do sprite, ou vazio se indisponível
+	 */
+	default Optional<Image> mercador(Nacao nacionalidade) {
+		return Optional.empty();
+	}
+
+	/**
+	 * Sprite de cena de naufrágio exibida em {@code desfechosMercador}.
+	 * Por padrão devolve vazio (fallback Java2D).
+	 *
+	 * @return imagem do naufrágio, ou vazio se indisponível
+	 */
+	default Optional<Image> naufragio() {
+		return Optional.empty();
+	}
+
+	/**
+	 * Sprite de cena de caixas de carga exibida em {@code desfechosMercador}.
+	 * Por padrão devolve vazio (fallback Java2D).
+	 *
+	 * @return imagem das caixas de carga, ou vazio se indisponível
+	 */
+	default Optional<Image> caixasCarga() {
+		return Optional.empty();
+	}
+
+	/**
 	 * Pivô (em pixels da imagem de origem) para sprites de embarcação. O
 	 * padrão é a base centralizada com margem inferior de 16 px:
 	 * {@code (largura/2, max(0, altura-16))}, compatível com o pivô na base do

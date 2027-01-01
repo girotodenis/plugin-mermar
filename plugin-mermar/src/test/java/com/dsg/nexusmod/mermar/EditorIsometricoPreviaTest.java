@@ -105,6 +105,10 @@ class EditorIsometricoPreviaTest {
 		for (PortoIsometrico porto : editor.layout().portos()) {
 			assertDentroDoViewport(previa, porto.ancora(), largura, altura, porto.id() + " âncora");
 		}
+		for (ZonaIsometrica zona : editor.layout().zonas()) {
+			Ponto2D mercador = editor.layout().ancoraMercador(zona.id()).orElseThrow();
+			assertDentroDoViewport(previa, mercador, largura, altura, zona.id() + " âncora do mercador");
+		}
 	}
 
 	private static void assertDentroDoViewport(EditorIsometricoPrevia previa, Ponto2D mundo, int largura, int altura,
@@ -177,6 +181,20 @@ class EditorIsometricoPreviaTest {
 						previa.selecionarEm((int) Math.round(tela[0]), (int) Math.round(tela[1])),
 						"NPC " + i + " de " + zona.id());
 			}
+		}
+	}
+
+	@Test
+	void todasAs17AncorasDeMercadorSaoSelecionaveisPorClique() throws Exception {
+		MapaIsometricoEditor editor = editorCopia();
+		EditorIsometricoPrevia previa = new EditorIsometricoPrevia(editor);
+		previa.setSize(1280, 720);
+		for (ZonaIsometrica zona : editor.layout().zonas()) {
+			Ponto2D mercador = editor.layout().ancoraMercador(zona.id()).orElseThrow();
+			double[] tela = previa.mundoParaTela(mercador.x(), mercador.y());
+			assertEquals(Selecao.mercador(zona.id()),
+					previa.selecionarEm((int) Math.round(tela[0]), (int) Math.round(tela[1])),
+					"âncora de mercador de " + zona.id());
 		}
 	}
 

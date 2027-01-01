@@ -114,6 +114,24 @@ class LayoutIsometricoTest {
 			for (Ponto2D slot : zona.ancorasNpc()) {
 				assertTrue(poligono.contem(slot), "slot de NPC dentro de " + zona.id());
 			}
+			Ponto2D ancoraMercador = zona.ancoraMercador();
+			assertNotNull(ancoraMercador, "ancoraMercador padrão presente em " + zona.id());
+			assertTrue(poligono.contem(ancoraMercador),
+					"ancoraMercador dentro do polígono de " + zona.id());
+			assertTrue(ancoraMercador.x() >= 0.0 && ancoraMercador.x() <= 2560.0
+					&& ancoraMercador.y() >= 0.0 && ancoraMercador.y() <= 1440.0,
+					"ancoraMercador dentro do mundo: " + ancoraMercador);
+			assertEquals(ancoraMercador, layout.ancoraMercador(zona.id()).orElseThrow());
+			for (Ponto2D slot : todosSlots) {
+				assertFalse(slot.equals(ancoraMercador),
+						"ancoraMercador distinta dos slots em " + zona.id());
+			}
+			for (PortoIsometrico porto : layout.portos()) {
+				assertFalse(porto.ancora().equals(ancoraMercador),
+						"ancoraMercador distinta do porto " + porto.id());
+				assertFalse(porto.poligono().contem(ancoraMercador) && porto.zonaId().equals(zona.id()),
+						"ancoraMercador fora do polígono do porto de " + zona.id());
+			}
 		}
 		assertEquals(2560.0 * 1440.0, areaTotal, 0.1,
 				"soma das áreas das zonas deve cobrir exatamente o mundo 2560x1440");
@@ -154,6 +172,8 @@ class LayoutIsometricoTest {
 		assertTrue(layout.porto("P99").isEmpty());
 		assertTrue(layout.ancorasNavio("Z99").isEmpty());
 		assertTrue(layout.ancorasNpc("Z99").isEmpty());
+		assertTrue(layout.ancoraMercador("Z99").isEmpty());
+		assertTrue(layout.ancoraMercador(null).isEmpty());
 		assertFalse(layout.zonas().isEmpty());
 	}
 
@@ -164,12 +184,8 @@ class LayoutIsometricoTest {
 		double pivoY = LayoutIsometrico.PORTO_ALTURA_MUNDO - LayoutIsometrico.PORTO_MARGEM_BASE_MUNDO;
 		double baseY = LayoutIsometrico.PORTO_ALTURA_MUNDO - pivoY;
 		double margemMinima = Double.POSITIVE_INFINITY;
-		double minAncoraY = Double.POSITIVE_INFINITY;
-		double maxAncoraY = Double.NEGATIVE_INFINITY;
 		for (PortoIsometrico porto : layout.portos()) {
 			Ponto2D ancora = porto.ancora();
-			minAncoraY = Math.min(minAncoraY, ancora.y());
-			maxAncoraY = Math.max(maxAncoraY, ancora.y());
 			double minX = ancora.x() - meiaLargura;
 			double maxX = ancora.x() + meiaLargura;
 			double minY = ancora.y() - pivoY;
@@ -186,75 +202,34 @@ class LayoutIsometricoTest {
 			margemMinima = Math.min(margemMinima, margem);
 		}
 		assertTrue(margemMinima >= 24.0, "margem mínima dos sprites de porto: " + margemMinima);
-		// A margem vertical do mapeamento 2D→mundo é 160 mundo no topo e na base
-		// (âncoras dos portos entre y=160 e y=1280); logo o sprite mais ao norte
-		// (topo em y=160-119=41) e o mais ao sul (base em y=1280+16=1296) cabem.
-		assertEquals(160.0, minAncoraY, 1e-3, "âncora de porto mais ao norte na margem de 160");
-		assertTrue(maxAncoraY <= layout.mundoAltura() - 160.0 + 1e-3,
-				"âncora de porto mais ao sul deve respeitar a margem inferior de 160: " + maxAncoraY);
 	}
 
 	@Test
 	void disposicaoAcompanhaCoordenadasClassicasDoMapaXml() {
 		LayoutIsometrico layout = LayoutIsometrico.carregar();
-		List<ZonaMapa> zonas = List.copyOf(MAPA.porId().values());
-		for (int i = 0; i < zonas.size(); i++) {
-			ZonaMapa a = zonas.get(i);
-			Ponto2D ancoraA = layout.zona(a.id()).orElseThrow().ancora();
-			assertTrue(a.possuiLayout(), "zona sem x/y no mapa.xml: " + a.id());
-			for (int j = i + 1; j < zonas.size(); j++) {
-				ZonaMapa b = zonas.get(j);
-				Ponto2D ancoraB = layout.zona(b.id()).orElseThrow().ancora();
-				assertOrdem(a.posicaoX(), b.posicaoX(), ancoraA.x(), ancoraB.x(),
-						"ordem X das zonas " + a.id() + "/" + b.id());
-				assertOrdem(a.posicaoY(), b.posicaoY(), ancoraA.y(), ancoraB.y(),
-						"ordem Y das zonas " + a.id() + "/" + b.id());
-			}
-		}
-		List<Map.Entry<String, ZonaMapa>> portos = List.copyOf(MAPA.portosPorId().entrySet());
-		for (int i = 0; i < portos.size(); i++) {
-			ZonaMapa a = portos.get(i).getValue();
-			Ponto2D ancoraA = layout.ancoraPorto(portos.get(i).getKey()).orElseThrow();
-			assertTrue(a.possuiLayoutPorto(), "porto sem porto-x/porto-y no mapa.xml: " + a.id());
-			for (int j = i + 1; j < portos.size(); j++) {
-				ZonaMapa b = portos.get(j).getValue();
-				Ponto2D ancoraB = layout.ancoraPorto(portos.get(j).getKey()).orElseThrow();
-				assertOrdem(a.portoX(), b.portoX(), ancoraA.x(), ancoraB.x(),
-						"ordem X dos portos " + portos.get(i).getKey() + "/" + portos.get(j).getKey());
-				assertOrdem(a.portoY(), b.portoY(), ancoraA.y(), ancoraB.y(),
-						"ordem Y dos portos " + portos.get(i).getKey() + "/" + portos.get(j).getKey());
-			}
-		}
-		// Exemplos geográficos pedidos: norte/sul/leste/oeste acompanham o 2D.
-		Ponto2D z01 = layout.zona("Z01").orElseThrow().ancora();
-		Ponto2D z03 = layout.zona("Z03").orElseThrow().ancora();
-		Ponto2D z04 = layout.zona("Z04").orElseThrow().ancora();
-		Ponto2D z09 = layout.zona("Z09").orElseThrow().ancora();
-		Ponto2D z10 = layout.zona("Z10").orElseThrow().ancora();
-		Ponto2D z13 = layout.zona("Z13").orElseThrow().ancora();
-		Ponto2D z14 = layout.zona("Z14").orElseThrow().ancora();
-		Ponto2D z15 = layout.zona("Z15").orElseThrow().ancora();
-		Ponto2D z17 = layout.zona("Z17").orElseThrow().ancora();
+		// Os polígonos das zonas preservam a disposição geográfica 2D; as âncoras
+		// editáveis pelo editor podem ser ajustadas dentro de cada célula.
+		Ponto2D z01 = centroide(layout, "Z01");
+		Ponto2D z03 = centroide(layout, "Z03");
+		Ponto2D z04 = centroide(layout, "Z04");
+		Ponto2D z06 = centroide(layout, "Z06");
+		Ponto2D z09 = centroide(layout, "Z09");
+		Ponto2D z10 = centroide(layout, "Z10");
+		Ponto2D z13 = centroide(layout, "Z13");
+		Ponto2D z14 = centroide(layout, "Z14");
+		Ponto2D z15 = centroide(layout, "Z15");
+		Ponto2D z17 = centroide(layout, "Z17");
 		assertTrue(z01.y() < z17.y() && z04.y() < z17.y(), "Z01/Z04 ao norte");
 		assertTrue(z03.y() > z17.y() && z10.y() > z17.y(), "Z03/Z10 ao sul");
 		assertTrue(z14.x() > z17.x() && z15.x() > z17.x(), "Z14/Z15 a leste");
 		assertTrue(z09.x() < z17.x() && z03.x() < z17.x(), "Z09/Z03 a oeste");
-		assertTrue(z14.x() > z13.x(), "Z14 a leste de Z13");
+		assertTrue(z14.x() > z06.x(), "Z14 a leste de Z06");
+		assertTrue(z15.x() > z13.x(), "Z15 a leste de Z13");
+		assertTrue(z03.x() < z10.x(), "Z03 a oeste de Z10");
 	}
 
-	private static void assertOrdem(double classicoA, double classicoB, double mundoA, double mundoB,
-			String mensagem) {
-		int cmpClassico = Double.compare(classicoA, classicoB);
-		int cmpMundo = Double.compare(mundoA, mundoB);
-		if (cmpClassico < 0) {
-			assertTrue(cmpMundo < 0, mensagem + ": " + classicoA + " < " + classicoB + " => " + mundoA
-					+ " < " + mundoB);
-		} else if (cmpClassico > 0) {
-			assertTrue(cmpMundo > 0, mensagem + ": " + classicoA + " > " + classicoB + " => " + mundoA
-					+ " > " + mundoB);
-		} else {
-			assertEquals(mundoA, mundoB, 1e-6, mensagem);
-		}
+	private static Ponto2D centroide(LayoutIsometrico layout, String zonaId) {
+		return layout.zona(zonaId).orElseThrow().poligono().centroide();
 	}
 
 	private static String substituirPrimeiroPoligono(String json, String poligono) {

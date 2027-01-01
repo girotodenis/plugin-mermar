@@ -82,6 +82,9 @@ class EditorIsometricoPanelTest {
 				assertEquals(Selecao.npc(zona.id(), i), painel.selecaoAtual());
 				assertTrue(painel.coordenadas().contains("NPC " + (i + 1)), painel.coordenadas());
 			}
+			painel.selecionarMercador(zona.id());
+			assertEquals(Selecao.mercador(zona.id()), painel.selecaoAtual());
+			assertTrue(painel.coordenadas().contains("mercador"), painel.coordenadas());
 		}
 		Selecao ultimaValida = painel.selecaoAtual();
 		painel.selecionarNavio("Z02", 4);
@@ -138,6 +141,15 @@ class EditorIsometricoPanelTest {
 		assertEquals(6, editor.layout().ancorasNpc("Z02").size());
 		assertFalse(editor.moverAncoraNavio("Z02", 4, 350, 700));
 		assertFalse(editor.moverAncoraNpc("Z02", 6, 350, 700));
+
+		painel.selecionarMercador("Z02");
+		Ponto2D mercadorAlvo = new Ponto2D(centro.x() + 10, centro.y() + 10);
+		assertTrue(poligono.contem(mercadorAlvo));
+		assertTrue(painel.moverSelecaoPara(mercadorAlvo.x(), mercadorAlvo.y()));
+		assertEquals(mercadorAlvo, editor.layout().ancoraMercador("Z02").orElseThrow());
+		assertFalse(painel.moverSelecaoPara(2400, 300));
+		assertTrue(painel.status().contains("Movimento inválido"), painel.status());
+		assertEquals(mercadorAlvo, editor.layout().ancoraMercador("Z02").orElseThrow());
 	}
 
 	@Test
@@ -277,6 +289,15 @@ class EditorIsometricoPanelTest {
 		assertFalse(editor.alterado());
 		assertEquals(600, editor.zona("Z01").x(), 1e-9);
 		assertTrue(painel.status().contains("descartadas"), painel.status());
+
+		// Salvar/recarregar também preserva a âncora do mercador.
+		painel.selecionarMercador("Z01");
+		assertTrue(painel.moverSelecaoPara(581.3, 281.9));
+		painel.salvar();
+		assertTrue(painel.status().contains("Salvo em"), painel.status());
+		assertEquals(581.3, LayoutIsometrico.carregar(editor.arquivo(), CatalogoXml.carregar().mapa())
+				.ancoraMercador("Z01").orElseThrow().x(), 1e-9);
+		painel.selecionarZona("Z01");
 
 		assertTrue(painel.moverSelecaoPara(620, 320));
 		painel.recarregar();

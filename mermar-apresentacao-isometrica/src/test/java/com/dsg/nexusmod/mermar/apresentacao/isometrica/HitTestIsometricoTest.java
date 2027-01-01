@@ -5,6 +5,7 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import java.util.ArrayList;
 import java.util.List;
 
 import org.junit.jupiter.api.Test;
@@ -24,6 +25,61 @@ class HitTestIsometricoTest {
 				.isPresent();
 	}
 
+	private static double distanciaPontoRetangulo(Ponto2D ponto,
+			TabuleiroIsometricoPanel.RetanguloRenderizado r) {
+		double dx = Math.max(0.0, Math.max(r.minX() - ponto.x(), ponto.x() - r.maxX()));
+		double dy = Math.max(0.0, Math.max(r.minY() - ponto.y(), ponto.y() - r.maxY()));
+		return Math.hypot(dx, dy);
+	}
+
+	/** Ponto interior à zona, longe dos portos/slots (as âncoras editáveis podem ficar sobre o porto). */
+	private static Ponto2D pontoLivreDaZona(String zonaId) {
+		ZonaIsometrica zona = LAYOUT.zona(zonaId).orElseThrow();
+		double minX = Double.POSITIVE_INFINITY;
+		double maxX = Double.NEGATIVE_INFINITY;
+		double minY = Double.POSITIVE_INFINITY;
+		double maxY = Double.NEGATIVE_INFINITY;
+		for (Ponto2D v : zona.poligono().vertices()) {
+			minX = Math.min(minX, v.x());
+			maxX = Math.max(maxX, v.x());
+			minY = Math.min(minY, v.y());
+			maxY = Math.max(maxY, v.y());
+		}
+		List<TabuleiroIsometricoPanel.RetanguloRenderizado> portos = new ArrayList<>();
+		for (PortoIsometrico porto : LAYOUT.portos()) {
+			portos.add(TabuleiroIsometricoPanel.retanguloPorto(porto.ancora()));
+		}
+		Ponto2D melhor = null;
+		double melhorScore = Double.NEGATIVE_INFINITY;
+		for (double y = minY; y <= maxY; y += 10.0) {
+			for (double x = minX; x <= maxX; x += 10.0) {
+				Ponto2D ponto = new Ponto2D(x, y);
+				if (!zona.poligono().contem(ponto)) {
+					continue;
+				}
+				double score = Double.POSITIVE_INFINITY;
+				for (PortoIsometrico porto : LAYOUT.portos()) {
+					double d = Math.min(
+							distanciaPontoRetangulo(ponto,
+									TabuleiroIsometricoPanel.retanguloPorto(porto.ancora())),
+							ponto.distancia(porto.ancora()) - 95.0);
+					score = Math.min(score, d);
+				}
+				for (Ponto2D slot : zona.ancorasNavio()) {
+					score = Math.min(score, ponto.distancia(slot) - 20.0);
+				}
+				for (Ponto2D slot : zona.ancorasNpc()) {
+					score = Math.min(score, ponto.distancia(slot) - 20.0);
+				}
+				if (score > melhorScore) {
+					melhorScore = score;
+					melhor = ponto;
+				}
+			}
+		}
+		return melhor == null ? zona.ancora() : melhor;
+	}
+
 	@Test
 	void prioridadeNavioOuNpcSobrePortoEZona() {
 		HitTestIsometrico hit = new HitTestIsometrico(LAYOUT);
@@ -31,7 +87,7 @@ class HitTestIsometricoTest {
 		PortoIsometrico porto = LAYOUT.porto("P02").orElseThrow();
 
 		// Ponto dentro da zona Z05 (longe do porto P05 e dos portos vizinhos).
-		Ponto2D pontoZona = LAYOUT.zona("Z05").orElseThrow().ancora();
+		Ponto2D pontoZona = pontoLivreDaZona("Z05");
 		assertEquals("Z05", LAYOUT.zonaEm(pontoZona).orElseThrow().id());
 		Ponto2D telaZona = camera.mundoParaTela(pontoZona);
 		AlvoTabuleiro alvoZona = hit.testar(camera, telaZona).orElseThrow();
@@ -289,7 +345,7 @@ class HitTestIsometricoTest {
 		assertEquals(telaP09.x(), alvoPorto.ancoraTela().x(), 1e-6);
 		assertEquals(telaP09.y(), alvoPorto.ancoraTela().y(), 1e-6);
 
-		Ponto2D pontoZona = LAYOUT.zona("Z05").orElseThrow().ancora();
+		Ponto2D pontoZona = pontoLivreDaZona("Z05");
 		AlvoTabuleiro alvoZona = hit.testar(camera, camera.mundoParaTela(pontoZona)).orElseThrow();
 		assertEquals(TipoAlvo.ZONA, alvoZona.tipo());
 		assertEquals("Z05", alvoZona.id());

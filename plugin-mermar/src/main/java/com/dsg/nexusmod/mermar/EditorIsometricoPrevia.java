@@ -44,7 +44,7 @@ final class EditorIsometricoPrevia extends JPanel {
 	private static final double PORTO_RAIO_PADRAO_PX = 18.0;
 
 	enum TipoSelecao {
-		ZONA, PORTO, NAVIO, NPC
+		ZONA, PORTO, NAVIO, NPC, MERCADOR
 	}
 
 	/** Identificador imutável de um item selecionável no editor. */
@@ -80,6 +80,10 @@ final class EditorIsometricoPrevia extends JPanel {
 
 		static Selecao npc(String zonaId, int indice) {
 			return new Selecao(TipoSelecao.NPC, zonaId, indice);
+		}
+
+		static Selecao mercador(String zonaId) {
+			return new Selecao(TipoSelecao.MERCADOR, zonaId, -1);
 		}
 	}
 
@@ -211,7 +215,7 @@ final class EditorIsometricoPrevia extends JPanel {
 			List<Ponto2D> navios = zona.ancorasNavio();
 			for (int i = 0; i < navios.size(); i++) {
 				double distancia = camera.mundoParaTela(navios.get(i)).distancia(tela);
-				if (distancia <= melhorDistancia) {
+				if (distancia < melhorDistancia) {
 					melhorDistancia = distancia;
 					melhorHandle = Selecao.navio(zona.id(), i);
 				}
@@ -219,10 +223,21 @@ final class EditorIsometricoPrevia extends JPanel {
 			List<Ponto2D> npcs = zona.ancorasNpc();
 			for (int i = 0; i < npcs.size(); i++) {
 				double distancia = camera.mundoParaTela(npcs.get(i)).distancia(tela);
-				if (distancia <= melhorDistancia) {
+				if (distancia < melhorDistancia) {
 					melhorDistancia = distancia;
 					melhorHandle = Selecao.npc(zona.id(), i);
 				}
+			}
+			Ponto2D mercador = editor.layout().ancoraMercador(zona.id()).orElse(zona.ancora());
+			double distanciaMercador = camera.mundoParaTela(mercador).distancia(tela);
+			if (distanciaMercador < melhorDistancia) {
+				melhorDistancia = distanciaMercador;
+				melhorHandle = Selecao.mercador(zona.id());
+			}
+			double distanciaAncora = camera.mundoParaTela(zona.ancora()).distancia(tela);
+			if (distanciaAncora < melhorDistancia) {
+				melhorDistancia = distanciaAncora;
+				melhorHandle = Selecao.zona(zona.id());
 			}
 		}
 		if (melhorHandle != null) {
@@ -238,18 +253,6 @@ final class EditorIsometricoPrevia extends JPanel {
 			}
 		}
 
-		Selecao melhorZona = null;
-		double melhorDistanciaZona = DISTANCIA_ANCORA_PX;
-		for (ZonaIsometrica zona : editor.layout().zonas()) {
-			double distancia = camera.mundoParaTela(zona.ancora()).distancia(tela);
-			if (distancia <= melhorDistanciaZona) {
-				melhorDistanciaZona = distancia;
-				melhorZona = Selecao.zona(zona.id());
-			}
-		}
-		if (melhorZona != null) {
-			return melhorZona;
-		}
 		for (ZonaIsometrica zona : editor.layout().zonas()) {
 			if (zona.poligono().contem(mundo)) {
 				return Selecao.zona(zona.id());
@@ -289,6 +292,7 @@ final class EditorIsometricoPrevia extends JPanel {
 			desenharZonas(g2);
 			desenharPortos(g2);
 			desenharSlots(g2);
+			desenharMercadores(g2);
 		} finally {
 			g2.dispose();
 		}
@@ -455,6 +459,55 @@ final class EditorIsometricoPrevia extends JPanel {
 		}
 		if (selecionado) {
 			desenharDestaque(g2, tela.x(), tela.y(), 10);
+		}
+	}
+
+	private void desenharMercadores(Graphics2D g2) {
+		Font fonte = new Font(Font.SANS_SERIF, Font.BOLD, 10);
+		for (ZonaIsometrica zona : editor.layout().zonas()) {
+			Ponto2D ancora = editor.layout().ancoraMercador(zona.id()).orElse(zona.ancora());
+			Ponto2D tela = camera.mundoParaTela(ancora);
+			boolean selecionado = selecionada != null && selecionada.tipo() == TipoSelecao.MERCADOR
+					&& selecionada.id().equals(zona.id());
+			boolean hoverMercador = hover != null && hover.tipo() == TipoSelecao.MERCADOR
+					&& hover.id().equals(zona.id());
+			boolean fora = !dentroDaZona(zona.id(), ancora);
+			double x = tela.x();
+			double y = tela.y();
+			Path2D.Double bandeira = new Path2D.Double();
+			bandeira.moveTo(x - 5, y + 6);
+			bandeira.lineTo(x - 5, y - 7);
+			bandeira.lineTo(x + 7, y - 4);
+			bandeira.lineTo(x + 2, y + 1);
+			bandeira.closePath();
+			g2.setColor(fora ? new Color(0xFF5A5A)
+					: selecionado ? new Color(255, 221, 102)
+							: hoverMercador ? new Color(255, 248, 210) : new Color(0xE9C46A));
+			g2.fill(bandeira);
+			g2.setColor(new Color(7, 19, 30, 235));
+			g2.setStroke(new BasicStroke(1.4f));
+			g2.draw(bandeira);
+			g2.drawLine((int) Math.round(x - 5), (int) Math.round(y + 6),
+					(int) Math.round(x - 5), (int) Math.round(y + 9));
+			if (fora) {
+				g2.setColor(new Color(0xFF5A5A));
+				g2.setStroke(new BasicStroke(2.0f));
+				g2.drawLine((int) Math.round(x - 9), (int) Math.round(y - 9),
+						(int) Math.round(x + 9), (int) Math.round(y + 9));
+				g2.drawLine((int) Math.round(x + 9), (int) Math.round(y - 9),
+						(int) Math.round(x - 9), (int) Math.round(y + 9));
+			}
+			if (selecionado) {
+				desenharDestaque(g2, x, y, 12);
+			}
+			if (selecionado || hoverMercador) {
+				String rotulo = "Mercador " + zona.id();
+				g2.setFont(fonte);
+				FontMetrics fm = g2.getFontMetrics();
+				desenharTextoComSombra(g2, rotulo,
+						(float) (x - fm.stringWidth(rotulo) / 2.0), (float) (y - 9),
+						selecionado ? Color.YELLOW : Color.WHITE);
+			}
 		}
 	}
 

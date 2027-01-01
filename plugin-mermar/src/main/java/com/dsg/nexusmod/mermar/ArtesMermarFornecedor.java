@@ -33,6 +33,7 @@ final class ArtesMermarFornecedor implements FornecedorArtes {
 	private static final String RECURSO_MAPA_BASE = "mermar/isometrico/mapa_base_iso_2560x1440.png";
 	private static final String DIRETORIO_PORTOS = "mermar/isometrico/portos/";
 	private static final String DIRETORIO_NPC = "mermar/isometrico/sprites/npc/";
+	private static final String DIRETORIO_MERCANTES = "mermar/isometrico/mercantes/";
 	private static final String[] DIRETORIOS_EMBARCACAO = {
 			"mermar/isometrico/sprites/corsarios/",
 			"mermar/isometrico/sprites/embarcacoes/",
@@ -118,6 +119,33 @@ final class ArtesMermarFornecedor implements FornecedorArtes {
 		}
 		String arquivo = "porto_" + nacao.name().toLowerCase(Locale.ROOT) + "_iso.png";
 		return carregar(DIRETORIO_PORTOS + arquivo);
+	}
+
+	/**
+	 * Sprite do navio mercador revelado por nacionalidade
+	 * ({@code ship_mercante_<nacao>_SW.png}, 256×256 RGBA em
+	 * {@code mermar/isometrico/mercantes/}); nacionalidade nula ou
+	 * {@code DESCONHECIDA} devolve vazio.
+	 */
+	@Override
+	public Optional<Image> mercador(Nacao nacao) {
+		if (nacao == null || nacao == Nacao.DESCONHECIDA) {
+			return Optional.empty();
+		}
+		String arquivo = "ship_mercante_" + nacao.name().toLowerCase(Locale.ROOT) + "_SW.png";
+		return carregar(DIRETORIO_MERCANTES + arquivo);
+	}
+
+	/** Sprite do desfecho naufrágio ({@code naufragio_SW.png}, 256×256 RGBA). */
+	@Override
+	public Optional<Image> naufragio() {
+		return carregar(DIRETORIO_MERCANTES + "naufragio_SW.png");
+	}
+
+	/** Sprite do desfecho caixas de carga flutuantes ({@code carga_flutuante.png}, 224×224 RGBA). */
+	@Override
+	public Optional<Image> caixasCarga() {
+		return carregar(DIRETORIO_MERCANTES + "carga_flutuante.png");
 	}
 
 	private Optional<Image> carregar(String recurso) {

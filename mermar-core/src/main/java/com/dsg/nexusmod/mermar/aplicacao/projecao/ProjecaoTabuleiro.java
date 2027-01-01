@@ -105,6 +105,23 @@ public final class ProjecaoTabuleiro {
 			mercadoresJson.add(mercadorJson.build());
 		}
 
+		Map<String, Tabuleiro.CenaMercador> cenasMercador = acesso.cenasMercador();
+		List<ValorJson> desfechosMercadorJson = new ArrayList<>();
+		for (ZonaMaritima zona : zonas) {
+			Tabuleiro.CenaMercador cena = cenasMercador.get(zona.id());
+			if (cena == null) {
+				continue;
+			}
+			desfechosMercadorJson.add(ObjetoJson.builder()
+					.put("zona", zona.id())
+					.put("tipo", cena.tipo().name())
+					.put("fichaId", cena.fichaId())
+					.put("nacionalidade", cena.nacionalidade().name())
+					.put("rodadaCriacao", BigDecimal.valueOf(cena.rodadaCriacao()))
+					.put("rodadaExpiracao", BigDecimal.valueOf(cena.rodadaCriacao() + 2L))
+					.build());
+		}
+
 		List<Tabuleiro.MercadorTrilha> mercadoresNaTrilha = acesso.mercadoresNaTrilha();
 		List<ValorJson> mercadoresNaTrilhaJson = new ArrayList<>(mercadoresNaTrilha.size());
 		for (Tabuleiro.MercadorTrilha entrada : mercadoresNaTrilha) {
@@ -162,6 +179,8 @@ public final class ProjecaoTabuleiro {
 				.put("mercadoresPorZona", mercadoresArray)
 				.put("fichasNaTrilhaMercadores", BigDecimal.valueOf(mercadoresNaTrilha.size()))
 				.put("mercadoresNaTrilha", ListaJson.of(mercadoresNaTrilhaJson.toArray(ValorJson[]::new)))
+				.put("desfechosMercador",
+						ListaJson.of(desfechosMercadorJson.toArray(ValorJson[]::new)))
 				.put("missoesReveladas", ListaJson.of(missoesJson.toArray(ValorJson[]::new)))
 				.put("reservas", reservasJson.build())
 				.build();

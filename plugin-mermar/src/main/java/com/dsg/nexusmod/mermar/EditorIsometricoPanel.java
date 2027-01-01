@@ -43,7 +43,7 @@ import com.dsg.nexusmod.mermar.EditorIsometricoPrevia.TipoSelecao;
 
 /**
  * Painel Swing/EDT do editor de desenvolvimento do layout isométrico: lista
- * lateral com zonas, portos e handles de navios/NPCs, prévia com câmera
+ * lateral com zonas, portos, handles de navios/NPCs e âncora do mercador, prévia com câmera
  * em fit contain para o editor ("Ver tudo", zoom na roda, pan com botão
  * direito/meio ou arrastando o fundo), arraste dos itens selecionados com snap
  * opcional (grade 10, padrão desligado), salvar/recarregar/descartar com
@@ -372,6 +372,8 @@ final class EditorIsometricoPanel extends JPanel {
 					modeloItens.addElement(new ItemLista(Selecao.npc(zona.id(), i),
 							"Zona " + zona.id() + " · NPC " + (i + 1)));
 				}
+				modeloItens.addElement(new ItemLista(Selecao.mercador(zona.id()),
+						"Zona " + zona.id() + " · mercador (slot fixo)"));
 			}
 		} finally {
 			atualizandoLista = false;
@@ -444,6 +446,10 @@ final class EditorIsometricoPanel extends JPanel {
 		selecionarSelecao(Selecao.npc(zonaId, indice), true);
 	}
 
+	void selecionarMercador(String zonaId) {
+		selecionarSelecao(Selecao.mercador(zonaId), true);
+	}
+
 	Selecao selecaoAtual() {
 		return selecaoAtual;
 	}
@@ -472,6 +478,7 @@ final class EditorIsometricoPanel extends JPanel {
 			case PORTO -> editor.moverPorto(sel.id(), mundoX, mundoY);
 			case NAVIO -> editor.moverAncoraNavio(sel.id(), sel.indice(), mundoX, mundoY);
 			case NPC -> editor.moverAncoraNpc(sel.id(), sel.indice(), mundoX, mundoY);
+			case MERCADOR -> editor.moverAncoraMercador(sel.id(), mundoX, mundoY);
 		};
 		if (!ok) {
 			definirStatus("Movimento inválido: " + editor.ultimoErro());
@@ -536,6 +543,7 @@ final class EditorIsometricoPanel extends JPanel {
 			case PORTO -> "Porto " + sel.id();
 			case NAVIO -> "Zona " + sel.id() + " · navio " + (sel.indice() + 1);
 			case NPC -> "Zona " + sel.id() + " · NPC " + (sel.indice() + 1);
+			case MERCADOR -> "Zona " + sel.id() + " · mercador (slot fixo)";
 		};
 	}
 
@@ -564,6 +572,8 @@ final class EditorIsometricoPanel extends JPanel {
 				Ponto2D ponto = zona.ancorasNpc().get(sel.indice());
 				yield new double[] { ponto.x(), ponto.y() };
 			}
+			case MERCADOR -> editor.layout().ancoraMercador(sel.id())
+					.map(p -> new double[] { p.x(), p.y() }).orElse(null);
 		};
 	}
 

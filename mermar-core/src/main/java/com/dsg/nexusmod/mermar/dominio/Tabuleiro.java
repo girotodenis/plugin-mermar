@@ -42,6 +42,47 @@ public final class Tabuleiro {
 		}
 	}
 
+	/**
+	 * Cena pública deixada no mar após a resolução de um ataque mercante. Fica
+	 * associada à zona de origem e expira no início da rodada
+	 * {@code rodadaCriacao + 2}.
+	 *
+	 * @param zonaId zona onde o mercador foi atacado
+	 * @param fichaId id da ficha de mercador atacada
+	 * @param nacionalidade nacionalidade revelada do mercador
+	 * @param tipo {@link Tipo#NAUFRAGIO} em caso de sucesso ou {@link Tipo#CARGAS}
+	 *        quando o mercador escapou
+	 * @param rodadaCriacao número da rodada em que a cena foi criada
+	 */
+	public record CenaMercador(String zonaId, String fichaId, Nacao nacionalidade, Tipo tipo,
+			int rodadaCriacao) {
+
+		/** Tipo público da cena mercante: naufrágio (saque bem-sucedido) ou caixas de carga (fuga). */
+		public enum Tipo {
+			NAUFRAGIO, CARGAS
+		}
+
+		public CenaMercador {
+			if (zonaId == null || zonaId.isBlank()) {
+				throw new IllegalArgumentException("Zona da cena de mercador é obrigatória");
+			}
+			if (fichaId == null || fichaId.isBlank()) {
+				throw new IllegalArgumentException("Ficha da cena de mercador é obrigatória");
+			}
+			if (nacionalidade == null) {
+				throw new IllegalArgumentException("Nacionalidade da cena de mercador é obrigatória");
+			}
+			if (tipo == null) {
+				throw new IllegalArgumentException("Tipo da cena de mercador é obrigatório");
+			}
+			if (rodadaCriacao < 1) {
+				throw new IllegalArgumentException("Rodada de criação deve ser positiva: " + rodadaCriacao);
+			}
+			zonaId = zonaId.trim();
+			fichaId = fichaId.trim();
+		}
+	}
+
 	private final List<ZonaMaritima> zonas;
 	private final Map<String, ZonaMaritima> zonaPorId;
 	private final Map<String, Map<Direcao, String>> direcoesPorZona = new LinkedHashMap<>();
@@ -50,6 +91,7 @@ public final class Tabuleiro {
 	private final Map<String, Porto> portoPorZona;
 	private final Map<String, Ficha> mercadorPorZona;
 	private final Map<String, Nacao> mercadoresReveladosPorZona = new LinkedHashMap<>();
+	private final Map<String, CenaMercador> cenaMercadorPorZona = new LinkedHashMap<>();
 	private final Map<String, Nacao> nacaoPorZona = new LinkedHashMap<>();
 	private final List<MercadorTrilha> mercadoresNaTrilha = new ArrayList<>();
 	private final Aleatoriedade aleatoriedade;
@@ -488,6 +530,43 @@ public final class Tabuleiro {
 	}
 
 	/**
+	 * Registra (ou substitui) a cena pública de mercador da zona informada. O
+	 * registro valida zona existente, ficha/nacionalidade/tipo e rodada positiva;
+	 * aceita a nacionalidade já revelada do mercador e não aplica regras de jogo
+	 * adicionais.
+	 *
+	 * @param cena cena pública a registrar
+	 * @throws RegraJogoException se a zona não existir no tabuleiro
+	 */
+	public synchronized void registrarCenaMercador(CenaMercador cena) {
+		if (cena == null) {
+			throw new IllegalArgumentException("Cena de mercador é obrigatória");
+		}
+		if (!zonaPorId.containsKey(cena.zonaId())) {
+			throw new RegraJogoException(RegraJogoException.COMANDO_INVALIDO,
+					"Zona desconhecida para cena de mercador: " + cena.zonaId());
+		}
+		cenaMercadorPorZona.put(cena.zonaId(), cena);
+	}
+
+	/**
+	 * Expurga cenas mercantes cuja expiração já chegou: remove quando
+	 * {@code rodadaAtual >= rodadaCriacao + 2} (criada em R, visível em R/R+1 e
+	 * removida no início de R+2).
+	 *
+	 * @param rodadaAtual número da rodada corrente
+	 */
+	public synchronized void expurgarCenasMercador(int rodadaAtual) {
+		cenaMercadorPorZona.entrySet().removeIf(entrada ->
+				rodadaAtual >= entrada.getValue().rodadaCriacao() + 2);
+	}
+
+	/** Cenas públicas de mercador por zona (cópia somente leitura). */
+	public synchronized Map<String, CenaMercador> cenasMercador() {
+		return Collections.unmodifiableMap(new LinkedHashMap<>(cenaMercadorPorZona));
+	}
+
+	/**
 	 * Remove a ficha de mercador da zona e a coloca na trilha de mercadores já
 	 * revelada; a nacionalidade revelada é a da ficha ou, na revelação
 	 * provisória, a da zona (regra 10.2).
@@ -834,6 +913,11 @@ public final class Tabuleiro {
 			synchronized (tabuleiro) {
 				return List.copyOf(tabuleiro.mercadoresNaTrilha);
 			}
+		}
+
+		/** Cenas públicas de mercador por zona (cópia somente leitura). */
+		public Map<String, CenaMercador> cenasMercador() {
+			return tabuleiro.cenasMercador();
 		}
 
 		/** Missões públicas reveladas no tabuleiro. */

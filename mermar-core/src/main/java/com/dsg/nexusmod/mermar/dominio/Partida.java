@@ -4071,6 +4071,18 @@ public final class Partida {
 			detalhe.append("; missão ").append(missaoAtaque.id()).append(" concluída")
 					.append(ouroMissao > 0 ? " (+" + ouroMissao + " ouros)" : "");
 		}
+		if (tabuleiro != null && ataque != null && ataque.ficha != null && ataque.zonaId != null
+				&& ataque.nacionalidade != null && rodadaAtual != null) {
+			if (sucesso) {
+				tabuleiro.registrarCenaMercador(new Tabuleiro.CenaMercador(ataque.zonaId,
+						ataque.ficha.id(), ataque.nacionalidade,
+						Tabuleiro.CenaMercador.Tipo.NAUFRAGIO, rodadaAtual.numero()));
+			} else if (mercadorEscapou) {
+				tabuleiro.registrarCenaMercador(new Tabuleiro.CenaMercador(ataque.zonaId,
+						ataque.ficha.id(), ataque.nacionalidade,
+						Tabuleiro.CenaMercador.Tipo.CARGAS, rodadaAtual.numero()));
+			}
+		}
 		registrarEventoPublico(jogadorId, "ATAQUE_MERCANTE", detalhe.toString());
 		StringBuilder privado = new StringBuilder(detalhe);
 		if (sucesso) {
@@ -18589,6 +18601,9 @@ public final class Partida {
 		int numero = rodadaAtual == null ? 1 : rodadaAtual.numero() + 1;
 		Rodada nova = new Rodada(numero, ordemDeTurnos());
 		rodadaAtual = nova;
+		if (tabuleiro != null) {
+			tabuleiro.expurgarCenasMercador(numero);
+		}
 		turnoAtual = null;
 		versao++;
 		boolean reposicaoHook = ganchos.verificarTrilhaMercadores(this, numero);

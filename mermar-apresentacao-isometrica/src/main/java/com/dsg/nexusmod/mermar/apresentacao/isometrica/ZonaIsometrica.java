@@ -14,9 +14,19 @@ import java.util.Objects;
  * @param ancora âncora principal da zona (usada para menus/centro)
  * @param ancorasNavio posições preferenciais de navios na zona
  * @param ancorasNpc posições preferenciais de NPCs na zona
+ * @param ancoraMercador posição preferencial opcional do mercador/marcador da
+ *        zona (pode ser nula; nesse caso usa-se {@code ancora})
  */
 public record ZonaIsometrica(String id, PoligonoIsometrico poligono, Ponto2D ancora,
-		List<Ponto2D> ancorasNavio, List<Ponto2D> ancorasNpc) {
+		List<Ponto2D> ancorasNavio, List<Ponto2D> ancorasNpc, Ponto2D ancoraMercador) {
+
+	/**
+	 * Construtor compatível com chamadas atuais (sem {@code ancoraMercador}).
+	 */
+	public ZonaIsometrica(String id, PoligonoIsometrico poligono, Ponto2D ancora,
+			List<Ponto2D> ancorasNavio, List<Ponto2D> ancorasNpc) {
+		this(id, poligono, ancora, ancorasNavio, ancorasNpc, null);
+	}
 
 	public ZonaIsometrica {
 		if (id == null || id.isBlank()) {
