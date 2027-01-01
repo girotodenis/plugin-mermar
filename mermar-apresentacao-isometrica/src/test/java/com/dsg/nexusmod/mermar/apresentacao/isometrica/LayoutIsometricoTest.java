@@ -95,10 +95,19 @@ class LayoutIsometricoTest {
 			assertTrue(zona.ancora().x() >= 0.0 && zona.ancora().x() <= 2560.0
 					&& zona.ancora().y() >= 0.0 && zona.ancora().y() <= 1440.0,
 					"âncora dentro do mundo: " + zona.ancora());
-			assertEquals(3, zona.ancorasNavio().size(), "3 slots de navio por zona");
-			assertEquals(2, zona.ancorasNpc().size(), "2 slots de NPC por zona");
-			assertEquals(3, zona.ancorasNavio().stream().distinct().count());
-			assertEquals(2, zona.ancorasNpc().stream().distinct().count());
+			assertEquals(LayoutIsometrico.ANCORAS_NAVIO_POR_ZONA, zona.ancorasNavio().size(),
+					"4 slots de navio por zona");
+			assertEquals(LayoutIsometrico.ANCORAS_NPC_POR_ZONA, zona.ancorasNpc().size(),
+					"6 slots de NPC por zona");
+			assertEquals(4, zona.ancorasNavio().stream().distinct().count());
+			assertEquals(6, zona.ancorasNpc().stream().distinct().count());
+			Set<Ponto2D> todosSlots = new java.util.HashSet<>(zona.ancorasNavio());
+			todosSlots.addAll(zona.ancorasNpc());
+			assertEquals(10, todosSlots.size(), "4 navios + 6 NPCs devem ser pontos distintos");
+			for (Ponto2D slot : todosSlots) {
+				assertTrue(slot.x() >= 0.0 && slot.x() <= 2560.0 && slot.y() >= 0.0
+						&& slot.y() <= 1440.0, "slot dentro do mundo: " + slot);
+			}
 			for (Ponto2D slot : zona.ancorasNavio()) {
 				assertTrue(poligono.contem(slot), "slot de navio dentro de " + zona.id());
 			}
@@ -128,8 +137,8 @@ class LayoutIsometricoTest {
 		assertTrue(amostrados > 100);
 		for (ZonaIsometrica zona : layout.zonas()) {
 			assertEquals(zona.id(), layout.zonaEm(zona.ancora()).orElseThrow().id());
-			assertEquals(3, layout.ancorasNavio(zona.id()).size());
-			assertEquals(2, layout.ancorasNpc(zona.id()).size());
+			assertEquals(4, layout.ancorasNavio(zona.id()).size());
+			assertEquals(6, layout.ancorasNpc(zona.id()).size());
 		}
 		assertEquals(17, layout.ancorasNavioPorZona().size());
 		assertEquals(17, layout.ancorasNpcPorZona().size());

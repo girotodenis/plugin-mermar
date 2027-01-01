@@ -231,6 +231,99 @@ class CameraIsometricaTest {
 	}
 
 	@Test
+	void modoContainDoEditorMostraMundoInteiroEm1280x720E1084x949() {
+		for (int[] vp : new int[][] { { 1280, 720 }, { 1084, 949 } }) {
+			int largura = vp[0];
+			int altura = vp[1];
+			CameraIsometrica cover = new CameraIsometrica(MUNDO_LARGURA, MUNDO_ALTURA, largura, altura);
+			CameraIsometrica contain = new CameraIsometrica(MUNDO_LARGURA, MUNDO_ALTURA, true);
+			assertTrue(contain.conterMapaNoFit());
+			assertFalse(cover.conterMapaNoFit());
+			contain.redimensionar(largura, altura);
+			double coverFit = Math.max(largura / MUNDO_LARGURA, altura / MUNDO_ALTURA);
+			double containFit = Math.min(largura / MUNDO_LARGURA, altura / MUNDO_ALTURA);
+			assertEquals(coverFit, cover.fitZoom(), EPS);
+			assertEquals(containFit, contain.fitZoom(), EPS);
+			assertEquals(containFit, contain.zoom(), EPS);
+			assertEquals(containFit, contain.zoomMin(), EPS);
+			assertEquals(4.0 * containFit, contain.zoomMax(), EPS);
+			assertTrue(contain.emFit());
+			assertFalse(contain.podeArrastar(), "no fit contain os dois eixos ficam travados");
+			Ponto2D tl = contain.mundoParaTela(0.0, 0.0);
+			Ponto2D br = contain.mundoParaTela(MUNDO_LARGURA, MUNDO_ALTURA);
+			assertTrue(tl.x() >= -1e-9 && tl.y() >= -1e-9, "mundo inteiro cabe no viewport: " + tl);
+			assertTrue(br.x() <= largura + 1e-9 && br.y() <= altura + 1e-9,
+					"mundo inteiro cabe no viewport: " + br);
+			assertEquals(tl.x(), largura - br.x(), 1e-9, "sobra horizontal centralizada");
+			assertEquals(tl.y(), altura - br.y(), 1e-9, "sobra vertical centralizada");
+			contain.pan(300.0, -250.0);
+			assertEquals(MUNDO_LARGURA / 2.0, contain.centroMundoX(), EPS);
+			assertEquals(MUNDO_ALTURA / 2.0, contain.centroMundoY(), EPS);
+			assertTrue(contain.emFit());
+			if (largura == 1084) {
+				assertTrue(cover.mundoParaTela(0.0, 720.0).x() < 0.0,
+						"cover corta as laterais em viewport 4:3");
+				assertTrue(contain.mundoParaTela(0.0, 0.0).y() > 0.0,
+						"contain mantém o mundo inteiro visível com sobra vertical");
+			}
+			contain.zoomNoCentro(2.0);
+			assertEquals(2.0 * containFit, contain.zoom(), EPS);
+			assertFalse(contain.emFit());
+			assertTrue(contain.podeArrastar(), "com zoom, pan normal é liberado");
+			double centroX = contain.centroMundoX();
+			contain.pan(50.0, 20.0);
+			assertTrue(Math.abs(contain.centroMundoX() - centroX) > 1e-9);
+			contain.reset();
+			assertTrue(contain.emFit());
+			assertEquals(contain.fitZoom(), contain.zoom(), EPS);
+			assertEquals(MUNDO_LARGURA / 2.0, contain.centroMundoX(), EPS);
+			assertEquals(MUNDO_ALTURA / 2.0, contain.centroMundoY(), EPS);
+			contain.redimensionar(largura * 2, altura * 2);
+			assertTrue(contain.emFit(), "resize mantém fit contain");
+			double novoFit = Math.min(2.0 * largura / MUNDO_LARGURA,
+					2.0 * altura / MUNDO_ALTURA);
+			assertEquals(novoFit, contain.fitZoom(), EPS);
+			assertEquals(novoFit, contain.zoom(), EPS);
+		}
+	}
+
+	@Test
+	void containMeExcedenteTravaEixosQueCabemELiberaPanAoDarZoom() {
+		CameraIsometrica contain = new CameraIsometrica(MUNDO_LARGURA, MUNDO_ALTURA, true);
+		contain.redimensionar(2000, 400);
+		double fit = Math.min(2000.0 / MUNDO_LARGURA, 400.0 / MUNDO_ALTURA);
+		assertEquals(fit, contain.fitZoom(), EPS);
+		assertTrue(contain.emFit());
+		assertFalse(contain.podeArrastar());
+		Ponto2D tl = contain.mundoParaTela(0.0, 0.0);
+		Ponto2D br = contain.mundoParaTela(MUNDO_LARGURA, MUNDO_ALTURA);
+		assertEquals((2000.0 - MUNDO_LARGURA * fit) / 2.0, tl.x(), 1e-6, "sobra X centralizada");
+		assertEquals(2000.0 - tl.x(), br.x(), 1e-6, "sobra X simétrica");
+		assertEquals(0.0, tl.y(), 1e-6, "altura justa no fit contain");
+		assertEquals(400.0, br.y(), 1e-6);
+		contain.pan(100.0, 100.0);
+		assertEquals(1280.0, contain.centroMundoX(), EPS);
+		assertEquals(720.0, contain.centroMundoY(), EPS);
+		// Zoom 2x: largura ainda excede o mundo (X travado), altura fica menor (Y pan).
+		contain.zoomNoCentro(2.0);
+		assertEquals(2.0 * fit, contain.zoom(), EPS);
+		contain.pan(80.0, 100.0);
+		assertEquals(1280.0, contain.centroMundoX(), EPS, "X ainda cabe inteiro no viewport");
+		assertTrue(contain.centroMundoY() < 720.0, "Y excedente pode ser arrastado");
+		// Zoom 4x: ambos os eixos ficam menores que o mundo; pan normal nos dois.
+		contain.zoomNoCentro(2.0);
+		assertEquals(4.0 * fit, contain.zoom(), EPS);
+		contain.pan(0.0, -1_000_000.0);
+		assertEquals(400.0, contain.mundoParaTela(1280.0, MUNDO_ALTURA).y(), 1e-6);
+		contain.pan(0.0, 1_000_000.0);
+		assertEquals(0.0, contain.mundoParaTela(1280.0, 0.0).y(), 1e-6);
+		contain.pan(1_000_000.0, 0.0);
+		assertEquals(0.0, contain.mundoParaTela(0.0, 720.0).x(), 1e-6);
+		contain.pan(-1_000_000.0, 0.0);
+		assertEquals(2000.0, contain.mundoParaTela(MUNDO_LARGURA, 720.0).x(), 1e-6);
+	}
+
+	@Test
 	void resetVoltaAoFitCentralizado() {
 		CameraIsometrica camera = new CameraIsometrica(MUNDO_LARGURA, MUNDO_ALTURA, 1280, 720);
 		camera.zoomNoCentro(2.5);

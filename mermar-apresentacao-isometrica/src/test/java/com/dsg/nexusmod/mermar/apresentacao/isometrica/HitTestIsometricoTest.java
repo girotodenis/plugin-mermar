@@ -196,6 +196,7 @@ class HitTestIsometricoTest {
 		Ponto2D ancora = porto.ancora();
 
 		List<Ponto2D> pontosDaCaixa = List.of(
+				ancora.somar(0.0, -128.0), // borda superior real (topo em -129.375)
 				ancora.somar(0.0, -115.0), // borda superior, fora do círculo (raio 90)
 				ancora.somar(-85.0, -85.0), // canto superior esquerdo da caixa
 				ancora.somar(85.0, -85.0), // canto superior direito da caixa

@@ -10,16 +10,20 @@ package com.dsg.nexusmod.mermar.apresentacao.isometrica;
  * <li>{@code mundo = centroMundo + (tela - centroViewport) / zoom}.</li>
  * </ul>
  *
- * <p>Política de limites (cover): o fit usa
+ * <p>Política de limites (cover padrão do tabuleiro): o fit usa
  * {@code fitZoom = max(vw/mw, vh/mh)}, de modo que o mundo cobre todo o
  * viewport em qualquer proporção, sem faixas vazias, e o zoom mínimo é o
- * próprio {@code fitZoom} (o máximo é {@code 4 x fitZoom}). No fit o mapa fica
- * centralizado; no eixo em que o conteúdo excede o viewport o pan é livre para
- * alcançar as duas bordas do mapa, enquanto o eixo em que o conteúdo cabe
- * exatamente no viewport fica travado no centro. O pan é limitado por eixo
- * para o mundo nunca deixar buracos no viewport
- * ({@code centro em [visivel/2, mundo - visivel/2]} quando
- * {@code visivel < mundo}; centro do mundo quando {@code visivel >= mundo}.
+ * próprio {@code fitZoom} (o máximo é {@code 4 x fitZoom}). No modo
+ * {@linkplain #CameraIsometrica(double, double, boolean) contain/editor}
+ * ({@code conterMapaNoFit = true}), o fit usa
+ * {@code fitZoom = min(vw/mw, vh/mh)}, mostrando o mundo inteiro dentro do
+ * viewport com margens nas sobras; o zoom mínimo/máximo e o reset/redimensionar
+ * seguem a mesma regra. No fit o mapa fica centralizado; no eixo em que o
+ * conteúdo excede o viewport o pan é livre para alcançar as duas bordas do
+ * mapa, enquanto o eixo em que o conteúdo cabe no viewport fica
+ * centralizado/travado. O pan é limitado por eixo para o mundo nunca deixar
+ * buracos no viewport ({@code centro em [visivel/2, mundo - visivel/2]} quando
+ * {@code visivel < mundo}; centro do mundo quando {@code visivel >= mundo}).
  * Viewport zero ou negativo não lança exceção: o zoom fica zerado, o centro
  * permanece no centro do mundo e as transformações devolvem o centro do
  * viewport/centro do mundo.
@@ -42,6 +46,7 @@ public final class CameraIsometrica {
 	private double zoomMin;
 	private double zoomMax;
 	private boolean emFit = true;
+	private final boolean conterMapaNoFit;
 
 	/**
 	 * Cria a câmera para um mundo retangular com viewport inicial vazio.
@@ -51,7 +56,7 @@ public final class CameraIsometrica {
 	 * @throws IllegalArgumentException se as dimensões não forem positivas/finitas
 	 */
 	public CameraIsometrica(double mundoLargura, double mundoAltura) {
-		this(mundoLargura, mundoAltura, 0, 0);
+		this(mundoLargura, mundoAltura, 0, 0, false);
 	}
 
 	/**
@@ -64,6 +69,27 @@ public final class CameraIsometrica {
 	 * @throws IllegalArgumentException se as dimensões do mundo não forem positivas/finitas
 	 */
 	public CameraIsometrica(double mundoLargura, double mundoAltura, int viewportLargura, int viewportAltura) {
+		this(mundoLargura, mundoAltura, viewportLargura, viewportAltura, false);
+	}
+
+	/**
+	 * Cria a câmera no modo de enquadramento informado, com viewport inicial
+	 * vazio (chame {@link #redimensionar(int, int)}/{@link #definirViewport(int, int)}
+	 * para definir o tamanho).
+	 *
+	 * @param mundoLargura largura do mundo em unidades de mundo (positiva)
+	 * @param mundoAltura altura do mundo em unidades de mundo (positiva)
+	 * @param conterMapaNoFit {@code false} = fit COVER do tabuleiro
+	 *        ({@code max(vw/mw, vh/mh)}); {@code true} = fit CONTAIN do editor
+	 *        ({@code min(vw/mw, vh/mh)}, mundo inteiro visível)
+	 * @throws IllegalArgumentException se as dimensões do mundo não forem positivas/finitas
+	 */
+	public CameraIsometrica(double mundoLargura, double mundoAltura, boolean conterMapaNoFit) {
+		this(mundoLargura, mundoAltura, 0, 0, conterMapaNoFit);
+	}
+
+	private CameraIsometrica(double mundoLargura, double mundoAltura, int viewportLargura,
+			int viewportAltura, boolean conterMapaNoFit) {
 		if (!Double.isFinite(mundoLargura) || !Double.isFinite(mundoAltura)
 				|| mundoLargura <= 0 || mundoAltura <= 0) {
 			throw new IllegalArgumentException(
@@ -73,6 +99,7 @@ public final class CameraIsometrica {
 		this.mundoAltura = mundoAltura;
 		this.viewportLargura = Math.max(0, viewportLargura);
 		this.viewportAltura = Math.max(0, viewportAltura);
+		this.conterMapaNoFit = conterMapaNoFit;
 		recalcularFit();
 		this.zoom = fitZoom;
 		this.centroX = mundoLargura / 2.0;
@@ -85,14 +112,17 @@ public final class CameraIsometrica {
 		if (viewportLargura <= 0 || viewportAltura <= 0) {
 			fitZoom = 0.0;
 		} else {
-			// Cover: o mapa cobre todo o viewport em qualquer proporção (sem faixas vazias).
-			fitZoom = Math.max(viewportLargura / mundoLargura, viewportAltura / mundoAltura);
+			double fitLargura = viewportLargura / mundoLargura;
+			double fitAltura = viewportAltura / mundoAltura;
+			// Cover do tabuleiro (max) ou contain do editor (min: mundo inteiro visível).
+			fitZoom = conterMapaNoFit ? Math.min(fitLargura, fitAltura)
+					: Math.max(fitLargura, fitAltura);
 		}
 		zoomMin = fitZoom;
 		zoomMax = 4.0 * fitZoom;
 	}
 
-	/** Ajusta o mapa em modo cover ao viewport (fit), centralizado; equivale a {@link #reset()}. */
+	/** Ajusta o mapa ao viewport no modo configurado (cover ou contain), centralizado; equivale a {@link #reset()}. */
 	public void fit() {
 		zoom = fitZoom;
 		centroX = mundoLargura / 2.0;
@@ -232,7 +262,7 @@ public final class CameraIsometrica {
 
 	private static double limitarEixo(double centro, double mundo, int viewport, double zoom) {
 		double visivel = viewport / zoom;
-		if (visivel >= mundo) {
+		if (visivel >= mundo - EPS) {
 			return mundo / 2.0;
 		}
 		double metade = visivel / 2.0;
@@ -298,6 +328,11 @@ public final class CameraIsometrica {
 	/** Altura do mundo em unidades de mundo. */
 	public double mundoAltura() {
 		return mundoAltura;
+	}
+
+	/** Indica se o fit usa contain (mundo inteiro visível) em vez de cover. */
+	public boolean conterMapaNoFit() {
+		return conterMapaNoFit;
 	}
 
 	/** Largura atual do viewport em pixels (0 quando não definido). */

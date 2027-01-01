@@ -34,6 +34,7 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
+import java.util.Random;
 import java.util.Set;
 import java.util.function.LongSupplier;
 import java.util.function.Supplier;
@@ -140,7 +141,10 @@ public final class TabuleiroIsometricoPanel extends JPanel {
 	private static final double PORTO_MARGEM_BASE_MUNDO = LayoutIsometrico.PORTO_MARGEM_BASE_MUNDO;
 	private static final double NAVIO_TAMANHO_MUNDO = 120.0;
 	private static final double NPC_TAMANHO_MUNDO = 100.0;
-	private static final double PIVO_MARGEM_BASE = 16.0;
+	// Sprites de embarcação: margem de 16 px em arte 192x192 (fração 16/192).
+	private static final double FRACAO_MARGEM_BASE_SPRITE = 16.0 / 192.0;
+	private static final double NAVIO_MARGEM_BASE_MUNDO = NAVIO_TAMANHO_MUNDO * FRACAO_MARGEM_BASE_SPRITE; // 10
+	private static final double NPC_MARGEM_BASE_MUNDO = NPC_TAMANHO_MUNDO * FRACAO_MARGEM_BASE_SPRITE; // 8.3333
 	private static final double SEPARACAO_GAP = 6.0;
 	private static final double SEPARACAO_EPS = 0.01;
 	private static final int SEPARACAO_MAX_ITERACOES = 512;
@@ -1335,7 +1339,7 @@ public final class TabuleiroIsometricoPanel extends JPanel {
 			ZonaIsometrica zona = layout.zona(porto.zonaId()).orElse(null);
 			List<DadosNavioBruto> grupo = new ArrayList<>(entrada.getValue());
 			grupo.sort(Comparator.comparing(DadosNavioBruto::id));
-			List<Ponto2D> candidatos = candidatosDoca(porto, zona);
+			List<Ponto2D> candidatos = candidatosDoca(porto, zona, grupo.size());
 			for (int i = 0; i < grupo.size(); i++) {
 				DadosNavioBruto bruto = grupo.get(i);
 				Ponto2D alvo = candidatos.get(i % candidatos.size());
@@ -1363,14 +1367,29 @@ public final class TabuleiroIsometricoPanel extends JPanel {
 
 	/**
 	 * Candidatos determinísticos de posicionamento em uma zona para navios/NPCs:
-	 * primeiro os slots do layout (válidos, dentro do mundo e da zona), depois
-	 * uma grade determinística espaçada pelo tamanho do sprite + folga, com
-	 * preferência para posições em que o retângulo inteiro cabe na zona. Assim
-	 * há posições distintas mesmo quando o grupo excede os slots fixos do JSON.
+	 * usa primeiro os slots do layout na ordem do JSON (4 de navio / 6 de NPC,
+	 * válidos dentro do mundo e do polígono da zona); depois acrescenta um
+	 * fallback determinístico em grade espaçada pelo tamanho do sprite + folga
+	 * (retângulo completo na zona primeiro, depois âncora na zona) para grupos
+	 * que excedem os slots fixos. O resolvedor de separação garante a não
+	 * sobreposição global em ambos os casos.
 	 */
 	private List<Ponto2D> candidatosZona(ZonaIsometrica zona, TipoAlvo tipo, List<Ponto2D> slots) {
 		double lado = tipo == TipoAlvo.NAVIO ? NAVIO_TAMANHO_MUNDO : NPC_TAMANHO_MUNDO;
 		double passo = lado + SEPARACAO_GAP;
+		List<Ponto2D> ordenados = new ArrayList<>();
+		// 1) slots do JSON primeiro, na ordem recebida (distintos).
+		for (Ponto2D slot : slots) {
+			if (slot == null) {
+				continue;
+			}
+			RetanguloRenderizado rc = retanguloEntidade(tipo, slot);
+			if (!retanguloNoMundo(rc) || !zona.poligono().contem(slot)) {
+				continue;
+			}
+			adicionarCandidatoUnico(ordenados, slot, 1.0);
+		}
+		// 2) fallback em grade para grupos acima dos slots.
 		double minX = Double.POSITIVE_INFINITY;
 		double maxX = Double.NEGATIVE_INFINITY;
 		double minY = Double.POSITIVE_INFINITY;
@@ -1381,18 +1400,8 @@ public final class TabuleiroIsometricoPanel extends JPanel {
 			minY = Math.min(minY, vertice.y());
 			maxY = Math.max(maxY, vertice.y());
 		}
-		List<Ponto2D> escolhidos = new ArrayList<>();
 		List<Ponto2D> completaNaZona = new ArrayList<>();
-		for (Ponto2D slot : slots) {
-			RetanguloRenderizado rc = retanguloEntidade(tipo, slot);
-			if (!retanguloNoMundo(rc) || !zona.poligono().contem(slot)) {
-				continue;
-			}
-			if (retanguloDentroDoPoligono(rc, zona.poligono())) {
-				adicionarCandidatoUnico(completaNaZona, slot, passo * 0.45);
-			}
-			adicionarCandidatoUnico(escolhidos, slot, passo * 0.45);
-		}
+		List<Ponto2D> ancoraNaZona = new ArrayList<>();
 		int linha = 0;
 		for (double y = minY + passo * 0.5; y <= maxY; y += passo) {
 			double deslocamento = (linha++ % 2 == 0) ? 0.0 : passo * 0.5;
@@ -1406,18 +1415,17 @@ public final class TabuleiroIsometricoPanel extends JPanel {
 					continue;
 				}
 				if (retanguloDentroDoPoligono(rc, zona.poligono())) {
-					adicionarCandidatoUnico(completaNaZona, candidato, passo * 0.45);
+					adicionarCandidatoUnico(completaNaZona, candidato, 1.0);
+				} else {
+					adicionarCandidatoUnico(ancoraNaZona, candidato, 1.0);
 				}
 			}
 		}
-		// Combina slots/tier completo na zona primeiro, depois os demais. Remove
-		// duplicatas próximas para não empilhar entidades na mesma origem.
-		List<Ponto2D> ordenados = new ArrayList<>();
 		for (Ponto2D candidato : completaNaZona) {
-			adicionarCandidatoUnico(ordenados, candidato, passo * 0.45);
+			adicionarCandidatoUnico(ordenados, candidato, 1.0);
 		}
-		for (Ponto2D candidato : escolhidos) {
-			adicionarCandidatoUnico(ordenados, candidato, passo * 0.45);
+		for (Ponto2D candidato : ancoraNaZona) {
+			adicionarCandidatoUnico(ordenados, candidato, 1.0);
 		}
 		if (ordenados.isEmpty()) {
 			ordenados.add(zona.ancora());
@@ -1446,70 +1454,226 @@ public final class TabuleiroIsometricoPanel extends JPanel {
 	}
 
 	/**
-	 * Posições de doca determinísticas ao redor do porto (abaixo, acima,
-	 * direita, esquerda), fora do retângulo do porto (180x135) e do retângulo
-	 * do navio (120x120, pivô base). Prioriza docas com o retângulo completo
-	 * dentro da zona, depois âncora na zona e por fim apenas dentro do mundo.
+	 * Docas determinísticas adjacentes ao retângulo real do porto (180x135 com
+	 * pivô base 16/384: topo em y-129.375, base em y+5.625), avaliando os quatro
+	 * lados (abaixo, acima, direita, esquerda) com passo lateral contínuo e
+	 * folga {@link #SEPARACAO_GAP}. Os candidatos são filtrados pelo retângulo
+	 * completo do navio dentro da zona/mundo, sem sobrepor o porto nem outros
+	 * portos, e ordenados pela distância real entre retângulos. Um conjunto
+	 * máximo determinístico de posições adjacentes sem sobreposição é colocado
+	 * primeiro (para vários navios no mesmo porto); se o grupo exceder essa
+	 * capacidade, posições próximas adicionais (também dentro da zona/mundo)
+	 * são escolhidas por distância crescente à borda do porto.
 	 */
-	private List<Ponto2D> candidatosDoca(PortoIsometrico porto, ZonaIsometrica zona) {
-		double largura = NAVIO_TAMANHO_MUNDO;
-		double pivoX = largura / 2.0;
-		double pivoY = Math.max(0.0, largura - PIVO_MARGEM_BASE);
-		double halfL = pivoX;
-		double halfR = largura - pivoX;
-		double halfT = pivoY;
-		double halfB = largura - pivoY;
-		RetanguloRenderizado pr = retanguloPorto(porto.ancora());
-		double px = porto.ancora().x();
-		double py = porto.ancora().y();
-		List<Ponto2D> brutos = new ArrayList<>();
-		int[] offsets = sequenciaOffsets(8);
-		for (int k : offsets) {
-			brutos.add(new Ponto2D(px + k * (largura + SEPARACAO_GAP),
-					pr.maxY() + SEPARACAO_GAP + halfT));
-		}
-		for (int k : offsets) {
-			brutos.add(new Ponto2D(px + k * (largura + SEPARACAO_GAP),
-					pr.minY() - SEPARACAO_GAP - halfB));
-		}
-		for (int k : offsets) {
-			brutos.add(new Ponto2D(pr.maxX() + SEPARACAO_GAP + halfL,
-					py + k * (largura + SEPARACAO_GAP)));
-		}
-		for (int k : offsets) {
-			brutos.add(new Ponto2D(pr.minX() - SEPARACAO_GAP - halfR,
-					py + k * (largura + SEPARACAO_GAP)));
-		}
-		List<Ponto2D> retanguloNaZona = new ArrayList<>();
-		List<Ponto2D> ancoraNaZona = new ArrayList<>();
-		List<Ponto2D> noMundo = new ArrayList<>();
-		for (Ponto2D candidato : brutos) {
-			RetanguloRenderizado rc = retanguloEntidade(TipoAlvo.NAVIO, candidato);
-			if (!retanguloNoMundo(rc)) {
-				continue;
-			}
-			if (zona == null) {
-				noMundo.add(candidato);
-				continue;
-			}
-			if (zona.poligono().contem(candidato)) {
-				if (retanguloDentroDoPoligono(rc, zona.poligono())) {
-					retanguloNaZona.add(candidato);
-				} else {
-					ancoraNaZona.add(candidato);
-				}
-			} else {
-				noMundo.add(candidato);
-			}
-		}
+	private List<Ponto2D> candidatosDoca(PortoIsometrico porto, ZonaIsometrica zona, int quantidade) {
+		List<CandidatoDoca> adjacentes = candidatosDocaAdjacentes(porto, zona);
+		List<CandidatoDoca> selecionados = selecionarDocasSemSobreposicao(adjacentes);
+		selecionados.sort(COMPARADOR_DOCA);
+		Set<String> usados = new HashSet<>();
 		List<Ponto2D> ordenados = new ArrayList<>();
-		ordenados.addAll(retanguloNaZona);
-		ordenados.addAll(ancoraNaZona);
-		ordenados.addAll(noMundo);
+		for (CandidatoDoca candidato : selecionados) {
+			String chave = chaveDoca(candidato.ancora());
+			if (usados.add(chave)) {
+				ordenados.add(candidato.ancora());
+			}
+		}
+		List<CandidatoDoca> restantes = new ArrayList<>();
+		for (CandidatoDoca candidato : adjacentes) {
+			restantes.add(candidato);
+		}
+		restantes.sort(COMPARADOR_DOCA);
+		List<CandidatoDoca> proximos = new ArrayList<>();
+		if (ordenados.size() < quantidade) {
+			proximos = candidatosDocaProximos(porto, zona);
+			restantes.addAll(proximos);
+			restantes.sort(COMPARADOR_DOCA);
+			// Completa o conjunto inicial com os próximos candidatos compatíveis
+			// (sem sobreposição entre navios), preservando a adjacência ao porto.
+			for (CandidatoDoca candidato : restantes) {
+				if (selecionados.size() >= quantidade) {
+					break;
+				}
+				boolean conflita = false;
+				for (CandidatoDoca escolhido : selecionados) {
+					if (penetracao(candidato.retangulo(), escolhido.retangulo()) > SEPARACAO_EPS) {
+						conflita = true;
+						break;
+					}
+				}
+				if (!conflita) {
+					selecionados.add(candidato);
+				}
+			}
+		}
+		// Ordena o conjunto final por distância real à borda do porto e
+		// completa com os demais candidatos (fallback para grupos excedentes).
+		selecionados.sort(COMPARADOR_DOCA);
+		ordenados.clear();
+		usados.clear();
+		for (CandidatoDoca candidato : selecionados) {
+			String chave = chaveDoca(candidato.ancora());
+			if (usados.add(chave)) {
+				ordenados.add(candidato.ancora());
+			}
+		}
+		for (CandidatoDoca candidato : restantes) {
+			String chave = chaveDoca(candidato.ancora());
+			if (usados.add(chave)) {
+				ordenados.add(candidato.ancora());
+			}
+		}
 		if (ordenados.isEmpty()) {
 			ordenados.add(porto.ancora());
 		}
 		return ordenados;
+	}
+
+	private record CandidatoDoca(Ponto2D ancora, RetanguloRenderizado retangulo, double distanciaPorto,
+			int lado, double posicaoLateral) {
+	}
+
+	private static final Comparator<CandidatoDoca> COMPARADOR_DOCA = Comparator
+			.comparingDouble(CandidatoDoca::distanciaPorto)
+			.thenComparingInt(CandidatoDoca::lado)
+			.thenComparingDouble(c -> Math.abs(c.posicaoLateral()))
+			.thenComparingDouble(c -> c.ancora().x())
+			.thenComparingDouble(c -> c.ancora().y());
+
+	private static String chaveDoca(Ponto2D ancora) {
+		return Math.round(ancora.x() * 1000.0) + "|" + Math.round(ancora.y() * 1000.0);
+	}
+
+	private List<CandidatoDoca> candidatosDocaAdjacentes(PortoIsometrico porto, ZonaIsometrica zona) {
+		RetanguloRenderizado pr = retanguloPorto(porto.ancora());
+		double lado = NAVIO_TAMANHO_MUNDO;
+		double meiaLargura = lado / 2.0;
+		double margemBase = margemBaseEntidade(TipoAlvo.NAVIO);
+		double topoNave = lado - margemBase;
+		double topoExtensao = topoNave;
+		double baseExtensao = margemBase;
+		double centroX = (pr.minX() + pr.maxX()) / 2.0;
+		double centroY = (pr.minY() + pr.maxY()) / 2.0;
+		double centroNavioY = (topoExtensao - baseExtensao) / 2.0;
+		double passo = 4.0;
+		List<CandidatoDoca> candidatos = new ArrayList<>();
+		// Abaixo (lado 0) e acima (lado 1): desloca ao longo de X.
+		double ancoraAbaixoY = pr.maxY() + SEPARACAO_GAP + topoExtensao;
+		double ancoraAcimaY = pr.minY() - SEPARACAO_GAP - baseExtensao;
+		for (double off = -148.0; off <= 148.0 + 1e-9; off += passo) {
+			adicionarCandidatoDocaAdjacente(candidatos, porto, zona, pr,
+					new Ponto2D(centroX + off, ancoraAbaixoY), 0, off);
+			adicionarCandidatoDocaAdjacente(candidatos, porto, zona, pr,
+					new Ponto2D(centroX + off, ancoraAcimaY), 1, off);
+		}
+		// Direita (lado 2) e esquerda (lado 3): desloca ao longo de Y.
+		double ancoraDireitaX = pr.maxX() + SEPARACAO_GAP + meiaLargura;
+		double ancoraEsquerdaX = pr.minX() - SEPARACAO_GAP - meiaLargura;
+		double ancoraLadoY = centroY + centroNavioY;
+		for (double off = -124.0; off <= 124.0 + 1e-9; off += passo) {
+			adicionarCandidatoDocaAdjacente(candidatos, porto, zona, pr,
+					new Ponto2D(ancoraDireitaX, ancoraLadoY + off), 2, off);
+			adicionarCandidatoDocaAdjacente(candidatos, porto, zona, pr,
+					new Ponto2D(ancoraEsquerdaX, ancoraLadoY + off), 3, off);
+		}
+		return candidatos;
+	}
+
+	private void adicionarCandidatoDocaAdjacente(List<CandidatoDoca> destino, PortoIsometrico porto,
+			ZonaIsometrica zona, RetanguloRenderizado pr, Ponto2D ancora, int lado, double posicaoLateral) {
+		RetanguloRenderizado rc = retanguloEntidade(TipoAlvo.NAVIO, ancora);
+		if (!retanguloNoMundo(rc)) {
+			return;
+		}
+		if (zona != null && !retanguloDentroDoPoligono(rc, zona.poligono())) {
+			return;
+		}
+		double distancia = distanciaRetangulos(rc, pr);
+		if (Math.abs(distancia - SEPARACAO_GAP) > 1e-6) {
+			return;
+		}
+		if (sobrepoeOutroPorto(rc, porto.id())) {
+			return;
+		}
+		destino.add(new CandidatoDoca(ancora, rc, distancia, lado, posicaoLateral));
+	}
+
+	private List<CandidatoDoca> candidatosDocaProximos(PortoIsometrico porto, ZonaIsometrica zona) {
+		RetanguloRenderizado pr = retanguloPorto(porto.ancora());
+		double lado = NAVIO_TAMANHO_MUNDO;
+		double passo = 16.0;
+		double minX = pr.minX() - lado;
+		double maxX = pr.maxX() + lado;
+		double minY = pr.minY() - lado;
+		double maxY = pr.maxY() + lado;
+		double distanciaMaxima = 2.0 * (lado + SEPARACAO_GAP);
+		List<CandidatoDoca> candidatos = new ArrayList<>();
+		int linha = 0;
+		for (double y = minY; y <= maxY; y += passo) {
+			double deslocamento = (linha++ % 2 == 0) ? 0.0 : passo * 0.5;
+			for (double x = minX + deslocamento; x <= maxX; x += passo) {
+				Ponto2D ancora = new Ponto2D(x, y);
+				RetanguloRenderizado rc = retanguloEntidade(TipoAlvo.NAVIO, ancora);
+				if (!retanguloNoMundo(rc)) {
+					continue;
+				}
+				if (zona != null && !retanguloDentroDoPoligono(rc, zona.poligono())) {
+					continue;
+				}
+				double distancia = distanciaRetangulos(rc, pr);
+				if (distancia < SEPARACAO_GAP - 1e-6 || distancia > distanciaMaxima) {
+					continue;
+				}
+				if (penetracao(rc, pr) > SEPARACAO_EPS || sobrepoeOutroPorto(rc, porto.id())) {
+					continue;
+				}
+				candidatos.add(new CandidatoDoca(ancora, rc, distancia, 4, 0.0));
+			}
+		}
+		candidatos.sort(COMPARADOR_DOCA);
+		return candidatos;
+	}
+
+	private List<CandidatoDoca> selecionarDocasSemSobreposicao(List<CandidatoDoca> adjacentes) {
+		List<CandidatoDoca> melhor = List.of();
+		for (int seed = 0; seed < 64; seed++) {
+			List<CandidatoDoca> copia = new ArrayList<>(adjacentes);
+			Collections.shuffle(copia, new Random(seed));
+			List<CandidatoDoca> escolhidos = new ArrayList<>();
+			for (CandidatoDoca candidato : copia) {
+				boolean conflita = false;
+				for (CandidatoDoca escolhido : escolhidos) {
+					if (penetracao(candidato.retangulo(), escolhido.retangulo()) > SEPARACAO_EPS) {
+						conflita = true;
+						break;
+					}
+				}
+				if (!conflita) {
+					escolhidos.add(candidato);
+				}
+			}
+			if (escolhidos.size() > melhor.size()) {
+				melhor = escolhidos;
+			}
+		}
+		return new ArrayList<>(melhor);
+	}
+
+	private boolean sobrepoeOutroPorto(RetanguloRenderizado rc, String portoId) {
+		for (PortoIsometrico outro : layout.portos()) {
+			if (outro.id().equals(portoId)) {
+				continue;
+			}
+			if (penetracao(rc, retanguloPorto(outro.ancora())) > SEPARACAO_EPS) {
+				return true;
+			}
+		}
+		return false;
+	}
+
+	private static double distanciaRetangulos(RetanguloRenderizado a, RetanguloRenderizado b) {
+		double dx = Math.max(0.0, Math.max(a.minX() - b.maxX(), b.minX() - a.maxX()));
+		double dy = Math.max(0.0, Math.max(a.minY() - b.maxY(), b.minY() - a.maxY()));
+		return Math.hypot(dx, dy);
 	}
 
 	private boolean retanguloNoMundo(RetanguloRenderizado r) {
@@ -1778,7 +1942,8 @@ public final class TabuleiroIsometricoPanel extends JPanel {
 	private Ponto2D limitarEntidadeNoMundo(TipoAlvo tipo, Ponto2D ponto) {
 		double lado = tipo == TipoAlvo.NAVIO ? NAVIO_TAMANHO_MUNDO : NPC_TAMANHO_MUNDO;
 		double pivoX = lado / 2.0;
-		double pivoY = Math.max(0.0, lado - PIVO_MARGEM_BASE);
+		double margemBase = margemBaseEntidade(tipo);
+		double pivoY = Math.max(0.0, lado - margemBase);
 		double minX = pivoX;
 		double maxX = layout.mundoLargura() - (lado - pivoX);
 		double minY = pivoY;
@@ -1796,10 +1961,15 @@ public final class TabuleiroIsometricoPanel extends JPanel {
 				ancora.y() + (PORTO_ALTURA_MUNDO - pivoY));
 	}
 
+	private static double margemBaseEntidade(TipoAlvo tipo) {
+		return tipo == TipoAlvo.NAVIO ? NAVIO_MARGEM_BASE_MUNDO : NPC_MARGEM_BASE_MUNDO;
+	}
+
 	static RetanguloRenderizado retanguloEntidade(TipoAlvo tipo, Ponto2D ancora) {
 		double lado = tipo == TipoAlvo.NAVIO ? NAVIO_TAMANHO_MUNDO : NPC_TAMANHO_MUNDO;
 		double pivoX = lado / 2.0;
-		double pivoY = Math.max(0.0, lado - PIVO_MARGEM_BASE);
+		double margemBase = margemBaseEntidade(tipo);
+		double pivoY = Math.max(0.0, lado - margemBase);
 		return new RetanguloRenderizado(ancora.x() - pivoX, ancora.y() - pivoY,
 				ancora.x() + (lado - pivoX), ancora.y() + (lado - pivoY));
 	}

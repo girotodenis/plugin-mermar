@@ -734,9 +734,10 @@ class IntegracaoIsometricaTest {
 	}
 
 	@Test
-	void superficieIsometricaMontaMenusAncorasECliqueNoNavioProprio() {
+	void superficieIsometricaMontaMenusAncorasECliqueNoNavioProprio() throws Exception {
 		Catalogo catalogo = CatalogoXml.carregar();
 		LayoutIsometrico layout = LayoutIsometrico.carregar();
+		SwingUtilities.invokeAndWait(() -> {
 		FornecedorArtes artes = new FornecedorArtesPlaceholder();
 		TabuleiroIsometricoPanel painel = new TabuleiroIsometricoPanel(layout, catalogo.mapa(), artes);
 		SuperficieTabuleiroIsometrica superficie = new SuperficieTabuleiroIsometrica(painel, catalogo);
@@ -782,6 +783,7 @@ class IntegracaoIsometricaTest {
 		superficie.fecharMenuAcoes();
 		assertTrue(superficie.abrirMenuZona("Z02"));
 		superficie.fecharMenuZona();
+		});
 	}
 
 	@Test

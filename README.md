@@ -150,7 +150,7 @@ plugin-mermar (apresentação Swing + integração PF4J)
 ├── AdaptadorEventosRede, ControladorSala   (única borda com protocolo/JSON)
 ├── SuperficieTabuleiro/SuperficieTabuleiroIsometrica, ArtesMermarFornecedor, SnapshotMenuIsometrico
 ├── ExecutorEdtSwing, AgendadorEdtSwing, AdaptadorVisaoFluxo, AdaptadorRotaRede
-└── telas Swing, tabuleiro/menus, catálogos visuais, editor de mapa
+└── telas Swing, tabuleiro/menus, catálogos visuais, editores de mapa (XML e layout isométrico)
 ```
 
 ### Camadas e limites de dependência
@@ -423,9 +423,11 @@ A arquitetura completa está em
   `InformacoesPanel`, etc.), `Notificador`, `RotulosMapa`, `TokensCarga`.
   `ItensZona` devolve `ModeloItemZona` neutro; `DetalheItemZona` mantém
   `BufferedImage`, dimensionamento e desenho na apresentação.
-- **Editor de mapa:** `EditorMapaMermar`, `EditorMapaPanel`, `EditorMapaPrevia`
+- **Editores de mapa:** `EditorMapaMermar`, `EditorMapaPanel`, `EditorMapaPrevia`
   e `MapaXmlEditor` continuam no plugin e leem/escrevem o mapa do catálogo do
-  núcleo; não perdem funcionalidades na migração.
+  núcleo; `EditorIsometricoMermar`, `EditorIsometricoPanel`,
+  `EditorIsometricoPrevia` e `MapaIsometricoEditor` editam o layout isométrico
+  de desenvolvimento usando a API `LayoutIsometrico` do módulo de apresentação;
 
 ### Fluxo de uma interação
 
@@ -634,6 +636,98 @@ do local das classes; também aceita o caminho como primeiro argumento do
 `main` ou a propriedade `-Dmermar.mapa.xml=/caminho/mapa.xml`.
 É uma ferramenta apenas de desenvolvimento: para o jogo usar as novas
 coordenadas, recompile/copie o plugin (ou reinicie a aplicação).
+
+## Editor visual do layout isométrico (desenvolvimento)
+
+O ajuste fino do layout isométrico
+`mermar-apresentacao-isometrica/src/main/resources/mermar/isometrico/mapa-isometrico.json`
+pode ser feito pelo editor de desenvolvimento
+[`EditorIsometricoMermar`](plugin-mermar/src/main/java/com/dsg/nexusmod/mermar/EditorIsometricoMermar.java)
+(`MapaIsometricoEditor`, `EditorIsometricoPanel`, `EditorIsometricoPrevia`).
+É uma **ferramenta apenas de desenvolvimento**, sem registro PF4J nem menu no
+host; abre em uma **janela separada** (~1280×800) ao executar o `main` pela
+IDE (ou via `java` com o classpath do módulo). Na raiz do repositório:
+
+```bash
+./editoriso.sh
+./editoriso.sh caminho/do/mapa-isometrico.json
+```
+
+O script compila o plugin (`mvn`), resolve o classpath e executa o editor; na
+primeira execução o `maven-dependency-plugin` pode precisar de rede/baixar o
+plugin, assim como o `editor-mapa.sh`. O arquivo a abrir segue a precedência:
+**1º argumento** > propriedade `-Dmermar.mapa.isometrico=/caminho/...` > caminho
+padrão `mermar-apresentacao-isometrica/src/main/resources/mermar/isometrico/mapa-isometrico.json`
+procurado a partir do diretório atual; se não existir, uma mensagem clara
+(`JOptionPane`) é exibida.
+
+**O que o editor edita (só o JSON; não regenera arte):**
+
+- **Portos (`P01..P16`):** arrastar o porto selecionado move a âncora e
+  **todos os vértices do polígono** juntos, preservando forma/tamanho e
+  `zonaId`; o sprite desenhado 180×135 mundo (pivô base) também precisa caber
+  na zona e no mundo. `Z17` (Mar do Caribe) não possui porto.
+- **Âncora de zona (`Z01..Z17`):** move **somente** `ancora`; o polígono de
+  hit e os slots de navio/NPC ficam fixos. A âncora precisa ficar dentro do
+  polígono e não exatamente sobre a fronteira (evita ambiguidade em `zonaEm`).
+- **Slots existentes:** até **4 slots de jogador (4 jogadores)** e **6 slots de
+  NPC (4 nacionalidades + 2 piratas)** por zona (o JSON mantém as listas sem
+  tipagem; a atribuição de quem ocupa cada slot é feita pelo jogo). Os handles
+  podem ser reposicionados dentro da respectiva zona; não é possível
+  adicionar/remover slots.
+- **Snap opcional:** caixa **Snap grade 10** (padrão **desligado**) arredonda
+  os movimentos para múltiplos de 10 unidades de mundo.
+- **Câmera e seleção:** a prévia usa o mapa-base real
+  (`mermar/isometrico/mapa_base_iso_2560x1440.png`, mar contínuo em aquarela
+  sem ilhas/portos/quadrantes pintados — zonas são apenas polígonos de
+  hit-test/hover) e a `CameraIsometrica` do tabuleiro em **fit contain do
+  editor**: o fit inicial e **Ver tudo** mostram 100% do mapa e todas as
+  âncoras/slots dentro do viewport (o tabuleiro/jogo continua usando o fit
+  cover). **Roda do mouse** dá zoom ancorado no cursor; **arrastar o fundo**
+  ou **botão direito/meio** faz pan; botões **+**, **-**, **Ver tudo** e teclas
+  `+`, `-`, `0`/`Home` controlam zoom/reset para fit contain. Selecione zonas,
+  portos e slots pela **lista lateral** ou clicando no mapa; selecionar um item
+  fora da vista após zoom/pan recentraliza a câmera nele; o item
+  selecionado/hover é destacado, o cursor e o item selecionado mostram
+  coordenadas de mundo na barra de status. Arraste o item selecionado para
+  movê-lo; alças fora da zona/mundo aparecem em vermelho com X e podem ser
+  reposicionadas.
+- **Salvar/recarregar/descartar:** **Salvar JSON** (ou `Ctrl+S`) grava;
+  **Recarregar** relê o disco; **Descartar** restaura o último salvo. Em
+  ambiente com interface, recarregar/descartar pedem confirmação se houver
+  alterações não salvas.
+- **Não move:** vértices dos polígonos de zona, arte-base ou outros campos; o
+  editor não regenera ilustrações nem o mapa clássico.
+
+**Validação, backup e gravação:** cada movimento inválido é **recusado sem
+mutar o estado** com o motivo no status (o item permanece na posição anterior).
+A montagem/validação usa a API pública do módulo
+`LayoutIsometrico.deGeometria(...)` (17 zonas/16 portos, IDs, portos na zona,
+âncoras/slots/polígonos dentro do mundo e da zona, cobertura sem
+lacunas/sobreposição) — sem duplicar regras — e o salvamento revalida o texto
+com `LayoutIsometrico.deJson(...)`; se inválido, o arquivo **não** é
+sobrescrito e nenhum backup é criado. Quando válido, o editor grava a forma
+canônica `LayoutIsometrico.paraJson()` de forma **atômica** (temporário no
+mesmo diretório + move), preserva a versão anterior em
+`mapa-isometrico.json.bak` (sobrescrevendo o backup anterior a cada novo
+salvamento) e, **somente ao salvar o JSON fonte canônico do módulo**
+(`mermar-apresentacao-isometrica/src/main/resources/mermar/isometrico/mapa-isometrico.json`),
+copia em **melhor esforço** para
+`mermar-apresentacao-isometrica/target/classes/mermar/isometrico/mapa-isometrico.json`
+quando esse diretório de desenvolvimento existir; salvar cópias temporárias ou
+outros caminhos nunca altera `target/classes` (conveniência de teste, não
+substitui o rebuild/instalação do JAR).
+
+**Rebuild necessário após salvar:** o JSON fonte em
+`mermar-apresentacao-isometrica/src/main/resources/...` só chega ao jogo
+depois de rebuildar o plugin e instalar o JAR no host conforme o fluxo normal
+(ex.: `mvn -o -pl plugin-mermar -am package -DskipTests` ou `./mermar.sh`,
+copiando/instalando o JAR no NexusMod) e reabrir a tela **Jogo**. `mvn install`
+somente do módulo `mermar-apresentacao-isometrica` serve a consumidores locais,
+mas **não** atualiza sozinho um JAR já instalado no host.
+
+Testes do editor: `MapaIsometricoEditorTest`, `EditorIsometricoPreviaTest`,
+`EditorIsometricoPanelTest` e `EditorIsoScriptTest` (headless, sem JFrame).
 
 ## Instalar no NexusMod (hot deploy)
 
@@ -922,8 +1016,9 @@ O plugin Mermar possui nove telas no grupo `Mermar`:
     barco recebe sombra/halo e um anel colorido: Jogador 1 vermelho, Jogador 2
     verde, Jogador 3 amarelo e Jogador 4 azul (paleta existente); NPC pirata
     preto e NPC não pirata branco. Os barcos nunca se sobrepõem a portos nem a
-    outros barcos: em porto ficam ao lado do porto, em zona passam por separação
-    determinística, a pintura ordena por profundidade (base Y) e a animação
+    outros barcos: em porto ficam atracados junto ao porto, ao lado do sprite do
+    porto, sem sobrepor o porto; em zona passam por separação determinística, a
+    pintura ordena por profundidade (base Y) e a animação
     também respeita a separação. Controles de câmera: o fit é **cover** — o mapa
     cobre toda a tela sem faixas vazias, podendo cortar temporariamente as
     bordas; use pan/arrastar ou as setas para alcançá-las. A roda do mouse dá
