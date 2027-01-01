@@ -5,6 +5,7 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import java.awt.event.MouseEvent;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -79,6 +80,38 @@ class SuperficieTabuleiroTest {
 		superficie.fecharMenuAcoes();
 		assertFalse(panel.menuAcoes().isAberto());
 
+		panel.liberarRecursos();
+	}
+
+	@Test
+	void barraAtivaSuprimeMenuFlutuanteDoJogadorNoClassico() {
+		Preparacao preparacao = new Preparacao(CatalogoXml.carregar(), List.of("J1", "J2"),
+				new AleatoriedadeFixa());
+		preparacao.escolherNavio("J1", TipoNavio.ESCUNA);
+		preparacao.escolherNavio("J2", TipoNavio.CARAVELA);
+		Partida partida = new Partida("P-SEM-MENU", List.of("J1", "J2"), preparacao);
+		ObjetoApresentacao publica = ModelosTeste.objeto(
+				AdaptadorProtocoloJson.paraHost(partida.visaoPublicaPara("J1")));
+
+		TabuleiroPanel panel = new TabuleiroPanel();
+		panel.setSize(LARGURA, ALTURA);
+		panel.definirBarraAcoesAtiva(true);
+		panel.atualizarVisao(publica, "J1", Map.of("J2", "Ana"), Set.of(), ObjetoApresentacao.empty());
+
+		assertTrue(panel.barraAcoesAtiva());
+		assertFalse(panel.menuAcoes().isAberto(), "barra ativa não abre o menu flutuante automaticamente");
+		assertFalse(panel.abrirMenuAcoes(), "barra ativa bloqueia a abertura do menu flutuante");
+
+		TabuleiroPanel.PosicaoNavioProprio posicao = panel.posicaoNavioProprio();
+		assertNotNull(posicao);
+		panel.dispatchEvent(new MouseEvent(panel, MouseEvent.MOUSE_PRESSED, System.currentTimeMillis(), 0,
+				(int) Math.round(posicao.x()), (int) Math.round(posicao.y()), 1, false,
+				MouseEvent.BUTTON1));
+		assertFalse(panel.menuAcoes().isAberto(), "clique no navio não abre o menu com a barra ativa");
+
+		panel.definirBarraAcoesAtiva(false);
+		assertTrue(panel.abrirMenuAcoes(), "com a barra desativada o menu flutuante volta a abrir");
+		assertTrue(panel.menuAcoes().isAberto());
 		panel.liberarRecursos();
 	}
 

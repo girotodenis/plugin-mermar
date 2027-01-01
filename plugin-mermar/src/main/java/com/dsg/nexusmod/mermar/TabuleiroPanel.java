@@ -216,6 +216,7 @@ public class TabuleiroPanel extends JPanel implements SuperficieTabuleiro {
 	private Consumer<AjudaContextual.FocoMenu> ouvinteFocoAjuda;
 	private final MenuZonaFlutuante menuZona = new MenuZonaFlutuante();
 	private final BarraAcoesJogador barra = new BarraAcoesJogador();
+	private boolean barraAcoesAtiva;
 	private boolean barraVisivel;
 	private MenuAcoesFlutuante.Contexto contextoBarra = MenuAcoesFlutuante.Contexto.vazio();
 	private Set<String> zonasDestacadas = Set.of();
@@ -386,6 +387,24 @@ public class TabuleiroPanel extends JPanel implements SuperficieTabuleiro {
 			menuZona.fechar();
 			repaint();
 		}
+	}
+
+	@Override
+	public void definirBarraAcoesAtiva(boolean ativa) {
+		barraAcoesAtiva = ativa;
+		if (ativa) {
+			menuAcoes.fechar();
+		} else {
+			barra.limpar();
+			zonasDestacadas = Set.of();
+		}
+		atualizarBarra();
+		repaint();
+	}
+
+	@Override
+	public boolean barraAcoesAtiva() {
+		return barraAcoesAtiva;
 	}
 
 	MenuAcoesFlutuante menuAcoes() {
@@ -868,9 +887,9 @@ public class TabuleiroPanel extends JPanel implements SuperficieTabuleiro {
 		String decisaoId = decisaoPendente.getString("id").orElse("");
 		boolean novaDecisao = !decisaoId.isBlank() && !decisaoId.equals(decisaoAnteriorId);
 		decisaoAnteriorId = decisaoId;
-		if (menuAcoes.isAberto() && !temNavioProprio) {
+		if (menuAcoes.isAberto() && (!temNavioProprio || barraAcoesAtiva)) {
 			menuAcoes.fechar();
-		} else if (temNavioProprio
+		} else if (!barraAcoesAtiva && temNavioProprio
 				&& (novaDecisao || entrouNaMinhaVez(jogadorAtivoAnterior, meuJogadorAnterior))) {
 			menuZona.fechar();
 			menuAcoes.abrir();
@@ -923,7 +942,7 @@ public class TabuleiroPanel extends JPanel implements SuperficieTabuleiro {
 		MenuAcoesFlutuante.Contexto contexto = contextoMenuAtual();
 		boolean temNavioProprio = naviosRender.stream().anyMatch(NavioRender::proprio);
 		contextoBarra = contexto;
-		if (!temNavioProprio) {
+		if (!barraAcoesAtiva || !temNavioProprio) {
 			barra.limpar();
 			barraVisivel = false;
 		} else {
@@ -1947,7 +1966,7 @@ public class TabuleiroPanel extends JPanel implements SuperficieTabuleiro {
 	 */
 	@Override
 	public boolean abrirMenuAcoes() {
-		if (movimentoEmAndamento) {
+		if (movimentoEmAndamento || barraAcoesAtiva) {
 			return false;
 		}
 		NavioTela meu = localizarMeuNavio(calcularNaviosTela(getWidth(), getHeight()));
@@ -2067,6 +2086,9 @@ public class TabuleiroPanel extends JPanel implements SuperficieTabuleiro {
 			return;
 		}
 		if (meu != null && sobreNavio(meu, x, y)) {
+			if (barraAcoesAtiva) {
+				return;
+			}
 			limparInteracaoBarra();
 			menuAcoes.abrir();
 			repaint();

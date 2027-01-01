@@ -205,6 +205,11 @@ class MermarEstadoJogoTest {
 		assertTrue(estado.tabuleiroIsometricoAtivo());
 		valores.put("mermar:visualizacao.tabuleiroIsometrico", "false");
 		assertFalse(estado.tabuleiroIsometricoAtivo());
+		assertTrue(estado.barraAcoesJogadorAtiva(), "barra de ações começa ativa por padrão");
+		valores.put("mermar:visualizacao.barraAcoesJogador", "false");
+		assertFalse(estado.barraAcoesJogadorAtiva());
+		valores.put("mermar:visualizacao.barraAcoesJogador", "true");
+		assertTrue(estado.barraAcoesJogadorAtiva());
 		assertEquals(0, estado.quantidadeJogadoresTeste());
 		for (int quantidade = 0; quantidade <= 4; quantidade++) {
 			valores.put("mermar:rede.quantidadeJogadoresTeste", String.valueOf(quantidade));
@@ -235,6 +240,7 @@ class MermarEstadoJogoTest {
 				});
 		MermarEstadoJogo estado = MermarEstadoJogo.obter(semSettings);
 		assertFalse(estado.tabuleiroIsometricoAtivo(), "sem settings usa fallback clássico");
+		assertTrue(estado.barraAcoesJogadorAtiva(), "sem settings mantém a barra ativa por padrão");
 
 		PluginServices falhaSettings = (PluginServices) Proxy.newProxyInstance(
 				getClass().getClassLoader(), new Class<?>[] { PluginServices.class }, (proxy, method, args) -> {
@@ -250,6 +256,8 @@ class MermarEstadoJogoTest {
 		assertSame(estado, estadoComFalha);
 		assertFalse(estadoComFalha.tabuleiroIsometricoAtivo(),
 				"exceção ao ler settings usa fallback clássico");
+		assertTrue(estadoComFalha.barraAcoesJogadorAtiva(),
+				"exceção ao ler settings mantém a barra ativa por padrão");
 		estado.encerrar();
 		escopo.close();
 	}

@@ -234,6 +234,24 @@ final class MermarEstadoJogo {
 		}
 	}
 
+	/**
+	 * Indica se a barra de ações do jogador no rodapé do mapa está ativa. Padrão
+	 * ligado: ausência de configuração ou erro de leitura mantém a barra ativa.
+	 */
+	boolean barraAcoesJogadorAtiva() {
+		PluginServices atuais = services;
+		if (atuais == null) {
+			return true;
+		}
+		try {
+			com.dsg.nexusmod.ui.SettingsService settings = atuais.settings();
+			return settings == null || Boolean.parseBoolean(settings.get(MermarSettingsContributor.ID,
+					MermarSettingsContributor.CHAVE_BARRA_ACOES_JOGADOR, "true"));
+		} catch (RuntimeException e) {
+			return true;
+		}
+	}
+
 	boolean draftCapitaesAtivo() {
 		return modoCapitaes() == ModoCapitaes.LOTE_ESCOLHA && cardDrafting();
 	}

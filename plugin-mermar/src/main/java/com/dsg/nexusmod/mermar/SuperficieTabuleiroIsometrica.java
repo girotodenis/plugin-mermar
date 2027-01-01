@@ -63,6 +63,7 @@ final class SuperficieTabuleiroIsometrica extends JPanel implements SuperficieTa
 	private String meuJogadorAnterior = "";
 	private boolean movimentoEmAndamento;
 	private boolean falhaPaintNotificada;
+	private boolean barraAcoesAtiva;
 	private boolean barraVisivel;
 	private MenuAcoesFlutuante.Contexto contextoBarra = MenuAcoesFlutuante.Contexto.vazio();
 
@@ -200,9 +201,9 @@ final class SuperficieTabuleiroIsometrica extends JPanel implements SuperficieTa
 		boolean novaDecisao = !decisaoId.isBlank() && !decisaoId.equals(decisaoAnteriorId);
 		decisaoAnteriorId = decisaoId;
 		boolean temNavioProprio = visao.navios().stream().anyMatch(ContextoMenuTabuleiro.NavioMenu::proprio);
-		if (menuAcoes.isAberto() && !temNavioProprio) {
+		if (menuAcoes.isAberto() && (!temNavioProprio || barraAcoesAtiva)) {
 			menuAcoes.fechar();
-		} else if (temNavioProprio && (novaDecisao
+		} else if (!barraAcoesAtiva && temNavioProprio && (novaDecisao
 				|| entrouNaMinhaVez(jogadorAtivoAnterior, meuJogadorAnterior, turno, visao))) {
 			menuZona.fechar();
 			menuAcoes.abrir();
@@ -266,8 +267,26 @@ final class SuperficieTabuleiroIsometrica extends JPanel implements SuperficieTa
 	}
 
 	@Override
+	public void definirBarraAcoesAtiva(boolean ativa) {
+		barraAcoesAtiva = ativa;
+		if (ativa) {
+			menuAcoes.fechar();
+		} else {
+			barra.limpar();
+			painel.definirZonasDestacadas(Set.of());
+		}
+		atualizarBarra();
+		atualizarOverlay();
+	}
+
+	@Override
+	public boolean barraAcoesAtiva() {
+		return barraAcoesAtiva;
+	}
+
+	@Override
 	public boolean abrirMenuAcoes() {
-		if (painel.ancoraNavioProprio() == null) {
+		if (barraAcoesAtiva || painel.ancoraNavioProprio() == null) {
 			return false;
 		}
 		limparInteracaoBarra();
@@ -613,7 +632,7 @@ final class SuperficieTabuleiroIsometrica extends JPanel implements SuperficieTa
 		boolean temNavioProprio = estadoMenu.visao().navios().stream()
 				.anyMatch(ContextoMenuTabuleiro.NavioMenu::proprio);
 		contextoBarra = contexto;
-		if (!temNavioProprio) {
+		if (!barraAcoesAtiva || !temNavioProprio) {
 			barra.limpar();
 			barraVisivel = false;
 		} else {
@@ -817,7 +836,9 @@ final class SuperficieTabuleiroIsometrica extends JPanel implements SuperficieTa
 
 	private void aoClicarNavioIsometrico(String jogadorId) {
 		if (jogadorId != null && jogadorId.equals(meuJogadorId)) {
-			abrirMenuAcoes();
+			if (!barraAcoesAtiva) {
+				abrirMenuAcoes();
+			}
 			return;
 		}
 		for (ContextoMenuTabuleiro.NavioMenu navio : estadoMenu.visao().navios()) {

@@ -125,32 +125,33 @@ class MermarTelaControllerTest {
 		assertFalse(contem(panel, SalaPanel.class));
 		assertTrue(contem(panel, AcoesPanel.class));
 		assertTrue(contem(panel, InformacoesPanel.class));
-		assertEquals(0.0, controller.painelJogo().getResizeWeight());
+		assertEquals(1.0, controller.painelJogo().getResizeWeight());
 		assertEquals(0, controller.painelJogo().getDividerSize());
-		assertEquals(controller.tabuleiro().getPreferredSize().width + 180,
-				controller.painelJogo().getDividerLocation());
+		assertEquals(600, controller.painelJogo().getRightComponent().getPreferredSize().width);
+		assertEquals(600, controller.painelJogo().getRightComponent().getMinimumSize().width);
 		assertNotNull(controller.statusLabel());
 		assertTrue(controller.statusLabel().getText().contains("Sala em rede"));
 	}
 
 	@Test
-	void painelMantemMapaFixoEExpandeAcoesComEspacoExtra() {
+	void painelMantemAcoesFixaEm600pxEExpandeTabuleiroComEspacoExtra() {
 		MermarTelaController controller = new MermarTelaController();
 		JSplitPane split = controller.painelJogo();
 
 		split.setSize(1400, 900);
 		split.doLayout();
 		controller.tabuleiro().getParent().doLayout();
+		assertEquals(600, split.getRightComponent().getWidth());
 		Dimension tamanhoMapa = controller.tabuleiro().getSize();
-		int larguraAcoesInicial = split.getRightComponent().getWidth();
 		assertEquals(split.getLeftComponent().getSize(), tamanhoMapa);
 
 		split.setSize(1700, 900);
 		split.doLayout();
 		controller.tabuleiro().getParent().doLayout();
 
-		assertEquals(tamanhoMapa, controller.tabuleiro().getSize());
-		assertTrue(split.getRightComponent().getWidth() > larguraAcoesInicial);
+		assertEquals(600, split.getRightComponent().getWidth());
+		assertEquals(1700 - 600, controller.tabuleiro().getWidth());
+		assertTrue(controller.tabuleiro().getWidth() > tamanhoMapa.width);
 	}
 
 	@Test

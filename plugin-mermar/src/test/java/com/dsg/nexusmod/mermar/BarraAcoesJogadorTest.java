@@ -200,6 +200,7 @@ class BarraAcoesJogadorTest {
 			TabuleiroIsometricoPanel painel = new TabuleiroIsometricoPanel(layout, CATALOGO.mapa(),
 					new FornecedorArtesPlaceholder());
 			SuperficieTabuleiroIsometrica superficie = new SuperficieTabuleiroIsometrica(painel, CATALOGO);
+			superficie.definirBarraAcoesAtiva(true);
 			superficie.setSize(900, 600);
 			superficie.doLayout();
 			JsonObject publico = JsonObject.builder()
@@ -269,6 +270,47 @@ class BarraAcoesJogadorTest {
 					600 - BarraAcoesJogador.ALTURA_BARRA + (int) Math.round(porto.area().centroY()), true);
 			assertTrue(painel.zonasDestacadas().isEmpty());
 			assertEquals(List.of(vizinha), movimentos, "cancelar não pode mover");
+			superficie.liberarRecursos();
+		});
+	}
+
+	@Test
+	void barraAtivaSuprimeMenuFlutuanteDoNavioNoIsometrico() throws Exception {
+		SwingUtilities.invokeAndWait(() -> {
+			LayoutIsometrico layout = LayoutIsometrico.carregar();
+			TabuleiroIsometricoPanel painel = new TabuleiroIsometricoPanel(layout, CATALOGO.mapa(),
+					new FornecedorArtesPlaceholder());
+			SuperficieTabuleiroIsometrica superficie = new SuperficieTabuleiroIsometrica(painel, CATALOGO);
+			superficie.definirBarraAcoesAtiva(true);
+			superficie.setSize(900, 600);
+			superficie.doLayout();
+			JsonObject publico = JsonObject.builder()
+					.put("estado", "EM_ANDAMENTO")
+					.put("jogadorAtivo", "J1")
+					.put("acoesRestantes", BigDecimal.valueOf(2))
+					.put("navios", JsonArray.of(JsonObject.builder()
+							.put("jogador", "J1")
+							.put("posicao", JsonObject.builder()
+									.put("zona", "Z02").put("porto", "P02").put("local", "PORTO").build())
+							.put("navio", JsonObject.builder()
+									.put("tipo", "CARAVELA").put("tipoRotulo", "Caravela").build())
+							.build()))
+					.build();
+			superficie.atualizarVisao(ModelosTeste.objeto(publico), "J1", Map.of("J2", "Ana"), Set.of(),
+					ModelosTeste.objeto(JsonObject.builder().put("jogador", "J1")
+							.put("recursos", JsonObject.builder().build()).build()));
+
+			assertTrue(superficie.barraAcoesAtiva());
+			assertFalse(superficie.overlay().isVisible(),
+					"barra ativa não abre o menu flutuante automaticamente");
+			assertFalse(superficie.abrirMenuAcoes(), "barra ativa bloqueia a abertura do menu flutuante");
+			Ponto2D navio = painel.ancoraNavioProprio();
+			superficie.receberClique((int) Math.round(navio.x()), (int) Math.round(navio.y()), true);
+			assertFalse(superficie.overlay().isVisible(), "clique no navio não abre o menu com a barra ativa");
+
+			superficie.definirBarraAcoesAtiva(false);
+			assertTrue(superficie.abrirMenuAcoes(), "com a barra desativada o menu flutuante volta a abrir");
+			assertTrue(superficie.overlay().isVisible());
 			superficie.liberarRecursos();
 		});
 	}

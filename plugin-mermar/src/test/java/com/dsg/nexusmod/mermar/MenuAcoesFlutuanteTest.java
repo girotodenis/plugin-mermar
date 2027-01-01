@@ -179,6 +179,9 @@ class MenuAcoesFlutuanteTest {
 	}
 
 	private static void abrirMenuPeloNavio(TabuleiroPanel panel) {
+		if (panel.barraAcoesAtiva()) {
+			panel.definirBarraAcoesAtiva(false);
+		}
 		if (!panel.menuAcoes().isAberto()) {
 			TabuleiroPanel.PosicaoNavioProprio posicao = panel.posicaoNavioProprio();
 			assertNotNull(posicao, "navio do jogador deve estar renderizado");

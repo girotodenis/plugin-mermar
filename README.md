@@ -949,6 +949,12 @@ NexusMod (seção `mermar`):
   e reabra a tela **Jogo**; o tabuleiro clássico continua sendo o padrão quando
   a chave está desmarcada ou quando o layout/arte isométrica falha (fallback
   automático sem alterar a chave).
+- `visualizacao.barraAcoesJogador` (booleano, padrão `true`, rótulo
+  **Barra de ações do jogador**): exibe a barra de ações no rodapé do mapa
+  (clássico e isométrico) e, enquanto ativa, impede o menu flutuante de ações
+  de aparecer ao clicar no próprio navio ou ao iniciar a vez do jogador. Para
+  desativar a barra e voltar a usar o menu flutuante, desmarque a opção e
+  reabra a tela **Jogo**.
 
 ## O que a tela atual faz (e o que não faz)
 
@@ -1042,8 +1048,10 @@ O plugin Mermar possui nove telas no grupo `Mermar`:
     se a inicialização/pintura do painel isométrico lançar exceção, o plugin
     registra o erro com stack trace e usa automaticamente o tabuleiro clássico
     naquela tela/sessão, sem alterar a configuração;
-  - **barra de ações do jogador no rodapé do mapa:** disponível no tabuleiro
-    clássico e no isométrico quando o jogador possui navio, reúne em uma barra
+  - **barra de ações do jogador no rodapé do mapa:** ligada por padrão pela
+    configuração global `visualizacao.barraAcoesJogador`, está disponível no
+    tabuleiro clássico e no isométrico quando o jogador possui navio, reúne em
+    uma barra
     horizontal Mover, Atracar/Desatracar, Porto, Rastrear, Missão, Rumor
     (conforme o contexto), Declarar vitória (quando elegível) e Passar a vez,
     com o estado desabilitado indicado visualmente. Os submenus de **Porto**,
@@ -1055,9 +1063,14 @@ O plugin Mermar possui nove telas no grupo `Mermar`:
     clicar em qualquer ação da barra cancela o modo sem executar ação alguma.
     No isométrico a barra ocupa o rodapé à esquerda dos botões de câmera; nos
     dois tabuleiros um submenu aberto intercepta clique/hover como os demais
-    menus;
-  - **menu flutuante de ações do jogador** sobre o tabuleiro: clicar no próprio
-    navio abre Mover, Atracar/Desatracar, Rastrear, Porto e Passar a vez, além de
+    menus. Enquanto a barra está ativa, o menu flutuante de ações do jogador
+    não aparece ao clicar no próprio navio nem automaticamente ao iniciar a
+    vez (e a abertura explícita pelo painel lateral retorna indisponível);
+    desmarcando a chave, a barra é ocultada e o menu flutuante volta a
+    funcionar como antes;
+  - **menu flutuante de ações do jogador** sobre o tabuleiro (usado quando a
+    barra de ações do rodapé está desativada): clicar no próprio navio abre
+    Mover, Atracar/Desatracar, Rastrear, Porto e Passar a vez, além de
     **Declarar vitória** quando o jogador é elegível e é a sua vez (ação livre,
     que não consome ações e aparece mesmo com 0 ações restantes; a condição é
     partida ativa, preparação revelada, ser a vez do jogador, sem decisão nem

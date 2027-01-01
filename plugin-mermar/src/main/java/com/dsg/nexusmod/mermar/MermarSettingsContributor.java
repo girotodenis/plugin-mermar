@@ -22,6 +22,7 @@ public final class MermarSettingsContributor implements SettingsContributor {
 	public static final String CHAVE_REBARALHAR_EVENTOS = "partida.rebaralharEventos";
 	public static final String CHAVE_ROLAGEM_DADOS_ANIMACAO = "dados.rolagemAnimacao";
 	public static final String CHAVE_TABULEIRO_ISOMETRICO = "visualizacao.tabuleiroIsometrico";
+	public static final String CHAVE_BARRA_ACOES_JOGADOR = "visualizacao.barraAcoesJogador";
 
 	@Override
 	public String id() {
@@ -50,6 +51,8 @@ public final class MermarSettingsContributor implements SettingsContributor {
 				SettingsField.bool(CHAVE_ROLAGEM_DADOS_ANIMACAO,
 						"Rolar Dados Animação", true),
 				SettingsField.bool(CHAVE_TABULEIRO_ISOMETRICO,
-						"Tabuleiro isométrico", false));
+						"Tabuleiro isométrico", false),
+				SettingsField.bool(CHAVE_BARRA_ACOES_JOGADOR,
+						"Barra de ações do jogador", true));
 	}
 }

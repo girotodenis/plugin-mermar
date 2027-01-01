@@ -57,6 +57,13 @@ final class FabricaTabuleiroJogo {
 
 		SuperficieTabuleiroIsometrica criarSuperficie(TabuleiroIsometricoPanel painel, Catalogo catalogo);
 
+		default SuperficieTabuleiroIsometrica criarSuperficie(TabuleiroIsometricoPanel painel,
+				Catalogo catalogo, boolean barraAcoesAtiva) {
+			SuperficieTabuleiroIsometrica superficie = criarSuperficie(painel, catalogo);
+			superficie.definirBarraAcoesAtiva(barraAcoesAtiva);
+			return superficie;
+		}
+
 		default Map<String, Image> precarregarImagens(LayoutIsometrico layout, MapaCatalogo mapa,
 				FornecedorArtes artes) {
 			return TabuleiroIsometricoPanel.precarregarImagens(layout, mapa, artes);
@@ -110,16 +117,21 @@ final class FabricaTabuleiroJogo {
 	}
 
 	static Resultado criar(boolean isometrico, Catalogo catalogo, Dependencias dependencias) {
+		return criar(isometrico, catalogo, dependencias, true);
+	}
+
+	static Resultado criar(boolean isometrico, Catalogo catalogo, Dependencias dependencias,
+			boolean barraAcoesAtiva) {
 		if (!isometrico) {
-			return classico();
+			return classico(barraAcoesAtiva);
 		}
 		Dependencias deps = dependencias == null ? dependenciasPadrao() : dependencias;
 		try {
 			PreparacaoIsometrica preparacao = prepararIsometrico(catalogo, deps);
-			return montarIsometrico(preparacao, catalogo, deps);
+			return montarIsometrico(preparacao, catalogo, deps, barraAcoesAtiva);
 		} catch (RuntimeException e) {
 			LOG.warn("Falha ao inicializar o tabuleiro isométrico; usando o tabuleiro clássico", e);
-			return classico();
+			return classico(barraAcoesAtiva);
 		}
 	}
 
@@ -157,6 +169,11 @@ final class FabricaTabuleiroJogo {
 	 */
 	static Resultado montarIsometrico(PreparacaoIsometrica preparacao, Catalogo catalogo,
 			Dependencias dependencias) {
+		return montarIsometrico(preparacao, catalogo, dependencias, true);
+	}
+
+	static Resultado montarIsometrico(PreparacaoIsometrica preparacao, Catalogo catalogo,
+			Dependencias dependencias, boolean barraAcoesAtiva) {
 		if (preparacao == null) {
 			throw new IllegalStateException("Preparação isométrica ausente");
 		}
@@ -166,7 +183,7 @@ final class FabricaTabuleiroJogo {
 		if (painel == null) {
 			throw new IllegalStateException("Painel isométrico não criado");
 		}
-		SuperficieTabuleiroIsometrica superficie = deps.criarSuperficie(painel, catalogo);
+		SuperficieTabuleiroIsometrica superficie = deps.criarSuperficie(painel, catalogo, barraAcoesAtiva);
 		if (superficie == null) {
 			throw new IllegalStateException("Superfície isométrica não criada");
 		}
@@ -174,7 +191,12 @@ final class FabricaTabuleiroJogo {
 	}
 
 	static Resultado classico() {
+		return classico(true);
+	}
+
+	static Resultado classico(boolean barraAcoesAtiva) {
 		TabuleiroPanel painel = new TabuleiroPanel();
+		painel.definirBarraAcoesAtiva(barraAcoesAtiva);
 		return new Resultado(painel, painel, painel, false);
 	}
 }

@@ -84,4 +84,18 @@ interface SuperficieTabuleiro {
 
 	default void liberarRecursos() {
 	}
+
+	/**
+	 * Liga ou desliga a barra de ações do rodapé. Com a barra ativa, o menu
+	 * flutuante de ações do jogador (clique no próprio navio e abertura
+	 * automática) deixa de aparecer; desligada, o menu flutuante volta ao
+	 * comportamento anterior.
+	 */
+	default void definirBarraAcoesAtiva(boolean ativa) {
+	}
+
+	/** Indica se a barra de ações do rodapé está ativa nesta superfície. */
+	default boolean barraAcoesAtiva() {
+		return false;
+	}
 }

@@ -68,7 +68,7 @@ public class MermarTelaController implements ControllerContent<JPanel> {
 	private static final Logger log = LoggerFactory.getLogger(MermarTelaController.class);
 	private static final String STATUS_PADRAO = "Mermar — tabuleiro e catálogos consolidados";
 	private static final String STATUS_SEM_PARTIDA = "Sem partida iniciada — abra 'Sala em rede' no menu Mermar para criar ou entrar em uma sala.";
-	private static final int ACRESCIMO_LARGURA_TABULEIRO = 180;
+	private static final int LARGURA_PAINEL_ACOES = 600;
 
 	private final JPanel panel = new JPanel(new BorderLayout());
 	private final JPanel telaCompleta = new JPanel(new BorderLayout());
@@ -131,7 +131,8 @@ public class MermarTelaController implements ControllerContent<JPanel> {
 		acoesController = acoesExistentes == null
 				? new MermarAcoesController(estado)
 				: new MermarAcoesController(estado, acoesExistentes);
-		FabricaTabuleiroJogo.Resultado criado = FabricaTabuleiroJogo.classico();
+		FabricaTabuleiroJogo.Resultado criado = FabricaTabuleiroJogo.classico(
+				estado.barraAcoesJogadorAtiva());
 		superficie = criado.superficie();
 		componenteTabuleiro = criado.componente();
 		tabuleiro = criado.classico();
@@ -139,15 +140,14 @@ public class MermarTelaController implements ControllerContent<JPanel> {
 		panel.add(componenteTabuleiro, BorderLayout.CENTER);
 		JPanel painelAcoes = acoesController.getPanel();
 		Dimension tamanhoTabuleiro = componenteTabuleiro.getPreferredSize();
-		painelAcoes.setPreferredSize(new Dimension(420, tamanhoTabuleiro.height));
-		painelAcoes.setMinimumSize(new Dimension(320, 0));
+		painelAcoes.setPreferredSize(new Dimension(LARGURA_PAINEL_ACOES, tamanhoTabuleiro.height));
+		painelAcoes.setMinimumSize(new Dimension(LARGURA_PAINEL_ACOES, 0));
 		painelJogo = new JSplitPane(JSplitPane.HORIZONTAL_SPLIT, panel, painelAcoes);
-		painelJogo.setResizeWeight(0.0);
+		painelJogo.setResizeWeight(1.0);
 		painelJogo.setContinuousLayout(true);
 		painelJogo.setOneTouchExpandable(false);
 		painelJogo.setDividerSize(0);
 		painelJogo.setBorder(null);
-		painelJogo.setDividerLocation(tamanhoTabuleiro.width + ACRESCIMO_LARGURA_TABULEIRO);
 		telaCompleta.add(painelJogo, BorderLayout.CENTER);
 		statusLabel.setBorder(BorderFactory.createEmptyBorder(6, 10, 6, 10));
 		JPanel rodape = new JPanel(new BorderLayout());
@@ -201,7 +201,7 @@ public class MermarTelaController implements ControllerContent<JPanel> {
 		FabricaTabuleiroJogo.Resultado criado;
 		try {
 			criado = FabricaTabuleiroJogo.montarIsometrico(preparacao, estado.catalogo(),
-					dependenciasTabuleiro);
+					dependenciasTabuleiro, estado.barraAcoesJogadorAtiva());
 		} catch (RuntimeException e) {
 			log.warn("Falha ao instalar o tabuleiro isométrico; mantendo o tabuleiro clássico", e);
 			return;
@@ -243,7 +243,8 @@ public class MermarTelaController implements ControllerContent<JPanel> {
 		boolean estavaVisivel = componenteTabuleiro.getParent() == panel;
 		JComponent anterior = componenteTabuleiro;
 		encerrarSuperficie(superficie);
-		FabricaTabuleiroJogo.Resultado classico = FabricaTabuleiroJogo.classico();
+		FabricaTabuleiroJogo.Resultado classico = FabricaTabuleiroJogo.classico(
+				estado.barraAcoesJogadorAtiva());
 		superficie = classico.superficie();
 		componenteTabuleiro = classico.componente();
 		tabuleiro = classico.classico();

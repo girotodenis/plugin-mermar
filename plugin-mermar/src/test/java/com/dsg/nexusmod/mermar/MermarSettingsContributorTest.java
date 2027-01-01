@@ -18,7 +18,7 @@ class MermarSettingsContributorTest {
 		assertEquals("mermar", contributor.id());
 		assertEquals("Mermar", contributor.title());
 		List<SettingsField> fields = contributor.fields();
-		assertEquals(7, fields.size());
+		assertEquals(8, fields.size());
 		SettingsField campo = fields.get(0);
 		assertEquals(MermarSettingsContributor.CHAVE_MODO_CAPITAES, campo.key());
 		assertEquals("preparacao.capitaesPorLote", campo.key());
@@ -57,6 +57,13 @@ class MermarSettingsContributorTest {
 		assertEquals("Tabuleiro isométrico", tabuleiroIsometrico.label());
 		assertEquals(SettingsField.Type.BOOLEAN, tabuleiroIsometrico.type());
 		assertEquals("false", tabuleiroIsometrico.defaultValue());
+
+		SettingsField barraAcoes = fields.get(7);
+		assertEquals(MermarSettingsContributor.CHAVE_BARRA_ACOES_JOGADOR, barraAcoes.key());
+		assertEquals("visualizacao.barraAcoesJogador", barraAcoes.key());
+		assertEquals("Barra de ações do jogador", barraAcoes.label());
+		assertEquals(SettingsField.Type.BOOLEAN, barraAcoes.type());
+		assertEquals("true", barraAcoes.defaultValue(), "barra de ações aparece por padrão");
 	}
 
 	@Test
