@@ -18612,8 +18612,7 @@ public final class Partida {
 				reposicao ? (reposicaoHook ? "reposicao_solicitada" : "reposicao_realizada") : "");
 		selecaoEventoPendente = List.of();
 		estadoEventos.limparEventosDaRodada();
-		if (harnessModoTeste.ativo()) {
-			harnessModoTeste.prepararSelecaoEvento(nova);
+		if (harnessModoTeste.ativo() && harnessModoTeste.prepararSelecaoEvento(nova)) {
 			return;
 		}
 		Optional<Carta> evento = rebaralharEventosAoEsgotar
@@ -19564,6 +19563,12 @@ public final class Partida {
 		@Override
 		public boolean partidaEmAndamento() {
 			return partida.preparacao != null && partida.preparacao.revelada();
+		}
+
+		@Override
+		public boolean selecaoManualCapitaes() {
+			return partida.preparacao != null
+					&& partida.preparacao.modo() == ModoCapitaes.LOTE_ESCOLHA;
 		}
 
 		@Override

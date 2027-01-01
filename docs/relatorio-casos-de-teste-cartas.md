@@ -49,6 +49,8 @@ e servem de referência para confirmar o comportamento consolidado.
 
 1. Nas **configurações globais do Mermar**, defina **Quantidade de jogadores automáticos para teste**
    entre **1 e 4** (o padrão `0` desativa o modo teste). Recomenda-se **1** jogador automático.
+   Para escolher o evento da rodada manualmente, mantenha a opção **Seleção manual de capitães**
+   ativa; com ela desligada, o evento é sorteado normalmente como no fluxo de produção.
 2. Crie a sala local (**Sala em rede → Criar sala e aguardar**), aguarde o(s) jogador(es) automático(s)
    entrar(em) conectado(s) e pronto(s) e clique em **Iniciar partida**.
 3. No draft, cada jogador escolhe os capitães; na preparação, o anfitrião escolhe **Escuna** ou
@@ -58,7 +60,8 @@ e servem de referência para confirmar o comportamento consolidado.
 
 Com o modo teste ativo passam a existir:
 
-- **seleção manual do evento da rodada** pelo anfitrião (sem sorteio);
+- **seleção manual do evento da rodada** pelo anfitrião (sem sorteio), quando a **Seleção manual de
+  capitães** está ativa;
 - **adição de cartas** de `GLORIA`, `MISSAO` e `RUMOR` ao inventário nas abas do card **A bordo**;
 - **adição de ouro e cartas de carga** na aba **Carga** do card **A bordo**;
 - **deslocamento sem confirmação** e **Passar a vez** sempre habilitado.
@@ -73,7 +76,7 @@ Com o modo teste ativo passam a existir:
 | Código | Nome | Como executar |
 |---|---|---|
 | **PT-01** | Ativar modo teste | Seção 3.1 (1–4 jogadores automáticos; criar sala; todos prontos; iniciar). |
-| **PT-02** | Escolher evento da rodada | No início da rodada o anfitrião recebe a tela de **seleção de evento**; escolher o ID indicado (`CARTA-EVENTO-xx` / `CARTA-NPC-xx`). Equivale a `ESCOLHER_EVENTO {"evento":"<ID>"}`. |
+| **PT-02** | Escolher evento da rodada | No início da rodada o anfitrião recebe a tela de **seleção de evento** (requer a opção **Seleção manual de capitães** ativa; desligada, o evento é sorteado); escolher o ID indicado (`CARTA-EVENTO-xx` / `CARTA-NPC-xx`). Equivale a `ESCOLHER_EVENTO {"evento":"<ID>"}`. |
 | **PT-03** | Adicionar carta ao inventário | **A bordo → aba Cartas de glória / Missão / Rumor** → escolher a carta. Equivale a `ADICIONAR_CARTA_TESTE {"tipo":"GLORIA|MISSAO|RUMOR","carta":"<ID>"}`. O anfitrião pode adicionar a outro jogador com o campo `"jogador":"<id>"`. **Missão** adicionada assim já fica **reivindicada** (e com prazo, se houver); **Rumor** entra como rumor **secreto**. |
 | **PT-04** | Adicionar ouro | **A bordo → aba Carga** → adicionar ouro. Equivale a `ADICIONAR_RECURSO_TESTE {"tipo":"OURO","quantidade":N}`. |
 | **PT-05** | Adicionar carta de carga | **A bordo → aba Carga** → escolher carta disponível no baralho/descarte (respeita capacidade do porão). Equivale a `ADICIONAR_RECURSO_TESTE {"tipo":"CARGA","carta":"CARTA-CARGA-xx"}`. |

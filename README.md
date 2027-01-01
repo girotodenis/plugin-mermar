@@ -852,9 +852,11 @@ central não precisa ser alterado.
    passa a vez. A soma de
    jogadores automáticos e anfitrião deve respeitar o limite da sala. A antiga
    opção booleana não é migrada: configure a quantidade desejada. Com o modo
-   teste ativo, os eventos deixam de ser sorteados: ao iniciar cada rodada o
-   anfitrião escolhe a carta de evento em uma tela de seleção que lista apenas
-   os eventos ainda não utilizados. Também ficam disponíveis, nas abas **Cartas
+   teste ativo e a opção **Seleção manual de capitães** ligada, os eventos
+   deixam de ser sorteados: ao iniciar cada rodada o anfitrião escolhe a carta
+   de evento em uma tela de seleção que lista apenas os eventos ainda não
+   utilizados; com a seleção manual de capitães desligada, o evento continua
+   sendo sorteado normalmente. Também ficam disponíveis, nas abas **Cartas
    de glória**, **Missão** e **Rumor** do card **A bordo**, controles para
    adicionar uma carta desses tipos ao inventário do jogador. Na aba **Carga**,
    é possível adicionar ouro e cartas de carga disponíveis no baralho ou
@@ -937,7 +939,8 @@ As configurações globais do plugin ficam em **Configurações → Mermar** no
 NexusMod (seção `mermar`):
 
 - `preparacao.capitaesPorLote` (booleano, padrão `true`): seleção manual de
-  capitães em lotes;
+  capitães em lotes; quando ativa, também habilita a escolha manual do evento
+  da rodada no modo teste;
 - `preparacao.cardDrafting` (booleano, padrão `false`): Card Drafting / Pick
   and Pass quando a seleção manual também está ativa;
 - `rede.quantidadeJogadoresTeste` (texto, padrão `0`): quantidade de jogadores

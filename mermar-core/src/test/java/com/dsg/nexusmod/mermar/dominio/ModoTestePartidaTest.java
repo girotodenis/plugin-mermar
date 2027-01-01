@@ -17,12 +17,25 @@ import com.dsg.nexusmod.mermar.dominio.json.ValorJson;
 
 class ModoTestePartidaTest {
 
-	private static Partida partida(boolean modoTeste) {
+	private static Preparacao preparacao(ModoCapitaes modo) {
 		Preparacao preparacao = new Preparacao(FixtureFase07.catalogoTeste(), List.of("J1", "J2"),
-				new FixtureFase07.AleatoriedadeNeutra());
-		preparacao.escolherNavio("J1", TipoNavio.ESCUNA);
-		preparacao.escolherNavio("J2", TipoNavio.ESCUNA);
-		Partida partida = new Partida("P-TESTE", List.of("J1", "J2"), preparacao,
+				new FixtureFase07.AleatoriedadeNeutra(), modo);
+		for (String jogador : List.of("J1", "J2")) {
+			if (modo == ModoCapitaes.LOTE_ESCOLHA) {
+				preparacao.escolherInicial(jogador, preparacao.loteDe(jogador).get(0).id(), TipoNavio.ESCUNA);
+			} else {
+				preparacao.escolherNavio(jogador, TipoNavio.ESCUNA);
+			}
+		}
+		return preparacao;
+	}
+
+	private static Partida partida(boolean modoTeste) {
+		return partida(modoTeste, ModoCapitaes.LOTE_ESCOLHA);
+	}
+
+	private static Partida partida(boolean modoTeste, ModoCapitaes modo) {
+		Partida partida = new Partida("P-TESTE", List.of("J1", "J2"), preparacao(modo),
 				Dado.comSorteio(() -> FaceDado.SUCESSO_1));
 		partida.definirModoTeste(modoTeste);
 		partida.jogadorAtivo();
@@ -68,6 +81,19 @@ class ModoTestePartidaTest {
 		assertFalse(partida.preparacao().cartasEventoDisponiveis().stream()
 				.anyMatch(carta -> carta.id().equals(escolhido)));
 		assertTrue(partida.visaoPublicaPara("J1").paraJson().getObject("selecaoEvento").isEmpty());
+	}
+
+	@Test
+	void semSelecaoManualDeCapitaesEventoESorteadoNormalmenteNoModoTeste() {
+		Partida partida = partida(true, ModoCapitaes.SORTEIO_DIRETO);
+		assertTrue(partida.modoTeste());
+		assertTrue(partida.eventoAtual().isPresent());
+		assertTrue(partida.visaoPublicaPara("J1").paraJson().getObject("selecaoEvento").isEmpty());
+		assertEquals("J1", partida.jogadorAtivo());
+
+		RegraJogoException erro = assertThrows(RegraJogoException.class, () -> partida.aplicarComando("J1", 1,
+				comando(Partida.ACAO_ESCOLHER_EVENTO, "evento", partida.eventoAtual().orElseThrow().id())));
+		assertEquals(RegraJogoException.DECISAO_INVALIDA, erro.codigo());
 	}
 
 	@Test

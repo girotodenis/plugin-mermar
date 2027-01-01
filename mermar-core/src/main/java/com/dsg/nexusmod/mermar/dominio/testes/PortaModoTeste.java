@@ -55,6 +55,14 @@ public interface PortaModoTeste {
 
 	// Evento manual da rodada
 	/**
+	 * Indica se a partida está na seleção manual de capitães (lotes), condição
+	 * que habilita a escolha manual do evento da rodada no modo teste.
+	 *
+	 * @return {@code true} quando a escolha manual do evento é permitida
+	 */
+	boolean selecaoManualCapitaes();
+
+	/**
 	 * Cartas de evento ainda disponíveis no baralho para a escolha manual.
 	 *
 	 * @return cópia imutável das cartas de evento disponíveis

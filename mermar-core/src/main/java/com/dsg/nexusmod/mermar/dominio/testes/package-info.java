@@ -13,8 +13,10 @@
  *
  * <p>Regras principais: as três ações ({@code ESCOLHER_EVENTO},
  * {@code ADICIONAR_CARTA_TESTE} e {@code ADICIONAR_RECURSO_TESTE}) só funcionam
- * com o modo teste ativo; escolha de evento é exclusiva do anfitrião e exige
- * seleção pendente; adicionar cartas/recurso exige partida em andamento; cartas
+ * com o modo teste ativo; escolha de evento é exclusiva do anfitrião, exige
+ * seleção pendente e só é preparada com a seleção manual de capitães ativa
+ * (caso contrário o evento é sorteado normalmente); adicionar cartas/recurso
+ * exige partida em andamento; cartas
  * de teste aceitam apenas {@code MISSAO}, {@code GLORIA} e {@code RUMOR} do
  * catálogo, rejeitando duplicatas no inventário do alvo; adicionar cartas ao
  * inventário de outro jogador exige ser anfitrião; recurso {@code OURO} exige

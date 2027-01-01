@@ -1,6 +1,7 @@
 package com.dsg.nexusmod.mermar.dominio.testes;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -57,7 +58,7 @@ class HarnessModoTesteTest {
 		HarnessModoTeste harness = new HarnessModoTeste(new ModoTeste(), porta);
 		Rodada semCarta = new Rodada(1, List.of("J1"));
 		semCarta.registrarEtapa(Rodada.Etapa.VERIFICAR_TRILHA_MERCADORES, "");
-		harness.prepararSelecaoEvento(semCarta);
+		assertTrue(harness.prepararSelecaoEvento(semCarta));
 		assertEquals(EncerramentoImediato.SEM_CARTA_EVENTO, porta.motivoEncerramento);
 		assertEquals("sem_carta", semCarta.etapas().get(1).detalhe());
 
@@ -65,8 +66,24 @@ class HarnessModoTesteTest {
 		porta.cartasEvento.add(evento);
 		Rodada comCarta = new Rodada(2, List.of("J1"));
 		comCarta.registrarEtapa(Rodada.Etapa.VERIFICAR_TRILHA_MERCADORES, "");
-		harness.prepararSelecaoEvento(comCarta);
+		assertTrue(harness.prepararSelecaoEvento(comCarta));
 		assertEquals(List.of(evento), porta.selecao);
+	}
+
+	@Test
+	void prepararSelecaoEventoIgnoraEscolhaManualSemSelecaoManualDeCapitaes() {
+		PortaFake porta = new PortaFake();
+		porta.selecaoManualCapitaes = false;
+		HarnessModoTeste harness = new HarnessModoTeste(new ModoTeste(), porta);
+		harness.definir(true);
+		porta.cartasEvento.add(new Carta("EV-1", TipoCarta.EVENTO, "Evento", false, true));
+		Rodada rodada = new Rodada(1, List.of("J1"));
+		rodada.registrarEtapa(Rodada.Etapa.VERIFICAR_TRILHA_MERCADORES, "");
+
+		assertFalse(harness.prepararSelecaoEvento(rodada));
+		assertTrue(porta.selecao.isEmpty());
+		assertEquals("", porta.motivoEncerramento);
+		assertEquals(1, rodada.etapas().size());
 	}
 
 	@Test
@@ -199,6 +216,7 @@ class HarnessModoTesteTest {
 		String motivoEncerramento = "";
 		boolean rodadaAguardando = true;
 		boolean rebaralharEventos;
+		boolean selecaoManualCapitaes = true;
 		int capacidade = 2;
 		int versao;
 
@@ -225,6 +243,11 @@ class HarnessModoTesteTest {
 		@Override
 		public boolean partidaEmAndamento() {
 			return true;
+		}
+
+		@Override
+		public boolean selecaoManualCapitaes() {
+			return selecaoManualCapitaes;
 		}
 
 		@Override

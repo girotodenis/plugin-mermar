@@ -60,10 +60,19 @@ public final class HarnessModoTeste {
 	}
 
 	/**
-	 * Prepara a seleção manual do evento da rodada; sem carta disponível,
+	 * Prepara a seleção manual do evento da rodada quando a escolha manual está
+	 * habilitada (seleção manual de capitães ativa); sem carta disponível,
 	 * registra a etapa e encerra a partida pelo motivo já usado em produção.
+	 *
+	 * @return {@code true} quando a escolha manual foi tratada (seleção
+	 *         publicada ou partida encerrada por falta de evento); {@code false}
+	 *         quando a seleção manual de capitães está desativa e o fluxo
+	 *         normal de compra do evento deve seguir
 	 */
-	public void prepararSelecaoEvento(Rodada nova) {
+	public boolean prepararSelecaoEvento(Rodada nova) {
+		if (!porta.selecaoManualCapitaes()) {
+			return false;
+		}
 		List<Carta> disponiveis = porta.cartasEventoDisponiveis();
 		if (disponiveis.isEmpty()) {
 			if (porta.rebaralharEventosAoEsgotar()) {
@@ -76,9 +85,10 @@ public final class HarnessModoTeste {
 			// partida pelo mesmo motivo do fluxo normal.
 			nova.registrarEtapa(Rodada.Etapa.COMPRAR_EVENTO, "sem_carta");
 			porta.finalizarPorEncerramentoImediato(EncerramentoImediato.MOTIVO_SEM_EVENTO);
-			return;
+			return true;
 		}
 		porta.definirSelecaoEventoPendente(disponiveis);
+		return true;
 	}
 
 	/**
