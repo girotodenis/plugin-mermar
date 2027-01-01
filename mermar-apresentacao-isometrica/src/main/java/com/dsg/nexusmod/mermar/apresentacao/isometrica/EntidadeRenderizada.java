@@ -5,13 +5,16 @@ import java.util.Objects;
 /**
  * Estado de renderização de uma entidade (navio de jogador ou NPC) para o
  * hit-test: posição já interpolada em coordenadas de mundo (a mesma usada para
- * desenhar o sprite no quadro) e raio visual em unidades de mundo.
+ * desenhar o sprite no quadro), raio visual em unidades de mundo e,
+ * opcionalmente, a elipse do anel colorido pintado em volta da embarcação.
  *
  * <p>O módulo não anima nem mantém estado de entidades; o painel Swing do
  * {@code plugin-mermar} calcula a posição do quadro (por exemplo com
  * {@link #interpolada}) e passa a lista de {@code EntidadeRenderizada} ao
  * {@link HitTestIsometrico}, que aplica a transformação inversa da câmera e
- * devolve o alvo clicado/hover.
+ * devolve o alvo clicado/hover. O alvo aceita o círculo de {@code raioMundo} e
+ * toda a área da elipse do anel ({@link #noAnel(Ponto2D)}), de modo que clicar
+ * em qualquer ponto do anel também acerta a entidade.
  *
  * @param id identificador estável da entidade (jogadorId ou npcId)
  * @param tipo tipo do alvo ({@code NAVIO} ou {@code NPC})
@@ -19,14 +22,25 @@ import java.util.Objects;
  *        zona do layout quando vazia)
  * @param posicaoMundo posição interpolada renderizada em coordenadas de mundo
  * @param raioMundo raio visual de acerto em unidades de mundo (>= 0)
+ * @param anelRaioXMundo raio X em mundo da elipse do anel (0 = sem anel)
+ * @param anelRaioYMundo raio Y em mundo da elipse do anel (0 = sem anel)
+ * @param anelDeslocamentoYMundo deslocamento em mundo do centro do anel em
+ *        relação a {@code posicaoMundo} (negativo deixa o anel acima da âncora,
+ *        como pintado)
  */
 public record EntidadeRenderizada(String id, TipoAlvo tipo, String zonaId, Ponto2D posicaoMundo,
-		double raioMundo) {
+		double raioMundo, double anelRaioXMundo, double anelRaioYMundo, double anelDeslocamentoYMundo) {
 
 	/** Raio visual sugerido para navios de jogador (unidades de mundo). */
 	public static final double RAIO_PADRAO_NAVIO = 36.0;
 	/** Raio visual sugerido para NPCs (unidades de mundo). */
 	public static final double RAIO_PADRAO_NPC = 32.0;
+
+	/** Entidade sem anel elíptico de acerto: apenas o círculo de {@code raioMundo}. */
+	public EntidadeRenderizada(String id, TipoAlvo tipo, String zonaId, Ponto2D posicaoMundo,
+			double raioMundo) {
+		this(id, tipo, zonaId, posicaoMundo, raioMundo, 0.0, 0.0, 0.0);
+	}
 
 	public EntidadeRenderizada {
 		if (id == null || id.isBlank()) {
@@ -41,6 +55,55 @@ public record EntidadeRenderizada(String id, TipoAlvo tipo, String zonaId, Ponto
 		if (!Double.isFinite(raioMundo) || raioMundo < 0) {
 			throw new IllegalArgumentException("Raio de mundo deve ser finito e não negativo: " + raioMundo);
 		}
+		if (!Double.isFinite(anelRaioXMundo) || anelRaioXMundo < 0 || !Double.isFinite(anelRaioYMundo)
+				|| anelRaioYMundo < 0) {
+			throw new IllegalArgumentException("Raios do anel devem ser finitos e não negativos: "
+					+ anelRaioXMundo + "x" + anelRaioYMundo);
+		}
+		if ((anelRaioXMundo == 0) != (anelRaioYMundo == 0)) {
+			throw new IllegalArgumentException("Elipse do anel exige os dois raios positivos: "
+					+ anelRaioXMundo + "x" + anelRaioYMundo);
+		}
+		if (!Double.isFinite(anelDeslocamentoYMundo)) {
+			throw new IllegalArgumentException(
+					"Deslocamento Y do anel deve ser finito: " + anelDeslocamentoYMundo);
+		}
+	}
+
+	/** Indica se a entidade define a elipse de acerto do anel colorido. */
+	public boolean temAnel() {
+		return anelRaioXMundo > 0 && anelRaioYMundo > 0;
+	}
+
+	/**
+	 * Cópia da entidade acrescentando a elipse do anel colorido pintado em volta
+	 * da embarcação, com centro deslocado em Y em relação à âncora.
+	 *
+	 * @param raioXMundo raio X da elipse em mundo (&gt; 0)
+	 * @param raioYMundo raio Y da elipse em mundo (&gt; 0)
+	 * @param deslocamentoYMundo deslocamento do centro do anel em relação à
+	 *        âncora (negativo = acima)
+	 * @return entidade com a elipse do anel configurada
+	 */
+	public EntidadeRenderizada comAnel(double raioXMundo, double raioYMundo, double deslocamentoYMundo) {
+		return new EntidadeRenderizada(id, tipo, zonaId, posicaoMundo, raioMundo, raioXMundo, raioYMundo,
+				deslocamentoYMundo);
+	}
+
+	/**
+	 * Indica se o ponto de mundo cai dentro da elipse do anel colorido (centro
+	 * deslocado em Y em relação à âncora).
+	 *
+	 * @param pontoMundo ponto em coordenadas de mundo
+	 * @return {@code true} se há anel e o ponto está na elipse ou em sua borda
+	 */
+	public boolean noAnel(Ponto2D pontoMundo) {
+		if (pontoMundo == null || !temAnel()) {
+			return false;
+		}
+		double dx = (pontoMundo.x() - posicaoMundo.x()) / anelRaioXMundo;
+		double dy = (pontoMundo.y() - (posicaoMundo.y() + anelDeslocamentoYMundo)) / anelRaioYMundo;
+		return dx * dx + dy * dy <= 1.0;
 	}
 
 	/**

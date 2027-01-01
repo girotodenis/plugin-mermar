@@ -1031,7 +1031,9 @@ O plugin Mermar possui nove telas no grupo `Mermar`:
     são desenhados em overlay e ancorados pelas âncoras de tela do painel
     isométrico; com um menu aberto, clique/hover/roda são consumidos pelo
     overlay (a roda rola o menu de zona e não dá zoom; clique fora fecha o menu
-    sem agir no tabuleiro) e o hit-test prioriza navio/NPC > porto > zona. A
+    sem agir no tabuleiro) e o hit-test prioriza navio/NPC > porto > zona; no
+    navio do jogador, clicar em qualquer ponto do anel colorido (não apenas no
+    casco) abre o menu flutuante do jogador. A
     chave é lida na construção da
     tela (reabra **Jogo** após alterar). Se o layout ou a arte-base faltarem, ou
     se a inicialização/pintura do painel isométrico lançar exceção, o plugin

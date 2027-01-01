@@ -143,6 +143,44 @@ class HitTestIsometricoTest {
 	}
 
 	@Test
+	void anelElipticoDaEntidadeTambemRecebeClique() {
+		HitTestIsometrico hit = new HitTestIsometrico(LAYOUT);
+		CameraIsometrica camera = cameraFit();
+		camera.zoomNoCentro(2.0); // zoom 1.0
+		Ponto2D ancora = new Ponto2D(1200.0, 700.0);
+		// Elipse 45.6 x 19.2 com centro 6 acima da âncora (anel de navio atracado).
+		EntidadeRenderizada comAnel = new EntidadeRenderizada("J1", TipoAlvo.NAVIO, "Z09", ancora, 21.6)
+				.comAnel(45.6, 19.2, -6.0);
+		EntidadeRenderizada semAnel = new EntidadeRenderizada("J1", TipoAlvo.NAVIO, "Z09", ancora, 21.6);
+		assertTrue(comAnel.temAnel());
+		assertFalse(semAnel.temAnel());
+		assertTrue(comAnel.noAnel(ancora.somar(45.0, -6.0)), "ponta direita da elipse");
+		assertTrue(comAnel.noAnel(ancora.somar(0.0, -25.0)), "topo da elipse (centro -6, raio Y 19.2)");
+		assertFalse(comAnel.noAnel(ancora.somar(0.0, -40.0)), "acima da elipse");
+		assertFalse(comAnel.noAnel(null));
+
+		// Pontos fora do círculo do casco (raio 21.6) mas dentro da elipse acertam o navio.
+		for (Ponto2D mundo : List.of(ancora.somar(44.0, -6.0), ancora.somar(-44.0, -6.0),
+				ancora.somar(0.0, -24.0), ancora.somar(30.0, 0.0))) {
+			Ponto2D tela = camera.mundoParaTela(mundo);
+			assertTrue(acertouEntidade(hit, camera, List.of(comAnel), tela.x(), tela.y(), "J1"),
+					"anel deve acertar o navio em: " + mundo);
+		}
+
+		// Sem a elipse (mesmo raio de casco) os mesmos pontos não acertam a entidade,
+		// e um ponto fora da elipse também não.
+		for (Ponto2D mundo : List.of(ancora.somar(44.0, -6.0), ancora.somar(0.0, -24.0),
+				ancora.somar(0.0, -40.0))) {
+			Ponto2D tela = camera.mundoParaTela(mundo);
+			assertFalse(acertouEntidade(hit, camera, List.of(semAnel), tela.x(), tela.y(), "J1"),
+					"fora do casco e sem anel não acerta: " + mundo);
+		}
+		Ponto2D telaAcima = camera.mundoParaTela(ancora.somar(0.0, -40.0));
+		assertFalse(acertouEntidade(hit, camera, List.of(comAnel), telaAcima.x(), telaAcima.y(), "J1"),
+				"fora da elipse não acerta");
+	}
+
+	@Test
 	void hitTestUsaPosicaoInterpoladaRenderizadaSobZoomEPan() {
 		HitTestIsometrico hit = new HitTestIsometrico(LAYOUT);
 		CameraIsometrica camera = cameraFit();
@@ -327,5 +365,11 @@ class HitTestIsometricoTest {
 				() -> new EntidadeRenderizada("J1", TipoAlvo.PORTO, "Z01", new Ponto2D(0, 0), 10));
 		assertThrows(IllegalArgumentException.class,
 				() -> new EntidadeRenderizada("J1", TipoAlvo.NAVIO, "Z01", new Ponto2D(0, 0), -1));
+		assertThrows(IllegalArgumentException.class, () -> new EntidadeRenderizada("J1", TipoAlvo.NAVIO,
+				"Z01", new Ponto2D(0, 0), 10, 20, 0, 0));
+		assertThrows(IllegalArgumentException.class, () -> new EntidadeRenderizada("J1", TipoAlvo.NAVIO,
+				"Z01", new Ponto2D(0, 0), 10, -1, 5, 0));
+		assertThrows(IllegalArgumentException.class, () -> new EntidadeRenderizada("J1", TipoAlvo.NAVIO,
+				"Z01", new Ponto2D(0, 0), 10, 5, 5, Double.NaN));
 	}
 }

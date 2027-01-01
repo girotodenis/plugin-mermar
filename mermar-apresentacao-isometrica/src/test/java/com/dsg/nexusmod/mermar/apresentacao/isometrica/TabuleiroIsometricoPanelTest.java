@@ -439,7 +439,7 @@ class TabuleiroIsometricoPanelTest {
 		assertEquals(inicioTela.x(), noEdt(() -> painel.ancoraNavio("J1")).x(), 1e-6);
 		assertEquals(inicioTela.y(), noEdt(() -> painel.ancoraNavio("J1")).y(), 1e-6);
 
-		// Metade da duração (450 ms para 900 ms): easing simétrico → 0.5.
+		// Metade da duração (675 ms para 1350 ms): easing simétrico → 0.5.
 		long duracao = TabuleiroIsometricoPanel.DURACAO_ANIMACAO_NANOS;
 		relogio[0] = duracao / 2;
 		assertTrue(noEdt(() -> painel.atualizarAnimacoes()));
@@ -581,8 +581,9 @@ class TabuleiroIsometricoPanelTest {
 		edt(() -> painel.atualizarVisao(
 				publica(List.of(navioJson("J1", "Z12", null, "ESCUNA")), List.of()), "J1",
 				Map.of("J1", "Ana"), Set.of(), ObjetoApresentacao.empty()));
-		assertEquals(900L, TabuleiroIsometricoPanel.DURACAO_ANIMACAO_MS);
-		assertEquals(900_000_000L, TabuleiroIsometricoPanel.DURACAO_ANIMACAO_NANOS);
+		assertEquals(1_350L, TabuleiroIsometricoPanel.DURACAO_ANIMACAO_MS,
+				"deslocamento 50% mais lento que os 900 ms anteriores");
+		assertEquals(1_350_000_000L, TabuleiroIsometricoPanel.DURACAO_ANIMACAO_NANOS);
 		assertTrue(noEdt(painel::animacaoAtiva));
 		long duracao = TabuleiroIsometricoPanel.DURACAO_ANIMACAO_NANOS;
 		relogio[0] = duracao / 4;
@@ -1535,6 +1536,43 @@ class TabuleiroIsometricoPanelTest {
 		int[] limitesZoom = limitesAproximados(ampliado, anelJ1, 35, regiaoZoom[0], regiaoZoom[1],
 				regiaoZoom[2], regiaoZoom[3]);
 		assertTrue(limitesZoom[2] - limitesZoom[0] + 1 > larguraAnelFit, "anel cresce com o zoom");
+	}
+
+	@Test
+	void cliqueEmQualquerPontoDoAnelDoNavioDoJogadorAcertaONavio() {
+		long[] relogio = { 0L };
+		TabuleiroIsometricoPanel painel = novoPainel(relogio);
+		edt(() -> painel.atualizarVisao(publicaCompleta(), "J1", Map.of("J1", "Ana", "J2", "Bia"),
+				Set.of(), ObjetoApresentacao.empty()));
+		render(painel, 800, 600);
+
+		// J1 atracado no porto (anel 40% menor) e J2 em alto-mar: qualquer ponto do
+		// anel pintado — inclusive as pontas esquerda/direita, fora do casco — acerta
+		// o navio para abrir o menu flutuante do jogador.
+		for (String id : List.of("J1", "J2")) {
+			TabuleiroIsometricoPanel.ElipseRenderizada elipse = noEdt(
+					() -> painel.elipseAnelRenderizada("NAVIO:" + id, relogio[0]));
+			assertNotNull(elipse);
+			List<Ponto2D> noAnel = List.of(
+					new Ponto2D(elipse.centroX() - elipse.raioX() + 1.0, elipse.centroY()),
+					new Ponto2D(elipse.centroX() + elipse.raioX() - 1.0, elipse.centroY()),
+					new Ponto2D(elipse.centroX(), elipse.centroY() - elipse.raioY() + 1.0),
+					new Ponto2D(elipse.centroX(), elipse.centroY() + elipse.raioY() - 1.0),
+					new Ponto2D(elipse.centroX(), elipse.centroY()));
+			for (Ponto2D ponto : noAnel) {
+				Optional<AlvoTabuleiro> alvo = noEdt(() -> painel.alvoEm((int) Math.round(ponto.x()),
+						(int) Math.round(ponto.y())));
+				assertTrue(alvo.isPresent() && alvo.get().tipo() == TipoAlvo.NAVIO
+						&& id.equals(alvo.get().id()),
+						"ponto do anel de " + id + " deve acertar o navio: " + ponto + " -> " + alvo);
+			}
+			// Fora do anel (bem à direita) não acerta mais aquele navio.
+			int foraX = (int) Math.round(elipse.centroX() + elipse.raioX() + 30.0);
+			int foraY = (int) Math.round(elipse.centroY());
+			Optional<AlvoTabuleiro> fora = noEdt(() -> painel.alvoEm(foraX, foraY));
+			assertFalse(fora.filter(a -> a.tipo() == TipoAlvo.NAVIO && id.equals(a.id())).isPresent(),
+					"fora do anel não pode acertar " + id + ": " + fora);
+		}
 	}
 
 	private static int[] regiaoElipse(TabuleiroIsometricoPanel.ElipseRenderizada elipse, int margem) {

@@ -73,6 +73,7 @@ class AjudaContextualTest {
 		assertTrue(mar.regra().contains("NPC pirata preto"), mar.regra());
 		assertTrue(mar.regra().contains("NPC não pirata branco"), mar.regra());
 		assertTrue(mar.regra().contains("sombra"), mar.regra());
+		assertTrue(mar.regra().contains("qualquer ponto do anel colorido do próprio barco"), mar.regra());
 
 		AjudaContextual.Conteudo porto = AjudaContextual.para(contexto(AjudaContextual.Tela.TABULEIRO,
 				AjudaContextual.EstadoPreparacao.nenhuma(), AjudaContextual.EstadoPorto.atracado("Z01", "P01")));

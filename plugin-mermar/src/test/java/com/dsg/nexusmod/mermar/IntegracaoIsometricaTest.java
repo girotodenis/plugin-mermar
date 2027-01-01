@@ -781,6 +781,14 @@ class IntegracaoIsometricaTest {
 		superficie.receberClique((int) Math.round(navio.x()), (int) Math.round(navio.y()), true);
 		assertTrue(superficie.abrirMenuAcoes(), "clique no navio próprio abre o menu de ações");
 		superficie.fecharMenuAcoes();
+
+		// Clique na borda do anel colorido (fora do casco do navio) também abre o
+		// menu flutuante do jogador.
+		superficie.receberClique((int) Math.round(navio.x()) + 16, (int) Math.round(navio.y()), true);
+		assertTrue(superficie.overlay().isVisible(), "clique no anel do navio próprio abre o menu");
+		superficie.fecharMenuAcoes();
+		assertFalse(superficie.overlay().isVisible());
+
 		assertTrue(superficie.abrirMenuZona("Z02"));
 		superficie.fecharMenuZona();
 		});

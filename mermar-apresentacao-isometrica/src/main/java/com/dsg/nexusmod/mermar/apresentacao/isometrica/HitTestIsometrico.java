@@ -11,7 +11,8 @@ import java.util.Optional;
  * seguinte prioridade:
  * <ol>
  * <li>{@code NAVIO}/{@code NPC}: dentro do raio em mundo
- * {@code max(raioMundo, 14/zoom)} da posição interpolada renderizada;</li>
+ * {@code max(raioMundo, 14/zoom)} da posição interpolada renderizada ou dentro
+ * da elipse do anel colorido da entidade ({@link EntidadeRenderizada#noAnel});</li>
  * <li>{@code PORTO}: dentro da caixa desenhada de 180x135 mundo (pivô base
  * {@code (w/2, h-16)}), do círculo de raio {@code max(90, 14/zoom)} em mundo em
  * torno da âncora ou do polígono do porto;</li>
@@ -123,7 +124,7 @@ public final class HitTestIsometrico {
 			}
 			double distancia = pontoMundo.distancia(entidade.posicaoMundo());
 			double raio = Math.max(entidade.raioMundo(), raioMinimoMundo);
-			if (distancia > raio + EPS_TIE) {
+			if (distancia > raio + EPS_TIE && !entidade.noAnel(pontoMundo)) {
 				continue;
 			}
 			if (melhor == null || distancia < melhorDistancia - EPS_TIE

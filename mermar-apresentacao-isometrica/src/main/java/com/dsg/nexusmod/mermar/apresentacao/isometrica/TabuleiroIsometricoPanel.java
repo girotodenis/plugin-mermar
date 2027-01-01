@@ -65,7 +65,7 @@ import com.dsg.nexusmod.mermar.dominio.ZonaMapa;
  *
  * <p>Responsabilidades: desenhar o mapa-base ({@link FornecedorArtes}), zonas,
  * adjacências ({@link MapaCatalogo}), portos, navios e NPCs com animação de
- * deslocamento interpolada em coordenadas de mundo (~900 ms, mapa por id
+ * deslocamento interpolada em coordenadas de mundo (~1350 ms, mapa por id
  * estável que não reinicia com atualização de payload), rótulos curtos/
  * tooltips, câmera com roda ancorada no cursor, pan por arraste com limiar de
  * 5 px, teclas {@code +}/{@code -}/{@code 0}/{@code Home} via
@@ -100,8 +100,8 @@ public final class TabuleiroIsometricoPanel extends JPanel {
 
 	private static final long serialVersionUID = 1L;
 
-	/** Duração da animação de deslocamento em milissegundos. */
-	public static final long DURACAO_ANIMACAO_MS = 900L;
+	/** Duração da animação de deslocamento em milissegundos (jogador e NPC). */
+	public static final long DURACAO_ANIMACAO_MS = 1_350L;
 
 	/** Duração da animação de deslocamento em nanossegundos. */
 	public static final long DURACAO_ANIMACAO_NANOS = DURACAO_ANIMACAO_MS * 1_000_000L;
@@ -828,12 +828,12 @@ public final class TabuleiroIsometricoPanel extends JPanel {
 		double ry = (navio ? ANEL_NAVIO_RAIO_Y_MUNDO : ANEL_NPC_RAIO_Y_MUNDO) * escala * zoom;
 		double cy = tela.y() - ANEL_DESLOCAMENTO_Y_MUNDO * escala * zoom;
 		Ellipse2D elipse = new Ellipse2D.Double(tela.x() - rx, cy - ry, rx * 2.0, ry * 2.0);
-		float traco = Math.max(2.5f, (float) (3.2 * zoom));
+		double espessura = espessuraAnelPx(zoom);
 		g.setColor(contraste);
-		g.setStroke(new BasicStroke(traco + 2.6f));
+		g.setStroke(new BasicStroke((float) espessura));
 		g.draw(elipse);
 		g.setColor(cor);
-		g.setStroke(new BasicStroke(traco));
+		g.setStroke(new BasicStroke((float) (espessura - 2.6)));
 		g.draw(elipse);
 	}
 
@@ -2177,12 +2177,19 @@ public final class TabuleiroIsometricoPanel extends JPanel {
 	private List<EntidadeRenderizada> entidadesRenderizadas(long agora) {
 		Map<String, Ponto2D> posicoes = posicoesRenderizadas(agora);
 		List<EntidadeRenderizada> lista = new ArrayList<>(navios.size() + npcs.size());
+		double zoom = camera.zoom();
 		for (EstadoEntidade estado : navios.values()) {
 			String chave = chaveEntidade(TipoAlvo.NAVIO, estado.id);
 			Ponto2D posicao = posicoes.get(chave);
 			if (posicao != null) {
+				double escala = estado.escala();
+				// O anel do navio inteiro é clicável: qualquer ponto da elipse pintada
+				// abre o menu do navio, não só o casco.
 				lista.add(new EntidadeRenderizada(estado.id, TipoAlvo.NAVIO, estado.zonaId, posicao,
-						EntidadeRenderizada.RAIO_PADRAO_NAVIO * estado.escala()));
+						EntidadeRenderizada.RAIO_PADRAO_NAVIO * escala)
+						.comAnel(raioAcertoAnelMundo(ANEL_NAVIO_RAIO_X_MUNDO * escala, zoom),
+								raioAcertoAnelMundo(ANEL_NAVIO_RAIO_Y_MUNDO * escala, zoom),
+								-ANEL_DESLOCAMENTO_Y_MUNDO * escala));
 			}
 		}
 		for (EstadoEntidade estado : npcs.values()) {
@@ -2194,6 +2201,19 @@ public final class TabuleiroIsometricoPanel extends JPanel {
 			}
 		}
 		return lista;
+	}
+
+	/** Raio de acerto (mundo) do anel: o raio pintado mais meia espessura do traço. */
+	private static double raioAcertoAnelMundo(double raioMundo, double zoom) {
+		if (zoom <= 0) {
+			return raioMundo;
+		}
+		return raioMundo + espessuraAnelPx(zoom) / (2.0 * zoom);
+	}
+
+	/** Espessura total pintada do anel (traço colorido + contorno de contraste) em pixels. */
+	private static double espessuraAnelPx(double zoom) {
+		return Math.max(2.5, 3.2 * zoom) + 2.6;
 	}
 
 	private Ponto2D ancoraEntidade(Map<String, EstadoEntidade> estados, String id) {
