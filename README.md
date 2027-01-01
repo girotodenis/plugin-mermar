@@ -1015,8 +1015,11 @@ O plugin Mermar possui nove telas no grupo `Mermar`:
     `sprites/corsarios/`. O mar usa tratamento de contraste próprio e cada
     barco recebe sombra/halo e um anel colorido: Jogador 1 vermelho, Jogador 2
     verde, Jogador 3 amarelo e Jogador 4 azul (paleta existente); NPC pirata
-    preto e NPC não pirata branco. Os barcos são sempre desenhados virados para
-    a esquerda e nunca se sobrepõem a outros barcos nem a portos alheios: em
+    preto e NPC não pirata branco. Durante o deslocamento cada barco (jogador e
+    NPC) é desenhado virado para o lado para onde está indo (sprites de 8
+    direções) e, ao parar em alto-mar, mantém o último rumo; o navio atracado
+    fica virado para a esquerda. Barcos nunca se sobrepõem a outros barcos nem a
+    portos alheios: em
     porto ficam atracados 40% menores, com o anel colorido encostado na arte do
     porto; em zona passam por separação determinística, a pintura ordena por
     profundidade (base Y) e a animação também respeita a separação. Controles de

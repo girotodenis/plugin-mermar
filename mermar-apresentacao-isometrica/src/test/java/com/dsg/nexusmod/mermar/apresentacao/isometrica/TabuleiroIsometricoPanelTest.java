@@ -701,9 +701,9 @@ class TabuleiroIsometricoPanelTest {
 	}
 
 	@Test
-	void barcosSaoSempreDesenhadosViradosParaEsquerda() {
-		// Pares de posições do layout que cobrem os setores do kit (N, NE, L, SE,
-		// S, SO, O, NO): o sprite continua sendo o mesmo (Oeste = 6) em todos.
+	void barcosAtracadosSaoDesenhadosViradosParaEsquerda() {
+		// Barco atracado e parado é sempre desenhado virado para a esquerda
+		// (Oeste = 6), qualquer que seja o par de portos percorrido até atracar.
 		record Caso(String inicioZona, String inicioPorto, String fimZona, String fimPorto) {
 		}
 		List<Caso> casos = List.of(
@@ -715,6 +715,7 @@ class TabuleiroIsometricoPanelTest {
 				new Caso("Z04", "P04", "Z02", "P02"),
 				new Caso("Z04", "P04", "Z01", "P01"),
 				new Caso("Z05", "P05", "Z01", "P01"));
+		long duracao = TabuleiroIsometricoPanel.DURACAO_ANIMACAO_NANOS;
 		for (Caso caso : casos) {
 			List<Integer> direcoes = new ArrayList<>();
 			FornecedorArtes fake = new FornecedorArtes() {
@@ -739,19 +740,90 @@ class TabuleiroIsometricoPanelTest {
 					return Optional.empty();
 				}
 			};
-			TabuleiroIsometricoPanel painel = novoPainel(new long[] { 0L }, fake);
+			long[] relogio = { 0L };
+			TabuleiroIsometricoPanel painel = novoPainel(relogio, fake);
 			edt(() -> painel.atualizarVisao(
 					publica(List.of(navioJson("J1", caso.inicioZona(), caso.inicioPorto(), "ESCUNA")),
 							List.of()), "J1", Map.of("J1", "Ana"), Set.of(), ObjetoApresentacao.empty()));
 			edt(() -> painel.atualizarVisao(
 					publica(List.of(navioJson("J1", caso.fimZona(), caso.fimPorto(), "ESCUNA")),
 							List.of()), "J1", Map.of("J1", "Ana"), Set.of(), ObjetoApresentacao.empty()));
+			relogio[0] = duracao;
+			assertFalse(noEdt(() -> painel.atualizarAnimacoes()));
 			render(painel, 800, 600);
 			assertFalse(direcoes.isEmpty(), "fornecedor fake deve receber a direção no paint");
 			for (int direcao : direcoes) {
 				assertEquals(TabuleiroIsometricoPanel.DIRECAO_BARCO_ESQUERDA, direcao,
-						"barco sempre virado para a esquerda em " + caso.inicioZona() + "->" + caso.fimZona());
+						"barco atracado virado para a esquerda em " + caso.inicioZona() + "->" + caso.fimZona());
 			}
+		}
+	}
+
+	@Test
+	void barcoEmMovimentoEncaraODirecaoDoDeslocamento() {
+		// Em alto-mar o sprite encara o lado para onde o barco está indo
+		// (0 = Norte, 2 = Leste, 4 = Sul, 6 = Oeste) e mantém o rumo ao parar.
+		record Caso(String inicioZona, String fimZona, int direcaoEsperada) {
+		}
+		List<Caso> casos = List.of(
+				new Caso("Z01", "Z04", 2),
+				new Caso("Z04", "Z01", 6),
+				new Caso("Z01", "Z03", 4),
+				new Caso("Z03", "Z01", 0));
+		long duracao = TabuleiroIsometricoPanel.DURACAO_ANIMACAO_NANOS;
+		assertEquals(3, TabuleiroIsometricoPanel.direcaoDoDeslocamento(new Ponto2D(0, 0),
+				new Ponto2D(10, 10), 6), "sudeste: x e y crescem");
+		assertEquals(7, TabuleiroIsometricoPanel.direcaoDoDeslocamento(new Ponto2D(0, 0),
+				new Ponto2D(-10, -10), 2), "noroeste: x e y diminuem");
+		assertEquals(6, TabuleiroIsometricoPanel.direcaoDoDeslocamento(new Ponto2D(0, 0),
+				new Ponto2D(0.2, 0), 6), "deslocamento desprezível preserva o rumo");
+		assertEquals(6, TabuleiroIsometricoPanel.direcaoDoDeslocamento(null, new Ponto2D(10, 0), 6));
+		for (Caso caso : casos) {
+			List<Integer> direcoes = new ArrayList<>();
+			FornecedorArtes fake = new FornecedorArtes() {
+				@Override
+				public Optional<Image> imagem(String chave) {
+					return Optional.empty();
+				}
+
+				@Override
+				public Optional<Image> embarcacao(TipoNavio tipo, int direcao, Nacao nacao) {
+					return Optional.empty();
+				}
+
+				@Override
+				public Optional<Image> porto(String portoId, Nacao nacao) {
+					return Optional.empty();
+				}
+
+				@Override
+				public Optional<Image> embarcacaoJogador(TipoNavio tipo, int direcao) {
+					direcoes.add(direcao);
+					return Optional.of(new BufferedImage(64, 64, BufferedImage.TYPE_INT_ARGB));
+				}
+			};
+			long[] relogio = { 0L };
+			TabuleiroIsometricoPanel painel = novoPainel(relogio, fake);
+			edt(() -> painel.atualizarVisao(
+					publica(List.of(navioJson("J1", caso.inicioZona(), null, "ESCUNA")), List.of()), "J1",
+					Map.of("J1", "Ana"), Set.of(), ObjetoApresentacao.empty()));
+			Ponto2D origem = noEdt(() -> painel.posicoesRenderizadas(0L)).get("NAVIO:J1");
+			edt(() -> painel.atualizarVisao(
+					publica(List.of(navioJson("J1", caso.fimZona(), null, "ESCUNA")), List.of()), "J1",
+					Map.of("J1", "Ana"), Set.of(), ObjetoApresentacao.empty()));
+			Ponto2D destino = noEdt(() -> painel.posicoesRenderizadas(duracao)).get("NAVIO:J1");
+			render(painel, 800, 600);
+			assertFalse(direcoes.isEmpty(), "fornecedor fake deve receber a direção no paint");
+			assertEquals(List.of(caso.direcaoEsperada()), direcoes.stream().distinct().toList(),
+					"rumo de " + caso.inicioZona() + "->" + caso.fimZona() + " (" + origem + "->"
+							+ destino + ")");
+
+			// Parado em alto-mar o barco mantém o rumo do último deslocamento.
+			assertEquals(caso.direcaoEsperada(), noEdt(() -> painel.direcaoRenderizada("NAVIO:J1", duracao)));
+			relogio[0] = duracao;
+			assertFalse(noEdt(() -> painel.atualizarAnimacoes()));
+			assertEquals(caso.direcaoEsperada(),
+					noEdt(() -> painel.direcaoRenderizada("NAVIO:J1", duracao)));
 		}
 	}
 

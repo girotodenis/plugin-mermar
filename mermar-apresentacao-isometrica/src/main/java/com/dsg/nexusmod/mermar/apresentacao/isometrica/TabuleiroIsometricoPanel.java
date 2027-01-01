@@ -149,11 +149,13 @@ public final class TabuleiroIsometricoPanel extends JPanel {
 	private static final double NPC_MARGEM_BASE_MUNDO = NPC_TAMANHO_MUNDO * FRACAO_MARGEM_BASE_SPRITE; // 8.3333
 	private static final double SEPARACAO_GAP = 6.0;
 	/**
-	 * Direção isométrica (0 = Norte, sentido horário) aplicada a todo barco: os
-	 * sprites ficam sempre virados para a esquerda (Oeste), qualquer que seja o
-	 * rumo do deslocamento.
+	 * Direção isométrica (0 = Norte, sentido horário) em que o barco fica virado
+	 * para a esquerda (Oeste) quando atracado ou sem rumo conhecido; em
+	 * deslocamento o sprite encara o lado para onde está indo.
 	 */
 	static final int DIRECAO_BARCO_ESQUERDA = 6;
+	/** Deslocamento mínimo (em mundo) que reorienta o barco por um novo rumo. */
+	private static final double DESLOCAMENTO_MINIMO_DIRECAO = 1.0;
 	/** Escala do navio atracado: 40% menor que o navio em alto-mar. */
 	static final double ESCALA_NAVIO_ATRACADO = 0.6;
 	private static final double SEPARACAO_EPS = 0.01;
@@ -780,7 +782,7 @@ public final class TabuleiroIsometricoPanel extends JPanel {
 		}
 		// 2) sprites ordenados pela base Y (profundidade).
 		for (DesenhoEntidade desenho : desenhos) {
-			desenharSpriteEmbarcacao(g, desenho.estado(), desenho.tela(), zoom);
+			desenharSpriteEmbarcacao(g, desenho.estado(), desenho.tela(), zoom, agora);
 		}
 		// 3) realce de hover acima do sprite, sem substituir o anel permanente.
 		for (DesenhoEntidade desenho : desenhos) {
@@ -837,14 +839,16 @@ public final class TabuleiroIsometricoPanel extends JPanel {
 		g.draw(elipse);
 	}
 
-	private void desenharSpriteEmbarcacao(Graphics2D g, EstadoEntidade estado, Ponto2D tela, double zoom) {
+	private void desenharSpriteEmbarcacao(Graphics2D g, EstadoEntidade estado, Ponto2D tela, double zoom,
+			long agora) {
 		boolean navio = estado.tipo == TipoAlvo.NAVIO;
 		int dwBase = ladoBaseSprite(estado, zoom);
+		int direcao = estado.direcaoExibida(agora);
 		Image sprite = navio
-				? imagemCache(chaveEmbarcacaoJogador(estado.tipoNavio, DIRECAO_BARCO_ESQUERDA),
-						() -> artes.embarcacaoJogador(estado.tipoNavio, DIRECAO_BARCO_ESQUERDA))
-				: imagemCache(chaveEmbarcacaoNpc(estado.tipoNavio, DIRECAO_BARCO_ESQUERDA, estado.nacao, estado.pirata),
-						() -> artes.embarcacaoNpc(estado.tipoNavio, DIRECAO_BARCO_ESQUERDA, estado.nacao,
+				? imagemCache(chaveEmbarcacaoJogador(estado.tipoNavio, direcao),
+						() -> artes.embarcacaoJogador(estado.tipoNavio, direcao))
+				: imagemCache(chaveEmbarcacaoNpc(estado.tipoNavio, direcao, estado.nacao, estado.pirata),
+						() -> artes.embarcacaoNpc(estado.tipoNavio, direcao, estado.nacao,
 								estado.pirata));
 		boolean desenhou = false;
 		if (sprite != null) {
@@ -853,8 +857,8 @@ public final class TabuleiroIsometricoPanel extends JPanel {
 			if (iw > 0 && ih > 0) {
 				int dw = Math.max(1, (int) Math.round(dwBase * iw / (double) Math.max(iw, ih)));
 				int dh = Math.max(1, (int) Math.round(dwBase * ih / (double) Math.max(iw, ih)));
-				Ponto2D pivo = navio ? pivoEmbarcacaoJogador(estado, iw, ih)
-						: pivoEmbarcacaoNpc(estado, iw, ih);
+				Ponto2D pivo = navio ? pivoEmbarcacaoJogador(estado, direcao, iw, ih)
+						: pivoEmbarcacaoNpc(estado, direcao, iw, ih);
 				int x = (int) Math.round(tela.x() - dw * limitarPivo(pivo.x(), iw) / iw);
 				int y = (int) Math.round(tela.y() - dh * limitarPivo(pivo.y(), ih) / ih);
 				g.drawImage(sprite, x, y, dw, dh, null);
@@ -862,7 +866,7 @@ public final class TabuleiroIsometricoPanel extends JPanel {
 			}
 		}
 		if (!desenhou) {
-			desenharEmbarcacaoFallback(g, estado, tela, dwBase, dwBase);
+			desenharEmbarcacaoFallback(g, estado, tela, dwBase, dwBase, direcao);
 		}
 	}
 
@@ -905,13 +909,13 @@ public final class TabuleiroIsometricoPanel extends JPanel {
 	}
 
 	private void desenharEmbarcacaoFallback(Graphics2D g, EstadoEntidade estado, Ponto2D tela, int largura,
-			int altura) {
+			int altura, int direcao) {
 		Graphics2D gb = (Graphics2D) g.create();
 		try {
 			Color cor = estado.tipo == TipoAlvo.NAVIO ? new Color(230, 200, 120)
 					: estado.pirata ? new Color(40, 30, 30) : corNacao(estado.nacao);
 			gb.translate(tela.x(), tela.y());
-			gb.rotate(DIRECAO_BARCO_ESQUERDA * Math.PI / 4.0);
+			gb.rotate(direcao * Math.PI / 4.0);
 			// Base na âncora: casco apontando para cima (Norte na direção 0).
 			double meia = largura * 0.28;
 			Path2D casco = new Path2D.Double();
@@ -1848,6 +1852,7 @@ public final class TabuleiroIsometricoPanel extends JPanel {
 					estado.posicaoAtual = origem;
 					estado.alvoMundo = alvo;
 					estado.animacao = new Animacao(origem, alvo, agora, DURACAO_ANIMACAO_NANOS, portoOrigem);
+					estado.direcao = direcaoDoDeslocamento(origem, alvo, estado.direcao);
 				}
 			}
 			novos.put(dado.id(), estado);
@@ -2172,6 +2177,20 @@ public final class TabuleiroIsometricoPanel extends JPanel {
 
 	private static String chaveEntidade(TipoAlvo tipo, String id) {
 		return tipo.name() + ":" + id;
+	}
+
+	/** Direção isométrica desenhada do sprite da entidade no instante informado (0..7). */
+	Integer direcaoRenderizada(String chave, long agora) {
+		if (chave == null) {
+			return null;
+		}
+		EstadoEntidade estado = null;
+		if (chave.startsWith("NAVIO:")) {
+			estado = navios.get(chave.substring("NAVIO:".length()));
+		} else if (chave.startsWith("NPC:")) {
+			estado = npcs.get(chave.substring("NPC:".length()));
+		}
+		return estado == null ? null : estado.direcaoExibida(agora);
 	}
 
 	private List<EntidadeRenderizada> entidadesRenderizadas(long agora) {
@@ -2550,26 +2569,25 @@ public final class TabuleiroIsometricoPanel extends JPanel {
 		}
 	}
 
-	private Ponto2D pivoEmbarcacaoJogador(EstadoEntidade estado, int largura, int altura) {
+	private Ponto2D pivoEmbarcacaoJogador(EstadoEntidade estado, int direcao, int largura, int altura) {
 		if (imagensPreCarregadas || artes == null) {
 			return pivoPadrao(largura, altura);
 		}
 		try {
-			Ponto2D pivo = artes.pivoEmbarcacaoJogador(estado.tipoNavio, DIRECAO_BARCO_ESQUERDA, largura,
-					altura);
+			Ponto2D pivo = artes.pivoEmbarcacaoJogador(estado.tipoNavio, direcao, largura, altura);
 			return pivo == null ? pivoPadrao(largura, altura) : pivo;
 		} catch (RuntimeException e) {
 			return pivoPadrao(largura, altura);
 		}
 	}
 
-	private Ponto2D pivoEmbarcacaoNpc(EstadoEntidade estado, int largura, int altura) {
+	private Ponto2D pivoEmbarcacaoNpc(EstadoEntidade estado, int direcao, int largura, int altura) {
 		if (imagensPreCarregadas || artes == null) {
 			return pivoPadrao(largura, altura);
 		}
 		try {
-			Ponto2D pivo = artes.pivoEmbarcacaoNpc(estado.tipoNavio, DIRECAO_BARCO_ESQUERDA, estado.nacao,
-					estado.pirata, largura, altura);
+			Ponto2D pivo = artes.pivoEmbarcacaoNpc(estado.tipoNavio, direcao, estado.nacao, estado.pirata,
+					largura, altura);
 			return pivo == null ? pivoPadrao(largura, altura) : pivo;
 		} catch (RuntimeException e) {
 			return pivoPadrao(largura, altura);
@@ -2615,6 +2633,8 @@ public final class TabuleiroIsometricoPanel extends JPanel {
 		Ponto2D alvoMundo;
 		Animacao animacao;
 		String portoAtracado;
+		/** Último rumo conhecido (0 = Norte, sentido horário); vale enquanto o barco se desloca. */
+		int direcao = DIRECAO_BARCO_ESQUERDA;
 
 		EstadoEntidade(DadosEntidade dado) {
 			this.id = dado.id();
@@ -2657,6 +2677,39 @@ public final class TabuleiroIsometricoPanel extends JPanel {
 		double escala() {
 			return escalaEntidade(tipo, portoAtracado);
 		}
+
+		/**
+		 * Direção do sprite no instante informado: em deslocamento o barco encara o
+		 * lado para onde está indo; parado, o navio atracado fica virado para a
+		 * esquerda e os demais mantêm o último rumo.
+		 */
+		int direcaoExibida(long agora) {
+			if (animacao != null && !animacao.terminadaEm(agora)) {
+				return direcao;
+			}
+			return tipo == TipoAlvo.NAVIO && portoAtracado != null ? DIRECAO_BARCO_ESQUERDA : direcao;
+		}
+	}
+
+	/**
+	 * Direção isométrica (0 = Norte, 2 = Leste, 4 = Sul, 6 = Oeste) do
+	 * deslocamento {@code origem -> destino} em coordenadas de mundo (Y cresce
+	 * para baixo, como na tela). Deslocamento nulo ou desprezível preserva
+	 * {@code direcaoAtual}.
+	 */
+	static int direcaoDoDeslocamento(Ponto2D origem, Ponto2D destino, int direcaoAtual) {
+		int atual = Math.floorMod(direcaoAtual, 8);
+		if (origem == null || destino == null) {
+			return atual;
+		}
+		double dx = destino.x() - origem.x();
+		double dy = destino.y() - origem.y();
+		if (!Double.isFinite(dx) || !Double.isFinite(dy)
+				|| Math.hypot(dx, dy) < DESLOCAMENTO_MINIMO_DIRECAO) {
+			return atual;
+		}
+		double octante = Math.atan2(dx, -dy) / (Math.PI / 4.0);
+		return Math.floorMod((int) Math.round(octante), 8);
 	}
 
 	/** Escala de desenho/colisão da entidade (navio atracado encolhe 40%). */
