@@ -285,7 +285,7 @@ class JogadorPassivoRedeTest {
 		Coletor hostBus = new Coletor();
 		try (ServidorPartida servidor = new ServidorPartida("P-TESTE", "Sala Teste", "Anfitriao", 0,
 				configuracao, new BarramentoRede(Runnable::run), RedeFase14Fixture.catalogoTeste(),
-				new PrimeiroJogadorAutomatico(), true)) {
+				new PrimeiroJogadorAutomatico(), true, ModoCapitaes.LOTE_ESCOLHA)) {
 			servidor.iniciar();
 			ClientePartida host = RedeFase14Fixture.novoCliente(servidor.portaLocal(), configuracao, hostBus);
 			host.conectar("Anfitriao", servidor.anfitriaoId(), servidor.anfitriaoToken());
@@ -304,7 +304,8 @@ class JogadorPassivoRedeTest {
 					servidor.partida().preparacao().escolhaNavio(ServidorPartida.ID_JOGADOR_PASSIVO));
 			assertEquals(List.of(hostId), servidor.partida().preparacao().jogadoresAguardando());
 
-			host.escolherNavio(TipoNavio.ESCUNA);
+			host.escolherCapitaoInicial(servidor.partida().preparacao().loteDe(hostId).get(0).id(),
+					TipoNavio.ESCUNA);
 			escolherEventoPendente(host, hostBus, 1);
 			JsonObject estadoInicial = hostBus.aguardarPartida(payload -> {
 				JsonObject publica = RedeFase14Fixture.publica(payload);
