@@ -216,11 +216,30 @@ final class MermarEstadoJogo {
 	}
 
 	/**
-	 * Indica se a tela do jogo deve usar a view isométrica do tabuleiro. Padrão
-	 * desligado; qualquer ausência de configuração ou erro de leitura mantém o
-	 * tabuleiro clássico como fallback.
+	 * Indica se o modo teste está ativo: basta haver jogadores automáticos
+	 * configurados em {@code rede.quantidadeJogadoresTeste}. Qualquer ausência
+	 * de configuração, valor inválido ou erro de leitura mantém o modo teste
+	 * desligado.
 	 */
-	boolean tabuleiroIsometricoAtivo() {
+	boolean modoTesteAtivo() {
+		try {
+			return quantidadeJogadoresTeste() > 0;
+		} catch (RuntimeException e) {
+			return false;
+		}
+	}
+
+	/**
+	 * Indica se a tela do jogo deve usar o mapa 2D (tabuleiro clássico). O
+	 * tabuleiro isométrico é sempre o padrão; o mapa 2D só é permitido com o
+	 * modo teste ativo e a opção correspondente marcada. Ausência de
+	 * configuração ou erro de leitura mantém o tabuleiro isométrico.
+	 */
+	boolean mapa2dAtivo() {
+		return mapa2dConfigurado() && modoTesteAtivo();
+	}
+
+	private boolean mapa2dConfigurado() {
 		PluginServices atuais = services;
 		if (atuais == null) {
 			return false;
@@ -228,7 +247,7 @@ final class MermarEstadoJogo {
 		try {
 			com.dsg.nexusmod.ui.SettingsService settings = atuais.settings();
 			return settings != null && Boolean.parseBoolean(settings.get(MermarSettingsContributor.ID,
-					MermarSettingsContributor.CHAVE_TABULEIRO_ISOMETRICO, "false"));
+					MermarSettingsContributor.CHAVE_MAPA_2D, "false"));
 		} catch (RuntimeException e) {
 			return false;
 		}

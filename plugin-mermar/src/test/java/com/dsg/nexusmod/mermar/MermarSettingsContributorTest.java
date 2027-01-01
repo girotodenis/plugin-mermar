@@ -51,12 +51,12 @@ class MermarSettingsContributorTest {
 		assertEquals(SettingsField.Type.BOOLEAN, rolagemDados.type());
 		assertEquals("true", rolagemDados.defaultValue());
 
-		SettingsField tabuleiroIsometrico = fields.get(6);
-		assertEquals(MermarSettingsContributor.CHAVE_TABULEIRO_ISOMETRICO, tabuleiroIsometrico.key());
-		assertEquals("visualizacao.tabuleiroIsometrico", tabuleiroIsometrico.key());
-		assertEquals("Tabuleiro isométrico", tabuleiroIsometrico.label());
-		assertEquals(SettingsField.Type.BOOLEAN, tabuleiroIsometrico.type());
-		assertEquals("false", tabuleiroIsometrico.defaultValue());
+		SettingsField mapa2d = fields.get(6);
+		assertEquals(MermarSettingsContributor.CHAVE_MAPA_2D, mapa2d.key());
+		assertEquals("visualizacao.mapa2D", mapa2d.key());
+		assertEquals("Mapa 2D (somente modo teste)", mapa2d.label());
+		assertEquals(SettingsField.Type.BOOLEAN, mapa2d.type());
+		assertEquals("false", mapa2d.defaultValue());
 
 		SettingsField barraAcoes = fields.get(7);
 		assertEquals(MermarSettingsContributor.CHAVE_BARRA_ACOES_JOGADOR, barraAcoes.key());

@@ -200,11 +200,16 @@ class MermarEstadoJogoTest {
 				"alteração na configuração vale sem recarregar o plugin");
 		valores.put("mermar:preparacao.capitaesPorLote", "false");
 		assertEquals(ModoCapitaes.SORTEIO_DIRETO, estado.modoCapitaes());
-		assertFalse(estado.tabuleiroIsometricoAtivo(), "tabuleiro isométrico começa desligado");
-		valores.put("mermar:visualizacao.tabuleiroIsometrico", "true");
-		assertTrue(estado.tabuleiroIsometricoAtivo());
-		valores.put("mermar:visualizacao.tabuleiroIsometrico", "false");
-		assertFalse(estado.tabuleiroIsometricoAtivo());
+		assertFalse(estado.mapa2dAtivo(), "mapa 2D começa desligado (isométrico é o padrão)");
+		valores.put("mermar:visualizacao.mapa2D", "true");
+		assertFalse(estado.mapa2dAtivo(), "mapa 2D exige modo teste ativo");
+		valores.put("mermar:rede.quantidadeJogadoresTeste", "1");
+		assertTrue(estado.modoTesteAtivo());
+		assertTrue(estado.mapa2dAtivo(), "mapa 2D fica ativo com modo teste e opção marcada");
+		valores.put("mermar:visualizacao.mapa2D", "false");
+		assertFalse(estado.mapa2dAtivo(), "sem a opção marcada o tabuleiro isométrico é usado");
+		valores.put("mermar:rede.quantidadeJogadoresTeste", "0");
+		assertFalse(estado.modoTesteAtivo());
 		assertTrue(estado.barraAcoesJogadorAtiva(), "barra de ações começa ativa por padrão");
 		valores.put("mermar:visualizacao.barraAcoesJogador", "false");
 		assertFalse(estado.barraAcoesJogadorAtiva());
@@ -229,7 +234,7 @@ class MermarEstadoJogoTest {
 	}
 
 	@Test
-	void tabuleiroIsometricoRetornaFalsoSemSettingsOuComExcecao() {
+	void mapa2dFicaDesligadoSemSettingsOuComExcecao() {
 		SimplePluginScope escopo = new SimplePluginScope("mermar");
 		PluginServices semSettings = (PluginServices) Proxy.newProxyInstance(
 				getClass().getClassLoader(), new Class<?>[] { PluginServices.class }, (proxy, method, args) -> {
@@ -239,7 +244,8 @@ class MermarEstadoJogoTest {
 					return null;
 				});
 		MermarEstadoJogo estado = MermarEstadoJogo.obter(semSettings);
-		assertFalse(estado.tabuleiroIsometricoAtivo(), "sem settings usa fallback clássico");
+		assertFalse(estado.mapa2dAtivo(), "sem settings mantém o tabuleiro isométrico");
+		assertFalse(estado.modoTesteAtivo(), "sem settings o modo teste fica desligado");
 		assertTrue(estado.barraAcoesJogadorAtiva(), "sem settings mantém a barra ativa por padrão");
 
 		PluginServices falhaSettings = (PluginServices) Proxy.newProxyInstance(
@@ -254,8 +260,8 @@ class MermarEstadoJogoTest {
 				});
 		MermarEstadoJogo estadoComFalha = MermarEstadoJogo.obter(falhaSettings);
 		assertSame(estado, estadoComFalha);
-		assertFalse(estadoComFalha.tabuleiroIsometricoAtivo(),
-				"exceção ao ler settings usa fallback clássico");
+		assertFalse(estadoComFalha.mapa2dAtivo(),
+				"exceção ao ler settings mantém o tabuleiro isométrico");
 		assertTrue(estadoComFalha.barraAcoesJogadorAtiva(),
 				"exceção ao ler settings mantém a barra ativa por padrão");
 		estado.encerrar();

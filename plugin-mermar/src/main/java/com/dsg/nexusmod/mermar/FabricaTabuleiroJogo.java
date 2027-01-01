@@ -19,11 +19,12 @@ import com.dsg.nexusmod.mermar.dominio.Catalogo;
 import com.dsg.nexusmod.mermar.dominio.MapaCatalogo;
 
 /**
- * Fábrica da surface do tabuleiro da tela de jogo. Seleciona o tabuleiro
- * clássico por padrão e o isométrico somente quando habilitado e quando todas
- * as etapas (layout validado, fornecedor de artes, arte-base obrigatória e
- * pré-carregamento das imagens) tiverem sucesso; qualquer falha cai no clássico
- * naquela tela/sessão sem alterar a configuração.
+ * Fábrica da surface do tabuleiro da tela de jogo. O tabuleiro isométrico é o
+ * padrão e só é construído quando todas as etapas (layout validado, fornecedor
+ * de artes, arte-base obrigatória e pré-carregamento das imagens) tiverem
+ * sucesso; qualquer falha cai no clássico naquela tela/sessão sem alterar a
+ * configuração. O tabuleiro clássico (mapa 2D) só é escolhido de início no modo
+ * teste.
  *
  * <p>A preparação isométrica ({@link #prepararIsometrico}) não toca em Swing e
  * deve rodar fora da EDT; a montagem dos componentes ({@link #montarIsometrico})

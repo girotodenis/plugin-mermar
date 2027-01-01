@@ -52,7 +52,9 @@ import com.dsg.nexusmod.ui.SettingsService;
 
 class IntegracaoIsometricaTest {
 
-	private static final String CHAVE_SETTING = "mermar:" + MermarSettingsContributor.CHAVE_TABULEIRO_ISOMETRICO;
+	private static final String CHAVE_MAPA_2D = "mermar:" + MermarSettingsContributor.CHAVE_MAPA_2D;
+	private static final String CHAVE_JOGADORES_TESTE = "mermar:"
+			+ MermarSettingsContributor.CHAVE_QUANTIDADE_JOGADORES_TESTE;
 
 	private static final class Ambiente implements AutoCloseable {
 
@@ -71,11 +73,18 @@ class IntegracaoIsometricaTest {
 		}
 	}
 
-	private static Ambiente ambiente(String valorIsometrico) {
+	private static Ambiente ambiente(String valorMapa2d) {
+		return ambiente(valorMapa2d, null);
+	}
+
+	private static Ambiente ambiente(String valorMapa2d, String quantidadeJogadoresTeste) {
 		SimplePluginScope escopo = new SimplePluginScope("mermar");
 		Map<String, String> valores = new HashMap<>();
-		if (valorIsometrico != null) {
-			valores.put(CHAVE_SETTING, valorIsometrico);
+		if (valorMapa2d != null) {
+			valores.put(CHAVE_MAPA_2D, valorMapa2d);
+		}
+		if (quantidadeJogadoresTeste != null) {
+			valores.put(CHAVE_JOGADORES_TESTE, quantidadeJogadoresTeste);
 		}
 		SettingsService settings = new SettingsService() {
 			@Override
@@ -355,28 +364,14 @@ class IntegracaoIsometricaTest {
 	}
 
 	@Test
-	void defaultConstroiTabuleiroClassico() {
-		try (Ambiente ambiente = ambiente(null)) {
-			MermarTelaController controller = new MermarTelaController(ambiente.estado,
-					dependencias(true, false));
-			assertFalse(ambiente.estado.tabuleiroIsometricoAtivo());
-			assertNotNull(controller.tabuleiro());
-			assertTrue(controller.superficieTabuleiro() instanceof TabuleiroPanel);
-			assertTrue(contem(controller.getPanel(), TabuleiroPanel.class));
-			assertFalse(contem(controller.getPanel(), SuperficieTabuleiroIsometrica.class));
-			controller.onDispose();
-		}
-	}
-
-	@Test
-	void settingTrueComLayoutEFornecedorValidoConstroiIsometrico() throws Exception {
+	void defaultConstroiTabuleiroIsometrico() throws Exception {
 		ExecutorControlado executor = new ExecutorControlado();
-		try (Ambiente ambiente = ambiente("true")) {
+		try (Ambiente ambiente = ambiente(null)) {
 			MermarTelaController controller = new MermarTelaController(ambiente.estado,
 					dependencias(true, false), executor);
 			assertTrue(executor.aguardarConclusao(), "carregamento assíncrono deve concluir");
 			aguardarEdt();
-			assertTrue(ambiente.estado.tabuleiroIsometricoAtivo());
+			assertFalse(ambiente.estado.mapa2dAtivo());
 			assertNull(controller.tabuleiro(), "o clássico não deve ser usado no modo isométrico");
 			assertTrue(controller.superficieTabuleiro() instanceof SuperficieTabuleiroIsometrica);
 			assertTrue(controller.componenteTabuleiro() instanceof SuperficieTabuleiroIsometrica);
@@ -391,12 +386,48 @@ class IntegracaoIsometricaTest {
 	}
 
 	@Test
+	void mapa2dComModoTesteAtivoConstroiTabuleiroClassico() {
+		ExecutorControlado executor = new ExecutorControlado();
+		try (Ambiente ambiente = ambiente("true", "1")) {
+			MermarTelaController controller = new MermarTelaController(ambiente.estado,
+					dependencias(true, false), executor);
+			assertTrue(ambiente.estado.mapa2dAtivo());
+			assertNotNull(controller.tabuleiro());
+			assertTrue(controller.superficieTabuleiro() instanceof TabuleiroPanel);
+			assertTrue(contem(controller.getPanel(), TabuleiroPanel.class));
+			assertFalse(contem(controller.getPanel(), SuperficieTabuleiroIsometrica.class));
+			assertNull(executor.threadExecucao.get(), "o carregamento isométrico não deve ser agendado");
+			controller.onDispose();
+		} finally {
+			executor.shutdownNow();
+		}
+	}
+
+	@Test
+	void mapa2dSemModoTesteAtivoMantemTabuleiroIsometrico() throws Exception {
+		ExecutorControlado executor = new ExecutorControlado();
+		try (Ambiente ambiente = ambiente("true")) {
+			MermarTelaController controller = new MermarTelaController(ambiente.estado,
+					dependencias(true, false), executor);
+			assertFalse(ambiente.estado.mapa2dAtivo(), "sem modo teste a opção de mapa 2D é ignorada");
+			assertTrue(executor.aguardarConclusao(), "carregamento assíncrono deve concluir");
+			aguardarEdt();
+			assertNull(controller.tabuleiro(), "o clássico não deve ser usado fora do modo teste");
+			assertTrue(controller.superficieTabuleiro() instanceof SuperficieTabuleiroIsometrica);
+			assertFalse(contem(controller.getPanel(), TabuleiroPanel.class));
+			controller.onDispose();
+		} finally {
+			executor.shutdownNow();
+		}
+	}
+
+	@Test
 	void carregamentoIsometricoOcorreForaDaEdtEPaintNaoChamaFornecedor() throws Exception {
 		CountDownLatch iniciou = new CountDownLatch(1);
 		CountDownLatch liberar = new CountDownLatch(1);
 		ExecutorControlado executor = new ExecutorControlado();
 		DependenciasRastreadas deps = new DependenciasRastreadas(iniciou, liberar);
-		try (Ambiente ambiente = ambiente("true")) {
+		try (Ambiente ambiente = ambiente(null)) {
 			MermarTelaController controller = new MermarTelaController(ambiente.estado, deps, executor);
 			try {
 				assertTrue(iniciou.await(5, TimeUnit.SECONDS), "carregamento deve iniciar em thread de fundo");
@@ -408,7 +439,7 @@ class IntegracaoIsometricaTest {
 				assertTrue(executor.aguardarConclusao(), "carregamento deve concluir");
 				aguardarEdt();
 
-				assertTrue(ambiente.estado.tabuleiroIsometricoAtivo(), "setting não deve ser alterada");
+				assertFalse(ambiente.estado.mapa2dAtivo(), "a configuração não deve ser alterada no fallback");
 				assertNull(controller.tabuleiro());
 				assertTrue(controller.superficieTabuleiro() instanceof SuperficieTabuleiroIsometrica);
 				assertFalse(contem(controller.getPanel(), TabuleiroPanel.class));
@@ -459,7 +490,7 @@ class IntegracaoIsometricaTest {
 		CountDownLatch liberar = new CountDownLatch(1);
 		ExecutorControlado executor = new ExecutorControlado();
 		DependenciasRastreadas deps = new DependenciasRastreadas(iniciou, liberar);
-		try (Ambiente ambiente = ambiente("true")) {
+		try (Ambiente ambiente = ambiente(null)) {
 			MermarTelaController controller = new MermarTelaController(ambiente.estado, deps, executor);
 			try {
 				assertTrue(iniciou.await(5, TimeUnit.SECONDS));
@@ -469,7 +500,7 @@ class IntegracaoIsometricaTest {
 				assertTrue(controller.superficieTabuleiro() instanceof TabuleiroPanel,
 						"isométrico não pode ser instalado depois de onDispose");
 				assertFalse(contem(controller.getPanel(), SuperficieTabuleiroIsometrica.class));
-				assertTrue(ambiente.estado.tabuleiroIsometricoAtivo(), "setting não deve ser alterada");
+				assertFalse(ambiente.estado.mapa2dAtivo(), "a configuração não deve ser alterada no fallback");
 			} finally {
 				liberar.countDown();
 			}
@@ -484,7 +515,7 @@ class IntegracaoIsometricaTest {
 		CountDownLatch liberar = new CountDownLatch(1);
 		ExecutorControlado executor = new ExecutorControlado();
 		DependenciasRastreadas deps = new DependenciasRastreadas(iniciou, liberar);
-		try (Ambiente ambiente = ambiente("true")) {
+		try (Ambiente ambiente = ambiente(null)) {
 			MermarTelaController controller = new MermarTelaController(ambiente.estado, deps, executor);
 			try {
 				assertTrue(iniciou.await(5, TimeUnit.SECONDS));
@@ -518,7 +549,7 @@ class IntegracaoIsometricaTest {
 		CountDownLatch liberar = new CountDownLatch(1);
 		ExecutorControlado executor = new ExecutorControlado();
 		DependenciasRastreadas deps = new DependenciasRastreadas(iniciou, liberar);
-		try (Ambiente ambiente = ambiente("true")) {
+		try (Ambiente ambiente = ambiente(null)) {
 			MermarTelaController controller = new MermarTelaController(ambiente.estado, deps, executor);
 			try {
 				assertTrue(iniciou.await(5, TimeUnit.SECONDS));
@@ -615,12 +646,12 @@ class IntegracaoIsometricaTest {
 	@Test
 	void arteBaseAusenteFallsBackParaClassicoSemAlterarSetting() throws Exception {
 		ExecutorControlado executor = new ExecutorControlado();
-		try (Ambiente ambiente = ambiente("true")) {
+		try (Ambiente ambiente = ambiente(null)) {
 			MermarTelaController controller = new MermarTelaController(ambiente.estado,
 					dependencias(false, false), executor);
 			assertTrue(executor.aguardarConclusao(), "carregamento assíncrono deve concluir");
 			aguardarEdt();
-			assertTrue(ambiente.estado.tabuleiroIsometricoAtivo(), "setting não deve ser alterada");
+			assertFalse(ambiente.estado.mapa2dAtivo(), "a configuração não deve ser alterada no fallback");
 			assertNotNull(controller.tabuleiro());
 			assertTrue(controller.superficieTabuleiro() instanceof TabuleiroPanel);
 			assertTrue(contem(controller.getPanel(), TabuleiroPanel.class));
@@ -634,12 +665,12 @@ class IntegracaoIsometricaTest {
 	@Test
 	void falhaNoLayoutFallsBackParaClassicoSemAlterarSetting() throws Exception {
 		ExecutorControlado executor = new ExecutorControlado();
-		try (Ambiente ambiente = ambiente("true")) {
+		try (Ambiente ambiente = ambiente(null)) {
 			MermarTelaController controller = new MermarTelaController(ambiente.estado,
 					dependencias(true, true), executor);
 			assertTrue(executor.aguardarConclusao(), "carregamento assíncrono deve concluir");
 			aguardarEdt();
-			assertTrue(ambiente.estado.tabuleiroIsometricoAtivo(), "setting não deve ser alterada");
+			assertFalse(ambiente.estado.mapa2dAtivo(), "a configuração não deve ser alterada no fallback");
 			assertNotNull(controller.tabuleiro());
 			assertTrue(controller.superficieTabuleiro() instanceof TabuleiroPanel);
 			assertTrue(contem(controller.getPanel(), TabuleiroPanel.class));
@@ -653,7 +684,7 @@ class IntegracaoIsometricaTest {
 	@Test
 	void falhaDePaintTrocaParaClassicoSemAlterarSetting() throws Exception {
 		ExecutorControlado executor = new ExecutorControlado();
-		try (Ambiente ambiente = ambiente("true")) {
+		try (Ambiente ambiente = ambiente(null)) {
 			MermarTelaController controller = new MermarTelaController(ambiente.estado,
 					dependencias(true, false), executor);
 			assertTrue(executor.aguardarConclusao(), "carregamento assíncrono deve concluir");
@@ -662,7 +693,7 @@ class IntegracaoIsometricaTest {
 			JComponent isometrico = controller.componenteTabuleiro();
 			SwingUtilities.invokeAndWait(() -> controller.substituirPorClassicoAposFalhaPaint(
 					new IllegalStateException("falha simulada de paint")));
-			assertTrue(ambiente.estado.tabuleiroIsometricoAtivo(), "setting não deve ser alterada");
+			assertFalse(ambiente.estado.mapa2dAtivo(), "a configuração não deve ser alterada no fallback");
 			assertTrue(controller.superficieTabuleiro() instanceof TabuleiroPanel);
 			assertNotNull(controller.tabuleiro());
 			assertTrue(contem(controller.getPanel(), TabuleiroPanel.class));

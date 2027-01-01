@@ -126,7 +126,7 @@ public class MermarTelaController implements ControllerContent<JPanel> {
 				: dependencias;
 		this.executorCarregamento = Objects.requireNonNull(executorCarregamento,
 				"executor de carregamento é obrigatório");
-		boolean carregarIsometrico = estado.tabuleiroIsometricoAtivo();
+		boolean mapa2d = estado.mapa2dAtivo();
 		AcoesPanel acoesExistentes = estado.acoesPanel();
 		acoesController = acoesExistentes == null
 				? new MermarAcoesController(estado)
@@ -154,7 +154,7 @@ public class MermarTelaController implements ControllerContent<JPanel> {
 		rodape.add(statusLabel, BorderLayout.CENTER);
 		telaCompleta.add(rodape, BorderLayout.SOUTH);
 		configurarOuvintesSuperficie();
-		if (carregarIsometrico) {
+		if (!mapa2d) {
 			agendarCarregamentoIsometrico();
 		}
 	}

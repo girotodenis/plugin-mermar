@@ -860,7 +860,7 @@ class MenuAcoesFlutuanteTest {
 			String[] destinos = new String[trechos];
 			double[] posicoes = new double[6];
 			SwingUtilities.invokeAndWait(() -> {
-				controller[0] = new MermarTelaController(ativo);
+				controller[0] = new MermarTelaController(ativo, TabuleiroClassicoTeste.dependencias());
 				TabuleiroPanel panel = controller[0].tabuleiro();
 				panel.setSize(LARGURA, ALTURA);
 				controller[0].onInit(new UiHostFake());
@@ -1234,7 +1234,7 @@ class MenuAcoesFlutuanteTest {
 		acoes.atualizar(ModelosTeste.visao(payload));
 		estado.rede().barramento().publicar(new Envelope(TipoMensagem.ESTADO_PARTIDA, "P1", "J1", 1, payload));
 
-		MermarTelaController controller = new MermarTelaController(estado);
+		MermarTelaController controller = new MermarTelaController(estado, TabuleiroClassicoTeste.dependencias());
 		controller.onInit(new UiHostFake());
 		TabuleiroPanel tabuleiro = controller.tabuleiro();
 		tabuleiro.setSize(LARGURA, ALTURA);
@@ -1265,7 +1265,7 @@ class MenuAcoesFlutuanteTest {
 		acoes.atualizar(ModelosTeste.visao(payload));
 		estado.rede().barramento().publicar(new Envelope(TipoMensagem.ESTADO_PARTIDA, "P1", "J1", 1, payload));
 
-		MermarTelaController controller = new MermarTelaController(estado);
+		MermarTelaController controller = new MermarTelaController(estado, TabuleiroClassicoTeste.dependencias());
 		controller.onInit(new UiHostFake());
 		TabuleiroPanel tabuleiro = controller.tabuleiro();
 		tabuleiro.setSize(LARGURA, ALTURA);
@@ -1357,7 +1357,7 @@ class MenuAcoesFlutuanteTest {
 		acoes.atualizar(ModelosTeste.visao(payload));
 		estado.rede().barramento().publicar(new Envelope(TipoMensagem.ESTADO_PARTIDA, "P1", "J1", 1, payload));
 
-		MermarTelaController controller = new MermarTelaController(estado);
+		MermarTelaController controller = new MermarTelaController(estado, TabuleiroClassicoTeste.dependencias());
 		controller.onInit(new UiHostFake());
 		TabuleiroPanel tabuleiro = controller.tabuleiro();
 		tabuleiro.setSize(LARGURA, ALTURA);
@@ -1498,7 +1498,7 @@ class MenuAcoesFlutuanteTest {
 		acoes.atualizar(ModelosTeste.visao(payload));
 		estado.rede().barramento().publicar(new Envelope(TipoMensagem.ESTADO_PARTIDA, "P1", "J1", 1, payload));
 
-		MermarTelaController controller = new MermarTelaController(estado);
+		MermarTelaController controller = new MermarTelaController(estado, TabuleiroClassicoTeste.dependencias());
 		controller.onInit(new UiHostFake());
 		TabuleiroPanel tabuleiro = controller.tabuleiro();
 		tabuleiro.setSize(LARGURA, ALTURA);
@@ -1600,7 +1600,7 @@ class MenuAcoesFlutuanteTest {
 		acoes.atualizar(ModelosTeste.visao(payload));
 		estado.rede().barramento().publicar(new Envelope(TipoMensagem.ESTADO_PARTIDA, "P1", "J1", 1, payload));
 
-		MermarTelaController controller = new MermarTelaController(estado);
+		MermarTelaController controller = new MermarTelaController(estado, TabuleiroClassicoTeste.dependencias());
 		controller.onInit(new UiHostFake());
 		TabuleiroPanel tabuleiro = controller.tabuleiro();
 		tabuleiro.setSize(LARGURA, ALTURA);
@@ -1639,7 +1639,7 @@ class MenuAcoesFlutuanteTest {
 		acoes.atualizar(ModelosTeste.visao(payload));
 		estado.rede().barramento().publicar(new Envelope(TipoMensagem.ESTADO_PARTIDA, "P1", "J1", 1, payload));
 
-		MermarTelaController controller = new MermarTelaController(estado);
+		MermarTelaController controller = new MermarTelaController(estado, TabuleiroClassicoTeste.dependencias());
 		controller.onInit(new UiHostFake());
 		TabuleiroPanel tabuleiro = controller.tabuleiro();
 		tabuleiro.setSize(LARGURA, ALTURA);
@@ -1771,7 +1771,7 @@ class MenuAcoesFlutuanteTest {
 		acoes.atualizar(ModelosTeste.visao(payload));
 		estado.rede().barramento().publicar(new Envelope(TipoMensagem.ESTADO_PARTIDA, "P1", "J1", 1, payload));
 
-		MermarTelaController controller = new MermarTelaController(estado);
+		MermarTelaController controller = new MermarTelaController(estado, TabuleiroClassicoTeste.dependencias());
 		controller.onInit(new UiHostFake());
 		TabuleiroPanel tabuleiro = controller.tabuleiro();
 		tabuleiro.setSize(LARGURA, ALTURA);
@@ -2421,7 +2421,7 @@ class MenuAcoesFlutuanteTest {
 		acoes.atualizar(ModelosTeste.visao(payload));
 		estado.rede().barramento().publicar(new Envelope(TipoMensagem.ESTADO_PARTIDA, "P1", "J1", 1, payload));
 
-		MermarTelaController controller = new MermarTelaController(estado);
+		MermarTelaController controller = new MermarTelaController(estado, TabuleiroClassicoTeste.dependencias());
 		controller.onInit(new UiHostFake());
 		TabuleiroPanel tabuleiro = controller.tabuleiro();
 		tabuleiro.setSize(LARGURA, ALTURA);

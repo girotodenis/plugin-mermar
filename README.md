@@ -950,12 +950,14 @@ NexusMod (seção `mermar`):
 - `partida.rebaralharEventos` (booleano, padrão `false`): rebaralhar eventos;
 - `dados.rolagemAnimacao` (booleano, padrão `true`): animação de rolagem de
   dados;
-- `visualizacao.tabuleiroIsometrico` (booleano, padrão `false`, rótulo
-  **Tabuleiro isométrico**): usa a view isométrica na tela **Jogo**. Para
-  ativar, marque **Tabuleiro isométrico** nas configurações globais do Mermar
-  e reabra a tela **Jogo**; o tabuleiro clássico continua sendo o padrão quando
-  a chave está desmarcada ou quando o layout/arte isométrica falha (fallback
-  automático sem alterar a chave).
+- `visualizacao.mapa2D` (booleano, padrão `false`, rótulo
+  **Mapa 2D (somente modo teste)**): o tabuleiro isométrico é sempre o padrão
+  da tela **Jogo**; o mapa 2D (tabuleiro clássico) só é usado quando esta
+  opção está marcada **e** o modo teste está ativo (jogadores automáticos de
+  teste configurados em `rede.quantidadeJogadoresTeste`). Fora do modo teste a
+  opção é ignorada e a tela usa o tabuleiro isométrico. Se o layout/arte
+  isométrica falhar, a tela cai no tabuleiro clássico automaticamente sem
+  alterar a chave.
 - `visualizacao.barraAcoesJogador` (booleano, padrão `true`, rótulo
   **Barra de ações do jogador**): exibe a barra de ações no rodapé do mapa
   (clássico e isométrico) e, enquanto ativa, impede o menu flutuante de ações
@@ -1013,11 +1015,12 @@ O plugin Mermar possui nove telas no grupo `Mermar`:
     (`x`, `y`, `porto-x`, `porto-y`) e transparência da bola com o nome da zona
     (`transparencia` por zona e `transparencia-padrao` na raiz) são
     configuráveis no `mapa.xml`;
-  - **view isométrica opcional (o tabuleiro clássico é o padrão):** com a
-    chave booleana `visualizacao.tabuleiroIsometrico` marcada como `true` nas
-    configurações globais do Mermar, a tela **Jogo** constrói a view
-    isométrica 2.5D do módulo `mermar-apresentacao-isometrica` no lugar do
-    tabuleiro clássico. As artes reais ficam em
+  - **view isométrica (padrão da tela Jogo):** a tela **Jogo** constrói a view
+    isométrica 2.5D do módulo `mermar-apresentacao-isometrica`. O mapa 2D
+    (tabuleiro clássico) só é usado no modo teste, com a chave booleana
+    `visualizacao.mapa2D` marcada como `true` nas configurações globais do
+    Mermar e ao menos um jogador automático de teste configurado em
+    `rede.quantidadeJogadoresTeste`. As artes reais ficam em
     `plugin-mermar/src/main/resources/mermar/isometrico/`: mapa-base
     `mapa_base_iso_2560x1440.png` (2560×1440, estilo 2D com mar em aquarela
     contínuo e contraste; sem portos, poços, elipses, quadrantes ou ilhas

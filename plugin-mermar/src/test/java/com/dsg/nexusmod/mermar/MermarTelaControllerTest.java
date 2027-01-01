@@ -41,7 +41,7 @@ class MermarTelaControllerTest {
 	@Test
 	void resultadoComDadosAbreTelaDeRolagemEnquantoConfiguracaoEstaAtiva() throws Exception {
 		MermarEstadoJogo estado = estadoSincrono();
-		MermarTelaController controller = new MermarTelaController(estado);
+		MermarTelaController controller = new MermarTelaController(estado, TabuleiroClassicoTeste.dependencias());
 		controller.onInit(new UiHostFake());
 
 		JsonObject dado = JsonObject.builder()
@@ -95,7 +95,7 @@ class MermarTelaControllerTest {
 
 	@Test
 	void timerIniciaEmOnInitEParaEmOnDispose() {
-		MermarTelaController controller = new MermarTelaController();
+		MermarTelaController controller = new MermarTelaController(new MermarEstadoJogo(CatalogoXml.carregar()), TabuleiroClassicoTeste.dependencias());
 		assertFalse(controller.tabuleiro().isAnimando());
 
 		controller.onInit(new UiHostFake());
@@ -107,7 +107,7 @@ class MermarTelaControllerTest {
 
 	@Test
 	void timerParaEmOnHide() {
-		MermarTelaController controller = new MermarTelaController();
+		MermarTelaController controller = new MermarTelaController(new MermarEstadoJogo(CatalogoXml.carregar()), TabuleiroClassicoTeste.dependencias());
 		controller.onInit(new UiHostFake());
 		assertTrue(controller.tabuleiro().isAnimando());
 
@@ -117,7 +117,7 @@ class MermarTelaControllerTest {
 
 	@Test
 	void telaIntegraTabuleiroEPainelAcoesNoMesmoSplit() {
-		MermarTelaController controller = new MermarTelaController();
+		MermarTelaController controller = new MermarTelaController(new MermarEstadoJogo(CatalogoXml.carregar()), TabuleiroClassicoTeste.dependencias());
 		JPanel panel = controller.getPanel();
 
 		assertSame(panel, controller.getPanel());
@@ -135,7 +135,7 @@ class MermarTelaControllerTest {
 
 	@Test
 	void painelMantemAcoesFixaEm600pxEExpandeTabuleiroComEspacoExtra() {
-		MermarTelaController controller = new MermarTelaController();
+		MermarTelaController controller = new MermarTelaController(new MermarEstadoJogo(CatalogoXml.carregar()), TabuleiroClassicoTeste.dependencias());
 		JSplitPane split = controller.painelJogo();
 
 		split.setSize(1400, 900);
@@ -157,7 +157,7 @@ class MermarTelaControllerTest {
 	@Test
 	void onInitIntegraPainelDeAcoesEOnHideLimpaEstadoVisivel() {
 		MermarEstadoJogo estado = estadoSincrono();
-		MermarTelaController controller = new MermarTelaController(estado);
+		MermarTelaController controller = new MermarTelaController(estado, TabuleiroClassicoTeste.dependencias());
 		UiHostFake host = new UiHostFake();
 
 		controller.onInit(host);
@@ -173,7 +173,7 @@ class MermarTelaControllerTest {
 	@Test
 	void estadoPartidaAtualizaTabuleiroECacheSobreviveAReabertura() {
 		MermarEstadoJogo estado = estadoSincrono();
-		MermarTelaController primeiro = new MermarTelaController(estado);
+		MermarTelaController primeiro = new MermarTelaController(estado, TabuleiroClassicoTeste.dependencias());
 		primeiro.onInit(new UiHostFake());
 		estado.rede().barramento().publicar(new Envelope(TipoMensagem.ESTADO_PARTIDA, "P1", "J1", 1,
 				payloadPartida()));
@@ -181,7 +181,7 @@ class MermarTelaControllerTest {
 		assertNotNull(estado.ultimoEstadoPartida());
 		primeiro.onDispose();
 
-		MermarTelaController segundo = new MermarTelaController(estado);
+		MermarTelaController segundo = new MermarTelaController(estado, TabuleiroClassicoTeste.dependencias());
 		segundo.onInit(new UiHostFake());
 		assertTrue(segundo.statusLabel().getText().startsWith("Mermar — tabuleiro e catálogos consolidados"),
 				"reabrir a tela deve rehidratar a última visão do tabuleiro");
@@ -235,7 +235,7 @@ class MermarTelaControllerTest {
 	@Test
 	void compraEVendaAbremTelasDedicadasEVoltamAoTabuleiro() {
 		MermarEstadoJogo estado = estadoSincrono();
-		MermarTelaController controller = new MermarTelaController(estado);
+		MermarTelaController controller = new MermarTelaController(estado, TabuleiroClassicoTeste.dependencias());
 		controller.onInit(new UiHostFake());
 		estado.rede().barramento().publicar(new Envelope(TipoMensagem.ESTADO_PARTIDA, "P1", "J1", 1,
 				payloadPortoComOferta()));
@@ -265,7 +265,7 @@ class MermarTelaControllerTest {
 	@Test
 	void vendaNaoAbreTelaQuandoPoraoEstaVazio() {
 		MermarEstadoJogo estado = estadoSincrono();
-		MermarTelaController controller = new MermarTelaController(estado);
+		MermarTelaController controller = new MermarTelaController(estado, TabuleiroClassicoTeste.dependencias());
 		controller.onInit(new UiHostFake());
 		JsonObject semCarga = payloadPortoComOferta();
 		estado.rede().barramento().publicar(new Envelope(TipoMensagem.ESTADO_PARTIDA, "P1", "J1", 1,
@@ -299,7 +299,7 @@ class MermarTelaControllerTest {
 	@Test
 	void estaleiroAbreTelaDedicadaEVoltaAoTabuleiro() {
 		MermarEstadoJogo estado = estadoSincrono();
-		MermarTelaController controller = new MermarTelaController(estado);
+		MermarTelaController controller = new MermarTelaController(estado, TabuleiroClassicoTeste.dependencias());
 		controller.onInit(new UiHostFake());
 		estado.rede().barramento().publicar(new Envelope(TipoMensagem.ESTADO_PARTIDA, "P1", "J1", 1,
 				payloadPortoComOferta()));
@@ -319,7 +319,7 @@ class MermarTelaControllerTest {
 	@Test
 	void enterrarOuroAbreTelaDedicadaEVoltaAoTabuleiro() {
 		MermarEstadoJogo estado = estadoSincrono();
-		MermarTelaController controller = new MermarTelaController(estado);
+		MermarTelaController controller = new MermarTelaController(estado, TabuleiroClassicoTeste.dependencias());
 		controller.onInit(new UiHostFake());
 		estado.rede().barramento().publicar(new Envelope(TipoMensagem.ESTADO_PARTIDA, "P1", "J1", 1,
 				payloadPortoComOferta()));
@@ -387,7 +387,7 @@ class MermarTelaControllerTest {
 	@Test
 	void resultadoMercanteAtualizaTelaJaAbertaEmAtaque() {
 		MermarEstadoJogo estado = estadoSincrono();
-		MermarTelaController controller = new MermarTelaController(estado);
+		MermarTelaController controller = new MermarTelaController(estado, TabuleiroClassicoTeste.dependencias());
 		controller.onInit(new UiHostFake());
 
 		estado.rede().barramento().publicar(new Envelope(TipoMensagem.ESTADO_PARTIDA, "P1", "J1", 1,
@@ -430,7 +430,7 @@ class MermarTelaControllerTest {
 	@Test
 	void decisaoMercanteAbreTelaDeAtaqueEVoltaAoTabuleiroAoResolver() {
 		MermarEstadoJogo estado = estadoSincrono();
-		MermarTelaController controller = new MermarTelaController(estado);
+		MermarTelaController controller = new MermarTelaController(estado, TabuleiroClassicoTeste.dependencias());
 		controller.onInit(new UiHostFake());
 
 		estado.rede().barramento().publicar(new Envelope(TipoMensagem.ESTADO_PARTIDA, "P1", "J1", 1,
@@ -451,7 +451,7 @@ class MermarTelaControllerTest {
 	@Test
 	void cancelarDecisaoMercanteSemComandoNaoReabreMesmaDecisao() {
 		MermarEstadoJogo estado = estadoSincrono();
-		MermarTelaController controller = new MermarTelaController(estado);
+		MermarTelaController controller = new MermarTelaController(estado, TabuleiroClassicoTeste.dependencias());
 		controller.onInit(new UiHostFake());
 		JsonObject payload = payloadDecisaoMercante("MERCANTE_NACIONALIDADE_1",
 				List.of("ESPANHA", "INGLATERRA"));
@@ -542,7 +542,7 @@ class MermarTelaControllerTest {
 		List<EventoJogo> enviados = new java.util.concurrent.CopyOnWriteArrayList<>();
 		AcoesPanel acoes = new AcoesPanel(enviados::add);
 		estado.registrarAcoesPanel(acoes);
-		MermarTelaController controller = new MermarTelaController(estado);
+		MermarTelaController controller = new MermarTelaController(estado, TabuleiroClassicoTeste.dependencias());
 		controller.onInit(new UiHostFake());
 		estado.rede().barramento().publicar(new Envelope(TipoMensagem.ESTADO_PARTIDA, "P1", "J1", 1,
 				payloadComRumor(rumorInvestigavel("PORTO", "P01"), true, "P01")));
@@ -569,7 +569,7 @@ class MermarTelaControllerTest {
 		List<EventoJogo> enviados = new java.util.concurrent.CopyOnWriteArrayList<>();
 		AcoesPanel acoes = new AcoesPanel(enviados::add);
 		estado.registrarAcoesPanel(acoes);
-		MermarTelaController controller = new MermarTelaController(estado);
+		MermarTelaController controller = new MermarTelaController(estado, TabuleiroClassicoTeste.dependencias());
 		controller.onInit(new UiHostFake());
 		estado.rede().barramento().publicar(new Envelope(TipoMensagem.ESTADO_PARTIDA, "P1", "J1", 1,
 				payloadComRumor(rumorInvestigavel("RASTREAR", "Z01"), false, "Z01")));
@@ -645,7 +645,7 @@ class MermarTelaControllerTest {
 		List<EventoJogo> enviados = new java.util.concurrent.CopyOnWriteArrayList<>();
 		AcoesPanel acoes = new AcoesPanel(enviados::add);
 		estado.registrarAcoesPanel(acoes);
-		MermarTelaController controller = new MermarTelaController(estado);
+		MermarTelaController controller = new MermarTelaController(estado, TabuleiroClassicoTeste.dependencias());
 		controller.onInit(new UiHostFake());
 		controller.tabuleiro().setSize(1100, 800);
 		JsonObject missao = JsonObject.builder().put("id", "CARTA-MISSAO-16")
@@ -675,7 +675,7 @@ class MermarTelaControllerTest {
 		List<EventoJogo> enviados = new java.util.concurrent.CopyOnWriteArrayList<>();
 		AcoesPanel acoes = new AcoesPanel(enviados::add);
 		estado.registrarAcoesPanel(acoes);
-		MermarTelaController controller = new MermarTelaController(estado);
+		MermarTelaController controller = new MermarTelaController(estado, TabuleiroClassicoTeste.dependencias());
 		controller.onInit(new UiHostFake());
 		estado.rede().barramento().publicar(new Envelope(TipoMensagem.ESTADO_PARTIDA, "P1", "J1", 1,
 				payloadComMissao(missaoConcluivel("CARTA-MISSAO-01", "ACAO_PORTO", "P01"), true,
@@ -704,7 +704,7 @@ class MermarTelaControllerTest {
 		List<EventoJogo> enviados = new java.util.concurrent.CopyOnWriteArrayList<>();
 		AcoesPanel acoes = new AcoesPanel(enviados::add);
 		estado.registrarAcoesPanel(acoes);
-		MermarTelaController controller = new MermarTelaController(estado);
+		MermarTelaController controller = new MermarTelaController(estado, TabuleiroClassicoTeste.dependencias());
 		controller.onInit(new UiHostFake());
 		estado.rede().barramento().publicar(new Envelope(TipoMensagem.ESTADO_PARTIDA, "P1", "J1", 1,
 				payloadComMissao(missaoConcluivel("CARTA-MISSAO-02", "RASTREAR_NO_MAR", ""), false,
@@ -758,7 +758,7 @@ class MermarTelaControllerTest {
 	@Test
 	void estadoPartidaComResumoDoMeuTurnoAbreTelaESubstituiTabuleiro() {
 		MermarEstadoJogo estado = estadoSincrono();
-		MermarTelaController controller = new MermarTelaController(estado);
+		MermarTelaController controller = new MermarTelaController(estado, TabuleiroClassicoTeste.dependencias());
 		controller.onInit(new UiHostFake());
 
 		estado.rede().barramento().publicar(new Envelope(TipoMensagem.ESTADO_PARTIDA, "P1", "J1", 1,
@@ -773,7 +773,7 @@ class MermarTelaControllerTest {
 	@Test
 	void resumoNaoAbreParaTurnoAlheioLidoOuComDecisaoPendenteEAbreDepoisDaDecisao() {
 		MermarEstadoJogo alheio = estadoSincrono();
-		MermarTelaController controllerAlheio = new MermarTelaController(alheio);
+		MermarTelaController controllerAlheio = new MermarTelaController(alheio, TabuleiroClassicoTeste.dependencias());
 		controllerAlheio.onInit(new UiHostFake());
 		alheio.rede().barramento().publicar(new Envelope(TipoMensagem.ESTADO_PARTIDA, "P1", "J1", 1,
 				payloadResumo("R1-J1-T1", false, "J2", null)));
@@ -783,7 +783,7 @@ class MermarTelaControllerTest {
 		alheio.encerrar();
 
 		MermarEstadoJogo lido = estadoSincrono();
-		MermarTelaController controllerLido = new MermarTelaController(lido);
+		MermarTelaController controllerLido = new MermarTelaController(lido, TabuleiroClassicoTeste.dependencias());
 		controllerLido.onInit(new UiHostFake());
 		lido.rede().barramento().publicar(new Envelope(TipoMensagem.ESTADO_PARTIDA, "P1", "J1", 1,
 				payloadResumo("R1-J1-T1", true, "J1", null)));
@@ -792,7 +792,7 @@ class MermarTelaControllerTest {
 		lido.encerrar();
 
 		MermarEstadoJogo decisao = estadoSincrono();
-		MermarTelaController controllerDecisao = new MermarTelaController(decisao);
+		MermarTelaController controllerDecisao = new MermarTelaController(decisao, TabuleiroClassicoTeste.dependencias());
 		controllerDecisao.onInit(new UiHostFake());
 		decisao.rede().barramento().publicar(new Envelope(TipoMensagem.ESTADO_PARTIDA, "P1", "J1", 1,
 				payloadResumo("R1-J1-T1", false, "J1",
@@ -813,7 +813,7 @@ class MermarTelaControllerTest {
 		List<EventoJogo> enviados = new java.util.concurrent.CopyOnWriteArrayList<>();
 		AcoesPanel acoes = new AcoesPanel(enviados::add);
 		estado.registrarAcoesPanel(acoes);
-		MermarTelaController controller = new MermarTelaController(estado);
+		MermarTelaController controller = new MermarTelaController(estado, TabuleiroClassicoTeste.dependencias());
 		controller.onInit(new UiHostFake());
 		JsonObject payload = payloadResumo("R1-J1-T1", false, "J1", null);
 		estado.rede().barramento().publicar(new Envelope(TipoMensagem.ESTADO_PARTIDA, "P1", "J1", 1, payload));
@@ -877,7 +877,7 @@ class MermarTelaControllerTest {
 		List<EventoJogo> enviados = new java.util.concurrent.CopyOnWriteArrayList<>();
 		AcoesPanel acoes = new AcoesPanel(enviados::add);
 		estado.registrarAcoesPanel(acoes);
-		MermarTelaController controller = new MermarTelaController(estado);
+		MermarTelaController controller = new MermarTelaController(estado, TabuleiroClassicoTeste.dependencias());
 		controller.onInit(new UiHostFake());
 
 		estado.rede().barramento().publicar(new Envelope(TipoMensagem.ESTADO_PARTIDA, "P1", "J1", 1,
@@ -900,7 +900,7 @@ class MermarTelaControllerTest {
 	@Test
 	void ocultarTelaFechaResumoDedicado() {
 		MermarEstadoJogo estado = estadoSincrono();
-		MermarTelaController controller = new MermarTelaController(estado);
+		MermarTelaController controller = new MermarTelaController(estado, TabuleiroClassicoTeste.dependencias());
 		controller.onInit(new UiHostFake());
 		estado.rede().barramento().publicar(new Envelope(TipoMensagem.ESTADO_PARTIDA, "P1", "J1", 1,
 				payloadResumo("R1-J1-T1", false, "J1", null)));
@@ -1000,7 +1000,7 @@ class MermarTelaControllerTest {
 	@Test
 	void combateAbreTelaParaAgressorEDefensor() {
 		MermarEstadoJogo estado = estadoSincrono();
-		MermarTelaController controller = new MermarTelaController(estado);
+		MermarTelaController controller = new MermarTelaController(estado, TabuleiroClassicoTeste.dependencias());
 		controller.onInit(new UiHostFake());
 
 		estado.rede().barramento().publicar(new Envelope(TipoMensagem.ESTADO_PARTIDA, "P1", "J1", 1,
@@ -1024,7 +1024,7 @@ class MermarTelaControllerTest {
 	@Test
 	void combateNaoAbreTelaParaEspectador() {
 		MermarEstadoJogo estado = estadoSincrono();
-		MermarTelaController controller = new MermarTelaController(estado);
+		MermarTelaController controller = new MermarTelaController(estado, TabuleiroClassicoTeste.dependencias());
 		controller.onInit(new UiHostFake());
 
 		estado.rede().barramento().publicar(new Envelope(TipoMensagem.ESTADO_PARTIDA, "P1", "J3", 1,
@@ -1039,7 +1039,7 @@ class MermarTelaControllerTest {
 	@Test
 	void combateEncerradoMostraResultadoEVoltaAoTabuleiroSemReabrir() {
 		MermarEstadoJogo estado = estadoSincrono();
-		MermarTelaController controller = new MermarTelaController(estado);
+		MermarTelaController controller = new MermarTelaController(estado, TabuleiroClassicoTeste.dependencias());
 		controller.onInit(new UiHostFake());
 
 		estado.rede().barramento().publicar(new Envelope(TipoMensagem.ESTADO_PARTIDA, "P1", "J1", 1,
@@ -1064,7 +1064,7 @@ class MermarTelaControllerTest {
 	@Test
 	void confirmarDerrotaDeMorteAbreTelaDeSucessao() {
 		MermarEstadoJogo estado = estadoSincrono();
-		MermarTelaController controller = new MermarTelaController(estado);
+		MermarTelaController controller = new MermarTelaController(estado, TabuleiroClassicoTeste.dependencias());
 		controller.onInit(new UiHostFake());
 
 		estado.rede().barramento().publicar(new Envelope(TipoMensagem.ESTADO_PARTIDA, "P1", "J1", 1,
@@ -1091,7 +1091,7 @@ class MermarTelaControllerTest {
 	@Test
 	void ocultarCombateAtivoNaoReabreAteNovaDecisao() {
 		MermarEstadoJogo estado = estadoSincrono();
-		MermarTelaController controller = new MermarTelaController(estado);
+		MermarTelaController controller = new MermarTelaController(estado, TabuleiroClassicoTeste.dependencias());
 		controller.onInit(new UiHostFake());
 		JsonObject primeiro = payloadCombate("AGRESSOR", true, false, "J1", "COMBATE_DECLARACAO_1", "J1");
 
@@ -1243,7 +1243,7 @@ class MermarTelaControllerTest {
 	@Test
 	void abreTelaDeSelecaoInicialNoModoLoteEFechaAoRevelar() {
 		MermarEstadoJogo estado = estadoSincrono();
-		MermarTelaController controller = new MermarTelaController(estado);
+		MermarTelaController controller = new MermarTelaController(estado, TabuleiroClassicoTeste.dependencias());
 		controller.onInit(new UiHostFake());
 
 		controller.atualizarVisaoPartida(ModelosTeste.visao(payloadPreparacaoLote(false, true)));
@@ -1265,7 +1265,7 @@ class MermarTelaControllerTest {
 	@Test
 	void naoAbreTelaDeSelecaoNoSorteioDireto() {
 		MermarEstadoJogo estado = estadoSincrono();
-		MermarTelaController controller = new MermarTelaController(estado);
+		MermarTelaController controller = new MermarTelaController(estado, TabuleiroClassicoTeste.dependencias());
 		controller.onInit(new UiHostFake());
 
 		controller.atualizarVisaoPartida(ModelosTeste.visao(payloadPreparacaoSorteioDireto()));
@@ -1279,7 +1279,7 @@ class MermarTelaControllerTest {
 	@Test
 	void abreTelaDeSucessaoQuandoEscolhaPendenteERetornaAoTabuleiro() {
 		MermarEstadoJogo estado = estadoSincrono();
-		MermarTelaController controller = new MermarTelaController(estado);
+		MermarTelaController controller = new MermarTelaController(estado, TabuleiroClassicoTeste.dependencias());
 		controller.onInit(new UiHostFake());
 
 		controller.atualizarVisaoPartida(ModelosTeste.visao(payloadSucessaoLote(true)));
@@ -1297,7 +1297,7 @@ class MermarTelaControllerTest {
 	@Test
 	void abreTelaDeSelecaoDeEventoNoModoTesteEFechaAposEscolha() {
 		MermarEstadoJogo estado = estadoSincrono();
-		MermarTelaController controller = new MermarTelaController(estado);
+		MermarTelaController controller = new MermarTelaController(estado, TabuleiroClassicoTeste.dependencias());
 		controller.onInit(new UiHostFake());
 
 		controller.atualizarVisaoPartida(ModelosTeste.visao(payloadSelecaoEvento(true)));
@@ -1318,7 +1318,7 @@ class MermarTelaControllerTest {
 	@Test
 	void avisosDaTelaDeJogoSaoEncaminhadosAoNexusMod() throws Exception {
 		MermarEstadoJogo estado = estadoSincrono();
-		MermarTelaController controller = new MermarTelaController(estado);
+		MermarTelaController controller = new MermarTelaController(estado, TabuleiroClassicoTeste.dependencias());
 		UiHostFake host = new UiHostFake();
 		controller.onInit(host);
 

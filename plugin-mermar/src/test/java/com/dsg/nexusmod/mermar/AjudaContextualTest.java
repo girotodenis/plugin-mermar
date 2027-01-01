@@ -55,7 +55,8 @@ class AjudaContextualTest {
 	void ajudaDoTabuleiroMencionaViewIsometricaEControlesDeCamera() {
 		AjudaContextual.Conteudo mar = AjudaContextual.para(contexto(AjudaContextual.Tela.TABULEIRO,
 				AjudaContextual.EstadoPreparacao.nenhuma(), AjudaContextual.EstadoPorto.mar("Z01")));
-		assertTrue(mar.regra().contains("Tabuleiro isométrico"), mar.regra());
+		assertTrue(mar.regra().contains("tabuleiro isométrico é sempre o padrão"), mar.regra());
+		assertTrue(mar.regra().contains("Mapa 2D (somente modo teste)"), mar.regra());
 		assertTrue(mar.regra().contains("roda do mouse"), mar.regra());
 		assertTrue(mar.regra().contains("0 ou Home"), mar.regra());
 		assertTrue(mar.regra().contains("setas"), mar.regra());
@@ -81,7 +82,7 @@ class AjudaContextualTest {
 
 		AjudaContextual.Conteudo porto = AjudaContextual.para(contexto(AjudaContextual.Tela.TABULEIRO,
 				AjudaContextual.EstadoPreparacao.nenhuma(), AjudaContextual.EstadoPorto.atracado("Z01", "P01")));
-		assertTrue(porto.regra().contains("Tabuleiro isométrico"), porto.regra());
+		assertTrue(porto.regra().contains("Mapa 2D (somente modo teste)"), porto.regra());
 	}
 
 	@Test
