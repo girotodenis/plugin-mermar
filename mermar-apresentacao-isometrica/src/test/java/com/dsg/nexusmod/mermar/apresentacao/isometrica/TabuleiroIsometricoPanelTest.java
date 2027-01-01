@@ -2005,4 +2005,122 @@ class TabuleiroIsometricoPanelTest {
 					"marcadores estáticos durante animação");
 		}
 	}
+
+	@Test
+	void mercadorDesenhado40PorCentoMenorComAnelEColisaoProporcionaisCenasIntactas() {
+		Color verdeMercador = new Color(0, 180, 0);
+		Color laranjaNaufragio = new Color(220, 90, 20);
+		Color roxoCaixas = new Color(140, 60, 200);
+		Map<Nacao, Color> cores = new java.util.EnumMap<>(Nacao.class);
+		cores.put(Nacao.ESPANHA, verdeMercador);
+		FornecedorArtes artes = fornecedorSolidos(cores, laranjaNaufragio, roxoCaixas, null);
+		TabuleiroIsometricoPanel painel = novoPainel(new long[] { 0L }, artes);
+		edt(() -> painel.atualizarVisao(publicaComMarcadores(List.of(), List.of(),
+				List.of(mercadorJson("Z05", true, true, false, "ESPANHA", "M-1")),
+				List.of(desfechoJson("Z06", "NAUFRAGIO", "F-1", "ESPANHA"),
+						desfechoJson("Z17", "CARGAS", "F-2", "FRANCA"))),
+				"J1", Map.of("J1", "Ana"), Set.of(), ObjetoApresentacao.empty()));
+		BufferedImage fit = render(painel, 800, 600);
+		double zoom = noEdt(() -> painel.camera().zoom());
+		int[] merc = limitesCor(fit, verdeMercador);
+		int larguraMerc = merc[2] - merc[0] + 1;
+		int alturaMerc = merc[3] - merc[1] + 1;
+		assertEquals(72.0 * zoom, larguraMerc, 2.0, "barco mercante com 72 mundo (0.6 de 120)");
+		assertEquals(72.0 * zoom, alturaMerc, 2.0, "barco mercante com 72 mundo de altura");
+		int[] nauf = limitesCor(fit, laranjaNaufragio);
+		assertEquals(120.0 * zoom, nauf[2] - nauf[0] + 1, 2.0, "naufrágio mantém 120 mundo");
+		assertEquals(120.0 * zoom, nauf[3] - nauf[1] + 1, 2.0);
+		int[] caixas = limitesCor(fit, roxoCaixas);
+		assertEquals(120.0 * zoom, caixas[2] - caixas[0] + 1, 2.0, "caixas mantêm 120 mundo");
+		assertEquals(120.0 * zoom, caixas[3] - caixas[1] + 1, 2.0);
+
+		var elipse = noEdt(() -> painel.elipseAnelRenderizada("MERCADOR:Z05", 0L));
+		assertNotNull(elipse);
+		assertEquals(45.6 * zoom, elipse.raioX(), 1e-6, "anel do mercador 0.6*76");
+		assertEquals(19.2 * zoom, elipse.raioY(), 1e-6, "anel do mercador 0.6*32");
+		Ponto2D telaMerc = noEdt(() -> painel.camera().mundoParaTela(
+				painel.posicoesMarcadores().get("MERCADOR:Z05")));
+		assertEquals(6.0 * zoom, telaMerc.y() - elipse.centroY(), 1e-6,
+				"deslocamento Y do anel escalado por 0.6");
+		int[] regiao = regiaoElipse(elipse, 8);
+		int pixelsVermelhos = contarPixelsAproximados(fit, new Color(0xC62828), 15, regiao[0],
+				regiao[1], regiao[2], regiao[3]);
+		assertTrue(pixelsVermelhos > 20, "anel vermelho do mercador menor visível: " + pixelsVermelhos);
+
+		var retangulos = noEdt(() -> painel.retangulosRenderizados(0L));
+		var rMerc = retangulos.get("MERCADOR:Z05");
+		assertNotNull(rMerc);
+		assertEquals(2.0 * 45.6, rMerc.maxX() - rMerc.minX(), 1e-9,
+				"colisão do mercador acompanha o anel escalado (x)");
+		assertEquals(66.0 + 13.2, rMerc.maxY() - rMerc.minY(), 1e-9,
+				"colisão do mercador acompanha sprite/anel escalados (y)");
+		for (String chave : List.of("CENA:Z06", "CENA:Z17")) {
+			var r = retangulos.get(chave);
+			assertNotNull(r, chave);
+			assertEquals(120.0, r.maxX() - r.minX(), 1e-9, chave + " mantém largura 120");
+			assertEquals(120.0, r.maxY() - r.minY(), 1e-9, chave + " mantém altura 120");
+		}
+	}
+
+	@Test
+	void interiorDoAnelDoMercadorEhTransparenteSemSombra() {
+		BufferedImage transparente = new BufferedImage(32, 32, BufferedImage.TYPE_INT_ARGB);
+		FornecedorArtes artes = new FornecedorArtes() {
+			@Override
+			public Optional<Image> imagem(String chave) {
+				return Optional.empty();
+			}
+
+			@Override
+			public Optional<Image> embarcacao(TipoNavio tipo, int direcao, Nacao nacao) {
+				return Optional.empty();
+			}
+
+			@Override
+			public Optional<Image> porto(String portoId, Nacao nacao) {
+				return Optional.empty();
+			}
+
+			@Override
+			public Optional<Image> mercador(Nacao nacionalidade) {
+				return Optional.of(transparente);
+			}
+		};
+		TabuleiroIsometricoPanel base = novoPainel(new long[] { 0L }, artes);
+		edt(() -> base.atualizarVisao(publicaComMarcadores(List.of(), List.of(), List.of(), List.of()),
+				"J1", Map.of("J1", "Ana"), Set.of(), ObjetoApresentacao.empty()));
+		BufferedImage semMercador = render(base, 800, 600);
+
+		TabuleiroIsometricoPanel comMercador = novoPainel(new long[] { 0L }, artes);
+		edt(() -> comMercador.atualizarVisao(publicaComMarcadores(List.of(), List.of(),
+				List.of(mercadorJson("Z05", true, true, false, "ESPANHA", "M-1")), List.of()),
+				"J1", Map.of("J1", "Ana"), Set.of(), ObjetoApresentacao.empty()));
+		BufferedImage render = render(comMercador, 800, 600);
+
+		var elipse = noEdt(() -> comMercador.elipseAnelRenderizada("MERCADOR:Z05", 0L));
+		assertNotNull(elipse);
+		int[] regiao = regiaoElipse(elipse, 10);
+		int pixelsVermelhos = contarPixelsAproximados(render, new Color(0xC62828), 15, regiao[0],
+				regiao[1], regiao[2], regiao[3]);
+		assertTrue(pixelsVermelhos > 20, "anel vermelho deve existir: " + pixelsVermelhos);
+
+		int verificados = 0;
+		for (int y = regiao[1]; y <= regiao[3]; y++) {
+			for (int x = regiao[0]; x <= regiao[2]; x++) {
+				if (x < 0 || y < 0 || x >= render.getWidth() || y >= render.getHeight()) {
+					continue;
+				}
+				double dx = (x - elipse.centroX()) / elipse.raioX();
+				double dy = (y - elipse.centroY()) / elipse.raioY();
+				if (dx * dx + dy * dy < 0.55 * 0.55) {
+					assertEquals(semMercador.getRGB(x, y), render.getRGB(x, y),
+							"interior do anel do mercador deve ser transparente/mar sem sombra em " + x
+									+ "," + y);
+					verificados++;
+				}
+			}
+		}
+		assertTrue(verificados > 20, "deve haver pixels interiores ao anel verificados: "
+				+ verificados);
+	}
 }

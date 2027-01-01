@@ -1030,8 +1030,12 @@ O plugin Mermar possui nove telas no grupo `Mermar`:
     branca/marfim e bandeira nacional também na vela principal). O anel vermelho `#C62828` é desenhado em
     Java2D no painel (os sprites não contêm anel/sombra/texto).
     Após **Rastrear** e escolher deixar o mercador partir, o mercador revelado
-    aparece na zona com bandeira e **anel vermelho único** (`#C62828`) sem
-    rótulo adicional, sem sobrepor portos ou outros barcos. Após o ataque
+    aparece na zona com bandeira e **anel vermelho único** (`#C62828`, somente
+    contorno com interior transparente/mar visível e sem sombra preenchida) sem
+    rótulo adicional, sem sobrepor portos ou outros barcos; o **barco do
+    mercador é 40% menor** que um navio comum (fator 0,6 no sprite, sombra,
+    anel e colisão), enquanto naufrágio e caixas de carga mantêm o tamanho
+    atual. Após o ataque
     mercante: sucesso → cena de **naufrágio**; fuga (`mercadorEscapou`) →
     **caixas de carga**; local destruído → **nenhuma cena**. As cenas ficam
     visíveis em R e R+1 e são expurgadas no início de R+2 (criadas em R,

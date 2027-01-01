@@ -169,8 +169,16 @@ public final class TabuleiroIsometricoPanel extends JPanel {
 	private static final double SOMBRA_NAVIO_RAIO_Y_MUNDO = 22.0;
 	private static final double SOMBRA_NPC_RAIO_X_MUNDO = 54.0;
 	private static final double SOMBRA_NPC_RAIO_Y_MUNDO = 19.0;
-	// Marcadores estáticos de mercador e cenas de desfecho (mesmo porte dos navios).
+	// Marcadores estáticos: cenas de desfecho no porte de navio (120); barco
+	// mercante 40% menor (fator 0.6 -> 72 mundo), incluindo sombra/anel/colisão.
 	private static final double MARCADOR_TAMANHO_MUNDO = NAVIO_TAMANHO_MUNDO;
+	private static final double FATOR_TAMANHO_MERCADOR = 0.6;
+	private static final double MERCADOR_TAMANHO_MUNDO = MARCADOR_TAMANHO_MUNDO * FATOR_TAMANHO_MERCADOR;
+	private static final double MERCADOR_MARGEM_BASE_MUNDO = NAVIO_MARGEM_BASE_MUNDO * FATOR_TAMANHO_MERCADOR;
+	private static final double MERCADOR_ANEL_RAIO_X_MUNDO = ANEL_NAVIO_RAIO_X_MUNDO * FATOR_TAMANHO_MERCADOR;
+	private static final double MERCADOR_ANEL_RAIO_Y_MUNDO = ANEL_NAVIO_RAIO_Y_MUNDO * FATOR_TAMANHO_MERCADOR;
+	private static final double MERCADOR_ANEL_DESLOCAMENTO_Y_MUNDO = ANEL_DESLOCAMENTO_Y_MUNDO
+			* FATOR_TAMANHO_MERCADOR;
 	private static final Color COR_ANEL_MERCADOR = new Color(0xC62828);
 	private static final float ESPESSURA_ANEL_MERCADOR_FIT_PX = 3.5f;
 	private static final String CHAVE_NAUFRAGIO = "naufragio";
@@ -809,7 +817,8 @@ public final class TabuleiroIsometricoPanel extends JPanel {
 
 	/**
 	 * Desenha os marcadores estáticos (mercador revelado e cenas de desfecho):
-	 * sombra sob todos; somente o mercador recebe UM anel elíptico vermelho
+	 * cenas têm sombra; o mercador NÃO tem sombra (interior do anel transparente,
+	 * deixando o mar aparecer) e recebe SOMENTE UM anel elíptico vermelho
 	 * ({@code #C62828}, contorno apenas, sem preenchimento/segundo anel); cenas
 	 * não têm anel nem rótulo; nenhum marcador tem texto persistente.
 	 */
@@ -844,10 +853,13 @@ public final class TabuleiroIsometricoPanel extends JPanel {
 	}
 
 	private void desenharSombraMarcador(Graphics2D g, Marcador marcador, Ponto2D tela, double zoom) {
-		double rx = (marcador.tipo() == TipoMarcador.MERCADOR ? SOMBRA_NAVIO_RAIO_X_MUNDO
-				: SOMBRA_NPC_RAIO_X_MUNDO) * zoom;
-		double ry = (marcador.tipo() == TipoMarcador.MERCADOR ? SOMBRA_NAVIO_RAIO_Y_MUNDO
-				: SOMBRA_NPC_RAIO_Y_MUNDO) * zoom;
+		// O interior do anel do mercador deve ser transparente (mar do mapa), sem
+		// sombra/preenchimento escuro; naufrágio e caixas mantêm a sombra.
+		if (marcador.tipo() == TipoMarcador.MERCADOR) {
+			return;
+		}
+		double rx = SOMBRA_NPC_RAIO_X_MUNDO * zoom;
+		double ry = SOMBRA_NPC_RAIO_Y_MUNDO * zoom;
 		double cy = tela.y() - 4.0 * zoom;
 		g.setColor(new Color(0, 0, 0, 70));
 		g.fill(new Ellipse2D.Double(tela.x() - rx * 1.18, cy - ry * 1.25, rx * 2.36, ry * 2.5));
@@ -857,9 +869,9 @@ public final class TabuleiroIsometricoPanel extends JPanel {
 
 	/** Único anel do mercador: contorno elíptico vermelho #C62828, sem halo/preenchimento. */
 	private void desenharAnelMercador(Graphics2D g, Ponto2D tela, double zoom) {
-		double rx = ANEL_NAVIO_RAIO_X_MUNDO * zoom;
-		double ry = ANEL_NAVIO_RAIO_Y_MUNDO * zoom;
-		double cy = tela.y() - ANEL_DESLOCAMENTO_Y_MUNDO * zoom;
+		double rx = MERCADOR_ANEL_RAIO_X_MUNDO * zoom;
+		double ry = MERCADOR_ANEL_RAIO_Y_MUNDO * zoom;
+		double cy = tela.y() - MERCADOR_ANEL_DESLOCAMENTO_Y_MUNDO * zoom;
 		Ellipse2D elipse = new Ellipse2D.Double(tela.x() - rx, cy - ry, rx * 2.0, ry * 2.0);
 		double fit = camera.fitZoom();
 		float traco = fit > 0.0
@@ -882,7 +894,9 @@ public final class TabuleiroIsometricoPanel extends JPanel {
 			sprite = imagemCache(chaveCaixasCarga(),
 					() -> artes == null ? Optional.empty() : artes.caixasCarga());
 		}
-		int ladoBase = Math.max(1, (int) Math.round(MARCADOR_TAMANHO_MUNDO * zoom));
+		double tamanhoMundo = marcador.tipo() == TipoMarcador.MERCADOR ? MERCADOR_TAMANHO_MUNDO
+				: MARCADOR_TAMANHO_MUNDO;
+		int ladoBase = Math.max(1, (int) Math.round(tamanhoMundo * zoom));
 		boolean desenhou = false;
 		if (sprite != null) {
 			int iw = sprite.getWidth(null);
@@ -2524,13 +2538,15 @@ public final class TabuleiroIsometricoPanel extends JPanel {
 	}
 
 	private Ponto2D limitarMarcadorNoMundo(Marcador marcador, Ponto2D ponto) {
-		double meiaLargura = marcador.tipo() == TipoMarcador.MERCADOR
-				? Math.max(NAVIO_TAMANHO_MUNDO / 2.0, ANEL_NAVIO_RAIO_X_MUNDO)
-				: NAVIO_TAMANHO_MUNDO / 2.0;
-		double topo = NAVIO_TAMANHO_MUNDO - NAVIO_MARGEM_BASE_MUNDO;
-		double base = marcador.tipo() == TipoMarcador.MERCADOR
-				? Math.max(NAVIO_MARGEM_BASE_MUNDO,
-						ANEL_NAVIO_RAIO_Y_MUNDO - ANEL_DESLOCAMENTO_Y_MUNDO)
+		boolean mercador = marcador.tipo() == TipoMarcador.MERCADOR;
+		double meiaLargura = mercador
+				? Math.max(MERCADOR_TAMANHO_MUNDO / 2.0, MERCADOR_ANEL_RAIO_X_MUNDO)
+				: MARCADOR_TAMANHO_MUNDO / 2.0;
+		double topo = mercador ? MERCADOR_TAMANHO_MUNDO - MERCADOR_MARGEM_BASE_MUNDO
+				: MARCADOR_TAMANHO_MUNDO - NAVIO_MARGEM_BASE_MUNDO;
+		double base = mercador
+				? Math.max(MERCADOR_MARGEM_BASE_MUNDO,
+						MERCADOR_ANEL_RAIO_Y_MUNDO - MERCADOR_ANEL_DESLOCAMENTO_Y_MUNDO)
 				: NAVIO_MARGEM_BASE_MUNDO;
 		double minX = meiaLargura;
 		double maxX = layout.mundoLargura() - meiaLargura;
@@ -2542,16 +2558,18 @@ public final class TabuleiroIsometricoPanel extends JPanel {
 	}
 
 	private RetanguloRenderizado retanguloMarcador(Marcador marcador, Ponto2D ancora) {
-		RetanguloRenderizado base = retanguloEntidade(TipoAlvo.NAVIO, ancora);
 		if (marcador.tipo() != TipoMarcador.MERCADOR) {
-			return base;
+			return retanguloEntidade(TipoAlvo.NAVIO, ancora);
 		}
-		double raioX = ANEL_NAVIO_RAIO_X_MUNDO;
-		double raioY = ANEL_NAVIO_RAIO_Y_MUNDO;
-		double centroY = ancora.y() - ANEL_DESLOCAMENTO_Y_MUNDO;
-		return new RetanguloRenderizado(Math.min(base.minX(), ancora.x() - raioX),
-				Math.min(base.minY(), centroY - raioY), Math.max(base.maxX(), ancora.x() + raioX),
-				Math.max(base.maxY(), centroY + raioY));
+		double meiaLargura = MERCADOR_TAMANHO_MUNDO / 2.0;
+		double topo = MERCADOR_TAMANHO_MUNDO - MERCADOR_MARGEM_BASE_MUNDO;
+		double centroY = ancora.y() - MERCADOR_ANEL_DESLOCAMENTO_Y_MUNDO;
+		return new RetanguloRenderizado(
+				Math.min(ancora.x() - meiaLargura, ancora.x() - MERCADOR_ANEL_RAIO_X_MUNDO),
+				Math.min(ancora.y() - topo, centroY - MERCADOR_ANEL_RAIO_Y_MUNDO),
+				Math.max(ancora.x() + meiaLargura, ancora.x() + MERCADOR_ANEL_RAIO_X_MUNDO),
+				Math.max(ancora.y() + MERCADOR_MARGEM_BASE_MUNDO,
+						centroY + MERCADOR_ANEL_RAIO_Y_MUNDO));
 	}
 
 	private Ponto2D empurrarMarcadorParaFora(Marcador marcador, Ponto2D ponto,
@@ -2688,8 +2706,8 @@ public final class TabuleiroIsometricoPanel extends JPanel {
 			Ponto2D tela = camera.mundoParaTela(mundo);
 			double zoom = camera.zoom();
 			return new ElipseRenderizada(tela.x(),
-					tela.y() - ANEL_DESLOCAMENTO_Y_MUNDO * zoom,
-					ANEL_NAVIO_RAIO_X_MUNDO * zoom, ANEL_NAVIO_RAIO_Y_MUNDO * zoom);
+					tela.y() - MERCADOR_ANEL_DESLOCAMENTO_Y_MUNDO * zoom,
+					MERCADOR_ANEL_RAIO_X_MUNDO * zoom, MERCADOR_ANEL_RAIO_Y_MUNDO * zoom);
 		}
 		EstadoEntidade estado = null;
 		TipoAlvo tipo = null;
