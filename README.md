@@ -1015,14 +1015,15 @@ O plugin Mermar possui nove telas no grupo `Mermar`:
     `sprites/corsarios/`. O mar usa tratamento de contraste próprio e cada
     barco recebe sombra/halo e um anel colorido: Jogador 1 vermelho, Jogador 2
     verde, Jogador 3 amarelo e Jogador 4 azul (paleta existente); NPC pirata
-    preto e NPC não pirata branco. Os barcos nunca se sobrepõem a portos nem a
-    outros barcos: em porto ficam atracados junto ao porto, ao lado do sprite do
-    porto, sem sobrepor o porto; em zona passam por separação determinística, a
-    pintura ordena por profundidade (base Y) e a animação
-    também respeita a separação. Controles de câmera: o fit é **cover** — o mapa
-    cobre toda a tela sem faixas vazias, podendo cortar temporariamente as
-    bordas; use pan/arrastar ou as setas para alcançá-las. A roda do mouse dá
-    zoom ancorado no cursor; arrastar faz pan; os botões `+`, `-` e `fit` ficam
+    preto e NPC não pirata branco. Os barcos são sempre desenhados virados para
+    a esquerda e nunca se sobrepõem a outros barcos nem a portos alheios: em
+    porto ficam atracados 40% menores, com o anel colorido encostado na arte do
+    porto; em zona passam por separação determinística, a pintura ordena por
+    profundidade (base Y) e a animação também respeita a separação. Controles de
+    câmera: o fit é **cover** — o mapa cobre toda a tela sem faixas vazias,
+    podendo cortar temporariamente as bordas; use pan/arrastar ou as setas para
+    alcançá-las. A roda do mouse dá zoom ancorado no cursor; arrastar faz pan;
+    os botões `+`, `-` e `fit` ficam
     no canto do painel e os atalhos `+`/`-` dão zoom, `0`/`Home` resetam no fit
     e as setas fazem pan; o zoom varia de `fitZoom` a `4 × fitZoom`, o pan é
     limitado às bordas do mapa (no fit o mapa cobre o viewport e o pan permite

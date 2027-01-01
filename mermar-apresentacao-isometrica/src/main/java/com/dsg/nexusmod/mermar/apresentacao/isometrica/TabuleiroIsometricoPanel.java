@@ -21,6 +21,8 @@ import java.awt.geom.Ellipse2D;
 import java.awt.geom.Line2D;
 import java.awt.geom.Path2D;
 import java.awt.geom.RoundRectangle2D;
+import java.awt.image.ImageObserver;
+import java.awt.image.PixelGrabber;
 import java.text.Normalizer;
 import java.util.ArrayList;
 import java.util.Collections;
@@ -146,6 +148,14 @@ public final class TabuleiroIsometricoPanel extends JPanel {
 	private static final double NAVIO_MARGEM_BASE_MUNDO = NAVIO_TAMANHO_MUNDO * FRACAO_MARGEM_BASE_SPRITE; // 10
 	private static final double NPC_MARGEM_BASE_MUNDO = NPC_TAMANHO_MUNDO * FRACAO_MARGEM_BASE_SPRITE; // 8.3333
 	private static final double SEPARACAO_GAP = 6.0;
+	/**
+	 * Direção isométrica (0 = Norte, sentido horário) aplicada a todo barco: os
+	 * sprites ficam sempre virados para a esquerda (Oeste), qualquer que seja o
+	 * rumo do deslocamento.
+	 */
+	static final int DIRECAO_BARCO_ESQUERDA = 6;
+	/** Escala do navio atracado: 40% menor que o navio em alto-mar. */
+	static final double ESCALA_NAVIO_ATRACADO = 0.6;
 	private static final double SEPARACAO_EPS = 0.01;
 	private static final int SEPARACAO_MAX_ITERACOES = 512;
 	private static final double ANEL_NAVIO_RAIO_X_MUNDO = 76.0;
@@ -186,6 +196,7 @@ public final class TabuleiroIsometricoPanel extends JPanel {
 	private final Map<String, EstadoEntidade> navios = new LinkedHashMap<>();
 	private final Map<String, EstadoEntidade> npcs = new LinkedHashMap<>();
 	private final Map<String, Optional<Image>> cacheArtes = new HashMap<>();
+	private final Map<String, RetanguloRenderizado> cacheCaixaEncostoPorto = new HashMap<>();
 	private final Map<String, String> nomesJogadores = new LinkedHashMap<>();
 	private final List<String> ordemJogadores = new ArrayList<>();
 	private Set<String> atividadesPortoUtilizadas = Set.of();
@@ -791,15 +802,16 @@ public final class TabuleiroIsometricoPanel extends JPanel {
 
 	private static int ladoBaseSprite(EstadoEntidade estado, double zoom) {
 		double ladoMundo = estado.tipo == TipoAlvo.NAVIO ? NAVIO_TAMANHO_MUNDO : NPC_TAMANHO_MUNDO;
-		return Math.max(1, (int) Math.round(ladoMundo * zoom));
+		return Math.max(1, (int) Math.round(ladoMundo * estado.escala() * zoom));
 	}
 
 	/** Sombra/halo escuro suave em elipse translúcida sob o barco, proporcional ao zoom. */
 	private void desenharSombraEmbarcacao(Graphics2D g, EstadoEntidade estado, Ponto2D tela, double zoom) {
 		boolean navio = estado.tipo == TipoAlvo.NAVIO;
-		double rx = (navio ? SOMBRA_NAVIO_RAIO_X_MUNDO : SOMBRA_NPC_RAIO_X_MUNDO) * zoom;
-		double ry = (navio ? SOMBRA_NAVIO_RAIO_Y_MUNDO : SOMBRA_NPC_RAIO_Y_MUNDO) * zoom;
-		double cy = tela.y() - 4.0 * zoom;
+		double escala = estado.escala();
+		double rx = (navio ? SOMBRA_NAVIO_RAIO_X_MUNDO : SOMBRA_NPC_RAIO_X_MUNDO) * escala * zoom;
+		double ry = (navio ? SOMBRA_NAVIO_RAIO_Y_MUNDO : SOMBRA_NPC_RAIO_Y_MUNDO) * escala * zoom;
+		double cy = tela.y() - 4.0 * escala * zoom;
 		g.setColor(new Color(0, 0, 0, 70));
 		g.fill(new Ellipse2D.Double(tela.x() - rx * 1.18, cy - ry * 1.25, rx * 2.36, ry * 2.5));
 		g.setColor(new Color(0, 0, 0, 105));
@@ -811,9 +823,10 @@ public final class TabuleiroIsometricoPanel extends JPanel {
 		boolean navio = estado.tipo == TipoAlvo.NAVIO;
 		Color cor = navio ? corAnelNavio(estado.id, ordemJogadores) : corAnelNpc(estado.pirata);
 		Color contraste = corContrasteAnel(cor);
-		double rx = (navio ? ANEL_NAVIO_RAIO_X_MUNDO : ANEL_NPC_RAIO_X_MUNDO) * zoom;
-		double ry = (navio ? ANEL_NAVIO_RAIO_Y_MUNDO : ANEL_NPC_RAIO_Y_MUNDO) * zoom;
-		double cy = tela.y() - ANEL_DESLOCAMENTO_Y_MUNDO * zoom;
+		double escala = estado.escala();
+		double rx = (navio ? ANEL_NAVIO_RAIO_X_MUNDO : ANEL_NPC_RAIO_X_MUNDO) * escala * zoom;
+		double ry = (navio ? ANEL_NAVIO_RAIO_Y_MUNDO : ANEL_NPC_RAIO_Y_MUNDO) * escala * zoom;
+		double cy = tela.y() - ANEL_DESLOCAMENTO_Y_MUNDO * escala * zoom;
 		Ellipse2D elipse = new Ellipse2D.Double(tela.x() - rx, cy - ry, rx * 2.0, ry * 2.0);
 		float traco = Math.max(2.5f, (float) (3.2 * zoom));
 		g.setColor(contraste);
@@ -828,10 +841,11 @@ public final class TabuleiroIsometricoPanel extends JPanel {
 		boolean navio = estado.tipo == TipoAlvo.NAVIO;
 		int dwBase = ladoBaseSprite(estado, zoom);
 		Image sprite = navio
-				? imagemCache(chaveEmbarcacaoJogador(estado.tipoNavio, estado.direcao),
-						() -> artes.embarcacaoJogador(estado.tipoNavio, estado.direcao))
-				: imagemCache(chaveEmbarcacaoNpc(estado.tipoNavio, estado.direcao, estado.nacao, estado.pirata),
-						() -> artes.embarcacaoNpc(estado.tipoNavio, estado.direcao, estado.nacao, estado.pirata));
+				? imagemCache(chaveEmbarcacaoJogador(estado.tipoNavio, DIRECAO_BARCO_ESQUERDA),
+						() -> artes.embarcacaoJogador(estado.tipoNavio, DIRECAO_BARCO_ESQUERDA))
+				: imagemCache(chaveEmbarcacaoNpc(estado.tipoNavio, DIRECAO_BARCO_ESQUERDA, estado.nacao, estado.pirata),
+						() -> artes.embarcacaoNpc(estado.tipoNavio, DIRECAO_BARCO_ESQUERDA, estado.nacao,
+								estado.pirata));
 		boolean desenhou = false;
 		if (sprite != null) {
 			int iw = sprite.getWidth(null);
@@ -897,7 +911,7 @@ public final class TabuleiroIsometricoPanel extends JPanel {
 			Color cor = estado.tipo == TipoAlvo.NAVIO ? new Color(230, 200, 120)
 					: estado.pirata ? new Color(40, 30, 30) : corNacao(estado.nacao);
 			gb.translate(tela.x(), tela.y());
-			gb.rotate(estado.direcao * Math.PI / 4.0);
+			gb.rotate(DIRECAO_BARCO_ESQUERDA * Math.PI / 4.0);
 			// Base na âncora: casco apontando para cima (Norte na direção 0).
 			double meia = largura * 0.28;
 			Path2D casco = new Path2D.Double();
@@ -1262,12 +1276,12 @@ public final class TabuleiroIsometricoPanel extends JPanel {
 		List<DadosEntidade> dadosNpcs = lerNpcs(publica);
 		Map<String, DadosPosicao> desejadas = new LinkedHashMap<>();
 		for (DadosEntidade dado : dadosNavios) {
-			desejadas.put(chaveEntidade(dado.tipo(), dado.id()),
-					new DadosPosicao(dado.tipo(), dado.alvoMundo()));
+			desejadas.put(chaveEntidade(dado.tipo(), dado.id()), new DadosPosicao(dado.tipo(),
+					dado.alvoMundo(), dado.portoAtracado(), escalaEntidade(dado.tipo(), dado.portoAtracado())));
 		}
 		for (DadosEntidade dado : dadosNpcs) {
 			desejadas.put(chaveEntidade(dado.tipo(), dado.id()),
-					new DadosPosicao(dado.tipo(), dado.alvoMundo()));
+					new DadosPosicao(dado.tipo(), dado.alvoMundo(), null, 1.0));
 		}
 		Map<String, Ponto2D> repouso = resolverSeparacao(desejadas);
 		Map<String, EstadoEntidade> novosNavios = construirEstados(dadosNavios, navios, agora, renderAtual,
@@ -1332,8 +1346,9 @@ public final class TabuleiroIsometricoPanel extends JPanel {
 				noMarPorZona.computeIfAbsent(bruto.zona(), ignorada -> new ArrayList<>()).add(bruto);
 			}
 		}
-		// Navios atracados: docas determinísticas fora do retângulo do porto (180x135),
-		// separadas por id; o resolvedor garante a não sobreposição global.
+		// Navios atracados: docas determinísticas em volta da arte do porto, com o
+		// anel do navio (40% menor) encostado nela e posições separadas por id; o
+		// resolvedor garante a não sobreposição entre entidades.
 		for (Map.Entry<String, List<DadosNavioBruto>> entrada : docadosPorPorto.entrySet()) {
 			PortoIsometrico porto = layout.porto(entrada.getKey()).orElseThrow();
 			ZonaIsometrica zona = layout.zona(porto.zonaId()).orElse(null);
@@ -1345,7 +1360,7 @@ public final class TabuleiroIsometricoPanel extends JPanel {
 				Ponto2D alvo = candidatos.get(i % candidatos.size());
 				String zonaId = bruto.zona().isEmpty() ? porto.zonaId() : bruto.zona();
 				resultado.add(new DadosEntidade(bruto.id(), TipoAlvo.NAVIO, zonaId, nomeJogador(bruto.id()),
-						parseTipoNavio(bruto.tipo()), Nacao.DESCONHECIDA, false, alvo));
+						parseTipoNavio(bruto.tipo()), Nacao.DESCONHECIDA, false, alvo, porto.id()));
 			}
 		}
 		for (Map.Entry<String, List<DadosNavioBruto>> entrada : noMarPorZona.entrySet()) {
@@ -1359,7 +1374,7 @@ public final class TabuleiroIsometricoPanel extends JPanel {
 				Ponto2D alvo = candidatos.get(i % candidatos.size());
 				resultado.add(new DadosEntidade(bruto.id(), TipoAlvo.NAVIO, entrada.getKey(),
 						nomeJogador(bruto.id()), parseTipoNavio(bruto.tipo()), Nacao.DESCONHECIDA, false,
-						alvo));
+						alvo, null));
 			}
 		}
 		return resultado;
@@ -1454,16 +1469,17 @@ public final class TabuleiroIsometricoPanel extends JPanel {
 	}
 
 	/**
-	 * Docas determinísticas adjacentes ao retângulo real do porto (180x135 com
-	 * pivô base 16/384: topo em y-129.375, base em y+5.625), avaliando os quatro
-	 * lados (abaixo, acima, direita, esquerda) com passo lateral contínuo e
-	 * folga {@link #SEPARACAO_GAP}. Os candidatos são filtrados pelo retângulo
-	 * completo do navio dentro da zona/mundo, sem sobrepor o porto nem outros
-	 * portos, e ordenados pela distância real entre retângulos. Um conjunto
-	 * máximo determinístico de posições adjacentes sem sobreposição é colocado
-	 * primeiro (para vários navios no mesmo porto); se o grupo exceder essa
-	 * capacidade, posições próximas adicionais (também dentro da zona/mundo)
-	 * são escolhidas por distância crescente à borda do porto.
+	 * Docas determinísticas em volta da arte visível do porto ({@link
+	 * #caixaEncostoPorto(PortoIsometrico)}), avaliando a frente (abaixo), a
+	 * direita e a esquerda com passo lateral contínuo. O navio atracado é
+	 * desenhado menor ({@link #ESCALA_NAVIO_ATRACADO}) e a âncora é escolhida para
+	 * o anel colorido encostar na borda do porto. Os candidatos são filtrados
+	 * pelo retângulo completo do navio dentro da zona/mundo, sem sobrepor outros
+	 * portos, e ordenados pela distância ao porto (encostados primeiro). Um
+	 * conjunto máximo determinístico de posições encostadas sem sobreposição
+	 * entre navios é colocado primeiro (para vários navios no mesmo porto); se o
+	 * grupo exceder essa capacidade, posições adicionais na zona (sem
+	 * sobreposição) são escolhidas por distância crescente ao porto.
 	 */
 	private List<Ponto2D> candidatosDoca(PortoIsometrico porto, ZonaIsometrica zona, int quantidade) {
 		List<CandidatoDoca> adjacentes = candidatosDocaAdjacentes(porto, zona);
@@ -1528,6 +1544,7 @@ public final class TabuleiroIsometricoPanel extends JPanel {
 		return ordenados;
 	}
 
+	/** Candidato de doca; {@code distanciaPorto} é 0 no encosto exato e cresce conforme se afasta do porto. */
 	private record CandidatoDoca(Ponto2D ancora, RetanguloRenderizado retangulo, double distanciaPorto,
 			int lado, double posicaoLateral) {
 	}
@@ -1544,67 +1561,78 @@ public final class TabuleiroIsometricoPanel extends JPanel {
 	}
 
 	private List<CandidatoDoca> candidatosDocaAdjacentes(PortoIsometrico porto, ZonaIsometrica zona) {
-		RetanguloRenderizado pr = retanguloPorto(porto.ancora());
-		double lado = NAVIO_TAMANHO_MUNDO;
-		double meiaLargura = lado / 2.0;
-		double margemBase = margemBaseEntidade(TipoAlvo.NAVIO);
-		double topoNave = lado - margemBase;
-		double topoExtensao = topoNave;
-		double baseExtensao = margemBase;
-		double centroX = (pr.minX() + pr.maxX()) / 2.0;
-		double centroY = (pr.minY() + pr.maxY()) / 2.0;
-		double centroNavioY = (topoExtensao - baseExtensao) / 2.0;
+		RetanguloRenderizado alvo = caixaEncostoPorto(porto);
+		double escala = ESCALA_NAVIO_ATRACADO;
+		double lado = NAVIO_TAMANHO_MUNDO * escala;
+		double margemBase = margemBaseEntidade(TipoAlvo.NAVIO) * escala;
+		double raioX = ANEL_NAVIO_RAIO_X_MUNDO * escala;
+		double raioY = ANEL_NAVIO_RAIO_Y_MUNDO * escala;
+		double deslocamento = ANEL_DESLOCAMENTO_Y_MUNDO * escala;
+		double centroX = (alvo.minX() + alvo.maxX()) / 2.0;
+		double centroY = (alvo.minY() + alvo.maxY()) / 2.0;
+		double centroNavioY = (lado - margemBase - margemBase) / 2.0;
 		double passo = 4.0;
 		List<CandidatoDoca> candidatos = new ArrayList<>();
-		// Abaixo (lado 0) e acima (lado 1): desloca ao longo de X.
-		double ancoraAbaixoY = pr.maxY() + SEPARACAO_GAP + topoExtensao;
-		double ancoraAcimaY = pr.minY() - SEPARACAO_GAP - baseExtensao;
+		// Abaixo (lado 0): frente do porto, desloca ao longo de X. Não há doca
+		// acima: o anel ficaria atrás da ilha, encostado no topo pontudo da arte.
+		double ancoraAbaixoY = alvo.maxY() + deslocamento + raioY;
 		for (double off = -148.0; off <= 148.0 + 1e-9; off += passo) {
-			adicionarCandidatoDocaAdjacente(candidatos, porto, zona, pr,
+			adicionarCandidatoDocaAdjacente(candidatos, porto, zona, alvo,
 					new Ponto2D(centroX + off, ancoraAbaixoY), 0, off);
-			adicionarCandidatoDocaAdjacente(candidatos, porto, zona, pr,
-					new Ponto2D(centroX + off, ancoraAcimaY), 1, off);
 		}
 		// Direita (lado 2) e esquerda (lado 3): desloca ao longo de Y.
-		double ancoraDireitaX = pr.maxX() + SEPARACAO_GAP + meiaLargura;
-		double ancoraEsquerdaX = pr.minX() - SEPARACAO_GAP - meiaLargura;
+		double ancoraDireitaX = alvo.maxX() + raioX;
+		double ancoraEsquerdaX = alvo.minX() - raioX;
 		double ancoraLadoY = centroY + centroNavioY;
 		for (double off = -124.0; off <= 124.0 + 1e-9; off += passo) {
-			adicionarCandidatoDocaAdjacente(candidatos, porto, zona, pr,
+			adicionarCandidatoDocaAdjacente(candidatos, porto, zona, alvo,
 					new Ponto2D(ancoraDireitaX, ancoraLadoY + off), 2, off);
-			adicionarCandidatoDocaAdjacente(candidatos, porto, zona, pr,
+			adicionarCandidatoDocaAdjacente(candidatos, porto, zona, alvo,
 					new Ponto2D(ancoraEsquerdaX, ancoraLadoY + off), 3, off);
 		}
 		return candidatos;
 	}
 
 	private void adicionarCandidatoDocaAdjacente(List<CandidatoDoca> destino, PortoIsometrico porto,
-			ZonaIsometrica zona, RetanguloRenderizado pr, Ponto2D ancora, int lado, double posicaoLateral) {
-		RetanguloRenderizado rc = retanguloEntidade(TipoAlvo.NAVIO, ancora);
+			ZonaIsometrica zona, RetanguloRenderizado alvo, Ponto2D ancora, int lado, double posicaoLateral) {
+		double escala = ESCALA_NAVIO_ATRACADO;
+		RetanguloRenderizado rc = retanguloEntidade(TipoAlvo.NAVIO, ancora, escala);
 		if (!retanguloNoMundo(rc)) {
 			return;
 		}
 		if (zona != null && !retanguloDentroDoPoligono(rc, zona.poligono())) {
 			return;
 		}
-		double distancia = distanciaRetangulos(rc, pr);
-		if (Math.abs(distancia - SEPARACAO_GAP) > 1e-6) {
+		double distanciaAnel = distanciaRetangulos(retanguloAnelNavio(ancora, escala), alvo);
+		if (distanciaAnel > SEPARACAO_EPS) {
 			return;
 		}
 		if (sobrepoeOutroPorto(rc, porto.id())) {
 			return;
 		}
-		destino.add(new CandidatoDoca(ancora, rc, distancia, lado, posicaoLateral));
+		destino.add(new CandidatoDoca(ancora, rc, distanciaAnel, lado, posicaoLateral));
 	}
 
 	private List<CandidatoDoca> candidatosDocaProximos(PortoIsometrico porto, ZonaIsometrica zona) {
+		RetanguloRenderizado alvo = caixaEncostoPorto(porto);
 		RetanguloRenderizado pr = retanguloPorto(porto.ancora());
+		double escala = ESCALA_NAVIO_ATRACADO;
 		double lado = NAVIO_TAMANHO_MUNDO;
 		double passo = 16.0;
-		double minX = pr.minX() - lado;
-		double maxX = pr.maxX() + lado;
-		double minY = pr.minY() - lado;
-		double maxY = pr.maxY() + lado;
+		double minX = alvo.minX() - lado;
+		double maxX = alvo.maxX() + lado;
+		double minY = alvo.minY() - lado;
+		double maxY = alvo.maxY() + lado;
+		// A grade cobre a zona inteira: com o casco encostado no porto as posições
+		// coladas ao cais se esgotam antes de grupos grandes.
+		if (zona != null) {
+			for (Ponto2D vertice : zona.poligono().vertices()) {
+				minX = Math.min(minX, vertice.x());
+				maxX = Math.max(maxX, vertice.x());
+				minY = Math.min(minY, vertice.y());
+				maxY = Math.max(maxY, vertice.y());
+			}
+		}
 		double distanciaMaxima = 2.0 * (lado + SEPARACAO_GAP);
 		List<CandidatoDoca> candidatos = new ArrayList<>();
 		int linha = 0;
@@ -1612,15 +1640,17 @@ public final class TabuleiroIsometricoPanel extends JPanel {
 			double deslocamento = (linha++ % 2 == 0) ? 0.0 : passo * 0.5;
 			for (double x = minX + deslocamento; x <= maxX; x += passo) {
 				Ponto2D ancora = new Ponto2D(x, y);
-				RetanguloRenderizado rc = retanguloEntidade(TipoAlvo.NAVIO, ancora);
+				RetanguloRenderizado rc = retanguloEntidade(TipoAlvo.NAVIO, ancora, escala);
 				if (!retanguloNoMundo(rc)) {
 					continue;
 				}
 				if (zona != null && !retanguloDentroDoPoligono(rc, zona.poligono())) {
 					continue;
 				}
-				double distancia = distanciaRetangulos(rc, pr);
-				if (distancia < SEPARACAO_GAP - 1e-6 || distancia > distanciaMaxima) {
+				// Posições já encostadas no porto vêm dos candidatos adjacentes; aqui
+				// só interessam as que ficam um pouco mais afastadas.
+				double distancia = distanciaRetangulos(retanguloAnelNavio(ancora, escala), alvo);
+				if (distancia <= SEPARACAO_EPS || distancia > distanciaMaxima) {
 					continue;
 				}
 				if (penetracao(rc, pr) > SEPARACAO_EPS || sobrepoeOutroPorto(rc, porto.id())) {
@@ -1656,6 +1686,76 @@ public final class TabuleiroIsometricoPanel extends JPanel {
 			}
 		}
 		return new ArrayList<>(melhor);
+	}
+
+	/**
+	 * Caixa (em mundo) ocupada pela arte visível do porto, usada como alvo de
+	 * encosto das docas: o PNG do porto tem folga transparente, então o
+	 * retângulo nominal 180x135 não corresponde à ilha desenhada. Sem arte
+	 * disponível, cai no retângulo nominal.
+	 */
+	RetanguloRenderizado caixaEncostoPorto(PortoIsometrico porto) {
+		Nacao nacao = nacaoPorto(porto.id());
+		String chave = chavePorto(porto.id(), nacao);
+		RetanguloRenderizado caixa = cacheCaixaEncostoPorto.get(chave);
+		if (caixa == null) {
+			caixa = calcularCaixaEncostoPorto(porto, chave, nacao);
+			cacheCaixaEncostoPorto.put(chave, caixa);
+		}
+		return caixa;
+	}
+
+	private RetanguloRenderizado calcularCaixaEncostoPorto(PortoIsometrico porto, String chave, Nacao nacao) {
+		RetanguloRenderizado nominal = retanguloPorto(porto.ancora());
+		Image imagem = imagemCache(chave, () -> artes.porto(porto.id(), nacao));
+		if (imagem == null) {
+			return nominal;
+		}
+		int largura = imagem.getWidth(null);
+		int altura = imagem.getHeight(null);
+		if (largura <= 0 || altura <= 0) {
+			return nominal;
+		}
+		int[] limites = limitesOpacos(imagem, largura, altura);
+		if (limites == null) {
+			return nominal;
+		}
+		Ponto2D pivo = pivoPorto(porto.id(), nacao, largura, altura);
+		double escala = Math.min(PORTO_LARGURA_MUNDO / largura, PORTO_ALTURA_MUNDO / altura);
+		double minX = porto.ancora().x() + (limites[0] - pivo.x()) * escala;
+		double maxX = porto.ancora().x() + (limites[2] + 1 - pivo.x()) * escala;
+		double minY = porto.ancora().y() + (limites[1] - pivo.y()) * escala;
+		double maxY = porto.ancora().y() + (limites[3] + 1 - pivo.y()) * escala;
+		return new RetanguloRenderizado(minX, minY, maxX, maxY);
+	}
+
+	/** Limites {minX, minY, maxX, maxY} em pixels dos pontos não transparentes da imagem. */
+	private static int[] limitesOpacos(Image imagem, int largura, int altura) {
+		int[] pixels = new int[largura * altura];
+		try {
+			PixelGrabber captura = new PixelGrabber(imagem, 0, 0, largura, altura, pixels, 0, largura);
+			if (!captura.grabPixels() || (captura.getStatus() & ImageObserver.ABORT) != 0) {
+				return null;
+			}
+		} catch (InterruptedException e) {
+			Thread.currentThread().interrupt();
+			return null;
+		}
+		int minX = largura;
+		int minY = altura;
+		int maxX = -1;
+		int maxY = -1;
+		for (int y = 0; y < altura; y++) {
+			for (int x = 0; x < largura; x++) {
+				if ((pixels[y * largura + x] >>> 24) > 40) {
+					minX = Math.min(minX, x);
+					maxX = Math.max(maxX, x);
+					minY = Math.min(minY, y);
+					maxY = Math.max(maxY, y);
+				}
+			}
+		}
+		return maxX < 0 ? null : new int[] { minX, minY, maxX, maxY };
 	}
 
 	private boolean sobrepoeOutroPorto(RetanguloRenderizado rc, String portoId) {
@@ -1708,7 +1808,7 @@ public final class TabuleiroIsometricoPanel extends JPanel {
 				Nacao nacao = parseNacao(item.getString("nacao").orElse(""));
 				porZona.computeIfAbsent(zona, ignorada -> new ArrayList<>())
 						.add(new DadosEntidade(id, TipoAlvo.NPC, zona, nome, parseTipoNavio(tipoTexto),
-								nacao, pirata, null));
+								nacao, pirata, null, null));
 			}
 		});
 		List<DadosEntidade> resultado = new ArrayList<>();
@@ -1722,7 +1822,7 @@ public final class TabuleiroIsometricoPanel extends JPanel {
 				DadosEntidade dado = grupo.get(i);
 				Ponto2D alvo = candidatos.get(i % candidatos.size());
 				resultado.add(new DadosEntidade(dado.id(), dado.tipo(), entrada.getKey(), dado.nome(),
-						dado.tipoNavio(), dado.nacao(), dado.pirata(), alvo));
+						dado.tipoNavio(), dado.nacao(), dado.pirata(), alvo, null));
 			}
 		}
 		return resultado;
@@ -1740,16 +1840,14 @@ public final class TabuleiroIsometricoPanel extends JPanel {
 				estado = new EstadoEntidade(dado);
 				estado.posicaoAtual = alvo;
 				estado.alvoMundo = alvo;
-				estado.direcao = 0;
 			} else {
+				String portoOrigem = estado.portoAtracado;
 				estado.atualizarDados(dado);
 				if (!mesmoPonto(estado.alvoMundo, alvo)) {
 					Ponto2D origem = renderAtual.getOrDefault(chave, estado.posicaoBruta(agora));
-					int novaDirecao = calcularDirecao(origem, alvo, estado.direcao);
 					estado.posicaoAtual = origem;
 					estado.alvoMundo = alvo;
-					estado.animacao = new Animacao(origem, alvo, agora, DURACAO_ANIMACAO_NANOS);
-					estado.direcao = novaDirecao;
+					estado.animacao = new Animacao(origem, alvo, agora, DURACAO_ANIMACAO_NANOS, portoOrigem);
 				}
 			}
 			novos.put(dado.id(), estado);
@@ -1779,18 +1877,21 @@ public final class TabuleiroIsometricoPanel extends JPanel {
 		Map<String, DadosPosicao> desejadas = new LinkedHashMap<>();
 		for (EstadoEntidade estado : navios.values()) {
 			desejadas.put(chaveEntidade(TipoAlvo.NAVIO, estado.id),
-					new DadosPosicao(TipoAlvo.NAVIO, estado.posicaoBruta(agora)));
+					new DadosPosicao(TipoAlvo.NAVIO, estado.posicaoBruta(agora), estado.portoIgnorado(agora),
+							estado.escala()));
 		}
 		for (EstadoEntidade estado : npcs.values()) {
 			desejadas.put(chaveEntidade(TipoAlvo.NPC, estado.id),
-					new DadosPosicao(TipoAlvo.NPC, estado.posicaoBruta(agora)));
+					new DadosPosicao(TipoAlvo.NPC, estado.posicaoBruta(agora), null, estado.escala()));
 		}
 		return resolverSeparacao(desejadas);
 	}
 
 	/**
 	 * Resolvedor determinístico de separação em coordenadas de mundo: portos são
-	 * obstáculos fixos; entidades são ordenadas por chave estável
+	 * obstáculos fixos, exceto o porto em que a entidade está atracada (ou de onde
+	 * acabou de sair, durante a animação de saída), no qual o anel do navio
+	 * atracado encosta; entidades são ordenadas por chave estável
 	 * ({@code NAVIO:...} / {@code NPC:...}) e empurradas ao longo do eixo de
 	 * menor penetração (com folga {@link #SEPARACAO_GAP}), respeitando os limites
 	 * do mundo. É uma função pura das posições de entrada: sem histórico nem
@@ -1810,7 +1911,7 @@ public final class TabuleiroIsometricoPanel extends JPanel {
 		}
 		for (String chave : chaves) {
 			DadosPosicao dado = desejadas.get(chave);
-			posicoes.put(chave, limitarEntidadeNoMundo(dado.tipo(), dado.posicao()));
+			posicoes.put(chave, limitarEntidadeNoMundo(dado.tipo(), dado.posicao(), dado.escala()));
 		}
 		for (int iteracao = 0; iteracao < SEPARACAO_MAX_ITERACOES; iteracao++) {
 			boolean moveu = false;
@@ -1818,7 +1919,10 @@ public final class TabuleiroIsometricoPanel extends JPanel {
 				DadosPosicao dado = desejadas.get(chave);
 				Ponto2D ponto = posicoes.get(chave);
 				for (PortoIsometrico porto : portos) {
-					RetanguloRenderizado ent = retanguloEntidade(dado.tipo(), ponto);
+					if (porto.id().equals(dado.portoAtracado())) {
+						continue;
+					}
+					RetanguloRenderizado ent = dado.retangulo(ponto);
 					RetanguloRenderizado pr = portosRect.get(porto.id());
 					double overlapX = Math.min(ent.maxX(), pr.maxX()) - Math.max(ent.minX(), pr.minX())
 							+ SEPARACAO_GAP;
@@ -1832,11 +1936,13 @@ public final class TabuleiroIsometricoPanel extends JPanel {
 						double sinalX = entCx - portoCx >= 0.0 ? 1.0 : -1.0;
 						double sinalY = entCy - portoCy >= 0.0 ? 1.0 : -1.0;
 						Ponto2D candX = limitarEntidadeNoMundo(dado.tipo(),
-								new Ponto2D(ponto.x() + sinalX * (overlapX + SEPARACAO_EPS), ponto.y()));
+								new Ponto2D(ponto.x() + sinalX * (overlapX + SEPARACAO_EPS), ponto.y()),
+								dado.escala());
 						Ponto2D candY = limitarEntidadeNoMundo(dado.tipo(),
-								new Ponto2D(ponto.x(), ponto.y() + sinalY * (overlapY + SEPARACAO_EPS)));
-						double penX = penetracao(retanguloEntidade(dado.tipo(), candX), pr);
-						double penY = penetracao(retanguloEntidade(dado.tipo(), candY), pr);
+								new Ponto2D(ponto.x(), ponto.y() + sinalY * (overlapY + SEPARACAO_EPS)),
+								dado.escala());
+						double penX = penetracao(dado.retangulo(candX), pr);
+						double penY = penetracao(dado.retangulo(candY), pr);
 						Ponto2D escolhido;
 						if (penX <= SEPARACAO_EPS && penY <= SEPARACAO_EPS) {
 							escolhido = overlapX <= overlapY ? candX : candY;
@@ -1863,8 +1969,8 @@ public final class TabuleiroIsometricoPanel extends JPanel {
 					String chaveJ = chaves.get(j);
 					DadosPosicao dadoJ = desejadas.get(chaveJ);
 					Ponto2D pj = posicoes.get(chaveJ);
-					RetanguloRenderizado ri = retanguloEntidade(dadoI.tipo(), pi);
-					RetanguloRenderizado rj = retanguloEntidade(dadoJ.tipo(), pj);
+					RetanguloRenderizado ri = dadoI.retangulo(pi);
+					RetanguloRenderizado rj = dadoJ.retangulo(pj);
 					double overlapX = Math.min(ri.maxX(), rj.maxX()) - Math.max(ri.minX(), rj.minX())
 							+ SEPARACAO_GAP;
 					double overlapY = Math.min(ri.maxY(), rj.maxY()) - Math.max(ri.minY(), rj.minY())
@@ -1921,9 +2027,9 @@ public final class TabuleiroIsometricoPanel extends JPanel {
 
 	private CandidatoPar criarCandidatoPar(DadosPosicao dadoI, DadosPosicao dadoJ, Ponto2D ni,
 			Ponto2D nj, Ponto2D piOriginal, Ponto2D pjOriginal) {
-		Ponto2D ci = limitarEntidadeNoMundo(dadoI.tipo(), ni);
-		Ponto2D cj = limitarEntidadeNoMundo(dadoJ.tipo(), nj);
-		double pen = penetracao(retanguloEntidade(dadoI.tipo(), ci), retanguloEntidade(dadoJ.tipo(), cj));
+		Ponto2D ci = limitarEntidadeNoMundo(dadoI.tipo(), ni, dadoI.escala());
+		Ponto2D cj = limitarEntidadeNoMundo(dadoJ.tipo(), nj, dadoJ.escala());
+		double pen = penetracao(dadoI.retangulo(ci), dadoJ.retangulo(cj));
 		double custo = Math.hypot(ci.x() - piOriginal.x(), ci.y() - piOriginal.y())
 				+ Math.hypot(cj.x() - pjOriginal.x(), cj.y() - pjOriginal.y());
 		return new CandidatoPar(ci, cj, pen, custo);
@@ -1939,10 +2045,10 @@ public final class TabuleiroIsometricoPanel extends JPanel {
 		return 0.0;
 	}
 
-	private Ponto2D limitarEntidadeNoMundo(TipoAlvo tipo, Ponto2D ponto) {
-		double lado = tipo == TipoAlvo.NAVIO ? NAVIO_TAMANHO_MUNDO : NPC_TAMANHO_MUNDO;
+	private Ponto2D limitarEntidadeNoMundo(TipoAlvo tipo, Ponto2D ponto, double escala) {
+		double lado = (tipo == TipoAlvo.NAVIO ? NAVIO_TAMANHO_MUNDO : NPC_TAMANHO_MUNDO) * escala;
 		double pivoX = lado / 2.0;
-		double margemBase = margemBaseEntidade(tipo);
+		double margemBase = margemBaseEntidade(tipo) * escala;
 		double pivoY = Math.max(0.0, lado - margemBase);
 		double minX = pivoX;
 		double maxX = layout.mundoLargura() - (lado - pivoX);
@@ -1966,12 +2072,42 @@ public final class TabuleiroIsometricoPanel extends JPanel {
 	}
 
 	static RetanguloRenderizado retanguloEntidade(TipoAlvo tipo, Ponto2D ancora) {
-		double lado = tipo == TipoAlvo.NAVIO ? NAVIO_TAMANHO_MUNDO : NPC_TAMANHO_MUNDO;
+		return retanguloEntidade(tipo, ancora, 1.0);
+	}
+
+	static RetanguloRenderizado retanguloEntidade(TipoAlvo tipo, Ponto2D ancora, double escala) {
+		double lado = (tipo == TipoAlvo.NAVIO ? NAVIO_TAMANHO_MUNDO : NPC_TAMANHO_MUNDO) * escala;
 		double pivoX = lado / 2.0;
-		double margemBase = margemBaseEntidade(tipo);
+		double margemBase = margemBaseEntidade(tipo) * escala;
 		double pivoY = Math.max(0.0, lado - margemBase);
 		return new RetanguloRenderizado(ancora.x() - pivoX, ancora.y() - pivoY,
 				ancora.x() + (lado - pivoX), ancora.y() + (lado - pivoY));
+	}
+
+	/** Caixa (em mundo) do anel colorido do navio ancorado no ponto informado. */
+	static RetanguloRenderizado retanguloAnelNavio(Ponto2D ancora, double escala) {
+		double centroY = ancora.y() - ANEL_DESLOCAMENTO_Y_MUNDO * escala;
+		double raioX = ANEL_NAVIO_RAIO_X_MUNDO * escala;
+		double raioY = ANEL_NAVIO_RAIO_Y_MUNDO * escala;
+		return new RetanguloRenderizado(ancora.x() - raioX, centroY - raioY, ancora.x() + raioX,
+				centroY + raioY);
+	}
+
+	/**
+	 * Portos que cada navio encosta (e que por isso não são obstáculo para ele)
+	 * no instante informado, chaveado por {@code NAVIO:id}: o porto onde está
+	 * atracado ou aquele de onde está saindo durante a animação de saída. Helper
+	 * package-private para testes de encosto no porto.
+	 */
+	Map<String, String> portosEncostados(long agora) {
+		Map<String, String> encostados = new LinkedHashMap<>();
+		for (EstadoEntidade estado : navios.values()) {
+			String porto = estado.portoIgnorado(agora);
+			if (porto != null) {
+				encostados.put(chaveEntidade(TipoAlvo.NAVIO, estado.id), porto);
+			}
+		}
+		return Collections.unmodifiableMap(encostados);
 	}
 
 	/**
@@ -1990,7 +2126,7 @@ public final class TabuleiroIsometricoPanel extends JPanel {
 			Ponto2D mundo = posicoes.get(chaveEntidade(TipoAlvo.NAVIO, estado.id));
 			if (mundo != null) {
 				retangulos.put(chaveEntidade(TipoAlvo.NAVIO, estado.id),
-						retanguloEntidade(TipoAlvo.NAVIO, mundo));
+						retanguloEntidade(TipoAlvo.NAVIO, mundo, estado.escala()));
 			}
 		}
 		for (EstadoEntidade estado : npcs.values()) {
@@ -2028,9 +2164,10 @@ public final class TabuleiroIsometricoPanel extends JPanel {
 		Ponto2D tela = camera.mundoParaTela(mundo);
 		double zoom = camera.zoom();
 		boolean navio = tipo == TipoAlvo.NAVIO;
-		double rx = (navio ? ANEL_NAVIO_RAIO_X_MUNDO : ANEL_NPC_RAIO_X_MUNDO) * zoom;
-		double ry = (navio ? ANEL_NAVIO_RAIO_Y_MUNDO : ANEL_NPC_RAIO_Y_MUNDO) * zoom;
-		return new ElipseRenderizada(tela.x(), tela.y() - ANEL_DESLOCAMENTO_Y_MUNDO * zoom, rx, ry);
+		double escala = estado.escala();
+		double rx = (navio ? ANEL_NAVIO_RAIO_X_MUNDO : ANEL_NPC_RAIO_X_MUNDO) * escala * zoom;
+		double ry = (navio ? ANEL_NAVIO_RAIO_Y_MUNDO : ANEL_NPC_RAIO_Y_MUNDO) * escala * zoom;
+		return new ElipseRenderizada(tela.x(), tela.y() - ANEL_DESLOCAMENTO_Y_MUNDO * escala * zoom, rx, ry);
 	}
 
 	private static String chaveEntidade(TipoAlvo tipo, String id) {
@@ -2045,7 +2182,7 @@ public final class TabuleiroIsometricoPanel extends JPanel {
 			Ponto2D posicao = posicoes.get(chave);
 			if (posicao != null) {
 				lista.add(new EntidadeRenderizada(estado.id, TipoAlvo.NAVIO, estado.zonaId, posicao,
-						EntidadeRenderizada.RAIO_PADRAO_NAVIO));
+						EntidadeRenderizada.RAIO_PADRAO_NAVIO * estado.escala()));
 			}
 		}
 		for (EstadoEntidade estado : npcs.values()) {
@@ -2107,21 +2244,6 @@ public final class TabuleiroIsometricoPanel extends JPanel {
 			return a == b;
 		}
 		return Math.hypot(a.x() - b.x(), a.y() - b.y()) <= EPS;
-	}
-
-	/**
-	 * Converte o deslocamento em mundo para a direção do sprite no kit de arte:
-	 * 0 = Norte, 1 = Nordeste, 2 = Leste, 3 = Sudeste, 4 = Sul, 5 = Sudoeste,
-	 * 6 = Oeste, 7 = Noroeste (sentido horário a partir do Norte).
-	 */
-	static int calcularDirecao(Ponto2D origem, Ponto2D destino, int anterior) {
-		double dx = destino.x() - origem.x();
-		double dy = destino.y() - origem.y();
-		if (Math.hypot(dx, dy) <= EPS) {
-			return anterior;
-		}
-		double angulo = Math.atan2(dx, -dy);
-		return Math.floorMod((int) Math.round(angulo / (Math.PI / 4.0)), 8);
 	}
 
 	private String nomeJogador(String id) {
@@ -2413,7 +2535,8 @@ public final class TabuleiroIsometricoPanel extends JPanel {
 			return pivoPadrao(largura, altura);
 		}
 		try {
-			Ponto2D pivo = artes.pivoEmbarcacaoJogador(estado.tipoNavio, estado.direcao, largura, altura);
+			Ponto2D pivo = artes.pivoEmbarcacaoJogador(estado.tipoNavio, DIRECAO_BARCO_ESQUERDA, largura,
+					altura);
 			return pivo == null ? pivoPadrao(largura, altura) : pivo;
 		} catch (RuntimeException e) {
 			return pivoPadrao(largura, altura);
@@ -2425,7 +2548,7 @@ public final class TabuleiroIsometricoPanel extends JPanel {
 			return pivoPadrao(largura, altura);
 		}
 		try {
-			Ponto2D pivo = artes.pivoEmbarcacaoNpc(estado.tipoNavio, estado.direcao, estado.nacao,
+			Ponto2D pivo = artes.pivoEmbarcacaoNpc(estado.tipoNavio, DIRECAO_BARCO_ESQUERDA, estado.nacao,
 					estado.pirata, largura, altura);
 			return pivo == null ? pivoPadrao(largura, altura) : pivo;
 		} catch (RuntimeException e) {
@@ -2454,7 +2577,7 @@ public final class TabuleiroIsometricoPanel extends JPanel {
 	}
 
 	private record DadosEntidade(String id, TipoAlvo tipo, String zonaId, String nome, TipoNavio tipoNavio,
-			Nacao nacao, boolean pirata, Ponto2D alvoMundo) {
+			Nacao nacao, boolean pirata, Ponto2D alvoMundo, String portoAtracado) {
 	}
 
 	private record DesenhoEntidade(EstadoEntidade estado, Ponto2D tela) {
@@ -2471,7 +2594,7 @@ public final class TabuleiroIsometricoPanel extends JPanel {
 		Ponto2D posicaoAtual;
 		Ponto2D alvoMundo;
 		Animacao animacao;
-		int direcao;
+		String portoAtracado;
 
 		EstadoEntidade(DadosEntidade dado) {
 			this.id = dado.id();
@@ -2485,6 +2608,7 @@ public final class TabuleiroIsometricoPanel extends JPanel {
 			this.tipoNavio = dado.tipoNavio();
 			this.nacao = dado.nacao();
 			this.pirata = dado.pirata();
+			this.portoAtracado = dado.portoAtracado();
 		}
 
 		Ponto2D posicaoBruta(long agora) {
@@ -2493,6 +2617,31 @@ public final class TabuleiroIsometricoPanel extends JPanel {
 			}
 			return posicaoAtual == null ? alvoMundo : posicaoAtual;
 		}
+
+		/**
+		 * Porto que deixa de ser obstáculo para esta entidade: o porto onde está
+		 * atracada (o casco encosta nele) ou aquele de onde está saindo enquanto a
+		 * animação de saída não termina.
+		 */
+		String portoIgnorado(long agora) {
+			if (portoAtracado != null) {
+				return portoAtracado;
+			}
+			if (animacao != null && !animacao.terminadaEm(agora)) {
+				return animacao.portoOrigem();
+			}
+			return null;
+		}
+
+		/** Escala do sprite/anel: navio atracado é 40% menor que em alto-mar. */
+		double escala() {
+			return escalaEntidade(tipo, portoAtracado);
+		}
+	}
+
+	/** Escala de desenho/colisão da entidade (navio atracado encolhe 40%). */
+	private static double escalaEntidade(TipoAlvo tipo, String portoAtracado) {
+		return tipo == TipoAlvo.NAVIO && portoAtracado != null ? ESCALA_NAVIO_ATRACADO : 1.0;
 	}
 
 	/** Retângulo em coordenadas de mundo usado no resolvedor e nos testes de não sobreposição. */
@@ -2507,10 +2656,15 @@ public final class TabuleiroIsometricoPanel extends JPanel {
 	record ElipseRenderizada(double centroX, double centroY, double raioX, double raioY) {
 	}
 
-	private record DadosPosicao(TipoAlvo tipo, Ponto2D posicao) {
+	private record DadosPosicao(TipoAlvo tipo, Ponto2D posicao, String portoAtracado, double escala) {
+
+		RetanguloRenderizado retangulo(Ponto2D ponto) {
+			return retanguloEntidade(tipo, ponto, escala);
+		}
 	}
 
-	private record Animacao(Ponto2D origem, Ponto2D destino, long inicioNanos, long duracaoNanos) {
+	private record Animacao(Ponto2D origem, Ponto2D destino, long inicioNanos, long duracaoNanos,
+			String portoOrigem) {
 
 		Ponto2D posicaoEm(long agora) {
 			double progresso = duracaoNanos <= 0 ? 1.0

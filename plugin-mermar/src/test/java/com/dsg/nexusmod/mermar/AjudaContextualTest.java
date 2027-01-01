@@ -62,7 +62,9 @@ class AjudaContextualTest {
 		assertTrue(mar.regra().contains("fit cover"), mar.regra());
 		assertTrue(mar.regra().contains("sem faixas vazias"), mar.regra());
 		assertTrue(mar.regra().contains("pode cortar temporariamente as bordas"), mar.regra());
-		assertTrue(mar.regra().contains("não se sobrepõem a portos"), mar.regra());
+		assertTrue(mar.regra().contains("não se sobrepõem a outros barcos"), mar.regra());
+		assertTrue(mar.regra().contains("sempre virados para a esquerda"), mar.regra());
+		assertTrue(mar.regra().contains("anel colorido encostado no porto"), mar.regra());
 		assertTrue(mar.regra().contains("profundidade"), mar.regra());
 		assertTrue(mar.regra().contains("Jogador 1 vermelho"), mar.regra());
 		assertTrue(mar.regra().contains("Jogador 2 verde"), mar.regra());

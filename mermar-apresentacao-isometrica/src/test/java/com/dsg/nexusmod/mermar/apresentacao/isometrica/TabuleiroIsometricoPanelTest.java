@@ -666,10 +666,6 @@ class TabuleiroIsometricoPanelTest {
 		assertEquals("Ana", noEdt(() -> painel.nomesJogadores().get("J1")));
 	}
 
-	private static Ponto2D p(double x, double y) {
-		return new Ponto2D(x, y);
-	}
-
 	private static BufferedImage imagemSolida(int largura, int altura, Color cor) {
 		BufferedImage img = new BufferedImage(largura, altura, BufferedImage.TYPE_INT_ARGB);
 		Graphics2D g = img.createGraphics();
@@ -704,34 +700,20 @@ class TabuleiroIsometricoPanelTest {
 	}
 
 	@Test
-	void direcaoDoSpriteSegueKitNorteSentidoHorario() {
-		assertEquals(0, TabuleiroIsometricoPanel.calcularDirecao(p(0, 0), p(0, -10), 3), "Norte=0");
-		assertEquals(1, TabuleiroIsometricoPanel.calcularDirecao(p(0, 0), p(10, -10), 3), "NE=1");
-		assertEquals(2, TabuleiroIsometricoPanel.calcularDirecao(p(0, 0), p(10, 0), 3), "Leste=2");
-		assertEquals(3, TabuleiroIsometricoPanel.calcularDirecao(p(0, 0), p(10, 10), 3), "SE=3");
-		assertEquals(4, TabuleiroIsometricoPanel.calcularDirecao(p(0, 0), p(0, 10), 3), "Sul=4");
-		assertEquals(5, TabuleiroIsometricoPanel.calcularDirecao(p(0, 0), p(-10, 10), 3), "SO=5");
-		assertEquals(6, TabuleiroIsometricoPanel.calcularDirecao(p(0, 0), p(-10, 0), 3), "Oeste=6");
-		assertEquals(7, TabuleiroIsometricoPanel.calcularDirecao(p(0, 0), p(-10, -10), 3), "NO=7");
-		assertEquals(4, TabuleiroIsometricoPanel.calcularDirecao(p(5, 5), p(5, 5), 4), "sem deslocamento mantém direção");
-	}
-
-	@Test
-	void fornecedorFakeCapturaDirecaoCorretaAoAnimarCardinaisEDiagonais() {
-		// Pares de posições do layout que produzem cada um dos 8 setores do kit
-		// (0=N, 1=NE, 2=L, 3=SE, 4=S, 5=SO, 6=O, 7=NO).
-		record Caso(String inicioZona, String inicioPorto, String fimZona, String fimPorto, int esperada) {
+	void barcosSaoSempreDesenhadosViradosParaEsquerda() {
+		// Pares de posições do layout que cobrem os setores do kit (N, NE, L, SE,
+		// S, SO, O, NO): o sprite continua sendo o mesmo (Oeste = 6) em todos.
+		record Caso(String inicioZona, String inicioPorto, String fimZona, String fimPorto) {
 		}
 		List<Caso> casos = List.of(
-				new Caso("Z02", "P02", "Z01", "P01", 0), // Norte
-				new Caso("Z02", "P02", "Z04", "P04", 1), // Nordeste
-				new Caso("Z01", "P01", "Z04", "P04", 2), // Leste
-				new Caso("Z01", "P01", "Z05", "P05", 3), // Sudeste
-				new Caso("Z01", "P01", "Z02", "P02", 4), // Sul
-				new Caso("Z04", "P04", "Z02", "P02", 5), // Sudoeste
-				new Caso("Z04", "P04", "Z01", "P01", 6), // Oeste
-				new Caso("Z05", "P05", "Z01", "P01", 7) // Noroeste
-		);
+				new Caso("Z02", "P02", "Z01", "P01"),
+				new Caso("Z02", "P02", "Z04", "P04"),
+				new Caso("Z01", "P01", "Z04", "P04"),
+				new Caso("Z01", "P01", "Z05", "P05"),
+				new Caso("Z01", "P01", "Z02", "P02"),
+				new Caso("Z04", "P04", "Z02", "P02"),
+				new Caso("Z04", "P04", "Z01", "P01"),
+				new Caso("Z05", "P05", "Z01", "P01"));
 		for (Caso caso : casos) {
 			List<Integer> direcoes = new ArrayList<>();
 			FornecedorArtes fake = new FornecedorArtes() {
@@ -765,8 +747,10 @@ class TabuleiroIsometricoPanelTest {
 							List.of()), "J1", Map.of("J1", "Ana"), Set.of(), ObjetoApresentacao.empty()));
 			render(painel, 800, 600);
 			assertFalse(direcoes.isEmpty(), "fornecedor fake deve receber a direção no paint");
-			assertEquals(caso.esperada(), direcoes.get(direcoes.size() - 1),
-					"direção para " + caso.inicioZona() + "->" + caso.fimZona());
+			for (int direcao : direcoes) {
+				assertEquals(TabuleiroIsometricoPanel.DIRECAO_BARCO_ESQUERDA, direcao,
+						"barco sempre virado para a esquerda em " + caso.inicioZona() + "->" + caso.fimZona());
+			}
 		}
 	}
 
@@ -1102,14 +1086,20 @@ class TabuleiroIsometricoPanelTest {
 		}
 	}
 
-	private static void assertSemSobreposicao(Map<String, TabuleiroIsometricoPanel.RetanguloRenderizado> retangulos,
-			String contexto) {
+	/**
+	 * Garante que entidades não se sobrepõem entre si nem a portos alheios; a
+	 * única sobreposição admitida é a do navio atracado com o próprio porto.
+	 */
+	private static void assertSemSobreposicao(Map<String, String> portosEncostados,
+			Map<String, TabuleiroIsometricoPanel.RetanguloRenderizado> retangulos, String contexto) {
 		List<String> chaves = new ArrayList<>(retangulos.keySet());
 		for (int i = 0; i < chaves.size(); i++) {
 			String chaveI = chaves.get(i);
 			for (int j = i + 1; j < chaves.size(); j++) {
 				String chaveJ = chaves.get(j);
-				if (chaveI.startsWith("PORTO:") && chaveJ.startsWith("PORTO:")) {
+				if ((chaveI.startsWith("PORTO:") && chaveJ.startsWith("PORTO:"))
+						|| encostaNoPorto(chaveI, chaveJ, portosEncostados)
+						|| encostaNoPorto(chaveJ, chaveI, portosEncostados)) {
 					continue;
 				}
 				assertFalse(retangulos.get(chaveI).intersecta(retangulos.get(chaveJ)),
@@ -1117,6 +1107,14 @@ class TabuleiroIsometricoPanelTest {
 								+ retangulos.get(chaveJ));
 			}
 		}
+	}
+
+	private static boolean encostaNoPorto(String chaveEntidade, String chavePorto,
+			Map<String, String> portosEncostados) {
+		if (!chavePorto.startsWith("PORTO:") || chaveEntidade.startsWith("PORTO:")) {
+			return false;
+		}
+		return chavePorto.substring("PORTO:".length()).equals(portosEncostados.get(chaveEntidade));
 	}
 
 	@Test
@@ -1156,7 +1154,7 @@ class TabuleiroIsometricoPanelTest {
 	}
 
 	@Test
-	void naviosAtracadosFicamForaDosPortosEDocasMultiplasSaoSeparadas() {
+	void naviosAtracadosEncostamNoPortoEDocasMultiplasSaoSeparadas() {
 		long[] relogio = { 0L };
 		List<ObjetoApresentacao> navios = List.of(
 				navioJson("J1", "Z02", "P02", "ESCUNA"),
@@ -1168,19 +1166,34 @@ class TabuleiroIsometricoPanelTest {
 		edt(() -> painel.atualizarVisao(publica(navios, List.of()), "J1", nomes, Set.of(),
 				ObjetoApresentacao.empty()));
 		var retangulos = noEdt(() -> painel.retangulosRenderizados(0L));
-		assertSemSobreposicao(retangulos, "docas múltiplas em P02");
+		assertSemSobreposicao(noEdt(() -> painel.portosEncostados(0L)), retangulos,
+				"docas múltiplas em P02");
 		var porto = retangulos.get("PORTO:P02");
 		assertNotNull(porto);
 		ZonaIsometrica zonaP02 = LAYOUT.zona("Z02").orElseThrow();
+		var caixaPorto = noEdt(() -> painel.caixaEncostoPorto(LAYOUT.porto("P02").orElseThrow()));
+		var posicoes = noEdt(() -> painel.posicoesRenderizadas(0L));
+		int encostados = 0;
 		for (String id : List.of("J1", "J2", "J3", "J4")) {
 			var navio = retangulos.get("NAVIO:" + id);
 			assertNotNull(navio, "retângulo do navio ausente: " + id);
-			assertFalse(navio.intersecta(porto), "navio atracado deve ficar fora do retângulo do porto: " + id);
-			assertTrue(distanciaEntreRetangulos(navio, porto) <= 6.0 + 0.75,
-					"doca deve ficar adjacente ao porto: " + id + " dist="
-							+ distanciaEntreRetangulos(navio, porto));
 			assertRetanguloDentroDoPoligono(navio, zonaP02.poligono(), "navio " + id);
+			assertEquals("P02", noEdt(() -> painel.portosEncostados(0L)).get("NAVIO:" + id),
+					"navio atracado deve encostar no porto P02: " + id);
+			assertEquals(120.0 * TabuleiroIsometricoPanel.ESCALA_NAVIO_ATRACADO,
+					navio.maxX() - navio.minX(), 1e-6, "navio atracado 40% menor: " + id);
+			var anel = TabuleiroIsometricoPanel.retanguloAnelNavio(posicoes.get("NAVIO:" + id),
+					TabuleiroIsometricoPanel.ESCALA_NAVIO_ATRACADO);
+			if (distanciaEntreRetangulos(anel, caixaPorto) <= 1e-6) {
+				encostados++;
+				assertFalse(anel.intersecta(caixaPorto),
+						"anel do navio atracado apenas encosta no porto: " + id);
+			} else {
+				assertFalse(navio.intersecta(porto),
+						"doca excedente (cais cheio) não sobrepõe o porto: " + id);
+			}
 		}
+		assertTrue(encostados >= 3, "docas com o anel encostado no porto: " + encostados);
 		// Determinismo: duas instâncias com o mesmo payload geram as mesmas posições.
 		TabuleiroIsometricoPanel outro = novoPainel(new long[] { 0L });
 		edt(() -> outro.atualizarVisao(publica(navios, List.of()), "J1", nomes, Set.of(),
@@ -1220,22 +1233,23 @@ class TabuleiroIsometricoPanelTest {
 	}
 
 	@Test
-	void todosOsPortosTemDocaAdjacenteDentroDaZonaEMundo() {
+	void todosOsPortosTemDocaEncostadaDentroDaZonaEMundo() {
 		for (PortoIsometrico porto : LAYOUT.portos()) {
 			TabuleiroIsometricoPanel painel = novoPainel(new long[] { 0L });
 			edt(() -> painel.atualizarVisao(
 					publica(List.of(navioJson("J1", porto.zonaId(), porto.id(), "ESCUNA")), List.of()),
 					"J1", Map.of("J1", "Ana"), Set.of(), ObjetoApresentacao.empty()));
 			var retangulos = noEdt(() -> painel.retangulosRenderizados(0L));
-			var rPorto = retangulos.get("PORTO:" + porto.id());
 			var rNavio = retangulos.get("NAVIO:J1");
-			assertNotNull(rPorto, "retângulo do porto ausente: " + porto.id());
 			assertNotNull(rNavio, "retângulo do navio ausente em " + porto.id());
-			assertFalse(rNavio.intersecta(rPorto),
-					"navio atracado não pode intersectar o porto " + porto.id());
-			double distancia = distanciaEntreRetangulos(rNavio, rPorto);
-			assertTrue(distancia <= 6.0 + 0.75,
-					"doca de " + porto.id() + " deve ficar adjacente ao porto (folga ~6): " + distancia);
+			var ancora = noEdt(() -> painel.posicoesRenderizadas(0L)).get("NAVIO:J1");
+			var anel = TabuleiroIsometricoPanel.retanguloAnelNavio(ancora,
+					TabuleiroIsometricoPanel.ESCALA_NAVIO_ATRACADO);
+			var caixaPorto = noEdt(() -> painel.caixaEncostoPorto(porto));
+			assertEquals(0.0, distanciaEntreRetangulos(anel, caixaPorto), 1e-6,
+					"anel do navio atracado deve encostar no porto " + porto.id());
+			assertFalse(anel.intersecta(caixaPorto),
+					"anel atracado em " + porto.id() + " encosta sem invadir o porto");
 			assertTrue(rNavio.minX() >= 0.0 && rNavio.minY() >= 0.0
 					&& rNavio.maxX() <= LAYOUT.mundoLargura()
 					&& rNavio.maxY() <= LAYOUT.mundoAltura(),
@@ -1261,7 +1275,8 @@ class TabuleiroIsometricoPanelTest {
 				ObjetoApresentacao.empty()));
 		var retangulos = noEdt(() -> painel.retangulosRenderizados(0L));
 		assertEquals(16 + 4 + 6, retangulos.size());
-		assertSemSobreposicao(retangulos, "Z09 com 4 jogadores e 6 NPCs nos slots");
+		assertSemSobreposicao(noEdt(() -> painel.portosEncostados(0L)), retangulos,
+				"Z09 com 4 jogadores e 6 NPCs nos slots");
 		List<Ponto2D> slotsNavio = LAYOUT.ancorasNavio("Z09");
 		List<Ponto2D> slotsNpc = LAYOUT.ancorasNpc("Z09");
 		assertEquals(4, slotsNavio.size());
@@ -1291,7 +1306,8 @@ class TabuleiroIsometricoPanelTest {
 				Map.of("J1", "Ana"), Set.of(), ObjetoApresentacao.empty()));
 		var retangulosExcedente = noEdt(() -> excedente.retangulosRenderizados(0L));
 		assertEquals(16 + 5 + 7, retangulosExcedente.size());
-		assertSemSobreposicao(retangulosExcedente, "Z09 com 5 navios e 7 NPCs (fallback)");
+		assertSemSobreposicao(noEdt(() -> excedente.portosEncostados(0L)), retangulosExcedente,
+				"Z09 com 5 navios e 7 NPCs (fallback)");
 	}
 
 	@Test
@@ -1310,7 +1326,8 @@ class TabuleiroIsometricoPanelTest {
 				ObjetoApresentacao.empty()));
 		var retangulos = noEdt(() -> painel.retangulosRenderizados(0L));
 		assertEquals(16 + 4 + 3, retangulos.size());
-		assertSemSobreposicao(retangulos, "Z05 com mais entidades que slots");
+		assertSemSobreposicao(noEdt(() -> painel.portosEncostados(0L)), retangulos,
+				"Z05 com mais entidades que slots");
 		assertEquals(noEdt(() -> painel.posicoesRenderizadas(0L)),
 				noEdt(() -> painel.posicoesRenderizadas(0L)), "resolvedor idempotente no repouso");
 	}
@@ -1324,7 +1341,8 @@ class TabuleiroIsometricoPanelTest {
 				navioJson("J1", "Z02", null, "ESCUNA"),
 				navioJson("J2", "Z02", "P02", "CARAVELA")), List.of());
 		edt(() -> painel.atualizarVisao(inicial, "J1", nomes, Set.of(), ObjetoApresentacao.empty()));
-		assertSemSobreposicao(noEdt(() -> painel.retangulosRenderizados(0L)), "repouso inicial");
+		assertSemSobreposicao(noEdt(() -> painel.portosEncostados(0L)),
+				noEdt(() -> painel.retangulosRenderizados(0L)), "repouso inicial");
 
 		long duracao = TabuleiroIsometricoPanel.DURACAO_ANIMACAO_NANOS;
 		// J1 entra no porto P02 enquanto J2 continua atracado no mesmo porto.
@@ -1339,12 +1357,14 @@ class TabuleiroIsometricoPanelTest {
 				painel.atualizarAnimacoes();
 				return null;
 			});
-			assertSemSobreposicao(noEdt(() -> painel.retangulosRenderizados(t)), "entrada do porto em t=" + t);
+			assertSemSobreposicao(noEdt(() -> painel.portosEncostados(t)),
+					noEdt(() -> painel.retangulosRenderizados(t)), "entrada do porto em t=" + t);
 		}
 		relogio[0] = duracao;
 		assertFalse(noEdt(() -> painel.atualizarAnimacoes()));
 		var repousoEntrada = noEdt(() -> painel.posicoesRenderizadas(duracao));
-		assertSemSobreposicao(noEdt(() -> painel.retangulosRenderizados(duracao)), "repouso após entrada");
+		assertSemSobreposicao(noEdt(() -> painel.portosEncostados(duracao)),
+				noEdt(() -> painel.retangulosRenderizados(duracao)), "repouso após entrada");
 		long inicioSaida = duracao + 1_500_000_000L;
 		assertEquals(repousoEntrada, noEdt(() -> painel.posicoesRenderizadas(inicioSaida)),
 				"sem jitter: posição de repouso estável após o término");
@@ -1362,13 +1382,14 @@ class TabuleiroIsometricoPanelTest {
 				painel.atualizarAnimacoes();
 				return null;
 			});
-			assertSemSobreposicao(noEdt(() -> painel.retangulosRenderizados(t)), "saída do porto em t=" + t);
+			assertSemSobreposicao(noEdt(() -> painel.portosEncostados(t)),
+					noEdt(() -> painel.retangulosRenderizados(t)), "saída do porto em t=" + t);
 		}
 		relogio[0] = inicioSaida + duracao;
 		assertFalse(noEdt(() -> painel.atualizarAnimacoes()));
 		var repousoSaida = noEdt(() -> painel.posicoesRenderizadas(inicioSaida + duracao));
-		assertSemSobreposicao(noEdt(() -> painel.retangulosRenderizados(inicioSaida + duracao)),
-				"repouso após saída");
+		assertSemSobreposicao(noEdt(() -> painel.portosEncostados(inicioSaida + duracao)),
+				noEdt(() -> painel.retangulosRenderizados(inicioSaida + duracao)), "repouso após saída");
 		assertEquals(repousoSaida,
 				noEdt(() -> painel.posicoesRenderizadas(inicioSaida + duracao + 2_000_000_000L)));
 	}
