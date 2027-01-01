@@ -207,6 +207,7 @@ public final class TabuleiroIsometricoPanel extends JPanel {
 	private OuvinteTabuleiroIsometrico ouvinte;
 	private boolean menuAberto;
 	private AlvoTabuleiro alvoHover;
+	private Set<String> zonasDestacadas = Set.of();
 
 	private boolean pressionado;
 	private boolean arrastando;
@@ -361,6 +362,7 @@ public final class TabuleiroIsometricoPanel extends JPanel {
 		visaoPrivada = ObjetoApresentacao.empty();
 		jogadorId = "";
 		alvoHover = null;
+		zonasDestacadas = Set.of();
 		pressionado = false;
 		arrastando = false;
 		pararTimer();
@@ -395,6 +397,39 @@ public final class TabuleiroIsometricoPanel extends JPanel {
 		arrastando = false;
 		alvoHover = null;
 		repaint();
+	}
+
+	/**
+	 * Define as zonas que devem ser destacadas no mapa (por exemplo, os
+	 * destinos alcançáveis durante a ação MOVER). Pode ser chamada de qualquer
+	 * thread.
+	 *
+	 * @param zonas ids de zona ({@code Z01..Z17}); nulo ou vazio limpa o destaque
+	 */
+	public void definirZonasDestacadas(Set<String> zonas) {
+		if (!SwingUtilities.isEventDispatchThread()) {
+			Set<String> copia = zonas == null ? Set.of() : new LinkedHashSet<>(zonas);
+			SwingUtilities.invokeLater(() -> definirZonasDestacadas(copia));
+			return;
+		}
+		Set<String> normalizadas = new LinkedHashSet<>();
+		if (zonas != null) {
+			for (String zona : zonas) {
+				if (zona != null && !zona.isBlank()) {
+					normalizadas.add(zona.trim());
+				}
+			}
+		}
+		Set<String> novo = Set.copyOf(normalizadas);
+		if (!novo.equals(zonasDestacadas)) {
+			zonasDestacadas = novo;
+			repaint();
+		}
+	}
+
+	/** Ids das zonas atualmente destacadas (conjunto imutável; leitura na EDT). */
+	public Set<String> zonasDestacadas() {
+		return zonasDestacadas;
 	}
 
 	/** Câmera atual (mutável pelo próprio painel; leitura/ajuste na EDT). */
@@ -675,15 +710,24 @@ public final class TabuleiroIsometricoPanel extends JPanel {
 					&& alvoHover.tipo() != TipoAlvo.ZONA;
 			boolean hoverZona = alvoHover != null && alvoHover.tipo() == TipoAlvo.ZONA
 					&& zona.id().equals(alvoHover.id());
-			if (!destaque && !hoverZona) {
+			boolean zonaDestacada = zonasDestacadas.contains(zona.id());
+			if (!destaque && !hoverZona && !zonaDestacada) {
 				continue;
 			}
 			Path2D caminho = caminhoTela(zona.poligono());
-			g.setColor(new Color(255, 224, 130, 70));
-			g.fill(caminho);
-			g.setColor(new Color(230, 236, 224, 210));
-			g.setStroke(new BasicStroke(2.2f));
-			g.draw(caminho);
+			if (zonaDestacada) {
+				g.setColor(new Color(255, 214, 102, 96));
+				g.fill(caminho);
+				g.setColor(new Color(255, 224, 130, 240));
+				g.setStroke(new BasicStroke(2.8f, BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND));
+				g.draw(caminho);
+			} else {
+				g.setColor(new Color(255, 224, 130, 70));
+				g.fill(caminho);
+				g.setColor(new Color(230, 236, 224, 210));
+				g.setStroke(new BasicStroke(2.2f));
+				g.draw(caminho);
+			}
 		}
 	}
 

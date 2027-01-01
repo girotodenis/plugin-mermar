@@ -41,13 +41,16 @@ final class SuperficieTabuleiroIsometrica extends JPanel implements SuperficieTa
 
 	private static final long serialVersionUID = 1L;
 	private static final Logger LOG = LoggerFactory.getLogger(SuperficieTabuleiroIsometrica.class);
+	private static final int RESERVA_DIREITA_CAMERA = 58;
 
 	private final TabuleiroIsometricoPanel painel;
 	private final Catalogo catalogo;
 	private final ContextoMenuTabuleiro helper;
 	private final MenuAcoesFlutuante menuAcoes = new MenuAcoesFlutuante();
 	private final MenuZonaFlutuante menuZona = new MenuZonaFlutuante();
+	private final BarraAcoesJogador barra = new BarraAcoesJogador();
 	private final JPanel overlay;
+	private final JPanel barraComponente;
 
 	private MenuAcoesFlutuante.Ouvinte ouvinteMenuAcoes;
 	private Consumer<AjudaContextual.FocoMenu> ouvinteFocoAjuda;
@@ -60,6 +63,8 @@ final class SuperficieTabuleiroIsometrica extends JPanel implements SuperficieTa
 	private String meuJogadorAnterior = "";
 	private boolean movimentoEmAndamento;
 	private boolean falhaPaintNotificada;
+	private boolean barraVisivel;
+	private MenuAcoesFlutuante.Contexto contextoBarra = MenuAcoesFlutuante.Contexto.vazio();
 
 	SuperficieTabuleiroIsometrica(TabuleiroIsometricoPanel painel, Catalogo catalogo) {
 		this.painel = Objects.requireNonNull(painel, "painel isométrico é obrigatório");
@@ -68,7 +73,29 @@ final class SuperficieTabuleiroIsometrica extends JPanel implements SuperficieTa
 		setLayout(null);
 		setOpaque(true);
 		setDoubleBuffered(true);
+		barra.definirCatalogo(catalogo);
+		barraComponente = new JPanel() {
+			private static final long serialVersionUID = 1L;
+
+			@Override
+			protected void paintComponent(Graphics g) {
+				super.paintComponent(g);
+				if (!barraVisivel) {
+					return;
+				}
+				Graphics2D g2 = (Graphics2D) g.create();
+				try {
+					barra.desenharBarra(g2, getWidth(), contextoBarra);
+				} finally {
+					g2.dispose();
+				}
+			}
+		};
+		barraComponente.setOpaque(false);
+		barraComponente.setFocusable(false);
+		barraComponente.setVisible(false);
 		add(painel);
+		add(barraComponente);
 		overlay = new JPanel() {
 			private static final long serialVersionUID = 1L;
 
@@ -83,8 +110,11 @@ final class SuperficieTabuleiroIsometrica extends JPanel implements SuperficieTa
 		overlay.setFocusable(false);
 		add(overlay);
 		// No Swing/AWT o índice 0 é o topo do z-order: o overlay precisa ficar
-		// acima do painel para ser pintado e receber os eventos de mouse.
+		// acima do painel para ser pintado e receber os eventos de mouse. A barra
+		// de ações fica logo abaixo do overlay e acima do mapa.
 		setComponentZOrder(overlay, 0);
+		setComponentZOrder(barraComponente, 1);
+		instalarMouseBarra();
 		menuAcoes.definirCatalogo(catalogo);
 		menuZona.definirCatalogo(catalogo);
 		menuAcoes.definirAoMudar(this::repaintOverlay);
@@ -98,11 +128,17 @@ final class SuperficieTabuleiroIsometrica extends JPanel implements SuperficieTa
 		painel.definirOuvinte(new OuvinteTabuleiroIsometrico() {
 			@Override
 			public void aoClicarNavio(String jogadorId, int telaX, int telaY) {
+				if (tratarCliqueMoverPeloMapa(telaX, telaY)) {
+					return;
+				}
 				aoClicarNavioIsometrico(jogadorId);
 			}
 
 			@Override
 			public void aoClicarNpc(String npcId, int telaX, int telaY) {
+				if (tratarCliqueMoverPeloMapa(telaX, telaY)) {
+					return;
+				}
 				String zonaId = zonaDoNpc(npcId);
 				if (!zonaId.isBlank()) {
 					abrirMenuZona(zonaId);
@@ -111,6 +147,9 @@ final class SuperficieTabuleiroIsometrica extends JPanel implements SuperficieTa
 
 			@Override
 			public void aoClicarPorto(String portoId, int telaX, int telaY) {
+				if (tratarCliqueMoverPeloMapa(telaX, telaY)) {
+					return;
+				}
 				String zonaId = zonaDoPorto(portoId);
 				if (!zonaId.isBlank()) {
 					abrirMenuZona(zonaId);
@@ -119,11 +158,17 @@ final class SuperficieTabuleiroIsometrica extends JPanel implements SuperficieTa
 
 			@Override
 			public void aoClicarZona(String zonaId, int telaX, int telaY) {
+				if (tratarCliqueMoverPeloMapa(telaX, telaY)) {
+					return;
+				}
 				abrirMenuZona(zonaId);
 			}
 
 			@Override
 			public void aoClicarFora(int telaX, int telaY) {
+				if (barra.isModoMover()) {
+					return;
+				}
 				if (menuAcoes.isAberto() || menuZona.isAberto()) {
 					fecharMenuAcoes();
 					fecharMenuZona();
@@ -173,6 +218,7 @@ final class SuperficieTabuleiroIsometrica extends JPanel implements SuperficieTa
 				menuZona.atualizarRotas(rotasParaZona(menuZona.zonaId()));
 			}
 		}
+		atualizarBarra();
 		atualizarOverlay();
 	}
 
@@ -195,6 +241,12 @@ final class SuperficieTabuleiroIsometrica extends JPanel implements SuperficieTa
 		meuJogadorAnterior = "";
 		menuAcoes.fechar();
 		menuZona.fechar();
+		barra.limpar();
+		barraVisivel = false;
+		contextoBarra = MenuAcoesFlutuante.Contexto.vazio();
+		painel.definirZonasDestacadas(Set.of());
+		barraComponente.setVisible(false);
+		barraComponente.repaint();
 		painel.limparVisao();
 		atualizarOverlay();
 	}
@@ -218,6 +270,7 @@ final class SuperficieTabuleiroIsometrica extends JPanel implements SuperficieTa
 		if (painel.ancoraNavioProprio() == null) {
 			return false;
 		}
+		limparInteracaoBarra();
 		menuZona.fechar();
 		menuAcoes.abrir();
 		atualizarOverlay();
@@ -240,6 +293,7 @@ final class SuperficieTabuleiroIsometrica extends JPanel implements SuperficieTa
 			return false;
 		}
 		String nome = SnapshotMenuIsometrico.rotuloZona(catalogo, zona.id(), zona.nome());
+		limparInteracaoBarra();
 		menuAcoes.fechar();
 		menuZona.abrir(zona.id(), nome, helper.itensZona(estadoMenu, zona.id()));
 		menuZona.atualizarRotas(rotasParaZona(zona.id()));
@@ -309,10 +363,20 @@ final class SuperficieTabuleiroIsometrica extends JPanel implements SuperficieTa
 		if (!botaoEsquerdo) {
 			fecharMenuAcoes();
 			fecharMenuZona();
+			limparInteracaoBarra();
+			atualizarOverlay();
 			return;
 		}
-		if (menuAcoes.isAberto() || menuZona.isAberto()) {
+		if (menuAcoes.isAberto() || menuZona.isAberto() || barra.temSubmenu()) {
 			clicarOverlay(x, y);
+			return;
+		}
+		if (pontoNaBarra(x, y)) {
+			clicarNaBarra(x, y - topoBarra());
+			return;
+		}
+		if (barra.isModoMover()) {
+			tratarCliqueMoverPeloMapa(x, y);
 			return;
 		}
 		Optional<AlvoTabuleiro> alvo = painel.alvoEm(x, y);
@@ -350,6 +414,9 @@ final class SuperficieTabuleiroIsometrica extends JPanel implements SuperficieTa
 		if (menuZona.isAberto()) {
 			menuZona.limparHover();
 		}
+		barra.limparHover();
+		barraComponente.setToolTipText(null);
+		barraComponente.repaint();
 		repaintOverlay();
 	}
 
@@ -376,6 +443,7 @@ final class SuperficieTabuleiroIsometrica extends JPanel implements SuperficieTa
 		if (ativo) {
 			menuAcoes.fechar();
 			menuZona.fechar();
+			limparInteracaoBarra();
 			atualizarOverlay();
 		}
 	}
@@ -389,6 +457,9 @@ final class SuperficieTabuleiroIsometrica extends JPanel implements SuperficieTa
 	public void liberarRecursos() {
 		fecharMenuAcoes();
 		fecharMenuZona();
+		barra.limpar();
+		painel.definirZonasDestacadas(Set.of());
+		barraComponente.setVisible(false);
 	}
 
 	TabuleiroIsometricoPanel painelIsometrico() {
@@ -410,6 +481,9 @@ final class SuperficieTabuleiroIsometrica extends JPanel implements SuperficieTa
 		int altura = getHeight();
 		painel.setBounds(0, 0, largura, altura);
 		overlay.setBounds(0, 0, largura, altura);
+		int alturaBarra = Math.min(Math.max(0, altura), BarraAcoesJogador.ALTURA_BARRA);
+		barraComponente.setBounds(0, Math.max(0, altura - alturaBarra),
+				larguraBarra(largura), alturaBarra);
 	}
 
 	@Override
@@ -463,6 +537,123 @@ final class SuperficieTabuleiroIsometrica extends JPanel implements SuperficieTa
 		overlay.addMouseWheelListener(interacao);
 	}
 
+	private void instalarMouseBarra() {
+		MouseAdapter interacao = new MouseAdapter() {
+			@Override
+			public void mousePressed(MouseEvent e) {
+				if (SwingUtilities.isLeftMouseButton(e)) {
+					clicarNaBarra(e.getX(), e.getY());
+				}
+			}
+
+			@Override
+			public void mouseMoved(MouseEvent e) {
+				if (!barraVisivel) {
+					return;
+				}
+				int larguraBarra = Math.max(1, barraComponente.getWidth());
+				boolean mudou = barra.moverMouseBarra(e.getX(), e.getY(), larguraBarra, contextoBarra);
+				barraComponente.setToolTipText(barra.dicaEm(e.getX(), e.getY(), larguraBarra,
+						contextoBarra));
+				if (mudou) {
+					barraComponente.repaint();
+				}
+			}
+
+			@Override
+			public void mouseExited(MouseEvent e) {
+				barra.limparHover();
+				barraComponente.setToolTipText(null);
+				barraComponente.repaint();
+			}
+		};
+		barraComponente.addMouseListener(interacao);
+		barraComponente.addMouseMotionListener(interacao);
+	}
+
+	private int larguraBarra(int larguraSuperficie) {
+		return Math.max(0, larguraSuperficie - RESERVA_DIREITA_CAMERA);
+	}
+
+	private int larguraBarra() {
+		return larguraBarra(getWidth());
+	}
+
+	private int topoBarra() {
+		return Math.max(0, getHeight() - BarraAcoesJogador.ALTURA_BARRA);
+	}
+
+	private boolean pontoNaBarra(int x, int y) {
+		if (!barraVisivel) {
+			return false;
+		}
+		int larguraBarra = larguraBarra(getWidth());
+		return x >= 0 && x < larguraBarra && y >= topoBarra() && y < getHeight();
+	}
+
+	private void clicarNaBarra(int xLocal, int yLocal) {
+		if (!barraVisivel) {
+			return;
+		}
+		MenuAcoesFlutuante.Contexto contexto = contextoMenuAtual();
+		contextoBarra = contexto;
+		int larguraBarra = Math.max(1, larguraBarra(getWidth()));
+		if (!barra.clicarBarra(xLocal, yLocal, larguraBarra, contexto, ouvinteMenuAcoes)) {
+			return;
+		}
+		if (menuAcoes.isAberto() || menuZona.isAberto()) {
+			menuAcoes.fechar();
+			menuZona.fechar();
+		}
+		sincronizarBarra();
+	}
+
+	private void atualizarBarra() {
+		MenuAcoesFlutuante.Contexto contexto = contextoMenuAtual();
+		boolean temNavioProprio = estadoMenu.visao().navios().stream()
+				.anyMatch(ContextoMenuTabuleiro.NavioMenu::proprio);
+		contextoBarra = contexto;
+		if (!temNavioProprio) {
+			barra.limpar();
+			barraVisivel = false;
+		} else {
+			barraVisivel = true;
+			barra.atualizarContexto(contexto);
+		}
+		painel.definirZonasDestacadas(barra.zonasDestacadas());
+		barraComponente.setVisible(barraVisivel);
+		barraComponente.repaint();
+	}
+
+	private void sincronizarBarra() {
+		contextoBarra = contextoMenuAtual();
+		barra.atualizarContexto(contextoBarra);
+		painel.definirZonasDestacadas(barra.zonasDestacadas());
+		barraComponente.repaint();
+		atualizarOverlay();
+	}
+
+	private void limparInteracaoBarra() {
+		barra.fecharSubmenu();
+		barra.cancelarModoMover();
+		barra.limparHover();
+		painel.definirZonasDestacadas(Set.of());
+		barraComponente.repaint();
+	}
+
+	private boolean tratarCliqueMoverPeloMapa(int telaX, int telaY) {
+		if (!barra.isModoMover()) {
+			return false;
+		}
+		Optional<AlvoTabuleiro> alvo = painel.alvoEm(telaX, telaY);
+		String zona = alvo.map(encontrado -> encontrado.tipo() == TipoAlvo.ZONA ? encontrado.id()
+				: encontrado.zonaId()).orElse("");
+		if (barra.clicarZona(zona, contextoMenuAtual(), ouvinteMenuAcoes)) {
+			sincronizarBarra();
+		}
+		return true;
+	}
+
 	private void pintarMenus(Graphics2D g) {
 		int largura = getWidth();
 		int altura = getHeight();
@@ -471,6 +662,9 @@ final class SuperficieTabuleiroIsometrica extends JPanel implements SuperficieTa
 		}
 		Graphics2D g2 = (Graphics2D) g.create();
 		try {
+			if (barra.temSubmenu()) {
+				barra.desenharSubmenu(g2, larguraBarra(), largura, altura, contextoMenuAtual());
+			}
 			if (menuAcoes.isAberto()) {
 				Ponto2D ancora = painel.ancoraNavioProprio();
 				if (ancora != null) {
@@ -494,6 +688,20 @@ final class SuperficieTabuleiroIsometrica extends JPanel implements SuperficieTa
 		int largura = getWidth();
 		int altura = getHeight();
 		if (largura <= 0 || altura <= 0) {
+			return;
+		}
+		if (pontoNaBarra(x, y)) {
+			clicarNaBarra(x, y - topoBarra());
+			return;
+		}
+		if (barra.temSubmenu()) {
+			MenuAcoesFlutuante.Contexto contexto = contextoMenuAtual();
+			contextoBarra = contexto;
+			boolean consumido = barra.clicarSubmenu(x, y, larguraBarra(), largura, altura, contexto, ouvinteMenuAcoes);
+			if (!consumido) {
+				barra.fecharSubmenu();
+			}
+			sincronizarBarra();
 			return;
 		}
 		if (menuAcoes.isAberto()) {
@@ -533,6 +741,22 @@ final class SuperficieTabuleiroIsometrica extends JPanel implements SuperficieTa
 		if (largura <= 0 || altura <= 0) {
 			return;
 		}
+		if (pontoNaBarra(x, y)) {
+			int larguraBarra = Math.max(1, larguraBarra(largura));
+			if (barra.moverMouseBarra(x, y - topoBarra(), larguraBarra, contextoMenuAtual())) {
+				barraComponente.repaint();
+			}
+			if (overlay.isVisible()) {
+				repaintOverlay();
+			}
+			return;
+		}
+		if (barra.temSubmenu()) {
+			if (barra.moverMouseSubmenu(x, y, larguraBarra(), largura, altura, contextoMenuAtual())) {
+				repaintOverlay();
+			}
+			return;
+		}
 		if (menuAcoes.isAberto()) {
 			Ponto2D ancora = painel.ancoraNavioProprio();
 			if (ancora == null) {
@@ -568,7 +792,7 @@ final class SuperficieTabuleiroIsometrica extends JPanel implements SuperficieTa
 	}
 
 	private void atualizarOverlay() {
-		boolean aberto = menuAcoes.isAberto() || menuZona.isAberto();
+		boolean aberto = menuAcoes.isAberto() || menuZona.isAberto() || barra.temSubmenu();
 		if (aberto) {
 			if (!overlay.isVisible()) {
 				overlay.setVisible(true);

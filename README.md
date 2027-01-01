@@ -1042,6 +1042,20 @@ O plugin Mermar possui nove telas no grupo `Mermar`:
     se a inicialização/pintura do painel isométrico lançar exceção, o plugin
     registra o erro com stack trace e usa automaticamente o tabuleiro clássico
     naquela tela/sessão, sem alterar a configuração;
+  - **barra de ações do jogador no rodapé do mapa:** disponível no tabuleiro
+    clássico e no isométrico quando o jogador possui navio, reúne em uma barra
+    horizontal Mover, Atracar/Desatracar, Porto, Rastrear, Missão, Rumor
+    (conforme o contexto), Declarar vitória (quando elegível) e Passar a vez,
+    com o estado desabilitado indicado visualmente. Os submenus de **Porto**,
+    **Missão**, **Rumor**, **Rastrear** e da decisão pendente só aparecem ao
+    clicar na ação correspondente (o hover apenas destaca o item, sem abrir
+    submenu); clicar novamente na ação fecha o submenu. A ação **Mover** entra
+    em modo de seleção: todas as zonas adjacentes alcançáveis ficam destacadas
+    no mapa, clicar em uma delas conclui o movimento (enviando a rota curta) e
+    clicar em qualquer ação da barra cancela o modo sem executar ação alguma.
+    No isométrico a barra ocupa o rodapé à esquerda dos botões de câmera; nos
+    dois tabuleiros um submenu aberto intercepta clique/hover como os demais
+    menus;
   - **menu flutuante de ações do jogador** sobre o tabuleiro: clicar no próprio
     navio abre Mover, Atracar/Desatracar, Rastrear, Porto e Passar a vez, além de
     **Declarar vitória** quando o jogador é elegível e é a sua vez (ação livre,
@@ -1506,10 +1520,12 @@ Além dos testes de domínio das fases 01–13, a fase 14 acrescentou:
   (zonas do catálogo sem partida, demanda vigente com nome/token, demanda
   oculta, zona sem porto, partida encerrada, resumo e sincronização com o
   estado da partida);
-- `IntegracaoIsometricaTest`, `ArtesMermarFornecedorTest`, `SuperficieTabuleiroTest`
-  e `mermar-apresentacao-isometrica` — seleção clássico × isométrico, fallback
-  automático sem alterar a setting, artes reais (mapa-base 2560×1440, portos e
-  sprites), smoke headless de pintura, câmera/hit-test/layout e menus ancorados;
+- `IntegracaoIsometricaTest`, `ArtesMermarFornecedorTest`, `SuperficieTabuleiroTest`,
+  `BarraAcoesJogadorTest` e `mermar-apresentacao-isometrica` — seleção clássico
+  × isométrico, fallback automático sem alterar a setting, artes reais
+  (mapa-base 2560×1440, portos e sprites), smoke headless de pintura,
+  câmera/hit-test/layout, menus ancorados e barra do rodapé (submenus por
+  clique, destaque das zonas adjacentes no Mover, conclusão e cancelamento);
 - `AjudaContextualTest` e `AcoesPanelTest` — aba **Ajuda** do painel de ações
   (preparação de capitão/embarcação, mar com movimento/atracar/desatracar,
   porto e subabas Vender/Comprar/Estaleiro/Tripulação-Rumor/Especialista,

@@ -215,6 +215,10 @@ public class TabuleiroPanel extends JPanel implements SuperficieTabuleiro {
 	private MenuAcoesFlutuante.Ouvinte ouvinteMenuAcoes;
 	private Consumer<AjudaContextual.FocoMenu> ouvinteFocoAjuda;
 	private final MenuZonaFlutuante menuZona = new MenuZonaFlutuante();
+	private final BarraAcoesJogador barra = new BarraAcoesJogador();
+	private boolean barraVisivel;
+	private MenuAcoesFlutuante.Contexto contextoBarra = MenuAcoesFlutuante.Contexto.vazio();
+	private Set<String> zonasDestacadas = Set.of();
 	private ObjetoApresentacao ultimaVisaoPublica = ObjetoApresentacao.empty();
 	private ObjetoApresentacao ultimaVisaoPrivada = ObjetoApresentacao.empty();
 	private Map<String, String> nomesJogadores = Map.of();
@@ -354,6 +358,7 @@ public class TabuleiroPanel extends JPanel implements SuperficieTabuleiro {
 		menuTabuleiro = new ContextoMenuTabuleiro(catalogo,
 				zona -> rotuloZona(zona.id(), zona.nome(), indiceDaZona(zona.id())),
 				porto -> rotuloPorto(porto.id(), porto.nome(), porto.zona()));
+		barra.definirCatalogo(catalogo);
 		atualizarEstadoMenu();
 	}
 
@@ -420,6 +425,7 @@ public class TabuleiroPanel extends JPanel implements SuperficieTabuleiro {
 		cacheMapa = null;
 		cacheLargura = 0;
 		cacheAltura = 0;
+		barra.limpar();
 	}
 
 	void avancarQuadro() {
@@ -538,6 +544,7 @@ public class TabuleiroPanel extends JPanel implements SuperficieTabuleiro {
 		if (ativo) {
 			menuAcoes.fechar();
 			menuZona.fechar();
+			limparInteracaoBarra();
 		} else {
 			animacaoNavio = null;
 			aoTerminarMovimento = null;
@@ -909,6 +916,60 @@ public class TabuleiroPanel extends JPanel implements SuperficieTabuleiro {
 				new ContextoMenuTabuleiro.Privado(tripulacaoDisponivel, tripulacaoAtual,
 						capacidadeTripulacao, temMercadoriaParaVender, rumorAtivo, missaoAtiva,
 						decisaoPendente, podeEnterrarOuro, motivoEnterrarOuro, podeDeclararVitoria));
+		atualizarBarra();
+	}
+
+	private void atualizarBarra() {
+		MenuAcoesFlutuante.Contexto contexto = contextoMenuAtual();
+		boolean temNavioProprio = naviosRender.stream().anyMatch(NavioRender::proprio);
+		contextoBarra = contexto;
+		if (!temNavioProprio) {
+			barra.limpar();
+			barraVisivel = false;
+		} else {
+			barraVisivel = true;
+			barra.atualizarContexto(contexto);
+		}
+		zonasDestacadas = barra.zonasDestacadas();
+	}
+
+	private void sincronizarBarra() {
+		contextoBarra = contextoMenuAtual();
+		barra.atualizarContexto(contextoBarra);
+		zonasDestacadas = barra.zonasDestacadas();
+		repaint();
+	}
+
+	private void limparInteracaoBarra() {
+		barra.fecharSubmenu();
+		barra.cancelarModoMover();
+		barra.limparHover();
+		zonasDestacadas = Set.of();
+		repaint();
+	}
+
+	private int topoBarra() {
+		return Math.max(0, getHeight() - BarraAcoesJogador.ALTURA_BARRA);
+	}
+
+	private boolean pontoNaBarra(int x, int y) {
+		return barraVisivel && x >= 0 && x <= getWidth() && y >= topoBarra() && y < getHeight();
+	}
+
+	private void clicarNaBarra(int xLocal, int yLocal) {
+		if (!barraVisivel) {
+			return;
+		}
+		MenuAcoesFlutuante.Contexto contexto = contextoMenuAtual();
+		contextoBarra = contexto;
+		if (!barra.clicarBarra(xLocal, yLocal, getWidth(), contexto, ouvinteMenuAcoes)) {
+			return;
+		}
+		if (menuAcoes.isAberto() || menuZona.isAberto()) {
+			menuAcoes.fechar();
+			menuZona.fechar();
+		}
+		sincronizarBarra();
 	}
 
 	private boolean entrouNaMinhaVez(String jogadorAtivoAnterior, String meuJogadorAnterior) {
@@ -950,6 +1011,10 @@ public class TabuleiroPanel extends JPanel implements SuperficieTabuleiro {
 		capacidadeTripulacao = 0;
 		menuAcoes.fechar();
 		menuZona.fechar();
+		barra.limpar();
+		barraVisivel = false;
+		zonasDestacadas = Set.of();
+		contextoBarra = MenuAcoesFlutuante.Contexto.vazio();
 		inicializarMapaPadrao();
 		atualizarEstadoMenu();
 		repaint();
@@ -991,12 +1056,25 @@ public class TabuleiroPanel extends JPanel implements SuperficieTabuleiro {
 		try {
 			aplicarHints(g2);
 			g2.drawImage(obterMapaCacheado(largura, altura), 0, 0, null);
+			desenharZonasDestacadas(g2, largura, altura);
 			LayoutBarcosTela barcosTela = calcularLayoutBarcosTela(largura, altura);
 			desenharNpcs(g2, largura, altura, barcosTela.npcs());
 			desenharNavios(g2, largura, altura, barcosTela.navios());
 			List<NavioTela> naviosTela = barcosTela.navios();
 			if (naviosRender.isEmpty()) {
 				desenharToken(g2, largura, altura);
+			}
+			if (barraVisivel) {
+				Graphics2D gBarra = (Graphics2D) g2.create();
+				try {
+					gBarra.translate(0, Math.max(0, altura - BarraAcoesJogador.ALTURA_BARRA));
+					barra.desenharBarra(gBarra, largura, contextoBarra);
+				} finally {
+					gBarra.dispose();
+				}
+			}
+			if (barra.temSubmenu()) {
+				barra.desenharSubmenu(g2, largura, largura, altura, contextoBarra);
 			}
 			if (menuAcoes.isAberto()) {
 				NavioTela meu = localizarMeuNavio(naviosTela);
@@ -1014,6 +1092,34 @@ public class TabuleiroPanel extends JPanel implements SuperficieTabuleiro {
 			}
 		} finally {
 			g2.dispose();
+		}
+	}
+
+	private void desenharZonasDestacadas(Graphics2D g2, int largura, int altura) {
+		if (zonasDestacadas.isEmpty()) {
+			return;
+		}
+		double base = Math.min(largura, altura);
+		double raioX = Math.max(20, base * 0.070);
+		double raioY = Math.max(14, base * 0.050);
+		AreaImagem imagem = areaImagem(largura, altura);
+		for (int i = 0; i < zonasRender.size(); i++) {
+			ZonaRender zona = zonasRender.get(i);
+			if (!zonasDestacadas.contains(zona.id())) {
+				continue;
+			}
+			LayoutZona layout = posicaoZona(zona, i);
+			if (layout == null) {
+				continue;
+			}
+			double cx = imagem.px(layout.x());
+			double cy = imagem.py(layout.y());
+			Ellipse2D.Double forma = new Ellipse2D.Double(cx - raioX, cy - raioY, raioX * 2, raioY * 2);
+			g2.setColor(new Color(255, 214, 102, 96));
+			g2.fill(forma);
+			g2.setColor(new Color(255, 224, 130, 240));
+			g2.setStroke(new BasicStroke(2.8f, BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND));
+			g2.draw(forma);
 		}
 	}
 
@@ -1828,6 +1934,7 @@ public class TabuleiroPanel extends JPanel implements SuperficieTabuleiro {
 		int indice = indiceDaZona(zona.id());
 		String nome = rotuloZona(zona, Math.max(0, indice));
 		List<ModeloItemZona> itens = menuTabuleiro.itensZona(estadoMenu, zona.id());
+		limparInteracaoBarra();
 		menuAcoes.fechar();
 		menuZona.abrir(zona.id(), nome, itens);
 		menuZona.atualizarRotas(rotasParaZona(zona.id()));
@@ -1847,6 +1954,7 @@ public class TabuleiroPanel extends JPanel implements SuperficieTabuleiro {
 		if (meu == null) {
 			return false;
 		}
+		limparInteracaoBarra();
 		menuZona.fechar();
 		menuAcoes.abrir();
 		repaint();
@@ -1890,6 +1998,7 @@ public class TabuleiroPanel extends JPanel implements SuperficieTabuleiro {
 				menuZona.fechar();
 				repaint();
 			}
+			limparInteracaoBarra();
 			return;
 		}
 		List<NavioTela> naviosTela = calcularNaviosTela(largura, altura);
@@ -1922,7 +2031,43 @@ public class TabuleiroPanel extends JPanel implements SuperficieTabuleiro {
 			repaint();
 			return;
 		}
+		if (barra.temSubmenu()) {
+			MenuAcoesFlutuante.Contexto contexto = contextoMenuAtual();
+			contextoBarra = contexto;
+			if (!barra.clicarSubmenu(x, y, largura, largura, altura, contexto, ouvinteMenuAcoes)) {
+				barra.fecharSubmenu();
+			}
+			sincronizarBarra();
+			return;
+		}
+		if (pontoNaBarra(x, y)) {
+			clicarNaBarra(x, y - topoBarra());
+			return;
+		}
+		if (barra.isModoMover()) {
+			ZonaRender zonaAlvo = zonaNoPonto(x, y, largura, altura);
+			if (zonaAlvo == null) {
+				PortoRender portoAlvo = portoNoPonto(x, y, largura, altura);
+				if (portoAlvo != null) {
+					int indiceZona = indiceDaZona(portoAlvo.zona());
+					zonaAlvo = indiceZona >= 0 ? zonasRender.get(indiceZona) : null;
+				}
+			}
+			if (zonaAlvo == null) {
+				NpcTela npcAlvo = npcNoPonto(x, y, largura, altura);
+				if (npcAlvo != null) {
+					int indiceZona = indiceDaZona(npcAlvo.npc().zona());
+					zonaAlvo = indiceZona >= 0 ? zonasRender.get(indiceZona) : null;
+				}
+			}
+			if (zonaAlvo != null
+					&& barra.clicarZona(zonaAlvo.id(), contextoMenuAtual(), ouvinteMenuAcoes)) {
+				sincronizarBarra();
+			}
+			return;
+		}
 		if (meu != null && sobreNavio(meu, x, y)) {
+			limparInteracaoBarra();
 			menuAcoes.abrir();
 			repaint();
 			return;
@@ -1993,6 +2138,25 @@ public class TabuleiroPanel extends JPanel implements SuperficieTabuleiro {
 					: Cursor.getDefaultCursor());
 			return;
 		}
+		if (barra.temSubmenu()) {
+			if (barra.moverMouseSubmenu(x, y, largura, largura, altura, contextoMenuAtual())) {
+				repaint();
+			}
+			return;
+		}
+		if (pontoNaBarra(x, y)) {
+			MenuAcoesFlutuante.Contexto contexto = contextoMenuAtual();
+			int yLocal = y - topoBarra();
+			boolean mudou = barra.moverMouseBarra(x, yLocal, largura, contexto);
+			setToolTipText(barra.dicaEm(x, yLocal, largura, contexto));
+			boolean sobreItem = barra.sobreItemBarra(x, yLocal, largura, contexto);
+			setCursor(sobreItem ? Cursor.getPredefinedCursor(Cursor.HAND_CURSOR)
+					: Cursor.getDefaultCursor());
+			if (mudou) {
+				repaint();
+			}
+			return;
+		}
 		ZonaRender zonaSobMouse = zonaNoPonto(x, y, largura, altura);
 		NpcTela npcSobMouse = npcNoPonto(x, y, largura, altura);
 		setToolTipText(tooltipNpcOuZona(npcSobMouse, zonaSobMouse));
@@ -2013,6 +2177,9 @@ public class TabuleiroPanel extends JPanel implements SuperficieTabuleiro {
 			menuZona.limparHover();
 			repaint();
 		}
+		barra.limparHover();
+		setToolTipText(null);
+		repaint();
 	}
 
 	@Override
