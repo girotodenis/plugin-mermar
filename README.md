@@ -824,8 +824,8 @@ central não precisa ser alterado.
    embarcações; depois da escolha os botões somem e o card mostra a embarcação
    registrada aguardando a revelação. Com todas as escolhas, capitães, navios,
    posições e o primeiro jogador são revelados. A tela **Jogo** mostra o
-   tabuleiro fixo à esquerda e o painel de ações integrado, que absorve o espaço
-   extra da janela —
+   painel de ações integrado com largura fixa de 600 px à direita e o
+   tabuleiro flexível à esquerda, que absorve o espaço extra da janela —
    com as abas **Jogador** (cartões **Seu capitão**, **Sua embarcação** e
    **Zona atual**, além das abas **Turno**, **Porto**, **Decisão** e **Saque**
    acessíveis pelo botão **Abrir ações da partida**, abertas automaticamente
